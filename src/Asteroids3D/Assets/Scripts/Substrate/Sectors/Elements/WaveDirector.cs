@@ -109,6 +109,8 @@ namespace Substrate.Sectors.Elements
         /// <summary>Where the phase table stands as of the last tick.</summary>
         public SectorPhaseMark Phase { get; private set; }
 
+        internal PlayCall LatestCall { get; private set; }
+
         public bool EarnedLull { get; private set; }
 
         public float NextWaveSeconds { get; private set; }
@@ -179,6 +181,7 @@ namespace Substrate.Sectors.Elements
             places.Clear();
             rivals.Clear();
             calls.Clear();
+            LatestCall = null;
             Spawned = products;
             phases = ctx.Row.phases;
             rivalCap = ctx.Row.rivalCap;
@@ -215,6 +218,7 @@ namespace Substrate.Sectors.Elements
             products.Clear();
             rivals.Clear();
             calls.Clear();
+            LatestCall = null;
             units = null;
             field = null;
         }
@@ -241,6 +245,13 @@ namespace Substrate.Sectors.Elements
             if (minions != null && Send(minions.Value))
                 Arrived(now);
             Observe(now, Alive);
+        }
+
+        internal bool SendWaveNow()
+        {
+            if (!hero || phases.Length == 0) return false;
+            var drawn = Draw(phases[Phase.Index]);
+            return Send(drawn.HasValue ? drawn.Value : 2);
         }
 
         private bool Send(int drawn)
@@ -487,6 +498,7 @@ namespace Substrate.Sectors.Elements
             {
                 var call = new PlayCall(rival, temper.plays, playDraw);
                 calls.Add(rival, call);
+                LatestCall = call;
                 ((AICommander)rival.Commander).JoinCall(call);
                 var joining = new List<int>(count - 1);
                 for (var i = 0; i < count; i++)

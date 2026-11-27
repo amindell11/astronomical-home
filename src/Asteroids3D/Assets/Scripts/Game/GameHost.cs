@@ -170,6 +170,7 @@ namespace Game
         internal ShipUnlocks unlocks;
 
         private RunRecordStore runRecords;
+        private PlayLab playLab;
         private DamageInfo lastKillingBlow;
         private Vector2 deathPosition;
         private bool playerDied;
@@ -284,6 +285,13 @@ namespace Game
                 rigInstance.Tally.Killed += RefillPlayerHull;
                 rigInstance.Spawns.EliteKilled += unlocks.Claim;
                 unlocks.Unlocked += OnShipUnlocked;
+                if (LaunchArgs.Has(System.Environment.GetCommandLineArgs(), "-playLab"))
+                {
+                    if (!buildIdentity(out var identity, out var failure))
+                        throw new InvalidOperationException(
+                            $"Play lab has no readable build identity: {failure}");
+                    playLab = PlayLab.Create(transform, runRecords, identity);
+                }
             }
             if (presentation && rigInstance)
             {
@@ -388,6 +396,11 @@ namespace Game
                     SetSplashVisible(false);
                     if (music) music.EnterSector(session.ActiveSector, session.ActiveLocale);
                     var spine = session.ActiveSector.Module<PhaseSpineModule>();
+                    if (playLab)
+                    {
+                        var runFaction = runFactions != null ? runFactions[index] : null;
+                        playLab.Enter(spine ? spine.Director : null, runFaction ? runFaction.id : null, index + 1);
+                    }
                     if (rigInstance) rigInstance.EnterSector(spine);
                     var tutorial = Teaches(index, presentation, spine)
                         ? new FirstSectorTutorial(rigInstance.Overlay, spine.Hunt, tutorialFeel.wavesCardSeconds)
@@ -584,7 +597,11 @@ namespace Game
                     rigInstance.EnterSector(null);
                     yield return session.TransferSector(destination, rigInstance.Player, OnSectorComplete,
                         destinationLocale, destinationFaction);
-                    rigInstance.EnterSector(session.ActiveSector.Module<PhaseSpineModule>());
+                    var spine = session.ActiveSector.Module<PhaseSpineModule>();
+                    rigInstance.EnterSector(spine);
+                    if (playLab)
+                        playLab.Enter(spine ? spine.Director : null,
+                            destinationFaction ? destinationFaction.id : null, destination + 1);
                     rigInstance.Player.Damage.Health.SetFraction(hull);
                     destinationReady = true;
                 }
