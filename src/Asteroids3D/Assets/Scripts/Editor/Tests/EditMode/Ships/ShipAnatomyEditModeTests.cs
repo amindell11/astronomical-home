@@ -61,6 +61,7 @@ namespace Tests.EditMode.Ships
             (Rig, typeof(ShipBreakupVisual), "poseSources"),
             (Rig, typeof(ShipVisualRig), "silhouette"),
             (TwinExhaust, typeof(GameObject), "m_IsActive"),
+            (Rig + "/Thruster", typeof(ThrusterVisuals), "authoredFlame"),
         };
 
         public static IEnumerable<TestCaseData> MigratedChassis()
@@ -320,7 +321,8 @@ namespace Tests.EditMode.Ships
             if (!transform || !transform.parent || !IsSocket(PathOf(transform.parent, transform.root))) return false;
             return instance as ParticleSystemRenderer != null && propertyPath.StartsWith("m_Materials")
                 || instance as ParticleSystem != null && propertyPath.StartsWith("InitialModule.startColor")
-                || instance as Transform != null && propertyPath.StartsWith("m_LocalScale");
+                || instance as Transform != null && propertyPath.StartsWith("m_LocalScale")
+                || instance as EngineFlame != null && propertyPath == "length";
         }
 
         private static bool IsSocket(string path) => Sockets.Contains(path) || path == TwinExhaust;
