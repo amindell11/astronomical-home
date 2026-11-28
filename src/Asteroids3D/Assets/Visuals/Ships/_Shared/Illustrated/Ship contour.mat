@@ -27,6 +27,8 @@ Material:
     m_Floats:
     - _ContourMinimum: 0.8
     - _ContourPixels: 3.25
+    - _DebrisVisibility: 1
+    - _RadiusWidthCap: 0.12
     - _UniformWidth: 1
     m_Colors:
     - _ContourColor: {r: 0, g: 0, b: 0, a: 1}
