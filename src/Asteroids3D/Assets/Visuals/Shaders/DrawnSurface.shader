@@ -41,6 +41,7 @@ Shader "Astronomical/Drawn/Surface"
         [HideInInspector] _PaintRegionColor15 ("Region 15", Color) = (0,0,0,1)
         _DamageFlash ("Damage Flash", Range(0,1)) = 0
         _DebrisVisibility ("Debris Visibility", Range(0,1)) = 1
+        _InkFadeRadius ("Fade Out Below On-Screen Radius (Pixels, 0 = never)", Float) = 0
         _SootStrength ("Destruction Soot", Range(0,1)) = 0
         [Toggle(_NORMALMAP)] _UseRelief ("Sculpted Relief", Float) = 0
         [Normal] _BumpMap ("Sculpted Relief Normal", 2D) = "bump" {}
@@ -92,6 +93,7 @@ Shader "Astronomical/Drawn/Surface"
             half _SpecularStrength, _EmissionStrength;
             half _CastShadowStrength, _BumpScale;
             half _DebrisVisibility, _SootStrength, _DamageFlash;
+            float _InkFadeRadius;
         CBUFFER_END
         TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
         half3 DrawnWorldNormal(half3 normalWS, half4 tangentWS, float2 uv)
@@ -120,6 +122,7 @@ Shader "Astronomical/Drawn/Surface"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "DrawnScreenSize.hlsl"
             TEXTURE2D(_PaintShadowMap); SAMPLER(sampler_PaintShadowMap);
             TEXTURE2D(_PaintLightMap); SAMPLER(sampler_PaintLightMap);
             TEXTURE2D(_PaintInkMap); SAMPLER(sampler_PaintInkMap);
@@ -150,6 +153,7 @@ Shader "Astronomical/Drawn/Surface"
                 half4 tangentWS : TEXCOORD4;
                 half soot : TEXCOORD5;
                 half paintFacing : TEXCOORD6;
+                half sizeFade : TEXCOORD7;
             };
             SurfaceOutput SurfaceVertex(SurfaceInput input)
             {
@@ -164,11 +168,16 @@ Shader "Astronomical/Drawn/Surface"
                 output.fog = ComputeFogFactor(position.positionCS.z);
                 output.soot = input.color.r;
                 output.paintFacing = input.normalOS.z;
+                output.sizeFade = 1;
+                if (_InkFadeRadius > 0)
+                {
+                    output.sizeFade = saturate(2 * DrawnOnScreenRadius(position.positionCS.w) / _InkFadeRadius - 1);
+                }
                 return output;
             }
             half4 SurfaceFragment(SurfaceOutput input) : SV_Target
             {
-                clip(_DebrisVisibility - InterleavedGradientNoise(input.positionCS.xy, 0));
+                clip(_DebrisVisibility * input.sizeFade - InterleavedGradientNoise(input.positionCS.xy, 0));
                 half3 normal = DrawnWorldNormal(input.normalWS, input.tangentWS, input.uv);
                 #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
                     float4 shadowCoord = ComputeScreenPos(TransformWorldToHClip(input.positionWS));
