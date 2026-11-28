@@ -1,7 +1,7 @@
 #ifndef DRAWN_SCREEN_SIZE_INCLUDED
 #define DRAWN_SCREEN_SIZE_INCLUDED
 
-// The renderer's on-screen radius in pixels; its bounds stand in for its size, seen down the plane normal.
+// Renderer bounds stand in for the object's size, seen down the plane normal.
 float DrawnOnScreenRadius(float clipW)
 {
     float2 extent = (unity_RendererBounds_Max - unity_RendererBounds_Min).xy;
