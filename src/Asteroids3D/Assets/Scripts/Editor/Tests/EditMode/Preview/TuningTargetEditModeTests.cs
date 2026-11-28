@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using AI.Plays;
 using AI.Tactics;
 using Asteroids.Fields;
 using Cameras;
@@ -113,6 +114,22 @@ namespace Tests.EditMode.Preview
         {
             foreach (PreviewEntry entry in Enum.GetValues(typeof(PreviewEntry)))
                 Assert.IsTrue(TuningTarget.All.Any(target => target.Offers(entry)), $"{entry} has no tuning target");
+        }
+
+        [Test]
+        public void WavePlaysTarget_RunsCombat_AndListsTheShieldWall()
+        {
+            var shieldWall = AssetDatabase.LoadAssetAtPath<ShieldWall>("Assets/Settings/AI/Plays/ShieldWall.asset");
+            var temper = AssetDatabase.LoadAssetAtPath<TacticsSettings>(
+                "Assets/Settings/AI/Tactics/Factions/BastionBulwarkTemper.asset");
+            Assert.IsTrue(shieldWall, "Assets/Settings/AI/Plays/ShieldWall.asset");
+            Assert.IsTrue(temper, "Assets/Settings/AI/Tactics/Factions/BastionBulwarkTemper.asset");
+
+            var target = Target<WavePlaysTarget>();
+            Assert.That(target.Entries, Is.EqualTo(new[] { PreviewEntry.Combat }));
+            var profiles = target.Profiles(game).ToArray();
+            Assert.That(profiles, Has.Member(shieldWall));
+            Assert.That(profiles, Has.Member(temper));
         }
 
         private static TuningTarget Target<T>() where T : TuningTarget => TuningTarget.All.OfType<T>().Single();
