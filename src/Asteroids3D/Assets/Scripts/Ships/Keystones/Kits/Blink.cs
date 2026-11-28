@@ -7,6 +7,7 @@ using Ships.Status;
 using Substrate;
 using UnityEngine;
 using Utils;
+using Ships.Presentation;
 
 namespace Ships.Keystones.Kits
 {
@@ -19,6 +20,8 @@ namespace Ships.Keystones.Kits
     /// </summary>
     public sealed class Blink : Keystone
     {
+        private static readonly Word StunnedWord = new("STUNNED", StatusTint.Stunned);
+
         private const int ClearanceSteps = 12;
         private const float TellSeconds = 0.25f;
         private const float PaidSeconds = 0.25f;
@@ -44,6 +47,7 @@ namespace Ships.Keystones.Kits
         private int blockers;
         private Vector2? marker;
         private bool releasedSinceJump;
+        private int recalls;
         private readonly Collider[] overlap = new Collider[8];
         private readonly List<ITrackingMissile> trackedAtJump = new();
 
@@ -52,6 +56,10 @@ namespace Ships.Keystones.Kits
         public override string DisplayName => "Blink";
         public float Range => range;
         public Vector2? Marker => marker;
+
+        /// <summary>Share of the recall window still to run while the marker stands, 1 at the blink down to 0.</summary>
+        public float MarkerLeft => marker.HasValue ? Mathf.Clamp01(1f - SinceActivation / recallWindow) : 0f;
+        public override int TelledPresses => Activations + recalls;
         protected override bool TakesPressOnCooldown => marker.HasValue && SinceActivation <= recallWindow;
         public override bool Active => SinceActivation < TellSeconds;
 
@@ -97,10 +105,15 @@ namespace Ships.Keystones.Kits
             }
             if (!releasedSinceJump) return default;
             marker = null;
+            recalls++;
             return Jump(kinematics.pos, start - kinematics.pos);
         }
 
-        protected override void OnReset() => marker = null;
+        protected override void OnReset()
+        {
+            marker = null;
+            recalls = 0;
+        }
 
         // Still flying but no longer tracking this ship; a missile that hit or expired has despawned.
         private bool LostTrack(ITrackingMissile missile)
@@ -125,7 +138,11 @@ namespace Ships.Keystones.Kits
             var count = Physics.OverlapCapsuleNonAlloc(GamePlane.PlanePointToWorld(from), GamePlane.PlanePointToWorld(to),
                 Host.Radius, swept, 1 << LayerIds.Ship, QueryTriggerInteraction.Ignore);
             for (var i = 0; i < count; i++)
-                if (TryEnemy(swept[i], out var enemy)) enemy.Status.Apply(StatusEffect.Stunned, shieldBashStun);
+            {
+                if (!TryEnemy(swept[i], out var enemy)) continue;
+                enemy.Status.Apply(StatusEffect.Stunned, shieldBashStun);
+                Pop(StunnedWord, enemy.transform.position);
+            }
         }
 
         private Vector2 ClearJump(Vector2 from, Vector2 jump)
