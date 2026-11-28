@@ -144,7 +144,7 @@ namespace Tests.EditMode.Ships.Visuals
             const int steps = 8;
             var dt = duration / steps;
             for (var i = 0; i < steps; i++)
-                flame.Tick(thrusting, dt);
+                flame.Tick(thrusting, 1f, dt);
         }
     }
 }

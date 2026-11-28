@@ -7,6 +7,7 @@ using Ships.Mods;
 using Substrate;
 using UnityEngine;
 using Utils;
+using Ships.Presentation;
 
 namespace Ships.Keystones.Kits
 {
@@ -18,6 +19,8 @@ namespace Ships.Keystones.Kits
     /// </summary>
     public sealed class GuardDash : Dash
     {
+        private static readonly Word RiposteWord = new("RIPOSTE", new Color(1f, .85f, .5f));
+
         [Tooltip("Seconds after activation during which every hit on the ship is dropped.")]
         [Stat, SerializeField] private float window = 0.4f;
 
@@ -31,7 +34,7 @@ namespace Ships.Keystones.Kits
         [SerializeField] private KeystoneMod doubleDash;
 
         [Tooltip("With Double dash, seconds after the first dash during which a fresh press fires the second.")]
-        [Stat, SerializeField] private float doubleDashWindow = 1f;
+        [Stat, SerializeField] private float doubleDashWindow = 3f;
 
         // The first dash fired with Double dash: pending until the press is released, then armed.
         private bool secondPending;
@@ -43,6 +46,7 @@ namespace Ships.Keystones.Kits
         public int Ripostes { get; private set; }
 
         public override bool Active => Guarding;
+        public override bool FollowUpOpen => secondPending || secondArmed;
 
         public override bool Blocks(in DamageInfo hit) => Guarding;
 
@@ -101,6 +105,7 @@ namespace Ships.Keystones.Kits
             var shot = SimplePool<Laser>.Get(riposteShot, from, GamePlane.PlanePose(GamePlane.Normal, back));
             shot.Initialize(Host.Shooter);
             shot.SetDamageScale(hit.Amount / shot.Damage);
+            shot.PopOnHit(RiposteWord);
             Host.Projectiles.Register(shot, shot.ReturnToPoolImmediate);
             shot.Launch(back, from + back);
             Ripostes++;

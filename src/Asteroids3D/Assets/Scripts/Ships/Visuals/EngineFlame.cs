@@ -65,9 +65,9 @@ namespace Ships.Visuals
             frame = random.Next(feel.Frames);
         }
 
-        public void Tick(bool thrusting, float deltaTime)
+        public void Tick(bool thrusting, float thrustLength, float deltaTime)
         {
-            var target = thrusting ? 1f : feel.PilotLength;
+            var target = thrusting ? thrustLength : feel.PilotLength;
             if (current < target)
                 current = Mathf.Min(target, current + deltaTime / feel.IgniteTime);
             else

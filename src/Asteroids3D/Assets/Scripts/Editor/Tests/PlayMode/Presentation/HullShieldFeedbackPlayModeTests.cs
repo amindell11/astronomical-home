@@ -5,6 +5,7 @@ using NUnit.Framework;
 using Ships;
 using Ships.Presentation;
 using Ships.Registry;
+using Ships.Status;
 using Ships.Visuals;
 using Tests.PlayMode.Common;
 using UI.PlayerState;
@@ -83,7 +84,7 @@ namespace Tests.PlayMode.Presentation
             ship.Damage.TakeDamage(Hit(80f));
             yield return new WaitForSeconds(0.7f);
             Assert.That(ring.enabled, Is.False);
-            ship.Damage.Shield.Update(1f);
+            ship.Damage.Shield.Update(1f, false);
             yield return null;
             yield return null;
             Assert.That(ring.enabled, Is.True);
@@ -92,7 +93,7 @@ namespace Tests.PlayMode.Presentation
             var recoveryRotation = ring.transform.rotation;
             yield return new WaitForSeconds(0.2f);
             Assert.That(Quaternion.Angle(ring.transform.rotation, recoveryRotation), Is.GreaterThan(10f));
-            ship.Damage.Shield.Update(0.25f);
+            ship.Damage.Shield.Update(0.25f, false);
             yield return null;
             Assert.That(ring.fillAmount, Is.EqualTo(recoveryFill), "The arc must orbit rather than fill with capacity.");
             var ringSize = ring.rectTransform.sizeDelta;
@@ -103,10 +104,10 @@ namespace Tests.PlayMode.Presentation
             ship.Damage.TakeDamage(Hit(10f));
             yield return new WaitForSeconds(0.7f);
             Assert.That(ring.enabled, Is.False, "Absorbed hits restart the recharge delay.");
-            ship.Damage.Shield.Update(1f);
+            ship.Damage.Shield.Update(1f, false);
             yield return new WaitForSeconds(0.2f);
             var orbitEnd = ring.transform.eulerAngles.z + ring.fillAmount * 360f;
-            ship.Damage.Shield.Update(4f);
+            ship.Damage.Shield.Update(4f, false);
             yield return null;
             yield return null;
             Assert.That(ring.fillAmount, Is.InRange(recoveryFill, recoveryFill + 0.1f),
@@ -165,13 +166,60 @@ namespace Tests.PlayMode.Presentation
             var originals = surfaces.Select(ReadColor).ToArray();
             foreach (var color in new[] { Color.white, Color.cyan })
             {
-                hull.HoldFlash(color);
+                hull.HoldFlash(this, color);
                 ship.Damage.TakeDamage(Hit(10f, true));
                 yield return new WaitForSeconds(0.1f);
                 foreach (var surface in surfaces) Assert.That(ReadColor(surface), Is.EqualTo(color));
-                hull.ReleaseFlash();
+                hull.ReleaseFlash(this);
                 for (var i = 0; i < surfaces.Length; i++) Assert.That(ReadColor(surfaces[i]), Is.EqualTo(originals[i]));
             }
+        }
+
+        [UnityTest]
+        public IEnumerator HeldColors_ShowTheNewestHolder_AndReleasingOneLeavesTheOthers()
+        {
+            yield return null;
+            var originals = surfaces.Select(ReadColor).ToArray();
+            var first = new object();
+            var second = new object();
+
+            hull.HoldFlash(first, Color.white);
+            hull.HoldFlash(second, Color.cyan);
+            foreach (var surface in surfaces) Assert.That(ReadColor(surface), Is.EqualTo(Color.cyan), "the newest hold shows");
+
+            hull.ReleaseFlash(second);
+            foreach (var surface in surfaces) Assert.That(ReadColor(surface), Is.EqualTo(Color.white), "the older hold comes back");
+
+            hull.ReleaseFlash(first);
+            for (var i = 0; i < surfaces.Length; i++) Assert.That(ReadColor(surfaces[i]), Is.EqualTo(originals[i]), "the last release clears");
+        }
+
+        [UnityTest]
+        public IEnumerator StatusTint_HoldsWhileTheEffectLasts_YieldsToAHeldColor_ThenClears()
+        {
+            yield return null;
+            var originals = surfaces.Select(ReadColor).ToArray();
+            float Off(int i, Color target) => Vector4.Distance(ReadColor(surfaces[i]), target);
+
+            ship.Status.Apply(StatusEffect.Stunned, 0.4f);
+            yield return null;
+            for (var i = 0; i < surfaces.Length; i++)
+                Assert.That(Off(i, StatusTint.Stunned), Is.LessThan(Vector4.Distance(originals[i], StatusTint.Stunned)),
+                    "A stunned hull pulls toward the stun tint.");
+
+            var holder = new object();
+            hull.HoldFlash(holder, Color.white);
+            yield return null;
+            foreach (var surface in surfaces) Assert.That(ReadColor(surface), Is.EqualTo(Color.white), "A held color wins.");
+            hull.ReleaseFlash(holder);
+            yield return null;
+            for (var i = 0; i < surfaces.Length; i++)
+                Assert.That(Off(i, StatusTint.Stunned), Is.LessThan(Vector4.Distance(originals[i], StatusTint.Stunned)),
+                    "The tint comes back once the held color lets go.");
+
+            yield return new WaitForSeconds(0.5f);
+            for (var i = 0; i < surfaces.Length; i++)
+                Assert.That(Off(i, originals[i]), Is.LessThan(1e-4f), "The tint clears when the effect ends.");
         }
 
         private static DamageInfo Hit(float amount, bool bypass = false) =>

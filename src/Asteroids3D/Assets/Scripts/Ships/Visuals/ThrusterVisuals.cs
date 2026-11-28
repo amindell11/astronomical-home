@@ -9,9 +9,10 @@ namespace Ships.Visuals
     /// <summary>
     /// Drives the main exhaust and the RCS jets from the thrust the movement system applied.
     /// The main exhaust is a flipbook flame on each nozzle, grown from an idle pilot while
-    /// the ship thrusts forward. A jet lights when its push and its torque about the ship
-    /// help the applied thrust, its size and opacity grow with that share up to full, and
-    /// it stays on for a minimum time.
+    /// the ship thrusts forward, and past full with forward thrust above full, as a keystone's
+    /// thrust scale gives. A jet lights when its push and its torque about the ship help the
+    /// applied thrust, its size and opacity grow with that share up to full, and it stays on
+    /// for a minimum time.
     /// </summary>
     public class ThrusterVisuals : MonoBehaviour, IShipVisual, IWearsLivery
     {
@@ -32,6 +33,9 @@ namespace Ships.Visuals
 
         [Tooltip("Jet opacity at the faintest demand that lights it. Full demand is fully opaque.")]
         [SerializeField, Range(0f, 1f)] private float faintestOpacity = 0.35f;
+
+        [Tooltip("Largest main exhaust length, as a multiple of its full length, that forward thrust above full grows it to.")]
+        [SerializeField, Min(1f)] private float largestExhaust = 2f;
 
         private readonly List<(ParticleSystem system, ParticleSystemRenderer renderer)> flames = new();
         private Func<AppliedThrust> thrust;
@@ -111,8 +115,9 @@ namespace Ships.Visuals
 
             var applied = thrust();
             var thrusting = applied.Force.y > 0.05f;
+            var size = Mathf.Clamp(applied.Force.y, 1f, largestExhaust);
             for (var i = 0; i < mainFlames.Length; i++)
-                mainFlames[i].Tick(thrusting, Time.deltaTime);
+                mainFlames[i].Tick(thrusting, size, Time.deltaTime);
 
             for (var i = 0; i < rcsJets.Length; i++)
             {
