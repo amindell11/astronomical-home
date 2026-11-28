@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
+using AI.Formations;
 using AI.Plays;
 using Movement;
 using NUnit.Framework;
@@ -26,6 +27,7 @@ namespace Tests.EditMode.Plays
             play.reformSeconds = 2f;
             play.answerSeconds = 3f;
             call = new PlayCall(rival, new WavePlay[] { play }, new System.Random(1));
+            call.Join(Track(new GameObject("minion")).AddComponent<Ship>());
         }
 
         [TearDown]
@@ -42,16 +44,16 @@ namespace Tests.EditMode.Plays
             play.read = PlayRead.A;
             Assert.AreEqual(PlayStage.Imposing, call.Stage);
 
-            call.Command(Pose(), Pose(), 5f);
+            Command(5f);
             Assert.AreEqual(PlayStage.Imposing, call.Stage);
 
-            call.Command(Pose(), Pose(), 5f);
+            Command(5f);
             Assert.AreEqual(PlayStage.Committing, call.Stage);
 
-            call.Command(Pose(), Pose(), 5f + play.readDelay - 0.5f);
+            Command(5f + play.readDelay - 0.5f);
             Assert.AreEqual(PlayStage.Committing, call.Stage);
 
-            call.Command(Pose(), Pose(), 5f + play.readDelay);
+            Command(5f + play.readDelay);
             Assert.AreEqual(PlayStage.AnswerA, call.Stage);
         }
 
@@ -59,22 +61,22 @@ namespace Tests.EditMode.Plays
         public void AnswerB_Reforms_ThenImposesAgain()
         {
             play.read = PlayRead.B;
-            call.Command(Pose(), Pose(), 0f);
-            call.Command(Pose(), Pose(), 0f);
+            Command(0f);
+            Command(0f);
             var answerAt = play.readDelay;
-            call.Command(Pose(), Pose(), answerAt);
+            Command(answerAt);
             Assert.AreEqual(PlayStage.AnswerB, call.Stage);
 
             var reformAt = answerAt + play.answerSeconds;
-            call.Command(Pose(), Pose(), reformAt - 0.5f);
+            Command(reformAt - 0.5f);
             Assert.AreEqual(PlayStage.AnswerB, call.Stage);
-            call.Command(Pose(), Pose(), reformAt);
+            Command(reformAt);
             Assert.AreEqual(PlayStage.Reforming, call.Stage);
 
             var imposeAt = reformAt + play.reformSeconds;
-            call.Command(Pose(), Pose(), imposeAt - 0.5f);
+            Command(imposeAt - 0.5f);
             Assert.AreEqual(PlayStage.Reforming, call.Stage);
-            call.Command(Pose(), Pose(), imposeAt);
+            Command(imposeAt);
             Assert.AreEqual(PlayStage.Imposing, call.Stage);
         }
 
@@ -82,8 +84,8 @@ namespace Tests.EditMode.Plays
         public void LoseTarget_Searches_AndTheNextCommandImposesWithFreshClocks()
         {
             play.read = PlayRead.A;
-            call.Command(Pose(), Pose(), 0f);
-            call.Command(Pose(), Pose(), 0f);
+            Command(0f);
+            Command(0f);
             Assert.AreEqual(PlayStage.Committing, call.Stage);
 
             call.LoseTarget();
@@ -92,17 +94,17 @@ namespace Tests.EditMode.Plays
             Assert.AreEqual(PlayStage.Searching, call.Stage);
 
             const float restart = 40f;
-            call.Command(Pose(), Pose(), restart);
+            Command(restart);
             Assert.AreEqual(PlayStage.Imposing, call.Stage);
             var view = call.View(Pose(), Pose(), restart);
             Assert.AreEqual(0f, view.stageSeconds, 1e-4f);
             Assert.AreEqual(0f, view.imposedSeconds, 1e-4f);
 
-            call.Command(Pose(), Pose(), restart);
+            Command(restart);
             Assert.AreEqual(PlayStage.Committing, call.Stage);
-            call.Command(Pose(), Pose(), restart + play.readDelay - 0.5f);
+            Command(restart + play.readDelay - 0.5f);
             Assert.AreEqual(PlayStage.Committing, call.Stage);
-            call.Command(Pose(), Pose(), restart + play.readDelay);
+            Command(restart + play.readDelay);
             Assert.AreEqual(PlayStage.AnswerA, call.Stage);
         }
 
@@ -119,7 +121,11 @@ namespace Tests.EditMode.Plays
             return item;
         }
 
+        private void Command(float now) => call.Command(Pose(), Target(), now, 10f);
+
         private static Kinematics Pose() => new(Vector2.zero, Vector2.zero, 0f, 0f, 0f);
+
+        private static Kinematics Target() => new(new Vector2(40f, 0f), Vector2.zero, 0f, 0f, 0f);
 
         private sealed class ScriptedPlay : WavePlay
         {
@@ -128,14 +134,13 @@ namespace Tests.EditMode.Plays
 
             internal override float AnswerSeconds => answerSeconds;
 
-            internal override PlayRead Read(in PlayView view) => read;
+            internal override PlayRead Read(in PlayView view, Formation frame, float now) => read;
 
-            internal override PlayOrder MinionOrder(in PlayView view, in Kinematics self, int rank, float speed) =>
-                new PlayOrder(Vector2.zero, false);
+            internal override Vector2 LocalSlot(in PlayView view, int rank) => Vector2.zero;
+
+            internal override bool Engages(in PlayView view, int rank) => false;
 
             internal override PlayOrder? RivalOrder(in PlayView view, float speed) => null;
-
-            internal override Vector2 Slot(in PlayView view, int rank) => view.rival.pos;
         }
     }
 }

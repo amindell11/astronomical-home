@@ -213,7 +213,7 @@ namespace AI
             if (Gunner) Gunner.Fire(engagePrimary, engageSecondary);
         }
 
-        /// <summary>Opens one decision and hands each lane to its own consumer; nothing consumes the decision whole. Every referent resolves once here — anchor and rock seats alike — so the nav and fire lanes cannot aim at different moments of the same tick, and a held decision re-resolves fresh each tick (extrapolation only ever bridges one tick).</summary>
+        /// <summary>Opens one decision and hands each lane to its own consumer; nothing consumes the decision whole. Every referent resolves once here — the anchor, the rock seats, and a formation station's velocity hold — so the nav and fire lanes cannot aim at different moments of the same tick, and a held decision re-resolves fresh each tick (extrapolation only ever bridges one tick).</summary>
         private void Route(BrainDecision? decision)
         {
             var concealed = false;
@@ -241,7 +241,7 @@ namespace AI
             var seat1 = ResolveRock(nav.rockSeat1);
             var seat2 = ResolveRock(nav.rockSeat2);
             var seat3 = ResolveRock(nav.rockSeat3);
-            Navigator.ApplyObjective(nav, anchor, seat1, seat2, seat3);
+            Navigator.ApplyObjective(nav.station != null ? HoldStation(nav) : nav, anchor, seat1, seat2, seat3);
             engagePrimary = decided.engagePrimary;
             engageSecondary = decided.engageSecondary;
             boost = decided.boost;
@@ -272,6 +272,15 @@ namespace AI
             }
             else if (nav.hasAnchor) Gunner.Aim(anchor);
             else Gunner.HoldFire();
+        }
+
+        // The POS ring saturates and damps nothing, so a moving slot is chased on the velocity channel.
+        private NavObjective HoldStation(in NavObjective nav)
+        {
+            var slot = nav.station.Snapshot(Time.time);
+            var offset = new Vector2(slot.pos.x, slot.pos.y) - control.Ship.Kinematics.pos;
+            var velocity = new Vector2(slot.vel.x, slot.vel.y) + nav.station.gain * offset;
+            return nav.HoldingAt(Vector2.ClampMagnitude(velocity, control.Ship.Dynamics.maxSpeed));
         }
 
         private bool AnchorConcealed() =>

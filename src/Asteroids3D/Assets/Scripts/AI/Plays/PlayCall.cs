@@ -1,16 +1,20 @@
 using System;
 using System.Collections.Generic;
+using AI.Formations;
 using Movement;
 using Ships;
+using UnityEngine;
+using Random = System.Random;
 
 namespace AI.Plays
 {
     /// <summary>
-    /// The play one wave shares. The rival advances the read; the wave's ships take their orders from here.
+    /// The play one wave shares. It owns the formation frame: the rival advances the read and the frame, and the ships hold stations in it.
     /// </summary>
     public sealed class PlayCall
     {
         private readonly List<Ship> members = new();
+        private readonly Dictionary<Ship, FormationStation> stations = new();
         private readonly Random random;
         private bool clocked;
         private float imposeStart;
@@ -19,7 +23,6 @@ namespace AI.Plays
         private float answeredFor;
         private PlayRead read;
         private Ship spotted;
-        private UnityEngine.Vector2 bearing;
 
         public PlayCall(Ship rival, WavePlay[] book, Random random)
         {
@@ -34,9 +37,11 @@ namespace AI.Plays
 
         internal Ship Rival { get; }
         internal WavePlay Play { get; }
+        internal Formation Frame { get; } = new();
         internal PlayStage Stage { get; private set; }
         internal int Mirror { get; private set; }
         internal IReadOnlyList<Ship> Members => members;
+        internal bool Idle => Flying == 0;
 
         internal bool Broken => !Rival || !Rival.gameObject.activeInHierarchy;
 
@@ -82,51 +87,90 @@ namespace AI.Plays
                 : Stage is PlayStage.AnswerA or PlayStage.AnswerB or PlayStage.Reforming
                     ? frozenImposed
                     : now - imposeStart;
-            return new PlayView(rival, target, Stage, stageSeconds, imposedSeconds, Mirror, Flying, read,
-                answeredFor, clocked ? bearing : (target.pos - rival.pos).normalized);
+            return new PlayView(rival, target, Stage, stageSeconds, imposedSeconds, Mirror, Flying, read, answeredFor);
         }
 
-        internal void Command(in Kinematics rival, in Kinematics target, float now)
+        internal void Command(in Kinematics rival, in Kinematics target, float now, float maxSpeed)
         {
+            if (Flying == 0)
+            {
+                clocked = false;
+                return;
+            }
+
             if (!clocked || Stage == PlayStage.Searching)
-            {
                 BeginImpose(now, rival, target);
-                return;
-            }
-
-            if (Stage == PlayStage.Imposing)
+            else if (Stage == PlayStage.Imposing)
             {
-                var taken = Play.Read(View(rival, target, now));
-                if (taken == PlayRead.None) return;
-                read = taken;
-                Enter(PlayStage.Committing, now);
-                return;
+                var taken = Play.Read(View(rival, target, now), Frame, now);
+                if (taken != PlayRead.None)
+                {
+                    read = taken;
+                    Enter(PlayStage.Committing, now);
+                }
             }
-
-            if (Stage == PlayStage.Committing)
+            else if (Stage == PlayStage.Committing)
             {
-                if (now - stageStart < Play.readDelay) return;
-                frozenImposed = now - imposeStart;
-                if (read != PlayRead.A && read != PlayRead.B)
-                    throw new InvalidOperationException("A committing play has no read.");
-                Enter(read == PlayRead.A ? PlayStage.AnswerA : PlayStage.AnswerB, now);
-                return;
+                if (now - stageStart >= Play.readDelay)
+                {
+                    frozenImposed = now - imposeStart;
+                    if (read != PlayRead.A && read != PlayRead.B)
+                        throw new InvalidOperationException("A committing play has no read.");
+                    Enter(read == PlayRead.A ? PlayStage.AnswerA : PlayStage.AnswerB, now);
+                }
             }
-
-            if (Stage == PlayStage.AnswerA || Stage == PlayStage.AnswerB)
+            else if (Stage == PlayStage.AnswerA || Stage == PlayStage.AnswerB)
             {
-                if (now - stageStart < Play.AnswerSeconds) return;
-                answeredFor = now - stageStart;
-                Enter(PlayStage.Reforming, now);
-                return;
+                if (now - stageStart >= Play.AnswerSeconds)
+                {
+                    answeredFor = now - stageStart;
+                    Enter(PlayStage.Reforming, now);
+                }
             }
-
-            if (Stage != PlayStage.Reforming)
+            else if (Stage == PlayStage.Reforming)
+            {
+                if (now - stageStart >= Play.reformSeconds)
+                {
+                    Mirror = random.Next(2) == 0 ? -1 : 1;
+                    BeginImpose(now, rival, target);
+                }
+            }
+            else
                 throw new InvalidOperationException($"A play call cannot be commanded while {Stage}.");
-            if (now - stageStart < Play.reformSeconds) return;
-            Mirror = random.Next(2) == 0 ? -1 : 1;
-            BeginImpose(now, rival, target);
+
+            if (Stage == PlayStage.Searching) return;
+
+            var origin = Frame.ToWorld(Vector2.zero, now);
+            var radialFrom = (origin - target.pos).sqrMagnitude <= 0f ? rival.pos : origin;
+            var offTarget = radialFrom - target.pos;
+            if (offTarget.sqrMagnitude <= 0f)
+                throw new InvalidOperationException("A formation standoff needs a direction off the target.");
+            var goal = target.pos + offTarget.normalized * Play.standoff;
+            var heldStill = Stage is PlayStage.AnswerA or PlayStage.AnswerB;
+            Frame.Advance(now, goal, HeadingToward(radialFrom, target.pos),
+                heldStill ? 0f : Play.frameSpeed * maxSpeed,
+                heldStill ? 0f : Play.frameTurnRate);
         }
+
+        internal FormationStation StationFor(Ship ship, in Kinematics rival, in Kinematics target, float now)
+        {
+            if (!ship)
+                throw new ArgumentException("A formation station needs a ship.", nameof(ship));
+            var rank = ship == Rival ? 0 : RankOf(ship);
+            var local = Play.LocalSlot(View(rival, target, now), rank);
+            if (!stations.TryGetValue(ship, out var station))
+            {
+                station = new FormationStation(Frame, local, Play.holdGain);
+                stations.Add(ship, station);
+                return station;
+            }
+
+            station.MoveTo(local, Play.holdGain);
+            return station;
+        }
+
+        internal Vector2 SlotPoint(int rank, in Kinematics rival, in Kinematics target, float now) =>
+            Frame.ToWorld(Play.LocalSlot(View(rival, target, now), rank), now);
 
         internal void LoseTarget()
         {
@@ -147,7 +191,7 @@ namespace AI.Plays
 
         private void BeginImpose(float now, in Kinematics rival, in Kinematics target)
         {
-            bearing = (target.pos - rival.pos).normalized;
+            Frame.Place(rival.pos, HeadingToward(rival.pos, target.pos), now);
             Stage = PlayStage.Imposing;
             imposeStart = now;
             stageStart = now;
@@ -159,6 +203,14 @@ namespace AI.Plays
         {
             Stage = stage;
             stageStart = now;
+        }
+
+        private static float HeadingToward(Vector2 from, Vector2 to)
+        {
+            var toward = to - from;
+            if (toward.sqrMagnitude <= 0f)
+                throw new InvalidOperationException("A formation heading needs a direction.");
+            return Mathf.Atan2(-toward.x, toward.y) * Mathf.Rad2Deg;
         }
     }
 }

@@ -1,6 +1,6 @@
 using System;
+using AI.Formations;
 using AI.Pilots;
-using Movement;
 using UnityEngine;
 
 namespace AI.Plays
@@ -34,31 +34,41 @@ namespace AI.Plays
 
         internal override float AnswerSeconds => answerSeconds;
 
-        internal override PlayRead Read(in PlayView view)
+        internal override PlayRead Read(in PlayView view, Formation frame, float now)
         {
             if (view.minions == 0) return PlayRead.None;
-            var free = Slot(view, view.minions);
-            var hinge = view.rival.pos;
+            var free = frame.ToWorld(LocalSlot(view, view.minions), now);
+            var hinge = frame.ToWorld(Vector2.zero, now);
             var atFree = Vector2.Distance(view.target.pos, free);
             var atHinge = Vector2.Distance(view.target.pos, hinge);
             if (atFree > readRange && atHinge > readRange) return PlayRead.None;
             return atFree < atHinge ? PlayRead.A : PlayRead.B;
         }
 
-        internal override PlayOrder MinionOrder(in PlayView view, in Kinematics self, int rank, float speed)
+        internal override Vector2 LocalSlot(in PlayView view, int rank)
         {
-            // A dropped play searches; the wall angle is only for a live impose.
-            if (view.stage == PlayStage.Searching)
-            {
-                var rival = view.rival;
-                return SearchOrder(rival, self, rank, speed);
-            }
+            if (rank == 0) return Vector2.zero;
+            var radians = Angle(view) * Mathf.Deg2Rad;
+            return new Vector2(view.mirror * Mathf.Cos(radians), Mathf.Sin(radians)) * (rank * spacing);
+        }
 
-            var velocity = Vector2.ClampMagnitude(view.rival.vel + (Slot(view, rank) - self.pos), speed);
-            var engages = view.stage != PlayStage.Reforming
-                && (view.stage == PlayStage.AnswerA || view.stage == PlayStage.AnswerB
-                    || Mathf.FloorToInt(view.imposedSeconds / rippleSlot) % Mathf.Max(view.minions, 1) == rank - 1);
-            return new PlayOrder(velocity, engages);
+        internal override bool Engages(in PlayView view, int rank)
+        {
+            if (rank == 0) return true;
+            switch (view.stage)
+            {
+                case PlayStage.Reforming:
+                case PlayStage.Searching:
+                    return false;
+                case PlayStage.AnswerA:
+                case PlayStage.AnswerB:
+                    return true;
+                case PlayStage.Imposing:
+                case PlayStage.Committing:
+                    return Mathf.FloorToInt(view.imposedSeconds / rippleSlot) % Mathf.Max(view.minions, 1) == rank - 1;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(view.stage), view.stage, null);
+            }
         }
 
         internal override PlayOrder? RivalOrder(in PlayView view, float speed)
@@ -67,15 +77,6 @@ namespace AI.Plays
             var rival = view.rival;
             var target = view.target;
             return new PlayOrder(RangerBrain.HoldRangeVelocity(rival, target, 0f, speed), engages: true);
-        }
-
-        internal override Vector2 Slot(in PlayView view, int rank)
-        {
-            var toTarget = view.bearing;
-            var axis = Vector2.Perpendicular(toTarget) * view.mirror;
-            var radians = Angle(view) * Mathf.Deg2Rad;
-            var dir = axis * Mathf.Cos(radians) + toTarget * Mathf.Sin(radians);
-            return view.rival.pos + dir * rank * spacing;
         }
 
         private float Angle(in PlayView view)

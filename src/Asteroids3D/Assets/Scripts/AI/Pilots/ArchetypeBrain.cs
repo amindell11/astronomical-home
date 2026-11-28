@@ -15,7 +15,7 @@ namespace AI.Pilots
 {
     /// <summary>The one scripted opponent component: target validity, the 5 Hz recompute cache, the missile evasion blended over the law, and the border tangent-steer world-velocity pack. The matrix lane Configures a pinned target and flies <see cref="OpponentArchetype"/>; an authored pilot serializes the same fields and can instead track the context's enemy.
     /// With that enemy gone, a live-targeting pilot roams around its last live position (the wreck) through held waypoints. A lost enemy, still alive and not concealed, is circled for its laps and then recalled once. A dead one is circled only when the temper circles the wreck, then wanders, and otherwise wanders from the start.
-    /// A pilot with tactics settings never reads <c>archetype</c>. Its temper names its home tactic, how it roams, and what it does when hurt. <see cref="TacticRules"/> picks the tactic from the ship's situation, and the ship flies one of the same laws through the same evasion and border pack. A ship that jumps out flees past the border and asks to jump beyond its temper's distance. A temper that ambushes cloaks and strikes when its keystone is ready, and one that holds the line keeps its place beside its leader. A minion whose leader is gone flies its wounded response, or regroups when its temper says so: it flees guns cold and asks to jump past its temper's distance. A minion that regroups or jumps out keeps fleeing the target's last live position while the target is out of sight. A ship in a wave play flies its rival's orders, and the rival runs the play's read.</summary>
+    /// A pilot with tactics settings never reads <c>archetype</c>. Its temper names its home tactic, how it roams, and what it does when hurt. <see cref="TacticRules"/> picks the tactic from the ship's situation, and the ship flies one of the same laws through the same evasion and border pack. A ship that jumps out flees past the border and asks to jump beyond its temper's distance. A temper that ambushes cloaks and strikes when its keystone is ready, and one that holds the line keeps its place beside its leader. A minion whose leader is gone flies its wounded response, or regroups when its temper says so: it flees guns cold and asks to jump past its temper's distance. A minion that regroups or jumps out keeps fleeing the target's last live position while the target is out of sight. A ship in a wave play holds its station in the formation; the rival runs the read, holds its own station, and flies free while it answers or the wave has no minions.</summary>
     public sealed class ArchetypeBrain : Brain
     {
         private const int RecomputeIntervalTicks = 10;
@@ -350,33 +350,42 @@ namespace AI.Pilots
                 var me = Situation.Myself(ctx);
                 if (me == call.Rival)
                 {
-                    call.Command(self, target.Kinematics, Time.time);
-                    var rivalOrder = call.Play.RivalOrder(call.View(self, target.Kinematics, Time.time), maxSpeed);
-                    if (rivalOrder.HasValue)
+                    call.Command(self, target.Kinematics, Time.time, maxSpeed);
+                    if (!call.Idle)
                     {
-                        if (CurrentTactic != Tactic.Charge)
+                        var rivalOrder = call.Play.RivalOrder(call.View(self, target.Kinematics, Time.time), maxSpeed);
+                        if (rivalOrder.HasValue)
                         {
-                            CurrentTactic = Tactic.Charge;
-                            tacticTick = tickCounter;
+                            if (CurrentTactic != Tactic.Charge)
+                            {
+                                CurrentTactic = Tactic.Charge;
+                                tacticTick = tickCounter;
+                            }
+
+                            return Pack(ctx.Self, new ManeuverStep(rivalOrder.Value.velocity, rivalOrder.Value.engages));
                         }
 
-                        return Pack(ctx.Self, new ManeuverStep(rivalOrder.Value.velocity, rivalOrder.Value.engages));
+                        if (call.Stage is PlayStage.Imposing or PlayStage.Committing or PlayStage.Reforming)
+                            return HoldStation(call, me, self, target.Kinematics, 0, in situation);
                     }
                 }
                 else
                 {
-                    if (call.Stage == PlayStage.Searching)
-                        call.Spot(target);
-                    var rival = call.Rival.Kinematics;
-                    var order = call.Play.MinionOrder(call.View(rival, target.Kinematics, Time.time), self,
-                        call.RankOf(me), speed);
                     if (CurrentTactic != Tactic.HoldLine)
                     {
                         CurrentTactic = Tactic.HoldLine;
                         tacticTick = tickCounter;
                     }
 
-                    return Pack(ctx.Self, new ManeuverStep(order.velocity, order.engages && situation.alliesInLane == 0));
+                    var rival = call.Rival.Kinematics;
+                    if (call.Stage == PlayStage.Searching)
+                    {
+                        call.Spot(target);
+                        var order = call.Play.SearchOrder(rival, self, call.RankOf(me), speed);
+                        return Pack(ctx.Self, new ManeuverStep(order.velocity, order.engages && situation.alliesInLane == 0));
+                    }
+
+                    return HoldStation(call, me, rival, target.Kinematics, call.RankOf(me), in situation);
                 }
             }
 
@@ -390,6 +399,17 @@ namespace AI.Pilots
                 gunRange, flankSide, ctx.Place, wounded);
             var step = maneuvers[(int)tactic].Fly(in frame);
             return Pack(ctx.Self, in step);
+        }
+
+        private BrainDecision HoldStation(PlayCall call, Ship me, in Kinematics rival, in Kinematics targetKinematics,
+            int rank, in Situation situation)
+        {
+            var now = Time.time;
+            var station = call.StationFor(me, rival, targetKinematics, now);
+            var nav = NavObjective.Anchored(target.Id).Station(station).Facing(0f, 1f);
+            var engages = call.Play.Engages(call.View(rival, targetKinematics, now), rank)
+                && situation.alliesInLane == 0;
+            return new BrainDecision(nav, engages, engages);
         }
 
         private Maneuver[] BuildManeuvers()
