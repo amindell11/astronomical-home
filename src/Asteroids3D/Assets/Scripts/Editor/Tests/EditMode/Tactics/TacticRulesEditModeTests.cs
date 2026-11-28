@@ -34,10 +34,11 @@ namespace Tests.EditMode.Tactics
         // 15 u sits inside the target's 20 u guns, so the cone alone decides exposure.
         private static Situation Fight(float shield = Full, float sinceHit = Fresh, int allies = 0,
             bool openSide = false, bool inCone = false, bool hasLeader = false, bool concealed = false,
-            bool kitReady = false) =>
+            bool kitReady = false, bool mineReady = false, bool mineLive = false, bool stalled = false) =>
             new(shield, 1f, sinceHit, hasTarget: true, distance: 15f, targetRange: 20f, inTargetsCone: inCone,
                 alliesInLane: allies, openSide: openSide ? Vector2.right : Vector2.zero,
-                hasLeader: hasLeader, selfConcealed: concealed, kitReady: kitReady);
+                hasLeader: hasLeader, selfConcealed: concealed, kitReady: kitReady,
+                mineReady: mineReady, mineLive: mineLive, targetStalled: stalled);
 
         private Tactic Pick(in Situation situation, bool wounded) =>
             TacticRules.Next(Tactic.AttackRun, Fresh, situation, settings, wounded);
@@ -318,6 +319,66 @@ namespace Tests.EditMode.Tactics
             Assert.AreEqual(Tactic.BreakOff,
                 Pick(Fight(hasLeader: true, kitReady: true, concealed: true), wounded: true),
                 "a wounded break off wins over ambush and the line");
+        }
+
+        [Test]
+        public void MineLayer_WithAReadyMine_PicksTheMineRunOverAmbush_AndAmbushesWithoutOne()
+        {
+            settings.ambushes = true;
+            settings.laysMines = true;
+
+            Assert.AreEqual(Tactic.MineRun, Pick(Fight(kitReady: true, mineReady: true), wounded: false));
+            Assert.AreEqual(Tactic.MineRun, Pick(Fight(concealed: true, mineReady: true), wounded: false));
+            Assert.AreEqual(Tactic.Ambush, Pick(Fight(kitReady: true), wounded: false), "no mine ready, it ambushes");
+            Assert.AreEqual(Tactic.BreakOff, Pick(Fight(kitReady: true, mineReady: true), wounded: true),
+                "the wounded rules come first");
+        }
+
+        [Test]
+        public void MineLayer_TurnsAnAttackRunOnAStalledTarget_BeforeTheMineRun()
+        {
+            settings.ambushes = true;
+            settings.laysMines = true;
+            settings.home = Tactic.StandOff;
+
+            Assert.AreEqual(Tactic.AttackRun,
+                Pick(Fight(kitReady: true, mineReady: true, stalled: true), wounded: false));
+            Assert.AreEqual(Tactic.AttackRun,
+                TacticRules.Next(Tactic.MineRun, 10f, Fight(concealed: true, stalled: true), settings, wounded: false),
+                "a stalled target ends the run, hidden or not");
+        }
+
+        [Test]
+        public void WithoutLayingMines_MineReadsChangeNothing()
+        {
+            settings.ambushes = true;
+
+            Assert.AreEqual(Tactic.Ambush,
+                Pick(Fight(kitReady: true, mineReady: true, stalled: true), wounded: false));
+            Assert.AreEqual(Tactic.AttackRun,
+                Pick(Fight(mineLive: true), wounded: false));
+        }
+
+        [Test]
+        public void MineRun_HoldsWhileHidden_AndWithTheMineOutForTheMineHold_ThenEnds()
+        {
+            settings.ambushes = true;
+            settings.laysMines = true;
+            settings.mineHold = 3f;
+            var past = settings.minimumHold + settings.mineHold + 1f;
+
+            Assert.AreEqual(Tactic.MineRun,
+                TacticRules.Next(Tactic.MineRun, past, Fight(concealed: true), settings, wounded: false));
+            Assert.AreEqual(Tactic.MineRun,
+                TacticRules.Next(Tactic.MineRun, past, Fight(mineLive: true), settings, wounded: false,
+                    secondsSinceDrop: settings.mineHold - 0.1f));
+            Assert.AreEqual(Tactic.AttackRun,
+                TacticRules.Next(Tactic.MineRun, past, Fight(mineLive: true), settings, wounded: false,
+                    secondsSinceDrop: settings.mineHold),
+                "the run ends with its mine hold");
+            Assert.AreEqual(Tactic.AttackRun,
+                TacticRules.Next(Tactic.MineRun, past, Fight(), settings, wounded: false),
+                "shown with no mine out and no kit, the run ends");
         }
     }
 }

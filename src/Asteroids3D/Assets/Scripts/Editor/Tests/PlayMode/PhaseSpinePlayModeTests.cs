@@ -231,7 +231,7 @@ namespace Tests.PlayMode
                 pilot = pilot,
                 scale = new ShipScale(0.75f, 1f, 1f, 1f, 0.7f),
             };
-            faction.elite = new FactionElite { ship = crimson };
+            faction.elite = new FactionElite { ship = crimson, pilot = pilot };
             var profile = TrackAsset(ScriptableObject.CreateInstance<EliteProfile>());
             profile.name = "TestElite";
             profile.Configure(new ShipScale(1.5f, 1f, 1f, 1f, 1f), crimson.Weapons.PrimaryMountPrefab);
@@ -241,7 +241,7 @@ namespace Tests.PlayMode
             directorGO.transform.SetParent(sectorGO.transform, false);
             var director = directorGO.AddComponent<WaveDirector>();
             var elite = directorGO.AddComponent<EliteEncounter>();
-            elite.Configure(sectorFaction, pilot, pilot);
+            elite.Configure(sectorFaction, pilot);
             var row = new SectorEntry
             {
                 faction = faction,

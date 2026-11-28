@@ -52,6 +52,16 @@ namespace AI.Tactics
         [Tooltip("Seconds the ambush holds after the ship shows: its strike, guns hot.")]
         [Min(0f)] public float ambushHold = 4f;
 
+        [Header("Mines")]
+        [Tooltip("With an ion mine in its ordnance slot, flies the mine run whenever a mine is ready and its keystone can hide it, and turns on a stalled target. Needs 'ambushes', since the run hides with the keystone.")]
+        public bool laysMines;
+        [Tooltip("Units: drops the mine once the target is this close behind it.")]
+        [Min(0f)] public float dropBehind = 6f;
+        [Tooltip("Units past the target the ship aims for while hidden, so it passes over them.")]
+        [Min(0f)] public float passBeyond = 6f;
+        [Tooltip("Seconds the run holds after the drop, flying away so a chaser crosses the mine.")]
+        [Min(0f)] public float mineHold = 3f;
+
         [Header("Plays")]
         [Tooltip("The wave plays this pilot calls when it leads a wave. Empty, its wave flies without one.")]
         public WavePlay[] plays = Array.Empty<WavePlay>();
@@ -93,6 +103,10 @@ namespace AI.Tactics
                 throw new InvalidOperationException($"{name}: a ship cannot make holding the line its home tactic");
             if (home == Tactic.Ambush)
                 throw new InvalidOperationException($"{name}: a ship cannot make ambushing its home tactic");
+            if (home == Tactic.MineRun)
+                throw new InvalidOperationException($"{name}: a ship cannot make its mine run its home tactic");
+            if (laysMines && !ambushes)
+                throw new InvalidOperationException($"{name}: a ship that lays mines must ambush, since its mine run hides with the keystone");
         }
     }
 }
