@@ -6,6 +6,7 @@ using Movement;
 using Ships.Command;
 using Ships.Damage;
 using UnityEngine;
+using Ships.Presentation;
 
 namespace Ships.Keystones
 {
@@ -15,7 +16,8 @@ namespace Ships.Keystones
     /// every fixed step with the activation bit. The cooldown runs on the kit's own fixed-step clock,
     /// never <c>Time.time</c>, so pacing replays identically across respawns and arenas. A kit's
     /// effects beyond what its steps push on the ship are state on the kit that other systems observe; the
-    /// ship hands it what it owns (contacts, blocked hits, its own shots), and the kit decides what pays. An AI
+    /// ship hands it what it owns (contacts, blocked hits, its own shots), and the kit decides what pays; words
+    /// it pops go out on <see cref="Popped"/>, which the ship forwards to its word channel. An AI
     /// commander also reads the kit's sight, which can fire it beside the brain's own request. A ship that
     /// should arrive with the kit already running calls <see cref="ActivateOnArrival"/> before its first step.
     /// Design: https://github.com/amindell11/astronomical-home/issues/1028
@@ -47,6 +49,15 @@ namespace Ships.Keystones
         public float CooldownRemaining => Mathf.Max(0f, readyAt - clock);
         public float CooldownPct => cooldown > 0f ? CooldownRemaining / cooldown : 0f;
         public int Activations { get; private set; }
+
+        /// <summary>Presses the kit's press tell plays for: its activations, and any follow-up it takes on cooldown.</summary>
+        public virtual int TelledPresses => Activations;
+
+        /// <summary>Whether the kit is holding open a window for a follow-up press, which the keystone gauge shows.</summary>
+        public virtual bool FollowUpOpen => false;
+
+        /// <summary>Times the kit has refunded its whole cooldown, which its tell shows.</summary>
+        public int Refunds { get; private set; }
 
         /// <summary>The held keystone mods that land on this kit.</summary>
         public HeldBehaviours Behaviours { get; } = new();
@@ -88,6 +99,11 @@ namespace Ships.Keystones
 
         /// <summary>Multiplier on every hit the ship's own shots deal, fixed as each shot leaves.</summary>
         public virtual float ShotDamageScale => 1f;
+
+        /// <summary>The word each of the ship's own shots pops where it hits, fixed as each shot leaves; null for none.</summary>
+        public virtual Word? ShotWord => null;
+
+        public event Action<Word, Vector3> Popped;
 
         /// <summary>The largest scales the kit ever reports, so anything sized once at spawn covers them.</summary>
         public virtual float PeakSpeedScale => 1f;
@@ -145,6 +161,7 @@ namespace Ships.Keystones
             Activations = 0;
             PaidActivations = 0;
             Hits = 0;
+            Refunds = 0;
             creditedActivation = 0;
             OnReset();
         }
@@ -177,7 +194,15 @@ namespace Ships.Keystones
         protected void ShortenCooldown(float secondsFromActivation) =>
             readyAt = Mathf.Min(readyAt, activatedAt + secondsFromActivation);
 
+        protected void RefundCooldown()
+        {
+            ShortenCooldown(0f);
+            Refunds++;
+        }
+
         protected void RestartCooldown() => readyAt = clock + cooldown;
+
+        protected void Pop(Word word, Vector3 at) => Popped?.Invoke(word, at);
 
         /// <summary>Whether the collider belongs to a ship on another team than the host's.</summary>
         protected bool TryEnemy(Collider collider, out Ship enemy)
