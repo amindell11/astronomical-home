@@ -16,7 +16,7 @@ namespace Game.Preview.Targets
         private string sendResult;
 
         public override string Name => "Wave plays";
-        public override IReadOnlyList<PreviewEntry> Entries { get; } = new[] { PreviewEntry.Combat };
+        public override IReadOnlyList<PreviewEntry> Entries { get; } = new[] { PreviewEntry.FormationLab, PreviewEntry.Combat };
 
         // Both plays always, so a mid-play drill toggle never shows an uncaptured asset.
         public override IEnumerable<ScriptableObject> Profiles(GameHost game) =>
@@ -25,8 +25,8 @@ namespace Game.Preview.Targets
         public override void DrawControls(PreviewHost host)
         {
             EditorGUILayout.HelpBox(
-                "Pick the Bastion sector in Combat's Sector dropdown. Turn the drill on, then " +
-                "\"Send a wave now\"; the next wave flies the drill. Turn the gizmo on and watch " +
+                "Fly the Formation lab entry: an empty Bastion field where no wave comes on its own. " +
+                "Turn the drill on, then press \"Send a wave now\"; the wave flies the drill. Turn the gizmo on and watch " +
                 "the Scene view beside the Game view. [ and ] halve and double time, \\ restores it.",
                 MessageType.None);
             EditorGUI.BeginChangeCheck();

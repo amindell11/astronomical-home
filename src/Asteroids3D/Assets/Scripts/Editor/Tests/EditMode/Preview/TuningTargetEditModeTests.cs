@@ -117,7 +117,7 @@ namespace Tests.EditMode.Preview
         }
 
         [Test]
-        public void WavePlaysTarget_RunsCombat_AndListsTheShieldWall()
+        public void WavePlaysTarget_RunsTheFormationLabThenCombat_AndListsTheShieldWall()
         {
             var shieldWall = AssetDatabase.LoadAssetAtPath<ShieldWall>("Assets/Settings/AI/Plays/ShieldWall.asset");
             var temper = AssetDatabase.LoadAssetAtPath<TacticsSettings>(
@@ -128,7 +128,7 @@ namespace Tests.EditMode.Preview
             Assert.IsTrue(drill, "Assets/Settings/AI/Plays/FormationDrill.asset");
 
             var target = Target<WavePlaysTarget>();
-            Assert.That(target.Entries, Is.EqualTo(new[] { PreviewEntry.Combat }));
+            Assert.That(target.Entries, Is.EqualTo(new[] { PreviewEntry.FormationLab, PreviewEntry.Combat }));
             var profiles = target.Profiles(game).ToArray();
             Assert.That(profiles, Has.Member(shieldWall));
             Assert.That(profiles, Has.Member(drill));
