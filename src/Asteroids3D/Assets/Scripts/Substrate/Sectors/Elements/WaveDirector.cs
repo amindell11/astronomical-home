@@ -251,7 +251,7 @@ namespace Substrate.Sectors.Elements
         {
             if (!hero || phases.Length == 0) return false;
             var drawn = Draw(phases[Phase.Index]);
-            return Send(drawn.HasValue ? drawn.Value : 2);
+            return Send(drawn.HasValue ? drawn.Value : minionCap);
         }
 
         private bool Send(int drawn)

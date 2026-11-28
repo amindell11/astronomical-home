@@ -8,6 +8,7 @@ using Movement;
 using NUnit.Framework;
 using Ships;
 using Ships.Registry;
+using Tests.Common;
 using UnityEngine;
 
 namespace Tests.EditMode.Plays
@@ -65,7 +66,7 @@ namespace Tests.EditMode.Plays
             var frame = new Formation();
             frame.Place(Vector2.zero, 0f, 0f);
             frame.Advance(1f, new Vector2(0f, 40f), 0f, 12f, 0f);
-            var station = new FormationStation(frame, Vector2.zero, 1f);
+            var station = new FormationStation(frame, Vector2.zero);
 
             var at = station.Snapshot(1f);
             var later = station.Snapshot(2f);
@@ -76,21 +77,38 @@ namespace Tests.EditMode.Plays
         }
 
         [Test]
-        public void Station_IsNotIdle_AndHoldsThroughThePlanarVelocity()
+        public void Station_ArmsPosAndVelOnReferentOne_AndPushesRocksToSeatTwo()
         {
             var frame = new Formation();
             frame.Place(Vector2.zero, 0f, 0f);
-            var station = new FormationStation(frame, Vector2.zero, 1f);
-            var held = (NavObjective)NavObjective.Anchored(new ShipId(1)).Station(station).Facing(0f, 1f);
-            var velocity = new Vector2(3f, -2f);
+            var station = new FormationStation(frame, Vector2.zero);
+            var rock = TestRocks.Spawn(new Vector2(5f, 0f));
+            Track(rock.gameObject);
 
-            var holding = held.HoldingAt(velocity);
+            var held = (NavObjective)NavObjective.Anchored(new ShipId(1))
+                .Station(station, 2f, 0.5f)
+                .Facing(0f, 0.3f)
+                .Position(AsteroidRef.Of(rock), 0f, 0f, 0f, 1f);
 
             Assert.IsFalse(held.IsIdle);
-            Assert.IsTrue(holding.hasPlanarVelocity);
-            Assert.AreEqual(velocity, holding.planarVelocity);
-            Assert.IsTrue(holding.sentence.aim.armed);
-            Assert.IsFalse(holding.sentence.pos.armed);
+            Assert.IsFalse(held.hasPlanarVelocity);
+            Assert.AreSame(station, held.station);
+            Assert.IsTrue(held.sentence.vel.armed);
+            Assert.AreEqual(1, held.sentence.vel.referent);
+            Assert.AreEqual(0.5f, held.sentence.vel.weight);
+            Assert.AreEqual(0f, held.sentence.vel.radialSpeed);
+            Assert.AreEqual(0f, held.sentence.vel.tangentialSpeed);
+            Assert.AreEqual(2, held.sentence.pos.referent, "the rock's POS overwrote the station's and took seat 2");
+            Assert.IsFalse(held.rockSeat1.IsBound);
+            Assert.IsTrue(held.rockSeat2.Equals(AsteroidRef.Of(rock)));
+            Assert.AreEqual(0.3f, held.sentence.aim.weight);
+
+            var bare = (NavObjective)NavObjective.Anchored(new ShipId(1)).Station(station, 2f, 0.5f);
+            Assert.IsTrue(bare.sentence.pos.armed);
+            Assert.AreEqual(1, bare.sentence.pos.referent);
+            Assert.AreEqual(2f, bare.sentence.pos.weight);
+            Assert.AreEqual(0f, bare.sentence.pos.offsetR);
+            Assert.AreEqual(0f, bare.sentence.pos.setpoint);
         }
 
         [Test]

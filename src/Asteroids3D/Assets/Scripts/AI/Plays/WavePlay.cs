@@ -27,8 +27,14 @@ namespace AI.Plays
         [Tooltip("Units from the target the formation's frame holds at.")]
         [Min(0f)] public float standoff = 22f;
 
-        [Tooltip("How hard a ship pulls onto its slot: units a second of closing speed per unit it is off.")]
-        [Min(0f)] public float holdGain = 1.5f;
+        [Tooltip("How strongly a ship holds its slot in the formation.")]
+        [Min(0f)] public float positionAuthority = 1f;
+
+        [Tooltip("How tightly a ship moves with the formation. Higher stops it overshooting its slot.")]
+        [Min(0f)] public float velocityMatchAuthority = 0.1f;
+
+        [Tooltip("How strongly a ship keeps its nose on the target while in formation. Below the slot hold, it flies nose-first to a distant slot.")]
+        [Min(0f)] public float facingAuthority = 0.3f;
 
         internal abstract float AnswerSeconds { get; }
 

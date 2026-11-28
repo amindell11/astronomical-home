@@ -58,6 +58,8 @@ namespace AI
         private bool engageSecondary;
         // The ability lane, latched beside the triggers.
         private bool boost;
+        // A formation ship keeps its slot: only the decision's own boost fires the keystone.
+        private bool holdsStation;
         private bool hasAnchor;
         private ShipId anchorId;
         private EnemyTarget anchorTarget;
@@ -174,6 +176,7 @@ namespace AI
             engagePrimary = false;
             engageSecondary = false;
             boost = false;
+            holdsStation = false;
             jumpRequested = false;
             hasAnchor = false;
             steerPoint = null;
@@ -195,7 +198,7 @@ namespace AI
             }
 
             var keystone = control.Keystone;
-            var seeking = keystone && hasAnchor && keystone.SeeksContact;
+            var seeking = keystone && hasAnchor && !holdsStation && keystone.SeeksContact;
             Navigator.ExemptFromAvoidance(seeking ? anchorId : ShipId.Invalid);
             // A ram flies the navigator's heading; the aim servo would yaw the dash off the sight.
             var command = Navigator.ComputeCommand(keystone && keystone.FliesNavigatorHeading || !Gunner
@@ -203,7 +206,7 @@ namespace AI
                 : Gunner.PrimaryAimReference());
             if (seeking) command.thrust = 1f;
             command.abilityTarget = Navigator.PlanEnd;
-            command.boost = !suppressKeystone && (boost || SightFires(keystone)) ? 1f : 0f;
+            command.boost = !suppressKeystone && (boost || !holdsStation && SightFires(keystone)) ? 1f : 0f;
             if (limpingShip.Limping)
             {
                 if (command.thrust > 0f) command.thrust *= limpScale;
@@ -213,10 +216,11 @@ namespace AI
             if (Gunner) Gunner.Fire(engagePrimary, engageSecondary);
         }
 
-        /// <summary>Opens one decision and hands each lane to its own consumer; nothing consumes the decision whole. Every referent resolves once here — the anchor, the rock seats, and a formation station's velocity hold — so the nav and fire lanes cannot aim at different moments of the same tick, and a held decision re-resolves fresh each tick (extrapolation only ever bridges one tick).</summary>
+        /// <summary>Opens one decision and hands each lane to its own consumer; nothing consumes the decision whole. Every referent resolves once here — the anchor, the rock seats, and a formation station — so the nav and fire lanes cannot aim at different moments of the same tick, and a held decision re-resolves fresh each tick (extrapolation only ever bridges one tick).</summary>
         private void Route(BrainDecision? decision)
         {
             var concealed = false;
+            holdsStation = false;
             if (!decision.HasValue || !TryResolveAnchor(decision.Value.nav, out var anchor, out concealed))
             {
                 if (AnchorConcealed())
@@ -238,10 +242,11 @@ namespace AI
             if (decided.recall)
                 context.Combat.Recall();
             var nav = decided.nav;
-            var seat1 = ResolveRock(nav.rockSeat1);
+            holdsStation = nav.station != null;
+            var seat1 = holdsStation ? nav.station.Snapshot(Time.time) : ResolveRock(nav.rockSeat1);
             var seat2 = ResolveRock(nav.rockSeat2);
             var seat3 = ResolveRock(nav.rockSeat3);
-            Navigator.ApplyObjective(nav.station != null ? HoldStation(nav) : nav, anchor, seat1, seat2, seat3);
+            Navigator.ApplyObjective(nav, anchor, seat1, seat2, seat3);
             engagePrimary = decided.engagePrimary;
             engageSecondary = decided.engageSecondary;
             boost = decided.boost;
@@ -272,15 +277,6 @@ namespace AI
             }
             else if (nav.hasAnchor) Gunner.Aim(anchor);
             else Gunner.HoldFire();
-        }
-
-        // The POS ring saturates and damps nothing, so a moving slot is chased on the velocity channel.
-        private NavObjective HoldStation(in NavObjective nav)
-        {
-            var slot = nav.station.Snapshot(Time.time);
-            var offset = new Vector2(slot.pos.x, slot.pos.y) - control.Ship.Kinematics.pos;
-            var velocity = new Vector2(slot.vel.x, slot.vel.y) + nav.station.gain * offset;
-            return nav.HoldingAt(Vector2.ClampMagnitude(velocity, control.Ship.Dynamics.maxSpeed));
         }
 
         private bool AnchorConcealed() =>

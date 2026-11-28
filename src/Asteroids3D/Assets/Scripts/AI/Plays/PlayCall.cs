@@ -160,12 +160,12 @@ namespace AI.Plays
             var local = Play.LocalSlot(View(rival, target, now), rank);
             if (!stations.TryGetValue(ship, out var station))
             {
-                station = new FormationStation(Frame, local, Play.holdGain);
+                station = new FormationStation(Frame, local);
                 stations.Add(ship, station);
                 return station;
             }
 
-            station.MoveTo(local, Play.holdGain);
+            station.MoveTo(local);
             return station;
         }
 

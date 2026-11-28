@@ -406,8 +406,11 @@ namespace AI.Pilots
         {
             var now = Time.time;
             var station = call.StationFor(me, rival, targetKinematics, now);
-            var nav = NavObjective.Anchored(target.Id).Station(station).Facing(0f, 1f);
-            var engages = call.Play.Engages(call.View(rival, targetKinematics, now), rank)
+            var play = call.Play;
+            var nav = NavObjective.Anchored(target.Id)
+                .Station(station, play.positionAuthority, play.velocityMatchAuthority)
+                .Facing(0f, play.facingAuthority);
+            var engages = play.Engages(call.View(rival, targetKinematics, now), rank)
                 && situation.alliesInLane == 0;
             return new BrainDecision(nav, engages, engages);
         }

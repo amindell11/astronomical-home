@@ -18,7 +18,9 @@ MonoBehaviour:
   frameSpeed: 0.4
   frameTurnRate: 15
   standoff: 22
-  holdGain: 1.5
+  positionAuthority: 1
+  velocityMatchAuthority: 0.1
+  facingAuthority: 0.3
   spacing: 8
   ringRadius: 12
   shapeSeconds: 10

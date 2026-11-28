@@ -7,7 +7,7 @@ using Ships.Registry;
 
 namespace AI.Strategy
 {
-    /// <summary>The decision-varying slice of the MPC cost: an intent sentence plus the legacy world-plane move channel. Referent-frame slots exist only through <see cref="Anchored"/>; each binds the one ship anchor (referent 0) or a rock seat (referent 1–3). A formation station is a slot the commander holds through the velocity channel, recomputed each tick. Bindings are identity, not kinematics: the host resolves them each tick, so a held decision never steers at a stale referent.</summary>
+    /// <summary>The decision-varying slice of the MPC cost: an intent sentence plus the legacy world-plane move channel. Referent-frame slots exist only through <see cref="Anchored"/>; each binds the one ship anchor (referent 0) or a rock seat (referent 1–3). A formation station takes referent 1: the commander resolves it each tick and the solver holds it through POS and VEL. Bindings are identity, not kinematics: the host resolves them each tick, so a held decision never steers at a stale referent.</summary>
     public readonly struct NavObjective
     {
         internal readonly bool hasAnchor;
@@ -59,22 +59,15 @@ namespace AI.Strategy
             _ => default,
         };
 
-        /// <summary>A zero reference is a commanded stop and an armed weight-0 slot is a live "nothing matters", so the armed channels — not their values — decide idleness. A station arms the velocity channel once the commander resolves it.</summary>
-        internal bool IsIdle => !hasPlanarVelocity && !sentence.AnyArmed && station == null;
-
-        /// <summary>This objective with the station resolved: the planar velocity replaces the VEL and POS slots, every other slot kept.</summary>
-        internal NavObjective HoldingAt(Vector2 planarVelocity)
-        {
-            var next = sentence;
-            next.vel = default;
-            next.pos = default;
-            return new NavObjective(hasAnchor, anchor, true, planarVelocity, next, rockSeat1, rockSeat2, rockSeat3);
-        }
+        /// <summary>A zero reference is a commanded stop and an armed weight-0 slot is a live "nothing matters", so the armed channels — not their values — decide idleness.</summary>
+        internal bool IsIdle => !hasPlanarVelocity && !sentence.AnyArmed;
     }
 
-    /// <summary>Fluent assembly of an anchored objective's sentence. Allocation-free, and the two move channels (world-plane vs VEL slot) overwrite each other so only one can survive. Rock overloads bind a slot to an asteroid instead of the anchor: distinct rocks claim seats 1–3 (dedup by identity), which is total by construction — only three slots can bind one rock each.</summary>
+    /// <summary>Fluent assembly of an anchored objective's sentence. Allocation-free, and the two move channels (world-plane vs VEL slot) overwrite each other so only one can survive. Rock overloads bind a slot to an asteroid instead of the anchor: distinct rocks claim seats 1–3 (dedup by identity), which is total by construction — only three slots can bind one rock each. A station holds seat 1, leaving rocks seats 2–3.</summary>
     public readonly struct AnchoredBuilder
     {
+        private const int StationSeat = 1;
+
         private readonly ShipId anchor;
         private readonly bool hasPlanarVelocity;
         private readonly Vector2 planarVelocity;
@@ -160,12 +153,17 @@ namespace AI.Strategy
             return With(next);
         }
 
-        /// <summary>A formation slot the commander holds through the velocity channel, recomputed each tick.</summary>
-        public AnchoredBuilder Station(FormationStation station)
+        /// <summary>Binds a formation slot as referent 1: POS at the slot and VEL matching its motion, so the solver plans the arrival and its own braking.</summary>
+        public AnchoredBuilder Station(FormationStation station, float positionAuthority, float velocityAuthority)
         {
             if (station == null)
                 throw new ArgumentNullException(nameof(station));
-            return new AnchoredBuilder(anchor, hasPlanarVelocity, planarVelocity, sentence, rockSeat1, rockSeat2, rockSeat3, station);
+            if (rockSeat1.IsBound)
+                throw new InvalidOperationException("A station takes referent 1, but a rock already holds that seat.");
+            var next = sentence;
+            next.pos = new PosSlot { armed = true, weight = positionAuthority, referent = StationSeat };
+            next.vel = new VelSlot { armed = true, weight = velocityAuthority, referent = StationSeat };
+            return new AnchoredBuilder(anchor, false, default, next, rockSeat1, rockSeat2, rockSeat3, station);
         }
 
         /// <summary>The AIM slot bound to a rock: nose offset around the rock's intercept point.</summary>
@@ -244,7 +242,7 @@ namespace AI.Strategy
             if (rockSeat2.Equals(rock)) { referent = 2; return this; }
             if (rockSeat3.Equals(rock)) { referent = 3; return this; }
 
-            if (!rockSeat1.IsBound)
+            if (!rockSeat1.IsBound && station == null)
             {
                 referent = 1;
                 return new AnchoredBuilder(anchor, hasPlanarVelocity, planarVelocity, sentence, rock, rockSeat2, rockSeat3, station);
@@ -259,7 +257,9 @@ namespace AI.Strategy
                 referent = 3;
                 return new AnchoredBuilder(anchor, hasPlanarVelocity, planarVelocity, sentence, rockSeat1, rockSeat2, rock, station);
             }
-            throw new InvalidOperationException("Sentence already binds three distinct rocks — re-binding a slot never frees its seat.");
+            throw new InvalidOperationException(station == null
+                ? "Sentence already binds three distinct rocks — re-binding a slot never frees its seat."
+                : "A station holds seat 1, so the sentence binds at most two distinct rocks.");
         }
 
         public static implicit operator NavObjective(AnchoredBuilder builder) =>

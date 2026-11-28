@@ -6,28 +6,22 @@ using UnityEngine;
 namespace AI.Formations
 {
     /// <summary>
-    /// A point fixed in a formation: a slot the commander holds through the velocity channel, recomputed each tick.
+    /// A point fixed in a formation, bound as a referent the solver holds the ship on.
     /// </summary>
     public sealed class FormationStation
     {
         private readonly Formation frame;
         private Vector2 local;
-        internal float gain;
 
-        internal FormationStation(Formation frame, Vector2 local, float gain)
+        internal FormationStation(Formation frame, Vector2 local)
         {
             if (frame == null)
                 throw new ArgumentNullException(nameof(frame));
             this.frame = frame;
             this.local = local;
-            this.gain = gain;
         }
 
-        internal void MoveTo(Vector2 local, float gain)
-        {
-            this.local = local;
-            this.gain = gain;
-        }
+        internal void MoveTo(Vector2 local) => this.local = local;
 
         internal ReferentSnapshot Snapshot(float now)
         {
