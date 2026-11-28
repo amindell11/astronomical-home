@@ -187,6 +187,8 @@ namespace Ships.Keystones.Kits
 
         public override bool CountsForOrbit(Collider rock) => Behaviours.Holds(orbit) && BigEnoughToOrbit(rock.bounds);
 
+        public override float OrbitReach => skimReach;
+
         private bool BigEnoughToOrbit(Bounds bounds)
         {
             var extents = GamePlane.WorldDirToPlane(bounds.extents);

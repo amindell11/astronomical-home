@@ -6,5 +6,7 @@ namespace Ships.Mods
     {
         bool CountsForLieInWait(Collider rock);
         bool CountsForOrbit(Collider rock);
+        float LieInWaitReach { get; }
+        float OrbitReach { get; }
     }
 }

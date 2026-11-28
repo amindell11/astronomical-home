@@ -41,6 +41,8 @@ namespace Ships.Mods
 
         public void NotifyFired(WeaponSlot _) => fired = true;
 
+        public float ContactGap => contactGap;
+
         public bool IsHeavy(Rigidbody rock, float mass) => rock && rock.mass >= heavyMassRatio * mass;
 
         public void Step(float dt, Vector3 position, float radius, float mass, Vector2 velocity, in PilotCommand command,

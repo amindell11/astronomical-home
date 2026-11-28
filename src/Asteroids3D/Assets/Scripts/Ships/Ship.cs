@@ -99,6 +99,10 @@ namespace Ships
 
         public bool CountsForOrbit(Collider rock) => Keystone && Keystone.CountsForOrbit(rock);
 
+        public float LieInWaitReach => lieInWait.ContactGap;
+
+        public float OrbitReach => Keystone ? Keystone.OrbitReach : 0f;
+
         /// <summary>The live kit instance; null until Awake, or when the prefab carries none.</summary>
         public Keystone Keystone { get; private set; }
 

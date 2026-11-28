@@ -8,8 +8,10 @@ namespace UI.Markers
 {
     /// <summary>
     /// Rings each rock near the HUD ship that counts for a rock mod it holds, one faint ring per mod
-    /// (Lie in wait's heavy rocks, Orbit's big ones), so the pilot can plan a route. A few times a second
-    /// it gathers the rocks in reach into a pool of rings; between gathers the rings follow their rocks.
+    /// (Lie in wait's heavy rocks, Orbit's big ones), so the pilot can plan a route. Each ring traces the
+    /// rock's collision shape pushed out by that mod's reach, so it marks where the mod takes hold.
+    /// A few times a second it gathers the rocks in reach into a pool of rings; between gathers the
+    /// rings follow their rocks.
     /// Drawn like the charge markers, as world geometry the overlay shows and hides by hand.
     /// </summary>
     public sealed class ModRockRings : MonoBehaviour
@@ -18,7 +20,7 @@ namespace UI.Markers
         {
             public LineRenderer Line;
             public Collider Rock;
-            public float Radius;
+            public readonly Vector3[] Outline = new Vector3[Segments];
         }
 
         private const int DefaultLayer = 0;
@@ -32,12 +34,6 @@ namespace UI.Markers
 
         [Tooltip("Ring colour on a rock big enough for Orbit.")]
         [SerializeField] private Color orbitColor = new(1f, 0.7f, 0.3f, 0.3f);
-
-        [Tooltip("Gap, in units, between a rock's surface and its ring.")]
-        [SerializeField, Min(0f)] private float gap = 0.5f;
-
-        [Tooltip("How much wider, in units, the Orbit ring sits on a rock that counts for both mods.")]
-        [SerializeField, Min(0f)] private float spacing = 0.35f;
 
         [SerializeField, Min(0.001f)] private float lineWidth = 0.05f;
 
@@ -102,20 +98,32 @@ namespace UI.Markers
                 var lies = mods.CountsForLieInWait(rock);
                 var orbits = mods.CountsForOrbit(rock);
                 if (!lies && !orbits) continue;
-                var radius = PlaneRadius(rock.bounds) + gap;
-                if (lies) Place(placed++, rock, radius, lieInWaitColor);
-                if (orbits) Place(placed++, rock, lies ? radius + spacing : radius, orbitColor);
+                if (lies) Place(placed++, rock, mods.LieInWaitReach, lieInWaitColor);
+                if (orbits) Place(placed++, rock, mods.OrbitReach, orbitColor);
             }
             Show(placed);
         }
 
-        private void Place(int index, Collider rock, float radius, Color color)
+        private void Place(int index, Collider rock, float reach, Color color)
         {
             if (index == rings.Count) rings.Add(NewRing());
             var ring = rings[index];
             ring.Rock = rock;
-            ring.Radius = radius;
+            Trace(rock, reach, ring.Outline);
             ring.Line.startColor = ring.Line.endColor = color;
+        }
+
+        // Probing from far outside, ClosestPoint finds the surface facing each direction of a convex rock.
+        private void Trace(Collider rock, float reach, Vector3[] outline)
+        {
+            var centre = GamePlane.WorldPointOnPlane(rock.transform.position);
+            var far = rock.bounds.extents.magnitude + reach + 1f;
+            for (var i = 0; i < Segments; i++)
+            {
+                var probe = centre + circle[i] * far;
+                var surface = rock.ClosestPoint(probe);
+                outline[i] = GamePlane.WorldPointOnPlane(surface + (probe - surface).normalized * reach) - centre;
+            }
         }
 
         private void Show(int count)
@@ -137,9 +145,9 @@ namespace UI.Markers
                 var live = ring.Rock && ring.Rock.gameObject.activeInHierarchy;
                 ring.Line.enabled = live;
                 if (!live) continue;
-                var centre = GamePlane.WorldPointOnPlane(ring.Rock.bounds.center);
+                var centre = GamePlane.WorldPointOnPlane(ring.Rock.transform.position);
                 for (var i = 0; i < Segments; i++)
-                    points[i] = centre + circle[i] * ring.Radius;
+                    points[i] = centre + ring.Outline[i];
                 ring.Line.SetPositions(points);
             }
         }
@@ -156,12 +164,6 @@ namespace UI.Markers
             line.positionCount = Segments;
             line.enabled = false;
             return new Ring { Line = line };
-        }
-
-        private static float PlaneRadius(Bounds bounds)
-        {
-            var extents = GamePlane.WorldDirToPlane(bounds.extents);
-            return Mathf.Max(Mathf.Abs(extents.x), Mathf.Abs(extents.y));
         }
     }
 }
