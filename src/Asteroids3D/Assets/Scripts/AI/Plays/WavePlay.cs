@@ -26,6 +26,8 @@ namespace AI.Plays
         // Null leaves the rival on its own tactics.
         internal abstract PlayOrder? RivalOrder(in PlayView view, float speed);
 
+        internal abstract Vector2 Slot(in PlayView view, int rank);
+
         internal PlayOrder SearchOrder(in Kinematics rival, in Kinematics self, int rank, float speed)
         {
             var point = rival.pos - rival.Forward * rank * searchSpacing;

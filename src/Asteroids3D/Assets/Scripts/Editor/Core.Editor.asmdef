@@ -5,6 +5,7 @@
         "Core",
         "Unity.Mathematics",
         "Unity.Collections",
+        "Unity.InputSystem",
         "Unity.Pipeline"
     ],
     "includePlatforms": [

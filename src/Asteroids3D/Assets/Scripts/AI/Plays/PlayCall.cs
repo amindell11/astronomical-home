@@ -36,6 +36,7 @@ namespace AI.Plays
         internal WavePlay Play { get; }
         internal PlayStage Stage { get; private set; }
         internal int Mirror { get; private set; }
+        internal IReadOnlyList<Ship> Members => members;
 
         internal bool Broken => !Rival || !Rival.gameObject.activeInHierarchy;
 

@@ -134,6 +134,8 @@ namespace Tests.EditMode.Plays
                 new PlayOrder(Vector2.zero, false);
 
             internal override PlayOrder? RivalOrder(in PlayView view, float speed) => null;
+
+            internal override Vector2 Slot(in PlayView view, int rank) => view.rival.pos;
         }
     }
 }

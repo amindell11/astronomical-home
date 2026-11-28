@@ -69,7 +69,7 @@ namespace AI.Plays
             return new PlayOrder(RangerBrain.HoldRangeVelocity(rival, target, 0f, speed), engages: true);
         }
 
-        private Vector2 Slot(in PlayView view, int rank)
+        internal override Vector2 Slot(in PlayView view, int rank)
         {
             var toTarget = view.bearing;
             var axis = Vector2.Perpendicular(toTarget) * view.mirror;
