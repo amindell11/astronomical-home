@@ -19,7 +19,7 @@ namespace Tests.PlayMode
     /// <summary>
     /// The HUD ship's rock rings: with Lie in wait and Orbit held, a heavy rock gets a Lie in wait ring,
     /// a big one an Orbit ring, a heavy big one both (the Orbit ring wider), and a light small one
-    /// none; with neither held no rock gets a ring.
+    /// none, and a far rock none until the ship nears it; with neither held no rock gets a ring.
     /// </summary>
     [Category("Ships")]
     public class ModRockRingsPlayModeTests : PlayModeWorldFixture
@@ -101,10 +101,11 @@ namespace Tests.PlayMode
             }
             var heavy = valis.Rigidbody.mass * 100f;
             var light = valis.Rigidbody.mass * 0.01f;
-            var both = Rock(new Vector2(15f, 0f), BigScale, heavy);
-            var heavySmall = Rock(new Vector2(-15f, 0f), SmallScale, heavy);
-            var bigLight = Rock(new Vector2(0f, 15f), BigScale, light);
-            var neither = Rock(new Vector2(0f, -15f), SmallScale, light);
+            var both = Rock(new Vector2(10f, 0f), BigScale, heavy);
+            var heavySmall = Rock(new Vector2(-10f, 0f), SmallScale, heavy);
+            var bigLight = Rock(new Vector2(0f, 10f), BigScale, light);
+            var neither = Rock(new Vector2(0f, -10f), SmallScale, light);
+            var distant = Rock(new Vector2(30f, 30f), BigScale, heavy);
             Physics.SyncTransforms();
             var (rings, lies, orbits) = Rings(valis);
 
@@ -129,6 +130,7 @@ namespace Tests.PlayMode
             Assert.That(Around(drawn, bigLight).Select(ring => Mod(ring.color)), Is.EqualTo(new[] { "Orbit" }),
                 "a big light rock gets the Orbit ring");
             Assert.That(Around(drawn, neither), Is.Empty, "a light small rock gets none");
+            Assert.That(Around(drawn, distant), Is.Empty, "a rock well beyond its rings' approach gets none yet");
         }
 
         [Test]

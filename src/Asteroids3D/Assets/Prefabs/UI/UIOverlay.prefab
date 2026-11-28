@@ -767,7 +767,7 @@ MonoBehaviour:
   gap: 0.5
   spacing: 0.35
   lineWidth: 0.05
-  reach: 45
+  approach: 8
   refreshInterval: 0.25
 --- !u!1 &7230003775020150896
 GameObject:

@@ -10,7 +10,8 @@ namespace UI.Markers
     /// Rings each rock near the HUD ship that counts for a rock mod it holds, one faint ring per mod
     /// (Lie in wait's heavy rocks, Orbit's big ones), so the pilot can plan a route. Each ring traces the
     /// rock's collision shape pushed out by that mod's reach, so it marks where the mod takes hold.
-    /// A few times a second it gathers the rocks in reach into a pool of rings; between gathers the
+    /// A ring shows only once the ship comes within a short approach of it.
+    /// A few times a second it gathers the nearby rocks into a pool of rings; between gathers the
     /// rings follow their rocks.
     /// Drawn like the charge markers, as world geometry the overlay shows and hides by hand.
     /// </summary>
@@ -37,10 +38,10 @@ namespace UI.Markers
 
         [SerializeField, Min(0.001f)] private float lineWidth = 0.05f;
 
-        [Tooltip("Distance, in units, from the ship within which rocks get rings; about the camera's view.")]
-        [SerializeField, Min(1f)] private float reach = 45f;
+        [Tooltip("How far, in units, outside a mod's ring the ship can be before that ring shows.")]
+        [SerializeField, Min(0f)] private float approach = 8f;
 
-        [Tooltip("Seconds between gathers of the rocks in reach.")]
+        [Tooltip("Seconds between gathers of the rocks nearby.")]
         [SerializeField, Min(0.02f)] private float refreshInterval = 0.25f;
 
         private readonly Collider[] found = new Collider[MaxRocks];
@@ -89,17 +90,19 @@ namespace UI.Markers
 
         private void Gather()
         {
-            var count = Physics.OverlapSphereNonAlloc(ship.position, reach, found, 1 << LayerIds.Asteroid,
-                QueryTriggerInteraction.Ignore);
+            var lieReach = mods.LieInWaitReach;
+            var orbitReach = mods.OrbitReach;
+            var count = Physics.OverlapSphereNonAlloc(ship.position, Mathf.Max(lieReach, orbitReach) + approach, found,
+                1 << LayerIds.Asteroid, QueryTriggerInteraction.Ignore);
             var placed = 0;
             for (var i = 0; i < count; i++)
             {
                 var rock = found[i];
-                var lies = mods.CountsForLieInWait(rock);
-                var orbits = mods.CountsForOrbit(rock);
-                if (!lies && !orbits) continue;
-                if (lies) Place(placed++, rock, mods.LieInWaitReach, lieInWaitColor);
-                if (orbits) Place(placed++, rock, mods.OrbitReach, orbitColor);
+                var gap = Vector3.Distance(rock.ClosestPoint(ship.position), ship.position);
+                if (gap <= lieReach + approach && mods.CountsForLieInWait(rock))
+                    Place(placed++, rock, lieReach, lieInWaitColor);
+                if (gap <= orbitReach + approach && mods.CountsForOrbit(rock))
+                    Place(placed++, rock, orbitReach, orbitColor);
             }
             Show(placed);
         }
