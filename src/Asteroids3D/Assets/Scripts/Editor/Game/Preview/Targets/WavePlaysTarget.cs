@@ -18,7 +18,9 @@ namespace Game.Preview.Targets
         public override string Name => "Wave plays";
         public override IReadOnlyList<PreviewEntry> Entries { get; } = new[] { PreviewEntry.Combat };
 
-        public override IEnumerable<ScriptableObject> Profiles(GameHost game) => Listed(game).Distinct();
+        // Both plays always, so a mid-play drill toggle never shows an uncaptured asset.
+        public override IEnumerable<ScriptableObject> Profiles(GameHost game) =>
+            Listed(game).Append(ShieldWallAsset()).Append(DrillAsset()).Distinct();
 
         public override void DrawControls(PreviewHost host)
         {
@@ -109,7 +111,6 @@ namespace Game.Preview.Targets
             plays.arraySize = 1;
             plays.GetArrayElementAtIndex(0).objectReferenceValue = play;
             serialized.ApplyModifiedProperties();
-            AssetDatabase.SaveAssets();
         }
 
         private static TacticsSettings LoadTemper()
@@ -133,9 +134,8 @@ namespace Game.Preview.Targets
         private static FormationDrill DrillAsset()
         {
             var drill = AssetDatabase.LoadAssetAtPath<FormationDrill>(DrillPath);
-            if (drill) return drill;
-            drill = ScriptableObject.CreateInstance<FormationDrill>();
-            AssetDatabase.CreateAsset(drill, DrillPath);
+            if (!drill)
+                throw new InvalidOperationException($"The formation drill '{DrillPath}' is missing.");
             return drill;
         }
     }

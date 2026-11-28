@@ -122,13 +122,16 @@ namespace Tests.EditMode.Preview
             var shieldWall = AssetDatabase.LoadAssetAtPath<ShieldWall>("Assets/Settings/AI/Plays/ShieldWall.asset");
             var temper = AssetDatabase.LoadAssetAtPath<TacticsSettings>(
                 "Assets/Settings/AI/Tactics/Factions/BastionBulwarkTemper.asset");
+            var drill = AssetDatabase.LoadAssetAtPath<FormationDrill>("Assets/Settings/AI/Plays/FormationDrill.asset");
             Assert.IsTrue(shieldWall, "Assets/Settings/AI/Plays/ShieldWall.asset");
             Assert.IsTrue(temper, "Assets/Settings/AI/Tactics/Factions/BastionBulwarkTemper.asset");
+            Assert.IsTrue(drill, "Assets/Settings/AI/Plays/FormationDrill.asset");
 
             var target = Target<WavePlaysTarget>();
             Assert.That(target.Entries, Is.EqualTo(new[] { PreviewEntry.Combat }));
             var profiles = target.Profiles(game).ToArray();
             Assert.That(profiles, Has.Member(shieldWall));
+            Assert.That(profiles, Has.Member(drill));
             Assert.That(profiles, Has.Member(temper));
         }
 
