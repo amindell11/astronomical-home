@@ -53,7 +53,7 @@ namespace AI.Tactics
         [Min(0f)] public float ambushHold = 4f;
 
         [Header("Mines")]
-        [Tooltip("With an ion mine in its ordnance slot, flies the mine run whenever a mine is ready and its keystone can hide it, and turns on a stalled target. Needs 'ambushes', since the run hides with the keystone.")]
+        [Tooltip("With an ion mine in its ordnance slot, flies the mine run whenever a mine is ready and its keystone can hide it, and flies an attack run on a stalled target. Needs 'ambushes', since the run hides with the keystone.")]
         public bool laysMines;
         [Tooltip("Units: drops the mine once the target is this close behind it.")]
         [Min(0f)] public float dropBehind = 6f;

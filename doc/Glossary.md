@@ -1009,7 +1009,7 @@ Format: **term** — definition. *(authority)*
     is behind, or drop where the ship vanished and come back around to the
     target's tail. With the mine out and the ship shown, fly straight away
     from the target so a chaser crosses the mine, for the temper's mine hold
-    after the drop. Before it, the same temper turns an attack run on a
+    after the drop. Before it, the same temper flies an attack run on a
     stalled target. Owner rulings on #1775.
   - *hold the line*: hold a place on the leader's line, across the line to the
     target, while the leader is there. It comes after ambush and before flank
