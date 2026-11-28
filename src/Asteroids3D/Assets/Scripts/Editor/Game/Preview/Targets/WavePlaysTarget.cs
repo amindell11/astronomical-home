@@ -3,6 +3,7 @@ using System.Linq;
 using AI.Pilots;
 using Diagnostics;
 using Substrate.Sectors.Elements;
+using Substrate.Sectors.Factions;
 using UnityEditor;
 using UnityEngine;
 
@@ -20,9 +21,28 @@ namespace Game.Preview.Targets
         public override void DrawControls(PreviewHost host)
         {
             EditorGUILayout.HelpBox(
-                "Pick the Bastion sector in Combat's Sector dropdown. Turn the gizmo on and watch " +
-                "the Scene view beside the Game view. [ and ] halve and double time, \\ restores it.",
+                "Fly a faction below, turn the gizmo on, and watch the Scene view beside the Game view. " +
+                "[ and ] halve and double time, \\ restores it.",
                 MessageType.None);
+            var sectors = host.gameHostPrefab.sessionProfile.run.Sectors;
+            var seen = new HashSet<Faction>();
+            var fly = -1;
+            EditorGUILayout.BeginHorizontal();
+            for (var index = 0; index < sectors.Count; index++)
+            {
+                var row = sectors[index];
+                if (!row.faction || !seen.Add(row.faction)) continue;
+                if (GUILayout.Button("Fly " + ObjectNames.NicifyVariableName(row.faction.id)))
+                    fly = index;
+            }
+            EditorGUILayout.EndHorizontal();
+            // Restart leaves the rest of this draw on stale state.
+            if (fly >= 0)
+            {
+                PreviewControlPanel.FlyCombat(fly);
+                GUIUtility.ExitGUI();
+            }
+
             EditorGUI.BeginChangeCheck();
             var gizmoOn = EditorGUILayout.Toggle("Wave play gizmo", GizmoView.IsOn(typeof(AI.AICommander), "play"));
             if (EditorGUI.EndChangeCheck())
