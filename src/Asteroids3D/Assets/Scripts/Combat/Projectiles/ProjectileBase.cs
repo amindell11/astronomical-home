@@ -117,9 +117,8 @@ namespace Combat.Projectiles
             var shooterComponent = Shooter as Component;
             if (target == null || !shooterComponent) return false;
             if (other.attachedRigidbody && other.attachedRigidbody == Shooter.Body) return false;
-            if (IsDeadOrdnance(target)) return false;
             var ordnance = target as ProjectileBase;
-            if (ordnance && !ordnance.StruckByFire) return false;
+            if (ordnance && (ordnance.Dead || !ordnance.StruckByFire)) return false;
             if (!Intercepts && IsOthersOrdnance(target, Shooter)) return false;
             return !IsFriendly(target);
         }
@@ -131,12 +130,6 @@ namespace Combat.Projectiles
 
         /// <summary>Live ordnance is struck only by its own shooter or by an intercepting shot.</summary>
         public static bool IsOthersOrdnance(IDamageable target, IShooter by) => target is ProjectileBase p && p.Shooter != by;
-
-        public static bool IsDeadOrdnance(IDamageable target)
-        {
-            var ordnance = target as ProjectileBase;
-            return ordnance && ordnance.Dead;
-        }
 
         public void Kill(float fizzleSeconds)
         {

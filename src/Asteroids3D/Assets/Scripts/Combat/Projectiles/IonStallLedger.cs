@@ -12,7 +12,8 @@ namespace Combat.Projectiles
     /// <summary>
     /// The once-per-mine rule: each ship is stalled once, so the blast, the field and the virus
     /// compose with no special case. It also counts the open blast and field, so the virus
-    /// knows when nothing more can catch a ship.
+    /// knows when nothing more can catch a ship. It carries the mine's team and fizzle time,
+    /// so the blast and field kill enemy ordnance.
     /// </summary>
     public sealed class IonStallLedger
     {
@@ -22,6 +23,7 @@ namespace Combat.Projectiles
         private readonly float repeatWindow;
         private readonly float repeatScale;
         private readonly float fizzleSeconds;
+        private readonly Ship carrier;
         private readonly List<Ship> caught = new();
 
         public IonStallLedger(int team, Ship carrier, float stallSeconds, float repeatWindow, float repeatScale,
@@ -37,8 +39,6 @@ namespace Combat.Projectiles
 
         // The carrier may die while its blast, field or virus still runs; the team outlives it.
         public int Team { get; }
-
-        private readonly Ship carrier;
 
         public IReadOnlyList<Ship> Caught => caught;
 

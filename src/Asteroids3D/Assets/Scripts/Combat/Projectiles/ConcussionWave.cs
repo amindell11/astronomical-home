@@ -110,10 +110,9 @@ namespace Combat.Projectiles
                 // A trigger on a hull layer is a broadphase volume (an asteroid's bounding sphere), not the hull.
                 if (buffer[i].isTrigger && (hullLayers & (1 << buffer[i].gameObject.layer)) != 0) continue;
 
-                if (!DamageableColliders.TryGet(buffer[i], out var target) || ProjectileBase.IsDeadOrdnance(target) ||
-                    ProjectileBase.IsOthersOrdnance(target, source)) continue;
+                if (!DamageableColliders.TryGet(buffer[i], out var target) || ProjectileBase.IsOthersOrdnance(target, source)) continue;
                 var ordnance = target as ProjectileBase;
-                if ((ordnance && !ordnance.StruckByFire) || !swept.Add(target)) continue;
+                if ((ordnance && (ordnance.Dead || !ordnance.StruckByFire)) || !swept.Add(target)) continue;
 
                 var hitPoint = buffer[i].ClosestPoint(transform.position);
                 var along = OutwardDirection(hitPoint, target.gameObject.transform.position) * Mathf.Sign(pushScale);
