@@ -17,7 +17,7 @@ namespace Tests.PlayMode
     {
         private const string VanguardPrefabPath = "Assets/Prefabs/Ships/Vanguard.prefab";
         private const float TargetRange = 3f;
-        private const float TargetBearingDeg = 25f;
+        private const float TargetBearingDeg = 14f;
 
         private ShipRegistry registry;
         private Ship shooter;
@@ -135,6 +135,33 @@ namespace Tests.PlayMode
 
             target.Lock.Conceal();
             Assert.AreEqual(LockState.Idle, sensor.State, "stealth breaks a player lock inside its grace");
+        }
+
+        [UnityTest]
+        public IEnumerator ALockerTheTargetDoesNotAllow_NeverStartsALock()
+        {
+            var sensor = SpawnInCone(shooterTeam: 0, targetTeam: 1);
+            target.Lock.LimitLockStartsTo(_ => false);
+
+            sensor.SetRegistry(registry);
+            for (var i = 0; i < 10; i++) yield return new WaitForFixedUpdate();
+
+            Assert.AreEqual(LockState.Idle, sensor.State, "a locker off the player's screen starts no lock");
+        }
+
+        [UnityTest]
+        public IEnumerator ALockUnderWay_HoldsOnceTheLockerLeavesWhereItMayStart()
+        {
+            var sensor = SpawnInCone(shooterTeam: 0, targetTeam: 1);
+            sensor.SetRegistry(registry);
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(LockState.Locking, sensor.State, "test premise: a lock is in progress");
+
+            target.Lock.LimitLockStartsTo(_ => false);
+            yield return UntilLocked(sensor);
+
+            Assert.AreEqual(LockState.Locked, sensor.State, "a lock started on screen completes after its locker leaves the screen");
         }
 
         private LockOnSensor SpawnPlayerInCone()
