@@ -7,6 +7,7 @@ using Ships;
 using Ships.Command;
 using Ships.Keystones;
 using Ships.Keystones.Kits;
+using Ships.Keystones.Tells;
 using Ships.Mods;
 using Substrate;
 using Tests.PlayMode.Common;
@@ -136,6 +137,42 @@ namespace Tests.PlayMode.Keystones
             Fly(80f, 80f + Speed * 2.5f);
             Assert.That(kit.SkimStacks, Is.EqualTo(0), "away from every rock the stacks lapse");
             Assert.That(kit.SpeedScale, Is.EqualTo(1f));
+        }
+
+        [UnityTest]
+        public IEnumerator Orbit_TheGhostTell_RunsOverTheWindowsLastStretch_OnlyWhileHeld([Values] bool held)
+        {
+            valis = Object.Instantiate(TestAssets.Load<Ship>(ValisPath), Vector3.zero, GamePlane.Rotation);
+            valis.Initialize(0, 0, Projectiles);
+            var overdrive = (Overdrive)valis.Keystone;
+            if (held) overdrive.Behaviours.Set(new BehaviourMod[] { TestAssets.Load<KeystoneMod>(OrbitPath) });
+            var lead = new SerializedObject(overdrive).FindProperty("ghostTellLead").floatValue;
+            Assert.That(valis.GetComponentInChildren<OrbitGhostVeil>(), Is.Not.Null, "the kit carries its ghost tell");
+            yield return new WaitForFixedUpdate();
+
+            valis.Movement.Drive(new PilotCommand { boost = 1f });
+            yield return new WaitForFixedUpdate();
+            Assert.That(overdrive.Active, Is.True);
+            var dt = Time.fixedDeltaTime;
+            var early = false;
+            var late = true;
+            var lateSteps = 0;
+            for (var since = 0f; overdrive.Active; since += dt)
+            {
+                var left = overdrive.Window - since;
+                if (left > lead + 2f * dt) early |= overdrive.GhostTelling;
+                if (left < lead - 2f * dt)
+                {
+                    late &= overdrive.GhostTelling;
+                    lateSteps++;
+                }
+                yield return new WaitForFixedUpdate();
+            }
+
+            Assert.That(early, Is.False, "the tell waits for the lead");
+            Assert.That(lateSteps, Is.GreaterThan(0));
+            Assert.That(late, Is.EqualTo(held), held ? "the tell runs in the lead" : "without Orbit there is no ghost to tell");
+            Assert.That(overdrive.GhostTelling, Is.False, "the window ending ends the tell");
         }
 
         [UnityTest]

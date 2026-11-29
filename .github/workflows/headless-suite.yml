@@ -101,6 +101,8 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          # Nothing reads coverage, and it segfaults the playmode boot. Env, not the input: the CLI rejects the input's --no- flag.
+          GAME_CI_COVERAGE_ENABLED: 'false'
         with:
           cliVersion: v0.1.72
           projectPath: src/Asteroids3D
@@ -119,6 +121,8 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          # Nothing reads coverage, and it segfaults the playmode boot. Env, not the input: the CLI rejects the input's --no- flag.
+          GAME_CI_COVERAGE_ENABLED: 'false'
         with:
           cliVersion: v0.1.72
           projectPath: src/Asteroids3D
