@@ -110,6 +110,8 @@ jobs:
           # Empty token: the default github.token would post a second, edit-mode-only "Test Results" check.
           githubToken: ''
           artifactsPath: headless-artifacts
+          # Nothing reads coverage, and its instrumentation segfaults the playmode boot.
+          coverageEnabled: false
 
       # The check reads every results XML in artifactsPath, so posting it here covers both modes.
       - name: Headless suite (playmode)
@@ -128,6 +130,8 @@ jobs:
           githubToken: ${{ secrets.GITHUB_TOKEN }}
           checkName: headless-suite
           artifactsPath: headless-artifacts
+          # Nothing reads coverage, and its instrumentation segfaults the playmode boot.
+          coverageEnabled: false
 
       # Mirrors the fullness half of Get-CoverageVerdict in scripts/unity_test_agent.ps1.
       - name: Fullness guards
