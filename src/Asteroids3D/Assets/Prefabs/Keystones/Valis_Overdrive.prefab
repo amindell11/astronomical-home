@@ -49,6 +49,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   cooldown: 9
+  firstEngageHold: 0
   icon: {fileID: 21300000, guid: 365c78a4d6b2c7154a39e576f7f83dba, type: 3}
   window: 5
   speedScale: 1.5
@@ -58,6 +59,12 @@ MonoBehaviour:
   orbit: {fileID: 11400000, guid: 38dbde744fa549a682b97988b90e2445, type: 2}
   orbitReach: 4
   orbitMinRadius: 2
+  skimReach: 3
+  skimGain: 0.08
+  skimMaxStacks: 5
+  skimHold: 2
+  ghostTellLead: 0.5
+  pushOutAcceleration: 10
   relentless: {fileID: 11400000, guid: c4e32b23b6624678a4e9f8165736baf9, type: 2}
   relentlessGain: 0.5
   relentlessRange: 60
@@ -135,8 +142,8 @@ MonoBehaviour:
   tellHz: 12
   tellSound:
     Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
+      Data1: -1681679832
+      Data2: 1236204417
+      Data3: 1932574654
+      Data4: 1431724845
+    Path: event:/Ships/Keystones/OverdriveGhostEnd
