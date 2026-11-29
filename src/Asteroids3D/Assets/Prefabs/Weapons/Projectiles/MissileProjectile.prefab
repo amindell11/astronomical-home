@@ -17,6 +17,7 @@ GameObject:
   - component: {fileID: 7310584162907163219}
   - component: {fileID: 8040663769741657070}
   - component: {fileID: 1409230611127952995}
+  - component: {fileID: 8607031855742741894}
   m_Layer: 6
   m_Name: MissileProjectile
   m_TagString: Missile
@@ -195,6 +196,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   profile: {fileID: 11400000, guid: 156f06d1d83d7fd458d7f273d8b02c0c, type: 2}
+--- !u!114 &8607031855742741894
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3744751405240154114}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1e3d1a795f66954b91e93841370dd65, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  flames:
+  - {fileID: 6470219952663832058}
 --- !u!1 &4576773324221247510
 GameObject:
   m_ObjectHideFlags: 0
