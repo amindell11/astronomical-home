@@ -2,8 +2,6 @@ ID,Category,Moment,Faction,Speaker,After,Line,Status,Grade,Notes
 S1a,Sector entry,sector-entered,shoal,Companion,,"The Shoal will greet us like old friends, right up until they start stripping the ship for parts.",In game,,
 S1b,Sector entry,sector-entered,shoal,Companion,,See those wrecks? Some of these scrappers are the ones who shot them down.,Later,,Needs wrecks in game
 S3a,Sector entry,sector-entered,shoal,Companion,,"Let's keep moving. Out here, anything that lingers long enough gets claimed as salvage.",In game,,
-VE0a,Sector entry,sector-entered,veil,Enemy,,Unscheduled arrival logged. One human heartbeat detected. Hold course for intake.,Cut,B-,nothing jups out as immediately wrong but it doesnt make me feel anythign | Cut: owner 2026-11-28
-VE0b,Sector entry,sector-entered,veil,Enemy,,Foreign hull. Single occupant. No witnesses logged. Recommend prompt inclusion.,Cut,,same as prev | Cut: owner 2026-11-28
 V2a,Sector entry,sector-entered,veil,Companion,,Stay sharp. The first sign of the Veil is usually them already being too close.,Cut,,"Cut: same lesson as V2b, pool thinning 2026-11-23"
 V2b,Sector entry,sector-entered,veil,Companion,,Don't trust a clear scanner out here. The Veil don't show up until they're already on top of us.,In game,,
 B1a,Sector entry,sector-entered,bastion,Companion,,"Fair warning: we're in Bastion territory, and they hate robots. I am, unfortunately, a robot.",In game,,
