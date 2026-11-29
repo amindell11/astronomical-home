@@ -101,6 +101,8 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          # Nothing reads coverage, and it segfaults the playmode boot. Env, not the input: the CLI rejects the input's --no- flag.
+          GAME_CI_COVERAGE_ENABLED: 'false'
         with:
           cliVersion: v0.1.72
           projectPath: src/Asteroids3D
@@ -110,8 +112,6 @@ jobs:
           # Empty token: the default github.token would post a second, edit-mode-only "Test Results" check.
           githubToken: ''
           artifactsPath: headless-artifacts
-          # Nothing reads coverage, and its instrumentation segfaults the playmode boot.
-          coverageEnabled: false
 
       # The check reads every results XML in artifactsPath, so posting it here covers both modes.
       - name: Headless suite (playmode)
@@ -121,6 +121,8 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          # Nothing reads coverage, and it segfaults the playmode boot. Env, not the input: the CLI rejects the input's --no- flag.
+          GAME_CI_COVERAGE_ENABLED: 'false'
         with:
           cliVersion: v0.1.72
           projectPath: src/Asteroids3D
@@ -130,8 +132,6 @@ jobs:
           githubToken: ${{ secrets.GITHUB_TOKEN }}
           checkName: headless-suite
           artifactsPath: headless-artifacts
-          # Nothing reads coverage, and its instrumentation segfaults the playmode boot.
-          coverageEnabled: false
 
       # Mirrors the fullness half of Get-CoverageVerdict in scripts/unity_test_agent.ps1.
       - name: Fullness guards
