@@ -1,0 +1,90 @@
+{
+ "turret-float": {
+  "title": "BASTION LINE  /  TURRET, FREE-FLOATING GUN BUOY",
+  "sub": "A double-cone hull with an armoured belt, four thruster pods, a reactor bulb and keel boom below. Same flat gun head at ship height.",
+  "size_u": [
+   11.3,
+   7.9,
+   8.8
+  ],
+  "size_ship_lengths": 5.7,
+  "tris": 2876,
+  "cover": true,
+  "views": [
+   "aim0",
+   "aim120",
+   "aim235",
+   "reverse",
+   "edge",
+   "tumble1",
+   "tumble2",
+   "tilt"
+  ],
+  "parts": [
+   "Buoy hull",
+   "Thruster pods",
+   "Reactor",
+   "Turret head"
+  ]
+ },
+ "shield-node-float": {
+  "title": "BASTION LINE  /  SHIELD-LINK NODE, FREE-FLOATING ORB CAGE",
+  "sub": "Three armoured ring arcs on a hoop with claws above and below the orb. The gaps let beams leave in the play plane.",
+  "size_u": [
+   11.9,
+   6.4,
+   6.9
+  ],
+  "size_ship_lengths": 5.9,
+  "tris": 3284,
+  "cover": true,
+  "views": [
+   "top",
+   "reverse",
+   "edge",
+   "side",
+   "tumble1",
+   "tumble2",
+   "tumble3",
+   "tilt"
+  ],
+  "parts": [
+   "Ring",
+   "Upper claws",
+   "Lower claws",
+   "Shield orb",
+   "Shield beam (placeholder)"
+  ]
+ },
+ "garrison-dock-float": {
+  "title": "BASTION LINE  /  GARRISON DOCK, FREE-FLOATING CARRIER POD",
+  "sub": "The hangar over a tapered keel hull with two engines aft, strakes, belly lights and a sensor boom. The bay still opens in the play plane.",
+  "size_u": [
+   11.6,
+   6.4,
+   8.1
+  ],
+  "size_ship_lengths": 5.8,
+  "tris": 2332,
+  "cover": true,
+  "views": [
+   "top",
+   "reverse",
+   "edge",
+   "side",
+   "tumble1",
+   "tumble2",
+   "tumble3",
+   "tilt"
+  ],
+  "parts": [
+   "Hangar",
+   "Bay pylons",
+   "Control blister",
+   "Launch tongue",
+   "Keel hull",
+   "Engines",
+   "Ventral boom"
+  ]
+ }
+}

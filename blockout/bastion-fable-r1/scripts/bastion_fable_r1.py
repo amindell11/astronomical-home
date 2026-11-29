@@ -74,6 +74,11 @@ def turret(b, rocks):
         b.prism("steel", polar(3.1, 45 * k, -2.3), polar(4.05, 45 * k, -2.4), 1.3, 0.7, 0.2, taper=0.78, tlen=0.35)
     b.lathe("oxblood", [(2.85, -0.58), (2.85, -0.34)], sides=8, phase=0.5)
 
+    turret_head(b)
+
+
+def turret_head(b):
+    """The gun head, on the play plane: it turns about the camera axis on its own pivot."""
     b.begin("Turret head")
     b.lathe("steeldk", [(2.25, -0.36), (2.25, -0.14)], sides=12)
     b.stack.append(b.stack[-1] @ Matrix.Scale(1.2, 4))
@@ -99,8 +104,8 @@ def turret(b, rocks):
 
 # ---------------------------------------------------------------- shield-link node
 
-def claw(b, ang):
-    path = [(2.3, -1.35, 1.2, 0.6), (2.8, -0.1, 1.15, 0.55), (2.75, 1.1, 0.95, 0.45), (2.3, 2.1, 0.65, 0.32),
+def claw(b, ang, path=None):
+    path = path or [(2.3, -1.35, 1.2, 0.6), (2.8, -0.1, 1.15, 0.55), (2.75, 1.1, 0.95, 0.45), (2.3, 2.1, 0.65, 0.32),
             (1.7, 2.8, 0.25, 0.18)]
     with b.push(R("Z", ang)):
         red, face = [], []
@@ -165,9 +170,10 @@ def cover_slab(b, rocks):
 
 # ---------------------------------------------------------------- garrison dock
 
-def garrison_dock(b, rocks):
+def garrison_dock(b, rocks, floating=False):
     """A hangar pod clamped to an 11 u asteroid: open launch bay at ship height, chevron roof, launch tongue."""
-    rocks.add(b, "Asteroid9", (-0.6, 0.2, -5.6), 11.0, (-10, 25, 300))
+    if not floating:
+        rocks.add(b, "Asteroid9", (-0.6, 0.2, -5.6), 11.0, (-10, 25, 300))
     b.begin("Hangar")
     box(b, "steel", (0.2, 0, -1.2), (8.2, 5.4, 0.5), 0.9)
     box(b, "steeldk", (1.5, 0, -0.92), (3.9, 3.5, 0.1), 0.2)
@@ -178,8 +184,9 @@ def garrison_dock(b, rocks):
         for x in (-0.6, 0.8):
             box(b, "win", (x, s * 2.81, 0.3), (0.7, 0.05, 0.16), 0.02)
         xbar(b, "win", 0.1, 3.0, s * 1.45, -0.86, 0.12, 0.06, 0.02)
-        box(b, "steeldk", (-2.4, s * 2.9, -1.9), (1.5, 1.1, 1.4), 0.3)
-        box(b, "steeldk", (2.0, s * 2.9, -1.9), (1.5, 1.1, 1.4), 0.3)
+        if not floating:
+            box(b, "steeldk", (-2.4, s * 2.9, -1.9), (1.5, 1.1, 1.4), 0.3)
+            box(b, "steeldk", (2.0, s * 2.9, -1.9), (1.5, 1.1, 1.4), 0.3)
     box(b, "red", (-3.1, 0, 0.1), (1.9, 5.4, 2.5), 0.55)
     box(b, "red", (-1.15, 0, 1.18), (2.6, 3.7, 0.36), 0.5)
     for s in (1, -1):
