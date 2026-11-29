@@ -21,13 +21,13 @@ namespace Tests.PlayMode.Tactics
     {
         private const int AcquireSteps = 200;
 
-        private TacticsSettings settings;
+        private Temper settings;
         private GameObject brainHost;
 
         public override void SetUp()
         {
             base.SetUp();
-            settings = ScriptableObject.CreateInstance<TacticsSettings>();
+            settings = ScriptableObject.CreateInstance<Temper>();
             settings.minimumHold = 0f;
             settings.hitWithin = 1000f;
             settings.woundedBelow = 100f;
@@ -44,10 +44,10 @@ namespace Tests.PlayMode.Tactics
             base.TearDown();
         }
 
-        private ArchetypeBrain Install(Ship target, bool liveTargeting, in OpponentDraw shape)
+        private Pilot Install(Ship target, bool liveTargeting, in OpponentDraw shape)
         {
             brainHost = new GameObject("WoundedBrain");
-            var brain = brainHost.AddComponent<ArchetypeBrain>();
+            var brain = brainHost.AddComponent<Pilot>();
             var serialized = new SerializedObject(brain);
             serialized.FindProperty("liveTargeting").boolValue = liveTargeting;
             serialized.FindProperty("tactics").objectReferenceValue = settings;
@@ -69,7 +69,7 @@ namespace Tests.PlayMode.Tactics
             var nose = first.Kinematics.Forward;
             var origin = first.Kinematics.pos;
             var (meShip, me) = CreateAIShip(GamePlane.PlanePointToWorld(origin + nose * 8f), team: 1);
-            for (var step = 0; me.context?.Combat.Enemy != first; step++)
+            for (var step = 0; me.context?.Senses.Target != first; step++)
             {
                 Assert.Less(step, AcquireSteps, "the ship acquires the first target");
                 yield return new WaitForFixedUpdate();
@@ -88,7 +88,7 @@ namespace Tests.PlayMode.Tactics
             Assert.Less(Vector2.Distance(meShip.Kinematics.pos, second.Kinematics.pos), me.Scout.nearbyShipRadius,
                 "test premise: the second target is inside the scout");
             first.gameObject.SetActive(false);
-            for (var step = 0; me.context.Combat.Enemy != second; step++)
+            for (var step = 0; me.context.Senses.Target != second; step++)
             {
                 Assert.Less(step, AcquireSteps, "the ship acquires the second target");
                 yield return new WaitForFixedUpdate();
@@ -114,7 +114,7 @@ namespace Tests.PlayMode.Tactics
             var tail = -target.Kinematics.Forward;
             var (meShip, me) = CreateAIShip(GamePlane.PlanePointToWorld(target.Kinematics.pos + tail * 16f), team: 1);
             var (ally, _) = CreateAIShip(GamePlane.PlanePointToWorld(target.Kinematics.pos + tail * 8f), team: 1);
-            for (var step = 0; me.context?.Combat.Enemy != target; step++)
+            for (var step = 0; me.context?.Senses.Target != target; step++)
             {
                 Assert.Less(step, AcquireSteps, "the ship acquires the target");
                 yield return new WaitForFixedUpdate();

@@ -38,7 +38,7 @@ public abstract class AIIntegrationFixture : PlayModeWorldFixture
         base.TearDown();
     }
 
-    protected (Ship ship, AICommander cmdr) CreateAIShip(Vector3 position, int team, int decisionSeed = 0,
+    protected (Ship ship, AIFlight cmdr) CreateAIShip(Vector3 position, int team, int decisionSeed = 0,
         AimSettings aimSettings = null)
     {
         var ship = ShipTestFactory.CreateDefaultShipAt(position, Quaternion.identity, Projectiles, team: team, decisionSeed: decisionSeed);
@@ -48,11 +48,11 @@ public abstract class AIIntegrationFixture : PlayModeWorldFixture
 
         registry.ActiveShips.Add(ship);
 
-        var cmdr = ship.GetComponentInChildren<AICommander>();
-        Assert.IsNotNull(cmdr, "Ship missing AICommander component");
+        var cmdr = ship.GetComponentInChildren<AIFlight>();
+        Assert.IsNotNull(cmdr, "Ship missing AIFlight component");
 
-        // The stripped test pilot authors no brain; ticking commanders need one installed.
-        cmdr.InstallBrain<ArchetypeBrain>()
+        // The stripped test pilot authors no brain; ticking flights need one installed.
+        cmdr.InstallBrain<Pilot>()
             .Configure(null, OpponentArchetype.Dummy, default, jukeSeed: 0, Vector2.zero, borderRadius: 0f);
 
         if (aimSettings) cmdr.aimSettings = aimSettings;

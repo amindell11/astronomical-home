@@ -25,17 +25,17 @@ namespace Tests.EditMode
             };
         }
 
-        private static PilotCommand CreateCommand(
+        private static FlightInput CreateCommand(
             float thrust = 0f,
             float strafe = 0f,
             float boost = 0f,
             float yawTorque = 0f)
         {
-            return new PilotCommand
+            return new FlightInput
             {
                 thrust = thrust,
                 strafe = strafe,
-                boost = boost,
+                keystone = boost,
                 yawTorque = yawTorque
             };
         }

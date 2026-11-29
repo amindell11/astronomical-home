@@ -10,10 +10,10 @@ namespace AI
 {
     /// <summary>Markers landing on the real entities proves the egocentric extraction round-trips.</summary>
     [InitializeOnLoad]
-    internal static class AICommanderGizmos
+    internal static class AIFlightGizmos
     {
-        static AICommanderGizmos() =>
-            GizmoView.Register(typeof(AICommander), "observation", "Tactical Observation",
+        static AIFlightGizmos() =>
+            GizmoView.Register(typeof(AIFlight), "observation", "Tactical Observation",
                 "egocentric observation markers on self/target/threats/obstacles", "Steering");
 
         private const float ThreatScanRadius = 40f;
@@ -29,29 +29,29 @@ namespace AI
         private static readonly Color Obstacle = new(1f, 1f, 1f, 0.25f);
         private static readonly Vector3 PlaneNormal = GamePlane.Rotation * Vector3.forward;
 
-        private static readonly ConditionalWeakTable<AICommander, ThreatScanner> Scanners = new();
+        private static readonly ConditionalWeakTable<AIFlight, ThreatScanner> Scanners = new();
         private static readonly TacticalObservation Snapshot = new();
 
-        [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected, typeof(AICommander))]
-        private static void Draw(AICommander commander, GizmoType gizmoType)
+        [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected, typeof(AIFlight))]
+        private static void Draw(AIFlight flight, GizmoType gizmoType)
         {
-            if (!GizmoView.IsOn(typeof(AICommander), "observation") || !GizmoView.InScope(commander)) return;
-            if (!Application.isPlaying || commander.context == null || commander.Scout == null) return;
+            if (!GizmoView.IsOn(typeof(AIFlight), "observation") || !GizmoView.InScope(flight)) return;
+            if (!Application.isPlaying || flight.context == null || flight.Scout == null) return;
 
-            var self = commander.context.Self;
-            var scanner = Scanners.GetValue(commander,
+            var self = flight.context.Self;
+            var scanner = Scanners.GetValue(flight,
                 c => new ThreatScanner(c.context.Self.Transform, ThreatScanRadius));
             scanner.Scan();
 
-            var combat = commander.context.Combat;
-            var target = combat != null && combat.HasEnemy
-                ? new TargetView(true, combat.EnemyPos, combat.EnemyVel, combat.EnemyForward,
-                    combat.EnemyHealthPct, combat.EnemyShieldPct)
+            var combat = flight.context.Senses;
+            var target = combat != null && combat.HasTarget
+                ? new TargetView(true, combat.TargetPos, combat.TargetVel, combat.TargetForward,
+                    combat.TargetHealthPct, combat.TargetShieldPct)
                 : TargetView.None;
 
             ObservationExtractor.Populate(Snapshot, self, target,
-                scanner.Contacts, scanner.Count, commander.Scout.ObstacleScan,
-                commander.Navigator.mpcSettings.multiSphereObstacles, Time.time);
+                scanner.Contacts, scanner.Count, flight.Scout.ObstacleScan,
+                flight.Navigator.mpcSettings.multiSphereObstacles, Time.time);
 
             var kin = self.Kinematics;
             var frame = new EgoFrame(kin.pos, kin.Forward);

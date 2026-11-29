@@ -68,9 +68,9 @@ public abstract class CaptureScenario : IDisposable
     }
 
     /// <summary>Spawns a Crimson running the authored Aggressor pilot through the session's UnitService — full game wiring, arena-root parenting, spawn-order-derived decision seed; torn down with the session. The ship senses the loaded sector's rocks, none when sector-less.</summary>
-    protected (Ship ship, AICommander cmdr) SpawnCombatShip(Vector2 planePos, float rotDeg, int team)
+    protected (Ship ship, AIFlight cmdr) SpawnCombatShip(Vector2 planePos, float rotDeg, int team)
     {
-        var pilot = TestAssets.Load<AICommander>(CombatPilotPath);
+        var pilot = TestAssets.Load<AIFlight>(CombatPilotPath);
         Assert.IsNotNull(pilot, "Failed to load the combat pilot prefab — check test asset paths");
 
         var ship = Session.Units.SpawnShip(
@@ -80,8 +80,8 @@ public abstract class CaptureScenario : IDisposable
             field: Session.ActiveSector ? Session.ActiveSector.ObstacleField : null);
         Assert.IsNotNull(ship, "Failed to create scenario ship — check test asset paths");
 
-        var cmdr = ship.GetComponentInChildren<AICommander>();
-        Assert.IsNotNull(cmdr, "Scenario ship is missing an AICommander");
+        var cmdr = ship.GetComponentInChildren<AIFlight>();
+        Assert.IsNotNull(cmdr, "Scenario ship is missing an AIFlight");
         return (ship, cmdr);
     }
 }

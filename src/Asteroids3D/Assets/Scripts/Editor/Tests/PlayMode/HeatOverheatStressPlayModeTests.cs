@@ -16,12 +16,12 @@ namespace Tests.PlayMode
     {
         private Ship ship;
         private Ship combatShip;
-        private Commander commanderPrefab;
+        private Flight flightPrefab;
         private Heat primaryHeat;
         private float savedTimeScale;
         private float savedCaptureDelta;
 
-        private sealed class ContinuousFireCommander : Commander
+        private sealed class ContinuousFireFlight : Flight
         {
             public bool enablePrimaryFire = true;
             private IWeapons weapons;
@@ -47,8 +47,8 @@ namespace Tests.PlayMode
 
             Assert.IsNotNull(shipPrefab, "Crimson prefab failed to load");
 
-            commanderPrefab = new GameObject("ContinuousFireCommanderPrefab").AddComponent<ContinuousFireCommander>();
-            ship = Factory.CreateShip(shipPrefab, commanderPrefab, team: 0, decisionSeed: 0, projectiles: Projectiles,
+            flightPrefab = new GameObject("ContinuousFireFlightPrefab").AddComponent<ContinuousFireFlight>();
+            ship = Factory.CreateShip(shipPrefab, flightPrefab, team: 0, decisionSeed: 0, projectiles: Projectiles,
                                       position: Vector3.zero, rotation: Quaternion.identity);
             combatShip = ship;
 
@@ -65,8 +65,8 @@ namespace Tests.PlayMode
         [TearDown]
         public override void TearDown()
         {
-            if (commanderPrefab != null)
-                DestroyTestObject(commanderPrefab.gameObject);
+            if (flightPrefab != null)
+                DestroyTestObject(flightPrefab.gameObject);
 
             ShipTestFactory.DestroyShip(ship);
             Time.timeScale = savedTimeScale;
@@ -77,11 +77,11 @@ namespace Tests.PlayMode
         [UnityTest]
         public IEnumerator Weapon_OverheatsThenRecovers_ThroughRealFireFlow()
         {
-            var commander = ship.Commander as ContinuousFireCommander;
-            Assert.IsNotNull(commander, "Commander cast failed");
+            var flight = ship.Flight as ContinuousFireFlight;
+            Assert.IsNotNull(flight, "Flight cast failed");
             var weaponGo = combatShip.Weapons.Primary.gameObject;
 
-            commander.enablePrimaryFire = true;
+            flight.enablePrimaryFire = true;
             var elapsed = 0f;
             while (!primaryHeat.Overheated && elapsed < 10f)
             {
@@ -91,7 +91,7 @@ namespace Tests.PlayMode
             }
             Assert.IsTrue(primaryHeat.Overheated, "Weapon should overheat under continuous fire");
 
-            commander.enablePrimaryFire = false;
+            flight.enablePrimaryFire = false;
             elapsed = 0f;
             while (primaryHeat.Overheated && elapsed < 10f)
             {

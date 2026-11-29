@@ -106,7 +106,7 @@ namespace Tests.PlayMode.Preview
             var enemy = game.GetComponent<UnitService>().SpawnShip(TestAssets.LoadCrimsonPrefab(),
                 TestAssets.LoadTestPilotMpc(), player.teamNumber + 1, player.transform.position + Vector3.right * 40f,
                 Quaternion.identity, Field);
-            enemy.Commander.enabled = false;
+            enemy.Flight.enabled = false;
             enemy.Movement.enabled = false;
             enemy.Rigidbody.linearVelocity = Vector3.right * 5f;
             var enemyStart = enemy.transform.position;
@@ -545,12 +545,12 @@ namespace Tests.PlayMode.Preview
                 "a rival arrives leading minions");
         }
 
-        private static bool IsAI(Ship ship) => ship.Commander as AI.AICommander;
+        private static bool IsAI(Ship ship) => ship.Flight as AI.AIFlight;
 
         private static bool FliesATactic(Ship ship)
         {
-            var commander = ship.Commander as AI.AICommander;
-            return commander && commander.Brain as AI.Pilots.ArchetypeBrain && commander.Brain.CurrentTactic.HasValue;
+            var flight = ship.Flight as AI.AIFlight;
+            return flight && flight.Brain as AI.Pilots.Pilot && flight.Brain.CurrentTactic.HasValue;
         }
 
         [UnityTest]

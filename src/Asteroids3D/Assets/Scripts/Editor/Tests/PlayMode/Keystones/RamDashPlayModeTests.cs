@@ -147,7 +147,7 @@ namespace Tests.PlayMode.Keystones
         public IEnumerator Brace_AbsorbsAFrontalHit_DuringTheBrake()
         {
             yield return SpawnBulwark();
-            bulwark.Movement.Drive(new PilotCommand { boost = 1f });
+            bulwark.Movement.Drive(new FlightInput { keystone = 1f });
             yield return new WaitForFixedUpdate();
             Assert.That(ram.Braking, Is.True, "the ram is braking");
 
@@ -199,7 +199,7 @@ namespace Tests.PlayMode.Keystones
 
         private IEnumerator RamUntilResolved()
         {
-            bulwark.Movement.Drive(new PilotCommand { boost = 1f });
+            bulwark.Movement.Drive(new FlightInput { keystone = 1f });
             yield return new WaitForFixedUpdate();
             for (var i = 0; i < MaxSteps && ram.Braking; i++)
             {

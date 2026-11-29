@@ -13,12 +13,12 @@ using UnityEngine;
 namespace Tests.EditMode.Plays
 {
     [Category("AI")]
-    public class PlayCallEditModeTests
+    public class PlayRunEditModeTests
     {
         private readonly List<UnityEngine.Object> created = new();
         private Ship rival;
         private ScriptedPlay play;
-        private PlayCall call;
+        private PlayRun run;
 
         [SetUp]
         public void SetUp()
@@ -28,8 +28,8 @@ namespace Tests.EditMode.Plays
             play.readDelay = 1f;
             play.reformSeconds = 2f;
             play.answerSeconds = 3f;
-            call = new PlayCall(rival, new WavePlay[] { play }, new System.Random(1));
-            call.Join(Track(new GameObject("minion")).AddComponent<Ship>());
+            run = new PlayRun(rival, new WavePlay[] { play }, new System.Random(1));
+            run.Join(Track(new GameObject("minion")).AddComponent<Ship>());
         }
 
         [TearDown]
@@ -44,19 +44,19 @@ namespace Tests.EditMode.Plays
         public void ReadA_Commits_ThenAnswersAfterTheDelay()
         {
             play.read = PlayRead.A;
-            Assert.AreEqual(PlayStage.Imposing, call.Stage);
+            Assert.AreEqual(PlayStage.Imposing, run.Stage);
 
             Command(5f);
-            Assert.AreEqual(PlayStage.Imposing, call.Stage);
+            Assert.AreEqual(PlayStage.Imposing, run.Stage);
 
             Command(5f);
-            Assert.AreEqual(PlayStage.Committing, call.Stage);
+            Assert.AreEqual(PlayStage.Committing, run.Stage);
 
             Command(5f + play.readDelay - 0.5f);
-            Assert.AreEqual(PlayStage.Committing, call.Stage);
+            Assert.AreEqual(PlayStage.Committing, run.Stage);
 
             Command(5f + play.readDelay);
-            Assert.AreEqual(PlayStage.AnswerA, call.Stage);
+            Assert.AreEqual(PlayStage.AnswerA, run.Stage);
         }
 
         [Test]
@@ -67,19 +67,19 @@ namespace Tests.EditMode.Plays
             Command(0f);
             var answerAt = play.readDelay;
             Command(answerAt);
-            Assert.AreEqual(PlayStage.AnswerB, call.Stage);
+            Assert.AreEqual(PlayStage.AnswerB, run.Stage);
 
             var reformAt = answerAt + play.answerSeconds;
             Command(reformAt - 0.5f);
-            Assert.AreEqual(PlayStage.AnswerB, call.Stage);
+            Assert.AreEqual(PlayStage.AnswerB, run.Stage);
             Command(reformAt);
-            Assert.AreEqual(PlayStage.Reforming, call.Stage);
+            Assert.AreEqual(PlayStage.Reforming, run.Stage);
 
             var imposeAt = reformAt + play.reformSeconds;
             Command(imposeAt - 0.5f);
-            Assert.AreEqual(PlayStage.Reforming, call.Stage);
+            Assert.AreEqual(PlayStage.Reforming, run.Stage);
             Command(imposeAt);
-            Assert.AreEqual(PlayStage.Imposing, call.Stage);
+            Assert.AreEqual(PlayStage.Imposing, run.Stage);
         }
 
         [Test]
@@ -88,33 +88,33 @@ namespace Tests.EditMode.Plays
             play.read = PlayRead.A;
             Command(0f);
             Command(0f);
-            Assert.AreEqual(PlayStage.Committing, call.Stage);
+            Assert.AreEqual(PlayStage.Committing, run.Stage);
 
-            call.LoseTarget();
-            Assert.AreEqual(PlayStage.Searching, call.Stage);
-            call.LoseTarget();
-            Assert.AreEqual(PlayStage.Searching, call.Stage);
+            run.LoseTarget();
+            Assert.AreEqual(PlayStage.Searching, run.Stage);
+            run.LoseTarget();
+            Assert.AreEqual(PlayStage.Searching, run.Stage);
 
             const float restart = 40f;
             Command(restart);
-            Assert.AreEqual(PlayStage.Imposing, call.Stage);
-            var view = call.View(Pose(), Pose(), restart);
+            Assert.AreEqual(PlayStage.Imposing, run.Stage);
+            var view = run.View(Pose(), Pose(), restart);
             Assert.AreEqual(0f, view.stageSeconds, 1e-4f);
             Assert.AreEqual(0f, view.imposedSeconds, 1e-4f);
 
             Command(restart);
-            Assert.AreEqual(PlayStage.Committing, call.Stage);
+            Assert.AreEqual(PlayStage.Committing, run.Stage);
             Command(restart + play.readDelay - 0.5f);
-            Assert.AreEqual(PlayStage.Committing, call.Stage);
+            Assert.AreEqual(PlayStage.Committing, run.Stage);
             Command(restart + play.readDelay);
-            Assert.AreEqual(PlayStage.AnswerA, call.Stage);
+            Assert.AreEqual(PlayStage.AnswerA, run.Stage);
         }
 
         [Test]
         public void EmptyBook_Throws()
         {
             Assert.Throws<ArgumentException>(() =>
-                new PlayCall(rival, Array.Empty<WavePlay>(), new System.Random(0)));
+                new PlayRun(rival, Array.Empty<WavePlay>(), new System.Random(0)));
         }
 
         private T Track<T>(T item) where T : UnityEngine.Object
@@ -123,7 +123,7 @@ namespace Tests.EditMode.Plays
             return item;
         }
 
-        private void Command(float now) => call.Command(Pose(), Target(), now, 10f);
+        private void Command(float now) => run.Advance(Pose(), Target(), now, 10f);
 
         private static Kinematics Pose() => new(Vector2.zero, Vector2.zero, 0f, 0f, 0f);
 

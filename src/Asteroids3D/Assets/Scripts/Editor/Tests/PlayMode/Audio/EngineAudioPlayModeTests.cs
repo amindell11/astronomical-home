@@ -24,7 +24,7 @@ namespace Tests.PlayMode.Audio
 
         private GameObject host;
         private Ship ship;
-        private PilotCommand command;
+        private FlightInput command;
 
         [TearDown]
         public override void TearDown()
@@ -54,7 +54,7 @@ namespace Tests.PlayMode.Audio
         {
             var description = Fresh(EngineEvent);
             var engine = NewEngine();
-            command = new PilotCommand { thrust = -0.6f, strafe = -0.4f };
+            command = new FlightInput { thrust = -0.6f, strafe = -0.4f };
             engine.Bind(View());
             yield return null;
             yield return Flush();

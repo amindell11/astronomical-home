@@ -13,13 +13,13 @@ using Utils;
 
 namespace Tests.PlayMode
 {
-    /// <summary>F reaches the player's ship as one jump request per fresh press, raised inside the input update; a disabled commander raises none.</summary>
+    /// <summary>F reaches the player's ship as one jump request per fresh press, raised inside the input update; a disabled flight raises none.</summary>
     [Category("Core")]
-    public class PlayerCommanderJumpPlayModeTests : PlayModeWorldFixture
+    public class PlayerFlightJumpPlayModeTests : PlayModeWorldFixture
     {
-        private sealed class IdlePilot : IPilot
+        private sealed class IdlePilot : IThrusters
         {
-            public void Drive(in PilotCommand cmd) { }
+            public void Drive(in FlightInput cmd) { }
         }
 
         private sealed class CountingJumpDrive : IJumpDrive
@@ -29,7 +29,7 @@ namespace Tests.PlayMode
         }
 
         private PlayModeInputTestFixture input;
-        private GameObject commanderGo;
+        private GameObject flightGo;
 
         [SetUp]
         public override void SetUp()
@@ -42,19 +42,19 @@ namespace Tests.PlayMode
         [TearDown]
         public override void TearDown()
         {
-            DestroyTestObject(commanderGo);
+            DestroyTestObject(flightGo);
             input.TearDown();
             base.TearDown();
         }
 
         [UnityTest]
-        public IEnumerator EachFreshPress_RaisesOneRequest_AndADisabledCommanderRaisesNone()
+        public IEnumerator EachFreshPress_RaisesOneRequest_AndADisabledFlightRaisesNone()
         {
             var keyboard = InputSystem.AddDevice<Keyboard>();
-            var commander = Object.Instantiate(TestAssets.LoadPlayerPilot());
-            commanderGo = commander.gameObject;
+            var flight = Object.Instantiate(TestAssets.LoadPlayerPilot());
+            flightGo = flight.gameObject;
             var jump = new CountingJumpDrive();
-            commander.Initialize(new ShipControl(new StubShipStatus { transform = commanderGo.transform },
+            flight.Initialize(new ShipControl(new StubShipStatus { transform = flightGo.transform },
                 new IdlePilot(), new SeedScope(0), jump: jump));
             yield return null;
 
@@ -74,10 +74,10 @@ namespace Tests.PlayMode
 
             input.Release(keyboard.fKey);
             InputSystem.Update();
-            commander.enabled = false;
+            flight.enabled = false;
             input.Press(keyboard.fKey);
             InputSystem.Update();
-            Assert.AreEqual(2, jump.Requests, "a disabled commander raises none");
+            Assert.AreEqual(2, jump.Requests, "a disabled flight raises none");
         }
     }
 }

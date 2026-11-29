@@ -11,12 +11,12 @@ namespace Game.Preview.Targets
         public override IReadOnlyList<PreviewEntry> Entries { get; } = new[] { PreviewEntry.Combat };
         public override IEnumerable<ScriptableObject> Profiles(GameHost game) => new ScriptableObject[] { Profile(game) };
 
-        // Read through serialization, so the rig and the commander grow no member for the preview.
+        // Read through serialization, so the rig and the flight grow no member for the preview.
         private static FlightAssistProfile Profile(GameHost game)
         {
             using var rig = new SerializedObject(game.playerRig);
-            using var commander = new SerializedObject(rig.FindProperty("playerCommander").objectReferenceValue);
-            return (FlightAssistProfile)commander.FindProperty("assist").objectReferenceValue;
+            using var flight = new SerializedObject(rig.FindProperty("playerFlight").objectReferenceValue);
+            return (FlightAssistProfile)flight.FindProperty("assist").objectReferenceValue;
         }
     }
 }

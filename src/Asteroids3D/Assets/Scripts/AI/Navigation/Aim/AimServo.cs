@@ -10,7 +10,7 @@ namespace AI.Navigation.Aim
     {
         private const float TwoPi = 2f * math.PI;
 
-        /// <summary>Normalized yaw torque in [-1, 1], the <see cref="Ships.Command.PilotCommand.yawTorque"/> scale.</summary>
+        /// <summary>Normalized yaw torque in [-1, 1], the <see cref="Ships.Command.FlightInput.yawTorque"/> scale.</summary>
         public static float YawTorque(in Kinematics self, in AimReference reference, in Dynamics dynamics,
             MpcSettings settings)
         {

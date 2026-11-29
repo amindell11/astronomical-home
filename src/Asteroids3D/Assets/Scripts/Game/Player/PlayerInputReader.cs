@@ -12,7 +12,7 @@ namespace Game.Player
         public Vector2 AimScreenPoint => controls.Flight.AimPoint.ReadValue<Vector2>();
         public bool BoostDown => controls.Flight.Boost.WasPressedThisFrame();
         // Both triggers report the held (level) state; the weapon decides auto vs semi-auto,
-        // and PlayerCommander derives the press edge for semi-auto weapons.
+        // and PlayerFlight derives the press edge for semi-auto weapons.
         public bool PrimaryFire => controls.Flight.PrimaryFire.IsPressed();
         public bool SecondaryFire => controls.Flight.SecondaryFire.IsPressed();
         // Shift+R also matches the bare R binding; the shifted reload claims the press.

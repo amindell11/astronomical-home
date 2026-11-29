@@ -35,7 +35,7 @@ namespace Tests.EditMode
         private const float RivalKillHeal = 40f;
         private const float PhaseWaveEvery = 6f;
 
-        private sealed class ScratchCommander : Commander
+        private sealed class ScratchFlight : Flight
         {
             public override void Initialize(in ShipControl control) { }
         }
@@ -344,7 +344,7 @@ namespace Tests.EditMode
             return copy;
         }
 
-        private Faction ScratchFaction(Ship ship, Commander rivalPilot, Commander minionPilot)
+        private Faction ScratchFaction(Ship ship, Flight rivalPilot, Flight minionPilot)
         {
             var faction = ScriptableObject.CreateInstance<Faction>();
             scratch.Add(faction);
@@ -354,9 +354,9 @@ namespace Tests.EditMode
             return faction;
         }
 
-        private Commander ScratchPilot(string pilotName)
+        private Flight ScratchPilot(string pilotName)
         {
-            var pilot = new GameObject(pilotName).AddComponent<ScratchCommander>();
+            var pilot = new GameObject(pilotName).AddComponent<ScratchFlight>();
             scratch.Add(pilot.gameObject);
             return pilot;
         }

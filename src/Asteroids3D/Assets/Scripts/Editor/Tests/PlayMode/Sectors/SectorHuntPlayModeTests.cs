@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using AI;
+using AI.Pilots;
 using AI.Scanning;
 using Combat.Weapons;
 using Damage;
@@ -104,9 +105,9 @@ namespace Tests.PlayMode.Sectors
             var wedge = patrol.GetComponentInChildren<PatrolSightWedge>();
             Assert.AreEqual(SpawnDistance, PlaneDistance(patrol, hero), 2f, "The patrol spawns its distance from the start.");
             Assert.IsTrue(Scout(patrol).Unaware, "A patrol flies unaware of the hero.");
-            Assert.IsFalse(Commander(patrol).context.Combat.SightLimited,
+            Assert.IsFalse(Flight(patrol).context.Senses.SightLimited,
                 "Before the alarm a patrol is not limited to sight.");
-            Assert.IsTrue(Commander(patrol).Steered, "An unaware patrol flies its route.");
+            Assert.IsTrue(Pilot(patrol).Steered, "An unaware patrol flies its route.");
             Assert.AreEqual(HuntReading.Searching, Progress().Hunt, "The countdown reads the search.");
             Assert.IsTrue(director.Phase.InOpeningLull);
             Assert.IsEmpty(_objectives.Finds, "A patrol is no find, so it gets no minimap edge pointer.");
@@ -133,9 +134,9 @@ namespace Tests.PlayMode.Sectors
             Assert.AreEqual(HuntReading.Coming, Progress().Hunt);
             Assert.That(Progress().SecondsLeft, Is.GreaterThan(0f).And.LessThanOrEqualTo(.5f));
             Assert.IsFalse(Scout(patrol).Unaware, "The alarm wakes the patrol.");
-            Assert.IsTrue(Commander(patrol).context.Combat.SightLimited, "The alarm limits the patrol to sight.");
-            Assert.AreSame(hero, Commander(patrol).context.Combat.Enemy, "The alarm hands the patrol the hero.");
-            Assert.IsFalse(Commander(patrol).Steered, "The alarm hands the patrol back to its brain.");
+            Assert.IsTrue(Flight(patrol).context.Senses.SightLimited, "The alarm limits the patrol to sight.");
+            Assert.AreSame(hero, Flight(patrol).context.Senses.Target, "The alarm hands the patrol the hero.");
+            Assert.IsFalse(Pilot(patrol).Steered, "The alarm hands the patrol back to its brain.");
             Assert.IsFalse(Marker(patrol).Pulsing, "The alarm stops the pulse.");
 
             yield return WaitSeconds(() => hunt.Released && director.Phase.Index == 0 && !director.Phase.InLull, 3f);
@@ -328,7 +329,7 @@ namespace Tests.PlayMode.Sectors
             var gap = PlaneDistance(patrol, hero);
             yield return WaitSeconds(() => PlaneDistance(patrol, hero) < gap - 4f, 8f);
             Assert.Less(PlaneDistance(patrol, hero), gap, "Seeing the hero pulls the patrol off its route.");
-            Assert.IsTrue(Commander(patrol).Steered);
+            Assert.IsTrue(Pilot(patrol).Steered);
         }
 
         [UnityTest]
@@ -637,7 +638,7 @@ namespace Tests.PlayMode.Sectors
             var faction = Track(ScriptableObject.CreateInstance<Faction>());
             var ship = TestAssets.LoadCrimsonPrefab();
             var kit = TestAssets.Load<WeaponComponent>(PatrolKitPath);
-            var pilot = TestAssets.Load<AICommander>(PatrolPilotPath);
+            var pilot = TestAssets.Load<AIFlight>(PatrolPilotPath);
             faction.signature = new FactionShip { ship = ship, kit = kit, pilot = pilot };
             faction.minion = new FactionMinion
             {
@@ -679,9 +680,11 @@ namespace Tests.PlayMode.Sectors
             return hunt.Spawned[0];
         }
 
-        private static Scout Scout(Ship patrol) => Commander(patrol).Scout;
+        private static Scout Scout(Ship patrol) => Flight(patrol).Scout;
 
-        private static AICommander Commander(Ship patrol) => (AICommander)patrol.Commander;
+        private static AIFlight Flight(Ship patrol) => (AIFlight)patrol.Flight;
+
+        private static Pilot Pilot(Ship patrol) => (Pilot)Flight(patrol).Brain;
 
         private static MinimapShipMarker Marker(Ship patrol)
         {

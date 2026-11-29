@@ -77,7 +77,7 @@ public static class ShipTestFactory
     /// <param name="projectiles">Registry the ship arms its weapons with (a fixture's <c>Projectiles</c>).</param>
     public static Ship CreateShip(
         Ship shipPrefab,
-        AICommander cmdrPrefab,
+        AIFlight cmdrPrefab,
         IProjectileService projectiles,
         int team = 0,
         Vector3? position = null,

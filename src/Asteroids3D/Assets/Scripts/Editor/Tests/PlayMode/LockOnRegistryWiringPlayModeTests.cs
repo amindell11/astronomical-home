@@ -16,7 +16,7 @@ namespace Tests.PlayMode
     {
         private Ship testShip;
         private Ship combatShip;
-        private AICommander testPilot;
+        private AIFlight testPilot;
 
         [TearDown]
         public override void TearDown()

@@ -111,7 +111,7 @@ namespace Tests.PlayMode.Presentation.Breakup
             var ship = Spawn("Bulwark");
             yield return null;
             var start = ship.transform.position;
-            ship.Movement.Drive(new Ships.Command.PilotCommand { thrust = 1f });
+            ship.Movement.Drive(new Ships.Command.FlightInput { thrust = 1f });
             yield return new WaitForSeconds(.3f);
             Assert.That(Vector3.Distance(start, ship.transform.position), Is.GreaterThan(.05f));
             Assert.That(ship.transform.position.z, Is.EqualTo(0f).Within(.001f));
@@ -316,7 +316,7 @@ namespace Tests.PlayMode.Presentation.Breakup
             yield return null;
             if (sweepSeconds > 0f)
             {
-                ship.Movement.Drive(new Ships.Command.PilotCommand { thrust = 1f });
+                ship.Movement.Drive(new Ships.Command.FlightInput { thrust = 1f });
                 yield return new WaitForSeconds(sweepSeconds);
             }
             var hull = BreakupHull(ship);

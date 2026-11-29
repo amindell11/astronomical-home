@@ -50,7 +50,7 @@ namespace Substrate.Services.Units
 
         public Ship SpawnShip(
             Ship template,
-            Commander commander,
+            Flight flight,
             int team,
             Vector3 position,
             Quaternion rotation,
@@ -63,11 +63,11 @@ namespace Substrate.Services.Units
                 throw new ArgumentNullException(nameof(template));
 
             var ship = ShipFactory.CreateShip(
-                template, commander, team, NextDecisionSeed(team), projectiles,
+                template, flight, team, NextDecisionSeed(team), projectiles,
                 position, rotation,
                 postInitialize: spawned =>
                 {
-                    // An AI commander captures dynamics and muzzle speed when wired, so the equip and mods land first.
+                    // An AI flight captures dynamics and muzzle speed when wired, so the equip and mods land first.
                     if (loadout != null)
                         spawned.Reequip(loadout.PrimaryWeapon, loadout.SecondaryWeapon);
                     if (mods != null)
@@ -95,9 +95,9 @@ namespace Substrate.Services.Units
             // Re-home from the sector to the units root so lifetime/Clear() matches a spawned ship.
             ship.transform.SetParent(UnitsRoot, true);
 
-            var commander = ship.GetComponentInChildren<Commander>(true);
-            if (commander)
-                ship.AdoptCommander(commander);
+            var flight = ship.GetComponentInChildren<Flight>(true);
+            if (flight)
+                ship.AdoptFlight(flight);
 
             ship.Initialize(ship.teamNumber, NextDecisionSeed(ship.teamNumber), projectiles);
 
@@ -155,12 +155,12 @@ namespace Substrate.Services.Units
             if (!ship) return;
             var targeting = ship.Targeting;
             if (targeting) targeting.SetRegistry(ActiveRegistry);
-            if (ship.Commander is AICommander aiCommander)
-                aiCommander.SetSensing(ActiveRegistry, field);
+            var aiFlight = ship.Flight as AIFlight;
+            if (aiFlight) aiFlight.SetSensing(ActiveRegistry, field);
             PresentationApplier.Apply(ship.gameObject, presentationEnabled);
         }
 
-        /// <summary>Atomic pair-reset: repose, restore the ship's systems, and restore its commander "as if freshly spawned".</summary>
+        /// <summary>Atomic pair-reset: repose, restore the ship's systems, and restore its flight "as if freshly spawned".</summary>
         public void RespawnShip(ShipId id, Vector2 pos, float rotation)
         {
             if(!ActiveRegistry.TryGetShip(id, out var ship)) return;
@@ -182,7 +182,7 @@ namespace Substrate.Services.Units
                 body.interpolation = interpolation;
             }
             ship.ResetShip();
-            ship.Commander?.ResetState();
+            if (ship.Flight) ship.Flight.ResetState();
             OnShipRespawned?.Invoke(ship);
         }
 

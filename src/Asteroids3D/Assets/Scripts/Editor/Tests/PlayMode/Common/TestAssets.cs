@@ -32,9 +32,9 @@ public static class TestAssets
 
     public static Ship LoadCrimsonPrefab() => Load<Ship>(CrimsonPrefabPath);
 
-    public static AICommander LoadTestPilotMpc() => Load<AICommander>(TestPilotMpcPath);
+    public static AIFlight LoadTestPilotMpc() => Load<AIFlight>(TestPilotMpcPath);
 
-    public static PlayerCommander LoadPlayerPilot() => Load<PlayerCommander>(PlayerPilotPath);
+    public static PlayerFlight LoadPlayerPilot() => Load<PlayerFlight>(PlayerPilotPath);
 
     // Unlinked copy of the resolved row, so a shorter test run still composes Replay.
     public static PreviewFixture HudFixture(string name)

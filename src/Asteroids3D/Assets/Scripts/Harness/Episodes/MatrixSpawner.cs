@@ -14,7 +14,7 @@ using Harness.Hosts;
 
 namespace Harness.Episodes
 {
-    /// <summary>Spawns the matrix lane's ships. A named shield or numeric capacity/delay/rate replaces the chassis module on an inactive copy used as the spawn template. The weapon is equipped before wiring, because the commander captures muzzle speed once at init.</summary>
+    /// <summary>Spawns the matrix lane's ships. A named shield or numeric capacity/delay/rate replaces the chassis module on an inactive copy used as the spawn template. The weapon is equipped before wiring, because the flight captures muzzle speed once at init.</summary>
     internal static class MatrixSpawner
     {
         // Per-side decision-seed streams, so a seed replays the same decision noise.

@@ -18,7 +18,7 @@ namespace Ships.Keystones
     /// effects beyond what its steps push on the ship are state on the kit that other systems observe; the
     /// ship hands it what it owns (contacts, blocked hits, its own shots), and the kit decides what pays; words
     /// it pops go out on <see cref="Popped"/>, which the ship forwards to its word channel. An AI
-    /// commander also reads the kit's sight, which can fire it beside the brain's own request. A ship that
+    /// flight also reads the kit's sight, which can fire it beside the brain's own request. A ship that
     /// should arrive with the kit already running calls <see cref="ActivateOnArrival"/> before its first step.
     /// Design: https://github.com/amindell11/astronomical-home/issues/1028
     /// </summary>

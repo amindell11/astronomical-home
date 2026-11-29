@@ -16,7 +16,7 @@ namespace Tests.PlayMode.Presentation.Wings
     {
         private GameObject rig;
         private WingVisuals wings;
-        private PilotCommand command;
+        private FlightInput command;
         private Transform main;
         private Transform lower;
 
@@ -56,7 +56,7 @@ namespace Tests.PlayMode.Presentation.Wings
             Vector3 Body() => hull.transform.TransformPoint(hull.sharedMesh.bounds.max);
             var idle = Tip();
             var body = Body();
-            command = new PilotCommand { thrust = 1f };
+            command = new FlightInput { thrust = 1f };
             yield return new WaitForSeconds(.2f);
             Assert.That(Quaternion.Angle(Quaternion.identity, main.localRotation), Is.InRange(2f, 18f));
             yield return new WaitForSeconds(.4f);
@@ -73,7 +73,7 @@ namespace Tests.PlayMode.Presentation.Wings
             AssertAngle(lower, 20f);
             Assert.That(Vector3.Distance(idle, Tip()), Is.LessThan(.00001f));
 
-            command = new PilotCommand { strafe = 1f, yawTorque = 1f };
+            command = new FlightInput { strafe = 1f, yawTorque = 1f };
             yield return new WaitForSeconds(.6f);
             AssertAngle(main, 20f);
             AssertAngle(lower, 20f);

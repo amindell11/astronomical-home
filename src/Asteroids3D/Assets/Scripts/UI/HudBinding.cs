@@ -29,7 +29,7 @@ namespace UI
         /// <summary>The run's held lull mods, for the badge row beside the weapon readout.</summary>
         public readonly IHeldMods Mods;
 
-        /// <summary>The player's boost and fire input, or null when no player commander flies the ship.</summary>
+        /// <summary>The player's boost and fire input, or null when no player flight flies the ship.</summary>
         public readonly IFlightInput Input;
 
         public readonly string KeystoneName;

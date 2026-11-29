@@ -49,11 +49,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4b8ea6c63245a6e4197204a7a6f71112, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  difficulty: 1
-  combatExitDelay: 3
+  suppressKeystone: 0
   aimSettings: {fileID: 11400000, guid: d0843c321eab4c569ba57b8e2d88958c, type: 2}
   limpBelowHull: 30
-  limpScale: 0.6
 --- !u!114 &-1070365238870678526
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -115,6 +113,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   nearbyShipRadius: 300
+  sightRange: 70
+  loseSightAfter: 3
   asteroidCoverRadius: 15
   asteroidMask:
     serializedVersion: 2
@@ -132,26 +132,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3dcd2384f40a41e098f68c8c4f6d5213, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  archetype: 0
-  shape:
-    archetype: 
-    speedFraction: 0.85
-    jukePeriod: 1.2
-    orbitRadius: 16
-    orbitDirection: 1
-    desiredRange: 10
-  jukeSeed: 1
-  borderRadius: 500
   liveTargeting: 1
   tactics: {fileID: 0}
   evadeMissiles: 1
-  reactionDelay: 0.4
-  closingSpeedFloor: 15
-  urgencyFarTime: 2
-  urgencyNearTime: 0.5
-  boostUrgency: 0.5
-  boostAlignment: 30
-  roamRingMin: 35
-  roamRingMax: 60
-  roamLaps: 2
-  roamWanderRadius: 120

@@ -17,16 +17,16 @@ using Substrate;
 
 namespace Tests.EditMode
 {
-    /// <summary>Pins the commander's rock-referent wiring (Intent_Grammar §Stage C brief, fork 4): rock seats re-resolve into fresh snapshots every tick, a despawned rock rides in invalid (its slots weight 0) while the gunner holds fire, and the AIM-referent swap — the shoot-the-rock hand sentence — aims the gunner at the rock with the anchor path untouched when AIM stays on referent 0.</summary>
+    /// <summary>Pins the flight's rock-referent wiring (Intent_Grammar §Stage C brief, fork 4): rock seats re-resolve into fresh snapshots every tick, a despawned rock rides in invalid (its slots weight 0) while the gunner holds fire, and the AIM-referent swap — the shoot-the-rock hand sentence — aims the gunner at the rock with the anchor path untouched when AIM stays on referent 0.</summary>
     [Category("AI")]
-    public class AICommanderReferentEditModeTests
+    public class AIFlightReferentEditModeTests
     {
         private const string ShipPrefabPath = "Assets/Prefabs/Ships/Vanguard.prefab";
         private static readonly ShipId AnchorId = new(4242);
 
-        private sealed class StubPilot : IPilot
+        private sealed class StubThrusters : IThrusters
         {
-            public void Drive(in PilotCommand cmd) { }
+            public void Drive(in FlightInput cmd) { }
         }
 
         private sealed class NoWeapons : IWeapons
@@ -37,7 +37,7 @@ namespace Tests.EditMode
         private GameObject host;
         private GameObject anchorHost;
         private GameObject rockHost;
-        private TestableCommander commander;
+        private TestableFlight flight;
         private Gunner gunner;
         private ScriptedBrain brain;
         private AsteroidController rock;
@@ -49,11 +49,11 @@ namespace Tests.EditMode
             var ship = AssetDatabase.LoadAssetAtPath<Ship>(ShipPrefabPath);
             Assert.That(ship, Is.Not.Null, $"Missing ship prefab at {ShipPrefabPath}");
 
-            host = new GameObject("ReferentCommander");
+            host = new GameObject("ReferentFlight");
             gunner = host.AddComponent<Gunner>();
-            commander = host.AddComponent<TestableCommander>();
-            commander.CallAwake(); // EditMode: Unity does not run Awake, so cache the composed parts explicitly.
-            brain = commander.InstallBrain<ScriptedBrain>();
+            flight = host.AddComponent<TestableFlight>();
+            flight.CallAwake(); // EditMode: Unity does not run Awake, so cache the composed parts explicitly.
+            brain = flight.InstallBrain<ScriptedBrain>();
 
             anchorHost = new GameObject("Anchor");
             var registry = new StubShipRegistry();
@@ -63,11 +63,11 @@ namespace Tests.EditMode
             rockHost = rock.gameObject;
 
             var status = new StubShipStatus { transform = host.transform, dynamics = ship.ResolveStats().Dynamics };
-            commander.aimSettings = TestAimSettings.Perfect;
-            commander.SetSensing(registry, null);
-            commander.Initialize(new ShipControl(status, new StubPilot(), new SeedScope(1),
+            flight.aimSettings = TestAimSettings.Perfect;
+            flight.SetSensing(registry, null);
+            flight.Initialize(new ShipControl(status, new StubThrusters(), new SeedScope(1),
                 new StubWeaponContext(), new NoWeapons()));
-            createdSettings = commander.Navigator.mpcSettings;
+            createdSettings = flight.Navigator.mpcSettings;
         }
 
         [TearDown]
@@ -86,7 +86,7 @@ namespace Tests.EditMode
         public void ShootTheRock_HandSentence_AimsTheGunnerAtTheRock()
         {
             brain.decision = AimAtRock();
-            commander.Step();
+            flight.Step();
 
             Assert.That(gunner.HasTarget, "an armed AIM with a live rock referent gives the fire lane a target");
             var expected = GamePlane.PlanePointToWorld(new Vector2(10f, 5f));
@@ -98,10 +98,10 @@ namespace Tests.EditMode
         public void RockSeat_ReResolvesEveryTick_WhileTheDecisionIsHeld()
         {
             brain.decision = AimAtRock();
-            commander.Step();
+            flight.Step();
 
             rockHost.transform.position = GamePlane.PlanePointToWorld(new Vector2(20f, -3f));
-            commander.Step();
+            flight.Step();
 
             var expected = GamePlane.PlanePointToWorld(new Vector2(20f, -3f));
             Assert.That(Vector3.Distance(gunner.Target, expected), Is.LessThan(1e-3f),
@@ -112,14 +112,14 @@ namespace Tests.EditMode
         public void DespawnedAimRock_HoldsFire_AndInvalidatesTheSeat()
         {
             brain.decision = AimAtRock();
-            commander.Step();
+            flight.Step();
             Assert.That(gunner.HasTarget);
 
             rockHost.SetActive(false); // the rock died mid-hold
-            commander.Step();
+            flight.Step();
 
             Assert.That(gunner.HasTarget, Is.False, "no resolvable AIM referent = hold fire until the next decision");
-            Assert.That(commander.Navigator.referent1.valid, Is.False,
+            Assert.That(flight.Navigator.referent1.valid, Is.False,
                 "the dead rock's seat rides to the solver invalid, dropping its slots to weight 0");
         }
 
@@ -129,7 +129,7 @@ namespace Tests.EditMode
             // A bare Ship anchor reports default kinematics (plane origin) — distinct from the rock at (10, 5).
             brain.decision = new BrainDecision(
                 NavObjective.Anchored(AnchorId).Facing(0f, 1f), engagePrimary: true);
-            commander.Step();
+            flight.Step();
 
             Assert.That(gunner.HasTarget, "AIM on referent 0 is today's behavior: the gunner tracks the anchor");
             var anchorPoint = GamePlane.PlanePointToWorld(Vector2.zero);

@@ -140,10 +140,10 @@ namespace Tests.PlayMode
         private LockOnSensor SpawnPlayerInCone()
         {
             var sensor = SpawnInCone(0, 1, TestAssets.LoadPlayerPilot());
-            Assert.IsNotNull(shooter.Commander, "test premise: the shooter has a commander");
-            Assert.IsTrue(shooter.Commander.IsPlayer, "test premise: the shooter is player-commanded");
+            Assert.IsNotNull(shooter.Flight, "test premise: the shooter has a flight");
+            Assert.IsTrue(shooter.Flight.IsPlayer, "test premise: the shooter is player-commanded");
             // Its FixedUpdate reads input, and batch mode leaves that state null.
-            shooter.Commander.enabled = false;
+            shooter.Flight.enabled = false;
             return sensor;
         }
 
@@ -172,12 +172,12 @@ namespace Tests.PlayMode
         private LockOnSensor SpawnInCone(int shooterTeam, int targetTeam) =>
             SpawnInCone(shooterTeam, targetTeam, null);
 
-        private LockOnSensor SpawnInCone(int shooterTeam, int targetTeam, Commander commander)
+        private LockOnSensor SpawnInCone(int shooterTeam, int targetTeam, Flight flight)
         {
             var prefab = TestAssets.Load<Ship>(VanguardPrefabPath);
             Assert.IsNotNull(prefab, "Vanguard prefab loads");
 
-            shooter = Factory.CreateShip(prefab, commander, team: shooterTeam, decisionSeed: 0, Projectiles, Vector3.zero, Quaternion.identity);
+            shooter = Factory.CreateShip(prefab, flight, team: shooterTeam, decisionSeed: 0, Projectiles, Vector3.zero, Quaternion.identity);
             var bearing = TargetBearingDeg * Mathf.Deg2Rad;
             var targetPos = shooter.transform.position
                 + shooter.transform.up * (TargetRange * Mathf.Cos(bearing))

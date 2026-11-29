@@ -1,11 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using AI.Pilots;
 using AI.Plays;
-using AI.Tactics;
 using Diagnostics;
 using Substrate.Sectors.Elements;
+using Substrate.Sectors.Factions;
 using UnityEditor;
 using UnityEngine;
 
@@ -35,10 +34,10 @@ namespace Game.Preview.Targets
                 SetDrill(drillOn);
 
             EditorGUI.BeginChangeCheck();
-            var gizmoOn = EditorGUILayout.Toggle("Wave play gizmo", GizmoView.IsOn(typeof(AI.AICommander), "play"));
+            var gizmoOn = EditorGUILayout.Toggle("Wave play gizmo", GizmoView.IsOn(typeof(AI.AIFlight), "play"));
             if (EditorGUI.EndChangeCheck())
             {
-                GizmoView.SetOn(typeof(AI.AICommander), "play", gizmoOn);
+                GizmoView.SetOn(typeof(AI.AIFlight), "play", gizmoOn);
                 SceneView.RepaintAll();
             }
 
@@ -60,15 +59,15 @@ namespace Game.Preview.Targets
             if (sendResult != null)
                 EditorGUILayout.LabelField(sendResult);
 
-            var call = director.LatestCall;
-            if (call == null || call.Broken)
+            var run = director.LatestRun;
+            if (run == null || run.Broken)
             {
                 EditorGUILayout.LabelField("No wave play running.");
                 return;
             }
 
-            var mirror = (call.Mirror < 0 ? "" : "+") + call.Mirror;
-            EditorGUILayout.LabelField($"{call.Play.name} · {call.Stage} · mirror {mirror} · minions {call.Flying}");
+            var mirror = (run.Mirror < 0 ? "" : "+") + run.Mirror;
+            EditorGUILayout.LabelField($"{run.Play.name} · {run.Stage} · mirror {mirror} · minions {run.Flying}");
         }
 
         private static IEnumerable<ScriptableObject> Listed(GameHost game)
@@ -76,51 +75,45 @@ namespace Game.Preview.Targets
             foreach (var row in game.sessionProfile.run.Sectors)
             {
                 if (!row.faction) continue;
-                var brain = row.faction.Rival.pilot.GetComponent<ArchetypeBrain>();
-                if (!brain) continue;
-                var temper = brain.AuthoredTactics;
-                if (!temper) continue;
-                foreach (var play in temper.plays)
+                foreach (var play in row.faction.Rival.plays)
                 {
                     if (!play) continue;
                     yield return play;
                 }
 
-                yield return temper;
+                yield return row.faction;
             }
         }
 
-        private const string BastionTemperPath = "Assets/Settings/AI/Tactics/Factions/BastionBulwarkTemper.asset";
+        private const string BastionPath = "Assets/Settings/Factions/Bastion.asset";
         private const string ShieldWallPath = "Assets/Settings/AI/Plays/ShieldWall.asset";
         private const string DrillPath = "Assets/Settings/AI/Plays/FormationDrill.asset";
 
         private static bool DrillOn()
         {
-            var temper = LoadTemper();
-            return temper.plays.Length == 1 && temper.plays[0] as FormationDrill != null;
+            var plays = LoadBastion().Rival.plays;
+            return plays.Length == 1 && plays[0] as FormationDrill != null;
         }
 
         private static void SetDrill(bool on)
         {
-            var temper = LoadTemper();
+            var bastion = LoadBastion();
             WavePlay play = on ? DrillAsset() : ShieldWallAsset();
-            using var serialized = new SerializedObject(temper);
-            var plays = serialized.FindProperty("plays");
+            using var serialized = new SerializedObject(bastion);
+            var plays = serialized.FindProperty("signature.plays");
             if (plays == null)
-                throw new InvalidOperationException($"The Bastion temper '{BastionTemperPath}' has no plays list.");
+                throw new InvalidOperationException($"The Bastion faction '{BastionPath}' has no rival plays list.");
             plays.arraySize = 1;
             plays.GetArrayElementAtIndex(0).objectReferenceValue = play;
             serialized.ApplyModifiedProperties();
         }
 
-        private static TacticsSettings LoadTemper()
+        private static Faction LoadBastion()
         {
-            var temper = AssetDatabase.LoadAssetAtPath<TacticsSettings>(BastionTemperPath);
-            if (!temper)
-                throw new InvalidOperationException($"The Bastion temper '{BastionTemperPath}' is missing.");
-            if (temper.plays == null)
-                throw new InvalidOperationException($"The Bastion temper '{BastionTemperPath}' has no plays list.");
-            return temper;
+            var bastion = AssetDatabase.LoadAssetAtPath<Faction>(BastionPath);
+            if (!bastion)
+                throw new InvalidOperationException($"The Bastion faction '{BastionPath}' is missing.");
+            return bastion;
         }
 
         private static ShieldWall ShieldWallAsset()

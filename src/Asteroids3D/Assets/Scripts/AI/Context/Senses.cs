@@ -6,59 +6,55 @@ using Utils;
 namespace AI.Context
 {
     /// <summary>
-    /// Tracks the AI's current enemy: acquisition via the <see cref="Scout"/>, the enemy's live
-    /// kinematics, and a combat-exit grace period. Unlimited, an acquired enemy is kept at any
-    /// range. Sight-limited, the enemy is held only while it is seen, and a lost one can be handed
-    /// back. Holding an enemy unlimited, or seeing it sight-limited, stamps the enemy's sighting.
-    /// The "enemy" half of the world model, distinct from the <c>Combat</c> package's weapon
-    /// mechanics.
+    /// The pilot's senses: its current target, acquired via the <see cref="Scout"/>, the target's live
+    /// kinematics, and a combat-exit grace period. Unlimited, an acquired target is kept at any
+    /// range. Sight-limited, the target is held only while it is seen, and a lost one can be handed
+    /// back. Holding a target unlimited, or seeing it sight-limited, stamps the target's sighting.
     /// </summary>
-    public class EnemyTracker
+    public class Senses
     {
-        private readonly Scout scout;
-        private readonly float combatExitDelay;
+        // Seconds after losing the target before the pilot leaves combat.
+        private const float CombatExitDelay = 3f;
 
-        private Ship cachedEnemy;
-        private Ship lostEnemy;
+        private readonly Scout scout;
+
+        private Ship cachedTarget;
+        private Ship lostTarget;
         private float simTime;
         private float lastContactTime = -1f;
         private float lastSeenTime;
 
-        public EnemyTracker(Scout scout, float combatExitDelay)
-        {
-            this.scout = scout;
-            this.combatExitDelay = combatExitDelay;
-        }
+        public Senses(Scout scout) => this.scout = scout;
 
-        public Ship Enemy => cachedEnemy;
-        public bool HasEnemy => Alive(cachedEnemy);
-        public bool InCombat => HasEnemy || TimeSinceCombat < combatExitDelay;
+        public Ship Target => cachedTarget;
+        public bool HasTarget => Alive(cachedTarget);
+        public bool InCombat => HasTarget || TimeSinceCombat < CombatExitDelay;
         public float TimeSinceCombat { get; private set; } = float.MaxValue;
         internal bool SightLimited { get; private set; }
 
-        public Vector2 EnemyPos => HasEnemy ? cachedEnemy.Kinematics.pos : Vector2.zero;
-        public Vector2 EnemyVel => HasEnemy ? cachedEnemy.Kinematics.vel : Vector2.zero;
-        public Vector2 EnemyForward => HasEnemy ? cachedEnemy.Kinematics.Forward : Vector2.up;
-        public float EnemyHealthPct => HasEnemy ? cachedEnemy.HealthPct : 0f;
-        public float EnemyShieldPct => HasEnemy ? cachedEnemy.ShieldPct : 0f;
+        public Vector2 TargetPos => HasTarget ? cachedTarget.Kinematics.pos : Vector2.zero;
+        public Vector2 TargetVel => HasTarget ? cachedTarget.Kinematics.vel : Vector2.zero;
+        public Vector2 TargetForward => HasTarget ? cachedTarget.Kinematics.Forward : Vector2.up;
+        public float TargetHealthPct => HasTarget ? cachedTarget.HealthPct : 0f;
+        public float TargetShieldPct => HasTarget ? cachedTarget.ShieldPct : 0f;
 
         internal void LimitToSight(Ship known)
         {
             SightLimited = true;
-            cachedEnemy = known;
-            lostEnemy = null;
+            cachedTarget = known;
+            lostTarget = null;
             lastSeenTime = simTime;
         }
 
         internal void Recall()
         {
-            if (Alive(lostEnemy))
+            if (Alive(lostTarget))
             {
-                cachedEnemy = lostEnemy;
+                cachedTarget = lostTarget;
                 lastSeenTime = simTime;
             }
 
-            lostEnemy = null;
+            lostTarget = null;
         }
 
         public void Update(float deltaTime)
@@ -67,16 +63,16 @@ namespace AI.Context
 
             if (SightLimited)
                 UpdateSight();
-            else if (!HasEnemy)
+            else if (!HasTarget)
             {
-                cachedEnemy = null;
-                AcquireEnemy();
+                cachedTarget = null;
+                AcquireTarget();
             }
 
-            if (HasEnemy && !SightLimited)
-                cachedEnemy.Lock.NoteSighted(Time.time);
+            if (HasTarget && !SightLimited)
+                cachedTarget.Lock.NoteSighted(Time.time);
 
-            if (HasEnemy)
+            if (HasTarget)
             {
                 lastContactTime = simTime;
                 TimeSinceCombat = 0f;
@@ -89,43 +85,43 @@ namespace AI.Context
 
         private void UpdateSight()
         {
-            if (cachedEnemy && !cachedEnemy.gameObject.activeInHierarchy)
-                cachedEnemy = null;
-            else if (cachedEnemy && cachedEnemy.Lock.IsConcealed)
+            if (cachedTarget && !cachedTarget.gameObject.activeInHierarchy)
+                cachedTarget = null;
+            else if (cachedTarget && cachedTarget.Lock.IsConcealed)
             {
                 // A concealed enemy is lost, not dead, so the search can recall it once it shows.
-                lostEnemy = cachedEnemy;
-                cachedEnemy = null;
+                lostTarget = cachedTarget;
+                cachedTarget = null;
             }
-            else if (cachedEnemy)
+            else if (cachedTarget)
             {
-                if (Sees(cachedEnemy))
+                if (Sees(cachedTarget))
                 {
                     lastSeenTime = simTime;
-                    cachedEnemy.Lock.NoteSighted(Time.time);
+                    cachedTarget.Lock.NoteSighted(Time.time);
                 }
                 else if (simTime - lastSeenTime >= scout.loseSightAfter)
                 {
-                    lostEnemy = cachedEnemy;
-                    cachedEnemy = null;
+                    lostTarget = cachedTarget;
+                    cachedTarget = null;
                 }
             }
 
-            if (!HasEnemy)
+            if (!HasTarget)
                 AcquireSeen();
         }
 
-        private void AcquireEnemy()
+        private void AcquireTarget()
         {
             if (TryNearestEnemy(out var enemy))
-                cachedEnemy = enemy;
+                cachedTarget = enemy;
         }
 
         private void AcquireSeen()
         {
             if (!TryNearestEnemy(out var enemy) || !Sees(enemy))
                 return;
-            cachedEnemy = enemy;
+            cachedTarget = enemy;
             lastSeenTime = simTime;
             enemy.Lock.NoteSighted(Time.time);
         }

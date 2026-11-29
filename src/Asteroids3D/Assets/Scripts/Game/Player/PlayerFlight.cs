@@ -8,17 +8,17 @@ namespace Game.Player
 {
     /// <summary>
     /// Translates player input into piloting, firing and jump commands, pushed to the injected
-    /// <see cref="IPilot"/>/<see cref="IWeapons"/>/<see cref="IJumpDrive"/> actuators. Reads ship situation through the
+    /// <see cref="IThrusters"/>/<see cref="IWeapons"/>/<see cref="IJumpDrive"/> actuators. Reads ship situation through the
     /// narrow <see cref="IShipStatus"/> — it never touches the Ship directly. While the flight assist is on
     /// (V toggles it), a movement axis with no input counter-thrusts the ship's drift along it on its own engines.
     /// </summary>
     [DefaultExecutionOrder(-30)]
-    public class PlayerCommander : Commander
+    public class PlayerFlight : Flight
     {
         [SerializeField] private FlightAssistProfile assist;
 
         private IShipStatus context;
-        private IPilot pilot;
+        private IThrusters thrusters;
         private IWeapons weapons;
         private IJumpDrive jump;
         internal PlayerInputReader playerInput;
@@ -50,7 +50,7 @@ namespace Game.Player
         public override void Initialize(in ShipControl control)
         {
             context = control.Ship;
-            pilot = control.Pilot;
+            thrusters = control.Thrusters;
             weapons = control.WeaponActuator;
             jump = control.Jump;
         }
@@ -107,8 +107,8 @@ namespace Game.Player
 
         private void OnDestroy() => playerInput.Dispose();
 
-        // MovementController latches the last pilot command and charge weapons fire on a
-        // trigger-up step — release everything this commander drives when it goes silent.
+        // MovementController latches the last flight input and charge weapons fire on a
+        // trigger-up step — release everything this flight drives when it goes silent.
         private void OnDisable()
         {
             playerInput.Disable();
@@ -123,7 +123,7 @@ namespace Game.Player
             primaryReload = false;
             secondaryReload = false;
 
-            pilot.Drive(default);
+            thrusters.Drive(default);
             if (weapons != null)
             {
                 FireSlot(WeaponSlot.Primary, false, ref prevPrimaryHeld, ref primaryReload);
@@ -140,16 +140,16 @@ namespace Game.Player
             if (boostInput) boostPressedAt = Time.time;
 
             var forward = context.Kinematics.Forward;
-            var cmd = new PilotCommand
+            var cmd = new FlightInput
             {
                 thrust = Assisted(thrustInput, thrustInputAt, forward),
                 strafe = Assisted(strafeInput, strafeInputAt, new Vector2(forward.y, -forward.x)),
-                boost = (boostInput && context.KeystoneTakesPress) ? 1f : 0f,
+                keystone = (boostInput && context.KeystoneTakesPress) ? 1f : 0f,
                 yawTorque = wantsRotate ? GetMouseRotationTorque() : 0f,
                 abilityTarget = hasScreenProjector ? (Vector2?)GamePlane.WorldPointToPlane(cursorPoint) : null,
             };
             boostInput = false;
-            pilot.Drive(cmd);
+            thrusters.Drive(cmd);
 
             if (weapons != null)
             {

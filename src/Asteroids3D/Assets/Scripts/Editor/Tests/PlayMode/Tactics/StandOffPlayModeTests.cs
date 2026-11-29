@@ -21,13 +21,13 @@ namespace Tests.PlayMode.Tactics
         private const int AcquireSteps = 200;
         private const int RecomputeTicks = 10;
 
-        private TacticsSettings settings;
+        private Temper settings;
         private GameObject brainHost;
 
         public override void SetUp()
         {
             base.SetUp();
-            settings = ScriptableObject.CreateInstance<TacticsSettings>();
+            settings = ScriptableObject.CreateInstance<Temper>();
             // Both sides sit inside a cone this wide, so neither is open and a blocked lane stands off.
             settings.exposureCone = 200f;
             // Long enough that the stand off still holds once the lane clears.
@@ -49,14 +49,14 @@ namespace Tests.PlayMode.Tactics
             var tail = -target.Kinematics.Forward;
             var (_, me) = CreateAIShip(GamePlane.PlanePointToWorld(target.Kinematics.pos + tail * 16f), team: 1);
             var (ally, _) = CreateAIShip(GamePlane.PlanePointToWorld(target.Kinematics.pos + tail * 8f), team: 1);
-            for (var step = 0; me.context?.Combat.Enemy != target; step++)
+            for (var step = 0; me.context?.Senses.Target != target; step++)
             {
                 Assert.Less(step, AcquireSteps, "the standing-off ship acquires the target");
                 yield return new WaitForFixedUpdate();
             }
 
             brainHost = new GameObject("StandOffBrain");
-            var brain = brainHost.AddComponent<ArchetypeBrain>();
+            var brain = brainHost.AddComponent<Pilot>();
             var serialized = new SerializedObject(brain);
             serialized.FindProperty("liveTargeting").boolValue = true;
             serialized.FindProperty("tactics").objectReferenceValue = settings;

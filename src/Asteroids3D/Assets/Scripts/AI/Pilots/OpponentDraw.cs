@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace AI.Pilots
 {
-    /// <summary>An archetype's shape parameters, authored on a live pilot or set by the matrix lane (and embedded in the episode's JSONL row), then handed to <see cref="ArchetypeBrain.Configure"/>; fields the archetype does not use stay zero.</summary>
+    /// <summary>An archetype's shape parameters, authored on a live pilot or set by the matrix lane (and embedded in the episode's JSONL row), then handed to <see cref="Pilot.Configure"/>; fields the archetype does not use stay zero.</summary>
     [Serializable]
     public struct OpponentDraw
     {

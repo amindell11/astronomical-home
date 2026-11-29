@@ -29,7 +29,7 @@ namespace Tests.PlayMode
 
         private UnitService _unitService;
         private ObjectiveService _objectives;
-        private JumpTestCommander pilot;
+        private JumpTestFlight pilot;
         private readonly List<GameObject> _created = new();
 
         [SetUp]
@@ -76,7 +76,7 @@ namespace Tests.PlayMode
             string activateToken = ChallengeToken)
         {
             var player = SpawnKinematicShip(Vector2.zero);
-            pilot = JumpTestCommander.Fly(player);
+            pilot = JumpTestFlight.Fly(player);
             var chaser = SpawnKinematicShip(chaserPlane ?? new Vector2(300f, 300f));
             chaser.gameObject.SetActive(false);
             var activate = chaser.gameObject.AddComponent<ActivateOnToken>();

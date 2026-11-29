@@ -195,7 +195,7 @@ namespace Game.Preview
         // The hangar can rebuild the player, so each player ship the playtest spawns is covered.
         private static void Protect(Ship ship)
         {
-            if (ship.Commander as PlayerCommander) ship.Damage.AlwaysInvulnerable = true;
+            if (ship.Flight as PlayerFlight) ship.Damage.AlwaysInvulnerable = true;
         }
 
         internal SectorRun OneRowFixtureRun(PreviewFixture fixture)

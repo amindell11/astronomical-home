@@ -18,15 +18,15 @@ namespace Tests.PlayMode
     /// <summary>
     /// The actuator contract expects a live producer: MovementController latches the last pilot
     /// command across steps, and charge weapons fire on a trigger-up step. Disabling a
-    /// PlayerCommander (hangar gate, teardown) must therefore push a neutral pilot command and a
+    /// PlayerFlight (hangar gate, teardown) must therefore push a neutral pilot command and a
     /// released trigger to every slot — otherwise the ship keeps flying/charging on stale state.
     /// </summary>
-    public class PlayerCommanderReleasePlayModeTests : PlayModeWorldFixture
+    public class PlayerFlightReleasePlayModeTests : PlayModeWorldFixture
     {
-        private sealed class RecordingPilot : IPilot
+        private sealed class RecordingPilot : IThrusters
         {
-            public PilotCommand? Last;
-            public void Drive(in PilotCommand cmd) => Last = cmd;
+            public FlightInput? Last;
+            public void Drive(in FlightInput cmd) => Last = cmd;
         }
 
         private sealed class RecordingWeapons : IWeapons
@@ -52,38 +52,38 @@ namespace Tests.PlayMode
             public IReadOnlyList<ITrackingMissile> TrackingMissiles => System.Array.Empty<ITrackingMissile>();
         }
 
-        private GameObject commanderGo;
+        private GameObject flightGo;
 
         public override void TearDown()
         {
-            DestroyTestObject(commanderGo);
+            DestroyTestObject(flightGo);
             base.TearDown();
         }
 
         [UnityTest]
         public IEnumerator Disable_ReleasesPilotAndWeaponCommands()
         {
-            var commander = Object.Instantiate(TestAssets.LoadPlayerPilot());
-            commanderGo = commander.gameObject;
+            var flight = Object.Instantiate(TestAssets.LoadPlayerPilot());
+            flightGo = flight.gameObject;
             var pilot = new RecordingPilot();
             var weapons = new RecordingWeapons();
-            commander.Initialize(new ShipControl(
-                new StubStatus(commanderGo.transform), pilot, new SeedScope(0),
+            flight.Initialize(new ShipControl(
+                new StubStatus(flightGo.transform), pilot, new SeedScope(0),
                 weapons: null, weaponActuator: weapons));
 
             yield return new WaitForFixedUpdate();
-            Assert.IsTrue(pilot.Last.HasValue, "test premise: an enabled commander pushes pilot commands");
+            Assert.IsTrue(pilot.Last.HasValue, "test premise: an enabled flight pushes pilot commands");
 
             pilot.Last = null;
             weapons.Last.Clear();
-            commander.enabled = false;
+            flight.enabled = false;
 
             Assert.IsTrue(pilot.Last.HasValue, "disabling pushed a final pilot command");
             var cmd = pilot.Last.Value;
             Assert.AreEqual(0f, cmd.thrust, "final pilot command has no thrust");
             Assert.AreEqual(0f, cmd.strafe, "final pilot command has no strafe");
             Assert.AreEqual(0f, cmd.yawTorque, "final pilot command has no yaw");
-            Assert.AreEqual(0f, cmd.boost, "final pilot command has no boost");
+            Assert.AreEqual(0f, cmd.keystone, "final pilot command has no boost");
 
             foreach (var slot in new[] { WeaponSlot.Primary, WeaponSlot.Secondary })
             {
@@ -97,11 +97,11 @@ namespace Tests.PlayMode
         [UnityTest]
         public IEnumerator Disable_BeforeInitialize_DoesNotThrow()
         {
-            var commander = Object.Instantiate(TestAssets.LoadPlayerPilot());
-            commanderGo = commander.gameObject;
+            var flight = Object.Instantiate(TestAssets.LoadPlayerPilot());
+            flightGo = flight.gameObject;
             yield return null;
 
-            commander.enabled = false;
+            flight.enabled = false;
         }
     }
 }

@@ -23,7 +23,7 @@ namespace Tests.EditMode.Plays
     public class PlayDirectorEditModeTests
     {
         private static readonly FieldInfo SeenEnemy =
-            typeof(EnemyTracker).GetField("cachedEnemy", BindingFlags.Instance | BindingFlags.NonPublic);
+            typeof(Senses).GetField("cachedTarget", BindingFlags.Instance | BindingFlags.NonPublic);
 
         private readonly List<Object> created = new();
         private WaveDirector director;
@@ -32,7 +32,7 @@ namespace Tests.EditMode.Plays
         private AIContext rivalSenses;
         private AIContext minionSenses;
         private Ship target;
-        private PlayCall call;
+        private PlayRun run;
 
         [SetUp]
         public void SetUp()
@@ -44,9 +44,9 @@ namespace Tests.EditMode.Plays
             (rival, rivalSenses) = Pilot("Rival", Vector2.zero);
             Ship minion;
             (minion, minionSenses) = Pilot("Minion", new Vector2(0f, -8f));
-            call = new PlayCall(rival, new WavePlay[] { play }, new System.Random(0));
-            call.Join(minion);
-            director.Adopt(call);
+            run = new PlayRun(rival, new WavePlay[] { play }, new System.Random(0));
+            run.Join(minion);
+            director.Adopt(run);
         }
 
         [TearDown]
@@ -60,59 +60,59 @@ namespace Tests.EditMode.Plays
         [Test]
         public void TickPlays_AdvancesThePlay_OfARivalWithNoPilot()
         {
-            SeenEnemy.SetValue(rivalSenses.Combat, target);
+            SeenEnemy.SetValue(rivalSenses.Senses, target);
             play.read = PlayRead.A;
 
             director.TickPlays(0f);
-            Assert.AreEqual(PlayStage.Imposing, call.Stage);
+            Assert.AreEqual(PlayStage.Imposing, run.Stage);
             director.TickPlays(1f);
 
-            Assert.AreEqual(PlayStage.Committing, call.Stage, "the director read the play with no rival pilot");
-            Assert.Greater(call.Frame.ToWorld(Vector2.zero, 1f).x, 0f, "the frame moved toward the target");
+            Assert.AreEqual(PlayStage.Committing, run.Stage, "the director read the play with no rival pilot");
+            Assert.Greater(run.Frame.ToWorld(Vector2.zero, 1f).x, 0f, "the frame moved toward the target");
         }
 
         [Test]
         public void TickPlays_SearchesWhenTheRivalLosesSight_AndHandsItWhatAMemberSees()
         {
             director.TickPlays(0f);
-            Assert.AreEqual(PlayStage.Searching, call.Stage);
-            Assert.IsNull(rivalSenses.Combat.Enemy);
+            Assert.AreEqual(PlayStage.Searching, run.Stage);
+            Assert.IsNull(rivalSenses.Senses.Target);
 
-            SeenEnemy.SetValue(minionSenses.Combat, target);
+            SeenEnemy.SetValue(minionSenses.Senses, target);
             director.TickPlays(1f);
 
-            Assert.AreSame(target, rivalSenses.Combat.Enemy, "the rival hunts what its minion sees");
-            Assert.IsTrue(rivalSenses.Combat.SightLimited);
+            Assert.AreSame(target, rivalSenses.Senses.Target, "the rival hunts what its minion sees");
+            Assert.IsTrue(rivalSenses.Senses.SightLimited);
         }
 
         [Test]
-        public void TickPlays_BreaksTheCall_OnceTheRivalIsGone()
+        public void TickPlays_BreaksTheRun_OnceTheRivalIsGone()
         {
-            SeenEnemy.SetValue(rivalSenses.Combat, target);
+            SeenEnemy.SetValue(rivalSenses.Senses, target);
             director.TickPlays(0f);
-            Assert.IsFalse(call.Broken);
+            Assert.IsFalse(run.Broken);
 
             rival.gameObject.SetActive(false);
             director.TickPlays(1f);
 
-            Assert.IsTrue(call.Broken);
+            Assert.IsTrue(run.Broken);
             Assert.Throws<System.InvalidOperationException>(() =>
-                call.JobFor(rival, default, target, true, 1f, 1f, 1f), "a broken play hands out no jobs");
+                run.JobFor(rival, default, target, true, 1f, 1f, 1f), "a broken play hands out no jobs");
         }
 
         private (Ship ship, AIContext senses) Pilot(string name, Vector2 pos)
         {
             var host = Track(new GameObject(name));
             var ship = host.AddComponent<Ship>();
-            var commander = host.AddComponent<TestableCommander>();
-            typeof(Ship).GetProperty(nameof(Ship.Commander)).SetValue(ship, commander);
+            var flight = host.AddComponent<TestableFlight>();
+            typeof(Ship).GetProperty(nameof(Ship.Flight)).SetValue(ship, flight);
             var status = new StubShipStatus
             {
                 kinematics = new Kinematics(pos, Vector2.zero, 0f, 0f, 0f),
                 dynamics = Dynamics.Default,
             };
             var senses = new AIContext(status, host.GetComponent<Scout>(), null);
-            commander.context = senses;
+            flight.context = senses;
             return (ship, senses);
         }
 

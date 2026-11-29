@@ -46,10 +46,10 @@ namespace Tests.PlayMode.Keystones
                 team: 0, position: Vector3.zero, rotation: GamePlane.Rotation);
             spawned.Add(bulwark);
             registry.ActiveShips.Add(bulwark);
-            var commander = bulwark.GetComponentInChildren<AICommander>();
-            commander.InstallBrain<ArchetypeBrain>().Configure(target, OpponentArchetype.Aggressor,
+            var flight = bulwark.GetComponentInChildren<AIFlight>();
+            flight.InstallBrain<Pilot>().Configure(target, OpponentArchetype.Aggressor,
                 new OpponentDraw { desiredRange = 3f, speedFraction = 0.85f }, jukeSeed: 0, Vector2.zero, borderRadius: 200f);
-            commander.SetSensing(registry, null);
+            flight.SetSensing(registry, null);
             var ram = (RamDash)bulwark.Keystone;
 
             var exemptWhileLive = true;
@@ -58,10 +58,10 @@ namespace Tests.PlayMode.Keystones
             for (var i = 0; i < steps && rammed.Count == 0; i++)
             {
                 yield return new WaitForFixedUpdate();
-                // The commander steers before the kit activates, so it first sees the ram seeking one tick later.
+                // The flight steers before the kit activates, so it first sees the ram seeking one tick later.
                 var activatedThisTick = ram.Activations != seenActivations;
                 seenActivations = ram.Activations;
-                if (ram.SeeksContact && !activatedThisTick && commander.Navigator.AvoidanceExempt != target.Id) exemptWhileLive = false;
+                if (ram.SeeksContact && !activatedThisTick && flight.Navigator.AvoidanceExempt != target.Id) exemptWhileLive = false;
             }
 
             Assert.That(ram.Activations, Is.GreaterThan(0), "the sight fired the ram with no brain request (no missile threat)");

@@ -26,7 +26,7 @@ namespace Ships.Presentation
         public readonly IDamageEvents Damage;
 
         /// <summary>Live pilot command for this step (engine audio, wing thrust pose).</summary>
-        public readonly Func<PilotCommand> Command;
+        public readonly Func<FlightInput> Command;
 
         /// <summary>Lock-on channel for the lock indicator.</summary>
         public readonly LockChannel Lock;
@@ -45,7 +45,7 @@ namespace Ships.Presentation
         /// <summary>The timed effects on the ship, which tint its hull. Null reads as none.</summary>
         public readonly StatusEffects Status;
 
-        public ShipView(Transform root, IDamageEvents damage, Func<PilotCommand> command, LockChannel @lock, bool isPlayer,
+        public ShipView(Transform root, IDamageEvents damage, Func<FlightInput> command, LockChannel @lock, bool isPlayer,
             Rigidbody body = null, Func<bool> keystoneLive = null, Func<AppliedThrust> thrust = null,
             StatusEffects status = null)
         {

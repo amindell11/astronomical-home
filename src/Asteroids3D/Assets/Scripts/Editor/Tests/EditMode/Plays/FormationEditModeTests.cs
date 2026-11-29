@@ -130,18 +130,18 @@ namespace Tests.EditMode.Plays
             var play = Track(ScriptableObject.CreateInstance<CountingPlay>());
             var rival = Track(new GameObject("rival")).AddComponent<Ship>();
             var minion = Track(new GameObject("minion")).AddComponent<Ship>();
-            var call = new PlayCall(rival, new WavePlay[] { play }, new System.Random(0));
-            call.Join(minion);
+            var run = new PlayRun(rival, new WavePlay[] { play }, new System.Random(0));
+            run.Join(minion);
             var origin = new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f);
             var ahead = new Kinematics(new Vector2(30f, 0f), Vector2.zero, 0f, 0f, 0f);
 
-            call.Command(origin, ahead, 0f, 10f);
+            run.Advance(origin, ahead, 0f, 10f);
             Assert.AreEqual(0, play.reads);
-            Assert.IsFalse(call.Idle);
+            Assert.IsFalse(run.Idle);
 
             minion.gameObject.SetActive(false);
-            call.Command(origin, ahead, 1f, 10f);
-            Assert.IsTrue(call.Idle);
+            run.Advance(origin, ahead, 1f, 10f);
+            Assert.IsTrue(run.Idle);
             Assert.AreEqual(0, play.reads);
         }
 

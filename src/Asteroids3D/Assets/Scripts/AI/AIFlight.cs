@@ -20,19 +20,14 @@ namespace AI
 
     // Before MovementController (50), so the pilot command drives the same physics tick.
     [DefaultExecutionOrder(10)]
-    public class AICommander : Commander
+    public class AIFlight : Flight
     {
         private const uint NavStream = 1;
         private const uint GunnerStream = 2;
+        // Fraction of its ship's top speed and thrust a limping pilot flies at.
+        private const float LimpScale = 0.6f;
 
-        [Header("Difficulty")]
-        [Tooltip("Bot skill level, typically set by curriculum (0.0 to 1.0)")]
-        [Range(0f, 1f)] public float difficulty = 1.0f;
-
-        [Header("Combat")]
-        [Tooltip("Seconds after losing an enemy before exiting combat state.")]
-        [SerializeField] private float combatExitDelay = 3f;
-
+        [Header("Keystone")]
         [Tooltip("Never fires the ship's keystone. Every minion pilot sets it.")]
         [SerializeField] internal bool suppressKeystone;
 
@@ -41,11 +36,8 @@ namespace AI
         [SerializeField] internal AimSettings aimSettings;
 
         [Header("Limp")]
-        [Tooltip("Hull % below which this pilot flies its ship slower and never boosts. 0 never limps.")]
+        [Tooltip("Hull % below which this pilot flies its ship slower and never fires its keystone. 0 never limps.")]
         [SerializeField, Range(0f, 100f)] private float limpBelowHull;
-
-        [Tooltip("Fraction of its ship's top speed and thrust a limping pilot flies at.")]
-        [SerializeField, Range(0.1f, 1f)] private float limpScale = 0.6f;
 
         protected ShipControl control;
         protected IShipRegistry registry;
@@ -56,18 +48,13 @@ namespace AI
         // Per-slot engage gates, latched from the last decision; the Gunner owns trigger timing.
         private bool engagePrimary;
         private bool engageSecondary;
-        // The ability lane, latched beside the triggers.
-        private bool boost;
-        // A formation ship keeps its slot: only the decision's own boost fires the keystone.
+        // The keystone lane, latched beside the triggers.
+        private KeystoneUse keystoneUse;
+        // A formation ship keeps its slot: a ram never seeks contact out of it.
         private bool holdsStation;
-        private bool hasAnchor;
         private bool hasEngaged;
         private float engagedFor;
-        private ShipId anchorId;
         private EnemyTarget anchorTarget;
-        // The owner's route overrides the brain's nav lane, guns cold, whatever brain is installed.
-        private Vector2? steerPoint;
-        private float steerSpeed;
 
         internal AIContext context;
         private LimpingShip limpingShip;
@@ -79,8 +66,6 @@ namespace AI
         public Gunner Gunner { get; private set; }
         // Brain is optional too: the harness pilots author none and install one per episode.
         public Brain Brain { get; private set; }
-
-        internal bool Steered => steerPoint.HasValue;
 
         protected virtual void Awake()
         {
@@ -101,12 +86,6 @@ namespace AI
             return Brain;
         }
 
-        public void SteerTo(Vector2 planePoint, float speed)
-        {
-            steerPoint = planePoint;
-            steerSpeed = speed;
-        }
-
         internal void FollowLeader(Ship leader, int place)
         {
             if (!systemsInitialized)
@@ -114,21 +93,19 @@ namespace AI
             context.FollowLeader(leader, place);
         }
 
-        internal void JoinCall(PlayCall call)
+        internal void JoinRun(PlayRun run)
         {
             if (!systemsInitialized)
-                throw new InvalidOperationException($"{name} cannot join a call before its systems initialise.");
-            context.JoinCall(call);
+                throw new InvalidOperationException($"{name} cannot join a run before its systems initialise.");
+            context.JoinRun(run);
         }
 
         internal void HuntBySight(Ship known)
         {
             if (!systemsInitialized)
                 throw new InvalidOperationException($"{name} cannot hunt by sight before its systems initialise.");
-            context.Combat.LimitToSight(known);
+            context.Senses.LimitToSight(known);
         }
-
-        public void ClearSteer() => steerPoint = null;
 
         /// <summary>What this ship senses: the registry it scans for ships and the obstacle field it scans for rocks (null for none). Set by the unit service at wiring, before the systems initialise.</summary>
         public void SetSensing(IShipRegistry shipRegistry, IObstacleField obstacleField)
@@ -149,9 +126,9 @@ namespace AI
         {
             if (systemsInitialized || control.Ship == null || !sensingWired) return;
             var self = control.Ship;
-            limpingShip = new LimpingShip(self, limpBelowHull, limpScale, limpScale);
+            limpingShip = new LimpingShip(self, limpBelowHull, LimpScale, LimpScale);
             // The motion model keeps the hull's real speed cap; only the pilot's chosen speed drops.
-            var limpingHull = new LimpingShip(self, limpBelowHull, 1f, limpScale);
+            var limpingHull = new LimpingShip(self, limpBelowHull, 1f, LimpScale);
             Func<Kinematics> pose = () => self.Kinematics;
             var seed = control.DecisionSeed;
 
@@ -163,12 +140,12 @@ namespace AI
                 Gunner.Initialize(control.Weapons, control.WeaponActuator, pose, aimSettings,
                     seed.Derive(GunnerStream), self.Id, registry);
 
-            context = new AIContext(limpingShip, Scout, PrimaryHoldRange(), combatExitDelay);
+            context = new AIContext(limpingShip, Scout, PrimaryHoldRange());
 
             systemsInitialized = true;
         }
 
-        /// <summary>Resets the parts this commander composed, mirroring the Initialize cascade; RNG streams re-derive from the spawn seed.</summary>
+        /// <summary>Resets the parts this flight composed, mirroring the Initialize cascade; RNG streams re-derive from the spawn seed.</summary>
         public override void ResetState()
         {
             if (!systemsInitialized) return;
@@ -177,14 +154,12 @@ namespace AI
             if (Gunner) Gunner.ResetState();
             engagePrimary = false;
             engageSecondary = false;
-            boost = false;
+            keystoneUse = KeystoneUse.Hold;
             holdsStation = false;
             jumpRequested = false;
-            hasAnchor = false;
             hasEngaged = false;
             engagedFor = 0f;
-            steerPoint = null;
-            context = new AIContext(limpingShip, Scout, PrimaryHoldRange(), combatExitDelay);
+            context = new AIContext(limpingShip, Scout, PrimaryHoldRange());
             if (Brain) Brain.ResetState();
         }
 
@@ -192,18 +167,16 @@ namespace AI
         {
             if (!systemsInitialized) return;
 
-            if (steerPoint.HasValue)
-                Route(new BrainDecision(NavObjective.Planar(
-                    (steerPoint.Value - control.Ship.Kinematics.pos).normalized * steerSpeed)));
-            else if (Brain && Brain.isActiveAndEnabled)
+            if (Brain && Brain.isActiveAndEnabled)
             {
-                context.Update(Time.fixedDeltaTime);
-                Route(Brain.Decide(context));
+                if (!Brain.SensesHeld) context.Update(Time.fixedDeltaTime);
+                Route(Brain.Tick(context));
             }
 
             var keystone = control.Keystone;
-            var seeking = keystone && hasAnchor && !holdsStation && keystone.SeeksContact;
-            Navigator.ExemptFromAvoidance(seeking ? anchorId : ShipId.Invalid);
+            var anchored = context.Anchor;
+            var seeking = keystone && anchored.HasValue && !holdsStation && keystone.SeeksContact;
+            Navigator.ExemptFromAvoidance(seeking ? anchored.Value : ShipId.Invalid);
             // A ram flies the navigator's heading; the aim servo would yaw the dash off the sight.
             var command = Navigator.ComputeCommand(keystone && keystone.FliesNavigatorHeading || !Gunner
                 ? AimReference.None
@@ -214,13 +187,10 @@ namespace AI
             if (hasEngaged) engagedFor += Time.fixedDeltaTime;
             // An arriving enemy fights a moment before its kit strikes, so the player can read it.
             var held = keystone && engagedFor < keystone.FirstEngageHold;
-            command.boost = !suppressKeystone && !held && (boost || !holdsStation && SightFires(keystone)) ? 1f : 0f;
-            if (limpingShip.Limping)
-            {
-                if (command.thrust > 0f) command.thrust *= limpScale;
-                command.boost = 0f;
-            }
-            control.Pilot.Drive(command);
+            command.keystone = !suppressKeystone && !held && (keystoneUse == KeystoneUse.Press
+                || keystoneUse == KeystoneUse.OnSight && SightFires(keystone)) ? 1f : 0f;
+            if (limpingShip.Limping && command.thrust > 0f) command.thrust *= LimpScale;
+            control.Thrusters.Drive(command);
             if (Gunner) Gunner.Fire(engagePrimary, engageSecondary);
         }
 
@@ -229,26 +199,27 @@ namespace AI
         {
             var concealed = false;
             holdsStation = false;
-            if (!decision.HasValue || !TryResolveAnchor(decision.Value.nav, out var anchor, out concealed))
+            if (decision.HasValue && decision.Value.nav.lastSeen)
             {
-                if (AnchorConcealed())
-                {
-                    SearchLastSeen();
-                    return;
-                }
+                HuntLastSeen(decision.Value.nav);
+                return;
+            }
+
+            if (!decision.HasValue || !TryResolveAnchor(decision.Value.nav, out var anchor, out var anchorShip, out concealed))
+            {
                 Navigator.ResetNavigation();
                 // No decision: the gunner keeps its last aim, unless the target concealed itself.
                 engagePrimary = !concealed;
                 engageSecondary = !concealed;
                 if (concealed && Gunner) Gunner.HoldFire();
-                boost = false;
-                hasAnchor = false;
+                keystoneUse = KeystoneUse.Hold;
+                context.BindAnchor(null, null);
                 return;
             }
 
             var decided = decision.Value;
             if (decided.recall)
-                context.Combat.Recall();
+                context.Senses.Recall();
             var nav = decided.nav;
             holdsStation = nav.station != null;
             var seat1 = holdsStation ? nav.station.Snapshot(Time.time) : ResolveRock(nav.rockSeat1);
@@ -257,8 +228,8 @@ namespace AI
             Navigator.ApplyObjective(nav, anchor, seat1, seat2, seat3);
             engagePrimary = decided.engagePrimary;
             engageSecondary = decided.engageSecondary;
-            boost = decided.boost;
-            hasAnchor = nav.TryGetAnchorId(out anchorId);
+            keystoneUse = decided.keystone;
+            context.BindAnchor(nav.TryGetAnchorId(out var bound) ? bound : null, anchorShip);
             anchorTarget = anchor;
             if (decided.jump && !jumpRequested)
             {
@@ -287,25 +258,24 @@ namespace AI
             else Gunner.HoldFire();
         }
 
-        private bool AnchorConcealed() =>
-            hasAnchor && Scout.Registry.TryGetShip(anchorId, out var ship) && ship && ship.Lock.IsConcealed;
-
-        // A concealed anchor is hunted where it was last seen, guns cold, until it reveals or dies.
-        private void SearchLastSeen()
+        // Binds the anchor to its last resolved pose, at rest, guns cold.
+        private void HuntLastSeen(in NavObjective nav)
         {
+            if (!nav.TryGetAnchorId(out var id) || context.Anchor != id)
+                throw new InvalidOperationException($"{name} hunts a last-seen point only for the anchor it last resolved.");
             var seen = anchorTarget.kinematics;
             var lastSeen = anchorTarget;
             lastSeen.kinematics = new Kinematics(seen.pos, Vector2.zero, seen.yaw, 0f, 0f);
-            Navigator.ApplyObjective(NavObjective.Anchored(anchorId).Position(0f, 0f, 0f, 1f), lastSeen);
+            Navigator.ApplyObjective(nav, lastSeen);
             engagePrimary = false;
             engageSecondary = false;
-            boost = false;
+            keystoneUse = KeystoneUse.Hold;
             if (Gunner) Gunner.HoldFire();
         }
 
-        private bool Engaged => hasAnchor && (engagePrimary || engageSecondary);
+        private bool Engaged => context.Anchor.HasValue && (engagePrimary || engageSecondary);
 
-        // The sight only adds an activation for an engaged commander; it never vetoes the brain's.
+        // The sight only adds an activation for an engaged flight; it never vetoes the brain's.
         private bool SightFires(Keystone keystone) =>
             keystone && Engaged
             && keystone.ShouldActivate(new KeystoneContext(control.Ship.Kinematics, control.Ship.Dynamics.mass, control.Ship.Dynamics.maxSpeed, anchorTarget.kinematics,
@@ -321,12 +291,13 @@ namespace AI
         private static Vector2 Desired(float2 velocity) => new(velocity.x, velocity.y);
 
         /// <summary>A registry miss or a concealed target is "target gone" — callers take the no-decision path.</summary>
-        private bool TryResolveAnchor(in NavObjective nav, out EnemyTarget anchor, out bool concealed)
+        private bool TryResolveAnchor(in NavObjective nav, out EnemyTarget anchor, out Ship ship, out bool concealed)
         {
             anchor = default;
+            ship = null;
             concealed = false;
             if (!nav.TryGetAnchorId(out var id)) return true;
-            if (!Scout.Registry.TryGetShip(id, out var ship) || !ship) return false;
+            if (!Scout.Registry.TryGetShip(id, out ship) || !ship) return false;
             if (ship.Lock.IsConcealed)
             {
                 concealed = true;

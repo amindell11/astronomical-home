@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using AI;
+using AI.Pilots;
 using AI.Scanning;
 using Balance;
 using Damage;
@@ -283,7 +284,7 @@ namespace Substrate.Sectors.Elements.Hunt
                 patrol.Release();
                 patrol.Scout.Unaware = false;
                 DestroyWedge(patrol);
-                if (patrol.Live) patrol.Commander.HuntBySight(hero);
+                if (patrol.Live) patrol.Flight.HuntBySight(hero);
             }
             AlarmRaised?.Invoke(sectorIndex, reason, caller);
         }
@@ -303,7 +304,7 @@ namespace Substrate.Sectors.Elements.Hunt
                 faction.Faction.Dress(ship, minion, faction.Locale);
                 var route = PatrolRoute.Waypoints(center, GamePlane.WorldPointToPlane(sector.transform.position),
                     GamePlane.WorldPointToPlane(position), feel.routeStartPass);
-                var patrol = new Patrol(ship, (AICommander)ship.Commander, route);
+                var patrol = new Patrol(ship, (AIFlight)ship.Flight, route);
                 patrol.Scout.Unaware = true;
                 patrol.Wedge = SpawnWedge(ship);
                 patrol.OnDamaged = hit =>
@@ -365,7 +366,8 @@ namespace Substrate.Sectors.Elements.Hunt
             private const float OrbitLead = 40f * Mathf.Deg2Rad;
 
             public readonly Ship Ship;
-            public readonly AICommander Commander;
+            public readonly AIFlight Flight;
+            public readonly Pilot Pilot;
             public readonly Scout Scout;
             // A presentation-less ship has no rig, or a dark one: nothing pulses.
             public readonly ShipVisualRig Rig;
@@ -385,11 +387,14 @@ namespace Substrate.Sectors.Elements.Hunt
 
             public bool Live => Ship && Ship.gameObject.activeInHierarchy && !Jumped;
 
-            public Patrol(Ship ship, AICommander commander, Vector2[] route)
+            public Patrol(Ship ship, AIFlight flight, Vector2[] route)
             {
                 Ship = ship;
-                Commander = commander;
-                Scout = commander.Scout;
+                Flight = flight;
+                Pilot = flight.Brain as Pilot;
+                if (!Pilot)
+                    throw new InvalidOperationException($"Patrol '{ship.name}' needs a pilot to fly its route.");
+                Scout = flight.Scout;
                 Rig = ship.VisualRig;
                 this.route = route;
             }
@@ -463,7 +468,7 @@ namespace Substrate.Sectors.Elements.Hunt
             {
                 if (Seeing)
                 {
-                    Commander.SteerTo(GamePlane.WorldPointToPlane(hero.transform.position), feel.seekSpeed);
+                    Pilot.SteerTo(GamePlane.WorldPointToPlane(hero.transform.position), feel.seekSpeed);
                     return;
                 }
 
@@ -475,7 +480,7 @@ namespace Substrate.Sectors.Elements.Hunt
                     return;
                 }
 
-                Commander.SteerTo(lastSeen, feel.seekSpeed);
+                Pilot.SteerTo(lastSeen, feel.seekSpeed);
             }
 
             private void BeginSearch(HuntFeelProfile feel, Vector2 here)
@@ -495,7 +500,7 @@ namespace Substrate.Sectors.Elements.Hunt
                         circling = true;
                     else
                     {
-                        Commander.SteerTo(searchCenter, feel.seekSpeed);
+                        Pilot.SteerTo(searchCenter, feel.seekSpeed);
                         return;
                     }
                 }
@@ -503,7 +508,7 @@ namespace Substrate.Sectors.Elements.Hunt
                 var offset = here - searchCenter;
                 var bearing = Mathf.Atan2(offset.y, offset.x);
                 var ahead = bearing + OrbitLead;
-                Commander.SteerTo(
+                Pilot.SteerTo(
                     searchCenter + new Vector2(Mathf.Cos(ahead), Mathf.Sin(ahead)) * feel.searchRadius,
                     feel.seekSpeed);
             }
@@ -511,18 +516,18 @@ namespace Substrate.Sectors.Elements.Hunt
             private Vector2 Here() => GamePlane.WorldPointToPlane(Ship.transform.position);
 
             // Steering at zero speed brakes the ship where it is, guns cold; clearing it would hand it back to its brain.
-            public void Wait() => Commander.SteerTo(Here(), 0f);
+            public void Wait() => Pilot.SteerTo(Here(), 0f);
 
             private void FlyRoute(float speed, float arrivalRadius)
             {
                 var here = Here();
                 if ((route[leg] - here).sqrMagnitude <= arrivalRadius * arrivalRadius) leg = (leg + 1) % route.Length;
-                Commander.SteerTo(route[leg], speed);
+                Pilot.SteerTo(route[leg], speed);
             }
 
             public void Release()
             {
-                Commander.ClearSteer();
+                Pilot.ClearSteer();
                 if (Rig) Rig.PulseMinimapMarker(false);
             }
         }

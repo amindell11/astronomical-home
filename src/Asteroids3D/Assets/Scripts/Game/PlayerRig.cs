@@ -18,6 +18,7 @@ using UI;
 using UI.Projection;
 using UI.Screens.Windows;
 using UnityEngine;
+using UnityEngine.Serialization;
 using Ships.Registry;
 using Substrate;
 using Substrate.Sectors.Elements.Phases;
@@ -26,7 +27,7 @@ namespace Game
 {
     /// <summary>
     /// Everything the interactive game puts into a session for the human: the player ship and its
-    /// commander, the HUD (overlay, UI camera, minimap camera), the pending loadout, the damage
+    /// flight, the HUD (overlay, UI camera, minimap camera), the pending loadout, the damage
     /// ledger, the run tally, the spawn log, the damage dealt and the shield recovery. Built
     /// <b>once</b> at session start against a viewport the host owns, and held for the whole session — sectors are swapped underneath it and reference the
     /// player by injection (<see cref="Sector.Initialize"/>), never building or clearing it. The
@@ -41,7 +42,8 @@ namespace Game
     {
         [Header("Player")]
         [SerializeField] private Ship playerTemplate;
-        [SerializeField] private Commander playerCommander;
+        [FormerlySerializedAs("playerCommander")]
+        [SerializeField] private Flight playerFlight;
         [SerializeField] private Vector2 playerSpawnPosition = Vector2.zero;
 
         [Header("Camera")]
@@ -163,7 +165,7 @@ namespace Game
 
         public void Teardown()
         {
-            // The service-owned ship outlives this call; parking stops its commander reading the cleared observer.
+            // The service-owned ship outlives this call; parking stops its flight reading the cleared observer.
             Park();
             UnwirePlayerDeath();
             Ledger.Bind(null, null);
@@ -268,18 +270,18 @@ namespace Game
         /// <summary>Silences or restores the player's controls while a screen holds the run with the ship live.</summary>
         public void SetInputEnabled(bool enabled)
         {
-            if (Player && Player.Commander) Player.Commander.enabled = enabled;
+            if (Player && Player.Flight) Player.Flight.enabled = enabled;
         }
 
         public void SetAssist(bool on)
         {
-            var commander = Player.Commander as PlayerCommander;
-            if (commander) commander.SetAssist(on);
+            var flight = Player.Flight as PlayerFlight;
+            if (flight) flight.SetAssist(on);
         }
 
         /// <summary>
         /// Replace the persistent player with a fresh build of <paramref name="newTemplate"/>: despawn
-        /// the old ship, re-run the standard player build/wiring (registry, camera subject, commander,
+        /// the old ship, re-run the standard player build/wiring (registry, camera subject, flight,
         /// screen-to-plane), and re-wire the injected death callback. The caller
         /// (<see cref="ApplyLoadout"/>) re-binds the HUD after the module equip that follows. Runs
         /// only in the between-run hangar gap, where no sector is loaded — the subsequent
@@ -301,7 +303,7 @@ namespace Game
             // Player is team 0 by construction; only adopted enemies need a non-zero team.
             Player = units.SpawnShip(
                 template,
-                playerCommander,
+                playerFlight,
                 0,
                 frame.Place(playerSpawnPosition),
                 GamePlane.Rotation,
@@ -315,9 +317,9 @@ namespace Game
             if (!observer) return;
 
             observer.SetSubject(Player.transform, Player.Rigidbody, newHull: Player, newDamage: Player.Damage, newShake: Player.Shake);
-            var screenCommander = Player.Commander as PlayerCommander;
-            if (screenCommander)
-                screenCommander.SetScreenToGamePlane(pos =>
+            var screenFlight = Player.Flight as PlayerFlight;
+            if (screenFlight)
+                screenFlight.SetScreenToGamePlane(pos =>
                     GamePlane.ProjectOntoPlane(observer.Cam.ScreenToWorldPoint(pos))
                     + GamePlane.Origin);
         }
@@ -342,9 +344,9 @@ namespace Game
         // The HUD binds narrow read surfaces, never the Ship itself (see HudBinding).
         private HudBinding BuildHudBinding()
         {
-            var commander = Player.Commander as PlayerCommander;
+            var flight = Player.Flight as PlayerFlight;
             return new HudBinding(Player, Player.Damage, Player.Weapons ? Player.Weapons.ReadoutContext : null, Tally,
-                Mods, commander ? commander.playerInput : null, Player.Keystone.DisplayName, Player.Keystone.Icon);
+                Mods, flight ? flight.playerInput : null, Player.Keystone.DisplayName, Player.Keystone.Icon);
         }
 
         private void WirePlayerDeath()

@@ -62,7 +62,7 @@ namespace AI.Tactics
             this.kitReady = kitReady;
         }
 
-        public static Situation Read(AIContext context, TacticsSettings settings)
+        public static Situation Read(AIContext context, Temper settings)
         {
             var self = context.Self;
             var leaderShip = context.Leader;
@@ -70,12 +70,12 @@ namespace AI.Tactics
             var leader = hasLeader ? leaderShip.Kinematics : default;
             var selfConcealed = settings.ambushes && Myself(context).Lock.IsConcealed;
             var kitReady = self.BoostAvailable;
-            if (!context.Combat.HasEnemy)
+            if (!context.Senses.HasTarget)
                 return new Situation(self.ShieldPct, self.HealthPct, context.SecondsSinceHit,
                     hasLeader: hasLeader, leader: leader, selfConcealed: selfConcealed, kitReady: kitReady);
 
             var me = self.Kinematics;
-            var target = context.Combat.Enemy;
+            var target = context.Senses.Target;
             var them = target.Kinematics;
             var toTarget = them.pos - me.pos;
             var distance = toTarget.magnitude;

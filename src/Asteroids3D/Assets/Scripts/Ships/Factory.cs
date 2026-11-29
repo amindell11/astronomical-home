@@ -11,7 +11,7 @@ namespace Ships
     {
         public static Ship CreateShip(
              Ship prefab,
-             Commander commander,
+             Flight flight,
              int team,
              int decisionSeed,
              IProjectileService projectiles,
@@ -21,7 +21,7 @@ namespace Ships
              ShipScale scale = null)
         {
             var ship = UnityEngine.Object.Instantiate(prefab, position, rotation);
-            ship.AddCommander(commander);
+            ship.AddFlight(flight);
             ship.Initialize(team, decisionSeed, projectiles, scale);
             postInitialize?.Invoke(ship);
             return ship;

@@ -17,7 +17,7 @@ namespace Tests.PlayMode
     /// <summary>Pins sight-limited tracking. An enemy in range with a clear line is kept. One beyond sight range, or behind an asteroid, is lost after the scout's lose-sight seconds, and an unseen contact is not acquired. Recall hands a live lost enemy back and forgets a dead one. An unlimited tracker keeps its enemy far past sight range. A decision whose recall lane is set hands the lost enemy back.</summary>
     [TestFixture]
     [Category("AI")]
-    public class EnemyTrackerSightPlayModeTests : AIIntegrationFixture
+    public class SensesSightPlayModeTests : AIIntegrationFixture
     {
         private readonly List<GameObject> rocks = new();
 
@@ -42,9 +42,9 @@ namespace Tests.PlayMode
             cmdr.HuntBySight(enemy);
             cmdr.context.Update(cmdr.Scout.loseSightAfter + 2f);
 
-            Assert.IsTrue(cmdr.context.Combat.SightLimited);
-            Assert.AreSame(enemy, cmdr.context.Combat.Enemy);
-            Assert.IsTrue(cmdr.context.Combat.HasEnemy);
+            Assert.IsTrue(cmdr.context.Senses.SightLimited);
+            Assert.AreSame(enemy, cmdr.context.Senses.Target);
+            Assert.IsTrue(cmdr.context.Senses.HasTarget);
         }
 
         [Test]
@@ -56,11 +56,11 @@ namespace Tests.PlayMode
 
             cmdr.HuntBySight(enemy);
             cmdr.context.Update(lose - 0.25f);
-            Assert.AreSame(enemy, cmdr.context.Combat.Enemy, "inside the lose-sight window the enemy is still held");
+            Assert.AreSame(enemy, cmdr.context.Senses.Target, "inside the lose-sight window the enemy is still held");
 
             cmdr.context.Update(0.25f);
-            Assert.IsNull(cmdr.context.Combat.Enemy, "past the lose-sight window a far enemy is lost");
-            Assert.IsFalse(cmdr.context.Combat.HasEnemy);
+            Assert.IsNull(cmdr.context.Senses.Target, "past the lose-sight window a far enemy is lost");
+            Assert.IsFalse(cmdr.context.Senses.HasTarget);
         }
 
         [UnityTest]
@@ -78,10 +78,10 @@ namespace Tests.PlayMode
 
             cmdr.HuntBySight(enemy);
             cmdr.context.Update(lose - 0.25f);
-            Assert.AreSame(enemy, cmdr.context.Combat.Enemy, "inside the lose-sight window the occluded enemy is still held");
+            Assert.AreSame(enemy, cmdr.context.Senses.Target, "inside the lose-sight window the occluded enemy is still held");
 
             cmdr.context.Update(0.25f);
-            Assert.IsNull(cmdr.context.Combat.Enemy, "past the lose-sight window an occluded enemy is lost");
+            Assert.IsNull(cmdr.context.Senses.Target, "past the lose-sight window an occluded enemy is lost");
         }
 
         [UnityTest]
@@ -95,50 +95,50 @@ namespace Tests.PlayMode
 
             Assert.AreEqual(enemy.Id, cmdr.Scout.Contacts.nearestEnemyId, "the occluded ship is a contact");
             cmdr.context.Update(cmdr.Scout.loseSightAfter);
-            Assert.IsNull(cmdr.context.Combat.Enemy);
+            Assert.IsNull(cmdr.context.Senses.Target);
 
             cmdr.context.Update(0.05f);
             Assert.AreEqual(enemy.Id, cmdr.Scout.Contacts.nearestEnemyId, "the unseen ship is still the contact");
-            Assert.IsNull(cmdr.context.Combat.Enemy, "a sight-limited tracker does not acquire an unseen contact");
+            Assert.IsNull(cmdr.context.Senses.Target, "a sight-limited tracker does not acquire an unseen contact");
         }
 
         [Test]
         public void Recall_HandsBackALiveLostEnemy_AndForgetsADeadOne()
         {
             var (_, cmdr, enemy) = Pair(100f);
-            var combat = cmdr.context.Combat;
+            var combat = cmdr.context.Senses;
             cmdr.HuntBySight(enemy);
             cmdr.context.Update(cmdr.Scout.loseSightAfter);
-            Assert.IsNull(combat.Enemy);
+            Assert.IsNull(combat.Target);
 
             combat.Recall();
-            Assert.AreSame(enemy, combat.Enemy, "Recall hands a live lost enemy back");
-            Assert.IsTrue(combat.HasEnemy);
+            Assert.AreSame(enemy, combat.Target, "Recall hands a live lost enemy back");
+            Assert.IsTrue(combat.HasTarget);
 
             cmdr.context.Update(cmdr.Scout.loseSightAfter);
-            Assert.IsNull(combat.Enemy);
+            Assert.IsNull(combat.Target);
             Object.DestroyImmediate(enemy.gameObject);
             combat.Recall();
-            Assert.IsNull(combat.Enemy, "Recall forgets a dead enemy");
+            Assert.IsNull(combat.Target, "Recall forgets a dead enemy");
         }
 
         [UnityTest]
         public IEnumerator Unlimited_KeepsAnEnemyFarBeyondSightRange()
         {
             var (self, cmdr, enemy) = Pair(12f);
-            Assert.IsFalse(cmdr.context.Combat.SightLimited);
+            Assert.IsFalse(cmdr.context.Senses.SightLimited);
 
             for (var i = 0; i < 5 && !cmdr.Scout.Contacts.nearestEnemyId.IsValid; i++)
                 yield return null;
             cmdr.context.Update(0.05f);
-            Assert.AreSame(enemy, cmdr.context.Combat.Enemy, "the unlimited tracker acquires the contact");
+            Assert.AreSame(enemy, cmdr.context.Senses.Target, "the unlimited tracker acquires the contact");
 
             Move(enemy, new Vector3(200f, 0f, 0f));
             Assert.Greater(Gap(self, enemy), cmdr.Scout.sightRange);
             cmdr.context.Update(cmdr.Scout.loseSightAfter + 5f);
 
-            Assert.AreSame(enemy, cmdr.context.Combat.Enemy, "an unlimited tracker keeps its enemy far beyond sight range");
-            Assert.IsTrue(cmdr.context.Combat.HasEnemy);
+            Assert.AreSame(enemy, cmdr.context.Senses.Target, "an unlimited tracker keeps its enemy far beyond sight range");
+            Assert.IsTrue(cmdr.context.Senses.HasTarget);
         }
 
         [UnityTest]
@@ -147,22 +147,22 @@ namespace Tests.PlayMode
             var (_, cmdr, enemy) = Pair(100f);
             cmdr.HuntBySight(enemy);
             cmdr.context.Update(cmdr.Scout.loseSightAfter);
-            Assert.IsNull(cmdr.context.Combat.Enemy);
+            Assert.IsNull(cmdr.context.Senses.Target);
 
             cmdr.InstallBrain<ScriptedBrain>().decision =
                 new BrainDecision(NavObjective.Planar(Vector2.zero), recall: true);
             cmdr.enabled = true;
             yield return new WaitForFixedUpdate();
 
-            Assert.AreSame(enemy, cmdr.context.Combat.Enemy, "routing a recall decision hands the lost enemy back");
+            Assert.AreSame(enemy, cmdr.context.Senses.Target, "routing a recall decision hands the lost enemy back");
         }
 
-        private (Ship self, AICommander cmdr, Ship enemy) Pair(float planeX)
+        private (Ship self, AIFlight cmdr, Ship enemy) Pair(float planeX)
         {
             var (self, cmdr) = CreateAIShip(Vector3.zero, team: 0);
-            var (enemy, enemyCommander) = CreateAIShip(new Vector3(planeX, 0f, 0f), team: 1);
+            var (enemy, enemyFlight) = CreateAIShip(new Vector3(planeX, 0f, 0f), team: 1);
             cmdr.enabled = false;
-            enemyCommander.enabled = false;
+            enemyFlight.enabled = false;
             Freeze(self);
             Freeze(enemy);
             return (self, cmdr, enemy);

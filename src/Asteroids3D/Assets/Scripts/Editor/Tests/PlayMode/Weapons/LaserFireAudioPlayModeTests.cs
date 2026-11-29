@@ -21,27 +21,27 @@ namespace Tests.PlayMode.Weapons
     {
         private const string FireEventPath = "event:/Weapons/Laser/Fire";
 
-        private sealed class IdleCommander : Commander
+        private sealed class IdleFlight : Flight
         {
             public override void Initialize(in ShipControl control) { }
         }
 
         private Ship ship;
-        private Commander commanderPrefab;
+        private Flight flightPrefab;
 
         [SetUp]
         public override void SetUp()
         {
             base.SetUp();
-            commanderPrefab = new GameObject("IdleCommanderPrefab").AddComponent<IdleCommander>();
-            ship = Factory.CreateShip(TestAssets.LoadCrimsonPrefab(), commanderPrefab, team: 0, decisionSeed: 0,
+            flightPrefab = new GameObject("IdleFlightPrefab").AddComponent<IdleFlight>();
+            ship = Factory.CreateShip(TestAssets.LoadCrimsonPrefab(), flightPrefab, team: 0, decisionSeed: 0,
                                       projectiles: Projectiles, position: Vector3.zero, rotation: Quaternion.identity);
         }
 
         [TearDown]
         public override void TearDown()
         {
-            DestroyTestObject(commanderPrefab.gameObject);
+            DestroyTestObject(flightPrefab.gameObject);
             ShipTestFactory.DestroyShip(ship);
             base.TearDown();
         }

@@ -14,7 +14,7 @@ namespace AI.Jobs
             {
                 var point = them.pos + them.Forward * ahead;
                 return JobDecision.Planar(target, ArchetypeRoam.SeekVelocity(self.pos, point, speed), engages: false,
-                    boost: kitReady && !selfConcealed);
+                    keystone: kitReady && !selfConcealed ? KeystoneUse.Press : KeystoneUse.OnSight);
             }
 
             return JobDecision.Planar(target, RangerBrain.HoldRangeVelocity(self, them, gunRange, speed),

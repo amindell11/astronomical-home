@@ -15,15 +15,15 @@ using AI.Strategy;
 
 namespace Tests.EditMode
 {
-    /// <summary>Pins the commander's fire-lane routing: the Gunner is the sole path from an AI ship to the weapon actuator — engaged or disengaged, every step pushes each slot's command through it.</summary>
+    /// <summary>Pins the flight's fire-lane routing: the Gunner is the sole path from an AI ship to the weapon actuator — engaged or disengaged, every step pushes each slot's command through it.</summary>
     [Category("AI")]
-    public class AICommanderFireLaneEditModeTests
+    public class AIFlightFireLaneEditModeTests
     {
         private const string ShipPrefabPath = "Assets/Prefabs/Ships/Vanguard.prefab";
 
-        private sealed class StubPilot : IPilot
+        private sealed class StubThrusters : IThrusters
         {
-            public void Drive(in PilotCommand cmd) { }
+            public void Drive(in FlightInput cmd) { }
         }
 
         private sealed class SpyWeapons : IWeapons
@@ -33,7 +33,7 @@ namespace Tests.EditMode
         }
 
         private GameObject host;
-        private TestableCommander commander;
+        private TestableFlight flight;
         private Gunner gunner;
         private SpyWeapons weapons;
         private ScriptedBrain brain;
@@ -45,20 +45,20 @@ namespace Tests.EditMode
             var ship = AssetDatabase.LoadAssetAtPath<Ship>(ShipPrefabPath);
             Assert.That(ship, Is.Not.Null, $"Missing ship prefab at {ShipPrefabPath}");
 
-            host = new GameObject("FireLaneCommander");
+            host = new GameObject("FireLaneFlight");
             gunner = host.AddComponent<Gunner>();
-            commander = host.AddComponent<TestableCommander>();
-            commander.CallAwake(); // EditMode: Unity does not run Awake, so cache the composed parts explicitly.
+            flight = host.AddComponent<TestableFlight>();
+            flight.CallAwake(); // EditMode: Unity does not run Awake, so cache the composed parts explicitly.
 
-            brain = commander.InstallBrain<ScriptedBrain>();
+            brain = flight.InstallBrain<ScriptedBrain>();
 
             weapons = new SpyWeapons();
             var status = new StubShipStatus { transform = host.transform, dynamics = ship.ResolveStats().Dynamics };
-            commander.aimSettings = TestAimSettings.Perfect;
-            commander.SetSensing(new StubShipRegistry(), null);
-            commander.Initialize(new ShipControl(status, new StubPilot(), new SeedScope(1),
+            flight.aimSettings = TestAimSettings.Perfect;
+            flight.SetSensing(new StubShipRegistry(), null);
+            flight.Initialize(new ShipControl(status, new StubThrusters(), new SeedScope(1),
                 new StubWeaponContext(), weapons));
-            createdSettings = commander.Navigator.mpcSettings;
+            createdSettings = flight.Navigator.mpcSettings;
         }
 
         [TearDown]
@@ -75,11 +75,11 @@ namespace Tests.EditMode
         public void EveryStep_PushesEachSlotThroughTheGunner_EngagedOrNot()
         {
             brain.decision = Decision(engagePrimary: true);
-            commander.Step();
+            flight.Step();
             Assert.AreEqual(1, weapons.Commands.Count, "an engaged step pushes exactly one primary command");
 
             brain.decision = Decision(engagePrimary: false);
-            commander.Step();
+            flight.Step();
             Assert.AreEqual(2, weapons.Commands.Count,
                 "a disengaged slot still receives a released trigger, not silence");
             Assert.IsFalse(weapons.Commands[^1].cmd.held);
@@ -89,11 +89,11 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void WithoutAGunner_TheCommanderNeverTouchesTheActuator()
+        public void WithoutAGunner_TheFlightNeverTouchesTheActuator()
         {
             Object.DestroyImmediate(gunner);
             brain.decision = Decision(engagePrimary: true);
-            commander.Step();
+            flight.Step();
             Assert.IsEmpty(weapons.Commands,
                 "the Gunner is the sole path from an AI ship to the weapon actuator");
         }

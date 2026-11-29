@@ -158,7 +158,7 @@ namespace Tests.PlayMode.Keystones
             valis.Keystone.gameObject.SetActive(true);
             // MovementController.Start resets the command, so press after it has run.
             yield return null;
-            valis.Movement.Drive(new PilotCommand { boost = 1f });
+            valis.Movement.Drive(new FlightInput { keystone = 1f });
             yield return new WaitForFixedUpdate();
             valis.Movement.Drive(default);
             Assert.That(valis.Keystone.Active, Is.True);

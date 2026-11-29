@@ -271,16 +271,18 @@ namespace Tests.PlayMode
                 $"No {arena.Root.name} ship moved — the composed AI ships never simulated.");
         }
 
-        private static IEnumerable<EnemyTracker> AcquiredTrackers(ArenaUnderTest arena) =>
+        private static IEnumerable<Senses> AcquiredTrackers(ArenaUnderTest arena) =>
             arena.ShipsInSpawnOrder
                 .Where(ship => ship)
-                .Select(ship => (ship.Commander as AICommander)?.context?.Combat)
-                .Where(combat => combat != null && combat.HasEnemy);
+                .Select(ship => ship.Flight as AIFlight)
+                .Where(flight => flight)
+                .Select(flight => flight.context?.Senses)
+                .Where(combat => combat != null && combat.HasTarget);
 
-        private static AICommander ArrangeScanProbe(ArenaUnderTest arena)
+        private static AIFlight ArrangeScanProbe(ArenaUnderTest arena)
         {
             var live = arena.ShipsInSpawnOrder.Where(ship => ship).ToArray();
-            var scout = live.FirstOrDefault(ship => ship.Commander is AICommander);
+            var scout = live.FirstOrDefault(ship => ship.Flight as AIFlight);
             Assert.IsNotNull(scout, $"{arena.Root.name} has no live AI ship for the scan probe.");
             var hostile = live.FirstOrDefault(ship => ship.teamNumber != scout.teamNumber);
             Assert.IsNotNull(hostile, $"{arena.Root.name} has no live hostile for the scan probe.");
@@ -292,15 +294,15 @@ namespace Tests.PlayMode
             scout.Damage.SetInvulnerability(SimSeconds * 4f);
             hostile.Damage.SetInvulnerability(SimSeconds * 4f);
 
-            return (AICommander)scout.Commander;
+            return (AIFlight)scout.Flight;
         }
 
-        private static bool HasAcquired(AICommander cmdr) => cmdr.context?.Combat?.HasEnemy == true;
+        private static bool HasAcquired(AIFlight cmdr) => cmdr.context?.Senses?.HasTarget == true;
 
         private static void AssertAcquiredEnemiesInOwnHalf(ArenaUnderTest arena)
         {
             foreach (var tracker in AcquiredTrackers(arena))
-                Assert.Less((tracker.EnemyPos - arena.Offset).magnitude, ArenaSpacing / 2f,
+                Assert.Less((tracker.TargetPos - arena.Offset).magnitude, ArenaSpacing / 2f,
                     $"A {arena.Root.name} ship acquired an enemy outside its own arena half — targeting leaked across arenas.");
         }
 

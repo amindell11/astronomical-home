@@ -1,13 +1,12 @@
 using System;
-using AI.Plays;
 using UnityEngine;
 
 namespace AI.Tactics
 {
-    /// <summary>Every setting of the brain that picks tactics. Each pilot flies its own asset, its temper:
+    /// <summary>Every setting of the pilot that picks tactics. Each pilot flies its own asset, its temper:
     /// Aggressor, Orbiter, Kiter, Lurker, the elite, its escorts.</summary>
-    [CreateAssetMenu(fileName = "Temper", menuName = "AI/Tactics Settings")]
-    public class TacticsSettings : ScriptableObject
+    [CreateAssetMenu(fileName = "Temper", menuName = "AI/Temper")]
+    public class Temper : ScriptableObject
     {
         [Header("Situation")]
         [Tooltip("Full width, in degrees, of the cone off the target's nose. A ship inside it and inside the " +
@@ -52,10 +51,6 @@ namespace AI.Tactics
         [Tooltip("Seconds the ambush holds after the ship shows: its strike, guns hot.")]
         [Min(0f)] public float ambushHold = 4f;
 
-        [Header("Plays")]
-        [Tooltip("The wave plays this pilot calls when it leads a wave. Empty, its wave flies without one.")]
-        public WavePlay[] plays = Array.Empty<WavePlay>();
-
         [Header("When hurt")]
         [Tooltip("What a hurt ship does. Break off stops firing. Fall back keeps firing. Turn cautious stays out of the target's guns. Last stand closes to point-blank and presses, firing, until it dies. Jump out flies straight away and leaves the sector past a distance. Never ignores the wound.")]
         public WoundedResponse wounded = WoundedResponse.BreakOff;
@@ -82,9 +77,6 @@ namespace AI.Tactics
 
         private void OnValidate()
         {
-            foreach (var play in plays)
-                if (!play)
-                    throw new InvalidOperationException($"{name}: a temper cannot list an empty play");
             if (home == Tactic.BreakOff)
                 throw new InvalidOperationException($"{name}: a ship cannot make breaking off its home tactic");
             if (home == Tactic.Charge)
@@ -93,6 +85,8 @@ namespace AI.Tactics
                 throw new InvalidOperationException($"{name}: a ship cannot make holding the line its home tactic");
             if (home == Tactic.Ambush)
                 throw new InvalidOperationException($"{name}: a ship cannot make ambushing its home tactic");
+            if (home == Tactic.InPlay)
+                throw new InvalidOperationException($"{name}: a ship cannot make flying a play its home tactic");
         }
     }
 }

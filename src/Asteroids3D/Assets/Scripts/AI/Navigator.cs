@@ -20,7 +20,7 @@ namespace AI
     }
 #endif
 
-    /// <summary>Turns a <see cref="NavObjective"/> into per-frame movement commands: owns the control surface (velocity reference, enemy state) and drives an <see cref="Mpc"/> solver, holding no solver state or MPC math itself. It stays the single author of the <see cref="PilotCommand"/>: while the <see cref="YawHandover"/> gives the aim servo yaw, <see cref="AimServo"/> replaces only the solver's yaw torque.</summary>
+    /// <summary>Turns a <see cref="NavObjective"/> into per-frame movement commands: owns the control surface (velocity reference, enemy state) and drives an <see cref="Mpc"/> solver, holding no solver state or MPC math itself. It stays the single author of the <see cref="FlightInput"/>: while the <see cref="YawHandover"/> gives the aim servo yaw, <see cref="AimServo"/> replaces only the solver's yaw torque.</summary>
     [DefaultExecutionOrder(-60)]
     public class Navigator : MonoBehaviour
     {
@@ -44,8 +44,8 @@ namespace AI
         internal AimReference costAimReference;
         private YawHandover handover;
 
-        protected PilotCommand currentCommand;
-        public PilotCommand CurrentCommand => currentCommand;
+        protected FlightInput currentCommand;
+        public FlightInput CurrentCommand => currentCommand;
         private double lastSolveFixedTime = double.NaN;
 
         protected IShipStatus context;
@@ -96,7 +96,7 @@ namespace AI
         /// <summary>Where the current plan ends, or null before the first plan.</summary>
         public Vector2? PlanEnd => mpc?.PredictedStates is { Length: > 0 } plan ? new Vector2(plan[^1].pos.x, plan[^1].pos.y) : null;
 
-        public PilotCommand ComputeCommand(in AimReference aim)
+        public FlightInput ComputeCommand(in AimReference aim)
         {
             using var _ = EditorProfilingScope.Begin("MPC.Navigator.GenerateNavCommands");
             var kin = context.Kinematics;

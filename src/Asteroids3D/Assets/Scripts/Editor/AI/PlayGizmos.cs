@@ -13,7 +13,7 @@ namespace AI
     internal static class PlayGizmos
     {
         static PlayGizmos() =>
-            GizmoView.Register(typeof(AICommander), "play", "Wave play",
+            GizmoView.Register(typeof(AIFlight), "play", "Wave play",
                 "the formation frame (a cross at its origin and its heading); each ship's slot, the rival's " +
                 "included, and a line from the ship to it, red when it is farther than 4 units off; the read " +
                 "range at the ends of a shield wall; the play, its stage and its clocks", "Combat");
@@ -34,44 +34,44 @@ namespace AI
         private static readonly Color Readout = Color.white;
         private static readonly Vector3 PlaneNormal = GamePlane.Rotation * Vector3.forward;
 
-        [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected, typeof(AICommander))]
-        private static void Draw(AICommander commander, GizmoType gizmoType)
+        [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected, typeof(AIFlight))]
+        private static void Draw(AIFlight flight, GizmoType gizmoType)
         {
-            if (!GizmoView.IsOn(typeof(AICommander), "play") || !GizmoView.InScope(commander)) return;
+            if (!GizmoView.IsOn(typeof(AIFlight), "play") || !GizmoView.InScope(flight)) return;
             if (!Application.isPlaying) return;
-            if (commander.context == null) return;
-            var call = commander.context.Call;
-            if (call == null || call.Broken) return;
-            if (commander.context.Self.Id != call.Rival.Id) return;
+            if (flight.context == null) return;
+            var run = flight.context.Run;
+            if (run == null || run.Broken) return;
+            if (flight.context.Self.Id != run.Rival.Id) return;
 
-            if (call.Idle)
+            if (run.Idle)
             {
-                Handles.Label(GamePlane.PlanePointToWorld(call.Rival.Kinematics.pos),
-                    $"{call.Play.name} · no minions",
+                Handles.Label(GamePlane.PlanePointToWorld(run.Rival.Kinematics.pos),
+                    $"{run.Play.name} · no minions",
                     new GUIStyle { normal = { textColor = Readout }, fontSize = 12 });
                 return;
             }
 
-            if (!commander.context.Combat.HasEnemy)
+            if (!flight.context.Senses.HasTarget)
             {
-                Handles.Label(GamePlane.PlanePointToWorld(call.Rival.Kinematics.pos),
-                    $"{call.Play.name} · Searching",
+                Handles.Label(GamePlane.PlanePointToWorld(run.Rival.Kinematics.pos),
+                    $"{run.Play.name} · Searching",
                     new GUIStyle { normal = { textColor = Readout }, fontSize = 12 });
                 return;
             }
 
             var now = Time.time;
-            var rival = call.Rival.Kinematics;
-            var target = commander.context.Combat.Enemy.Kinematics;
-            var view = call.View(rival, target, now);
-            var origin = call.Frame.ToWorld(Vector2.zero, now);
+            var rival = run.Rival.Kinematics;
+            var target = flight.context.Senses.Target.Kinematics;
+            var view = run.View(rival, target, now);
+            var origin = run.Frame.ToWorld(Vector2.zero, now);
             const float cross = 1.5f;
             Handles.color = Hinge;
             Handles.DrawLine(GamePlane.PlanePointToWorld(origin + Vector2.left * cross),
                 GamePlane.PlanePointToWorld(origin + Vector2.right * cross), MarkThickness);
             Handles.DrawLine(GamePlane.PlanePointToWorld(origin + Vector2.down * cross),
                 GamePlane.PlanePointToWorld(origin + Vector2.up * cross), MarkThickness);
-            var tip = call.Frame.ToWorld(new Vector2(0f, BearingLength), now);
+            var tip = run.Frame.ToWorld(new Vector2(0f, BearingLength), now);
             Handles.color = Bearing;
             Handles.DrawLine(GamePlane.PlanePointToWorld(origin), GamePlane.PlanePointToWorld(tip), MarkThickness);
             var dir = (tip - origin).normalized;
@@ -85,41 +85,41 @@ namespace AI
             if (formed && view.minions > 0)
             {
                 Handles.color = Wall;
-                Handles.DrawLine(GamePlane.PlanePointToWorld(call.SlotPoint(0, rival, target, now)),
-                    GamePlane.PlanePointToWorld(call.SlotPoint(view.minions, rival, target, now)), MarkThickness);
+                Handles.DrawLine(GamePlane.PlanePointToWorld(run.SlotPoint(0, rival, target, now)),
+                    GamePlane.PlanePointToWorld(run.SlotPoint(view.minions, rival, target, now)), MarkThickness);
             }
 
             if (formed)
             {
-                DrawSlot(call, call.Rival, 0, rival, target, now);
-                var members = call.Members;
+                DrawSlot(run, run.Rival, 0, rival, target, now);
+                var members = run.Members;
                 for (var i = 0; i < members.Count; i++)
                 {
                     var ship = members[i];
                     if (!ship || !ship.gameObject.activeInHierarchy) continue;
-                    DrawSlot(call, ship, call.RankOf(ship), rival, target, now);
+                    DrawSlot(run, ship, run.RankOf(ship), rival, target, now);
                 }
             }
 
-            var wall = call.Play as ShieldWall;
+            var wall = run.Play as ShieldWall;
             if (wall && view.stage == PlayStage.Imposing)
             {
-                Ring(call.SlotPoint(0, rival, target, now), wall.readRange, ReadRange, ThinThickness);
-                Ring(call.SlotPoint(view.minions, rival, target, now), wall.readRange, ReadRange, ThinThickness);
+                Ring(run.SlotPoint(0, rival, target, now), wall.readRange, ReadRange, ThinThickness);
+                Ring(run.SlotPoint(view.minions, rival, target, now), wall.readRange, ReadRange, ThinThickness);
             }
 
             var stageSeconds = view.stageSeconds.ToString("0.0", CultureInfo.InvariantCulture);
             var imposedSeconds = view.imposedSeconds.ToString("0.0", CultureInfo.InvariantCulture);
             var mirror = view.mirror.ToString("+0;-0", CultureInfo.InvariantCulture);
             Handles.Label(GamePlane.PlanePointToWorld(origin + Vector2.up * (HingeRadius + 1f)),
-                $"{call.Play.name} · {view.stage}\n" +
+                $"{run.Play.name} · {view.stage}\n" +
                 $"stage {stageSeconds} s · imposed {imposedSeconds} s · read {view.read} · mirror {mirror} · minions {view.minions}",
                 new GUIStyle { normal = { textColor = Readout }, fontSize = 12 });
         }
 
-        private static void DrawSlot(PlayCall call, Ship ship, int rank, in Kinematics rival, in Kinematics target, float now)
+        private static void DrawSlot(PlayRun run, Ship ship, int rank, in Kinematics rival, in Kinematics target, float now)
         {
-            var slot = call.SlotPoint(rank, rival, target, now);
+            var slot = run.SlotPoint(rank, rival, target, now);
             var color = Vector2.Distance(ship.Kinematics.pos, slot) > SlotSlack ? OffSlot : OnSlot;
             Ring(slot, SlotRadius, color, MarkThickness);
             Handles.color = color;

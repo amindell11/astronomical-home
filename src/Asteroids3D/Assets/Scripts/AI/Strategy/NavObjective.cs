@@ -7,7 +7,7 @@ using Ships.Registry;
 
 namespace AI.Strategy
 {
-    /// <summary>The decision-varying slice of the MPC cost: an intent sentence plus the legacy world-plane move channel. Referent-frame slots exist only through <see cref="Anchored"/>; each binds the one ship anchor (referent 0) or a rock seat (referent 1–3). A formation station takes referent 1: the commander resolves it each tick and the solver holds it through POS and VEL. Bindings are identity, not kinematics: the host resolves them each tick, so a held decision never steers at a stale referent.</summary>
+    /// <summary>The decision-varying slice of the MPC cost: an intent sentence plus the legacy world-plane move channel. Referent-frame slots exist only through <see cref="Anchored"/>; each binds the one ship anchor (referent 0) or a rock seat (referent 1–3). A formation station takes referent 1: the flight resolves it each tick and the solver holds it through POS and VEL. Bindings are identity, not kinematics: the host resolves them each tick, so a held decision never steers at a stale referent.</summary>
     public readonly struct NavObjective
     {
         internal readonly bool hasAnchor;
@@ -19,11 +19,12 @@ namespace AI.Strategy
         internal readonly AsteroidRef rockSeat2;
         internal readonly AsteroidRef rockSeat3;
         internal readonly FormationStation station;
+        internal readonly bool lastSeen;
 
         internal NavObjective(bool hasAnchor, ShipId anchor, bool hasPlanarVelocity,
             Vector2 planarVelocity, in IntentSentence sentence,
             in AsteroidRef rockSeat1 = default, in AsteroidRef rockSeat2 = default,
-            in AsteroidRef rockSeat3 = default, FormationStation station = null)
+            in AsteroidRef rockSeat3 = default, FormationStation station = null, bool lastSeen = false)
         {
             this.hasAnchor = hasAnchor;
             this.anchor = anchor;
@@ -34,6 +35,7 @@ namespace AI.Strategy
             this.rockSeat2 = rockSeat2;
             this.rockSeat3 = rockSeat3;
             this.station = station;
+            this.lastSeen = lastSeen;
         }
 
         /// <summary>No armed channel at all, so the navigator idles and never solves. Distinct from an armed all-weights-0 sentence, which solves on the priors.</summary>
@@ -43,6 +45,13 @@ namespace AI.Strategy
         public static NavObjective Planar(Vector2 velocity) => new(false, default, true, velocity, default);
 
         public static AnchoredBuilder Anchored(ShipId anchor) => new(anchor);
+
+        /// <summary>The anchor's last-seen point, held at rest: the one deliberately stale binding, since a concealed ship never resolves. The flight binds it to the anchor's last resolved pose.</summary>
+        public static NavObjective LastSeen(ShipId anchor)
+        {
+            NavObjective at = Anchored(anchor).Position(0f, 0f, 0f, 1f);
+            return new NavObjective(true, anchor, false, default, at.sentence, lastSeen: true);
+        }
 
         public bool TryGetAnchorId(out ShipId anchor)
         {

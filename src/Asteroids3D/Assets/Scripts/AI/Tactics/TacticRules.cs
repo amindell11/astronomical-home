@@ -13,6 +13,7 @@ namespace AI.Tactics
         Charge,
         Ambush,
         HoldLine,
+        InPlay,
     }
 
     /// <summary>
@@ -25,12 +26,12 @@ namespace AI.Tactics
     public static class TacticRules
     {
         public static Tactic Next(Tactic current, float heldSeconds, in Situation situation,
-            TacticsSettings settings, bool wounded) =>
+            Temper settings, bool wounded) =>
             heldSeconds < settings.minimumHold || Holds(current, heldSeconds, situation, settings, wounded)
                 ? current
                 : Pick(situation, settings, wounded);
 
-        private static Tactic Pick(in Situation situation, TacticsSettings settings, bool wounded)
+        private static Tactic Pick(in Situation situation, Temper settings, bool wounded)
         {
             if (wounded && settings.wounded == WoundedResponse.LastStand) return Tactic.Charge;
             if (wounded && settings.wounded == WoundedResponse.JumpOut) return Tactic.BreakOff;
@@ -49,7 +50,7 @@ namespace AI.Tactics
         // Strictly below, so 0 always presses; 100 must shy at a full shield too.
         private static bool Shies(float shield, float nerve) => nerve >= 100f || shield < nerve;
 
-        private static bool Holds(Tactic tactic, float heldSeconds, in Situation situation, TacticsSettings settings,
+        private static bool Holds(Tactic tactic, float heldSeconds, in Situation situation, Temper settings,
             bool wounded)
         {
             var reason = tactic switch

@@ -75,16 +75,16 @@ namespace Game.Dev
 
         private void Rate(int rating)
         {
-            if (!director || director.LatestCall == null)
+            if (!director || director.LatestRun == null)
             {
                 status = "no wave play to rate";
                 return;
             }
 
-            var call = director.LatestCall;
-            var play = call.Play.name;
+            var run = director.LatestRun;
+            var play = run.Play.name;
             var saved = store.AppendPlayFeedback(PlayFeedback.Of(DateTime.UtcNow, sector, faction, play,
-                call.Stage.ToString(), call.Mirror, call.Flying, rating, JsonUtility.ToJson(call.Play), identity));
+                run.Stage.ToString(), run.Mirror, run.Flying, rating, JsonUtility.ToJson(run.Play), identity));
             status = saved ? "rated " + play + " " + rating + "/5" : "rating not saved";
         }
 
@@ -109,10 +109,10 @@ namespace Game.Dev
         private string CurrentPlay()
         {
             if (!director) return "no wave play";
-            var call = director.LatestCall;
-            if (call == null) return "no wave play";
-            var mirror = (call.Mirror < 0 ? "" : "+") + call.Mirror;
-            return call.Play.name + "  " + call.Stage + "  mirror " + mirror + "  minions " + call.Flying;
+            var run = director.LatestRun;
+            if (run == null) return "no wave play";
+            var mirror = (run.Mirror < 0 ? "" : "+") + run.Mirror;
+            return run.Play.name + "  " + run.Stage + "  mirror " + mirror + "  minions " + run.Flying;
         }
     }
 }

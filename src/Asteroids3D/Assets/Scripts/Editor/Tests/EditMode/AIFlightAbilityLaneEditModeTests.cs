@@ -18,18 +18,18 @@ using AI.Strategy;
 
 namespace Tests.EditMode
 {
-    /// <summary>Pins the two lanes the commander owns outright once boost leaves the solver: the ability lane reaches the actuator as the decision's boost and nothing else, and the anchor is re-resolved from the registry every tick — so a decision held across its 5 Hz interval never steers at the enemy's decision-time pose.</summary>
+    /// <summary>Pins the two lanes the flight owns outright once boost leaves the solver: the ability lane reaches the actuator as the decision's boost and nothing else, and the anchor is re-resolved from the registry every tick — so a decision held across its 5 Hz interval never steers at the enemy's decision-time pose.</summary>
     [Category("AI")]
-    public class AICommanderAbilityLaneEditModeTests
+    public class AIFlightAbilityLaneEditModeTests
     {
         private const string ShipPrefabPath = "Assets/Prefabs/Ships/Vanguard.prefab";
         private static readonly ShipId AnchorId = new(4242);
 
-        private sealed class SpyPilot : IPilot
+        private sealed class SpyPilot : IThrusters
         {
-            public readonly List<PilotCommand> Commands = new();
-            public void Drive(in PilotCommand cmd) => Commands.Add(cmd);
-            public PilotCommand Last => Commands[^1];
+            public readonly List<FlightInput> Commands = new();
+            public void Drive(in FlightInput cmd) => Commands.Add(cmd);
+            public FlightInput Last => Commands[^1];
         }
 
         private sealed class NoWeapons : IWeapons
@@ -51,7 +51,7 @@ namespace Tests.EditMode
         private GameObject anchorHost;
         private GameObject kitHost;
         private ScriptedKeystone kit;
-        private TestableCommander commander;
+        private TestableFlight flight;
         private ScriptedBrain brain;
         private SpyPilot pilot;
         private StubShipRegistry registry;
@@ -63,24 +63,24 @@ namespace Tests.EditMode
             var ship = AssetDatabase.LoadAssetAtPath<Ship>(ShipPrefabPath);
             Assert.That(ship, Is.Not.Null, $"Missing ship prefab at {ShipPrefabPath}");
 
-            host = new GameObject("AbilityLaneCommander");
-            commander = host.AddComponent<TestableCommander>();
-            commander.CallAwake(); // EditMode: Unity does not run Awake, so cache the composed parts explicitly.
-            brain = commander.InstallBrain<ScriptedBrain>();
+            host = new GameObject("AbilityLaneFlight");
+            flight = host.AddComponent<TestableFlight>();
+            flight.CallAwake(); // EditMode: Unity does not run Awake, so cache the composed parts explicitly.
+            brain = flight.InstallBrain<ScriptedBrain>();
 
-            // A bare Ship is enough to be resolvable — the anchor's kinematics are the Navigator's concern, not the commander's.
+            // A bare Ship is enough to be resolvable — the anchor's kinematics are the Navigator's concern, not the flight's.
             anchorHost = new GameObject("Anchor");
             registry = new StubShipRegistry();
             registry.Ships[AnchorId] = anchorHost.AddComponent<Ship>();
 
             pilot = new SpyPilot();
             var status = new StubShipStatus { transform = host.transform, dynamics = ship.ResolveStats().Dynamics };
-            commander.SetSensing(registry, null);
+            flight.SetSensing(registry, null);
             kitHost = new GameObject("Kit");
             kit = kitHost.AddComponent<ScriptedKeystone>();
-            commander.Initialize(new ShipControl(status, pilot, new SeedScope(1),
+            flight.Initialize(new ShipControl(status, pilot, new SeedScope(1),
                 new StubWeaponContext(), new NoWeapons(), kit));
-            createdSettings = commander.Navigator.mpcSettings;
+            createdSettings = flight.Navigator.mpcSettings;
         }
 
         [TearDown]
@@ -92,11 +92,13 @@ namespace Tests.EditMode
             if (createdSettings) Object.DestroyImmediate(createdSettings);
         }
 
-        private static BrainDecision Drifting(bool boost) =>
-            new(NavObjective.Planar(Vector2.zero), boost: boost);
+        private static KeystoneUse Use(bool press) => press ? KeystoneUse.Press : KeystoneUse.OnSight;
 
-        private static BrainDecision Anchored(bool engage = false, bool boost = false) =>
-            new(NavObjective.Anchored(AnchorId).Velocity(1f, 0f, 1f).Facing(0f, 1f), engagePrimary: engage, boost: boost);
+        private static BrainDecision Drifting(bool keystone) =>
+            new(NavObjective.Planar(Vector2.zero), keystone: Use(keystone));
+
+        private static BrainDecision Anchored(bool engage = false, bool keystone = false) =>
+            new(NavObjective.Anchored(AnchorId).Velocity(1f, 0f, 1f).Facing(0f, 1f), engagePrimary: engage, keystone: Use(keystone));
 
         [Test]
         public void KeystoneSight_AddsAnActivation_WhenEngagedOnAnAnchor()
@@ -123,7 +125,7 @@ namespace Tests.EditMode
         public void KeystoneSight_NeverVetoesTheBrain()
         {
             kit.sight = false;
-            Assert.AreEqual(1f, StepBoost(Anchored(engage: true, boost: true)), "an escape dash passes whatever the sight says");
+            Assert.AreEqual(1f, StepBoost(Anchored(engage: true, keystone: true)), "an escape dash passes whatever the sight says");
         }
 
         [Test]
@@ -132,8 +134,8 @@ namespace Tests.EditMode
             SetFirstEngageHold(Time.fixedDeltaTime * 4.5f);
             kit.sight = true;
             for (var i = 1; i <= 4; i++)
-                Assert.AreEqual(0f, StepBoost(Anchored(engage: true, boost: true)), $"engaged step {i} is inside the hold");
-            Assert.AreEqual(1f, StepBoost(Anchored(engage: true, boost: true)), "the hold has passed");
+                Assert.AreEqual(0f, StepBoost(Anchored(engage: true, keystone: true)), $"engaged step {i} is inside the hold");
+            Assert.AreEqual(1f, StepBoost(Anchored(engage: true, keystone: true)), "the hold has passed");
         }
 
         [Test]
@@ -141,9 +143,9 @@ namespace Tests.EditMode
         {
             SetFirstEngageHold(Time.fixedDeltaTime * 1.5f);
             for (var i = 0; i < 10; i++)
-                Assert.AreEqual(0f, StepBoost(Drifting(boost: true)), "flying in, the kit stays cold");
-            Assert.AreEqual(0f, StepBoost(Anchored(engage: true, boost: true)), "the first engaged step is inside the hold");
-            Assert.AreEqual(1f, StepBoost(Anchored(engage: true, boost: true)));
+                Assert.AreEqual(0f, StepBoost(Drifting(keystone: true)), "flying in, the kit stays cold");
+            Assert.AreEqual(0f, StepBoost(Anchored(engage: true, keystone: true)), "the first engaged step is inside the hold");
+            Assert.AreEqual(1f, StepBoost(Anchored(engage: true, keystone: true)));
         }
 
         private void SetFirstEngageHold(float seconds)
@@ -158,58 +160,58 @@ namespace Tests.EditMode
         {
             kit.seeks = true;
             StepBoost(Anchored());
-            Assert.AreEqual(AnchorId, commander.Navigator.AvoidanceExempt);
+            Assert.AreEqual(AnchorId, flight.Navigator.AvoidanceExempt);
 
             kit.seeks = false;
             StepBoost(Anchored());
-            Assert.IsFalse(commander.Navigator.AvoidanceExempt.IsValid);
+            Assert.IsFalse(flight.Navigator.AvoidanceExempt.IsValid);
         }
 
         private float StepBoost(BrainDecision? decision)
         {
             brain.decision = decision;
-            commander.Step();
-            return pilot.Last.boost;
+            flight.Step();
+            return pilot.Last.keystone;
         }
 
         [Test]
         public void AbilityLane_BoostReachesTheActuator()
         {
-            Assert.AreEqual(1f, StepBoost(Drifting(boost: true)));
+            Assert.AreEqual(1f, StepBoost(Drifting(keystone: true)));
         }
 
         [Test]
         public void AbilityLane_NoBoostDrivesZero_TheSolverContributesNothing()
         {
-            Assert.AreEqual(0f, StepBoost(Drifting(boost: false)),
+            Assert.AreEqual(0f, StepBoost(Drifting(keystone: false)),
                 "boost left the solver: the only source is the decision");
         }
 
         [Test]
         public void AbilityLane_DoesNotLatchAcrossDecisions()
         {
-            StepBoost(Drifting(boost: true));
-            Assert.AreEqual(0f, StepBoost(Drifting(boost: false)),
+            StepBoost(Drifting(keystone: true));
+            Assert.AreEqual(0f, StepBoost(Drifting(keystone: false)),
                 "a later decision without boost must drop the prior one");
         }
 
         [Test]
         public void AbilityLane_NoDecision_ClearsBoost()
         {
-            StepBoost(Drifting(boost: true));
+            StepBoost(Drifting(keystone: true));
             Assert.AreEqual(0f, StepBoost(null));
         }
 
         [Test]
         public void Anchor_ResolvesEveryTick_EvenWhileTheDecisionIsHeld()
         {
-            // One decision object, re-routed each tick — exactly what a 5 Hz brain's cache hands the commander.
+            // One decision object, re-routed each tick — exactly what a 5 Hz brain's cache hands the flight.
             brain.decision = Anchored();
 
             var before = registry.ShipLookups;
-            commander.Step();
-            commander.Step();
-            commander.Step();
+            flight.Step();
+            flight.Step();
+            flight.Step();
 
             Assert.AreEqual(before + 3, registry.ShipLookups,
                 "a held decision must re-resolve its anchor per tick — a snapshot would resolve once");
@@ -218,10 +220,10 @@ namespace Tests.EditMode
         [Test]
         public void Anchor_AnchorlessObjective_NeverTouchesTheRegistry()
         {
-            brain.decision = Drifting(boost: false);
+            brain.decision = Drifting(keystone: false);
 
             var before = registry.ShipLookups;
-            commander.Step();
+            flight.Step();
 
             Assert.AreEqual(before, registry.ShipLookups,
                 "a world-frame objective names no ship, so there is nothing to resolve");
@@ -231,14 +233,14 @@ namespace Tests.EditMode
         public void Anchor_UnresolvableShip_TakesTheNoDecisionPath()
         {
             brain.decision = Anchored();
-            commander.Step();
+            flight.Step();
 
             registry.Ships.Remove(AnchorId); // the enemy left between the decision and this tick
-            commander.Step();
+            flight.Step();
 
-            Assert.That(commander.Navigator.ShouldIdle(), Is.True,
+            Assert.That(flight.Navigator.ShouldIdle(), Is.True,
                 "an anchor the registry cannot produce must idle the navigator, not steer at a stale pose");
-            Assert.AreEqual(0f, pilot.Last.boost);
+            Assert.AreEqual(0f, pilot.Last.keystone);
         }
     }
 }

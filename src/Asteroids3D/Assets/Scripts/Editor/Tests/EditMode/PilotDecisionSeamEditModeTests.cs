@@ -140,7 +140,7 @@ namespace Tests.EditMode
 
             Assert.That(decision.engagePrimary, Is.False);
             Assert.That(decision.engageSecondary, Is.False);
-            Assert.That(decision.boost, Is.False);
+            Assert.That(decision.keystone, Is.Not.EqualTo(KeystoneUse.Press));
         }
     }
 }

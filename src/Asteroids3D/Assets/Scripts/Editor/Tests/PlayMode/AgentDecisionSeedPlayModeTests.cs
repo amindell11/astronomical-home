@@ -19,7 +19,7 @@ namespace Tests.PlayMode
     [Category("AI")]
     public class AgentDecisionSeedPlayModeTests : PlayModeWorldFixture
     {
-        // Spawns commander-less ships (no AI init needed to read the assigned seed) into the given
+        // Spawns flight-less ships (no AI init needed to read the assigned seed) into the given
         // service and returns their decision seeds in spawn order.
         private static int[] SpawnDecisionSeeds(UnitService units, Ship template, int count, List<Ship> spawned)
         {

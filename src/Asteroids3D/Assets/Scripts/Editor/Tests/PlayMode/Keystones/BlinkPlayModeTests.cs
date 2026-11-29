@@ -66,7 +66,7 @@ namespace Tests.PlayMode.Keystones
             crimson.Rigidbody.linearVelocity = velocity;
             var start = Plane(crimson.Rigidbody.position);
 
-            crimson.Movement.Drive(new PilotCommand { boost = 1f, abilityTarget = start + new Vector2(30f, 0f) });
+            crimson.Movement.Drive(new FlightInput { keystone = 1f, abilityTarget = start + new Vector2(30f, 0f) });
             yield return new WaitForFixedUpdate();
 
             var jump = Plane(crimson.Rigidbody.position) - start;
@@ -85,7 +85,7 @@ namespace Tests.PlayMode.Keystones
             crimson.Rigidbody.linearVelocity = velocity;
             var start = Plane(crimson.Rigidbody.position);
 
-            crimson.Movement.Drive(new PilotCommand { boost = 1f, abilityTarget = start + new Vector2(30f, 0f) });
+            crimson.Movement.Drive(new FlightInput { keystone = 1f, abilityTarget = start + new Vector2(30f, 0f) });
             yield return new WaitForFixedUpdate();
             Assert.That(blink.Marker.HasValue && Vector2.Distance(blink.Marker.Value, start) < 0.5f, Is.True,
                 "the blink marks where it started");
@@ -97,7 +97,7 @@ namespace Tests.PlayMode.Keystones
             Assert.That(blink.MarkerLeft, Is.InRange(0.5f, 1f), "the marker fades over the recall window");
 
             var before = crimson.Rigidbody.linearVelocity;
-            crimson.Movement.Drive(new PilotCommand { boost = 1f });
+            crimson.Movement.Drive(new FlightInput { keystone = 1f });
             yield return new WaitForFixedUpdate();
 
             Assert.That(Mathf.Abs(Plane(crimson.Rigidbody.position).x - start.x), Is.LessThan(0.5f), "back at the marker");
@@ -117,7 +117,7 @@ namespace Tests.PlayMode.Keystones
                 var keyboard = InputSystem.AddDevice<Keyboard>();
                 yield return SpawnCrimson();
                 blink.Behaviours.Set(new BehaviourMod[] { TestAssets.Load<KeystoneMod>(RecallPath) });
-                crimson.AddCommander(TestAssets.LoadPlayerPilot());
+                crimson.AddFlight(TestAssets.LoadPlayerPilot());
                 var start = Plane(crimson.Rigidbody.position);
 
                 yield return Tap(input, keyboard, () => blink.Activations == 1, "the first press blinks");
@@ -152,7 +152,7 @@ namespace Tests.PlayMode.Keystones
             yield return SpawnCrimson();
             if (held) blink.Behaviours.Set(new BehaviourMod[] { TestAssets.Load<KeystoneMod>(RecallPath) });
             var start = Plane(crimson.Rigidbody.position);
-            crimson.Movement.Drive(new PilotCommand { boost = 1f, abilityTarget = start + new Vector2(30f, 0f) });
+            crimson.Movement.Drive(new FlightInput { keystone = 1f, abilityTarget = start + new Vector2(30f, 0f) });
             yield return new WaitForFixedUpdate();
             var window = new SerializedObject(blink).FindProperty("recallWindow").floatValue;
             var wait = held ? Mathf.CeilToInt(window / Time.fixedDeltaTime) + 2 : 3;
@@ -161,7 +161,7 @@ namespace Tests.PlayMode.Keystones
             Assert.That(blink.Ready, Is.False, "the press comes on cooldown");
             var landed = Plane(crimson.Rigidbody.position);
 
-            crimson.Movement.Drive(new PilotCommand { boost = 1f });
+            crimson.Movement.Drive(new FlightInput { keystone = 1f });
             yield return new WaitForFixedUpdate();
 
             Assert.That(Vector2.Distance(Plane(crimson.Rigidbody.position), landed), Is.LessThan(0.5f), "no jump back");
@@ -180,7 +180,7 @@ namespace Tests.PlayMode.Keystones
             rival.Initialize(1, 0, Projectiles);
             yield return new WaitForFixedUpdate();
 
-            crimson.Movement.Drive(new PilotCommand { boost = 1f, abilityTarget = start + new Vector2(30f, 0f) });
+            crimson.Movement.Drive(new FlightInput { keystone = 1f, abilityTarget = start + new Vector2(30f, 0f) });
             yield return new WaitForFixedUpdate();
             Assert.That(Plane(crimson.Rigidbody.position).x - start.x, Is.GreaterThan(blink.Range - 1f),
                 "test premise: the blink jumps clean past the enemy");
@@ -194,7 +194,7 @@ namespace Tests.PlayMode.Keystones
                 yield return new WaitForFixedUpdate();
             Assert.That(rival.Status.Has(StatusEffect.Stunned), Is.False, "the stun wears off");
 
-            crimson.Movement.Drive(new PilotCommand { boost = 1f });
+            crimson.Movement.Drive(new FlightInput { keystone = 1f });
             yield return new WaitForFixedUpdate();
             Assert.That(Vector2.Distance(Plane(crimson.Rigidbody.position), start), Is.LessThan(1f), "test premise: recalled");
             Assert.That(rival.Status.Has(StatusEffect.Stunned), Is.EqualTo(held), "the recall back through it stuns it again");
@@ -234,7 +234,7 @@ namespace Tests.PlayMode.Keystones
             yield return null;
             yield return new WaitForFixedUpdate();
 
-            crimson.Movement.Drive(new PilotCommand { boost = 1f, abilityTarget = start + new Vector2(30f, 0f) });
+            crimson.Movement.Drive(new FlightInput { keystone = 1f, abilityTarget = start + new Vector2(30f, 0f) });
             yield return new WaitForFixedUpdate();
 
             var landed = Plane(crimson.Rigidbody.position);
@@ -254,7 +254,7 @@ namespace Tests.PlayMode.Keystones
             yield return new WaitForFixedUpdate();
             Assert.That(crimson.Lock.Trackers, Has.Count.EqualTo(1), "the missile tracks the Crimson");
 
-            crimson.Movement.Drive(new PilotCommand { boost = 1f, abilityTarget = start + new Vector2(30f, 0f) });
+            crimson.Movement.Drive(new FlightInput { keystone = 1f, abilityTarget = start + new Vector2(30f, 0f) });
             yield return new WaitForFixedUpdate();
             Assert.That(blink.Activations, Is.EqualTo(1));
             for (var i = 0; i < 3; i++)

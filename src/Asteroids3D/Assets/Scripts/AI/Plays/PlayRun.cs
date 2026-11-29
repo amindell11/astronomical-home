@@ -14,7 +14,7 @@ namespace AI.Plays
     /// The play one wave shares and its sole coordinator. It owns the formation frame and the timing, and hands each
     /// ship its job. The wave director advances it on the rival's senses and breaks it when the rival is gone.
     /// </summary>
-    public sealed class PlayCall
+    public sealed class PlayRun
     {
         private readonly List<Ship> members = new();
         private readonly Dictionary<Ship, FormationStation> stations = new();
@@ -27,7 +27,7 @@ namespace AI.Plays
         private PlayRead read;
         private bool broken;
 
-        public PlayCall(Ship rival, WavePlay[] book, Random random)
+        public PlayRun(Ship rival, WavePlay[] book, Random random)
         {
             if (book == null || book.Length == 0)
                 throw new ArgumentException("A wave play needs a book with at least one play.", nameof(book));
@@ -95,7 +95,7 @@ namespace AI.Plays
             return new PlayView(rival, target, Stage, stageSeconds, imposedSeconds, Mirror, Flying, read, answeredFor);
         }
 
-        internal void Command(in Kinematics rival, in Kinematics target, float now, float maxSpeed)
+        internal void Advance(in Kinematics rival, in Kinematics target, float now, float maxSpeed)
         {
             if (Flying == 0)
             {
@@ -141,7 +141,7 @@ namespace AI.Plays
                 }
             }
             else
-                throw new InvalidOperationException($"A play call cannot be commanded while {Stage}.");
+                throw new InvalidOperationException($"A play run cannot be advanced while {Stage}.");
 
             if (Stage == PlayStage.Searching) return;
 

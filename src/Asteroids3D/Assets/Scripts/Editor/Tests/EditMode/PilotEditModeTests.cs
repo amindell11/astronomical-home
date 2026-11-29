@@ -24,7 +24,7 @@ namespace Tests.EditMode
 {
     /// <summary>Pins the collapsed archetype seam: the Aggressor law through Configure/Decide (the matrix lane and the authored pilot ride the same component), the Dummy's no-target constant, the unknown-enum failure, the ArchetypePilot authoring that makes an archetype flyable in a live sector, the waypoint roam a live-targeting pilot flies once its target is gone, the tactics switch (each shipped pilot flies its kind's temper), and the pure missile-evasion laws.</summary>
     [Category("AI")]
-    public class ArchetypeBrainEditModeTests
+    public class PilotEditModeTests
     {
         private const string ArchetypePilotPath = "Assets/Prefabs/Pilots/ArchetypePilot.prefab";
         private const int JukeSeed = 7;
@@ -63,7 +63,7 @@ namespace Tests.EditMode
 
         private GameObject brainHost;
         private GameObject targetHost;
-        private readonly List<TacticsSettings> createdTempers = new();
+        private readonly List<Temper> createdTempers = new();
         private readonly List<WavePlay> createdPlays = new();
 
         [SetUp]
@@ -84,13 +84,13 @@ namespace Tests.EditMode
                 if (play) UnityEngine.Object.DestroyImmediate(play);
         }
 
-        private ArchetypeBrain NewBrain(OpponentArchetype archetype, Ship target, bool liveTargeting = false,
+        private Pilot NewBrain(OpponentArchetype archetype, Ship target, bool liveTargeting = false,
             GameObject host = null)
         {
-            var brain = (host ? host : brainHost).AddComponent<ArchetypeBrain>();
+            var brain = (host ? host : brainHost).AddComponent<Pilot>();
             if (liveTargeting)
             {
-                var temper = ScriptableObject.CreateInstance<TacticsSettings>();
+                var temper = ScriptableObject.CreateInstance<Temper>();
                 createdTempers.Add(temper);
                 var serialized = new SerializedObject(brain);
                 serialized.FindProperty("tactics").objectReferenceValue = temper;
@@ -102,10 +102,10 @@ namespace Tests.EditMode
             return brain;
         }
 
-        private ArchetypeBrain BrainWithMargin(Ship target, float attackRunMargin)
+        private Pilot BrainWithMargin(Ship target, float attackRunMargin)
         {
             var brain = NewBrain(OpponentArchetype.Aggressor, target);
-            var temper = ScriptableObject.CreateInstance<TacticsSettings>();
+            var temper = ScriptableObject.CreateInstance<Temper>();
             temper.attackRunMargin = attackRunMargin;
             createdTempers.Add(temper);
             var serialized = new SerializedObject(brain);
@@ -114,8 +114,8 @@ namespace Tests.EditMode
             return brain;
         }
 
-        private static TacticsSettings TemperOf(ArchetypeBrain brain) =>
-            (TacticsSettings)new SerializedObject(brain).FindProperty("tactics").objectReferenceValue;
+        private static Temper TemperOf(Pilot brain) =>
+            (Temper)new SerializedObject(brain).FindProperty("tactics").objectReferenceValue;
 
         private AIContext Ctx(Kinematics self, float? holdRange = null) =>
             new(new StubStatus { Kinematics = self }, brainHost.AddComponent<AI.Scout>(), holdRange);
@@ -308,7 +308,7 @@ namespace Tests.EditMode
             target.Lock.Conceal();
 
             Assert.IsNull(brain.Decide(Ctx(default)),
-                "the commander hunts a concealed target's last-seen point only on a null decision");
+                "a concealed target the flight never bound leaves the pilot no decision");
         }
 
         [Test]
@@ -320,13 +320,13 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void ArchetypePilot_AuthorsALiveTargetingArchetypeBrain()
+        public void ArchetypePilot_AuthorsALiveTargetingPilot()
         {
             var pilot = AssetDatabase.LoadAssetAtPath<GameObject>(ArchetypePilotPath);
             Assert.IsNotNull(pilot, $"Missing prefab: {ArchetypePilotPath}");
 
             var brain = pilot.GetComponent<Brain>();
-            Assert.IsInstanceOf<ArchetypeBrain>(brain);
+            Assert.IsInstanceOf<Pilot>(brain);
             Assert.IsTrue(new SerializedObject(brain).FindProperty("liveTargeting").boolValue,
                 "an authored pilot without the live bit idles: nothing pins its target");
         }
@@ -345,7 +345,7 @@ namespace Tests.EditMode
         {
             var target = targetHost.AddComponent<Ship>();
             var brain = NewBrain(OpponentArchetype.Aggressor, target);
-            var tactics = ScriptableObject.CreateInstance<TacticsSettings>();
+            var tactics = ScriptableObject.CreateInstance<Temper>();
             try
             {
                 var serialized = new SerializedObject(brain);
@@ -396,7 +396,7 @@ namespace Tests.EditMode
                 backing.Value.nav.planarVelocity);
         }
 
-        private (ArchetypeBrain brain, StubStatus status, AIContext ctx) WoundedPilot(TacticsSettings temper)
+        private (Pilot brain, StubStatus status, AIContext ctx) WoundedPilot(Temper temper)
         {
             temper.minimumHold = 0f;
             temper.woundedBelow = 25f;
@@ -413,7 +413,7 @@ namespace Tests.EditMode
             return (brain, status, ctx);
         }
 
-        private static void Fly(ArchetypeBrain brain, AIContext ctx)
+        private static void Fly(Pilot brain, AIContext ctx)
         {
             for (var i = 0; i < 10; i++) brain.Decide(ctx);
         }
@@ -433,7 +433,7 @@ namespace Tests.EditMode
         [Test]
         public void OneWoundedStretch_CountsOneRetreat()
         {
-            var temper = ScriptableObject.CreateInstance<TacticsSettings>();
+            var temper = ScriptableObject.CreateInstance<Temper>();
             temper.wounded = WoundedResponse.BreakOff;
             temper.commits = true;
             temper.retreats = 2;
@@ -456,7 +456,7 @@ namespace Tests.EditMode
         [Test]
         public void RetreatsSpent_Commits_StaysOnItsHomeAtALowShieldJustHit()
         {
-            var temper = ScriptableObject.CreateInstance<TacticsSettings>();
+            var temper = ScriptableObject.CreateInstance<Temper>();
             temper.wounded = WoundedResponse.BreakOff;
             temper.home = Tactic.StandOff;
             temper.commits = true;
@@ -477,7 +477,7 @@ namespace Tests.EditMode
         [Test]
         public void ResetState_ClearsTheRetreatCount()
         {
-            var temper = ScriptableObject.CreateInstance<TacticsSettings>();
+            var temper = ScriptableObject.CreateInstance<Temper>();
             temper.wounded = WoundedResponse.BreakOff;
             temper.commits = true;
             temper.retreats = 1;
@@ -499,7 +499,7 @@ namespace Tests.EditMode
         [Test]
         public void Retreat_IsSpentWhenTheFallBackFlies()
         {
-            var temper = ScriptableObject.CreateInstance<TacticsSettings>();
+            var temper = ScriptableObject.CreateInstance<Temper>();
             temper.wounded = WoundedResponse.FallBack;
             temper.woundedSeconds = 0.4f;
             temper.commits = true;
@@ -557,7 +557,7 @@ namespace Tests.EditMode
 
         private BrainDecision FlyWounded(WoundedResponse response, float distance)
         {
-            var temper = ScriptableObject.CreateInstance<TacticsSettings>();
+            var temper = ScriptableObject.CreateInstance<Temper>();
             temper.wounded = response;
             temper.jumpsBeyond = 70f;
             var (brain, status, ctx) = WoundedPilot(temper);
@@ -578,14 +578,14 @@ namespace Tests.EditMode
         public void ShippedPilots_FlyTheirKindsTemper(string path, string kind)
         {
             Assert.AreEqual($"Assets/Settings/AI/Tactics/{kind}Temper.asset",
-                AssetDatabase.GetAssetPath(AuthoredTactics(path)));
+                AssetDatabase.GetAssetPath(AuthoredTemper(path)));
         }
 
-        private static UnityEngine.Object AuthoredTactics(string path)
+        private static UnityEngine.Object AuthoredTemper(string path)
         {
             var pilot = AssetDatabase.LoadMainAssetAtPath(path) as GameObject;
             Assert.IsNotNull(pilot, $"Missing prefab: {path}");
-            return new SerializedObject(pilot.GetComponent<ArchetypeBrain>()).FindProperty("tactics")
+            return new SerializedObject(pilot.GetComponent<Pilot>()).FindProperty("tactics")
                 .objectReferenceValue;
         }
 
@@ -675,7 +675,7 @@ namespace Tests.EditMode
         [TestCase(80f, true)]
         public void LeaderLost_ARegroupingTemperFleesColdAndJumpsOnlyPastItsDistance(float range, bool jumps)
         {
-            var temper = ScriptableObject.CreateInstance<TacticsSettings>();
+            var temper = ScriptableObject.CreateInstance<Temper>();
             temper.wounded = WoundedResponse.Never;
             temper.regroupsWithoutLeader = true;
             temper.jumpsBeyond = 70f;
@@ -716,8 +716,8 @@ namespace Tests.EditMode
             leader.gameObject.SetActive(false);
             brain.Decide(ctx);
 
-            typeof(EnemyTracker).GetField("cachedEnemy", BindingFlags.Instance | BindingFlags.NonPublic)
-                .SetValue(ctx.Combat, null);
+            typeof(Senses).GetField("cachedTarget", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(ctx.Senses, null);
             var near = brain.Decide(ctx);
             status.Kinematics = new Kinematics(new Vector2(80f, 0f), Vector2.zero, 0f, 0f, 0f);
             var far = brain.Decide(ctx);
@@ -733,7 +733,7 @@ namespace Tests.EditMode
         [Test]
         public void Ambush_BoostsWhileTheKitIsReady_AndHoldsFireWhileConcealed()
         {
-            var temper = ScriptableObject.CreateInstance<TacticsSettings>();
+            var temper = ScriptableObject.CreateInstance<Temper>();
             temper.ambushes = true;
             temper.ambushAhead = 15f;
             temper.minimumHold = 0f;
@@ -743,7 +743,7 @@ namespace Tests.EditMode
 
             var ready = DecideFight(temper, target, concealed: false, kitReady: true);
             Assert.AreEqual(Tactic.Ambush, ready.brain.CurrentTactic);
-            Assert.IsTrue(ready.decision.boost, "a ready kit is fired to start the ambush");
+            Assert.AreEqual(KeystoneUse.Press, ready.decision.keystone, "a ready kit is fired to start the ambush");
             Assert.IsFalse(ready.decision.engagePrimary, "guns stay cold while the ship is not yet shown");
             Assert.IsFalse(ready.decision.engageSecondary);
             var them = target.Kinematics;
@@ -753,7 +753,7 @@ namespace Tests.EditMode
 
             var hidden = DecideFight(temper, target, concealed: true, kitReady: false);
             Assert.AreEqual(Tactic.Ambush, hidden.brain.CurrentTactic);
-            Assert.IsFalse(hidden.decision.boost);
+            Assert.AreNotEqual(KeystoneUse.Press, hidden.decision.keystone);
             Assert.IsFalse(hidden.decision.engagePrimary, "a concealed ship holds its fire");
             Assert.IsFalse(hidden.decision.engageSecondary);
         }
@@ -762,7 +762,7 @@ namespace Tests.EditMode
         [TestCase(false)]
         public void AttackRun_OutOfGunRange_ChasesFlatOutOnlyWhenTheTemperSaysSo(bool chasesFlatOut)
         {
-            var temper = ScriptableObject.CreateInstance<TacticsSettings>();
+            var temper = ScriptableObject.CreateInstance<Temper>();
             temper.chasesFlatOut = chasesFlatOut;
             temper.minimumHold = 0f;
             createdTempers.Add(temper);
@@ -780,7 +780,7 @@ namespace Tests.EditMode
         [Test]
         public void Ambush_StrikesForItsHold_CountedFromTheMomentTheShipShows()
         {
-            var temper = ScriptableObject.CreateInstance<TacticsSettings>();
+            var temper = ScriptableObject.CreateInstance<Temper>();
             temper.ambushes = true;
             temper.ambushHold = 4f;
             temper.minimumHold = 0f;
@@ -816,7 +816,7 @@ namespace Tests.EditMode
         [Test]
         public void HoldLine_SteersTowardThePlace_OnTheMinusPerpendicularSide()
         {
-            var temper = ScriptableObject.CreateInstance<TacticsSettings>();
+            var temper = ScriptableObject.CreateInstance<Temper>();
             temper.holdsLine = true;
             temper.lineSpacing = 8f;
             temper.minimumHold = 0f;
@@ -844,38 +844,38 @@ namespace Tests.EditMode
         [Test]
         public void PlayStation_UnderAClosingMissile_LoosensItsHold_WithoutLeavingTheSlot()
         {
-            var (brain, status, ctx, call) = PlayMinion(WoundedResponse.Never);
+            var (brain, status, ctx, run) = PlayMinion(WoundedResponse.Never);
             var serialized = new SerializedObject(brain);
             serialized.FindProperty("evadeMissiles").boolValue = true;
-            serialized.FindProperty("reactionDelay").floatValue = 0f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             var calm = brain.Decide(ctx);
             Assert.IsTrue(calm.HasValue && calm.Value.nav.station != null, "a play minion holds its station");
-            Assert.AreEqual(call.Play.positionAuthority, calm.Value.nav.sentence.pos.weight);
-            Assert.AreEqual(call.Play.facingAuthority, calm.Value.nav.sentence.aim.weight);
+            Assert.AreEqual(run.Play.positionAuthority, calm.Value.nav.sentence.pos.weight);
+            Assert.AreEqual(run.Play.facingAuthority, calm.Value.nav.sentence.aim.weight);
 
             status.TrackingMissiles = new ITrackingMissile[] { new StubMissile(new Vector2(0f, -3f), new Vector2(0f, 30f)) };
-            for (var i = 0; i < 9; i++) brain.Decide(ctx);
+            // Past the reaction delay, to the recompute after it.
+            for (var i = 0; i < 39; i++) brain.Decide(ctx);
             var evading = brain.Decide(ctx);
 
             Assert.IsTrue(evading.HasValue && evading.Value.nav.station != null, "the missile loosens the slot, it does not leave it");
-            Assert.Less(evading.Value.nav.sentence.pos.weight, call.Play.positionAuthority);
-            Assert.Less(evading.Value.nav.sentence.vel.weight, call.Play.velocityMatchAuthority);
-            Assert.Less(evading.Value.nav.sentence.aim.weight, call.Play.facingAuthority);
+            Assert.Less(evading.Value.nav.sentence.pos.weight, run.Play.positionAuthority);
+            Assert.Less(evading.Value.nav.sentence.vel.weight, run.Play.velocityMatchAuthority);
+            Assert.Less(evading.Value.nav.sentence.aim.weight, run.Play.facingAuthority);
         }
 
         [Test]
         public void PlayMinion_HurtOnItsStation_SpendsNoRetreat_UntilItFliesItsOwnTactic()
         {
-            var (brain, status, ctx, call) = PlayMinion(WoundedResponse.BreakOff);
+            var (brain, status, ctx, run) = PlayMinion(WoundedResponse.BreakOff);
             Hurt(status, ctx);
 
             for (var i = 0; i < 4; i++) Fly(brain, ctx);
             Assert.AreEqual(0, brain.RetreatsTaken, "the wave's job comes first, so no discarded tactic spends a retreat");
             Assert.IsFalse(brain.Wounded);
 
-            call.Break();
+            run.Break();
             Fly(brain, ctx);
             Assert.AreEqual(Tactic.BreakOff, brain.CurrentTactic);
             Assert.AreEqual(1, brain.RetreatsTaken, "the retreat is spent when the ship flies its own response");
@@ -905,8 +905,8 @@ namespace Tests.EditMode
             Assert.AreEqual(1, brain.RetreatsTaken);
 
             ctx.Update(temper.hitWithin + 1f);
-            typeof(EnemyTracker).GetField("cachedEnemy", BindingFlags.Instance | BindingFlags.NonPublic)
-                .SetValue(ctx.Combat, second);
+            typeof(Senses).GetField("cachedTarget", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(ctx.Senses, second);
             brain.Decide(ctx);
 
             Assert.IsTrue(brain.Wounded, "a last stand never ends, a sight flicker included");
@@ -914,7 +914,7 @@ namespace Tests.EditMode
             Assert.AreEqual(1, brain.RetreatsTaken, "the same stand, counted once");
         }
 
-        private (ArchetypeBrain brain, StubStatus status, AIContext ctx, PlayCall call) PlayMinion(
+        private (Pilot brain, StubStatus status, AIContext ctx, PlayRun run) PlayMinion(
             WoundedResponse response)
         {
             var target = targetHost.AddComponent<Ship>();
@@ -936,15 +936,15 @@ namespace Tests.EditMode
             var ctx = Fighting(status, self, target);
             var wall = ScriptableObject.CreateInstance<ShieldWall>();
             createdPlays.Add(wall);
-            var call = new PlayCall(rival, new WavePlay[] { wall }, new System.Random(0));
-            call.Join(self);
-            ctx.JoinCall(call);
-            return (brain, status, ctx, call);
+            var run = new PlayRun(rival, new WavePlay[] { wall }, new System.Random(0));
+            run.Join(self);
+            ctx.JoinRun(run);
+            return (brain, status, ctx, run);
         }
 
         private void FlyLostLeader(WoundedResponse response, Tactic tactic, bool engages)
         {
-            var temper = ScriptableObject.CreateInstance<TacticsSettings>();
+            var temper = ScriptableObject.CreateInstance<Temper>();
             temper.wounded = response;
             temper.minimumHold = 0f;
             var (brain, status, ctx) = WoundedPilot(temper);
@@ -963,7 +963,7 @@ namespace Tests.EditMode
             Assert.AreEqual(engages, decision.Value.engagePrimary);
         }
 
-        private (ArchetypeBrain brain, BrainDecision decision) DecideFight(TacticsSettings temper, Ship target,
+        private (Pilot brain, BrainDecision decision) DecideFight(Temper temper, Ship target,
             bool concealed, bool kitReady, Ship leader = null, int place = 0)
         {
             var self = new GameObject("Self").AddComponent<Ship>();
@@ -996,9 +996,9 @@ namespace Tests.EditMode
             var scout = brainHost.AddComponent<Scout>();
             scout.Initialize(self.transform, id, Dynamics.Default, registry, null, null);
             var ctx = new AIContext(status, scout, null);
-            var seen = typeof(EnemyTracker).GetField("cachedEnemy", BindingFlags.Instance | BindingFlags.NonPublic);
+            var seen = typeof(Senses).GetField("cachedTarget", BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.IsNotNull(seen);
-            seen.SetValue(ctx.Combat, enemy);
+            seen.SetValue(ctx.Senses, enemy);
             return ctx;
         }
 
