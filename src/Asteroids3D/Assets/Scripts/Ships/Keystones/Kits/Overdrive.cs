@@ -14,7 +14,8 @@ namespace Ships.Keystones.Kits
     /// after the window the cap bleeds back down, so the speed it built is the kit's cost to shed.
     /// Orbit makes rocks a speed source: each rock skimmed, in or out of the window, adds a stack of
     /// speed and thrust until the stacks lapse; inside the window the hull passes through rocks and the
-    /// course bends around one the pilot turns toward. Relentless makes the window a charge: forward
+    /// course bends around one the pilot turns toward, and a hull the window leaves inside a rock keeps
+    /// passing through while it is eased out, then goes solid. Relentless makes the window a charge: forward
     /// thrust grows as the nose points at the nearest enemy and shrinks as it points away.
     /// </summary>
     public sealed class Overdrive : Keystone
@@ -57,6 +58,9 @@ namespace Ships.Keystones.Kits
         [Tooltip("With Orbit, seconds away from every rock before all skim stacks lapse.")]
         [Stat, SerializeField] private float skimHold = 2f;
 
+        [Tooltip("With Orbit, the acceleration, in units per second squared, that eases a hull the window left inside a rock back out of it.")]
+        [Stat, SerializeField] private float pushOutAcceleration = 10f;
+
         [Tooltip("The Relentless keystone mod, whose holding strengthens thrust toward the nearest enemy during the window and weakens it away.")]
         [SerializeField] private KeystoneMod relentless;
 
@@ -71,6 +75,8 @@ namespace Ships.Keystones.Kits
         private int skims;
         private Collider skimmed;
         private float sinceSkim;
+        private bool embedded;
+        private bool ghosted;
 
         public override string DisplayName => "Overdrive";
         public float Window => window;
@@ -78,7 +84,7 @@ namespace Ships.Keystones.Kits
         public override float SpeedScale => (Active ? speedScale : 1f) * SkimScale;
         public override float ThrustScale => (Active ? thrustScale * charge : 1f) * SkimScale;
         public override float ManeuverabilityScale => Active ? maneuverabilityScale : 1f;
-        public override bool PassesRocks => Active && Behaviours.Holds(orbit);
+        public override bool PassesRocks => Behaviours.Holds(orbit) && (Active || embedded);
         public override float PeakSpeedScale => speedScale * PeakSkimScale;
         public override float PeakThrustScale =>
             thrustScale * (Behaviours.Holds(relentless) ? 1f + relentlessGain : 1f) * PeakSkimScale;
@@ -100,6 +106,10 @@ namespace Ships.Keystones.Kits
             charge = Active && Behaviours.Holds(relentless) ? Charge(in kinematics) : 1f;
             var orbiting = Behaviours.Holds(orbit);
             Skim(in kinematics, dt, orbiting);
+            var outward = Vector2.zero;
+            embedded = orbiting && !Active && ghosted && TryOutOfRocks(in kinematics, out outward);
+            ghosted = PassesRocks;
+            if (embedded) return new KeystoneEffect(Vector2.zero, Vector2.zero, outward * pushOutAcceleration);
             if (!Active) return default;
             if (kinematics.Speed > baseMaxSpeed) CreditActivation();
             return orbiting ? Orbit(in kinematics, dt) : default;
@@ -111,6 +121,8 @@ namespace Ships.Keystones.Kits
             skims = 0;
             skimmed = null;
             sinceSkim = 0f;
+            embedded = false;
+            ghosted = false;
         }
 
         // Each new nearest rock in reach adds a stack; staying in reach holds them, leaving every rock lets them lapse.
@@ -183,6 +195,22 @@ namespace Ships.Keystones.Kits
             var turn = side * Mathf.Min(Mathf.Abs(bend), speed * dt / distance * Mathf.Rad2Deg);
             var bent = (Vector2)(Quaternion.AngleAxis(turn, Vector3.forward) * kinematics.vel);
             return new KeystoneEffect(Vector2.zero, Vector2.zero, (bent - kinematics.vel) / dt);
+        }
+
+        // Away from every rock the hull overlaps; false once it overlaps none.
+        private bool TryOutOfRocks(in Kinematics kinematics, out Vector2 outward)
+        {
+            outward = default;
+            var count = Physics.OverlapSphereNonAlloc(GamePlane.PlanePointToWorld(kinematics.pos), Host.Radius, nearby,
+                1 << LayerIds.Asteroid, QueryTriggerInteraction.Ignore);
+            if (count == 0) return false;
+            for (var i = 0; i < count; i++)
+            {
+                var away = kinematics.pos - GamePlane.WorldPointToPlane(nearby[i].bounds.center);
+                if (away.sqrMagnitude > 1e-6f) outward += away.normalized;
+            }
+            outward = outward.sqrMagnitude > 1e-6f ? outward.normalized : kinematics.Forward;
+            return true;
         }
 
         public override bool CountsForOrbit(Collider rock) => Behaviours.Holds(orbit) && BigEnoughToOrbit(rock.bounds);

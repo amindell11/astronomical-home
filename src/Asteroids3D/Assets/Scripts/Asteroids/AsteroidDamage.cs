@@ -102,9 +102,12 @@ namespace Asteroids
 
         internal float CalcDamage(float deltaV) => law.Damage(deltaV);
 
-        internal float DamageTo(IDamageable struck, float deltaV) =>
-            thrower && struck != (IDamageable)thrower.Damage
+        internal float DamageTo(IDamageable struck, float deltaV)
+        {
+            var damage = thrower && struck != (IDamageable)thrower.Damage
                 ? CalcDamage(deltaV) * thrower.ShrapnelRocks.EnemyDamageScale
                 : CalcDamage(deltaV);
+            return struck.gameObject.CompareTag(TagNames.Player) ? Mathf.Min(damage, law.PlayerHitCap) : damage;
+        }
     }
 }
