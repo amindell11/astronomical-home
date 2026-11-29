@@ -139,28 +139,40 @@ namespace Tests.PlayMode.Keystones
             Assert.That(kit.SpeedScale, Is.EqualTo(1f));
         }
 
-        [Test]
-        public void Orbit_TheGhostTell_RunsOverTheWindowsLastStretch_OnlyWhileHeld([Values] bool held)
+        [UnityTest]
+        public IEnumerator Orbit_TheGhostTell_RunsOverTheWindowsLastStretch_OnlyWhileHeld([Values] bool held)
         {
-            kitHost = Object.Instantiate(TestAssets.Load<GameObject>(KitPath));
-            var kit = kitHost.GetComponent<Overdrive>();
-            var body = new GameObject("Body").AddComponent<Rigidbody>();
-            body.transform.SetParent(kitHost.transform);
-            kit.Initialize(new KeystoneHost(null, body, 1f, new LockChannel()));
-            if (held) kit.Behaviours.Set(new BehaviourMod[] { TestAssets.Load<KeystoneMod>(OrbitPath) });
-            var lead = new SerializedObject(kit).FindProperty("ghostTellLead").floatValue;
-            Assert.That(kitHost.GetComponent<OrbitGhostVeil>(), Is.Not.Null, "the kit carries its ghost tell");
-            var kinematics = new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f);
+            valis = Object.Instantiate(TestAssets.Load<Ship>(ValisPath), Vector3.zero, GamePlane.Rotation);
+            valis.Initialize(0, 0, Projectiles);
+            var overdrive = (Overdrive)valis.Keystone;
+            if (held) overdrive.Behaviours.Set(new BehaviourMod[] { TestAssets.Load<KeystoneMod>(OrbitPath) });
+            var lead = new SerializedObject(overdrive).FindProperty("ghostTellLead").floatValue;
+            Assert.That(valis.GetComponentInChildren<OrbitGhostVeil>(), Is.Not.Null, "the kit carries its ghost tell");
+            yield return new WaitForFixedUpdate();
 
-            kit.Step(in kinematics, 1f, 0f, out _);
-            kit.Step(in kinematics, 0f, kit.Window - lead - 0.1f, out _);
-            Assert.That(kit.Active, Is.True);
-            Assert.That(kit.GhostTelling, Is.False, "the tell waits for the lead");
-            kit.Step(in kinematics, 0f, 0.2f, out _);
-            Assert.That(kit.GhostTelling, Is.EqualTo(held), held ? "the tell runs in the lead" : "without Orbit there is no ghost to tell");
-            kit.Step(in kinematics, 0f, lead, out _);
-            Assert.That(kit.Active, Is.False);
-            Assert.That(kit.GhostTelling, Is.False, "the window ending ends the tell");
+            valis.Movement.Drive(new PilotCommand { boost = 1f });
+            yield return new WaitForFixedUpdate();
+            Assert.That(overdrive.Active, Is.True);
+            var dt = Time.fixedDeltaTime;
+            var early = false;
+            var late = true;
+            var lateSteps = 0;
+            for (var since = 0f; overdrive.Active; since += dt)
+            {
+                var left = overdrive.Window - since;
+                if (left > lead + 2f * dt) early |= overdrive.GhostTelling;
+                if (left < lead - 2f * dt)
+                {
+                    late &= overdrive.GhostTelling;
+                    lateSteps++;
+                }
+                yield return new WaitForFixedUpdate();
+            }
+
+            Assert.That(early, Is.False, "the tell waits for the lead");
+            Assert.That(lateSteps, Is.GreaterThan(0));
+            Assert.That(late, Is.EqualTo(held), held ? "the tell runs in the lead" : "without Orbit there is no ghost to tell");
+            Assert.That(overdrive.GhostTelling, Is.False, "the window ending ends the tell");
         }
 
         [UnityTest]
