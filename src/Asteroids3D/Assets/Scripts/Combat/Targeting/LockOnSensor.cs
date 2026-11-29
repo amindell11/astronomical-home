@@ -216,8 +216,9 @@ namespace Combat.Targeting
                 return null;
 
             var pose = Pose;
+            var origin = GamePlane.PlanePointToWorld(pose.pos);
             var colliderCount = RayFanSensor.Detect(
-                GamePlane.PlanePointToWorld(pose.pos),
+                origin,
                 GamePlane.PlaneDirToWorld(pose.Forward),
                 MaxLockDistance,
                 lockOnConeAngle,
@@ -233,7 +234,7 @@ namespace Combat.Targeting
             {
                 if (!registry.TryGetShip(fanHits[i], out var ship, selfShipId)) continue;
                 if (!registry.IsHostile(selfShipId, ship.Id)) continue;
-                if (!IsValid(ship) || ship.Lock.IsConcealed) continue;
+                if (!IsValid(ship) || ship.Lock.IsConcealed || !ship.Lock.LockCanStartFrom(origin)) continue;
 
                 var angle = TargetingMath.AngleTo(pose, PlanePoint(ship));
 
