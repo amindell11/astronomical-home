@@ -8,15 +8,15 @@ using Substrate;
 namespace Combat.Projectiles
 {
     /// <summary>
-    /// Drops behind the carrier at rest, arms, and goes off on an enemy in proximity or at
-    /// the fuse. The detonation stalls enemy ships and kills their ordnance. Virus and the
+    /// Slides out behind the carrier and settles as it arms, then goes off on an enemy in proximity
+    /// or at the fuse. The detonation stalls enemy ships and kills their ordnance. Virus and the
     /// Static field share the stall. The field kills ordnance that enters it.
     /// Design: arc #1775.
     /// </summary>
     public class IonMine : Projectile<IonMine>, IDamageable, ITransientSpawner, IDetonating
     {
         [Header("Drop")]
-        [Tooltip("Distance from the hull's rear to the dropped mine.")]
+        [Tooltip("Distance from the hull's rear to where the mine settles.")]
         [Stat, SerializeField, Min(0f)] private float dropGap = 1.5f;
 
         [Header("Fuse")]
@@ -40,8 +40,8 @@ namespace Combat.Projectiles
         private float sinceLaunch;
         private bool carryVirus;
         private bool carryField;
-
-        private bool Armed => sinceLaunch >= armingTime;
+        private Vector3 slideHeading;
+        private float launchSpeed;
 
         // Never deals damage; the blast only stalls.
         protected override DamageKind Kind => DamageKind.ConcussionWave;
@@ -53,6 +53,9 @@ namespace Combat.Projectiles
         internal float ArmingTime => armingTime;
         internal float FuseTime => fuseTime;
         internal float ProximityRadius => proximityRadius;
+        internal float SinceLaunch => sinceLaunch;
+        internal bool Armed => sinceLaunch >= armingTime;
+        internal Vector3 SlideHeading => slideHeading;
 
         public event Action<MonoBehaviour, Action> Spawned;
         public event Action<Vector3> OnDetonated;
@@ -85,11 +88,13 @@ namespace Combat.Projectiles
                 throw new InvalidOperationException("An ion mine drops behind a ship.");
             carrierTeam = carrier.teamNumber;
             // The hull's heading, not the muzzle's: a turret mount aims the muzzle at the cursor.
-            var behind = -Vector3.ProjectOnPlane(carrier.transform.up, GamePlane.Normal).normalized;
-            var drop = GamePlane.WorldPointOnPlane(carrier.transform.position + behind * (carrier.ShipRadius + dropGap));
-            transform.position = drop;
-            rb.position = drop;
-            rb.linearVelocity = Vector3.zero;
+            slideHeading = -Vector3.ProjectOnPlane(carrier.transform.up, GamePlane.Normal).normalized;
+            var along = carrier.ShipRadius + (armingTime <= 0f ? dropGap : 0f);
+            var at = GamePlane.WorldPointOnPlane(carrier.transform.position + slideHeading * along);
+            transform.position = at;
+            rb.position = at;
+            launchSpeed = armingTime <= 0f ? 0f : 2f * dropGap / armingTime;
+            rb.linearVelocity = slideHeading * launchSpeed;
             base.Launch(direction, targetPoint);
         }
 
@@ -102,11 +107,20 @@ namespace Combat.Projectiles
         {
             if (StepDead()) return;
 
+            var wasArmed = Armed;
             sinceLaunch += Time.fixedDeltaTime;
             if (sinceLaunch >= fuseTime || Armed && EnemyInProximity())
             {
                 Detonate();
                 return;
+            }
+
+            if (!wasArmed)
+            {
+                if (Armed)
+                    rb.linearVelocity = Vector3.zero;
+                else
+                    rb.AddForce(-slideHeading * launchSpeed / armingTime, ForceMode.Acceleration);
             }
 
             base.FixedUpdate();
@@ -158,6 +172,8 @@ namespace Combat.Projectiles
             carryVirus = false;
             carryField = false;
             carrier = null;
+            slideHeading = Vector3.zero;
+            launchSpeed = 0f;
         }
     }
 }

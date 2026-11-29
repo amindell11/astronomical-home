@@ -47,7 +47,8 @@ namespace Game.Preview.Fixtures
 
         private void Start()
         {
-            asteroids.SetCollisionDamageLaw(new CollisionDamageLaw(graceDeltaV: 5f, damagePerDeltaV: 3f, lethality: 1f));
+            asteroids.SetCollisionDamageLaw(new CollisionDamageLaw(graceDeltaV: 5f, damagePerDeltaV: 3f, lethality: 1f,
+                playerHitCap: 40f));
             var settings = asteroids.Settings;
             for (var i = 0; i < rockPlacements.Length; i++)
             {

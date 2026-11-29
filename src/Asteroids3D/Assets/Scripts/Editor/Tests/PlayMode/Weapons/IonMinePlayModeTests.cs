@@ -28,6 +28,7 @@ namespace Tests.PlayMode.Weapons
         private const string MissilesPath = "Assets/Prefabs/Weapons/Missiles.prefab";
         private const string GrenadesPath = "Assets/Prefabs/Weapons/Grenades.prefab";
         private const float Pad = 0.25f;
+        private const float SettleTolerance = 0.15f;
 
         private readonly List<Ship> ships = new();
         private readonly List<Action> unsubscribes = new();
@@ -50,7 +51,7 @@ namespace Tests.PlayMode.Weapons
         }
 
         [UnityTest]
-        public IEnumerator Drop_FromAMovingCarrier_SitsBehindTheHull_AtRest()
+        public IEnumerator Drop_FromAMovingCarrier_StartsAtTheRear_ThenSettlesAtRest()
         {
             var (carrier, mines) = Arm(moving: true);
             var forward = mines.FireDirection;
@@ -60,27 +61,48 @@ namespace Tests.PlayMode.Weapons
             var mine = Fire(mines);
             var body = mine.GetComponent<Rigidbody>();
             body.interpolation = RigidbodyInterpolation.None;
-            Assert.That(Vector3.Distance(mine.transform.position, Drop(carrier, mines, forward)), Is.LessThan(0.05f));
-            Assert.That(Vector3.Distance(origin, mine.transform.position), Is.GreaterThan(carrier.ShipRadius));
-            Assert.That(Vector3.Dot(mine.transform.position - origin, forward), Is.LessThan(0f));
+            var rear = GamePlane.WorldPointOnPlane(origin - forward * carrier.ShipRadius);
+            Assert.That(Vector3.Distance(mine.transform.position, rear), Is.LessThan(0.05f));
+            Assert.That(Vector3.Dot(body.linearVelocity, forward), Is.LessThan(0f));
+            var settle = Drop(carrier, mines, forward);
+            yield return UntilSettled(mine);
             Assert.That(body.linearVelocity.magnitude, Is.LessThan(0.01f));
-            var dropped = mine.transform.position;
+            Assert.That(Vector3.Distance(mine.transform.position, settle), Is.LessThan(SettleTolerance));
+            var rested = mine.transform.position;
             for (var i = 0; i < 8; i++)
                 yield return new WaitForFixedUpdate();
-            Assert.That(Vector3.Distance(mine.transform.position, dropped), Is.LessThan(0.05f));
+            Assert.That(Vector3.Distance(mine.transform.position, rested), Is.LessThan(0.05f));
             Assert.That(body.linearVelocity.magnitude, Is.LessThan(0.01f));
+            Assert.That(Vector3.Distance(mine.transform.position, settle), Is.LessThan(SettleTolerance));
             Assert.That(Vector3.Dot(carrier.transform.position - origin, forward), Is.GreaterThan(0.2f));
         }
 
         [Test]
-        public void Drop_WithTheMuzzleAimedBackward_StillSitsBehindTheHull()
+        public void LaunchVelocity_IsTheSameFromAParkedOrMovingCarrier_AndPointsBackward()
+        {
+            var (_, parkedMines) = Arm();
+            var (moving, movingMines) = Arm(moving: true);
+            var apart = GamePlane.Right * 80f;
+            moving.transform.position = apart;
+            moving.Rigidbody.position = apart;
+            var forward = moving.transform.up;
+            moving.Rigidbody.linearVelocity = forward * 12f;
+            var parkedVelocity = Fire(parkedMines).GetComponent<Rigidbody>().linearVelocity;
+            var movingVelocity = Fire(movingMines).GetComponent<Rigidbody>().linearVelocity;
+            Assert.That(Vector3.Distance(parkedVelocity, movingVelocity), Is.LessThan(0.01f));
+            Assert.That(Vector3.Dot(movingVelocity, forward), Is.LessThan(0f));
+        }
+
+        [Test]
+        public void Drop_WithTheMuzzleAimedBackward_StartsAtTheHullsRear()
         {
             var (carrier, mines) = Arm();
             var heading = carrier.transform.up;
             mines.transform.rotation = Quaternion.AngleAxis(180f, GamePlane.Normal) * mines.transform.rotation;
             Assert.That(Vector3.Dot(mines.FireDirection, heading), Is.LessThan(-0.99f));
             var mine = Fire(mines);
-            Assert.That(Vector3.Distance(mine.transform.position, Drop(carrier, mines, heading)), Is.LessThan(0.05f));
+            var rear = GamePlane.WorldPointOnPlane(carrier.transform.position - heading * carrier.ShipRadius);
+            Assert.That(Vector3.Distance(mine.transform.position, rear), Is.LessThan(0.05f));
         }
 
         [Test]
@@ -143,6 +165,33 @@ namespace Tests.PlayMode.Weapons
                 yield return new WaitForFixedUpdate();
             Assert.IsTrue(mine.gameObject.activeSelf, "an enemy in proximity before arming does not set it off");
             Assert.IsFalse(enemy.Status.Has(StatusEffect.Stalled));
+            for (var i = 0; i < 3 && mine.gameObject.activeSelf; i++)
+                yield return new WaitForFixedUpdate();
+            Assert.IsFalse(mine.gameObject.activeSelf);
+            yield return Until(() => enemy.Status.Has(StatusEffect.Stalled), 50);
+            Assert.IsTrue(enemy.Status.Has(StatusEffect.Stalled), "the blast front reaches it");
+        }
+
+        [UnityTest]
+        public IEnumerator Proximity_TravelsWithTheMine_ThenStallsTheEnemy()
+        {
+            var (carrier, mines) = Arm();
+            var forward = carrier.transform.up;
+            var behind = -forward;
+            var spec = mines.projectilePrefab;
+            var enemy = Ship(1, behind * 200f);
+            var hull = HullAlong(enemy, behind);
+            var settle = Drop(carrier, mines, forward);
+            var start = GamePlane.WorldPointOnPlane(carrier.transform.position + behind * carrier.ShipRadius);
+            Park(enemy, settle + behind * (spec.ProximityRadius + hull - spec.DropGap * 0.5f));
+            Assert.That(Vector3.Distance(settle, enemy.transform.position) - hull, Is.LessThan(spec.ProximityRadius),
+                "test premise: the hull is inside proximity of the settle point");
+            Assert.That(Vector3.Distance(start, enemy.transform.position) - hull, Is.GreaterThan(spec.ProximityRadius),
+                "test premise: the hull is outside proximity of the start point");
+            var mine = Fire(mines);
+            for (var i = 0; i < StepsBefore(spec.ArmingTime); i++)
+                yield return new WaitForFixedUpdate();
+            Assert.IsTrue(mine.gameObject.activeSelf, "an enemy in proximity before arming does not set it off");
             for (var i = 0; i < 3 && mine.gameObject.activeSelf; i++)
                 yield return new WaitForFixedUpdate();
             Assert.IsFalse(mine.gameObject.activeSelf);
@@ -269,6 +318,7 @@ namespace Tests.PlayMode.Weapons
             var ally = Ship(1, axis * 220f);
             var friend = Ship(0, axis * 240f);
             var mine = Fire(mines);
+            yield return UntilSettled(mine);
             var origin = mine.transform.position;
             var sourceAt = origin + axis * inside;
             var allyAt = origin + axis * outside;
@@ -313,6 +363,7 @@ namespace Tests.PlayMode.Weapons
             for (var i = 1; i < line.Length; i++)
                 line[i] = Ship(1, axis * (220f + i * 20f));
             var mine = Fire(mines);
+            yield return UntilSettled(mine);
             var origin = mine.transform.position;
             for (var i = 0; i < line.Length; i++)
                 Park(line[i], origin + axis * (inside + i * hop));
@@ -360,6 +411,7 @@ namespace Tests.PlayMode.Weapons
                 var asField = spawned as IonStaticField;
                 if (asField) zone = asField;
             });
+            yield return UntilSettled(mine);
             var origin = mine.transform.position;
             Park(friend, origin + axis * friendDist);
 
@@ -416,6 +468,7 @@ namespace Tests.PlayMode.Weapons
                 var asField = spawned as IonStaticField;
                 if (asField) zone = asField;
             });
+            yield return UntilSettled(mine);
             var origin = mine.transform.position;
 
             yield return Until(() => wave && !wave.gameObject.activeSelf, 600);
@@ -458,6 +511,7 @@ namespace Tests.PlayMode.Weapons
                 var asBlast = child as IonBlast;
                 if (asBlast) wave = asBlast;
             });
+            yield return UntilSettled(mine);
             var origin = mine.transform.position;
             Park(source, origin + axis * inside);
             Park(ally, origin + axis * outside);
@@ -877,6 +931,9 @@ namespace Tests.PlayMode.Weapons
             for (var i = 0; i < maxSteps && !done(); i++)
                 yield return new WaitForFixedUpdate();
         }
+
+        private static IEnumerator UntilSettled(IonMine mine) =>
+            Until(() => mine.Armed, Mathf.CeilToInt(mine.ArmingTime / Time.fixedDeltaTime) + 2);
     }
 }
 #endif

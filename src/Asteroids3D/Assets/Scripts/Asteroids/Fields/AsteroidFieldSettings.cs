@@ -64,6 +64,8 @@ namespace Asteroids.Fields
         public float graceDeltaV = 5f;
         [Tooltip("Damage per unit of ship delta-v above the grace.")]
         public float damagePerDeltaV = 3f;
+        [Tooltip("Most hull damage one rock hit deals the player's ship; enemy ships take the full knock.")]
+        public float playerRockHitCap = 40f;
 
         public float UnloadRadius => loadRadius * unloadRadiusMultiplier;
 

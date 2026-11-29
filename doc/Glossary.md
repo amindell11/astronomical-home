@@ -764,8 +764,9 @@ Format: **term** — definition. *(authority)*
 - **lock-on cone** — the cone around a ship's nose, measured from the ship's centre,
   within which its lock-on sensor acquires and holds a missile lock. A player's
   lock also holds outside it for the first `LockOnSensor.lockGrace` after acquiring. Missiles
-  launch from the mount, so the cone's tip is not where they leave.
-  *(`LockOnSensor.lockOnConeAngle`)*
+  launch from the mount, so the cone's tip is not where they leave. A lock on the
+  player starts only while its locker is on the player's screen, and once started it
+  holds off screen (arye, 2026-11-28). *(`LockOnSensor.lockOnConeAngle`, `LockChannel.LimitLockStartsTo`)*
 - **seeker cone** — the angle around a missile's nose within which it can see its
   target. A full angle, checked at half like `LockOnSensor.lockOnConeAngle`. *(`Missile.seekerConeAngle`)*
 - **lose track** — a missile drops its target and flies straight when its target is

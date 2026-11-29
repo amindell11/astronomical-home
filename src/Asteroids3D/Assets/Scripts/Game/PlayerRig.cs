@@ -315,11 +315,18 @@ namespace Game
             if (!observer) return;
 
             observer.SetSubject(Player.transform, Player.Rigidbody, newHull: Player, newDamage: Player.Damage, newShake: Player.Shake);
+            Player.Lock.LimitLockStartsTo(OnScreen);
             var screenCommander = Player.Commander as PlayerCommander;
             if (screenCommander)
                 screenCommander.SetScreenToGamePlane(pos =>
                     GamePlane.ProjectOntoPlane(observer.Cam.ScreenToWorldPoint(pos))
                     + GamePlane.Origin);
+        }
+
+        private bool OnScreen(Vector3 world)
+        {
+            var view = observer.Cam.WorldToViewportPoint(world);
+            return view.z > 0f && view.x is >= 0f and <= 1f && view.y is >= 0f and <= 1f;
         }
 
         // The overlay instance persists across player rebuilds and loadout changes; re-Initialize

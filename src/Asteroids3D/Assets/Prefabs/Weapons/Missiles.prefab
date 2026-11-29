@@ -109,7 +109,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 69ec2a4d961f4001bbb368ca926f1d7c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  lockOnConeAngle: 60
+  lockOnConeAngle: 30
   lockOnTime: 0.85
   lockExpiry: 3
   weapon: {fileID: 2094418735087310904}

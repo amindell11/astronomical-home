@@ -1,12 +1,14 @@
 #if UNITY_EDITOR
 using Asteroids;
 using Asteroids.Fields;
+using Damage;
 using NUnit.Framework;
+using Substrate;
 using UnityEngine;
 
 namespace Tests.EditMode
 {
-    /// <summary>Pins the delta-v damage law: linear in the injected lethality, lethality 1 leaves slope times excess, knocks at or under the grace are free, and the field-settings defaults price both sides of the floor.</summary>
+    /// <summary>Pins the delta-v damage law: linear in the injected lethality, lethality 1 leaves slope times excess, knocks at or under the grace are free, the field-settings defaults price both sides of the floor, and only the player's hull is capped per hit.</summary>
     [Category("Damage")]
     public class AsteroidDamageLethalityEditModeTests
     {
@@ -72,6 +74,35 @@ namespace Tests.EditMode
             Assert.AreEqual(3f, settings.damagePerDeltaV);
             Assert.AreEqual(0f, damage.CalcDamage(5f));
             Assert.AreEqual(15f, damage.CalcDamage(10f));
+        }
+
+        [Test]
+        public void DamageTo_CapsAHardKnockOnThePlayer_ButNotOnAnEnemy()
+        {
+            damage.Initialize(volume: 8f,
+                new CollisionDamageLaw(settings.graceDeltaV, settings.damagePerDeltaV, lethality: 1f,
+                    playerHitCap: settings.playerRockHitCap));
+            var player = new Struck(new GameObject("[Player]") { tag = TagNames.Player });
+            var enemy = new Struck(new GameObject("[Enemy]"));
+            try
+            {
+                Assert.AreEqual(40f, settings.playerRockHitCap);
+                Assert.AreEqual(40f, damage.DamageTo(player, 30f), "the player takes the cap");
+                Assert.AreEqual(75f, damage.DamageTo(enemy, 30f), "an enemy takes the full knock");
+                Assert.AreEqual(15f, damage.DamageTo(player, 10f), "a knock under the cap is untouched");
+            }
+            finally
+            {
+                Object.DestroyImmediate(player.gameObject);
+                Object.DestroyImmediate(enemy.gameObject);
+            }
+        }
+
+        private sealed class Struck : IDamageable
+        {
+            public Struck(GameObject gameObject) => this.gameObject = gameObject;
+            public GameObject gameObject { get; }
+            public float TakeDamage(in DamageInfo hit) => 0f;
         }
 
         private static CollisionDamageLaw Law(float lethality) =>

@@ -127,6 +127,7 @@ namespace Ships
         public ShipId Id { get; private set; }
         public int DecisionSeed { get; private set; }
         public Collider[] Colliders {get; private set;}
+        public IReadOnlyList<Collider> Hulls => hulls;
         public Dynamics Dynamics => Keystone
             ? baseDynamics.Scaled(Keystone.SpeedScale, Keystone.ThrustScale, Keystone.ManeuverabilityScale)
             : baseDynamics;

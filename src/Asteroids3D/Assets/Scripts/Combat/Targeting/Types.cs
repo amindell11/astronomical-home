@@ -44,8 +44,9 @@ namespace Combat.Targeting
     /// <summary>
     /// One target's missile-lock events, raised by whoever locks it, the missiles tracking it,
     /// kept by those missiles, the charges that stick to it, announced by each charge, its
-    /// concealment, held by the target's own hiding parts, and when it was last sighted, stamped
-    /// by whoever sees it. It lives as long as the target.
+    /// concealment, held by the target's own hiding parts, when it was last sighted, stamped
+    /// by whoever sees it, and where a new lock on it may start from, which the player's screen
+    /// limits. It lives as long as the target.
     /// </summary>
     public sealed class LockChannel
     {
@@ -66,6 +67,7 @@ namespace Combat.Targeting
         public event Action Concealed;
 
         private int concealers;
+        private Func<Vector3, bool> lockStartsFrom;
 
         public bool IsConcealed => concealers > 0;
 
@@ -86,6 +88,11 @@ namespace Combat.Targeting
         }
 
         public void NoteSighted(float time) => LastSightedAt = time;
+
+        /// <summary>A locker outside <paramref name="origins"/> can't start a lock; one already under way holds.</summary>
+        public void LimitLockStartsTo(Func<Vector3, bool> origins) => lockStartsFrom = origins;
+
+        public bool LockCanStartFrom(Vector3 position) => lockStartsFrom == null || lockStartsFrom(position);
 
         /// <summary>Raised when a charge sticks to the target; it rides until its <see cref="ICarriedCharge.Ended"/>.</summary>
         public event Action<ICarriedCharge> Carried;
