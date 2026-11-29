@@ -23,7 +23,8 @@
 
     MACHINE CHANNEL
       Success writes exactly one compressed JSON line on stdout:
-        {"status":"built","buildDir":"<abs path>","log":"<abs path>"}
+        {"status":"built","buildDir":"<abs path>","exe":"<abs path>","log":"<abs path>"}
+      exe is the game executable: the folder's one .exe besides UnityCrashHandler64.exe.
       Everything else goes to stderr.
 
     EXIT CODES
@@ -128,4 +129,7 @@ if ($call.exitCode -ne 0 -or $null -eq $result -or $status -ne "batch_complete" 
     throw "Game player build failed: coordinator exit=$($call.exitCode) status=$status unity exit=$unityExit log=$log $($call.stderr)"
 }
 
-[Console]::Out.WriteLine(([ordered]@{ status = "built"; buildDir = $buildDir; log = $log } | ConvertTo-Json -Compress))
+$exes = @(Get-ChildItem -LiteralPath $buildDir -Filter *.exe | Where-Object { $_.Name -ne "UnityCrashHandler64.exe" })
+if ($exes.Count -ne 1) { throw "Expected one game exe in $buildDir, found $($exes.Count). log=$log" }
+
+[Console]::Out.WriteLine(([ordered]@{ status = "built"; buildDir = $buildDir; exe = $exes[0].FullName; log = $log } | ConvertTo-Json -Compress))

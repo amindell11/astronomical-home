@@ -12,7 +12,7 @@
 
     EXIT CODES
       0  built and launched.
-      1  the build failed (its stderr names the log) or the build folder held no game exe.
+      1  the build failed; its stderr names the log.
 
 .PARAMETER WaitSeconds
     Forwarded to build_game_player.ps1. Default 300.
@@ -42,11 +42,5 @@ if ($Playtest) { $buildArgs += "-Playtest" }
 $stdout = @(& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "build_game_player.ps1") @buildArgs)
 if ($LASTEXITCODE -ne 0) { exit 1 }
 
-$buildDir = ($stdout[-1] | ConvertFrom-Json).buildDir
-$exe = @(Get-ChildItem -LiteralPath $buildDir -Filter *.exe | Where-Object { $_.Name -ne "UnityCrashHandler64.exe" })
-if ($exe.Count -ne 1) {
-    [Console]::Error.WriteLine("Expected one game exe in $buildDir, found $($exe.Count).")
-    exit 1
-}
-
-Start-Process -FilePath $exe[0].FullName -WorkingDirectory $buildDir
+$built = $stdout[-1] | ConvertFrom-Json
+Start-Process -FilePath $built.exe -WorkingDirectory $built.buildDir
