@@ -420,7 +420,8 @@ namespace Game
                     foreach (var station in findStations)
                         if (station) station.Arrived += onStationArrived;
                     var sectorMoments = new SectorMoments(moments, faction, spine ? spine.Hunt : null,
-                        spine ? spine.Elite : null, spine ? spine.Waves : null, Introduces);
+                        spine ? spine.Elite : null, spine ? spine.Waves : null, Introduces,
+                        factionModule && unlocks.Earned(factionModule.Faction.Unlocks));
                     closeUpRival = null;
 
                     pauseRequested = false;

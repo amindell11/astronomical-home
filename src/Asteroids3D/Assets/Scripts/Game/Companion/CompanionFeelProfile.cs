@@ -28,6 +28,9 @@ namespace Game.Companion
         [Tooltip("Chance that an opening line with a possible reply is followed by one.")]
         [SerializeField, Range(0f, 1f)] private float replyChance = .6f;
 
+        [Tooltip("Chance that a wave after a sector's first gets a combat-start line.")]
+        [SerializeField, Range(0f, 1f)] private float laterWaveLineChance = 1f / 3f;
+
         [Tooltip("Colour of the companion's name on the comm line.")]
         [SerializeField] private Color companionColor = new Color(.78f, .62f, 1f);
 
@@ -39,6 +42,7 @@ namespace Game.Companion
         public float HoldFor(string line) => Mathf.Max(holdSeconds, line.Length / readingCharactersPerSecond);
         public float FadeSeconds => fadeSeconds;
         public float ReplyChance => replyChance;
+        public float LaterWaveLineChance => laterWaveLineChance;
         public Color CompanionColor => companionColor;
         public Color NeutralSpeakerColor => neutralSpeakerColor;
     }

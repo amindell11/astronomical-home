@@ -45,16 +45,18 @@ namespace Tests.EditMode.Companion
             if (lineFile) Object.DestroyImmediate(lineFile);
         }
 
-        private void BuildVoice(bool debugLabels, string speaker, string moment, bool mustSay, params string[] lines)
+        private void BuildVoice(bool debugLabels, string speaker, string moment, bool mustSay, bool oncePerRun,
+            params string[] lines)
         {
             var spokenAs = string.IsNullOrWhiteSpace(speaker) ? LineTable.CompanionSpeaker : speaker;
             var csv = new StringBuilder("ID,Moment,Faction,Speaker,After,Line,Status");
             for (var i = 0; i < lines.Length; i++)
                 csv.Append($"\nT{i + 1},{moment},,{spokenAs},,{lines[i]},In game");
-            BuildVoice(csv.ToString(), debugLabels, speaker, moment, mustSay);
+            BuildVoice(csv.ToString(), debugLabels, speaker, moment, mustSay, oncePerRun);
         }
 
-        private void BuildVoice(string csv, bool debugLabels, string speaker, string moment, bool mustSay)
+        private void BuildVoice(string csv, bool debugLabels, string speaker, string moment, bool mustSay,
+            bool oncePerRun)
         {
             sheet = ScriptableObject.CreateInstance<CompanionLineSheet>();
             lineFile = new TextAsset(csv);
@@ -66,6 +68,7 @@ namespace Tests.EditMode.Companion
                 slot.FindPropertyRelative("moment").stringValue = moment;
                 slot.FindPropertyRelative("speaker").stringValue = speaker;
                 slot.FindPropertyRelative("mustSay").boolValue = mustSay;
+                slot.FindPropertyRelative("oncePerRun").boolValue = oncePerRun;
                 serialized.FindProperty("lineFile").objectReferenceValue = lineFile;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
@@ -78,7 +81,7 @@ namespace Tests.EditMode.Companion
         [Test]
         public void NamedSpeaker_PrefixesTheOfferedLine()
         {
-            BuildVoice(false, "Quartermaster", SectorEntered.SectorSlot, true, "in sector {sector}");
+            BuildVoice(false, "Quartermaster", SectorEntered.SectorSlot, true, false, "in sector {sector}");
 
             moments.Raise(new SectorEntered(3, ""));
 
@@ -88,7 +91,7 @@ namespace Tests.EditMode.Companion
         [Test]
         public void FactionFact_FillsTheLine()
         {
-            BuildVoice(false, "", SectorEntered.SectorSlot, true, "{faction} space");
+            BuildVoice(false, "", SectorEntered.SectorSlot, true, false, "{faction} space");
 
             moments.Raise(new SectorEntered(2, "veil"));
 
@@ -98,7 +101,7 @@ namespace Tests.EditMode.Companion
         [Test]
         public void BlankSpeaker_TagsTheLineAsTheCompanion()
         {
-            BuildVoice(false, "", SectorEntered.SectorSlot, true, "in sector {sector}");
+            BuildVoice(false, "", SectorEntered.SectorSlot, true, false, "in sector {sector}");
 
             moments.Raise(new SectorEntered(3, ""));
 
@@ -108,7 +111,7 @@ namespace Tests.EditMode.Companion
         [Test]
         public void NamedSpeaker_PrefixesTheDebugLabel()
         {
-            BuildVoice(true, "Quartermaster", SectorEntered.SectorSlot, true);
+            BuildVoice(true, "Quartermaster", SectorEntered.SectorSlot, true, false);
 
             moments.Raise(new SectorEntered(3, ""));
 
@@ -122,7 +125,7 @@ namespace Tests.EditMode.Companion
             var csv = new StringBuilder("ID,Moment,Faction,Speaker,After,Line,Status\n");
             csv.Append($"E1,{moment},,Enemy,,enemy line,In game\n");
             csv.Append($"C1,{moment},,{LineTable.CompanionSpeaker},any,companion line,In game");
-            BuildVoice(csv.ToString(), false, "", moment, true);
+            BuildVoice(csv.ToString(), false, "", moment, true, false);
 
             moments.Raise(new SectorEntered(3, ""));
 
@@ -135,7 +138,7 @@ namespace Tests.EditMode.Companion
             var moment = SectorEntered.SectorSlot;
             var csv = new StringBuilder("ID,Moment,Faction,Speaker,After,Line,Status\n");
             csv.Append($"E1,{moment},,Enemy,,enemy line,In game");
-            BuildVoice(csv.ToString(), false, "", moment, true);
+            BuildVoice(csv.ToString(), false, "", moment, true, false);
 
             moments.Raise(new SectorEntered(3, faction.id));
 
@@ -145,11 +148,34 @@ namespace Tests.EditMode.Companion
         [Test]
         public void CompanionLine_TakesTheCompanionColour()
         {
-            BuildVoice(false, "", SectorEntered.SectorSlot, true, "{faction} space");
+            BuildVoice(false, "", SectorEntered.SectorSlot, true, false, "{faction} space");
 
             moments.Raise(new SectorEntered(2, faction.id));
 
             Assert.AreEqual(feel.CompanionColor, display.SpeakerColor);
+        }
+
+        [Test]
+        public void OncePerRunSlot_SpeaksEachLineOnceAcrossRaises_ThenStaysSilent()
+        {
+            using (var serialized = new SerializedObject(feel))
+            {
+                serialized.FindProperty("minLineIntervalSeconds").floatValue = 0f;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            BuildVoice(false, "", SectorEntered.SectorSlot, true, true, "alpha {sector}", "beta {sector}");
+
+            moments.Raise(new SectorEntered(1, ""));
+            var first = display.Line;
+            moments.Raise(new SectorEntered(2, ""));
+            var second = display.Line;
+            moments.Raise(new SectorEntered(3, ""));
+
+            var alphaFirst = first == "Companion: alpha 1";
+            Assert.IsTrue(alphaFirst || first == "Companion: beta 1", first);
+            Assert.AreEqual(alphaFirst ? "Companion: beta 2" : "Companion: alpha 2", second);
+            Assert.AreEqual(second, display.Line);
         }
     }
 }

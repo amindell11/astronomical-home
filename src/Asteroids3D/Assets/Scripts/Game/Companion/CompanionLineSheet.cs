@@ -40,9 +40,13 @@ namespace Game.Companion
         [Tooltip("Speaks without waiting out the nag budget's interval between lines.")]
         [SerializeField] private bool mustSay;
 
+        [Tooltip("Within a run, each of this slot's lines speaks at most once; the slot goes quiet when all are heard.")]
+        [SerializeField] private bool oncePerRun;
+
         public string Moment => moment;
         public string Speaker => speaker;
         public string SpokenBy => string.IsNullOrWhiteSpace(speaker) ? LineTable.CompanionSpeaker : speaker;
         public bool MustSay => mustSay;
+        public bool OncePerRun => oncePerRun;
     }
 }
