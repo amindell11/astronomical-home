@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 5653732871112655559}
   - component: {fileID: 4128149131714659984}
   - component: {fileID: 6979926270516225493}
+  - component: {fileID: 6831207255247384913}
   m_Layer: 0
   m_Name: Valis_Overdrive
   m_TagString: Untagged
@@ -116,3 +117,26 @@ MonoBehaviour:
   keystone: {fileID: 5512903418735166201}
   shipLength: 2.71
   feel: {fileID: 11400000, guid: c290a775671e601429ba8c07d812ac6e, type: 2}
+--- !u!114 &6831207255247384913
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7781260934417810432}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 012f61c3a9b74490b28f4a6c229fd6bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  keystone: {fileID: 5512903418735166201}
+  ghostVisibility: 0.5
+  tellVisibility: 0.85
+  tellHz: 12
+  tellSound:
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
