@@ -1,0 +1,134 @@
+{
+ "buoy-a": {
+  "title": "BASTION PROP  /  APPROACH BUOY A",
+  "sub": "Concept p1, top-left: a fat red spindle in a dark frame, lamp at each end, three bone fins, a pennant.",
+  "size_u": [
+   3.7,
+   3.2,
+   4.3
+  ],
+  "tris": 1436,
+  "paints": 3,
+  "parts": [
+   "Buoy A",
+   "Fins A",
+   "Pennant A",
+   "Cables A"
+  ]
+ },
+ "buoy-b": {
+  "title": "BASTION PROP  /  APPROACH BUOY B",
+  "sub": "Concept p1, bottom-right: a taller red buoy with a lit waist, two paddle fins, a boom and a hanging banner.",
+  "size_u": [
+   4.1,
+   1.9,
+   4.0
+  ],
+  "tris": 1472,
+  "paints": 2,
+  "parts": [
+   "Buoy B",
+   "Fins B",
+   "Banner B",
+   "Cables B"
+  ]
+ },
+ "clan-standard": {
+  "title": "BASTION PROP  /  CLAN STANDARD",
+  "sub": "Concept p2, top-left: a lantern hub with a counterweight, a heavy spar, and a cloth banner mid-swing.",
+  "size_u": [
+   7.6,
+   1.6,
+   3.6
+  ],
+  "tris": 1788,
+  "paints": 1,
+  "parts": [
+   "Lantern",
+   "Spar",
+   "Banner",
+   "Ropes"
+  ]
+ },
+ "caltrops": {
+  "title": "BASTION PROP  /  CHAINED CALTROPS",
+  "sub": "Concept p3, bottom-left: one heavy caltrop and two smaller ones strung together on a sagging chain.",
+  "size_u": [
+   7.8,
+   5.6,
+   3.3
+  ],
+  "tris": 1504,
+  "paints": 3,
+  "parts": [
+   "Caltrop A",
+   "Caltrop B",
+   "Caltrop C",
+   "Chain"
+  ]
+ },
+ "conduit-run": {
+  "title": "BASTION PROP  /  CONDUIT RUN",
+  "sub": "Concept p4, top-left: an armoured red pipe run with heavy clamp collars, a dark bore, lamps and a rail.",
+  "size_u": [
+   5.5,
+   1.5,
+   2.7
+  ],
+  "tris": 1372,
+  "paints": 3,
+  "parts": [
+   "Conduit run",
+   "Lantern drop"
+  ]
+ },
+ "generator": {
+  "title": "BASTION PROP  /  GENERATOR POD",
+  "sub": "Concept p5, top-left: a ribbed red dome over a band of glowing panels and a painted belt, with big sockets.",
+  "size_u": [
+   4.9,
+   4.2,
+   4.0
+  ],
+  "tris": 1952,
+  "paints": 3,
+  "parts": [
+   "Generator",
+   "Sockets",
+   "Cable coil"
+  ]
+ },
+ "half-slab": {
+  "title": "BASTION PROP  /  HALF SLAB",
+  "sub": "Concept p7, top-left: a red slab with a bitten top edge between two chunky bone end blocks, lamps on top.",
+  "size_u": [
+   6.2,
+   1.5,
+   3.0
+  ],
+  "tris": 800,
+  "paints": 3,
+  "parts": [
+   "Half slab",
+   "End blocks",
+   "Underside"
+  ]
+ },
+ "relay": {
+  "title": "BASTION PROP  /  RELAY",
+  "sub": "Concept p7, bottom-right: a red eye in a tilted dark ring with an armoured arc, one claw above and one below.",
+  "size_u": [
+   4.3,
+   4.1,
+   4.5
+  ],
+  "tris": 1976,
+  "paints": 1,
+  "parts": [
+   "Relay ring",
+   "Claws",
+   "Eye",
+   "Cables"
+  ]
+ }
+}
