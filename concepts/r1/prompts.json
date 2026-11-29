@@ -1,0 +1,122 @@
+[
+  {
+    "id": "p1-shoal-hulk",
+    "prompt": "Concept sheet for a 2.5D top-down space shooter. Hand-drawn lineart with confident, selectively weighted ink contours, simplified dimensional shading with a few decisive light and shadow planes, broad flat local colours, small bright highlights on lights and edges. No glossy rendering, no dense panel lines, no photo texture. Match the style of the attached station references. Objects are seen from a high three-quarter top-down angle, as the game camera sees them, on a plain dark navy space background, each object separated with space around it so it could be cut out as a placeable asset. Silhouettes must read clearly when small. No text or labels. Shoal faction landmark: a giant broken hull of an old warship from a long-lost battle, sliced into sections with exposed ribs like a ship-breaking yard, half of it cut away. A ramshackle salvage camp is bolted onto it: stacked hab boxes, cranes, cables, cutting torches throwing sparks, a few warm windows, washing lines, a small garden dome. Colours: rust brown, aged verdigris green and worn orange trim, warm amber lights. Inspired by the Jakku starship graveyard and Hardspace: Shipbreaker.",
+    "model": "Codex image generation, gpt-6-astra",
+    "reference_images": [
+      "concepts/r1/style-refs/station-dress-shoal.png",
+      "concepts/r1/style-refs/station-dress-veil.png",
+      "concepts/r1/style-refs/station-dress-bastion.png",
+      "concepts/r1/style-refs/combat-scale-copper.png"
+    ],
+    "files": [
+      "concepts/r1/p1-shoal-hulk-1.png",
+      "concepts/r1/p1-shoal-hulk-2.png"
+    ]
+  },
+  {
+    "id": "p2-shoal-wreck-kit",
+    "prompt": "Concept sheet for a 2.5D top-down space shooter. Hand-drawn lineart with confident, selectively weighted ink contours, simplified dimensional shading with a few decisive light and shadow planes, broad flat local colours, small bright highlights on lights and edges. No glossy rendering, no dense panel lines, no photo texture. Match the style of the attached station references. Objects are seen from a high three-quarter top-down angle, as the game camera sees them, on a plain dark navy space background, each object separated with space around it so it could be cut out as a placeable asset. Silhouettes must read clearly when small. No text or labels. Shoal faction kit of 6 separate smaller wreck pieces to scatter around the landmark: a broken hull section, a detached engine block, a snapped bridge tower, a cluster of tangled girders and plates, a gutted fighter, a tethered salvage pod with a harpoon cable anchor. Rust brown, verdigris and worn orange trim. Each piece separate, laid out in a grid.",
+    "model": "Codex image generation, gpt-6-astra",
+    "reference_images": [
+      "concepts/r1/style-refs/station-dress-shoal.png",
+      "concepts/r1/style-refs/station-dress-veil.png",
+      "concepts/r1/style-refs/station-dress-bastion.png",
+      "concepts/r1/style-refs/combat-scale-copper.png"
+    ],
+    "files": [
+      "concepts/r1/p2-shoal-wreck-kit-1.png",
+      "concepts/r1/p2-shoal-wreck-kit-2.png"
+    ]
+  },
+  {
+    "id": "p3-veil-relay",
+    "prompt": "Concept sheet for a 2.5D top-down space shooter. Hand-drawn lineart with confident, selectively weighted ink contours, simplified dimensional shading with a few decisive light and shadow planes, broad flat local colours, small bright highlights on lights and edges. No glossy rendering, no dense panel lines, no photo texture. Match the style of the attached station references. Objects are seen from a high three-quarter top-down angle, as the game camera sees them, on a plain dark navy space background, each object separated with space around it so it could be cut out as a placeable asset. Silhouettes must read clearly when small. No text or labels. Veil faction landmark: a machine relay node, a floating tiered chandelier of stacked rings hung with curtains of fine cables, sealed windowless pods hanging off it that may hold plugged-in people, a ring-and-sphere core like a droid control ship, emitting thin data beams to other nodes. Cold, precise and slightly unsettling. Colours: dusk violet hull #614a87 and deep violet #3f2964, near-black recesses, glowing acid green #acf549 lights and beams. Inspired by the Borg, the Matrix pod towers and an IBM quantum computer cryostat.",
+    "model": "Codex image generation, gpt-6-astra",
+    "reference_images": [
+      "concepts/r1/style-refs/station-dress-shoal.png",
+      "concepts/r1/style-refs/station-dress-veil.png",
+      "concepts/r1/style-refs/station-dress-bastion.png",
+      "concepts/r1/style-refs/combat-scale-copper.png"
+    ],
+    "files": [
+      "concepts/r1/p3-veil-relay-1.png",
+      "concepts/r1/p3-veil-relay-2.png"
+    ]
+  },
+  {
+    "id": "p4-veil-kit",
+    "prompt": "Concept sheet for a 2.5D top-down space shooter. Hand-drawn lineart with confident, selectively weighted ink contours, simplified dimensional shading with a few decisive light and shadow planes, broad flat local colours, small bright highlights on lights and edges. No glossy rendering, no dense panel lines, no photo texture. Match the style of the attached station references. Objects are seen from a high three-quarter top-down angle, as the game camera sees them, on a plain dark navy space background, each object separated with space around it so it could be cut out as a placeable asset. Silhouettes must read clearly when small. No text or labels. Veil faction kit of 6 separate pieces to place in a precise geometric pattern: a smaller relay node, a stack of identical server monolith blocks, a lattice antenna wall section, a column of sealed pods, a geometric block structure like Destiny's Vex, a data-beam pylon. Dusk violet, near-black and glowing acid green. Each piece separate, laid out in a grid.",
+    "model": "Codex image generation, gpt-6-astra",
+    "reference_images": [
+      "concepts/r1/style-refs/station-dress-shoal.png",
+      "concepts/r1/style-refs/station-dress-veil.png",
+      "concepts/r1/style-refs/station-dress-bastion.png",
+      "concepts/r1/style-refs/combat-scale-copper.png"
+    ],
+    "files": [
+      "concepts/r1/p4-veil-kit-1.png",
+      "concepts/r1/p4-veil-kit-2.png"
+    ]
+  },
+  {
+    "id": "p5-bastion-bastion",
+    "prompt": "Concept sheet for a 2.5D top-down space shooter. Hand-drawn lineart with confident, selectively weighted ink contours, simplified dimensional shading with a few decisive light and shadow planes, broad flat local colours, small bright highlights on lights and edges. No glossy rendering, no dense panel lines, no photo texture. Match the style of the attached station references. Objects are seen from a high three-quarter top-down angle, as the game camera sees them, on a plain dark navy space background, each object separated with space around it so it could be cut out as a placeable asset. Silhouettes must read clearly when small. No text or labels. Bastion faction landmark: an arrow-shaped star-fort bastion gun platform built from heavy armoured blocks on stilts like the Maunsell sea forts, joined by catwalks, with chunky crewed gun turrets, a large shield generator dish behind it like the Hoth line, and a big clan banner. Proud, stubborn, militaristic, no robots. Colours: Bastion red and oxblood with off-white and dark steel, warm crew windows. Inspired by star forts, Maunsell forts, the Hoth defence line and Kingdom Rush towers.",
+    "model": "Codex image generation, gpt-6-astra",
+    "reference_images": [
+      "concepts/r1/style-refs/station-dress-shoal.png",
+      "concepts/r1/style-refs/station-dress-veil.png",
+      "concepts/r1/style-refs/station-dress-bastion.png",
+      "concepts/r1/style-refs/combat-scale-copper.png"
+    ],
+    "files": [
+      "concepts/r1/p5-bastion-bastion-1.png",
+      "concepts/r1/p5-bastion-bastion-2.png"
+    ]
+  },
+  {
+    "id": "p6-bastion-line-kit",
+    "prompt": "Concept sheet for a 2.5D top-down space shooter. Hand-drawn lineart with confident, selectively weighted ink contours, simplified dimensional shading with a few decisive light and shadow planes, broad flat local colours, small bright highlights on lights and edges. No glossy rendering, no dense panel lines, no photo texture. Match the style of the attached station references. Objects are seen from a high three-quarter top-down angle, as the game camera sees them, on a plain dark navy space background, each object separated with space around it so it could be cut out as a placeable asset. Silhouettes must read clearly when small. No text or labels. Bastion faction kit of 6 separate pieces to build a defensive line: an armoured wall segment, a wall gate segment that opens, a gun turret tower, a shield generator, a horned space mine, a cluster of dragon's-teeth spikes. Bastion red, oxblood, off-white, dark steel. Each piece separate, laid out in a grid.",
+    "model": "Codex image generation, gpt-6-astra",
+    "reference_images": [
+      "concepts/r1/style-refs/station-dress-shoal.png",
+      "concepts/r1/style-refs/station-dress-veil.png",
+      "concepts/r1/style-refs/station-dress-bastion.png",
+      "concepts/r1/style-refs/combat-scale-copper.png"
+    ],
+    "files": [
+      "concepts/r1/p6-bastion-line-kit-1.png",
+      "concepts/r1/p6-bastion-line-kit-2.png"
+    ]
+  },
+  {
+    "id": "p7-gate-base",
+    "prompt": "Concept sheet for a 2.5D top-down space shooter. Hand-drawn lineart with confident, selectively weighted ink contours, simplified dimensional shading with a few decisive light and shadow planes, broad flat local colours, small bright highlights on lights and edges. No glossy rendering, no dense panel lines, no photo texture. Match the style of the attached station references. Objects are seen from a high three-quarter top-down angle, as the game camera sees them, on a plain dark navy space background, each object separated with space around it so it could be cut out as a placeable asset. Silhouettes must read clearly when small. No text or labels. A jump gate for ships to fly through: a ring built from wedge segments like a fusion tokamak, with two heavy lock-gate leaves closed across the opening like canal lock gates, chevron lights around the rim that light one by one, and docking clamps. Show it twice: closed and dark, and open with leaves parted and the rim lit. Neutral weathered grey and white with amber lights.",
+    "model": "Codex image generation, gpt-6-astra",
+    "reference_images": [
+      "concepts/r1/style-refs/station-dress-shoal.png",
+      "concepts/r1/style-refs/station-dress-veil.png",
+      "concepts/r1/style-refs/station-dress-bastion.png",
+      "concepts/r1/style-refs/combat-scale-copper.png"
+    ],
+    "files": [
+      "concepts/r1/p7-gate-base-1.png",
+      "concepts/r1/p7-gate-base-2.png"
+    ]
+  },
+  {
+    "id": "p8-gate-faction-dress",
+    "prompt": "Concept sheet for a 2.5D top-down space shooter. Hand-drawn lineart with confident, selectively weighted ink contours, simplified dimensional shading with a few decisive light and shadow planes, broad flat local colours, small bright highlights on lights and edges. No glossy rendering, no dense panel lines, no photo texture. Match the style of the attached station references. Objects are seen from a high three-quarter top-down angle, as the game camera sees them, on a plain dark navy space background, each object separated with space around it so it could be cut out as a placeable asset. Silhouettes must read clearly when small. No text or labels. The same segmented ring jump gate in three faction versions side by side: Shoal (patched with welded scrap plates, rust and verdigris, amber lights, cables), Veil (wired into a relay with cable curtains and pods, dusk violet with acid green glow), Bastion (armoured plating, a gun turret and a clan banner, red and oxblood).",
+    "model": "Codex image generation, gpt-6-astra",
+    "reference_images": [
+      "concepts/r1/style-refs/station-dress-shoal.png",
+      "concepts/r1/style-refs/station-dress-veil.png",
+      "concepts/r1/style-refs/station-dress-bastion.png",
+      "concepts/r1/style-refs/combat-scale-copper.png"
+    ],
+    "files": [
+      "concepts/r1/p8-gate-faction-dress-1.png",
+      "concepts/r1/p8-gate-faction-dress-2.png"
+    ]
+  }
+]
