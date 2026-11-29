@@ -1,0 +1,137 @@
+{
+ "turret": {
+  "title": "BASTION LINE  /  ASTEROID TURRET",
+  "sub": "9 u asteroid, 12.5 u with the guns (about 4.5 ship lengths of gun head): faceted keep sunk in the rock, flat twin-gun head turning about the camera axis.",
+  "size_u": [
+   11.5,
+   9.0,
+   10.7
+  ],
+  "size_ship_lengths": 5.7,
+  "tris": 7918,
+  "cover": true,
+  "views": [
+   "aim0",
+   "aim120",
+   "aim235",
+   "reverse",
+   "edge",
+   "tumble1",
+   "tumble2",
+   "tilt"
+  ],
+  "parts": [
+   "Keep",
+   "Turret head"
+  ]
+ },
+ "shield-node": {
+  "title": "BASTION LINE  /  SHIELD-LINK EMITTER NODE",
+  "sub": "Three claws round a shield orb at ship height on a 7.5 u asteroid. The beam to the next node is a placeholder plane.",
+  "size_u": [
+   11.9,
+   7.5,
+   11.0
+  ],
+  "size_ship_lengths": 6.0,
+  "tris": 5594,
+  "cover": true,
+  "views": [
+   "top",
+   "reverse",
+   "edge",
+   "side",
+   "tumble1",
+   "tumble2",
+   "tumble3",
+   "tilt"
+  ],
+  "parts": [
+   "Emitter base",
+   "Claws",
+   "Shield orb",
+   "Shield beam (placeholder)"
+  ]
+ },
+ "cover-slab": {
+  "title": "BASTION LINE  /  COVER SLAB",
+  "sub": "A floating 5.8 u slab (about 3 ship lengths), a shallow chevron in plan: three bone pylons, two armoured panels, no feet.",
+  "size_u": [
+   6.7,
+   2.3,
+   3.2
+  ],
+  "size_ship_lengths": 3.3,
+  "tris": 1000,
+  "cover": true,
+  "views": [
+   "top",
+   "reverse",
+   "edge",
+   "side",
+   "tumble1",
+   "tumble2",
+   "tumble3",
+   "tilt"
+  ],
+  "parts": [
+   "Centre pylon",
+   "Wing A",
+   "Wing B"
+  ]
+ },
+ "garrison-dock": {
+  "title": "BASTION LINE  /  GARRISON DOCK",
+  "sub": "A 10 u hangar pod clamped to an 11 u asteroid: open launch bay at ship height, chevron roof, launch tongue, a parked ship.",
+  "size_u": [
+   12.3,
+   11.0,
+   14.3
+  ],
+  "size_ship_lengths": 6.1,
+  "tris": 4922,
+  "cover": true,
+  "views": [
+   "top",
+   "reverse",
+   "edge",
+   "side",
+   "tumble1",
+   "tumble2",
+   "tumble3",
+   "tilt"
+  ],
+  "parts": [
+   "Hangar",
+   "Bay pylons",
+   "Control blister",
+   "Launch tongue"
+  ]
+ },
+ "terrain-mine": {
+  "title": "BASTION LINE  /  TERRAIN MINE",
+  "sub": "A 5.5 u panelled spike ball with a lit eye. The dashed ring is a placeholder 7 u damage radius.",
+  "size_u": [
+   5.7,
+   5.7,
+   5.0
+  ],
+  "size_ship_lengths": 2.8,
+  "tris": 1400,
+  "cover": false,
+  "views": [
+   "top",
+   "reverse",
+   "edge",
+   "side",
+   "tumble1",
+   "tumble2",
+   "tumble3",
+   "tilt"
+  ],
+  "parts": [
+   "Mine body",
+   "Spikes"
+  ]
+ }
+}
