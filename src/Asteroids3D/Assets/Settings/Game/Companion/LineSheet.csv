@@ -115,7 +115,7 @@ RP6a,Stations & finds,station-arrived-repair-critical,,Repair crew,,"Get in the 
 RP6b,Stations & finds,station-arrived-repair-critical,,Repair crew,,"We're already carrying plates to the cradle, so stay there until the supply light says we're done.",In game,
 RP6c,Stations & finds,station-arrived-repair-critical,,Companion,any,"I drafted a farewell message on the way in, so sit still and let me delete it.",In game,
 RP6d,Stations & finds,station-arrived-repair-critical,,Companion,any,"The hull alarm is panicking enough for both of us, so let's stay put until it stops.",In game,
-AM3,Stations & finds,station-arrived-armory,bastion,Armory crew,,"One weapon, outsider. And keep your tinhead away from the racks.",Draft,Faction crew flavour: needs faction fact
+AM3,Stations & finds,station-arrived-armory,bastion,Armory crew,,"One weapon, outsider. And keep your wire-rat away from the racks.",Draft,Faction crew flavour: needs faction fact
 AM4,Stations & finds,station-arrived-armory,bastion,Companion,any,Charming service. Five stars.,Draft,Needs faction fact
 S7c,Elites,elite-announced,shoal,Companion,,That's the skipper. Every piece of that ship used to be somebody else's.,In game,
 SE4a,Elites,elite-announced,shoal,Elite,either,"You've cost this crew a lot of ships today, stranger. I figure yours about covers it.",In game,
@@ -131,8 +131,8 @@ VE2b,Elites,elite-announced,veil,Elite,either,Many instances spent on you. Value
 EW2a,Elites,elite-announced,veil,Companion,either,That one carries missiles. Get a rock between us and them and they'll lose track of us.,In game,Warning: the Veil elite fires lock-on missiles
 EW2b,Elites,elite-announced,veil,Companion,either,"Missiles can be shot down. If one's chasing us, turn and shoot it before it lands.",In game,Warning
 B5a,Elites,elite-announced,bastion,Companion,,"That's the clan champion. 99.9% chance they charge. The other 0.1%, they yell first, then charge.",In game,
-BE2a,Elites,elite-announced,bastion,Elite,either,"I'm champion of this clan. You fly well, outsider. Now show me it's you flying — not your tinhead.",In game,
-BE2b,Elites,elite-announced,bastion,Elite,either,You beat my clan with a tinhead whispering in your ear. Now beat me without it.,In game,
+BE2a,Elites,elite-announced,bastion,Elite,either,"I'm champion of this clan. You fly well, outsider. Now show me it's you flying — not your wind-up.",In game,
+BE2b,Elites,elite-announced,bastion,Elite,either,You beat my clan with a tin-mouth whispering in your ear. Now beat me without it.,In game,
 EW3a,Elites,elite-announced,bastion,Companion,either,"The champion throws concussion mines. Keep moving, and don't sit where they land.",In game,Warning: the Bastion boss fires concussion mines and rams
 EW3b,Elites,elite-announced,bastion,Companion,either,"He rams like the rest of them, only bigger. When he brakes, slide out of his line.",In game,Warning
 SE3,Elites,elite-beaten,shoal,Elite,,"Aw, hell. She was nearly paid off.",In game,
