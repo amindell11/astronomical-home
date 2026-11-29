@@ -1,0 +1,133 @@
+{
+ "wall-asteroid": {
+  "title": "WALL SEGMENT  /  (a) BRIDGED BETWEEN ASTEROIDS",
+  "sub": "An 8 u armoured span (4 ship lengths), its end pylons clamped into two of the game's asteroids.",
+  "size_u": [
+   21.7,
+   7.1,
+   6.8
+  ],
+  "size_ship_lengths": 10.9,
+  "tris": 11908,
+  "parts": [
+   "Wall span",
+   "Pylon A",
+   "Pylon B",
+   "Anchor clamps"
+  ]
+ },
+ "wall-deck": {
+  "title": "WALL SEGMENT  /  (b) ON A FLOATING DECK",
+  "sub": "The same 8 u span on a deck with short thruster struts underneath. Snaps end to end.",
+  "size_u": [
+   11.2,
+   3.6,
+   5.8
+  ],
+  "size_ship_lengths": 5.6,
+  "tris": 2316,
+  "parts": [
+   "Wall span",
+   "Pylon A",
+   "Pylon B",
+   "Deck"
+  ]
+ },
+ "wall-gate": {
+  "title": "WALL GATE SEGMENT  /  CLOSED",
+  "sub": "Two gate towers and a 6 u opening (3 ship widths) behind a two-leaf door, with wall stubs that meet the span.",
+  "size_u": [
+   15.8,
+   3.8,
+   6.6
+  ],
+  "size_ship_lengths": 7.9,
+  "tris": 3192,
+  "parts": [
+   "Gate tower A",
+   "Wall stub A",
+   "Gate tower B",
+   "Wall stub B",
+   "Door leaf A",
+   "Door leaf B",
+   "Deck A",
+   "Deck B"
+  ]
+ },
+ "wall-gate-open": {
+  "title": "WALL GATE SEGMENT  /  OPEN",
+  "sub": "The leaves slide into the towers so a garrison wave can fly out.",
+  "size_u": [
+   15.8,
+   3.8,
+   6.6
+  ],
+  "size_ship_lengths": 7.9,
+  "tris": 3192,
+  "parts": [
+   "Gate tower A",
+   "Wall stub A",
+   "Gate tower B",
+   "Wall stub B",
+   "Door leaf A",
+   "Door leaf B",
+   "Deck A",
+   "Deck B"
+  ]
+ },
+ "turret-asteroid": {
+  "title": "TURRET TOWER  /  (a) BOLTED ONTO AN ASTEROID",
+  "sub": "An armoured keep with a twin-gun head, base sunk into a 19 u asteroid and braced with girders.",
+  "size_u": [
+   21.8,
+   19.0,
+   26.3
+  ],
+  "size_ship_lengths": 10.9,
+  "tris": 7642,
+  "parts": [
+   "Keep",
+   "Flak A",
+   "Flak B",
+   "Turret head",
+   "Anchor girders"
+  ]
+ },
+ "turret-platform": {
+  "title": "TURRET TOWER  /  (b) ON A FLOATING PLATFORM",
+  "sub": "The same keep on a 19 u octagonal deck with corner pods and thruster struts.",
+  "size_u": [
+   20.9,
+   19.0,
+   15.1
+  ],
+  "size_ship_lengths": 10.4,
+  "tris": 2288,
+  "parts": [
+   "Keep",
+   "Flak A",
+   "Flak B",
+   "Turret head",
+   "Platform",
+   "Corner pod 1",
+   "Corner pod 2",
+   "Corner pod 3",
+   "Corner pod 4"
+  ]
+ },
+ "terrain-mine": {
+  "title": "TERRAIN MINE  /  SPIKED ROCK",
+  "sub": "A 3.8 u asteroid chunk driven through with Bastion spikes. The dashed ring is a placeholder 7 u damage radius.",
+  "size_u": [
+   6.9,
+   6.5,
+   4.6
+  ],
+  "size_ship_lengths": 3.4,
+  "tris": 3908,
+  "parts": [
+   "Spikes",
+   "Collar"
+  ]
+ }
+}
