@@ -5,14 +5,16 @@ Every companion, crew and enemy line lives in one file:
 
 ## Columns
 
-`ID, Category, Moment, Faction, Speaker, After, Line, Status, Notes`. The game reads ID, Moment, Faction, Speaker, After, Line and Status. Category and Notes are for people; the owner's grades live in Notes.
+`ID, Category, Moment, Faction, Speaker, After, Line, Status, Grade, Notes`. The game reads ID, Moment, Faction, Speaker, After, Line and Status. Category, Grade and Notes are for people.
 
+- **Grade:** the owner's letter grade for the line as worded now (`A+` to `F`), blank until graded. Rewording a line clears its grade.
 - **Status:** only `In game` rows load. `Later` waits for a feature the game doesn't have yet, and Notes says which. `Draft` is written but not signed off. `Cut` is retired, and the row stays.
 - **Faction:** blank means any sector.
 - **After:** blank opens the exchange. `any` follows any opening line from another speaker in the same moment and faction. An ID follows only that line. `either` can open, or follow an opening line from another speaker.
 - **Pools:** rows that share a moment, faction and speaker are interchangeable, and the game picks one at random.
 - **IDs** are never reused, even after a row is cut.
 - **Moment** must name a line slot on `CompanionLines.asset`. A row naming an unknown moment, or a reply that can never play, fails the load, and the line tests catch it.
+- **sector-entered** lines are the companion's alone. Enemies don't know the player has arrived yet (owner, 2026-11-28).
 
 The file is plain CSV: a cell with a comma, a quote or a line break is wrapped in double quotes, and a quote inside is doubled. Any `.csv` change runs the game's tests before it lands; the merge gate skips the run only for `.md` changes.
 
@@ -26,4 +28,4 @@ The file is plain CSV: a cell with a comma, a quote or a line break is wrapped i
 
 When the same row changed on both sides since the last sync, the session asks the owner which side wins. It never picks one quietly.
 
-Line-writing taste and the tone rules live in the owner's graded notes and the `feedback_lore_line_taste` memory. They aren't repeated here.
+Line-writing taste and the tone rules live in the owner's grades and notes and the `feedback_lore_line_taste` memory. They aren't repeated here.
