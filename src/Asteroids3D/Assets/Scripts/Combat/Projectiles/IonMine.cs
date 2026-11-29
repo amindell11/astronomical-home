@@ -9,10 +9,11 @@ namespace Combat.Projectiles
 {
     /// <summary>
     /// Slides out behind the carrier and settles as it arms, then goes off on an enemy in proximity
-    /// or at the fuse. The detonation stalls enemy ships only, and Virus and Static field share that stall.
+    /// or at the fuse. The detonation stalls enemy ships and kills their ordnance. Virus and the
+    /// Static field share the stall. The field kills ordnance that enters it.
     /// Design: arc #1775.
     /// </summary>
-    public class IonMine : Projectile<IonMine>, ITransientSpawner, IDetonating
+    public class IonMine : Projectile<IonMine>, IDamageable, ITransientSpawner, IDetonating
     {
         [Header("Drop")]
         [Tooltip("Distance from the hull's rear to where the mine settles.")]
@@ -34,6 +35,8 @@ namespace Combat.Projectiles
         [Stat, SerializeField] private IonStaticField fieldPrefab;
 
         private bool detonated;
+        private int carrierTeam;
+        private Ships.Ship carrier;
         private float sinceLaunch;
         private bool carryVirus;
         private bool carryField;
@@ -67,7 +70,10 @@ namespace Combat.Projectiles
             SimplePool<IonBlast>.Warm(blastPrefab);
             SimplePool<IonVirus>.Warm(virusPrefab);
             SimplePool<IonStaticField>.Warm(fieldPrefab);
+            DamageableColliders.Register(this, GetComponentsInChildren<Collider>(true));
         }
+
+        private void OnDestroy() => DamageableColliders.Unregister(this);
 
         public void Carry(bool virus, bool staticField)
         {
@@ -77,9 +83,10 @@ namespace Combat.Projectiles
 
         public override void Launch(Vector3 direction, Vector3 targetPoint)
         {
-            var carrier = AttackerShip;
+            carrier = AttackerShip;
             if (!carrier)
                 throw new InvalidOperationException("An ion mine drops behind a ship.");
+            carrierTeam = carrier.teamNumber;
             // The hull's heading, not the muzzle's: a turret mount aims the muzzle at the cursor.
             slideHeading = -Vector3.ProjectOnPlane(carrier.transform.up, GamePlane.Normal).normalized;
             var along = carrier.ShipRadius + (armingTime <= 0f ? dropGap : 0f);
@@ -91,8 +98,15 @@ namespace Combat.Projectiles
             base.Launch(direction, targetPoint);
         }
 
+        // Shots and concussion waves leave it; an enemy ion blast kills it.
+        internal override bool StruckByFire => false;
+
+        public float TakeDamage(in DamageInfo hit) => 0f;
+
         protected override void FixedUpdate()
         {
+            if (StepDead()) return;
+
             var wasArmed = Armed;
             sinceLaunch += Time.fixedDeltaTime;
             if (sinceLaunch >= fuseTime || Armed && EnemyInProximity())
@@ -118,7 +132,7 @@ namespace Combat.Projectiles
             var hitCount = Physics.OverlapSphereNonAlloc(transform.position, proximityRadius, buffer,
                 1 << LayerIds.Ship, QueryTriggerInteraction.Ignore);
             for (var i = 0; i < hitCount; i++)
-                if (IonStallLedger.TryEnemy(buffer[i], AttackerShip, out _)) return true;
+                if (IonStallLedger.TryEnemy(buffer[i], carrierTeam, out _)) return true;
             return false;
         }
 
@@ -130,8 +144,8 @@ namespace Combat.Projectiles
             if (detonated) return;
             detonated = true;
 
-            var ledger = new IonStallLedger(AttackerShip, blastPrefab.StallSeconds, blastPrefab.RepeatWindow,
-                blastPrefab.RepeatScale);
+            var ledger = new IonStallLedger(carrierTeam, carrier, blastPrefab.StallSeconds, blastPrefab.RepeatWindow,
+                blastPrefab.RepeatScale, blastPrefab.FizzleSeconds);
             var blast = SimplePool<IonBlast>.Get(blastPrefab, transform.position, Quaternion.identity);
             blast.Begin(ledger);
             Spawned?.Invoke(blast, blast.ReturnToPoolImmediate);
@@ -157,6 +171,7 @@ namespace Combat.Projectiles
             sinceLaunch = 0f;
             carryVirus = false;
             carryField = false;
+            carrier = null;
             slideHeading = Vector3.zero;
             launchSpeed = 0f;
         }

@@ -27,12 +27,14 @@ namespace Combat.Projectiles.Audio
         private void OnEnable()
         {
             missile.Launched += BeginFlight;
+            missile.Killed += StopFlight;
             missile.OnDetonated += PlayDetonation;
         }
 
         private void OnDisable()
         {
             missile.Launched -= BeginFlight;
+            missile.Killed -= StopFlight;
             missile.OnDetonated -= PlayDetonation;
             StopFlight();
         }

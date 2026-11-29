@@ -12,7 +12,8 @@ namespace Combat.Projectiles
     /// <summary>
     /// The once-per-mine rule: each ship is stalled once, so the blast, the field and the virus
     /// compose with no special case. It also counts the open blast and field, so the virus
-    /// knows when nothing more can catch a ship.
+    /// knows when nothing more can catch a ship. It carries the mine's team and fizzle time,
+    /// so the blast and field kill enemy ordnance.
     /// </summary>
     public sealed class IonStallLedger
     {
@@ -21,18 +22,23 @@ namespace Combat.Projectiles
         private readonly float stallSeconds;
         private readonly float repeatWindow;
         private readonly float repeatScale;
+        private readonly float fizzleSeconds;
+        private readonly Ship carrier;
         private readonly List<Ship> caught = new();
 
-        public IonStallLedger(Ship carrier, float stallSeconds, float repeatWindow, float repeatScale)
+        public IonStallLedger(int team, Ship carrier, float stallSeconds, float repeatWindow, float repeatScale,
+            float fizzleSeconds)
         {
-            if (!carrier) throw new ArgumentNullException(nameof(carrier));
-            Carrier = carrier;
+            Team = team;
+            this.carrier = carrier;
             this.stallSeconds = stallSeconds;
             this.repeatWindow = repeatWindow;
             this.repeatScale = repeatScale;
+            this.fizzleSeconds = fizzleSeconds;
         }
 
-        public Ship Carrier { get; }
+        // The carrier may die while its blast, field or virus still runs; the team outlives it.
+        public int Team { get; }
 
         public IReadOnlyList<Ship> Caught => caught;
 
@@ -42,7 +48,7 @@ namespace Combat.Projectiles
         {
             if (caught.Contains(ship)) return false;
             ship.Status.ApplyDiminishing(StatusEffect.Stalled, stallSeconds, repeatWindow, repeatScale);
-            Carrier.Words.Raise(StalledWord, ship.transform.position);
+            if (carrier) carrier.Words.Raise(StalledWord, ship.transform.position);
             caught.Add(ship);
             return true;
         }
@@ -56,14 +62,27 @@ namespace Combat.Projectiles
             OpenSources--;
         }
 
-        public static bool TryEnemy(Collider collider, Ship carrier, out Ship enemy)
+        public static bool TryEnemy(Collider collider, int team, out Ship enemy)
         {
             var hull = DamageableColliders.TryGet(collider, out var owner) ? owner as DamageController : null;
             enemy = hull ? hull.Ship : null;
-            if (!enemy) return false;
-            if (!carrier)
-                throw new InvalidOperationException("An ion mine looks for enemies without a carrier.");
-            return enemy != carrier && enemy.teamNumber != carrier.teamNumber;
+            return enemy && enemy.teamNumber != team;
         }
+
+        public static bool TryEnemyOrdnance(Collider collider, int team, out ProjectileBase ordnance)
+        {
+            ordnance = DamageableColliders.TryGet(collider, out var owner) ? owner as ProjectileBase : null;
+            if (!ordnance || ordnance.Dead)
+            {
+                ordnance = null;
+                return false;
+            }
+
+            var shooter = ordnance.Shooter as Ship;
+            // A shooter that is not a ship, or is gone, counts as an enemy.
+            return !shooter || shooter.teamNumber != team;
+        }
+
+        public void Kill(ProjectileBase ordnance) => ordnance.Kill(fizzleSeconds);
     }
 }

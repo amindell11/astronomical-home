@@ -122,6 +122,33 @@ namespace Tests.PlayMode.Weapons.Mods
         }
 
         [UnityTest]
+        public IEnumerator PointDefence_TheBoltFliesThroughADeadMissile()
+        {
+            var (missile, bolt) = HeadOn(pointDefence: true);
+            var blast = TestAssets.Load<IonBlast>("Assets/Prefabs/Weapons/Projectiles/IonBlast.prefab");
+            Assert.IsNotNull(blast);
+            var fizzle = blast.FizzleSeconds;
+            var detonated = false;
+            missile.OnDetonated += _ => detonated = true;
+            missile.Kill(fizzle);
+
+            var toward = bolt.GetComponent<Rigidbody>().linearVelocity;
+            var along = Vector3.Dot(missile.transform.position - bolt.transform.position, toward.normalized);
+            Assert.That(along / toward.magnitude, Is.LessThan(fizzle), "test premise: the bolt passes before fizzle");
+
+            var steps = Mathf.FloorToInt(fizzle / Time.fixedDeltaTime);
+            yield return StepWhile(() => bolt.gameObject.activeSelf && missile.gameObject.activeSelf &&
+                Vector3.Dot(bolt.transform.position - missile.transform.position, toward) < 2f, steps);
+
+            Assert.IsTrue(missile.Dead);
+            Assert.IsTrue(missile.gameObject.activeSelf, "the bolt did not destroy it");
+            Assert.IsFalse(detonated, "a dead missile does not detonate");
+            Assert.IsTrue(bolt.gameObject.activeSelf, "the bolt did not spend itself");
+            Assert.Greater(Vector3.Dot(bolt.transform.position - missile.transform.position, toward), 0f,
+                "the bolt passed through it");
+        }
+
+        [UnityTest]
         public IEnumerator RipperSlugs_FlyThroughAnEnemyMissile()
         {
             var (missile, slug) = HeadOn<Rippers>(RippersPath, null);

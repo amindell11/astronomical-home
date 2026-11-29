@@ -69,7 +69,7 @@ namespace Combat.Projectiles
 
             for (var i = 0; i < hitCount; i++)
             {
-                if (!IonStallLedger.TryEnemy(buffer[i], ledger.Carrier, out var ally)) continue;
+                if (!IonStallLedger.TryEnemy(buffer[i], ledger.Team, out var ally)) continue;
                 if (ally.teamNumber != source.teamNumber) continue;
                 ledger.TryStall(ally);
                 if (ledger.Caught.Count >= maxShips) return;
