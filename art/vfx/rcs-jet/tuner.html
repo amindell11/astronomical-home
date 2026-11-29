@@ -1,0 +1,206 @@
+<title>RCS Jet Tuner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: instrument bench. Live previews on the left, knob rack on the right, export at the bottom. */
+:root{
+  --void:#0b0d16; --panel:#131726; --line:#232a40; --ink:#dfe4f2; --dim:#8a93ad; --accent:#2bd2f7;
+  --display:"Rajdhani",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+body{background:var(--void);color:var(--ink);font-family:var(--display);font-size:15px;margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+h1{font-size:28px;font-weight:700;letter-spacing:.02em;margin:0}
+.sub{color:var(--dim);margin:4px 0 18px;max-width:72ch}
+.bench{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
+@media (max-width:900px){.bench{grid-template-columns:minmax(0,1fr)}}
+.stage{display:flex;flex-wrap:wrap;gap:14px}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:6px;min-width:0}
+figcaption{color:var(--dim);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+canvas{display:block;max-width:100%;image-rendering:auto}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+button,select{font:600 14px var(--display);letter-spacing:.04em;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:7px 12px;cursor:pointer}
+button:hover,select:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{background:var(--accent);color:var(--void);border-color:var(--accent)}
+.rack{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.group{color:var(--accent);font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin-top:10px}
+.group:first-child{margin-top:0}
+.knob{display:grid;grid-template-columns:1fr 54px;gap:2px 8px;align-items:center}
+.knob label{font-size:14px}
+.knob .v{font:500 12px var(--mono);color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.knob input{grid-column:1/-1;width:100%;accent-color:var(--accent)}
+.knob small{grid-column:1/-1;color:var(--dim);font-size:12px;margin-top:-2px}
+pre{font:12px/1.5 var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;overflow-x:auto;margin:8px 0 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.meter{font:12px var(--mono);color:var(--dim)}
+@media (prefers-reduced-motion:reduce){.motion-note{display:block}}
+.motion-note{display:none;color:var(--dim);font-size:13px}
+</style>
+<h1>RCS Jet Tuner</h1>
+<p class="sub">The engine flame drawing, reshaped into a gas jet: narrow at the nozzle, wide and wispy at the end. <b>Side view</b> is the jet seen from the side (strafe and turn jets). <b>Roll jet from above</b> is the same jet fired straight up from a wing and seen by the game camera: a round glow when level, a short wide plume as the ship banks. When it looks right, copy the settings block at the bottom and send it to Claude.</p>
+<div class="bench">
+ <div>
+  <div class="stage">
+   <figure><figcaption>Side view</figcaption><canvas id="big" width="256" height="320" style="width:256px;height:320px"></canvas></figure>
+   <figure><figcaption>Roll jet from above</figcaption><canvas id="bank" width="360" height="320" style="width:360px"></canvas><span class="meter" id="banknote"></span></figure>
+   <figure><figcaption>Game size</figcaption><canvas id="tiny" width="120" height="107" style="width:120px"></canvas><span class="meter">about in-game pixels</span></figure>
+  </div>
+  <div class="controls">
+   <button id="thrust" type="button">Hold to fire</button>
+   <button id="auto" type="button" class="on">Auto fire: on</button>
+   <button id="roll" type="button" class="on">Auto roll: on</button>
+   <label class="row">Bank <input id="bankdeg" type="range" min="0" max="35" step="0.5" value="35"> <span class="meter" id="bankv">35°</span></label>
+   <select id="faction" aria-label="Flame colour">
+    <option value="#2bd2f7">Bastion</option><option value="#fe861a">Shoal</option><option value="#a8f63b">Veil</option><option value="#7ec2ec">Player</option>
+   </select>
+   <button id="reset" type="button">Reset knobs</button>
+  </div>
+  <p class="motion-note">Your system asks for reduced motion, so the jet steps only while you hold Fire and the bank follows the slider.</p>
+  <div class="row"><button id="copy" type="button">Copy settings</button><span class="meter" id="copied"></span></div>
+  <pre id="out"></pre>
+ </div>
+ <div class="rack" id="rack"></div>
+</div>
+<script>
+const DEF=/*SETTINGS*/{"length": 1, "width": 1, "nozzle": 0.31, "flareCurve": 0.3, "endRound": 0.34, "headRound": 0.05, "notches": 1, "notchDepth": 0.2, "wisp": 1.37, "midWidth": 0.3, "midLength": 1, "coreWidth": 0.16, "coreLength": 0.9, "rimShade": 0.49, "rimAlpha": 0.17, "midAlpha": 0.8, "tailFade": 0.63, "soft": 3.25, "glow": 0.54, "glowRadius": 5, "fps": 15, "frames": 8, "randomOrder": 1, "lengthWobble": 0.09, "widthWobble": 0, "igniteTime": 0.02, "cutoffTime": 0.18, "jetLength": 150}/*END*/;
+const KNOBS=[
+ ['Shape'],
+ ['length','Length',.3,1,.01,'Jet length in the frame.'],
+ ['width','End width',.2,1,.005,'Width at the wide end.'],
+ ['nozzle','Nozzle width',.05,1,.01,'Width at the nozzle, as a share of the end width. 1 is a straight tube.'],
+ ['flareCurve','Flare curve',.3,2.5,.05,'Below 1 opens out early (trumpet). Above 1 stays thin, then opens late.'],
+ ['endRound','End roundness',0,.6,.01,'0 is a flat cut-off end, higher is a rounder cloud end.'],
+ ['headRound','Nozzle rounding',.01,.3,.01,''],
+ ['notches','Ragged bites per side',0,8,1,''],
+ ['notchDepth','Bite depth',0,.7,.01,''],
+ ['wisp','Wispy tail',0,1.5,.01,'Bites get deeper toward the end, so the tail breaks up.'],
+ ['Bands'],
+ ['midWidth','Mid band width',.3,.95,.01,'Share of the rim band.'],
+ ['midLength','Mid band length',.3,1,.01,''],
+ ['coreWidth','Core width',.1,.8,.01,''],
+ ['coreLength','Core length',.1,.9,.01,''],
+ ['rimShade','Rim darkness',.2,1,.01,'Lower is darker.'],
+ ['rimAlpha','Rim opacity',.1,1,.01,''],
+ ['midAlpha','Mid opacity',.2,1,.01,''],
+ ['tailFade','Tail fade',0,1,.01,'How much the jet thins to nothing toward the end. Higher is more gas-like.'],
+ ['soft','Edge softness',0,6,.05,'0 is a hard cel edge. Higher is more diffuse.'],
+ ['Glow'],
+ ['glow','Glow strength',0,1.5,.01,''],
+ ['glowRadius','Glow radius',2,30,1,''],
+ ['Motion'],
+ ['fps','Frame rate',4,24,1,'Steps per second.'],
+ ['frames','Drawings in the loop',2,16,1,''],
+ ['randomOrder','Random order',0,1,1,'1 picks a random drawing each step instead of looping.'],
+ ['lengthWobble','Length wobble',0,.3,.01,'Random length change per step.'],
+ ['widthWobble','Width wobble',0,.3,.01,''],
+ ['Firing'],
+ ['igniteTime','Ignition grow (s)',0,.4,.01,''],
+ ['cutoffTime','Cutoff shrink (s)',0,.6,.01,''],
+ ['jetLength','Preview size (px)',60,220,1,'Preview only: full jet length in the roll view.'],
+];
+let K={...DEF};
+const W=128,H=160,SS=2;
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function zig(seed,amp,count){const r=rng(seed),ph=r(),k=Math.max(count,0)*(0.8+0.45*r()),jit=[];for(let i=0;i<64;i++)jit.push(r());
+ return y=>{if(count<=0||amp<=0)return 0;const u=y*k+ph,i=((Math.floor(u)%64)+64)%64,f=u-Math.floor(u),s=f*f*(3-2*f);return -amp*(jit[i]*(1-s)+jit[(i+1)%64]*s)}}
+// Half-width of the jet at distance y from the nozzle: narrow nozzle, flaring cone, rounded cloud end.
+function profile(y,L,rt){if(y>L||L<=0)return 0;const t=y/L,top=Math.sqrt(Math.min(y/rt,1));
+ const cone=K.nozzle+(1-K.nozzle)*Math.pow(t,K.flareCurve),c=K.endRound;
+ const cap=c>0&&t>1-c?Math.sqrt(Math.max(0,1-Math.pow((t-(1-c))/c,2))):1;return top*cone*cap}
+function hexrgb(h){return[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255)}
+function setup(f,col){
+ const r=rng(9001+f*7919),lw=1+(r()*2-1)*K.lengthWobble,ww=1+(r()*2-1)*K.widthWobble,base=hexrgb(col);
+ const cRim=base.map(c=>c*K.rimShade),cMid=base.map(c=>Math.min(1,c*1.05+.12)),cCore=base.map(c=>Math.min(1,.75+c*.3));
+ const bands=[[1,1,1,K.notchDepth,cRim,K.rimAlpha,1],[K.midWidth,K.midLength,.8,K.notchDepth,cMid,K.midAlpha,2],[K.coreWidth,K.coreLength,.6,K.notchDepth*.7,cCore,1,3]];
+ const Lb=K.length*lw;
+ const Z=bands.map(b=>[zig(b[6]*97+f*13+1,b[3],K.notches),zig(b[6]*97+f*13+2,b[3],K.notches)]);
+ const row=y=>{const t=Math.min(y/Lb,1),wz=1+K.wisp*3*t;
+  return bands.map((b,i)=>[profile(y,Lb*b[1],K.headRound*b[2])*K.width*ww*b[0],Math.max(-.95,Z[i][0](y)*wz),Math.max(-.95,Z[i][1](y)*wz)])};
+ const fade=y=>1-K.tailFade*Math.pow(Math.min(y/Lb,1),1.5);
+ return{bands,Lb,row,fade}}
+function mix(M,bands,d,o){let R=0,G=0,B=0,A=0;
+ for(let i=0;i<3;i++){const m=M[i];if(m<=0)continue;const c=bands[i][4];R=R*(1-m)+c[0]*m;G=G*(1-m)+c[1]*m;B=B*(1-m)+c[2]*m;A=Math.max(A*(1-m),m*bands[i][5])}
+ d[o]=R*255;d[o+1]=G*255;d[o+2]=B*255;d[o+3]=A*255}
+function drawFrame(f,col){ // side view, one drawing, W x H
+ const S=setup(f,col),w=W*SS,h=H*SS,img=new ImageData(w,h),d=img.data,soft=Math.max(.35,K.soft*SS),M=[0,0,0];
+ for(let py=0;py<h;py++){const y=py/h,P=S.row(y),fd=S.fade(y);
+  for(let px=0;px<w;px++){const x=(px/w-.5)*2;
+   for(let i=0;i<3;i++){M[i]=0;const p=P[i][0];if(p<=0)continue;const l=-(p+P[i][1]*p),rr=p+P[i][2]*p;
+    const e=Math.min((x-l)*w/2,(rr-x)*w/2,(S.Lb*S.bands[i][1]-y)*h);M[i]=Math.min(1,Math.max(0,e/soft+.5))*fd}
+   mix(M,S.bands,d,(py*w+px)*4)}}
+ const hi=document.createElement('canvas');hi.width=w;hi.height=h;hi.getContext('2d').putImageData(img,0,0);
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(hi,0,0,W,H);return c}
+// The same jet as a solid of revolution along its real axis, seen from above at a bank angle.
+const BW=300,BH=200,NX=70,NY=100,SL=30;
+function drawBank(f,col,deg,ls,ws){
+ const S=setup(f,col),c=document.createElement('canvas');c.width=BW;c.height=BH;const img=new ImageData(BW,BH),d=img.data;
+ const h0=K.jetLength/K.length,hw=h0*W/H/2*ws,s=Math.sin(deg*Math.PI/180),soft=Math.max(.35,K.soft*h0/H),M=[0,0,0];
+ const sl=[];for(let j=0;j<SL;j++){const y=(j+.5)/SL*S.Lb,P=S.row(y);
+  sl.push({x:NX+y*ls*h0*s,fd:S.fade(y),r:P.map(p=>p[0]*(1+(p[1]+p[2])/2)*hw)})}
+ for(let py=0;py<BH;py++)for(let px=0;px<BW;px++){M[0]=M[1]=M[2]=0;
+  for(const q of sl){const dx=px-q.x,dy=py-NY,dist=Math.sqrt(dx*dx+dy*dy);
+   for(let i=0;i<3;i++){if(q.r[i]<=0)continue;const m=Math.min(1,Math.max(0,(q.r[i]-dist)/soft+.5))*q.fd;if(m>M[i])M[i]=m}}
+  mix(M,S.bands,d,(py*BW+px)*4)}
+ c.getContext('2d').putImageData(img,0,0);return c}
+let cache=[],cacheKey='';
+function frames(col){const key=JSON.stringify(K)+col;if(key!==cacheKey){cache=[];for(let f=0;f<K.frames;f++)cache.push(drawFrame(f,col));cacheKey=key}return cache}
+function blit(ctx,img,x,y,w,h,col,scale){ // glow then jet
+ if(K.glow>0){ctx.save();ctx.globalCompositeOperation='lighter';ctx.shadowColor=col;ctx.shadowBlur=K.glowRadius*scale;
+  const n=Math.ceil(K.glow*2);ctx.globalAlpha=Math.min(1,K.glow/n*1.2);for(let i=0;i<n;i++){ctx.shadowOffsetX=10000;ctx.drawImage(img,x-10000,y,w,h)}ctx.restore()}
+ ctx.drawImage(img,x,y,w,h)}
+const big=document.getElementById('big').getContext('2d'),bank=document.getElementById('bank').getContext('2d'),tiny=document.getElementById('tiny').getContext('2d');
+let thrusting=false,held=false,auto=true,roll=true,env=0,step=0,lastStep=0,seq=0,autoT=0,rollT=0,bankKey='',bankImg=null;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce){auto=false;roll=false}
+const bankEl=document.getElementById('bankdeg');
+function wing(ctx,deg){ // a plain wing slab, narrowing as it banks, nozzle near its edge
+ const cw=Math.cos(deg*Math.PI/180),x1=NX+14*cw,x0=x1-150*cw;
+ ctx.fillStyle='#39415a';ctx.fillRect(x0,20,x1-x0,160);ctx.fillStyle='#4b5573';ctx.fillRect(x0,20,(x1-x0)*.5,160);
+ ctx.fillStyle='#1a1f30';ctx.beginPath();ctx.arc(NX,NY,5,0,7);ctx.fill()}
+function tick(now){
+ const dt=Math.min(.05,(now-(tick.t||now))/1000);tick.t=now;
+ if(auto){autoT=(autoT+dt)%3.2;thrusting=autoT<1.6||(autoT>2.1&&autoT<2.8)}else thrusting=held;
+ if(roll){rollT=(rollT+dt)%6;const u=rollT/6,v=u<.5?u*2:2-u*2;bankEl.value=Math.round(35*(.5-.5*Math.cos(v*Math.PI))*2)/2}
+ const deg=+bankEl.value;document.getElementById('bankv').textContent=deg+'°';
+ const tgt=thrusting?1:0,tc=thrusting?K.igniteTime:K.cutoffTime;env=tc<=0?tgt:env+Math.sign(tgt-env)*Math.min(Math.abs(tgt-env),dt/tc);
+ if(now-lastStep>1000/K.fps&&(!reduce||held)){lastStep=now;step++;const N=K.frames;seq=K.randomOrder?Math.floor(Math.random()*N):step%N}
+ const col=document.getElementById('faction').value,fs=frames(col),ls=env,ws=Math.sqrt(env),f=seq%fs.length;
+ big.fillStyle='#0b0d16';big.fillRect(0,0,256,320);
+ if(ls>0.01){const w=256*ws,h=320*ls;blit(big,fs[f],128-w/2,24,w,h*.92,col,2)}
+ const key=cacheKey+'|'+f+'|'+deg+'|'+env.toFixed(2);
+ if(key!==bankKey){bankKey=key;bankImg=ls>0.01?drawBank(f,col,deg,ls,ws):null}
+ bank.fillStyle='#0b0d16';bank.fillRect(0,0,360,320);bank.save();bank.scale(1.2,1.2);bank.translate(0,33);wing(bank,deg);
+ if(bankImg)blit(bank,bankImg,0,0,BW,BH,col,1);bank.restore();
+ const pct=Math.round(Math.sin(deg*Math.PI/180)*100);
+ document.getElementById('banknote').textContent=deg===0?'level: you look straight down the jet':'bank '+deg+'°: jet shows at '+pct+'% of its length';
+ const z=24/K.jetLength;tiny.fillStyle='#0b0d16';tiny.fillRect(0,0,120,107);tiny.imageSmoothingQuality='high';
+ tiny.save();tiny.translate(60-NX*z,53-NY*z);tiny.scale(z,z);wing(tiny,deg);if(bankImg)blit(tiny,bankImg,0,0,BW,BH,col,1);tiny.restore();
+ requestAnimationFrame(tick)}
+// knobs
+const rack=document.getElementById('rack'),inputs={};
+for(const k of KNOBS){if(k.length===1){const g=document.createElement('div');g.className='group';g.textContent=k[0];rack.append(g);continue}
+ const [id,label,min,max,st,help]=k,wrap=document.createElement('div');wrap.className='knob';
+ wrap.innerHTML=`<label for="k-${id}">${label}</label><span class="v" id="v-${id}"></span><input id="k-${id}" type="range" min="${min}" max="${max}" step="${st}">${help?`<small>${help}</small>`:''}`;
+ rack.append(wrap);const inp=wrap.querySelector('input');inputs[id]=inp;inp.value=K[id];
+ inp.addEventListener('input',()=>{K[id]=+inp.value;sync()})}
+function fmt(v){return Number.isInteger(v)?String(v):v.toFixed(Math.abs(v)<1?3:2).replace(/0+$/,'').replace(/\.$/,'')}
+function sync(){for(const id in inputs){document.getElementById('v-'+id).textContent=fmt(K[id])}
+ document.getElementById('out').textContent='# rcs jet settings\n'+Object.entries(K).map(([k,v])=>`${k} = ${fmt(v)}`).join('\n');
+ try{localStorage.setItem('rcsJetK',JSON.stringify(K))}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem('rcsJetK')||'null');if(s){K={...DEF,...s};for(const id in inputs)inputs[id].value=K[id]}}catch(e){}
+sync();
+document.getElementById('reset').onclick=()=>{K={...DEF};for(const id in inputs)inputs[id].value=K[id];sync()};
+const tb=document.getElementById('thrust'),ab=document.getElementById('auto'),rb=document.getElementById('roll');
+function setAuto(v){auto=v;ab.classList.toggle('on',v);ab.textContent='Auto fire: '+(v?'on':'off')}
+function setRoll(v){roll=v;rb.classList.toggle('on',v);rb.textContent='Auto roll: '+(v?'on':'off')}
+setAuto(auto);setRoll(roll);
+ab.onclick=()=>setAuto(!auto);rb.onclick=()=>setRoll(!roll);
+bankEl.addEventListener('input',()=>setRoll(false));
+const press=v=>{held=v;tb.classList.toggle('on',v);if(v)setAuto(false)};
+tb.addEventListener('pointerdown',e=>{e.preventDefault();press(true)});['pointerup','pointerleave','pointercancel'].forEach(t=>tb.addEventListener(t,()=>press(false)));
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&e.target.tagName!=='INPUT'){e.preventDefault();press(true)}});
+addEventListener('keyup',e=>{if(e.code==='Space')press(false)});
+document.getElementById('copy').onclick=async()=>{const t=document.getElementById('out').textContent,m=document.getElementById('copied');
+ try{await navigator.clipboard.writeText(t);m.textContent='Copied'}catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById('out'));const s=getSelection();s.removeAllRanges();s.addRange(r);m.textContent='Selected: press Ctrl+C'}};
+requestAnimationFrame(tick);
+</script>
