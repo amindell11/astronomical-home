@@ -669,6 +669,9 @@ namespace Tests.PlayMode.Weapons
             Assert.IsFalse(missile.Dead, "a missile from the carrier's team is untouched");
             Assert.IsTrue(missile.IsTracking);
 
+            // Pure pursuit has already lined it up; move the target so steering has to show.
+            var side = Quaternion.AngleAxis(-missile.seekerConeAngle * 0.25f, GamePlane.Normal) * missile.rb.linearVelocity.normalized;
+            Park(target, missile.transform.position + side * missile.MaxDistance * 0.5f);
             var before = Vector3.Dot(missile.rb.linearVelocity.normalized, Toward(missile, target));
             var turned = false;
             var steps = Mathf.CeilToInt(blastSpec.FizzleSeconds / Time.fixedDeltaTime);
