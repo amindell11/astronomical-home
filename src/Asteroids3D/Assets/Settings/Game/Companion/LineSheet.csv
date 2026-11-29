@@ -2,21 +2,15 @@ ID,Category,Moment,Faction,Speaker,After,Line,Status,Grade,Notes
 S1a,Sector entry,sector-entered,shoal,Companion,,"The Shoal will greet us like old friends, right up until they start stripping the ship for parts.",In game,,
 S1b,Sector entry,sector-entered,shoal,Companion,,See those wrecks? Some of these scrappers are the ones who shot them down.,Later,,Needs wrecks in game
 S3a,Sector entry,sector-entered,shoal,Companion,,"Let's keep moving. Out here, anything that lingers long enough gets claimed as salvage.",In game,,
-VE0a,Sector entry,sector-entered,veil,Enemy,,Unscheduled arrival logged. One human heartbeat detected. Hold course for intake.,Cut,B-,nothing jups out as immediately wrong but it doesnt make me feel anythign | Cut: owner 2026-11-28
-VE0b,Sector entry,sector-entered,veil,Enemy,,Foreign hull. Single occupant. No witnesses logged. Recommend prompt inclusion.,Cut,,same as prev | Cut: owner 2026-11-28
-V2a,Sector entry,sector-entered,veil,Companion,,Stay sharp. The first sign of the Veil is usually them already being too close.,Cut,,"Cut: same lesson as V2b, pool thinning 2026-11-23"
 V2b,Sector entry,sector-entered,veil,Companion,,Don't trust a clear scanner out here. The Veil don't show up until they're already on top of us.,In game,,
 B1a,Sector entry,sector-entered,bastion,Companion,,"Fair warning: we're in Bastion territory, and they hate robots. I am, unfortunately, a robot.",In game,,
 B1b,Sector entry,sector-entered,bastion,Companion,,"Around here they call robots 'tinheads.' It's meant as an insult, in case the tone doesn't make that obvious.",In game,,
 B2a,Sector entry,sector-entered,bastion,Companion,,"We're in Bastion space now. At least here, no one will sneak up on us.",In game,,Prereq #1844: play only when the previous sector was Veil (owner 2026-11-28)
-B2b,Sector entry,sector-entered,bastion,Companion,,"If a Bastion pilot hails us, you'll get the name, the clan, and the grievance. In that order.",Cut,,"Cut: the introduction ritual should happen, not be promised in a line - owner 2026-11-23. See BR1c"
 B0,Sector entry,sector-entered,bastion,Companion,,"We're in Bastion territory, so watch out for meatheads with something to prove — although knowing them, they'll find us first.",In game,,
 SR1a,Combat start,combat-start,shoal,Rival,,"Well, looky here! Form up, boys, and shoot careful. That engine's worth more running.",In game,,
-SR1b,Combat start,combat-start,shoal,Rival,,"Are you lost, friend? 'Cause that ship sure looks ready to be found.",Cut,,"Cut: lost/found pun did not land, owner 2026-11-23"
 SE2,Combat start,combat-start,shoal,Rival,,"Easy now, friend. Set her down gentle and nobody's gotta scratch the paint.",In game,,
 SE1,Combat start,combat-start,shoal,Rival,,"Nothing personal, stranger. Just reckon I need those parts more than you do.",In game,,
 SR2a,Combat start,combat-start,shoal,Companion,any,He sounds happy... must have already picked which parts he wants.,In game,,
-SR2c,Combat start,combat-start,shoal,Companion,any,"Friendly as that sounded, he does still intend to rob us.",Cut,,"Cut: telling version of SR2a/SR2b, pool thinning 2026-11-23"
 SR2b,Combat start,combat-start,shoal,Companion,any,Hear that? He's already spent the money.,In game,,
 S6b,Combat start,combat-start,shoal,Companion,any,Poor scrappers think they hit the jackpot. Almost hate to ruin their day.,In game,,
 SC1a,Combat start,combat-start,shoal,Cat,any,Mrrp?,In game,,
@@ -62,19 +56,14 @@ BM2a,Leader down,rival-fell,bastion,Companion,any,I don't think they're too happ
 S4a,Death sting,death,shoal,Companion,,Eh. It was mostly junk anyway.,In game,,
 S4b,Death sting,death,shoal,Companion,,Honestly? They needed the ship more.,In game,,
 S5a,Death sting,death,shoal,Companion,,I can hear them pricing us.,In game,,
-SC4a,Death sting,death,shoal,Cat,S5a,Mrrp!,Cut,,Cut in death audit: a reply 4s after death is never read. Cat survival lives at SC5b/SC5c
 VE1a,Death sting,death,veil,Enemy,,Vessel: discard. Pilot: retain.,In game,,
 VE1b,Death sting,death,veil,Enemy,,Resistance concluded. Pilot recoverable. Schedule joining.,In game,,
-V3,Death sting,death,veil,Companion,any,That's why I hate those guys. They'd bolt you into a ship and call it an upgrade.,Cut,,"Cut at death, rehomed as RD2 at run-start.after-death"
 V4,Death sting,death,veil,Companion,,Never even saw them. Typical.,In game,,
 V0,Death sting,death,veil,Companion,,I hate those guys. That's not a figure of speech.,In game,,Replaced *shudders in robot* — see notes below
-V9a,Death sting,death,veil,Companion,,"I'd rather have gone down with the ship than hand you over to them, for the record.",Cut,,"Superseded by RD1 - too emotional for death, gallows version lives in the hangar"
 B3a,Death sting,death,bastion,Companion,,Beaten by a man who polishes his guns.,In game,,
 B4,Death sting,death,bastion,Companion,,He'll brag about this tonight. Loudly.,In game,,
 B8,Death sting,death,bastion,Companion,,They do say the Bastion like a close fight. That was closer than I needed.,Later,,Ram deaths only
 BE1a,Death sting,death,bastion,Enemy,,"That's how the Bastion fight. Next time, show some respect.",In game,,
-B9a,Death sting,death,bastion,Companion,BE1a,"Respect. I'll make a note of it, right under 'killed us.'",Cut,,"Cut at death, rehomed as RD5 at run-start.after-death"
-BE1b,Death sting,death,bastion,Enemy,,Now you know whose space this is. Show some respect next time.,Cut,,"Cut: shares 'show some respect' tail with BE1a, pool thinning 2026-11-23"
 DC1a,Death sting,death.crash,,Companion,,That rock was there the whole time. I want that on the record.,Later,,Needs PR #1688 (crash and self-kill death slots)
 DC1b,Death sting,death.crash,,Companion,,You really survived all that just to lose to a rock.,Later,,Needs PR #1688 (crash and self-kill death slots)
 DC1c,Death sting,death.crash,,Companion,,"An asteroid. Undefeated, apparently.",Later,,Needs PR #1688 (crash and self-kill death slots)
