@@ -6,6 +6,7 @@ namespace Combat.Projectiles
     {
         float Radius { get; }
         float MaxRadius { get; }
+        bool Pulls { get; }
         event Action Begun;
     }
 }

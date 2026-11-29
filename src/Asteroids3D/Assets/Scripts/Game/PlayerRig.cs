@@ -317,11 +317,18 @@ namespace Game
             if (!observer) return;
 
             observer.SetSubject(Player.transform, Player.Rigidbody, newHull: Player, newDamage: Player.Damage, newShake: Player.Shake);
+            Player.Lock.LimitLockStartsTo(OnScreen);
             var screenFlight = Player.Flight as PlayerFlight;
             if (screenFlight)
                 screenFlight.SetScreenToGamePlane(pos =>
                     GamePlane.ProjectOntoPlane(observer.Cam.ScreenToWorldPoint(pos))
                     + GamePlane.Origin);
+        }
+
+        private bool OnScreen(Vector3 world)
+        {
+            var view = observer.Cam.WorldToViewportPoint(world);
+            return view.z > 0f && view.x is >= 0f and <= 1f && view.y is >= 0f and <= 1f;
         }
 
         // The overlay instance persists across player rebuilds and loadout changes; re-Initialize
@@ -346,7 +353,7 @@ namespace Game
         {
             var flight = Player.Flight as PlayerFlight;
             return new HudBinding(Player, Player.Damage, Player.Weapons ? Player.Weapons.ReadoutContext : null, Tally,
-                Mods, flight ? flight.playerInput : null, Player.Keystone.DisplayName, Player.Keystone.Icon);
+                Mods, Player, flight ? flight.playerInput : null, Player.Keystone.DisplayName, Player.Keystone.Icon);
         }
 
         private void WirePlayerDeath()

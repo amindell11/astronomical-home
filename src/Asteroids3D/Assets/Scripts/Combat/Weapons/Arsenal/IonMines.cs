@@ -9,7 +9,7 @@ namespace Combat.Weapons.Arsenal
 {
     /// <summary>
     /// Drops one ion mine at a time, with the Virus and Static field mods.
-    /// An AI fires it only with a target inside the blast.
+    /// An AI drops it only with its target inside the lay range; its pilot picks the moment.
     /// </summary>
     public class IonMines : WeaponBase<IonMine>
     {
@@ -18,6 +18,10 @@ namespace Combat.Weapons.Arsenal
 
         [Header("Static field")]
         [SerializeField] private WeaponBehaviourMod staticField;
+
+        [Header("AI")]
+        [Tooltip("An AI carrier drops a mine only with its target this close.")]
+        [Stat, SerializeField, Min(0f)] private float layRange = 25f;
 
         [Header("Conditions")]
         [Stat, SerializeField] private Rounds rounds;
@@ -28,6 +32,8 @@ namespace Combat.Weapons.Arsenal
         public override bool AutoFire => false;
         public override bool IsOrdnance => true;
         public Rounds Rounds => rounds;
+        public bool Live => live;
+        public float LayRange => layRange;
         protected override WeaponCondition[] AuthoredConditions => new WeaponCondition[] { rounds, cooldown };
         public float BlastRadius => projectilePrefab.BlastPrefab.MaxRadius;
         public float StallSeconds => projectilePrefab.BlastPrefab.StallSeconds;
@@ -56,7 +62,7 @@ namespace Combat.Weapons.Arsenal
         public override bool CanFire() => !live && base.CanFire();
 
         public override bool InEnvelope(in TargetingContext context) =>
-            context.distanceToTarget <= BlastRadius;
+            context.distanceToTarget <= layRange;
 
         public override bool HoldTrigger(TargetingContext context) =>
             CanFire() && InEnvelope(in context);

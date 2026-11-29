@@ -26,6 +26,7 @@ namespace Combat.Projectiles
 
         public float Radius => radius;
         public float MaxRadius => maxRadius;
+        public bool Pulls => false;
         public float StallSeconds => stallSeconds;
         internal float ExpandSpeed => expandSpeed;
         internal float RepeatWindow => repeatWindow;

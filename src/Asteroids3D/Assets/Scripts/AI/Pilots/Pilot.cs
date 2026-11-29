@@ -14,7 +14,7 @@ namespace AI.Pilots
 {
     /// <summary>The one scripted opponent component: target validity, the 5 Hz recompute cache, the missile evasion blended over the law, and the border tangent-steer world-velocity pack. The matrix lane Configures a pinned target and flies <see cref="OpponentArchetype"/>; an authored pilot flies their defaults and can instead track the context's enemy.
     /// With that enemy gone, a live-targeting pilot roams around its last live position (the wreck) through held waypoints. A lost enemy, still alive and not concealed, is circled for its laps and then recalled once. A dead one is circled only when the temper circles the wreck, then wanders, and otherwise wanders from the start.
-    /// A pilot with tactics settings never reads <c>archetype</c>. Its temper names its home tactic, how it roams, and what it does when hurt. <see cref="TacticRules"/> picks the tactic from the ship's situation, and the ship flies one of the same laws through the same evasion and border pack. A ship that jumps out flees past the border and asks to jump beyond its temper's distance. A temper that ambushes cloaks and strikes when its keystone is ready, and one that holds the line keeps its place beside its leader. A minion whose leader is gone flies its wounded response, or regroups when its temper says so: it flees guns cold and asks to jump past its temper's distance. A minion that regroups or jumps out keeps fleeing the target's last live position while the target is out of sight. A ship in a wave play first asks the play for its job, and flies its own tactic only when the play gives none; the wave director advances the play. Every job, a play's included, flies through the pilot's reflexes: missile evasion and the border steer, which a station takes as a weakened hold instead. An owner's route (<see cref="SteerTo"/>) overrides every job. A limping ship never uses its keystone, and a ship on a formation station uses it only when its job presses it.</summary>
+    /// A pilot with tactics settings never reads <c>archetype</c>. Its temper names its home tactic, how it roams, and what it does when hurt. <see cref="TacticRules"/> picks the tactic from the ship's situation, and the ship flies one of the same laws through the same evasion and border pack. A ship that jumps out flees past the border and asks to jump beyond its temper's distance. A temper that ambushes cloaks and strikes when its keystone is ready, one that lays mines flies its mine run on a clock the pilot starts at the drop, and one that holds the line keeps its place beside its leader. A minion whose leader is gone flies its wounded response, or regroups when its temper says so: it flees guns cold and asks to jump past its temper's distance. A minion that regroups or jumps out keeps fleeing the target's last live position while the target is out of sight. A ship in a wave play first asks the play for its job, and flies its own tactic only when the play gives none; the wave director advances the play. Every job, a play's included, flies through the pilot's reflexes: missile evasion and the border steer, which a station takes as a weakened hold instead. An owner's route (<see cref="SteerTo"/>) overrides every job. A limping ship never uses its keystone, and a ship on a formation station uses it only when its job presses it.</summary>
     public sealed class Pilot : Brain
     {
         private const int RecomputeIntervalTicks = 10;
@@ -78,6 +78,9 @@ namespace AI.Pilots
         private bool wounded;
         private bool leaderLost;
         private int? respondingTick;
+        private int? mineDropTick;
+        // Outlives every reset, so the next hiding still alternates the run's play.
+        private readonly MineRun mineRun = new();
         // Outlives a live-target change: a ship that finds a new target keeps its spent retreats.
         private int retreatsTaken;
 
@@ -165,6 +168,7 @@ namespace AI.Pilots
             evadedMissile = null;
             roaming = false;
             CurrentTactic = null;
+            mineDropTick = null;
         }
 
         public override BrainDecision? Decide(AIContext ctx)
@@ -352,9 +356,14 @@ namespace AI.Pilots
                 respondingTick = null;
 
             var held = CurrentTactic.HasValue ? (tickCounter - tacticTick) * Time.fixedDeltaTime : float.PositiveInfinity;
+            if (!situation.mineLive) mineDropTick = null;
+            else mineDropTick ??= tickCounter;
+            var sinceDrop = mineDropTick.HasValue
+                ? (tickCounter - mineDropTick.Value) * Time.fixedDeltaTime
+                : float.PositiveInfinity;
             // A ship out of its play picks up where its place on the line would have it.
             var current = CurrentTactic == Tactic.InPlay ? Tactic.HoldLine : CurrentTactic;
-            var tactic = TacticRules.Next(current ?? tactics.home, held, in situation, tactics, wounded);
+            var tactic = TacticRules.Next(current ?? tactics.home, held, in situation, tactics, wounded, sinceDrop);
             // An ambush holds for its strike, so its clock starts when the ship shows.
             if (tactic != current || (tactic == Tactic.Ambush && situation.selfConcealed))
                 tacticTick = tickCounter;
@@ -388,6 +397,7 @@ namespace AI.Pilots
                     situation.selfConcealed, situation.kitReady),
                 Tactic.HoldLine => HoldLine.Fly(id, self, situation.leader, them, ctx.Place, tactics.lineSpacing,
                     speed, laneClear),
+                Tactic.MineRun => mineRun.Fly(id, self, them, in situation, tactics, speed, flankSide),
                 _ => throw new ArgumentOutOfRangeException(nameof(tactic), tactic, null),
             };
             // A ship that jumps out flees past the border.

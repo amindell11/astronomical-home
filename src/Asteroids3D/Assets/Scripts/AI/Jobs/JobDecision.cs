@@ -11,11 +11,11 @@ namespace AI.Jobs
     internal static class JobDecision
     {
         internal static BrainDecision Planar(ShipId target, Vector2 velocity, bool engages, KeystoneUse keystone = KeystoneUse.OnSight,
-            bool jump = false)
+            bool jump = false, bool? engagesOrdnance = null)
         {
             var nav = NavObjective.Anchored(target).Planar(velocity);
             if (engages) nav = nav.Facing(0f, 1f);
-            return new BrainDecision(nav, engages, engages, keystone, jump);
+            return new BrainDecision(nav, engages, engagesOrdnance ?? engages, keystone, jump);
         }
     }
 }
