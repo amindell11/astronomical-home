@@ -23,6 +23,7 @@ namespace Combat.Projectiles
 
         public float Radius => radius;
         public float MaxRadius => radius;
+        public bool Pulls => false;
         internal float Seconds => seconds;
 
         public event Action Begun;
