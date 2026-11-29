@@ -131,6 +131,45 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Cruise_AdvancesEvenlyBetweenPhysicsSteps()
+        {
+            var savedCaptureDelta = Time.captureDeltaTime;
+            var savedTimeScale = Time.timeScale;
+            try
+            {
+                Time.timeScale = 1f;
+                Time.captureDeltaTime = Time.fixedDeltaTime / 2f;
+                Fire(0f, 0f);
+                yield return new WaitForFixedUpdate();
+                Assert.That(LaunchComponents().along, Is.InRange(InitialSpeed + 0.01f, HomingSpeed - 0.01f));
+
+                yield return new WaitForSeconds(1.3f);
+                Assert.That(LaunchComponents().along, Is.EqualTo(HomingSpeed).Within(0.01f));
+
+                const int framesPerLeg = 8;
+                var previous = missile.transform.position;
+                var offToTheSide = previous + GamePlane.PlaneDirToWorld(Across) * 10f;
+                var initialHeading = missile.transform.up;
+                for (var frame = 0; frame < framesPerLeg * 2; frame++)
+                {
+                    if (frame == framesPerLeg) missile.Wire(() => offToTheSide);
+                    yield return null;
+                    var position = missile.transform.position;
+                    var advance = Vector3.Distance(position, previous);
+                    Assert.That(advance, Is.EqualTo(HomingSpeed * Time.captureDeltaTime).Within(0.01f),
+                        $"cruise displacement on rendered frame {frame}");
+                    previous = position;
+                }
+                Assert.That(Vector3.Angle(initialHeading, missile.transform.up), Is.GreaterThan(1f));
+            }
+            finally
+            {
+                Time.captureDeltaTime = savedCaptureDelta;
+                Time.timeScale = savedTimeScale;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator FlyingForwardFasterThanHoming_IsCappedAtHomingSpeedNextStep()
         {
             Fire(0f, OverCapShooterSpeed);
