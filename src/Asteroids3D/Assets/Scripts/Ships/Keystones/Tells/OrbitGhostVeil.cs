@@ -17,6 +17,7 @@ namespace Ships.Keystones.Tells
     {
         private static readonly int Visibility = Shader.PropertyToID("_DebrisVisibility");
 
+        [Tooltip("The Overdrive kit whose rock-passing state turns the hull translucent and whose window end flickers it.")]
         [SerializeField] private Overdrive keystone;
 
         [Tooltip("How much of the hull still draws while it passes through rocks.")]
