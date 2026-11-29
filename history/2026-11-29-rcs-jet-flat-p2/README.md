@@ -15,3 +15,13 @@ Nothing bleeds through the hull.
 | 17.5° | short plume | short plume | yes | yes |
 | 35° roll-in | full plume | full plume | past the wing root | past the wing root |
 | 35° roll-back | hidden | hidden | hidden | hidden |
+
+## Clips
+
+Columns: today | 15 | 20.
+
+- `rcs-jet-flat2-sweep.mp4`: the bank sweep, 0 to 35° and back.
+- `rcs-jet-flat2-closeup.mp4` and `-closeup-half-speed.mp4`: strafe right, release, strafe left, release, hard rolls, yaw, reverse.
+- `rcs-jet-flat2-game-zoom-crop.mp4` and `-game-zoom-full.mp4`: the same flight at game zoom.
+
+The ignition pop frame and the hull flash barely read. The pop is one 1/15 s step at 1.15× and is visible only at half speed. The flash is lost on Vanguard's white pods.
