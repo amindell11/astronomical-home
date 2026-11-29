@@ -54,7 +54,8 @@ pre{font:12px/1.5 var(--mono);background:var(--panel);border:1px solid var(--lin
    <select id="faction" aria-label="Flame colour">
     <option value="#2bd2f7">Bastion</option><option value="#fe861a">Shoal</option><option value="#a8f63b">Veil</option><option value="#7ec2ec">Player</option>
    </select>
-   <button id="reset" type="button">Reset knobs</button>
+   <button id="reset" type="button">Soft puff preset</button>
+   <button id="first" type="button">Your first settings</button>
   </div>
   <p class="motion-note">Your system asks for reduced motion, so the jet steps only while you hold Fire and the bank follows the slider.</p>
   <div class="row"><button id="copy" type="button">Copy settings</button><span class="meter" id="copied"></span></div>
@@ -63,7 +64,8 @@ pre{font:12px/1.5 var(--mono);background:var(--panel);border:1px solid var(--lin
  <div class="rack" id="rack"></div>
 </div>
 <script>
-const DEF=/*SETTINGS*/{"length": 1, "width": 1, "nozzle": 0.31, "flareCurve": 0.3, "endRound": 0.34, "headRound": 0.05, "notches": 1, "notchDepth": 0.2, "wisp": 1.37, "midWidth": 0.3, "midLength": 1, "coreWidth": 0.16, "coreLength": 0.9, "rimShade": 0.49, "rimAlpha": 0.17, "midAlpha": 0.8, "tailFade": 0.63, "soft": 3.25, "glow": 0.54, "glowRadius": 5, "fps": 15, "frames": 8, "randomOrder": 1, "lengthWobble": 0.09, "widthWobble": 0, "igniteTime": 0.02, "cutoffTime": 0.18, "jetLength": 150, "rollTilt": 30, "endOnBoost": 0.8}/*END*/;
+const DEF=/*SETTINGS*/{"length": 0.64, "width": 0.8, "nozzle": 0.26, "flareCurve": 0.65, "endRound": 0.48, "headRound": 0.06, "notches": 3, "notchDepth": 0.3, "wisp": 1.0, "midWidth": 0.6, "midLength": 0.76, "coreWidth": 0.27, "coreLength": 0.36, "rimShade": 0.58, "rimAlpha": 0.3, "midAlpha": 0.52, "tailFade": 0.95, "soft": 3.2, "glow": 0.3, "glowRadius": 9, "fps": 12, "frames": 8, "randomOrder": 1, "lengthWobble": 0.17, "widthWobble": 0.13, "igniteTime": 0.04, "cutoffTime": 0.22, "jetLength": 150, "rollTilt": 20, "endOnBoost": 0.5, "coreAlpha": 0.7}/*END*/;
+const FIRST={"length": 1, "width": 1, "nozzle": 0.31, "flareCurve": 0.3, "endRound": 0.34, "headRound": 0.05, "notches": 1, "notchDepth": 0.2, "wisp": 1.37, "midWidth": 0.3, "midLength": 1, "coreWidth": 0.16, "coreLength": 0.9, "rimShade": 0.49, "rimAlpha": 0.17, "midAlpha": 0.8, "tailFade": 0.63, "soft": 3.25, "glow": 0.54, "glowRadius": 5, "fps": 15, "frames": 8, "randomOrder": 1, "lengthWobble": 0.09, "widthWobble": 0, "igniteTime": 0.02, "cutoffTime": 0.18, "jetLength": 150, "rollTilt": 20, "endOnBoost": 0.8, "coreAlpha": 1};
 const KNOBS=[
  ['Shape'],
  ['length','Length',.3,1,.01,'Jet length in the frame.'],
@@ -83,6 +85,7 @@ const KNOBS=[
  ['rimShade','Rim darkness',.2,1,.01,'Lower is darker.'],
  ['rimAlpha','Rim opacity',.1,1,.01,''],
  ['midAlpha','Mid opacity',.2,1,.01,''],
+ ['coreAlpha','Core opacity',.2,1,.01,'Lower lets the flame colour show through the white core.'],
  ['tailFade','Tail fade',0,1,.01,'How much the jet thins to nothing toward the end. Higher is more gas-like.'],
  ['soft','Edge softness',0,6,.05,'0 is a hard cel edge. Higher is more diffuse.'],
  ['Glow'],
@@ -115,7 +118,7 @@ function hexrgb(h){return[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255)}
 function setup(f,col){
  const r=rng(9001+f*7919),lw=1+(r()*2-1)*K.lengthWobble,ww=1+(r()*2-1)*K.widthWobble,base=hexrgb(col);
  const cRim=base.map(c=>c*K.rimShade),cMid=base.map(c=>Math.min(1,c*1.05+.12)),cCore=base.map(c=>Math.min(1,.75+c*.3));
- const bands=[[1,1,1,K.notchDepth,cRim,K.rimAlpha,1],[K.midWidth,K.midLength,.8,K.notchDepth,cMid,K.midAlpha,2],[K.coreWidth,K.coreLength,.6,K.notchDepth*.7,cCore,1,3]];
+ const bands=[[1,1,1,K.notchDepth,cRim,K.rimAlpha,1],[K.midWidth,K.midLength,.8,K.notchDepth,cMid,K.midAlpha,2],[K.coreWidth,K.coreLength,.6,K.notchDepth*.7,cCore,K.coreAlpha,3]];
  const Lb=K.length*lw;
  const Z=bands.map(b=>[zig(b[6]*97+f*13+1,b[3],K.notches),zig(b[6]*97+f*13+2,b[3],K.notches)]);
  const row=y=>{const t=Math.min(y/Lb,1),wz=1+K.wisp*3*t;
@@ -123,7 +126,7 @@ function setup(f,col){
  const fade=y=>1-K.tailFade*Math.pow(Math.min(y/Lb,1),1.5);
  return{bands,Lb,row,fade}}
 function mix(M,bands,d,o){let R=0,G=0,B=0,A=0;
- for(let i=0;i<3;i++){const m=M[i];if(m<=0)continue;const c=bands[i][4];R=R*(1-m)+c[0]*m;G=G*(1-m)+c[1]*m;B=B*(1-m)+c[2]*m;A=Math.max(A*(1-m),m*bands[i][5])}
+ for(let i=0;i<3;i++){const m=M[i];if(m<=0)continue;const c=bands[i][4];R=R*(1-m)+c[0]*m;G=G*(1-m)+c[1]*m;B=B*(1-m)+c[2]*m;A=A*(1-m)+bands[i][5]*m}
  d[o]=R*255;d[o+1]=G*255;d[o+2]=B*255;d[o+3]=A*255}
 function drawFrame(f,col,masks){ // side view, one drawing, W x H
  const S=setup(f,col),w=W*SS,h=H*SS,img=new ImageData(w,h),d=img.data,soft=Math.max(.35,K.soft*SS),M=[0,0,0];
@@ -195,10 +198,11 @@ for(const k of KNOBS){if(k.length===1){const g=document.createElement('div');g.c
 function fmt(v){return Number.isInteger(v)?String(v):v.toFixed(Math.abs(v)<1?3:2).replace(/0+$/,'').replace(/\.$/,'')}
 function sync(){for(const id in inputs){document.getElementById('v-'+id).textContent=fmt(K[id])}
  document.getElementById('out').textContent='# rcs jet settings\n'+Object.entries(K).map(([k,v])=>`${k} = ${fmt(v)}`).join('\n');
- try{localStorage.setItem('rcsJetK',JSON.stringify(K))}catch(e){}}
-try{const s=JSON.parse(localStorage.getItem('rcsJetK')||'null');if(s){K={...DEF,...s};for(const id in inputs)inputs[id].value=K[id]}}catch(e){}
+ try{localStorage.setItem('rcsJetK2',JSON.stringify(K))}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem('rcsJetK2')||'null');if(s){K={...DEF,...s};for(const id in inputs)inputs[id].value=K[id]}}catch(e){}
 sync();
-document.getElementById('reset').onclick=()=>{K={...DEF};for(const id in inputs)inputs[id].value=K[id];sync()};
+const load=s=>{K={...DEF,...s};for(const id in inputs)inputs[id].value=K[id];sync()};
+document.getElementById('reset').onclick=()=>load(DEF);document.getElementById('first').onclick=()=>load(FIRST);
 const tb=document.getElementById('thrust'),ab=document.getElementById('auto'),rb=document.getElementById('roll');
 function setAuto(v){auto=v;ab.classList.toggle('on',v);ab.textContent='Auto fire: '+(v?'on':'off')}
 function setRoll(v){roll=v;rb.classList.toggle('on',v);rb.textContent='Auto roll: '+(v?'on':'off')}
