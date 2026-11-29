@@ -1,0 +1,74 @@
+Shader "Astronomical/Vfx/Rcs Lathe"
+{
+    // Prototype: one band of the baked RCS jet, a solid of revolution. uv.x = band radius (mesh units), uv.y = fade.
+    Properties
+    {
+        _Band ("Band (0 rim, 1 mid, 2 core, 3 glow)", Float) = 0
+        _BandAlpha ("Band alpha / glow level", Float) = 1
+        _Soft ("Edge softness (jet lengths)", Float) = 0.0203
+        _SrcBlend ("Src", Float) = 5
+        _DstBlend ("Dst", Float) = 10
+        _Cull ("Cull", Float) = 2
+        [HideInInspector] _Base ("Base sRGB", Vector) = (1, 1, 1, 1)
+        [HideInInspector] _Opacity ("Opacity", Float) = 1
+    }
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" }
+        Pass
+        {
+            Blend [_SrcBlend] [_DstBlend]
+            ZWrite Off
+            ZTest LEqual
+            Cull [_Cull]
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+            CBUFFER_START(UnityPerMaterial)
+                float _Band;
+                float _BandAlpha;
+                float _Soft;
+                float _SrcBlend;
+                float _DstBlend;
+                float _Cull;
+                float4 _Base;
+                float _Opacity;
+            CBUFFER_END
+            struct Input { float4 vertex:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; };
+            struct Varying { float4 position:SV_POSITION; float3 positionWS:TEXCOORD0; float3 normalWS:TEXCOORD1; float2 uv:TEXCOORD2; float2 scale:TEXCOORD3; };
+            Varying Vert(Input v)
+            {
+                Varying o;
+                o.positionWS = TransformObjectToWorld(v.vertex.xyz);
+                o.position = TransformWorldToHClip(o.positionWS);
+                o.normalWS = TransformObjectToWorldNormal(v.normal);
+                o.uv = v.uv;
+                float4x4 m = GetObjectToWorldMatrix();
+                o.scale = float2(length(float3(m._m00, m._m10, m._m20)), length(float3(m._m01, m._m11, m._m21)));
+                return o;
+            }
+            half4 Frag(Varying i):SV_Target
+            {
+                float3 n = normalize(i.normalWS);
+                float3 view = GetWorldSpaceNormalizeViewDir(i.positionWS);
+                float nv = abs(dot(n, view));
+                // Distance in from the silhouette, exact for a round section of this radius.
+                float edge = i.uv.x * i.scale.x * (1 - sqrt(saturate(1 - nv * nv)));
+                float3 b = _Base.rgb;
+                if (_Band > 2.5)
+                {
+                    float g = saturate(edge / max(1e-5, 0.03 * i.scale.y));
+                    // The tuner adds glow in sRGB; convert the sum, not the base.
+                    return half4(SRGBToLinear(saturate(b * _BandAlpha * i.uv.y * _Opacity * g)), 0);
+                }
+                float3 rgb = _Band < 0.5 ? b * 0.49 : (_Band < 1.5 ? min(b * 1.05 + 0.12, float3(1, 1, 1)) : min(0.75 + 0.3 * b, float3(1, 1, 1)));
+                float m = saturate(edge / max(1e-5, _Soft * i.scale.y));
+                // Gamma-space alpha: over dark space this matches the tuner's sRGB canvas compositing.
+                return half4(SRGBToLinear(rgb), pow(saturate(_BandAlpha * i.uv.y * _Opacity * m), 2.2));
+            }
+            ENDHLSL
+        }
+    }
+}
