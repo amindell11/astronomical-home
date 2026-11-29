@@ -1,0 +1,73 @@
+{
+ "hull-rammed": {
+  "title": "SHOAL WRECK  /  HULL SECTION RAMMED INTO AN ASTEROID (PRIMARY)",
+  "sub": "A 14 u hull slice (7 ship lengths), diagonal end driven into a 9 u asteroid. Keel, tapered plan, a punched deck with ribs showing, a peeling plate, bare ribs aft. Dark.",
+  "size_u": [
+   23.3,
+   9.7,
+   9.0
+  ],
+  "size_ship_lengths": 11.7,
+  "tris": 10118,
+  "parts": [
+   "Hull section",
+   "Peeling plate",
+   "Torn edge",
+   "Bare ribs"
+  ]
+ },
+ "hull-free": {
+  "title": "SHOAL WRECK  /  HULL SECTION, FREE (SECONDARY)",
+  "sub": "The same 14 u slice drifting free: diagonal cut fore, bare ribs aft.",
+  "size_u": [
+   17.0,
+   7.7,
+   7.0
+  ],
+  "size_ship_lengths": 8.5,
+  "tris": 4184,
+  "parts": [
+   "Hull section",
+   "Peeling plate",
+   "Torn edge",
+   "Bare ribs"
+  ]
+ },
+ "engine-block": {
+  "title": "SHOAL WRECK  /  ENGINE BLOCK, TORN OFF",
+  "sub": "8 u twin-bell engine (4 ship lengths): ragged mounting face, torn stubs, a dangling conduit, one bell cracked open. Dark.",
+  "size_u": [
+   9.9,
+   7.1,
+   3.2
+  ],
+  "size_ship_lengths": 4.9,
+  "tris": 1980,
+  "parts": [
+   "Engine block",
+   "Dangling conduit",
+   "Bell A",
+   "Bell B, cracked",
+   "Bell shard"
+  ]
+ },
+ "pod-harpoon": {
+  "title": "SHOAL WRECK  /  SALVAGE POD HARPOONED INTO A HULL SECTION",
+  "sub": "A 4 u lit work pod with a cutting light, a thick cable, and a lit anchor where the harpoon bites.",
+  "size_u": [
+   17.4,
+   13.8,
+   7.0
+  ],
+  "size_ship_lengths": 8.7,
+  "tris": 4880,
+  "parts": [
+   "Hull section",
+   "Peeling plate",
+   "Torn edge",
+   "Bare ribs",
+   "Salvage pod",
+   "Harpoon cable"
+  ]
+ }
+}
