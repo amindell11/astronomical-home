@@ -403,7 +403,8 @@ namespace Game
                     }
                     if (rigInstance) rigInstance.EnterSector(spine);
                     var tutorial = Teaches(index, presentation, spine)
-                        ? new FirstSectorTutorial(rigInstance.Overlay, spine.Hunt, tutorialFeel.wavesCardSeconds)
+                        ? new FirstSectorTutorial(rigInstance.Overlay, spine.Hunt, tutorialFeel.wavesCardSeconds,
+                            tutorialFeel.promptStepSeconds)
                         : null;
                     if (tutorial != null) spine.Hunt.Hold();
                     var sectorStartTime = Time.time;
@@ -418,8 +419,11 @@ namespace Game
                     var cachesClaimed = 0;
                     var closeCalls = rigInstance
                         ? new CloseCallWatch(rigInstance.Player.Damage.Health, moments, index + 1) : null;
-                    Action<StationKind> onStationArrived =
-                        kind => moments.Raise(new StationArrived(kind, index + 1));
+                    Action<StationKind> onStationArrived = kind =>
+                    {
+                        var arrived = StationArrived.On(kind, index + 1, rigInstance.Player.Damage.Health.Pct);
+                        if (arrived != null) moments.Raise(arrived);
+                    };
                     var findStations = new FindStation[]
                     {
                         session.ActiveSector.Module<RepairStation>(),
@@ -823,7 +827,8 @@ namespace Game
 
             var stop = clock.Hold();
             rigInstance.SetInputEnabled(false);
-            var screen = LullPickScreen.Create(ui, offers, mod => mod.Landing(player), rigInstance.Screens);
+            var screen = LullPickScreen.Create(ui, offers, mod => mod.Landing(player),
+                mod => mod.LandingIcon(player), rigInstance.Screens);
             try
             {
                 while (!screen.Choice.HasValue && !shutdownRequested) yield return null;

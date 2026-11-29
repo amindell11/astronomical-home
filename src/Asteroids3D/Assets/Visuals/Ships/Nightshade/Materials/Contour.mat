@@ -19,7 +19,7 @@ Material:
   m_CustomRenderQueue: -1
   stringTagMap: {}
   disabledShaderPasses: []
-  m_LockedProperties:
+  m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs: []
@@ -28,6 +28,7 @@ Material:
     - _ContourMinimum: 0.65
     - _ContourPixels: 1.2
     - _DebrisVisibility: 1
+    - _RadiusWidthCap: 0.065
     - _UniformWidth: 1
     m_Colors:
     - _ContourColor: {r: 0.007, g: 0.012, b: 0.018, a: 1}

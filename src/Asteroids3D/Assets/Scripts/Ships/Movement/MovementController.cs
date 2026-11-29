@@ -14,8 +14,8 @@ namespace Ships.Movement
     [DefaultExecutionOrder(50)]
     public class MovementController : MonoBehaviour, IPilot
     {
-        [Tooltip("Multiplier on the speed cap while the ship is suppressed.")]
-        [Stat, SerializeField, Range(0f, 1f)] private float suppressedSpeedScale = 0.6f;
+        [Tooltip("Multiplier on turn rate and turn torque while the ship is suppressed.")]
+        [Stat, SerializeField, Range(0f, 1f)] private float suppressedTurnScale = 0.5f;
 
         private Rigidbody  rb;
         private Keystone keystone;
@@ -28,6 +28,8 @@ namespace Ships.Movement
         private Func<Kinematics> getKinematics;
         /// <summary>The piloting command applied on the most recent step (read by visuals/audio).</summary>
         public PilotCommand CurrentCommand => currentCommand;
+
+        public AppliedThrust Applied { get; private set; }
 
         /// <summary>IPilot: the commander pushes the next step's piloting command here.</summary>
         public void Drive(in PilotCommand cmd) => currentCommand = cmd;
@@ -79,6 +81,7 @@ namespace Ships.Movement
             rb.maxLinearVelocity = speedCap = settings.maxSpeed;
             rb.maxAngularVelocity = settings.maxYawRate * Mathf.Deg2Rad;
             currentCommand = default;
+            Applied = default;
         }
 
         private void FixedUpdate()
@@ -98,6 +101,7 @@ namespace Ships.Movement
                 settings.maxSpeed, currentCommand.abilityTarget, currentCommand.yawTorque,
                 currentCommand.thrust != 0f || currentCommand.strafe != 0f);
             rb.mass = settings.mass * keystone.MassScale;
+            rb.excludeLayers = keystone.PassesRocks ? 1 << LayerIds.Asteroid : 0;
             currentCommand.boost = activated ? 1f : 0f;
             if (effect.Displacement != Vector2.zero) Jump(effect.Displacement);
             ApplySpeedCap(Time.fixedDeltaTime);
@@ -109,8 +113,9 @@ namespace Ships.Movement
             var outs = Forces.ComputeOutputs(kinematics, currentCommand, settings, keystone.SpeedScale);
             var thrust = currentCommand.thrust > 0f ? outs.thrust * keystone.ThrustScale : outs.thrust;
             var maneuverability = keystone.ManeuverabilityScale;
-            rb.maxAngularVelocity = settings.maxYawRate * maneuverability * Mathf.Deg2Rad;
-            ApplyForces(thrust, outs.strafe * maneuverability, effect.Impulse, outs.yawTorque * maneuverability, outs.bank,
+            var turn = maneuverability * (status.Slowed ? suppressedTurnScale : 1f);
+            rb.maxAngularVelocity = settings.maxYawRate * turn * Mathf.Deg2Rad;
+            ApplyForces(thrust, outs.strafe * maneuverability, effect.Impulse, outs.yawTorque * turn, outs.bank,
                 effect.Acceleration);
             ConstrainRotation();
         }
@@ -131,7 +136,7 @@ namespace Ships.Movement
         // A raised cap takes effect at once; a lowered one bleeds down at the rate drag alone sheds the base cap.
         private void ApplySpeedCap(float dt)
         {
-            var target = settings.maxSpeed * keystone.SpeedScale * (status.Slowed ? suppressedSpeedScale : 1f);
+            var target = settings.maxSpeed * keystone.SpeedScale;
             speedCap = target >= speedCap ? target : Mathf.Max(target, speedCap - settings.maxSpeed * settings.linearDrag * dt);
             rb.maxLinearVelocity = speedCap;
         }
@@ -146,7 +151,15 @@ namespace Ships.Movement
 
             var bankError = (targetBank - Kinematics.bank) * Mathf.Deg2Rad;
             var bankRate = Vector3.Dot(rb.angularVelocity, transform.up);
-            rb.AddTorque(transform.up * (bankError * settings.bankTorque - bankRate * settings.bankDamping), ForceMode.Force);
+            var bankTorqueApplied = bankError * settings.bankTorque - bankRate * settings.bankDamping;
+            rb.AddTorque(transform.up * bankTorqueApplied, ForceMode.Force);
+
+            var world = GamePlane.PlaneDirToWorld(thrust + strafe + boost / Time.fixedDeltaTime + acceleration * rb.mass);
+            var local = transform.InverseTransformDirection(world);
+            Applied = new AppliedThrust(
+                new Vector2(local.x / settings.maxStrafeForce, local.y / (local.y >= 0f ? settings.forwardForce : settings.reverseForce)),
+                yawTorque / settings.yawTorque,
+                bankTorqueApplied / (settings.bankTorque * settings.maxBankAngle * Mathf.Deg2Rad));
 
 #if UNITY_EDITOR
             DebugForces(thrust, strafe, boost, yawTorque);

@@ -19,7 +19,7 @@ namespace Combat.Projectiles
     /// proximity fuse: the first ship it touches, armed or not, carries it until the limpet fuse
     /// runs out. Design: arc #950.
     /// </summary>
-    public class Grenade : Projectile<Grenade>, IDamageable, ITransientSpawner, IChargeFlight
+    public class Grenade : Projectile<Grenade>, IDamageable, ITransientSpawner, IChargeFlight, IDetonating
     {
         [Header("Charge")]
         [Stat, SerializeField, Min(0.01f)] private float launchSpeed = 40f;
@@ -214,7 +214,7 @@ namespace Combat.Projectiles
 
             var wave = SimplePool<ConcussionWave>.Get(wavePrefab, transform.position, Quaternion.identity);
             wave.Begin(Shooter?.Id ?? Ships.Registry.ShipId.Invalid, DamageScale, blastRadiusScale, blastPush,
-                AttackerShip);
+                AttackerShip, Shooter);
             Spawned?.Invoke(wave, wave.ReturnToPoolImmediate);
 
             OnDetonated?.Invoke(transform.position);

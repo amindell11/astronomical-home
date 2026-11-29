@@ -489,6 +489,7 @@ namespace Tests.EditMode.Ships
                 ShipId.Invalid, 1f, Vector3.zero, collider, null, Vector3.zero, 1f, 0f));
 
             Assert.That(damage.Health.CurrentValue <= 0f, Is.EqualTo(kills), "test premise: the ram kills or not");
+            Assert.That(ram.Refunds, Is.EqualTo(held && kills ? 1 : 0), "only a whole refund counts for the tell");
             if (held && kills)
             {
                 Assert.That(ram.Ready, Is.True, "a kill refunds the whole cooldown");
@@ -509,6 +510,7 @@ namespace Tests.EditMode.Ships
             guard.Step(in kin, 1f, Dt, out var heldOn);
             Assert.That(heldOn, Is.False, "the press that dashed, still held, fires nothing");
             guard.Step(in kin, 0f, Dt, out _);
+            Assert.That(guard.FollowUpOpen, Is.EqualTo(held), "the gauge shows the second dash's window");
             var impulse = guard.Step(in kin, 1f, Dt, out var second).Impulse;
 
             Assert.That(second, Is.EqualTo(held), held ? "a fresh press fires the second dash" : "without Double dash the kit cools");
@@ -516,6 +518,7 @@ namespace Tests.EditMode.Ships
             Assert.That(impulse.magnitude, Is.EqualTo(Impulse).Within(1e-3f), "the second is a full dash");
             Assert.That(guard.Guarding, Is.True, "with its own guard");
             Assert.That(guard.CooldownRemaining, Is.EqualTo(Cooldown).Within(1e-4f), "the cooldown starts from the second");
+            Assert.That(guard.FollowUpOpen, Is.False, "the window closes with the second");
             guard.Step(in kin, 0f, Dt, out _);
             guard.Step(in kin, 1f, Dt, out var third);
             Assert.That(third, Is.False, "two dashes, not three");
@@ -657,6 +660,23 @@ namespace Tests.EditMode.Ships
         }
 
         [Test]
+        public void EnemyBulwarks_BrakeLongerAndHoldTheirRam_ThePlayerKeepsTheBaseKit()
+        {
+            AssertRam("Bulwark", 0.4f, 0f);
+            foreach (var enemy in new[] { "BulwarkMinion", "BulwarkElite", "BulwarkRival" })
+                AssertRam(enemy, 0.6f, 3f);
+        }
+
+        private static void AssertRam(string ship, float brake, float hold)
+        {
+            var prefab = AssetDatabase.LoadMainAssetAtPath($"Assets/Prefabs/Ships/{ship}.prefab") as GameObject;
+            var ram = prefab.GetComponentInChildren<Ship>(true).KeystonePrefab as RamDash;
+            Assert.That(ram, Is.Not.Null, $"{ship}'s kit is the ram");
+            Assert.That(new SerializedObject(ram).FindProperty("brake").floatValue, Is.EqualTo(brake), $"{ship} brake");
+            Assert.That(ram.FirstEngageHold, Is.EqualTo(hold), $"{ship} first-engage hold");
+        }
+
+        [Test]
         public void Valis_CarriesOverdrive()
         {
             var catalog = AssetDatabase.LoadAssetAtPath<ItemCatalog>(ItemCatalog.AssetPath);
@@ -682,7 +702,6 @@ namespace Tests.EditMode.Ships
             so.FindProperty("thrustScale").floatValue = 1.5f;
             so.FindProperty("maneuverabilityScale").floatValue = 1.5f;
             so.FindProperty("sightSaturation").floatValue = 0.8f;
-            WireKey(so, "snapTurn", "SnapTurn");
             WireKey(so, "orbit", "Orbit");
             WireKey(so, "relentless", "Relentless");
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -697,37 +716,8 @@ namespace Tests.EditMode.Ships
                     AssetDatabase.LoadAssetAtPath<KeystoneMod>($"Assets/Settings/Ships/Keystones/Mods/{mod}.asset");
         }
 
-        private static KeystoneMod SnapTurn => Key("SnapTurn");
-
         private static KeystoneMod Key(string mod) =>
             AssetDatabase.LoadAssetAtPath<KeystoneMod>($"Assets/Settings/Ships/Keystones/Mods/{mod}.asset");
-
-        [Test]
-        public void SnapTurn_SwingsTheWholeVelocityOntoTheNose_AsTheWindowEnds_KeepingSpeed([Values] bool held)
-        {
-            var kit = NewOverdrive();
-            if (held) kit.Behaviours.Set(new BehaviourMod[] { SnapTurn });
-            // Nose along -x, sliding along +y.
-            var sliding = new Kinematics(Vector2.zero, new Vector2(0f, 30f), 90f, 0f, 0f);
-            Assert.That(sliding.Forward.x, Is.EqualTo(-1f).Within(1e-4f));
-
-            var swing = kit.Step(in sliding, 1f, Dt, out _, 32f).Acceleration;
-            while (kit.Active)
-            {
-                Assert.That(swing, Is.EqualTo(Vector2.zero), "nothing swings inside the window");
-                swing = kit.Step(in sliding, 0f, Dt, out _, 32f).Acceleration;
-            }
-
-            var after = sliding.vel + swing * Dt;
-            if (!held)
-            {
-                Assert.That(swing, Is.EqualTo(Vector2.zero), "without Snap turn the ship slides on");
-                return;
-            }
-            Assert.That(after.x, Is.EqualTo(-30f).Within(1e-3f), "the whole velocity lies on the nose");
-            Assert.That(after.y, Is.EqualTo(0f).Within(1e-3f));
-            Assert.That(kit.Step(in sliding, 0f, Dt, out _, 32f).Acceleration, Is.EqualTo(Vector2.zero), "it swings once");
-        }
 
         [Test]
         public void Overdrive_ScalesForItsWindow_ThenReleases_AndPaysOnlyAboveTheBaseCap()

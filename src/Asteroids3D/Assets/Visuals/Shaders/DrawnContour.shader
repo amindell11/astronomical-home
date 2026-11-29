@@ -7,6 +7,7 @@ Shader "Astronomical/Drawn/Contour"
         _ContourPixels ("Contour Width (Pixels)", Range(0,12)) = 3.2
         _ContourMinimum ("Lit Side Width Fraction", Range(0,1)) = 0.25
         _UniformWidth ("Uniform Screen Width", Range(0,1)) = 0
+        _RadiusWidthCap ("Width Cap per Pixel of On-Screen Radius (0 = none)", Range(0,1)) = 0
     }
     SubShader
     {
@@ -22,17 +23,23 @@ Shader "Astronomical/Drawn/Contour"
             #pragma vertex ContourVertex
             #pragma fragment ContourFragment
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "DrawnScreenSize.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _ContourColor;
                 half _DebrisVisibility;
-                float _ContourPixels, _ContourMinimum, _UniformWidth;
+                float _ContourPixels, _ContourMinimum, _UniformWidth, _RadiusWidthCap;
             CBUFFER_END
             struct ContourInput
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
             };
-            float4 ContourVertex(ContourInput input) : SV_POSITION
+            struct ContourOutput
+            {
+                float4 positionCS : SV_POSITION;
+                half coverage : TEXCOORD0;
+            };
+            ContourOutput ContourVertex(ContourInput input)
             {
                 float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
                 float4 positionCS = TransformObjectToHClip(input.positionOS.xyz);
@@ -46,12 +53,18 @@ Shader "Astronomical/Drawn/Contour"
                 float facing = dot(normalWS, viewDirection);
                 width *= sqrt(saturate(1 - facing * facing));
                 width = lerp(width, _ContourPixels, _UniformWidth);
+                float cap = _RadiusWidthCap > 0 ? _RadiusWidthCap * DrawnOnScreenRadius(positionCS.w) : _ContourPixels;
+                ContourOutput output;
+                // Below a pixel the ring dithers out instead of rasterizing as speckle.
+                output.coverage = saturate(min(_ContourPixels, cap));
+                width = min(width, max(cap, 1));
                 positionCS.xy += direction * (2 * width / _ScaledScreenParams.xy) * positionCS.w;
-                return positionCS;
+                output.positionCS = positionCS;
+                return output;
             }
-            half4 ContourFragment(float4 positionCS : SV_POSITION) : SV_Target
+            half4 ContourFragment(ContourOutput input) : SV_Target
             {
-                clip(_DebrisVisibility - InterleavedGradientNoise(positionCS.xy, 0));
+                clip(_DebrisVisibility * input.coverage - InterleavedGradientNoise(input.positionCS.xy, 0));
                 return _ContourColor;
             }
             ENDHLSL

@@ -4,6 +4,7 @@ using Damage;
 using UnityEngine;
 using Utils;
 using Substrate;
+using Ships.Presentation;
 
 namespace Combat.Projectiles
 {
@@ -104,13 +105,21 @@ namespace Combat.Projectiles
             var shooterComponent = Shooter as Component;
             if (target == null || !shooterComponent) return false;
             if (other.attachedRigidbody && other.attachedRigidbody == Shooter.Body) return false;
+            if (!Intercepts && IsOthersOrdnance(target, Shooter)) return false;
             return !IsFriendly(target);
         }
+
+        /// <summary>True when this shot strikes others' live ordnance (Point defence bolts).</summary>
+        protected virtual bool Intercepts => false;
+
+        /// <summary>Live ordnance is struck only by its own shooter or by an intercepting shot.</summary>
+        public static bool IsOthersOrdnance(IDamageable target, IShooter by) => target is ProjectileBase p && p.Shooter != by;
 
         protected virtual void ResetState()
         {
             Shooter = null;
             damageScale = 1f;
+            hitWord = null;
             if (!rb) return;
             rb.linearVelocity = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
@@ -125,6 +134,10 @@ namespace Combat.Projectiles
         internal float DamageScale => damageScale;
 
         private float damageScale = 1f;
+        private Word? hitWord;
+
+        /// <summary>Where this shot hits, its shooter pops the word; cleared on pool return.</summary>
+        public void PopOnHit(Word word) => hitWord = word;
 
         private void ApplyDirectDamage(IDamageable other)
         {
@@ -164,6 +177,7 @@ namespace Combat.Projectiles
 
         protected void RaiseHit(IDamageable other)
         {
+            if (hitWord is { } word && AttackerShip) AttackerShip.Words.Raise(word, transform.position);
             Hit?.Invoke(transform.position, other);
         }
 

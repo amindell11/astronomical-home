@@ -30,10 +30,17 @@ namespace Tests.EditMode.Ships
         private const string HullSlot = Rig + "/Hull";
         private const string Exhaust = Rig + "/Thruster/EngineExhaust";
         private const string TwinExhaust = Rig + "/Thruster/EngineExhaustTwin";
+        private const string Rcs = Rig + "/Thruster/Rcs/";
         private const string Centre = "Hardpoints/Centre";
         private const string Left = "Hardpoints/Left";
         private const string Right = "Hardpoints/Right";
-        private static readonly string[] Sockets = { Centre, Left, Right, Exhaust };
+        private static readonly string[] Sockets =
+        {
+            Centre, Left, Right, Exhaust,
+            Rcs + "BowLeft", Rcs + "BowRight", Rcs + "SternLeft", Rcs + "SternRight",
+            Rcs + "BowForwardLeft", Rcs + "BowForwardRight",
+            Rcs + "RollLeftTop", Rcs + "RollLeftBottom", Rcs + "RollRightTop", Rcs + "RollRightBottom",
+        };
 
         private static readonly (string path, System.Type type, string propertyPrefix)[] Slots =
         {
@@ -54,6 +61,7 @@ namespace Tests.EditMode.Ships
             (Rig, typeof(ShipBreakupVisual), "poseSources"),
             (Rig, typeof(ShipVisualRig), "silhouette"),
             (TwinExhaust, typeof(GameObject), "m_IsActive"),
+            (Rig + "/Thruster", typeof(ThrusterVisuals), "authoredFlame"),
         };
 
         public static IEnumerable<TestCaseData> MigratedChassis()
@@ -179,6 +187,42 @@ namespace Tests.EditMode.Ships
             root.transform.InverseTransformPoint(root.transform.Find(path).position);
 
         [TestCaseSource(nameof(MigratedChassis))]
+        public void Chassis_RcsNozzlesMirrorAcrossTheCentreline(string path)
+        {
+            var root = Load(path);
+            foreach (var (leftName, rightName) in new[]
+            {
+                ("BowLeft", "BowRight"),
+                ("SternLeft", "SternRight"),
+                ("BowForwardLeft", "BowForwardRight"),
+                ("RollLeftTop", "RollRightTop"),
+                ("RollLeftBottom", "RollRightBottom"),
+            })
+            {
+                var left = LocalPosition(root, Rcs + leftName);
+                var right = LocalPosition(root, Rcs + rightName);
+                var pair = $"{leftName}/{rightName}: the owner places them mirrored.";
+                Assert.That(left.x, Is.LessThan(0f), pair);
+                Assert.That(right.x, Is.GreaterThan(0f), pair);
+                Assert.That(right.x, Is.EqualTo(-left.x).Within(1e-3f), pair);
+                Assert.That(right.y, Is.EqualTo(left.y).Within(1e-3f), pair);
+            }
+
+            foreach (var side in new[] { "Left", "Right" })
+            {
+                var top = LocalPosition(root, Rcs + "Roll" + side + "Top");
+                var bottom = LocalPosition(root, Rcs + "Roll" + side + "Bottom");
+                var pair = $"Roll{side}Top/Roll{side}Bottom: a roll fires a fore jet on one side and an aft jet on the other.";
+                Assert.That(top.y, Is.GreaterThan(bottom.y), pair);
+                Assert.That(top.y, Is.LessThan(LocalPosition(root, Rcs + "Bow" + side).y), $"Roll{side}Top sits aft of the bow corner.");
+                Assert.That(bottom.y, Is.GreaterThan(LocalPosition(root, Rcs + "Stern" + side).y), $"Roll{side}Bottom sits forward of the stern corner.");
+            }
+
+            Assert.That(LocalPosition(root, Rcs + "BowLeft").y, Is.GreaterThan(LocalPosition(root, Rcs + "SternLeft").y),
+                "the bow pair sits forward of the stern pair; the prow faces +Y");
+        }
+
+        [TestCaseSource(nameof(MigratedChassis))]
         public void Chassis_HullSlotHoldsItsOwnRoleMeshes(string path)
         {
             var root = Load(path);
@@ -277,7 +321,8 @@ namespace Tests.EditMode.Ships
             if (!transform || !transform.parent || !IsSocket(PathOf(transform.parent, transform.root))) return false;
             return instance as ParticleSystemRenderer != null && propertyPath.StartsWith("m_Materials")
                 || instance as ParticleSystem != null && propertyPath.StartsWith("InitialModule.startColor")
-                || instance as Transform != null && propertyPath.StartsWith("m_LocalScale");
+                || instance as Transform != null && propertyPath.StartsWith("m_LocalScale")
+                || instance as EngineFlame != null && propertyPath == "length";
         }
 
         private static bool IsSocket(string path) => Sockets.Contains(path) || path == TwinExhaust;

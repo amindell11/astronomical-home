@@ -77,7 +77,7 @@ whole-file sweeps belong in dedicated hygiene PRs.
 | **lock** | geometry lock (§2 → *Art pipeline*) · pool locks (slot lock, merge-turn lock) · two-tier lock · "design locked" (pr-prep, §2 → *locked / frozen*) · missile lock (`LockOnSensor`) | Always qualified. |
 | **driver** | Python drivers (`training/rl/`) · `EpisodeLoopDriver` | Qualify. "Driver:" is retired as a doc-header word. The interactive game's driver is a *host* (`GameHost`), not a driver. |
 | **harness** | matrix harness (`Harness`) · determinism/sweep/ram-bench harness · test harness | Bare "harness" = matrix harness; qualify the others. |
-| **arc** | multi-PR work arc · enemy arc exposure (retired with `ExposureCost`; prose only) | The work sense dominates; combat docs say "exposure arc". |
+| **arc** | multi-PR work arc · enemy arc exposure (retired with `ExposureCost`; prose only) · edge arc (§2 → *edge arc*, the HUD warning) | The work sense dominates; combat docs say "exposure arc". |
 | **stage / phase** | see §2 → *stage*, *phase*, *tier*, *batch*, *ship art stage*, *sector phase* — six schemes, each naming a different **kind** of sequence | Never a bare number: "stage (iii)", not "stage 3" or "phase 3". Bare "stage" = ship art stage inside the `ship-art-pipeline` skill and `doc/agents/art-pipeline.md` only. Bare "phase" = sector phase inside `WaveDirector` and `Substrate/Sectors/Elements/Phases/` only. |
 | **composition** | `IEpisodeComposition` · composition root (DI) · prefab-vs-runtime composition · capture-scene composition | Always qualified. |
 | **envelope** | firing envelope · kinematic envelope · scan envelope · MPC travel envelope · shake envelope (§2) | Bare "envelope" = firing envelope; qualify the others. |
@@ -762,16 +762,18 @@ Format: **term** — definition. *(authority)*
   LOS). ⚠ Read it with `InEnvelope()`, never `Gunsight.Evaluate()` — the latter
   mutates the firing path's LOS cache, so observing changes behaviour.
 - **lock-on cone** — the cone around a ship's nose, measured from the ship's centre,
-  within which its lock-on sensor acquires and holds a missile lock. Missiles
+  within which its lock-on sensor acquires and holds a missile lock. A player's
+  lock also holds outside it for the first `LockOnSensor.lockGrace` after acquiring. Missiles
   launch from the mount, so the cone's tip is not where they leave.
   *(`LockOnSensor.lockOnConeAngle`)*
 - **seeker cone** — the angle around a missile's nose within which it can see its
   target. A full angle, checked at half like `LockOnSensor.lockOnConeAngle`. *(`Missile.seekerConeAngle`)*
 - **lose track** — a missile drops its target and flies straight when its target is
   outside the seeker cone, or an asteroid cuts the thin ray to `ITargetable.TargetPoint`.
-  Checked from launch, no arming delay. It re-acquires the same target, and only that
+  Checked from launch, no arming delay, but not before the hold passed to
+  `Missile.SetTarget` runs out. It re-acquires the same target, and only that
   target, if the target comes back into the cone with a clear sightline before the
-  missile expires. A target that conceals itself is dropped for good. *(`Missile.CanSee`)*
+  missile expires. A target that conceals itself is dropped at once, and not re-acquired. *(`Missile.CanSee`)*
 - **tracking missile** — a missile that has a target and hasn't lost track. The
   target's lock channel lists it from launch until it loses track or leaves play,
   and again when it re-acquires.
@@ -798,6 +800,15 @@ Format: **term** — definition. *(authority)*
   shown for the HUD ship's own charges only: it binds to that ship's launch readout
   (`ChargeTargetMarkers`), never to an "is player" fact. No blast-radius ring: the
   owner ruled it handholding.
+- **threat reticle** — the lock-on reticle on the player's own ship, shown while an
+  enemy locks the player: bold brackets in the HULL CRITICAL alert ink, kept clear of
+  the hull, pulsing faster as the lock builds, slamming shut into a box on a white
+  flash when it completes. It draws its own ink, so the reticle's sprite and Animator
+  are off. The player's targeting reticle on enemies keeps the Animator look.
+  *(`LockOnIndicator.IsThreat`, bound by `ShipStatusOverlay`)*
+- **edge arc** — the pulsing alert-ink arc and chevron on the screen edge pointing at an off-screen
+  tracking missile, or at an off-screen enemy whose lock-on sensor is locking the
+  player, until it comes on screen or leaves play. *(`ThreatEdgeArcs`)*
 - **spent charge** — the charge-up fraction the last shot consumed, announced by
   `ChargeTime` before its charge-up zeroes, so the sound's release holds the
   shot's charge. *(`ChargeTime.SpentCharge`, `OnChargeSpent`)*
@@ -825,10 +836,21 @@ Format: **term** — definition. *(authority)*
   whose lead, hold range and aim the AI reads. The code still calls it
   `WeaponSlot.Primary`; the rename waits for after M1 (#1418).
   *(`WeaponsController.RequireKinds`; #1410)*
-- **ordnance slot** — a ship's second mount: one ordnance (Missiles or Concussion) or
+- **ordnance slot** — a ship's second mount: one ordnance (Missiles, Concussion or Ion Mine) or
   nothing. An item's kind comes from its class, so nothing is authored and no prefab can
   carry the wrong one. Regular enemies leave the slot empty. The code still calls it
   `WeaponSlot.Secondary`. *(`WeaponComponent.IsOrdnance`; #1410)*
+- **ion mine** — the third ordnance: dropped at rest behind the carrier, it goes off
+  on an enemy in proximity or at its fuse, and its blast stalls enemy ships without
+  damage. Never affects the carrier or its allies.
+  *(`IonMines`, `IonMine`, `IonBlast`; #1775)*
+- **stall** — the ion mine's status effect: no thrust, turning or keystone, guns
+  still live, shield regen paused. A repeat stall on the same ship within the repeat
+  window is shorter, in place of per-class durations.
+  *(`StatusEffect.Stalled`, `StatusEffects.ApplyDiminishing`)*
+- **exposed** — a status the ion mine's Static field puts on enemies inside it. A concealed
+  ship shows at once and cannot stay hidden until it wears off, shortly after it leaves the
+  field. *(`StatusEffect.Exposed`, `Stealth`)*
 - **single fire** — a weapon fires every shot from the hull's centre socket, on its
   centreline at the nose. Every weapon that is not dual fire fires this way.
   *(`WeaponComponent.FirePattern`; #1410)*
@@ -1336,14 +1358,13 @@ Format: **term** — definition. *(authority)*
   builds; the editor and development builds show a bracketed debug label of its id
   and facts instead (owner ruling 2026-11-04).
   *(CompanionLineSheet, CompanionVoice.DebugLabel)*
-- **line file** — the markdown file that holds every line: the Line sheet tab of
-  the owner's lines doc, exported. The owner and an agent edit the doc together
-  (owner ruling 2026-11-21, replacing the 2026-11-03 ruling that agents write no
-  lines). Edits flow one way, from the doc to the file, so a hand edit to the
-  file is lost at the next export. Only rows whose Status is "In game" load.
-  The repo copy is named `.txt`, not `.md`: the merge gate treats every `.md`
-  change as unable to change behavior and lands it with no test run, and a bad
-  row here stops the game at boot (owner ruling 2026-11-21).
+- **line file** — `LineSheet.csv`, the one canonical source of every line, read
+  by the game directly (owner ruling 2026-11-28 on #1653, replacing the
+  2026-11-21 flow from the lines doc). A Claude Sheet mirrors it for editing, and
+  "sync the lines" lands the sheet's edits as a PR. The lines doc is retired.
+  Only rows whose Status is "In game" load, and a bad row stops the game at boot.
+  It stays a `.csv`, never `.md`, because the merge gate lands `.md` changes
+  with no test run. Columns and the sync rule: `doc/agents/line-sheet.md`.
   *(LineTable, CompanionLineSheet.LoadLines)*
 - **exchange** — what one moment speaks: an opening line and, some of the time,
   a reply from another speaker when the opener's hold ends. The two are one

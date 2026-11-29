@@ -11,6 +11,7 @@ using Ships;
 using Ships.Command;
 using Ships.Keystones.Kits;
 using Ships.Mods;
+using Ships.Status;
 using Substrate;
 using Tests.Common;
 using Tests.PlayMode.Common;
@@ -191,6 +192,7 @@ namespace Tests.PlayMode.Keystones
             var opening = primary.Fire(aim, Projectiles);
             Assert.That(opening, Is.Not.Null, "the opening shot leaves");
             Assert.That(stealth.Active, Is.False, "and breaks stealth");
+            Assert.That(stealth.AmbushLingering, Is.True, "the hull tint holds through the window after the reveal");
             Assert.That(opening.DamageScale, Is.EqualTo(3f).Within(1e-4f), "the shot that breaks stealth hits three times as hard");
 
             ProjectileBase follow = null;
@@ -205,6 +207,7 @@ namespace Tests.PlayMode.Keystones
             for (var i = 0; i < 100 && stealth.Ambushing; i++)
                 yield return new WaitForFixedUpdate();
             Assert.That(stealth.Ambushing, Is.False, "the window closes");
+            Assert.That(stealth.AmbushLingering, Is.False, "and the tint lets go with it");
             ProjectileBase late = null;
             for (var i = 0; i < 30 && !late; i++)
             {
@@ -269,6 +272,19 @@ namespace Tests.PlayMode.Keystones
             Assert.That(stealth.Active, Is.False, "the primary still breaks stealth");
         }
 
+        [UnityTest]
+        public IEnumerator Exposed_ShowsAConcealedNightshade_OnTheNextFixedStep()
+        {
+            yield return SpawnNightshade(Vector3.zero, team: 1);
+            nightshade.Movement.Drive(new PilotCommand { boost = 1f });
+            yield return new WaitForFixedUpdate();
+            Assert.That(nightshade.Lock.IsConcealed, Is.True);
+
+            nightshade.Status.Apply(StatusEffect.Exposed, 1f);
+            yield return new WaitForFixedUpdate();
+            Assert.That(nightshade.Lock.IsConcealed, Is.False, "an exposed ship shows on the next fixed step");
+        }
+
         private IEnumerator SpawnNightshade(Vector3 at, int team)
         {
             nightshade = Object.Instantiate(TestAssets.Load<Ship>(NightshadePath), at, GamePlane.Rotation);
@@ -289,7 +305,7 @@ namespace Tests.PlayMode.Keystones
             spawned.Add(missile.gameObject);
             missile.Initialize(shooter);
             missile.Launch(heading, nightshade.transform.position);
-            missile.SetTarget(nightshade);
+            missile.SetTarget(nightshade, holdFor: 0f);
             return missile;
         }
     }

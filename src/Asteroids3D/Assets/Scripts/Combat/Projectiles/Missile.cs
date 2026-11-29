@@ -8,16 +8,19 @@ using Ships.Status;
 using UnityEngine;
 using Utils;
 using Substrate;
+using Ships.Presentation;
 
 namespace Combat.Projectiles
 {
     [RequireComponent(typeof(KinematicsPoller))]
     public class Missile : Projectile<Missile>, IDamageable, ITrackingMissile
     {
+        private static readonly Word JammedWord = new("JAMMED", StatusTint.Jammed);
+
         [Header("Homing")]
         [Stat, SerializeField] private float homingSpeed    = 15f;
         [Stat, SerializeField] private float homingTurnRate = 90f;
-        [Tooltip("Full width (degrees) of the cone around the nose. A target outside it, or behind an asteroid, is lost until it comes back into view.")]
+        [Tooltip("Full width (degrees) of the cone around the nose; a target outside it or behind an asteroid is lost until it returns, except while a launch hold remains.")]
         [Stat, SerializeField] internal float seekerConeAngle = 140f;
         [Tooltip("Radius of the hitbox capsule in world units: how far off the missile's centreline a shot or ship still hits it.")]
         [Stat, SerializeField] internal float hitboxRadius = 0.3f;
@@ -39,6 +42,7 @@ namespace Combat.Projectiles
         private Func<Vector3> wire;
         private float jamSeconds;
         private LockChannel lockedChannel;
+        private float holdLeft;
         private KinematicsPoller kinematicsPoller;
         private Vector2 prevLosDir;
         private bool hasLos;
@@ -50,8 +54,9 @@ namespace Combat.Projectiles
 
         public event Action TrackingChanged;
 
-        public void SetTarget(ITargetable tgt)
+        public void SetTarget(ITargetable tgt, float holdFor)
         {
+            holdLeft = holdFor;
             lockedPoint = tgt.TargetPoint;
             lockedChannel = tgt.Lock;
             lockedChannel.Concealed += Forget;
@@ -148,8 +153,9 @@ namespace Combat.Projectiles
                 return;
             }
 
+            holdLeft = Mathf.Max(0f, holdLeft - Time.fixedDeltaTime);
             var kin = kinematicsPoller.Kinematics;
-            if (target && !CanSee(kin, target)) LoseTrack();
+            if (target && holdLeft <= 0f && !CanSee(kin, target)) LoseTrack();
             else if (!target && lockedPoint && CanSee(kin, lockedPoint)) Track();
             var desiredDir = GetDesiredDirection(kin);
 
@@ -238,7 +244,10 @@ namespace Combat.Projectiles
         protected override void OnHit(IDamageable other)
         {
             if (jamSeconds > 0f && other is DamageController hull && hull.Ship)
+            {
                 hull.Ship.Status.Apply(StatusEffect.WeaponsJammed, jamSeconds);
+                if (AttackerShip) AttackerShip.Words.Raise(JammedWord, hull.Ship.transform.position);
+            }
             Explode(other);
             base.OnHit(other);
         }
@@ -283,6 +292,7 @@ namespace Combat.Projectiles
             wire = null;
             jamSeconds = 0f;
             target = null;
+            holdLeft = 0f;
             hasLos = false;
             aliveTime = 0f;
         }

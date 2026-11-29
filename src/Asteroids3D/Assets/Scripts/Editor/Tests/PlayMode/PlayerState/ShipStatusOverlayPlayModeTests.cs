@@ -3,13 +3,17 @@ using System.Collections.Generic;
 using System.Reflection;
 using Combat.Targeting;
 using Damage;
+using Movement;
 using NUnit.Framework;
 using Ships;
 using Ships.Damage;
+using Ships.Presentation;
 using Ships.Registry;
 using Tests.PlayMode.Common;
 using Tests.PlayMode.Common.SimulatedInput;
 using UI.PlayerState;
+using UI.PlayerState.Alerts;
+using UI.Popups;
 using UI.Projection;
 using UI.Weapons;
 using UnityEngine;
@@ -295,7 +299,7 @@ namespace Tests.PlayMode.PlayerState
             hud.worldCamera = camera;
             var overlay = ShipStatusOverlay.Create(hud, ships, camera,
                 TestAssets.Load<LockOnIndicator>("Assets/Prefabs/UI/UILockOnIndicator.prefab"),
-                Projection(pickRadius: .1f, hitBarsSeconds: .3f));
+                Projection(pickRadius: .1f, hitBarsSeconds: .3f), null, null);
             var indicators = (Dictionary<Ship, ShipStatusIndicator>)typeof(ShipStatusOverlay)
                 .GetField("indicators", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(overlay);
             float Alpha(Ship target) => indicators[target].GetComponent<CanvasGroup>().alpha;
@@ -352,6 +356,131 @@ namespace Tests.PlayMode.PlayerState
             Assert.AreEqual(LockState.Locking, player.Targeting.State, "test premise: the player locks the enemy ahead");
             yield return Pick();
             Assert.AreEqual(1f, Alpha(ahead), "The missile lock's target shows its bars");
+        }
+
+        [UnityTest]
+        public IEnumerator Words_ShowOnlyWhenRaisedOnThePlayersShip_AndHullGainIsOne()
+        {
+            var camera = new GameObject("Camera").AddComponent<Camera>();
+            camera.transform.SetParent(root.transform);
+            camera.transform.position = new Vector3(0f, 0f, -50f);
+            camera.orthographic = true;
+            registry = new ShipRegistry();
+            var vanguard = TestAssets.Load<Ship>("Assets/Prefabs/Ships/Vanguard.prefab");
+            player = ShipTestFactory.CreateShip(vanguard, null, Projectiles, team: 0);
+            player.tag = "Player";
+            abeam = ShipTestFactory.CreateShip(vanguard, null, Projectiles, team: 1, position: new Vector3(-8f, 0f, 0f));
+            registry.ActiveShips.Add(player);
+            registry.ActiveShips.Add(abeam);
+            var hud = new GameObject("HUD").AddComponent<Canvas>();
+            hud.transform.SetParent(root.transform);
+            hud.worldCamera = camera;
+            var overlay = ShipStatusOverlay.Create(hud, registry.ActiveShips, camera,
+                TestAssets.Load<LockOnIndicator>("Assets/Prefabs/UI/UILockOnIndicator.prefab"),
+                Projection(pickRadius: .1f, hitBarsSeconds: .3f), Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"), null);
+            List<string> Shown()
+            {
+                var shown = new List<string>();
+                foreach (var popup in overlay.GetComponentsInChildren<WordPopup>()) shown.Add(popup.GetComponent<Text>().text);
+                return shown;
+            }
+
+            abeam.Words.Raise(new Word("STUNNED", Color.yellow), abeam.transform.position);
+            player.Words.Raise(new Word("BACKSTAB", Color.red), abeam.transform.position);
+            overlay.ShowHullGain(10f, abeam.transform.position);
+            yield return null;
+
+            Assert.That(Shown(), Is.EquivalentTo(new[] { "BACKSTAB", "+10 HULL" }),
+                "Only the player's own words show, beside its hull gain");
+        }
+
+        [UnityTest]
+        public IEnumerator PlayerReticle_IsTheThreatReticle_AndOffScreenTrackersDrawEdgeArcs()
+        {
+            var camera = new GameObject("Camera").AddComponent<Camera>();
+            camera.transform.SetParent(root.transform);
+            camera.transform.position = new Vector3(0f, 0f, -50f);
+            camera.orthographic = true;
+            camera.orthographicSize = 17f;
+            registry = new ShipRegistry();
+            var ships = registry.ActiveShips;
+            var vanguard = TestAssets.Load<Ship>("Assets/Prefabs/Ships/Vanguard.prefab");
+            player = ShipTestFactory.CreateShip(vanguard, null, Projectiles, team: 0);
+            player.tag = "Player";
+            ahead = ShipTestFactory.CreateShip(vanguard, null, Projectiles, team: 1, position: new Vector3(0f, 8f, 0f));
+            ships.Add(player);
+            ships.Add(ahead);
+            var hud = new GameObject("HUD").AddComponent<Canvas>();
+            hud.transform.SetParent(root.transform);
+            hud.gameObject.layer = LayerMask.NameToLayer("UIBloom");
+            hud.worldCamera = camera;
+            var overlay = ShipStatusOverlay.Create(hud, ships, camera,
+                TestAssets.Load<LockOnIndicator>("Assets/Prefabs/UI/UILockOnIndicator.prefab"),
+                Projection(pickRadius: .1f, hitBarsSeconds: .3f), Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"), null);
+            var reticles = (Dictionary<Ship, (InstrumentAppear appearance, LockOnIndicator reticle)>)typeof(ShipStatusOverlay)
+                .GetField("reticles", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(overlay);
+            var own = reticles[player].reticle;
+            var enemy = reticles[ahead].reticle;
+            yield return Pick();
+
+            Assert.IsTrue(own.IsThreat, "The player's own reticle is the threat reticle");
+            Assert.IsFalse(enemy.IsThreat, "Reticles on enemies keep the targeting look");
+            Assert.IsFalse(own.GetComponent<Animator>().enabled, "The threat look replaces the reticle's animator");
+            Assert.IsTrue(enemy.GetComponent<Animator>().enabled);
+            player.Lock.RaiseProgress(.5f);
+            ahead.Lock.RaiseProgress(.5f);
+            yield return null;
+            var tint = own.Tint;
+            Assert.AreEqual(LockOnIndicator.ThreatTint.g, tint.g, .001f, "The threat reticle is in the alert ink");
+            Assert.That(tint.a, Is.InRange(.35f, .7f));
+            Assert.AreEqual(Color.red, enemy.GetComponent<Image>().color, "The targeting reticle keeps its colour");
+
+            player.Lock.RaiseAcquired();
+            yield return null;
+            Assert.Greater(own.Tint.g, .8f, "A completed lock flashes white");
+            Assert.Greater(own.transform.localScale.x, 1f, "The flash pops the reticle open");
+            yield return new WaitForSeconds(.5f);
+            Assert.AreEqual(LockOnIndicator.ThreatTint.g, own.Tint.g, .001f, "The flash settles to the alert ink");
+            player.Lock.RaiseReleased();
+
+            var arcs = overlay.GetComponentInChildren<ThreatEdgeArcs>();
+            var offScreen = new GameObject("Off-screen missile").AddComponent<FakeTracker>();
+            offScreen.At = new Vector2(80f, 0f);
+            var onScreen = new GameObject("On-screen missile").AddComponent<FakeTracker>();
+            onScreen.At = new Vector2(2f, 2f);
+            offScreen.transform.SetParent(root.transform);
+            onScreen.transform.SetParent(root.transform);
+            player.Lock.AddTracker(offScreen);
+            player.Lock.AddTracker(onScreen);
+            yield return null;
+            Assert.AreEqual(1, arcs.Placed.Count, "Only the off-screen missile draws an edge arc");
+            Assert.AreEqual(0f, arcs.Placed[0].degrees, .5f, "The arc points right, toward the missile");
+            Assert.Greater(arcs.Placed[0].point.x, 0f);
+            var ink = arcs.GetComponentInChildren<AlertInk>();
+            using (var mesh = new VertexHelper())
+            {
+                typeof(AlertInk).GetMethod("OnPopulateMesh", BindingFlags.Instance | BindingFlags.NonPublic,
+                        null, new[] { typeof(VertexHelper) }, null)
+                    .Invoke(ink, new object[] { mesh });
+                Assert.AreEqual(12 * 4, mesh.currentVertCount, "Ten arc strokes and a two-stroke chevron");
+            }
+
+            Object.Destroy(offScreen.gameObject);
+            yield return Pick();
+            Assert.AreEqual(0, arcs.Placed.Count, "A destroyed missile drops out");
+
+            player.tag = "Untagged";
+            ahead.tag = "Player";
+            yield return Pick();
+            Assert.IsTrue(enemy.IsThreat, "A new player ship gets the threat reticle");
+            Assert.IsFalse(own.IsThreat, "The old player ship's reticle goes back to the targeting look");
+            Assert.IsTrue(own.GetComponent<Animator>().enabled);
+        }
+
+        private sealed class FakeTracker : MonoBehaviour, ITrackingMissile
+        {
+            public Vector2 At;
+            public Kinematics Kinematics => new(At, Vector2.zero, 0f, 0f, 0f);
         }
 
         // Tests resume after Update, so the overlay's pick sees a change one frame later.
