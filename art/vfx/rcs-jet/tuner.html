@@ -122,13 +122,13 @@ function setup(f,col){
 function mix(M,bands,d,o){let R=0,G=0,B=0,A=0;
  for(let i=0;i<3;i++){const m=M[i];if(m<=0)continue;const c=bands[i][4];R=R*(1-m)+c[0]*m;G=G*(1-m)+c[1]*m;B=B*(1-m)+c[2]*m;A=Math.max(A*(1-m),m*bands[i][5])}
  d[o]=R*255;d[o+1]=G*255;d[o+2]=B*255;d[o+3]=A*255}
-function drawFrame(f,col){ // side view, one drawing, W x H
+function drawFrame(f,col,masks){ // side view, one drawing, W x H
  const S=setup(f,col),w=W*SS,h=H*SS,img=new ImageData(w,h),d=img.data,soft=Math.max(.35,K.soft*SS),M=[0,0,0];
  for(let py=0;py<h;py++){const y=py/h,P=S.row(y),fd=S.fade(y);
   for(let px=0;px<w;px++){const x=(px/w-.5)*2;
    for(let i=0;i<3;i++){M[i]=0;const p=P[i][0];if(p<=0)continue;const l=-(p+P[i][1]*p),rr=p+P[i][2]*p;
     const e=Math.min((x-l)*w/2,(rr-x)*w/2,(S.Lb*S.bands[i][1]-y)*h);M[i]=Math.min(1,Math.max(0,e/soft+.5))*fd}
-   mix(M,S.bands,d,(py*w+px)*4)}}
+   const o=(py*w+px)*4;if(masks){d[o]=M[0]*255;d[o+1]=M[1]*255;d[o+2]=M[2]*255;d[o+3]=255}else mix(M,S.bands,d,o)}}
  const hi=document.createElement('canvas');hi.width=w;hi.height=h;hi.getContext('2d').putImageData(img,0,0);
  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(hi,0,0,W,H);return c}
 // The same jet as a solid of revolution along its real axis, seen from above at a bank angle.
