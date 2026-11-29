@@ -8,7 +8,7 @@ Every companion, crew and enemy line lives in one file:
 `ID, Category, Moment, Faction, Speaker, After, Line, Status, Grade, Notes`. The game reads ID, Moment, Faction, Speaker, After, Line and Status. Category, Grade and Notes are for people.
 
 - **Grade:** the owner's letter grade for the line as worded now (`A+` to `F`), blank until graded. Rewording a line clears its grade.
-- **Status:** only `In game` rows load. `Later` waits for a feature the game doesn't have yet, and Notes says which. `Draft` is written but not signed off. `Cut` is retired, and the row stays.
+- **Status:** only `In game` rows load. `Later` waits for a feature the game doesn't have yet, and Notes says which. `Draft` is written but not signed off. To cut a line, set its Status to `Cut` in the sheet; the next sync deletes the row from both, and git history keeps the old wording.
 - **Faction:** blank means any sector.
 - **After:** blank opens the exchange. `any` follows any opening line from another speaker in the same moment and faction. An ID follows only that line. `either` can open, or follow an opening line from another speaker.
 - **Pools:** rows that share a moment, faction and speaker are interchangeable, and the game picks one at random.
