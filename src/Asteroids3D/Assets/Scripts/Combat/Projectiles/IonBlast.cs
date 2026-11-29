@@ -83,7 +83,7 @@ namespace Combat.Projectiles
 
             for (var i = 0; i < hitCount; i++)
             {
-                if (!IonStallLedger.TryEnemy(buffer[i], ledger.Carrier, out var ship)) continue;
+                if (!IonStallLedger.TryEnemy(buffer[i], ledger.Team, out var ship)) continue;
                 ledger.TryStall(ship);
             }
 
@@ -99,7 +99,7 @@ namespace Combat.Projectiles
 
             for (var i = 0; i < hitCount; i++)
             {
-                if (!IonStallLedger.TryEnemyOrdnance(buffer[i], ledger.Carrier, out var ordnance)) continue;
+                if (!IonStallLedger.TryEnemyOrdnance(buffer[i], ledger.Team, out var ordnance)) continue;
                 ledger.Kill(ordnance);
             }
         }

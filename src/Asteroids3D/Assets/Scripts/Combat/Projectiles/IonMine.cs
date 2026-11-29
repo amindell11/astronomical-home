@@ -35,6 +35,8 @@ namespace Combat.Projectiles
         [Stat, SerializeField] private IonStaticField fieldPrefab;
 
         private bool detonated;
+        private int carrierTeam;
+        private Ships.Ship carrier;
         private float sinceLaunch;
         private bool carryVirus;
         private bool carryField;
@@ -78,9 +80,10 @@ namespace Combat.Projectiles
 
         public override void Launch(Vector3 direction, Vector3 targetPoint)
         {
-            var carrier = AttackerShip;
+            carrier = AttackerShip;
             if (!carrier)
                 throw new InvalidOperationException("An ion mine drops behind a ship.");
+            carrierTeam = carrier.teamNumber;
             // The hull's heading, not the muzzle's: a turret mount aims the muzzle at the cursor.
             var behind = -Vector3.ProjectOnPlane(carrier.transform.up, GamePlane.Normal).normalized;
             var drop = GamePlane.WorldPointOnPlane(carrier.transform.position + behind * (carrier.ShipRadius + dropGap));
@@ -115,7 +118,7 @@ namespace Combat.Projectiles
             var hitCount = Physics.OverlapSphereNonAlloc(transform.position, proximityRadius, buffer,
                 1 << LayerIds.Ship, QueryTriggerInteraction.Ignore);
             for (var i = 0; i < hitCount; i++)
-                if (IonStallLedger.TryEnemy(buffer[i], AttackerShip, out _)) return true;
+                if (IonStallLedger.TryEnemy(buffer[i], carrierTeam, out _)) return true;
             return false;
         }
 
@@ -127,7 +130,7 @@ namespace Combat.Projectiles
             if (detonated) return;
             detonated = true;
 
-            var ledger = new IonStallLedger(AttackerShip, blastPrefab.StallSeconds, blastPrefab.RepeatWindow,
+            var ledger = new IonStallLedger(carrierTeam, carrier, blastPrefab.StallSeconds, blastPrefab.RepeatWindow,
                 blastPrefab.RepeatScale, blastPrefab.FizzleSeconds);
             var blast = SimplePool<IonBlast>.Get(blastPrefab, transform.position, Quaternion.identity);
             blast.Begin(ledger);
@@ -154,6 +157,7 @@ namespace Combat.Projectiles
             sinceLaunch = 0f;
             carryVirus = false;
             carryField = false;
+            carrier = null;
         }
     }
 }
