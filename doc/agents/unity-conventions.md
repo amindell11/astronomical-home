@@ -42,8 +42,9 @@
   lowering it changes; a tooltip that restates the field name doesn't count.
   Tooltips are documentation for the inspector, not code comments — the
   comments policy in `AGENTS.md` does not apply to them, except that issue
-  numbers stay out. Fields you add or touch need one; existing fields are
-  not owed one in the same PR.
+  numbers stay out. Ratchet: a setting or toggle you add, or one in a hunk
+  you touch, gets its tooltip in that diff; whole-file tooltip sweeps are
+  hygiene PRs.
 - **Folder taxonomy carries the object relationships** — leaf folders of
   roughly 2–8 files grouped by domain (the `Combat/Projectiles/Audio` grain),
   never by tier or catch-all ("Agent", "Core", "Misc"). A PR adding a file to
