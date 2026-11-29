@@ -1,0 +1,65 @@
+{
+ "hull-section": {
+  "title": "SHOAL WRECK  /  BROKEN HULL SECTION",
+  "sub": "A 10 u slice of a hauler: barrel roof of plates, orange band, window, hatch box, one end torn back to the frames.",
+  "size_u": [
+   11.6,
+   7.5,
+   7.5
+  ],
+  "size_ship_lengths": 5.8,
+  "tris": 7208,
+  "cover": true,
+  "parts": [
+   "Hull core",
+   "Cut end",
+   "Hull plating",
+   "Patches",
+   "Window",
+   "Torn plating",
+   "Frames",
+   "Deck stub",
+   "Roof hatch"
+  ]
+ },
+ "engine-block": {
+  "title": "SHOAL WRECK  /  ENGINE BLOCK, TWIN NOZZLES",
+  "sub": "8 u: two ringed nozzles with a dull ember, angled armour slabs, a grilled vent box, plumbing, torn mount.",
+  "size_u": [
+   8.3,
+   6.5,
+   3.9
+  ],
+  "size_ship_lengths": 4.1,
+  "tris": 2876,
+  "cover": true,
+  "parts": [
+   "Nozzle A",
+   "Nozzle B",
+   "Engine body",
+   "Armour",
+   "Vent box",
+   "Plumbing",
+   "Torn mount"
+  ]
+ },
+ "salvage-pod": {
+  "title": "SHOAL WRECK  /  SALVAGE POD WITH HARPOON CABLE",
+  "sub": "A 5 u lit work pod: faceted nose with amber ports, open winch drum, bumper pipes, cable and a two-barb harpoon.",
+  "size_u": [
+   7.7,
+   9.8,
+   4.0
+  ],
+  "size_ship_lengths": 4.9,
+  "tris": 2588,
+  "cover": false,
+  "parts": [
+   "Pod body",
+   "Winch",
+   "Bumper pipes",
+   "Harpoon cable",
+   "Harpoon"
+  ]
+ }
+}
