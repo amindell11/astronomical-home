@@ -21,15 +21,17 @@ namespace Combat.Projectiles
         private readonly float stallSeconds;
         private readonly float repeatWindow;
         private readonly float repeatScale;
+        private readonly float fizzleSeconds;
         private readonly List<Ship> caught = new();
 
-        public IonStallLedger(Ship carrier, float stallSeconds, float repeatWindow, float repeatScale)
+        public IonStallLedger(Ship carrier, float stallSeconds, float repeatWindow, float repeatScale, float fizzleSeconds)
         {
             if (!carrier) throw new ArgumentNullException(nameof(carrier));
             Carrier = carrier;
             this.stallSeconds = stallSeconds;
             this.repeatWindow = repeatWindow;
             this.repeatScale = repeatScale;
+            this.fizzleSeconds = fizzleSeconds;
         }
 
         public Ship Carrier { get; }
@@ -65,5 +67,25 @@ namespace Combat.Projectiles
                 throw new InvalidOperationException("An ion mine looks for enemies without a carrier.");
             return enemy != carrier && enemy.teamNumber != carrier.teamNumber;
         }
+
+        public static bool TryEnemyOrdnance(Collider collider, Ship carrier, out ProjectileBase ordnance)
+        {
+            ordnance = DamageableColliders.TryGet(collider, out var owner) ? owner as ProjectileBase : null;
+            if (!ordnance || ordnance.Dead)
+            {
+                ordnance = null;
+                return false;
+            }
+
+            if (!carrier)
+                throw new InvalidOperationException("An ion mine looks for enemies without a carrier.");
+
+            var shooter = ordnance.Shooter as Ship;
+            // A shooter that is not a ship counts as an enemy.
+            if (!shooter) return true;
+            return shooter.teamNumber != carrier.teamNumber;
+        }
+
+        public void Kill(ProjectileBase ordnance) => ordnance.Kill(fizzleSeconds);
     }
 }

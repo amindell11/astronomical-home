@@ -25,6 +25,8 @@ namespace Tests.PlayMode.Weapons
         private const string PrefabPath = "Assets/Prefabs/Weapons/IonMines.prefab";
         private const string VirusModPath = "Assets/Settings/Weapons/Mods/Behaviours/Virus.asset";
         private const string FieldModPath = "Assets/Settings/Weapons/Mods/Behaviours/StaticField.asset";
+        private const string MissilesPath = "Assets/Prefabs/Weapons/Missiles.prefab";
+        private const string GrenadesPath = "Assets/Prefabs/Weapons/Grenades.prefab";
         private const float Pad = 0.25f;
 
         private readonly List<Ship> ships = new();
@@ -465,6 +467,259 @@ namespace Tests.PlayMode.Weapons
                 "without Static field an enemy who arrives after the blast is not stalled");
         }
 
+        [UnityTest]
+        public IEnumerator Blast_KillsAnEnemyMissile_ItCoastsPastAShip_AndFizzles()
+        {
+            var (_, mines) = Arm();
+            var blastSpec = mines.projectilePrefab.BlastPrefab;
+            var away = -mines.FireDirection;
+            var shooter = Ship(1, GamePlane.Right * 200f);
+            var target = Ship(0, GamePlane.Right * 220f);
+            var victim = Ship(0, GamePlane.Right * 240f);
+            var launcher = MountWeapon<Missiles>(MissilesPath, shooter);
+            var hull = HullAlong(victim, away);
+            var detonated = false;
+            Missile missile = null;
+            var speed = 0f;
+            var gap = 0f;
+            Vector3 atDeath = Vector3.zero;
+
+            var mine = Fire(mines);
+            mine.Spawned += (spawned, _) =>
+            {
+                var blast = spawned as IonBlast;
+                if (!blast) return;
+                var origin = blast.transform.position;
+                ParkBeside(shooter, origin, away);
+                missile = launcher.Fire(origin + away * launcher.projectilePrefab.MaxDistance, Projectiles) as Missile;
+                Assert.IsNotNull(missile);
+                speed = missile.rb.linearVelocity.magnitude;
+                gap = speed * blastSpec.FizzleSeconds * 0.4f;
+                Place(missile, origin, away * speed);
+                var off = Quaternion.AngleAxis(missile.seekerConeAngle * 0.25f, GamePlane.Normal) * away;
+                Park(target, origin + off * missile.MaxDistance);
+                Park(victim, origin + away * (hull + missile.hitboxRadius + gap));
+                missile.SetTarget(target, blastSpec.FizzleSeconds);
+                missile.OnDetonated += _ => detonated = true;
+                missile.Killed += () => atDeath = missile.rb.linearVelocity;
+            };
+
+            yield return Until(() => missile && missile.Dead, FuseBudget(mine) + 8);
+            Assert.IsNotNull(missile, "the mine went off");
+            Assert.IsTrue(missile.Dead, "the blast kills it");
+            Assert.That(speed, Is.GreaterThan(0f), "test premise: the missile leaves with speed");
+            Assert.That(speed, Is.LessThan(blastSpec.ExpandSpeed), "test premise: the front outruns it");
+            Assert.That(gap, Is.GreaterThan(speed * Time.fixedDeltaTime * 2f),
+                "test premise: it cannot reach the ship before the blast");
+            Assert.That(speed * blastSpec.FizzleSeconds, Is.GreaterThan(gap),
+                "test premise: the coast reaches the ship before fizzle");
+            Assert.That(atDeath.magnitude, Is.GreaterThan(0f));
+            Assert.That(atDeath.magnitude, Is.EqualTo(speed).Within(speed));
+            Assert.That(Vector3.Dot(atDeath.normalized, away), Is.GreaterThan(0.99f));
+
+            var health = victim.Damage.Health.CurrentValue;
+            var shield = victim.Damage.Shield.CurrentValue;
+            var nearest = float.MaxValue;
+            var coast = Mathf.CeilToInt(blastSpec.FizzleSeconds / Time.fixedDeltaTime) + 2;
+            for (var i = 0; i < coast && missile.gameObject.activeSelf; i++)
+            {
+                var drifted = missile.rb.linearVelocity;
+                Assert.That(drifted.magnitude, Is.EqualTo(atDeath.magnitude).Within(0.05f), "it keeps its speed");
+                Assert.That(Vector3.Dot(drifted.normalized, atDeath.normalized), Is.GreaterThan(0.99f),
+                    "it stops steering");
+                nearest = Mathf.Min(nearest, Vector3.Distance(missile.transform.position, victim.transform.position));
+                yield return new WaitForFixedUpdate();
+            }
+
+            Assert.That(nearest, Is.LessThan(hull + missile.hitboxRadius), "the coast carries it into the ship");
+            Assert.That(victim.Damage.Health.CurrentValue, Is.EqualTo(health));
+            Assert.That(victim.Damage.Shield.CurrentValue, Is.EqualTo(shield));
+            Assert.IsFalse(detonated, "it does not explode");
+            Assert.IsFalse(missile.gameObject.activeSelf, "it fizzles out");
+        }
+
+        [UnityTest]
+        public IEnumerator Blast_KillsAnEnemyCharge_ItNeverDetonates_ThenFizzles()
+        {
+            var (_, mines) = Arm();
+            var blastSpec = mines.projectilePrefab.BlastPrefab;
+            var away = -mines.FireDirection;
+            var shooter = Ship(1, GamePlane.Right * 200f);
+            var launcher = MountWeapon<Grenades>(GrenadesPath, shooter);
+            Assert.That(launcher.projectilePrefab.armingTime, Is.GreaterThan(Time.fixedDeltaTime * 3f),
+                "test premise: the blast lands before the charge can arm");
+            var waves = 0;
+            var detonated = false;
+            Grenade charge = null;
+
+            var mine = Fire(mines);
+            mine.Spawned += (spawned, _) =>
+            {
+                var blast = spawned as IonBlast;
+                if (!blast) return;
+                var origin = blast.transform.position;
+                ParkBeside(shooter, origin, away);
+                charge = launcher.Fire(origin + away * launcher.projectilePrefab.MaxDistance, Projectiles) as Grenade;
+                Assert.IsNotNull(charge);
+                Assert.That(Vector3.Distance(charge.transform.position, origin), Is.LessThan(charge.MaxDistance),
+                    "test premise: moving it into the blast stays inside its travel cap");
+                charge.Spawned += (_, _) => waves++;
+                charge.OnDetonated += _ => detonated = true;
+                Place(charge, origin, Vector3.zero);
+            };
+
+            yield return Until(() => charge && charge.Dead, FuseBudget(mine) + 8);
+            Assert.IsNotNull(charge, "the mine went off");
+            Assert.IsTrue(charge.Dead, "the blast kills it");
+            Assert.AreEqual(0, waves, "it spawns no wave");
+            Assert.IsFalse(detonated);
+            yield return Until(() => !charge.gameObject.activeSelf, FizzleBudget(blastSpec.FizzleSeconds));
+            Assert.IsFalse(charge.gameObject.activeSelf, "it fizzles out");
+            Assert.AreEqual(0, waves, "it spawns no wave");
+            Assert.IsFalse(detonated, "it never detonates");
+        }
+
+        [UnityTest]
+        public IEnumerator Blast_KillsAnEnemyMine_ItNeverGoesOff_ThenFizzles()
+        {
+            var (_, mines) = Arm();
+            var spec = mines.projectilePrefab;
+            var blastSpec = spec.BlastPrefab;
+            var away = -mines.FireDirection;
+            var shooter = Ship(1, GamePlane.Right * 200f);
+            var enemyMines = Mount(shooter);
+            Assert.That(spec.ArmingTime, Is.GreaterThan(Time.fixedDeltaTime * 3f),
+                "test premise: the blast lands before the mine can arm");
+            var spawned = 0;
+            var detonated = false;
+            IonMine enemyMine = null;
+
+            var mine = Fire(mines);
+            mine.Spawned += (child, _) =>
+            {
+                var blast = child as IonBlast;
+                if (!blast) return;
+                var origin = blast.transform.position;
+                ParkBeside(shooter, origin, away);
+                enemyMine = Fire(enemyMines);
+                var travelled = Vector3.Distance(enemyMine.transform.position, origin);
+                Assert.That(travelled, Is.LessThan(enemyMine.MaxDistance),
+                    "test premise: moving it into the blast stays inside its travel cap");
+                enemyMine.Spawned += (_, _) => spawned++;
+                enemyMine.OnDetonated += _ => detonated = true;
+                Place(enemyMine, origin, Vector3.zero);
+            };
+
+            yield return Until(() => enemyMine && enemyMine.Dead, FuseBudget(mine) + 8);
+            Assert.IsNotNull(enemyMine, "the mine went off");
+            Assert.IsTrue(enemyMine.Dead, "the blast kills it");
+            Assert.AreEqual(0, spawned, "it spawns no blast");
+            Assert.IsFalse(detonated);
+            yield return Until(() => !enemyMine.gameObject.activeSelf, FizzleBudget(blastSpec.FizzleSeconds));
+            Assert.IsFalse(enemyMine.gameObject.activeSelf, "it fizzles out");
+            Assert.AreEqual(0, spawned);
+            Assert.IsFalse(detonated, "it never goes off");
+        }
+
+        [UnityTest]
+        public IEnumerator Blast_LeavesTheCarriersOwnMissileSteering()
+        {
+            var (carrier, mines) = Arm();
+            var blastSpec = mines.projectilePrefab.BlastPrefab;
+            var away = -mines.FireDirection;
+            var target = Ship(1, GamePlane.Right * 200f);
+            var launcher = MountWeapon<Missiles>(MissilesPath, carrier);
+            Missile missile = null;
+            IonBlast blast = null;
+            var speed = 0f;
+
+            var mine = Fire(mines);
+            mine.Spawned += (spawned, _) =>
+            {
+                blast = spawned as IonBlast;
+                if (!blast) return;
+                var origin = blast.transform.position;
+                missile = launcher.Fire(origin + away * launcher.projectilePrefab.MaxDistance, Projectiles) as Missile;
+                Assert.IsNotNull(missile);
+                speed = missile.rb.linearVelocity.magnitude;
+                Place(missile, origin, away * speed);
+                var off = Quaternion.AngleAxis(missile.seekerConeAngle * 0.25f, GamePlane.Normal) * away;
+                Park(target, origin + off * missile.MaxDistance);
+                missile.SetTarget(target, blastSpec.FizzleSeconds);
+            };
+
+            yield return Until(() => blast && blast.Radius > 0f, FuseBudget(mine) + 8);
+            Assert.IsNotNull(blast, "the mine went off");
+            Assert.IsNotNull(missile, "the carrier launched");
+            Assert.That(speed, Is.GreaterThan(0f));
+            Assert.That(speed, Is.LessThan(blastSpec.ExpandSpeed), "test premise: the missile stays inside the front");
+            yield return Until(() => blast.Radius > Vector3.Distance(missile.transform.position, blast.transform.position), 8);
+            Assert.That(Vector3.Distance(missile.transform.position, blast.transform.position), Is.LessThan(blast.Radius),
+                "test premise: the missile is inside the blast");
+            Assert.IsFalse(missile.Dead, "a missile from the carrier's team is untouched");
+            Assert.IsTrue(missile.IsTracking);
+
+            var before = Vector3.Dot(missile.rb.linearVelocity.normalized, Toward(missile, target));
+            var turned = false;
+            var steps = Mathf.CeilToInt(blastSpec.FizzleSeconds / Time.fixedDeltaTime);
+            for (var i = 0; i < steps && missile.gameObject.activeSelf && !turned; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                var now = Vector3.Dot(missile.rb.linearVelocity.normalized, Toward(missile, target));
+                turned = now > before + 0.02f;
+            }
+
+            Assert.IsTrue(missile.gameObject.activeSelf);
+            Assert.IsFalse(missile.Dead);
+            Assert.IsTrue(turned, "it keeps steering toward its target");
+        }
+
+        [UnityTest]
+        public IEnumerator StaticField_KillsAnEnemyMissileThatFliesInAfterTheBlast()
+        {
+            var (_, mines) = Arm();
+            Hold(mines, FieldModPath);
+            var spec = mines.projectilePrefab;
+            var blastSpec = spec.BlastPrefab;
+            var field = spec.FieldPrefab;
+            var shooter = Ship(1, GamePlane.Right * 200f);
+            var launcher = MountWeapon<Missiles>(MissilesPath, shooter);
+            IonBlast wave = null;
+            IonStaticField zone = null;
+            var mine = Fire(mines);
+            mine.Spawned += (spawned, _) =>
+            {
+                var asBlast = spawned as IonBlast;
+                if (asBlast) wave = asBlast;
+                var asField = spawned as IonStaticField;
+                if (asField) zone = asField;
+            };
+
+            yield return Until(() => wave && !wave.gameObject.activeSelf, FuseBudget(mine) + BlastBudget(blastSpec));
+            Assert.That(zone && zone.gameObject.activeSelf, Is.True, "the field is still up after the blast");
+
+            var missile = launcher.Fire(zone.transform.position, Projectiles) as Missile;
+            Assert.IsNotNull(missile);
+            var speed = missile.rb.linearVelocity.magnitude;
+            var closing = missile.hitboxRadius + Pad;
+            Assert.That(speed, Is.GreaterThan(0f));
+            Assert.That(blastSpec.MaxRadius / blastSpec.ExpandSpeed + closing / speed, Is.LessThan(field.Seconds),
+                "test premise: the missile enters before the field ends");
+
+            var axis = GamePlane.Right;
+            var origin = zone.transform.position;
+            Place(missile, origin + axis * (field.Radius + closing), -axis * speed);
+            var detonated = false;
+            missile.OnDetonated += _ => detonated = true;
+            Assert.IsFalse(missile.Dead, "it is alive until it enters");
+
+            var steps = Mathf.CeilToInt(closing / (speed * Time.fixedDeltaTime)) + 5;
+            yield return Until(() => missile.Dead, steps);
+            Assert.IsTrue(missile.Dead, "the field kills it");
+            Assert.IsFalse(detonated);
+            Assert.That(zone.gameObject.activeSelf, Is.True, "the field is still up");
+        }
+
         private (Ship carrier, IonMines mines) Arm(bool moving = false)
         {
             var carrier = Ship(0, Vector3.zero, moving);
@@ -563,6 +818,46 @@ namespace Tests.PlayMode.Weapons
 
         private static int StepsBefore(float seconds) =>
             Mathf.FloorToInt(seconds / Time.fixedDeltaTime - 0.001f);
+
+        private static int FuseBudget(IonMine mine) =>
+            Mathf.CeilToInt(mine.FuseTime / Time.fixedDeltaTime) + 5;
+
+        private static int BlastBudget(IonBlast blast) =>
+            Mathf.CeilToInt(blast.MaxRadius / (blast.ExpandSpeed * Time.fixedDeltaTime)) + 5;
+
+        private static int FizzleBudget(float fizzleSeconds) =>
+            Mathf.CeilToInt(fizzleSeconds / Time.fixedDeltaTime) + 2;
+
+        private static T MountWeapon<T>(string path, Ship shooter) where T : WeaponComponent
+        {
+            var prefab = TestAssets.Load<T>(path);
+            Assert.IsNotNull(prefab, path);
+            var weapon = Object.Instantiate(prefab, shooter.transform);
+            weapon.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            return weapon;
+        }
+
+        private static void ParkBeside(Ship shooter, Vector3 origin, Vector3 away)
+        {
+            var side = Vector3.Cross(away, GamePlane.Normal).normalized;
+            Park(shooter, origin + side * (shooter.ShipRadius + Pad));
+        }
+
+        private static void Place(ProjectileBase ordnance, Vector3 at, Vector3 velocity)
+        {
+            var onPlane = GamePlane.WorldPointOnPlane(at);
+            var facing = velocity.sqrMagnitude > 0.0001f
+                ? Quaternion.LookRotation(GamePlane.Normal, velocity)
+                : ordnance.transform.rotation;
+            ordnance.transform.SetPositionAndRotation(onPlane, facing);
+            ordnance.rb.position = onPlane;
+            ordnance.rb.rotation = facing;
+            ordnance.rb.linearVelocity = velocity;
+            Physics.SyncTransforms();
+        }
+
+        private static Vector3 Toward(Missile missile, Ship target) =>
+            GamePlane.WorldDirOnPlane(target.transform.position - missile.transform.position).normalized;
 
         private static IEnumerator Until(Func<bool> done, int maxSteps)
         {

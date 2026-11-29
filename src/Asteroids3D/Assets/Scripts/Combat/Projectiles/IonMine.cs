@@ -9,10 +9,11 @@ namespace Combat.Projectiles
 {
     /// <summary>
     /// Drops behind the carrier at rest, arms, and goes off on an enemy in proximity or at
-    /// the fuse. The detonation stalls enemy ships only, and Virus and Static field share that stall.
+    /// the fuse. The detonation stalls enemy ships and kills their ordnance. Virus and the
+    /// Static field share the stall. The field kills ordnance that enters it.
     /// Design: arc #1775.
     /// </summary>
-    public class IonMine : Projectile<IonMine>, ITransientSpawner, IDetonating
+    public class IonMine : Projectile<IonMine>, IDamageable, ITransientSpawner, IDetonating
     {
         [Header("Drop")]
         [Tooltip("Distance from the hull's rear to the dropped mine.")]
@@ -64,7 +65,10 @@ namespace Combat.Projectiles
             SimplePool<IonBlast>.Warm(blastPrefab);
             SimplePool<IonVirus>.Warm(virusPrefab);
             SimplePool<IonStaticField>.Warm(fieldPrefab);
+            DamageableColliders.Register(this, GetComponentsInChildren<Collider>(true));
         }
+
+        private void OnDestroy() => DamageableColliders.Unregister(this);
 
         public void Carry(bool virus, bool staticField)
         {
@@ -86,8 +90,15 @@ namespace Combat.Projectiles
             base.Launch(direction, targetPoint);
         }
 
+        // Shots and concussion waves leave it; an enemy ion blast kills it.
+        internal override bool StruckByFire => false;
+
+        public float TakeDamage(in DamageInfo hit) => 0f;
+
         protected override void FixedUpdate()
         {
+            if (StepDead()) return;
+
             sinceLaunch += Time.fixedDeltaTime;
             if (sinceLaunch >= fuseTime || Armed && EnemyInProximity())
             {
@@ -117,7 +128,7 @@ namespace Combat.Projectiles
             detonated = true;
 
             var ledger = new IonStallLedger(AttackerShip, blastPrefab.StallSeconds, blastPrefab.RepeatWindow,
-                blastPrefab.RepeatScale);
+                blastPrefab.RepeatScale, blastPrefab.FizzleSeconds);
             var blast = SimplePool<IonBlast>.Get(blastPrefab, transform.position, Quaternion.identity);
             blast.Begin(ledger);
             Spawned?.Invoke(blast, blast.ReturnToPoolImmediate);

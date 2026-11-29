@@ -851,6 +851,9 @@ Format: **term** — definition. *(authority)*
 - **exposed** — a status the ion mine's Static field puts on enemies inside it. A concealed
   ship shows at once and cannot stay hidden until it wears off, shortly after it leaves the
   field. *(`StatusEffect.Exposed`, `Stealth`)*
+- **dead ordnance** — a missile, concussion charge or ion mine that an enemy ion blast or Static
+  field reached. Its engine and seeker are off. It drifts on its momentum, hits nothing, and
+  fizzles out after a moment. *(`ProjectileBase.Kill`, `IonStallLedger.TryEnemyOrdnance`)*
 - **single fire** — a weapon fires every shot from the hull's centre socket, on its
   centreline at the nose. Every weapon that is not dual fire fires this way.
   *(`WeaponComponent.FirePattern`; #1410)*
