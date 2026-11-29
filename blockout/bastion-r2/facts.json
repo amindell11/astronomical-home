@@ -1,0 +1,53 @@
+{
+ "turret-rock-a": {
+  "title": "ASTEROID TURRET  /  ROCK A (Asteroid5)",
+  "sub": "Gun head flat on the play plane, turning about the camera axis; mount sunk into a 9 u asteroid. Top views at three aims.",
+  "size_u": [
+   10.4,
+   9.0,
+   9.1
+  ],
+  "size_ship_lengths": 5.2,
+  "tris": 6470,
+  "head_span_u": 9.0,
+  "gun_plane_z": 0.1,
+  "parts": [
+   "Mount",
+   "Turret head"
+  ]
+ },
+ "turret-rock-b": {
+  "title": "ASTEROID TURRET  /  ROCK B (Asteroid3)",
+  "sub": "Gun head flat on the play plane, turning about the camera axis; mount sunk into a 9 u asteroid. Top views at three aims.",
+  "size_u": [
+   10.4,
+   9.0,
+   9.1
+  ],
+  "size_ship_lengths": 5.2,
+  "tris": 4670,
+  "head_span_u": 9.0,
+  "gun_plane_z": 0.1,
+  "parts": [
+   "Mount",
+   "Turret head"
+  ]
+ },
+ "turret-rock-c": {
+  "title": "ASTEROID TURRET  /  ROCK C (Asteroid9)",
+  "sub": "Gun head flat on the play plane, turning about the camera axis; mount sunk into a 9 u asteroid. Top views at three aims.",
+  "size_u": [
+   10.4,
+   9.0,
+   9.1
+  ],
+  "size_ship_lengths": 5.2,
+  "tris": 4058,
+  "head_span_u": 9.0,
+  "gun_plane_z": 0.1,
+  "parts": [
+   "Mount",
+   "Turret head"
+  ]
+ }
+}
