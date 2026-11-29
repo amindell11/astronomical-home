@@ -340,13 +340,17 @@ namespace AI.Pilots
             var run = ctx.Run;
             if (run != null && !run.Broken)
             {
-                var me = Situation.Myself(ctx);
-                var job = run.JobFor(me, self, target, laneClear, speed, maxSpeed, Time.time);
-                if (job.HasValue)
+                var breaksForWound = !run.Play.holdsThroughWound && ShouldPeelOffWounded(in situation);
+                if (!breaksForWound)
                 {
-                    if (me != run.Rival) Hold(Tactic.InPlay);
-                    else if (job.Value.nav.station == null) Hold(Tactic.Charge);
-                    return Reflexes(ctx.Self, job.Value, keepBorder: true);
+                    var me = Situation.Myself(ctx);
+                    var job = run.JobFor(me, self, target, laneClear, speed, maxSpeed, Time.time);
+                    if (job.HasValue)
+                    {
+                        if (me != run.Rival) Hold(Tactic.InPlay);
+                        else if (job.Value.nav.station == null) Hold(Tactic.Charge);
+                        return Reflexes(ctx.Self, job.Value, keepBorder: true);
+                    }
                 }
             }
 
@@ -405,6 +409,12 @@ namespace AI.Pilots
                 keepBorder: tactic != Tactic.BreakOff || tactics.wounded != WoundedResponse.JumpOut);
         }
 
+        private bool ShouldPeelOffWounded(in Situation situation)
+        {
+            var respondingSeconds = RespondingSeconds ?? 0f;
+            return leaderLost || WoundedRules.Next(wounded, respondingSeconds, in situation, tactics, retreatsTaken);
+        }
+
         private void Hold(Tactic tactic)
         {
             if (CurrentTactic == tactic) return;
@@ -438,6 +448,8 @@ namespace AI.Pilots
                 nav.TryGetAnchorId(out var anchor);
                 var station = NavObjective.Anchored(anchor)
                     .Station(nav.station, nav.sentence.pos.weight * hold, nav.sentence.vel.weight * hold);
+                if (urgency > 0f)
+                    station = station.Evade(escapeHeading * status.Dynamics.maxSpeed, urgency);
                 flown = aim.armed ? station.Facing(aim.offsetRad, aim.weight * hold) : station;
             }
             else

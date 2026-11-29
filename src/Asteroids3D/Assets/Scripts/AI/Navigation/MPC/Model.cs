@@ -5,12 +5,15 @@ namespace AI.Navigation.MPC
 {
     public static class Model
     {
-        public static State Step(State s, Control u, Config cfg, Dynamics shp)
+        public static State Step(State s, Control u, Config cfg, Dynamics shp) =>
+            Step(s, u, cfg, shp, cfg.dt);
+
+        public static State Step(State s, Control u, Config cfg, Dynamics shp, float stepDt)
         {
             BodyAxes(s.yaw, out var fwd, out var right);
             var acc = ComputeAcceleration(u, fwd, right, shp, s.vel);
-            IntegrateLinear(s.pos, s.vel, acc, cfg.dt, shp, out var nextPos, out var nextVel);
-            IntegrateAngular(s.yaw, s.yawRate, u.yawTorque, u.strafe, cfg, shp, out var nextYaw, out var nextYawRate);
+            IntegrateLinear(s.pos, s.vel, acc, stepDt, shp, out var nextPos, out var nextVel);
+            IntegrateAngular(s.yaw, s.yawRate, u.yawTorque, u.strafe, stepDt, shp, out var nextYaw, out var nextYawRate);
 
             return new State { pos = nextPos, vel = nextVel, yaw = nextYaw, yawRate = nextYawRate };
         }
@@ -47,7 +50,7 @@ namespace AI.Navigation.MPC
         }
 
         private static void IntegrateAngular(float yaw, float yawRate, float yawInput, float strafeInput,
-            Config cfg, Dynamics shp, out float nextYaw, out float nextYawRate)
+            float dt, Dynamics shp, out float nextYaw, out float nextYawRate)
         {
             var torqueAlpha = shp.yawTorque * yawInput / shp.yawInertia;
 
@@ -62,10 +65,10 @@ namespace AI.Navigation.MPC
             }
 
             // Match Unity Rigidbody drag: vel *= 1 / (1 + drag * dt)
-            var dragFactor = 1f / (1f + shp.angularDrag * cfg.dt);
-            nextYawRate = yawRate * dragFactor + torqueAlpha * cfg.dt;
+            var dragFactor = 1f / (1f + shp.angularDrag * dt);
+            nextYawRate = yawRate * dragFactor + torqueAlpha * dt;
             nextYawRate = math.clamp(nextYawRate, -shp.maxYawRate, shp.maxYawRate);
-            nextYaw = Cost.WrapRadians(yaw + nextYawRate * cfg.dt);
+            nextYaw = Cost.WrapRadians(yaw + nextYawRate * dt);
         }
     }
 }

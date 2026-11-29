@@ -18,6 +18,13 @@ namespace AI.Navigation.MPC
         public int noiseKnots;
         public uint rngSeed;
 
+        public bool useProposals;
+        public float initialYaw;
+        public float2 initialVel;
+        public float proposalYaw;
+        public float proposalMaxYawRate;
+        public float stepDt;
+
         public void Execute(int candidateIndex)
         {
             var offset = candidateIndex * horizon;
@@ -26,6 +33,12 @@ namespace AI.Navigation.MPC
             {
                 for (var j = 0; j < horizon; j++)
                     candidates[offset + j] = warmStart[j];
+                return;
+            }
+
+            if (useProposals && candidateIndex <= 4)
+            {
+                WriteProposal(candidateIndex, offset);
                 return;
             }
 
@@ -56,6 +69,64 @@ namespace AI.Navigation.MPC
                     thrust = math.clamp(warm.thrust + noise.x, -1f, 1f),
                     strafe = math.clamp(warm.strafe + noise.y, -1f, 1f),
                     yawTorque = math.clamp(warm.yawTorque + noise.z, -1f, 1f),
+                };
+            }
+        }
+
+        private void WriteProposal(int candidateIndex, int offset)
+        {
+            if (candidateIndex == 1 && !math.isnan(proposalYaw))
+            {
+                // Turn-and-burn: rotate nose onto target velocity heading, then burn full main thrust.
+                var yaw = initialYaw;
+                var maxRate = math.max(proposalMaxYawRate, 0.5f);
+                var dt = math.max(stepDt, 0.02f);
+                for (var j = 0; j < horizon; j++)
+                {
+                    var err = Cost.WrapRadians(proposalYaw - yaw);
+                    var yawCmd = math.clamp(err * 2.5f, -1f, 1f);
+                    var absErr = math.abs(err);
+                    var thrustCmd = absErr < 1.05f ? 1f : (absErr > 2.2f ? -0.4f : 0f);
+                    candidates[offset + j] = new Control
+                    {
+                        thrust = thrustCmd,
+                        strafe = 0f,
+                        yawTorque = yawCmd,
+                    };
+                    yaw = Cost.WrapRadians(yaw + yawCmd * maxRate * dt);
+                }
+                return;
+            }
+
+            if (candidateIndex == 2)
+            {
+                // Full brake opposing current planar velocity in the ship's body frame.
+                var sin = math.sin(initialYaw);
+                var cos = math.cos(initialYaw);
+                var fwd = new float2(-sin, cos);
+                var right = new float2(cos, sin);
+                var thrust = math.clamp(-math.dot(initialVel, fwd) * 0.35f, -1f, 1f);
+                var strafe = math.clamp(-math.dot(initialVel, right) * 0.35f, -1f, 1f);
+                for (var j = 0; j < horizon; j++)
+                {
+                    candidates[offset + j] = new Control
+                    {
+                        thrust = thrust,
+                        strafe = strafe,
+                        yawTorque = 0f,
+                    };
+                }
+                return;
+            }
+
+            var dodgeStrafe = candidateIndex == 3 ? -1f : 1f;
+            for (var j = 0; j < horizon; j++)
+            {
+                candidates[offset + j] = new Control
+                {
+                    thrust = 0.5f,
+                    strafe = dodgeStrafe,
+                    yawTorque = 0f,
                 };
             }
         }

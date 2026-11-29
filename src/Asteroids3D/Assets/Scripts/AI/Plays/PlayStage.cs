@@ -6,6 +6,7 @@ namespace AI.Plays
         Committing,
         AnswerA,
         AnswerB,
+        Brawl,
         Reforming,
         Searching,
     }

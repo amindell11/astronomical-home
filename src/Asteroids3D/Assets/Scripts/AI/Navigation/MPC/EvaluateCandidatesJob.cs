@@ -26,11 +26,14 @@ namespace AI.Navigation.MPC
             var current = initialState;
             var prevU = lastControl;
 
+            var stepTime = 0f;
             for (var i = 0; i < horizon; i++)
             {
                 var u = candidates[offset + i];
-                totalCost += Cost.Evaluate(current, u, prevU, costInput, cfg, i);
-                current = Model.Step(current, u, cfg, dynamics);
+                var stepDt = cfg.StepDt(i);
+                totalCost += Cost.Evaluate(current, u, prevU, costInput, cfg, i, stepTime);
+                current = Model.Step(current, u, cfg, dynamics, stepDt);
+                stepTime += stepDt;
                 prevU = u;
             }
 

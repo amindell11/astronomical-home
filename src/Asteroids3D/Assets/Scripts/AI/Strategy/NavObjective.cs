@@ -1,5 +1,6 @@
 using System;
 using AI.Formations;
+using AI.Navigation.Flight;
 using AI.Navigation.MPC;
 using Ships;
 using UnityEngine;
@@ -20,11 +21,16 @@ namespace AI.Strategy
         internal readonly AsteroidRef rockSeat3;
         internal readonly FormationStation station;
         internal readonly bool lastSeen;
+        internal readonly FlightControllerMode controller;
+        internal readonly Vector2 evadeVelocity;
+        internal readonly float evadeUrgency;
 
         internal NavObjective(bool hasAnchor, ShipId anchor, bool hasPlanarVelocity,
             Vector2 planarVelocity, in IntentSentence sentence,
             in AsteroidRef rockSeat1 = default, in AsteroidRef rockSeat2 = default,
-            in AsteroidRef rockSeat3 = default, FormationStation station = null, bool lastSeen = false)
+            in AsteroidRef rockSeat3 = default, FormationStation station = null, bool lastSeen = false,
+            FlightControllerMode controller = FlightControllerMode.Mpc,
+            Vector2 evadeVelocity = default, float evadeUrgency = 0f)
         {
             this.hasAnchor = hasAnchor;
             this.anchor = anchor;
@@ -36,6 +42,9 @@ namespace AI.Strategy
             this.rockSeat3 = rockSeat3;
             this.station = station;
             this.lastSeen = lastSeen;
+            this.controller = controller;
+            this.evadeVelocity = evadeVelocity;
+            this.evadeUrgency = evadeUrgency;
         }
 
         /// <summary>No armed channel at all, so the navigator idles and never solves. Distinct from an armed all-weights-0 sentence, which solves on the priors.</summary>
@@ -85,13 +94,17 @@ namespace AI.Strategy
         private readonly AsteroidRef rockSeat2;
         private readonly AsteroidRef rockSeat3;
         private readonly FormationStation station;
+        private readonly FlightControllerMode controller;
+        private readonly Vector2 evadeVelocity;
+        private readonly float evadeUrgency;
 
         internal AnchoredBuilder(ShipId anchor)
-            : this(anchor, false, default, default, default, default, default, null) { }
+            : this(anchor, false, default, default, default, default, default, null, FlightControllerMode.Mpc, default, 0f) { }
 
         private AnchoredBuilder(ShipId anchor, bool hasPlanarVelocity, Vector2 planarVelocity,
             in IntentSentence sentence, in AsteroidRef rockSeat1, in AsteroidRef rockSeat2,
-            in AsteroidRef rockSeat3, FormationStation station)
+            in AsteroidRef rockSeat3, FormationStation station, FlightControllerMode controller,
+            Vector2 evadeVelocity, float evadeUrgency)
         {
             this.anchor = anchor;
             this.hasPlanarVelocity = hasPlanarVelocity;
@@ -101,10 +114,22 @@ namespace AI.Strategy
             this.rockSeat2 = rockSeat2;
             this.rockSeat3 = rockSeat3;
             this.station = station;
+            this.controller = controller;
+            this.evadeVelocity = evadeVelocity;
+            this.evadeUrgency = evadeUrgency;
         }
 
         private AnchoredBuilder With(in IntentSentence next) =>
-            new(anchor, hasPlanarVelocity, planarVelocity, next, rockSeat1, rockSeat2, rockSeat3, station);
+            new(anchor, hasPlanarVelocity, planarVelocity, next, rockSeat1, rockSeat2, rockSeat3, station,
+                controller, evadeVelocity, evadeUrgency);
+
+        public AnchoredBuilder Controller(FlightControllerMode mode) =>
+            new(anchor, hasPlanarVelocity, planarVelocity, sentence, rockSeat1, rockSeat2, rockSeat3, station,
+                mode, evadeVelocity, evadeUrgency);
+
+        public AnchoredBuilder Evade(Vector2 velocity, float urgency) =>
+            new(anchor, hasPlanarVelocity, planarVelocity, sentence, rockSeat1, rockSeat2, rockSeat3, station,
+                controller, velocity, Mathf.Clamp01(urgency));
 
         /// <summary>Polar velocity in the anchor frame: radial > 0 closes along the LOS, tangential > 0 orbits CCW; non-Position frames swap the basis forward for the anchor's facing or motion direction.</summary>
         public AnchoredBuilder Velocity(float radial, float tangential, float authority,
@@ -119,7 +144,8 @@ namespace AI.Strategy
                 weight = authority,
                 frame = frame,
             };
-            return new AnchoredBuilder(anchor, false, default, next, rockSeat1, rockSeat2, rockSeat3, station);
+            return new AnchoredBuilder(anchor, false, default, next, rockSeat1, rockSeat2, rockSeat3, station,
+                controller, evadeVelocity, evadeUrgency);
         }
 
         /// <summary>The VEL slot bound to a rock: polar velocity relative to the rock's motion. Rocks have no facing: the Facing frame degrades to world axes (rock referents resolve with yaw 0).</summary>
@@ -138,7 +164,8 @@ namespace AI.Strategy
                 frame = frame,
             };
             return new AnchoredBuilder(bound.anchor, false, default, next,
-                bound.rockSeat1, bound.rockSeat2, bound.rockSeat3, bound.station);
+                bound.rockSeat1, bound.rockSeat2, bound.rockSeat3, bound.station,
+                bound.controller, bound.evadeVelocity, bound.evadeUrgency);
         }
 
         /// <summary>A world-plane velocity reference while the other slots stay anchored.</summary>
@@ -146,7 +173,8 @@ namespace AI.Strategy
         {
             var next = sentence;
             next.vel = default;
-            return new AnchoredBuilder(anchor, true, velocity, next, rockSeat1, rockSeat2, rockSeat3, station);
+            return new AnchoredBuilder(anchor, true, velocity, next, rockSeat1, rockSeat2, rockSeat3, station,
+                controller, evadeVelocity, evadeUrgency);
         }
 
         /// <summary>Nose offset from the intercept anchor, CCW positive; authority scales the settings asset's wFacing ceiling.</summary>
@@ -162,7 +190,7 @@ namespace AI.Strategy
             return With(next);
         }
 
-        /// <summary>Binds a formation slot as referent 1: POS at the slot and VEL matching its motion, so the solver plans the arrival and its own braking.</summary>
+        /// <summary>Binds a formation slot as referent 1: POS at the slot and VEL matching its motion, flown deterministically so the formation holds crisp geometry.</summary>
         public AnchoredBuilder Station(FormationStation station, float positionAuthority, float velocityAuthority)
         {
             if (station == null)
@@ -172,7 +200,8 @@ namespace AI.Strategy
             var next = sentence;
             next.pos = new PosSlot { armed = true, weight = positionAuthority, referent = StationSeat };
             next.vel = new VelSlot { armed = true, weight = velocityAuthority, referent = StationSeat };
-            return new AnchoredBuilder(anchor, false, default, next, rockSeat1, rockSeat2, rockSeat3, station);
+            return new AnchoredBuilder(anchor, false, default, next, rockSeat1, rockSeat2, rockSeat3, station,
+                FlightControllerMode.Deterministic, evadeVelocity, evadeUrgency);
         }
 
         /// <summary>The AIM slot bound to a rock: nose offset around the rock's intercept point.</summary>
@@ -254,17 +283,20 @@ namespace AI.Strategy
             if (!rockSeat1.IsBound && station == null)
             {
                 referent = 1;
-                return new AnchoredBuilder(anchor, hasPlanarVelocity, planarVelocity, sentence, rock, rockSeat2, rockSeat3, station);
+                return new AnchoredBuilder(anchor, hasPlanarVelocity, planarVelocity, sentence, rock, rockSeat2, rockSeat3, station,
+                    controller, evadeVelocity, evadeUrgency);
             }
             if (!rockSeat2.IsBound)
             {
                 referent = 2;
-                return new AnchoredBuilder(anchor, hasPlanarVelocity, planarVelocity, sentence, rockSeat1, rock, rockSeat3, station);
+                return new AnchoredBuilder(anchor, hasPlanarVelocity, planarVelocity, sentence, rockSeat1, rock, rockSeat3, station,
+                    controller, evadeVelocity, evadeUrgency);
             }
             if (!rockSeat3.IsBound)
             {
                 referent = 3;
-                return new AnchoredBuilder(anchor, hasPlanarVelocity, planarVelocity, sentence, rockSeat1, rockSeat2, rock, station);
+                return new AnchoredBuilder(anchor, hasPlanarVelocity, planarVelocity, sentence, rockSeat1, rockSeat2, rock, station,
+                    controller, evadeVelocity, evadeUrgency);
             }
             throw new InvalidOperationException(station == null
                 ? "Sentence already binds three distinct rocks — re-binding a slot never frees its seat."
@@ -273,6 +305,7 @@ namespace AI.Strategy
 
         public static implicit operator NavObjective(AnchoredBuilder builder) =>
             new(true, builder.anchor, builder.hasPlanarVelocity, builder.planarVelocity, builder.sentence,
-                builder.rockSeat1, builder.rockSeat2, builder.rockSeat3, builder.station);
+                builder.rockSeat1, builder.rockSeat2, builder.rockSeat3, builder.station,
+                controller: builder.controller, evadeVelocity: builder.evadeVelocity, evadeUrgency: builder.evadeUrgency);
     }
 }

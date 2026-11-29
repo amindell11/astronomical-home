@@ -23,6 +23,8 @@ namespace AI.Plays
 
         internal override float AnswerSeconds => 0f;
 
+        internal override bool CanShatter => false;
+
         internal override PlayRead Read(in PlayView view, Formation frame, float now) => PlayRead.None;
 
         internal override Vector2 LocalSlot(in PlayView view, int rank)

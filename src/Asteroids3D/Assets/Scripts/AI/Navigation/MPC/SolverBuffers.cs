@@ -77,7 +77,7 @@ namespace AI.Navigation.MPC
                 var enemyControl = new Control { thrust = estimatedThrust, strafe = estimatedStrafe };
                 for (var i = 0; i < horizon; i++)
                 {
-                    enemyState = Model.Step(enemyState, enemyControl, cfg, enemyDynamics);
+                    enemyState = Model.Step(enemyState, enemyControl, cfg, enemyDynamics, cfg.StepDt(i));
                     enemyStates[i] = enemyState;
                 }
                 enemyStateCount = horizon;
@@ -110,6 +110,10 @@ namespace AI.Navigation.MPC
             var quantizedPos = (int2)math.round(initialState.pos * 8f);
             var rngSeed = baseSeed + solveCount * 7919u + math.hash(quantizedPos);
 
+            var proposalYaw = !math.isnan(velocityReference.x) && math.lengthsq(velocityReference) > 0.25f
+                ? math.atan2(-velocityReference.x, velocityReference.y)
+                : float.NaN;
+
             // Inner batch 1: 51% better worst-frame than 8 when measured.
             new GenerateCandidatesJob
             {
@@ -118,7 +122,13 @@ namespace AI.Navigation.MPC
                 horizon = horizon,
                 noiseStd = noiseStd,
                 noiseKnots = noiseKnots,
-                rngSeed = rngSeed
+                rngSeed = rngSeed,
+                useProposals = samples >= 8,
+                initialYaw = initialState.yaw,
+                initialVel = initialState.vel,
+                proposalYaw = proposalYaw,
+                proposalMaxYawRate = dynamics.maxYawRate,
+                stepDt = cfg.dt,
             }.Schedule(samples, 1).Complete();
 
             var evaluator = new EvaluateCandidatesJob

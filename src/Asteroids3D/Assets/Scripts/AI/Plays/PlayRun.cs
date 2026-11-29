@@ -16,6 +16,10 @@ namespace AI.Plays
     /// </summary>
     public sealed class PlayRun
     {
+        private const float ShatterGraceSeconds = 3f;
+        private const float RearShatterDepth = 4f;
+        private const float RearShatterRange = 35f;
+
         private readonly List<Ship> members = new();
         private readonly Dictionary<Ship, FormationStation> stations = new();
         private readonly Random random;
@@ -89,7 +93,7 @@ namespace AI.Plays
             var stageSeconds = clocked ? now - stageStart : 0f;
             var imposedSeconds = !clocked || Stage == PlayStage.Searching
                 ? 0f
-                : Stage is PlayStage.AnswerA or PlayStage.AnswerB or PlayStage.Reforming
+                : Stage is PlayStage.AnswerA or PlayStage.AnswerB or PlayStage.Brawl or PlayStage.Reforming
                     ? frozenImposed
                     : now - imposeStart;
             return new PlayView(rival, target, Stage, stageSeconds, imposedSeconds, Mirror, Flying, read, answeredFor);
@@ -107,11 +111,19 @@ namespace AI.Plays
                 BeginImpose(now, rival, target);
             else if (Stage == PlayStage.Imposing)
             {
-                var taken = Play.Read(View(rival, target, now), Frame, now);
-                if (taken != PlayRead.None)
+                if (Play.CanShatter && now - imposeStart >= ShatterGraceSeconds && IsShattered(rival, target, now))
                 {
-                    read = taken;
-                    Enter(PlayStage.Committing, now);
+                    frozenImposed = now - imposeStart;
+                    Enter(PlayStage.Brawl, now);
+                }
+                else
+                {
+                    var taken = Play.Read(View(rival, target, now), Frame, now);
+                    if (taken != PlayRead.None)
+                    {
+                        read = taken;
+                        Enter(PlayStage.Committing, now);
+                    }
                 }
             }
             else if (Stage == PlayStage.Committing)
@@ -129,7 +141,15 @@ namespace AI.Plays
                 if (now - stageStart >= Play.AnswerSeconds)
                 {
                     answeredFor = now - stageStart;
-                    Enter(PlayStage.Reforming, now);
+                    Enter(Play.BrawlAfter(read) ? PlayStage.Brawl : PlayStage.Reforming, now);
+                }
+            }
+            else if (Stage == PlayStage.Brawl)
+            {
+                if (now - stageStart >= Play.brawlSeconds)
+                {
+                    Mirror = random.Next(2) == 0 ? -1 : 1;
+                    BeginImpose(now, rival, target);
                 }
             }
             else if (Stage == PlayStage.Reforming)
@@ -143,7 +163,7 @@ namespace AI.Plays
             else
                 throw new InvalidOperationException($"A play run cannot be advanced while {Stage}.");
 
-            if (Stage == PlayStage.Searching) return;
+            if (Stage is PlayStage.Searching or PlayStage.Brawl) return;
 
             var origin = Frame.ToWorld(Vector2.zero, now);
             var radialFrom = (origin - target.pos).sqrMagnitude <= 0f ? rival.pos : origin;
@@ -178,7 +198,7 @@ namespace AI.Plays
         /// <summary>Updates every active formation station at physics rate so local slot motion stays smooth between 5 Hz brain recomputes.</summary>
         internal void SyncStations(in Kinematics rival, in Kinematics target, float now)
         {
-            if (Stage == PlayStage.Searching || stations.Count == 0) return;
+            if (Stage is PlayStage.Searching or PlayStage.Brawl || stations.Count == 0) return;
             var view = View(rival, target, now);
             if (Rival && stations.TryGetValue(Rival, out var rivalStation))
                 rivalStation.MoveTo(Play.LocalSlot(view, 0), now);
@@ -194,12 +214,40 @@ namespace AI.Plays
             }
         }
 
+        private bool IsShattered(in Kinematics rival, in Kinematics target, float now)
+        {
+            var origin = Frame.ToWorld(Vector2.zero, now);
+            var tip = Frame.ToWorld(Vector2.up, now);
+            var frameFwd = tip - origin;
+            var toTarget = target.pos - origin;
+            if (toTarget.sqrMagnitude <= RearShatterRange * RearShatterRange
+                && Vector2.Dot(toTarget, frameFwd) < -RearShatterDepth)
+                return true;
+
+            var flying = 0;
+            var scattered = 0;
+            var view = View(rival, target, now);
+            for (var i = 0; i < members.Count; i++)
+            {
+                var ship = members[i];
+                if (!ship || !ship.gameObject.activeInHierarchy) continue;
+                flying++;
+                var slot = Frame.ToWorld(Play.LocalSlot(view, flying), now);
+                if (Vector2.Distance(ship.Kinematics.pos, slot) > Play.shatterDistance)
+                    scattered++;
+            }
+
+            return flying > 0 && scattered * 2 > flying;
+        }
+
         /// <summary>The job this play gives a ship this tick, or null when the ship flies its own tactic. A null or vanished target is one the ship cannot see.</summary>
         internal BrainDecision? JobFor(Ship ship, in Kinematics self, Ship target, bool laneClear, float speed,
             float maxSpeed, float now)
         {
             if (broken)
                 throw new InvalidOperationException("A broken play hands out no jobs.");
+            if (Stage == PlayStage.Brawl || Flying < Play.minMinions)
+                return null;
             var seen = target && target.gameObject.activeInHierarchy;
             if (ship == Rival)
             {

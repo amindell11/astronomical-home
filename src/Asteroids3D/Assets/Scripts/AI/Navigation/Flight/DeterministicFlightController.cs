@@ -40,7 +40,7 @@ namespace AI.Navigation.Flight
         }
 
         public FlightInput Solve(in MpcInputs inputs, in Dynamics dynamics, MpcSettings settings,
-            in AimReference primaryAim)
+            in AimReference primaryAim, Vector2 evadeVelocity = default, float evadeUrgency = 0f)
         {
             var self = inputs.kinematics;
             var sentence = inputs.sentence;
@@ -81,6 +81,12 @@ namespace AI.Navigation.Flight
                 else if (sentence.vel.armed && Mathf.Abs(sentence.vel.weight) > MinAimAuthority
                     && TryResolveVelSlot(in inputs, in self, out var slotVel))
                     desiredVel = slotVel;
+            }
+
+            if (evadeUrgency > 0.01f)
+            {
+                desiredVel = Vector2.Lerp(desiredVel, evadeVelocity, Mathf.Clamp01(evadeUrgency));
+                stage = FlightStage.Evading;
             }
 
             var safeVel = avoidance.Resolve(in self, in dynamics, desiredVel, in inputs.obstacleScan,

@@ -52,10 +52,10 @@ namespace Game.Preview.Targets
             }
 
             EditorGUI.BeginChangeCheck();
-            var mode = (FlightControllerMode)EditorGUILayout.EnumPopup("Flight controller",
-                FlightControllerPolicy.ActiveMode);
+            var selection = (FlightControllerOverride)EditorGUILayout.EnumPopup("Flight controller",
+                FlightControllerPolicy.Selection);
             if (EditorGUI.EndChangeCheck())
-                FlightControllerPolicy.ActiveMode = mode;
+                FlightControllerPolicy.Selection = selection;
 
             if (!Application.isPlaying) return;
             // Write timeScale only when the slider moves, so a pause stays paused.

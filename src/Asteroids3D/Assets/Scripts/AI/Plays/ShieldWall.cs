@@ -61,6 +61,7 @@ namespace AI.Plays
             {
                 case PlayStage.Reforming:
                 case PlayStage.Searching:
+                case PlayStage.Brawl:
                     return false;
                 case PlayStage.AnswerA:
                 case PlayStage.AnswerB:
@@ -92,6 +93,8 @@ namespace AI.Plays
                     return Shut(view.stageSeconds);
                 case PlayStage.AnswerB:
                     return swung;
+                case PlayStage.Brawl:
+                    return 0f;
                 case PlayStage.Reforming:
                     if (view.read != PlayRead.A && view.read != PlayRead.B)
                         throw new InvalidOperationException("A re-forming wall has no answer to come back from.");

@@ -3,12 +3,20 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using AI.Formations;
+using AI.Jobs;
 using AI.Navigation.Flight;
 using AI.Navigation.MPC;
+using AI.Plays;
 using AI.Scanning;
+using AI.Strategy;
 using Game.Dev;
 using Movement;
 using NUnit.Framework;
+using Ships;
+using Ships.Registry;
+using Unity.Collections;
+using Unity.Jobs;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace Tests.EditMode.Navigation
@@ -165,16 +173,16 @@ namespace Tests.EditMode.Navigation
         {
             var dir = Path.Combine(Path.GetTempPath(), "blind-trial-test-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(dir);
-            var prevMode = FlightControllerPolicy.ActiveMode;
+            var prevSelection = FlightControllerPolicy.Selection;
             try
             {
                 var trial = new BlindFlightTrial(Path.Combine(dir, "run-records.jsonl"), seed: 7);
-                var arms = new List<FlightControllerMode>();
+                var arms = new List<FlightControllerOverride>();
                 for (var i = 0; i < 6; i++)
                 {
                     var arm = trial.BeginRun();
                     arms.Add(arm);
-                    Assert.AreEqual(arm, FlightControllerPolicy.ActiveMode);
+                    Assert.AreEqual(arm, FlightControllerPolicy.Selection);
                     Assert.IsTrue(trial.RecordRun(DateTime.UtcNow, "died", 1, 5, 60f, new[] { "bastion" }));
                 }
 
@@ -189,12 +197,118 @@ namespace Tests.EditMode.Navigation
                 var parsed = JsonUtility.FromJson<BlindTrialRow>(lines[0]);
                 Assert.AreEqual(1, parsed.runNumber);
                 Assert.AreEqual("died", parsed.outcome);
-                Assert.IsTrue(parsed.arm == "deterministic" || parsed.arm == "mpc");
+                Assert.IsTrue(parsed.arm == "auto" || parsed.arm == "mpc");
             }
             finally
             {
-                FlightControllerPolicy.ActiveMode = prevMode;
+                FlightControllerPolicy.Selection = prevSelection;
                 if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            }
+        }
+
+        [Test]
+        public void NavObjective_StationUsesDeterministic_CombatAndLastSeenUseMpc()
+        {
+            var frame = new Formation();
+            frame.Place(Vector2.zero, 0f, 0f);
+            var station = new FormationStation(frame, Vector2.zero);
+            var target = new ShipId(42);
+
+            var stationDecision = HoldStation.Fly(target, station, 1f, 0.1f, 0.3f, engages: true);
+            var planarObjective = NavObjective.Planar(new Vector2(5f, 0f));
+            var lastSeenObjective = NavObjective.LastSeen(target);
+
+            Assert.AreEqual(FlightControllerMode.Deterministic, stationDecision.nav.controller);
+            Assert.AreEqual(FlightControllerMode.Mpc, planarObjective.controller);
+            Assert.AreEqual(FlightControllerMode.Mpc, lastSeenObjective.controller);
+        }
+
+        [Test]
+        public void PlayRun_ShattersIntoBrawl_WhenPlayerSlipsBehindFrame_ThenRallies()
+        {
+            var rivalGo = new GameObject("Rival");
+            var minionGo = new GameObject("Minion");
+            var targetGo = new GameObject("Target");
+            var wall = ScriptableObject.CreateInstance<ShieldWall>();
+            wall.brawlSeconds = 4f;
+            wall.minMinions = 1;
+            try
+            {
+                var rival = rivalGo.AddComponent<Ship>();
+                var minion = minionGo.AddComponent<Ship>();
+                var target = targetGo.AddComponent<Ship>();
+                var run = new PlayRun(rival, new WavePlay[] { wall }, new System.Random(1));
+                run.Join(minion);
+
+                var rivalPose = new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f);
+                var inFront = new Kinematics(new Vector2(0f, 25f), Vector2.zero, 0f, 0f, 0f);
+                run.Advance(rivalPose, inFront, 0f, 15f);
+                Assert.AreEqual(PlayStage.Imposing, run.Stage);
+
+                // After shatter grace, player slips behind the wall (negative Y while frame faces +Y).
+                var behind = new Kinematics(new Vector2(0f, -10f), Vector2.zero, 0f, 0f, 0f);
+                run.Advance(rivalPose, behind, 4f, 15f);
+                Assert.AreEqual(PlayStage.Brawl, run.Stage);
+                Assert.IsNull(run.JobFor(minion, rivalPose, target, true, 10f, 15f, 4f),
+                    "Brawl stage yields null jobs so ships fight free on MPC");
+
+                run.Advance(rivalPose, inFront, 8.5f, 15f);
+                Assert.AreEqual(PlayStage.Imposing, run.Stage, "After brawlSeconds the wave rallies back to Imposing");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(rivalGo);
+                UnityEngine.Object.DestroyImmediate(minionGo);
+                UnityEngine.Object.DestroyImmediate(targetGo);
+                UnityEngine.Object.DestroyImmediate(wall);
+            }
+        }
+
+        [Test]
+        public void MpcStretchedHorizon_AndTurnAndBurnProposal_WorkAsDesigned()
+        {
+            settings.horizonSeconds = 1.7f;
+            settings.rolloutDt = 0.1f;
+            settings.horizonStretch = 2f;
+            var cfg = settings.ToConfig();
+
+            var totalTime = 0f;
+            for (var i = 0; i < cfg.horizon; i++)
+                totalTime += cfg.StepDt(i);
+            Assert.Greater(totalTime, 2.5f, "Stretched 17-step horizon must exceed 2.5 s lookahead");
+            Assert.AreEqual(0.1f, cfg.StepDt(0), 1e-4f);
+            Assert.AreEqual(0.2f, cfg.StepDt(cfg.horizon - 1), 1e-4f);
+
+            var warmStart = new NativeArray<Control>(cfg.horizon, Allocator.TempJob);
+            var candidates = new NativeArray<Control>(8 * cfg.horizon, Allocator.TempJob);
+            try
+            {
+                new GenerateCandidatesJob
+                {
+                    warmStart = warmStart,
+                    candidates = candidates,
+                    horizon = cfg.horizon,
+                    noiseStd = 0.75f,
+                    noiseKnots = 5,
+                    rngSeed = 1u,
+                    useProposals = true,
+                    initialYaw = 0f,
+                    initialVel = float2.zero,
+                    proposalYaw = math.PI, // 180 deg behind
+                    proposalMaxYawRate = 2.5f,
+                    stepDt = 0.1f,
+                }.Schedule(8, 1).Complete();
+
+                // Candidate 1 starts turning immediately and burns forward once aligned.
+                var firstStep = candidates[1 * cfg.horizon];
+                var lateStep = candidates[1 * cfg.horizon + cfg.horizon - 1];
+                Assert.Greater(math.abs(firstStep.yawTorque), 0.9f, "Turn-and-burn proposal must apply full yaw immediately");
+                Assert.Greater(lateStep.thrust, 0.9f, "Turn-and-burn proposal must burn main thrust once turned");
+            }
+            finally
+            {
+                warmStart.Dispose();
+                candidates.Dispose();
             }
         }
     }

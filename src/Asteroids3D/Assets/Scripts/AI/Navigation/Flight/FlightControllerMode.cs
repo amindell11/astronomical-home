@@ -8,34 +8,63 @@ namespace AI.Navigation.Flight
         Mpc = 1,
     }
 
+    public enum FlightControllerOverride
+    {
+        Auto = 0,
+        Deterministic = 1,
+        Mpc = 2,
+    }
+
     /// <summary>
-    /// Process-wide flight controller selection for live A/B comparison between the deterministic
-    /// controller and the legacy MPC solver. Per-navigator overrides take precedence in tests.
+    /// Process-wide flight controller override for live preview and A/B testing. Null (Auto) lets each
+    /// job choose its own controller via <see cref="AI.Strategy.NavObjective"/>.
     /// </summary>
     public static class FlightControllerPolicy
     {
-        public static FlightControllerMode ActiveMode { get; set; } = FlightControllerMode.Deterministic;
+        public static FlightControllerMode? Override { get; set; }
 
-        public static string ActiveLabel =>
-            ActiveMode == FlightControllerMode.Deterministic ? "deterministic" : "mpc";
-
-        public static bool TryParse(string value, out FlightControllerMode mode)
+        public static FlightControllerOverride Selection
         {
+            get => Override switch
+            {
+                FlightControllerMode.Deterministic => FlightControllerOverride.Deterministic,
+                FlightControllerMode.Mpc => FlightControllerOverride.Mpc,
+                _ => FlightControllerOverride.Auto,
+            };
+            set => Override = value switch
+            {
+                FlightControllerOverride.Deterministic => FlightControllerMode.Deterministic,
+                FlightControllerOverride.Mpc => FlightControllerMode.Mpc,
+                _ => null,
+            };
+        }
+
+        public static FlightControllerMode Resolve(FlightControllerMode jobMode) => Override ?? jobMode;
+
+        public static bool TryParseOverride(string value, out FlightControllerOverride selection)
+        {
+            if (string.Equals(value, "auto", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(value, "hybrid", StringComparison.OrdinalIgnoreCase))
+            {
+                selection = FlightControllerOverride.Auto;
+                return true;
+            }
+
             if (string.Equals(value, "deterministic", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(value, "new", StringComparison.OrdinalIgnoreCase))
             {
-                mode = FlightControllerMode.Deterministic;
+                selection = FlightControllerOverride.Deterministic;
                 return true;
             }
 
             if (string.Equals(value, "mpc", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(value, "old", StringComparison.OrdinalIgnoreCase))
             {
-                mode = FlightControllerMode.Mpc;
+                selection = FlightControllerOverride.Mpc;
                 return true;
             }
 
-            mode = default;
+            selection = default;
             return false;
         }
     }

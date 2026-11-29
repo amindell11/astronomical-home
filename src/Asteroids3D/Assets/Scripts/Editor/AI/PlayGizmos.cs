@@ -80,8 +80,8 @@ namespace AI
             Handles.DrawLine(GamePlane.PlanePointToWorld(tip), GamePlane.PlanePointToWorld(barb + side * 1.2f), MarkThickness);
             Handles.DrawLine(GamePlane.PlanePointToWorld(tip), GamePlane.PlanePointToWorld(barb - side * 1.2f), MarkThickness);
 
-            // LocalSlot throws while the wave is searching.
-            var formed = view.stage != PlayStage.Searching;
+            // LocalSlot is skipped while searching or brawling free.
+            var formed = view.stage != PlayStage.Searching && view.stage != PlayStage.Brawl;
             if (formed && view.minions > 0)
             {
                 Handles.color = Wall;

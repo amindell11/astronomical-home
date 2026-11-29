@@ -34,10 +34,10 @@ namespace Game.Dev
         private readonly string logPath;
         private readonly string trialId;
         private readonly System.Random rng;
-        private readonly Queue<FlightControllerMode> bag = new();
+        private readonly Queue<FlightControllerOverride> bag = new();
 
         private int runNumber;
-        private FlightControllerMode currentArm;
+        private FlightControllerOverride currentArm;
         private bool runActive;
 
         public string LogPath => logPath;
@@ -51,27 +51,26 @@ namespace Game.Dev
             rng = seed.HasValue ? new System.Random(seed.Value) : new System.Random();
         }
 
-        /// <summary>Draws the next arm from a shuffled balanced pair and activates it silently.</summary>
-        public FlightControllerMode BeginRun()
+        public FlightControllerOverride BeginRun()
         {
             if (bag.Count == 0)
             {
                 if (rng.Next(2) == 0)
                 {
-                    bag.Enqueue(FlightControllerMode.Deterministic);
-                    bag.Enqueue(FlightControllerMode.Mpc);
+                    bag.Enqueue(FlightControllerOverride.Auto);
+                    bag.Enqueue(FlightControllerOverride.Mpc);
                 }
                 else
                 {
-                    bag.Enqueue(FlightControllerMode.Mpc);
-                    bag.Enqueue(FlightControllerMode.Deterministic);
+                    bag.Enqueue(FlightControllerOverride.Mpc);
+                    bag.Enqueue(FlightControllerOverride.Auto);
                 }
             }
 
             currentArm = bag.Dequeue();
             runNumber++;
             runActive = true;
-            FlightControllerPolicy.ActiveMode = currentArm;
+            FlightControllerPolicy.Selection = currentArm;
             return currentArm;
         }
 
@@ -86,7 +85,12 @@ namespace Game.Dev
                 endedUtc = endedUtc.ToString(RunRecord.EndedUtcFormat, CultureInfo.InvariantCulture),
                 trialId = trialId,
                 runNumber = runNumber,
-                arm = currentArm == FlightControllerMode.Deterministic ? "deterministic" : "mpc",
+                arm = currentArm switch
+                {
+                    FlightControllerOverride.Auto => "auto",
+                    FlightControllerOverride.Deterministic => "deterministic",
+                    _ => "mpc",
+                },
                 outcome = outcome,
                 sectorsCleared = sectorsCleared,
                 kills = kills,

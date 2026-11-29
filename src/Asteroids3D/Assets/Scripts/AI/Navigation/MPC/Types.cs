@@ -25,6 +25,14 @@ namespace AI.Navigation.MPC
     {
         public float dt;
         public int horizon;
+        public float horizonStretch;
+
+        public float StepDt(int step)
+        {
+            if (horizonStretch <= 1f || horizon <= 1) return dt;
+            var t = step / (float)(horizon - 1);
+            return dt * math.lerp(1f, horizonStretch, t);
+        }
 
         public float wYawRate;
         public float terminalMultiplier;

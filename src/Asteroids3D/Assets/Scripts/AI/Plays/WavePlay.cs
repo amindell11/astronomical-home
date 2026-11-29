@@ -37,6 +37,22 @@ namespace AI.Plays
         [Tooltip("How strongly a ship keeps its nose on the target while in formation. Below the slot hold, it flies nose-first to a distant slot.")]
         [Min(0f)] public float facingAuthority = 0.3f;
 
+        [Tooltip("Minimum alive minions needed to fly this play; below this count the wave fights free on MPC.")]
+        [Min(1)] public int minMinions = 1;
+
+        [Tooltip("Seconds the wave brawls free on MPC after its formation shatters before rallying into a new play.")]
+        [Min(0.5f)] public float brawlSeconds = 5f;
+
+        [Tooltip("Slot error in units past which a minion counts as scattered for the formation shatter check.")]
+        [Min(1f)] public float shatterDistance = 14f;
+
+        [Tooltip("When on, minions hold their formation slot even when hurt; when off, a focused minion peels off via its wounded tactic and rejoins once recovered.")]
+        public bool holdsThroughWound = true;
+
+        internal virtual bool CanShatter => true;
+
+        internal virtual bool BrawlAfter(PlayRead read) => false;
+
         internal abstract float AnswerSeconds { get; }
 
         internal abstract PlayRead Read(in PlayView view, Formation frame, float now);

@@ -62,11 +62,16 @@ namespace AI
         internal DeterministicFlightController deterministic;
         internal Dynamics dynamics;
         private SeedScope navScope;
+        private FlightControllerMode objectiveController = FlightControllerMode.Mpc;
+        private Vector2 evadeVelocity;
+        private float evadeUrgency;
+        private FlightControllerMode? lastSolvedMode;
 
-        /// <summary>Per-navigator override for tests; null follows <see cref="FlightControllerPolicy.ActiveMode"/>.</summary>
+        /// <summary>Per-navigator override for tests; null follows <see cref="FlightControllerPolicy"/> and the objective's controller.</summary>
         public FlightControllerMode? ControllerOverride { get; set; }
 
-        public FlightControllerMode EffectiveControllerMode => ControllerOverride ?? FlightControllerPolicy.ActiveMode;
+        public FlightControllerMode EffectiveControllerMode =>
+            ControllerOverride ?? FlightControllerPolicy.Resolve(objectiveController);
 
         /// <summary>Ballistics never cross the decision seam: the solver leads with this muzzle speed, the aim servo with the Gunner's aim reference.</summary>
         public void Initialize(IShipStatus shipContext, Dynamics dynamics, Scout scout, SeedScope navScope,
@@ -91,6 +96,7 @@ namespace AI
             AvoidanceExempt = ShipId.Invalid;
             currentCommand = default;
             lastSolveFixedTime = double.NaN;
+            lastSolvedMode = null;
             mpc?.Dispose();
             mpc = new Mpc(mpcSettings, dynamics, navScope.Derive(MpcSamplerStream).ToUint());
             deterministic?.Reset();
@@ -158,13 +164,24 @@ namespace AI
                 enableObstacleAvoidance = enableObstacleAvoidance,
             };
 
-            if (EffectiveControllerMode == FlightControllerMode.Deterministic && deterministic != null)
+            var mode = EffectiveControllerMode;
+            if (lastSolvedMode.HasValue && lastSolvedMode.Value != mode)
+            {
+                if (mode == FlightControllerMode.Mpc)
+                    mpc?.SeedWarmStart(currentCommand);
+                else
+                    deterministic?.Reset();
+            }
+            lastSolvedMode = mode;
+
+            if (mode == FlightControllerMode.Deterministic && deterministic != null)
             {
 #if UNITY_EDITOR
                 var detSw = System.Diagnostics.Stopwatch.StartNew();
 #endif
                 using (EditorProfilingScope.Begin("Flight.Deterministic.Solve"))
-                    currentCommand = deterministic.Solve(in inputs, in dynamics, mpcSettings, in servoAim);
+                    currentCommand = deterministic.Solve(in inputs, in dynamics, mpcSettings, in servoAim,
+                        evadeVelocity, evadeUrgency);
 #if UNITY_EDITOR
                 detSw.Stop();
                 lastSolveTimeMs = (float)detSw.Elapsed.TotalMilliseconds;
@@ -239,6 +256,9 @@ namespace AI
             referent1 = rockSeat1;
             referent2 = rockSeat2;
             referent3 = rockSeat3;
+            objectiveController = objective.controller;
+            evadeVelocity = objective.evadeVelocity;
+            evadeUrgency = objective.evadeUrgency;
 
             // The builder can only arm instance slots through an anchor, so the anchor is live whenever one is.
             if (sentence.aim.armed || sentence.pos.armed || sentence.vel.armed)
@@ -256,6 +276,9 @@ namespace AI
             referent1 = default;
             referent2 = default;
             referent3 = default;
+            objectiveController = FlightControllerMode.Mpc;
+            evadeVelocity = default;
+            evadeUrgency = 0f;
             ClearFacingOverride();
             ClearEnemyState();
         }

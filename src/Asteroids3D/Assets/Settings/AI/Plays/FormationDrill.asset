@@ -21,6 +21,10 @@ MonoBehaviour:
   positionAuthority: 1
   velocityMatchAuthority: 0.1
   facingAuthority: 0.3
+  minMinions: 1
+  brawlSeconds: 5
+  shatterDistance: 14
+  holdsThroughWound: 1
   spacing: 8
   ringRadius: 12
   shapeSeconds: 10

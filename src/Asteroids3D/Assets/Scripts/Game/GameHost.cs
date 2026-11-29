@@ -301,9 +301,9 @@ namespace Game
                 {
                     blindTrial = new BlindFlightTrial(runRecords.Path);
                 }
-                else if (AI.Navigation.Flight.FlightControllerPolicy.TryParse(controllerArg, out var parsedMode))
+                else if (AI.Navigation.Flight.FlightControllerPolicy.TryParseOverride(controllerArg, out var parsedSelection))
                 {
-                    AI.Navigation.Flight.FlightControllerPolicy.ActiveMode = parsedMode;
+                    AI.Navigation.Flight.FlightControllerPolicy.Selection = parsedSelection;
                 }
             }
             if (presentation && rigInstance)
