@@ -1,0 +1,317 @@
+[
+  {
+    "file": "s1-jakku-a.jpg",
+    "subject": "Jakku starship graveyard",
+    "work": "Star Wars: The Force Awakens (2015)",
+    "source_url": "https://starwars.fandom.com/wiki/File:SSD_Ravager_wreck_TFA.jpg",
+    "note": "Crashed Super Star Destroyer Ravager half buried in sand; hull scale and broken thruster bells"
+  },
+  {
+    "file": "s1-jakku-b.jpg",
+    "subject": "Jakku starship graveyard",
+    "work": "Star Wars: The Force Awakens (2015)",
+    "source_url": "https://starwars.fandom.com/wiki/File:StarshipGraveyard-CGSWG.png",
+    "note": "Wide valley of wrecks, Star Destroyer hull on the ridge"
+  },
+  {
+    "file": "s2-shipbreaker-a.jpg",
+    "subject": "Hardspace: Shipbreaker ship cut apart in orbit",
+    "work": "Hardspace: Shipbreaker (Blackbird Interactive)",
+    "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1161580/ss_354c8b1c330b453224661fd541adb5975ef54a2c.1920x1080.jpg?t=1779314331",
+    "note": "Whole hull being dismantled in the salvage bay, Earth below; official Steam store screenshot"
+  },
+  {
+    "file": "s2-shipbreaker-b.jpg",
+    "subject": "Hardspace: Shipbreaker ship cut apart in orbit",
+    "work": "Hardspace: Shipbreaker (Blackbird Interactive)",
+    "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1161580/ss_801e017b7b53ee3928935490ff57e2d26520b5ff.1920x1080.jpg?t=1779314331",
+    "note": "Hull mid-breakup with debris flying off; official Steam store screenshot"
+  },
+  {
+    "file": "s3-tycho-a.jpg",
+    "subject": "Tycho Station",
+    "work": "The Expanse (TV)",
+    "source_url": "https://expanse.fandom.com/wiki/File:Tycho-stn-1.png",
+    "note": "Tycho's construction ring with the Nauvoo frame in the sphere"
+  },
+  {
+    "file": "s3-tycho-b.jpg",
+    "subject": "Tycho Station",
+    "work": "The Expanse (TV)",
+    "source_url": "https://expanse.fandom.com/wiki/File:Expanse_hero_tycho_station.jpg",
+    "note": "Station render showing the overall spindle-and-ring shape"
+  },
+  {
+    "file": "s4-starsector-a.jpg",
+    "subject": "Starsector station, top-down",
+    "work": "Starsector (Fractal Softworks)",
+    "source_url": "https://starsector.fandom.com/wiki/File:Station1.jpg",
+    "note": "Top-down station sprite with modules around a core"
+  },
+  {
+    "file": "s4-starsector-b.jpg",
+    "subject": "Starsector station, top-down",
+    "work": "Starsector (Fractal Softworks)",
+    "source_url": "https://starsector.fandom.com/wiki/File:Pirate_Station_Makeshift_1.png",
+    "note": "Top-down gameplay: makeshift pirate station, ship for scale"
+  },
+  {
+    "file": "s5-everspace-a.jpg",
+    "subject": "Everspace 2 wreck field",
+    "work": "Everspace 2 (Rockfish Games)",
+    "source_url": "https://everspace.fandom.com/wiki/File:ES2-Locations-SirensSea-Wreck.png",
+    "note": "Siren's Sea derelict wreck in blue haze"
+  },
+  {
+    "file": "s5-everspace-b.jpg",
+    "subject": "Everspace 2 wreck field",
+    "work": "Everspace 2 (Rockfish Games)",
+    "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1128920/ss_8b18bc1a384cf360ded1b092c664fb6859b19f8f.1920x1080.jpg?t=1783351221",
+    "note": "Derelict structures and debris field around the player ship; official Steam store screenshot"
+  },
+  {
+    "file": "v1-borg-a.jpg",
+    "subject": "Borg cube",
+    "work": "Star Trek: The Next Generation",
+    "source_url": "https://memory-alpha.fandom.com/wiki/File:USS_Enterprise-D_assaulted_by_a_Borg_cube.jpg",
+    "note": "Cube lattice hull with tractor beam on the Enterprise-D"
+  },
+  {
+    "file": "v1-borg-b.jpg",
+    "subject": "Borg alcoves with drones",
+    "work": "Star Trek: The Next Generation",
+    "source_url": "https://memory-alpha.fandom.com/wiki/File:Borg_drones_2365.jpg",
+    "note": "Drones standing in wall alcoves aboard the cube"
+  },
+  {
+    "file": "v2-matrix-a.jpg",
+    "subject": "Matrix power plant pods",
+    "work": "The Matrix (1999)",
+    "source_url": "https://matrix.fandom.com/wiki/File:CaptiveHumans.png",
+    "note": "Pod towers stacked with humans, red-tint"
+  },
+  {
+    "file": "v2-matrix-b.jpg",
+    "subject": "Matrix Machine City",
+    "work": "The Matrix Revolutions / Animatrix",
+    "source_url": "https://matrix.fandom.com/wiki/File:Machinecivilwar.png",
+    "note": "Machine City at night; weak stand-in, wiki has few City stills"
+  },
+  {
+    "file": "v3-vex-a.jpg",
+    "subject": "Vault of Glass entrance",
+    "work": "Destiny (Bungie)",
+    "source_url": "https://destiny.fandom.com/wiki/File:EntrancetoVaultofGlass1.jpg",
+    "note": "Round Vex vault door set into rock"
+  },
+  {
+    "file": "v3-vex-b.jpg",
+    "subject": "Vex structures",
+    "work": "Destiny (Bungie)",
+    "source_url": "https://destiny.fandom.com/wiki/File:BlackGarden2.jpg",
+    "note": "Black Garden: stacked blocky Vex architecture"
+  },
+  {
+    "file": "v4-droidship-a.jpg",
+    "subject": "Trade Federation droid control ship",
+    "work": "Star Wars: Episode I - The Phantom Menace (1999)",
+    "source_url": "https://starwars.fandom.com/wiki/File:DroidControlShip-TPM.png",
+    "note": "Ring ship over Naboo with core sphere"
+  },
+  {
+    "file": "v4-droidship-b.jpg",
+    "subject": "Lucrehulk-class battleship",
+    "work": "Star Wars: The Clone Wars",
+    "source_url": "https://starwars.fandom.com/wiki/File:CISLucrehulkBattleship-TCW.png",
+    "note": "Render from above showing the full ring-and-sphere layout"
+  },
+  {
+    "file": "v5-tron-a.jpg",
+    "subject": "Tron: Legacy Recognizer",
+    "work": "Tron: Legacy (2010)",
+    "source_url": "https://tron.fandom.com/wiki/File:Recognizer_Legacy.jpg",
+    "note": "Recognizer landing, orange light frame"
+  },
+  {
+    "file": "v5-tron-b.jpg",
+    "subject": "Tron: Legacy grid city",
+    "work": "Tron: Legacy (2010)",
+    "source_url": "https://tron.fandom.com/wiki/File:City_shot01.jpg",
+    "note": "Looking down into the grid city"
+  },
+  {
+    "file": "b1-hoth-a.jpg",
+    "subject": "Hoth Echo Base trenches",
+    "work": "Star Wars: The Empire Strikes Back (1980)",
+    "source_url": "https://starwars.fandom.com/wiki/File:EchoBaseDefenses.jpg",
+    "note": "Trenches and gun turrets in snow"
+  },
+  {
+    "file": "b1-hoth-b.jpg",
+    "subject": "Hoth shield generator",
+    "work": "Star Wars: The Empire Strikes Back (1980)",
+    "source_url": "https://starwars.fandom.com/wiki/File:Hoth-shield-gen-mcquarrie.jpg",
+    "note": "Ralph McQuarrie concept painting of the defensive line, shield generator dishes behind"
+  },
+  {
+    "file": "b2-deathstar-a.jpg",
+    "subject": "Death Star turbolaser towers",
+    "work": "Star Wars: A New Hope (1977)",
+    "source_url": "https://starwars.fandom.com/wiki/File:DSTurbolasers.png",
+    "note": "Surface turbolaser towers"
+  },
+  {
+    "file": "b2-deathstar-b.jpg",
+    "subject": "Death Star trench",
+    "work": "Star Wars: A New Hope (1977)",
+    "source_url": "https://starwars.fandom.com/wiki/File:Death_star_trench.png",
+    "note": "Trench run, walls receding to a point"
+  },
+  {
+    "file": "b3-ds9-a.jpg",
+    "subject": "DS9 self-replicating minefield",
+    "work": "Star Trek: Deep Space Nine",
+    "source_url": "https://memory-alpha.fandom.com/wiki/File:Minefield_destroyed.jpg",
+    "note": "Minefield destroyed: mine grid de-cloaking across the wormhole mouth"
+  },
+  {
+    "file": "b3-ds9-b.jpg",
+    "subject": "Cardassian orbital weapon platforms",
+    "work": "Star Trek: Deep Space Nine",
+    "source_url": "https://memory-alpha.fandom.com/wiki/File:Cardassian_orbital_weapon_platform.jpg",
+    "note": "Weapon platforms ringing Chin'toka"
+  },
+  {
+    "file": "b4-kingdomrush-a.jpg",
+    "subject": "Kingdom Rush towers, top-down",
+    "work": "Kingdom Rush (Ironhide)",
+    "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/246420/ss_502205852350bfd8d64070adf4c38f2ffdf86772.1920x1080.jpg?t=1794922404",
+    "note": "Towers along a winding path, top-down; official Steam store screenshot"
+  },
+  {
+    "file": "b4-kingdomrush-b.jpg",
+    "subject": "Kingdom Rush towers, top-down",
+    "work": "Kingdom Rush (Ironhide)",
+    "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/246420/ss_f495375724af0ae08f397de3bbaea77394d08d65.1920x1080.jpg?t=1794922404",
+    "note": "Snow level, tower clusters at chokepoints; official Steam store screenshot"
+  },
+  {
+    "file": "b5-mindustry-a.jpg",
+    "subject": "Mindustry turrets and walls, top-down",
+    "work": "Mindustry (Anuke)",
+    "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1127400/ss_19dbb62a615fc63788cf499ab948947fe365a9d2.1920x1080.jpg?t=1784823019",
+    "note": "Dense base, walls, turrets and conveyors; official Steam store screenshot"
+  },
+  {
+    "file": "b5-mindustry-b.jpg",
+    "subject": "Mindustry turrets and walls, top-down",
+    "work": "Mindustry (Anuke)",
+    "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1127400/ss_d73367d8ca6ba91297c3ca4e10974c767431d3f1.1920x1080.jpg?t=1784823019",
+    "note": "Wall lines and turret blocks; official Steam store screenshot"
+  },
+  {
+    "file": "b6-defensegrid-a.jpg",
+    "subject": "Defense Grid tower layout",
+    "work": "Defense Grid: The Awakening (Hidden Path)",
+    "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/18500/0000005949.1920x1080.jpg?t=1721059385",
+    "note": "Near top-down maze of towers on a grid; official Steam store screenshot"
+  },
+  {
+    "file": "b6-defensegrid-b.jpg",
+    "subject": "Defense Grid tower layout",
+    "work": "Defense Grid: The Awakening (Hidden Path)",
+    "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/18500/0000005944.1920x1080.jpg?t=1721059385",
+    "note": "Tower row along the alien path, oblique; official Steam store screenshot"
+  },
+  {
+    "file": "g1-stargate-a.jpg",
+    "subject": "Stargate ring",
+    "work": "Stargate SG-1",
+    "source_url": "https://stargate.fandom.com/wiki/File:Embarkation_room_3.png",
+    "note": "SGC gate room, ring with ramp"
+  },
+  {
+    "file": "g1-stargate-b.jpg",
+    "subject": "Stargate ring",
+    "work": "Stargate SG-1",
+    "source_url": "https://stargate.fandom.com/wiki/File:Jungle_planet_Stargate.jpg",
+    "note": "Gate with an active event horizon at night"
+  },
+  {
+    "file": "g2-b5gate-a.jpg",
+    "subject": "Babylon 5 jumpgate",
+    "work": "Babylon 5",
+    "source_url": "https://babylon5.fandom.com/wiki/File:JumpgateRevelations01.jpg",
+    "note": "Jumpgate open with ships passing"
+  },
+  {
+    "file": "g3-relay-a.jpg",
+    "subject": "Mass relay",
+    "work": "Mass Effect (BioWare)",
+    "source_url": "https://masseffect.fandom.com/wiki/File:Normandy_-_mass_relay_transit_start.png",
+    "note": "Relay with spinning rings, Normandy transiting"
+  },
+  {
+    "file": "g3-relay-b.jpg",
+    "subject": "Mass relay",
+    "work": "Mass Effect (BioWare)",
+    "source_url": "https://masseffect.fandom.com/wiki/File:Mass_Relay_Loading_Screen.png",
+    "note": "Relay silhouette, two prongs and core"
+  },
+  {
+    "file": "g4-ring-a.jpg",
+    "subject": "Expanse Ring gate",
+    "work": "The Expanse (TV)",
+    "source_url": "https://expanse.fandom.com/wiki/File:Sol_Ring_S4.png",
+    "note": "Sol Ring face-on"
+  },
+  {
+    "file": "g4-ring-b.jpg",
+    "subject": "Expanse Ring gate",
+    "work": "The Expanse (TV)",
+    "source_url": "https://expanse.fandom.com/wiki/File:PellaSolGate.png",
+    "note": "Ship approaching the ring surface for scale"
+  },
+  {
+    "file": "g5-hyperring-a.jpg",
+    "subject": "Star Wars hyperspace docking ring",
+    "work": "Star Wars: Revenge of the Sith (2005)",
+    "source_url": "https://starwars.fandom.com/wiki/File:ActisDockedWithTRing.png",
+    "note": "Jedi interceptor docked in its hyperdrive ring"
+  },
+  {
+    "file": "g5-hyperring-b.jpg",
+    "subject": "Star Wars hyperspace docking ring",
+    "work": "Star Wars: Revenge of the Sith (2005)",
+    "source_url": "https://starwars.fandom.com/wiki/File:Obi-Wan_hyperdrive_ring.png",
+    "note": "Obi-Wan's Eta-2 interceptor in its hyperdrive ring, front view"
+  },
+  {
+    "file": "g6-evegate-a.jpg",
+    "subject": "EVE Online stargate",
+    "work": "EVE Online (CCP)",
+    "source_url": "https://wiki.eveuniversity.org/File:Old_Man_Darieuxs_Stargate.jpg",
+    "note": "Old Man Star / Villore stargate among rocks"
+  },
+  {
+    "file": "g6-evegate-b.jpg",
+    "subject": "EVE Online acceleration gate",
+    "work": "EVE Online (CCP)",
+    "source_url": "https://wiki.eveuniversity.org/File:Acceleration_Gate_active.png",
+    "note": "Acceleration gate, a smaller relative of the stargate"
+  },
+  {
+    "file": "g7-freelancer-a.jpg",
+    "subject": "Freelancer jump gate",
+    "work": "Freelancer (Digital Anvil)",
+    "source_url": "https://freelancer.fandom.com/wiki/File:Chugoku_Gate_Construction_Site.png",
+    "note": "Jump gate construction site, ring face-on"
+  },
+  {
+    "file": "g7-freelancer-b.jpg",
+    "subject": "Freelancer jump hole",
+    "work": "Freelancer (Digital Anvil)",
+    "source_url": "https://freelancer.fandom.com/wiki/File:Freelancer4.jpg",
+    "note": "Jump hole/gate view with ring of arms"
+  }
+]
