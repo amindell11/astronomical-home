@@ -8,7 +8,7 @@ V1,Sector entry,sector-entered,veil,Companion,any,"If anyone is flying those thi
 V2a,Sector entry,sector-entered,veil,Companion,,Stay sharp. The first sign of the Veil is usually them already being too close.,Cut,"Cut: same lesson as V2b, pool thinning 2026-11-23"
 V2b,Sector entry,sector-entered,veil,Companion,,Don't trust a clear scanner out here. The Veil don't show up until they're already on top of us.,In game,C starrts with a fragment and confusing (clear scanner means nothing sounds like a tautology)
 B1a,Sector entry,sector-entered,bastion,Companion,,"Fair warning: we're in Bastion territory, and they hate robots. I am, unfortunately, a robot.",In game,"C not clear, also fragment"
-B1b,Sector entry,sector-entered,bastion,Companion,,"Around here they call robots 'clinks.' It's meant as an insult, in case the tone doesn't make that obvious.",In game,B- fragment and stilted
+B1b,Sector entry,sector-entered,bastion,Companion,,"Around here they call robots 'tinheads.' It's meant as an insult, in case the tone doesn't make that obvious.",In game,B- fragment and stilted
 B2a,Sector entry,sector-entered,bastion,Companion,,"We're in Bastion space now. At least here, no one will sneak up on us.",In game,
 B2b,Sector entry,sector-entered,bastion,Companion,,"If a Bastion pilot hails us, you'll get the name, the clan, and the grievance. In that order.",Cut,"Cut: the introduction ritual should happen, not be promised in a line - owner 2026-11-23. See BR1c"
 B0,Sector entry,sector-entered,bastion,Companion,,"We're in Bastion territory, so watch out for meatheads with something to prove — although knowing them, they'll find us first.",In game,
@@ -115,7 +115,7 @@ RP6a,Stations & finds,station-arrived-repair-critical,,Repair crew,,"Get in the 
 RP6b,Stations & finds,station-arrived-repair-critical,,Repair crew,,"We're already carrying plates to the cradle, so stay there until the supply light says we're done.",In game,
 RP6c,Stations & finds,station-arrived-repair-critical,,Companion,any,"I drafted a farewell message on the way in, so sit still and let me delete it.",In game,
 RP6d,Stations & finds,station-arrived-repair-critical,,Companion,any,"The hull alarm is panicking enough for both of us, so let's stay put until it stops.",In game,
-AM3,Stations & finds,station-arrived-armory,bastion,Armory crew,,"One weapon, outsider. And keep your clink away from the racks.",Draft,Faction crew flavour: needs faction fact
+AM3,Stations & finds,station-arrived-armory,bastion,Armory crew,,"One weapon, outsider. And keep your tinhead away from the racks.",Draft,Faction crew flavour: needs faction fact
 AM4,Stations & finds,station-arrived-armory,bastion,Companion,any,Charming service. Five stars.,Draft,Needs faction fact
 S7c,Elites,elite-announced,shoal,Companion,,That's the skipper. Every piece of that ship used to be somebody else's.,In game,
 SE4a,Elites,elite-announced,shoal,Elite,either,"You've cost this crew a lot of ships today, stranger. I figure yours about covers it.",In game,
@@ -131,8 +131,8 @@ VE2b,Elites,elite-announced,veil,Elite,either,Many instances spent on you. Value
 EW2a,Elites,elite-announced,veil,Companion,either,That one carries missiles. Get a rock between us and them and they'll lose track of us.,In game,Warning: the Veil elite fires lock-on missiles
 EW2b,Elites,elite-announced,veil,Companion,either,"Missiles can be shot down. If one's chasing us, turn and shoot it before it lands.",In game,Warning
 B5a,Elites,elite-announced,bastion,Companion,,"That's the clan champion. 99.9% chance they charge. The other 0.1%, they yell first, then charge.",In game,
-BE2a,Elites,elite-announced,bastion,Elite,either,"I'm champion of this clan. You fly well, outsider. Now show me it's you flying — not your clink.",In game,
-BE2b,Elites,elite-announced,bastion,Elite,either,You beat my clan with a clink whispering in your ear. Now beat me without it.,In game,
+BE2a,Elites,elite-announced,bastion,Elite,either,"I'm champion of this clan. You fly well, outsider. Now show me it's you flying — not your tinhead.",In game,
+BE2b,Elites,elite-announced,bastion,Elite,either,You beat my clan with a tinhead whispering in your ear. Now beat me without it.,In game,
 EW3a,Elites,elite-announced,bastion,Companion,either,"The champion throws concussion mines. Keep moving, and don't sit where they land.",In game,Warning: the Bastion boss fires concussion mines and rams
 EW3b,Elites,elite-announced,bastion,Companion,either,"He rams like the rest of them, only bigger. When he brakes, slide out of his line.",In game,Warning
 SE3,Elites,elite-beaten,shoal,Elite,,"Aw, hell. She was nearly paid off.",In game,
@@ -143,7 +143,7 @@ SC5c,Elites,elite-beaten,shoal,Cat,SC5b,Mrrp!,Draft,"The confirmation beat - hea
 VE3,Elites,elite-beaten,veil,Elite,,Loss logged. Instance replaceable.,In game,
 V7,Elites,elite-beaten,veil,Companion,either,"It's down. I'd check the cockpit, but I really don't want to know.",In game,
 BE3a,Elites,elite-beaten,bastion,Elite,,Ha! Good fight. Best one I've had in years.,In game,
-BE3b,Elites,elite-beaten,bastion,Elite,,Ha! Good fight. Shame about your clink. You'd have made a fine clansman.,In game,
+BE3b,Elites,elite-beaten,bastion,Elite,,Ha! Good fight. Shame about your tinhead. You'd have made a fine clansman.,In game,
 B6a,Elites,elite-beaten,bastion,Companion,either,"We got the champion. Say what you like about them, they stood their ground.",In game,
 B6b,Elites,elite-beaten,bastion,Companion,either,He'd want it said that he went down swinging. He did.,In game,
 S9,Ship unlocks,ship-unlocked,shoal,Companion,,"Valis. No two panels match, but she'll outrun anything in the sector. It's all yours.",In game,
