@@ -160,6 +160,44 @@ namespace Tests.PlayMode.Keystones
             Assert.That(valis.Rigidbody.excludeLayers.value & rocks, Is.EqualTo(0), "rocks collide again after the window");
         }
 
+        // The rock lands over the hull mid-window, its centre just ahead, so the window ends inside it.
+        [UnityTest]
+        public IEnumerator Orbit_AWindowEndingInsideARock_EasesTheHullOutBeforeItGoesSolid()
+        {
+            valis = Object.Instantiate(TestAssets.Load<Ship>(ValisPath), Vector3.zero, GamePlane.Rotation);
+            valis.Initialize(0, 0, Projectiles);
+            var overdrive = (Overdrive)valis.Keystone;
+            overdrive.Behaviours.Set(new BehaviourMod[] { TestAssets.Load<KeystoneMod>(OrbitPath) });
+            yield return new WaitForFixedUpdate();
+            valis.Movement.Drive(new PilotCommand { boost = 1f });
+            yield return new WaitForFixedUpdate();
+            Assert.That(overdrive.PassesRocks, Is.True);
+            var centre = GamePlane.WorldPointToPlane(valis.Rigidbody.position) + new Vector2(1.5f, 0f);
+            rock = Rock(centre);
+            Physics.SyncTransforms();
+            float Gap() => (GamePlane.WorldPointToPlane(valis.Rigidbody.position) - centre).magnitude;
+            var rocks = 1 << LayerIds.Asteroid;
+            bool Solid() => (valis.Rigidbody.excludeLayers.value & rocks) == 0;
+
+            while (overdrive.Active) yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            Assert.That(Solid(), Is.False, "the window ended inside the rock: the hull still passes through");
+
+            var startGap = Gap();
+            var vel = valis.Rigidbody.linearVelocity;
+            var kick = 0f;
+            for (var t = 0f; !Solid() && t < 5f; t += Time.fixedDeltaTime)
+            {
+                yield return new WaitForFixedUpdate();
+                kick = Mathf.Max(kick, (valis.Rigidbody.linearVelocity - vel).magnitude);
+                vel = valis.Rigidbody.linearVelocity;
+            }
+
+            Assert.That(Solid(), Is.True, "clear of the rock, the hull collides again");
+            Assert.That(Gap(), Is.GreaterThan(startGap), "eased outward, away from the rock's centre");
+            Assert.That(kick, Is.LessThan(1f), "no step's velocity jumps: a nudge, not a depenetration kick");
+        }
+
         [UnityTest]
         public IEnumerator Relentless_StrengthensThrustTowardTheNearestEnemy_AndWeakensItAway([Values] bool held)
         {

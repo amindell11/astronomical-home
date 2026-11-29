@@ -163,7 +163,8 @@ namespace Asteroids.Fields
 
             AsteroidSpawner.PreSizePool(Mathf.CeilToInt(settings.WorstCaseLoadedCount() * densityScale));
             AsteroidSpawner.SetCollisionDamageLaw(
-                new CollisionDamageLaw(settings.graceDeltaV, settings.damagePerDeltaV, lethalityScale));
+                new CollisionDamageLaw(settings.graceDeltaV, settings.damagePerDeltaV, lethalityScale,
+                    settings.playerRockHitCap));
             AsteroidSpawner.OnFragmentSpawned -= HandleFragmentSpawned;
             AsteroidSpawner.OnFragmentSpawned += HandleFragmentSpawned;
             appliedSettingsVersion = settings.Version;
