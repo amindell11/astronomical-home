@@ -1,7 +1,9 @@
 using System;
 using AI.Context;
+using Combat.Weapons.Arsenal;
 using Movement;
 using Ships;
+using Ships.Status;
 using UnityEngine;
 
 namespace AI.Tactics
@@ -10,7 +12,8 @@ namespace AI.Tactics
     /// What one ship reads about its fight before it picks a tactic, from its own sensors only: its
     /// target, whether it sits in the target's guns, its own primary gun range, the allies in its firing
     /// lane, the target's open side, its own shield, hull and hit clock, its leader while that ship
-    /// is still there, and whether its own lock is concealed and its keystone is ready. A pure read of <see cref="AIContext"/>: allies count
+    /// is still there, whether its own lock is concealed and its keystone is ready, and, for a mine layer,
+    /// whether its mine is ready or out and its target stalled. A pure read of <see cref="AIContext"/>: allies count
     /// by where they are, never by what another ship's brain is doing, and the hit clock on the context
     /// is the only state kept between reads.
     /// https://github.com/amindell11/astronomical-home/issues/1349
@@ -37,11 +40,15 @@ namespace AI.Tactics
         public readonly Kinematics leader;
         public readonly bool selfConcealed;
         public readonly bool kitReady;
+        public readonly bool mineReady;
+        public readonly bool mineLive;
+        public readonly bool targetStalled;
 
         internal Situation(float shieldPct, float hullPct, float secondsSinceHit, bool hasTarget = false,
             float distance = 0f, float closingSpeed = 0f, float myRange = 0f, float targetRange = 0f,
             bool inTargetsCone = false, int alliesInLane = 0, Vector2 openSide = default,
-            bool hasLeader = false, Kinematics leader = default, bool selfConcealed = false, bool kitReady = false)
+            bool hasLeader = false, Kinematics leader = default, bool selfConcealed = false, bool kitReady = false,
+            bool mineReady = false, bool mineLive = false, bool targetStalled = false)
         {
             this.hasTarget = hasTarget;
             this.distance = distance;
@@ -60,6 +67,9 @@ namespace AI.Tactics
             this.leader = leader;
             this.selfConcealed = selfConcealed;
             this.kitReady = kitReady;
+            this.mineReady = mineReady;
+            this.mineLive = mineLive;
+            this.targetStalled = targetStalled;
         }
 
         public static Situation Read(AIContext context, TacticsSettings settings)
@@ -70,9 +80,13 @@ namespace AI.Tactics
             var leader = hasLeader ? leaderShip.Kinematics : default;
             var selfConcealed = settings.ambushes && Myself(context).Lock.IsConcealed;
             var kitReady = self.BoostAvailable;
+            var mines = settings.laysMines ? Myself(context).Weapons.Secondary as IonMines : null;
+            var mineReady = mines && mines.CanFire();
+            var mineLive = mines && mines.Live;
             if (!context.Combat.HasEnemy)
                 return new Situation(self.ShieldPct, self.HealthPct, context.SecondsSinceHit,
-                    hasLeader: hasLeader, leader: leader, selfConcealed: selfConcealed, kitReady: kitReady);
+                    hasLeader: hasLeader, leader: leader, selfConcealed: selfConcealed, kitReady: kitReady,
+                    mineReady: mineReady, mineLive: mineLive);
 
             var me = self.Kinematics;
             var target = context.Combat.Enemy;
@@ -92,7 +106,9 @@ namespace AI.Tactics
                 inTargetsCone: Vector2.Angle(them.Forward, -line) <= halfCone,
                 alliesInLane: AlliesInLane(context, me.pos, them.pos, settings.laneWidth),
                 openSide: OpenSide(context, them, distance, -line, halfCone, settings.laneWidth),
-                hasLeader: hasLeader, leader: leader, selfConcealed: selfConcealed, kitReady: kitReady);
+                hasLeader: hasLeader, leader: leader, selfConcealed: selfConcealed, kitReady: kitReady,
+                mineReady: mineReady, mineLive: mineLive,
+                targetStalled: settings.laysMines && target.Status.Has(StatusEffect.Stalled));
         }
 
         // A quarter turn each way at my distance; with both open, the tail-ward one wins.

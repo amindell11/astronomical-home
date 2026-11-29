@@ -986,7 +986,7 @@ Format: **term** — definition. *(authority)*
   ⚠ Not to be confused with `PilotCommand`/`IPilot`, which are the actuator end.
   *(Brain, BrainDecision)*
 - **tactic**. What a ship picks to fight with: attack run, flank, stand off,
-  fall back, break off, charge, ambush, or hold the line. A ship picks for its own sake, the best shot for the least risk,
+  fall back, break off, charge, ambush, mine run, or hold the line. A ship picks for its own sake, the best shot for the least risk,
   and never knows it paces the player. "Beat" is the retired name. Owner rulings
   on #1349. Each tactic flies a law the archetype pilots already have:
   - *attack run*: hold at the gun hold range plus the temper's attack-run margin
@@ -1002,14 +1002,23 @@ Format: **term** — definition. *(authority)*
     whatever the ship's shield. Only a last stand flies it.
   - *ambush*: fire the keystone when it is ready, fly hidden with guns cold to a
     point ahead of the target's nose, and fire once the ship shows. It comes
-    first after the wounded rules.
+    after the mine layer's rules.
+  - *mine run*: for a temper that lays mines, with an ion mine ready and the
+    keystone ready or already hiding it. Fire the keystone, then, alternating
+    per hiding, either pass over the target and drop the mine once the target
+    is behind, or drop where the ship vanished and come back around to the
+    target's tail. With the mine out and the ship shown, fly straight away
+    from the target so a chaser crosses the mine, for the temper's mine hold
+    after the drop. Before it, the same temper flies an attack run on a
+    stalled target. Owner rulings on #1775.
   - *hold the line*: hold a place on the leader's line, across the line to the
     target, while the leader is there. It comes after ambush and before flank
     or stand off.
 
   A ship picks by *ordered rules*, the first rule that fires winning: the
   tactic its *wounded response* names while it is wounded (break off, fall
-  back or charge), then ambush, then hold the line, then flank or stand off, then its *home tactic*, the tactic it flies when no
+  back or charge), then a mine layer's attack run on a stalled target and its
+  mine run, then ambush, then hold the line, then flank or stand off, then its *home tactic*, the tactic it flies when no
   rule overrides it. It keeps a tactic until the reason it was picked ends, and
   never for less than the *minimum hold*, break off included. A home tactic also
   holds while the rules still pick it.
@@ -1040,14 +1049,15 @@ Format: **term** — definition. *(authority)*
   same ruling the Veil rival ambushes and Bastion minions hold the line, and a
   minion whose leader is lost flies its wounded response. Veil minions *regroup*
   instead (arye, 2026-11-23). The
-  elite and its escorts keep their own pilots. The owner ruled on #1349,
+  elite flies the pilot its faction names (`Faction.ElitePilot`); escorts keep
+  their own. The Veil elite lays mines (#1775). The owner ruled on #1349,
   2026-11-09, that the elite never breaks off and always presses (never
   wounded, nerve 0%) and escorts never fly into the target's guns (nerve
   100%). On #1556, 2026-11-13, the owner left the elite and escort numbers as
   they were. At 100% nerve a ship shies at a full shield too, so 0% and 100%
   hold at every shield level. The temper also records whether the ship circles
   the wreck before it wanders. A pilot with a temper never reads `archetype`.
-  *(Faction.Rival, Faction.Minion; Settings/AI/Tactics/Factions; EliteTemper, EscortTemper)*
+  *(Faction.Rival, Faction.Minion, Faction.ElitePilot; Settings/AI/Tactics/Factions; EliteTemper, EscortTemper)*
 - **leader**. The ship a minion flies with: its wave's rival, or the rival or elite its reinforcement joined. Outside a
   *wave play* the minion observes that ship's position and velocity and nothing of its brain. In a wave play the
   rival commands its minions (arye, 2026-11-27, #1765, undoing "the leader never commands").

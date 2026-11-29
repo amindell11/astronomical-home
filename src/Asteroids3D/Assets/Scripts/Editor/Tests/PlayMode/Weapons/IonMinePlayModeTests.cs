@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Combat.Projectiles;
+using Combat.Weapons;
 using Combat.Weapons.Arsenal;
 using Combat.Weapons.Conditions;
 using Combat.Weapons.Mods;
@@ -92,6 +93,29 @@ namespace Tests.PlayMode.Weapons
             Assert.IsFalse(mine.gameObject.activeSelf);
             yield return Until(() => mines.CanFire(), budget);
             Assert.IsNotNull(mines.Fire(Vector3.zero, Projectiles));
+        }
+
+        [Test]
+        public void HoldTrigger_RefusesATargetBeyondTheLayRange()
+        {
+            var (_, mines) = Arm();
+            Assert.IsTrue(mines.HoldTrigger(Target(mines.LayRange)));
+            Assert.IsFalse(mines.HoldTrigger(Target(mines.LayRange + 1f)));
+        }
+
+        [UnityTest]
+        public IEnumerator HoldTrigger_RefusesWhileAMineIsLive_EvenOffCooldown()
+        {
+            var (_, mines) = Arm();
+            var mine = Fire(mines);
+            var cooldown = mines.GetComponent<Cooldown>();
+            yield return Until(() => cooldown.CanFire(), Mathf.CeilToInt(cooldown.SecondsBetweenShots / Time.fixedDeltaTime) + 5);
+            Assert.IsTrue(mine.gameObject.activeSelf, "test premise: the cooldown ends before the fuse");
+            Assert.IsTrue(mines.Live);
+            Assert.IsFalse(mines.HoldTrigger(Target(mines.LayRange)), "one live mine at a time");
+            yield return Until(() => !mine.gameObject.activeSelf, Mathf.CeilToInt(mine.FuseTime / Time.fixedDeltaTime) + 5);
+            Assert.IsFalse(mines.Live);
+            Assert.IsTrue(mines.HoldTrigger(Target(mines.LayRange)));
         }
 
         [UnityTest]
@@ -523,6 +547,9 @@ namespace Tests.PlayMode.Weapons
             Assert.IsNotNull(mine);
             return mine;
         }
+
+        private static TargetingContext Target(float distance) =>
+            new() { distanceToTarget = distance, hasLineOfSight = true };
 
         private static Vector3 Drop(Ship carrier, IonMines mines, Vector3 forward) =>
             GamePlane.WorldPointOnPlane(carrier.transform.position - forward * (carrier.ShipRadius + mines.projectilePrefab.DropGap));

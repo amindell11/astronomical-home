@@ -19,8 +19,8 @@ namespace Substrate.Sectors.Elements.Elites
     /// death opens extraction. The sector's wave director (<see cref="WaveDirector"/>) owns it and drives
     /// it (Begin, Summon, End), so it is neither a spawner nor a module in the sector's manifest. As the
     /// elite's hull falls through its profile's escalation steps, it calls escorts and stacks heavier
-    /// fire. Its ships come from the sector's faction: the elite flies that faction's elite chassis in
-    /// its hull paint, escorts the minion rank with this encounter's escort pilot. Its profile is the run row's
+    /// fire. Its ships come from the sector's faction: the elite flies that faction's elite chassis and
+    /// pilot in its hull paint, escorts the minion rank with this encounter's escort pilot. Its profile is the run row's
     /// elite, read at <see cref="Begin"/>.
     /// <see cref="Announced"/> and <see cref="Beaten"/> carry data only, with no display strings.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1318
@@ -30,11 +30,9 @@ namespace Substrate.Sectors.Elements.Elites
         private const float EscortDistanceInEliteRadii = 3f;
 
         [Header("Ships")]
-        [Tooltip("The sector's faction. The elite flies its elite chassis in its hull paint. Escorts fly the " +
+        [Tooltip("The sector's faction. The elite flies its elite chassis and pilot in its hull paint. Escorts fly the " +
                  "minion rank, with this encounter's escort pilot.")]
         [SerializeField] private SectorFaction faction;
-        [Tooltip("The elite's pilot.")]
-        [SerializeField] private Commander pilot;
         [Tooltip("The escorts' pilot.")]
         [SerializeField] private Commander escortPilot;
         [SerializeField] private int team = 1;
@@ -81,9 +79,9 @@ namespace Substrate.Sectors.Elements.Elites
         public void Begin(SectorBuildContext ctx)
         {
             profile = ctx.Row.elite;
-            if (!profile || !faction || !pilot || !escortPilot)
+            if (!profile || !faction || !escortPilot)
                 throw new InvalidOperationException(
-                    $"EliteEncounter on '{name}' needs the row's elite, a sector faction, and elite and escort pilots wired.");
+                    $"EliteEncounter on '{name}' needs the row's elite, a sector faction, and an escort pilot wired.");
             try
             {
                 profile.Validate();
@@ -113,7 +111,7 @@ namespace Substrate.Sectors.Elements.Elites
             stack = new LullModStack();
             foreach (var mod in profile.Mods) stack.Add(mod);
             var ship = faction.Faction.EliteShip;
-            elite = units.SpawnShip(ship, pilot, team, position, FacingHero(position), field,
+            elite = units.SpawnShip(ship, faction.Faction.ElitePilot, team, position, FacingHero(position), field,
                 new ShipLoadout(ship, profile.Primary, profile.Secondary), profile.Scale, stack);
             faction.Faction.DressElite(elite, faction.Locale);
             elite.Damage.OnDeath += OnEliteDeath;
@@ -197,10 +195,9 @@ namespace Substrate.Sectors.Elements.Elites
         }
 
 #if UNITY_EDITOR
-        internal void Configure(SectorFaction faction, Commander pilot, Commander escortPilot)
+        internal void Configure(SectorFaction faction, Commander escortPilot)
         {
             this.faction = faction;
-            this.pilot = pilot;
             this.escortPilot = escortPilot;
         }
 #endif
