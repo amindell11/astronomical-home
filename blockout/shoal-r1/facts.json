@@ -1,0 +1,60 @@
+{
+ "hull-free": {
+  "title": "SHOAL WRECK  /  BROKEN HULL SECTION, FREE",
+  "sub": "An 11 u slice of an old armoured warship (5.5 ship lengths, 16 u with the bare ribs): belt plates, deck patches, a dead turret, ribs past both cuts. Dark.",
+  "size_u": [
+   15.8,
+   6.8,
+   5.9
+  ],
+  "size_ship_lengths": 7.9,
+  "tris": 3096,
+  "parts": [
+   "Hull section"
+  ]
+ },
+ "hull-rammed": {
+  "title": "SHOAL WRECK  /  BROKEN HULL SECTION, RAMMED INTO AN ASTEROID",
+  "sub": "The same section driven cut-first into an 8.5 u asteroid; the open cut faces out.",
+  "size_u": [
+   20.2,
+   9.1,
+   8.5
+  ],
+  "size_ship_lengths": 10.1,
+  "tris": 9030,
+  "parts": [
+   "Hull section"
+  ]
+ },
+ "engine-block": {
+  "title": "SHOAL WRECK  /  DETACHED ENGINE BLOCK",
+  "sub": "An 8 u twin-bell engine (4 ship lengths): armoured housing, torn mounting stubs, bells. Dark.",
+  "size_u": [
+   9.1,
+   4.9,
+   3.1
+  ],
+  "size_ship_lengths": 4.5,
+  "tris": 752,
+  "parts": [
+   "Engine block"
+  ]
+ },
+ "pod-harpoon": {
+  "title": "SHOAL WRECK  /  SALVAGE POD HARPOONED INTO A HULL SECTION",
+  "sub": "A 4 u lit work pod (2 ship lengths) with a cutting light, cabled to a harpoon in the hull's deck.",
+  "size_u": [
+   15.8,
+   11.9,
+   5.9
+  ],
+  "size_ship_lengths": 7.9,
+  "tris": 3764,
+  "parts": [
+   "Hull section",
+   "Salvage pod",
+   "Harpoon cable"
+  ]
+ }
+}
