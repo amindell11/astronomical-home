@@ -30,9 +30,19 @@ namespace Tests.PlayMode.Weapons
         private const float Pad = 0.25f;
 
         private readonly List<Ship> ships = new();
+        private readonly List<Action> unsubscribes = new();
+
+        private void OnSpawned(ITransientSpawner spawner, Action<MonoBehaviour, Action> handler)
+        {
+            spawner.Spawned += handler;
+            unsubscribes.Add(() => spawner.Spawned -= handler);
+        }
 
         public override void TearDown()
         {
+            // Pooled mines and charges outlive a test; their handlers must not.
+            foreach (var unsubscribe in unsubscribes) unsubscribe();
+            unsubscribes.Clear();
             foreach (var ship in ships)
                 if (ship) Object.DestroyImmediate(ship.gameObject);
             ships.Clear();
@@ -171,7 +181,7 @@ namespace Tests.PlayMode.Weapons
             var allyHealth = ally.Damage.Health.CurrentValue;
             IonBlast blast = null;
             var mine = Fire(mines);
-            mine.Spawned += (spawned, _) => blast = spawned as IonBlast;
+            OnSpawned(mine, (spawned, _) => blast = spawned as IonBlast);
             yield return Until(() => blast && !blast.gameObject.activeSelf, 600);
             Assert.That(enemy.Status.Has(StatusEffect.Stalled), Is.True);
             Assert.That(carrier.Status.Has(StatusEffect.Stalled), Is.False);
@@ -343,13 +353,13 @@ namespace Tests.PlayMode.Weapons
             IonBlast wave = null;
             IonStaticField zone = null;
             var mine = Fire(mines);
-            mine.Spawned += (spawned, _) =>
+            OnSpawned(mine, (spawned, _) =>
             {
                 var asBlast = spawned as IonBlast;
                 if (asBlast) wave = asBlast;
                 var asField = spawned as IonStaticField;
                 if (asField) zone = asField;
-            };
+            });
             var origin = mine.transform.position;
             Park(friend, origin + axis * friendDist);
 
@@ -399,13 +409,13 @@ namespace Tests.PlayMode.Weapons
             IonBlast wave = null;
             IonStaticField zone = null;
             var mine = Fire(mines);
-            mine.Spawned += (spawned, _) =>
+            OnSpawned(mine, (spawned, _) =>
             {
                 var asBlast = spawned as IonBlast;
                 if (asBlast) wave = asBlast;
                 var asField = spawned as IonStaticField;
                 if (asField) zone = asField;
-            };
+            });
             var origin = mine.transform.position;
 
             yield return Until(() => wave && !wave.gameObject.activeSelf, 600);
@@ -442,12 +452,12 @@ namespace Tests.PlayMode.Weapons
             var spawned = new List<MonoBehaviour>();
             IonBlast wave = null;
             var mine = Fire(mines);
-            mine.Spawned += (child, _) =>
+            OnSpawned(mine, (child, _) =>
             {
                 spawned.Add(child);
                 var asBlast = child as IonBlast;
                 if (asBlast) wave = asBlast;
-            };
+            });
             var origin = mine.transform.position;
             Park(source, origin + axis * inside);
             Park(ally, origin + axis * outside);
@@ -485,7 +495,7 @@ namespace Tests.PlayMode.Weapons
             Vector3 atDeath = Vector3.zero;
 
             var mine = Fire(mines);
-            mine.Spawned += (spawned, _) =>
+            OnSpawned(mine, (spawned, _) =>
             {
                 var blast = spawned as IonBlast;
                 if (!blast) return;
@@ -502,7 +512,7 @@ namespace Tests.PlayMode.Weapons
                 missile.SetTarget(target, blastSpec.FizzleSeconds);
                 missile.OnDetonated += _ => detonated = true;
                 missile.Killed += () => atDeath = missile.rb.linearVelocity;
-            };
+            });
 
             yield return Until(() => missile && missile.Dead, FuseBudget(mine) + 8);
             Assert.IsNotNull(missile, "the mine went off");
@@ -553,7 +563,7 @@ namespace Tests.PlayMode.Weapons
             Grenade charge = null;
 
             var mine = Fire(mines);
-            mine.Spawned += (spawned, _) =>
+            OnSpawned(mine, (spawned, _) =>
             {
                 var blast = spawned as IonBlast;
                 if (!blast) return;
@@ -563,10 +573,10 @@ namespace Tests.PlayMode.Weapons
                 Assert.IsNotNull(charge);
                 Assert.That(Vector3.Distance(charge.transform.position, origin), Is.LessThan(charge.MaxDistance),
                     "test premise: moving it into the blast stays inside its travel cap");
-                charge.Spawned += (_, _) => waves++;
+                OnSpawned(charge, (_, _) => waves++);
                 charge.OnDetonated += _ => detonated = true;
                 Place(charge, origin, Vector3.zero);
-            };
+            });
 
             yield return Until(() => charge && charge.Dead, FuseBudget(mine) + 8);
             Assert.IsNotNull(charge, "the mine went off");
@@ -595,7 +605,7 @@ namespace Tests.PlayMode.Weapons
             IonMine enemyMine = null;
 
             var mine = Fire(mines);
-            mine.Spawned += (child, _) =>
+            OnSpawned(mine, (child, _) =>
             {
                 var blast = child as IonBlast;
                 if (!blast) return;
@@ -605,10 +615,10 @@ namespace Tests.PlayMode.Weapons
                 var travelled = Vector3.Distance(enemyMine.transform.position, origin);
                 Assert.That(travelled, Is.LessThan(enemyMine.MaxDistance),
                     "test premise: moving it into the blast stays inside its travel cap");
-                enemyMine.Spawned += (_, _) => spawned++;
+                OnSpawned(enemyMine, (_, _) => spawned++);
                 enemyMine.OnDetonated += _ => detonated = true;
                 Place(enemyMine, origin, Vector3.zero);
-            };
+            });
 
             yield return Until(() => enemyMine && enemyMine.Dead, FuseBudget(mine) + 8);
             Assert.IsNotNull(enemyMine, "the mine went off");
@@ -634,7 +644,7 @@ namespace Tests.PlayMode.Weapons
             var speed = 0f;
 
             var mine = Fire(mines);
-            mine.Spawned += (spawned, _) =>
+            OnSpawned(mine, (spawned, _) =>
             {
                 blast = spawned as IonBlast;
                 if (!blast) return;
@@ -646,7 +656,7 @@ namespace Tests.PlayMode.Weapons
                 var off = Quaternion.AngleAxis(missile.seekerConeAngle * 0.25f, GamePlane.Normal) * away;
                 Park(target, origin + off * missile.MaxDistance);
                 missile.SetTarget(target, blastSpec.FizzleSeconds);
-            };
+            });
 
             yield return Until(() => blast && blast.Radius > 0f, FuseBudget(mine) + 8);
             Assert.IsNotNull(blast, "the mine went off");
@@ -687,13 +697,13 @@ namespace Tests.PlayMode.Weapons
             IonBlast wave = null;
             IonStaticField zone = null;
             var mine = Fire(mines);
-            mine.Spawned += (spawned, _) =>
+            OnSpawned(mine, (spawned, _) =>
             {
                 var asBlast = spawned as IonBlast;
                 if (asBlast) wave = asBlast;
                 var asField = spawned as IonStaticField;
                 if (asField) zone = asField;
-            };
+            });
 
             yield return Until(() => wave && !wave.gameObject.activeSelf, FuseBudget(mine) + BlastBudget(blastSpec));
             Assert.That(zone && zone.gameObject.activeSelf, Is.True, "the field is still up after the blast");
