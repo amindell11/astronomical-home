@@ -197,18 +197,27 @@ namespace Ships.Keystones.Kits
             return new KeystoneEffect(Vector2.zero, Vector2.zero, (bent - kinematics.vel) / dt);
         }
 
-        // Away from every rock the hull overlaps; false once it overlaps none.
+        // Along the penetration out of every rock the hull colliders overlap; false once they overlap none.
         private bool TryOutOfRocks(in Kinematics kinematics, out Vector2 outward)
         {
             outward = default;
-            var count = Physics.OverlapSphereNonAlloc(GamePlane.PlanePointToWorld(kinematics.pos), Host.Radius, nearby,
-                1 << LayerIds.Asteroid, QueryTriggerInteraction.Ignore);
-            if (count == 0) return false;
-            for (var i = 0; i < count; i++)
+            var touching = false;
+            foreach (var hull in Host.Ship.Hulls)
             {
-                var away = kinematics.pos - GamePlane.WorldPointToPlane(nearby[i].bounds.center);
-                if (away.sqrMagnitude > 1e-6f) outward += away.normalized;
+                var bounds = hull.bounds;
+                var count = Physics.OverlapBoxNonAlloc(bounds.center, bounds.extents, nearby, Quaternion.identity,
+                    1 << LayerIds.Asteroid, QueryTriggerInteraction.Ignore);
+                for (var i = 0; i < count; i++)
+                {
+                    var rock = nearby[i];
+                    if (!Physics.ComputePenetration(hull, hull.transform.position, hull.transform.rotation,
+                            rock, rock.transform.position, rock.transform.rotation, out var normal, out _))
+                        continue;
+                    touching = true;
+                    outward += GamePlane.WorldDirToPlane(normal);
+                }
             }
+            if (!touching) return false;
             outward = outward.sqrMagnitude > 1e-6f ? outward.normalized : kinematics.Forward;
             return true;
         }
