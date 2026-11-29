@@ -8,6 +8,7 @@ using Ships;
 using Ships.Loadout;
 using Ships.Presentation;
 using Ships.Registry;
+using Ships.Visuals;
 using Ships.Visuals.Breakup;
 using Substrate;
 using Substrate.Sectors.Factions;
@@ -24,11 +25,14 @@ using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode.Factions
 {
-    /// <summary>A faction skin on a spawned Crimson: its hull wears the faction's set slot for slot, its four thrust systems the faction flame at a white start colour, its ten RCS jets the faction flame, and its shield ring the faction colour; the elite wears its own set and flame. Shoal's ranks wear the palette their locale maps, slot by region, and their wrecks wear it too.</summary>
+    /// <summary>A faction skin on a spawned Crimson: its hull wears the faction's set slot for slot, its main exhaust flames the faction flame colour, its ten RCS jets the faction flame, and its shield ring the faction colour; the elite wears its own set and flame. Shoal's ranks wear the palette their locale maps, slot by region, and their wrecks wear it too.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class FactionSkinPlayModeTests : PlayModeWorldFixture
     {
+        private const string ShoalFlamePath = "Assets/Visuals/Ships/_Shared/ThrusFlame_Shoal.mat";
+        private const string EliteFlamePath = "Assets/Visuals/Ships/_Shared/ThrusFlame_Elite.mat";
+
         private static readonly int RingColor = Shader.PropertyToID("_Color");
 
         private UnitService _unitService;
@@ -255,8 +259,8 @@ namespace Tests.PlayMode.Factions
                 ship = chassis,
                 hull = slots.Select(slot => Track(new Material(slot))).ToArray(),
             };
-            faction.flame = Track(new Material(slots[0]));
-            faction.eliteFlame = Track(new Material(slots[0]));
+            faction.flame = Track(new Material(AssetDatabase.LoadAssetAtPath<Material>(ShoalFlamePath)));
+            faction.eliteFlame = Track(new Material(AssetDatabase.LoadAssetAtPath<Material>(EliteFlamePath)));
             faction.shieldRing = Color.magenta;
             return (faction, chassis);
         }
@@ -282,14 +286,10 @@ namespace Tests.PlayMode.Factions
 
         private static void AssertFlame(Ship ship, Material flame)
         {
-            var thrust = ship.VisualRig.GetComponentsInChildren<ParticleSystem>(true)
-                .Where(system => system.name is "ThrustMain" or "ThrustSmall").ToArray();
-            Assert.AreEqual(4, thrust.Length, "test premise: two main and two small thrust systems");
-            foreach (var system in thrust)
-            {
-                Assert.AreSame(flame, system.GetComponent<ParticleSystemRenderer>().sharedMaterial, system.name);
-                Assert.AreEqual(Color.white, system.main.startColor.color, system.name);
-            }
+            var exhaust = ship.VisualRig.GetComponentsInChildren<EngineFlame>();
+            Assert.Greater(exhaust.Length, 0, "test premise: a main exhaust flame");
+            foreach (var engine in exhaust)
+                Assert.AreEqual(EngineFlame.ColourOf(flame), engine.Colour, engine.name);
 
             var jets = ship.VisualRig.GetComponentsInChildren<ParticleSystem>(true)
                 .Where(system => system.name == "RcsJet").ToArray();

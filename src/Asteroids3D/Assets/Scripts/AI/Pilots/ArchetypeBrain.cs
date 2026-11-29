@@ -15,7 +15,7 @@ namespace AI.Pilots
 {
     /// <summary>The one scripted opponent component: target validity, the 5 Hz recompute cache, the missile evasion blended over the law, and the border tangent-steer world-velocity pack. The matrix lane Configures a pinned target and flies <see cref="OpponentArchetype"/>; an authored pilot serializes the same fields and can instead track the context's enemy.
     /// With that enemy gone, a live-targeting pilot roams around its last live position (the wreck) through held waypoints. A lost enemy, still alive and not concealed, is circled for its laps and then recalled once. A dead one is circled only when the temper circles the wreck, then wanders, and otherwise wanders from the start.
-    /// A pilot with tactics settings never reads <c>archetype</c>. Its temper names its home tactic, how it roams, and what it does when hurt. <see cref="TacticRules"/> picks the tactic from the ship's situation, and the ship flies one of the same laws through the same evasion and border pack. A ship that jumps out flees past the border and asks to jump beyond its temper's distance. A temper that ambushes cloaks and strikes when its keystone is ready, and one that holds the line keeps its place beside its leader. A minion whose leader is gone flies its wounded response, or regroups when its temper says so: it flees guns cold and asks to jump past its temper's distance. A minion that regroups or jumps out keeps fleeing the target's last live position while the target is out of sight. A ship in a wave play flies its rival's orders, and the rival runs the play's read.</summary>
+    /// A pilot with tactics settings never reads <c>archetype</c>. Its temper names its home tactic, how it roams, and what it does when hurt. <see cref="TacticRules"/> picks the tactic from the ship's situation, and the ship flies one of the same laws through the same evasion and border pack. A ship that jumps out flees past the border and asks to jump beyond its temper's distance. A temper that ambushes cloaks and strikes when its keystone is ready, one that lays mines flies its mine run on a clock the brain starts at the drop, and one that holds the line keeps its place beside its leader. A minion whose leader is gone flies its wounded response, or regroups when its temper says so: it flees guns cold and asks to jump past its temper's distance. A minion that regroups or jumps out keeps fleeing the target's last live position while the target is out of sight. A ship in a wave play flies its rival's orders, and the rival runs the play's read.</summary>
     public sealed class ArchetypeBrain : Brain
     {
         private const int RecomputeIntervalTicks = 10;
@@ -102,6 +102,7 @@ namespace AI.Pilots
         private bool wounded;
         private bool leaderLost;
         private int? respondingTick;
+        private int? mineDropTick;
         // Outlives a live-target change: a ship that finds a new target keeps its spent retreats.
         private int retreatsTaken;
 
@@ -166,6 +167,7 @@ namespace AI.Pilots
             CurrentTactic = null;
             wounded = false;
             respondingTick = null;
+            mineDropTick = null;
         }
 
         public override BrainDecision? Decide(AIContext ctx)
@@ -305,8 +307,8 @@ namespace AI.Pilots
             switch (archetype)
             {
                 case OpponentArchetype.Aggressor:
-                    return Pack(ctx.Self, RangerBrain.HoldRangeVelocity(in self, target.Kinematics,
-                        ctx.HoldRange ?? shape.desiredRange, shape.speedFraction * maxSpeed), engages: true);
+                    return Pack(ctx.Self, new ManeuverStep(RangerBrain.HoldRangeVelocity(in self, target.Kinematics,
+                        ctx.HoldRange ?? shape.desiredRange, shape.speedFraction * maxSpeed), engages: true));
                 default:
                     throw new ArgumentOutOfRangeException(nameof(archetype), archetype, null);
             }
@@ -317,9 +319,10 @@ namespace AI.Pilots
             if (leaderLost && tactics.regroupsWithoutLeader)
             {
                 CurrentTactic = Tactic.BreakOff;
-                return Pack(ctx.Self, FleeVelocity(self.pos, target.Kinematics.pos, shape.speedFraction * maxSpeed),
+                return Pack(ctx.Self, new ManeuverStep(
+                    FleeVelocity(self.pos, target.Kinematics.pos, shape.speedFraction * maxSpeed),
                     engages: false, keepBorder: false,
-                    jump: Vector2.Distance(self.pos, target.Kinematics.pos) > tactics.jumpsBeyond);
+                    jump: Vector2.Distance(self.pos, target.Kinematics.pos) > tactics.jumpsBeyond));
             }
 
             var situation = Situation.Read(ctx, tactics);
@@ -329,7 +332,12 @@ namespace AI.Pilots
                 respondingTick = null;
 
             var held = CurrentTactic.HasValue ? (tickCounter - tacticTick) * Time.fixedDeltaTime : float.PositiveInfinity;
-            var tactic = TacticRules.Next(CurrentTactic ?? tactics.home, held, in situation, tactics, wounded);
+            if (!situation.mineLive) mineDropTick = null;
+            else mineDropTick ??= tickCounter;
+            var sinceDrop = mineDropTick.HasValue
+                ? (tickCounter - mineDropTick.Value) * Time.fixedDeltaTime
+                : float.PositiveInfinity;
+            var tactic = TacticRules.Next(CurrentTactic ?? tactics.home, held, in situation, tactics, wounded, sinceDrop);
             // An ambush holds for its strike, so its clock starts when the ship shows.
             if (tactic != CurrentTactic || (tactic == Tactic.Ambush && situation.selfConcealed))
             {
@@ -407,6 +415,7 @@ namespace AI.Pilots
                     Tactic.Charge => new Charge(),
                     Tactic.Ambush => new Ambush(),
                     Tactic.HoldLine => new HoldLine(),
+                    Tactic.MineRun => new MineRun(),
                     _ => throw new ArgumentOutOfRangeException(nameof(tactic), tactic, null),
                 };
             return built;
@@ -419,24 +428,20 @@ namespace AI.Pilots
             return ArchetypeLaws.FleeVelocity(selfPos, threatPos, jukeSign, speed);
         }
 
-        private BrainDecision Pack(IShipStatus status, in ManeuverStep step) =>
-            Pack(status, step.velocity, step.engages, step.keepBorder, step.jump, step.boost);
-
-        private BrainDecision Pack(IShipStatus status, Vector2 lawVelocity, bool engages, bool keepBorder = true,
-            bool jump = false, bool boost = false)
+        private BrainDecision Pack(IShipStatus status, in ManeuverStep step)
         {
             var self = status.Kinematics;
             var urgency = Evade(status, out var escapeHeading);
-            var velocity = ArchetypeLaws.EvasionVelocity(lawVelocity, escapeHeading, status.Dynamics.maxSpeed, urgency);
-            var worldVelocity = keepBorder
+            var velocity = ArchetypeLaws.EvasionVelocity(step.velocity, escapeHeading, status.Dynamics.maxSpeed, urgency);
+            var worldVelocity = step.keepBorder
                 ? ArchetypeSteering.BorderTangentSteer(self.pos, velocity, arenaCenter, borderRadius,
                     ArchetypeSteering.BorderMargin)
                 : velocity;
             var builder = NavObjective.Anchored(target.Id).Planar(worldVelocity);
-            if (engages) builder = builder.Facing(0f, 1f - urgency);
+            if (step.engages) builder = builder.Facing(0f, 1f - urgency);
             var evade = urgency > 0f && urgency >= boostUrgency
                 && Vector2.Angle(self.Forward, escapeHeading) <= boostAlignment;
-            return new BrainDecision(builder, engages, engages, boost || evade, jump);
+            return new BrainDecision(builder, step.engages, step.engagesOrdnance, step.boost || evade, step.jump);
         }
 
         private float Evade(IShipStatus status, out Vector2 escapeHeading)

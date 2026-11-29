@@ -77,7 +77,7 @@ whole-file sweeps belong in dedicated hygiene PRs.
 | **lock** | geometry lock (§2 → *Art pipeline*) · pool locks (slot lock, merge-turn lock) · two-tier lock · "design locked" (pr-prep, §2 → *locked / frozen*) · missile lock (`LockOnSensor`) | Always qualified. |
 | **driver** | Python drivers (`training/rl/`) · `EpisodeLoopDriver` | Qualify. "Driver:" is retired as a doc-header word. The interactive game's driver is a *host* (`GameHost`), not a driver. |
 | **harness** | matrix harness (`Harness`) · determinism/sweep/ram-bench harness · test harness | Bare "harness" = matrix harness; qualify the others. |
-| **arc** | multi-PR work arc · enemy arc exposure (retired with `ExposureCost`; prose only) | The work sense dominates; combat docs say "exposure arc". |
+| **arc** | multi-PR work arc · enemy arc exposure (retired with `ExposureCost`; prose only) · edge arc (§2 → *edge arc*, the HUD warning) | The work sense dominates; combat docs say "exposure arc". |
 | **stage / phase** | see §2 → *stage*, *phase*, *tier*, *batch*, *ship art stage*, *sector phase* — six schemes, each naming a different **kind** of sequence | Never a bare number: "stage (iii)", not "stage 3" or "phase 3". Bare "stage" = ship art stage inside the `ship-art-pipeline` skill and `doc/agents/art-pipeline.md` only. Bare "phase" = sector phase inside `WaveDirector` and `Substrate/Sectors/Elements/Phases/` only. |
 | **composition** | `IEpisodeComposition` · composition root (DI) · prefab-vs-runtime composition · capture-scene composition | Always qualified. |
 | **envelope** | firing envelope · kinematic envelope · scan envelope · MPC travel envelope · shake envelope (§2) | Bare "envelope" = firing envelope; qualify the others. |
@@ -800,6 +800,15 @@ Format: **term** — definition. *(authority)*
   shown for the HUD ship's own charges only: it binds to that ship's launch readout
   (`ChargeTargetMarkers`), never to an "is player" fact. No blast-radius ring: the
   owner ruled it handholding.
+- **threat reticle** — the lock-on reticle on the player's own ship, shown while an
+  enemy locks the player: bold brackets in the HULL CRITICAL alert ink, kept clear of
+  the hull, pulsing faster as the lock builds, slamming shut into a box on a white
+  flash when it completes. It draws its own ink, so the reticle's sprite and Animator
+  are off. The player's targeting reticle on enemies keeps the Animator look.
+  *(`LockOnIndicator.IsThreat`, bound by `ShipStatusOverlay`)*
+- **edge arc** — the pulsing alert-ink arc and chevron on the screen edge pointing at an off-screen
+  tracking missile, or at an off-screen enemy whose lock-on sensor is locking the
+  player, until it comes on screen or leaves play. *(`ThreatEdgeArcs`)*
 - **spent charge** — the charge-up fraction the last shot consumed, announced by
   `ChargeTime` before its charge-up zeroes, so the sound's release holds the
   shot's charge. *(`ChargeTime.SpentCharge`, `OnChargeSpent`)*
@@ -827,10 +836,21 @@ Format: **term** — definition. *(authority)*
   whose lead, hold range and aim the AI reads. The code still calls it
   `WeaponSlot.Primary`; the rename waits for after M1 (#1418).
   *(`WeaponsController.RequireKinds`; #1410)*
-- **ordnance slot** — a ship's second mount: one ordnance (Missiles or Concussion) or
+- **ordnance slot** — a ship's second mount: one ordnance (Missiles, Concussion or Ion Mine) or
   nothing. An item's kind comes from its class, so nothing is authored and no prefab can
   carry the wrong one. Regular enemies leave the slot empty. The code still calls it
   `WeaponSlot.Secondary`. *(`WeaponComponent.IsOrdnance`; #1410)*
+- **ion mine** — the third ordnance: dropped at rest behind the carrier, it goes off
+  on an enemy in proximity or at its fuse, and its blast stalls enemy ships without
+  damage. Never affects the carrier or its allies.
+  *(`IonMines`, `IonMine`, `IonBlast`; #1775)*
+- **stall** — the ion mine's status effect: no thrust, turning or keystone, guns
+  still live, shield regen paused. A repeat stall on the same ship within the repeat
+  window is shorter, in place of per-class durations.
+  *(`StatusEffect.Stalled`, `StatusEffects.ApplyDiminishing`)*
+- **exposed** — a status the ion mine's Static field puts on enemies inside it. A concealed
+  ship shows at once and cannot stay hidden until it wears off, shortly after it leaves the
+  field. *(`StatusEffect.Exposed`, `Stealth`)*
 - **single fire** — a weapon fires every shot from the hull's centre socket, on its
   centreline at the nose. Every weapon that is not dual fire fires this way.
   *(`WeaponComponent.FirePattern`; #1410)*
@@ -966,7 +986,7 @@ Format: **term** — definition. *(authority)*
   ⚠ Not to be confused with `PilotCommand`/`IPilot`, which are the actuator end.
   *(Brain, BrainDecision)*
 - **tactic**. What a ship picks to fight with: attack run, flank, stand off,
-  fall back, break off, charge, ambush, or hold the line. A ship picks for its own sake, the best shot for the least risk,
+  fall back, break off, charge, ambush, mine run, or hold the line. A ship picks for its own sake, the best shot for the least risk,
   and never knows it paces the player. "Beat" is the retired name. Owner rulings
   on #1349. Each tactic flies a law the archetype pilots already have:
   - *attack run*: hold at the gun hold range plus the temper's attack-run margin
@@ -982,14 +1002,23 @@ Format: **term** — definition. *(authority)*
     whatever the ship's shield. Only a last stand flies it.
   - *ambush*: fire the keystone when it is ready, fly hidden with guns cold to a
     point ahead of the target's nose, and fire once the ship shows. It comes
-    first after the wounded rules.
+    after the mine layer's rules.
+  - *mine run*: for a temper that lays mines, with an ion mine ready and the
+    keystone ready or already hiding it. Fire the keystone, then, alternating
+    per hiding, either pass over the target and drop the mine once the target
+    is behind, or drop where the ship vanished and come back around to the
+    target's tail. With the mine out and the ship shown, fly straight away
+    from the target so a chaser crosses the mine, for the temper's mine hold
+    after the drop. Before it, the same temper flies an attack run on a
+    stalled target. Owner rulings on #1775.
   - *hold the line*: hold a place on the leader's line, across the line to the
     target, while the leader is there. It comes after ambush and before flank
     or stand off.
 
   A ship picks by *ordered rules*, the first rule that fires winning: the
   tactic its *wounded response* names while it is wounded (break off, fall
-  back or charge), then ambush, then hold the line, then flank or stand off, then its *home tactic*, the tactic it flies when no
+  back or charge), then a mine layer's attack run on a stalled target and its
+  mine run, then ambush, then hold the line, then flank or stand off, then its *home tactic*, the tactic it flies when no
   rule overrides it. It keeps a tactic until the reason it was picked ends, and
   never for less than the *minimum hold*, break off included. A home tactic also
   holds while the rules still pick it.
@@ -1020,14 +1049,15 @@ Format: **term** — definition. *(authority)*
   same ruling the Veil rival ambushes and Bastion minions hold the line, and a
   minion whose leader is lost flies its wounded response. Veil minions *regroup*
   instead (arye, 2026-11-23). The
-  elite and its escorts keep their own pilots. The owner ruled on #1349,
+  elite flies the pilot its faction names (`Faction.ElitePilot`); escorts keep
+  their own. The Veil elite lays mines (#1775). The owner ruled on #1349,
   2026-11-09, that the elite never breaks off and always presses (never
   wounded, nerve 0%) and escorts never fly into the target's guns (nerve
   100%). On #1556, 2026-11-13, the owner left the elite and escort numbers as
   they were. At 100% nerve a ship shies at a full shield too, so 0% and 100%
   hold at every shield level. The temper also records whether the ship circles
   the wreck before it wanders. A pilot with a temper never reads `archetype`.
-  *(Faction.Rival, Faction.Minion; Settings/AI/Tactics/Factions; EliteTemper, EscortTemper)*
+  *(Faction.Rival, Faction.Minion, Faction.ElitePilot; Settings/AI/Tactics/Factions; EliteTemper, EscortTemper)*
 - **leader**. The ship a minion flies with: its wave's rival, or the rival or elite its reinforcement joined. Outside a
   *wave play* the minion observes that ship's position and velocity and nothing of its brain. In a wave play the
   rival commands its minions (arye, 2026-11-27, #1765, undoing "the leader never commands").

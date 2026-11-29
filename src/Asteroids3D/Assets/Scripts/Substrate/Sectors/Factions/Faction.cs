@@ -68,6 +68,15 @@ namespace Substrate.Sectors.Factions
             }
         }
 
+        public Commander ElitePilot
+        {
+            get
+            {
+                Require(elite.pilot, "elite pilot");
+                return elite.pilot;
+            }
+        }
+
         public string EliteName
         {
             get
@@ -222,6 +231,9 @@ namespace Substrate.Sectors.Factions
     {
         [Tooltip("The elite's own chassis.")]
         [Stat] public Ship ship;
+
+        [Tooltip("The elite's pilot; its temper is how the faction flies its elite.")]
+        [Stat] public Commander pilot;
 
         [Tooltip("Every hull material slot of that chassis, in silhouette order, in faction paint. Empty → the chassis's own paint.")]
         public Material[] hull;

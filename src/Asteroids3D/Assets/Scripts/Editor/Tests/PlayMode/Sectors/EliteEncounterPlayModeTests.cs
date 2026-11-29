@@ -101,7 +101,7 @@ namespace Tests.PlayMode.Sectors
                 pilot = pilot,
                 scale = new ShipScale(0.75f, 1f, 1f, 1f, 0.7f),
             };
-            faction.elite = new FactionElite { ship = crimson, displayName = "Test elite" };
+            faction.elite = new FactionElite { ship = crimson, pilot = pilot, displayName = "Test elite" };
 
             var sectorGO = Track(new GameObject("EliteSector"));
             var sector = sectorGO.AddComponent<Sector>();
@@ -113,7 +113,7 @@ namespace Tests.PlayMode.Sectors
             var eliteGO = new GameObject("Elite");
             eliteGO.transform.SetParent(sectorGO.transform, false);
             var encounter = eliteGO.AddComponent<EliteEncounter>();
-            encounter.Configure(sectorFaction, pilot, escortPilot);
+            encounter.Configure(sectorFaction, escortPilot);
             var row = new SectorEntry
             {
                 faction = faction,

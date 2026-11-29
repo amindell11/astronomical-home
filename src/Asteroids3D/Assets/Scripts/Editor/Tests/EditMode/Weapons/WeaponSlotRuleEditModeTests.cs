@@ -43,7 +43,7 @@ namespace Tests.EditMode.Weapons
         }
 
         [TestCase("ShoalElite", "TurboLasers", "EliteMissiles")]
-        [TestCase("VeilElite", "TurboLasers", "EliteMissiles")]
+        [TestCase("VeilElite", "TurboLasers", "IonMines")]
         [TestCase("BastionBoss", "TurboLasers", "Grenades")]
         public void EachTrialElite_FliesItsRuledKit(string profile, string weapon, string ordnance)
         {

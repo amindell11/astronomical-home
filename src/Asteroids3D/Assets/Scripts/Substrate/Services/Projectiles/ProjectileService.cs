@@ -109,7 +109,10 @@ namespace Substrate.Services.Projectiles
             switch (instance)
             {
                 case ProjectileBase projectile: projectile.ReturnedToPool += onReturned; break;
-                case ConcussionWave wave: wave.Released += onReturned; break;
+                default:
+                    var releasable = instance as IReleasable;
+                    if (releasable != null) releasable.Released += onReturned;
+                    break;
             }
         }
 
@@ -118,7 +121,10 @@ namespace Substrate.Services.Projectiles
             switch (instance)
             {
                 case ProjectileBase projectile: projectile.ReturnedToPool -= onReturned; break;
-                case ConcussionWave wave: wave.Released -= onReturned; break;
+                default:
+                    var releasable = instance as IReleasable;
+                    if (releasable != null) releasable.Released -= onReturned;
+                    break;
             }
         }
 
