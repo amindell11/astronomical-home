@@ -4,7 +4,6 @@ S1b,Sector entry,sector-entered,shoal,Companion,,See those wrecks? Some of these
 S3a,Sector entry,sector-entered,shoal,Companion,,"Let's keep moving. Out here, anything that lingers long enough gets claimed as salvage.",In game,B   just a bit stilted
 VE0a,Sector entry,sector-entered,veil,Enemy,,Unscheduled arrival logged. One human heartbeat detected. Hold course for intake.,Cut,B- nothing jups out as immediately wrong but it doesnt make me feel anythign | Cut: owner 2026-11-28
 VE0b,Sector entry,sector-entered,veil,Enemy,,Foreign hull. Single occupant. No witnesses logged. Recommend prompt inclusion.,Cut,same as prev | Cut: owner 2026-11-28
-V1,Sector entry,sector-entered,veil,Companion,,"If anyone is flying those things, they don't seem much for small talk.",In game,A- i like this one | Opens alone since VE0a/b were cut
 V2a,Sector entry,sector-entered,veil,Companion,,Stay sharp. The first sign of the Veil is usually them already being too close.,Cut,"Cut: same lesson as V2b, pool thinning 2026-11-23"
 V2b,Sector entry,sector-entered,veil,Companion,,Don't trust a clear scanner out here. The Veil don't show up until they're already on top of us.,In game,C starrts with a fragment and confusing (clear scanner means nothing sounds like a tautology)
 B1a,Sector entry,sector-entered,bastion,Companion,,"Fair warning: we're in Bastion territory, and they hate robots. I am, unfortunately, a robot.",In game,"C not clear, also fragment"
@@ -29,6 +28,7 @@ VR3a,Combat start,combat-start,veil,Rival,,"Pilot and machine, housed apart. Eac
 VR2a,Combat start,combat-start,veil,Companion,any,I can never tell if that's a pilot talking or just the ship.,In game,
 VR2b,Combat start,combat-start,veil,Companion,VR1,"""Radical normalization."" No clue what that is, but I don't want any of it.",In game,
 V5,Combat start,combat-start,veil,Companion,any,Ugh. Just don't let them near my wiring.,In game,
+V1,Combat start,combat-start,veil,Companion,any,"If anyone is flying those things, they don't seem much for small talk.",In game,A- i like this one | Companion reply to the Veil rival at combat start (owner 2026-11-28)
 BR1a,Combat start,combat-start,bastion,Rival,,"I don't know who you think you are, flying through our space, but I can't wait to find out.",In game,
 BR1b,Combat start,combat-start,bastion,Rival,,"I'd let you pass, outsider, but the other clans would hear about it. Can't have that.",In game,
 BR1c,Combat start,combat-start,bastion,Rival,,"This is the wing leader, speaking for my clan. You're in our space, outsider - state your business or leave it.",In game,"The Bastion introduction, performed not promised - owner approved 2026-11-23"
