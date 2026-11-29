@@ -1,0 +1,144 @@
+{
+ "buoy-a": {
+  "title": "BASTION PROP  /  APPROACH BUOY A",
+  "sub": "Buoy A, worn: scorch on the waist, pocks, a crooked patch, chipped fins, an extra slack cable.",
+  "size_u": [
+   3.9,
+   3.2,
+   4.1
+  ],
+  "tris": 1948,
+  "paints": 17,
+  "atlas": "buoy-a-atlas.png",
+  "parts": [
+   "Buoy A",
+   "Fins A",
+   "Pennant A",
+   "Cables A"
+  ]
+ },
+ "buoy-b": {
+  "title": "BASTION PROP  /  APPROACH BUOY B",
+  "sub": "Buoy B, worn: scorch low on the hull, pocks, a crooked patch, chipped bone fin, two striped tags, a lantern.",
+  "size_u": [
+   4.1,
+   2.0,
+   4.0
+  ],
+  "tris": 1760,
+  "paints": 19,
+  "atlas": "buoy-b-atlas.png",
+  "parts": [
+   "Buoy B",
+   "Fins B",
+   "Banner B",
+   "Cables B",
+   "Tags B"
+  ]
+ },
+ "clan-standard": {
+  "title": "BASTION PROP  /  CLAN STANDARD",
+  "sub": "Standard, worn: a crooked patch on the spar, a second slack rope and a hanging lantern.",
+  "size_u": [
+   7.6,
+   1.6,
+   3.6
+  ],
+  "tris": 2164,
+  "paints": 3,
+  "atlas": "clan-standard-atlas.png",
+  "parts": [
+   "Lantern",
+   "Spar",
+   "Banner",
+   "Ropes"
+  ]
+ },
+ "caltrops": {
+  "title": "BASTION PROP  /  CHAINED CALTROPS",
+  "sub": "Caltrops, worn: patches on the two crated cores. The spikes carry no authored marks.",
+  "size_u": [
+   7.8,
+   5.6,
+   3.3
+  ],
+  "tris": 1528,
+  "paints": 5,
+  "atlas": "caltrops-atlas.png",
+  "parts": [
+   "Caltrop A",
+   "Caltrop B",
+   "Caltrop C",
+   "Chain"
+  ]
+ },
+ "conduit-run": {
+  "title": "BASTION PROP  /  CONDUIT RUN",
+  "sub": "Conduit, worn: scorch, pocks, two crooked patches, a second slack cable and lantern.",
+  "size_u": [
+   5.5,
+   1.5,
+   2.7
+  ],
+  "tris": 1772,
+  "paints": 16,
+  "atlas": "conduit-run-atlas.png",
+  "parts": [
+   "Conduit run",
+   "Lantern drop"
+  ]
+ },
+ "generator": {
+  "title": "BASTION PROP  /  GENERATOR POD",
+  "sub": "Generator, worn: scorches on dome and belt, pocks, two crooked patches, a lantern and a slack cable.",
+  "size_u": [
+   4.9,
+   4.2,
+   4.0
+  ],
+  "tris": 2364,
+  "paints": 13,
+  "atlas": "generator-atlas.png",
+  "parts": [
+   "Generator",
+   "Sockets",
+   "Cable coil"
+  ]
+ },
+ "half-slab": {
+  "title": "BASTION PROP  /  HALF SLAB",
+  "sub": "Half slab, worn: scorches, scratches, chipped end blocks and caps, two crooked patches, a lantern.",
+  "size_u": [
+   6.3,
+   2.0,
+   3.8
+  ],
+  "tris": 1788,
+  "paints": 12,
+  "atlas": "half-slab-atlas.png",
+  "parts": [
+   "Slab core",
+   "Armour plates",
+   "End blocks",
+   "Underside"
+  ]
+ },
+ "relay": {
+  "title": "BASTION PROP  /  RELAY",
+  "sub": "Relay, worn: a crooked patch on the armoured arc, a lantern under the ring. Its curved parts carry no marks.",
+  "size_u": [
+   4.3,
+   4.1,
+   4.5
+  ],
+  "tris": 2152,
+  "paints": 2,
+  "atlas": "relay-atlas.png",
+  "parts": [
+   "Relay ring",
+   "Claws",
+   "Eye",
+   "Cables"
+  ]
+ }
+}
