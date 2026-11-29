@@ -171,6 +171,7 @@ namespace Game
 
         private RunRecordStore runRecords;
         private PlayLab playLab;
+        private BlindFlightTrial blindTrial;
         private DamageInfo lastKillingBlow;
         private Vector2 deathPosition;
         private bool playerDied;
@@ -285,12 +286,24 @@ namespace Game
                 rigInstance.Tally.Killed += RefillPlayerHull;
                 rigInstance.Spawns.EliteKilled += unlocks.Claim;
                 unlocks.Unlocked += OnShipUnlocked;
-                if (LaunchArgs.Has(System.Environment.GetCommandLineArgs(), "-playLab"))
+                var launchArgs = System.Environment.GetCommandLineArgs();
+                if (LaunchArgs.Has(launchArgs, "-playLab"))
                 {
                     if (!buildIdentity(out var identity, out var failure))
                         throw new InvalidOperationException(
                             $"Play lab has no readable build identity: {failure}");
                     playLab = PlayLab.Create(transform, runRecords, identity);
+                }
+
+                var controllerArg = LaunchArgs.Value(launchArgs, "-flightController");
+                if (LaunchArgs.Has(launchArgs, "-blindAB")
+                    || string.Equals(controllerArg, "blind", StringComparison.OrdinalIgnoreCase))
+                {
+                    blindTrial = new BlindFlightTrial(runRecords.Path);
+                }
+                else if (AI.Navigation.Flight.FlightControllerPolicy.TryParse(controllerArg, out var parsedMode))
+                {
+                    AI.Navigation.Flight.FlightControllerPolicy.ActiveMode = parsedMode;
                 }
             }
             if (presentation && rigInstance)
@@ -360,6 +373,7 @@ namespace Game
                 }
                 if (shutdownRequested) yield break;
 
+                blindTrial?.BeginRun();
                 playerDied = false;
                 moments = new RunMomentStream();
                 moments.Raised += OnMomentRaised;
@@ -991,7 +1005,18 @@ namespace Game
             }
 
             var sectorsCleared = abandoned ? clearedSectors : killingBlow.HasValue ? endedIn : endedIn + 1;
-            var record = RunRecord.Compose(DateTime.UtcNow, sectorsCleared, endedIn, locales, identity,
+            var endedUtc = DateTime.UtcNow;
+            var outcome = abandoned ? RunRecord.Abandoned : killingBlow.HasValue ? RunRecord.Died : RunRecord.Extracted;
+            if (blindTrial != null)
+            {
+                var factionIds = runFactions != null
+                    ? Array.ConvertAll(runFactions, f => f ? f.id : string.Empty)
+                    : Array.Empty<string>();
+                blindTrial.RecordRun(endedUtc, outcome, sectorsCleared, rigInstance.Tally.Kills,
+                    rigInstance.Tally.SecondsSurvived, factionIds);
+            }
+
+            var record = RunRecord.Compose(endedUtc, sectorsCleared, endedIn, locales, identity,
                 StatHash.OfSetting(hangarOffer, lullMods, sessionProfile.run.Sectors, minionKillHeal, rivalKillHeal), rigInstance.Loadout,
                 playerLoadoutStatHash, rigInstance.Tally, rigInstance.Ledger, rigInstance.Spawns, killingBlow,
                 course, MountedLoadout(rigInstance.Player), rigInstance.Mods.PickedNames(), ReadEndPhase(),

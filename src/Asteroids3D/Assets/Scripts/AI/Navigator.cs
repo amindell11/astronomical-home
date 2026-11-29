@@ -1,6 +1,7 @@
 using System;
 using Movement;
 using AI.Navigation.Aim;
+using AI.Navigation.Flight;
 using AI.Navigation.MPC;
 using AI.Context;
 using Ships.Command;
@@ -58,8 +59,14 @@ namespace AI
         public bool enableObstacleAvoidance = true;
 
         internal Mpc mpc;
+        internal DeterministicFlightController deterministic;
         internal Dynamics dynamics;
         private SeedScope navScope;
+
+        /// <summary>Per-navigator override for tests; null follows <see cref="FlightControllerPolicy.ActiveMode"/>.</summary>
+        public FlightControllerMode? ControllerOverride { get; set; }
+
+        public FlightControllerMode EffectiveControllerMode => ControllerOverride ?? FlightControllerPolicy.ActiveMode;
 
         /// <summary>Ballistics never cross the decision seam: the solver leads with this muzzle speed, the aim servo with the Gunner's aim reference.</summary>
         public void Initialize(IShipStatus shipContext, Dynamics dynamics, Scout scout, SeedScope navScope,
@@ -73,6 +80,7 @@ namespace AI
             if (!mpcSettings)
                 mpcSettings = ScriptableObject.CreateInstance<MpcSettings>();
             mpc = new Mpc(mpcSettings, dynamics, navScope.Derive(MpcSamplerStream).ToUint());
+            deterministic = new DeterministicFlightController();
             handover = new YawHandover(mpcSettings);
         }
 
@@ -85,6 +93,7 @@ namespace AI
             lastSolveFixedTime = double.NaN;
             mpc?.Dispose();
             mpc = new Mpc(mpcSettings, dynamics, navScope.Derive(MpcSamplerStream).ToUint());
+            deterministic?.Reset();
             handover = new YawHandover(mpcSettings);
         }
 
@@ -94,7 +103,11 @@ namespace AI
         public void ExemptFromAvoidance(ShipId ship) => AvoidanceExempt = ship;
 
         /// <summary>Where the current plan ends, or null before the first plan.</summary>
-        public Vector2? PlanEnd => mpc?.PredictedStates is { Length: > 0 } plan ? new Vector2(plan[^1].pos.x, plan[^1].pos.y) : null;
+        public Vector2? PlanEnd => EffectiveControllerMode == FlightControllerMode.Deterministic
+            ? deterministic?.LastPlanEnd
+            : mpc?.PredictedStates is { Length: > 0 } plan
+                ? new Vector2(plan[^1].pos.x, plan[^1].pos.y)
+                : null;
 
         public FlightInput ComputeCommand(in AimReference aim)
         {
@@ -144,6 +157,21 @@ namespace AI
                 obstacleScan = scan,
                 enableObstacleAvoidance = enableObstacleAvoidance,
             };
+
+            if (EffectiveControllerMode == FlightControllerMode.Deterministic && deterministic != null)
+            {
+#if UNITY_EDITOR
+                var detSw = System.Diagnostics.Stopwatch.StartNew();
+#endif
+                using (EditorProfilingScope.Begin("Flight.Deterministic.Solve"))
+                    currentCommand = deterministic.Solve(in inputs, in dynamics, mpcSettings, in servoAim);
+#if UNITY_EDITOR
+                detSw.Stop();
+                lastSolveTimeMs = (float)detSw.Elapsed.TotalMilliseconds;
+                LogSolverPerformanceIfNeeded();
+#endif
+                return currentCommand;
+            }
 
 #if UNITY_EDITOR
             var sw = System.Diagnostics.Stopwatch.StartNew();

@@ -166,12 +166,32 @@ namespace AI.Plays
             if (!stations.TryGetValue(ship, out var station))
             {
                 station = new FormationStation(Frame, local);
+                station.MoveTo(local, now);
                 stations.Add(ship, station);
                 return station;
             }
 
-            station.MoveTo(local);
+            station.MoveTo(local, now);
             return station;
+        }
+
+        /// <summary>Updates every active formation station at physics rate so local slot motion stays smooth between 5 Hz brain recomputes.</summary>
+        internal void SyncStations(in Kinematics rival, in Kinematics target, float now)
+        {
+            if (Stage == PlayStage.Searching || stations.Count == 0) return;
+            var view = View(rival, target, now);
+            if (Rival && stations.TryGetValue(Rival, out var rivalStation))
+                rivalStation.MoveTo(Play.LocalSlot(view, 0), now);
+
+            var rank = 0;
+            for (var i = 0; i < members.Count; i++)
+            {
+                var ship = members[i];
+                if (!ship || !ship.gameObject.activeInHierarchy) continue;
+                rank++;
+                if (stations.TryGetValue(ship, out var station))
+                    station.MoveTo(Play.LocalSlot(view, rank), now);
+            }
         }
 
         /// <summary>The job this play gives a ship this tick, or null when the ship flies its own tactic. A null or vanished target is one the ship cannot see.</summary>

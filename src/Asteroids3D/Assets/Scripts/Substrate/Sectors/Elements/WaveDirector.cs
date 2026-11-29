@@ -250,6 +250,7 @@ namespace Substrate.Sectors.Elements
                 if (Flying(target))
                 {
                     run.Advance(senses.Self.Kinematics, target.Kinematics, now, senses.Self.Dynamics.maxSpeed);
+                    run.SyncStations(senses.Self.Kinematics, target.Kinematics, now);
                     continue;
                 }
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using AI.Navigation.Flight;
 using AI.Plays;
 using Diagnostics;
 using Substrate.Sectors.Elements;
@@ -40,6 +41,21 @@ namespace Game.Preview.Targets
                 GizmoView.SetOn(typeof(AI.AIFlight), "play", gizmoOn);
                 SceneView.RepaintAll();
             }
+
+            EditorGUI.BeginChangeCheck();
+            var flightGizmoOn = EditorGUILayout.Toggle("Flight vectors gizmo",
+                GizmoView.IsOn(typeof(AI.AIFlight), "flight"));
+            if (EditorGUI.EndChangeCheck())
+            {
+                GizmoView.SetOn(typeof(AI.AIFlight), "flight", flightGizmoOn);
+                SceneView.RepaintAll();
+            }
+
+            EditorGUI.BeginChangeCheck();
+            var mode = (FlightControllerMode)EditorGUILayout.EnumPopup("Flight controller",
+                FlightControllerPolicy.ActiveMode);
+            if (EditorGUI.EndChangeCheck())
+                FlightControllerPolicy.ActiveMode = mode;
 
             if (!Application.isPlaying) return;
             // Write timeScale only when the slider moves, so a pause stays paused.

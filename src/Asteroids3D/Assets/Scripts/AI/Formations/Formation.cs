@@ -43,12 +43,15 @@ namespace AI.Formations
             return origin + local.x * right + local.y * forward;
         }
 
-        internal Vector2 VelocityAt(Vector2 local, float now)
+        internal Vector2 VelocityAt(Vector2 local, float now) => VelocityAt(local, Vector2.zero, now);
+
+        internal Vector2 VelocityAt(Vector2 local, Vector2 localVel, float now)
         {
             Basis(now, out _, out var forward, out var right);
             var offset = local.x * right + local.y * forward;
             var omega = turnRateDeg * Mathf.Deg2Rad;
-            return vel + omega * Vector2.Perpendicular(offset);
+            var worldLocalVel = localVel.x * right + localVel.y * forward;
+            return vel + omega * Vector2.Perpendicular(offset) + worldLocalVel;
         }
 
         internal float HeadingAt(float now) => headingDeg + turnRateDeg * (now - stamp);
