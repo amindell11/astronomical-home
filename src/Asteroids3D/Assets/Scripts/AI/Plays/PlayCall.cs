@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using AI.Formations;
+using AI.Jobs;
+using AI.Strategy;
 using Movement;
 using Ships;
 using UnityEngine;
@@ -9,7 +11,8 @@ using Random = System.Random;
 namespace AI.Plays
 {
     /// <summary>
-    /// The play one wave shares. It owns the formation frame: the rival advances the read and the frame, and the ships hold stations in it.
+    /// The play one wave shares and its sole coordinator. It owns the formation frame and the timing, and hands each
+    /// ship its job. The wave director advances it on the rival's senses and breaks it when the rival is gone.
     /// </summary>
     public sealed class PlayCall
     {
@@ -22,7 +25,7 @@ namespace AI.Plays
         private float frozenImposed;
         private float answeredFor;
         private PlayRead read;
-        private Ship spotted;
+        private bool broken;
 
         public PlayCall(Ship rival, WavePlay[] book, Random random)
         {
@@ -43,7 +46,9 @@ namespace AI.Plays
         internal IReadOnlyList<Ship> Members => members;
         internal bool Idle => Flying == 0;
 
-        internal bool Broken => !Rival || !Rival.gameObject.activeInHierarchy;
+        internal bool Broken => broken;
+
+        internal void Break() => broken = true;
 
         internal void Join(Ship minion) => members.Add(minion);
 
@@ -169,6 +174,41 @@ namespace AI.Plays
             return station;
         }
 
+        /// <summary>The job this play gives a ship this tick, or null when the ship flies its own tactic. A null or vanished target is one the ship cannot see.</summary>
+        internal BrainDecision? JobFor(Ship ship, in Kinematics self, Ship target, bool laneClear, float speed,
+            float maxSpeed, float now)
+        {
+            if (broken)
+                throw new InvalidOperationException("A broken play hands out no jobs.");
+            var seen = target && target.gameObject.activeInHierarchy;
+            if (ship == Rival)
+            {
+                if (!seen || Idle) return null;
+                var them = target.Kinematics;
+                var rivalJob = Play.RivalJob(View(self, them, now), target.Id, maxSpeed);
+                if (rivalJob.HasValue) return rivalJob;
+                if (Stage is PlayStage.Imposing or PlayStage.Committing or PlayStage.Reforming)
+                    return Station(ship, 0, self, target, laneClear, now);
+                return null;
+            }
+
+            var rank = RankOf(ship);
+            var rival = Rival.Kinematics;
+            if (!seen) return SearchAstern.Blind(rival, self, rank, Play.searchSpacing, speed);
+            if (Stage == PlayStage.Searching)
+                return SearchAstern.Fly(target.Id, rival, self, rank, Play.searchSpacing, speed);
+            return Station(ship, rank, rival, target, laneClear, now);
+        }
+
+        private BrainDecision Station(Ship ship, int rank, in Kinematics rival, Ship target, bool laneClear, float now)
+        {
+            var them = target.Kinematics;
+            var station = StationFor(ship, rival, them, now);
+            var engages = Play.Engages(View(rival, them, now), rank) && laneClear;
+            return HoldStation.Fly(target.Id, station, Play.positionAuthority, Play.velocityMatchAuthority,
+                Play.facingAuthority, engages);
+        }
+
         internal Vector2 SlotPoint(int rank, in Kinematics rival, in Kinematics target, float now) =>
             Frame.ToWorld(Play.LocalSlot(View(rival, target, now), rank), now);
 
@@ -177,16 +217,6 @@ namespace AI.Plays
             if (Stage == PlayStage.Searching) return;
             Stage = PlayStage.Searching;
             clocked = false;
-        }
-
-        internal void Spot(Ship target) => spotted = target;
-
-        internal bool TryTakeSpotted(out Ship target)
-        {
-            target = spotted;
-            spotted = null;
-            if (target) return true;
-            return false;
         }
 
         private void BeginImpose(float now, in Kinematics rival, in Kinematics target)

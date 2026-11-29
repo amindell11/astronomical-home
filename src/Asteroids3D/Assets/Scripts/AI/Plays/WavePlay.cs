@@ -1,11 +1,12 @@
 using AI.Formations;
-using Movement;
+using AI.Strategy;
+using Ships.Registry;
 using UnityEngine;
 
 namespace AI.Plays
 {
     /// <summary>
-    /// A formation a wave's rival commands. It reads the player once, then commits to one of two answers.
+    /// A formation a wave flies around its rival. It reads the player once, then commits to one of two answers.
     /// </summary>
     public abstract class WavePlay : ScriptableObject
     {
@@ -44,12 +45,6 @@ namespace AI.Plays
 
         internal abstract bool Engages(in PlayView view, int rank);
 
-        internal abstract PlayOrder? RivalOrder(in PlayView view, float speed);
-
-        internal PlayOrder SearchOrder(in Kinematics rival, in Kinematics self, int rank, float speed)
-        {
-            var point = rival.pos - rival.Forward * rank * searchSpacing;
-            return new PlayOrder(Vector2.ClampMagnitude(rival.vel + (point - self.pos), speed), engages: false);
-        }
+        internal abstract BrainDecision? RivalJob(in PlayView view, ShipId target, float speed);
     }
 }

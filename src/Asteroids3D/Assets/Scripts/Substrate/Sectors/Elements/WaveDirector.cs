@@ -29,7 +29,9 @@ namespace Substrate.Sectors.Elements
     /// rival. Minions are trimmed to the minion cap, which counts the hunt's live patrols. The rival takes
     /// the arc's centre slot, or arrives concealed ahead of the hero when its temper ambushes and that point
     /// is clear, and the minions take the slots either side, each following the rival at its place.
-    /// A rival whose temper lists plays gets a play call its wave joins.
+    /// A rival whose temper lists plays gets a play call its wave joins. Each physics tick the director advances every
+    /// call on what its rival sees, hands the rival a target a member sees when it has lost its own, and breaks the
+    /// call once the rival is gone.
     /// Every wave ship hunts the hero by sight. A beat with no room is dropped. A phase opens with one.
     /// A rival that dies with its minions still flying raises RivalFell. When the faction's minion temper
     /// regroups, each minion that jumps out is held and arrives with the next rival's wave, on top of its
@@ -227,6 +229,45 @@ namespace Substrate.Sectors.Elements
         {
             if (!hero || !hero.gameObject.activeInHierarchy) return;
             Tick(Time.time);
+        }
+
+        // Before every AICommander (10), so the ships read this tick's play.
+        private void FixedUpdate() => TickPlays(Time.time);
+
+        internal void TickPlays(float now)
+        {
+            foreach (var (rival, call) in calls)
+            {
+                if (call.Broken) continue;
+                if (!Flying(rival))
+                {
+                    call.Break();
+                    continue;
+                }
+
+                var senses = ((AICommander)rival.Commander).context;
+                var target = senses.Combat.Enemy;
+                if (Flying(target))
+                {
+                    call.Command(senses.Self.Kinematics, target.Kinematics, now, senses.Self.Dynamics.maxSpeed);
+                    continue;
+                }
+
+                call.LoseTarget();
+                var spotted = SeenByMember(call);
+                if (spotted) senses.Combat.LimitToSight(spotted);
+            }
+        }
+
+        private static Ship SeenByMember(PlayCall call)
+        {
+            foreach (var member in call.Members)
+            {
+                if (!Flying(member)) continue;
+                var seen = ((AICommander)member.Commander).context.Combat.Enemy;
+                if (Flying(seen)) return seen;
+            }
+            return null;
         }
 
         internal void Tick(float now)
@@ -429,7 +470,7 @@ namespace Substrate.Sectors.Elements
                 leaders.RemoveAt(i);
                 places.RemoveAt(i);
                 jumped.Remove(ship);
-                if (rivals.Remove(ship)) calls.Remove(ship);
+                if (rivals.Remove(ship) && calls.Remove(ship, out var call)) call.Break();
                 if (ship) units.DespawnShip(ship);
                 products.RemoveAt(i);
             }
@@ -637,6 +678,8 @@ namespace Substrate.Sectors.Elements
             this.groupSpread = groupSpread;
             BuildSchedule();
         }
+
+        internal void Adopt(PlayCall call) => calls.Add(call.Rival, call);
 #endif
     }
 

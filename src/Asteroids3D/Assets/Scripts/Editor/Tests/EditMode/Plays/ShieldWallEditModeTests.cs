@@ -4,6 +4,7 @@ using AI.Pilots;
 using AI.Plays;
 using Movement;
 using NUnit.Framework;
+using Ships.Registry;
 using UnityEngine;
 
 namespace Tests.EditMode.Plays
@@ -11,6 +12,8 @@ namespace Tests.EditMode.Plays
     [Category("AI")]
     public class ShieldWallEditModeTests
     {
+        private static readonly ShipId TargetId = new(7);
+
         private ShieldWall wall;
 
         [SetUp]
@@ -77,14 +80,15 @@ namespace Tests.EditMode.Plays
             const float speed = 8f;
             var answer = new PlayView(rival, target, PlayStage.AnswerB, 1f, 0f, 1, 2, PlayRead.B, 0f);
 
-            var order = wall.RivalOrder(answer, speed);
+            var job = wall.RivalJob(answer, TargetId, speed);
 
-            Assert.IsTrue(order.HasValue);
-            Assert.AreEqual(RangerBrain.HoldRangeVelocity(rival, target, 0f, speed), order.Value.velocity);
-            Assert.Greater(Vector2.Dot(order.Value.velocity, Vector2.right), 0f);
-            Assert.IsTrue(order.Value.engages);
+            Assert.IsTrue(job.HasValue);
+            Assert.AreEqual(RangerBrain.HoldRangeVelocity(rival, target, 0f, speed), job.Value.nav.planarVelocity);
+            Assert.Greater(Vector2.Dot(job.Value.nav.planarVelocity, Vector2.right), 0f);
+            Assert.IsTrue(job.Value.engagePrimary);
+            Assert.IsTrue(job.Value.nav.TryGetAnchorId(out var anchor) && anchor == TargetId, "the rival charges the target");
             var imposing = new PlayView(rival, target, PlayStage.Imposing, 0f, 0f, 1, 2, PlayRead.None, 0f);
-            Assert.IsFalse(wall.RivalOrder(imposing, speed).HasValue);
+            Assert.IsFalse(wall.RivalJob(imposing, TargetId, speed).HasValue);
         }
 
         [Test]

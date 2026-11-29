@@ -18,7 +18,7 @@ namespace AI.Tactics
 
         public static bool Ends(in Situation s, float respondingSeconds, TacticsSettings t)
         {
-            if (t.wounded == WoundedResponse.LastStand || t.wounded == WoundedResponse.JumpOut) return false;
+            if (NeverEnds(t)) return false;
             return t.woundedEnds switch
             {
                 WoundedEnds.WhenShieldIsBack => s.shieldPct * 100f >= t.shieldBack,
@@ -26,6 +26,9 @@ namespace AI.Tactics
                 _ => throw new ArgumentOutOfRangeException(nameof(t.woundedEnds), t.woundedEnds, null),
             };
         }
+
+        public static bool NeverEnds(TacticsSettings t) =>
+            t.wounded == WoundedResponse.LastStand || t.wounded == WoundedResponse.JumpOut;
 
         public static bool Next(bool wounded, float respondingSeconds, in Situation s, TacticsSettings t,
             int retreatsTaken) =>

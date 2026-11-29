@@ -3,9 +3,11 @@ using System;
 using System.Collections.Generic;
 using AI.Formations;
 using AI.Plays;
+using AI.Strategy;
 using Movement;
 using NUnit.Framework;
 using Ships;
+using Ships.Registry;
 using UnityEngine;
 
 namespace Tests.EditMode.Plays
@@ -140,7 +142,7 @@ namespace Tests.EditMode.Plays
 
             internal override bool Engages(in PlayView view, int rank) => false;
 
-            internal override PlayOrder? RivalOrder(in PlayView view, float speed) => null;
+            internal override BrainDecision? RivalJob(in PlayView view, ShipId target, float speed) => null;
         }
     }
 }

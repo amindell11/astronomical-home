@@ -1,8 +1,7 @@
 using System;
 using AI;
 using AI.Context;
-using AI.Maneuvers;
-using AI.Plays;
+using AI.Jobs;
 using AI.Tactics;
 using Combat.Targeting;
 using Movement;
@@ -15,7 +14,7 @@ namespace AI.Pilots
 {
     /// <summary>The one scripted opponent component: target validity, the 5 Hz recompute cache, the missile evasion blended over the law, and the border tangent-steer world-velocity pack. The matrix lane Configures a pinned target and flies <see cref="OpponentArchetype"/>; an authored pilot serializes the same fields and can instead track the context's enemy.
     /// With that enemy gone, a live-targeting pilot roams around its last live position (the wreck) through held waypoints. A lost enemy, still alive and not concealed, is circled for its laps and then recalled once. A dead one is circled only when the temper circles the wreck, then wanders, and otherwise wanders from the start.
-    /// A pilot with tactics settings never reads <c>archetype</c>. Its temper names its home tactic, how it roams, and what it does when hurt. <see cref="TacticRules"/> picks the tactic from the ship's situation, and the ship flies one of the same laws through the same evasion and border pack. A ship that jumps out flees past the border and asks to jump beyond its temper's distance. A temper that ambushes cloaks and strikes when its keystone is ready, and one that holds the line keeps its place beside its leader. A minion whose leader is gone flies its wounded response, or regroups when its temper says so: it flees guns cold and asks to jump past its temper's distance. A minion that regroups or jumps out keeps fleeing the target's last live position while the target is out of sight. A ship in a wave play holds its station in the formation; the rival runs the read, holds its own station, and flies free while it answers or the wave has no minions.</summary>
+    /// A pilot with tactics settings never reads <c>archetype</c>. Its temper names its home tactic, how it roams, and what it does when hurt. <see cref="TacticRules"/> picks the tactic from the ship's situation, and the ship flies one of the same laws through the same evasion and border pack. A ship that jumps out flees past the border and asks to jump beyond its temper's distance. A temper that ambushes cloaks and strikes when its keystone is ready, and one that holds the line keeps its place beside its leader. A minion whose leader is gone flies its wounded response, or regroups when its temper says so: it flees guns cold and asks to jump past its temper's distance. A minion that regroups or jumps out keeps fleeing the target's last live position while the target is out of sight. A ship in a wave play first asks the play for its job, and flies its own tactic only when the play gives none; the wave director advances the play. Every job, a play's included, flies through the pilot's reflexes: missile evasion and the border steer, which a station takes as a weakened hold instead.</summary>
     public sealed class ArchetypeBrain : Brain
     {
         private const int RecomputeIntervalTicks = 10;
@@ -98,7 +97,6 @@ namespace AI.Pilots
 
         private int tacticTick;
         private int flankSign;
-        private Maneuver[] maneuvers;
         private bool wounded;
         private bool leaderLost;
         private int? respondingTick;
@@ -147,12 +145,18 @@ namespace AI.Pilots
         public override void ResetState()
         {
             ResetFlight();
+            wounded = false;
+            respondingTick = null;
             retreatsTaken = 0;
             leaderLost = false;
         }
 
         private void ResetFlight()
         {
+            // A wound that never ends outlives a new target; its responding clock re-bases onto the reset tick count.
+            var keepsWound = wounded && tactics && WoundedRules.NeverEnds(tactics);
+            respondingTick = keepsWound && respondingTick.HasValue ? respondingTick - tickCounter : null;
+            wounded = keepsWound;
             tickCounter = 0;
             cachedDecision = null;
             rng = new System.Random(jukeSeed);
@@ -164,8 +168,6 @@ namespace AI.Pilots
             evadedMissile = null;
             roaming = false;
             CurrentTactic = null;
-            wounded = false;
-            respondingTick = null;
         }
 
         public override BrainDecision? Decide(AIContext ctx)
@@ -199,21 +201,13 @@ namespace AI.Pilots
             var call = ctx.Call;
             if (call != null && !call.Broken && IsGone(target))
             {
-                var me = Situation.Myself(ctx);
-                if (me == call.Rival)
+                var maxSpeed = ctx.Self.Dynamics.maxSpeed;
+                var job = call.JobFor(Situation.Myself(ctx), ctx.Self.Kinematics, null, laneClear: false,
+                    shape.speedFraction * maxSpeed, maxSpeed, Time.time);
+                if (job.HasValue)
                 {
-                    call.LoseTarget();
-                    if (call.TryTakeSpotted(out var spotted))
-                        ctx.Combat.LimitToSight(spotted);
-                }
-                else
-                {
-                    var self = ctx.Self.Kinematics;
-                    var speed = shape.speedFraction * ctx.Self.Dynamics.maxSpeed;
-                    var rival = call.Rival.Kinematics;
-                    var order = call.Play.SearchOrder(rival, self, call.RankOf(me), speed);
                     CurrentTactic = Tactic.HoldLine;
-                    return new BrainDecision(NavObjective.Planar(order.velocity));
+                    return Reflexes(ctx.Self, job.Value, keepBorder: true);
                 }
             }
 
@@ -305,8 +299,8 @@ namespace AI.Pilots
             switch (archetype)
             {
                 case OpponentArchetype.Aggressor:
-                    return Pack(ctx.Self, RangerBrain.HoldRangeVelocity(in self, target.Kinematics,
-                        ctx.HoldRange ?? shape.desiredRange, shape.speedFraction * maxSpeed), engages: true);
+                    return Reflexes(ctx.Self, AttackRun.Fly(target.Id, self, target.Kinematics,
+                        ctx.HoldRange ?? shape.desiredRange, 0f, shape.speedFraction * maxSpeed), keepBorder: true);
                 default:
                     throw new ArgumentOutOfRangeException(nameof(archetype), archetype, null);
             }
@@ -317,12 +311,26 @@ namespace AI.Pilots
             if (leaderLost && tactics.regroupsWithoutLeader)
             {
                 CurrentTactic = Tactic.BreakOff;
-                return Pack(ctx.Self, FleeVelocity(self.pos, target.Kinematics.pos, shape.speedFraction * maxSpeed),
-                    engages: false, keepBorder: false,
-                    jump: Vector2.Distance(self.pos, target.Kinematics.pos) > tactics.jumpsBeyond);
+                return Reflexes(ctx.Self, BreakOff.Fly(target.Id, self, target.Kinematics, NextJuke(),
+                    shape.speedFraction * maxSpeed, leaves: true, tactics.jumpsBeyond), keepBorder: false);
             }
 
             var situation = Situation.Read(ctx, tactics);
+            var speed = tactics.chasesFlatOut && !situation.inMyRange ? maxSpeed : shape.speedFraction * maxSpeed;
+            var laneClear = situation.alliesInLane == 0;
+            var call = ctx.Call;
+            if (call != null && !call.Broken)
+            {
+                var me = Situation.Myself(ctx);
+                var job = call.JobFor(me, self, target, laneClear, speed, maxSpeed, Time.time);
+                if (job.HasValue)
+                {
+                    if (me != call.Rival) Hold(Tactic.HoldLine);
+                    else if (job.Value.nav.station == null) Hold(Tactic.Charge);
+                    return Reflexes(ctx.Self, job.Value, keepBorder: true);
+                }
+            }
+
             var respondingSeconds = RespondingSeconds ?? 0f;
             wounded = leaderLost || WoundedRules.Next(wounded, respondingSeconds, in situation, tactics, retreatsTaken);
             if (!wounded)
@@ -343,123 +351,91 @@ namespace AI.Pilots
                 retreatsTaken++;
             }
 
-            var speed = tactics.chasesFlatOut && !situation.inMyRange ? maxSpeed : shape.speedFraction * maxSpeed;
-            var call = ctx.Call;
-            if (call != null && !call.Broken)
-            {
-                var me = Situation.Myself(ctx);
-                if (me == call.Rival)
-                {
-                    call.Command(self, target.Kinematics, Time.time, maxSpeed);
-                    if (!call.Idle)
-                    {
-                        var rivalOrder = call.Play.RivalOrder(call.View(self, target.Kinematics, Time.time), maxSpeed);
-                        if (rivalOrder.HasValue)
-                        {
-                            if (CurrentTactic != Tactic.Charge)
-                            {
-                                CurrentTactic = Tactic.Charge;
-                                tacticTick = tickCounter;
-                            }
-
-                            return Pack(ctx.Self, new ManeuverStep(rivalOrder.Value.velocity, rivalOrder.Value.engages));
-                        }
-
-                        if (call.Stage is PlayStage.Imposing or PlayStage.Committing or PlayStage.Reforming)
-                            return HoldStation(call, me, self, target.Kinematics, 0, in situation);
-                    }
-                }
-                else
-                {
-                    if (CurrentTactic != Tactic.HoldLine)
-                    {
-                        CurrentTactic = Tactic.HoldLine;
-                        tacticTick = tickCounter;
-                    }
-
-                    var rival = call.Rival.Kinematics;
-                    if (call.Stage == PlayStage.Searching)
-                    {
-                        call.Spot(target);
-                        var order = call.Play.SearchOrder(rival, self, call.RankOf(me), speed);
-                        return Pack(ctx.Self, new ManeuverStep(order.velocity, order.engages && situation.alliesInLane == 0));
-                    }
-
-                    return HoldStation(call, me, rival, target.Kinematics, call.RankOf(me), in situation);
-                }
-            }
-
             var them = target.Kinematics;
             if (situation.openSide != Vector2.zero)
                 flankSign = Vector2.Dot(Vector2.Perpendicular(them.pos - self.pos), situation.openSide) >= 0f ? 1 : -1;
             var gunRange = ctx.HoldRange ?? shape.desiredRange;
             var flankSide = flankSign != 0 ? flankSign : (shape.orbitDirection >= 0 ? 1 : -1);
-            maneuvers ??= BuildManeuvers();
-            var frame = new ManeuverFrame(self, them, situation, tactics, speed, maxSpeed, shape.speedFraction,
-                gunRange, flankSide, ctx.Place, wounded);
-            var step = maneuvers[(int)tactic].Fly(in frame);
-            return Pack(ctx.Self, in step);
+            var id = target.Id;
+            var flown = tactic switch
+            {
+                Tactic.AttackRun => AttackRun.Fly(id, self, them, gunRange, tactics.attackRunMargin, speed),
+                Tactic.Flank => Flank.Fly(id, self, them, gunRange, flankSide, shape.speedFraction, maxSpeed,
+                    laneClear),
+                Tactic.StandOff => StandOff.Fly(id, self, them, situation.targetRange, tactics.standOffMargin, speed,
+                    situation.inTargetsCone, laneClear),
+                Tactic.BreakOff => BreakOff.Fly(id, self, them, NextJuke(), speed,
+                    leaves: wounded && tactics.wounded == WoundedResponse.JumpOut, tactics.jumpsBeyond),
+                Tactic.FallBack => FallBack.Fly(id, self, them, situation.myRange, tactics.fallBackMargin,
+                    gunRange + tactics.attackRunMargin, speed, laneClear),
+                Tactic.Charge => Charge.Fly(id, self, them, tactics.chargeRange, speed),
+                Tactic.Ambush => Ambush.Fly(id, self, them, tactics.ambushAhead, gunRange, speed,
+                    situation.selfConcealed, situation.kitReady),
+                Tactic.HoldLine => HoldLine.Fly(id, self, situation.leader, them, ctx.Place, tactics.lineSpacing,
+                    speed, laneClear),
+                _ => throw new ArgumentOutOfRangeException(nameof(tactic), tactic, null),
+            };
+            // A ship that jumps out flees past the border.
+            return Reflexes(ctx.Self, flown,
+                keepBorder: tactic != Tactic.BreakOff || tactics.wounded != WoundedResponse.JumpOut);
         }
 
-        private BrainDecision HoldStation(PlayCall call, Ship me, in Kinematics rival, in Kinematics targetKinematics,
-            int rank, in Situation situation)
+        private void Hold(Tactic tactic)
         {
-            var now = Time.time;
-            var station = call.StationFor(me, rival, targetKinematics, now);
-            var play = call.Play;
-            var nav = NavObjective.Anchored(target.Id)
-                .Station(station, play.positionAuthority, play.velocityMatchAuthority)
-                .Facing(0f, play.facingAuthority);
-            var engages = play.Engages(call.View(rival, targetKinematics, now), rank)
-                && situation.alliesInLane == 0;
-            return new BrainDecision(nav, engages, engages);
+            if (CurrentTactic == tactic) return;
+            CurrentTactic = tactic;
+            tacticTick = tickCounter;
         }
 
-        private Maneuver[] BuildManeuvers()
-        {
-            var values = (Tactic[])Enum.GetValues(typeof(Tactic));
-            var built = new Maneuver[values.Length];
-            foreach (var tactic in values)
-                built[(int)tactic] = tactic switch
-                {
-                    Tactic.AttackRun => new AttackRun(),
-                    Tactic.Flank => new Flank(),
-                    Tactic.StandOff => new StandOff(),
-                    Tactic.BreakOff => new BreakOff(FleeVelocity),
-                    Tactic.FallBack => new FallBack(),
-                    Tactic.Charge => new Charge(),
-                    Tactic.Ambush => new Ambush(),
-                    Tactic.HoldLine => new HoldLine(),
-                    _ => throw new ArgumentOutOfRangeException(nameof(tactic), tactic, null),
-                };
-            return built;
-        }
-
-        private Vector2 FleeVelocity(Vector2 selfPos, Vector2 threatPos, float speed)
+        private int NextJuke()
         {
             if (recomputes++ % jukeEveryRecomputes == 0)
                 jukeSign = rng.Next(2) == 0 ? -1 : 1;
-            return ArchetypeLaws.FleeVelocity(selfPos, threatPos, jukeSign, speed);
+            return jukeSign;
         }
 
-        private BrainDecision Pack(IShipStatus status, in ManeuverStep step) =>
-            Pack(status, step.velocity, step.engages, step.keepBorder, step.jump, step.boost);
+        private Vector2 FleeVelocity(Vector2 selfPos, Vector2 threatPos, float speed) =>
+            ArchetypeLaws.FleeVelocity(selfPos, threatPos, NextJuke(), speed);
 
-        private BrainDecision Pack(IShipStatus status, Vector2 lawVelocity, bool engages, bool keepBorder = true,
-            bool jump = false, bool boost = false)
+        /// <summary>The pilot's reflexes over whatever job it flies. Missile evasion blends a planar velocity toward the escape and weakens the nose, then the border steer bends the velocity. A station has no planar velocity to bend, so evasion weakens its hold and its nose instead, and the border leaves it be.</summary>
+        private BrainDecision Reflexes(IShipStatus status, in BrainDecision job, bool keepBorder)
         {
             var self = status.Kinematics;
             var urgency = Evade(status, out var escapeHeading);
-            var velocity = ArchetypeLaws.EvasionVelocity(lawVelocity, escapeHeading, status.Dynamics.maxSpeed, urgency);
-            var worldVelocity = keepBorder
-                ? ArchetypeSteering.BorderTangentSteer(self.pos, velocity, arenaCenter, borderRadius,
-                    ArchetypeSteering.BorderMargin)
-                : velocity;
-            var builder = NavObjective.Anchored(target.Id).Planar(worldVelocity);
-            if (engages) builder = builder.Facing(0f, 1f - urgency);
+            var hold = 1f - urgency;
+            var nav = job.nav;
+            var aim = nav.sentence.aim;
+            NavObjective flown;
+            if (nav.station != null)
+            {
+                nav.TryGetAnchorId(out var anchor);
+                var station = NavObjective.Anchored(anchor)
+                    .Station(nav.station, nav.sentence.pos.weight * hold, nav.sentence.vel.weight * hold);
+                flown = aim.armed ? station.Facing(aim.offsetRad, aim.weight * hold) : station;
+            }
+            else
+            {
+                if (!nav.hasPlanarVelocity)
+                    throw new InvalidOperationException("A pilot's reflexes bend a planar or a station job; this job is neither.");
+                var velocity = ArchetypeLaws.EvasionVelocity(nav.planarVelocity, escapeHeading,
+                    status.Dynamics.maxSpeed, urgency);
+                var worldVelocity = keepBorder
+                    ? ArchetypeSteering.BorderTangentSteer(self.pos, velocity, arenaCenter, borderRadius,
+                        ArchetypeSteering.BorderMargin)
+                    : velocity;
+                if (nav.TryGetAnchorId(out var anchor))
+                {
+                    var steer = NavObjective.Anchored(anchor).Planar(worldVelocity);
+                    flown = aim.armed ? steer.Facing(aim.offsetRad, aim.weight * hold) : steer;
+                }
+                else
+                    flown = NavObjective.Planar(worldVelocity);
+            }
+
             var evade = urgency > 0f && urgency >= boostUrgency
                 && Vector2.Angle(self.Forward, escapeHeading) <= boostAlignment;
-            return new BrainDecision(builder, engages, engages, boost || evade, jump);
+            return new BrainDecision(flown, job.engagePrimary, job.engageSecondary, job.boost || evade, job.jump,
+                job.recall);
         }
 
         private float Evade(IShipStatus status, out Vector2 escapeHeading)

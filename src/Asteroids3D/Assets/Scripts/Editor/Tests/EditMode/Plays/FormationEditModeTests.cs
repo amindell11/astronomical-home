@@ -167,7 +167,7 @@ namespace Tests.EditMode.Plays
 
             internal override bool Engages(in PlayView view, int rank) => false;
 
-            internal override PlayOrder? RivalOrder(in PlayView view, float speed) => null;
+            internal override BrainDecision? RivalJob(in PlayView view, ShipId target, float speed) => null;
         }
     }
 }

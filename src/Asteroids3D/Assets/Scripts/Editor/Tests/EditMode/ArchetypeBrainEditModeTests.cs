@@ -15,6 +15,7 @@ using UnityEditor;
 using UnityEngine;
 using Ships.Registry;
 using AI.Pilots;
+using AI.Plays;
 using AI.Strategy;
 using System.Collections.Generic;
 using Combat.Targeting;
@@ -50,7 +51,7 @@ namespace Tests.EditMode
             public float BoostCooldownPct => 0f;
             public float MaxSpeed => 10f;
             public float MaxYawRate => 90f;
-            public IReadOnlyList<ITrackingMissile> TrackingMissiles => System.Array.Empty<ITrackingMissile>();
+            public IReadOnlyList<ITrackingMissile> TrackingMissiles { get; set; } = System.Array.Empty<ITrackingMissile>();
         }
 
         private sealed class StubMissile : ITrackingMissile
@@ -63,6 +64,7 @@ namespace Tests.EditMode
         private GameObject brainHost;
         private GameObject targetHost;
         private readonly List<TacticsSettings> createdTempers = new();
+        private readonly List<WavePlay> createdPlays = new();
 
         [SetUp]
         public void SetUp()
@@ -78,6 +80,8 @@ namespace Tests.EditMode
             if (targetHost) UnityEngine.Object.DestroyImmediate(targetHost);
             foreach (var temper in createdTempers)
                 if (temper) UnityEngine.Object.DestroyImmediate(temper);
+            foreach (var play in createdPlays)
+                if (play) UnityEngine.Object.DestroyImmediate(play);
         }
 
         private ArchetypeBrain NewBrain(OpponentArchetype archetype, Ship target, bool liveTargeting = false,
@@ -835,6 +839,107 @@ namespace Tests.EditMode
             var speed = Shape().speedFraction * Dynamics.Default.maxSpeed;
             var expected = Vector2.ClampMagnitude(leaderKin.vel + (point - Vector2.zero), speed);
             Assert.That(Vector2.Distance(flown.decision.nav.planarVelocity, expected), Is.LessThan(1e-3f));
+        }
+
+        [Test]
+        public void PlayStation_UnderAClosingMissile_LoosensItsHold_WithoutLeavingTheSlot()
+        {
+            var (brain, status, ctx, call) = PlayMinion(WoundedResponse.Never);
+            var serialized = new SerializedObject(brain);
+            serialized.FindProperty("evadeMissiles").boolValue = true;
+            serialized.FindProperty("reactionDelay").floatValue = 0f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var calm = brain.Decide(ctx);
+            Assert.IsTrue(calm.HasValue && calm.Value.nav.station != null, "a play minion holds its station");
+            Assert.AreEqual(call.Play.positionAuthority, calm.Value.nav.sentence.pos.weight);
+            Assert.AreEqual(call.Play.facingAuthority, calm.Value.nav.sentence.aim.weight);
+
+            status.TrackingMissiles = new ITrackingMissile[] { new StubMissile(new Vector2(0f, -3f), new Vector2(0f, 30f)) };
+            for (var i = 0; i < 9; i++) brain.Decide(ctx);
+            var evading = brain.Decide(ctx);
+
+            Assert.IsTrue(evading.HasValue && evading.Value.nav.station != null, "the missile loosens the slot, it does not leave it");
+            Assert.Less(evading.Value.nav.sentence.pos.weight, call.Play.positionAuthority);
+            Assert.Less(evading.Value.nav.sentence.vel.weight, call.Play.velocityMatchAuthority);
+            Assert.Less(evading.Value.nav.sentence.aim.weight, call.Play.facingAuthority);
+        }
+
+        [Test]
+        public void PlayMinion_HurtOnItsStation_SpendsNoRetreat_UntilItFliesItsOwnTactic()
+        {
+            var (brain, status, ctx, call) = PlayMinion(WoundedResponse.BreakOff);
+            Hurt(status, ctx);
+
+            for (var i = 0; i < 4; i++) Fly(brain, ctx);
+            Assert.AreEqual(0, brain.RetreatsTaken, "the wave's job comes first, so no discarded tactic spends a retreat");
+            Assert.IsFalse(brain.Wounded);
+
+            call.Break();
+            Fly(brain, ctx);
+            Assert.AreEqual(Tactic.BreakOff, brain.CurrentTactic);
+            Assert.AreEqual(1, brain.RetreatsTaken, "the retreat is spent when the ship flies its own response");
+        }
+
+        [Test]
+        public void LastStand_OutlivesANewTarget()
+        {
+            var first = targetHost.AddComponent<Ship>();
+            PinPose(first, new Vector2(20f, 0f));
+            var second = new GameObject("Second").AddComponent<Ship>();
+            second.transform.SetParent(brainHost.transform);
+            PinPose(second, new Vector2(0f, 20f));
+            var brain = NewBrain(OpponentArchetype.Aggressor, first, liveTargeting: true);
+            var temper = TemperOf(brain);
+            temper.wounded = WoundedResponse.LastStand;
+            temper.minimumHold = 0f;
+            temper.woundedBelow = 25f;
+            temper.hitWithin = 2f;
+            var self = new GameObject("Self").AddComponent<Ship>();
+            self.transform.SetParent(brainHost.transform);
+            var status = new StubStatus { Kinematics = new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f) };
+            var ctx = Fighting(status, self, first);
+            Hurt(status, ctx);
+            brain.Decide(ctx);
+            Assert.AreEqual(Tactic.Charge, brain.CurrentTactic);
+            Assert.AreEqual(1, brain.RetreatsTaken);
+
+            ctx.Update(temper.hitWithin + 1f);
+            typeof(EnemyTracker).GetField("cachedEnemy", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(ctx.Combat, second);
+            brain.Decide(ctx);
+
+            Assert.IsTrue(brain.Wounded, "a last stand never ends, a sight flicker included");
+            Assert.AreEqual(Tactic.Charge, brain.CurrentTactic);
+            Assert.AreEqual(1, brain.RetreatsTaken, "the same stand, counted once");
+        }
+
+        private (ArchetypeBrain brain, StubStatus status, AIContext ctx, PlayCall call) PlayMinion(
+            WoundedResponse response)
+        {
+            var target = targetHost.AddComponent<Ship>();
+            PinPose(target, new Vector2(30f, 0f));
+            var brain = NewBrain(OpponentArchetype.Aggressor, target, liveTargeting: true);
+            var temper = TemperOf(brain);
+            temper.wounded = response;
+            temper.minimumHold = 0f;
+            temper.woundedBelow = 25f;
+            temper.hitWithin = 2f;
+            temper.commits = true;
+            temper.retreats = 1;
+            var self = new GameObject("Self").AddComponent<Ship>();
+            self.transform.SetParent(brainHost.transform);
+            var rival = new GameObject("Rival").AddComponent<Ship>();
+            rival.transform.SetParent(brainHost.transform);
+            PinPose(rival, new Vector2(-5f, 0f));
+            var status = new StubStatus { Kinematics = new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f) };
+            var ctx = Fighting(status, self, target);
+            var wall = ScriptableObject.CreateInstance<ShieldWall>();
+            createdPlays.Add(wall);
+            var call = new PlayCall(rival, new WavePlay[] { wall }, new System.Random(0));
+            call.Join(self);
+            ctx.JoinCall(call);
+            return (brain, status, ctx, call);
         }
 
         private void FlyLostLeader(WoundedResponse response, Tactic tactic, bool engages)

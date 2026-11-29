@@ -1,6 +1,8 @@
 using System;
 using AI.Formations;
-using AI.Pilots;
+using AI.Jobs;
+using AI.Strategy;
+using Ships.Registry;
 using UnityEngine;
 
 namespace AI.Plays
@@ -71,12 +73,10 @@ namespace AI.Plays
             }
         }
 
-        internal override PlayOrder? RivalOrder(in PlayView view, float speed)
+        internal override BrainDecision? RivalJob(in PlayView view, ShipId target, float speed)
         {
             if (view.stage != PlayStage.AnswerB) return null;
-            var rival = view.rival;
-            var target = view.target;
-            return new PlayOrder(RangerBrain.HoldRangeVelocity(rival, target, 0f, speed), engages: true);
+            return Charge.Fly(target, view.rival, view.target, 0f, speed);
         }
 
         private float Angle(in PlayView view)
