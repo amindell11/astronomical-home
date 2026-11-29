@@ -1,0 +1,16 @@
+{
+  "about": "Palette for the Bastion props. Regions are flat colours picked per mesh; livery is paint mixed in through a region mask. station_key is only the name the station paint tools know that region by.",
+  "regions": [
+    {"name": "red", "colour": "#8C2731", "material": "red", "station_key": "bone"},
+    {"name": "oxblood", "colour": "#5A1923", "material": "oxblood", "station_key": "canvas"},
+    {"name": "bone", "colour": "#DCC9AA", "material": "ivory", "station_key": "ochre"},
+    {"name": "dull bone", "colour": "#B5A186", "material": "ivorydk", "station_key": "blue"},
+    {"name": "steel", "colour": "#45404A", "material": "steel", "station_key": "brick"},
+    {"name": "dark steel", "colour": "#28252B", "material": "steeldk", "station_key": "slate"}
+  ],
+  "livery": {"bone": "#DCC9AA", "red": "#8C2731"},
+  "ink": "#0A0911",
+  "brush": 0.86,
+  "hatch": 0.14,
+  "lamps": {"lamp": "#FFA550", "window": "#FFB868", "reactor": "#FF7A3C", "shield": "#FF6A4A"}
+}
