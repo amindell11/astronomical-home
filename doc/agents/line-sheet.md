@@ -17,6 +17,7 @@ Every companion, crew and enemy line lives in one file:
 - **IDs** are never reused, even after a row is cut.
 - **Moment** must name a line slot on `CompanionLines.asset`. A row naming an unknown moment, or a reply that can never play, fails the load, and the line tests catch it.
 - **sector-entered** lines are the companion's alone. Enemies don't know the player has arrived yet (owner, 2026-11-28).
+- **rival-introduced** plays over a sector's first-wave close-up until the player has earned that faction's ship. After that, the same close-up plays a **combat-start** exchange instead, so rival hails live only in combat-start, never copied. Later waves roll for combat-start (`laterWaveLineChance` on the companion feel), and combat-start is once-per-run: a heard line waits for the next run (owner, 2026-11-29).
 
 The file is plain CSV: a cell with a comma, a quote or a line break is wrapped in double quotes, and a quote inside is doubled. Any `.csv` change runs the game's tests before it lands; the merge gate skips the run only for `.md` changes.
 

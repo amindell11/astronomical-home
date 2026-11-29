@@ -93,13 +93,14 @@ namespace Game.Companion
         }
 
         public IReadOnlyList<SpokenLine> Pick(string moment, IReadOnlyDictionary<string, string> facts,
-            Func<int, int> range, bool withReply)
+            Func<int, int> range, bool withReply, Func<string, bool> heard)
         {
             facts.TryGetValue("faction", out var faction);
             var openers = new List<Row>();
             foreach (var row in rows)
             {
-                if (row.Moment != moment || !row.CanOpen || !MatchesFaction(row, faction)) continue;
+                if (row.Moment != moment || !row.CanOpen || !MatchesFaction(row, faction) || heard(row.Id))
+                    continue;
                 openers.Add(row);
             }
 
@@ -111,7 +112,7 @@ namespace Game.Companion
             var followers = new List<Row>();
             foreach (var row in rows)
             {
-                if (!row.CanFollow(opener) || !MatchesFaction(row, faction)) continue;
+                if (!row.CanFollow(opener) || !MatchesFaction(row, faction) || heard(row.Id)) continue;
                 followers.Add(row);
             }
 
@@ -169,7 +170,7 @@ namespace Game.Companion
         private static bool MatchesFaction(Row row, string faction) =>
             row.Faction.Length == 0 || row.Faction == faction;
 
-        private static SpokenLine Spoken(Row row) => new SpokenLine(row.Speaker, row.Text);
+        private static SpokenLine Spoken(Row row) => new SpokenLine(row.Id, row.Speaker, row.Text);
 
         private static List<List<string>> Records(string csv)
         {

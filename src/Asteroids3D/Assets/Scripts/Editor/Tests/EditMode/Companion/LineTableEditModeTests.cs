@@ -34,7 +34,7 @@ namespace Tests.EditMode.Companion
                 LineSlots((SectorEntered.SectorSlot, "")));
 
             Assert.AreEqual("veil line",
-                table.Pick(SectorEntered.SectorSlot, WithFaction("veil"), n => 0, false)[0].Text);
+                table.Pick(SectorEntered.SectorSlot, WithFaction("veil"), n => 0, false, _ => false)[0].Text);
         }
 
         [Test]
@@ -44,9 +44,9 @@ namespace Tests.EditMode.Companion
                 Row("B1", SectorEntered.SectorSlot, "", LineTable.CompanionSpeaker, "", "open", "In game")),
                 LineSlots((SectorEntered.SectorSlot, "")));
 
-            Assert.AreEqual("open", table.Pick(SectorEntered.SectorSlot, WithFaction("veil"), n => 0, false)[0].Text);
+            Assert.AreEqual("open", table.Pick(SectorEntered.SectorSlot, WithFaction("veil"), n => 0, false, _ => false)[0].Text);
             Assert.AreEqual("open",
-                table.Pick(SectorEntered.SectorSlot, WithFaction("bastion"), n => 0, false)[0].Text);
+                table.Pick(SectorEntered.SectorSlot, WithFaction("bastion"), n => 0, false, _ => false)[0].Text);
         }
 
         [Test]
@@ -58,7 +58,7 @@ namespace Tests.EditMode.Companion
                 LineSlots((SectorEntered.SectorSlot, "")));
 
             var facts = new Dictionary<string, string> { ["sector"] = "2" };
-            Assert.AreEqual("open line", table.Pick(SectorEntered.SectorSlot, facts, n => 0, false)[0].Text);
+            Assert.AreEqual("open line", table.Pick(SectorEntered.SectorSlot, facts, n => 0, false, _ => false)[0].Text);
         }
 
         [Test]
@@ -73,7 +73,7 @@ namespace Tests.EditMode.Companion
             {
                 called = true;
                 return 0;
-            }, false));
+            }, false, _ => false));
             Assert.IsFalse(called);
         }
 
@@ -91,7 +91,7 @@ namespace Tests.EditMode.Companion
             {
                 count = n;
                 return 2;
-            }, false);
+            }, false, _ => false);
             Assert.AreEqual("three", text[0].Text);
             Assert.AreEqual(3, count);
         }
@@ -106,7 +106,7 @@ namespace Tests.EditMode.Companion
                 Row("G1", SectorEntered.SectorSlot, "veil", LineTable.CompanionSpeaker, "", "plays", "In game")),
                 LineSlots((SectorEntered.SectorSlot, "")));
 
-            Assert.AreEqual("plays", table.Pick(SectorEntered.SectorSlot, WithFaction("veil"), n => 0, false)[0].Text);
+            Assert.AreEqual("plays", table.Pick(SectorEntered.SectorSlot, WithFaction("veil"), n => 0, false, _ => false)[0].Text);
         }
 
         [Test]
@@ -116,7 +116,7 @@ namespace Tests.EditMode.Companion
                 + $"N1,Sector entry,{SectorEntered.SectorSlot},veil,{LineTable.CompanionSpeaker},,noted,In game,a note";
             var table = LineTable.Parse(csv, LineSlots((SectorEntered.SectorSlot, "")));
 
-            Assert.AreEqual("noted", table.Pick(SectorEntered.SectorSlot, WithFaction("veil"), n => 0, false)[0].Text);
+            Assert.AreEqual("noted", table.Pick(SectorEntered.SectorSlot, WithFaction("veil"), n => 0, false, _ => false)[0].Text);
         }
 
         [Test]
@@ -128,7 +128,7 @@ namespace Tests.EditMode.Companion
                 LineSlots((SectorEntered.SectorSlot, "")));
 
             Assert.AreEqual("Hold on, \"friend\".",
-                table.Pick(SectorEntered.SectorSlot, WithFaction("veil"), n => 0, false)[0].Text);
+                table.Pick(SectorEntered.SectorSlot, WithFaction("veil"), n => 0, false, _ => false)[0].Text);
         }
 
         [Test]
@@ -240,7 +240,7 @@ namespace Tests.EditMode.Companion
                 Row("E1", SectorEntered.SectorSlot, "veil", "Enemy", "", "enemy line", "In game")),
                 LineSlots((SectorEntered.SectorSlot, "")));
 
-            var picked = table.Pick(SectorEntered.SectorSlot, WithFaction("veil"), n => 0, false);
+            var picked = table.Pick(SectorEntered.SectorSlot, WithFaction("veil"), n => 0, false, _ => false);
             Assert.AreEqual(1, picked.Count);
             Assert.AreEqual("Enemy", picked[0].Speaker);
             Assert.AreEqual("enemy line", picked[0].Text);
@@ -249,7 +249,7 @@ namespace Tests.EditMode.Companion
         [Test]
         public void Pick_WithReply_ReturnsTheOpenerThenAFollower()
         {
-            var picked = Exchange().Pick(SectorEntered.SectorSlot, WithFaction("veil"), n => 0, true);
+            var picked = Exchange().Pick(SectorEntered.SectorSlot, WithFaction("veil"), n => 0, true, _ => false);
             Assert.AreEqual(2, picked.Count);
             Assert.AreEqual("Enemy", picked[0].Speaker);
             Assert.AreEqual("opened", picked[0].Text);
@@ -265,7 +265,7 @@ namespace Tests.EditMode.Companion
             {
                 calls++;
                 return 0;
-            }, false);
+            }, false, _ => false);
             Assert.AreEqual(1, calls);
             Assert.AreEqual(1, picked.Count);
             Assert.AreEqual("Enemy", picked[0].Speaker);
@@ -285,7 +285,7 @@ namespace Tests.EditMode.Companion
             {
                 called = true;
                 return 0;
-            }, true);
+            }, true, _ => false);
             Assert.IsEmpty(picked);
             Assert.IsFalse(called);
         }
@@ -304,7 +304,7 @@ namespace Tests.EditMode.Companion
             {
                 calls++;
                 return 1;
-            }, true);
+            }, true, _ => false);
             Assert.AreEqual(1, calls);
             Assert.AreEqual(1, pickedB.Count);
             Assert.AreEqual("b", pickedB[0].Text);
@@ -315,7 +315,7 @@ namespace Tests.EditMode.Companion
             {
                 calls++;
                 return 0;
-            }, true);
+            }, true, _ => false);
             Assert.AreEqual(2, calls);
             Assert.AreEqual("a", pickedA[0].Text);
             Assert.AreEqual("Enemy", pickedA[0].Speaker);
@@ -336,7 +336,7 @@ namespace Tests.EditMode.Companion
             {
                 calls++;
                 return 0;
-            }, true);
+            }, true, _ => false);
             Assert.AreEqual(2, calls);
             Assert.AreEqual(LineTable.CompanionSpeaker, withReply[0].Speaker);
             Assert.AreEqual("companion", withReply[0].Text);
@@ -348,7 +348,7 @@ namespace Tests.EditMode.Companion
             {
                 calls++;
                 return calls == 1 ? 1 : 0;
-            }, true);
+            }, true, _ => false);
             Assert.AreEqual(1, calls);
             Assert.AreEqual(1, eliteOpens.Count);
             Assert.AreEqual("Elite", eliteOpens[0].Speaker);
@@ -364,7 +364,7 @@ namespace Tests.EditMode.Companion
                 Row("E", SectorEntered.SectorSlot, "", "Enemy", "any", "other", "In game")),
                 LineSlots((SectorEntered.SectorSlot, "")));
 
-            var picked = table.Pick(SectorEntered.SectorSlot, WithFaction("veil"), n => 0, true);
+            var picked = table.Pick(SectorEntered.SectorSlot, WithFaction("veil"), n => 0, true, _ => false);
             Assert.AreEqual(2, picked.Count);
             Assert.AreEqual("open", picked[0].Text);
             Assert.AreEqual(LineTable.CompanionSpeaker, picked[0].Speaker);
@@ -381,11 +381,31 @@ namespace Tests.EditMode.Companion
                 Row("S", SectorEntered.SectorSlot, "shoal", LineTable.CompanionSpeaker, "any", "shoal reply", "In game")),
                 LineSlots((SectorEntered.SectorSlot, "")));
 
-            var picked = table.Pick(SectorEntered.SectorSlot, WithFaction("shoal"), n => 0, true);
+            var picked = table.Pick(SectorEntered.SectorSlot, WithFaction("shoal"), n => 0, true, _ => false);
             Assert.AreEqual(2, picked.Count);
             Assert.AreEqual("open", picked[0].Text);
             Assert.AreEqual("shoal reply", picked[1].Text);
             Assert.AreEqual(LineTable.CompanionSpeaker, picked[1].Speaker);
+        }
+
+        [Test]
+        public void Pick_SkipsHeardRows()
+        {
+            var table = LineTable.Parse(Table(
+                Row("E1", SectorEntered.SectorSlot, "veil", "Enemy", "", "heard open", "In game"),
+                Row("E2", SectorEntered.SectorSlot, "veil", "Enemy", "", "fresh open", "In game"),
+                Row("C1", SectorEntered.SectorSlot, "veil", LineTable.CompanionSpeaker, "any", "heard reply", "In game"),
+                Row("C2", SectorEntered.SectorSlot, "veil", LineTable.CompanionSpeaker, "any", "fresh reply", "In game")),
+                LineSlots((SectorEntered.SectorSlot, "")));
+
+            var picked = table.Pick(SectorEntered.SectorSlot, WithFaction("veil"), n => 0, true,
+                id => id == "E1" || id == "C1");
+
+            Assert.AreEqual(2, picked.Count);
+            Assert.AreEqual("E2", picked[0].Id);
+            Assert.AreEqual("fresh open", picked[0].Text);
+            Assert.AreEqual("C2", picked[1].Id);
+            Assert.AreEqual("fresh reply", picked[1].Text);
         }
 
         [Test]
@@ -410,7 +430,7 @@ namespace Tests.EditMode.Companion
 
             var lines = shipped.LoadLines();
             foreach (var faction in new[] { "shoal", "veil", "bastion" })
-                Assert.IsNotEmpty(lines.Pick(SectorEntered.SectorSlot, WithFaction(faction), n => 0, false), faction);
+                Assert.IsNotEmpty(lines.Pick(SectorEntered.SectorSlot, WithFaction(faction), n => 0, false, _ => false), faction);
         }
 
         [Test]

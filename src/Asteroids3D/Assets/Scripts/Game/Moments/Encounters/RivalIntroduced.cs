@@ -6,8 +6,8 @@ using Ships;
 namespace Game.Moments.Encounters
 {
     /// <summary>
-    /// A sector's first wave introduces the rival leading it. It speaks in place of
-    /// that sector's combat start, its lines warn what this rival does, and the host frames the rival up close.
+    /// A sector's first wave always frames the rival up close. Until the player has earned the faction's
+    /// ship it speaks the rival's warning, and after that it speaks an ordinary combat start.
     /// </summary>
     public sealed class RivalIntroduced : IRunMoment
     {
@@ -17,15 +17,17 @@ namespace Game.Moments.Encounters
         public int Sector { get; }
         public string Faction { get; }
         public Ship Rival { get; }
-        public string Slot => IntroducedSlot;
+        public bool FactionShipEarned { get; }
+        public string Slot => FactionShipEarned ? CombatStarted.StartedSlot : IntroducedSlot;
         public IReadOnlyDictionary<string, string> Facts { get; }
 
-        public RivalIntroduced(int sector, string faction, Ship rival)
+        public RivalIntroduced(int sector, string faction, Ship rival, bool factionShipEarned)
         {
             if (faction == null) throw new ArgumentNullException(nameof(faction));
             Sector = sector;
             Faction = faction;
             Rival = rival;
+            FactionShipEarned = factionShipEarned;
             Facts = new Dictionary<string, string>
             {
                 ["sector"] = sector.ToString(CultureInfo.InvariantCulture),
