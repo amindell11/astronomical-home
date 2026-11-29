@@ -77,7 +77,7 @@ namespace Combat.Projectiles.Visual
             var wave = armed
                 ? 0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * settledFor / pulsePeriod)
                 : 0f;
-            modelPivot.localScale = authoredScale * (1f + (armed ? pulseScale * wave : 0f));
+            modelPivot.localScale = authoredScale * (1f + pulseScale * wave);
             block.SetFloat(EmissionStrengthId, armed ? 1f - pulseDim * wave : 0f);
             armedLights.SetPropertyBlock(block);
         }

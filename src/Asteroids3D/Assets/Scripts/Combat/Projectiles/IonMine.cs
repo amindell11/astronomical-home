@@ -101,7 +101,7 @@ namespace Combat.Projectiles
                 return;
             }
 
-            if (!wasArmed && armingTime > 0f)
+            if (!wasArmed)
             {
                 if (Armed)
                     rb.linearVelocity = Vector3.zero;

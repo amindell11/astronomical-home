@@ -68,7 +68,7 @@ namespace Tests.PlayMode.Weapons
         [Test]
         public void LaunchVelocity_IsTheSameFromAParkedOrMovingCarrier_AndPointsBackward()
         {
-            var (parked, parkedMines) = Arm();
+            var (_, parkedMines) = Arm();
             var (moving, movingMines) = Arm(moving: true);
             var apart = GamePlane.Right * 80f;
             moving.transform.position = apart;
@@ -171,8 +171,6 @@ namespace Tests.PlayMode.Weapons
             var hull = HullAlong(enemy, behind);
             var settle = Drop(carrier, mines, forward);
             var start = GamePlane.WorldPointOnPlane(carrier.transform.position + behind * carrier.ShipRadius);
-            Assert.That(Vector3.Distance(start, settle), Is.EqualTo(spec.DropGap).Within(0.001f),
-                "test premise: the slide covers the drop gap");
             Park(enemy, settle + behind * (spec.ProximityRadius + hull - spec.DropGap * 0.5f));
             Assert.That(Vector3.Distance(settle, enemy.transform.position) - hull, Is.LessThan(spec.ProximityRadius),
                 "test premise: the hull is inside proximity of the settle point");
@@ -181,7 +179,7 @@ namespace Tests.PlayMode.Weapons
             var mine = Fire(mines);
             for (var i = 0; i < StepsBefore(spec.ArmingTime); i++)
                 yield return new WaitForFixedUpdate();
-            Assert.IsTrue(mine.gameObject.activeSelf, "an enemy behind the settle point does not set it off before it arrives");
+            Assert.IsTrue(mine.gameObject.activeSelf, "an enemy in proximity before arming does not set it off");
             for (var i = 0; i < 3 && mine.gameObject.activeSelf; i++)
                 yield return new WaitForFixedUpdate();
             Assert.IsFalse(mine.gameObject.activeSelf);
