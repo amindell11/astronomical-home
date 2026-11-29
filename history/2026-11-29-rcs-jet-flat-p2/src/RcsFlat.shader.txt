@@ -1,0 +1,145 @@
+Shader "Astronomical/Vfx/Rcs Flat"
+{
+    // Prototype: the baked RCS jet as one camera-facing card. Each band is the union of its cross-section
+    // rings drawn as ellipses (full radius across the axis, radius*cos(phi) along it) plus the side profile
+    // swept between rows, so the round end opens toward the camera as the jet turns end-on.
+    // _RcsFlatData rows (point-sampled): y = frame*2 -> (rimL, rimR, midL, midR); frame*2+1 -> (coreL, coreR, fade, t).
+    Properties
+    {
+        _Mode ("Mode (0 jet, 1 hull flash)", Float) = 0
+        _Rows ("Rows", Float) = 40
+        _Glow ("Glow", Float) = 0.3
+        _Flash ("Flash", Float) = 0.5
+        _CoreMinPx ("Core min half-width (px)", Float) = 1.2
+        [HideInInspector] _Frame ("Frame", Float) = 0
+        [HideInInspector] _Base ("Base sRGB", Vector) = (1, 1, 1, 1)
+        [HideInInspector] _Opacity ("Opacity", Float) = 1
+        [HideInInspector] _CosPhi ("Cos phi", Float) = 0
+        [HideInInspector] _Geo ("L, W, A, B", Vector) = (1, 1, 1, 1)
+        [HideInInspector] _Ls ("Screen length", Float) = 1
+    }
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" }
+        Pass
+        {
+            Blend One OneMinusSrcAlpha
+            ZWrite Off
+            ZTest LEqual
+            Cull Off
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+            TEXTURE2D(_RcsFlatData);
+            CBUFFER_START(UnityPerMaterial)
+                float _Mode;
+                float _Rows;
+                float _Glow;
+                float _Flash;
+                float _CoreMinPx;
+                float _Frame;
+                float4 _Base;
+                float _Opacity;
+                float _CosPhi;
+                float4 _Geo;
+                float _Ls;
+            CBUFFER_END
+            struct Input { float4 vertex:POSITION; float2 uv:TEXCOORD0; };
+            struct Varying { float4 position:SV_POSITION; float2 uv:TEXCOORD0; };
+            Varying Vert(Input v) { Varying o; o.position = TransformObjectToHClip(v.vertex.xyz); o.uv = v.uv; return o; }
+
+            // Rim (haze) fades smoothly to zero over its outer part; mid and core get a ~1 px edge.
+            float Edge(float e, float a, float px, bool haze)
+            {
+                return haze ? smoothstep(0, 0.6, e / a) : saturate(e / px + 0.5);
+            }
+
+            // The rim haze also thins to nothing toward the tail.
+            float Mist(float t) { return 1 - smoothstep(0.3, 0.95, t); }
+
+            void Band(float l, float r, float fade, float s, float u, float W, float cosPhi, float px, float minA, bool haze, inout float m, inout float d)
+            {
+                float a = (l + r) * 0.5 * W;
+                if (a <= 0) return;
+                a = max(a, minA);
+                float c = (r - l) * 0.5 * W;
+                float b = max(a * cosPhi, 1e-5);
+                float2 q = float2((u - c) / a, s / b);
+                float e = a * (1 - sqrt(dot(q, q)));
+                d = max(d, e);
+                m = max(m, Edge(e, a, px, haze) * fade);
+            }
+
+            void Body(float l0, float r0, float l1, float r1, float k, float fade, float u, float W, float px, float minA, bool haze, inout float m, inout float d)
+            {
+                float l = lerp(l0, l1, k), r = lerp(r0, r1, k);
+                float a = (l + r) * 0.5 * W;
+                if (a <= 0) return;
+                a = max(a, minA);
+                float e = a - abs(u - (r - l) * 0.5 * W);
+                d = max(d, e);
+                m = max(m, Edge(e, a, px, haze) * fade);
+            }
+
+            half4 Frag(Varying i):SV_Target
+            {
+                float3 baseLin = SRGBToLinear(_Base.rgb);
+                if (_Mode > 0.5)
+                {
+                    float rr = length(i.uv - 0.5) * 2;
+                    return half4(baseLin * exp(-rr * rr * 5) * _Flash * _Opacity, 0);
+                }
+                float L = _Geo.x, W = _Geo.y, A = _Geo.z, B = _Geo.w;
+                float u = (i.uv.x - 0.5) * 2 * A;
+                float s = lerp(-B, _Ls + B, i.uv.y);
+                float px = max(fwidth(u), 1e-6);
+                // At least ~2.4 px of core across, so it survives the game zoom.
+                float coreMin = _CoreMinPx * px;
+                float sinPhi = sqrt(saturate(1 - _CosPhi * _CosPhi));
+                int f = (int)_Frame;
+                int n = (int)_Rows;
+                float3 m = 0;
+                float dMid = -1e6, dRim = -1e6, dCore = -1e6;
+                float4 p0 = LOAD_TEXTURE2D(_RcsFlatData, int2(0, f * 2));
+                float4 p1 = LOAD_TEXTURE2D(_RcsFlatData, int2(0, f * 2 + 1));
+                [loop]
+                for (int j = 0; j < n; j++)
+                {
+                    float4 a0 = p0, a1 = p1;
+                    float sj = a1.w * L * sinPhi;
+                    Band(a0.x, a0.y, a1.z * Mist(a1.w), s - sj, u, W, _CosPhi, px, 0, true, m.r, dRim);
+                    Band(a0.z, a0.w, a1.z, s - sj, u, W, _CosPhi, px, 0, false, m.g, dMid);
+                    Band(a1.x, a1.y, a1.z, s - sj, u, W, _CosPhi, px, coreMin, false, m.b, dCore);
+                    if (j + 1 < n)
+                    {
+                        p0 = LOAD_TEXTURE2D(_RcsFlatData, int2(j + 1, f * 2));
+                        p1 = LOAD_TEXTURE2D(_RcsFlatData, int2(j + 1, f * 2 + 1));
+                        float sk = p1.w * L * sinPhi;
+                        if (sk > sj && s >= sj && s <= sk)
+                        {
+                            float k = (s - sj) / (sk - sj);
+                            float fade = lerp(a1.z, p1.z, k);
+                            Body(a0.x, a0.y, p0.x, p0.y, k, fade * Mist(lerp(a1.w, p1.w, k)), u, W, px, 0, true, m.r, dRim);
+                            Body(a0.z, a0.w, p0.z, p0.w, k, fade, u, W, px, 0, false, m.g, dMid);
+                            Body(a1.x, a1.y, p1.x, p1.y, k, fade, u, W, px, coreMin, false, m.b, dCore);
+                        }
+                    }
+                }
+                float boost = 1 + 0.8 * _CosPhi;
+                float rimA = 0.17, midA = min(1, 0.8 * boost);
+                float3 b = _Base.rgb;
+                float3 tint = b * 0.49;
+                tint = lerp(tint, min(b * 1.05 + 0.12, float3(1, 1, 1)), m.g);
+                tint = lerp(tint, min(0.75 + 0.3 * b, float3(1, 1, 1)), m.b);
+                float alpha = max(max(m.r * rimA, m.g * midA), m.b) * _Opacity;
+                float sigma = 0.025 * L;
+                float glow = exp(-pow(max(0, -dMid) / max(sigma, 1e-5), 2)) * _Glow * _Opacity;
+                float3 rgb = SRGBToLinear(tint) * alpha + baseLin * glow * (1 - alpha);
+                return half4(rgb, alpha);
+            }
+            ENDHLSL
+        }
+    }
+}

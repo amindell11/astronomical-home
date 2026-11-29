@@ -1,0 +1,1291 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using Capture.Views;
+using Ships;
+using Ships.Command;
+using Ships.Movement;
+using Ships.Visuals;
+using Substrate;
+using Tests.PlayMode.Recording;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+// Throwaway prototype for the RCS jets (#1785): the owner's baked jet as a lathe mesh on every RCS socket.
+public sealed class RcsRollUpClose : RcsRollUpScenario
+{
+    protected override bool Posed => true;
+    protected override DiagnosticViewConfig View => new() { minHalfHeight = 4.4f, padding = 0.6f };
+}
+
+public sealed class RcsRollUpGame : RcsRollUpScenario
+{
+    protected override bool Posed => true;
+    protected override DiagnosticViewConfig View => new() { minHalfHeight = 15f, padding = 2f };
+}
+
+public sealed class RcsRollUpPilot : Commander
+{
+    private IPilot pilot;
+    public PilotCommand Command;
+    public override void Initialize(in ShipControl control) => pilot = control.Pilot;
+    private void FixedUpdate() => pilot?.Drive(Command);
+}
+
+public static class RcsProto
+{
+    public const float Length = 0.62f;
+    private static Mesh quad;
+    private static Texture2D glowBands, glowBlur, puffBands, puffBlur, gasBands, gasBlur;
+
+    public static Mesh Quad
+    {
+        get
+        {
+            if (quad) return quad;
+            quad = new Mesh();
+            quad.vertices = new[] { new Vector3(-.5f, -.5f, 0), new Vector3(.5f, -.5f, 0), new Vector3(-.5f, .5f, 0), new Vector3(.5f, .5f, 0) };
+            quad.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
+            quad.triangles = new[] { 0, 2, 1, 2, 3, 1 };
+            quad.RecalculateBounds();
+            quad.bounds = new Bounds(Vector3.zero, Vector3.one * 2f);
+            return quad;
+        }
+    }
+
+    public static Material FlameMaterial()
+    {
+        var m = new Material(Shader.Find("Astronomical/Vfx/Rcs Proto"));
+        m.SetTexture("_BandsMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Visuals/Vfx/RcsCompare/Rcs_stub_Bands.png"));
+        m.SetTexture("_GlowMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Visuals/Vfx/RcsCompare/Rcs_stub_Glow.png"));
+        return m;
+    }
+
+    public static Material GlowMaterial()
+    {
+        if (!glowBands)
+        {
+            const int n = 64;
+            glowBands = new Texture2D(n, n, TextureFormat.RGBA32, false, true) { wrapMode = TextureWrapMode.Clamp };
+            glowBlur = new Texture2D(n, n, TextureFormat.RGBA32, false, true) { wrapMode = TextureWrapMode.Clamp };
+            var bands = new Color[n * n];
+            var blur = new Color[n * n];
+            for (var y = 0; y < n; y++)
+            for (var x = 0; x < n; x++)
+            {
+                var r = new Vector2((x + 0.5f) / n - 0.5f, (y + 0.5f) / n - 0.5f).magnitude * 2f;
+                float Disc(float radius) => Mathf.Clamp01((radius - r) / 0.08f);
+                bands[y * n + x] = new Color(Disc(0.75f), Disc(0.5f), Disc(0.28f), 1f);
+                var g = Mathf.Exp(-r * r * 4f);
+                blur[y * n + x] = new Color(g, g, g, 1f);
+            }
+            glowBands.SetPixels(bands); glowBands.Apply();
+            glowBlur.SetPixels(blur); glowBlur.Apply();
+        }
+        var m = new Material(Shader.Find("Astronomical/Vfx/Rcs Proto"));
+        m.SetTexture("_BandsMap", glowBands);
+        m.SetTexture("_GlowMap", glowBlur);
+        m.SetFloat("_Columns", 1f);
+        m.SetFloat("_Rows", 1f);
+        return m;
+    }
+
+    public static Material PuffMaterial()
+    {
+        if (!puffBands)
+        {
+            const int n = 64, cols = 4, rows = 2;
+            puffBands = new Texture2D(n * cols, n * rows, TextureFormat.RGBA32, false, true) { wrapMode = TextureWrapMode.Clamp };
+            puffBlur = new Texture2D(n * cols, n * rows, TextureFormat.RGBA32, false, true) { wrapMode = TextureWrapMode.Clamp };
+            var bands = new Color[n * cols * n * rows];
+            var blur = new Color[bands.Length];
+            var rnd = new System.Random(7);
+            for (var f = 0; f < cols * rows; f++)
+            {
+                var phase = (float)rnd.NextDouble() * 6.283f;
+                var lobes = 5 + f % 3;
+                var cx = f % cols;
+                var cy = rows - 1 - f / cols;
+                for (var y = 0; y < n; y++)
+                for (var x = 0; x < n; x++)
+                {
+                    var v = new Vector2((x + 0.5f) / n - 0.5f, (y + 0.5f) / n - 0.5f) * 2f;
+                    var r = v.magnitude;
+                    var a = Mathf.Atan2(v.y, v.x);
+                    var wob = 1f + 0.16f * Mathf.Sin(lobes * a + phase) + 0.07f * Mathf.Sin((lobes + 3) * a - phase * 1.7f);
+                    float Disc(float radius) => Mathf.Clamp01((radius * wob - r) / 0.07f);
+                    var i = (cy * n + y) * n * cols + cx * n + x;
+                    bands[i] = new Color(Disc(0.8f), Disc(0.55f), Disc(0.3f), 1f);
+                    var g = Mathf.Exp(-r * r * 3f);
+                    blur[i] = new Color(g, g, g, 1f);
+                }
+            }
+            puffBands.SetPixels(bands); puffBands.Apply();
+            puffBlur.SetPixels(blur); puffBlur.Apply();
+        }
+        var m = new Material(Shader.Find("Astronomical/Vfx/Rcs Proto"));
+        m.SetTexture("_BandsMap", puffBands);
+        m.SetTexture("_GlowMap", puffBlur);
+        return m;
+    }
+
+    // Soft, ragged gas blobs in flat nested bands, 4x2 frames.
+    public static Material GasMaterial()
+    {
+        if (!gasBands)
+        {
+            const int n = 64, cols = 4, rows = 2;
+            gasBands = new Texture2D(n * cols, n * rows, TextureFormat.RGBA32, false, true) { wrapMode = TextureWrapMode.Clamp };
+            gasBlur = new Texture2D(n * cols, n * rows, TextureFormat.RGBA32, false, true) { wrapMode = TextureWrapMode.Clamp };
+            var bands = new Color[n * cols * n * rows];
+            var blur = new Color[bands.Length];
+            var rnd = new System.Random(11);
+            for (var f = 0; f < cols * rows; f++)
+            {
+                var ph = new float[3];
+                for (var k = 0; k < ph.Length; k++) ph[k] = (float)rnd.NextDouble() * 6.283f;
+                var off = new Vector2((float)rnd.NextDouble() - 0.5f, (float)rnd.NextDouble() - 0.5f) * 0.08f;
+                var cx = f % cols;
+                var cy = rows - 1 - f / cols;
+                for (var y = 0; y < n; y++)
+                for (var x = 0; x < n; x++)
+                {
+                    var v = new Vector2((x + 0.5f) / n - 0.5f, (y + 0.5f) / n - 0.5f) * 2f;
+                    var ang = Mathf.Atan2(v.y, v.x);
+                    float Edge(float radius, float rag, Vector2 o)
+                    {
+                        var r = (v - o).magnitude;
+                        var w = 1f + rag * (0.5f * Mathf.Sin(3 * ang + ph[0]) + 0.3f * Mathf.Sin(5 * ang + ph[1]) + 0.2f * Mathf.Sin(8 * ang + ph[2]));
+                        return r < radius * w ? 1f : 0f;
+                    }
+                    var rim = Edge(0.86f, 0.10f, Vector2.zero);
+                    var mid = Edge(0.58f, 0.14f, off) * rim;
+                    var core = Edge(0.30f, 0.18f, off * 1.5f) * mid;
+                    var i = (cy * n + y) * n * cols + cx * n + x;
+                    bands[i] = new Color(rim, mid, core, 1f);
+                    var rr = v.magnitude;
+                    var g = Mathf.Exp(-rr * rr * 2.5f);
+                    blur[i] = new Color(g, g, g, 1f);
+                }
+            }
+            gasBands.SetPixels(bands); gasBands.Apply();
+            gasBlur.SetPixels(blur); gasBlur.Apply();
+        }
+        var m = new Material(Shader.Find("Astronomical/Vfx/Rcs Proto"));
+        m.SetTexture("_BandsMap", gasBands);
+        m.SetTexture("_GlowMap", gasBlur);
+        return m;
+    }
+
+    private static Texture2D raggedShapes;
+
+    // R: ragged gas puff, outline wobbling on several harmonics plus edge lobes. G: broken wisp fragments. 4x2 frames.
+    public static Material[] BandMaterials()
+    {
+        if (!raggedShapes)
+        {
+            const int n = 96, cols = 4, rows = 2;
+            raggedShapes = new Texture2D(n * cols, n * rows, TextureFormat.RGBA32, false, true) { wrapMode = TextureWrapMode.Clamp };
+            var px = new Color[n * cols * n * rows];
+            var rnd = new System.Random(23);
+            float R() => (float)rnd.NextDouble();
+            for (var f = 0; f < cols * rows; f++)
+            {
+                var harm = new[] { 2, 3, 5, 7, 11 };
+                var amp = new[] { 0.10f, 0.11f, 0.08f, 0.06f, 0.04f };
+                var ph = new float[harm.Length];
+                for (var k = 0; k < ph.Length; k++) ph[k] = R() * 6.283f;
+                var lobes = new Vector3[3];
+                for (var k = 0; k < lobes.Length; k++)
+                {
+                    var a = R() * 6.283f;
+                    var d = 0.5f + 0.15f * R();
+                    lobes[k] = new Vector3(Mathf.Cos(a) * d, Mathf.Sin(a) * d, 0.18f + 0.12f * R());
+                }
+                var wisps = new Vector3[4];
+                var wph = new float[4];
+                for (var k = 0; k < wisps.Length; k++)
+                {
+                    var a = R() * 6.283f;
+                    var d = 0.15f + 0.5f * R();
+                    wisps[k] = new Vector3(Mathf.Cos(a) * d, Mathf.Sin(a) * d, 0.12f + 0.16f * R());
+                    wph[k] = R() * 6.283f;
+                }
+                var cx = f % cols;
+                var cy = rows - 1 - f / cols;
+                for (var y = 0; y < n; y++)
+                for (var x = 0; x < n; x++)
+                {
+                    var v = new Vector2((x + 0.5f) / n - 0.5f, (y + 0.5f) / n - 0.5f) * 2f;
+                    var ang = Mathf.Atan2(v.y, v.x);
+                    var w = 1f;
+                    for (var k = 0; k < harm.Length; k++) w += amp[k] * Mathf.Sin(harm[k] * ang + ph[k]);
+                    var field = 0.66f * w - v.magnitude;
+                    foreach (var l in lobes) field = Mathf.Max(field, l.z - (v - new Vector2(l.x, l.y)).magnitude);
+                    var wisp = -1f;
+                    for (var k = 0; k < wisps.Length; k++)
+                    {
+                        var o = v - new Vector2(wisps[k].x, wisps[k].y);
+                        var wa = Mathf.Atan2(o.y, o.x);
+                        var ww = 1f + 0.3f * Mathf.Sin(3 * wa + wph[k]) + 0.15f * Mathf.Sin(7 * wa - wph[k]);
+                        wisp = Mathf.Max(wisp, wisps[k].z * ww - o.magnitude);
+                    }
+                    var i = (cy * n + y) * n * cols + cx * n + x;
+                    px[i] = new Color(Mathf.Clamp01(0.5f + field / 0.04f), Mathf.Clamp01(0.5f + wisp / 0.04f), 0f, 1f);
+                }
+            }
+            raggedShapes.SetPixels(px); raggedShapes.Apply();
+        }
+        var shader = Shader.Find("Astronomical/Vfx/Rcs Band");
+        var mats = new Material[3];
+        for (var b = 0; b < 3; b++)
+        {
+            mats[b] = new Material(shader) { renderQueue = 3100 + b };
+            mats[b].SetTexture("_ShapeMap", raggedShapes);
+            mats[b].SetFloat("_Shade", b);
+            mats[b].SetFloat("_StencilRef", 32 * (b + 1));
+        }
+        return mats;
+    }
+
+    public static MeshRenderer NewQuad(string name, int layer, Material material)
+    {
+        var go = new GameObject(name) { layer = layer };
+        go.AddComponent<MeshFilter>().sharedMesh = Quad;
+        var r = go.AddComponent<MeshRenderer>();
+        r.sharedMaterial = material;
+        r.shadowCastingMode = ShadowCastingMode.Off;
+        r.receiveShadows = false;
+        return r;
+    }
+
+    public static Vector3 ToCamera(Camera cam, Vector3 at) =>
+        cam.orthographic ? -cam.transform.forward : (cam.transform.position - at).normalized;
+}
+
+/// <summary>Base for both looks: reads the jet's push share and opacity from the ThrusterVisuals-driven particle system.</summary>
+public abstract class RcsProtoJet : MonoBehaviour
+{
+    public bool ForceFull;
+    protected ParticleSystem jet;
+    protected ParticleSystemRenderer particles;
+    protected Vector3 fullScale;
+    protected MaterialPropertyBlock block;
+    private float clock;
+    protected int frame;
+    private System.Random random;
+
+    protected virtual void Start()
+    {
+        jet = GetComponent<ParticleSystem>();
+        particles = GetComponent<ParticleSystemRenderer>();
+        fullScale = transform.localScale;
+        random = new System.Random(GetInstanceID());
+        block = new MaterialPropertyBlock();
+    }
+
+    protected bool Lit => ForceFull || jet.isPlaying;
+    protected float Share => ForceFull ? 1f : (fullScale.y > 0f ? transform.localScale.y / fullScale.y : 1f);
+    protected float Alpha => ForceFull ? 1f : jet.main.startColor.color.a;
+
+    protected void Tick()
+    {
+        particles.enabled = false;
+        clock += Time.deltaTime;
+        if (clock >= 1f / 12f) { clock = 0f; frame = random.Next(8); }
+    }
+
+    protected void Fill(Renderer r, int cell, float alpha, float fade, float core = 1f)
+    {
+        block.SetFloat("_CoreAlpha", core);
+        block.SetFloat("_Frame", cell);
+        block.SetColor("_BaseColor", EngineFlame.ColourOf(particles.sharedMaterial));
+        block.SetFloat("_RimAlpha", 0.78f * alpha);
+        block.SetFloat("_MidAlpha", 0.88f * alpha);
+        block.SetFloat("_Glow", 0.72f * alpha);
+        block.SetFloat("_Fade", fade);
+        r.SetPropertyBlock(block);
+    }
+}
+
+/// <summary>Round-2 long stub for the strafe/corner jets, the flame lying in the play plane along the socket's -Y.</summary>
+public sealed class RcsPlaneJet : RcsProtoJet
+{
+    public Material Material;
+    private MeshRenderer sheet;
+
+    protected override void Start()
+    {
+        base.Start();
+        sheet = RcsProto.NewQuad("RCS long stub", gameObject.layer, Material);
+    }
+
+    private void OnDestroy() { if (sheet) Destroy(sheet.gameObject); }
+
+    private void LateUpdate()
+    {
+        Tick();
+        sheet.enabled = Lit;
+        if (!Lit) return;
+        var socket = transform.parent;
+        var normal = GamePlane.Normal;
+        var dir = Vector3.ProjectOnPlane(-socket.up, normal).normalized;
+        var length = RcsProto.Length * Share;
+        var width = RcsProto.Length / 4f * Mathf.Sqrt(Share);
+        sheet.transform.SetPositionAndRotation(socket.position + dir * (length / 2f), Quaternion.LookRotation(normal, -dir));
+        sheet.transform.localScale = new Vector3(width, length, 1f);
+        Fill(sheet, frame, Alpha, 1f);
+    }
+}
+
+/// <summary>
+/// Roll jet: the flame runs exactly along the socket's -Y (no outward cant), drawn as an axial billboard: its long
+/// axis is locked to the jet axis and it turns about that axis to face each camera, so its projected length is
+/// L·sin(angle to view). A small camera-facing glow sits at the nozzle and is always drawn while the jet is lit;
+/// the flame fades out as its projected length drops through FadeBelow of full.
+/// </summary>
+public sealed class RcsAxialJet : RcsProtoJet
+{
+    public const float FadeBelow = 0.15f;
+    public const float FadeBand = 0.05f;
+    public const float GlowSize = 0.24f;
+    public const float GlowLift = 0.25f;
+    public const float PuffSize = 0.42f;
+    public const float PuffGoneAt = 0.5f;
+
+    public bool Puff;
+    public bool OutboardOnly;
+    private Transform hull;
+
+    public Material Flame;
+    public Material GlowMat;
+    private MeshRenderer sheet, glow;
+    private static readonly List<RcsAxialJet> all = new();
+    private static bool hooked;
+
+    protected override void Start()
+    {
+        base.Start();
+        sheet = RcsProto.NewQuad("RCS roll flame", gameObject.layer, Flame);
+        glow = RcsProto.NewQuad("RCS roll glow", gameObject.layer, GlowMat);
+        hull = GetComponentInParent<Ship>().transform;
+        all.Add(this);
+        if (!hooked) { RenderPipelineManager.beginCameraRendering += Orient; hooked = true; }
+    }
+
+    private void OnDestroy()
+    {
+        all.Remove(this);
+        if (sheet) Destroy(sheet.gameObject);
+        if (glow) Destroy(glow.gameObject);
+        if (all.Count == 0 && hooked) { RenderPipelineManager.beginCameraRendering -= Orient; hooked = false; }
+    }
+
+    private void LateUpdate()
+    {
+        Tick();
+        glow.enabled = Lit;
+        if (!Lit) sheet.enabled = false;
+    }
+
+    public float ProjectedShare(Camera cam)
+    {
+        var axis = -transform.parent.up;
+        return Vector3.Cross(axis, RcsProto.ToCamera(cam, transform.parent.position)).magnitude;
+    }
+
+    private static void Orient(ScriptableRenderContext _, Camera cam)
+    {
+        foreach (var j in all) j.OrientFor(cam);
+    }
+
+    private void OrientFor(Camera cam)
+    {
+        if (!Lit || !sheet) return;
+        var socket = transform.parent;
+        var axis = -socket.up;
+        var nozzle = socket.position;
+        var toCam = RcsProto.ToCamera(cam, nozzle);
+        var side = Vector3.Cross(axis, toCam);
+        var s = side.magnitude;
+        var share = Share;
+        var length = RcsProto.Length * share;
+        var width = RcsProto.Length / 4f * Mathf.Sqrt(share);
+
+        var fade = Mathf.InverseLerp(FadeBelow - FadeBand, FadeBelow + FadeBand, s);
+        if (OutboardOnly)
+        {
+            // A flame projecting across the hull (a braking jet once banked) leaves the puff alone.
+            var across = Vector3.ProjectOnPlane(axis, toCam).normalized;
+            var outward = Vector3.ProjectOnPlane(nozzle - hull.position, toCam).normalized;
+            fade *= Mathf.InverseLerp(-0.1f, 0.1f, Vector3.Dot(across, outward));
+        }
+        sheet.enabled = fade > 0f;
+        if (sheet.enabled)
+        {
+            side /= s;
+            var facing = Vector3.Cross(side, axis);
+            sheet.transform.SetPositionAndRotation(nozzle + axis * (length / 2f), Quaternion.LookRotation(facing, -axis));
+            sheet.transform.localScale = new Vector3(width, length, 1f);
+            Fill(sheet, frame, Alpha, fade);
+        }
+
+        var g = GlowSize * Mathf.Sqrt(share);
+        if (Puff) g = Mathf.Lerp(PuffSize, GlowSize, Mathf.InverseLerp(0f, PuffGoneAt, s * fade)) * Mathf.Sqrt(share) * (0.9f + 0.025f * frame);
+        glow.transform.SetPositionAndRotation(nozzle + toCam * GlowLift, Quaternion.LookRotation(-toCam, cam.transform.up));
+        glow.transform.localScale = new Vector3(g, g, 1f);
+        Fill(glow, Puff ? frame : 0, Alpha, 1f);
+    }
+}
+
+/// <summary>
+/// Round 2 roll jet: a chain of camera-facing hand-drawn gas puffs placed along the true jet axis (socket -Y), growing
+/// and fading toward the end, like the original particles. End-on they stack into one round glow the size of the wide
+/// end; banked they spread into a short, wide cone. Underside jets (flame pointing away from the camera) are not drawn.
+/// </summary>
+public sealed class RcsPlumeJet : RcsProtoJet
+{
+    public const int Count = 6;
+    public const float Length = 0.52f;
+    public const float NozzleSize = 0.11f;
+    public const float EndSize = 0.24f;
+
+    public Material Gas;
+    private MeshRenderer[] puffs;
+    private int[] cells;
+    private Transform hull;
+    private static readonly List<RcsPlumeJet> all = new();
+    private static bool hooked;
+    private float clock2;
+    private System.Random rnd;
+
+    protected override void Start()
+    {
+        base.Start();
+        hull = GetComponentInParent<Ship>().transform;
+        rnd = new System.Random(GetInstanceID() * 7);
+        puffs = new MeshRenderer[Count];
+        cells = new int[Count];
+        for (var i = 0; i < Count; i++)
+        {
+            puffs[i] = RcsProto.NewQuad("RCS plume puff", gameObject.layer, Gas);
+            cells[i] = rnd.Next(8);
+        }
+        all.Add(this);
+        if (!hooked) { RenderPipelineManager.beginCameraRendering += Orient; hooked = true; }
+    }
+
+    private void OnDestroy()
+    {
+        all.Remove(this);
+        if (puffs != null) foreach (var p in puffs) if (p) Destroy(p.gameObject);
+        if (all.Count == 0 && hooked) { RenderPipelineManager.beginCameraRendering -= Orient; hooked = false; }
+    }
+
+    private void LateUpdate()
+    {
+        Tick();
+        clock2 += Time.deltaTime;
+        if (clock2 >= 1f / 12f)
+        {
+            clock2 = 0f;
+            for (var i = 0; i < Count; i++) cells[i] = rnd.Next(8);
+        }
+        if (!Lit) foreach (var p in puffs) p.enabled = false;
+    }
+
+    private static void Orient(ScriptableRenderContext _, Camera cam)
+    {
+        foreach (var j in all) j.OrientFor(cam);
+    }
+
+    public bool Underside(Camera cam)
+    {
+        var toCam = RcsProto.ToCamera(cam, transform.parent.position);
+        var cameraSide = Mathf.Sign(Vector3.Dot(toCam, GamePlane.Normal));
+        return hull.InverseTransformDirection(-transform.parent.up).z * cameraSide < 0f;
+    }
+
+    private void OrientFor(Camera cam)
+    {
+        if (!Lit || puffs == null) return;
+        var socket = transform.parent;
+        var axis = -socket.up;
+        var nozzle = socket.position;
+        var toCam = RcsProto.ToCamera(cam, nozzle);
+        var underside = Underside(cam);
+        var share = Share;
+        var grow = Mathf.Sqrt(share);
+        for (var i = 0; i < Count; i++)
+        {
+            var p = puffs[i];
+            p.enabled = !underside;
+            if (underside) continue;
+            var t = i / (Count - 1f);
+            var along = Mathf.Pow(t, 1.15f) * Length * share;
+            var size = Mathf.Lerp(NozzleSize, EndSize, t) * grow;
+            p.transform.SetPositionAndRotation(nozzle + axis * along, Quaternion.LookRotation(-toCam, cam.transform.up));
+            p.transform.localScale = new Vector3(size, size, 1f);
+            Fill(p, cells[i], Alpha * Mathf.Lerp(1f, 0.45f, t), 1f, Mathf.Clamp01(1f - 1.6f * t));
+        }
+    }
+}
+
+/// <summary>
+/// Round 3 roll jet: the round-2 puff chain, drawn per band instead of per puff. Each puff is up to three quads (rim,
+/// mid, core); all rims draw before all mids before all cores, and a stencil lets each pixel take each band once, so
+/// the union of the puffs reads as one outline. The last puff is rim-only wisp fragments.
+/// </summary>
+public sealed class RcsBandPlumeJet : RcsProtoJet
+{
+    public const int Count = 7;
+    public const float Length = 0.52f;
+    public const float NozzleSize = 0.11f;
+    public const float EndSize = 0.34f;
+
+    public Material[] Bands;
+    private MeshRenderer[,] quads;
+    private int[] cells;
+    private float[] jitter;
+    private Transform hull;
+    private static readonly List<RcsBandPlumeJet> all = new();
+    private static bool hooked;
+    private float clock2;
+    private System.Random rnd;
+
+    protected override void Start()
+    {
+        base.Start();
+        hull = GetComponentInParent<Ship>().transform;
+        rnd = new System.Random(GetInstanceID() * 13);
+        quads = new MeshRenderer[Count, 3];
+        cells = new int[Count];
+        jitter = new float[Count];
+        for (var i = 0; i < Count; i++)
+        for (var b = 0; b < 3; b++)
+            quads[i, b] = RcsProto.NewQuad("RCS band puff", gameObject.layer, Bands[b]);
+        Reroll();
+        all.Add(this);
+        if (!hooked) { RenderPipelineManager.beginCameraRendering += Orient; hooked = true; }
+    }
+
+    private void OnDestroy()
+    {
+        all.Remove(this);
+        if (quads != null) foreach (var q in quads) if (q) Destroy(q.gameObject);
+        if (all.Count == 0 && hooked) { RenderPipelineManager.beginCameraRendering -= Orient; hooked = false; }
+    }
+
+    private void Reroll()
+    {
+        for (var i = 0; i < Count; i++)
+        {
+            cells[i] = rnd.Next(8);
+            jitter[i] = (float)rnd.NextDouble() * 2f - 1f;
+        }
+    }
+
+    private void LateUpdate()
+    {
+        Tick();
+        clock2 += Time.deltaTime;
+        if (clock2 >= 1f / 12f) { clock2 = 0f; Reroll(); }
+        if (!Lit) foreach (var q in quads) q.enabled = false;
+    }
+
+    private static void Orient(ScriptableRenderContext _, Camera cam)
+    {
+        foreach (var j in all) j.OrientFor(cam);
+    }
+
+    private bool Underside(Camera cam)
+    {
+        var toCam = RcsProto.ToCamera(cam, transform.parent.position);
+        var cameraSide = Mathf.Sign(Vector3.Dot(toCam, GamePlane.Normal));
+        return hull.InverseTransformDirection(-transform.parent.up).z * cameraSide < 0f;
+    }
+
+    private void OrientFor(Camera cam)
+    {
+        if (!Lit || quads == null) return;
+        var socket = transform.parent;
+        var axis = -socket.up;
+        var nozzle = socket.position;
+        var toCam = RcsProto.ToCamera(cam, nozzle);
+        var underside = Underside(cam);
+        var share = Share;
+        var grow = Mathf.Sqrt(share);
+        var side = Vector3.Cross(axis, toCam);
+        side = side.magnitude > 0.1f ? side.normalized : cam.transform.right;
+        var rot = Quaternion.LookRotation(-toCam, cam.transform.up);
+        var colour = EngineFlame.ColourOf(particles.sharedMaterial);
+        for (var i = 0; i < Count; i++)
+        {
+            var t = i / (Count - 1f);
+            var last = i == Count - 1;
+            var size = Mathf.Lerp(NozzleSize, EndSize, t) * grow;
+            var scale = new[] { 1f, last ? 0f : Mathf.Lerp(0.7f, 0.3f, t), t < 0.5f ? 0.65f * Mathf.Sqrt(1f - t / 0.5f) : 0f };
+            var at = nozzle + axis * (Mathf.Pow(t, 1.3f) * Length * share) + side * (jitter[i] * (0.012f + 0.04f * t) * grow);
+            for (var b = 0; b < 3; b++)
+            {
+                var q = quads[i, b];
+                q.enabled = !underside && scale[b] > 0.02f;
+                if (!q.enabled) continue;
+                var s = size * scale[b];
+                q.transform.SetPositionAndRotation(at, rot);
+                q.transform.localScale = new Vector3(s, s, 1f);
+                block.SetFloat("_Frame", cells[i]);
+                block.SetVector("_Channel", last ? new Vector4(0, 1, 0, 0) : new Vector4(1, 0, 0, 0));
+                block.SetColor("_BaseColor", colour);
+                block.SetFloat("_Alpha", new[] { 0.78f, 0.88f, 1f }[b] * Alpha);
+                q.SetPropertyBlock(block);
+            }
+        }
+    }
+}
+
+/// <summary>
+/// Baked RCS jet: the owner's tuned jet (art/vfx/rcs-jet profiles.json) as a solid of revolution about the true jet
+/// axis (socket -Y, nozzle at the socket). Each of the 8 flicker frames is one mesh with five submeshes: rim glow, mid
+/// glow (additive, under the bands), then rim, mid and core (alpha, drawn in that order by render queue). One object
+/// serves every view: end-on it is a round disc, banked a short plume, side-on the tuner's side profile.
+/// </summary>
+public sealed class RcsLatheJet : RcsProtoJet
+{
+    public const float FullLength = 0.64f * 1.6f;
+    public const float Ignite = 0.02f, Cutoff = 0.18f, Fps = 15f;
+    private const int Segments = 24;
+    private const float Soft = 0.0203f, Glow = 0.648f, NozzleCap = 0.3f;
+
+    [System.Serializable] private class Row { public float y; public float fade; public float[] r; }
+    [System.Serializable] private class Frame { public float length; public Row[] rows; }
+    [System.Serializable] private class Profiles { public Frame[] frames; }
+
+    private static Mesh[] meshes;
+    private static Material[] materials;
+    public static int CullMode = 1;
+
+    private MeshRenderer view;
+    private MeshFilter filter;
+    private Transform hull;
+    private bool roll;
+    private float env, flick;
+    private int cell;
+    private System.Random rnd;
+    public float NozzleOffset, NozzleRaw, NozzleSkin;
+
+    protected override void Start()
+    {
+        base.Start();
+        Build();
+        hull = GetComponentInParent<Ship>().transform;
+        roll = transform.parent.name.StartsWith("Roll");
+        rnd = new System.Random(GetInstanceID() * 31);
+        if (roll) FindSkin();
+        var go = new GameObject("RCS baked jet") { layer = gameObject.layer };
+        filter = go.AddComponent<MeshFilter>();
+        filter.sharedMesh = meshes[0];
+        view = go.AddComponent<MeshRenderer>();
+        view.sharedMaterials = materials;
+        view.shadowCastingMode = ShadowCastingMode.Off;
+        view.receiveShadows = false;
+        view.enabled = false;
+    }
+
+    private void OnDestroy() { if (view) Destroy(view.gameObject); }
+
+    // Roll jets: slide the nozzle out along the flame axis to the outermost collider skin of the ship.
+    private void FindSkin()
+    {
+        Physics.SyncTransforms();
+        var socket = transform.parent;
+        var dir = -socket.up;
+        const float reach = 3f;
+        var far = socket.position + dir * reach;
+        var best = 0f;
+        foreach (var c in hull.GetComponentsInChildren<Collider>())
+            if (c.enabled && !c.isTrigger && c.Raycast(new Ray(far, -dir), out var hit, reach))
+                best = Mathf.Max(best, reach - hit.distance);
+        NozzleRaw = best;
+        // The gameplay colliders are much fatter than the hull, so measure the rendered hull with throwaway mesh colliders.
+        var skin = 0f;
+        var probes = new List<GameObject>();
+        foreach (var mf in hull.GetComponentsInChildren<MeshFilter>())
+        {
+            if (!mf.sharedMesh || mf.name.StartsWith("RCS") || !mf.GetComponent<MeshRenderer>() || !mf.GetComponent<MeshRenderer>().enabled) continue;
+            var probe = new GameObject("RCS skin probe");
+            probe.transform.SetPositionAndRotation(mf.transform.position, mf.transform.rotation);
+            probe.transform.localScale = mf.transform.lossyScale;
+            probes.Add(probe);
+            var mc = probe.AddComponent<MeshCollider>();
+            mc.sharedMesh = mf.sharedMesh;
+        }
+        Physics.SyncTransforms();
+        foreach (var probe in probes)
+            if (probe.GetComponent<MeshCollider>().Raycast(new Ray(far, -dir), out var hit, reach))
+                skin = Mathf.Max(skin, reach - hit.distance);
+        foreach (var probe in probes) DestroyImmediate(probe);
+        NozzleSkin = skin;
+        NozzleOffset = skin > 0f ? skin : Mathf.Min(best, NozzleCap);
+    }
+
+    public string Diag(Camera cam) =>
+        $"{transform.parent.name} drawn={view.enabled} env={env:F2} flameDotToCam={Vector3.Dot(-transform.parent.up, RcsProto.ToCamera(cam, transform.parent.position)):F2} nozzleDepth={cam.WorldToViewportPoint(transform.parent.position).z:F3} tipDepth={cam.WorldToViewportPoint(transform.parent.position - transform.parent.up * FullLength).z:F3}";
+
+    public float ProjectedShare(Camera cam) => Vector3.Cross(-transform.parent.up, RcsProto.ToCamera(cam, transform.parent.position)).magnitude;
+
+    public bool Underside(Camera cam)
+    {
+        var toCam = RcsProto.ToCamera(cam, transform.parent.position);
+        var cameraSide = Mathf.Sign(Vector3.Dot(toCam, GamePlane.Normal));
+        return hull.InverseTransformDirection(-transform.parent.up).z * cameraSide < 0f;
+    }
+
+    private void LateUpdate()
+    {
+        Tick();
+        var target = Lit ? 1f : 0f;
+        var tc = Lit ? Ignite : Cutoff;
+        env = Mathf.MoveTowards(env, target, Time.deltaTime / tc);
+        flick += Time.deltaTime;
+        if (flick >= 1f / Fps) { flick = 0f; cell = rnd.Next(meshes.Length); }
+        var cam = Camera.main;
+        view.enabled = env > 0.005f;
+        if (!view.enabled) return;
+        var socket = transform.parent;
+        var share = Share;
+        var length = FullLength * share * env;
+        var width = FullLength * Mathf.Sqrt(share * env);
+        view.transform.SetPositionAndRotation(socket.position - socket.up * NozzleOffset, socket.rotation);
+        view.transform.localScale = new Vector3(width, length, width);
+        filter.sharedMesh = meshes[cell];
+        var c = EngineFlame.ColourOf(particles.sharedMaterial);
+        block.SetVector("_Base", new Vector4(c.r, c.g, c.b, 1f));
+        block.SetFloat("_Opacity", Alpha);
+        view.SetPropertyBlock(block);
+    }
+
+    // Glow reach beyond the band, in jet lengths: wider at the nozzle so it spills onto the hull.
+    private static float GlowWidth(float y) => 0.05f + 0.12f * Mathf.Exp(-y / 0.12f);
+
+    private static void Build()
+    {
+        if (meshes != null) return;
+        var data = JsonUtility.FromJson<Profiles>(File.ReadAllText("Assets/Visuals/Vfx/RcsCompare/rcs-jet-profiles.json"));
+        meshes = new Mesh[data.frames.Length];
+        for (var f = 0; f < meshes.Length; f++)
+        {
+            var rows = data.frames[f].rows;
+            var verts = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var uvs = new List<Vector4>();
+            var subs = new List<int[]>();
+            // glow rim, glow mid, rim, mid, core
+            foreach (var (band, glow, grow) in new[] { (0, true, 0f), (1, true, 0f), (0, false, Soft / 2f), (1, false, 0f), (2, false, 0f) })
+            {
+                var last = 0;
+                for (var j = 0; j < rows.Length; j++) if (rows[j].r[band] > 0f) last = j;
+                var count = Mathf.Min(last + 2, rows.Length);
+                var rad = new float[count];
+                for (var j = 0; j < count; j++) rad[j] = rows[j].r[band] > 0f ? rows[j].r[band] + grow + (glow ? GlowWidth(rows[j].y) : 0f) : 0f;
+                var bandRadius = Mathf.Max(rad);
+                var start = verts.Count;
+                for (var j = 0; j < count; j++)
+                {
+                    var j0 = Mathf.Max(0, j - 1);
+                    var j1 = Mathf.Min(count - 1, j + 1);
+                    var slope = (rad[j1] - rad[j0]) / Mathf.Max(1e-5f, rows[j1].y - rows[j0].y);
+                    for (var k = 0; k < Segments; k++)
+                    {
+                        var a = k * Mathf.PI * 2f / Segments;
+                        var cs = Mathf.Cos(a);
+                        var sn = Mathf.Sin(a);
+                        verts.Add(new Vector3(rad[j] * cs, -rows[j].y, rad[j] * sn));
+                        normals.Add(new Vector3(cs, slope, sn).normalized);
+                        // The band's widest radius, not the ring's: the soft edge is measured as if the section were that round.
+                        uvs.Add(new Vector4(bandRadius, rows[j].fade, GlowWidth(rows[j].y), Mathf.Exp(-rows[j].y / 0.15f)));
+                    }
+                }
+                var tris = new List<int>();
+                for (var j = 0; j < count - 1; j++)
+                for (var k = 0; k < Segments; k++)
+                {
+                    int A = start + j * Segments + k, B = start + j * Segments + (k + 1) % Segments;
+                    int C = A + Segments, D = B + Segments;
+                    tris.AddRange(new[] { A, B, D, A, D, C });
+                }
+                subs.Add(tris.ToArray());
+            }
+            var mesh = new Mesh { name = $"RCS baked jet {f}" };
+            mesh.SetVertices(verts);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, uvs);
+            mesh.subMeshCount = subs.Count;
+            for (var s = 0; s < subs.Count; s++) mesh.SetTriangles(subs[s], s);
+            mesh.bounds = new Bounds(new Vector3(0f, -0.6f, 0f), new Vector3(1.2f, 1.6f, 1.2f));
+            meshes[f] = mesh;
+        }
+
+        var shader = Shader.Find("Astronomical/Vfx/Rcs Lathe");
+        var spec = new[] { (3f, Glow * 0.17f, 3000), (3f, Glow * 0.8f, 3000), (0f, 0.17f, 3001), (1f, 0.8f, 3002), (2f, 1f, 3003) };
+        materials = new Material[spec.Length];
+        for (var i = 0; i < spec.Length; i++)
+        {
+            var (band, alpha, queue) = spec[i];
+            var m = new Material(shader) { renderQueue = queue };
+            m.SetFloat("_Band", band);
+            m.SetFloat("_Hdr", band > 1.5f ? 2.5f : 1.5f);
+            m.SetFloat("_GlowBase", 2f);
+            m.SetFloat("_BandAlpha", alpha);
+            m.SetFloat("_Soft", Soft);
+            m.SetFloat("_Cull", CullMode);
+            var additive = band > 2.5f;
+            m.SetFloat("_SrcBlend", additive ? (float)BlendMode.One : (float)BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", additive ? (float)BlendMode.One : (float)BlendMode.OneMinusSrcAlpha);
+            materials[i] = m;
+        }
+    }
+}
+
+/// <summary>
+/// Flat-card RCS jet: one camera-facing card per jet, turned about the jet axis (axial billboard). The shader draws
+/// each band as a union of cross-section ellipses read from the baked flipbook (RcsJet_Bands.png), so the round end
+/// opens toward the camera as phi (axis vs camera line) drops. Length = L*sin(phi); band opacity * (1 + 0.8 cos phi).
+/// Roll jets start at the hull skin along their axis and can tilt outward by TiltDeg.
+/// </summary>
+public sealed class RcsFlatJet : RcsProtoJet
+{
+    public const float FullLength = 0.64f * 1.6f;
+    public const float Ignite = 0.02f, Cutoff = 0.18f, Fps = 15f, Pop = 1.15f;
+    private const int Rows = 40;
+
+    public float TiltDeg;
+    public float NozzleOffset;
+    public string SkinNote = "-";
+
+    private static Texture2D data;
+    private static int fullest;
+    private static float widest;
+    private static Material jetMat, flashMat;
+
+    private MeshRenderer card, flash;
+    private Transform hull;
+    private bool roll, wasLit, popping;
+    private float env, flick;
+    private int cell;
+    private System.Random rnd;
+    private MaterialPropertyBlock flashBlock;
+
+    protected override void Start()
+    {
+        base.Start();
+        Build();
+        hull = GetComponentInParent<Ship>().transform;
+        roll = transform.parent.name.StartsWith("Roll");
+        rnd = new System.Random(GetInstanceID() * 17);
+        flashBlock = new MaterialPropertyBlock();
+        if (roll) NozzleOffset = SkinOffset(transform.parent.position, Axis(), out SkinNote);
+        card = RcsProto.NewQuad("RCS flat jet", gameObject.layer, jetMat);
+        flash = RcsProto.NewQuad("RCS hull flash", gameObject.layer, flashMat);
+        card.enabled = flash.enabled = false;
+    }
+
+    private void OnDestroy()
+    {
+        if (card) Destroy(card.gameObject);
+        if (flash) Destroy(flash.gameObject);
+    }
+
+    private Vector3 Axis()
+    {
+        var axis = -transform.parent.up;
+        if (!roll || TiltDeg == 0f) return axis;
+        var side = Mathf.Sign(hull.InverseTransformPoint(transform.parent.position).x);
+        var outward = Vector3.ProjectOnPlane(hull.right * side, axis).normalized;
+        var t = TiltDeg * Mathf.Deg2Rad;
+        return (axis * Mathf.Cos(t) + outward * Mathf.Sin(t)).normalized;
+    }
+
+    // Distance along the axis from the socket to the outermost rendered-hull triangle; 0 when nothing lies ahead.
+    private float SkinOffset(Vector3 origin, Vector3 dir, out string note)
+    {
+        float ahead = 0f;
+        int nAhead = 0, nBehind = 0, unreadable = 0;
+        foreach (var mf in hull.GetComponentsInChildren<MeshFilter>())
+        {
+            var mesh = mf.sharedMesh;
+            if (!mesh || mf.name.StartsWith("RCS")) continue;
+            if (!mesh.isReadable) { unreadable++; continue; }
+            var m = mf.transform.localToWorldMatrix;
+            var v = mesh.vertices;
+            var tri = mesh.triangles;
+            for (var i = 0; i < tri.Length; i += 3)
+            {
+                var a = m.MultiplyPoint3x4(v[tri[i]]);
+                var b = m.MultiplyPoint3x4(v[tri[i + 1]]);
+                var c = m.MultiplyPoint3x4(v[tri[i + 2]]);
+                if (!Intersect(origin, dir, a, b, c, out var t)) continue;
+                if (t > 0f) { nAhead++; ahead = Mathf.Max(ahead, t); }
+                else nBehind++;
+            }
+        }
+        note = $"ahead {nAhead} behind {nBehind} unreadable {unreadable}";
+        return ahead;
+    }
+
+    private static bool Intersect(Vector3 o, Vector3 d, Vector3 a, Vector3 b, Vector3 c, out float t)
+    {
+        t = 0f;
+        var e1 = b - a;
+        var e2 = c - a;
+        var p = Vector3.Cross(d, e2);
+        var det = Vector3.Dot(e1, p);
+        if (Mathf.Abs(det) < 1e-9f) return false;
+        var inv = 1f / det;
+        var s = o - a;
+        var u = Vector3.Dot(s, p) * inv;
+        if (u < 0f || u > 1f) return false;
+        var q = Vector3.Cross(s, e1);
+        var w = Vector3.Dot(d, q) * inv;
+        if (w < 0f || u + w > 1f) return false;
+        t = Vector3.Dot(e2, q) * inv;
+        return true;
+    }
+
+    public string Diag(Camera cam)
+    {
+        var axis = Axis();
+        return $"{transform.parent.name} tilt={TiltDeg} drawn={card.enabled} env={env:F2} cosPhi={Vector3.Dot(axis, RcsProto.ToCamera(cam, transform.parent.position)):F2} offset={NozzleOffset:F3} ({SkinNote})";
+    }
+
+    private void LateUpdate()
+    {
+        Tick();
+        var lit = Lit;
+        env = Mathf.MoveTowards(env, lit ? 1f : 0f, Time.deltaTime / (lit ? Ignite : Cutoff));
+        flick += Time.deltaTime;
+        if (lit && !wasLit) { popping = true; cell = fullest; flick = 0f; }
+        else if (flick >= 1f / Fps) { flick = 0f; popping = false; cell = rnd.Next(8); }
+        wasLit = lit;
+
+        var cam = Camera.main ? Camera.main : Camera.allCamerasCount > 0 ? Camera.allCameras[0] : null;
+        card.enabled = flash.enabled = env > 0.005f && cam;
+        if (!card.enabled) return;
+
+        var axis = Axis();
+        var nozzle = transform.parent.position + axis * NozzleOffset;
+        var toCam = RcsProto.ToCamera(cam, nozzle);
+        var cos = Vector3.Dot(axis, toCam);
+        var sin = Mathf.Sqrt(Mathf.Max(0f, 1f - cos * cos));
+        var up = axis - toCam * cos;
+        up = up.magnitude > 1e-3f ? up.normalized : cam.transform.up;
+
+        var share = Share;
+        var pop = popping ? Pop : 1f;
+        var length = FullLength * share * env * pop;
+        var width = FullLength * Mathf.Sqrt(share * env) * pop;
+        var screenLength = length * sin;
+        var pad = 0.12f * length;
+        var a = widest * width + pad;
+        var b = widest * width + pad;
+        card.transform.SetPositionAndRotation(nozzle + up * (screenLength / 2f) + toCam * Mathf.Max(0f, cos * length), Quaternion.LookRotation(-toCam, up));
+        card.transform.localScale = new Vector3(2f * a, screenLength + 2f * b, 1f);
+
+        var colour = EngineFlame.ColourOf(particles.sharedMaterial);
+        var baseVec = new Vector4(colour.r, colour.g, colour.b, 1f);
+        block.SetFloat("_Frame", cell);
+        block.SetVector("_Base", baseVec);
+        block.SetFloat("_Opacity", Alpha);
+        block.SetFloat("_CosPhi", Mathf.Abs(cos));
+        block.SetVector("_Geo", new Vector4(length, width, a, b));
+        block.SetFloat("_Ls", screenLength);
+        card.SetPropertyBlock(block);
+
+        var size = 0.3f * Mathf.Sqrt(share * env);
+        flash.transform.SetPositionAndRotation(nozzle + toCam * 0.08f, Quaternion.LookRotation(-toCam, cam.transform.up));
+        flash.transform.localScale = new Vector3(size, size, 1f);
+        flashBlock.SetVector("_Base", baseVec);
+        flashBlock.SetFloat("_Opacity", Alpha);
+        flash.SetPropertyBlock(flashBlock);
+    }
+
+    private static void Build()
+    {
+        if (data) return;
+        var png = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
+        png.LoadImage(File.ReadAllBytes("Assets/Visuals/Vfx/RcsCompare/RcsJet_Bands.png"));
+        var px = png.GetPixels32();
+        int w = png.width, h = png.height, fw = 128, fh = 160;
+        data = new Texture2D(Rows, 16, TextureFormat.RGBAFloat, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+        var best = -1f;
+        for (var f = 0; f < 8; f++)
+        {
+            var area = 0f;
+            for (var j = 0; j < Rows; j++)
+            {
+                var py = j * 4 + 2;
+                var yImg = (f / 4) * fh + py;
+                var yU = h - 1 - yImg;
+                float Get(int x, int ch) { var c = px[yU * w + (f % 4) * fw + x]; return (ch == 0 ? c.r : ch == 1 ? c.g : c.b) / 255f; }
+                var fade = 0f;
+                for (var x = 0; x < fw; x++) fade = Mathf.Max(fade, Get(x, 0));
+                var edges = new float[6];
+                for (var ch = 0; ch < 3 && fade > 0.02f; ch++)
+                {
+                    var thr = 0.5f * fade;
+                    float lo = -1f, hi = -1f;
+                    for (var x = 1; x < fw; x++)
+                    {
+                        float v0 = Get(x - 1, ch), v1 = Get(x, ch);
+                        if (lo < 0f && v0 < thr && v1 >= thr) lo = x - 1 + (thr - v0) / (v1 - v0) + 0.5f;
+                        if (v0 >= thr && v1 < thr) hi = x - 1 + (thr - v0) / (v1 - v0) + 0.5f;
+                    }
+                    if (lo < 0f || hi < 0f) continue;
+                    edges[ch * 2] = Mathf.Max(0f, -(lo / fw * 2f - 1f) * 0.4f);
+                    edges[ch * 2 + 1] = Mathf.Max(0f, (hi / fw * 2f - 1f) * 0.4f);
+                    widest = Mathf.Max(widest, edges[ch * 2], edges[ch * 2 + 1]);
+                }
+                area += edges[0] + edges[1];
+                data.SetPixel(j, f * 2, new Color(edges[0], edges[1], edges[2], edges[3]));
+                data.SetPixel(j, f * 2 + 1, new Color(edges[4], edges[5], fade, (py + 0.5f) / fh));
+            }
+            if (area > best) { best = area; fullest = f; }
+        }
+        data.Apply(false, true);
+        Object.Destroy(png);
+        Shader.SetGlobalTexture("_RcsFlatData", data);
+        var shader = Shader.Find("Astronomical/Vfx/Rcs Flat");
+        jetMat = new Material(shader) { renderQueue = 3002 };
+        jetMat.SetTexture("_RcsFlatData", data);
+        flashMat = new Material(shader) { renderQueue = 3000 };
+        flashMat.SetFloat("_Mode", 1f);
+        flashMat.SetTexture("_RcsFlatData", data);
+    }
+
+    public static string DataNote() => $"flat data: fullest frame {fullest}, widest half-width {widest:F3} jet lengths";
+}
+
+public abstract class RcsRollUpScenario : CaptureScenario
+{
+    protected abstract bool Posed { get; }
+    public override GizmoCaptureProfile Profile => GizmoCaptureProfile.None;
+    protected override Capture.Recording.CaptureRequest Request => new("results/capture", GetType().Name, Commit, 1920, 1080);
+
+    private sealed class Subject
+    {
+        public string Name;
+        public int Look;
+        public bool New => Look > 0;
+        public Ship Ship;
+        public Vector2 Home;
+        public RcsRollUpPilot Pilot;
+        public readonly List<ParticleSystem> RollJets = new();
+        public readonly List<Vector3> RollScale = new();
+        public readonly List<RcsProtoJet> Proto = new();
+        public readonly List<RcsProtoJet> RollProto = new();
+        public readonly List<bool> RollIn = new();
+    }
+
+    private static readonly string[] Looks = { "today", "flat15", "flat20" };
+    private readonly StringBuilder log = new();
+    private readonly StringBuilder marks = new();
+    private int startFrame;
+
+    private static float Bank(Transform t) => Vector3.SignedAngle(GamePlane.Normal, t.forward, t.up);
+
+    public override IEnumerator Run()
+    {
+        var template = new GameObject("[RCS roll-up] pilot template");
+        var templatePilot = template.AddComponent<RcsRollUpPilot>();
+        var subjects = new List<Subject>();
+        var dx = View.minHalfHeight > 10f ? 6f : 3.4f;
+        var dy = Posed ? 1.9f : 3.5f;
+        foreach (var (name, y) in new[] { ("Vanguard", dy), ("Valis", -dy) })
+        foreach (var look in new[] { 0, 1, 2 })
+        {
+            var isNew = look > 0;
+            var home = new Vector2((look - 1f) * dx, y);
+            var ship = Session.Units.SpawnShip(AssetDatabase.LoadAssetAtPath<Ship>($"Assets/Prefabs/Ships/{name}.prefab"),
+                templatePilot, 0, Session.Frame.Place(home), GamePlane.Rotation, null);
+            var s = new Subject { Name = name, Look = look, Ship = ship, Home = home, Pilot = ship.GetComponentInChildren<RcsRollUpPilot>(true) };
+            foreach (var ps in ship.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                if (ps.name != "RcsJet") continue;
+                var roll = ps.transform.parent.name.StartsWith("Roll");
+                if (roll) { s.RollJets.Add(ps); s.RollScale.Add(ps.transform.localScale); }
+                if (!isNew) continue;
+                var fj = ps.gameObject.AddComponent<RcsFlatJet>();
+                fj.TiltDeg = look == 1 ? 15f : 20f;
+                RcsProtoJet j = fj;
+                if (roll) s.RollProto.Add(j);
+                s.Proto.Add(j);
+            }
+            subjects.Add(s);
+        }
+
+        var ships = new List<Ship>();
+        foreach (var s in subjects) ships.Add(s.Ship);
+        yield return Film(ships.ToArray());
+        startFrame = Time.frameCount;
+
+        foreach (var cam in Camera.allCameras)
+            log.AppendLine($"# camera {cam.name} enabled={cam.enabled} ortho={cam.orthographic} size={cam.orthographicSize:F2} viewVsNormalDeg={Vector3.Angle(-cam.transform.forward, GamePlane.Normal):F2}");
+        foreach (var s in subjects)
+            foreach (var ps in s.RollJets)
+                log.AppendLine($"# {s.Name} {(Looks[s.Look])} {ps.transform.parent.name} jetLocalRot={ps.transform.localRotation.eulerAngles} socketUpVsNormalDeg={Vector3.Angle(ps.transform.parent.up, GamePlane.Normal):F1} socketHullLocal={s.Ship.transform.InverseTransformPoint(ps.transform.parent.position).ToString("F3")} nozzleOffset={(ps.GetComponent<RcsLatheJet>() is { } lj0 ? $"{lj0.NozzleOffset:F3} meshSkin {lj0.NozzleSkin:F3} collider {lj0.NozzleRaw:F3}" : ps.GetComponent<RcsFlatJet>() is { } fj0 ? $"{fj0.NozzleOffset:F3} ({fj0.SkinNote})" : "-")} hullBoundsZ={HullZ(s.Ship)}");
+        log.AppendLine("# " + RcsFlatJet.DataNote());
+        log.AppendLine("frame,t,phase,ship,look,bank,rollLit,projShare");
+
+        if (Posed)
+        {
+            var cam = Camera.main ? Camera.main : Camera.allCameras[0];
+            foreach (var s in subjects)
+            {
+                Pose(s, 35f);
+                foreach (var ps in s.RollJets)
+                {
+                    var socket = ps.transform.parent;
+                    var across = Vector3.ProjectOnPlane(-socket.up, cam.transform.forward);
+                    var outward = Vector3.ProjectOnPlane(socket.position - s.Ship.transform.position, cam.transform.forward);
+                    s.RollIn.Add(Vector3.Dot(across, outward) > 0f);
+                }
+            }
+            foreach (var (label, bank, rollIn) in new[] { ("pose0", 0f, true), ("pose17", 17.5f, true), ("pose35", 35f, true), ("brake35", 35f, false) })
+            {
+                foreach (var s in subjects) Hold(s, true, rollIn);
+                for (var i = 0; i < 24; i++)
+                {
+                    foreach (var s in subjects) Pose(s, bank);
+                    if (i == 16)
+                    {
+                        marks.AppendLine($"{label},{Time.frameCount - startFrame}");
+                        foreach (var s in subjects)
+                            foreach (var p in s.RollProto)
+                                if (p is RcsLatheJet lj) log.AppendLine($"# {label} {s.Name} {lj.Diag(cam)}");
+                                else if (p is RcsFlatJet fj) log.AppendLine($"# {label} {s.Name} {fj.Diag(cam)}");
+                    }
+                    Sample(label, subjects);
+                    yield return null;
+                }
+            }
+            marks.AppendLine($"sweep,{Time.frameCount - startFrame}");
+            foreach (var (rollIn, from, to) in new[] { (true, 0f, 35f), (false, 35f, 0f) })
+            {
+                foreach (var s in subjects) Hold(s, true, rollIn);
+                for (var i = 0; i <= 150; i++)
+                {
+                    var bank = Mathf.Lerp(from, to, Mathf.SmoothStep(0f, 1f, i / 150f));
+                    foreach (var s in subjects) Pose(s, bank);
+                    Sample(rollIn ? "sweepIn" : "sweepBack", subjects);
+                    yield return null;
+                }
+            }
+            marks.AppendLine($"sweepEnd,{Time.frameCount - startFrame}");
+            foreach (var s in subjects) Hold(s, false, true);
+            for (var i = 0; i < 10; i++) yield return null;
+        }
+
+        marks.AppendLine($"live,{Time.frameCount - startFrame}");
+        var steps = new List<(string, PilotCommand, float)>
+        {
+            ("level", new PilotCommand(), 0.8f), ("holdRight", new PilotCommand { strafe = 1f }, 1.6f), ("release", new PilotCommand(), 1.0f),
+            ("holdLeft", new PilotCommand { strafe = -1f }, 1.6f), ("release", new PilotCommand(), 1.0f),
+        };
+        for (var i = 0; i < 10; i++) steps.Add(("hardRoll", new PilotCommand { strafe = i % 2 == 0 ? 1f : -1f }, 0.4f));
+        steps.Add(("release", new PilotCommand(), 1.2f));
+        steps.Add(("yawLeft", new PilotCommand { yawTorque = 1f }, 0.6f));
+        steps.Add(("release", new PilotCommand(), 0.8f));
+        steps.Add(("yawRight", new PilotCommand { yawTorque = -1f }, 0.6f));
+        steps.Add(("release", new PilotCommand(), 0.8f));
+        steps.Add(("reverse", new PilotCommand { thrust = -1f }, 0.5f));
+        steps.Add(("release", new PilotCommand(), 1.2f));
+        foreach (var (phase, command, seconds) in steps)
+        {
+            marks.AppendLine($"{phase},{Time.frameCount - startFrame}");
+            foreach (var s in subjects) s.Pilot.Command = command;
+            var end = Time.time + seconds;
+            while (Time.time < end) { Sample(phase, subjects); yield return null; }
+        }
+
+        var dir = Path.GetFullPath("results/capture");
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, GetType().Name + "-bank.csv"), log.ToString());
+        File.WriteAllText(Path.Combine(dir, GetType().Name + "-marks.csv"), marks.ToString());
+        Object.Destroy(template);
+    }
+
+    private void Sample(string phase, List<Subject> subjects)
+    {
+        var cam = Camera.main;
+        foreach (var s in subjects)
+        {
+            var lit = 0;
+            foreach (var ps in s.RollJets) if (ps.isPlaying) lit++;
+            var proj = -1f;
+            if (s.New && cam)
+                foreach (var p in s.Proto)
+                    if (p is RcsLatheJet a && s.RollProto.Contains(p)) { proj = a.ProjectedShare(cam); break; }
+            log.AppendLine(string.Join(",", (Time.frameCount - startFrame).ToString(), Time.time.ToString("F3", CultureInfo.InvariantCulture), phase, s.Name,
+                Looks[s.Look], Bank(s.Ship.transform).ToString("F2", CultureInfo.InvariantCulture), lit.ToString(), proj.ToString("F3", CultureInfo.InvariantCulture)));
+        }
+    }
+
+    private static string HullZ(Ship ship)
+    {
+        float lo = float.MaxValue, hi = float.MinValue;
+        foreach (var r in ship.GetComponentsInChildren<MeshRenderer>())
+        {
+            if (r.name.StartsWith("RCS")) continue;
+            var b = r.bounds;
+            foreach (var sx in new[] { -1f, 1f }) foreach (var sy in new[] { -1f, 1f }) foreach (var sz in new[] { -1f, 1f })
+            {
+                var z = ship.transform.InverseTransformPoint(b.center + Vector3.Scale(b.extents, new Vector3(sx, sy, sz))).z;
+                lo = Mathf.Min(lo, z); hi = Mathf.Max(hi, z);
+            }
+        }
+        return $"{lo:F3}..{hi:F3}";
+    }
+
+    private static void Hold(Subject s, bool posed, bool rollIn)
+    {
+        var rb = s.Ship.GetComponent<Rigidbody>();
+        var mc = s.Ship.GetComponentInChildren<MovementController>(true);
+        var tv = s.Ship.GetComponentInChildren<ThrusterVisuals>(true);
+        if (rb)
+        {
+            if (!posed) { rb.isKinematic = false; rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
+            else rb.isKinematic = true;
+        }
+        if (mc) mc.enabled = !posed;
+        if (tv) tv.enabled = !posed;
+        foreach (var p in s.Proto) p.ForceFull = false;
+        for (var i = 0; i < s.RollJets.Count; i++)
+        {
+            var ps = s.RollJets[i];
+            var on = posed && s.RollIn[i] == rollIn;
+            if (s.New) s.RollProto[i].ForceFull = on;
+            if (on && !s.New)
+            {
+                ps.transform.localScale = s.RollScale[i];
+                var main = ps.main;
+                main.startColor = new Color(1f, 1f, 1f, 1f);
+                ps.Play(true);
+            }
+            else if (posed) ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
+        if (posed)
+            foreach (var ps in s.Ship.GetComponentsInChildren<ParticleSystem>(true))
+                if (ps.name == "RcsJet" && !s.RollJets.Contains(ps)) ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+    }
+
+    private void Pose(Subject s, float bank)
+    {
+        var t = s.Ship.transform;
+        t.SetPositionAndRotation(Session.Frame.Place(s.Home), GamePlane.Rotation * Quaternion.AngleAxis(bank, Vector3.up));
+    }
+}
+#endif
