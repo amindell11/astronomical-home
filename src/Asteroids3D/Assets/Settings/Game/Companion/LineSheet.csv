@@ -8,7 +8,7 @@ V2a,Sector entry,sector-entered,veil,Companion,,Stay sharp. The first sign of th
 V2b,Sector entry,sector-entered,veil,Companion,,Don't trust a clear scanner out here. The Veil don't show up until they're already on top of us.,In game,,
 B1a,Sector entry,sector-entered,bastion,Companion,,"Fair warning: we're in Bastion territory, and they hate robots. I am, unfortunately, a robot.",In game,,
 B1b,Sector entry,sector-entered,bastion,Companion,,"Around here they call robots 'tinheads.' It's meant as an insult, in case the tone doesn't make that obvious.",In game,,
-B2a,Sector entry,sector-entered,bastion,Companion,,"We're in Bastion space now. At least here, no one will sneak up on us.",In game,,
+B2a,Sector entry,sector-entered,bastion,Companion,,"We're in Bastion space now. At least here, no one will sneak up on us.",In game,,Prereq #1844: play only when the previous sector was Veil (owner 2026-11-28)
 B2b,Sector entry,sector-entered,bastion,Companion,,"If a Bastion pilot hails us, you'll get the name, the clan, and the grievance. In that order.",Cut,,"Cut: the introduction ritual should happen, not be promised in a line - owner 2026-11-23. See BR1c"
 B0,Sector entry,sector-entered,bastion,Companion,,"We're in Bastion territory, so watch out for meatheads with something to prove — although knowing them, they'll find us first.",In game,,
 SR1a,Combat start,combat-start,shoal,Rival,,"Well, looky here! Form up, boys, and shoot careful. That engine's worth more running.",In game,,
