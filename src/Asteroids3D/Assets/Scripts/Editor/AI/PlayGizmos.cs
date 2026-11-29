@@ -101,7 +101,8 @@ namespace AI
                 }
             }
 
-            if (call.Play is ShieldWall wall && view.stage == PlayStage.Imposing)
+            var wall = call.Play as ShieldWall;
+            if (wall && view.stage == PlayStage.Imposing)
             {
                 Ring(call.SlotPoint(0, rival, target, now), wall.readRange, ReadRange, ThinThickness);
                 Ring(call.SlotPoint(view.minions, rival, target, now), wall.readRange, ReadRange, ThinThickness);

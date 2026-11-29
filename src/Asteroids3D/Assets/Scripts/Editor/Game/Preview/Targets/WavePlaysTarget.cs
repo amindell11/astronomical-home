@@ -97,7 +97,7 @@ namespace Game.Preview.Targets
         private static bool DrillOn()
         {
             var temper = LoadTemper();
-            return temper.plays.Length == 1 && temper.plays[0] is FormationDrill;
+            return temper.plays.Length == 1 && temper.plays[0] as FormationDrill != null;
         }
 
         private static void SetDrill(bool on)
