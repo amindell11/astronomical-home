@@ -58,6 +58,9 @@ namespace Ships.Keystones.Kits
         [Tooltip("With Orbit, seconds away from every rock before all skim stacks lapse.")]
         [Stat, SerializeField] private float skimHold = 2f;
 
+        [Tooltip("With Orbit, seconds before the window ends that the hull's ghost tell flickers.")]
+        [Stat, SerializeField, Min(0f)] private float ghostTellLead = 0.5f;
+
         [Tooltip("With Orbit, the acceleration, in units per second squared, that eases a hull the window left inside a rock back out of it.")]
         [Stat, SerializeField] private float pushOutAcceleration = 10f;
 
@@ -88,6 +91,7 @@ namespace Ships.Keystones.Kits
         public override float PeakSpeedScale => speedScale * PeakSkimScale;
         public override float PeakThrustScale =>
             thrustScale * (Behaviours.Holds(relentless) ? 1f + relentlessGain : 1f) * PeakSkimScale;
+        public bool GhostTelling => Behaviours.Holds(orbit) && Active && window - SinceActivation <= ghostTellLead;
         public int SkimStacks => skims;
         private float SkimScale => 1f + skimGain * skims;
         private float PeakSkimScale => Behaviours.Holds(orbit) ? 1f + skimGain * skimMaxStacks : 1f;
