@@ -1,0 +1,217 @@
+{
+ "approach-buoys": {
+  "title": "BASTION PROP  /  APPROACH BUOYS",
+  "sub": "A pair of lane markers, one red and one bone, each 1.9 u across with a warm lamp top and bottom.",
+  "size_u": [
+   1.9,
+   5.1,
+   2.4
+  ],
+  "size_ship_lengths": 2.6,
+  "tris": 1456,
+  "cover": true,
+  "views": [
+   "top",
+   "reverse",
+   "edge",
+   "side",
+   "tumble1",
+   "tumble2",
+   "tumble3",
+   "tilt"
+  ],
+  "parts": [
+   "Buoy, red",
+   "Buoy, bone"
+  ]
+ },
+ "clan-standard": {
+  "title": "BASTION PROP  /  CLAN STANDARD",
+  "sub": "A 4.6 u floating mast: a lit hub, a boom, and a rigid swallowtail banner plate lying in the play plane.",
+  "size_u": [
+   4.9,
+   2.1,
+   1.7
+  ],
+  "size_ship_lengths": 2.4,
+  "tris": 536,
+  "cover": true,
+  "views": [
+   "top",
+   "reverse",
+   "edge",
+   "side",
+   "tumble1",
+   "tumble2",
+   "tumble3",
+   "tilt"
+  ],
+  "parts": [
+   "Standard hub",
+   "Mast",
+   "Banner plate"
+  ]
+ },
+ "caltrops": {
+  "title": "BASTION PROP  /  CALTROPS",
+  "sub": "Floating four-spike obstacles, the concept's dragon's teeth with no ground: one alone (2.2 u) and a group of three.",
+  "size_u": [
+   8.3,
+   3.9,
+   2.1
+  ],
+  "size_ship_lengths": 4.2,
+  "tris": 1136,
+  "cover": true,
+  "views": [
+   "top",
+   "reverse",
+   "edge",
+   "side",
+   "tumble1",
+   "tumble2",
+   "tumble3",
+   "tilt"
+  ],
+  "parts": [
+   "Caltrop A",
+   "Caltrop B",
+   "Caltrop C",
+   "Caltrop D"
+  ]
+ },
+ "power-conduit": {
+  "title": "BASTION PROP  /  POWER CONDUIT",
+  "sub": "Two modular pipe pieces with clamp collars: a 4 u straight and a 2.5 u quarter bend.",
+  "size_u": [
+   4.1,
+   4.5,
+   0.7
+  ],
+  "size_ship_lengths": 2.2,
+  "tris": 512,
+  "cover": true,
+  "views": [
+   "top",
+   "reverse",
+   "edge",
+   "side",
+   "tumble1",
+   "tumble2",
+   "tumble3",
+   "tilt"
+  ],
+  "parts": [
+   "Conduit, straight",
+   "Conduit, bend"
+  ]
+ },
+ "generator-pod": {
+  "title": "BASTION PROP  /  GENERATOR POD",
+  "sub": "A 4.5 u reactor: a dark drum with glowing shoulder panels, a red cap and bone ribs at each end, four sockets.",
+  "size_u": [
+   4.5,
+   4.5,
+   4.5
+  ],
+  "size_ship_lengths": 2.3,
+  "tris": 1844,
+  "cover": true,
+  "views": [
+   "top",
+   "reverse",
+   "edge",
+   "side",
+   "tumble1",
+   "tumble2",
+   "tumble3",
+   "tilt"
+  ],
+  "parts": [
+   "Reactor drum",
+   "Sockets"
+  ]
+ },
+ "fuel-tanks": {
+  "title": "BASTION PROP  /  FUEL TANKS",
+  "sub": "Three capsule tanks strapped round a spine, 3.8 u long, banded, with a valve block and a hot lamp at one end.",
+  "size_u": [
+   3.8,
+   2.4,
+   2.5
+  ],
+  "size_ship_lengths": 1.9,
+  "tris": 808,
+  "cover": true,
+  "views": [
+   "top",
+   "reverse",
+   "edge",
+   "side",
+   "tumble1",
+   "tumble2",
+   "tumble3",
+   "tilt"
+  ],
+  "parts": [
+   "Spine",
+   "Tank 1",
+   "Tank 2",
+   "Tank 3"
+  ]
+ },
+ "slab-bits": {
+  "title": "BASTION PROP  /  HALF SLAB AND LONE PYLON",
+  "sub": "A half slab (two pylons, one panel) and a lone pylon, cut from the cover slab.",
+  "size_u": [
+   6.9,
+   2.4,
+   3.2
+  ],
+  "size_ship_lengths": 3.4,
+  "tris": 940,
+  "cover": true,
+  "views": [
+   "top",
+   "reverse",
+   "edge",
+   "side",
+   "tumble1",
+   "tumble2",
+   "tumble3",
+   "tilt"
+  ],
+  "parts": [
+   "Half slab",
+   "Lone pylon"
+  ]
+ },
+ "relay-pylon": {
+  "title": "BASTION PROP  /  RELAY PYLON",
+  "sub": "A small shield repeater: the orb cage at about half size with two arcs, so a beam can pass straight through.",
+  "size_u": [
+   8.0,
+   3.7,
+   3.8
+  ],
+  "size_ship_lengths": 4.0,
+  "tris": 1552,
+  "cover": true,
+  "views": [
+   "top",
+   "reverse",
+   "edge",
+   "side",
+   "tumble1",
+   "tumble2",
+   "tumble3",
+   "tilt"
+  ],
+  "parts": [
+   "Relay ring",
+   "Relay claws",
+   "Relay orb",
+   "Shield beam (placeholder)"
+  ]
+ }
+}
