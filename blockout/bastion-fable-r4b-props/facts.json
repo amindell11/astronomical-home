@@ -1,0 +1,36 @@
+{
+ "buoy-a": {
+  "title": "BASTION PROP  /  APPROACH BUOY A",
+  "sub": "Concept p1, top-left: a fat red spindle in a dark frame, lamp at each end, three bone fins, a ragged pennant.",
+  "size_u": [
+   3.9,
+   3.2,
+   4.1
+  ],
+  "tris": 1688,
+  "paints": 3,
+  "parts": [
+   "Buoy A",
+   "Fins A",
+   "Pennant A",
+   "Cables A"
+  ]
+ },
+ "half-slab": {
+  "title": "BASTION PROP  /  HALF SLAB",
+  "sub": "Concept p7, top-left: a thick slab of salvaged armour, bitten along the top, plates layered over a dark core, a chunky bone block at each end, cables slung underneath.",
+  "size_u": [
+   6.3,
+   1.9,
+   3.8
+  ],
+  "tris": 1516,
+  "paints": 3,
+  "parts": [
+   "Slab core",
+   "Armour plates",
+   "End blocks",
+   "Underside"
+  ]
+ }
+}
