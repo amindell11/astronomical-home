@@ -2,9 +2,9 @@ ID,Category,Moment,Faction,Speaker,After,Line,Status,Notes
 S1a,Sector entry,sector-entered,shoal,Companion,,"The Shoal will greet us like old friends, right up until they start stripping the ship for parts.",In game,"B- starts with a fragment, and feels a bit stilted"
 S1b,Sector entry,sector-entered,shoal,Companion,,See those wrecks? Some of these scrappers are the ones who shot them down.,Later,Needs wrecks in game
 S3a,Sector entry,sector-entered,shoal,Companion,,"Let's keep moving. Out here, anything that lingers long enough gets claimed as salvage.",In game,B   just a bit stilted
-VE0a,Sector entry,sector-entered,veil,Enemy,,Unscheduled arrival logged. One human heartbeat detected. Hold course for intake.,In game,B- nothing jups out as immediately wrong but it doesnt make me feel anythign
-VE0b,Sector entry,sector-entered,veil,Enemy,,Foreign hull. Single occupant. No witnesses logged. Recommend prompt inclusion.,In game,same as prev
-V1,Sector entry,sector-entered,veil,Companion,any,"If anyone is flying those things, they don't seem much for small talk.",In game,A- i like this one
+VE0a,Sector entry,sector-entered,veil,Enemy,,Unscheduled arrival logged. One human heartbeat detected. Hold course for intake.,Cut,B- nothing jups out as immediately wrong but it doesnt make me feel anythign | Cut: owner 2026-11-28
+VE0b,Sector entry,sector-entered,veil,Enemy,,Foreign hull. Single occupant. No witnesses logged. Recommend prompt inclusion.,Cut,same as prev | Cut: owner 2026-11-28
+V1,Sector entry,sector-entered,veil,Companion,,"If anyone is flying those things, they don't seem much for small talk.",In game,A- i like this one | Opens alone since VE0a/b were cut
 V2a,Sector entry,sector-entered,veil,Companion,,Stay sharp. The first sign of the Veil is usually them already being too close.,Cut,"Cut: same lesson as V2b, pool thinning 2026-11-23"
 V2b,Sector entry,sector-entered,veil,Companion,,Don't trust a clear scanner out here. The Veil don't show up until they're already on top of us.,In game,C starrts with a fragment and confusing (clear scanner means nothing sounds like a tautology)
 B1a,Sector entry,sector-entered,bastion,Companion,,"Fair warning: we're in Bastion territory, and they hate robots. I am, unfortunately, a robot.",In game,"C not clear, also fragment"
