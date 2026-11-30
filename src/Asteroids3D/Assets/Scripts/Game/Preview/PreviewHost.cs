@@ -316,10 +316,12 @@ namespace Game.Preview
         private void LateUpdate()
         {
             // The ram owns the live clock until recoil can start.
-            if (Subject is BulwarkRamSubject { ClockStopped: true }) return;
+            var ram = Subject as BulwarkRamSubject;
+            if (ram is { ClockStopped: true }) return;
             if (clockFollowsTransport) SetSimulationClock(Transport.Playing ? Transport.Speed : 0f);
             if (IsPlaytest(entry) || !IsReady) return;
-            if (Transport.Tick(Time.unscaledDeltaTime, Subject)) RestartReplay();
+            var restart = ram != null ? Transport.TickScaled(Time.deltaTime, ram) : Transport.Tick(Time.unscaledDeltaTime, Subject);
+            if (restart) RestartReplay();
         }
 
         public IEnumerator Shutdown()

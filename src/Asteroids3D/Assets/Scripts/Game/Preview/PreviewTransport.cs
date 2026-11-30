@@ -28,10 +28,12 @@ namespace Game.Preview
 
         // Shown before advancing, so a span's staged moment starts before speed can skip past it.
         // True when a looping subject that can't rewind reached its end.
-        public bool Tick(float unscaledDelta, IPreviewSubject subject)
+        public bool Tick(float unscaledDelta, IPreviewSubject subject) => TickScaled(unscaledDelta * Speed, subject);
+
+        internal bool TickScaled(float delta, IPreviewSubject subject)
         {
             subject.Show(Span, Seconds, HoldSeconds);
-            return Playing && Advance(unscaledDelta * Speed, subject);
+            return Playing && Advance(delta, subject);
         }
 
         private bool Advance(float delta, IPreviewSubject subject)
