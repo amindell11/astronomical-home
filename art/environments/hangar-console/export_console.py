@@ -134,7 +134,6 @@ for obj in scene.objects:
 
 part_names = {
     'MainScreenGlass': ['07 | Main rectangular display'],
-    'DetailScreenGlass': ['07 | Detail rectangular display'],
     'SelectorKnob': [name for name in ('08 | Selector faceted grip', '08 | Selector pointer')
                      if name == '08 | Selector faceted grip' or name in bpy.data.objects],
     'PreviousButton': ['08 | Previous chunky keycap'],
@@ -165,7 +164,7 @@ moving_parts = ('SelectorKnob', 'PreviousButton', 'NextButton', 'LaunchButton') 
     name for name in terminal_names if name.endswith('Button'))
 legend_parts = ('PreviousLegend', 'NextLegend', 'LaunchLegend') + tuple(
     name for name in terminal_names if name.endswith('Legend'))
-glass_parts = ('MainScreenGlass', 'DetailScreenGlass', 'PrimaryScreenGlass', 'OrdnanceScreenGlass')
+glass_parts = ('MainScreenGlass', 'PrimaryScreenGlass', 'OrdnanceScreenGlass')
 pivot_names = {
     'SelectorKnob': '08 | Selector faceted grip', 'PreviousButton': '08 | Previous chunky keycap',
     'NextButton': '08 | Next chunky keycap', 'LaunchButton': '08 | Launch broad beveled button',
