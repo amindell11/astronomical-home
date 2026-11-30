@@ -309,16 +309,18 @@ namespace Tests.EditMode.Companion
         [Test]
         public void CombatStarted_CarriesTheSectorAndFaction()
         {
-            var moment = new CombatStarted(3, "veil");
+            var moment = new CombatStarted(3, "veil", laterWave: false);
 
             Assert.AreEqual("combat-start", CombatStarted.StartedSlot);
             Assert.AreEqual(CombatStarted.StartedSlot, moment.Slot);
             Assert.AreEqual(3, moment.Sector);
             Assert.AreEqual("veil", moment.Faction);
+            Assert.IsFalse(moment.LaterWave);
             Assert.AreEqual("3", moment.Facts["sector"]);
             Assert.AreEqual("veil", moment.Facts["faction"]);
+            Assert.IsTrue(new CombatStarted(3, "veil", laterWave: true).LaterWave);
 
-            var missingFaction = Assert.Throws<ArgumentNullException>(() => new CombatStarted(1, null));
+            var missingFaction = Assert.Throws<ArgumentNullException>(() => new CombatStarted(1, null, false));
             Assert.AreEqual("faction", missingFaction.ParamName);
         }
 
@@ -327,16 +329,16 @@ namespace Tests.EditMode.Companion
         {
             var stream = new RunMomentStream();
             var missingStream = Assert.Throws<ArgumentNullException>(
-                () => new SectorMoments(null, "", null, null, null, _ => false));
+                () => new SectorMoments(null, "", null, null, null, _ => false, false));
             Assert.AreEqual("moments", missingStream.ParamName);
             var missingFaction = Assert.Throws<ArgumentNullException>(
-                () => new SectorMoments(stream, null, null, null, null, _ => false));
+                () => new SectorMoments(stream, null, null, null, null, _ => false, false));
             Assert.AreEqual("faction", missingFaction.ParamName);
             var missingTest = Assert.Throws<ArgumentNullException>(
-                () => new SectorMoments(stream, "", null, null, null, null));
+                () => new SectorMoments(stream, "", null, null, null, null, false));
             Assert.AreEqual("introduces", missingTest.ParamName);
 
-            var wired = new SectorMoments(stream, "", null, null, null, _ => false);
+            var wired = new SectorMoments(stream, "", null, null, null, _ => false, false);
             Assert.DoesNotThrow(wired.Dispose);
         }
 
@@ -345,15 +347,15 @@ namespace Tests.EditMode.Companion
         {
             var stream = new RunMomentStream();
             var waves = new WaveSignal();
-            var moments = new SectorMoments(stream, "veil", null, null, waves, _ => false);
+            var moments = new SectorMoments(stream, "veil", null, null, waves, _ => false, false);
 
-            waves.Raise(2);
             waves.Raise(2);
 
             Assert.AreEqual(1, stream.Moments.Count);
             var started = (CombatStarted)stream.Moments[0];
             Assert.AreEqual(3, started.Sector);
             Assert.AreEqual("veil", started.Faction);
+            Assert.IsFalse(started.LaterWave);
             moments.Dispose();
         }
 
@@ -363,18 +365,55 @@ namespace Tests.EditMode.Companion
             var stream = new RunMomentStream();
             var waves = new WaveSignal();
             var asked = 0;
-            var moments = new SectorMoments(stream, "bastion", null, null, waves, _ => ++asked > 0);
+            var moments = new SectorMoments(stream, "bastion", null, null, waves, _ => ++asked > 0, false);
 
             waves.Raise(1);
             waves.Raise(1);
 
             Assert.AreEqual(1, asked, "only the sector's first wave asks");
-            Assert.AreEqual(1, stream.Moments.Count);
+            Assert.AreEqual(2, stream.Moments.Count);
             var introduced = (RivalIntroduced)stream.Moments[0];
             Assert.AreEqual(RivalIntroduced.IntroducedSlot, introduced.Slot);
             Assert.AreEqual(2, introduced.Sector);
             Assert.AreEqual("bastion", introduced.Facts["faction"]);
+            Assert.IsTrue(((CombatStarted)stream.Moments[1]).LaterWave);
             moments.Dispose();
+        }
+
+        [Test]
+        public void SectorMoments_LaterWaves_RaiseCombatStartedMarkedLater()
+        {
+            var stream = new RunMomentStream();
+            var waves = new WaveSignal();
+            var moments = new SectorMoments(stream, "veil", null, null, waves, _ => false, false);
+
+            waves.Raise(2);
+            waves.Raise(2);
+            waves.Raise(2);
+
+            Assert.AreEqual(3, stream.Moments.Count);
+            Assert.IsFalse(((CombatStarted)stream.Moments[0]).LaterWave);
+            Assert.IsTrue(((CombatStarted)stream.Moments[1]).LaterWave);
+            Assert.IsTrue(((CombatStarted)stream.Moments[2]).LaterWave);
+            moments.Dispose();
+        }
+
+        [Test]
+        public void SectorMoments_IntroducedRival_SpeaksCombatStartOnceTheFactionShipIsEarned()
+        {
+            var earnedStream = new RunMomentStream();
+            var earnedWaves = new WaveSignal();
+            var earned = new SectorMoments(earnedStream, "veil", null, null, earnedWaves, _ => true, true);
+            earnedWaves.Raise(0);
+            Assert.AreEqual(CombatStarted.StartedSlot, ((RivalIntroduced)earnedStream.Moments[0]).Slot);
+            earned.Dispose();
+
+            var freshStream = new RunMomentStream();
+            var freshWaves = new WaveSignal();
+            var fresh = new SectorMoments(freshStream, "veil", null, null, freshWaves, _ => true, false);
+            freshWaves.Raise(0);
+            Assert.AreEqual(RivalIntroduced.IntroducedSlot, ((RivalIntroduced)freshStream.Moments[0]).Slot);
+            fresh.Dispose();
         }
 
         [Test]
@@ -386,8 +425,8 @@ namespace Tests.EditMode.Companion
             var lines = sheet.LoadLines();
             foreach (var faction in new[] { "shoal", "veil", "bastion" })
             {
-                var moment = new RivalIntroduced(1, faction, null);
-                var picked = lines.Pick(moment.Slot, moment.Facts, _ => 0, withReply: false);
+                var moment = new RivalIntroduced(1, faction, null, false);
+                var picked = lines.Pick(moment.Slot, moment.Facts, _ => 0, withReply: false, _ => false);
                 Assert.IsNotEmpty(picked, faction);
                 Assert.AreEqual(LineTable.CompanionSpeaker, picked[0].Speaker, faction);
             }
@@ -398,7 +437,7 @@ namespace Tests.EditMode.Companion
         {
             var stream = new RunMomentStream();
             var waves = new WaveSignal();
-            var moments = new SectorMoments(stream, "veil", null, null, waves, _ => false);
+            var moments = new SectorMoments(stream, "veil", null, null, waves, _ => false, false);
 
             waves.Fell(1);
             waves.Fell(1);
@@ -421,7 +460,7 @@ namespace Tests.EditMode.Companion
             foreach (var faction in new[] { "shoal", "veil", "bastion" })
             {
                 var moment = new RivalFell(1, faction);
-                Assert.IsNotEmpty(lines.Pick(moment.Slot, moment.Facts, _ => 0, withReply: false), faction);
+                Assert.IsNotEmpty(lines.Pick(moment.Slot, moment.Facts, _ => 0, withReply: false, _ => false), faction);
             }
         }
 
@@ -430,7 +469,7 @@ namespace Tests.EditMode.Companion
         {
             var stream = new RunMomentStream();
             var waves = new WaveSignal();
-            var moments = new SectorMoments(stream, "veil", null, null, waves, _ => false);
+            var moments = new SectorMoments(stream, "veil", null, null, waves, _ => false, false);
             Assert.AreEqual(2, waves.SubscriberCount, "the bridge subscribed to both signals");
 
             moments.Dispose();

@@ -13,6 +13,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: EliteMissiles
       objectReference: {fileID: 0}
+    - target: {fileID: 941428023342471022, guid: 175e0fad8ede2484082130e20c00cc0a,
+        type: 3}
+      propertyPath: lateBreakRecovery
+      value: 1.5
+      objectReference: {fileID: 0}
     - target: {fileID: 7892887138566842922, guid: 175e0fad8ede2484082130e20c00cc0a,
         type: 3}
       propertyPath: fireRate
@@ -67,6 +72,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8865327791154650922, guid: 175e0fad8ede2484082130e20c00cc0a,
+        type: 3}
+      propertyPath: maxAmmo
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

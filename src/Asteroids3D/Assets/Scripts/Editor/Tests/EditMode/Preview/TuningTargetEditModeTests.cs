@@ -12,6 +12,7 @@ using Game.Preview;
 using Game.Preview.Targets;
 using NUnit.Framework;
 using Ships.Keystones.Tells;
+using Ships.Visuals;
 using Ships.Visuals.Breakup;
 using Substrate.Sectors.Elements.Elites;
 using Substrate.Sectors.Elements.Hunt;
@@ -96,6 +97,8 @@ namespace Tests.EditMode.Preview
                 AssetDatabase.LoadAssetAtPath<KeystoneFlipbookFeel>("Assets/Settings/Ships/Keystones/CrimsonBlinkFeel.asset"),
                 AssetDatabase.LoadAssetAtPath<KeystoneFlipbookFeel>("Assets/Settings/Ships/Keystones/ValisOverdriveFeel.asset"),
                 AssetDatabase.LoadAssetAtPath<KeystoneFlipbookFeel>("Assets/Settings/Ships/Keystones/BulwarkRamFeel.asset"));
+            AssertTarget(Target<RcsJetsTarget>(), new[] { PreviewEntry.RcsJets },
+                AssetDatabase.LoadAssetAtPath<RcsJetFeel>("Assets/Settings/Ships/RcsJetFeel.asset"));
         }
 
         [Test]

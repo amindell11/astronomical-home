@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Moments;
+using Game.Moments.Encounters;
 using Substrate.Sectors.Factions;
 using UI.Comms;
 using UnityEngine;
@@ -10,12 +11,13 @@ namespace Game.Companion
 {
     /// <summary>
     /// Speaks for the run's moments. A moment picks an exchange, and the reply shows when the opener's
-    /// hold ends. The exchange comes from the line file's rows for the moment's line slot and faction;
-    /// each line is filled from the facts, prefixed with who speaks it in that speaker's colour (the
-    /// moment's faction colour for an enemy), and offered to the nag budget.
-    /// A line the budget lets through shows on the comm line. Built once per session; each run hands it
-    /// the moment stream. With debug labels on, a moment with no matching line speaks a bracketed label
-    /// of its id and facts instead of staying silent, prefixed the same way. Outside a run, where the
+    /// hold ends. A once-per-run slot never repeats a line it has spoken this run, and a wave after a
+    /// sector's first speaks only when the later-wave roll lands. The exchange comes from the line file's
+    /// rows for the moment's line slot and faction; each line is filled from the facts, prefixed with who
+    /// speaks it in that speaker's colour (the moment's faction colour for an enemy), and offered to the
+    /// nag budget. A line the budget lets through shows on the comm line. Built once per session; each run
+    /// hands it the moment stream. With debug labels on, a moment with no matching line speaks a bracketed
+    /// label of its id and facts instead of staying silent, prefixed the same way. Outside a run, where the
     /// comm line is hidden, <see cref="SpeakNow"/> puts a moment's opening line straight on another comm line.
     /// </summary>
     public sealed class CompanionVoice : MonoBehaviour
@@ -29,6 +31,7 @@ namespace Game.Companion
         private NagBudget budget;
         private RunMomentStream moments;
         private Dictionary<string, Color> factionColors;
+        private readonly HashSet<string> heard = new HashSet<string>();
 
         public static CompanionVoice Create(Transform parent, CompanionLineSheet sheet, CompanionFeelProfile feel,
             CommLine display, Func<bool> canSpeak, bool debugLabels)
@@ -63,6 +66,7 @@ namespace Game.Companion
                 factionColors[factions[i].id] = factions[i].color;
             }
 
+            heard.Clear();
             if (this.moments != null) this.moments.Raised -= OnRaised;
             this.moments = moments;
             moments.Raised += OnRaised;
@@ -70,9 +74,14 @@ namespace Game.Companion
 
         private void OnRaised(IRunMoment moment)
         {
+            if (moment is CombatStarted { LaterWave: true } &&
+                UnityEngine.Random.value >= feel.LaterWaveLineChance)
+                return;
+
             var slot = sheet.Find(moment.Slot);
             var picked = lines.Pick(moment.Slot, moment.Facts, n => UnityEngine.Random.Range(0, n),
-                UnityEngine.Random.value < feel.ReplyChance);
+                UnityEngine.Random.value < feel.ReplyChance,
+                slot.OncePerRun ? (Func<string, bool>)heard.Contains : (_ => false));
             if (picked.Count == 0)
             {
                 if (!debugLabels) return;
@@ -82,6 +91,10 @@ namespace Game.Companion
                 TrySpeak();
                 return;
             }
+
+            if (slot.OncePerRun)
+                foreach (var line in picked)
+                    heard.Add(line.Id);
 
             var first = Spoken(picked[0], slot, moment);
             var second = picked.Count > 1 ? Spoken(picked[1], slot, moment) : (CommMessage?)null;
@@ -93,7 +106,8 @@ namespace Game.Companion
         {
             if (!onto) throw new ArgumentNullException(nameof(onto));
             var slot = sheet.Find(moment.Slot);
-            var picked = lines.Pick(moment.Slot, moment.Facts, n => UnityEngine.Random.Range(0, n), false);
+            var picked = lines.Pick(moment.Slot, moment.Facts, n => UnityEngine.Random.Range(0, n), false,
+                _ => false);
             CommMessage line;
             if (picked.Count > 0) line = Spoken(picked[0], slot, moment);
             else if (debugLabels) line = new CommMessage(slot.SpokenBy, SpeakerColor(slot.SpokenBy, slot, moment), DebugLabel(moment));

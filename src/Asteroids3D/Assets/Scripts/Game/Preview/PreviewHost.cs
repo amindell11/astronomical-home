@@ -6,10 +6,12 @@ using System.Linq;
 using System.Runtime.ExceptionServices;
 using Cameras;
 using Game.Player;
+using Game.Preview.Flight;
 using Game.Preview.Fixtures;
 using Game.Runs;
 using Ships;
 using Substrate.Results;
+using Substrate.Sectors.Factions;
 using Substrate.Services.Locales;
 using Substrate.Services.Objectives;
 using Substrate.Services.Units;
@@ -24,7 +26,7 @@ namespace Game.Preview
     public enum PreviewEntry
     {
         RunRecap, SectorJump, Combat, CrowdedJumpGate, Startup, LowHull, Damage, Extraction, EnemyDeath, Boss, Sector1Elite,
-        Sector2Elite, CrowdedFight, FormationLab
+        Sector2Elite, CrowdedFight, FormationLab, RcsJets
     }
 
     /// <summary>
@@ -37,7 +39,8 @@ namespace Game.Preview
     /// between Replay entries swaps only the subject; any other switch or restart awaits the previous
     /// entry's teardown before composing the next. Only Replay entries touch this host's clock: a
     /// scrubbing subject may freeze it, and while a subject that plays from its start is selected, the
-    /// host sets it from the transport. Restart and Loop re-compose such a subject, keeping its fixture.
+    /// host sets it from the transport. Restart and Loop re-compose such a subject, keeping its fixture;
+    /// the RCS jets replay also reads its livery and zoom picks again at each compose.
     /// The Player invulnerable pick, read at each Playtest compose, keeps every player ship that
     /// playtest spawns from taking damage.
     /// A throw while composing, replacing or tearing down faults the host: every later request refuses,
@@ -65,6 +68,10 @@ namespace Game.Preview
         [SerializeField] internal int combatSector = WholeRun;
         [SerializeField] internal LocaleSky combatLocale;
         [SerializeField] internal bool playerInvulnerable;
+        [Tooltip("Faction whose flame colour the RCS jets replay's ship wears; none keeps the ship's own flame. Read again at each restart.")]
+        [SerializeField] internal Faction rcsJetLivery;
+        [Tooltip("On, the RCS jets replay frames its ship close up; off, it keeps the game's own zoom. Read again at each restart.")]
+        [SerializeField] internal bool rcsJetCloseUp = true;
 
         private UnitService unitService;
         private ObjectiveService objectiveService;
@@ -98,7 +105,7 @@ namespace Game.Preview
         public static bool IsPlaytest(PreviewEntry entry) => entry switch
         {
             PreviewEntry.RunRecap or PreviewEntry.SectorJump or PreviewEntry.Startup or PreviewEntry.LowHull
-                or PreviewEntry.Damage or PreviewEntry.Extraction or PreviewEntry.EnemyDeath => false,
+                or PreviewEntry.Damage or PreviewEntry.Extraction or PreviewEntry.EnemyDeath or PreviewEntry.RcsJets => false,
             PreviewEntry.Combat or PreviewEntry.CrowdedJumpGate or PreviewEntry.Boss
                 or PreviewEntry.Sector1Elite or PreviewEntry.Sector2Elite or PreviewEntry.CrowdedFight
                 or PreviewEntry.FormationLab => true,
@@ -299,6 +306,8 @@ namespace Game.Preview
             PreviewEntry.Extraction => new HudReplaySubject(composed, sessionProfile.run.Sectors.Count + 1),
             PreviewEntry.EnemyDeath => new EnemyDeathSubject(gameHostPrefab.hangarOffer.ships, sessionProfile.run.Sectors.Count,
                 fixture),
+            PreviewEntry.RcsJets => new RcsJetsSubject(gameHostPrefab.hangarOffer.ships, sessionProfile.run.Sectors.Count,
+                fixture, rcsJetLivery, rcsJetCloseUp),
             _ => throw new ArgumentOutOfRangeException(nameof(composed), composed, "Not a Replay entry.")
         };
 
@@ -385,9 +394,9 @@ namespace Game.Preview
             if (selected is PreviewEntry.Startup or PreviewEntry.LowHull or PreviewEntry.Damage or PreviewEntry.Extraction
                 && !(hudQuietSector?.layout && hudExtractionSector?.layout))
                 throw new InvalidOperationException("The HUD replays require their fixture sectors.");
-            if (selected == PreviewEntry.EnemyDeath &&
+            if (selected is PreviewEntry.EnemyDeath or PreviewEntry.RcsJets &&
                 !(hudQuietSector?.layout && gameHostPrefab.hangarOffer && gameHostPrefab.hangarOffer.ships is { Length: > 0 }))
-                throw new InvalidOperationException("The enemy death replay requires its fixture sector and the hangar's ships.");
+                throw new InvalidOperationException($"The {(selected == PreviewEntry.EnemyDeath ? "enemy death" : "RCS jets")} replay requires its fixture sector and the hangar's ships.");
             PlaytestFixture(selected);
         }
 

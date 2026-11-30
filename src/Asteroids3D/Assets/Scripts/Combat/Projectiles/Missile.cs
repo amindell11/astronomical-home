@@ -148,6 +148,8 @@ namespace Combat.Projectiles
 
         protected override void FixedUpdate()
         {
+            if (StepDead()) return;
+
             base.FixedUpdate();
 
             aliveTime += Time.fixedDeltaTime;
@@ -257,8 +259,17 @@ namespace Combat.Projectiles
             base.OnHit(other);
         }
 
+        protected override void OnKilled()
+        {
+            if (lockedChannel != null) Forget();
+            if (wire == null) return;
+            wire = null;
+            TrackingChanged?.Invoke();
+        }
+
         public float TakeDamage(in DamageInfo hit)
         {
+            if (Dead) return 0f;
             Explode(null);
             Dispose();
             return 0f;

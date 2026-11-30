@@ -138,6 +138,8 @@ namespace Combat.Projectiles
 
         protected override void FixedUpdate()
         {
+            if (StepDead()) return;
+
             if (carrier)
             {
                 Ride();
@@ -216,8 +218,16 @@ namespace Combat.Projectiles
             if (sinceStuck >= limpetFuse) Detonate();
         }
 
+        protected override void OnKilled()
+        {
+            Burning = false;
+            carrier = null;
+            Carrier = null;
+        }
+
         public float TakeDamage(in DamageInfo hit)
         {
+            if (Dead) return 0f;
             Detonate();
             return 0f;
         }

@@ -99,7 +99,7 @@ namespace Game.Preview.Sectors
             return $"Rival ({PilotName(rival.pilot)}) \u00b7 Minion ({PilotName(minion.pilot)})";
         }
 
-        private static string PilotName(Flight pilot)
+        private static string PilotName(Ships.Command.Flight pilot)
         {
             var name = pilot.name;
             const string suffix = "Pilot";

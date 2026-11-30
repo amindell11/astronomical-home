@@ -33,8 +33,18 @@
   import (the main asset becomes a child rig). Regenerate prefabs through editor
   scripts, and load them with `LoadMainAssetAtPath`.
 - **Prefer early returns** (inverted ifs) over nested blocks.
-- `[SerializeField]` tooltips are documentation for the inspector, not code
-  comments — the comments policy in `AGENTS.md` does not apply to them.
+- **Every setting and every gizmo toggle gets a detailed hover tooltip** —
+  owner ruling 2026-11-29. That covers each serialized or inspector field
+  (`[Tooltip]`), each preview-host knob or control a target draws itself
+  (`GUIContent` with a tooltip), each in-game settings menu option, and each
+  bool or menu item that turns a gizmo on or off. The tooltip says what the
+  value does in play, its unit and sensible range, and what raising or
+  lowering it changes; a tooltip that restates the field name doesn't count.
+  Tooltips are documentation for the inspector, not code comments — the
+  comments policy in `AGENTS.md` does not apply to them, except that issue
+  numbers stay out. Ratchet: a setting or toggle you add, or one in a hunk
+  you touch, gets its tooltip in that diff; whole-file tooltip sweeps are
+  hygiene PRs.
 - **Folder taxonomy carries the object relationships** — leaf folders of
   roughly 2–8 files grouped by domain (the `Combat/Projectiles/Audio` grain),
   never by tier or catch-all ("Agent", "Core", "Misc"). A PR adding a file to

@@ -27,6 +27,12 @@ namespace Combat.Projectiles
         public event Action Launched;
         public event Action<Vector3, IDamageable> Hit;
         public event Action ReturnedToPool;
+        public event Action Killed;
+
+        public bool Dead { get; private set; }
+
+        private float fizzleSeconds;
+        private float sinceDeath;
 
         public virtual void Initialize(IShooter shooter)
         {
@@ -101,10 +107,18 @@ namespace Combat.Projectiles
 
         protected bool TryGetHitTarget(Collider other, out IDamageable target)
         {
+            if (Dead)
+            {
+                target = null;
+                return false;
+            }
+
             DamageableColliders.TryGet(other, out target);
             var shooterComponent = Shooter as Component;
             if (target == null || !shooterComponent) return false;
             if (other.attachedRigidbody && other.attachedRigidbody == Shooter.Body) return false;
+            var ordnance = target as ProjectileBase;
+            if (ordnance && (ordnance.Dead || !ordnance.StruckByFire)) return false;
             if (!Intercepts && IsOthersOrdnance(target, Shooter)) return false;
             return !IsFriendly(target);
         }
@@ -112,11 +126,42 @@ namespace Combat.Projectiles
         /// <summary>True when this shot strikes others' live ordnance (Point defence bolts).</summary>
         protected virtual bool Intercepts => false;
 
+        internal virtual bool StruckByFire => true;
+
         /// <summary>Live ordnance is struck only by its own shooter or by an intercepting shot.</summary>
         public static bool IsOthersOrdnance(IDamageable target, IShooter by) => target is ProjectileBase p && p.Shooter != by;
 
+        public void Kill(float fizzleSeconds)
+        {
+            if (fizzleSeconds <= 0f)
+                throw new ArgumentOutOfRangeException(nameof(fizzleSeconds), fizzleSeconds, "Fizzle lasts a positive time.");
+            if (Dead) return;
+
+            Dead = true;
+            this.fizzleSeconds = fizzleSeconds;
+            sinceDeath = 0f;
+            OnKilled();
+            Killed?.Invoke();
+        }
+
+        protected virtual void OnKilled() { }
+
+        protected bool StepDead()
+        {
+            if (!Dead) return false;
+
+            sinceDeath += Time.fixedDeltaTime;
+            PlaneConstraints.ConstrainPosition(transform);
+            if (sinceDeath >= fizzleSeconds)
+                ReturnToPoolImmediate();
+            return true;
+        }
+
         protected virtual void ResetState()
         {
+            Dead = false;
+            fizzleSeconds = 0f;
+            sinceDeath = 0f;
             Shooter = null;
             damageScale = 1f;
             hitWord = null;

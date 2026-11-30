@@ -6,9 +6,10 @@
 //   event:/Ships/Keystones/Blink      Crimson           blink.wav       plays through
 //   event:/Ships/Keystones/Overdrive  Valis             overdrive.wav   held for the kit's window
 //   event:/Ships/Keystones/Stealth    Nightshade        stealth_2.wav   held for the kit's window
+//   event:/Ships/Keystones/OverdriveGhostEnd  Valis + Orbit  (owner designs)  one-shot as the ghosting's end flicker starts
 // KeystoneAudio starts the event at activation, or at launch for a kit that holds the throttle first,
 // and keys it off when the kit's active window ends.
-// event:/Ships/Keystones/RamBrake is created empty for the owner to design.
+// event:/Ships/Keystones/RamBrake and OverdriveGhostEnd are created empty for the owner to design.
 // A plays-through event has no sustain point, so the key-off changes nothing. A held event plays its
 // clip async from a short cut-off region with a sustain point inside, as Missile/Flight does: the clip
 // runs while the cursor holds, and the key-off moves the cursor out of the region, which cuts the clip
@@ -120,6 +121,7 @@ kitEvent("RamBrake");
 ensurePlaysThrough(kitEvent("Blink"), "Sfx/Keystones/blink.wav");
 ensureHeld(kitEvent("Overdrive"), "Sfx/Keystones/overdrive.wav");
 ensureHeld(kitEvent("Stealth"), "Sfx/Keystones/stealth_2.wav");
+kitEvent("OverdriveGhostEnd");
 
 if (!project.save()) throw new Error("project save failed");
 console.log("saved " + project.filePath);

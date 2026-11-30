@@ -72,9 +72,25 @@ namespace Combat.Projectiles
 
             for (var i = 0; i < hitCount; i++)
             {
-                if (!IonStallLedger.TryEnemy(buffer[i], ledger.Carrier, out var ship)) continue;
+                if (!IonStallLedger.TryEnemy(buffer[i], ledger.Team, out var ship)) continue;
                 ship.Status.Apply(StatusEffect.Exposed, exposeSeconds);
                 ledger.TryStall(ship);
+            }
+
+            // Ordnance colliders are triggers, so the ship sweep's Ignore would miss them.
+            mask = LayerIds.Mask(LayerIds.Projectile, LayerIds.Missile);
+            buffer = PhysicsBuffers.GetColliderBuffer(64);
+            hitCount = Physics.OverlapSphereNonAlloc(transform.position, radius, buffer, mask, QueryTriggerInteraction.Collide);
+            while (hitCount == buffer.Length)
+            {
+                buffer = PhysicsBuffers.GetColliderBuffer(buffer.Length * 2);
+                hitCount = Physics.OverlapSphereNonAlloc(transform.position, radius, buffer, mask, QueryTriggerInteraction.Collide);
+            }
+
+            for (var i = 0; i < hitCount; i++)
+            {
+                if (!IonStallLedger.TryEnemyOrdnance(buffer[i], ledger.Team, out var ordnance)) continue;
+                ledger.Kill(ordnance);
             }
         }
     }

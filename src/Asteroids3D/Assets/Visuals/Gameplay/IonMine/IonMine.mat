@@ -24,7 +24,7 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: d3edef73d0ca79242aeba0b3d533fa15, type: 3}
+        m_Texture: {fileID: 2800000, guid: d72aa2b08cf245a5a6b4ee303d6d39ec, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BumpMap:
@@ -40,7 +40,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _EmissionMap:
-        m_Texture: {fileID: 2800000, guid: 471ae9b25f1594648bbcaa48fa5e0935, type: 3}
+        m_Texture: {fileID: 2800000, guid: 1a231bdabe74498cbee39db899d109a9, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _PaintInkMap:
@@ -84,6 +84,7 @@ Material:
     - _DebrisVisibility: 1
     - _DetailAlbedoMapScale: 0
     - _EmissionStrength: 1
+    - _InkFadeRadius: 0
     - _LightDrivenPaint: 0
     - _LineSoftness: 0.08
     - _LineStrength: 0
@@ -110,7 +111,7 @@ Material:
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 4, g: 4, b: 4, a: 1}
-    - _OrangeGain: {r: 0.6, g: 0.55, b: 8, a: 0}
+    - _OrangeGain: {r: 1, g: 1, b: 1, a: 0}
     - _PaintInkColor: {r: 0.006, g: 0.012, b: 0.018, a: 1}
     - _PaintLightColor: {r: 0.82, g: 0.93, b: 0.88, a: 1}
     - _PaintRegionColor0: {r: 0, g: 0, b: 0, a: 1}
