@@ -101,23 +101,26 @@ namespace Game.Preview.Flight
             // The flown ship's visual rig binds in Start, before it can wear a livery.
             yield return null;
             if (livery) flown.VisualRig.Wear(new ShipLivery(null, livery.flame, livery.shieldRing));
+            Watch(flown);
             world.Observer.SetManualZoom(closeUp ? CloseUpSize : (float?)null);
-            Follow();
         }
 
         public void Show(int span, float seconds, float holdSeconds)
         {
             pilot.Command = CommandAt(seconds);
-            Follow();
         }
 
-        private void Follow() => world.Observer.SetManualCenter(GamePlane.WorldPointToPlane(flown.transform.position));
+        // As the player rig binds its ship, so the observer frames and zooms on it as in play.
+        private void Watch(Ship ship)
+        {
+            world.Observer.SetSubject(ship.transform, ship.Rigidbody, newHull: ship, newDamage: ship.Damage, newShake: ship.Shake);
+            world.Observer.ResumeFollow();
+        }
 
         public void Dispose()
         {
-            world.Observer.SetManualCenter(null);
             world.Observer.SetManualZoom(null);
-            world.Observer.ResumeFollow();
+            Watch(world.Rig.Player);
             world.Session.Units.DespawnShip(flown);
         }
     }
