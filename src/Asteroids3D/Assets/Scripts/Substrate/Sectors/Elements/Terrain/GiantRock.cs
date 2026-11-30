@@ -48,7 +48,7 @@ namespace Substrate.Sectors.Elements.Terrain
                  "skim its edge. About two ship lengths (6 u); 0 lets field rocks crowd its surface.")]
         [SerializeField, Min(0f)] private float moatWidth = 6f;
         [Tooltip("Rim circles the AI's obstacle sense covers the giant's edge with, plus one core circle. More hug its " +
-                 "outline closer (each bulges past the edge by about 0.42 x radius x sin(180/N) degrees) at the cost of " +
+                 "outline closer (each bulges past the edge by about 0.42 x radius x sin(180°/N), N this count) at the cost of " +
                  "more obstacle rows per scanning ship. 32 keeps the bulge under 1 u at radius 18.")]
         [SerializeField, Range(8, 64)] private int rimCircles = 32;
         [Tooltip("Most the giant may rise off the play plane toward the camera, in units; taller shapes are flattened " +
