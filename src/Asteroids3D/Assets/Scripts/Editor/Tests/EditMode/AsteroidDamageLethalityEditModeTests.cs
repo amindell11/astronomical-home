@@ -98,6 +98,27 @@ namespace Tests.EditMode
             }
         }
 
+        [Test]
+        public void Law_DamageTo_ScalesTheKnock_ThenCapsItOnThePlayer()
+        {
+            var law = new CollisionDamageLaw(settings.graceDeltaV, settings.damagePerDeltaV, lethality: 1f,
+                playerHitCap: settings.playerRockHitCap);
+            var player = new Struck(new GameObject("[Player]") { tag = TagNames.Player });
+            var enemy = new Struck(new GameObject("[Enemy]"));
+            try
+            {
+                Assert.AreEqual(75f, law.DamageTo(enemy, 30f), "an enemy takes the full knock");
+                Assert.AreEqual(40f, law.DamageTo(player, 30f), "the player takes the cap");
+                Assert.AreEqual(150f, law.DamageTo(enemy, 30f, scale: 2f), "the scale rides before the cap");
+                Assert.AreEqual(40f, law.DamageTo(player, 10f, scale: 4f), "a scaled knock still meets the cap");
+            }
+            finally
+            {
+                Object.DestroyImmediate(player.gameObject);
+                Object.DestroyImmediate(enemy.gameObject);
+            }
+        }
+
         private sealed class Struck : IDamageable
         {
             public Struck(GameObject gameObject) => this.gameObject = gameObject;

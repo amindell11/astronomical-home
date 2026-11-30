@@ -29,6 +29,7 @@ namespace Asteroids.Fields
         private float densityScale = 1f;
         private float lethalityScale = 1f;
         private Func<ExclusionVolume[]> hostExclusionsPlane;
+        private IReadOnlyList<AI.Scanning.DetectedObstacle> fixedObstacles;
         internal ChunkStreamer streamer;
         internal Vector2 fieldOriginPlane;
         internal bool initialized;
@@ -115,6 +116,17 @@ namespace Asteroids.Fields
         public void SetExclusionVolumes(Func<ExclusionVolume[]> absolutePlaneVolumes) =>
             hostExclusionsPlane = absolutePlaneVolumes;
 
+        /// <summary>
+        /// Host-owned circles of terrain that never moves, reported beside the field's rocks by both obstacle
+        /// queries, even before the field's Start. Read on every query, so the host may fill the list after
+        /// handing it over.
+        /// </summary>
+        public void SetFixedObstacles(IReadOnlyList<AI.Scanning.DetectedObstacle> obstacles) =>
+            fixedObstacles = obstacles;
+
+        /// <summary>The ship-contact damage law this field's rocks deal, built at each layout build; default before.</summary>
+        public CollisionDamageLaw DamageLaw { get; private set; }
+
         protected override void CacheSettings()
         {
             base.CacheSettings();
@@ -162,9 +174,9 @@ namespace Asteroids.Fields
             streamer = new ChunkStreamer(settings.chunkSize, loadRadius, unloadRadius);
 
             AsteroidSpawner.PreSizePool(Mathf.CeilToInt(settings.WorstCaseLoadedCount() * densityScale));
-            AsteroidSpawner.SetCollisionDamageLaw(
-                new CollisionDamageLaw(settings.graceDeltaV, settings.damagePerDeltaV, lethalityScale,
-                    settings.playerRockHitCap));
+            DamageLaw = new CollisionDamageLaw(settings.graceDeltaV, settings.damagePerDeltaV, lethalityScale,
+                settings.playerRockHitCap);
+            AsteroidSpawner.SetCollisionDamageLaw(DamageLaw);
             AsteroidSpawner.OnFragmentSpawned -= HandleFragmentSpawned;
             AsteroidSpawner.OnFragmentSpawned += HandleFragmentSpawned;
             appliedSettingsVersion = settings.Version;
@@ -456,16 +468,32 @@ namespace Asteroids.Fields
         /// chunk-scan-order prefix, which in a dense field silently drops near rocks in favour
         /// of far ones. Only spawned, non-destroyed asteroids in the loaded chunks are
         /// reported. The chunk sweep uses the layout cell grid padded by the largest live
-        /// radius, then a precise radius-inflated box test rejects corner slop.
+        /// radius, then a precise radius-inflated box test rejects corner slop. Fixed obstacles
+        /// (<see cref="SetFixedObstacles"/>) overlapping the box compete in the same selection.
         /// </summary>
         public int QueryObstacles(Vector2 centerPlane, float halfExtent, AI.Scanning.DetectedObstacle[] buffer)
         {
-            if (!initialized || buffer == null || buffer.Length == 0) return 0;
+            if (buffer == null || buffer.Length == 0) return 0;
+            queryScratch.Clear();
+            if (fixedObstacles != null)
+                for (var i = 0; i < fixedObstacles.Count; i++)
+                {
+                    var obstacle = fixedObstacles[i];
+                    var reach = halfExtent + obstacle.radius;
+                    if (Mathf.Abs(obstacle.position.x - centerPlane.x) > reach
+                        || Mathf.Abs(obstacle.position.y - centerPlane.y) > reach) continue;
+                    queryScratch.Add(obstacle);
+                }
+            if (initialized) GatherLiveRocks(centerPlane, halfExtent);
+            return AI.Scanning.ObstacleSelection.KeepNearest(queryScratch, centerPlane, buffer);
+        }
+
+        private void GatherLiveRocks(Vector2 centerPlane, float halfExtent)
+        {
             var relCenter = centerPlane - fieldOriginPlane;
             var sweep = halfExtent + maxTrackedRadius;
             var cellMin = Model.Layout.CellOf(relCenter - new Vector2(sweep, sweep));
             var cellMax = Model.Layout.CellOf(relCenter + new Vector2(sweep, sweep));
-            queryScratch.Clear();
             for (var cx = cellMin.x; cx <= cellMax.x; cx++)
             for (var cy = cellMin.y; cy <= cellMax.y; cy++)
             {
@@ -480,11 +508,17 @@ namespace Asteroids.Fields
                     queryScratch.Add(BuildObstacle(ast));
                 }
             }
-            return AI.Scanning.ObstacleSelection.KeepNearest(queryScratch, centerPlane, buffer);
         }
 
         public bool AnyObstacleWithin(Vector2 centerPlane, float radius)
         {
+            if (fixedObstacles != null)
+                for (var i = 0; i < fixedObstacles.Count; i++)
+                {
+                    var obstacle = fixedObstacles[i];
+                    var reach = radius + obstacle.radius;
+                    if ((obstacle.position - centerPlane).sqrMagnitude < reach * reach) return true;
+                }
             if (!initialized) return false;
             // Rocks drift off the home chunk, so this scans the live set.
             foreach (var ast in homeChunkOf.Keys)
