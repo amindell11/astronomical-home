@@ -1,6 +1,6 @@
 # Shoal bridge wings
 
-The high side of the snapped tower carries an enclosed command-deck wing. On the low side, two ribs and a torn piece of hull mark the remains of its counterpart. Their reach and the space between the ribs keep the wreck readable from the play camera.
+The high side of the snapped tower carries an enclosed command-deck wing with two amber lookout panes at its outer corner. On the low side, two ribs and a torn piece of hull mark the remains of its counterpart. Their reach and the space between the ribs keep the wreck readable from the play camera.
 
 [Compare the two towers at the same scale](renders/tower-comparison.png) · [Field at camera size 15](renders/field-15.png) · [Field at camera size 25](renders/field-25.png)
 

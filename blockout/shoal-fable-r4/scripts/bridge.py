@@ -1,5 +1,4 @@
 """Rebuild the Shoal bridge wings with Blender 5.1: blender -b -P bridge.py."""
-import math
 from pathlib import Path
 
 import bpy
@@ -30,23 +29,21 @@ def lookout():
     layer("gun",ring(.23,.86),ring(.39,.942),ring(.61,.989))
     layer("verd",ring(.35,.929),ring(.44,.967),ring(.62,1.004))
     sill, brow = ring(.625,1.004),ring(1.065,1.024)
-    layer("steeldk",sill,brow)
-    # A single glazed strip turns three corners. Narrow gaskets divide the panes.
-    b.begin("Watch wing | panoramic glazing")
-    for i in range(8):
+    layer("tan",sill,brow)
+    def patch(i,material,outline,depth):
         j=i+1
         p,q=sill[i],sill[j]
         n=Vector(((q-p).y,-(q-p).x,0)).normalized()
-        def face(t,h):
-            return p.lerp(q,t).lerp(brow[i].lerp(brow[j],t),h)+n*.014
-        width=(p-q).length
-        inset=min(.028/width,.07)
-        surface("win" if i<6 else "steel",
-                [face(inset,.18),face(1-inset,.18),face(1-inset,.66),face(inset,.66)],.022,n)
-        panes=max(1,round(width/.31))
-        for division in range(1,panes):
-            t=division/panes
-            beam("steeldk",face(t,.14)+n*.014,face(t,.70)+n*.014,.032,.026)
+        face=[p.lerp(q,t).lerp(brow[i].lerp(brow[j],t),h)+n*depth for t,h in outline]
+        surface(material,face,.022,n)
+    b.begin("Watch wing | outer plating")
+    patch(1,"rust",[(.04,.02),(.30,.02),(.28,.10),(.20,.13),(.21,.20),(.08,.16)],.026)
+    patch(4,"rust",[(.47,.01),(.98,.01),(.98,.36),(.83,.28),(.85,.18),(.61,.20)],.026)
+    b.begin("Watch wing | corner lookout ports")
+    for i,left,right in [(1,.70,.91),(2,.11,.55)]:
+        edge=.028/(sill[i+1]-sill[i]).length
+        patch(i,"steeldk",[(left-edge,.23),(right+edge,.23),(right+edge,.71),(left-edge,.71)],.034)
+        patch(i,"win",[(left,.31),(right,.31),(right,.63),(left,.63)],.060)
     b.begin("Watch wing | roof armor")
     layer("rustdk",ring(1.054,1.046),ring(1.13,1.043))
     layer("pale",ring(1.127,1.04),ring(1.40,.958))
@@ -140,7 +137,7 @@ root,tris=b.finish("Snapped bridge tower",kit["materials"](),scene)
 collection=bpy.data.collections["Snapped bridge tower"]
 ink=bpy.data.collections["Ink preview (render only)"]
 for ob in list(ink.objects):
-    if any(s in ob.name for s in ("watch windows","panoramic glazing","panel fasteners")) or ob.name.startswith("Deck "):
+    if any(s in ob.name for s in ("watch windows","corner lookout ports","outer plating","panel fasteners")) or ob.name.startswith("Deck "):
         ob.modifiers["ink"].strength=.009
     elif ob.name.startswith("Broken wing"):
         ob.modifiers["ink"].strength=.032
