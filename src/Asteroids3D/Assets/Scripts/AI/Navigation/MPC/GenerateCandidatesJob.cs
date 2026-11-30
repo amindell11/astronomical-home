@@ -23,6 +23,7 @@ namespace AI.Navigation.MPC
         public float initialYawRate;
         public float2 initialVel;
         public float proposalYaw;
+        public bool proposalTurnOnly;
         public float proposalMaxYawRate;
         public float proposalYawTorque;
         public float proposalYawInertia;
@@ -92,7 +93,7 @@ namespace AI.Navigation.MPC
                     return;
                 }
 
-                // Turn-and-burn: rotate nose onto target velocity heading using stretched step dt and ship yaw inertia, then burn main thrust.
+                // Turn-and-burn onto velocity heading, or turn-in-place onto pinned facing when proposalTurnOnly is set.
                 var yaw = initialYaw;
                 var yawRate = initialYawRate;
                 var maxRate = math.max(proposalMaxYawRate, 0.5f);
@@ -111,7 +112,7 @@ namespace AI.Navigation.MPC
                     var yawCmd = math.clamp((desiredRate - yawRate) / math.max(torqueScale * dt, 0.25f)
                         + (angDrag * desiredRate) / math.max(torqueScale, 1e-4f), -1f, 1f);
                     var absErr = math.abs(err);
-                    var thrustCmd = absErr < 1.05f ? 1f : (absErr > 2.2f ? -0.4f : 0f);
+                    var thrustCmd = proposalTurnOnly ? 0f : (absErr < 1.05f ? 1f : (absErr > 2.2f ? -0.4f : 0f));
                     candidates[offset + j] = new Control
                     {
                         thrust = thrustCmd,

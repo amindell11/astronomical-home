@@ -113,15 +113,21 @@ namespace AI.Navigation.MPC
 
             var useProposals = samples >= GenerateCandidatesJob.ProposalCount + 4;
             var step0Ctx = Cost.EvalContext.Create(initialState, costInput, cfg, 0, 0f);
+            var facingPinned = !math.isnan(step0Ctx.facingTarget) && step0Ctx.facingWeightScale > 0f;
             var proposalYaw = float.NaN;
+            var proposalTurnOnly = false;
             if (step0Ctx.velTrackScale > 0f && math.lengthsq(step0Ctx.velocityRef) > 0.25f)
             {
                 var velYaw = math.atan2(-step0Ctx.velocityRef.x, step0Ctx.velocityRef.y);
-                var facingPinned = !math.isnan(step0Ctx.facingTarget) && step0Ctx.facingWeightScale > 0f;
                 var facingDelta = facingPinned ? math.abs(Cost.WrapRadians(velYaw - step0Ctx.facingTarget)) : 0f;
                 // Propose turn-and-burn when unpinned, aligned with the pinned nose (<40 deg), or reversing (>120 deg); abstain in the lateral strafe band so we don't spin off target.
                 if (!facingPinned || facingDelta < 0.7f || facingDelta > 2.1f)
                     proposalYaw = velYaw;
+            }
+            if (math.isnan(proposalYaw) && facingPinned)
+            {
+                proposalYaw = step0Ctx.facingTarget;
+                proposalTurnOnly = true;
             }
 
             // Inner batch 1: 51% better worst-frame than 8 when measured.
@@ -138,6 +144,7 @@ namespace AI.Navigation.MPC
                 initialYawRate = initialState.yawRate,
                 initialVel = initialState.vel,
                 proposalYaw = proposalYaw,
+                proposalTurnOnly = proposalTurnOnly,
                 proposalMaxYawRate = dynamics.maxYawRate,
                 proposalYawTorque = dynamics.yawTorque,
                 proposalYawInertia = dynamics.yawInertia,
