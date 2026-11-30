@@ -148,14 +148,11 @@ namespace Tests.PlayMode.Keystones
             observer.transform.position = GamePlane.PlanePointToWorld(center) - GamePlane.Normal * 10f;
             observer.SetManualCenter(center);
             var clock = new ClockStops();
+            double contactTime = 0;
+            ram.Contacted += _ => contactTime = Time.realtimeSinceStartupAsDouble;
             using var stop = new RamHitStop(ram, observer, clock);
             var stoppedAtContact = false;
-            double contactTime = 0;
-            ram.Contacted += _ =>
-            {
-                stoppedAtContact = clock.Stopped;
-                contactTime = Time.realtimeSinceStartupAsDouble;
-            };
+            ram.Contacted += _ => stoppedAtContact = clock.Stopped;
 
             bulwark.Movement.Drive(new PilotCommand { boost = 1f });
             yield return new WaitForFixedUpdate();
