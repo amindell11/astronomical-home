@@ -1,0 +1,457 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using Capture.Views;
+using Ships;
+using Ships.Command;
+using Ships.Movement;
+using Ships.Visuals;
+using Ships.Visuals.Wings;
+using Substrate;
+using Tests.PlayMode.Recording;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+public sealed class VjpIdlePilot : Commander
+{
+    public override void Initialize(in ShipControl control) { }
+}
+
+/// <summary>Measures every RCS jet start on the Valis family against the rendered hull, proposes socket moves, renders before/after.</summary>
+public sealed class ValisJetPlacement : CaptureScenario
+{
+    public override GizmoCaptureProfile Profile => GizmoCaptureProfile.None;
+    private static readonly string[] Prefabs = { "Valis", "ValisElite", "ValisRival", "ValisMinion" };
+
+    private const string OutRoot = "D:/amind/git/agent-6/scratch/out/valis-jets2";
+    private const BindingFlags Any = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+    private const float FaultGap = 0.03f;
+    private readonly StringBuilder csv = new();
+    private readonly StringBuilder log = new();
+    private readonly StringBuilder props = new();
+    private static readonly CultureInfo Ci = CultureInfo.InvariantCulture;
+
+    private struct Tri { public Vector3 a, b, c; public string mesh; public string bone; public bool wing; }
+
+    private sealed class Proposal
+    {
+        public bool Faulty;
+        public bool HasNarrow, HasStruct;
+        public Vector3 NarrowLocal;
+        public string StructBone;
+        public Vector3 StructLocal;
+    }
+
+    private readonly Dictionary<string, Proposal> proposals = new();
+    private readonly Dictionary<string, float> renderSkin = new();
+    private readonly Dictionary<string, float> halfHeights = new();
+
+    public override IEnumerator Run()
+    {
+        csv.AppendLine("pass,prefab,pose,bank,socket,roll,parentLocal,hitboxSkin,startRootLocal,sockAhead,sockBehind,startAhead,startBehind,start3dNearest,nearestMesh,silGap2d,camOverHull");
+        yield return Pass("before", 0f);
+        yield return Pass("narrow", 400f);
+        yield return Pass("structural", 800f);
+        yield return Pass("renderskin", 1200f);
+        var dir = Path.Combine(OutRoot);
+        File.WriteAllText(Path.Combine(dir, "measure.csv"), csv.ToString());
+        File.WriteAllText(Path.Combine(dir, "log.txt"), log.ToString());
+        File.WriteAllText(Path.Combine(dir, "proposals.csv"), props.ToString());
+    }
+
+    private IEnumerator Pass(string tag, float x0)
+    {
+        var outDir = Path.Combine(OutRoot, tag);
+        Directory.CreateDirectory(outDir);
+        log.AppendLine($"## pass {tag}");
+
+        var template = new GameObject("[VJP] pilot template");
+        var pilot = template.AddComponent<VjpIdlePilot>();
+        var light = new GameObject("[VJP] key light").AddComponent<Light>();
+        light.type = LightType.Directional;
+        light.intensity = 1.2f;
+        light.transform.rotation = GamePlane.Rotation * Quaternion.Euler(-25f, 20f, 0f);
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+        RenderSettings.ambientLight = new Color(0.45f, 0.45f, 0.5f);
+
+        var camGo = new GameObject("[VJP] camera");
+        var cam = camGo.AddComponent<Camera>();
+        cam.enabled = false;
+        cam.orthographic = true;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0.07f, 0.08f, 0.1f);
+        cam.nearClipPlane = 1f;
+        cam.farClipPlane = 200f;
+        const int W = 1400, H = 1400;
+        cam.aspect = 1f;
+
+        var ships = new List<(string name, Ship ship)>();
+        for (var i = 0; i < Prefabs.Length; i++)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<Ship>($"Assets/Prefabs/Ships/{Prefabs[i]}.prefab");
+            if (!prefab) { log.AppendLine($"# missing prefab {Prefabs[i]}"); continue; }
+            ships.Add((Prefabs[i], Session.Units.SpawnShip(prefab, pilot, 0, Session.Frame.Place(new Vector2(x0 + i * 40f, 0f)), GamePlane.Rotation, null)));
+        }
+        for (var f = 0; f < 4; f++) yield return null;
+
+        foreach (var (name, ship) in ships)
+        {
+            var rb = ship.GetComponent<Rigidbody>();
+            if (rb) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; rb.isKinematic = true; }
+            foreach (var mc in ship.GetComponentsInChildren<MovementController>(true)) mc.enabled = false;
+            var tv = ship.GetComponentInChildren<ThrusterVisuals>(true);
+            var sockets = (Transform[])typeof(ThrusterVisuals).GetField("rcsSockets", Any).GetValue(tv);
+            var wings = ship.GetComponentInChildren<WingVisuals>(true);
+            var home = ship.transform.position;
+
+            if (tag == "before")
+            {
+                log.AppendLine($"# {name}: rootScale={ship.transform.lossyScale.ToString("F3")} sockets={sockets.Length} wings={(wings ? "yes" : "no")}");
+                foreach (var s in sockets) log.AppendLine($"#   socket {s.name} path={PathOf(s, ship.transform)} local={V(s.localPosition)} rot={s.localEulerAngles.ToString("F1")} parentScale={s.parent.lossyScale.ToString("F3")}");
+                foreach (var r in ship.GetComponentsInChildren<Renderer>(true))
+                    log.AppendLine($"#   renderer {PathOf(r.transform, ship.transform)} {r.GetType().Name} layer={LayerMask.LayerToName(r.gameObject.layer)} enabled={r.enabled} active={r.gameObject.activeInHierarchy}");
+            }
+
+            if (tag == "narrow" || tag == "structural")
+            {
+                var changed = false;
+                foreach (var s in sockets)
+                {
+                    if (!proposals.TryGetValue($"{name}/{s.name}", out var p) || !p.Faulty) continue;
+                    if (tag == "narrow" && p.HasNarrow) { s.localPosition = p.NarrowLocal; changed = true; }
+                    if (tag == "structural" && p.HasStruct)
+                    {
+                        var bone = ship.transform.Find(p.StructBone);
+                        s.SetParent(bone, true);
+                        s.localPosition = p.StructLocal;
+                        changed = true;
+                    }
+                    log.AppendLine($"#   {tag} {name}/{s.name} -> {PathOf(s, ship.transform)} {V(s.localPosition)}");
+                }
+                if (changed)
+                {
+                    Physics.SyncTransforms();
+                    tv.Bind(new Ships.Presentation.ShipView(ship.transform, null, null, null, false, rb, null, () => default));
+                }
+            }
+            if (tag == "renderskin")
+            {
+                var skinArr = (float[])typeof(ThrusterVisuals).GetField("skin", Any).GetValue(tv);
+                for (var i = 0; i < sockets.Length; i++)
+                    if (renderSkin.TryGetValue($"{name}/{sockets[i].name}", out var rs)) skinArr[i] = rs;
+            }
+
+            var poses = new List<(string label, Vector2 demand)> { ("rest", Vector2.zero) };
+            if (wings)
+            {
+                poses.Add(("thrust", new Vector2(1f, 0f)));
+                if ((float)typeof(WingVisuals).GetField("liveSweepDegrees", Any).GetValue(wings) != 0f) poses.Add(("live", Vector2.one));
+                wings.enabled = false;
+            }
+
+            var mask = 0;
+            foreach (var bank in new[] { 0f, 35f, -35f })
+            foreach (var (pose, demand) in poses)
+            {
+                if (wings) typeof(WingVisuals).GetMethod("Apply", Any).Invoke(wings, new object[] { demand });
+                ship.transform.SetPositionAndRotation(home, GamePlane.Rotation * Quaternion.AngleAxis(bank, Vector3.up));
+                for (var f = 0; f < 4; f++) { ForceLit(tv, sockets.Length); yield return null; }
+                ForceLit(tv, sockets.Length);
+                Physics.SyncTransforms();
+
+                cam.transform.SetPositionAndRotation(home - GamePlane.Normal * 60f, GamePlane.Rotation);
+                var tris = Triangles(ship, ref mask);
+                if (!halfHeights.ContainsKey(name)) halfHeights[name] = HalfHeight(tris, cam, home);
+                cam.orthographicSize = halfHeights[name];
+                cam.cullingMask = mask;
+
+                var labels = new StringBuilder();
+                Measure(tag, name, pose, bank, ship, tv, sockets, tris, cam, W, H, labels);
+                if (tag == "before" && pose == "rest" && bank == 0f) Propose(name, ship, tv, sockets, tris, cam, wings);
+
+                var stem = $"{name}-{pose}-bank{(bank > 0 ? "+" : bank < 0 ? "-" : "")}{Mathf.Abs(bank):0}";
+                Shoot(cam, W, H, Path.Combine(outDir, stem + ".png"));
+                File.WriteAllText(Path.Combine(outDir, stem + ".labels.csv"), labels.ToString());
+            }
+            ship.gameObject.SetActive(false);
+        }
+
+        Object.Destroy(template);
+        Object.Destroy(camGo);
+        Object.Destroy(light.gameObject);
+    }
+
+    private static float HalfHeight(List<Tri> tris, Camera cam, Vector3 home)
+    {
+        var r = 0f;
+        foreach (var t in tris)
+            foreach (var p in new[] { t.a, t.b, t.c })
+            {
+                var d = p - home;
+                r = Mathf.Max(r, Mathf.Abs(Vector3.Dot(d, cam.transform.right)), Mathf.Abs(Vector3.Dot(d, cam.transform.up)));
+            }
+        return r * 1.12f;
+    }
+
+    private static void ForceLit(ThrusterVisuals tv, int n)
+    {
+        var until = (float[])typeof(ThrusterVisuals).GetField("litUntil", Any).GetValue(tv);
+        var strength = (float[])typeof(ThrusterVisuals).GetField("litStrength", Any).GetValue(tv);
+        for (var i = 0; i < n; i++) { until[i] = 1e9f; strength[i] = 1f; }
+    }
+
+    private static string F(float v) => float.IsNaN(v) ? "" : v.ToString("F3", Ci);
+    private static string V(Vector3 v) => $"({v.x.ToString("F4", Ci)} {v.y.ToString("F4", Ci)} {v.z.ToString("F4", Ci)})";
+
+    private void Measure(string tag, string name, string pose, float bank, Ship ship, ThrusterVisuals tv, Transform[] sockets, List<Tri> tris,
+        Camera cam, int W, int H, StringBuilder labels)
+    {
+        var cards = (Transform[])typeof(ThrusterVisuals).GetField("cards", Any).GetValue(tv);
+        var skin = (float[])typeof(ThrusterVisuals).GetField("skin", Any).GetValue(tv);
+        var rolls = (bool[])typeof(ThrusterVisuals).GetField("rolls", Any).GetValue(tv);
+        var fwd = cam.transform.forward;
+        for (var i = 0; i < sockets.Length; i++)
+        {
+            var s = sockets[i];
+            var start = cards[i].position;
+            var axis = -cards[i].up;
+            Line(s.position, axis, tris, null, out var sAhead, out var sBehind);
+            Line(start, axis, tris, null, out var tAhead, out var tBehind);
+            var nearest = Nearest(start, tris, out var nearMesh);
+            var sil = Silhouette(start, fwd, tris);
+            var camOver = CamRay(start, fwd, tris);
+            csv.AppendLine(string.Join(",", tag, name, pose, bank.ToString("F0", Ci), s.name, rolls[i] ? "1" : "0",
+                V(s.localPosition), F(skin[i]), V(ship.transform.InverseTransformPoint(start)),
+                F(sAhead), F(sBehind), F(tAhead), F(tBehind), F(nearest), nearMesh, F(sil), camOver ? "1" : "0"));
+            if (tag == "before" && pose == "rest" && bank == 0f && rolls[i])
+                renderSkin[$"{name}/{s.name}"] = !float.IsNaN(sAhead) ? sAhead : !float.IsNaN(sBehind) ? -sBehind : 0f;
+            var p0 = cam.WorldToViewportPoint(start);
+            var p1 = cam.WorldToViewportPoint(start + axis * 0.3f);
+            var pc = cam.WorldToViewportPoint(ship.transform.position);
+            labels.AppendLine(string.Join(",", s.name, (p0.x * W).ToString("F1", Ci), ((1f - p0.y) * H).ToString("F1", Ci),
+                (p1.x * W).ToString("F1", Ci), ((1f - p1.y) * H).ToString("F1", Ci), (pc.x * W).ToString("F1", Ci), ((1f - pc.y) * H).ToString("F1", Ci),
+                F(nearest), F(sil), camOver ? "1" : "0", rolls[i] ? "1" : "0"));
+        }
+    }
+
+    // Faulty strafe sockets: slide the start inward along the jet axis (in the view plane) to the outermost
+    // silhouette edge of the chosen surface set, then drop it onto that surface's camera-facing skin.
+    private void Propose(string name, Ship ship, ThrusterVisuals tv, Transform[] sockets, List<Tri> tris, Camera cam, WingVisuals wings)
+    {
+        if (props.Length == 0) props.AppendLine("prefab,socket,faulty,currentLocal,narrowLocal,narrowRootLocal,structBone,structLocal,structRootLocal");
+        var rolls = (bool[])typeof(ThrusterVisuals).GetField("rolls", Any).GetValue(tv);
+        var fwd = cam.transform.forward;
+        for (var i = 0; i < sockets.Length; i++)
+        {
+            var s = sockets[i];
+            if (rolls[i]) continue;
+            var key = $"{name}/{s.name}";
+            var faulty = Silhouette(s.position, fwd, tris) > FaultGap;
+            var p = new Proposal { Faulty = faulty };
+            proposals[key] = p;
+            if (!faulty) { props.AppendLine($"{name},{s.name},0,{V(s.localPosition)},,,,,"); continue; }
+            var axis = -s.up;
+            var side = Mathf.Sign(ship.transform.InverseTransformPoint(s.position).x);
+            var w = Vector3.zero;
+            if (OnSurface(s.position, axis, fwd, tris, t => !t.wing, out var q, out _))
+            {
+                p.HasNarrow = true;
+                p.NarrowLocal = s.parent.InverseTransformPoint(q);
+            }
+            if (wings && OnSurface(s.position, axis, fwd, tris, t => t.wing && Mathf.Sign(ship.transform.InverseTransformPoint(t.a).x) == side, out w, out var bone))
+            {
+                p.HasStruct = true;
+                p.StructBone = bone;
+                p.StructLocal = ship.transform.Find(bone).InverseTransformPoint(w);
+            }
+            props.AppendLine(string.Join(",", name, s.name, "1", V(s.localPosition),
+                p.HasNarrow ? V(p.NarrowLocal) : "", p.HasNarrow ? V(ship.transform.InverseTransformPoint(s.parent.TransformPoint(p.NarrowLocal))) : "",
+                p.HasStruct ? p.StructBone : "", p.HasStruct ? V(p.StructLocal) : "", p.HasStruct ? V(ship.transform.InverseTransformPoint(w)) : ""));
+        }
+    }
+
+    private static bool OnSurface(Vector3 socket, Vector3 axis, Vector3 fwd, List<Tri> tris, Func<Tri, bool> use, out Vector3 point, out string bone)
+    {
+        point = default; bone = null;
+        var dir = Vector3.ProjectOnPlane(axis, fwd).normalized;
+        var far = socket + dir * 3f;
+        var best = float.MaxValue;
+        Tri hitTri = default;
+        foreach (var t in tris)
+        {
+            if (!use(t)) continue;
+            var a = Flat(t.a, socket, fwd); var b = Flat(t.b, socket, fwd); var c = Flat(t.c, socket, fwd);
+            foreach (var (e0, e1) in new[] { (a, b), (b, c), (c, a) })
+                if (Seg(far, -dir, e0, e1, fwd, out var u) && u < best) { best = u; hitTri = t; }
+        }
+        if (best == float.MaxValue || best > 6f) return false;
+        var edge = far - dir * (best + 0.02f);
+        var top = edge - fwd * 5f;
+        var depth = float.MaxValue;
+        foreach (var t in tris)
+            if (use(t) && Intersect(top, fwd, t.a, t.b, t.c, out var d) && d > 0f && d < depth) { depth = d; if (t.wing) bone = t.bone; }
+        if (depth == float.MaxValue) return false;
+        if (bone == null) bone = hitTri.bone;
+        point = top + fwd * (depth - 0.005f);
+        return true;
+    }
+
+    private static Vector3 Flat(Vector3 p, Vector3 origin, Vector3 fwd) => p - fwd * Vector3.Dot(p - origin, fwd);
+
+    // Ray o + u*d against segment e0-e1, all lying in the plane normal to fwd.
+    private static bool Seg(Vector3 o, Vector3 d, Vector3 e0, Vector3 e1, Vector3 fwd, out float u)
+    {
+        u = 0f;
+        var e = e1 - e0;
+        var n = Vector3.Cross(fwd, e);
+        var den = Vector3.Dot(d, n);
+        if (Mathf.Abs(den) < 1e-9f) return false;
+        u = Vector3.Dot(e0 - o, n) / den;
+        if (u < 0f) return false;
+        var hit = o + d * u;
+        var s = Vector3.Dot(hit - e0, e) / e.sqrMagnitude;
+        return s >= 0f && s <= 1f;
+    }
+
+    private static float Silhouette(Vector3 p, Vector3 fwd, List<Tri> tris)
+    {
+        var best = float.MaxValue;
+        foreach (var t in tris)
+        {
+            var a = Flat(t.a, p, fwd); var b = Flat(t.b, p, fwd); var c = Flat(t.c, p, fwd);
+            if (Vector3.Cross(b - a, c - a).sqrMagnitude < 1e-14f) continue;
+            var q = Closest(p, a, b, c);
+            if (float.IsNaN(q.x)) continue;
+            best = Mathf.Min(best, (q - p).magnitude);
+            if (best < 1e-5f) return 0f;
+        }
+        return best;
+    }
+
+    private static void Line(Vector3 o, Vector3 d, List<Tri> tris, Func<Tri, bool> use, out float ahead, out float behind)
+    {
+        ahead = float.NaN; behind = float.NaN;
+        foreach (var t in tris)
+        {
+            if (use != null && !use(t)) continue;
+            if (!Intersect(o, d, t.a, t.b, t.c, out var u) || Mathf.Abs(u) > 3f) continue;
+            if (u > 1e-4f) ahead = float.IsNaN(ahead) ? u : Mathf.Max(ahead, u);
+            else if (u < -1e-4f) behind = float.IsNaN(behind) ? -u : Mathf.Min(behind, -u);
+        }
+    }
+
+    private static bool CamRay(Vector3 p, Vector3 forward, List<Tri> tris)
+    {
+        foreach (var t in tris)
+            if (Intersect(p, forward, t.a, t.b, t.c, out _)) return true;
+        return false;
+    }
+
+    private static float Nearest(Vector3 p, List<Tri> tris, out string mesh)
+    {
+        var best = float.MaxValue; mesh = "";
+        foreach (var t in tris)
+        {
+            var d = (Closest(p, t.a, t.b, t.c) - p).sqrMagnitude;
+            if (d < best) { best = d; mesh = t.mesh; }
+        }
+        return Mathf.Sqrt(best);
+    }
+
+    private List<Tri> Triangles(Ship ship, ref int mask)
+    {
+        var list = new List<Tri>();
+        foreach (var mf in ship.GetComponentsInChildren<MeshFilter>())
+        {
+            var r = mf.GetComponent<MeshRenderer>();
+            var mesh = mf.sharedMesh;
+            if (!r || !r.enabled || !mesh || mf.name == "RcsJet" || mf.name.Contains("Minimap") || mf.GetComponentInParent<EngineFlame>()) continue;
+            if (!mesh.isReadable) { log.AppendLine($"# unreadable {mf.name}"); continue; }
+            mask |= 1 << mf.gameObject.layer;
+            AddMesh(list, mesh, mf.transform, ship.transform);
+        }
+        foreach (var r in ship.GetComponentsInChildren<Renderer>())
+            if (r.name == "RcsJet" || r.GetComponentInParent<EngineFlame>()) mask |= 1 << r.gameObject.layer;
+        return list;
+    }
+
+    private void AddMesh(List<Tri> list, Mesh mesh, Transform t, Transform root)
+    {
+        var path = PathOf(t, root);
+        var v = mesh.vertices;
+        var tri = mesh.triangles;
+        var wing = path.IndexOf("wing", StringComparison.OrdinalIgnoreCase) >= 0;
+        var bone = wing ? PathOf(t.parent, root) : null;
+        var m = t.localToWorldMatrix;
+        for (var i = 0; i < tri.Length; i += 3)
+            list.Add(new Tri { a = m.MultiplyPoint3x4(v[tri[i]]), b = m.MultiplyPoint3x4(v[tri[i + 1]]), c = m.MultiplyPoint3x4(v[tri[i + 2]]), mesh = path, bone = bone, wing = wing });
+    }
+
+    private static string PathOf(Transform t, Transform root)
+    {
+        var s = t.name;
+        while (t.parent && t.parent != root) { t = t.parent; s = t.name + "/" + s; }
+        return s;
+    }
+
+    private static void Shoot(Camera cam, int w, int h, string path)
+    {
+        var rt = RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        cam.targetTexture = rt;
+        cam.Render();
+        var prev = RenderTexture.active;
+        RenderTexture.active = rt;
+        var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+        tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+        tex.Apply();
+        RenderTexture.active = prev;
+        cam.targetTexture = null;
+        RenderTexture.ReleaseTemporary(rt);
+        File.WriteAllBytes(path, tex.EncodeToPNG());
+        Object.Destroy(tex);
+    }
+
+    private static bool Intersect(Vector3 o, Vector3 d, Vector3 a, Vector3 b, Vector3 c, out float t)
+    {
+        t = 0f;
+        var e1 = b - a; var e2 = c - a;
+        var p = Vector3.Cross(d, e2);
+        var det = Vector3.Dot(e1, p);
+        if (Mathf.Abs(det) < 1e-12f) return false;
+        var inv = 1f / det;
+        var s = o - a;
+        var u = Vector3.Dot(s, p) * inv;
+        if (u < 0f || u > 1f) return false;
+        var q = Vector3.Cross(s, e1);
+        var w = Vector3.Dot(d, q) * inv;
+        if (w < 0f || u + w > 1f) return false;
+        t = Vector3.Dot(e2, q) * inv;
+        return true;
+    }
+
+    private static Vector3 Closest(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
+    {
+        Vector3 ab = b - a, ac = c - a, ap = p - a;
+        float d1 = Vector3.Dot(ab, ap), d2 = Vector3.Dot(ac, ap);
+        if (d1 <= 0f && d2 <= 0f) return a;
+        var bp = p - b; float d3 = Vector3.Dot(ab, bp), d4 = Vector3.Dot(ac, bp);
+        if (d3 >= 0f && d4 <= d3) return b;
+        var vc = d1 * d4 - d3 * d2;
+        if (vc <= 0f && d1 >= 0f && d3 <= 0f) return a + ab * (d1 / (d1 - d3));
+        var cp = p - c; float d5 = Vector3.Dot(ab, cp), d6 = Vector3.Dot(ac, cp);
+        if (d6 >= 0f && d5 <= d6) return c;
+        var vb = d5 * d2 - d1 * d6;
+        if (vb <= 0f && d2 >= 0f && d6 <= 0f) return a + ac * (d2 / (d2 - d6));
+        var va = d3 * d6 - d5 * d4;
+        if (va <= 0f && d4 - d3 >= 0f && d5 - d6 >= 0f) return b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6)));
+        var denom = 1f / (va + vb + vc);
+        return a + ab * (vb * denom) + ac * (vc * denom);
+    }
+}
+#endif
