@@ -411,14 +411,17 @@ namespace Game
                         var arrived = StationArrived.On(kind, index + 1, rigInstance.Player.Damage.Health.Pct);
                         if (arrived != null) moments.Raise(arrived);
                     };
+                    var repairs = session.ActiveSector.Module<RepairStation>();
+                    Action<RepairCall> onRepairCall = call => moments.Raise(new RepairCrewCalled(call, index + 1));
                     var findStations = new FindStation[]
                     {
-                        session.ActiveSector.Module<RepairStation>(),
+                        repairs,
                         session.ActiveSector.Module<ModStation>(),
                         session.ActiveSector.Module<Armory>(),
                     };
                     foreach (var station in findStations)
                         if (station) station.Arrived += onStationArrived;
+                    if (repairs) repairs.CrewCalled += onRepairCall;
                     var sectorMoments = new SectorMoments(moments, faction, spine ? spine.Hunt : null,
                         spine ? spine.Elite : null, spine ? spine.Waves : null, Introduces,
                         factionModule && unlocks.Earned(factionModule.Faction.Unlocks));
@@ -473,6 +476,7 @@ namespace Game
                     }
                     foreach (var station in findStations)
                         if (station) station.Arrived -= onStationArrived;
+                    if (repairs) repairs.CrewCalled -= onRepairCall;
                     sectorMoments.Dispose();
                     closeCalls?.Dispose();
                     tutorial?.End();

@@ -37,10 +37,15 @@ namespace Tests.PlayMode.Sectors
 
         private readonly List<Object> _created = new();
         private readonly List<string> _beats = new();
+        private readonly List<RepairCall> _calls = new();
         private ObjectiveService _objectives;
         private Sector _sector;
         private float alarmAt;
         private SectorEntry _row;
+        private Ship _hero;
+        private SectorHunt _hunt;
+        private WaveDirector _director;
+        private RepairStation _module;
 
         [SetUp]
         public override void SetUp()
@@ -61,6 +66,7 @@ namespace Tests.PlayMode.Sectors
                 if (item) Object.DestroyImmediate(item);
             _created.Clear();
             _beats.Clear();
+            _calls.Clear();
             base.TearDown();
         }
 
@@ -355,6 +361,263 @@ namespace Tests.PlayMode.Sectors
             Assert.AreEqual(2, _beats.Count, "Relighting raises no second arrival.");
         }
 
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator AFullArrival_StartsItsVisitOnTheFirstDamage_AndToppingOut_EndsRepairsForTheOpening()
+        {
+            yield return Place(supply: 1f);
+            var station = _module.Stations[0];
+
+            yield return FlyTo(station.Position);
+            Assert.AreEqual(new[] { "arrived Repair", "claimed Repair" }, _beats, "a healthy arrival keeps its first arrival");
+            Assert.AreEqual(1f, station.SupplyLeft, "a healthy arrival uses nothing");
+
+            _hero.Damage.Health.SetFraction(.9f);
+            yield return WaitSeconds(Full, 2f);
+            Assert.IsTrue(Full(), "damage while parked starts the visit");
+            Assert.AreEqual(.9f, station.SupplyLeft, 1e-3f);
+            CollectionAssert.AreEqual(new[] { RepairCallReason.VisitComplete }, Reasons());
+
+            _hero.Damage.Health.SetFraction(.5f);
+            yield return FlyTo(Away(station));
+            yield return FlyTo(station.Position);
+            Assert.AreEqual(.5f, _hero.Damage.Health.Pct, 1e-4f,
+                "a topped-out visit repairs no more this opening, even after flying back in");
+            Assert.AreEqual(1, _calls.Count);
+
+            Drive(_module.Teardown(Context(_hero)));
+            Assert.IsFalse(_calls[0].Due, "a torn-down sector's calls are never said");
+        }
+
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator FlyingOut_EndsTheVisitSilently_AndOnlyALaterOpeningRepairsAgain()
+        {
+            var hero = SpawnHero();
+            var hunt = NewHunt(hero);
+            var director = NewDirector();
+            var module = NewStation(repairPerSecond: .5f, supply: 1f, hunt, director: director);
+            Drive(module.Setup(Context(hero)));
+            var station = module.Stations[0];
+            yield return null;
+            yield return null;
+
+            hero.Damage.Health.SetFraction(.2f);
+            yield return FlyTo(hero, station.Position);
+            yield return null;
+            Assert.Greater(hero.Damage.Health.Pct, .2f, "test premise: the visit started");
+
+            yield return FlyTo(hero, Away(station));
+            hero.Damage.Health.SetFraction(.3f);
+            yield return FlyTo(hero, station.Position);
+            yield return null;
+            Assert.AreEqual(.3f, hero.Damage.Health.Pct, 1e-4f, "flying out ended the visit for this opening");
+            Assert.IsEmpty(_calls, "flying out is silent");
+
+            ShipTestFactory.MoveKinematicShip(hero, Away(station));
+            yield return new WaitForFixedUpdate();
+            RaiseAlarm(hunt);
+            ReleaseHunt(hunt);
+            yield return null;
+            Assert.IsFalse(station.Lit.activeSelf);
+            Assert.IsEmpty(_calls, "a pilot flying out as the wave closes the cradle gets no interruption call");
+            yield return FlyTo(hero, station.Position);
+            yield return null;
+            CollectionAssert.AreEqual(new[] { RepairCallReason.WaveClosed }, Reasons());
+
+            director.Advance(41f);
+            director.Observe(41f, 0);
+            yield return null;
+            Assert.IsTrue(station.Lit.activeSelf, "test premise: the lull reopens the cradle");
+            Assert.AreEqual(.3f, hero.Damage.Health.Pct, 1e-4f,
+                "flying in while dark cannot reserve the next repair visit");
+
+            yield return FlyTo(hero, Away(station));
+            yield return FlyTo(hero, station.Position);
+            yield return null;
+            Assert.Greater(hero.Damage.Health.Pct, .3f, "a pilot who was away gets a new visit in a later opening");
+        }
+
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator AVisitTheWaveCloses_IsCalledOut_AndParkingThroughTheReopening_RepairsNothingUntilAFreshEntry()
+        {
+            yield return Place(supply: 1f, hunted: true, lulls: true);
+            var station = _module.Stations[0];
+            _hero.Damage.Health.SetFraction(.2f);
+            yield return FlyTo(station.Position);
+            Assert.Greater(_hero.Damage.Health.Pct, .2f, "test premise: the visit started");
+
+            yield return Close();
+            CollectionAssert.AreEqual(new[] { RepairCallReason.WaveInterrupted }, Reasons());
+            Assert.IsTrue(_calls[0].Due, "the pilot is still in the cradle");
+            var hull = _hero.Damage.Health.Pct;
+
+            _director.Advance(41f);
+            _director.Observe(41f, 0);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(station.Lit.activeSelf, "test premise: the lull reopens the cradle");
+            Assert.AreEqual(hull, _hero.Damage.Health.Pct, 1e-4f, "parking through the reopening heals nothing");
+            Assert.AreEqual(1, _calls.Count, "the reopening says nothing");
+
+            yield return FlyTo(Away(station));
+            yield return FlyTo(station.Position);
+            Assert.Greater(_hero.Damage.Health.Pct, hull, "a fresh entry in the later opening starts a new visit");
+        }
+
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator FlyingInAsTheCradleReopens_IsAFreshEntry()
+        {
+            yield return Place(supply: 1f, hunted: true, lulls: true);
+            var station = _module.Stations[0];
+            _hero.Damage.Health.SetFraction(.9f);
+            yield return FlyTo(station.Position);
+            yield return WaitSeconds(Full, 2f);
+            CollectionAssert.AreEqual(new[] { RepairCallReason.VisitComplete }, Reasons(), "test premise: the visit is used");
+            yield return FlyTo(Away(station));
+            yield return Close();
+
+            ShipTestFactory.MoveKinematicShip(_hero, station.Position);
+            yield return new WaitForFixedUpdate();
+            _director.Advance(41f);
+            _director.Observe(41f, 0);
+            yield return null;
+            Assert.IsTrue(station.Lit.activeSelf, "test premise: the lull reopens the cradle");
+            Assert.AreEqual(1, _calls.Count, "flying in as it reopens is no fly-in to a closed cradle");
+
+            _hero.Damage.Health.SetFraction(.5f);
+            yield return null;
+            yield return null;
+            Assert.Greater(_hero.Damage.Health.Pct, .5f, "the fresh entry starts a new visit on the first damage");
+        }
+
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator FlyingIntoAClosedCradle_IsCalledOutOncePerFlyIn_AndStopsBeingDueOnLeaving()
+        {
+            yield return Place(supply: 1f, hunted: true);
+            var station = _module.Stations[0];
+            yield return Close();
+            Assert.IsEmpty(_calls, "no announcement to a pilot away from the cradle");
+
+            _hero.Damage.Health.SetFraction(.5f);
+            yield return FlyTo(station.Position);
+            for (var i = 0; i < 5; i++)
+                yield return null;
+            CollectionAssert.AreEqual(new[] { RepairCallReason.WaveClosed }, Reasons(), "one call per fly-in, not per frame");
+            Assert.IsTrue(_calls[0].Due);
+            Assert.AreEqual(.5f, _hero.Damage.Health.Pct, 1e-4f, "a closed cradle repairs nothing");
+
+            yield return FlyTo(Away(station));
+            Assert.IsFalse(_calls[0].Due, "a fly-in line is not said once the pilot has left");
+            yield return FlyTo(station.Position);
+            CollectionAssert.AreEqual(new[] { RepairCallReason.WaveClosed, RepairCallReason.WaveClosed }, Reasons());
+        }
+
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator TwoCradles_EachKeepItsOwnVisitAndStock()
+        {
+            UnityEngine.Random.InitState(1319);
+            yield return Place(supply: 1f, count: 2);
+            var first = _module.Stations[0];
+            var second = _module.Stations[1];
+
+            _hero.Damage.Health.SetFraction(.8f);
+            yield return FlyTo(first.Position);
+            yield return WaitSeconds(Full, 2f);
+            CollectionAssert.AreEqual(new[] { RepairCallReason.VisitComplete }, Reasons());
+
+            _hero.Damage.Health.SetFraction(.5f);
+            yield return FlyTo(second.Position);
+            Assert.Greater(_hero.Damage.Health.Pct, .5f, "the other cradle's visit is its own");
+            Assert.AreEqual(1f, second.SupplyLeft + (_hero.Damage.Health.Pct - .5f), 1e-3f, "it draws on its own stock");
+            Assert.AreEqual(.8f, first.SupplyLeft, 1e-3f, "the first cradle's stock is untouched");
+        }
+
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator TheLastPlateUnseen_LeavesTheNextFlyInNeutral_ThenOneGrumbleAfterTheReadingIsSharedByLingeringAndReturning()
+        {
+            yield return Place(supply: .5f);
+            var station = _module.Stations[0];
+            _hero.Damage.Health.SetFraction(.5f);
+            yield return FlyTo(station.Position);
+            yield return WaitSeconds(() => station.Spent, 3f);
+            Assert.IsTrue(Full(), "test premise: the last plate tops the hull out");
+            yield return WaitSeconds(() => _calls.Count > 1, 1f);
+            CollectionAssert.AreEqual(new[] { RepairCallReason.LastPlate }, Reasons(),
+                "only the last plate is called, and unshown it earns no grumble");
+
+            yield return FlyTo(Away(station));
+            yield return FlyTo(station.Position);
+            Assert.AreEqual(RepairCallReason.ArrivedEmpty, _calls[1].Reason,
+                "never shown the dry line, the pilot gets the neutral one");
+
+            const float read = 1f;
+            _calls[1].Heard(read);
+            yield return FlyTo(Away(station));
+            yield return FlyTo(station.Position);
+            Assert.AreEqual(2, _calls.Count, "a pilot back before reading the line is not scolded");
+
+            var enteredAt = Time.time;
+            yield return WaitSeconds(() => _calls.Count > 2, read + RepairStation.DepartSeconds + 2f);
+            Assert.AreEqual(RepairCallReason.LingeringEmpty, _calls[2].Reason);
+            Assert.GreaterOrEqual(Time.time - enteredAt, read + RepairStation.DepartSeconds - .1f,
+                "the grumble waits out the reading and a moment to fly off");
+
+            yield return FlyTo(Away(station));
+            Assert.IsFalse(_calls[2].Due, "a deferred linger is not said once the pilot has left");
+            yield return FlyTo(station.Position);
+            Assert.AreEqual(RepairCallReason.ReturnedEmpty, _calls[3].Reason,
+                "the unshown linger left the grumble for a return");
+            _calls[3].Heard(read);
+
+            yield return FlyTo(Away(station));
+            yield return FlyTo(station.Position);
+            yield return WaitSeconds(() => _calls.Count > 4, read + RepairStation.DepartSeconds + 1f);
+            Assert.AreEqual(4, _calls.Count, "after the one grumble the crew goes quiet");
+        }
+
+        private IEnumerator Place(float supply, bool hunted = false, bool lulls = false, int count = 1)
+        {
+            _hero = SpawnHero();
+            _hunt = hunted ? NewHunt(_hero) : null;
+            _director = lulls ? NewDirector() : null;
+            _module = NewStation(repairPerSecond: .5f, supply, _hunt, count, count > 1 ? Spacing : 0f, _director);
+            Drive(_module.Setup(Context(_hero)));
+            yield return null;
+            yield return null;
+        }
+
+        private IEnumerator Close()
+        {
+            RaiseAlarm(_hunt);
+            ReleaseHunt(_hunt);
+            yield return null;
+        }
+
+        private IEnumerator FlyTo(Vector3 point)
+        {
+            yield return FlyTo(_hero, point);
+            yield return null;
+        }
+
+        private RepairCallReason[] Reasons() => _calls.Select(call => call.Reason).ToArray();
+
+        private bool Full() => _hero.Damage.Health.Pct >= 1f - 1e-4f;
+
+        private static Vector3 Away(RepairStation.Station station) => station.Position + GamePlane.Right * 100f;
+
+        private static IEnumerator FlyTo(Ship hero, Vector3 point)
+        {
+            ShipTestFactory.MoveKinematicShip(hero, point);
+            yield return new WaitForFixedUpdate();
+            yield return null;
+        }
+
         private Ship SpawnHero() =>
             Track(ShipTestFactory.CreateKinematicPrimitiveShipAt(Vector2.zero).gameObject).GetComponent<Ship>();
 
@@ -408,6 +671,7 @@ namespace Tests.PlayMode.Sectors
             station.Configure(feel, Distance, hunt, spacing, director);
             station.Arrived += kind => _beats.Add($"arrived {kind}");
             station.FindClaimed += kind => _beats.Add($"claimed {kind}");
+            station.CrewCalled += _calls.Add;
             return station;
         }
 

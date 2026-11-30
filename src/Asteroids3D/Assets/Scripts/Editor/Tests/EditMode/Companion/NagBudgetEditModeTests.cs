@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using Game.Companion;
+using Game.Moments;
 using NUnit.Framework;
 using UI.Comms;
 using UnityEngine;
@@ -24,7 +26,7 @@ namespace Tests.EditMode.Companion
         private static CommMessage M(string text) => new CommMessage("Companion", Color.white, text);
 
         private string Speak(float now, bool canSpeak = true) =>
-            budget.TryTake(now, canSpeak, out var line) ? line.Text : null;
+            budget.TryTake(now, canSpeak, out var line, out _) ? line.Text : null;
 
         [Test]
         public void LineInsideTheInterval_IsDropped()
@@ -163,6 +165,57 @@ namespace Tests.EditMode.Companion
             budget.Offer(M("must"), mustSay: true, now: 1f, null);
             Assert.AreEqual("must", Speak(1f));
             Assert.IsNull(Speak(feel.HoldFor(M("open").Plain)), "taking the must-say drops the armed follow-up");
+        }
+
+        [Test]
+        public void ShownLine_HandsBackItsMoment()
+        {
+            var crew = new Crew();
+            budget.Offer(M("crew"), mustSay: false, now: 0f, null, crew);
+
+            Assert.IsTrue(budget.TryTake(0f, true, out _, out var heard));
+            Assert.AreSame(crew, heard);
+        }
+
+        [Test]
+        public void SupersededLine_NeverHandsBackItsMoment()
+        {
+            budget.Offer(M("crew"), mustSay: false, now: 0f, null, new Crew());
+            budget.Offer(M("must"), mustSay: true, now: .1f, null);
+
+            Assert.IsTrue(budget.TryTake(.1f, true, out var line, out var heard));
+            Assert.AreEqual("must", line.Text);
+            Assert.IsNull(heard, "the replacing line carries no moment of its own");
+        }
+
+        [Test]
+        public void StaleLine_NeverHandsBackItsMoment()
+        {
+            budget.Offer(M("crew"), mustSay: false, now: 0f, null, new Crew());
+            Assert.IsNull(Speak(0f, canSpeak: false));
+
+            Assert.IsFalse(budget.TryTake(feel.StaleSeconds + .1f, true, out _, out var heard));
+            Assert.IsNull(heard);
+        }
+
+        [Test]
+        public void LineNoLongerDue_IsDroppedSilently()
+        {
+            var crew = new Crew { Due = false };
+            budget.Offer(M("crew"), mustSay: false, now: 0f, null, crew);
+
+            Assert.IsNull(Speak(0f));
+            crew.Due = true;
+            Assert.IsNull(Speak(.1f), "a dropped line never comes back");
+        }
+
+        private sealed class Crew : IHeardMoment
+        {
+            public bool Due = true;
+            public string Slot => "test";
+            public IReadOnlyDictionary<string, string> Facts { get; } = new Dictionary<string, string>();
+            public bool StillDue => Due;
+            public void Heard(float readSeconds) { }
         }
     }
 }

@@ -15,7 +15,8 @@ namespace Game.Companion
     /// sector's first speaks only when the later-wave roll lands. The exchange comes from the line file's
     /// rows for the moment's line slot and faction; each line is filled from the facts, prefixed with who
     /// speaks it in that speaker's colour (the moment's faction colour for an enemy), and offered to the
-    /// nag budget. A line the budget lets through shows on the comm line. Built once per session; each run
+    /// nag budget. A line the budget lets through shows on the comm line, and a moment that must know its
+    /// opener showed is told how long it holds. Built once per session; each run
     /// hands it the moment stream. With debug labels on, a moment with no matching line speaks a bracketed
     /// label of its id and facts instead of staying silent, prefixed the same way. Outside a run, where the
     /// comm line is hidden, <see cref="SpeakNow"/> puts a moment's opening line straight on another comm line.
@@ -87,7 +88,7 @@ namespace Game.Companion
                 if (!debugLabels) return;
                 var speaker = slot.SpokenBy;
                 budget.Offer(new CommMessage(speaker, SpeakerColor(speaker, slot, moment), DebugLabel(moment)),
-                    slot.MustSay, Time.unscaledTime, null);
+                    slot.MustSay, Time.unscaledTime, null, moment as IHeardMoment);
                 TrySpeak();
                 return;
             }
@@ -98,7 +99,7 @@ namespace Game.Companion
 
             var first = Spoken(picked[0], slot, moment);
             var second = picked.Count > 1 ? Spoken(picked[1], slot, moment) : (CommMessage?)null;
-            budget.Offer(first, slot.MustSay, Time.unscaledTime, second);
+            budget.Offer(first, slot.MustSay, Time.unscaledTime, second, moment as IHeardMoment);
             TrySpeak();
         }
 
@@ -140,8 +141,10 @@ namespace Game.Companion
 
         private void TrySpeak()
         {
-            if (budget.TryTake(Time.unscaledTime, canSpeak(), out var line))
-                display.Show(line, feel.HoldFor(line.Plain), feel.FadeSeconds);
+            if (!budget.TryTake(Time.unscaledTime, canSpeak(), out var line, out var shown)) return;
+            var hold = feel.HoldFor(line.Plain);
+            display.Show(line, hold, feel.FadeSeconds);
+            shown?.Heard(hold);
         }
 
         private void OnDestroy()

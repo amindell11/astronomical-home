@@ -19,8 +19,8 @@ namespace Substrate.Sectors.Elements.Stations
     /// placed point. On the first tick each shows, marked as a find, until it closes: when its supply is spent, or
     /// when the sector's hunt releases. The release spends the supply unless the kind keeps it and opens
     /// again. A sector with no hunt keeps them live. The arrival events are plain C#, raised once per
-    /// station on its first arrival. A kind supplies only
-    /// its effect: what a live station gives the hero sitting in it, drawn from that station's supply.
+    /// station on its first arrival. A kind supplies its effect: what a live station gives the hero sitting
+    /// in it, drawn from that station's supply. It may also watch every shown station, dark ones included.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1319
     /// </summary>
     public abstract class FindStation : SectorModule
@@ -73,6 +73,9 @@ namespace Substrate.Sectors.Elements.Stations
 
         /// <summary>The hero sits in a live station this tick, after its arrival events.</summary>
         protected abstract void Visit(Station station, Ship hero, float deltaTime);
+
+        /// <summary>Every shown station each tick, dark ones too, after any closing or reopening.</summary>
+        protected virtual void Watch(Station station, float deltaTime) { }
 
         protected void CheckDress(SectorEntry row, int count)
         {
@@ -167,14 +170,13 @@ namespace Substrate.Sectors.Elements.Stations
             var open = Open;
             foreach (var station in stations)
             {
-                if (station.Spent) continue;
-                if (!open)
+                if (!station.Spent)
                 {
-                    if (!station.Closed) CloseStation(station);
-                    continue;
+                    if (!open && !station.Closed) CloseStation(station);
+                    else if (open && station.Closed) station.Reopen(MarkFind(station));
                 }
-
-                if (station.Closed) station.Reopen(MarkFind(station));
+                Watch(station, deltaTime);
+                if (station.Spent || !open) continue;
 
                 var entered = station.Zone.IsPlayerInZone && !station.Inside;
                 station.Inside = station.Zone.IsPlayerInZone;
