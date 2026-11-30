@@ -105,8 +105,8 @@ namespace Substrate.Sectors.Elements.Stations.Visual
         private void Update()
         {
             var t = driftSeed + Time.time / feel.driftSeconds;
-            transform.localPosition = restPosition + feel.driftUnits * Wander(t, 0f);
-            transform.localRotation = restRotation * Quaternion.Euler(feel.driftDegrees * Wander(t, 50f));
+            transform.localPosition = restPosition + feel.driftUnits * PlacedWander.At(t, 0f);
+            transform.localRotation = restRotation * Quaternion.Euler(feel.driftDegrees * PlacedWander.At(t, 50f));
 
             var dark = !body.Lit.activeSelf;
             power = Mathf.MoveTowards(power, dark ? 0f : 1f, Time.deltaTime / feel.coastSeconds);
@@ -129,11 +129,6 @@ namespace Substrate.Sectors.Elements.Stations.Visual
                     Paint(lamps[j], dark, factor);
             }
         }
-
-        private static Vector3 Wander(float t, float lane) => new(
-            Mathf.PerlinNoise(t, lane) * 2f - 1f,
-            Mathf.PerlinNoise(t, lane + 17f) * 2f - 1f,
-            Mathf.PerlinNoise(t, lane + 31f) * 2f - 1f);
 
         private CachedLight[] Cache(Renderer[] renderers, string kind)
         {

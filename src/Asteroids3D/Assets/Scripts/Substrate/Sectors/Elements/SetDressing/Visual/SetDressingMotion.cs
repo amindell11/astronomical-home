@@ -67,8 +67,8 @@ namespace Substrate.Sectors.Elements.SetDressing.Visual
         private void Update()
         {
             var t = seed + Time.time / feel.driftSeconds;
-            model.localPosition = restPosition + feel.driftUnits * Wander(t, 0f);
-            model.localRotation = restRotation * Quaternion.Euler(feel.driftDegrees * Wander(t, 50f));
+            model.localPosition = restPosition + feel.driftUnits * PlacedWander.At(t, 0f);
+            model.localRotation = restRotation * Quaternion.Euler(feel.driftDegrees * PlacedWander.At(t, 50f));
 
             var swing = Time.time / feel.swaySeconds;
             for (var i = 0; i < looseParts.Length; i++)
@@ -85,10 +85,5 @@ namespace Substrate.Sectors.Elements.SetDressing.Visual
                 }
             }
         }
-
-        private static Vector3 Wander(float t, float lane) => new(
-            Mathf.PerlinNoise(t, lane) * 2f - 1f,
-            Mathf.PerlinNoise(t, lane + 17f) * 2f - 1f,
-            Mathf.PerlinNoise(t, lane + 31f) * 2f - 1f);
     }
 }
