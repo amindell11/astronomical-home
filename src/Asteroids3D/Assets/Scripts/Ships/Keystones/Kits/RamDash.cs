@@ -104,8 +104,9 @@ namespace Ships.Keystones.Kits
         public int BracedHits { get; private set; }
         public Vector3 LastBracedPoint { get; private set; }
 
-        /// <summary>With Battering ram held, the contact point of each rock the live ram shatters.</summary>
         public event Action<Vector3> Contacted;
+
+        /// <summary>With Battering ram held, the contact point of each rock the live ram shatters.</summary>
         public event Action<Vector3> BatteredThrough;
         public bool Braking => brakeStepsLeft != -1;
         public bool Bracing => Braking || RamLive;
