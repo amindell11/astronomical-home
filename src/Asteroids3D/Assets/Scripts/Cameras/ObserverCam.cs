@@ -18,7 +18,7 @@ namespace Cameras
     /// Fits all active ships when unlocked or without a subject.
     /// Manual framing remains available after the last ship deactivates.
     /// Shakes its view on the subject's hits, death, own shakes and nearby blasts without moving its transform.
-    /// Holds the rendered world briefly on its subject's visible heavy impacts.
+    /// Holds the rendered world briefly on its subject's visible Concussion detonations.
     /// While the player's kit raises their speed cap, the view pops out to the full overspeed width
     /// and comes straight back when it ends.
     /// </summary>

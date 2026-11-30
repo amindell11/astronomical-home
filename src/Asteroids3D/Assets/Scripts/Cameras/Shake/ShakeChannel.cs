@@ -5,7 +5,7 @@ using Object = UnityEngine.Object;
 namespace Cameras.Shake
 {
     /// <summary>
-    /// Carries a ship's shakes and heavy impacts to its flight camera. The canopy also listens for shakes.
+    /// Carries a ship's shakes and Concussion detonations to its flight camera. The canopy also listens for shakes.
     /// </summary>
     public sealed class ShakeChannel
     {

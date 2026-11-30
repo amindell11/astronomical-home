@@ -7,6 +7,13 @@ namespace Cameras
     /// </summary>
     public static class CameraUtils
     {
+        internal static bool InView(Camera camera, Vector3 world)
+        {
+            var view = camera.WorldToViewportPoint(world);
+            return view.z >= camera.nearClipPlane && view.z <= camera.farClipPlane &&
+                view.x is >= 0f and <= 1f && view.y is >= 0f and <= 1f;
+        }
+
         /// <summary>
         /// Computes the center point of an axis-aligned bounding box.
         /// </summary>

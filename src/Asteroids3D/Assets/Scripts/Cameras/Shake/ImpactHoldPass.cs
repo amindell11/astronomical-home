@@ -57,12 +57,7 @@ namespace Cameras.Shake
         {
             if (contactFrame != Time.frameCount) return false;
             foreach (var point in contacts)
-            {
-                var viewport = camera.WorldToViewportPoint(point);
-                if (viewport.z >= camera.nearClipPlane && viewport.z <= camera.farClipPlane &&
-                    viewport.x >= 0f && viewport.x <= 1f && viewport.y >= 0f && viewport.y <= 1f)
-                    return true;
-            }
+                if (CameraUtils.InView(camera, point)) return true;
             return false;
         }
 

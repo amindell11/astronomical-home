@@ -30,6 +30,7 @@ using Substrate.Sectors.Factions;
 using Substrate.Sessions;
 using Ships;
 using Ships.Command;
+using Ships.Keystones.Kits;
 using Ships.Loadout;
 using Ships.Weapons;
 using UI;
@@ -404,6 +405,9 @@ namespace Game
                     var armoryPicks = 0;
                     var caches = presentation && rigInstance ? session.ActiveSector.Module<BeaconCache>() : null;
                     var cachesClaimed = 0;
+                    var ramStop = presentation && rigInstance && rigInstance.Player.Keystone is RamDash ram &&
+                        SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null
+                        ? new RamHitStop(ram, observer, clock) : null;
                     var closeCalls = rigInstance
                         ? new CloseCallWatch(rigInstance.Player.Damage.Health, moments, index + 1) : null;
                     Action<StationKind> onStationArrived = kind =>
@@ -475,6 +479,7 @@ namespace Game
                         if (station) station.Arrived -= onStationArrived;
                     sectorMoments.Dispose();
                     closeCalls?.Dispose();
+                    ramStop?.Dispose();
                     tutorial?.End();
                     if (shutdownRequested) yield break;
                     CloseOpenSector();

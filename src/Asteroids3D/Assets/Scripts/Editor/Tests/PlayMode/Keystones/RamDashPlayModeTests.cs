@@ -5,6 +5,8 @@ using Asteroids;
 using Asteroids.Fragnetics;
 using Asteroids.Spawning;
 using Damage;
+using Game;
+using Game.Player;
 using Loot;
 using NUnit.Framework;
 using Ships;
@@ -112,7 +114,7 @@ namespace Tests.PlayMode.Keystones
             target = Object.Instantiate(TestAssets.Load<Ship>(VanguardPath), Nose * 4.5f, GamePlane.PlanePose(GamePlane.Normal, -Nose));
             target.Initialize(1, 0, Projectiles);
             var impacts = new List<Vector3>();
-            bulwark.Shake.Impacted += impacts.Add;
+            ram.Contacted += impacts.Add;
             var hits = new List<AppliedDamage>();
             target.Damage.OnDamaged += hits.Add;
             yield return new WaitForFixedUpdate();
@@ -130,6 +132,57 @@ namespace Tests.PlayMode.Keystones
             Assert.That(Vector3.Dot(target.Rigidbody.linearVelocity, Nose), Is.GreaterThan(5f),
                 "the ram knocks the target back");
             Assert.That(ram.PaidActivations, Is.EqualTo(1), "landing on a ship pays");
+        }
+
+        [UnityTest]
+        public IEnumerator PlayerRam_StopsBothShipsAtVisibleContact_ThenReleasesRecoil([Values] bool visible)
+        {
+            yield return SpawnBulwark();
+            target = Object.Instantiate(TestAssets.Load<Ship>(VanguardPath), Nose * 4.5f, GamePlane.PlanePose(GamePlane.Normal, -Nose));
+            target.Initialize(1, 0, Projectiles);
+
+            var observer = TestAssets.NewObserverCam();
+            spawned.Add(observer.gameObject);
+            observer.SetSubject(bulwark.transform, bulwark.Rigidbody, newHull: bulwark);
+            var center = visible ? Vector2.zero : new Vector2(500f, 0f);
+            observer.transform.position = GamePlane.PlanePointToWorld(center) - GamePlane.Normal * 10f;
+            observer.SetManualCenter(center);
+            var clock = new ClockStops();
+            using var stop = new RamHitStop(ram, observer, clock);
+            var stoppedAtContact = false;
+            double contactTime = 0;
+            ram.Contacted += _ =>
+            {
+                stoppedAtContact = clock.Stopped;
+                contactTime = Time.realtimeSinceStartupAsDouble;
+            };
+
+            bulwark.Movement.Drive(new PilotCommand { boost = 1f });
+            yield return new WaitForFixedUpdate();
+            bulwark.Movement.Drive(default);
+            var deadline = Time.realtimeSinceStartupAsDouble + 5;
+            while (ram.Hits == 0 && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
+            Assert.That(ram.Hits, Is.EqualTo(1));
+            Assert.That(stoppedAtContact, Is.EqualTo(visible));
+            if (!visible) yield break;
+
+            var fixedAtHit = Time.fixedTimeAsDouble;
+            var rammerAtHit = bulwark.Rigidbody.position;
+            var targetAtHit = target.Rigidbody.position;
+            Assert.That(clock.Stopped, Is.True);
+            while (clock.Stopped && Time.realtimeSinceStartupAsDouble < deadline)
+            {
+                Assert.That(Time.fixedTimeAsDouble, Is.EqualTo(fixedAtHit));
+                Assert.That(bulwark.Rigidbody.position, Is.EqualTo(rammerAtHit));
+                Assert.That(target.Rigidbody.position, Is.EqualTo(targetAtHit));
+                yield return null;
+            }
+            Assert.That(clock.Stopped, Is.False);
+            Assert.That(Time.realtimeSinceStartupAsDouble - contactTime, Is.GreaterThanOrEqualTo(.09));
+
+            for (var i = 0; i < 3; i++) yield return new WaitForFixedUpdate();
+            Assert.That(Time.fixedTimeAsDouble, Is.GreaterThan(fixedAtHit));
+            Assert.That(Vector3.Dot(target.Rigidbody.position - targetAtHit, Nose), Is.GreaterThan(0f));
         }
 
         [UnityTest]
