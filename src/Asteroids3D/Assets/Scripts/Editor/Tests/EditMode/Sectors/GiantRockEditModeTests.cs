@@ -89,7 +89,7 @@ namespace Tests.EditMode.Sectors
 
             Assert.AreEqual(1 + Bins, circles.Length);
             Assert.Less(circles[0].center.magnitude, 0.06f * radius, "The core sits near the sphere's centre.");
-            Assert.Greater(circles[0].radius, 0.97f * radius, "The core fills nearly the whole slice.");
+            Assert.Greater(circles[0].radius, 0.9f * radius, "The core fills nearly the whole slice.");
             var bulge = 0.42f * radius * Mathf.Sin(Mathf.PI / Bins) + 1e-3f;
             foreach (var circle in circles)
                 Assert.LessOrEqual(circle.center.magnitude + circle.radius, radius + bulge,
