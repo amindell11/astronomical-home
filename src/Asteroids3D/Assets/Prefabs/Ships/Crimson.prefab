@@ -389,9 +389,9 @@ PrefabInstance:
     - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}
       propertyPath: hangarDescription
-      value: "Crimson pilots like the far side of an enemy\u2019s guns. This thin-skinned
-        interceptor can get there sideways.\n\nBlink past the target and keep your
-        drift. You can turn to fire on the way out."
+      value: "Thin-skinned interceptor that turns on a dime and thrives in quick
+        hit-and-runs.\n\nHer shield won\u2019t soak many hits but it recovers in
+        a blink (no pun intended)"
       objectReference: {fileID: 0}
     - target: {fileID: 7501917339619365639, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}
