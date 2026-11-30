@@ -1,8 +1,10 @@
 using System.Collections;
 using Damage;
+using Game.Preview.Flight;
 using Ships;
 using Ships.Registry;
 using Substrate.Sectors.Elements.Phases;
+using Substrate.Services.Units;
 using Substrate.Sessions;
 using UnityEngine;
 
@@ -11,8 +13,8 @@ namespace Game.Preview
     /// <summary>
     /// The one home for staging a game state through its real cause, shared by preview subjects and
     /// capture scenarios: damage goes through the ship's own damage path, a run starts in the game
-    /// host's order, and a sector loads through the session. Nothing here sets a runtime component's
-    /// state directly.
+    /// host's order, a sector loads through the session, and a flown ship moves on pilot commands.
+    /// Nothing here sets a runtime component's state directly.
     /// </summary>
     public static class StagedMoments
     {
@@ -29,6 +31,15 @@ namespace Game.Preview
         {
             ship.Damage.SetInvulnerability(0f);
             for (var i = 0; i < 8 && ship.Damage.Health.CurrentValue > 0f; i++) Hit(ship, 99999f);
+        }
+
+        // The ship clones the template pilot, so the template can go once it spawns.
+        public static Ship Fly(IUnitService units, Ship template, int team, Vector3 position, Quaternion rotation)
+        {
+            var holder = new GameObject("Scripted pilot template");
+            var ship = units.SpawnShip(template, holder.AddComponent<ScriptedPilot>(), team, position, rotation, null);
+            Object.Destroy(holder);
+            return ship;
         }
 
         public static IEnumerator StartRun(Session session, PlayerRig rig, int sector)

@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c08642584fddb248972193db6e202e5, type: 3}
+  m_Name: RcsJetFeel
+  m_EditorClassIdentifier: 
+  material: {fileID: 2100000, guid: 0746d842412e26646b6b8576d1843902, type: 2}
+  frameLength: 0.5
+  rollWidthScale: 1
+  rollTilt: 20
+  length: 0.64
+  width: 0.8
+  nozzle: 0.26
+  flareCurve: 0.65
+  endRound: 0.48
+  headRound: 0.06
+  notches: 3
+  notchDepth: 0.3
+  wisp: 1
+  midWidth: 0.6
+  midLength: 0.76
+  coreWidth: 0.27
+  coreLength: 0.36
+  rimShade: 0.58
+  rimAlpha: 0.3
+  midAlpha: 0.52
+  coreAlpha: 0.7
+  tailFade: 0.95
+  softness: 0
+  hazeEdge: 0.6
+  hazeTailStart: 0.3
+  coreMinPixels: 1.2
+  glow: 0.17
+  glowRadius: 7
+  endOnBoost: 0.5
+  framesPerSecond: 12
+  frames: 8
+  randomOrder: 1
+  lengthWobble: 0.17
+  widthWobble: 0.13
+  igniteTime: 0.04
+  cutoffTime: 0.22
