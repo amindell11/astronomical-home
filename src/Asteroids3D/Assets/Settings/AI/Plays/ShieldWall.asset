@@ -15,6 +15,10 @@ MonoBehaviour:
   readDelay: 0.5
   reformSeconds: 2.5
   searchSpacing: 8
+  minMinions: 2
+  brawlSeconds: 5
+  shatterDistance: 14
+  holdsThroughWound: 0
   spacing: 8
   swingRate: 20
   maxSwing: 50

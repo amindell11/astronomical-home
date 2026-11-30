@@ -21,7 +21,7 @@ namespace Tests.PlayMode.Loot
     /// On a live ship, a behaviour mod fits only while the ship carries a part it lands on; a bound
     /// ship hands each mount, its keystone and itself the held keys that land there on every pick,
     /// and a swap idles a weapon key the new mount doesn't take. A stunned ship answers neither the
-    /// pilot nor the trigger, through the same actuators an AI commander drives, until the stun ends.
+    /// pilot nor the trigger, through the same actuators an AI flight drives, until the stun ends.
     /// </summary>
     [Category("Ships")]
     public class BehaviourModsPlayModeTests : PlayModeWorldFixture
@@ -157,7 +157,7 @@ namespace Tests.PlayMode.Loot
 
             for (var i = 0; i < 5; i++)
             {
-                ship.Movement.Drive(new PilotCommand { thrust = 1f, strafe = 1f, boost = 1f, yawTorque = 1f });
+                ship.Movement.Drive(new FlightInput { thrust = 1f, strafe = 1f, keystone = 1f, yawTorque = 1f });
                 weapons.Fire(WeaponSlot.Primary, new WeaponCommand { held = true, pressed = i == 0 });
                 yield return new WaitForFixedUpdate();
             }
@@ -173,7 +173,7 @@ namespace Tests.PlayMode.Loot
             Assert.IsFalse(ship.Status.Has(StatusEffect.Stunned), "the stun timed out");
             for (var i = 0; i < 3; i++)
             {
-                ship.Movement.Drive(new PilotCommand { thrust = 1f, yawTorque = 1f });
+                ship.Movement.Drive(new FlightInput { thrust = 1f, yawTorque = 1f });
                 yield return new WaitForFixedUpdate();
             }
             weapons.Fire(WeaponSlot.Primary, new WeaponCommand { held = true, pressed = true });

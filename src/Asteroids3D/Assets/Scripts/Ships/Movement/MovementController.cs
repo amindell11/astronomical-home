@@ -12,7 +12,7 @@ namespace Ships.Movement
 {
     [RequireComponent(typeof(Rigidbody))]
     [DefaultExecutionOrder(50)]
-    public class MovementController : MonoBehaviour, IPilot
+    public class MovementController : MonoBehaviour, IThrusters
     {
         [Tooltip("Multiplier on turn rate and turn torque while the ship is suppressed.")]
         [Stat, SerializeField, Range(0f, 1f)] private float suppressedTurnScale = 0.5f;
@@ -22,17 +22,17 @@ namespace Ships.Movement
         private WeaponsController weapons;
         private StatusEffects status;
         internal ResolvedShipStats settings;
-        private PilotCommand currentCommand;
+        private FlightInput currentCommand;
         private float speedCap;
         public Kinematics Kinematics => getKinematics();
         private Func<Kinematics> getKinematics;
         /// <summary>The piloting command applied on the most recent step (read by visuals/audio).</summary>
-        public PilotCommand CurrentCommand => currentCommand;
+        public FlightInput CurrentCommand => currentCommand;
 
         public AppliedThrust Applied { get; private set; }
 
-        /// <summary>IPilot: the commander pushes the next step's piloting command here.</summary>
-        public void Drive(in PilotCommand cmd) => currentCommand = cmd;
+        /// <summary>IThrusters: the flight pushes the next step's piloting command here.</summary>
+        public void Drive(in FlightInput cmd) => currentCommand = cmd;
 
         private void Awake()
         {
@@ -87,22 +87,22 @@ namespace Ships.Movement
         private void FixedUpdate()
         {
             if (weapons && weapons.EnginesCut)
-                currentCommand = new PilotCommand { yawTorque = currentCommand.yawTorque, abilityTarget = currentCommand.abilityTarget };
+                currentCommand = new FlightInput { yawTorque = currentCommand.yawTorque, abilityTarget = currentCommand.abilityTarget };
             if (!status.CanThrust)
             {
                 currentCommand.thrust = 0f;
                 currentCommand.strafe = 0f;
             }
             if (!status.CanTurn) currentCommand.yawTorque = 0f;
-            if (!status.CanKeystone) currentCommand.boost = 0f;
+            if (!status.CanKeystone) currentCommand.keystone = 0f;
 
             var kinematics = Kinematics;
-            var effect = keystone.Step(in kinematics, currentCommand.boost, Time.fixedDeltaTime, out var activated,
+            var effect = keystone.Step(in kinematics, currentCommand.keystone, Time.fixedDeltaTime, out var activated,
                 settings.maxSpeed, currentCommand.abilityTarget, currentCommand.yawTorque,
                 currentCommand.thrust != 0f || currentCommand.strafe != 0f);
             rb.mass = settings.mass * keystone.MassScale;
             rb.excludeLayers = keystone.PassesRocks ? 1 << LayerIds.Asteroid : 0;
-            currentCommand.boost = activated ? 1f : 0f;
+            currentCommand.keystone = activated ? 1f : 0f;
             if (effect.Displacement != Vector2.zero) Jump(effect.Displacement);
             ApplySpeedCap(Time.fixedDeltaTime);
             if (keystone.HoldsThrottle)

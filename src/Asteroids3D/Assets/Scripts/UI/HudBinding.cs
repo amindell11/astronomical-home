@@ -32,7 +32,7 @@ namespace UI
 
         public readonly IRockMods Rocks;
 
-        /// <summary>The player's boost and fire input, or null when no player commander flies the ship.</summary>
+        /// <summary>The player's boost and fire input, or null when no player flight flies the ship.</summary>
         public readonly IFlightInput Input;
 
         public readonly string KeystoneName;

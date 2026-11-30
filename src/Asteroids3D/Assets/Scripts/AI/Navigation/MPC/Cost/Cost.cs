@@ -24,9 +24,9 @@ namespace AI.Navigation.MPC
             public float2 laneEnd;
             public float laneWeightScale;
 
-            internal static EvalContext Create(State s, CostInput input, Config cfg, int step)
+            internal static EvalContext Create(State s, CostInput input, Config cfg, int step, float stepTime = -1f)
             {
-                var stepTime = step * cfg.dt;
+                if (stepTime < 0f) stepTime = step * cfg.dt;
                 var hasEnemy = !math.isnan(input.enemyYaw);
 
                 var haveTrack = input.enemyStates.IsCreated && step < input.enemyStateCount;
@@ -190,9 +190,9 @@ namespace AI.Navigation.MPC
         }
 
         public static float Evaluate(State s, Control u, Control prevU,
-            CostInput input, Config cfg, int step = 0)
+            CostInput input, Config cfg, int step = 0, float stepTime = -1f)
         {
-            var ctx = EvalContext.Create(s, input, cfg, step);
+            var ctx = EvalContext.Create(s, input, cfg, step, stepTime);
             var profileScale = BankProfileScale(u.strafe, cfg);
 
             ObstacleCosts(s, input, cfg, profileScale, ctx.fieldScale, out var collisionCost, out var obstacleCost);
@@ -226,9 +226,9 @@ namespace AI.Navigation.MPC
 
 // Unguarded: the MPC solver rig reads step-0 breakdowns into its trace rows in player builds.
         public static CostBreakdown EvaluateBreakdown(State s, Control u, Control prevU,
-            CostInput input, Config cfg, int step = 0)
+            CostInput input, Config cfg, int step = 0, float stepTime = -1f)
         {
-            var ctx = EvalContext.Create(s, input, cfg, step);
+            var ctx = EvalContext.Create(s, input, cfg, step, stepTime);
             var profileScale = BankProfileScale(u.strafe, cfg);
 
             // Shares Evaluate's obstacle resolution so the two can't drift.
@@ -274,11 +274,14 @@ namespace AI.Navigation.MPC
             var current = state;
             var prevU = lastControl;
 
+            var stepTime = 0f;
             for (var i = 0; i < cfg.horizon; i++)
             {
                 var u = sequence[i];
-                totalBreakdown.Add(EvaluateBreakdown(current, u, prevU, input, cfg, i));
-                current = Model.Step(current, u, cfg, shp);
+                var stepDt = cfg.StepDt(i);
+                totalBreakdown.Add(EvaluateBreakdown(current, u, prevU, input, cfg, i, stepTime));
+                current = Model.Step(current, u, cfg, shp, stepDt);
+                stepTime += stepDt;
                 prevU = u;
             }
 

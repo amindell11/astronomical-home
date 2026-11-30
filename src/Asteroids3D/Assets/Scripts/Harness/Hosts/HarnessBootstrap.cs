@@ -51,12 +51,12 @@ namespace Harness.Hosts
         internal static IReadOnlyList<Ship> CatalogChassis() =>
             AssetDatabase.LoadAssetAtPath<ItemCatalog>(ItemCatalog.AssetPath).Chassis;
 
-        internal static IReadOnlyList<AICommander> CatalogPilots()
+        internal static IReadOnlyList<AIFlight> CatalogPilots()
         {
-            var pilots = new List<AICommander>();
+            var pilots = new List<AIFlight>();
             foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/Pilots" }))
             {
-                var pilot = AssetDatabase.LoadAssetAtPath<AICommander>(AssetDatabase.GUIDToAssetPath(guid));
+                var pilot = AssetDatabase.LoadAssetAtPath<AIFlight>(AssetDatabase.GUIDToAssetPath(guid));
                 if (pilot) pilots.Add(pilot);
             }
             pilots.Sort((a, b) => string.Compare(a.name, b.name, StringComparison.OrdinalIgnoreCase));

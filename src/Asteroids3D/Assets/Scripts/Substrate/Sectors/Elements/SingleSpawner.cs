@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using Ships;
 using Ships.Command;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Substrate.Sectors.Elements
 {
@@ -13,7 +14,8 @@ namespace Substrate.Sectors.Elements
     public class SingleSpawner : SectorSpawner
     {
         [SerializeField] private Ship template;
-        [SerializeField] private Commander commander;
+        [FormerlySerializedAs("commander")]
+        [SerializeField] private Flight flight;
         [SerializeField] private int team;
         [SerializeField] private bool startActive = true;
 
@@ -26,7 +28,7 @@ namespace Substrate.Sectors.Elements
                 yield break;
 
             var ship = ctx.Units.SpawnShip(
-                template, commander, team,
+                template, flight, team,
                 transform.position, transform.rotation == Quaternion.identity ? GamePlane.Rotation : transform.rotation,
                 ctx.Field);
 

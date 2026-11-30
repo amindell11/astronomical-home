@@ -228,7 +228,7 @@ namespace Ships.Weapons
             context = new WeaponContext(this, pose);
         }
 
-        /// <summary>The slot-keyed read view handed to armed commanders.</summary>
+        /// <summary>The slot-keyed read view handed to armed flights.</summary>
         public IWeaponContext Context => context;
 
         /// <summary>The slot-keyed display view handed to the HUD (same object, UI-facing surface).</summary>

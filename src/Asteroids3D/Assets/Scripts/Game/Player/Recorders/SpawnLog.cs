@@ -232,7 +232,7 @@ namespace Game.Player.Recorders
             {
                 Id = id,
                 Chassis = NameOf(ship),
-                Pilot = NameOf(ship.Commander),
+                Pilot = NameOf(ship.Flight),
                 Engine = NameOf(ship.Engine),
                 Shield = NameOf(ship.Shield),
                 Primary = NameOf(weapons ? weapons.PrimaryMountPrefab : null),

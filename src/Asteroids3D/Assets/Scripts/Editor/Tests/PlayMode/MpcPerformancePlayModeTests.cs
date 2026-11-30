@@ -7,7 +7,7 @@ using Tests.Common;
 using Tests.PlayMode.Common;
 using UnityEngine;
 using UnityEngine.TestTools;
-using AICommander = AI.AICommander;
+using AIFlight = AI.AIFlight;
 
 namespace Tests.PlayMode
 {
@@ -41,8 +41,8 @@ public class MpcPerformancePlayModeTests : PlayModeWorldFixture
             var ship = ShipTestFactory.CreateDefaultShipAt(spawnPos, Quaternion.identity, Projectiles, team: i);
             Assert.That(ship, Is.Not.Null, $"Failed to create MPC test ship {i}");
 
-            var cmdr = ship.Commander as AICommander;
-            Assert.That(cmdr, Is.Not.Null, $"Ship {i} commander should be an AICommander");
+            var cmdr = ship.Flight as AIFlight;
+            Assert.That(cmdr, Is.Not.Null, $"Ship {i} flight should be an AIFlight");
 
             cmdr.SetSensing(new StubShipRegistry(), Field);
 

@@ -30,7 +30,7 @@ namespace Tests.PlayMode.Tactics
         private Missile missile;
         private GameObject rock;
         private GameObject brainHost;
-        private ArchetypeBrain brain;
+        private Pilot brain;
         private AIContext ctx;
         private Vector2 nose;
         private int reactionStep;
@@ -61,7 +61,7 @@ namespace Tests.PlayMode.Tactics
                 Quaternion.identity, Projectiles, team: 0);
 
             brainHost = new GameObject("EvasionBrain");
-            brain = brainHost.AddComponent<ArchetypeBrain>();
+            brain = brainHost.AddComponent<Pilot>();
             var serialized = new SerializedObject(brain);
             serialized.FindProperty("evadeMissiles").boolValue = evade;
             serialized.ApplyModifiedPropertiesWithoutUndo();
@@ -100,7 +100,7 @@ namespace Tests.PlayMode.Tactics
             Assert.That(Vector2.Distance(decision.nav.planarVelocity, Law()), Is.LessThan(1e-3f),
                 $"Velocity left the Aggressor law {when}");
             Assert.That(Facing(decision), Is.EqualTo(1f), $"Facing hold eased {when}");
-            Assert.That(decision.boost, Is.False, $"Boosted {when}");
+            Assert.That(decision.keystone, Is.Not.EqualTo(KeystoneUse.Press), $"Boosted {when}");
         }
 
         private IEnumerator UntilEvading()
@@ -122,14 +122,13 @@ namespace Tests.PlayMode.Tactics
 
             yield return UntilEvading();
 
-            var reactionDelay = new SerializedObject(brain).FindProperty("reactionDelay").floatValue;
-            Assert.That(reactionStep * Time.fixedDeltaTime, Is.GreaterThanOrEqualTo(reactionDelay),
+            Assert.That(reactionStep * Time.fixedDeltaTime, Is.GreaterThanOrEqualTo(Pilot.ReactionDelay),
                 "The pilot reacted before the reaction delay ran");
             var urgency = 1f - Facing(evading);
             var blended = Vector2.Lerp(Law(), self.Dynamics.maxSpeed * nose, urgency);
             Assert.That(Vector2.Distance(evading.nav.planarVelocity, blended), Is.LessThan(0.05f),
                 "Velocity is not the law blended toward the escape by the urgency the facing hold eased by");
-            Assert.That(evading.boost, Is.True, "No boost with the nose on the escape heading");
+            Assert.That(evading.keystone, Is.EqualTo(KeystoneUse.Press), "No boost with the nose on the escape heading");
         }
 
         [UnityTest]

@@ -59,7 +59,7 @@ whole-file sweeps belong in dedicated hygiene PRs.
 | Word | Live senses | Rule |
 |---|---|---|
 | **gate** | merge gate · cost gate (fix-ladder rung 3) · go/no-go gate · anti-churn gate · scoping gate · owner's gate (a ship art stage approval) · "gated off" code conditionals | Always qualified. Bare "the gate" is legal only in pool-merge context (= merge gate), and never in a title. |
-| **lane** | boot lane · remote lane (the second Unity box, `remote_lane.sh`) · harness lane · watch/capture lane · audit lane · access-queue lane · firing lane (lane clearing; a situation's allies in lane) · decision lane (nav, fire, ability, jump and recall, the lanes a `BrainDecision` carries) · LANE slot (the MPC sentence term, always caps) | Always qualified. |
+| **lane** | boot lane · remote lane (the second Unity box, `remote_lane.sh`) · harness lane · watch/capture lane · audit lane · access-queue lane · firing lane (lane clearing; a situation's allies in lane) · decision lane (nav, fire, keystone, jump and recall, the lanes a `BrainDecision` carries) · LANE slot (the MPC sentence term, always caps) | Always qualified. |
 | **pool** | worktree pool · ship resource pool (`PoolDifferential`) · object pool (`SimplePool`) · Dev Pool issue labels (`mid-dev-pool`/`high-dev-pool`, ex-board columns) | Always qualified. |
 | **token** | bus/signal token · obs obstacle token (`ObstacleTokenCap`) · threat token · LLM context token | Always qualified. |
 | **term** | intent/cost term (a weighted sentence-slot cost the MPC solves — #485) · activation term (`ActivationTerm`, the AND-ed predicate atoms of sector activation rules) | Always qualified. An intent-grammar doc may read bare "term" = intent/cost term only after declaring the carve-out (Stage A brief precedent). |
@@ -72,7 +72,7 @@ whole-file sweeps belong in dedicated hygiene PRs.
 | **authority** | strafe/lateral authority (physics) · design authority (which doc rules) · merge authority (who may merge) | Always qualified. |
 | **churn** | command churn (facing) · anti-churn gate (diff size) · define churn (Sentis, retired) · churn-discard (bloat) · sort-churn | Always qualified. |
 | **smoke** | `Smoke` NUnit category · `-ScopeType Smoke` | Qualify. Smoke is a **ScopeType, never a Mode**. |
-| **floor** | characterization floor · radius floor · speed floor (missile evasion's closing-speed floor, `ArchetypeBrain.closingSpeedFloor`) | Always qualified. |
+| **floor** | characterization floor · radius floor · speed floor (missile evasion's closing-speed floor, `Pilot.ClosingSpeedFloor`) | Always qualified. |
 | **mirror** | mirrored second `EpisodeRunner` · yaml branch-tip mirror · name mirror (§2 → *Art pipeline*) · Blender Mirror modifier | Always qualified. |
 | **lock** | geometry lock (§2 → *Art pipeline*) · pool locks (slot lock, merge-turn lock) · two-tier lock · "design locked" (pr-prep, §2 → *locked / frozen*) · missile lock (`LockOnSensor`) | Always qualified. |
 | **driver** | Python drivers (`training/rl/`) · `EpisodeLoopDriver` | Qualify. "Driver:" is retired as a doc-header word. The interactive game's driver is a *host* (`GameHost`), not a driver. |
@@ -88,6 +88,8 @@ whole-file sweeps belong in dedicated hygiene PRs.
 | **bench** | benchmark run (bench run, bench config, ram-bench harness) · benched work (`bench/<topic>`, §2 → *benched*) | Bare "bench" = benchmark run. Set-aside work is always "benched". |
 | **layer** | sky layer (one drawn backdrop layer — background, far nebula, starfield, close nebula — a renderer under a locale's `LocaleSky` root) · Unity layer (`LayerIds`; notably `Sky`, the render layer every sky layer sits on, which only the flight and hangar cameras' culling masks include) · starfield depth layer (inside `StarField.shader`) · paint mask (§2 → *Art pipeline*; never "paint layer") · shake layer (§2) | Always qualified: "sky layer" vs "the `Sky` layer". |
 | **charge** | charge-up / spent charge (`ChargeTime`, the `Charge` parameter) · concussion charge (`Grenade`, `IChargeFlight`, the target marker) | Always qualified in prose: "charge-up", "spent charge", "concussion charge". |
+| **flight** | AI flight / player flight (`Flight`, the component that drives one ship) · flight camera · flight assist · flight check (§2 → *Art pipeline*) · jump flight (`SectorJumpFlight`) | Always qualified: "AI flight", "player flight". |
+| **job** | AI job (§2 → *job*, one ship's instruction) · Unity job (`IJob`, the MPC's Burst work) · Actions job (a GitHub workflow job) | Bare "job" = AI job inside `AI/` only. |
 | **environment** | Unity Lighting "Environment" settings (skybox, ambient) · Gizmo View "Environment" category · environment art (`Visuals/Environment/`: asteroids, stations, props) | Never for the locale in new prose — say "locale". Qualify the rest. |
 
 ---
@@ -431,7 +433,7 @@ Format: **term** — definition. *(authority)*
 
 ### Harness & balance
 
-- **opponent archetype** — the law an `ArchetypeBrain` flies when no temper
+- **opponent archetype** — the law a `Pilot` flies when no temper
   picks its tactics: the matrix lane's weapon-pair shooters and test pilots.
   *(OpponentArchetype)*
 - **replicate** — one complete re-execution of an identical harness run
@@ -609,7 +611,7 @@ Format: **term** — definition. *(authority)*
   asks when the alarm sounds. RingSpawner, the harness spawners and
   EliteEncounter never ask, so their ships keep an enemy at any range. Ruled
   on #1589.
-  *(EnemyTracker.LimitToSight, Scout.sightRange, Scout.loseSightAfter)*
+  *(Senses.LimitToSight, Scout.sightRange, Scout.loseSightAfter)*
 - **faction** — the side a sector's enemies belong to; each survival trial
   names one, and its wave director and hunt field only that faction's ships. It
   flies three ranks, each its own chassis in its own hull paint; the mesh carries
@@ -780,9 +782,9 @@ Format: **term** — definition. *(authority)*
   and again when it re-acquires.
   *(`Missile.IsTracking`, `LockChannel.Trackers`, `IShipStatus.TrackingMissiles`)*
 - **missile evasion** — a scripted pilot leaning away from a tracking missile and
-  boosting to escape it. Only missiles tracking its own ship count: a lost track ends
+  firing its keystone to escape it. Only missiles tracking its own ship count: a lost track ends
   it, and a missile lock before launch draws none (dodging the lock-on cone would deny
-  every missile lock). *(`ArchetypeBrain.evadeMissiles`)*
+  every missile lock). *(`Pilot.evadeMissiles`)*
 - **evasion urgency** — 0 to 1, how hard missile evasion leans, from the missile's
   time to impact. *(`ArchetypeLaws.EvasionUrgency`, `ArchetypeLaws.TimeToImpact`)*
 - **swept hit test** — each physics step a projectile tests the whole path it is
@@ -879,7 +881,7 @@ Format: **term** — definition. *(authority)*
 - **aim reference** — the heading a ship's primary weapon needs this step and
   that heading's rate, or none, published by the Gunner. It parallels the
   velocity reference. The Gunner computes it from the target as it perceives it
-  (see aim settings), with the same lead it fires with, and the AICommander
+  (see aim settings), with the same lead it fires with, and the AI flight
   hands it to the Navigator as a value on each `ComputeCommand` call, so no
   weapon fact enters the Navigator.
   *(AimReference, Gunner.PrimaryAimReference)*
@@ -894,7 +896,7 @@ Format: **term** — definition. *(authority)*
   or weight (#409). *(AimServo, YawHandover)*
 - **aim settings** — one armed AI pilot's aim knobs, a `ScriptableObject` beside
   `MpcSettings`: its perception (a reaction delay and a wandering aim error with
-  its correlation time) and its earned accuracy, each off at 0. The AICommander
+  its correlation time) and its earned accuracy, each off at 0. The AI flight
   hands it to the Gunner at `Initialize`, and the Gunner reads it every tick, so
   inspector edits apply live in Play. An armed AI pilot without one fails at
   spawn. The servo's turn acceleration stays on `MpcSettings`. These are raw
@@ -979,18 +981,45 @@ Format: **term** — definition. *(authority)*
   *(AsteroidRef, NavObjective.RockSeat, CostInput.referent1–3)*
 - **brain / decision lane** — the swappable-decision seam. A **brain** is the
   component that decides: one `Brain` subclass per policy, installed through
-  `AICommander.InstallBrain` or authored on the pilot prefab. ("Chooser" was the
-  interface-era name for the same thing — retired with `IIntentChooser`.) A
-  `BrainDecision` is a transport, not a union: the commander opens it and routes
-  each lane to a different consumer, keeping nothing. The nav lane is *solved*
-  into a `PilotCommand` by the MPC; the fire lane is a per-slot **engage** bool
-  the Gunner converts into trigger commands; the ability lane is a one-shot
-  activation. On the nav lane, objective and command are different altitudes
-  rather than synonyms.
-  ⚠ Not to be confused with `PilotCommand`/`IPilot`, which are the actuator end.
-  *(Brain, BrainDecision)*
+  `AIFlight.InstallBrain` or authored on the pilot prefab. Every shipped ship's
+  brain is its *pilot*. ("Chooser" was the interface-era name for the same
+  thing — retired with `IIntentChooser`.) A `BrainDecision` is a transport, not
+  a union: the AI flight opens it and routes each lane to a different consumer.
+  The nav lane is *solved* into a `FlightInput` by the MPC; the fire lane is a
+  per-slot **engage** bool the Gunner converts into trigger commands; the
+  keystone lane says whether the ship holds its keystone, presses it, or fires
+  it when the kit's own sight fires. On the nav lane, objective and command are
+  different altitudes rather than synonyms.
+  ⚠ Not to be confused with `FlightInput`/`IThrusters`, which are the actuator end.
+  *(Brain, BrainDecision, KeystoneUse)*
+- **pilot** — the brain every shipped AI ship flies (`Pilot`, ex-`ArchetypeBrain`).
+  It takes its wave's *job* when its *play run* gives one and picks a *tactic*
+  of its own otherwise, then applies its reflexes: missile evasion and the
+  border steer. It also takes an owner's route over every job (`SteerTo`), and
+  decides how the keystone
+  may be used: a limping ship never uses it, and a ship holding a formation
+  slot uses it only when its job presses it. Its senses (`AIContext.Senses`,
+  ex-`Combat`) hold its target (`Senses.Target`). Like every brain, it hands a
+  concealed anchor to the last-seen hunt (`Brain.Tick`). ⚠ `IThrusters` was `IPilot`;
+  the actuator is no pilot. *(Pilot, Senses)*
+- **flight** (AI flight / player flight) — the component that drives one ship:
+  `Flight`, ex-`Commander`. The AI flight (`AIFlight`) routes each lane of its
+  pilot's decision to the solver, the Gunner, the keystone and the jump drive,
+  and resolves each referent once a tick, so it binds a concealed target to
+  where it was last seen. It keeps the kit's first-engage hold and the
+  seeking-contact thrust, because both time the actuation. The player flight
+  (`PlayerFlight`) turns the player's input into a `FlightInput`.
+  `Ship.Flight` holds either. Always qualified (collision table).
+  *(Flight, AIFlight, PlayerFlight, FlightInput)*
+- **job** — one ship's instruction against a referent: the target, the rival, a
+  teammate, a rock or a formation slot. A job is a plain function in `AI/Jobs`
+  that returns the `BrainDecision` the solver flies, so there is no separate
+  command layer. A play hands each ship a job, a tactic flies one, and a play
+  may override a job's numbers. Ruled on #1765, 2026-11-29.
+  *(AI.Jobs, HoldStation, SearchAstern)*
 - **tactic**. What a ship picks to fight with: attack run, flank, stand off,
-  fall back, break off, charge, ambush, mine run, or hold the line. A ship picks for its own sake, the best shot for the least risk,
+  fall back, break off, charge, ambush, mine run, or hold the line. A minion flying its play's job shows *in play*,
+  which is no tactic of its own. A ship picks for its own sake, the best shot for the least risk,
   and never knows it paces the player. "Beat" is the retired name. Owner rulings
   on #1349. Each tactic flies a law the archetype pilots already have:
   - *attack run*: hold at the gun hold range plus the temper's attack-run margin
@@ -1028,7 +1057,7 @@ Format: **term** — definition. *(authority)*
   holds while the rules still pick it.
   Only a pilot authored with tactics settings (the *tactics switch*) picks one.
   Every shipped pilot does, each on its own *temper*; the matrix lane's
-  weapon-pair shooters never do. *(TacticRules.Next, TacticsSettings)*
+  weapon-pair shooters never do. *(TacticRules.Next, Temper)*
 - **enemy phrase**. A timed enemy behavior pattern the player can read and
   answer, spanning seconds and sometimes several ships, where a *tactic* is
   one ship's pick. A phrase has a tell the player can spot at its start, teeth
@@ -1043,7 +1072,7 @@ Format: **term** — definition. *(authority)*
   geometry verb or a changed use of an old one. A larger damage number, a
   shorter cooldown or a heal on a kill is none. Coined 2026-11-25.
   *(doc/design/Design/Gameplay/Loot and Rewards/Ship Upgrades.md)*
-- **temper**. One `TacticsSettings` asset per pilot. A faction's ranks fly
+- **temper**. One `Temper` asset per pilot (ex-`TacticsSettings`). A faction's ranks fly
   the pilots its `Faction` asset names (`Faction.Rival`, `Faction.Minion`), so a
   temper belongs to a faction and a rank: Shoal's Valis and minion, Veil's
   Nightshade and minion, Bastion's Bulwark and minion. Hunt patrols fly the
@@ -1064,20 +1093,31 @@ Format: **term** — definition. *(authority)*
   *(Faction.Rival, Faction.Minion, Faction.ElitePilot; Settings/AI/Tactics/Factions; EliteTemper, EscortTemper)*
 - **leader**. The ship a minion flies with: its wave's rival, or the rival or elite its reinforcement joined. Outside a
   *wave play* the minion observes that ship's position and velocity and nothing of its brain. In a wave play the
-  rival commands its minions (arye, 2026-11-27, #1765, undoing "the leader never commands").
-  When the leader is gone, the minion flies its wounded response, or regroups.
-  *(AIContext.Leader, AICommander.FollowLeader)*
+  *play run* coordinates the wave and hands each ship its job; the rival is observed, never the one advancing the
+  play (#1765, 2026-11-29). When the leader is gone, the minion flies its wounded response, or regroups.
+  *(AIContext.Leader, AIFlight.FollowLeader)*
 - **wave play**. What a wave flies together under its rival: a formation, one *read* of the player, and two
-  answers. The rival's temper lists the plays it can call, and a wave whose rival lists none flies without one.
+  answers. The faction's rival rank lists the plays its waves can fly (`Faction.signature.plays`), and a faction
+  that lists none sends waves without one.
   A minion under a live play flies its order even when hurt. When the rival dies the play is broken and the
   minions fly as they do without a leader. When the rival loses the player the wave searches in formation, and
   any ship that sees the player starts the play again. Coined 2026-11-27, replacing the research term
   *enemy phrase* for what ships. ⚠ "Play" alone also means Unity's play mode; say "wave play".
-  *(WavePlay, PlayCall, TacticsSettings.plays; #1765)*
+  *(WavePlay, PlayRun, FactionShip.plays; #1765)*
+- **play run** — one wave's live run of a wave play (`PlayRun`, ex-`PlayCall`): its stage, its read, its
+  *formation frame* and each ship's slot. The wave director advances every run each physics tick on what the
+  rival senses (`PlayRun.Advance`), hands the rival a target a member sees when it has lost its own, and breaks
+  the run once the rival is gone. *(PlayRun, WaveDirector.TickPlays)*
+- **formation frame** — a formation's own moving frame, with a position, a heading, a top speed and a turn rate,
+  and slots fixed inside it. A play run owns one; while a play imposes, the rival holds slot 0. Ships hold their
+  slots through the solver's own position and velocity-match terms on the slot. *(Formation, FormationStation)*
+- **Formation lab** — a preview entry: an empty Bastion field where a wave comes only when the *Wave plays* tuning
+  target sends one. It proves formation flight, with the formation drill or the shield wall.
+  *(PreviewEntry.FormationLab, WavePlaysTarget)*
 - **read** (of a wave play). The one moment a wave play samples what the player is doing and, after the play's
   read delay, commits to one of its two answers. The delay is why a wave never reacts on the frame the player
   moves. ⚠ Qualify it outside a wave-play context: "read" is also an ordinary verb here.
-  *(WavePlay.Read, PlayCall.Command)*
+  *(WavePlay.Read, PlayRun.Advance)*
 - **regroup**. What a minion whose temper says so does when its leader dies: it
   flees with guns cold and leaves past the temper's jump distance, and the wave
   director sends it again with the sector's next rival's wave (never with a
@@ -1085,9 +1125,9 @@ Format: **term** — definition. *(authority)*
   cap. Unlike a jump out it comes back. Held
   minions are lost when the sector ends. Only Veil minions regroup: the Veil
   can't cloak a minion, so they withdraw in plain sight.
-  *(TacticsSettings.regroupsWithoutLeader, WaveDirector.Rejoined)*
+  *(Temper.regroupsWithoutLeader, WaveDirector.Rejoined)*
 - **place**. A minion's signed position along its leader's line, counted in
-  line spacings (..., -2, -1, +1, +2, ...). *(AIContext.Place, AICommander.FollowLeader)*
+  line spacings (..., -2, -1, +1, +2, ...). *(AIContext.Place, AIFlight.FollowLeader)*
 - **wounded response**. What a temper says its ships do when hurt: never
   retreat, break off, fall back, *turn cautious*, make a *last stand*, or *jump
   out*. Turn cautious adds no tactic and reads the ship's nerve as 100%, so the
@@ -1107,13 +1147,13 @@ Format: **term** — definition. *(authority)*
   Aggressor and the elite never retreat, the Orbiter turns cautious, the Kiter
   falls back, the Lurker breaks off once on hull, and the escort breaks off.
   Fall back leaves the 2026-11-09 hold-fire ruling on stand off as it was.
-  *(WoundedRules, TacticsSettings)*
-- **limp**. An enemy ship low on hull flies slower and never boosts. Its pilot
+  *(WoundedRules, Temper)*
+- **limp**. An enemy ship low on hull flies slower and never fires its keystone. Its pilot
   plans and commands as if its ship were slower; nothing clamps the ship's
   velocity, and the player's ship never limps. The owner ruled on #1589,
   2026-11-16, that the limp comes from damage, not from the decision to run, and
-  that it adds no smoke or sputter of its own. *(AICommander's limp settings,
-  LimpingShip)*
+  that it adds no smoke or sputter of its own. *(AIFlight.limpBelowHull,
+  LimpingShip, AIContext.Limping)*
 - **situation**. What one ship reads about its fight before it picks a tactic,
   from its own sensors only. The owner's picks on #1349: allies count by where
   they are, never by asking another ship's brain, so the elite counts whatever it
@@ -1185,9 +1225,10 @@ Format: **term** — definition. *(authority)*
 - **keystone** — the locked ability in a ship's keystone slot, one kit per ship
   (`Keystone`; `Dash` today). Not a ship module: a kit prefab the ship
   instantiates, because a kit keeps per-ship runtime state (its cooldown clock,
-  later its windows) that a shared module asset cannot. The boost names stay —
-  `PilotCommand.boost`, `IShipStatus.BoostAvailable` — and mean "activate the
-  keystone". Always "keystone slot", never bare "slot". *(Keystone, Ship)*
+  later its windows) that a shared module asset cannot. The decision and input
+  lanes carry its name (`BrainDecision.keystone`, `FlightInput.keystone`); the
+  older boost names on `IShipStatus` (`BoostAvailable`, `BoostCooldownRemaining`)
+  still mean the keystone. Always "keystone slot", never bare "slot". *(Keystone, Ship)*
 - **tell** — the player-visible cue for a keystone's ready, fired or active
   state. A prerequisite, not polish: any keystone state the AI may read needs a
   player-readable counterpart (#488 §A8). It rides the kit prefab as a

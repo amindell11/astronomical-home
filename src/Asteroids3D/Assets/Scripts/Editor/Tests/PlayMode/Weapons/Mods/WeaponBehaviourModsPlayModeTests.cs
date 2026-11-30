@@ -218,7 +218,7 @@ namespace Tests.PlayMode.Weapons.Mods
 
             for (var step = 0; step < 10; step++)
             {
-                target.Movement.Drive(new PilotCommand { boost = 1f });
+                target.Movement.Drive(new FlightInput { keystone = 1f });
                 yield return HoldRippersOn(guns, target, 1);
             }
 

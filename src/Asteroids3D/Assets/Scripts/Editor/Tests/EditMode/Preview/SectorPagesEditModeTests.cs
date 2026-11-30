@@ -116,7 +116,7 @@ namespace Tests.EditMode.Preview
             StringAssert.Contains("rival pilot", ex.Message);
         }
 
-        private Faction FactionOf(Ship ship, Commander rival, Commander minion)
+        private Faction FactionOf(Ship ship, Flight rival, Flight minion)
         {
             var faction = Track(ScriptableObject.CreateInstance<Faction>());
             var kit = Kit();
@@ -145,14 +145,14 @@ namespace Tests.EditMode.Preview
             return host.AddComponent<Ship>();
         }
 
-        private Commander Pilot(string name)
+        private Flight Pilot(string name)
         {
             var host = Track(new GameObject(name));
             host.SetActive(false);
             return host.AddComponent<NamedPilot>();
         }
 
-        private sealed class NamedPilot : Commander
+        private sealed class NamedPilot : Flight
         {
             public override void Initialize(in ShipControl control) { }
         }

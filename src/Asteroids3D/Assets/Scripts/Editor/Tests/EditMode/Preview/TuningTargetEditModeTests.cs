@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using AI.Plays;
 using AI.Tactics;
 using Asteroids.Fields;
 using Cameras;
@@ -18,6 +19,7 @@ using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Elements.Stations;
 using Substrate.Sectors.Elements.Stations.Visual;
+using Substrate.Sectors.Factions;
 using UI.Hangar.Displays;
 using UI.Hangar.Hardware;
 using UI.Hangar.Hologram;
@@ -86,7 +88,7 @@ namespace Tests.EditMode.Preview
                 AssetDatabase.LoadAssetAtPath<HangarLightProfile>("Assets/Settings/UI/HangarLightProfile.asset"));
             AssertTarget(Target<TacticsTarget>(), new[] { PreviewEntry.CrowdedFight },
                 new[] { "Aggressor", "Orbiter", "Kiter", "Lurker", "Elite", "Escort" }.Select(kind =>
-                    AssetDatabase.LoadAssetAtPath<TacticsSettings>($"Assets/Settings/AI/Tactics/{kind}Temper.asset"))
+                    AssetDatabase.LoadAssetAtPath<Temper>($"Assets/Settings/AI/Tactics/{kind}Temper.asset"))
                     .ToArray());
             AssertTarget(Target<StationsTarget>(), new[] { PreviewEntry.Combat },
                 AssetDatabase.LoadAssetAtPath<StationMotionFeelProfile>("Assets/Settings/Game/StationMotionFeel.asset"));
@@ -116,6 +118,24 @@ namespace Tests.EditMode.Preview
         {
             foreach (PreviewEntry entry in Enum.GetValues(typeof(PreviewEntry)))
                 Assert.IsTrue(TuningTarget.All.Any(target => target.Offers(entry)), $"{entry} has no tuning target");
+        }
+
+        [Test]
+        public void WavePlaysTarget_RunsTheFormationLabThenCombat_AndListsTheShieldWall()
+        {
+            var shieldWall = AssetDatabase.LoadAssetAtPath<ShieldWall>("Assets/Settings/AI/Plays/ShieldWall.asset");
+            var bastion = AssetDatabase.LoadAssetAtPath<Faction>("Assets/Settings/Factions/Bastion.asset");
+            var drill = AssetDatabase.LoadAssetAtPath<FormationDrill>("Assets/Settings/AI/Plays/FormationDrill.asset");
+            Assert.IsTrue(shieldWall, "Assets/Settings/AI/Plays/ShieldWall.asset");
+            Assert.IsTrue(bastion, "Assets/Settings/Factions/Bastion.asset");
+            Assert.IsTrue(drill, "Assets/Settings/AI/Plays/FormationDrill.asset");
+
+            var target = Target<WavePlaysTarget>();
+            Assert.That(target.Entries, Is.EqualTo(new[] { PreviewEntry.FormationLab, PreviewEntry.Combat }));
+            var profiles = target.Profiles(game).ToArray();
+            Assert.That(profiles, Has.Member(shieldWall));
+            Assert.That(profiles, Has.Member(drill));
+            Assert.That(profiles, Has.Member(bastion));
         }
 
         private static TuningTarget Target<T>() where T : TuningTarget => TuningTarget.All.OfType<T>().Single();

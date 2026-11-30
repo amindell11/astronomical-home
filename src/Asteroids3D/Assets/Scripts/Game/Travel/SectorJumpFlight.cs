@@ -24,7 +24,7 @@ namespace Game.Travel
         private SectorJumpMotion motion;
         private SectorJumpPresentation presentation;
         private SectorJumpFeature feature;
-        private bool commanderEnabled;
+        private bool flightEnabled;
         private bool movementEnabled;
         private bool observerEnabled;
         private bool[] colliderEnabled;
@@ -79,7 +79,7 @@ namespace Game.Travel
             startPosition = ship.Body.position;
             startVelocity = ship.Body.linearVelocity;
             startCamera = observer.transform.position;
-            commanderEnabled = ship.Commander.enabled;
+            flightEnabled = ship.Flight.enabled;
             movementEnabled = ship.Movement.enabled;
             observerEnabled = observer.enabled;
             interpolation = ship.Body.interpolation;
@@ -97,7 +97,7 @@ namespace Game.Travel
 
         private void Protect()
         {
-            ship.Commander.enabled = false;
+            ship.Flight.enabled = false;
             ship.Movement.enabled = false;
             ship.Body.interpolation = RigidbodyInterpolation.None;
             ship.Body.linearDamping = 0f;
@@ -181,7 +181,7 @@ namespace Game.Travel
                 ship.Body.angularVelocity = Vector3.zero;
                 ship.Damage.SetInvulnerability(Mathf.Max(0f, priorInvulnerability - (Time.time - committedAt)));
                 ship.Movement.enabled = movementEnabled;
-                ship.Commander.enabled = commanderEnabled;
+                ship.Flight.enabled = flightEnabled;
             }
             if (observer)
             {

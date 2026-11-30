@@ -20,7 +20,7 @@ namespace Ships.Visuals.Wings
         [Tooltip("Degrees the wings sweep past the thrust pose while the keystone kit is live. 0 leaves them alone.")]
         [SerializeField] private float liveSweepDegrees;
 
-        private Func<PilotCommand> command;
+        private Func<FlightInput> command;
         private Func<bool> keystoneLive;
         // x: share of the rest-to-thrust arc. y: share of the live sweep past it.
         private Vector2 current;

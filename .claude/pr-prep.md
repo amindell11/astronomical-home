@@ -22,7 +22,7 @@ these concrete bindings on top of the generic phases.
   triage:
   - *Dependency & wiring philosophy* — drives the **seams & wiring** lens. A
     decision that trips its mid-diff smell (one dependency touching bootstrap +
-    a service interface + Commander/UnitService + the consuming component) is a
+    a service interface + Flight/UnitService + the consuming component) is a
     **fork (③)**, not a no-brainer — surface it.
   - *Fix ladder* — when a plan's PR patches a symptom, one of your
     forks is often "narrow fix vs structural fix that kills the class." Raise it.

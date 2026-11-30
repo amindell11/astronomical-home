@@ -244,9 +244,9 @@ namespace Tests.EditMode
             return wall;
         }
 
-        private sealed class StubPilot : IPilot
+        private sealed class StubThrusters : IThrusters
         {
-            public void Drive(in PilotCommand cmd) { }
+            public void Drive(in FlightInput cmd) { }
         }
 
         private sealed class NoWeapons : IWeapons
@@ -263,13 +263,13 @@ namespace Tests.EditMode
             try
             {
                 host.AddComponent<Gunner>();
-                var commander = host.AddComponent<TestableCommander>();
-                commander.CallAwake();
-                commander.SetSensing(new StubShipRegistry(), null);
+                var flight = host.AddComponent<TestableFlight>();
+                flight.CallAwake();
+                flight.SetSensing(new StubShipRegistry(), null);
                 var status = new StubShipStatus { transform = host.transform, dynamics = ship.ResolveStats().Dynamics };
 
-                var thrown = Assert.Throws<ArgumentNullException>(() => commander.Initialize(new ShipControl(status,
-                    new StubPilot(), new SeedScope(1), new StubWeaponContext(), new NoWeapons())));
+                var thrown = Assert.Throws<ArgumentNullException>(() => flight.Initialize(new ShipControl(status,
+                    new StubThrusters(), new SeedScope(1), new StubWeaponContext(), new NoWeapons())));
                 Assert.AreEqual("aimSettings", thrown.ParamName);
             }
             finally
@@ -290,7 +290,7 @@ namespace Tests.EditMode
             var pilot = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
             Assert.IsNotNull(pilot, $"Missing prefab: {prefabPath}");
             Assert.IsNotNull(pilot.GetComponent<Gunner>(), "an armed AI pilot carries a Gunner");
-            Assert.IsTrue(pilot.GetComponent<AICommander>().aimSettings != null,
+            Assert.IsTrue(pilot.GetComponent<AIFlight>().aimSettings != null,
                 "an armed AI pilot authors its aim settings");
         }
     }

@@ -7,7 +7,7 @@ using Tests.Common;
 using Tests.PlayMode.Common;
 using UnityEngine;
 using UnityEngine.TestTools;
-using AICommander = AI.AICommander;
+using AIFlight = AI.AIFlight;
 using Substrate;
 
 namespace Tests.PlayMode
@@ -18,7 +18,7 @@ namespace Tests.PlayMode
 public class MpcNavigatorPlayModeTests : PlayModeWorldFixture
 {
     private Ship ship;
-    private AICommander cmdr;
+    private AIFlight cmdr;
     private Navigator mpc;
 
     private const float YawTimeoutSec  = 8f;
@@ -33,10 +33,10 @@ public class MpcNavigatorPlayModeTests : PlayModeWorldFixture
 
 #if UNITY_EDITOR
         ship = ShipTestFactory.CreateDefaultShip(Projectiles);
-        cmdr = ship.Commander as AICommander;
+        cmdr = ship.Flight as AIFlight;
         mpc  = cmdr.Navigator as Navigator;
 
-        // AICommander.TryInitializeSystems is gated on sensing, so wire it before the AI systems are expected to run.
+        // AIFlight.TryInitializeSystems is gated on sensing, so wire it before the AI systems are expected to run.
         cmdr.SetSensing(new StubShipRegistry(), Field);
 #else
         Assert.Ignore("MpcNavigatorPlayModeTests requires the Unity Editor (uses AssetDatabase).");

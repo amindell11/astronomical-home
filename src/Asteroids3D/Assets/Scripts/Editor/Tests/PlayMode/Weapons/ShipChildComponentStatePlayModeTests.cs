@@ -21,12 +21,12 @@ namespace Tests.PlayMode.Weapons
 
 #if UNITY_EDITOR
             var shipPrefab = TestAssets.Load<Ship>("Assets/Prefabs/Ships/Vanguard.prefab"); // Vanguard has UI components
-            var commanderPrefab = TestAssets.LoadTestPilotMpc();
+            var flightPrefab = TestAssets.LoadTestPilotMpc();
 
             Assert.IsNotNull(shipPrefab, "Vanguard prefab failed to load");
-            Assert.IsNotNull(commanderPrefab, "TestPilotMPC prefab failed to load");
+            Assert.IsNotNull(flightPrefab, "TestPilotMPC prefab failed to load");
 
-            testShip = ShipTestFactory.CreateShip(shipPrefab, commanderPrefab, Projectiles, team: 0);
+            testShip = ShipTestFactory.CreateShip(shipPrefab, flightPrefab, Projectiles, team: 0);
             combatShip = testShip;
             Assert.IsNotNull(testShip, "Test ship failed to instantiate");
             Assert.IsNotNull(combatShip.Weapons, "Test ship should be armed (WeaponsController present)");

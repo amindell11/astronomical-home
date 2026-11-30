@@ -8,7 +8,7 @@ namespace AI.Tactics
     /// </summary>
     public static class WoundedRules
     {
-        public static bool Starts(in Situation s, TacticsSettings t, int retreatsTaken)
+        public static bool Starts(in Situation s, Temper t, int retreatsTaken)
         {
             if (t.wounded == WoundedResponse.Never) return false;
             if (t.commits && retreatsTaken >= t.retreats) return false;
@@ -16,9 +16,9 @@ namespace AI.Tactics
             return gauge < t.woundedBelow && s.secondsSinceHit <= t.hitWithin;
         }
 
-        public static bool Ends(in Situation s, float respondingSeconds, TacticsSettings t)
+        public static bool Ends(in Situation s, float respondingSeconds, Temper t)
         {
-            if (t.wounded == WoundedResponse.LastStand || t.wounded == WoundedResponse.JumpOut) return false;
+            if (NeverEnds(t)) return false;
             return t.woundedEnds switch
             {
                 WoundedEnds.WhenShieldIsBack => s.shieldPct * 100f >= t.shieldBack,
@@ -27,11 +27,14 @@ namespace AI.Tactics
             };
         }
 
-        public static bool Next(bool wounded, float respondingSeconds, in Situation s, TacticsSettings t,
+        public static bool NeverEnds(Temper t) =>
+            t.wounded == WoundedResponse.LastStand || t.wounded == WoundedResponse.JumpOut;
+
+        public static bool Next(bool wounded, float respondingSeconds, in Situation s, Temper t,
             int retreatsTaken) =>
             wounded ? !Ends(in s, respondingSeconds, t) : Starts(in s, t, retreatsTaken);
 
-        public static bool InEffect(TacticsSettings t, Tactic flown) => t.wounded switch
+        public static bool InEffect(Temper t, Tactic flown) => t.wounded switch
         {
             WoundedResponse.BreakOff => flown == Tactic.BreakOff,
             WoundedResponse.FallBack => flown == Tactic.FallBack,

@@ -10,6 +10,9 @@ namespace AI.Navigation.MPC
         public float horizonSeconds = 1.5f;
         [Tooltip("Time step between rollout samples. Smaller = finer resolution but more steps per horizon.")]
         public float rolloutDt = 0.1f;
+        [Tooltip("Multiplier on rolloutDt at the final horizon step (1 = uniform steps, >1 stretches late steps for longer lookahead at the same step count).")]
+        [Min(1f)]
+        public float horizonStretch = 1f;
         [Tooltip("Number of random control sequences evaluated each solve step.")]
         public int samples = 128;
         [Tooltip("Standard deviation of Gaussian noise added to the warm-start sequence for exploration.")]
@@ -129,6 +132,7 @@ namespace AI.Navigation.MPC
             {
                 dt = rolloutDt,
                 horizon = Horizon,
+                horizonStretch = horizonStretch,
                 wYawRate = wYawRate,
                 terminalMultiplier = terminalMultiplier,
                 terminalCurve = terminalCurve,

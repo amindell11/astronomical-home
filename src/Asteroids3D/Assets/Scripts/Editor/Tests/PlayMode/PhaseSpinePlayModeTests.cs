@@ -100,7 +100,7 @@ namespace Tests.PlayMode
         public IEnumerator PhasesRunOut_ZoneAppearsAway_AndARequestInsideExtracts()
         {
             var player = SpawnKinematicShip(Vector2.zero);
-            var pilot = JumpTestCommander.Fly(player);
+            var pilot = JumpTestFlight.Fly(player);
             var sectorGO = TrackGO(new GameObject("PhasedSector"));
             var sector = sectorGO.AddComponent<Sector>();
 

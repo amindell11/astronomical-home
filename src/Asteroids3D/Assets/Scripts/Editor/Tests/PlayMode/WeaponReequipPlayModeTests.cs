@@ -18,7 +18,7 @@ namespace Tests.PlayMode
     /// <see cref="Ship.Reequip"/> swaps the mounted weapon prefabs and re-resolves the ship,
     /// refilling its vitals. Changed slots replace their mount instances
     /// (unchanged slots keep them — an unedited apply is a no-op), while the weapon context object
-    /// survives (refreshed in place) so commander- and HUD-held references stay valid, and the
+    /// survives (refreshed in place) so flight- and HUD-held references stay valid, and the
     /// ship's targeting cache follows the missile mount in and out. Also covers the death path:
     /// a reequip on a deactivated ship must survive the later revive.
     /// </summary>
@@ -60,7 +60,7 @@ namespace Tests.PlayMode
 
             var oldPrimary = ship.Weapons.Primary;
             var contextBefore = ship.Weapons.ReadoutContext;
-            var commanderView = ship.Weapons.Context;
+            var flightView = ship.Weapons.Context;
 
             var rippers = LoadWeapon<Rippers>(RippersPrefabPath);
             var grenades = LoadWeapon<Grenades>(GrenadesPrefabPath);
@@ -70,11 +70,11 @@ namespace Tests.PlayMode
             Assert.IsInstanceOf<Grenades>(ship.Weapons.Secondary, "secondary mount replaced by the concussion");
             Assert.AreSame(rippers, ship.Weapons.PrimaryMountPrefab, "source prefab tracks the new module");
 
-            // The context object commanders/HUD hold is the SAME instance, refreshed in place.
+            // The context object flights/HUD hold is the SAME instance, refreshed in place.
             Assert.AreSame(contextBefore, ship.Weapons.ReadoutContext, "readout context survives the swap");
-            Assert.AreSame(commanderView, ship.Weapons.Context, "commander context survives the swap");
-            Assert.AreEqual(2, commanderView.Slots.Count);
-            Assert.AreEqual(ship.Weapons.Primary.ProjectileSpeed, commanderView.ProjectileSpeed(WeaponSlot.Primary),
+            Assert.AreSame(flightView, ship.Weapons.Context, "flight context survives the swap");
+            Assert.AreEqual(2, flightView.Slots.Count);
+            Assert.AreEqual(ship.Weapons.Primary.ProjectileSpeed, flightView.ProjectileSpeed(WeaponSlot.Primary),
                 "per-slot data reads through to the new mount");
 
             // The new primary (ripper) exposes an ammo readout where the old laser had heat.
@@ -222,7 +222,7 @@ namespace Tests.PlayMode
             var junkerPrefab = TestAssets.Load<Ship>(JunkerPrefabPath);
             Assert.IsNotNull(junkerPrefab, "junker prefab loaded");
             ship = Object.Instantiate(junkerPrefab);
-            ship.Initialize(0, 0, Projectiles); // commander-less; wires movement like Factory.CreateShip does
+            ship.Initialize(0, 0, Projectiles); // flight-less; wires movement like Factory.CreateShip does
             yield return null;
 
             Assert.IsNull(ship.Weapons, "junker carries no WeaponsController");

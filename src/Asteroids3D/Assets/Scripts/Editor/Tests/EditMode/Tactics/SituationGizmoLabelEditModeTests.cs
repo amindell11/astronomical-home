@@ -9,12 +9,12 @@ namespace Tests.EditMode.Tactics
     [Category("AI")]
     public class SituationGizmoLabelEditModeTests
     {
-        private TacticsSettings temper;
+        private Temper temper;
 
         [SetUp]
         public void SetUp()
         {
-            temper = ScriptableObject.CreateInstance<TacticsSettings>();
+            temper = ScriptableObject.CreateInstance<Temper>();
             temper.name = "KiterTemper";
             temper.wounded = WoundedResponse.BreakOff;
             temper.commits = false;

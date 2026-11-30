@@ -36,7 +36,7 @@ namespace Tests.EditMode.Sectors
                 Assert.AreEqual($"Assets/Prefabs/Pilots/Factions/{id}MinionPilot.prefab",
                     AssetDatabase.GetAssetPath(faction.Minion.pilot), id);
                 Assert.AreEqual($"Assets/Settings/AI/Tactics/Factions/{id}MinionTemper.asset",
-                    AssetDatabase.GetAssetPath(Temper(faction.Minion.pilot)), id);
+                    AssetDatabase.GetAssetPath(TemperOf(faction.Minion.pilot)), id);
                 Assert.IsTrue(new SerializedObject(faction.Minion.pilot).FindProperty("suppressKeystone").boolValue,
                     $"{id} minion holds its keystone");
             }
@@ -65,8 +65,8 @@ namespace Tests.EditMode.Sectors
             foreach (var id in new[] { "Shoal", "Veil", "Bastion" })
             {
                 var faction = Load(id);
-                Assert.AreEqual(id == "Veil", Temper(faction.Minion.pilot).regroupsWithoutLeader, $"{id} minion");
-                Assert.IsFalse(Temper(faction.Rival.pilot).regroupsWithoutLeader, $"{id} rival");
+                Assert.AreEqual(id == "Veil", TemperOf(faction.Minion.pilot).regroupsWithoutLeader, $"{id} minion");
+                Assert.IsFalse(TemperOf(faction.Rival.pilot).regroupsWithoutLeader, $"{id} rival");
             }
         }
 
@@ -96,25 +96,25 @@ namespace Tests.EditMode.Sectors
             _ => throw new System.ArgumentOutOfRangeException(nameof(faction), faction, "no shipped faction"),
         };
 
-        private static void AssertTemper(Commander pilot, string label)
+        private static void AssertTemper(Flight pilot, string label)
         {
-            var brain = pilot.GetComponent<ArchetypeBrain>();
+            var brain = pilot.GetComponent<Pilot>();
             Assert.IsTrue(brain, $"{label} flies an archetype brain");
-            Assert.IsTrue(Temper(pilot), $"{label}'s pilot carries a temper");
+            Assert.IsTrue(TemperOf(pilot), $"{label}'s pilot carries a temper");
         }
 
         private static void AssertResponse(string id, WoundedResponse response)
         {
             var faction = Load(id);
-            Assert.AreEqual(response, Temper(faction.Rival.pilot).wounded, $"{id} rival");
-            Assert.AreEqual(response, Temper(faction.Minion.pilot).wounded, $"{id} minion");
+            Assert.AreEqual(response, TemperOf(faction.Rival.pilot).wounded, $"{id} rival");
+            Assert.AreEqual(response, TemperOf(faction.Minion.pilot).wounded, $"{id} minion");
         }
 
-        private static TacticsSettings Temper(Commander pilot)
+        private static Temper TemperOf(Flight pilot)
         {
-            var brain = pilot.GetComponent<ArchetypeBrain>();
+            var brain = pilot.GetComponent<Pilot>();
             Assert.IsTrue(brain, $"{pilot.name} flies an archetype brain");
-            var temper = new SerializedObject(brain).FindProperty("tactics").objectReferenceValue as TacticsSettings;
+            var temper = new SerializedObject(brain).FindProperty("tactics").objectReferenceValue as Temper;
             Assert.IsTrue(temper, $"{pilot.name} carries a temper");
             return temper;
         }

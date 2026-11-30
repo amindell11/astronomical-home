@@ -113,7 +113,7 @@ namespace Ships
         public int teamNumber;
 
         public KinematicsPoller KinematicsPoller { get; private set; }
-        public Commander Commander { get; private set; }
+        public Flight Flight { get; private set; }
         public MovementController Movement { get; private set; }
         public DamageController Damage { get; private set; }
 
@@ -293,7 +293,7 @@ namespace Ships
             subShield = null;
         }
 
-        /// <summary>The registry may be null only for a ship that never arms a commander (unarmed or commander-less); arming demands it. A null <paramref name="scale"/> flies the ship as authored.</summary>
+        /// <summary>The registry may be null only for a ship that never arms a flight (unarmed or flight-less); arming demands it. A null <paramref name="scale"/> flies the ship as authored.</summary>
         public virtual void Initialize(int team, int decisionSeed, IProjectileService projectiles, ShipScale scale = null)
         {
             if (isInitialized) return;
@@ -332,7 +332,7 @@ namespace Ships
                 Damage.OnDeath += (_, _) => HandleShipDeath();
 
             isInitialized = true;
-            Commander?.Initialize(BuildShipControl());
+            if (Flight) Flight.Initialize(BuildShipControl());
         }
 
         private void OnCollisionEnter(Collision collision)
@@ -410,26 +410,26 @@ namespace Ships
                 ? new(this, Movement, new SeedScope(DecisionSeed), Weapons.Context, Weapons.Arm(projectiles), Keystone, jump: this)
                 : new(this, Movement, new SeedScope(DecisionSeed), keystone: Keystone, jump: this);
 
-        private void SetCommander(Commander commander)
+        private void SetFlight(Flight flight)
         {
-            Commander = commander;
-            if (isInitialized && Commander != null)
-                Commander.Initialize(BuildShipControl());
+            Flight = flight;
+            if (isInitialized && Flight != null)
+                Flight.Initialize(BuildShipControl());
         }
 
-        public void AddCommander(Commander commanderPrefab)
+        public void AddFlight(Flight flightPrefab)
         {
-            if (!commanderPrefab) return;
-            if (Commander != null) throw new Exception("Commander already set");
-            var instance = Instantiate(commanderPrefab, transform);
-            SetCommander(instance);
+            if (!flightPrefab) return;
+            if (Flight != null) throw new Exception("Flight already set");
+            var instance = Instantiate(flightPrefab, transform);
+            SetFlight(instance);
         }
 
-        public void AdoptCommander(Commander commander)
+        public void AdoptFlight(Flight flight)
         {
-            if (!commander) return;
-            if (Commander != null) throw new Exception("Commander already set");
-            SetCommander(commander);
+            if (!flight) return;
+            if (Flight != null) throw new Exception("Flight already set");
+            SetFlight(flight);
         }
 
 

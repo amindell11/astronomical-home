@@ -13,6 +13,7 @@ namespace AI.Tactics
         Charge,
         Ambush,
         HoldLine,
+        InPlay,
         MineRun,
     }
 
@@ -28,13 +29,13 @@ namespace AI.Tactics
     public static class TacticRules
     {
         public static Tactic Next(Tactic current, float heldSeconds, in Situation situation,
-            TacticsSettings settings, bool wounded, float secondsSinceDrop = float.PositiveInfinity) =>
+            Temper settings, bool wounded, float secondsSinceDrop = float.PositiveInfinity) =>
             heldSeconds < settings.minimumHold
             || Holds(current, heldSeconds, situation, settings, wounded, secondsSinceDrop)
                 ? current
                 : Pick(situation, settings, wounded, secondsSinceDrop);
 
-        private static Tactic Pick(in Situation situation, TacticsSettings settings, bool wounded,
+        private static Tactic Pick(in Situation situation, Temper settings, bool wounded,
             float secondsSinceDrop)
         {
             if (wounded && settings.wounded == WoundedResponse.LastStand) return Tactic.Charge;
@@ -59,10 +60,10 @@ namespace AI.Tactics
         // Strictly below, so 0 always presses; 100 must shy at a full shield too.
         private static bool Shies(float shield, float nerve) => nerve >= 100f || shield < nerve;
 
-        private static bool BaitsWithMine(in Situation situation, TacticsSettings settings, float secondsSinceDrop) =>
+        private static bool BaitsWithMine(in Situation situation, Temper settings, float secondsSinceDrop) =>
             situation.mineLive && secondsSinceDrop < settings.mineHold;
 
-        private static bool Holds(Tactic tactic, float heldSeconds, in Situation situation, TacticsSettings settings,
+        private static bool Holds(Tactic tactic, float heldSeconds, in Situation situation, Temper settings,
             bool wounded, float secondsSinceDrop)
         {
             var reason = tactic switch

@@ -197,3 +197,28 @@ MonoBehaviour:
       modStations: 0
       armories: 0
       field: {fileID: 0}
+  - layout: {fileID: 5348983470838763109, guid: 8ad2959cf76e5fb4597b451bcf62ecb0,
+      type: 3}
+    link: 3
+    own: 1917
+    values:
+      prefab: {fileID: 0}
+      locale: {fileID: 836507228316825353, guid: efda15947979b3345b239b9741b2c488,
+        type: 3}
+      random: 0
+      faction: {fileID: 11400000, guid: 899c66c060c147a0bc54fc07a43d283b, type: 2}
+      elite: {fileID: 0}
+      phases:
+      - seconds: 86400
+        sendsWaves: 0
+        fewestMinions: 0
+        mostMinions: 0
+        waveEvery: 20
+      rivalCap: 1
+      minionCap: 4
+      patrols: 0
+      searchSeconds: 0
+      repairStations: 0
+      modStations: 0
+      armories: 0
+      field: {fileID: 11400000, guid: 11286d9b4264fde42b2f648e49f2e3af, type: 2}

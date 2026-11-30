@@ -15,11 +15,11 @@ namespace Ships.Command
     // ── Commands ──
 
     /// <summary>
-    /// Per-frame piloting command issued by a <see cref="Commander"/> and pushed to an
-    /// <see cref="IPilot"/>. All values are in the canonical ship reference frame (XY plane).
+    /// Per-frame piloting command issued by a <see cref="Flight"/> and pushed to an
+    /// <see cref="IThrusters"/>. All values are in the canonical ship reference frame (XY plane).
     /// Holds only movement — firing lives in <see cref="WeaponCommand"/>.
     /// </summary>
-    public struct PilotCommand
+    public struct FlightInput
     {
         /// <summary>Normalized forward (+) / reverse (–) thrust input in the range [-1, 1].</summary>
         public float thrust;
@@ -27,8 +27,8 @@ namespace Ships.Command
         /// <summary>Normalized strafe input in the range [-1, 1]. Positive is ship-right.</summary>
         public float strafe;
 
-        /// <summary>Triggers a boost impulse when positive. Normalized boost magnitude [0, 1]. Default 0.</summary>
-        public float boost;
+        /// <summary>Presses the keystone when positive, in [0, 1]. Default 0.</summary>
+        public float keystone;
 
         /// <summary>Desired yaw rate input in the range [-1, 1].</summary>
         public float yawTorque;
@@ -47,19 +47,19 @@ namespace Ships.Command
     // ── Actuators (push targets) ──
 
     /// <summary>
-    /// The piloting actuator: accepts a <see cref="PilotCommand"/> and turns it into ship motion.
-    /// Implemented by the movement system; injected into a <see cref="Commander"/> so it can drive
+    /// The piloting actuator: accepts a <see cref="FlightInput"/> and turns it into ship motion.
+    /// Implemented by the movement system; injected into a <see cref="Flight"/> so it can drive
     /// the ship without holding a reference to the whole ship.
     /// </summary>
-    public interface IPilot
+    public interface IThrusters
     {
         /// <summary>Sets the piloting command to apply on the next physics step.</summary>
-        void Drive(in PilotCommand cmd);
+        void Drive(in FlightInput cmd);
     }
 
     /// <summary>
     /// The weapons actuator: feeds trigger state to individual weapon slots. Implemented by the
-    /// weapons system; injected into armed <see cref="Commander"/>s. The commander pushes a
+    /// weapons system; injected into armed <see cref="Flight"/>s. The flight pushes a
     /// separate <see cref="WeaponCommand"/> per slot every step (including trigger-up steps —
     /// charge weapons fire on release).
     /// </summary>
@@ -81,9 +81,9 @@ namespace Ships.Command
     // ── Read contexts ──
 
     /// <summary>
-    /// The read-only status of a ship that a <see cref="Commander"/> is given to learn its own
-    /// situation. This is the entire surface a commander sees of the ship it drives — it replaces
-    /// handing over the whole ship so commanders cannot reach into unrelated systems.
+    /// The read-only status of a ship that a <see cref="Flight"/> is given to learn its own
+    /// situation. This is the entire surface a flight sees of the ship it drives — it replaces
+    /// handing over the whole ship so flights cannot reach into unrelated systems.
     /// </summary>
     public interface IShipStatus
     {
@@ -109,8 +109,8 @@ namespace Ships.Command
     }
 
     /// <summary>
-    /// The read-only view of a ship's weapons that an armed <see cref="Commander"/> is given.
-    /// Slot-keyed so the commander can reason about each weapon independently. Only supplied for
+    /// The read-only view of a ship's weapons that an armed <see cref="Flight"/> is given.
+    /// Slot-keyed so the flight can reason about each weapon independently. Only supplied for
     /// ships that actually carry weapons (see <see cref="ShipControl.IsArmed"/>).
     /// </summary>
     public interface IWeaponContext
@@ -139,7 +139,7 @@ namespace Ships.Command
 
     /// <summary>
     /// The read-only view of a ship's weapons that the HUD is given — the UI-facing sibling of
-    /// <see cref="IWeaponContext"/> (same backing object, separate surface, so commanders never
+    /// <see cref="IWeaponContext"/> (same backing object, separate surface, so flights never
     /// see display concerns and the UI never sees firing solutions). Slot-keyed; each slot's
     /// displayable state is its list of <see cref="IWeaponReadout"/> contracts.
     /// </summary>
@@ -160,17 +160,17 @@ namespace Ships.Command
     // ── Control bundle ──
 
     /// <summary>
-    /// The bundle of narrow interfaces handed to a <see cref="Commander"/> at initialization:
+    /// The bundle of narrow interfaces handed to a <see cref="Flight"/> at initialization:
     /// the read context plus the actuators it may drive. The weapon members are null for unarmed
-    /// ships, so a peaceful commander never sees a weapons surface.
+    /// ships, so a peaceful flight never sees a weapons surface.
     /// </summary>
     public readonly struct ShipControl
     {
-        /// <summary>Read-only status of the ship the commander drives.</summary>
+        /// <summary>Read-only status of the ship the flight drives.</summary>
         public readonly IShipStatus Ship;
 
-        /// <summary>Piloting actuator.</summary>
-        public readonly IPilot Pilot;
+        /// <summary>Thrust and yaw actuator.</summary>
+        public readonly IThrusters Thrusters;
 
         /// <summary>Read-only view of the ship's weapons, or null if unarmed.</summary>
         public readonly IWeaponContext Weapons;
@@ -181,22 +181,22 @@ namespace Ships.Command
         /// <summary>
         /// Root seed scope for this agent's decision RNGs — construction metadata assigned at spawn,
         /// reproducible across reconstructed episodes (unlike the ship's runtime <see cref="ShipId"/>).
-        /// A commander splits it into per-consumer streams; a non-AI commander ignores it.
+        /// A flight splits it into per-consumer streams; a non-AI flight ignores it.
         /// </summary>
         public readonly SeedScope DecisionSeed;
 
-        /// <summary>The ship's keystone kit, whose sight and contact state an AI commander reads; null when the ship has none.</summary>
+        /// <summary>The ship's keystone kit, whose sight and contact state an AI flight reads; null when the ship has none.</summary>
         public readonly Keystone Keystone;
 
         /// <summary>Jump actuator; every ship supplies one.</summary>
         public readonly IJumpDrive Jump;
 
-        public ShipControl(IShipStatus ship, IPilot pilot, SeedScope decisionSeed,
+        public ShipControl(IShipStatus ship, IThrusters thrusters, SeedScope decisionSeed,
             IWeaponContext weapons = null, IWeapons weaponActuator = null, Keystone keystone = null,
             IJumpDrive jump = null)
         {
             Ship = ship;
-            Pilot = pilot;
+            Thrusters = thrusters;
             DecisionSeed = decisionSeed;
             Weapons = weapons;
             WeaponActuator = weaponActuator;

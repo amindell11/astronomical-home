@@ -242,8 +242,8 @@ namespace Tests.EditMode.Harness
                 "RL_HARNESS_MATRIX_REFERENCE", "Crimson:NopePilot:Lasers",
                 "RL_HARNESS_MATRIX_ROSTER", "Vanguard:AggressorPilot:Lasers"));
             StringAssert.Contains("'NopePilot'", pilot.Message);
-            foreach (var commander in HarnessBootstrap.CatalogPilots())
-                StringAssert.Contains(commander.name, pilot.Message);
+            foreach (var flight in HarnessBootstrap.CatalogPilots())
+                StringAssert.Contains(flight.name, pilot.Message);
 
             var weapon = Assert.Throws<ArgumentException>(() => Parse(
                 "RL_HARNESS_MATRIX_REFERENCE", "Crimson:KiterPilot:Nope",

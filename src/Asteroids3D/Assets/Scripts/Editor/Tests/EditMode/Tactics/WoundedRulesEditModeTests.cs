@@ -8,12 +8,12 @@ namespace Tests.EditMode.Tactics
     [Category("AI")]
     public class WoundedRulesEditModeTests
     {
-        private TacticsSettings settings;
+        private Temper settings;
 
         [SetUp]
         public void SetUp()
         {
-            settings = ScriptableObject.CreateInstance<TacticsSettings>();
+            settings = ScriptableObject.CreateInstance<Temper>();
             settings.wounded = WoundedResponse.BreakOff;
             settings.woundedBy = WoundGauge.Shield;
             settings.woundedEnds = WoundedEnds.WhenShieldIsBack;

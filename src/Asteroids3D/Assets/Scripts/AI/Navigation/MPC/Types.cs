@@ -25,6 +25,14 @@ namespace AI.Navigation.MPC
     {
         public float dt;
         public int horizon;
+        public float horizonStretch;
+
+        public float StepDt(int step)
+        {
+            if (horizonStretch <= 1f || horizon <= 1) return dt;
+            var t = step / (float)(horizon - 1);
+            return dt * math.lerp(1f, horizonStretch, t);
+        }
 
         public float wYawRate;
         public float terminalMultiplier;
@@ -140,6 +148,30 @@ namespace AI.Navigation.MPC
             UnityEngine.Profiling.Profiler.EndSample();
 #endif
         }
+    }
+
+    public enum SolveWinnerKind : byte
+    {
+        Incumbent = 0,
+        Proposal = 1,
+        Sample = 2,
+        EliteMean = 3,
+    }
+
+    /// <summary>Zero-allocation per-solve diagnostic snapshot populated by <see cref="SolverBuffers"/>.</summary>
+    public struct SolveTelemetry
+    {
+        public SolveWinnerKind winnerKind;
+        public int winnerIndex;
+        public int eliteCount;
+        public int collidingCandidates;
+        public float incumbentCost;
+        public float bestCandidateCost;
+        public float eliteThresholdCost;
+        public float winningCost;
+        public bool thrustSaturated;
+        public bool strafeSaturated;
+        public bool yawSaturated;
     }
 
     // Unguarded: it is the solver rig's trace-row payload, which compiles into the player.

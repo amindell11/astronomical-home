@@ -169,7 +169,7 @@ namespace Tests.PlayMode.Loot
             yield return new WaitForSeconds(0.8f);
             Assert.IsTrue(ship.Lock.IsConcealed, "held still beside a heavy rock, the ship hides");
 
-            ship.Movement.Drive(new PilotCommand { thrust = 1f });
+            ship.Movement.Drive(new FlightInput { thrust = 1f });
             yield return new WaitForFixedUpdate();
             yield return new WaitForFixedUpdate();
             Assert.IsFalse(ship.Lock.IsConcealed, "thrusting shows the ship");
