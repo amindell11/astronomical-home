@@ -1,0 +1,55 @@
+{
+  "about": "Palette for the Bastion props. Regions are flat colours picked per mesh; livery is paint mixed in through a region mask. station_key is only the name the station paint tools know that region by. Red, oxblood, bone and dull bone are the Bastion station dress colours; dark steel is one step lighter than the station's so frames do not go black in engine.",
+  "regions": [
+    {
+      "name": "red",
+      "colour": "#7A2734",
+      "material": "red",
+      "station_key": "bone"
+    },
+    {
+      "name": "oxblood",
+      "colour": "#561A26",
+      "material": "oxblood",
+      "station_key": "canvas"
+    },
+    {
+      "name": "bone",
+      "colour": "#EBCB9E",
+      "material": "ivory",
+      "station_key": "ochre"
+    },
+    {
+      "name": "dull bone",
+      "colour": "#B8A07E",
+      "material": "ivorydk",
+      "station_key": "blue"
+    },
+    {
+      "name": "steel",
+      "colour": "#45404A",
+      "material": "steel",
+      "station_key": "brick"
+    },
+    {
+      "name": "dark steel",
+      "colour": "#3A343C",
+      "material": "steeldk",
+      "station_key": "slate"
+    }
+  ],
+  "livery": {
+    "bone": "#EBCB9E",
+    "red": "#7A2734"
+  },
+  "ink": "#0A0911",
+  "brush": 0.86,
+  "hatch": 0.14,
+  "lamps": {
+    "lamp": "#FFA550",
+    "window": "#FFB868",
+    "reactor": "#FF7A3C",
+    "shield": "#FF6A4A"
+  },
+  "scale_in_game": 1.5
+}
