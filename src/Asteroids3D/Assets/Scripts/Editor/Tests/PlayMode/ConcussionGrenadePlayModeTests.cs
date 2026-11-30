@@ -175,6 +175,22 @@ namespace Tests.PlayMode
         }
 
         [Test]
+        public void Detonation_RaisesOneImpactOnTheShootersChannel()
+        {
+            var shooter = ShipTestFactory.CreateKinematicPrimitiveShipAt(Vector2.zero);
+            spawned.Add(shooter.gameObject);
+            var weapon = Mount<Grenades>(GrenadesPrefabPath, shooter.gameObject);
+            var impacts = new List<Vector3>();
+            shooter.Shake.Impacted += impacts.Add;
+            var grenade = (Grenade)weapon.Fire(weapon.firePoint.position + Plane(0f, 20f), Projectiles);
+            var point = grenade.transform.position;
+
+            Assert.That(impacts, Is.Empty);
+            grenade.TakeDamage(Shot(point));
+            Assert.That(impacts, Is.EqualTo(new[] { point }));
+        }
+
+        [Test]
         public void EquippingTheWeapon_WarmsPoolsWithoutAPhantomBurst()
         {
             MountWeapon(out _);

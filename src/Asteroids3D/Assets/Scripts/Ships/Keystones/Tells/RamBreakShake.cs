@@ -22,9 +22,22 @@ namespace Ships.Keystones.Tells
             ship = GetComponentInParent<Ship>();
         }
 
-        private void OnEnable() => ram.BatteredThrough += Shake;
+        private void OnEnable()
+        {
+            ram.Contacted += HoldContact;
+            ram.BatteredThrough += Shake;
+        }
 
-        private void OnDisable() => ram.BatteredThrough -= Shake;
+        private void OnDisable()
+        {
+            ram.Contacted -= HoldContact;
+            ram.BatteredThrough -= Shake;
+        }
+
+        private void HoldContact(Vector3 point)
+        {
+            if (ship) ship.Shake.RaiseImpact(point);
+        }
 
         public void ApplyPresentation(bool visible) => enabled = visible;
 

@@ -111,6 +111,8 @@ namespace Tests.PlayMode.Keystones
             yield return SpawnBulwark();
             target = Object.Instantiate(TestAssets.Load<Ship>(VanguardPath), Nose * 4.5f, GamePlane.PlanePose(GamePlane.Normal, -Nose));
             target.Initialize(1, 0, Projectiles);
+            var impacts = new List<Vector3>();
+            bulwark.Shake.Impacted += impacts.Add;
             var hits = new List<AppliedDamage>();
             target.Damage.OnDamaged += hits.Add;
             yield return new WaitForFixedUpdate();
@@ -119,6 +121,7 @@ namespace Tests.PlayMode.Keystones
             for (var i = 0; i < 10; i++)
                 yield return new WaitForFixedUpdate();
 
+            Assert.That(impacts, Is.EqualTo(new[] { ram.LastHitPoint }));
             Assert.That(hits, Has.Count.EqualTo(1), "one ram, one hit");
             Assert.That(hits[0].Info.Kind, Is.EqualTo(DamageKind.Collision));
             Assert.That(hits[0].Info.AttackerId, Is.EqualTo(bulwark.Id), "the ram carries the Bulwark's id");

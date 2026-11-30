@@ -105,6 +105,7 @@ namespace Ships.Keystones.Kits
         public Vector3 LastBracedPoint { get; private set; }
 
         /// <summary>With Battering ram held, the contact point of each rock the live ram shatters.</summary>
+        public event Action<Vector3> Contacted;
         public event Action<Vector3> BatteredThrough;
         public bool Braking => brakeStepsLeft != -1;
         public bool Bracing => Braking || RamLive;
@@ -162,6 +163,7 @@ namespace Ships.Keystones.Kits
             resolvedAt = SinceLaunch;
             ShortenCooldown(hitCooldown);
             RecordHit(contact.Point);
+            Contacted?.Invoke(contact.Point);
 
             if (!DamageableColliders.TryGet(contact.Other, out var target)) return;
             var aim = Aim(in contact);
