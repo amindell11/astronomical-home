@@ -29,12 +29,18 @@ namespace AI
             if (!GizmoView.IsOn(typeof(AIFlight), "flight") || !GizmoView.InScope(flight)) return;
             if (!Application.isPlaying || flight.context == null) return;
             var nav = flight.Navigator;
-            if (!nav || nav.deterministic == null) return;
-            if (nav.EffectiveControllerMode != FlightControllerMode.Deterministic) return;
-
-            var controller = nav.deterministic;
+            if (!nav) return;
             var kin = flight.context.Self.Kinematics;
             var pos = kin.pos;
+
+            if (nav.EffectiveControllerMode != FlightControllerMode.Deterministic)
+            {
+                ShipReadout.Draw(pos, ShipReadoutRow.Policy, "MPC", DesiredColor);
+                return;
+            }
+
+            if (nav.deterministic == null) return;
+            var controller = nav.deterministic;
 
             DrawArrow(pos, controller.LastDesiredVelocity, DesiredColor);
             DrawArrow(pos, controller.LastSafeVelocity, SafeColor);
@@ -52,7 +58,7 @@ namespace AI
 
             var stageText = controller.LastStage.ToString().ToUpperInvariant();
             ShipReadout.Draw(pos, ShipReadoutRow.Policy,
-                $"{stageText}  vDes {controller.LastDesiredVelocity.magnitude:F1}  vSafe {controller.LastSafeVelocity.magnitude:F1}",
+                $"DET · {stageText}  vDes {controller.LastDesiredVelocity.magnitude:F1}  vSafe {controller.LastSafeVelocity.magnitude:F1}",
                 StageColor(controller.LastStage));
         }
 

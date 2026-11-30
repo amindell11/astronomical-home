@@ -21,7 +21,7 @@ namespace AI
     }
 #endif
 
-    /// <summary>Turns a <see cref="NavObjective"/> into per-frame movement commands: owns the control surface (velocity reference, enemy state) and drives an <see cref="Mpc"/> solver, holding no solver state or MPC math itself. It stays the single author of the <see cref="FlightInput"/>: while the <see cref="YawHandover"/> gives the aim servo yaw, <see cref="AimServo"/> replaces only the solver's yaw torque.</summary>
+    /// <summary>Turns a <see cref="NavObjective"/> into per-frame movement commands: owns the control surface (velocity reference, enemy state) and routes each tick to either the <see cref="Mpc"/> solver or <see cref="DeterministicFlightController"/> per <see cref="EffectiveControllerMode"/>, seeding warm starts across handoffs. It stays the single author of the <see cref="FlightInput"/>: while <see cref="YawHandover"/> gives the aim servo yaw, <see cref="AimServo"/> replaces only the solver's yaw torque.</summary>
     [DefaultExecutionOrder(-60)]
     public class Navigator : MonoBehaviour
     {

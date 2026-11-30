@@ -150,6 +150,30 @@ namespace AI.Navigation.MPC
         }
     }
 
+    public enum SolveWinnerKind : byte
+    {
+        Incumbent = 0,
+        Proposal = 1,
+        Sample = 2,
+        EliteMean = 3,
+    }
+
+    /// <summary>Zero-allocation per-solve diagnostic snapshot populated by <see cref="SolverBuffers"/>.</summary>
+    public struct SolveTelemetry
+    {
+        public SolveWinnerKind winnerKind;
+        public int winnerIndex;
+        public int eliteCount;
+        public int collidingCandidates;
+        public float incumbentCost;
+        public float bestCandidateCost;
+        public float eliteThresholdCost;
+        public float winningCost;
+        public bool thrustSaturated;
+        public bool strafeSaturated;
+        public bool yawSaturated;
+    }
+
     // Unguarded: it is the solver rig's trace-row payload, which compiles into the player.
     public struct CostBreakdown
     {

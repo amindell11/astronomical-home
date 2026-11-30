@@ -84,7 +84,7 @@ namespace AI.Navigation.Flight
                     ? self.vel.normalized
                     : self.Forward;
             var baseSpeed = clampedDesired.magnitude;
-            if (penetrating && baseSpeed < 0.4f * maxSpeed)
+            if ((penetrating || desiredCollides) && baseSpeed < 0.4f * maxSpeed)
                 baseSpeed = 0.45f * maxSpeed;
 
             var maxSpeedSq = maxSpeed * maxSpeed;

@@ -20,10 +20,17 @@ namespace AI.Navigation.MPC
 
         public bool useProposals;
         public float initialYaw;
+        public float initialYawRate;
         public float2 initialVel;
         public float proposalYaw;
         public float proposalMaxYawRate;
+        public float proposalYawTorque;
+        public float proposalYawInertia;
+        public float proposalAngularDrag;
         public float stepDt;
+        public float horizonStretch;
+
+        public const int ProposalCount = 4;
 
         public void Execute(int candidateIndex)
         {
@@ -36,7 +43,7 @@ namespace AI.Navigation.MPC
                 return;
             }
 
-            if (useProposals && candidateIndex <= 4)
+            if (useProposals && candidateIndex <= ProposalCount)
             {
                 WriteProposal(candidateIndex, offset);
                 return;
@@ -75,16 +82,34 @@ namespace AI.Navigation.MPC
 
         private void WriteProposal(int candidateIndex, int offset)
         {
-            if (candidateIndex == 1 && !math.isnan(proposalYaw))
+            if (candidateIndex == 1)
             {
-                // Turn-and-burn: rotate nose onto target velocity heading, then burn full main thrust.
+                if (math.isnan(proposalYaw))
+                {
+                    // Coast/hold proposal when no velocity reference is active (never duplicate a dodge slot).
+                    for (var j = 0; j < horizon; j++)
+                        candidates[offset + j] = default;
+                    return;
+                }
+
+                // Turn-and-burn: rotate nose onto target velocity heading using stretched step dt and ship yaw inertia, then burn main thrust.
                 var yaw = initialYaw;
+                var yawRate = initialYawRate;
                 var maxRate = math.max(proposalMaxYawRate, 0.5f);
-                var dt = math.max(stepDt, 0.02f);
+                var inertia = math.max(proposalYawInertia, 1e-4f);
+                var torqueScale = proposalYawTorque > 0f ? proposalYawTorque / inertia : maxRate * 4f;
+                var angDrag = math.max(proposalAngularDrag, 0f);
+                var baseDt = math.max(stepDt, 0.02f);
+                var stretch = math.max(horizonStretch, 1f);
+                var denom = (float)math.max(1, horizon - 1);
+
                 for (var j = 0; j < horizon; j++)
                 {
+                    var dt = stretch > 1f ? baseDt * math.lerp(1f, stretch, j / denom) : baseDt;
                     var err = Cost.WrapRadians(proposalYaw - yaw);
-                    var yawCmd = math.clamp(err * 2.5f, -1f, 1f);
+                    var desiredRate = math.clamp(err * 3.5f, -maxRate, maxRate);
+                    var yawCmd = math.clamp((desiredRate - yawRate) / math.max(torqueScale * dt, 0.25f)
+                        + (angDrag * desiredRate) / math.max(torqueScale, 1e-4f), -1f, 1f);
                     var absErr = math.abs(err);
                     var thrustCmd = absErr < 1.05f ? 1f : (absErr > 2.2f ? -0.4f : 0f);
                     candidates[offset + j] = new Control
@@ -93,7 +118,10 @@ namespace AI.Navigation.MPC
                         strafe = 0f,
                         yawTorque = yawCmd,
                     };
-                    yaw = Cost.WrapRadians(yaw + yawCmd * maxRate * dt);
+
+                    var dragFactor = 1f / (1f + angDrag * dt);
+                    yawRate = math.clamp(yawRate * dragFactor + torqueScale * yawCmd * dt, -maxRate, maxRate);
+                    yaw = Cost.WrapRadians(yaw + yawRate * dt);
                 }
                 return;
             }
@@ -119,6 +147,7 @@ namespace AI.Navigation.MPC
                 return;
             }
 
+            // Candidates 3..4: forward bank-dodge left/right.
             var dodgeStrafe = candidateIndex == 3 ? -1f : 1f;
             for (var j = 0; j < horizon; j++)
             {
