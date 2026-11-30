@@ -13,38 +13,38 @@ MonoBehaviour:
   m_Name: RcsJetFeel
   m_EditorClassIdentifier: 
   material: {fileID: 2100000, guid: 0746d842412e26646b6b8576d1843902, type: 2}
-  frameLength: 0.5
-  rollWidthScale: 1
-  rollTilt: 20
-  length: 0.64
-  width: 0.8
-  nozzle: 0.26
-  flareCurve: 0.65
-  endRound: 0.48
-  headRound: 0.06
-  notches: 3
-  notchDepth: 0.3
-  wisp: 1
+  frameLength: 0.553
+  rollWidthScale: 1.175
+  rollTilt: 14.8
+  length: 0.4
+  width: 0.298
+  nozzle: 0.05
+  flareCurve: 0.577
+  endRound: 0.538
+  headRound: 0.0391
+  notches: 1
+  notchDepth: 0.117
+  wisp: 1.263
   midWidth: 0.6
   midLength: 0.76
   coreWidth: 0.27
-  coreLength: 0.36
-  rimShade: 0.58
-  rimAlpha: 0.3
-  midAlpha: 0.52
-  coreAlpha: 0.7
-  tailFade: 0.95
-  softness: 0
-  hazeEdge: 0.6
-  hazeTailStart: 0.3
-  coreMinPixels: 1.2
+  coreLength: 0.211
+  rimShade: 0.761
+  rimAlpha: 0.1
+  midAlpha: 0.673
+  coreAlpha: 0.681
+  tailFade: 1
+  softness: 6
+  hazeEdge: 0.911
+  hazeTailStart: 0.334
+  coreMinPixels: 1.443
   glow: 0.17
   glowRadius: 7
   endOnBoost: 0.5
   framesPerSecond: 12
   frames: 8
   randomOrder: 1
-  lengthWobble: 0.17
+  lengthWobble: 0.1919
   widthWobble: 0.13
   igniteTime: 0.04
-  cutoffTime: 0.22
+  cutoffTime: 0.194
