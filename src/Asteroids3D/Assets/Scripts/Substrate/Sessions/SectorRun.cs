@@ -135,6 +135,11 @@ namespace Substrate.Sessions
         [Tooltip("Armories the sector places; each opens the weapon pick.")]
         [Stat, Min(0)] public int armories;
 
+        [Tooltip("Places one giant rock near the start, a little off the hunt's patrol route: indestructible, " +
+                 "dead-still terrain the player flies around, crashes into and hides behind. Off for a sector " +
+                 "without one; the layout must carry a giant rock element for it to appear.")]
+        [Stat] public bool giantRock;
+
         [Tooltip("Asteroid field preset, for a layout whose field names none of its own.")]
         public AsteroidFieldSettings field;
 

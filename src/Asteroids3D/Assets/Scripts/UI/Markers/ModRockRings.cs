@@ -98,10 +98,13 @@ namespace UI.Markers
             for (var i = 0; i < count; i++)
             {
                 var rock = found[i];
+                var lies = mods.CountsForLieInWait(rock);
+                var orbits = mods.CountsForOrbit(rock);
+                if (!lies && !orbits) continue;
                 var gap = Vector3.Distance(rock.ClosestPoint(ship.position), ship.position);
-                if (gap <= lieReach + approach && mods.CountsForLieInWait(rock))
+                if (lies && gap <= lieReach + approach)
                     Place(placed++, rock, lieReach, lieInWaitColor);
-                if (gap <= orbitReach + approach && mods.CountsForOrbit(rock))
+                if (orbits && gap <= orbitReach + approach)
                     Place(placed++, rock, orbitReach, orbitColor);
             }
             Show(placed);

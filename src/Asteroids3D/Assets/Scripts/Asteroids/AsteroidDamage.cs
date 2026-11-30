@@ -3,7 +3,6 @@ using Asteroids.Fragnetics;
 using Damage;
 using Ships;
 using UnityEngine;
-using Substrate;
 
 namespace Asteroids
 {
@@ -84,15 +83,7 @@ namespace Asteroids
         public void HandleCollision(Collision collision)
         {
             if (!controller) return;
-            if (collision.gameObject.layer != LayerIds.Ship) return;
-
-            var otherRb = collision.rigidbody;
-            if (!otherRb) return;
-
-            // Solver impulse / ship mass = the delta-v the ship actually felt: damage
-            // tracks the knock the player experienced, whatever the contact geometry.
-            var deltaV = collision.impulse.magnitude / otherRb.mass;
-            if (!DamageableColliders.TryGet(collision.collider, out var damageable)) return;
+            if (!CollisionDamageLaw.TryShipKnock(collision, out var damageable, out var deltaV)) return;
             var damage = DamageTo(damageable, deltaV);
             if (damage <= 0f) return;
 
@@ -102,12 +93,9 @@ namespace Asteroids
 
         internal float CalcDamage(float deltaV) => law.Damage(deltaV);
 
-        internal float DamageTo(IDamageable struck, float deltaV)
-        {
-            var damage = thrower && struck != (IDamageable)thrower.Damage
-                ? CalcDamage(deltaV) * thrower.ShrapnelRocks.EnemyDamageScale
-                : CalcDamage(deltaV);
-            return struck.gameObject.CompareTag(TagNames.Player) ? Mathf.Min(damage, law.PlayerHitCap) : damage;
-        }
+        internal float DamageTo(IDamageable struck, float deltaV) =>
+            law.DamageTo(struck, deltaV, thrower && struck != (IDamageable)thrower.Damage
+                ? thrower.ShrapnelRocks.EnemyDamageScale
+                : 1f);
     }
 }

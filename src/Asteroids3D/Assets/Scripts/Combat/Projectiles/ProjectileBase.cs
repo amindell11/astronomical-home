@@ -115,7 +115,9 @@ namespace Combat.Projectiles
 
             DamageableColliders.TryGet(other, out target);
             var shooterComponent = Shooter as Component;
-            if (target == null || !shooterComponent) return false;
+            if (!shooterComponent) return false;
+            // Solid rock that takes no damage is still an impact: the shot ends there.
+            if (target == null) return !other.isTrigger && other.gameObject.layer == LayerIds.Asteroid;
             if (other.attachedRigidbody && other.attachedRigidbody == Shooter.Body) return false;
             var ordnance = target as ProjectileBase;
             if (ordnance && (ordnance.Dead || !ordnance.StruckByFire)) return false;

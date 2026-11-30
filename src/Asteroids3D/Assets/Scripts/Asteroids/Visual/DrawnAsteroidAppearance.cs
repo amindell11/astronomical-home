@@ -33,6 +33,26 @@ namespace Asteroids.Visual
                     throw new InvalidOperationException("Every drawn asteroid shape requires surface, drawing, and paint assets.");
         }
 
+        public int ShapeCount => shapes.Length;
+
+        /// <summary>
+        /// A bare copy of shape <paramref name="index"/> under <paramref name="parent"/>: the painted surface with its
+        /// crease drawing and contour, no rock behaviour. Reads only serialized fields, so it may be called on the
+        /// prefab asset. Returns the surface's filter, on the copy's root.
+        /// </summary>
+        public MeshFilter BuildBareCopy(int index, Transform parent)
+        {
+            var shape = shapes[index];
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            var surface = root.AddComponent<MeshFilter>();
+            surface.sharedMesh = shape.surface;
+            root.AddComponent<MeshRenderer>().sharedMaterial = shape.paint;
+            Instantiate(drawing, root.transform, false).sharedMesh = shape.drawing;
+            Instantiate(contour, root.transform, false).sharedMesh = shape.surface;
+            return surface;
+        }
+
         private void OnEnable()
         {
             asteroid.OnInitialized += Apply;

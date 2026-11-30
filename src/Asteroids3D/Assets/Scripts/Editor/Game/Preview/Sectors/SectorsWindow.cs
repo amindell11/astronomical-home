@@ -165,6 +165,7 @@ namespace Game.Preview.Sectors
                     DrawStripField(row, nameof(SectorEntry.rivalCap), "Rival cap", NumberFieldWidth);
                     DrawStripField(row, nameof(SectorEntry.minionCap), "Minion cap", NumberFieldWidth);
                     DrawStripField(row, nameof(SectorEntry.armories), "Armories", NumberFieldWidth);
+                    DrawStripField(row, nameof(SectorEntry.giantRock), "Giant rock", NumberFieldWidth);
                     DrawStripField(row, nameof(SectorEntry.field), "Field", ObjectFieldWidth);
                 }
                 finally
