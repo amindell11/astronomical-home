@@ -55,6 +55,8 @@ public sealed class BastionPropsPan : CaptureScenario
         var (ship, _) = SpawnCombatShip(new Vector2(0f, 0f), rotDeg: 0f, team: 0);
         var body = ship.GetComponent<Rigidbody>();
         foreach (var r in ship.GetComponentsInChildren<Renderer>()) r.enabled = false;
+        // Half a second on screen first, so the editor finishes compiling the props' shaders before filming.
+        for (var warm = 0; warm < 25; warm++) yield return new WaitForFixedUpdate();
         yield return Film(ship);
 
         var steps = Mathf.CeilToInt(12f / Time.fixedDeltaTime);
