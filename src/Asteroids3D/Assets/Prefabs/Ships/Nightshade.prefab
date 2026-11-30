@@ -570,6 +570,13 @@ PrefabInstance:
       propertyPath: maxHealth
       value: 85
       objectReference: {fileID: 0}
+    - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
+        type: 3}
+      propertyPath: hangarDescription
+      value: "Hail a Nightshade and something answers. Nobody outside the Veil is
+        sure who\u2019s in the cockpit.\n\nStealth breaks missile locks. Stay dark
+        until you\u2019ve picked your shot."
+      objectReference: {fileID: 0}
     - target: {fileID: 7604545048589130545, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}
       propertyPath: m_ImplicitTensor

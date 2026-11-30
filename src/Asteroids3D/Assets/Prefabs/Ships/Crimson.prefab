@@ -386,6 +386,13 @@ PrefabInstance:
       propertyPath: maxHealth
       value: 65
       objectReference: {fileID: 0}
+    - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
+        type: 3}
+      propertyPath: hangarDescription
+      value: "Crimson pilots like the far side of an enemy\u2019s guns. This thin-skinned
+        interceptor can get there sideways.\n\nBlink past the target and keep your
+        drift. You can turn to fire on the way out."
+      objectReference: {fileID: 0}
     - target: {fileID: 7501917339619365639, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}
       propertyPath: m_LocalPosition.x

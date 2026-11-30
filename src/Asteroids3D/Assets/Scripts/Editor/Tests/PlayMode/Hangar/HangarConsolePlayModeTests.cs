@@ -12,6 +12,7 @@ using UI.Hangar.Selection;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
 namespace Tests.PlayMode.Hangar
 {
@@ -38,7 +39,7 @@ namespace Tests.PlayMode.Hangar
         }
 
         [UnityTest]
-        public IEnumerator Show_FillsBothDisplays_AndTheKnobEasesToTheSelectedSlotsDetent()
+        public IEnumerator Show_FillsTheDisplays_AndTheKnobEasesToTheSelectedSlotsDetent()
         {
             var ship = Open(_ => true, out _);
             yield return null;
@@ -47,13 +48,11 @@ namespace Tests.PlayMode.Hangar
             var primary = console.PrimaryDisplay.GetComponent<HangarWeaponDisplayView>();
             var ordnance = console.OrdnanceDisplay.GetComponent<HangarWeaponDisplayView>();
             Assert.AreEqual(ship.name, main.Title);
+            Assert.AreEqual(ship.HangarDescription, main.Description);
             Assert.IsFalse(main.Locked);
             Assert.IsTrue(main.Bracketed, "the ship slot opens bracketed");
             Assert.IsFalse(primary.Bracketed);
             Assert.IsFalse(ordnance.Bracketed);
-            var detail = console.GetComponentInChildren<HangarDetailDisplayView>();
-            Assert.AreEqual(ship.name, detail.Title);
-            Assert.AreEqual(HangarDescriptions.Describe(ship), detail.Body);
             AssertDetent(HangarSlot.Ship);
 
             console.Selection.Select(HangarSlot.Weapon);
@@ -63,8 +62,7 @@ namespace Tests.PlayMode.Hangar
             Assert.IsTrue(primary.Bracketed);
             Assert.IsFalse(main.Bracketed);
             Assert.IsFalse(ordnance.Bracketed);
-            Assert.AreEqual(ship.name, detail.Title, "the detail display stays on the ship");
-            Assert.AreEqual(HangarDescriptions.Describe(ship), detail.Body);
+            Assert.AreEqual(ship.HangarDescription, main.Description, "the ship screen stays on the hull");
 
             console.Selection.Select(HangarSlot.Ordnance);
             yield return Settled(() => console.KnobSettled);
@@ -72,8 +70,7 @@ namespace Tests.PlayMode.Hangar
             Assert.IsTrue(ordnance.Bracketed);
             Assert.IsFalse(main.Bracketed);
             Assert.IsFalse(primary.Bracketed);
-            Assert.AreEqual(ship.name, detail.Title, "the detail display stays on the ship");
-            Assert.AreEqual(HangarDescriptions.Describe(ship), detail.Body);
+            Assert.AreEqual(ship.HangarDescription, main.Description, "the ship screen stays on the hull");
         }
 
         [UnityTest]
@@ -145,9 +142,8 @@ namespace Tests.PlayMode.Hangar
             Assert.IsTrue(console.InputLocked, "an accepted launch locks the keys and the pointer");
             Assert.IsFalse(console.GetComponent<HangarConsoleRaycaster>().enabled, "the pointer no longer reaches the console");
             Assert.IsTrue(console.LaunchButton.GetComponent<HangarControl>().Moving, "the launch button plays its press");
-            Assert.IsTrue(console.MainDisplay.PoweringDown && console.DetailDisplay.PoweringDown
-                && console.PrimaryDisplay.PoweringDown && console.OrdnanceDisplay.PoweringDown,
-                "the screens power down");
+            Assert.IsTrue(console.MainDisplay.PoweringDown && console.PrimaryDisplay.PoweringDown
+                && console.OrdnanceDisplay.PoweringDown, "the screens power down");
             Assert.AreEqual(0, launches, "the hand-off waits for the power-down");
             console.Launch();
 
@@ -161,7 +157,6 @@ namespace Tests.PlayMode.Hangar
             Assert.AreEqual(1, launches, "the callback fires once the power-down is over");
             Assert.That(Time.unscaledTime - start, Is.GreaterThanOrEqualTo(HangarDisplay.PowerDownSeconds * .8f), "not before the screens are dark");
             Assert.That(console.MainDisplay.Level, Is.LessThan(.01f), "the main screen ends dark");
-            Assert.That(console.DetailDisplay.Level, Is.LessThan(.01f), "the detail screen ends dark");
             Assert.That(console.PrimaryDisplay.Level, Is.LessThan(.01f), "the primary screen ends dark");
             Assert.That(console.OrdnanceDisplay.Level, Is.LessThan(.01f), "the ordnance screen ends dark");
             console.Launch();
@@ -306,6 +301,7 @@ namespace Tests.PlayMode.Hangar
         {
             var catalog = ShowCatalog(onlyStarter: true);
             yield return null;
+            var main = console.GetComponentInChildren<HangarMainDisplayView>();
             var primary = console.PrimaryDisplay.GetComponent<HangarWeaponDisplayView>();
             var ordnanceView = console.OrdnanceDisplay.GetComponent<HangarWeaponDisplayView>();
             Assert.IsFalse(primary.Dimmed, "the starter leaves the weapon screens lit");
@@ -333,6 +329,8 @@ namespace Tests.PlayMode.Hangar
             console.Selection.Select(HangarSlot.Ship);
             console.Selection.Step(1);
             Assert.IsTrue(console.Selection.ShipLocked, "test premise: the other ship is locked");
+            Assert.AreEqual(console.Selection.Ship.HangarDescription, main.Description);
+            Assert.That(Prose(main).color.a, Is.EqualTo(1f).Within(1e-4f), "a locked hull's prose stays full strength");
             Assert.IsTrue(primary.Dimmed && ordnanceView.Dimmed, "a locked ship dims both weapon screens");
             console.Selection.Step(-1);
             Assert.IsFalse(console.Selection.ShipLocked);
@@ -352,6 +350,30 @@ namespace Tests.PlayMode.Hangar
                 var part = (MeshRenderer)painted.GetArrayElementAtIndex(i).objectReferenceValue;
                 part.GetPropertyBlock(block);
                 Assert.That(block.GetFloat(countId), Is.GreaterThanOrEqualTo(6f), part.name);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator OfferedHulls_ShowTheirProseOnTheShipScreen_FittedAndUnclipped()
+        {
+            var catalog = ShowCatalog(onlyStarter: false);
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            var main = console.GetComponentInChildren<HangarMainDisplayView>();
+            var prose = Prose(main);
+            for (var i = 0; i < catalog.ships.Length; i++)
+            {
+                var ship = catalog.ships[i];
+                Assert.AreSame(ship, console.Selection.Ship, ship.name);
+                Assert.AreEqual(ship.name, main.Title, ship.name);
+                Assert.AreEqual(ship.HangarDescription, main.Description, ship.name);
+                Assert.That(string.IsNullOrWhiteSpace(main.Description), Is.False, ship.name);
+                Assert.IsFalse(main.Locked, ship.name);
+                Assert.AreEqual(ship.KeystonePrefab.DisplayName, main.KeystoneName, ship.name);
+                StringAssert.Contains($"{ship.KeystonePrefab.Cooldown:0.#}", main.KeystoneCooldown, ship.name);
+                Canvas.ForceUpdateCanvases();
+                Assert.That(prose.preferredHeight, Is.LessThanOrEqualTo(prose.rectTransform.rect.height), ship.name);
+                if (i + 1 < catalog.ships.Length) console.Selection.Step(1);
             }
         }
 
@@ -398,6 +420,9 @@ namespace Tests.PlayMode.Hangar
             var start = Time.unscaledTime;
             while (Time.unscaledTime - start < seconds) yield return null;
         }
+
+        private static Text Prose(HangarMainDisplayView main) =>
+            main.transform.Find("Canvas/Content/Layout/Description").GetComponent<Text>();
 
         private Ship Open(System.Func<Ship, bool> earned, out Ship second, bool tutorial = false,
             System.Action<CommLine> greet = null)

@@ -726,6 +726,16 @@ PrefabInstance:
       propertyPath: maxHealth
       value: 100
       objectReference: {fileID: 0}
+    - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
+        type: 3}
+      propertyPath: hangarDescription
+      value: 'Half the hangar learned to fly on a Vanguard. That worn patch on the
+        stick is right where your thumb goes.
+
+
+        Time your Dash and you can
+        fly straight through a volley without taking a hit.'
+      objectReference: {fileID: 0}
     - target: {fileID: 7501917339619365639, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}
       propertyPath: m_LocalPosition.x

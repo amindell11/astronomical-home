@@ -8,10 +8,10 @@ using UnityEngine.UI;
 namespace UI.Hangar.Displays
 {
     /// <summary>
-    /// The hull diagram: the selected ship's silhouette ringed by its six stat bars and its
-    /// keystone. The ship is the button under that diagram; while it is selected it wears a
-    /// bracket and a pair of arrows, which ask for a step through <see cref="ArrowPressed"/>, and, when
-    /// hinted, names its keys.
+    /// The hull screen: the selected ship's name, the prose under that name, its silhouette
+    /// ringed by six stat bars, and its keystone. The ship is the button under that diagram;
+    /// while it is selected it wears a bracket and a pair of arrows, which ask for a step
+    /// through <see cref="ArrowPressed"/>, and, when hinted, names its keys.
     /// </summary>
     public sealed class HangarMainDisplayView : MonoBehaviour
     {
@@ -20,6 +20,7 @@ namespace UI.Hangar.Displays
         private static readonly Color LockedHull = new(1f, 1f, 1f, .3f);
 
         [SerializeField] private Text title;
+        [SerializeField] private Text description;
         [SerializeField] private Text lockTag;
         [SerializeField] private RawImage silhouette;
         [SerializeField] private HangarStatBar[] bars;
@@ -42,17 +43,20 @@ namespace UI.Hangar.Displays
         internal Button Arrow(int step) => step < 0 ? previousArrow : nextArrow;
         internal HangarStatBar Bar(HangarStat stat) => bars[(int)stat];
         internal string Title => title.text;
+        internal string Description => description.text;
+        internal string KeystoneName => keystoneName.text;
+        internal string KeystoneCooldown => keystoneCooldown.text;
         internal bool Locked => lockTag.gameObject.activeSelf;
         internal bool Bracketed => shipBracket.activeSelf;
         internal bool Hinted => hint.activeSelf;
 
         private void Awake()
         {
-            if (!title || !lockTag || !silhouette || !keystoneIcon || !keystoneName || !keystoneCooldown ||
-                !shipButton || !shipBracket || !hint || !previousArrow || !nextArrow ||
+            if (!title || !description || !lockTag || !silhouette || !keystoneIcon || !keystoneName ||
+                !keystoneCooldown || !shipButton || !shipBracket || !hint || !previousArrow || !nextArrow ||
                 bars == null || bars.Length != HangarStats.Count || Array.Exists(bars, bar => !bar))
                 throw new InvalidOperationException(
-                    "HangarMainDisplayView needs its title, lock tag, silhouette, six bars, the ship button, its bracket, arrows and key hint, and the keystone's icon, name and cooldown.");
+                    "HangarMainDisplayView needs its title, description, lock tag, silhouette, six bars, the ship button, its bracket, arrows and key hint, and the keystone's icon, name and cooldown.");
         }
 
         public void Bind(HangarSelection selection, bool hinted)
@@ -78,6 +82,7 @@ namespace UI.Hangar.Displays
         {
             var ship = selection.Ship;
             title.text = ship ? ship.name : "None";
+            description.text = ship ? ship.HangarDescription : "";
             lockTag.gameObject.SetActive(selection.ShipLocked);
             silhouette.enabled = ship;
             silhouette.color = selection.ShipLocked ? LockedHull : Hull;
