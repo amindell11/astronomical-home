@@ -176,9 +176,11 @@ MonoBehaviour:
   look: {fileID: 4088057956371197286, guid: cdd90320c2039c34fb5b2900f101c3e6, type: 3}
   rockSet: {fileID: 11400000, guid: 31325b171e42d6d4980a0132e0d6ba36, type: 2}
   field: {fileID: 393807887964278560}
+  excludedShapes: 04000000
   targetRadius: 18
   moatWidth: 6
   rimCircles: 32
+  maxRise: 8
   alongRoute: {x: 0.3, y: 0.7}
   lateralOffset: {x: 38, y: 48}
   routeMargin: 6

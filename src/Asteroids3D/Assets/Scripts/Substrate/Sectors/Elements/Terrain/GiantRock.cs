@@ -34,6 +34,11 @@ namespace Substrate.Sectors.Elements.Terrain
         [Tooltip("The sector's asteroid field. Its rock contact law prices a ship striking the giant: the same grace, " +
                  "damage per delta-v, lethality and player hit cap as any rock.")]
         [SerializeField] private UpdatingAsteroidField field;
+        [Tooltip("Shape indices the giant never rolls. Exclude a shape whose drawn mesh has a hole clean through it: " +
+                 "at giant scale the hole shows open sky, while the convex collider fills it solid, so the player sees " +
+                 "a gap they cannot fly through. Each index must name one of the look's shapes, and at least one " +
+                 "shape must stay rollable.")]
+        [SerializeField] private int[] excludedShapes = Array.Empty<int>();
 
         [Header("Size")]
         [Tooltip("Plane radius, in units, of the giant's widest reach in its slice at the play plane. About 18 fills " +
@@ -46,6 +51,10 @@ namespace Substrate.Sectors.Elements.Terrain
                  "outline closer (each bulges past the edge by about 0.42 x radius x sin(180/N) degrees) at the cost of " +
                  "more obstacle rows per scanning ship. 32 keeps the bulge under 1 u at radius 18.")]
         [SerializeField, Range(8, 64)] private int rimCircles = 32;
+        [Tooltip("Most the giant may rise off the play plane toward the camera, in units; taller shapes are flattened " +
+                 "along the plane's normal to fit. The flight camera sits 10 u above the plane, and anything past its " +
+                 "near clip is cut away, leaving a hole in the rock. The slice at the plane is unchanged.")]
+        [SerializeField, Min(0.1f)] private float maxRise = 8f;
 
         [Header("Placement")]
         [Tooltip("How far along the line from the start to the sector centre the giant sits, as a fraction of that " +
@@ -78,6 +87,12 @@ namespace Substrate.Sectors.Elements.Terrain
             if (rockSet.meshInfos == null || rockSet.meshInfos.Length != look.ShapeCount)
                 throw new InvalidOperationException(
                     $"GiantRock on '{name}': rock set '{rockSet.name}' has {rockSet.meshInfos?.Length ?? 0} meshes, and its look has {look.ShapeCount} shapes; they must match index for index.");
+            foreach (var index in excludedShapes)
+                if (index < 0 || index >= look.ShapeCount)
+                    throw new InvalidOperationException(
+                        $"GiantRock on '{name}' excludes shape {index}, and its look has shapes 0 to {look.ShapeCount - 1}.");
+            if (RollableShapes(look.ShapeCount, excludedShapes).Count == 0)
+                throw new InvalidOperationException($"GiantRock on '{name}' excludes every shape of its look.");
             foreach (var info in rockSet.meshInfos)
                 if (!info.colliderMesh)
                     throw new InvalidOperationException(
@@ -92,8 +107,9 @@ namespace Substrate.Sectors.Elements.Terrain
                 throw new InvalidOperationException($"GiantRock on '{name}' needs its sector to place the rock.");
 
             var pose = Quaternion.AngleAxis(Random.Range(0f, 360f), GamePlane.Normal);
-            var shape = Random.Range(0, look.ShapeCount);
-            rock = look.BuildBareCopy(shape, transform).gameObject;
+            var shape = RollShape(look.ShapeCount, excludedShapes);
+            var surface = look.BuildBareCopy(shape, transform);
+            rock = surface.gameObject;
             rock.name = "Giant rock";
             rock.layer = LayerIds.Asteroid;
 
@@ -107,7 +123,9 @@ namespace Substrate.Sectors.Elements.Terrain
             var centre = Place(ctx.Sector.StartPoint, GamePlane.WorldPointToPlane(ctx.Sector.transform.position),
                 targetRadius + moatWidth, alongRoute, lateralOffset, routeMargin);
             rock.transform.SetPositionAndRotation(GamePlane.PlanePointToWorld(centre), pose);
-            rock.transform.localScale = Vector3.one * scale;
+            // The pose turns only about the normal, so local -z is the rise toward the camera.
+            var rise = -surface.sharedMesh.bounds.min.z;
+            rock.transform.localScale = new Vector3(scale, scale, Mathf.Min(scale, maxRise / rise));
             var hull = rock.AddComponent<MeshCollider>();
             hull.convex = true;
             hull.sharedMesh = mesh;
@@ -143,6 +161,20 @@ namespace Substrate.Sectors.Elements.Terrain
             var along = Random.Range(alongRoute.x, alongRoute.y) * length;
             var lateral = Mathf.Max(Random.Range(lateralOffset.x, lateralOffset.y), moatReach + routeMargin);
             return start + forward * along + beside * lateral;
+        }
+
+        internal static int RollShape(int shapeCount, int[] excluded)
+        {
+            var rollable = RollableShapes(shapeCount, excluded);
+            return rollable[Random.Range(0, rollable.Count)];
+        }
+
+        private static List<int> RollableShapes(int shapeCount, int[] excluded)
+        {
+            var rollable = new List<int>(shapeCount);
+            for (var i = 0; i < shapeCount; i++)
+                if (Array.IndexOf(excluded, i) < 0) rollable.Add(i);
+            return rollable;
         }
 
         private void Clear()
