@@ -22,6 +22,9 @@ namespace Substrate.Sectors.Elements
         [Tooltip("The sector's giant rock: the field reports its covering circles to the AI beside its own rocks and " +
                  "leaves its moat empty. Unset for none.")]
         [SerializeField] private GiantRock giantRock;
+        [Tooltip("Authored fixed terrain cluster: the field reports its solid props' covering circles to the AI beside " +
+                 "its own rocks and leaves their clearings empty. Unset for none.")]
+        [SerializeField] private FixedTerrain fixedTerrain;
 
         public void CheckRow(SectorEntry row)
         {
@@ -44,7 +47,9 @@ namespace Substrate.Sectors.Elements
                 // Declared even in spectator/headless runs so the layout is identical regardless of who is flying.
                 if (ctx.Sector) updating.SetStartPoint(ctx.Sector.StartPoint);
                 updating.SetExclusionVolumes(Clearings);
-                if (giantRock) updating.SetFixedObstacles(giantRock.Obstacles);
+                updating.SetFixedObstacles(null);
+                if (giantRock) updating.AddFixedObstacles(giantRock.Obstacles);
+                if (fixedTerrain) updating.AddFixedObstacles(fixedTerrain.Obstacles);
             }
             yield break;
         }
@@ -63,6 +68,9 @@ namespace Substrate.Sectors.Elements
                     volumes.Add(Clearing(station.Position, armories.ClearRadius));
             if (giantRock && giantRock.Moat is { } moat)
                 volumes.Add(moat);
+            if (fixedTerrain)
+                for (var i = 0; i < fixedTerrain.Clearings.Count; i++)
+                    volumes.Add(fixedTerrain.Clearings[i]);
             return volumes.ToArray();
         }
 

@@ -59,6 +59,10 @@ namespace Substrate.Sectors.Factions
         [Tooltip("How the find stations in this faction's sectors are dressed: a dressed model for each kind and the palettes they roll.")]
         public StationDress stationDress;
 
+        [Header("Sector")]
+        [Tooltip("Authored sector layout this faction loads whenever it is dealt into a run, replacing the run row's default sector prefab. Leave unset to fly the run row's prefab.")]
+        public Sector sectorPrefab;
+
         public Ship EliteShip
         {
             get

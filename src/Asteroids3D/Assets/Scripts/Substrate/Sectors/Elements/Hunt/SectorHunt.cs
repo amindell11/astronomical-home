@@ -55,6 +55,9 @@ namespace Substrate.Sectors.Elements.Hunt
         [SerializeField] private LayerMask asteroidMask = 1 << 8;
         [Tooltip("Random points tried per patrol; the last one tried is used when none is clear.")]
         [SerializeField, Min(1)] private int placementAttempts = 8;
+        [Tooltip("Optional authored patrol loop waypoints in plane space (two or more). When set, patrols spawn " +
+                 "staggered along this loop and fly it in order instead of rolling a random route.")]
+        [SerializeField] private Transform[] authoredRoute = Array.Empty<Transform>();
 
         private readonly List<Ship> products = new();
         private readonly List<Patrol> patrols = new();
@@ -291,18 +294,35 @@ namespace Substrate.Sectors.Elements.Hunt
         private void SpawnPatrols()
         {
             var center = GamePlane.WorldPointToPlane(hero.transform.position);
+            var loop = AuthoredLoop();
             for (var i = 0; i < patrolCount; i++)
             {
-                var angle = UnityEngine.Random.Range(0f, 2f * Mathf.PI);
-                var heading = GamePlane.PlaneDirToWorld(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)));
                 var minion = faction.Faction.Minion;
-                var position = ClearPoint.Around(center, spawnDistanceMin, spawnDistanceMax, clearanceRadius,
-                    field, placementAttempts);
+                Vector3 position;
+                Vector3 heading;
+                Vector2[] route;
+                if (loop != null)
+                {
+                    var startIndex = (i * loop.Length) / patrolCount;
+                    var nextIndex = (startIndex + 1) % loop.Length;
+                    position = GamePlane.PlanePointToWorld(loop[startIndex]);
+                    var toNext = loop[nextIndex] - loop[startIndex];
+                    var dir = toNext.sqrMagnitude > 1e-4f ? toNext.normalized : Vector2.up;
+                    heading = GamePlane.PlaneDirToWorld(dir);
+                    route = Rotated(loop, nextIndex);
+                }
+                else
+                {
+                    var angle = UnityEngine.Random.Range(0f, 2f * Mathf.PI);
+                    heading = GamePlane.PlaneDirToWorld(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)));
+                    position = ClearPoint.Around(center, spawnDistanceMin, spawnDistanceMax, clearanceRadius,
+                        field, placementAttempts);
+                    route = PatrolRoute.Waypoints(center, GamePlane.WorldPointToPlane(sector.transform.position),
+                        GamePlane.WorldPointToPlane(position), feel.routeStartPass);
+                }
                 var ship = units.SpawnShip(minion.ship, minion.pilot, team, position,
                     GamePlane.PlanePose(GamePlane.Normal, heading), field, minion.Loadout, minion.scale);
                 faction.Faction.Dress(ship, minion, faction.Locale);
-                var route = PatrolRoute.Waypoints(center, GamePlane.WorldPointToPlane(sector.transform.position),
-                    GamePlane.WorldPointToPlane(position), feel.routeStartPass);
                 var patrol = new Patrol(ship, (AICommander)ship.Commander, route);
                 patrol.Scout.Unaware = true;
                 patrol.Wedge = SpawnWedge(ship);
@@ -320,6 +340,24 @@ namespace Substrate.Sectors.Elements.Hunt
                 patrols.Add(patrol);
                 products.Add(ship);
             }
+        }
+
+        private Vector2[] AuthoredLoop()
+        {
+            if (authoredRoute == null || authoredRoute.Length < 2) return null;
+            var points = new List<Vector2>(authoredRoute.Length);
+            for (var i = 0; i < authoredRoute.Length; i++)
+                if (authoredRoute[i])
+                    points.Add(GamePlane.WorldPointToPlane(authoredRoute[i].position));
+            return points.Count >= 2 ? points.ToArray() : null;
+        }
+
+        private static Vector2[] Rotated(Vector2[] loop, int start)
+        {
+            var rotated = new Vector2[loop.Length];
+            for (var i = 0; i < loop.Length; i++)
+                rotated[i] = loop[(start + i) % loop.Length];
+            return rotated;
         }
 
         private PatrolSightWedge SpawnWedge(Ship ship)

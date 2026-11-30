@@ -141,7 +141,7 @@ namespace Substrate.Sessions
             holder.SetActive(false);
             holder.transform.SetParent(sectorRoot, false);
 
-            var sector = UnityEngine.Object.Instantiate(entry.prefab, holder.transform);
+            var sector = UnityEngine.Object.Instantiate(ResolvePrefab(entry), holder.transform);
             ActiveSector = sector;
             // Loaded from here: a sector completing inside its own Setup must already be unloadable.
             phase = Phase.Loaded;
@@ -228,11 +228,12 @@ namespace Substrate.Sessions
             for (var i = 0; i < run.Sectors.Count; i++)
             {
                 var row = run.Sectors[i];
-                if (row == null || !row.prefab)
+                var sectorPrefab = ResolvePrefab(row);
+                if (row == null || !sectorPrefab)
                     throw new ArgumentException($"Row {i} of sector run '{run.name}' has no sector.", nameof(profile));
                 try
                 {
-                    row.prefab.CheckRow(row);
+                    sectorPrefab.CheckRow(row);
                 }
                 catch (InvalidOperationException missing)
                 {
@@ -254,6 +255,9 @@ namespace Substrate.Sessions
                     $"Sector run '{run.name}' can't give its {randomRows} Random rows a locale each without repeats: " +
                     $"its pool has {drawable} left after the locales named rows use.", nameof(profile));
         }
+
+        private static Sector ResolvePrefab(SectorEntry row) =>
+            row != null && row.faction && row.faction.sectorPrefab ? row.faction.sectorPrefab : row?.prefab;
 
         private void Require(Phase expected, string operation)
         {

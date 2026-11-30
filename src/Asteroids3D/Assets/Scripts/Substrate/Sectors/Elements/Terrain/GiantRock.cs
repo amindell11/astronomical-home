@@ -59,15 +59,28 @@ namespace Substrate.Sectors.Elements.Terrain
         [Header("Placement")]
         [Tooltip("How far along the line from the start to the sector centre the giant sits, as a fraction of that " +
                  "line (0 at the start, 1 at the centre), rolled per run between these two. No effect when the start " +
-                 "is the sector centre.")]
+                 "is the sector centre or authored placement is enabled.")]
         [SerializeField] private Vector2 alongRoute = new(0.3f, 0.7f);
         [Tooltip("Plane distance, in units, from that line to the giant's centre, rolled per run between these two on " +
                  "a side rolled per run. When the start is the sector centre this is the distance from the start, on a " +
-                 "rolled bearing. Raised to the route margin past the moat when smaller.")]
+                 "rolled bearing. Raised to the route margin past the moat when smaller. Unused when authored placement is enabled.")]
         [SerializeField] private Vector2 lateralOffset = new(38f, 48f);
         [Tooltip("Least plane gap, in units, between the moat's outer edge and the line from the start to the sector " +
-                 "centre, so the hero's start and the hunt's opening route stay clear of the rock.")]
+                 "centre, so the hero's start and the hunt's opening route stay clear of the rock. Unused when authored placement is enabled.")]
         [SerializeField, Min(0f)] private float routeMargin = 6f;
+
+        [Header("Authored placement")]
+        [Tooltip("Spawn the giant rock even when the run row leaves giantRock off. Enable on authored sector layouts " +
+                 "whose props are built around this rock, so it appears in every sector slot.")]
+        [SerializeField] private bool alwaysSpawn;
+        [Tooltip("Place the rock at this transform's exact plane position with a fixed shape and yaw instead of rolling " +
+                 "per run. Enable when hand-placed props sit against the rock's silhouette.")]
+        [SerializeField] private bool useAuthoredPlacement;
+        [Tooltip("Shape index in the drawn look used when authored placement is enabled (0 to shape count minus 1, " +
+                 "must not be listed in excluded shapes).")]
+        [SerializeField, Min(0)] private int authoredShape;
+        [Tooltip("Rotation around the play-plane normal, in degrees, used when authored placement is enabled (0 to 360).")]
+        [SerializeField] private float authoredYaw;
 
         private readonly List<DetectedObstacle> obstacles = new();
         private GameObject rock;
@@ -80,7 +93,7 @@ namespace Substrate.Sectors.Elements.Terrain
 
         public void CheckRow(SectorEntry row)
         {
-            if (!row.giantRock) return;
+            if (!alwaysSpawn && !row.giantRock) return;
             if (!look || !field || !rockSet)
                 throw new InvalidOperationException(
                     $"GiantRock on '{name}' places the row's giant rock, and it lacks its look, asteroid field or rock set.");
@@ -93,6 +106,15 @@ namespace Substrate.Sectors.Elements.Terrain
                         $"GiantRock on '{name}' excludes shape {index}, and its look has shapes 0 to {look.ShapeCount - 1}.");
             if (RollableShapes(look.ShapeCount, excludedShapes).Count == 0)
                 throw new InvalidOperationException($"GiantRock on '{name}' excludes every shape of its look.");
+            if (useAuthoredPlacement)
+            {
+                if (authoredShape < 0 || authoredShape >= look.ShapeCount)
+                    throw new InvalidOperationException(
+                        $"GiantRock on '{name}' authors shape {authoredShape}, and its look has shapes 0 to {look.ShapeCount - 1}.");
+                if (Array.IndexOf(excludedShapes, authoredShape) >= 0)
+                    throw new InvalidOperationException(
+                        $"GiantRock on '{name}' authors shape {authoredShape}, which is excluded.");
+            }
             foreach (var info in rockSet.meshInfos)
                 if (!info.colliderMesh)
                     throw new InvalidOperationException(
@@ -102,12 +124,13 @@ namespace Substrate.Sectors.Elements.Terrain
         protected override IEnumerator Produce(SectorBuildContext ctx)
         {
             Clear();
-            if (!ctx.Row.giantRock) yield break;
+            if (!alwaysSpawn && !ctx.Row.giantRock) yield break;
             if (!ctx.Sector)
                 throw new InvalidOperationException($"GiantRock on '{name}' needs its sector to place the rock.");
 
-            var pose = Quaternion.AngleAxis(Random.Range(0f, 360f), GamePlane.Normal);
-            var shape = RollShape(look.ShapeCount, excludedShapes);
+            var yaw = useAuthoredPlacement ? authoredYaw : Random.Range(0f, 360f);
+            var pose = Quaternion.AngleAxis(yaw, GamePlane.Normal);
+            var shape = useAuthoredPlacement ? authoredShape : RollShape(look.ShapeCount, excludedShapes);
             var surface = look.BuildBareCopy(shape, transform);
             rock = surface.gameObject;
             rock.name = "Giant rock";
@@ -120,8 +143,10 @@ namespace Substrate.Sectors.Elements.Terrain
                 unitReach = Mathf.Max(unitReach, circle.center.magnitude + circle.radius);
             var scale = targetRadius / unitReach;
 
-            var centre = Place(ctx.Sector.StartPoint, GamePlane.WorldPointToPlane(ctx.Sector.transform.position),
-                targetRadius + moatWidth, alongRoute, lateralOffset, routeMargin);
+            var centre = useAuthoredPlacement
+                ? GamePlane.WorldPointToPlane(transform.position)
+                : Place(ctx.Sector.StartPoint, GamePlane.WorldPointToPlane(ctx.Sector.transform.position),
+                    targetRadius + moatWidth, alongRoute, lateralOffset, routeMargin);
             rock.transform.SetPositionAndRotation(GamePlane.PlanePointToWorld(centre), pose);
             // The pose turns only about the normal, so local -z is the rise toward the camera.
             var rise = -surface.sharedMesh.bounds.min.z;

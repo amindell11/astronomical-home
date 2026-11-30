@@ -70,3 +70,5 @@ MonoBehaviour:
     mod: {fileID: 5442110553210621147, guid: 3baa9c1b5bcc458458690bf9dd7086cb, type: 3}
     armory: {fileID: 3003334734685471968, guid: 484543bf79f04064083d213f16103570,
       type: 3}
+  sectorPrefab: {fileID: 9090061438643016835, guid: 28d8d2eebfaa15e47996c3edcd4d3da0,
+    type: 3}

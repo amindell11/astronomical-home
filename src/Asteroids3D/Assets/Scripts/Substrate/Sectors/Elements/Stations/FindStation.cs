@@ -44,6 +44,9 @@ namespace Substrate.Sectors.Elements.Stations
         [SerializeField, Min(0f)] private float clearRadius = 35f;
         [Tooltip("Random points tried; the last one tried is used when none is spaced.")]
         [SerializeField, Min(1)] private int placementAttempts = 8;
+        [Tooltip("Optional authored station markers in plane space, used in order before falling back to random " +
+                 "spaced placement. Leave empty to place every station procedurally.")]
+        [SerializeField] private Transform[] authoredPoints = Array.Empty<Transform>();
 
         private readonly List<Station> stations = new();
         private readonly List<GameObject> copies = new();
@@ -131,8 +134,10 @@ namespace Substrate.Sectors.Elements.Stations
             for (var i = 0; i < StationsPerSector; i++)
             {
                 var station = i == 0 ? new Station(body) : Copy();
-                var point = SpacedPoint.Around(ctx.Sector.StartPoint, distanceMin, distanceMax, placementAttempts,
-                    taken, spacing);
+                var point = i < authoredPoints.Length && authoredPoints[i]
+                    ? GamePlane.ProjectOntoPlane(authoredPoints[i].position)
+                    : SpacedPoint.Around(ctx.Sector.StartPoint, distanceMin, distanceMax, placementAttempts,
+                        taken, spacing);
                 taken.Add(point);
                 station.Reset(Supply, hero, point);
                 station.Model.Wear(dress.PaletteAt(point));

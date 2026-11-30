@@ -29,7 +29,7 @@ namespace Asteroids.Fields
         private float densityScale = 1f;
         private float lethalityScale = 1f;
         private Func<ExclusionVolume[]> hostExclusionsPlane;
-        private IReadOnlyList<AI.Scanning.DetectedObstacle> fixedObstacles;
+        private readonly List<IReadOnlyList<AI.Scanning.DetectedObstacle>> fixedObstacleSources = new();
         internal ChunkStreamer streamer;
         internal Vector2 fieldOriginPlane;
         internal bool initialized;
@@ -119,10 +119,21 @@ namespace Asteroids.Fields
         /// <summary>
         /// Host-owned circles of terrain that never moves, reported beside the field's rocks by both obstacle
         /// queries, even before the field's Start. Read on every query, so the host may fill the list after
-        /// handing it over.
+        /// handing it over. Replaces any previously registered fixed obstacle sources.
         /// </summary>
-        public void SetFixedObstacles(IReadOnlyList<AI.Scanning.DetectedObstacle> obstacles) =>
-            fixedObstacles = obstacles;
+        public void SetFixedObstacles(IReadOnlyList<AI.Scanning.DetectedObstacle> obstacles)
+        {
+            fixedObstacleSources.Clear();
+            if (obstacles != null) fixedObstacleSources.Add(obstacles);
+        }
+
+        /// <summary>
+        /// Appends another host-owned list of fixed terrain circles alongside those already registered.
+        /// </summary>
+        public void AddFixedObstacles(IReadOnlyList<AI.Scanning.DetectedObstacle> obstacles)
+        {
+            if (obstacles != null) fixedObstacleSources.Add(obstacles);
+        }
 
         /// <summary>The ship-contact damage law this field's rocks deal, built at each layout build; default before.</summary>
         public CollisionDamageLaw DamageLaw { get; private set; }
@@ -475,15 +486,18 @@ namespace Asteroids.Fields
         {
             if (buffer == null || buffer.Length == 0) return 0;
             queryScratch.Clear();
-            if (fixedObstacles != null)
-                for (var i = 0; i < fixedObstacles.Count; i++)
+            for (var s = 0; s < fixedObstacleSources.Count; s++)
+            {
+                var source = fixedObstacleSources[s];
+                for (var i = 0; i < source.Count; i++)
                 {
-                    var obstacle = fixedObstacles[i];
+                    var obstacle = source[i];
                     var reach = halfExtent + obstacle.radius;
                     if (Mathf.Abs(obstacle.position.x - centerPlane.x) > reach
                         || Mathf.Abs(obstacle.position.y - centerPlane.y) > reach) continue;
                     queryScratch.Add(obstacle);
                 }
+            }
             if (initialized) GatherLiveRocks(centerPlane, halfExtent);
             return AI.Scanning.ObstacleSelection.KeepNearest(queryScratch, centerPlane, buffer);
         }
@@ -512,13 +526,16 @@ namespace Asteroids.Fields
 
         public bool AnyObstacleWithin(Vector2 centerPlane, float radius)
         {
-            if (fixedObstacles != null)
-                for (var i = 0; i < fixedObstacles.Count; i++)
+            for (var s = 0; s < fixedObstacleSources.Count; s++)
+            {
+                var source = fixedObstacleSources[s];
+                for (var i = 0; i < source.Count; i++)
                 {
-                    var obstacle = fixedObstacles[i];
+                    var obstacle = source[i];
                     var reach = radius + obstacle.radius;
                     if ((obstacle.position - centerPlane).sqrMagnitude < reach * reach) return true;
                 }
+            }
             if (!initialized) return false;
             // Rocks drift off the home chunk, so this scans the live set.
             foreach (var ast in homeChunkOf.Keys)
