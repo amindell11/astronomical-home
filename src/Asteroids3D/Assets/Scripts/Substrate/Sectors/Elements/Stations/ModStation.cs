@@ -8,11 +8,9 @@ using Substrate.Sessions;
 namespace Substrate.Sectors.Elements.Stations
 {
     /// <summary>
-    /// A sector's mod stations, as many as the run row names, spaced from its repair stations. A fly-in spends
-    /// that station's one claim, and <see cref="Claims"/> counts them for the host's lull pick. With a live hunt,
-    /// the sector's wave director windows them: the first is offered through the hunt and in every later lull,
-    /// the rest from the lull after phase two, and all in a closing lull. A closed window keeps the claim.
-    /// With no hunt running, every station stays live.
+    /// A sector's mod stations, each with one claim; <see cref="Claims"/> feeds the host's lull pick. With a live
+    /// hunt the wave director windows them: the first through the hunt and every later lull, the rest from the
+    /// lull after phase two, all in the closing lull. A closed window keeps the claim.
     /// The rulings: https://github.com/amindell11/astronomical-home/issues/1872
     /// </summary>
     public class ModStation : FindStation, ISectorRowReader

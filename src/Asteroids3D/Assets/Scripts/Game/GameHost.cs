@@ -1137,9 +1137,10 @@ namespace Game
             foreach (var find in finds)
             {
                 if (!find) continue;
-                foreach (var station in find.Stations)
+                for (var i = 0; i < find.Stations.Count; i++)
                 {
-                    if (!find.Offered(station)) continue;
+                    if (!find.Offered(i)) continue;
+                    var station = find.Stations[i];
                     labels.Add((find.Kind.ToString().ToUpperInvariant(), FindColours.Of(find.Kind), station.Position));
                     if (!kinds.Contains(find.Kind)) kinds.Add(find.Kind);
                 }

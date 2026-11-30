@@ -22,7 +22,7 @@ using Substrate.Sessions;
 
 namespace Tests.PlayMode.Sectors
 {
-    /// <summary>The shipped mod station prefab on a scratch row: a station shows its distance from the hero's start as a find, the hero's first fly-in counts one claim and raises the arrival events once, the station then goes dark, teardown clears the claims and finds, the sector's wave director windows the stations through the hunt and its lulls, a sector with no hunt running keeps them live, and at setup the stations pick points spaced from the sector's repair stations, which pick first, and from each other.</summary>
+    /// <summary>The shipped mod station prefab on a scratch row: finds, claims, arrival events, teardown, the wave director's windows, and spacing from repair stations.</summary>
     [TestFixture]
     [Category("Sectors")]
     [Category("RequiresLfsPng")]
@@ -346,9 +346,10 @@ namespace Tests.PlayMode.Sectors
         private void AssertWindow(ModStation module, params ModStation.Station[] live)
         {
             AssertFinds(module, live);
-            foreach (var station in module.Stations)
+            for (var i = 0; i < module.Stations.Count; i++)
             {
-                Assert.AreEqual(live.Contains(station), module.Offered(station));
+                var station = module.Stations[i];
+                Assert.AreEqual(live.Contains(station), module.Offered(i));
                 Assert.AreEqual(live.Contains(station), station.Lit.activeInHierarchy);
             }
         }
