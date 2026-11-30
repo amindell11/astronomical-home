@@ -27,7 +27,7 @@ namespace Game.Preview.Flight
 
         internal BulwarkRamSubject(Ship[] ships, RamImpactFeel feel, int sector)
         {
-            bulwark = ships.Single(ship => ship.KeystonePrefab is RamDash);
+            bulwark = ships.Single(ship => ship.KeystonePrefab as RamDash);
             vanguard = ships.Single(ship => ship.name == "Vanguard");
             this.feel = feel;
             this.sector = sector;

@@ -16,7 +16,7 @@ namespace Game.Preview.Targets
 
         public override IEnumerable<ScriptableObject> Profiles(GameHost game)
         {
-            var kit = game.hangarOffer.ships.Select(ship => ship.KeystonePrefab).Single(kit => kit is RamDash);
+            var kit = game.hangarOffer.ships.Select(ship => ship.KeystonePrefab as RamDash).Single(ram => ram);
             using var shake = new SerializedObject(kit.GetComponent<KeystoneShake>());
             using var burst = new SerializedObject(kit.GetComponent<KeystoneFlipbook>());
             return new ScriptableObject[]
@@ -29,14 +29,14 @@ namespace Game.Preview.Targets
 
         public override void DrawFields(SerializedObject profile)
         {
-            if (profile.targetObject is CameraShakeProfile)
+            if (profile.targetObject as CameraShakeProfile)
             {
                 EditorGUILayout.PropertyField(profile.FindProperty("kick"), new GUIContent("Launch kick",
                     "Push along the launch heading as a fraction of the view half-height, from -0.2 to 0.2. The flight camera caps the total shake."));
                 EditorGUILayout.PropertyField(profile.FindProperty("envelope"));
                 return;
             }
-            if (profile.targetObject is not KeystoneFlipbookFeel)
+            if (!(profile.targetObject as KeystoneFlipbookFeel))
             {
                 base.DrawFields(profile);
                 return;

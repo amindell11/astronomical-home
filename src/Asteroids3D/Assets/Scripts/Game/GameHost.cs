@@ -409,8 +409,8 @@ namespace Game
                     var armoryPicks = 0;
                     var caches = presentation && rigInstance ? session.ActiveSector.Module<BeaconCache>() : null;
                     var cachesClaimed = 0;
-                    var ramStop = presentation && rigInstance && rigInstance.Player.Keystone is RamDash ram &&
-                        SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null
+                    var ram = presentation && rigInstance ? rigInstance.Player.Keystone as RamDash : null;
+                    var ramStop = ram && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null
                         ? new RamHitStop(ram, observer, clock, ramImpactFeel) : null;
                     var closeCalls = rigInstance
                         ? new CloseCallWatch(rigInstance.Player.Damage.Health, moments, index + 1) : null;
