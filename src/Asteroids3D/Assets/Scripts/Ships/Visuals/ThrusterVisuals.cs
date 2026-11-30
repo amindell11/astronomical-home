@@ -216,15 +216,17 @@ namespace Ships.Visuals
             jets[jet].SetPropertyBlock(block);
         }
 
+        private static readonly RaycastHit[] SkinHits = new RaycastHit[16];
+
         // A roll socket sits inside the hull; its jet starts where its axis leaves the hull's hitbox.
         private static float SkinDepth(Vector3 socket, Vector3 axis, Rigidbody body)
         {
             var depth = 0f;
-            var hits = Physics.RaycastAll(socket + axis * SkinProbe, -axis, SkinProbe, 1 << LayerIds.Ship,
-                QueryTriggerInteraction.Ignore);
-            foreach (var hit in hits)
-                if (hit.rigidbody == body && hit.collider is MeshCollider)
-                    depth = Mathf.Max(depth, SkinProbe - hit.distance);
+            var count = Physics.RaycastNonAlloc(socket + axis * SkinProbe, -axis, SkinHits, SkinProbe,
+                1 << LayerIds.Ship, QueryTriggerInteraction.Ignore);
+            for (var i = 0; i < count; i++)
+                if (SkinHits[i].rigidbody == body && SkinHits[i].collider.GetType() == typeof(MeshCollider))
+                    depth = Mathf.Max(depth, SkinProbe - SkinHits[i].distance);
             return depth;
         }
 
