@@ -1139,7 +1139,7 @@ namespace Game
                 if (!find) continue;
                 foreach (var station in find.Stations)
                 {
-                    if (station.Spent) continue;
+                    if (!find.Offered(station)) continue;
                     labels.Add((find.Kind.ToString().ToUpperInvariant(), FindColours.Of(find.Kind), station.Position));
                     if (!kinds.Contains(find.Kind)) kinds.Add(find.Kind);
                 }

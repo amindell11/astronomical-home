@@ -11,7 +11,7 @@ namespace Tests.EditMode.Tutorial
         public void StationsText_NamesOnlyTheKindsTheSectorHas()
         {
             var text = FirstSectorTutorial.StationsText(new[] { StationKind.Mod, StationKind.Repair });
-            StringAssert.Contains("MOD ADDS AN UPGRADE AND REPAIR FIXES YOUR HULL.", text);
+            Assert.AreEqual("FLY INTO A MARKED STATION.\nMOD ADDS AN UPGRADE AND REPAIR FIXES YOUR HULL.", text);
             StringAssert.DoesNotContain("ARMORY", text);
         }
 
@@ -19,14 +19,16 @@ namespace Tests.EditMode.Tutorial
         public void StationsText_ListsThreeKindsWithCommas()
         {
             var text = FirstSectorTutorial.StationsText(new[] { StationKind.Repair, StationKind.Mod, StationKind.Armory });
-            StringAssert.Contains("REPAIR FIXES YOUR HULL, MOD ADDS AN UPGRADE AND ARMORY SWAPS YOUR WEAPON.", text);
+            Assert.AreEqual(
+                "FLY INTO A MARKED STATION.\nREPAIR FIXES YOUR HULL, MOD ADDS AN UPGRADE AND ARMORY SWAPS YOUR WEAPON.",
+                text);
         }
 
         [Test]
         public void StationsText_OneKind_StandsAlone()
         {
             var text = FirstSectorTutorial.StationsText(new[] { StationKind.Armory });
-            StringAssert.Contains("MAP. ARMORY SWAPS YOUR WEAPON. FLY", text);
+            Assert.AreEqual("FLY INTO A MARKED STATION.\nARMORY SWAPS YOUR WEAPON.", text);
         }
     }
 }

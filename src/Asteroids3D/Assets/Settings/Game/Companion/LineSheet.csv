@@ -79,7 +79,7 @@ RP1b,Stations & finds,station-arrived-repair,,Repair crew,,"Cradle's live. Repai
 RP2a,Stations & finds,station-arrived-repair,,Companion,any,Sitting still. My favourite. Nothing bad happens to ships that sit still.,In game,,,
 RP2b,Stations & finds,station-arrived-repair,,Companion,any,Hull's ticking up. Try to look like a ship nobody's hunting.,In game,,,
 MD1a,Stations & finds,station-arrived-mod,,Mod crew,,"Mod racks open. One pick, then we go dark.",In game,,,Short: a pick screen is opening over this
-MD1b,Stations & finds,station-arrived-mod,,Mod crew,,"Browse quick. If the hunting starts, we go dark and the pick's lost.",In game,,,
+MD1b,Stations & finds,station-arrived-mod,,Mod crew,,"One pick per rig. Look for our lights between waves.",In game,,,
 AM1a,Stations & finds,station-arrived-armory,,Armory crew,,"Armory's open. One swap per visit. No refunds, no test fires.",In game,,,Short: a pick screen is opening over this
 AM1b,Stations & finds,station-arrived-armory,,Armory crew,,"Weapons out. Take one, or leave us lit and come back.",In game,,,Shows the skip-leaves-it-live rule
 AM2a,Stations & finds,armory-pick,,Companion,,{weapon}. Bold. Try not to point it at anything we own.,In game,,,Template: weapon name is a real ArmoryPicked fact

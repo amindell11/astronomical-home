@@ -12,6 +12,7 @@ using Game.Moments.Finds;
 using Game.Runs;
 using Loot;
 using NUnit.Framework;
+using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Elements.Stations;
 using Substrate.Services.Locales;
@@ -75,6 +76,7 @@ namespace Tests.PlayMode.Bootstrap
         public IEnumerator EachModStationClaim_OpensTheLullPickOnce_AndABeaconClaimOpensNone()
         {
             yield return BootToTheTrialSector(presentation: true);
+            OpenTheLaterModWindow();
             var stations = StationsPlaced();
             yield return WaitFor(() => stations.Stations.Count == 2 && stations.Stations[1].Body.activeSelf,
                 "both mod stations are placed");
@@ -150,6 +152,7 @@ namespace Tests.PlayMode.Bootstrap
         public IEnumerator ATakenPickAndASkippedPick_AreBothRecorded()
         {
             yield return BootToTheTrialSector(presentation: true);
+            OpenTheLaterModWindow();
             var stations = StationsPlaced();
             yield return WaitFor(() => stations.Stations.Count == 2 && stations.Stations[1].Body.activeSelf,
                 "both mod stations are placed");
@@ -239,6 +242,21 @@ namespace Tests.PlayMode.Bootstrap
             ((RunMomentStream)MomentsField.GetValue(hostGo.GetComponent<GameHost>())).Moments;
 
         private ModStation StationsPlaced() => hostGo.GetComponent<GameHost>().ActiveSector.Module<ModStation>();
+
+        private void OpenTheLaterModWindow()
+        {
+            var director = hostGo.GetComponent<GameHost>().ActiveSector.Spawners.OfType<WaveDirector>().Single();
+            director.BeginSchedule(0f);
+            var elapsed = 0f;
+            while (!director.Phase.InLull || (director.Phase.Index < 2 && !director.Phase.Closing))
+            {
+                Assert.IsFalse(director.Phase.Done, "The trial row must offer a later mod window.");
+                elapsed += director.Phase.SecondsLeft;
+                director.Advance(elapsed);
+            }
+            director.BeginSchedule(Time.time - elapsed);
+            director.Advance(Time.time);
+        }
 
         private LullPickScreen Card() => hostGo.GetComponentInChildren<LullPickScreen>();
 
