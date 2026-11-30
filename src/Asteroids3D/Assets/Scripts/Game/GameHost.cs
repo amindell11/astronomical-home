@@ -129,6 +129,10 @@ namespace Game
         [SerializeField] internal SectorJumpProfile jumpFeel;
         [SerializeField] internal SectorJumpFeature jumpFeature;
 
+        [Header("Bulwark ram")]
+        [Tooltip("Timing for the player's ram on visible contact. Set the pause in real seconds on this profile.")]
+        [SerializeField] internal RamImpactFeel ramImpactFeel;
+
         [Header("Death Policy")]
         [Tooltip("What happens when the player ship dies. RestartSector ends the run (run record, death " +
                  "recap) and starts a new one from the hangar; None does nothing.")]
@@ -407,7 +411,7 @@ namespace Game
                     var cachesClaimed = 0;
                     var ramStop = presentation && rigInstance && rigInstance.Player.Keystone is RamDash ram &&
                         SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null
-                        ? new RamHitStop(ram, observer, clock) : null;
+                        ? new RamHitStop(ram, observer, clock, ramImpactFeel) : null;
                     var closeCalls = rigInstance
                         ? new CloseCallWatch(rigInstance.Player.Damage.Health, moments, index + 1) : null;
                     Action<StationKind> onStationArrived = kind =>

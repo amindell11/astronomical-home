@@ -9,6 +9,7 @@ using Game;
 using Game.Audio;
 using Game.Preview;
 using Game.Preview.Fixtures;
+using Game.Player;
 using Game.Runs;
 using Game.Travel;
 using NUnit.Framework;
@@ -238,6 +239,45 @@ namespace Tests.PlayMode.Preview
             host.Select(PreviewEntry.Combat);
             yield return WaitForFlight();
             Assert.That(Time.timeScale, Is.EqualTo(1f), "leaving the replay restores the clock");
+        }
+
+        [UnityTest]
+        public IEnumerator BulwarkRamReplay_HoldsBothShipsAtContact_AndRestartsWithZeroHold()
+        {
+            var feel = ScriptableObject.CreateInstance<RamImpactFeel>();
+            try
+            {
+                feel.holdSeconds = 1f;
+                BuildPreview(PreviewEntry.BulwarkRam, ramFeel: feel);
+                var arrivals = new List<Ship>();
+                host.GetComponent<UnitService>().OnShipSpawned += arrivals.Add;
+                yield return AsyncAssert.WaitUntil(() => host.IsReady, 45f, "the ram fixture composes");
+                var rammer = host.Observer.Subject.GetComponent<Ship>();
+                var target = arrivals.Last(ship => ship.teamNumber == 1);
+                host.Transport.Playing = true;
+                yield return AsyncAssert.WaitUntil(() => rammer.Keystone.Hits == 1, 10f, "Bulwark reaches the target");
+                var fixedAtHit = Time.fixedTimeAsDouble;
+                var rammerAtHit = rammer.Rigidbody.position;
+                var targetAtHit = target.Rigidbody.position;
+                yield return new WaitForSecondsRealtime(.3f);
+                Assert.That(Time.timeScale, Is.Zero);
+                Assert.That(Time.fixedTimeAsDouble, Is.EqualTo(fixedAtHit));
+                Assert.That(rammer.Rigidbody.position, Is.EqualTo(rammerAtHit));
+                Assert.That(target.Rigidbody.position, Is.EqualTo(targetAtHit));
+                yield return AsyncAssert.WaitUntil(() => Vector3.Distance(target.Rigidbody.position, targetAtHit) > .1f,
+                    4f, "the target recoils after the hold");
+
+                feel.holdSeconds = 0f;
+                host.RestartReplay();
+                yield return AsyncAssert.WaitUntil(() => host.IsReady, 10f, "restart stages another ram");
+                var next = host.Observer.Subject.GetComponent<Ship>();
+                Assert.That(next, Is.Not.SameAs(rammer));
+                float? scaleAtContact = null;
+                ((Ships.Keystones.Kits.RamDash)next.Keystone).Contacted += _ => scaleAtContact = Time.timeScale;
+                yield return AsyncAssert.WaitUntil(() => scaleAtContact.HasValue, 10f, "the next ram hits");
+                Assert.That(scaleAtContact, Is.EqualTo(1f));
+            }
+            finally { Object.Destroy(feel); }
         }
 
         [UnityTest]
@@ -629,7 +669,7 @@ namespace Tests.PlayMode.Preview
         }
 
         private void BuildPreview(PreviewEntry entry = PreviewEntry.Combat, bool jumpFeature = true,
-            bool playerInvulnerable = false)
+            bool playerInvulnerable = false, RamImpactFeel ramFeel = null)
         {
             template = new GameObject("Preview test templates");
             template.SetActive(false);
@@ -651,6 +691,8 @@ namespace Tests.PlayMode.Preview
             gameHost.playerRig = RigWithTestCanopy();
             gameHost.observerCamPrefab = TestAssets.Load<ObserverCam>("Assets/Prefabs/Cameras/Main Camera.prefab");
             gameHost.recapFeel = TestAssets.Load<RecapFeelProfile>("Assets/Settings/UI/RecapFeel.asset");
+            gameHost.ramImpactFeel = ramFeel ? ramFeel :
+                TestAssets.Load<RamImpactFeel>("Assets/Settings/Ships/Keystones/RamImpactFeel.asset");
             gameHost.jumpFeel = TestAssets.Load<SectorJumpProfile>("Assets/Settings/Game/SectorJumpTuning.asset");
             gameHost.jumpFeature = jumpFeature ? TestAssets.Load<SectorJumpFeature>("Assets/Settings/Rendering/SectorJumpFeature.asset") : null;
             gameHost.hangarOffer = TestAssets.Load<ItemSubset>("Assets/Settings/Ships/PlayerLoadout.asset");

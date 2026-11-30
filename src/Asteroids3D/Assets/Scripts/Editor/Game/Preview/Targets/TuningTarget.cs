@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using UnityEditor;
 using UnityEngine;
 
 namespace Game.Preview.Targets
@@ -18,13 +19,20 @@ namespace Game.Preview.Targets
             new EliteTarget("Sector 2 elite", PreviewEntry.Sector2Elite, "EliteSector2"),
             new EliteTarget("Boss", PreviewEntry.Boss, "BossSector"),
             new CompanionTarget(), new TacticsTarget(), new HangarHologramTarget(), new HangarDisplayTarget(),
-            new HangarLightTarget(), new StationsTarget(), new DashEffectTarget(), new RcsJetsTarget()
+            new HangarLightTarget(), new StationsTarget(), new DashEffectTarget(), new RcsJetsTarget(), new BulwarkRamTarget()
         };
 
         public abstract string Name { get; }
         public abstract IReadOnlyList<PreviewEntry> Entries { get; }
         public abstract IEnumerable<ScriptableObject> Profiles(GameHost game);
         public virtual void DrawControls(PreviewHost host) { }
+
+        public virtual void DrawFields(SerializedObject profile)
+        {
+            var property = profile.GetIterator();
+            for (var enterChildren = true; property.NextVisible(enterChildren); enterChildren = false)
+                if (property.name != "m_Script") EditorGUILayout.PropertyField(property, true);
+        }
 
         public PreviewEntry First => Entries.OrderBy(PreviewHost.IsPlaytest).First();
         public bool Offers(PreviewEntry entry) => Entries.Contains(entry);

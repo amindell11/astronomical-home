@@ -8,15 +8,17 @@ namespace Game.Player
 {
     internal sealed class RamHitStop : IDisposable
     {
-        private const double Duration = .09;
+        private readonly RamImpactFeel feel;
         private readonly RamDash ram;
         private readonly ObserverCam observer;
         private readonly ClockStops clock;
         private IDisposable hold;
         private Coroutine timer;
 
-        internal RamHitStop(RamDash ram, ObserverCam observer, ClockStops clock)
+        internal RamHitStop(RamDash ram, ObserverCam observer, ClockStops clock, RamImpactFeel feel)
         {
+            if (!feel) throw new ArgumentNullException(nameof(feel));
+            this.feel = feel;
             this.ram = ram;
             this.observer = observer;
             this.clock = clock;
@@ -25,11 +27,11 @@ namespace Game.Player
 
         private void OnContact(Vector3 point)
         {
-            if (hold != null || !observer.isActiveAndEnabled || !observer.Cam.isActiveAndEnabled ||
+            if (feel.holdSeconds <= 0f || hold != null || !observer.isActiveAndEnabled || !observer.Cam.isActiveAndEnabled ||
                 !CameraUtils.InView(observer.Cam, point)) return;
 
             hold = clock.Hold();
-            timer = observer.StartCoroutine(ReleaseAt(Time.realtimeSinceStartupAsDouble + Duration));
+            timer = observer.StartCoroutine(ReleaseAt(Time.realtimeSinceStartupAsDouble + feel.holdSeconds));
         }
 
         private IEnumerator ReleaseAt(double end)

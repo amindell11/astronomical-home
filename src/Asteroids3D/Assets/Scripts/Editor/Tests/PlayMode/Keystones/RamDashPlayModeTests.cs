@@ -40,9 +40,11 @@ namespace Tests.PlayMode.Keystones
         private Ship bulwark;
         private Ship target;
         private RamDash ram;
+        private RamImpactFeel feel;
 
         public override void TearDown()
         {
+            if (feel) Object.DestroyImmediate(feel);
             ShipTestFactory.DestroyShip(bulwark);
             ShipTestFactory.DestroyShip(target);
             foreach (var go in spawned)
@@ -150,7 +152,8 @@ namespace Tests.PlayMode.Keystones
             var clock = new ClockStops();
             double contactTime = 0;
             ram.Contacted += _ => contactTime = Time.realtimeSinceStartupAsDouble;
-            using var stop = new RamHitStop(ram, observer, clock);
+            feel = ScriptableObject.CreateInstance<RamImpactFeel>();
+            using var stop = new RamHitStop(ram, observer, clock, feel);
             var stoppedAtContact = false;
             ram.Contacted += _ => stoppedAtContact = clock.Stopped;
 

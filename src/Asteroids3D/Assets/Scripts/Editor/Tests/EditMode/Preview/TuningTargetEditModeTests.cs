@@ -95,6 +95,10 @@ namespace Tests.EditMode.Preview
                 AssetDatabase.LoadAssetAtPath<KeystoneFlipbookFeel>("Assets/Settings/Ships/Keystones/CrimsonBlinkFeel.asset"),
                 AssetDatabase.LoadAssetAtPath<KeystoneFlipbookFeel>("Assets/Settings/Ships/Keystones/ValisOverdriveFeel.asset"),
                 AssetDatabase.LoadAssetAtPath<KeystoneFlipbookFeel>("Assets/Settings/Ships/Keystones/BulwarkRamFeel.asset"));
+            AssertTarget(Target<BulwarkRamTarget>(), new[] { PreviewEntry.BulwarkRam },
+                AssetDatabase.LoadAssetAtPath<RamImpactFeel>("Assets/Settings/Ships/Keystones/RamImpactFeel.asset"),
+                AssetDatabase.LoadAssetAtPath<CameraShakeProfile>("Assets/Settings/Cameras/Shake/RamShake.asset"),
+                AssetDatabase.LoadAssetAtPath<KeystoneFlipbookFeel>("Assets/Settings/Ships/Keystones/BulwarkRamFeel.asset"));
             AssertTarget(Target<RcsJetsTarget>(), new[] { PreviewEntry.RcsJets },
                 AssetDatabase.LoadAssetAtPath<RcsJetFeel>("Assets/Settings/Ships/RcsJetFeel.asset"));
         }

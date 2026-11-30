@@ -238,9 +238,7 @@ namespace Game.Preview
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Feel · " + profile.name + (unsaved ? " · unsaved edits" : ""), EditorStyles.boldLabel);
             serialized.Update();
-            var property = serialized.GetIterator();
-            for (var enterChildren = true; property.NextVisible(enterChildren); enterChildren = false)
-                if (property.name != "m_Script") EditorGUILayout.PropertyField(property, true);
+            Target.DrawFields(serialized);
             serialized.ApplyModifiedProperties();
             using (new EditorGUI.DisabledScope(!unsaved))
             using (new EditorGUILayout.HorizontalScope())
