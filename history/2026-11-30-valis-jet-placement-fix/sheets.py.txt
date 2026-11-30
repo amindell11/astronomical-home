@@ -1,0 +1,57 @@
+"""Label ValisJetFix stills and lay them out as per-ship contact sheets (poses x banks)."""
+import csv
+import os
+import sys
+from PIL import Image, ImageDraw, ImageFont
+
+root = sys.argv[1]  # .../valis-fix
+tags = sys.argv[2:] or ["before"]
+out = os.path.join(root, "sheets")
+os.makedirs(out, exist_ok=True)
+font = ImageFont.truetype("C:/Windows/Fonts/consola.ttf", 17)
+big = ImageFont.truetype("C:/Windows/Fonts/consolab.ttf", 30)
+ships = ["Valis", "ValisElite", "ValisRival", "Vanguard"]
+banks = ["bank0", "bank+35", "bank-35"]
+FAULT = 0.02
+
+
+def labelled(tag, stem):
+    png = os.path.join(root, tag, stem + ".png")
+    if not os.path.exists(png):
+        return None
+    img = Image.open(png).convert("RGB")
+    d = ImageDraw.Draw(img)
+    with open(os.path.join(root, tag, stem + ".labels.csv")) as f:
+        for row in csv.reader(f):
+            name, x, y, x1, y1, sil, near, roll = row
+            x, y, x1, y1 = map(float, (x, y, x1, y1))
+            gap = float(near if roll == "1" else sil or 0.0)
+            colour = (255, 70, 70) if gap > FAULT else (90, 255, 120)
+            d.line([(x, y), (x1, y1)], fill=colour, width=2)
+            d.ellipse([x - 5, y - 5, x + 5, y + 5], outline=colour, width=2)
+            dx = 10 if x >= 600 else -10
+            text = f"{name} {gap:.3f}{' 3d' if roll == '1' else ''}"
+            w = d.textlength(text, font=font)
+            tx = x + dx if dx > 0 else x + dx - w
+            ty = y - 22 if "Top" in name or "Forward" in name else y + 6
+            d.rectangle([tx - 2, ty - 1, tx + w + 2, ty + 19], fill=(0, 0, 0))
+            d.text((tx, ty), text, fill=colour, font=font)
+    d.text((14, 10), f"{tag}  {stem}", fill=(255, 255, 255), font=big)
+    return img
+
+
+for tag in tags:
+    for ship in ships:
+        poses = ["rest"] if ship == "Vanguard" else ["rest", "thrust", "live"]
+        cells = [[labelled(tag, f"{ship}-{p}-{b}") for p in poses] for b in banks]
+        size = 600
+        sheet = Image.new("RGB", (size * len(poses), size * len(banks)), (20, 20, 24))
+        for r, row in enumerate(cells):
+            for c, img in enumerate(row):
+                if img:
+                    sheet.paste(img.resize((size, size), Image.LANCZOS), (c * size, r * size))
+        sheet.save(os.path.join(out, f"{ship}-{tag}.png"))
+        rest = labelled(tag, f"{ship}-rest-bank0")
+        if rest:
+            rest.save(os.path.join(out, f"{ship}-{tag}-rest-level.png"))
+print(out)

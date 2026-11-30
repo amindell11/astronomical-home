@@ -1,0 +1,247 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using Capture.Views;
+using Ships;
+using Ships.Command;
+using Ships.Movement;
+using Ships.Visuals;
+using Ships.Visuals.Wings;
+using Substrate;
+using Tests.PlayMode.Recording;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+public sealed class VjfIdlePilot : Commander
+{
+    public override void Initialize(in ShipControl control) { }
+}
+
+/// <summary>Stills of every RCS jet start on the Valis family and Vanguard, with silhouette gaps to the render hull.</summary>
+public sealed class ValisJetFix : CaptureScenario
+{
+    public override GizmoCaptureProfile Profile => GizmoCaptureProfile.None;
+    private static readonly string[] Prefabs = { "Valis", "ValisElite", "ValisRival", "Vanguard" };
+    private const string OutRoot = "D:/amind/git/agent-7/scratch/out/valis-fix";
+    private const BindingFlags Any = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+    private static readonly CultureInfo Ci = CultureInfo.InvariantCulture;
+    private readonly StringBuilder csv = new();
+    private readonly StringBuilder log = new();
+    private readonly Dictionary<string, float> halfHeights = new();
+
+    private struct Tri { public Vector3 a, b, c; }
+
+    public override IEnumerator Run()
+    {
+        var tag = typeof(ThrusterVisuals).GetField("rcsFits", Any) != null ? "after" : "before";
+        var outDir = Path.Combine(OutRoot, tag);
+        Directory.CreateDirectory(outDir);
+        csv.AppendLine("pass,prefab,pose,bank,socket,roll,startRootLocal,silGap,nearest3d");
+
+        var template = new GameObject("[VJF] pilot template");
+        var pilot = template.AddComponent<VjfIdlePilot>();
+        var light = new GameObject("[VJF] key light").AddComponent<Light>();
+        light.type = LightType.Directional;
+        light.intensity = 1.2f;
+        light.transform.rotation = GamePlane.Rotation * Quaternion.Euler(-25f, 20f, 0f);
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+        RenderSettings.ambientLight = new Color(0.45f, 0.45f, 0.5f);
+
+        var cam = new GameObject("[VJF] camera").AddComponent<Camera>();
+        cam.enabled = false;
+        cam.orthographic = true;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0.07f, 0.08f, 0.1f);
+        cam.nearClipPlane = 1f;
+        cam.farClipPlane = 200f;
+        const int W = 1200, H = 1200;
+        cam.aspect = 1f;
+
+        var ships = new List<(string name, Ship ship)>();
+        for (var i = 0; i < Prefabs.Length; i++)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<Ship>($"Assets/Prefabs/Ships/{Prefabs[i]}.prefab");
+            ships.Add((Prefabs[i], Session.Units.SpawnShip(prefab, pilot, 0, Session.Frame.Place(new Vector2(i * 40f, 0f)), GamePlane.Rotation, null)));
+        }
+        for (var f = 0; f < 4; f++) yield return null;
+
+        foreach (var (name, ship) in ships)
+        {
+            var rb = ship.GetComponent<Rigidbody>();
+            if (rb) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; rb.isKinematic = true; }
+            foreach (var mc in ship.GetComponentsInChildren<MovementController>(true)) mc.enabled = false;
+            var tv = ship.GetComponentInChildren<ThrusterVisuals>(true);
+            var sockets = (Transform[])typeof(ThrusterVisuals).GetField("rcsSockets", Any).GetValue(tv);
+            var wings = ship.GetComponentInChildren<WingVisuals>(true);
+            var home = ship.transform.position;
+
+            var poses = new List<(string label, Vector2 demand)> { ("rest", Vector2.zero) };
+            if (wings)
+            {
+                poses.Add(("thrust", new Vector2(1f, 0f)));
+                if ((float)typeof(WingVisuals).GetField("liveSweepDegrees", Any).GetValue(wings) != 0f) poses.Add(("live", Vector2.one));
+                wings.enabled = false;
+            }
+
+            foreach (var bank in new[] { 0f, 35f, -35f })
+            foreach (var (pose, demand) in poses)
+            {
+                if (wings) typeof(WingVisuals).GetMethod("Apply", Any).Invoke(wings, new object[] { demand });
+                ship.transform.SetPositionAndRotation(home, GamePlane.Rotation * Quaternion.AngleAxis(bank, Vector3.up));
+                for (var f = 0; f < 4; f++) { ForceLit(tv, sockets.Length); yield return null; }
+                ForceLit(tv, sockets.Length);
+                yield return null;
+
+                cam.transform.SetPositionAndRotation(home - GamePlane.Normal * 60f, GamePlane.Rotation);
+                var mask = 0;
+                var tris = Triangles(ship, ref mask);
+                if (!halfHeights.ContainsKey(name)) halfHeights[name] = HalfHeight(tris, cam, home);
+                cam.orthographicSize = halfHeights[name];
+                cam.cullingMask = mask;
+
+                var labels = new StringBuilder();
+                Measure(tag, name, pose, bank, ship, tv, sockets, tris, cam, W, H, labels);
+                var stem = $"{name}-{pose}-bank{(bank > 0 ? "+" : bank < 0 ? "-" : "")}{Mathf.Abs(bank):0}";
+                Shoot(cam, W, H, Path.Combine(outDir, stem + ".png"));
+                File.WriteAllText(Path.Combine(outDir, stem + ".labels.csv"), labels.ToString());
+            }
+            ship.gameObject.SetActive(false);
+        }
+
+        File.WriteAllText(Path.Combine(outDir, "measure.csv"), csv.ToString());
+        File.WriteAllText(Path.Combine(outDir, "log.txt"), log.ToString());
+        Object.Destroy(template);
+        Object.Destroy(cam.gameObject);
+        Object.Destroy(light.gameObject);
+    }
+
+    private static float HalfHeight(List<Tri> tris, Camera cam, Vector3 home)
+    {
+        var r = 0f;
+        foreach (var t in tris)
+            foreach (var p in new[] { t.a, t.b, t.c })
+            {
+                var d = p - home;
+                r = Mathf.Max(r, Mathf.Abs(Vector3.Dot(d, cam.transform.right)), Mathf.Abs(Vector3.Dot(d, cam.transform.up)));
+            }
+        return r * 1.15f;
+    }
+
+    private static void ForceLit(ThrusterVisuals tv, int n)
+    {
+        var until = (float[])typeof(ThrusterVisuals).GetField("litUntil", Any).GetValue(tv);
+        var strength = (float[])typeof(ThrusterVisuals).GetField("litStrength", Any).GetValue(tv);
+        for (var i = 0; i < n; i++) { until[i] = 1e9f; strength[i] = 1f; }
+    }
+
+    private static string F(float v) => float.IsNaN(v) ? "" : v.ToString("F3", Ci);
+    private static string V(Vector3 v) => $"({v.x.ToString("F4", Ci)} {v.y.ToString("F4", Ci)} {v.z.ToString("F4", Ci)})";
+
+    private void Measure(string tag, string name, string pose, float bank, Ship ship, ThrusterVisuals tv, Transform[] sockets, List<Tri> tris,
+        Camera cam, int W, int H, StringBuilder labels)
+    {
+        var cards = (Transform[])typeof(ThrusterVisuals).GetField("cards", Any).GetValue(tv);
+        var rolls = (bool[])typeof(ThrusterVisuals).GetField("rolls", Any).GetValue(tv);
+        var fwd = cam.transform.forward;
+        for (var i = 0; i < sockets.Length; i++)
+        {
+            var start = cards[i].position;
+            var axis = -cards[i].up;
+            var nearest = Nearest(start, tris);
+            var sil = Silhouette(start, fwd, tris);
+            csv.AppendLine(string.Join(",", tag, name, pose, bank.ToString("F0", Ci), sockets[i].name, rolls[i] ? "1" : "0",
+                V(ship.transform.InverseTransformPoint(start)), F(sil), F(nearest)));
+            var p0 = cam.WorldToViewportPoint(start);
+            var p1 = cam.WorldToViewportPoint(start + axis * 0.3f);
+            labels.AppendLine(string.Join(",", sockets[i].name, (p0.x * W).ToString("F1", Ci), ((1f - p0.y) * H).ToString("F1", Ci),
+                (p1.x * W).ToString("F1", Ci), ((1f - p1.y) * H).ToString("F1", Ci), F(sil), F(nearest), rolls[i] ? "1" : "0"));
+        }
+    }
+
+    private static Vector3 Flat(Vector3 p, Vector3 origin, Vector3 fwd) => p - fwd * Vector3.Dot(p - origin, fwd);
+
+    private static float Silhouette(Vector3 p, Vector3 fwd, List<Tri> tris)
+    {
+        var best = float.MaxValue;
+        foreach (var t in tris)
+        {
+            var a = Flat(t.a, p, fwd); var b = Flat(t.b, p, fwd); var c = Flat(t.c, p, fwd);
+            if (Vector3.Cross(b - a, c - a).sqrMagnitude < 1e-14f) continue;
+            var q = Closest(p, a, b, c);
+            best = Mathf.Min(best, (q - p).magnitude);
+            if (best < 1e-5f) return 0f;
+        }
+        return best;
+    }
+
+    private static float Nearest(Vector3 p, List<Tri> tris)
+    {
+        var best = float.MaxValue;
+        foreach (var t in tris) best = Mathf.Min(best, (Closest(p, t.a, t.b, t.c) - p).sqrMagnitude);
+        return Mathf.Sqrt(best);
+    }
+
+    private List<Tri> Triangles(Ship ship, ref int mask)
+    {
+        var list = new List<Tri>();
+        foreach (var mf in ship.GetComponentsInChildren<MeshFilter>())
+        {
+            var r = mf.GetComponent<MeshRenderer>();
+            var mesh = mf.sharedMesh;
+            if (!r || !r.enabled || !mesh || mf.name == "RcsJet" || mf.name.Contains("Minimap") || mf.GetComponentInParent<EngineFlame>()) continue;
+            if (!mesh.isReadable) { log.AppendLine($"# unreadable {mf.name}"); continue; }
+            mask |= 1 << mf.gameObject.layer;
+            var v = mesh.vertices;
+            var tri = mesh.triangles;
+            var m = mf.transform.localToWorldMatrix;
+            for (var i = 0; i < tri.Length; i += 3)
+                list.Add(new Tri { a = m.MultiplyPoint3x4(v[tri[i]]), b = m.MultiplyPoint3x4(v[tri[i + 1]]), c = m.MultiplyPoint3x4(v[tri[i + 2]]) });
+        }
+        foreach (var r in ship.GetComponentsInChildren<Renderer>())
+            if (r.name == "RcsJet" || r.GetComponentInParent<EngineFlame>()) mask |= 1 << r.gameObject.layer;
+        return list;
+    }
+
+    private static void Shoot(Camera cam, int w, int h, string path)
+    {
+        var rt = RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        cam.targetTexture = rt;
+        cam.Render();
+        var prev = RenderTexture.active;
+        RenderTexture.active = rt;
+        var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+        tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+        tex.Apply();
+        RenderTexture.active = prev;
+        cam.targetTexture = null;
+        RenderTexture.ReleaseTemporary(rt);
+        File.WriteAllBytes(path, tex.EncodeToPNG());
+        Object.Destroy(tex);
+    }
+
+    private static Vector3 Closest(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
+    {
+        Vector3 ab = b - a, ac = c - a, ap = p - a;
+        float d1 = Vector3.Dot(ab, ap), d2 = Vector3.Dot(ac, ap);
+        if (d1 <= 0f && d2 <= 0f) return a;
+        var bp = p - b; float d3 = Vector3.Dot(ab, bp), d4 = Vector3.Dot(ac, bp);
+        if (d3 >= 0f && d4 <= d3) return b;
+        var vc = d1 * d4 - d3 * d2;
+        if (vc <= 0f && d1 >= 0f && d3 <= 0f) return a + ab * (d1 / (d1 - d3));
+        var cp = p - c; float d5 = Vector3.Dot(ab, cp), d6 = Vector3.Dot(ac, cp);
+        if (d6 >= 0f && d5 <= d6) return c;
+        var vb = d5 * d2 - d1 * d6;
+        if (vb <= 0f && d2 >= 0f && d6 <= 0f) return a + ac * (d2 / (d2 - d6));
+        var va = d3 * d6 - d5 * d4;
+        if (va <= 0f && d4 - d3 >= 0f && d5 - d6 >= 0f) return b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6)));
+        var denom = 1f / (va + vb + vc);
+        return a + ab * (vb * denom) + ac * (vc * denom);
+    }
+}
+#endif
