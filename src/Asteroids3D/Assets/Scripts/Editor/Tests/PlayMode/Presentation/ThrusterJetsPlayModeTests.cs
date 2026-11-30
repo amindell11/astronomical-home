@@ -92,9 +92,9 @@ namespace Tests.PlayMode.Presentation
         public IEnumerator WeakerThrust_ShowsASmallerJet()
         {
             Transform bowLeft = null;
-            foreach (var system in rig.GetComponentsInChildren<ParticleSystem>(true))
-                if (system.name == "RcsJet" && system.transform.parent.name == "BowLeft")
-                    bowLeft = system.transform;
+            foreach (var jet in Jets())
+                if (jet.transform.parent.name == "BowLeft")
+                    bowLeft = jet.transform;
             Assert.That(bowLeft != null, Is.True, "BowLeft has no RcsJet");
 
             applied = new AppliedThrust(new Vector2(0.3f, 0f), 0f, 0f);
@@ -110,10 +110,17 @@ namespace Tests.PlayMode.Presentation
         private string[] PlayingSockets()
         {
             var names = new List<string>();
-            foreach (var system in rig.GetComponentsInChildren<ParticleSystem>(true))
-                if (system.name == "RcsJet" && system.isPlaying)
-                    names.Add(system.transform.parent.name);
+            foreach (var jet in Jets())
+                if (jet.enabled)
+                    names.Add(jet.transform.parent.name);
             return names.ToArray();
+        }
+
+        private IEnumerable<MeshRenderer> Jets()
+        {
+            foreach (var renderer in rig.GetComponentsInChildren<MeshRenderer>(true))
+                if (renderer.name == "RcsJet")
+                    yield return renderer;
         }
     }
 }

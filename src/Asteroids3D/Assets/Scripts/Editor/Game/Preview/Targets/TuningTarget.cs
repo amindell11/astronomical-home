@@ -18,7 +18,7 @@ namespace Game.Preview.Targets
             new EliteTarget("Sector 2 elite", PreviewEntry.Sector2Elite, "EliteSector2"),
             new EliteTarget("Boss", PreviewEntry.Boss, "BossSector"),
             new CompanionTarget(), new TacticsTarget(), new HangarHologramTarget(), new HangarDisplayTarget(),
-            new HangarLightTarget(), new StationsTarget(), new DashEffectTarget()
+            new HangarLightTarget(), new StationsTarget(), new DashEffectTarget(), new RcsJetsTarget()
         };
 
         public abstract string Name { get; }

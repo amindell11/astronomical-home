@@ -319,9 +319,7 @@ namespace Tests.EditMode.Ships
             var component = instance as Component;
             var transform = component ? component.transform : null;
             if (!transform || !transform.parent || !IsSocket(PathOf(transform.parent, transform.root))) return false;
-            return instance as ParticleSystemRenderer != null && propertyPath.StartsWith("m_Materials")
-                || instance as ParticleSystem != null && propertyPath.StartsWith("InitialModule.startColor")
-                || instance as Transform != null && propertyPath.StartsWith("m_LocalScale")
+            return instance as Transform != null && propertyPath.StartsWith("m_LocalScale")
                 || instance as EngineFlame != null && propertyPath == "length";
         }
 

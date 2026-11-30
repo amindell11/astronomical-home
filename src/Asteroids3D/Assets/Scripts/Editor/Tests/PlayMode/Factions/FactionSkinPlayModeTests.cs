@@ -291,13 +291,14 @@ namespace Tests.PlayMode.Factions
             foreach (var engine in exhaust)
                 Assert.AreEqual(EngineFlame.ColourOf(flame), engine.Colour, engine.name);
 
-            var jets = ship.VisualRig.GetComponentsInChildren<ParticleSystem>(true)
-                .Where(system => system.name == "RcsJet").ToArray();
+            var jets = ship.VisualRig.GetComponentsInChildren<MeshRenderer>(true)
+                .Where(renderer => renderer.name == "RcsJet").ToArray();
             Assert.AreEqual(10, jets.Length, "test premise: ten RCS jets");
-            foreach (var system in jets)
+            var block = new MaterialPropertyBlock();
+            foreach (var jet in jets)
             {
-                Assert.AreSame(flame, system.GetComponent<ParticleSystemRenderer>().sharedMaterial, system.transform.parent.name);
-                Assert.Greater(system.main.startColor.color.a, 0f, system.transform.parent.name);
+                jet.GetPropertyBlock(block);
+                Assert.AreEqual((Vector4)EngineFlame.ColourOf(flame), block.GetVector("_Base"), jet.transform.parent.name);
             }
         }
 

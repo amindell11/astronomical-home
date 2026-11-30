@@ -11678,12 +11678,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f8ca3d20e8ff2f4408ea8810b4a2d9c4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  rcsJets: []
+  rcsSockets: []
+  rcsFeel: {fileID: 11400000, guid: eb6957b901521d14780a7e2edd4a0c54, type: 2}
   authoredFlame: {fileID: 2100000, guid: 40d86d2c9404ae442abac4a5217b501b, type: 2}
   fireThreshold: 0.25
   minOnTime: 0.1
   faintestSize: 0.35
   faintestOpacity: 0.35
+  largestExhaust: 2
 --- !u!114 &2650831094620891953
 MonoBehaviour:
   m_ObjectHideFlags: 0
