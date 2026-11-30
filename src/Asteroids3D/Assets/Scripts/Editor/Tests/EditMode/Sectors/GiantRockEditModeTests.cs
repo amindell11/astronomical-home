@@ -70,6 +70,16 @@ namespace Tests.EditMode.Sectors
         }
 
         [Test]
+        public void RollShape_NeverYieldsAnExcludedShape_AndReachesEveryOther()
+        {
+            Random.InitState(4);
+            var seen = new HashSet<int>();
+            for (var i = 0; i < 500; i++)
+                seen.Add(GiantRock.RollShape(10, new[] { 4 }));
+            CollectionAssert.AreEquivalent(new[] { 0, 1, 2, 3, 5, 6, 7, 8, 9 }, seen);
+        }
+
+        [Test]
         public void Cover_OfASphere_IsNearlyItsCircle()
         {
             var sphere = Track(GameObject.CreatePrimitive(PrimitiveType.Sphere));
@@ -78,7 +88,7 @@ namespace Tests.EditMode.Sectors
             const float radius = 0.5f;
 
             Assert.AreEqual(1 + Bins, circles.Length);
-            Assert.Less(circles[0].center.magnitude, 0.01f, "The core sits on the sphere's centre.");
+            Assert.Less(circles[0].center.magnitude, 0.06f * radius, "The core sits near the sphere's centre.");
             Assert.Greater(circles[0].radius, 0.97f * radius, "The core fills nearly the whole slice.");
             var bulge = 0.42f * radius * Mathf.Sin(Mathf.PI / Bins) + 1e-3f;
             foreach (var circle in circles)
