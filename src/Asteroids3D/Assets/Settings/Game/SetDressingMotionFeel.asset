@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab346290e165ac24b8df35f7bffbd636, type: 3}
+  m_Name: SetDressingMotionFeel
+  m_EditorClassIdentifier: 
+  driftUnits: 0.3
+  driftDegrees: 6
+  driftSeconds: 14
+  swayFraction: 0.1
+  swayMaxUnits: 0.5
+  swaySeconds: 5
+  swayLag: 0.55
