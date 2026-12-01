@@ -37,23 +37,24 @@ def build(h):
         surface(mat,[polar(x,a,r+depth) for x,a in coords],
                 [polar(x,a,r+depth-.036) for x,a in coords])
 
-    def plate(mat,xa,xb,a0,a1,r,tear=None,roll=0):
+    def plate(mat,xa,xb,a0,a1,r,tear=None,roll=0,trim=None):
         # Set the cut edge independently at each height, preserving square flame cuts and longer peeled corners.
         samples=angles(a0,a1,4)
-        if tear:
-            samples=sorted(set(samples)|{a0+(a1-a0)*t for t,d in tear})
-        def delay(t):
-            if tear:
-                for (u,v),(s,w) in zip(tear,tear[1:]):
+        for edge in (tear,trim):
+            if edge:
+                samples=sorted(set(samples)|{a0+(a1-a0)*t for t,d in edge})
+        def delay(t,edge):
+            if edge:
+                for (u,v),(s,w) in zip(edge,edge[1:]):
                     if t<=s+.00001:
                         return v+(w-v)*max(0,(t-u)/(s-u))
             return 0
         upper,inside,faces=[],[],[]
         for a in samples:
             t=(a-a0)/(a1-a0)
-            dx=delay(t)
+            dx=delay(t,tear)
             x0=xa+dx+.17*(t-.5)
-            x1=xb+.21*(t-.5)
+            x1=xb+.21*(t-.5)-delay(t,trim)
             for u in (0,.10,.36,.78,1):
                 x=x0+(x1-x0)*u
                 lift=roll*(1-u)**3*(1.05-.65*t)
@@ -71,7 +72,7 @@ def build(h):
     part("Forward bearing and inner liners")
     for x,r,width,starts in [
             (-6.20,10.92,1.54,[(-151,-33),(-32,87),(89,184),(188,208)]),
-            (8.78,11.31,1.68,[(-180,-44),(-43,78),(79,180)])]:
+            (8.78,11.31,1.68,[(-180,-44),(-43,73),(105,180)])]:
         part(("Forward" if x<0 else "Aft")+" bearing and inner liners")
         for a,c in starts:
             track("rustdk",x,7.70,r-.42,width,a,c)
@@ -80,8 +81,13 @@ def build(h):
             if x<0 and -173<a<-153:
                 continue
             track("oxide" if a%3 else "gun",x-width+.01,7.68,8.75,.20,a+.24,c)
-            track("steeldk",x+width-.01,7.74,8.24,.19,a+.10,c)
-            track("girder",x-width+.13,9.15,r-.17,.26,a+.36,c-.12)
+            if x<0 or a!=84:
+                track("steeldk",x+width-.01,7.74,8.24,.19,a+.10,c)
+                track("girder",x-width+.13,9.15,r-.17,.26,a+.36,c-.12)
+        if x>0:
+            track("rustdk",8.40,7.70,9.83,.93,73,81)
+            track("oxide",7.86,7.70,8.67,.61,81,98)
+            track("girder",8.10,7.70,9.66,.80,98,105)
         for a in [-153,-124,-73,-28,16,62,109,157]:
             with b.push(R("X",a)):
                 box("steel",(x-width-.18,0,8.48),(.26,.27,.42),.05)
@@ -126,13 +132,48 @@ def build(h):
             (-125,-103,[(-7.46,-4.60,"rust"),(6.95,11.34,"verd")]),
             (-102,-82,[(-7.16,-5.10,"verd"),(7.08,11.46,"oxide")])]:
         for k,(xa,xb,mat) in enumerate(tiles):
-            plate(mat,xa,xb,a,c,11.21,tooth_c if k==0 else None,.55 if k==0 else 0)
+            if xa>6 and a==76:
+                plate(mat,xa,xb,76,83.4,11.21,trim=[(0,1.25),(.27,1.10),(.37,2.60),
+                      (.53,2.34),(.61,3.50),(.81,3.17),(1,4.15)])
+                plate(mat,xa,xb,97.3,100,11.21,trim=[(0,4.03),(.47,3.33),(.68,3.63),(1,2.88)])
+            elif xa>6 and a==101:
+                plate(mat,xa,xb,a,c,11.21,trim=[(0,2.86),(.13,2.19),(.20,2.37),(.24,1.05),
+                      (.32,1.17),(.38,.31),(.46,.52),(.53,0),(1,0)])
+            elif xa>6 and a==52:
+                plate(mat,xa,xb,a,c,11.21,trim=[(0,0),(.72,0),(.77,.63),(.86,.48),(.93,1.53),(1,1.22)])
+            else:
+                plate(mat,xa,xb,a,c,11.21,tooth_c if k==0 else None,.55 if k==0 else 0)
+    part("Ruptured aft stringers")
+    def stringer(stations,w,depth):
+        path=[polar(x,a,r) for x,a,r in stations]
+        for mat,lift,width,thick,stagger in [("oxide",0,.23*w,depth,.0),
+                ("steel",.5*depth,w,.12,.14),("rust",-.5*depth,w*.91,.10,-.20)]:
+            rings=[]
+            for k,p in enumerate(path):
+                tangent=(path[min(k+1,len(path)-1)]-path[max(0,k-1)]).normalized()
+                radial=Vector((0,p.y,p.z)).normalized()
+                across=radial.cross(tangent).normalized()
+                up=tangent.cross(across).normalized()
+                center=p+up*lift
+                if k==len(path)-1:
+                    center+=tangent*stagger
+                rings.append([center+across*(s*width/2)+up*(t*thick/2) for s,t in
+                              [(-1,-1),(1,-1),(1,1),(-1,1)]])
+            b.emit(mat,*kit["loft"](rings))
+    stringer([(7.05,76.8,9.85),(9.33,78.4,9.91),(11.24,80.5,10.32),(13.84,76.1,11.03)],.56,.54)
+    stringer([(7.15,92.2,8.51),(9.51,93.7,8.83),(10.74,95.1,9.21),(12.90,98.4,10.02)],.49,.51)
+    stringer([(7.58,102.7,9.29),(9.01,103.7,9.45),(10.84,101.8,9.91)],.39,.42)
+    part("Laminate caught on the upper flange")
+    lip=[(9.32,76.4,10.20),(10.50,77.4,10.36),(11.85,78.2,10.65),(12.22,79.7,10.85),
+         (11.93,80.1,10.75),(12.01,81.4,10.81),(11.52,81.2,10.64),
+         (11.45,82.0,10.63),(10.98,80.9,10.49),(10.47,81.2,10.38),(9.52,79.6,10.18)]
+    surface("faded",[polar(*p) for p in lip],[polar(x,a,r-.11) for x,a,r in lip])
     part("Worn paint at armor breaks")
     for x,a,mat in [(-7.2,-44,"rust"),(-5.81,7,"rust"),(-.48,-27,"chalk"),(3.26,38,"rust"),
-                    (9.48,70,"rust"),(7.62,120,"rust"),(2.79,138,"faded"),(-8.31,133,"verd")]:
+                    (8.94,70,"rust"),(7.62,120,"rust"),(2.79,138,"faded"),(-8.31,133,"verd")]:
         stencil(mat,[(x,a),(x+.64,a-1.54),(x+1.04,a-.90),(x+1.41,a-1.66),
                      (x+1.34,a+.26),(x+.88,a+1.18),(x+.58,a+.50),(x+.27,a+1.25)],11.32,.046)
-    for a in (56,84,141):
+    for a in (56,141):
         for j in range(2 if a!=56 else 3):
             x=8.04+j*.53
             stencil("orange",[(x,a),(x+.32,a),(x+.47,a+6.7),(x+.13,a+6.7)],11.24,.060)
