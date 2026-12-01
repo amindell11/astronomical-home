@@ -494,7 +494,7 @@ namespace Tests.EditMode
             faction.name = "Veil";
             var ship = new GameObject("Valis").AddComponent<Ship>();
             var kit = _go.AddComponent<PoolWeapon>();
-            var pilot = new GameObject("Rival").AddComponent<StubCommander>();
+            var pilot = new GameObject("Rival").AddComponent<StubFlight>();
             faction.signature = new FactionShip { ship = ship, kit = kit, pilot = pilot };
             faction.minion = new FactionMinion { ship = ship, kit = kit, scale = new ShipScale(0.75f, 1f, 1f, 1f, 0.7f) };
             var sectorFaction = _go.AddComponent<SectorFaction>();
@@ -517,8 +517,8 @@ namespace Tests.EditMode
             var valis = new GameObject("Valis").AddComponent<Ship>();
             var lasers = _go.AddComponent<PoolWeapon>();
             var rippers = _go.AddComponent<PoolWeapon>();
-            var rivalPilot = new GameObject("RivalPilot").AddComponent<StubCommander>();
-            var minionPilot = new GameObject("MinionPilot").AddComponent<StubCommander>();
+            var rivalPilot = new GameObject("RivalPilot").AddComponent<StubFlight>();
+            var minionPilot = new GameObject("MinionPilot").AddComponent<StubFlight>();
             var faction = ScriptableObject.CreateInstance<Faction>();
             faction.signature = new FactionShip { ship = valis, kit = rippers, pilot = rivalPilot };
             faction.minion = new FactionMinion
@@ -568,7 +568,7 @@ namespace Tests.EditMode
             var ship = new GameObject("Valis").AddComponent<Ship>();
             ship.transform.SetParent(_go.transform);
             var kit = _go.AddComponent<PoolWeapon>();
-            var pilot = new GameObject("Pilot").AddComponent<StubCommander>();
+            var pilot = new GameObject("Pilot").AddComponent<StubFlight>();
             pilot.transform.SetParent(_go.transform);
             faction.signature = new FactionShip { ship = ship, kit = kit, pilot = pilot };
             faction.minion = new FactionMinion
@@ -592,7 +592,7 @@ namespace Tests.EditMode
             public override Combat.Projectiles.ProjectileBase Fire(UnityEngine.Vector3 targetPoint, Substrate.Services.Projectiles.IProjectileService projectiles) => null;
         }
 
-        private sealed class StubCommander : Commander
+        private sealed class StubFlight : Flight
         {
             public override void Initialize(in ShipControl control) { }
         }

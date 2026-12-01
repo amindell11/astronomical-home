@@ -68,8 +68,8 @@ namespace Tests.PlayMode
             // Composition tests observe spawn lifecycle only — whatever brain a sector pilot authors stays parked.
             _unitService.OnShipSpawned += s =>
             {
-                var brain = (s.Commander as AICommander)?.Brain;
-                if (brain) brain.enabled = false;
+                var flight = s.Flight as AIFlight;
+                if (flight && flight.Brain) flight.Brain.enabled = false;
             };
         }
 
@@ -110,14 +110,14 @@ namespace Tests.PlayMode
             => sector.SetManifest(adopted, spawners, null);
 
         private Ship AddAdoptedShipChild(
-            Transform parent, Ship shipPrefab, Commander commanderPrefab,
+            Transform parent, Ship shipPrefab, Flight flightPrefab,
             int team = 0, Vector3? localPos = null)
         {
             var ship = Object.Instantiate(shipPrefab, parent);
             if (localPos.HasValue) ship.transform.localPosition = localPos.Value;
             ship.teamNumber = team;
-            if (commanderPrefab)
-                Object.Instantiate(commanderPrefab, ship.transform);
+            if (flightPrefab)
+                Object.Instantiate(flightPrefab, ship.transform);
             return ship;
         }
 
@@ -220,17 +220,17 @@ namespace Tests.PlayMode
 
             var sector = CreateTestSector();
             var child = AddAdoptedShipChild(sector.transform, ship, cmdr);
-            const float expected = 0.123f;
-            var authoredPilot = child.GetComponentInChildren<AICommander>(true);
+            var authoredPilot = child.GetComponentInChildren<AIFlight>(true);
             Assert.IsNotNull(authoredPilot, "Authored ship must contain a pilot child.");
-            authoredPilot.difficulty = expected;
+            Assert.IsFalse(authoredPilot.suppressKeystone, "test premise: the prefab leaves the keystone free");
+            authoredPilot.suppressKeystone = true;
             SetManifest(sector, new[] { Entry(child) }, null);
 
             yield return sector.Setup();
 
-            var adopted = child.Commander as AICommander;
-            Assert.IsNotNull(adopted, "Adopted ship must have an AICommander.");
-            Assert.AreEqual(expected, adopted.difficulty, 0.001f,
+            var adopted = child.Flight as AIFlight;
+            Assert.IsNotNull(adopted, "Adopted ship must have an AIFlight.");
+            Assert.IsTrue(adopted.suppressKeystone,
                 "The override on the authored pilot child must survive adoption (the placed object IS the runtime object).");
         }
 

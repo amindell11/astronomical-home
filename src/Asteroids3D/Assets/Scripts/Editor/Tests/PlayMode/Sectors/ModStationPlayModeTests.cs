@@ -7,7 +7,9 @@ using Ships;
 using Substrate;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
+using Substrate.Sectors.Elements.Elites;
 using Substrate.Sectors.Elements.Hunt;
+using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Elements.Stations;
 using Substrate.Sectors.Factions;
 using Substrate.Services.Objectives;
@@ -20,7 +22,7 @@ using Substrate.Sessions;
 
 namespace Tests.PlayMode.Sectors
 {
-    /// <summary>The shipped mod station prefab on a scratch row: a station shows its distance from the hero's start as a find, the hero's first fly-in counts one claim and raises the arrival events once, the station then goes dark, teardown clears the claims and finds, the hunt's release darkens unclaimed stations, a sector with no hunt keeps them live, and at setup the stations pick points spaced from the sector's repair stations, which pick first, and from each other.</summary>
+    /// <summary>The shipped mod station prefab on a scratch row: finds, claims, arrival events, teardown, the wave director's windows, and spacing from repair stations.</summary>
     [TestFixture]
     [Category("Sectors")]
     [Category("RequiresLfsPng")]
@@ -130,39 +132,54 @@ namespace Tests.PlayMode.Sectors
 
         [UnityTest]
         [Timeout(60000)]
-        public IEnumerator TheAlarm_DarkensAnUnclaimedStation_AndKeepsTheClaimCount()
+        public IEnumerator TheDirectorsLulls_WindowTheFirstStation_ThenTheRest_UntilTheElite(
+            [Values] bool earnedLulls)
         {
             var hero = SpawnHero();
             var hunt = NewHunt(hero);
-            var module = NewModStation(hunt, count: 2, spacing: Spacing);
+            var director = NewDirector(hunt);
+            var module = NewModStation(hunt, count: 3, spacing: Spacing);
             Drive(module.Setup(Context(hero)));
+            var picked = module.Stations.Select(station => station.Position).ToList();
+            var first = module.Stations[0];
             yield return null;
             yield return null;
-            var claimed = module.Stations[0];
-            var unclaimed = module.Stations[1];
-
-            ShipTestFactory.MoveKinematicShip(hero, claimed.Position);
-            yield return new WaitForFixedUpdate();
-            yield return null;
-            Assert.AreEqual(1, module.Claims);
-            AssertFinds(module, unclaimed);
+            AssertWindow(module, first);
 
             RaiseAlarm(hunt);
             yield return null;
-            Assert.IsFalse(unclaimed.Spent, "The gap leaves an unclaimed station.");
-            Assert.IsTrue(unclaimed.Lit.activeSelf, "An unclaimed station stays lit through the gap.");
+            AssertWindow(module, first);
             ReleaseHunt(hunt);
             yield return null;
-            Assert.IsTrue(unclaimed.Spent, "The release spends an unclaimed station.");
-            Assert.IsFalse(unclaimed.Lit.activeSelf, "The release darkens an unclaimed station.");
-            AssertFinds(module);
+            AssertWindow(module);
 
-            ShipTestFactory.MoveKinematicShip(hero, unclaimed.Position);
-            yield return new WaitForFixedUpdate();
+            Lull(director, earnedLulls, earnedAt: 10f, scheduledAt: 46f);
             yield return null;
+            AssertWindow(module, first);
+            Assert.IsFalse(module.Stations[1].Body.activeSelf, "Later stations stay unrevealed until after phase two.");
+            At(director, 51f);
             yield return null;
-            Assert.AreEqual(1, module.Claims, "A station darkened by the alarm gives no claim.");
-            Assert.AreEqual(2, _beats.Count, "Arriving after the alarm raises nothing.");
+            AssertWindow(module);
+
+            Lull(director, earnedLulls, earnedAt: 60f, scheduledAt: 92f);
+            yield return null;
+            AssertWindow(module, module.Stations.ToArray());
+            CollectionAssert.AreEqual(picked, module.Stations.Select(station => station.Body.transform.position),
+                "A revealed station stands at the point it picked at setup.");
+            yield return FlyTo(hero, first.Position);
+            Assert.AreEqual(1, module.Claims);
+
+            At(director, 100f);
+            yield return null;
+            AssertWindow(module);
+            At(director, 136f);
+            yield return null;
+            AssertWindow(module, module.Stations[1], module.Stations[2]);
+            At(director, 141f);
+            yield return null;
+            AssertWindow(module);
+            yield return FlyTo(hero, module.Stations[1].Position);
+            Assert.AreEqual(1, module.Claims, "Nothing claims after the closing lull.");
         }
 
         [UnityTest]
@@ -182,6 +199,21 @@ namespace Tests.PlayMode.Sectors
             yield return new WaitForFixedUpdate();
             yield return null;
             Assert.AreEqual(1, module.Claims, "With no hunt the station can be claimed.");
+        }
+
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator AnInactiveHunt_KeepsEveryStationLive_ThoughTheDirectorRuns()
+        {
+            var hero = SpawnHero();
+            var hunt = NewHunt(hero);
+            hunt.gameObject.SetActive(false);
+            NewDirector(hunt);
+            var module = NewModStation(hunt, count: 2, spacing: Spacing);
+            Drive(module.Setup(Context(hero)));
+            yield return null;
+            yield return null;
+            AssertWindow(module, module.Stations.ToArray());
         }
 
         [UnityTest]
@@ -243,6 +275,48 @@ namespace Tests.PlayMode.Sectors
             Assert.IsTrue(hunt.Released, "The gap after the alarm has elapsed.");
         }
 
+        // Three 40 s phases from a 5 s opening lull, 5 s lulls between, and a closing lull before the elite.
+        private WaveDirector NewDirector(SectorHunt hunt)
+        {
+            var phase = new SectorPhase { seconds = 40f, waveEvery = 100f, sendsWaves = true, fewestMinions = 1, mostMinions = 1 };
+            var director = Track(new GameObject("WaveDirector")).AddComponent<WaveDirector>();
+            director.Configure(new[] { phase, phase, phase }, lullSeconds: 5f, openingLullSeconds: 5f, hunt: hunt,
+                elite: director.gameObject.AddComponent<EliteEncounter>());
+            director.BeginSchedule(0f);
+            _sector.SetManifest(null, new SectorSpawner[] { director }, null);
+            return director;
+        }
+
+        private static void At(WaveDirector director, float time)
+        {
+            director.Advance(time);
+            director.Observe(time, 1);
+        }
+
+        // An earned lull clears its phase's wave; a scheduled one is the gap before the next phase.
+        private static void Lull(WaveDirector director, bool earned, float earnedAt, float scheduledAt)
+        {
+            if (!earned)
+            {
+                At(director, scheduledAt);
+                return;
+            }
+            director.Advance(earnedAt);
+            director.WaveDue(earnedAt);
+            director.Arrived(earnedAt);
+            director.Observe(earnedAt, 0);
+            Assert.IsTrue(director.EarnedLull);
+        }
+
+        private static IEnumerator FlyTo(Ship hero, Vector3 point)
+        {
+            ShipTestFactory.MoveKinematicShip(hero, point);
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            ShipTestFactory.MoveKinematicShip(hero, Vector3.zero);
+            yield return new WaitForFixedUpdate();
+        }
+
         private ModStation NewModStation(SectorHunt hunt = null, int count = 1, float spacing = 0f,
             RepairStation repairs = null)
         {
@@ -267,6 +341,18 @@ namespace Tests.PlayMode.Sectors
 
         private SectorBuildContext Context(Ship hero) =>
             new(null, _objectives, true, _sector, default, hero: hero, sectorIndex: SectorIndex, row: _row);
+
+        // Exactly the offered stations are lit and marked; the rest are dark or not yet revealed.
+        private void AssertWindow(ModStation module, params ModStation.Station[] live)
+        {
+            AssertFinds(module, live);
+            for (var i = 0; i < module.Stations.Count; i++)
+            {
+                var station = module.Stations[i];
+                Assert.AreEqual(live.Contains(station), module.Offered(i));
+                Assert.AreEqual(live.Contains(station), station.Lit.activeInHierarchy);
+            }
+        }
 
         // Exactly the live stations are finds, in the kind's colour, with the module's icon and find-layer markers.
         private void AssertFinds(ModStation module, params ModStation.Station[] live)

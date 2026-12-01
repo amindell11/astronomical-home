@@ -1,6 +1,8 @@
 using System;
-using AI.Pilots;
-using Movement;
+using AI.Formations;
+using AI.Jobs;
+using AI.Strategy;
+using Ships.Registry;
 using UnityEngine;
 
 namespace AI.Plays
@@ -34,53 +36,55 @@ namespace AI.Plays
 
         internal override float AnswerSeconds => answerSeconds;
 
-        internal override PlayRead Read(in PlayView view)
+        internal override PlayRead Read(in PlayView view, Formation frame, float now)
         {
             if (view.minions == 0) return PlayRead.None;
-            var free = Slot(view, view.minions);
-            var hinge = view.rival.pos;
+            var free = frame.ToWorld(LocalSlot(view, view.minions), now);
+            var hinge = frame.ToWorld(Vector2.zero, now);
             var atFree = Vector2.Distance(view.target.pos, free);
             var atHinge = Vector2.Distance(view.target.pos, hinge);
             if (atFree > readRange && atHinge > readRange) return PlayRead.None;
             return atFree < atHinge ? PlayRead.A : PlayRead.B;
         }
 
-        internal override PlayOrder MinionOrder(in PlayView view, in Kinematics self, int rank, float speed)
+        internal override Vector2 LocalSlot(in PlayView view, int rank)
         {
-            // A dropped play searches; the wall angle is only for a live impose.
-            if (view.stage == PlayStage.Searching)
-            {
-                var rival = view.rival;
-                return SearchOrder(rival, self, rank, speed);
-            }
-
-            var velocity = Vector2.ClampMagnitude(view.rival.vel + (Slot(view, rank) - self.pos), speed);
-            var engages = view.stage != PlayStage.Reforming
-                && (view.stage == PlayStage.AnswerA || view.stage == PlayStage.AnswerB
-                    || Mathf.FloorToInt(view.imposedSeconds / rippleSlot) % Mathf.Max(view.minions, 1) == rank - 1);
-            return new PlayOrder(velocity, engages);
+            if (rank == 0) return Vector2.zero;
+            var radians = Angle(view) * Mathf.Deg2Rad;
+            return new Vector2(view.mirror * Mathf.Cos(radians), Mathf.Sin(radians)) * (rank * spacing);
         }
 
-        internal override PlayOrder? RivalOrder(in PlayView view, float speed)
+        internal override bool Engages(in PlayView view, int rank)
+        {
+            if (rank == 0) return true;
+            switch (view.stage)
+            {
+                case PlayStage.Reforming:
+                case PlayStage.Searching:
+                case PlayStage.Brawl:
+                    return false;
+                case PlayStage.AnswerA:
+                case PlayStage.AnswerB:
+                    return true;
+                case PlayStage.Imposing:
+                case PlayStage.Committing:
+                    return Mathf.FloorToInt(view.imposedSeconds / rippleSlot) % Mathf.Max(view.minions, 1) == rank - 1;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(view.stage), view.stage, null);
+            }
+        }
+
+        internal override BrainDecision? RivalJob(in PlayView view, ShipId target, float speed)
         {
             if (view.stage != PlayStage.AnswerB) return null;
-            var rival = view.rival;
-            var target = view.target;
-            return new PlayOrder(RangerBrain.HoldRangeVelocity(rival, target, 0f, speed), engages: true);
-        }
-
-        private Vector2 Slot(in PlayView view, int rank)
-        {
-            var toTarget = view.bearing;
-            var axis = Vector2.Perpendicular(toTarget) * view.mirror;
-            var radians = Angle(view) * Mathf.Deg2Rad;
-            var dir = axis * Mathf.Cos(radians) + toTarget * Mathf.Sin(radians);
-            return view.rival.pos + dir * rank * spacing;
+            return Charge.Fly(target, view.rival, view.target, 0f, speed);
         }
 
         private float Angle(in PlayView view)
         {
-            var swung = Mathf.Min(maxSwing, swingRate * view.imposedSeconds);
+            var outerRadius = spacing * Mathf.Max(1, view.minions);
+            var speedBudget = 4f / Mathf.Max(outerRadius, 0.01f) * Mathf.Rad2Deg;
+            var swung = Mathf.Min(maxSwing, Mathf.Min(swingRate, speedBudget) * view.imposedSeconds);
             float Shut(float seconds) => Mathf.Min(maxSlam, swung + slamRate * seconds);
             switch (view.stage)
             {
@@ -91,6 +95,8 @@ namespace AI.Plays
                     return Shut(view.stageSeconds);
                 case PlayStage.AnswerB:
                     return swung;
+                case PlayStage.Brawl:
+                    return 0f;
                 case PlayStage.Reforming:
                     if (view.read != PlayRead.A && view.read != PlayRead.B)
                         throw new InvalidOperationException("A re-forming wall has no answer to come back from.");

@@ -201,7 +201,7 @@ namespace Tests.PlayMode.Keystones
 
         private IEnumerator Dash()
         {
-            ship.Movement.Drive(new PilotCommand { boost = 1f });
+            ship.Movement.Drive(new FlightInput { keystone = 1f });
             yield return new WaitForFixedUpdate();
             Assert.That(ship.Keystone.Activations, Is.EqualTo(1));
         }

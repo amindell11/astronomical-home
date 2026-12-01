@@ -3,17 +3,17 @@ using UnityEngine;
 
 namespace Game.Preview.Flight
 {
-    /// <summary>A preview ship's commander: drives whatever pilot command it holds, every physics step.</summary>
-    public sealed class ScriptedPilot : Commander
+    /// <summary>A preview ship's flight: drives whatever flight input it holds, every physics step.</summary>
+    public sealed class ScriptedPilot : Ships.Command.Flight
     {
-        private IPilot pilot;
+        private IThrusters thrusters;
 
-        public PilotCommand Command { get; set; }
+        public FlightInput Command { get; set; }
 
-        public override void Initialize(in ShipControl control) => pilot = control.Pilot;
+        public override void Initialize(in ShipControl control) => thrusters = control.Thrusters;
 
         public override void ResetState() => Command = default;
 
-        private void FixedUpdate() => pilot.Drive(Command);
+        private void FixedUpdate() => thrusters.Drive(Command);
     }
 }

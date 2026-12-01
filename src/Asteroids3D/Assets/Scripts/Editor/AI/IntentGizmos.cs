@@ -12,7 +12,7 @@ namespace AI
     internal static class IntentGizmos
     {
         static IntentGizmos() =>
-            GizmoView.Register(typeof(AICommander), "intent", "Intent Sentence",
+            GizmoView.Register(typeof(AIFlight), "intent", "Intent Sentence",
                 "armed sentence slots on their resolved referents + sentence readout", "Steering");
 
         private const float MinVisibleWeight = 0.05f;
@@ -34,12 +34,12 @@ namespace AI
         private static readonly Color LaneColor = new(0.6f, 0.3f, 1f);
         private static readonly Vector3 PlaneNormal = GamePlane.Rotation * Vector3.forward;
 
-        [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected, typeof(AICommander))]
-        private static void Draw(AICommander commander, GizmoType gizmoType)
+        [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected, typeof(AIFlight))]
+        private static void Draw(AIFlight flight, GizmoType gizmoType)
         {
-            if (!GizmoView.IsOn(typeof(AICommander), "intent") || !GizmoView.InScope(commander)) return;
-            if (!Application.isPlaying || commander.context == null) return;
-            var nav = commander.Navigator;
+            if (!GizmoView.IsOn(typeof(AIFlight), "intent") || !GizmoView.InScope(flight)) return;
+            if (!Application.isPlaying || flight.context == null) return;
+            var nav = flight.Navigator;
             if (nav == null || nav.solver == null || nav.mpc == null) return;
 
             var sentence = nav.sentence;
@@ -55,7 +55,7 @@ namespace AI
             if (sentence.pos.armed) DrawPos(nav, shipPos, sentence.pos, ctx);
             if (sentence.vel.armed) DrawVel(nav, shipPos, sentence.vel, ctx, input, s0);
             if (sentence.lane.armed) DrawLane(sentence.lane, ctx);
-            DrawReadout(commander, shipPos, s0, sentence, ctx);
+            DrawReadout(flight, shipPos, s0, sentence, ctx);
         }
 
         private static void DrawAim(Navigator nav, Vector2 shipPos, in AimSlot aim, in Cost.EvalContext ctx)
@@ -118,7 +118,7 @@ namespace AI
             else DottedLine(Plane(ctx.laneStart), Plane(ctx.laneEnd), color);
         }
 
-        private static void DrawReadout(AICommander commander, Vector2 shipPos, State s0,
+        private static void DrawReadout(AIFlight flight, Vector2 shipPos, State s0,
             in IntentSentence sentence, in Cost.EvalContext ctx)
         {
             var text = "";
@@ -135,9 +135,9 @@ namespace AI
             var nose = float.IsNaN(ctx.facingTarget)
                 ? "-"
                 : Mathf.Abs(Mathf.DeltaAngle(ctx.facingTarget * Mathf.Rad2Deg, s0.yaw * Mathf.Rad2Deg)).ToString("F0") + "°";
-            var combat = commander.context.Combat;
-            var range = combat != null && combat.HasEnemy
-                ? Vector2.Distance(shipPos, combat.EnemyPos).ToString("F1")
+            var combat = flight.context.Senses;
+            var range = combat != null && combat.HasTarget
+                ? Vector2.Distance(shipPos, combat.TargetPos).ToString("F1")
                 : "-";
             text += $"Rng {range}  Nose {nose}";
 

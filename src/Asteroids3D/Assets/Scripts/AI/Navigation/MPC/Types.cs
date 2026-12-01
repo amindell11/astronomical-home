@@ -25,6 +25,14 @@ namespace AI.Navigation.MPC
     {
         public float dt;
         public int horizon;
+        public float horizonStretch;
+
+        public float StepDt(int step)
+        {
+            if (horizonStretch <= 1f || horizon <= 1) return dt;
+            var t = step / (float)(horizon - 1);
+            return dt * math.lerp(1f, horizonStretch, t);
+        }
 
         public float wYawRate;
         public float terminalMultiplier;
@@ -51,6 +59,15 @@ namespace AI.Navigation.MPC
         public float wObstacle;
         public float collisionPenalty;
         public float collisionSafetyMargin;
+
+        public float aimServoAccelFraction;
+        public float aimServoTau;
+        public float aimServoKp;
+
+        public float wingmanSeparationRadius;
+        public float wWingmanSeparation;
+        public float wFriendlyFireLane;
+        public float friendlyLaneWidth;
 
         public float maxBankAngleRad;
         public float maxSpeedSq;
@@ -80,8 +97,10 @@ namespace AI.Navigation.MPC
     public struct ObstacleData
     {
         public float2 position;
+        public float2 velocity;
         public float radius;
         public float weight;
+        public byte isFriendly;
     }
 
     /// <summary>Read-only world data for cost evaluation; extend it to add inputs without changing Cost.Evaluate's signature or touching the Burst job.</summary>
@@ -142,6 +161,30 @@ namespace AI.Navigation.MPC
         }
     }
 
+    public enum SolveWinnerKind : byte
+    {
+        Incumbent = 0,
+        Proposal = 1,
+        Sample = 2,
+        EliteMean = 3,
+    }
+
+    /// <summary>Zero-allocation per-solve diagnostic snapshot populated by <see cref="SolverBuffers"/>.</summary>
+    public struct SolveTelemetry
+    {
+        public SolveWinnerKind winnerKind;
+        public int winnerIndex;
+        public int eliteCount;
+        public int collidingCandidates;
+        public float incumbentCost;
+        public float bestCandidateCost;
+        public float eliteThresholdCost;
+        public float winningCost;
+        public bool thrustSaturated;
+        public bool strafeSaturated;
+        public bool yawSaturated;
+    }
+
     // Unguarded: it is the solver rig's trace-row payload, which compiles into the player.
     public struct CostBreakdown
     {
@@ -152,6 +195,7 @@ namespace AI.Navigation.MPC
         public float lane;
         public float yawRate;
         public float obstacle;
+        public float wingman;
         public float collision;
         public float momentum;
         public float effort;
@@ -167,6 +211,7 @@ namespace AI.Navigation.MPC
             lane += other.lane;
             yawRate += other.yawRate;
             obstacle += other.obstacle;
+            wingman += other.wingman;
             collision += other.collision;
             momentum += other.momentum;
             effort += other.effort;

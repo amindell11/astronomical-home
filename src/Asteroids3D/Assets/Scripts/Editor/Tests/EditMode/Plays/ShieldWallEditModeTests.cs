@@ -1,8 +1,10 @@
 #if UNITY_EDITOR
+using AI.Formations;
 using AI.Pilots;
 using AI.Plays;
 using Movement;
 using NUnit.Framework;
+using Ships.Registry;
 using UnityEngine;
 
 namespace Tests.EditMode.Plays
@@ -10,6 +12,8 @@ namespace Tests.EditMode.Plays
     [Category("AI")]
     public class ShieldWallEditModeTests
     {
+        private static readonly ShipId TargetId = new(7);
+
         private ShieldWall wall;
 
         [SetUp]
@@ -24,12 +28,11 @@ namespace Tests.EditMode.Plays
             var rivalPos = new Vector2(4f, -2f);
             var targetPos = rivalPos + new Vector2(30f, 0f);
             var rival = Pose(rivalPos);
-            var view = new PlayView(rival, Pose(targetPos), PlayStage.Imposing, 0f, 0f, -1, 4, PlayRead.None, 0f, Vector2.right);
+            var view = new PlayView(rival, Pose(targetPos), PlayStage.Imposing, 0f, 0f, -1, 4, PlayRead.None, 0f);
 
-            var order = wall.MinionOrder(view, rival, rank: 2, speed: 100f);
+            var slot = wall.LocalSlot(view, 2);
 
-            var axis = Vector2.Perpendicular((targetPos - rivalPos).normalized) * -1f;
-            Assert.AreEqual(axis * 2f * wall.spacing, order.velocity);
+            Assert.AreEqual(new Vector2(view.mirror * 2f * wall.spacing, 0f), slot);
         }
 
         [Test]
@@ -40,29 +43,42 @@ namespace Tests.EditMode.Plays
             wall.maxSwing = 90f;
             wall.readRange = 14f;
             var rival = Pose(Vector2.zero);
+            var frame = Placed(Vector2.zero, 0f);
 
-            var unseen = View(rival, Pose(new Vector2(40f, 0f)), PlayStage.Imposing, 0f, minions: 2);
-            Assert.AreEqual(PlayRead.None, wall.Read(unseen));
+            var unseen = View(rival, Pose(new Vector2(200f, 200f)), PlayStage.Imposing, 0f, minions: 2);
+            Assert.AreEqual(PlayRead.None, wall.Read(unseen, frame, 0f));
 
-            var free = View(rival, Pose(new Vector2(16f, 0f)), PlayStage.Imposing, imposed: 1f, minions: 1);
-            Assert.AreEqual(PlayRead.A, wall.Read(free));
+            var swung = View(rival, Pose(Vector2.zero), PlayStage.Imposing, imposed: 1f, minions: 1);
+            var freeEnd = frame.ToWorld(wall.LocalSlot(swung, swung.minions), 0f);
+            var free = View(rival, Pose(freeEnd), PlayStage.Imposing, imposed: 1f, minions: 1);
+            Assert.AreEqual(PlayRead.A, wall.Read(free, frame, 0f));
 
             var hinge = View(rival, Pose(new Vector2(3f, 0f)), PlayStage.Imposing, 0f, minions: 2);
-            Assert.AreEqual(PlayRead.B, wall.Read(hinge));
+            Assert.AreEqual(PlayRead.B, wall.Read(hinge, frame, 0f));
 
             var empty = View(rival, Pose(Vector2.zero), PlayStage.Imposing, 0f, minions: 0);
-            Assert.AreEqual(PlayRead.None, wall.Read(empty));
+            Assert.AreEqual(PlayRead.None, wall.Read(empty, frame, 0f));
         }
 
         [Test]
         public void Read_ReachesTheFreeEnd_OfAThreeShipWall_WhenTheTargetFliesToIt()
         {
             var rival = Pose(Vector2.zero);
-            var freeEnd = new Vector2(0f, 3f * wall.spacing);
-            var atFreeEnd = new PlayView(rival, Pose(freeEnd + Vector2.right * 5f), PlayStage.Imposing, 0f, 0f, 1,
-                3, PlayRead.None, 0f, Vector2.right);
+            var frame = Placed(Vector2.zero, 0f);
+            var basis = View(rival, Pose(Vector2.zero), PlayStage.Imposing, 0f, minions: 3);
+            var freeEnd = frame.ToWorld(wall.LocalSlot(basis, basis.minions), 0f);
+            var atFreeEnd = View(rival, Pose(freeEnd + Vector2.right * 5f), PlayStage.Imposing, 0f, minions: 3);
 
-            Assert.AreEqual(PlayRead.A, wall.Read(atFreeEnd));
+            Assert.AreEqual(PlayRead.A, wall.Read(atFreeEnd, frame, 0f));
+        }
+
+        [Test]
+        public void Swing_OuterStationSpeedStaysBounded()
+        {
+            var rival = Pose(Vector2.zero);
+            var start = View(rival, Pose(Vector2.right), PlayStage.Imposing, 0f, 4);
+            var next = View(rival, Pose(Vector2.right), PlayStage.Imposing, 1f, 4);
+            Assert.LessOrEqual(Vector2.Distance(wall.LocalSlot(start, 4), wall.LocalSlot(next, 4)), 4.01f);
         }
 
         [Test]
@@ -71,16 +87,17 @@ namespace Tests.EditMode.Plays
             var rival = Pose(Vector2.zero);
             var target = Pose(new Vector2(12f, 0f));
             const float speed = 8f;
-            var answer = new PlayView(rival, target, PlayStage.AnswerB, 1f, 0f, 1, 2, PlayRead.B, 0f, Vector2.right);
+            var answer = new PlayView(rival, target, PlayStage.AnswerB, 1f, 0f, 1, 2, PlayRead.B, 0f);
 
-            var order = wall.RivalOrder(answer, speed);
+            var job = wall.RivalJob(answer, TargetId, speed);
 
-            Assert.IsTrue(order.HasValue);
-            Assert.AreEqual(RangerBrain.HoldRangeVelocity(rival, target, 0f, speed), order.Value.velocity);
-            Assert.Greater(Vector2.Dot(order.Value.velocity, Vector2.right), 0f);
-            Assert.IsTrue(order.Value.engages);
-            var imposing = new PlayView(rival, target, PlayStage.Imposing, 0f, 0f, 1, 2, PlayRead.None, 0f, Vector2.right);
-            Assert.IsFalse(wall.RivalOrder(imposing, speed).HasValue);
+            Assert.IsTrue(job.HasValue);
+            Assert.AreEqual(RangerBrain.HoldRangeVelocity(rival, target, 0f, speed), job.Value.nav.planarVelocity);
+            Assert.Greater(Vector2.Dot(job.Value.nav.planarVelocity, Vector2.right), 0f);
+            Assert.IsTrue(job.Value.engagePrimary);
+            Assert.IsTrue(job.Value.nav.TryGetAnchorId(out var anchor) && anchor == TargetId, "the rival charges the target");
+            var imposing = new PlayView(rival, target, PlayStage.Imposing, 0f, 0f, 1, 2, PlayRead.None, 0f);
+            Assert.IsFalse(wall.RivalJob(imposing, TargetId, speed).HasValue);
         }
 
         [Test]
@@ -95,12 +112,12 @@ namespace Tests.EditMode.Plays
         private int EngagingRank(float imposed, int minions)
         {
             var view = new PlayView(Pose(Vector2.zero), Pose(Vector2.right), PlayStage.Imposing, 0f, imposed, 1,
-                minions, PlayRead.None, 0f, Vector2.right);
+                minions, PlayRead.None, 0f);
             var engaging = 0;
             var rankEngaged = 0;
             for (var rank = 1; rank <= minions; rank++)
             {
-                if (!wall.MinionOrder(view, Pose(Vector2.zero), rank, 10f).engages) continue;
+                if (!wall.Engages(view, rank)) continue;
                 engaging++;
                 rankEngaged = rank;
             }
@@ -111,8 +128,15 @@ namespace Tests.EditMode.Plays
 
         private static Kinematics Pose(Vector2 pos) => new(pos, Vector2.zero, 0f, 0f, 0f);
 
+        private static Formation Placed(Vector2 pos, float headingDeg)
+        {
+            var frame = new Formation();
+            frame.Place(pos, headingDeg, 0f);
+            return frame;
+        }
+
         private static PlayView View(Kinematics rival, Kinematics target, PlayStage stage, float imposed, int minions) =>
-            new(rival, target, stage, 0f, imposed, 1, minions, PlayRead.None, 0f, Vector2.right);
+            new(rival, target, stage, 0f, imposed, 1, minions, PlayRead.None, 0f);
     }
 }
 #endif

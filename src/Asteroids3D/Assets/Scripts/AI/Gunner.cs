@@ -43,7 +43,7 @@ namespace AI
         {
             if (!aimSettings)
                 throw new ArgumentNullException(nameof(aimSettings),
-                    $"{name}: an armed AI pilot needs AimSettings, assigned on its AICommander.");
+                    $"{name}: an armed AI pilot needs AimSettings, assigned on its AIFlight.");
             this.weapons = weapons;
             this.actuator = actuator;
             pose = poseFunc;

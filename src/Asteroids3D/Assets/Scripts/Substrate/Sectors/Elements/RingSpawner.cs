@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using Ships;
 using Ships.Command;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Substrate.Sectors.Elements
 {
@@ -13,7 +14,8 @@ namespace Substrate.Sectors.Elements
     public class RingSpawner : SectorSpawner
     {
         [SerializeField] private Ship template;
-        [SerializeField] private Commander commander;
+        [FormerlySerializedAs("commander")]
+        [SerializeField] private Flight flight;
         [SerializeField] private int team;
         [SerializeField] private int count = 4;
         [SerializeField] private float radius = 30f;
@@ -21,11 +23,11 @@ namespace Substrate.Sectors.Elements
         [Tooltip("Optional respawn rule applied to every ship this spawner produces (origin None = no respawn).")]
         [SerializeField] private RespawnPolicy respawn;
 
-        public void Configure(Ship template, Commander commander,
+        public void Configure(Ship template, Flight flight,
                               int count, float radius = 30f, int team = 0)
         {
             this.template = template;
-            this.commander = commander;
+            this.flight = flight;
             this.count = count;
             this.radius = radius;
             this.team = team;
@@ -45,7 +47,7 @@ namespace Substrate.Sectors.Elements
                 var angle = 2f * Mathf.PI * (i + 0.5f) / count;
                 var offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
                 var ship = ctx.Units.SpawnShip(
-                    template, commander, team,
+                    template, flight, team,
                     GamePlane.PlanePointToWorld(center + offset), GamePlane.Rotation, ctx.Field);
                 if (ship) spawned.Add(ship);
             }

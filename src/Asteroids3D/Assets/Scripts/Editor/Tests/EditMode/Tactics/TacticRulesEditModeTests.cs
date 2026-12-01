@@ -13,12 +13,12 @@ namespace Tests.EditMode.Tactics
         private const float Shaken = 0.4f;
         private const float Full = 1f;
 
-        private TacticsSettings settings;
+        private Temper settings;
 
         [SetUp]
         public void SetUp()
         {
-            settings = ScriptableObject.CreateInstance<TacticsSettings>();
+            settings = ScriptableObject.CreateInstance<Temper>();
             settings.wounded = WoundedResponse.BreakOff;
             settings.woundedBelow = 25f;
             settings.woundedEnds = WoundedEnds.WhenShieldIsBack;

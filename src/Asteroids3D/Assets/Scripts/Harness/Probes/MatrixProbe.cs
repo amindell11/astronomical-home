@@ -494,8 +494,8 @@ namespace Harness.Probes
 
         private static Brain BrainOf(Ship ship)
         {
-            var commander = ship.Commander as AICommander;
-            return commander ? commander.Brain : null;
+            var flight = ship.Flight as AIFlight;
+            return flight ? flight.Brain : null;
         }
 
         private void CountEnemy(Ship ship, Brain brain)

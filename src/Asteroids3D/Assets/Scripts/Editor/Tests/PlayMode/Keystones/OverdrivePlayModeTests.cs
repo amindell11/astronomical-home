@@ -150,7 +150,7 @@ namespace Tests.PlayMode.Keystones
             Assert.That(valis.GetComponentInChildren<OrbitGhostVeil>(), Is.Not.Null, "the kit carries its ghost tell");
             yield return new WaitForFixedUpdate();
 
-            valis.Movement.Drive(new PilotCommand { boost = 1f });
+            valis.Movement.Drive(new FlightInput { keystone = 1f });
             yield return new WaitForFixedUpdate();
             Assert.That(overdrive.Active, Is.True);
             var dt = Time.fixedDeltaTime;
@@ -186,7 +186,7 @@ namespace Tests.PlayMode.Keystones
             var rocks = 1 << LayerIds.Asteroid;
             Assert.That(valis.Rigidbody.excludeLayers.value & rocks, Is.EqualTo(0), "rocks collide before the window");
 
-            valis.Movement.Drive(new PilotCommand { thrust = 1f, boost = 1f });
+            valis.Movement.Drive(new FlightInput { thrust = 1f, keystone = 1f });
             yield return new WaitForFixedUpdate();
             Assert.That(overdrive.Active, Is.True);
             Assert.That(valis.Rigidbody.excludeLayers.value & rocks, Is.EqualTo(held ? rocks : 0),
@@ -206,7 +206,7 @@ namespace Tests.PlayMode.Keystones
             var overdrive = (Overdrive)valis.Keystone;
             overdrive.Behaviours.Set(new BehaviourMod[] { TestAssets.Load<KeystoneMod>(OrbitPath) });
             yield return new WaitForFixedUpdate();
-            valis.Movement.Drive(new PilotCommand { boost = 1f });
+            valis.Movement.Drive(new FlightInput { keystone = 1f });
             yield return new WaitForFixedUpdate();
             Assert.That(overdrive.PassesRocks, Is.True);
             var centre = GamePlane.WorldPointToPlane(valis.Rigidbody.position) + new Vector2(1.5f, 0f);
@@ -250,7 +250,7 @@ namespace Tests.PlayMode.Keystones
             rival.Initialize(1, 0, Projectiles);
             yield return new WaitForFixedUpdate();
 
-            valis.Movement.Drive(new PilotCommand { thrust = 1f, boost = 1f });
+            valis.Movement.Drive(new FlightInput { thrust = 1f, keystone = 1f });
             yield return new WaitForFixedUpdate();
             Assert.That(overdrive.Active, Is.True);
             var towardScale = overdrive.ThrustScale;
@@ -261,7 +261,7 @@ namespace Tests.PlayMode.Keystones
             rival.Rigidbody.position = behind;
             Physics.SyncTransforms();
             valis.Rigidbody.linearVelocity = Vector3.zero;
-            valis.Movement.Drive(new PilotCommand { thrust = 1f });
+            valis.Movement.Drive(new FlightInput { thrust = 1f });
             yield return new WaitForFixedUpdate();
             var awayScale = overdrive.ThrustScale;
             var away = valis.Movement.dbgThrust.magnitude;
@@ -278,7 +278,7 @@ namespace Tests.PlayMode.Keystones
             valis.Initialize(0, 0, Projectiles);
             var overdrive = (Overdrive)valis.Keystone;
             var baseCap = valis.Stats.maxSpeed;
-            var full = new PilotCommand { thrust = 1f };
+            var full = new FlightInput { thrust = 1f };
 
             for (var i = 0; i < 200; i++)
             {
@@ -287,7 +287,7 @@ namespace Tests.PlayMode.Keystones
             }
             Assert.That(valis.Kinematics.Speed, Is.LessThanOrEqualTo(baseCap + 0.01f), "the base cap holds before overdrive");
 
-            valis.Movement.Drive(new PilotCommand { thrust = 1f, boost = 1f });
+            valis.Movement.Drive(new FlightInput { thrust = 1f, keystone = 1f });
             yield return new WaitForFixedUpdate();
             Assert.That(overdrive.Active, Is.True);
             Assert.That(valis.Dynamics.maxSpeed, Is.EqualTo(baseCap * overdrive.PeakSpeedScale).Within(0.01f), "the live model carries the raised cap");
@@ -325,7 +325,7 @@ namespace Tests.PlayMode.Keystones
             valis.Initialize(0, 0, Projectiles);
             yield return new WaitForFixedUpdate();
             var normal = valis.Dynamics;
-            valis.Movement.Drive(new PilotCommand { strafe = 1f, yawTorque = 1f, boost = 1f });
+            valis.Movement.Drive(new FlightInput { strafe = 1f, yawTorque = 1f, keystone = 1f });
             yield return new WaitForFixedUpdate();
 
             Assert.That(valis.Keystone.Active, Is.True);
@@ -355,7 +355,7 @@ namespace Tests.PlayMode.Keystones
             valis = Object.Instantiate(TestAssets.Load<Ship>(ValisPath), Vector3.zero, GamePlane.Rotation);
             valis.Initialize(0, 0, Projectiles);
             yield return new WaitForFixedUpdate();
-            valis.Movement.Drive(new PilotCommand { thrust = 1f, boost = 1f });
+            valis.Movement.Drive(new FlightInput { thrust = 1f, keystone = 1f });
             yield return new WaitForFixedUpdate();
             Assert.That(valis.Rigidbody.maxLinearVelocity, Is.GreaterThan(valis.Stats.maxSpeed), "overdrive raised the cap");
             Assert.That(valis.Rigidbody.maxAngularVelocity, Is.GreaterThan(valis.Stats.maxYawRate * Mathf.Deg2Rad));

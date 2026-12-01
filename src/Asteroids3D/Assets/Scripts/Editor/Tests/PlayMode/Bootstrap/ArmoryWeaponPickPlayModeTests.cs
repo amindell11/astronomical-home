@@ -88,7 +88,7 @@ namespace Tests.PlayMode.Bootstrap
             yield return FlyInto(armory.Stations[0]);
             yield return WaitFor(() => Pick(), "the fly-in opens the weapon pick");
             Assert.AreEqual(0f, Time.timeScale, "the pick stops time");
-            Assert.IsFalse(rig.Player.Commander.enabled, "the pick holds the controls");
+            Assert.IsFalse(rig.Player.Flight.enabled, "the pick holds the controls");
             var offered = Offered();
             foreach (var weapon in carried)
                 CollectionAssert.DoesNotContain(offered, Name(weapon), "nothing equipped is offered");
@@ -96,7 +96,7 @@ namespace Tests.PlayMode.Bootstrap
 
             Pick().ChooseOffer(0);
             yield return WaitFor(() => !Pick() && Time.timeScale > 0f, "the take closes the pick and time runs on");
-            Assert.IsTrue(rig.Player.Commander.enabled, "controls come back");
+            Assert.IsTrue(rig.Player.Flight.enabled, "controls come back");
             var kind = WeaponsSlot(picked) == Ships.Command.WeaponSlot.Primary ? 0 : 1;
             var mounted = Equipped();
             Assert.AreSame(picked, mounted[kind], "the pick replaces the slot its kind fills");

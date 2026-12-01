@@ -83,7 +83,7 @@ namespace Tests.PlayMode.Sectors
             var crimson = TestAssets.LoadCrimsonPrefab();
             var vanguard = TestAssets.Load<Ship>("Assets/Prefabs/Ships/Vanguard.prefab");
             var pilot = TestAssets.LoadTestPilotMpc();
-            var escortPilot = TestAssets.Load<AI.AICommander>(EscortPilotPath);
+            var escortPilot = TestAssets.Load<AI.AIFlight>(EscortPilotPath);
             Assert.IsTrue(crimson && crimson.Weapons && crimson.Weapons.PrimaryMountPrefab,
                 "test premise: Crimson carries a primary");
             Assert.IsTrue(vanguard && vanguard.Weapons && vanguard.Weapons.PrimaryMountPrefab,
@@ -199,9 +199,9 @@ namespace Tests.PlayMode.Sectors
             yield return null;
             var escorts = Escorts();
             Assert.AreEqual(2, escorts.Length, "Falling past two thirds calls the first step's escorts, and only those.");
-            var escortPilot = TestAssets.Load<AI.AICommander>(EscortPilotPath);
+            var escortPilot = TestAssets.Load<AI.AIFlight>(EscortPilotPath);
             Assert.IsTrue(escorts.All(ship => ship.name.StartsWith(crimson.name)), "Escorts fly the minion chassis.");
-            Assert.IsTrue(escorts.All(ship => ship.Commander.name.StartsWith(escortPilot.name)),
+            Assert.IsTrue(escorts.All(ship => ship.Flight.name.StartsWith(escortPilot.name)),
                 "Escorts fly this encounter's escort pilot.");
             Assert.IsTrue(escorts.All(ship =>
                 Mathf.Abs(ship.transform.localScale.x - reference.transform.localScale.x * 0.75f) < 1e-3f),
@@ -319,7 +319,7 @@ namespace Tests.PlayMode.Sectors
             var reinforcements = director.Spawned.Except(opening).ToArray();
             Assert.AreEqual(3, reinforcements.Length, "Three beats add a minion each; the fourth finds the minion cap of 4 full.");
             Assert.AreEqual(1, waves, "Only the opening wave was a wave.");
-            var contexts = reinforcements.Select(ship => ((AI.AICommander)ship.Commander).context).ToArray();
+            var contexts = reinforcements.Select(ship => ((AI.AIFlight)ship.Flight).context).ToArray();
             Assert.IsTrue(contexts.All(context => context.Leader == elite), "Every reinforcement follows the elite.");
             CollectionAssert.AreEquivalent(new[] { -2, -1, 1 }, contexts.Select(context => context.Place),
                 "Reinforcements take the elite's free places, -1, +1, then -2.");

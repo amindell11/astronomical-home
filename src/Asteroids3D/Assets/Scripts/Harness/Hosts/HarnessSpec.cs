@@ -86,7 +86,7 @@ namespace Harness.Hosts
         public MatrixSide matrixReference;
         /// <summary>Roster mode: one block per entry, fought as side B against <see cref="matrixReference"/>.</summary>
         public MatrixSide[] matrixRoster;
-        /// <summary>Roster mode: both commanders hold the keystone off.</summary>
+        /// <summary>Roster mode: both flights hold the keystone off.</summary>
         public bool matrixKitsOff;
         /// <summary>Matrix lane, roster mode: copies of the roster ship in the block, 1 to 3.</summary>
         public int matrixEnemies;
@@ -119,7 +119,7 @@ namespace Harness.Hosts
 
         // Graphics detection is injected for tests.
         public static HarnessSpec Parse(Func<string, string> getEnv, Func<IReadOnlyList<WeaponComponent>> catalogWeapons,
-            Func<IReadOnlyList<Ship>> catalogChassis, Func<IReadOnlyList<AICommander>> catalogPilots,
+            Func<IReadOnlyList<Ship>> catalogChassis, Func<IReadOnlyList<AIFlight>> catalogPilots,
             Func<IReadOnlyList<ShieldModule>> catalogShields, Func<bool> hasGraphicsDevice)
         {
             ThrowOnRetiredNames(getEnv);
@@ -309,7 +309,7 @@ namespace Harness.Hosts
         }
 
         private static MatrixSide ParseSide(string variable, string token, IReadOnlyList<Ship> chassis,
-            IReadOnlyList<AICommander> pilots, IReadOnlyList<WeaponComponent> weapons,
+            IReadOnlyList<AIFlight> pilots, IReadOnlyList<WeaponComponent> weapons,
             IReadOnlyList<ShieldModule> shields)
         {
             var parts = token.Split(':');
@@ -356,7 +356,7 @@ namespace Harness.Hosts
         }
 
         private static MatrixSide[] ParseRoster(string token, IReadOnlyList<Ship> chassis,
-            IReadOnlyList<AICommander> pilots, IReadOnlyList<WeaponComponent> weapons,
+            IReadOnlyList<AIFlight> pilots, IReadOnlyList<WeaponComponent> weapons,
             IReadOnlyList<ShieldModule> shields)
         {
             const string variable = "RL_HARNESS_MATRIX_ROSTER";

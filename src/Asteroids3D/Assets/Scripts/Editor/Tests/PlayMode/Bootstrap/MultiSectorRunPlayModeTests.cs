@@ -205,7 +205,7 @@ namespace Tests.PlayMode.Bootstrap
             host.ActiveSector.GetComponent<ExtractOnCueModule>().Extract();
             yield return WaitFor(() => File.Exists(recordPath), "victory is recorded");
             Assert.AreEqual(1f, Time.timeScale, "the fight plays on behind victory, as it does behind defeat");
-            Assert.IsFalse(rig.Player.Commander.enabled, "the winner stops taking input under the recap");
+            Assert.IsFalse(rig.Player.Flight.enabled, "the winner stops taking input under the recap");
             Assert.IsTrue(rig.Player.Damage.IsInvulnerable, "nothing left in the sector can shoot the winner down");
             yield return WaitFor(() => hostGo.GetComponentInChildren<RunRecapScreen>(), "final recap appears");
             recap = hostGo.GetComponentInChildren<RunRecapScreen>();
@@ -261,7 +261,7 @@ namespace Tests.PlayMode.Bootstrap
             PlayerRig rig = null;
             yield return BootToTheFirstSector(built => rig = built, presentation: true, productionJump: true);
             Assert.IsNull(host.Jump, "Hangar launch never enters hyperspace.");
-            Assert.IsTrue(rig.Player.Commander.enabled);
+            Assert.IsTrue(rig.Player.Flight.enabled);
             rig.Player.Damage.Health.SetFraction(.6f);
             var first = host.ActiveSector;
             yield return EnterProductionZone(rig);
@@ -269,7 +269,7 @@ namespace Tests.PlayMode.Bootstrap
             input.Press(keyboard.fKey);
             InputSystem.Update();
             Assert.IsNotNull(host.Jump, "The production spine commits in the F callback.");
-            Assert.IsFalse(rig.Player.Commander.enabled);
+            Assert.IsFalse(rig.Player.Flight.enabled);
             input.Release(keyboard.fKey);
             InputSystem.Update();
             yield return WaitFor(() => host.Jump.Holding && hostGo.GetComponentInChildren<RunRecapScreen>(),
@@ -285,7 +285,7 @@ namespace Tests.PlayMode.Bootstrap
             Assert.IsTrue(host.Jump.Holding, "Hyperspace waits for the player.");
             button.onClick.Invoke();
             yield return WaitFor(() => !host.Jump, "Continue completes arrival");
-            Assert.IsTrue(rig.Player.Commander.enabled);
+            Assert.IsTrue(rig.Player.Flight.enabled);
             Assert.Greater(rig.Player.Body.linearVelocity.magnitude, 1f, "Control returns with momentum.");
             Assert.AreEqual(.6f, rig.Player.Damage.Health.Pct, .02f);
             yield return EnterProductionZone(rig);
@@ -414,7 +414,7 @@ namespace Tests.PlayMode.Bootstrap
             yield return BootToTheFirstSector(built => rig = built, presentation: true, jumpTravel: true);
             host.ActiveSector.GetComponent<ExtractOnCueModule>().Fail();
             Assert.IsNull(host.Jump, "a failed result never starts a jump");
-            Assert.IsTrue(rig.Player.Commander.enabled);
+            Assert.IsTrue(rig.Player.Flight.enabled);
             yield return WaitFor(() => hostGo.GetComponentInChildren<RunRecapScreen>(), "the sector recap appears");
             hostGo.GetComponentInChildren<RunRecapScreen>().transform.Find("Panels/Actions/Continue")
                 .GetComponent<Button>().onClick.Invoke();
@@ -444,11 +444,11 @@ namespace Tests.PlayMode.Bootstrap
             }, "the jump transfers into the destination's setup");
             Assert.AreEqual(0f, Time.timeScale, "the hyperspace recap holds the clock");
             Assert.IsTrue(hostGo.GetComponentInChildren<LocaleBackdropPair>(), "the backdrop is built");
-            Assert.IsFalse(player.Commander.enabled, "the jump owns the ship");
+            Assert.IsFalse(player.Flight.enabled, "the jump owns the ship");
             fault.AllowThrow = true;
             yield return WaitFor(() => !host.Jump, "the destination setup faults and the jump exits");
             yield return WaitFor(() => !hostGo.GetComponentInChildren<RunRecapScreen>(), "the hyperspace recap closes");
-            Assert.IsTrue(player.Commander.enabled && player.Movement.enabled);
+            Assert.IsTrue(player.Flight.enabled && player.Movement.enabled);
             Assert.That(player.Colliders.Select(collider => collider.enabled), Is.EqualTo(colliders));
             Assert.IsFalse(player.Damage.IsInvulnerable);
             Assert.AreEqual(1f, Time.timeScale);

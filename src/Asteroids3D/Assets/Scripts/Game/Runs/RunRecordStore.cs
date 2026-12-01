@@ -34,10 +34,13 @@ namespace Game.Runs
         public const string Folder = "balance";
         public const string FileName = "run-records.jsonl";
         public const string FeedbackFileName = "run-feedback.jsonl";
+        public const string PlayFeedbackFileName = "play-feedback.jsonl";
 
         public string Path { get; }
 
         public string FeedbackPath { get; }
+
+        public string PlayFeedbackPath { get; }
 
         public RunRecordStore(string pathOverride = null)
         {
@@ -45,6 +48,7 @@ namespace Game.Runs
                 ? System.IO.Path.Combine(ResultsRoot.Folder(Folder), FileName)
                 : pathOverride;
             FeedbackPath = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Path), FeedbackFileName);
+            PlayFeedbackPath = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Path), PlayFeedbackFileName);
         }
 
         /// <summary>False when the record did not land; the failure is logged.</summary>
@@ -53,6 +57,9 @@ namespace Game.Runs
         /// <summary>False when the note did not land; the failure is logged.</summary>
         public bool AppendFeedback(in RunFeedback feedback) =>
             AppendLine(FeedbackPath, feedback.ToJsonLine(), "Run feedback");
+
+        public bool AppendPlayFeedback(in PlayFeedback feedback) =>
+            AppendLine(PlayFeedbackPath, feedback.ToJsonLine(), "Play feedback");
 
         private static bool AppendLine(string path, string line, string what)
         {

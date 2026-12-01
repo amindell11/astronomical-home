@@ -264,8 +264,8 @@ namespace Tests.EditMode.Factions
             return run.Sectors.ToArray();
         }
 
-        private Faction FactionOf(Ship ship, WeaponComponent rivalKit, Commander rivalPilot,
-            WeaponComponent minionKit, Commander minionPilot, ShipScale scale, Material[] rivalHull,
+        private Faction FactionOf(Ship ship, WeaponComponent rivalKit, Flight rivalPilot,
+            WeaponComponent minionKit, Flight minionPilot, ShipScale scale, Material[] rivalHull,
             Material[] minionHull)
         {
             var faction = Track(ScriptableObject.CreateInstance<Faction>());
@@ -292,11 +292,11 @@ namespace Tests.EditMode.Factions
             return host.AddComponent<Ship>();
         }
 
-        private Commander Pilot(string pilotName)
+        private Flight Pilot(string pilotName)
         {
             var host = Track(new GameObject(pilotName));
             host.SetActive(false);
-            return host.AddComponent<StubCommander>();
+            return host.AddComponent<StubFlight>();
         }
 
         private T Track<T>(T item) where T : Object
@@ -305,7 +305,7 @@ namespace Tests.EditMode.Factions
             return item;
         }
 
-        private sealed class StubCommander : Commander
+        private sealed class StubFlight : Flight
         {
             public override void Initialize(in ShipControl control) { }
         }

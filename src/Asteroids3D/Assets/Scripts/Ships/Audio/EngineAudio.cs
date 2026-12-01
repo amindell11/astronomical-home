@@ -20,7 +20,7 @@ namespace Ships.Audio
         [Tooltip("Looping FMOD event fed the command's signed thrust and its strafe magnitude.")]
         [SerializeField] private EventReference engineEvent;
 
-        private Func<PilotCommand> command;
+        private Func<FlightInput> command;
         private Rigidbody body;
         private EventInstance engine;
 

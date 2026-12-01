@@ -4,12 +4,15 @@ namespace Combat.Targeting
 {
     public class TargetLock
     {
+        private const float LateBreakProgress = 0.75f;
         private readonly float lockOnTime;
         private readonly float lockExpiry;
         private readonly Func<bool> canFireCheck;
+        private readonly float lateBreakRecovery;
 
         private float lockTimer;
         private float lockDuration;
+        private float recoveryRemaining;
 
         public event Action<LockState, LockState> OnStateChanged;
 
@@ -19,11 +22,12 @@ namespace Combat.Targeting
         public bool IsLocked => State == LockState.Locked;
         public float LockedFor => State == LockState.Locked ? lockDuration : 0f;
 
-        public TargetLock(float lockOnTime, float lockExpiry, Func<bool> canFireCheck)
+        public TargetLock(float lockOnTime, float lockExpiry, Func<bool> canFireCheck, float lateBreakRecovery = 0f)
         {
             this.lockOnTime = lockOnTime;
             this.lockExpiry = lockExpiry;
             this.canFireCheck = canFireCheck;
+            this.lateBreakRecovery = lateBreakRecovery;
         }
 
         public bool CanStartNewLock() => State == LockState.Idle && canFireCheck();
@@ -41,7 +45,7 @@ namespace Combat.Targeting
                     UpdateLockedState(deltaTime, isAcquired);
                     break;
                 case LockState.Cooldown:
-                    UpdateCooldownState();
+                    UpdateCooldownState(deltaTime);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
@@ -53,7 +57,7 @@ namespace Combat.Targeting
             if (candidate == null || State != LockState.Idle || candidate.Lock.IsConcealed) return false;
 
             CurrentTarget = candidate;
-            CurrentTarget.Lock.Concealed += Cancel;
+            CurrentTarget.Lock.Concealed += BreakLock;
             lockTimer = 0f;
             SetState(LockState.Locking);
             return true;
@@ -73,7 +77,7 @@ namespace Combat.Targeting
         {
             if (!isAcquired)
             {
-                Cancel();
+                BreakLock();
                 return;
             }
 
@@ -98,9 +102,18 @@ namespace Combat.Targeting
             }
         }
 
-        private void UpdateCooldownState()
+        private void BreakLock()
         {
-            if (canFireCheck())
+            var recovery = LockProgress >= LateBreakProgress ? lateBreakRecovery : 0f;
+            ResetLock();
+            recoveryRemaining = recovery;
+            SetState(recovery > 0f ? LockState.Cooldown : LockState.Idle);
+        }
+
+        private void UpdateCooldownState(float deltaTime)
+        {
+            recoveryRemaining = Math.Max(0f, recoveryRemaining - deltaTime);
+            if (recoveryRemaining == 0f && canFireCheck())
                 SetState(LockState.Idle);
         }
 
@@ -115,12 +128,13 @@ namespace Combat.Targeting
         {
             if (CurrentTarget != null)
             {
-                CurrentTarget.Lock.Concealed -= Cancel;
+                CurrentTarget.Lock.Concealed -= BreakLock;
                 CurrentTarget.Lock.RaiseReleased();
             }
             CurrentTarget = null;
             lockTimer = 0f;
             lockDuration = 0f;
+            recoveryRemaining = 0f;
         }
 
         private void SetState(LockState newState)

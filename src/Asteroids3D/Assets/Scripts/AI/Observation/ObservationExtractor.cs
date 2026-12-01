@@ -28,7 +28,7 @@ namespace AI.Observation
         public Vector2 PlaneDirection(Vector2 egoDir) => right * egoDir.x + forward * egoDir.y;
     }
 
-    /// <summary>Plane-space snapshot of the primary enemy handed to the extractor, decoupling it from <see cref="Context.EnemyTracker"/> so the transform math stays unit-testable.</summary>
+    /// <summary>Plane-space snapshot of the primary enemy handed to the extractor, decoupling it from <see cref="Context.Senses"/> so the transform math stays unit-testable.</summary>
     public readonly struct TargetView
     {
         public readonly bool has;

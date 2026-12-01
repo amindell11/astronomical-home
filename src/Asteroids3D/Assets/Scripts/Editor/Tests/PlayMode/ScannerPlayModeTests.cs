@@ -19,7 +19,7 @@ namespace Tests.PlayMode
 public class ScannerPlayModeTests : PlayModeWorldFixture
 {
     private Ship ship;
-    private AICommander cmdr;
+    private AIFlight cmdr;
 
     private const float ScanTimeoutSec = 3f;
     private const string GrenadesPrefabPath = "Assets/Prefabs/Weapons/Grenades.prefab";
@@ -31,7 +31,7 @@ public class ScannerPlayModeTests : PlayModeWorldFixture
 
 #if UNITY_EDITOR
         ship = ShipTestFactory.CreateDefaultShip(Projectiles);
-        cmdr = ship.Commander as AICommander;
+        cmdr = ship.Flight as AIFlight;
 
         // Scout.Initialize() (and therefore obstacleScanner) is gated on sensing being wired.
         cmdr.SetSensing(new StubShipRegistry(), Field);

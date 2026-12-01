@@ -241,7 +241,7 @@ namespace Tests.PlayMode
             for (var i = 0; i < 10; i++)
             {
                 railgun.HandleTrigger(new WeaponCommand { held = true }, Projectiles);
-                ship.Movement.Drive(new PilotCommand { thrust = 1f, strafe = 1f, boost = 1f, yawTorque = 1f });
+                ship.Movement.Drive(new FlightInput { thrust = 1f, strafe = 1f, keystone = 1f, yawTorque = 1f });
                 yield return new WaitForFixedUpdate();
             }
 
@@ -252,7 +252,7 @@ namespace Tests.PlayMode
                 "Turning still works while charging.");
 
             railgun.HandleTrigger(new WeaponCommand { held = false }, Projectiles);
-            ship.Movement.Drive(new PilotCommand { thrust = 1f });
+            ship.Movement.Drive(new FlightInput { thrust = 1f });
             yield return new WaitForFixedUpdate();
 
             Assert.Greater(ship.Rigidbody.linearVelocity.magnitude, 1e-3f, "The engines answer once the charge drops.");

@@ -26,6 +26,8 @@ namespace Combat.Targeting
         [Stat, SerializeField] private float lockExpiry = 3f;
         [Tooltip("Seconds after acquisition a lock holds outside the cone, range or sightline; stealth still breaks it. Player sensors only.")]
         [Stat, SerializeField, Min(0f)] private float lockGrace = 1f;
+        [Tooltip("Seconds before this launcher can start another lock when its target breaks acquisition at 75% or later. Zero allows an immediate retry. Higher values give the target longer to attack.")]
+        [Stat, SerializeField, Min(0f)] private float lateBreakRecovery;
 
         [SerializeField] internal Missiles weapon;
 
@@ -47,7 +49,7 @@ namespace Combat.Targeting
         public float LockProgress => targetLock?.LockProgress ?? 0f;
         public bool IsLocked => targetLock?.IsLocked ?? false;
         public float LockedFor => targetLock?.LockedFor ?? 0f;
-        public float GraceLeft => State == LockState.Locked && selfShip && selfShip.Commander && selfShip.Commander.IsPlayer
+        public float GraceLeft => State == LockState.Locked && selfShip && selfShip.Flight && selfShip.Flight.IsPlayer
             ? Mathf.Max(0f, lockGrace - targetLock.LockedFor)
             : 0f;
         public bool HasRegistry => registry != null;
@@ -91,7 +93,7 @@ namespace Combat.Targeting
             if (selfShip)
                 selfShipId = new ShipId(selfShip.GetInstanceID());
 
-            targetLock = new TargetLock(lockOnTime, lockExpiry, CanLock);
+            targetLock = new TargetLock(lockOnTime, lockExpiry, CanLock, lateBreakRecovery);
             targetLock.OnStateChanged += HandleTargetLockStateChanged;
 
             shipMask = LayerIds.Mask(LayerIds.Ship);

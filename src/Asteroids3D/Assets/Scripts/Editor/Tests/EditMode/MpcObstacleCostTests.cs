@@ -54,6 +54,21 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void MovingObstacle_CollisionUsesRolloutTime()
+        {
+            var cfg = CollisionOnlyConfig();
+            WithObstacles(new[] { new float2(10f, 0f) }, 2f, obstacles =>
+            {
+                var obstacle = obstacles[0];
+                obstacle.velocity = new float2(-10f, 0f);
+                obstacles[0] = obstacle;
+                var input = new CostInput { obstacles = obstacles, obstacleCount = 1, enemyYaw = float.NaN };
+                Assert.That(Cost.Evaluate(default, default, default, input, cfg, stepTime: 0f), Is.Zero);
+                Assert.That(Cost.Evaluate(default, default, default, input, cfg, stepTime: 1f), Is.GreaterThanOrEqualTo(CollisionPenalty));
+            });
+        }
+
+        [Test]
         public void Collision_JustTooNarrowGap_UnbankedHits_MaxBankClears()
         {
             // Gap between two discs of radius 2 centered at x = ±3.4:

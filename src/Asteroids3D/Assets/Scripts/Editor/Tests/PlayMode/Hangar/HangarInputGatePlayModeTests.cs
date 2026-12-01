@@ -27,8 +27,8 @@ using Substrate.Services.Objectives;
 namespace Tests.PlayMode.Hangar
 {
     /// <summary>
-    /// While the hangar console is open the player's commander must be inactive — primary fire shares
-    /// the left mouse button with UI clicks, so a live commander turns every hangar press into a
+    /// While the hangar console is open the player's flight must be inactive — primary fire shares
+    /// the left mouse button with UI clicks, so a live flight turns every hangar press into a
     /// weapon shot on the ship behind the console — and its HUD hidden. Launch must bring both back.
     /// A click on the console must reach the display under that glass, and the preview stays in budget.
     /// The bay's checklist follows the Tutorial prompts setting.
@@ -76,7 +76,7 @@ namespace Tests.PlayMode.Hangar
 
             var console = Object.FindFirstObjectByType<HangarConsole>();
             Assert.IsNotNull(console, "interactive path instantiated the hangar console");
-            Assert.IsFalse(rig.Player.Commander.isActiveAndEnabled,
+            Assert.IsFalse(rig.Player.Flight.isActiveAndEnabled,
                 "player input is disconnected while the hangar console is open");
             Assert.IsFalse(HudVisible(), "the HUD is hidden while the hangar console is open");
 
@@ -100,7 +100,7 @@ namespace Tests.PlayMode.Hangar
             yield return null;
 
             Assert.IsTrue(hangarFinished, "RunHangar completed after Launch");
-            Assert.IsTrue(rig.Player.Commander.isActiveAndEnabled, "player input is restored after launch");
+            Assert.IsTrue(rig.Player.Flight.isActiveAndEnabled, "player input is restored after launch");
             Assert.IsTrue(HudVisible(), "the HUD is back after launch");
             Assert.IsTrue(console == null, "hangar console was destroyed on launch");
         }
@@ -135,7 +135,7 @@ namespace Tests.PlayMode.Hangar
             yield return rig.Build(unitService, objectiveService, presentationEnabled: true, observer,
                 servicesGo.transform, new SessionFrame(Vector2.zero), onPlayerDeath: null);
             Assert.IsNotNull(rig.Player, "rig built a player");
-            Assert.IsNotNull(rig.Player.Commander, "player has a commander");
+            Assert.IsNotNull(rig.Player.Flight, "player has a flight");
             Assert.IsNotNull(rig.Overlay, "rig built a HUD");
 
             // Host stays inactive so its flow never runs; the rig hosts the hangar coroutine.

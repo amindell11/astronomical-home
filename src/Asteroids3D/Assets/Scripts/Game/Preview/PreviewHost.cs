@@ -26,14 +26,14 @@ namespace Game.Preview
     public enum PreviewEntry
     {
         RunRecap, SectorJump, Combat, CrowdedJumpGate, Startup, LowHull, Damage, Extraction, EnemyDeath, Boss, Sector1Elite,
-        Sector2Elite, CrowdedFight, RcsJets, BulwarkRam
+        Sector2Elite, CrowdedFight, FormationLab, RcsJets, BulwarkRam
     }
 
     /// <summary>
     /// A Replay entry owns a session and a presentation subject driven by a transport; a Playtest entry
     /// owns an instance of the game's GameHost prefab, overriding only its run records, its title (off) and, for some
-    /// entries, its sectors: the crowded jump gate, the elite entries and the crowded fight fly their
-    /// fixtures, resolved against the game run at each compose, and Combat flies its Sector and Locale
+    /// entries, its sectors: the crowded jump gate, the elite entries, the crowded fight and the
+    /// formation lab fly their fixtures, resolved against the game run at each compose, and Combat flies its Sector and Locale
     /// picks, read again at each restart. Replay takes its rig, observer, jump shader and feel profiles
     /// from the same prefab, so both kinds of entry run on the feel assets the game ships. A switch
     /// between Replay entries swaps only the subject; any other switch or restart awaits the previous
@@ -63,6 +63,7 @@ namespace Game.Preview
         [SerializeField] internal PreviewFixture sector1EliteSector;
         [SerializeField] internal PreviewFixture sector2EliteSector;
         [SerializeField] internal PreviewFixture crowdedFightSector;
+        [SerializeField] internal PreviewFixture formationLabSector;
         [SerializeField] internal LocaleSky jumpDestination;
         [SerializeField] internal PreviewEntry entry;
         [SerializeField] internal int combatSector = WholeRun;
@@ -108,7 +109,8 @@ namespace Game.Preview
                 or PreviewEntry.Damage or PreviewEntry.Extraction or PreviewEntry.EnemyDeath or PreviewEntry.RcsJets
                 or PreviewEntry.BulwarkRam => false,
             PreviewEntry.Combat or PreviewEntry.CrowdedJumpGate or PreviewEntry.Boss
-                or PreviewEntry.Sector1Elite or PreviewEntry.Sector2Elite or PreviewEntry.CrowdedFight => true,
+                or PreviewEntry.Sector1Elite or PreviewEntry.Sector2Elite or PreviewEntry.CrowdedFight
+                or PreviewEntry.FormationLab => true,
             _ => throw new ArgumentOutOfRangeException(nameof(entry), entry, "Unknown preview entry.")
         };
 
@@ -202,7 +204,7 @@ namespace Game.Preview
         // The hangar can rebuild the player, so each player ship the playtest spawns is covered.
         private static void Protect(Ship ship)
         {
-            if (ship.Commander as PlayerCommander) ship.Damage.AlwaysInvulnerable = true;
+            if (ship.Flight as PlayerFlight) ship.Damage.AlwaysInvulnerable = true;
         }
 
         internal SectorRun OneRowFixtureRun(PreviewFixture fixture)
@@ -414,6 +416,7 @@ namespace Game.Preview
                 PreviewEntry.Sector1Elite => (sector1EliteSector, "sector 1 elite"),
                 PreviewEntry.Sector2Elite => (sector2EliteSector, "sector 2 elite"),
                 PreviewEntry.CrowdedFight => (crowdedFightSector, "crowded fight"),
+                PreviewEntry.FormationLab => (formationLabSector, "formation lab"),
                 _ => (null, null)
             };
             if (name != null && !sector?.layout)

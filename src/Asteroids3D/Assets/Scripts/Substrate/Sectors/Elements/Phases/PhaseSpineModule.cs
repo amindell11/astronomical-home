@@ -76,6 +76,8 @@ namespace Substrate.Sectors.Elements.Phases
 
         public IWaveSignal Waves => director;
 
+        internal WaveDirector Director => director;
+
         public bool IsRival(ShipId ship) => director.IsRival(ship);
 
         /// <summary>True from a lull beacon's claim until the next opens.</summary>

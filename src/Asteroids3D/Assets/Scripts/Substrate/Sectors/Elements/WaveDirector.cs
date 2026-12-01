@@ -29,7 +29,9 @@ namespace Substrate.Sectors.Elements
     /// rival. Minions are trimmed to the minion cap, which counts the hunt's live patrols. The rival takes
     /// the arc's centre slot, or arrives concealed ahead of the hero when its temper ambushes and that point
     /// is clear, and the minions take the slots either side, each following the rival at its place.
-    /// A rival whose temper lists plays gets a play call its wave joins.
+    /// A rival whose faction lists plays gets a play run its wave joins. Each physics tick the director advances every
+    /// run on what its rival sees, hands the rival a target a member sees when it has lost its own, and breaks the
+    /// run once the rival is gone.
     /// Every wave ship hunts the hero by sight. A beat with no room is dropped. A phase opens with one.
     /// A rival that dies with its minions still flying raises RivalFell. When the faction's minion temper
     /// regroups, each minion that jumps out is held and arrives with the next rival's wave, on top of its
@@ -77,7 +79,7 @@ namespace Substrate.Sectors.Elements
 
         private readonly List<Ship> products = new();
         private readonly HashSet<Ship> rivals = new();
-        private readonly Dictionary<Ship, PlayCall> calls = new();
+        private readonly Dictionary<Ship, PlayRun> runs = new();
         private readonly System.Random playDraw = new();
         private readonly HashSet<Ship> jumped = new();
         private readonly List<Action> jumpHandlers = new();
@@ -108,6 +110,8 @@ namespace Substrate.Sectors.Elements
 
         /// <summary>Where the phase table stands as of the last tick.</summary>
         public SectorPhaseMark Phase { get; private set; }
+
+        internal PlayRun LatestRun { get; private set; }
 
         public bool EarnedLull { get; private set; }
 
@@ -166,9 +170,9 @@ namespace Substrate.Sectors.Elements
         {
             CheckRow(ctx.Row);
             sectorIndex = ctx.SectorIndex;
-            var rivalTemper = Temper(ctx.Row.faction.Rival.pilot);
+            var rivalTemper = TemperOf(ctx.Row.faction.Rival.pilot);
             rivalAmbushes = rivalTemper && rivalTemper.ambushes;
-            var minionTemper = Temper(ctx.Row.faction.Minion.pilot);
+            var minionTemper = TemperOf(ctx.Row.faction.Minion.pilot);
             minionsRegroup = minionTemper && minionTemper.regroupsWithoutLeader;
             regrouping = 0;
             if (elite) elite.Begin(ctx);
@@ -178,7 +182,8 @@ namespace Substrate.Sectors.Elements
             leaders.Clear();
             places.Clear();
             rivals.Clear();
-            calls.Clear();
+            runs.Clear();
+            LatestRun = null;
             Spawned = products;
             phases = ctx.Row.phases;
             rivalCap = ctx.Row.rivalCap;
@@ -214,7 +219,8 @@ namespace Substrate.Sectors.Elements
             while (teardown.MoveNext()) yield return teardown.Current;
             products.Clear();
             rivals.Clear();
-            calls.Clear();
+            runs.Clear();
+            LatestRun = null;
             units = null;
             field = null;
         }
@@ -223,6 +229,46 @@ namespace Substrate.Sectors.Elements
         {
             if (!hero || !hero.gameObject.activeInHierarchy) return;
             Tick(Time.time);
+        }
+
+        // Before every AIFlight (10), so the ships read this tick's play.
+        private void FixedUpdate() => TickPlays(Time.time);
+
+        internal void TickPlays(float now)
+        {
+            foreach (var (rival, run) in runs)
+            {
+                if (run.Broken) continue;
+                if (!Flying(rival))
+                {
+                    run.Break();
+                    continue;
+                }
+
+                var senses = ((AIFlight)rival.Flight).context;
+                var target = senses.Senses.Target;
+                if (Flying(target))
+                {
+                    run.Advance(senses.Self.Kinematics, target.Kinematics, now, senses.Self.Dynamics.maxSpeed);
+                    run.SyncStations(senses.Self.Kinematics, target.Kinematics, now);
+                    continue;
+                }
+
+                run.LoseTarget();
+                var spotted = SeenByMember(run);
+                if (spotted) senses.Senses.LimitToSight(spotted);
+            }
+        }
+
+        private static Ship SeenByMember(PlayRun run)
+        {
+            foreach (var member in run.Members)
+            {
+                if (!Flying(member)) continue;
+                var seen = ((AIFlight)member.Flight).context.Senses.Target;
+                if (Flying(seen)) return seen;
+            }
+            return null;
         }
 
         internal void Tick(float now)
@@ -241,6 +287,13 @@ namespace Substrate.Sectors.Elements
             if (minions != null && Send(minions.Value))
                 Arrived(now);
             Observe(now, Alive);
+        }
+
+        internal bool SendWaveNow()
+        {
+            if (!hero || phases.Length == 0) return false;
+            var drawn = Draw(phases[Phase.Index]);
+            return Send(drawn.HasValue ? drawn.Value : minionCap);
         }
 
         private bool Send(int drawn)
@@ -418,7 +471,7 @@ namespace Substrate.Sectors.Elements
                 leaders.RemoveAt(i);
                 places.RemoveAt(i);
                 jumped.Remove(ship);
-                if (rivals.Remove(ship)) calls.Remove(ship);
+                if (rivals.Remove(ship) && runs.Remove(ship, out var run)) run.Break();
                 if (ship) units.DespawnShip(ship);
                 products.RemoveAt(i);
             }
@@ -479,15 +532,15 @@ namespace Substrate.Sectors.Elements
             {
                 if (i != centreIndex)
                     Follow(spawned[i], rival, i - centreIndex);
-                ((AICommander)spawned[i].Commander).HuntBySight(hero);
+                ((AIFlight)spawned[i].Flight).HuntBySight(hero);
             }
 
-            var temper = Temper(rivalRank.pilot);
-            if (temper && temper.plays.Length > 0)
+            if (rivalRank.plays.Length > 0)
             {
-                var call = new PlayCall(rival, temper.plays, playDraw);
-                calls.Add(rival, call);
-                ((AICommander)rival.Commander).JoinCall(call);
+                var run = new PlayRun(rival, rivalRank.plays, playDraw);
+                runs.Add(rival, run);
+                LatestRun = run;
+                ((AIFlight)rival.Flight).JoinRun(run);
                 var joining = new List<int>(count - 1);
                 for (var i = 0; i < count; i++)
                     if (i != centreIndex) joining.Add(i);
@@ -501,8 +554,8 @@ namespace Substrate.Sectors.Elements
                 foreach (var i in joining)
                 {
                     var minion = spawned[i];
-                    ((AICommander)minion.Commander).JoinCall(call);
-                    call.Join(minion);
+                    ((AIFlight)minion.Flight).JoinRun(run);
+                    run.Join(minion);
                 }
             }
 
@@ -517,16 +570,16 @@ namespace Substrate.Sectors.Elements
             if (slots == null) return false;
 
             var leader = leaderFor(slots[(minions - 1) / 2]);
-            PlayCall call = null;
-            if (leader) calls.TryGetValue(leader, out call);
+            PlayRun run = null;
+            if (leader) runs.TryGetValue(leader, out run);
             foreach (var slot in slots)
             {
                 var minion = Spawn(faction.Faction.Minion, slot, center);
                 Follow(minion, leader, FreePlace(PlacesAround(leader)));
-                ((AICommander)minion.Commander).HuntBySight(hero);
-                if (call == null) continue;
-                ((AICommander)minion.Commander).JoinCall(call);
-                call.Join(minion);
+                ((AIFlight)minion.Flight).HuntBySight(hero);
+                if (run == null) continue;
+                ((AIFlight)minion.Flight).JoinRun(run);
+                run.Join(minion);
             }
             return true;
         }
@@ -572,7 +625,7 @@ namespace Substrate.Sectors.Elements
             var index = products.IndexOf(minion);
             leaders[index] = rival;
             places[index] = place;
-            ((AICommander)minion.Commander).FollowLeader(rival, place);
+            ((AIFlight)minion.Flight).FollowLeader(rival, place);
         }
 
         private Ship Spawn(FactionRank rank, Vector2 planePoint, Vector2 center, bool asRival = false)
@@ -588,10 +641,10 @@ namespace Substrate.Sectors.Elements
             return ship;
         }
 
-        private static TacticsSettings Temper(Commander pilot)
+        private static Temper TemperOf(Flight pilot)
         {
-            var brain = pilot.GetComponent<ArchetypeBrain>();
-            return brain && brain.AuthoredTactics ? brain.AuthoredTactics : null;
+            var brain = pilot.GetComponent<Pilot>();
+            return brain && brain.AuthoredTemper ? brain.AuthoredTemper : null;
         }
 
         internal Vector2[] Slots(Vector2 center, float bearing, int count)
@@ -625,6 +678,8 @@ namespace Substrate.Sectors.Elements
             this.groupSpread = groupSpread;
             BuildSchedule();
         }
+
+        internal void Adopt(PlayRun run) => runs.Add(run.Rival, run);
 #endif
     }
 

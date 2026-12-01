@@ -19,7 +19,7 @@ namespace Tests.PlayMode.Tactics
     {
         private const int AcquireSteps = 200;
 
-        private TacticsSettings settings;
+        private Temper settings;
         private Ship target;
         private Vector2 nose;
         private Vector2 beam;
@@ -28,7 +28,7 @@ namespace Tests.PlayMode.Tactics
         public override void SetUp()
         {
             base.SetUp();
-            settings = ScriptableObject.CreateInstance<TacticsSettings>();
+            settings = ScriptableObject.CreateInstance<Temper>();
             settings.exposureCone = 60f;
             settings.laneWidth = 4f;
         }
@@ -49,19 +49,19 @@ namespace Tests.PlayMode.Tactics
             Assert.Greater(range, 0f, "test premise: the target's primary declares a gun range");
         }
 
-        private (Ship ship, AICommander pilot) Enemy(float ahead, float aside) =>
+        private (Ship ship, AIFlight pilot) Enemy(float ahead, float aside) =>
             CreateAIShip(GamePlane.PlanePointToWorld(target.Kinematics.pos + nose * ahead + beam * aside), team: 1);
 
-        private IEnumerator UntilTargeted(params AICommander[] enemies)
+        private IEnumerator UntilTargeted(params AIFlight[] enemies)
         {
-            for (var step = 0; Array.Exists(enemies, enemy => enemy.context?.Combat.Enemy != target); step++)
+            for (var step = 0; Array.Exists(enemies, enemy => enemy.context?.Senses.Target != target); step++)
             {
                 Assert.Less(step, AcquireSteps, "every enemy acquires the target");
                 yield return new WaitForFixedUpdate();
             }
         }
 
-        private Situation Read(AICommander enemy) => Situation.Read(enemy.context, settings);
+        private Situation Read(AIFlight enemy) => Situation.Read(enemy.context, settings);
 
         [UnityTest]
         public IEnumerator Exposed_InsideTheTargetsGunRangeAndNoseCone_ClearOutsideEither()

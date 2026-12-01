@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using AI.Plays;
 using Balance;
 using Combat.Weapons;
 using Ships;
@@ -68,7 +69,7 @@ namespace Substrate.Sectors.Factions
             }
         }
 
-        public Commander ElitePilot
+        public Flight ElitePilot
         {
             get
             {
@@ -104,7 +105,7 @@ namespace Substrate.Sectors.Factions
                 Require(signature.kit, "rival kit");
                 Require(signature.pilot, "rival pilot");
                 return new FactionRank(signature.ship, signature.kit, signature.pilot, ShipScale.One, signature.hull,
-                    signature.palettes);
+                    signature.palettes, signature.plays);
             }
         }
 
@@ -155,7 +156,14 @@ namespace Substrate.Sectors.Factions
                     $"{paints}; the {rank} ship '{ship.name}' wears region '{missing}', which that set does not paint.");
         }
 
-        private void OnValidate() => CheckPalettes();
+        private void OnValidate()
+        {
+            CheckPalettes();
+            if (signature.plays == null) return;
+            foreach (var play in signature.plays)
+                if (!play)
+                    throw new InvalidOperationException($"Faction '{name}' lists an empty rival play.");
+        }
 
         private IReadOnlyList<Material> PaletteOf(ShipPalettes palettes, LocaleSky locale)
         {
@@ -195,13 +203,16 @@ namespace Substrate.Sectors.Factions
         [Stat] public WeaponComponent kit;
 
         [Tooltip("The pilot this hull flies for the faction; its temper is how the faction flies it.")]
-        [Stat] public Commander pilot;
+        [Stat] public Flight pilot;
 
         [Tooltip("Every hull material slot of that chassis, in silhouette order, in faction paint. Empty → the chassis's own paint.")]
         public Material[] hull;
 
         [Tooltip("This chassis's hull palettes, which the locale palettes pick from. Unset → no palette; no locale palette may then be listed.")]
         public ShipPalettes palettes;
+
+        [Tooltip("The wave plays the rival calls when it leads a wave. Empty, its wave flies without one.")]
+        public WavePlay[] plays;
     }
 
     [Serializable]
@@ -214,7 +225,7 @@ namespace Substrate.Sectors.Factions
         [Stat] public WeaponComponent kit;
 
         [Tooltip("The minion's pilot. It never fires the ship's keystone.")]
-        [Stat] public Commander pilot;
+        [Stat] public Flight pilot;
 
         [Tooltip("Every hull material slot of that chassis, in silhouette order, in faction paint. Empty → the chassis's own paint.")]
         public Material[] hull;
@@ -233,7 +244,7 @@ namespace Substrate.Sectors.Factions
         [Stat] public Ship ship;
 
         [Tooltip("The elite's pilot; its temper is how the faction flies its elite.")]
-        [Stat] public Commander pilot;
+        [Stat] public Flight pilot;
 
         [Tooltip("Every hull material slot of that chassis, in silhouette order, in faction paint. Empty → the chassis's own paint.")]
         public Material[] hull;
