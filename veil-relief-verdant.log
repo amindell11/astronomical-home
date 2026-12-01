@@ -1,0 +1,40 @@
+# locale VerdantGiant; field 'AsteroidField' preset MediumField seed 12345 origin (0.00, 0.00); player Crimson(Clone) maxSpeed 28.0 cruise 15.4; looks option4, relief1, relief
+# survey 1618 rocks over 720x720 u; density 0.0031/u^2
+# option4 Veil Splinter: unity mesh volume 11.01 centroid (0.00, 0.00, 0.00) bounds (6.97, 2.08, 2.59) tris 806
+# option4 Veil Fan: unity mesh volume 11.99 centroid (0.00, 0.00, 0.00) bounds (5.74, 1.17, 5.57) tris 1392
+# option4 Veil Lobes: unity mesh volume 15.87 centroid (0.00, 0.00, 0.00) bounds (5.37, 2.70, 3.61) tris 460
+# option4 Veil Chunk: unity mesh volume 37.61 centroid (0.00, 0.00, 0.00) bounds (6.04, 4.15, 4.34) tris 574
+# option4 Veil Saddle: unity mesh volume 23.40 centroid (0.00, 0.00, 0.00) bounds (6.83, 2.55, 2.89) tris 506
+# option4 Veil Boulder: unity mesh volume 16.50 centroid (0.00, 0.00, 0.00) bounds (3.53, 3.21, 3.28) tris 342
+# option4 Veil Wedge: unity mesh volume 20.40 centroid (0.00, 0.00, 0.00) bounds (5.40, 3.49, 3.02) tris 424
+# relief1 Veil Splinter: unity mesh volume 11.18 centroid (0.00, 0.00, 0.00) bounds (6.92, 2.43, 2.47) tris 798
+# relief1 Veil Fan: unity mesh volume 7.44 centroid (0.00, 0.00, 0.00) bounds (5.99, 1.21, 5.52) tris 1370
+# relief1 Veil Lobes: unity mesh volume 13.82 centroid (0.00, 0.00, 0.00) bounds (5.62, 2.50, 3.72) tris 406
+# relief1 Veil Chunk: unity mesh volume 15.27 centroid (-0.01, 0.00, 0.00) bounds (6.21, 4.15, 4.64) tris 614
+# relief1 Veil Saddle: unity mesh volume 18.37 centroid (0.00, 0.00, 0.00) bounds (6.94, 2.43, 2.88) tris 524
+# relief1 Veil Boulder: unity mesh volume 15.24 centroid (0.00, 0.00, 0.00) bounds (3.56, 3.09, 3.22) tris 426
+# relief1 Veil Wedge: unity mesh volume 17.04 centroid (0.00, 0.00, 0.00) bounds (4.91, 3.59, 2.77) tris 484
+# relief Veil Splinter: unity mesh volume 10.30 centroid (0.00, 0.00, 0.00) bounds (6.73, 2.18, 2.38) tris 780
+# relief Veil Fan: unity mesh volume 11.37 centroid (0.01, 0.00, 0.00) bounds (5.66, 1.25, 6.24) tris 1314
+# relief Veil Lobes: unity mesh volume 13.87 centroid (0.00, 0.00, 0.00) bounds (5.62, 2.50, 3.72) tris 398
+# relief Veil Chunk: unity mesh volume 30.59 centroid (0.00, 0.00, 0.00) bounds (6.47, 3.99, 4.20) tris 586
+# relief Veil Saddle: unity mesh volume 18.37 centroid (0.00, 0.00, 0.00) bounds (6.94, 2.43, 2.88) tris 524
+# relief Veil Boulder: unity mesh volume 15.24 centroid (0.00, 0.00, 0.00) bounds (3.56, 3.09, 3.22) tris 426
+# relief Veil Wedge: unity mesh volume 17.42 centroid (0.00, 0.00, 0.00) bounds (5.23, 3.58, 2.81) tris 504
+# windows 68x38 u: 1039 occupied; typical (260.00, -280.00) n 8; dense (180.00, 0.00) n 14
+# typical frozen: player (266.06, -278.49) ortho 20.99
+# typical (8 rocks in a 68x38 window) still option4 at D:\amind\git\agent-4\results\capture\frames\20261201-222612-931-veil-relief-verdant-typical-still-option4
+# typical (8 rocks in a 68x38 window) still relief1 at D:\amind\git\agent-4\results\capture\frames\20261201-222613-825-veil-relief-verdant-typical-still-relief1
+# typical (8 rocks in a 68x38 window) still relief at D:\amind\git\agent-4\results\capture\frames\20261201-222614-607-veil-relief-verdant-typical-still-relief
+# typical (8 rocks in a 68x38 window) flight option4: 127 frames at D:\amind\git\agent-4\results\capture\frames\20261201-222617-081-veil-relief-verdant-typical-flight-option4; ortho 20.99 speed 15.3
+# visible at end of typical flight option4: Veil Boulder x1 r 1.16; Veil Fan x1 r 3.67; Veil Lobes x1 r 3.19; Veil Saddle x2 r 1.91,2.01; Veil Splinter x1 r 1.09; Veil Wedge x1 r 1.87
+# typical (8 rocks in a 68x38 window) flight relief: 127 frames at D:\amind\git\agent-4\results\capture\frames\20261201-222641-084-veil-relief-verdant-typical-flight-relief; ortho 20.99 speed 15.3
+# visible at end of typical flight relief: Veil Boulder x1 r 1.16; Veil Fan x1 r 3.67; Veil Lobes x1 r 3.19; Veil Saddle x2 r 1.91,2.01; Veil Splinter x1 r 1.09; Veil Wedge x1 r 1.87
+# dense frozen: player (179.41, 6.25) ortho 20.99
+# dense (14 rocks in a 68x38 window) still option4 at D:\amind\git\agent-4\results\capture\frames\20261201-222707-554-veil-relief-verdant-dense-still-option4
+# dense (14 rocks in a 68x38 window) still relief1 at D:\amind\git\agent-4\results\capture\frames\20261201-222708-499-veil-relief-verdant-dense-still-relief1
+# dense (14 rocks in a 68x38 window) still relief at D:\amind\git\agent-4\results\capture\frames\20261201-222709-312-veil-relief-verdant-dense-still-relief
+# dense (14 rocks in a 68x38 window) flight option4: 127 frames at D:\amind\git\agent-4\results\capture\frames\20261201-222712-790-veil-relief-verdant-dense-flight-option4; ortho 20.99 speed 15.3
+# visible at end of dense flight option4: Veil Boulder x4 r 0.91,1.18,2.09,2.17; Veil Chunk x2 r 3.56,3.59; Veil Fan x6 r 1.48,1.80,2.09,2.12,2.86,3.16; Veil Lobes x1 r 3.58; Veil Saddle x2 r 1.80,2.36; Veil Splinter x1 r 1.01; Veil Wedge x1 r 2.43
+# dense (14 rocks in a 68x38 window) flight relief: 127 frames at D:\amind\git\agent-4\results\capture\frames\20261201-222738-501-veil-relief-verdant-dense-flight-relief; ortho 20.99 speed 15.3
+# visible at end of dense flight relief: Veil Boulder x4 r 0.91,1.18,1.81,2.09; Veil Chunk x1 r 2.78; Veil Fan x4 r 1.48,2.04,2.09,2.86; Veil Saddle x4 r 1.80,2.19,2.36,2.59; Veil Splinter x2 r 1.01,1.21

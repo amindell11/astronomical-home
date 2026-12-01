@@ -1,3 +1,75 @@
+# Veil field rocks: carved relief (third review)
+
+The owner picked option 4 from the depth probe (`depth/`: baked occlusion plus a deeper shadow colour) and asked to go further. This revision carves the relief into the geometry of all seven rocks and measures it against option 4 in the real Veil field. It's still an art study: no PR, and no production file or setting changes.
+
+## Look at these first
+
+- `relief-{cyan,verdant}-{typical,dense}-pair.png`: one frozen frame filmed twice. Same seed, same instance poses, same flight camera. Option 4 is on top and the new relief below. The plate geometry differs between them by design, and the visual volume per rock is the same.
+- `relief-cyan-dense-crop.png`, `relief-verdant-dense-crop.png`, `relief-verdant-dense-crop-b.png`: native-pixel crops of the same rocks. Top to bottom: option 4, bold pass 1, corrective pass 2.
+- `relief-{cyan,verdant}-{typical,dense}-flight-compare.mp4`: 5 s of normal flight at 25 fps in real time. Option 4 is on top, relief below, and each half is scaled to 1280×720. Each look also has a full-resolution clip, `-flight-option4.mp4` and `-flight-relief.mp4`.
+- `relief-*-still-{option4,pass1,pass2}.png`: the raw 1920×1080 frames behind the pairs and crops.
+
+## What changed (all geometry, plus a tighter occlusion bake)
+
+- **Stepped columns.** The joints cut each rock into columns. Each column's outer face (top and bottom) steps down by its own height, along a plane tilted 6–16° off the cleavage. Every joint now shows a riser, and the terraces face slightly apart, so they catch the light at different moments as the rock tumbles. Nothing moves apart, so no gap opens.
+- **Plate overhangs.** Whole plates slide past each other in the cleavage plane, which leaves ledges along the rims. Contacts slide along their own plane, so they stay shut.
+- **Chamfered lips.** On a few of the long sharp outer edges, a flat chamfer 0.12–0.34 u wide is cut. These are real planes that flash as they turn into the light. Cleft lips stay sharp.
+- **Deeper V grooves.** Long grooves are 0.44 deep (option 4: 0.34) and joints 0.30 (option 4: 0.20).
+- **Occlusion concentrated on recesses.** The occlusion is still baked from each rock's own mesh, now over a 0.5 u reach (option 4: 1.1) and through a steep curve. Open faces keep full value; only groove floors, the feet of risers and the undersides of overhangs fall to the contact dark.
+- **Paint follows the cuts.** Chamfers and terraces are fresh stone. Groove walls are dark slate, and the occlusion takes only the floor of each V to near black. The crusted skin is one step lighter, so exposed faces hold against a dark sky.
+- **Treatment varies by silhouette.** Chunk gets the heaviest steps and widest chamfers. Wedge gets a deep heel step and chamfered heel edges. Splinter gets tall joint steps and sliding plates. Fan gets wide plate fanning with only shallow steps (its plates are thin). Saddle gets stepped block ends. Boulder gets one stepped flank beside its spall scars. Lobes stays rounded, with no chamfers: just a deeper waist and an occasional flat scar.
+
+The material, shader, scene lighting and contour are unchanged. Both looks use the shipped `Listening Arc Slate Paint` material with option 4's deeper `_ShadowColor`.
+
+## The two passes
+
+1. **Pass 1 (bold)** used deeper grooves (0.50 long, 0.34 joint, 0.50 waist), a 0.75 u occlusion reach, and groove walls painted flat cleft-black. At flight size it showed the steps clearly but failed in two ways. Groove walls that turned toward the camera went solid black. The worst case was a whole facet on the slot-4 Lobes (scaled about 2×), which merged into the sky. The wider occlusion also pooled into soft smudges on open faces. The cause was the paint rule: any facet touching a groove contact point was painted cleft-black, and the deeper grooves made those facets broad and exposed. It is filmed in the stills (`-still-pass1.png`) and the crops.
+2. **Pass 2 (this revision)** keeps all the carving. Groove walls get the dark slate tone and only the occlusion takes the floor of each V dark. The occlusion is tighter, the grooves a little shallower, and the Lobes nodule smaller. The pairs, flights and source are this pass.
+
+## Measured (whole 1920×1080 frame, luma)
+
+| Frame | mean, option 4 → pass 2 | mean edge gradient, option 4 → pass 2 |
+|---|---|---|
+| Cyan typical | 0.097 → 0.101 | 0.00407 → 0.00430 (+6%) |
+| Cyan dense | 0.071 → 0.078 | 0.00568 → 0.00628 (+11%) |
+| Verdant typical | 0.129 → 0.131 | 0.00592 → 0.00594 (0%) |
+| Verdant dense | 0.136 → 0.140 | 0.00794 → 0.00827 (+4%) |
+
+No global dimming: the mean never drops. Most of each frame is sky, so these numbers are a tripwire, not the judgement. The crops are the judgement.
+
+## Same field, same scale
+
+`scenarios/VeilReliefCyan.cs` and `VeilReliefVerdant.cs` (in the source zip) are scratch capture scenarios built on the earlier flight setup:
+
+- The real `GameHost` runs `SurvivalTrialRun`'s Veil row (preset `MediumField`, seed 12345) pinned to the locale.
+- The real `ObserverCam` frames the default Crimson at 15.3 u/s cruise, ortho 20.99.
+- Waves are held off, the HUD is hidden and the player's colliders are off.
+- Only each rock's drawn look is swapped, per stock mesh slot. The look is scaled to `(stock slot volume / Veil rock volume)^(1/3)` from that look's own measured mesh volume. Option 4 and relief therefore draw the same volume per instance even though the relief meshes lost material to the carving: for example Chunk is 37.6 → 30.6 u³ and Fan is 12.0 → 11.4 u³. See `veil-relief-*.log`.
+- Window ties now sort stably. Each run re-surveys the layout and picks its own typical and dense windows (8 and 14 to 15 rocks in 68×38 u), so Cyan and Verdant fly different windows.
+
+## Limitations
+
+- **Flights are not pose-matched.** Each look's leg starts from the same point and heading, but the field keeps tumbling between legs and the scripted steering reacts to the rocks, so the paths drift apart within a couple of seconds. Only the frozen pairs share instance poses.
+- **Some exposed groove walls still read as dark patches.** At flight zoom on small rocks, a few groove walls seen face-on read as dark notches rather than slopes. The Saddle's lower block and some Boulders show this most (`relief-verdant-dense-crop.png`). They sit on real recess geometry, but a narrower groove inset on the smallest slots would soften them.
+- **The deepest parts of the big rocks are dark.** The largest Lobes and Chunk instances (r ≈ 3.5–4.1) have large shadow-side regions in dark navy. The contour keeps the silhouette readable, but on the darkest sky the inner shadow side reads as one mass.
+- **Collision is stock** (an invisible stock collider under each look). Fragments, the contour mesh slot and the drawing ribbons are carried over and were not re-examined.
+- **The Blender sheet is only a geometry check.** `relief-blender-check.png` alternates option 4 and pass 2 in five tumbles under one sun. It isn't lit like the game.
+
+## Sources
+
+`veil-field-rocks-source-v3.zip` holds:
+
+- the build script (also on `task/veil-field-rocks` at `f7b717ddb`)
+- `pass2/`: the `.blend` with packed paints, all FBXs, paints and `rocks.json`
+- `pass1/`: FBXs, paints and `rocks.json`
+- both scenarios
+- `tools/compose.py` (pairs, crops, luma stats) and `tools/compare_sheet.py`
+- `SHA256SUMS.txt`
+
+Rebuild with `blender -b --factory-startup -P build_veil_field_rocks.py -- <out-dir>`. Pass 1's numbers are listed above.
+
+---
+
 # Veil field rocks: second review (shapes, paint, real field)
 
 Four new silhouettes, a repainted family of seven, and a review filmed in the real Veil field instead of a lineup. This is still an art study. It has no PR and changes no production file. The first review is kept below.
