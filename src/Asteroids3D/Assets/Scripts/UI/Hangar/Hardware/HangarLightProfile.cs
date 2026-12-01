@@ -54,9 +54,6 @@ namespace UI.Hangar.Hardware
         [Tooltip("Intensity of the main screen's spill light.")]
         [SerializeField, Range(0f, 200f)] private float mainScreenSpill = 4.55f;
 
-        [Tooltip("Intensity of the detail screen's spill light.")]
-        [SerializeField, Range(0f, 200f)] private float detailScreenSpill = 1.3f;
-
         [Tooltip("Intensity of each weapon screen's spill light.")]
         [SerializeField, Range(0f, 200f)] private float weaponScreenSpill = 1.3f;
 
@@ -100,7 +97,6 @@ namespace UI.Hangar.Hardware
         public float StatusLampBrightness => statusLampBrightness;
         public float StatusLampGlow => statusLampGlow;
         public float MainScreenSpill => mainScreenSpill;
-        public float DetailScreenSpill => detailScreenSpill;
         public float WeaponScreenSpill => weaponScreenSpill;
         public Color DisplayBacking => displayBacking;
         public float LampGlow => lampGlow;

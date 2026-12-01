@@ -437,8 +437,7 @@ for hand, label in ((-1, 'Left'), (1, 'Right')):
               for distance in (.13, 1.04)]
     cutter = world_loft(label + ' internal shell cavity', cavity, well)
     subtract(pod, cutter)
-    specifications = [('SHIP', (4.25, 3.00), 1.20, hand, '07 | Main rectangular display', 'MainScreenGlass'),
-                      ('DETAIL', (3.76, .80), -.96, None, '07 | Detail rectangular display', 'DetailScreenGlass')] if hand < 0 else [
+    specifications = [('SHIP', (4.25, 4.06), .67, hand, '07 | Main rectangular display', 'MainScreenGlass')] if hand < 0 else [
                       ('PRIMARY', (4.25, 1.60), 1.90, hand, '30 | Primary blank glass', 'PrimaryScreenGlass'),
                       ('ORDNANCE', (4.25, 1.60), 0, None, '30 | Ordnance blank glass', 'OrdnanceScreenGlass')]
     for label_screen, size, v, clip, objname, role in specifications:
@@ -725,7 +724,7 @@ for name, section, mat in [
     combine(body, extension)
 repair(body, True)
 DEPARTURES.extend([
-    'Pod faces stay at -0.10; unchanged glass outlines sit at -0.20 in 45-degree charcoal recesses, without raised lips.',
+    'The ship display and both weapon displays sit at -0.20 in shallow recesses behind the -0.10 pod faces.',
     'Mirrored upper inner housing chamfers follow the screen slope; the rear shell follows the same outline without the old notch.',
     'Hidden band undersides, pod cavity walls, flush pod bases and deep control surrounds close the open massing.',
     'Weapon keys retain their exact visible tops; their surrounding wells provide real depth.',
@@ -1025,7 +1024,7 @@ for hand, label in ((-1, 'Left'), (1, 'Right')):
             skin = local_mesh('Finish 2 | ' + label + ' frame plate', outline,
                               POD_FACE_DEPTH + .028, POD_FACE_DEPTH - .006, pb,
                               plate if (row + col) % 2 else shoulder)
-            for screen in SCREEN_RECORDS[0:2] if hand < 0 else SCREEN_RECORDS[2:4]:
+            for screen in SCREEN_RECORDS[:1] if hand < 0 else SCREEN_RECORDS[1:]:
                 sb = (Vector(screen['origin']), pb[1], pb[2], pb[3])
                 cutter = local_mesh('Construction | quiet screen border',
                                    offset_outline(screen['mouth'], .035), .5, -.2, sb)
@@ -1241,7 +1240,7 @@ bpy.context.view_layer.objects.active = body
 bpy.ops.object.join()
 body['finish_slice'] = 'Finish 7 recessed header strips; cold near-black palette; orange launch'
 DEPARTURES.remove('Pedestal dark riser strips omitted as surface detail reserved for slice 2.')
-DEPARTURES.append('Finish detail uses closed shallow solids joined into ConsoleBody; original controls and glasses are unchanged.')
+DEPARTURES.append('Finish detail uses closed shallow solids joined into ConsoleBody.')
 DEPARTURES.append('Cool stencils and local scuffs use flat material geometry, without textures or linked colour nodes.')
 DEPARTURES.append('Two dim header strips replace the six spotlights and seven structural dashes; named lenses provide exporter lamp anchors.')
 DEPARTURES.append('Header strip troughs replace the four central underside vents and cut through the retained cassettes.')

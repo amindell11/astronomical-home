@@ -3,14 +3,14 @@
     {
       "name": "Deck | joined closed structure",
       "role": "ConsoleBody",
-      "triangles": 21632,
-      "vertices": 11494,
+      "triangles": 21468,
+      "vertices": 11412,
       "closed": true,
       "manifold": true,
       "boundary_edges": 0,
       "nonmanifold_edges": 0,
       "loose_vertices": 0,
-      "volume": 4098.852795176915,
+      "volume": 4098.688657540711,
       "planar_screen": false,
       "zero_area_faces": 0
     },
@@ -24,21 +24,7 @@
       "boundary_edges": 8,
       "nonmanifold_edges": 8,
       "loose_vertices": 0,
-      "volume": -0.8290000092933572,
-      "planar_screen": true,
-      "zero_area_faces": 0
-    },
-    {
-      "name": "07 | Detail rectangular display",
-      "role": "DetailScreenGlass",
-      "triangles": 6,
-      "vertices": 8,
-      "closed": false,
-      "manifold": false,
-      "boundary_edges": 8,
-      "nonmanifold_edges": 8,
-      "loose_vertices": 0,
-      "volume": -0.19520000403722126,
+      "volume": -1.1293333332737285,
       "planar_screen": true,
       "zero_area_faces": 0
     },
@@ -491,7 +477,7 @@
       "zero_area_faces": 0
     }
   ],
-  "triangles": 25000,
+  "triangles": 24830,
   "lamps": [
     {
       "name": "Deck | Left status 1 green lens",
@@ -776,7 +762,6 @@
   ],
   "parts": {
     "MainScreenGlass": "07 | Main rectangular display",
-    "DetailScreenGlass": "07 | Detail rectangular display",
     "PrimaryScreenGlass": "30 | Primary blank glass",
     "OrdnanceScreenGlass": "30 | Ordnance blank glass",
     "PreviousButton": "08 | Previous chunky keycap",
@@ -811,179 +796,79 @@
       "label": "SHIP",
       "size": [
         4.25,
-        3.0
+        4.06
       ],
       "outline": [
         [
           -1.925,
-          -1.5
+          -2.03
         ],
         [
           1.925,
-          -1.5
+          -2.03
         ],
         [
           2.125,
-          -1.3
+          -1.8299999999999998
         ],
         [
           2.125,
-          0.9
+          1.4299999999999997
         ],
         [
           1.275,
-          1.5
+          2.03
         ],
         [
           -1.925,
-          1.5
+          2.03
         ],
         [
           -2.125,
-          1.3
+          1.8299999999999998
         ],
         [
           -2.125,
-          -1.3
+          -1.8299999999999998
         ]
       ],
       "origin": [
-        -7.427190780639648,
-        1.048761010169983,
-        3.2811710834503174
+        -7.205953121185303,
+        0.807152271270752,
+        2.8645427227020264
       ],
       "mouth": [
         [
           -1.9697349071502686,
-          -1.6080000400543213
+          -2.138000011444092
         ],
         [
           1.9697349071502686,
-          -1.6080000400543213
+          -2.138000011444092
         ],
         [
           2.2330000400543213,
-          -1.3447349071502686
+          -1.8747351169586182
         ],
         [
           2.2330000400543213,
-          0.9559608697891235
+          1.485960841178894
         ],
         [
           1.3092777729034424,
-          1.6080000400543213
+          2.138000011444092
         ],
         [
           -1.9697349071502686,
-          1.6080000400543213
+          2.138000011444092
         ],
         [
           -2.2330000400543213,
-          1.3447349071502686
+          1.874734878540039
         ],
         [
           -2.2330000400543213,
-          -1.3447349071502686
-        ]
-      ],
-      "face_depth": -0.1,
-      "glass_depth": -0.2,
-      "wall_angle_degrees": 45,
-      "u": [
-        0.7818030714988708,
-        0.6210977435112,
-        0.05496884882450104
-      ],
-      "v": [
-        -0.4174293875694275,
-        0.4558654725551605,
-        0.7860912680625916
-      ],
-      "normal": [
-        0.46318113803863525,
-        -0.6375142335891724,
-        0.6156615018844604
-      ]
-    },
-    {
-      "role": "DetailScreenGlass",
-      "name": "07 | Detail rectangular display",
-      "label": "DETAIL",
-      "size": [
-        3.76,
-        0.8
-      ],
-      "outline": [
-        [
-          -1.68,
-          -0.4
-        ],
-        [
-          1.68,
-          -0.4
-        ],
-        [
-          1.88,
-          -0.2
-        ],
-        [
-          1.88,
-          0.2
-        ],
-        [
-          1.68,
-          0.4
-        ],
-        [
-          -1.68,
-          0.4
-        ],
-        [
-          -1.88,
-          0.2
-        ],
-        [
-          -1.88,
-          -0.2
-        ]
-      ],
-      "origin": [
-        -6.525543212890625,
-        0.06409154832363129,
-        1.5832138061523438
-      ],
-      "mouth": [
-        [
-          -1.7247350215911865,
-          -0.5080000162124634
-        ],
-        [
-          1.7247350215911865,
-          -0.5080000162124634
-        ],
-        [
-          1.9880000352859497,
-          -0.2447350025177002
-        ],
-        [
-          1.9880000352859497,
-          0.2447350025177002
-        ],
-        [
-          1.7247350215911865,
-          0.5080000162124634
-        ],
-        [
-          -1.7247350215911865,
-          0.5080000162124634
-        ],
-        [
-          -1.9880000352859497,
-          0.2447350025177002
-        ],
-        [
-          -1.9880000352859497,
-          -0.2447350025177002
+          -1.874734878540039
         ]
       ],
       "face_depth": -0.1,
@@ -1619,7 +1504,7 @@
     }
   ],
   "departures": [
-    "Pod faces stay at -0.10; unchanged glass outlines sit at -0.20 in 45-degree charcoal recesses, without raised lips.",
+    "The ship display and both weapon displays sit at -0.20 in shallow recesses behind the -0.10 pod faces.",
     "Mirrored upper inner housing chamfers follow the screen slope; the rear shell follows the same outline without the old notch.",
     "Hidden band undersides, pod cavity walls, flush pod bases and deep control surrounds close the open massing.",
     "Weapon keys retain their exact visible tops; their surrounding wells provide real depth.",
@@ -1629,7 +1514,7 @@
     "Raised housing skirts terminate inside the band front return; eight decorative switches extend invisibly into their well floors.",
     "Well cutter mouths expand 0.3 percent to prevent coincident edges at the bevel boundary.",
     "Header, pod shoulders, band and canopy side walls continue to X = +/-27 for wide cameras.",
-    "Finish detail uses closed shallow solids joined into ConsoleBody; original controls and glasses are unchanged.",
+    "Finish detail uses closed shallow solids joined into ConsoleBody.",
     "Cool stencils and local scuffs use flat material geometry, without textures or linked colour nodes.",
     "Two dim header strips replace the six spotlights and seven structural dashes; named lenses provide exporter lamp anchors.",
     "Header strip troughs replace the four central underside vents and cut through the retained cassettes.",

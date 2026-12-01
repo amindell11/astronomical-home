@@ -47,9 +47,8 @@ namespace UI.Hangar.Hardware
                 Control(console.OrdnancePreviousButton),
                 Control(console.OrdnanceNextButton),
                 Glass(console.MainScreenGlass, console.MainDisplay, 0),
-                Glass(console.DetailScreenGlass, console.DetailDisplay, 1),
-                Glass(console.PrimaryScreenGlass, console.PrimaryDisplay, 2),
-                Glass(console.OrdnanceScreenGlass, console.OrdnanceDisplay, 3)
+                Glass(console.PrimaryScreenGlass, console.PrimaryDisplay, 1),
+                Glass(console.OrdnanceScreenGlass, console.OrdnanceDisplay, 2)
             };
         }
 

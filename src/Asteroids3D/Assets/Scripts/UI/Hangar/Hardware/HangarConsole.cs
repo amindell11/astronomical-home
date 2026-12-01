@@ -16,14 +16,14 @@ namespace UI.Hangar.Hardware
 {
     /// <summary>
     /// The hangar: its console world, the composite image, and the choices on its screens.
-    /// The left pair shows the ship; the right pair shows the weapon and the ordnance. The
+    /// The left screen shows the ship; the right pair shows the weapon and the ordnance. The
     /// hologram projector is its part at the lens. An accepted Launch locks the keys and the
     /// pointer, presses the button and powers the screens down before the caller is handed the
     /// pending loadout, once. Each frame the console applies its light profile and hands its painted
     /// parts the light of its screens, hologram, Launch and overheads, which their shader sums per pixel.
     /// The six status lamps beside the screens carry no meaning; each blinks on Perlin noise in its own colour.
-    /// With tutorial prompts on, the windshield shows the bay's checklist, the bracketed screen names its keys,
-    /// and the caller is handed the bay's comm line once, shortly after the bay comes up.
+    /// With tutorial prompts on, the windshield shows the bay's checklist and the bracketed screen names its keys.
+    /// The caller is handed the bay's comm line whether or not tutorial prompts are on.
     /// </summary>
     public sealed class HangarConsole : MonoBehaviour
     {
@@ -50,12 +50,12 @@ namespace UI.Hangar.Hardware
         private const float StatusLampNoiseRowSpacing = .37f;
         private const float StatusLampNoiseRowOrigin = .5f;
         private const float GreetDelaySeconds = 1.5f;
+        private const float OpeningShipLineWaitSeconds = 20f;
         private const float CommLineBottom = 8f;
 
         [SerializeField] private Camera hardwareCamera;
         [SerializeField] private float referenceVerticalFov = 34.11393f;
         [SerializeField] private MeshRenderer mainScreenGlass;
-        [SerializeField] private MeshRenderer detailScreenGlass;
         [SerializeField] private MeshRenderer primaryScreenGlass;
         [SerializeField] private MeshRenderer ordnanceScreenGlass;
         [SerializeField] private HangarControl selectorKnob;
@@ -75,11 +75,9 @@ namespace UI.Hangar.Hardware
         [SerializeField] private Material commMaterial;
         [SerializeField] private HangarHologramProjector projector;
         [SerializeField] private HangarDisplay mainDisplay;
-        [SerializeField] private HangarDisplay detailDisplay;
         [SerializeField] private HangarDisplay primaryDisplay;
         [SerializeField] private HangarDisplay ordnanceDisplay;
         [SerializeField] private HangarMainDisplayView mainView;
-        [SerializeField] private HangarDetailDisplayView detailView;
         [SerializeField] private HangarWeaponDisplayView primaryView;
         [SerializeField] private HangarWeaponDisplayView ordnanceView;
         [SerializeField] private HangarDisplayProfile displayProfile;
@@ -111,12 +109,12 @@ namespace UI.Hangar.Hardware
         private HangarConsoleRaycaster raycaster;
         private HangarSelection selection;
         private Action onLaunch;
+        private Action<Ship, CommLine> introduceShip;
         private bool launching;
         private float launchPressedAt;
 
         public Camera HardwareCamera => hardwareCamera;
         public MeshRenderer MainScreenGlass => mainScreenGlass;
-        public MeshRenderer DetailScreenGlass => detailScreenGlass;
         public MeshRenderer PrimaryScreenGlass => primaryScreenGlass;
         public MeshRenderer OrdnanceScreenGlass => ordnanceScreenGlass;
         public Transform SelectorKnob => selectorKnob.transform;
@@ -132,7 +130,6 @@ namespace UI.Hangar.Hardware
         public Texture Texture => texture;
         internal RawImage CompositeImage => compositeImage;
         internal HangarDisplay MainDisplay => mainDisplay;
-        internal HangarDisplay DetailDisplay => detailDisplay;
         internal HangarDisplay PrimaryDisplay => primaryDisplay;
         internal HangarDisplay OrdnanceDisplay => ordnanceDisplay;
         internal HangarSelection Selection => selection;
@@ -141,22 +138,21 @@ namespace UI.Hangar.Hardware
         internal bool KnobSettled => knob.Settled;
         internal bool InputLocked => launching;
         internal bool LaunchLegendLit => legendBlock.GetColor(ConstantEmissionId) == legendLit;
-        internal bool ChecklistShown => checklist.gameObject.activeSelf;
+        internal bool ChecklistShown => checklist.gameObject.activeInHierarchy && checklist.alpha > 0f;
         internal CommLine CommLine => commLine;
 
         private void Awake()
         {
-            if (!hardwareCamera || !mainScreenGlass || !detailScreenGlass || !primaryScreenGlass ||
-                !ordnanceScreenGlass || !selectorKnob || !knob || !previousButton || !nextButton ||
-                !launchButton || !primaryPreviousButton || !primaryNextButton || !ordnancePreviousButton ||
-                !ordnanceNextButton || !launchLegend || !projectorLens || !compositeImage || !checklist || !commFont || !projector ||
-                !mainDisplay || !detailDisplay || !primaryDisplay || !ordnanceDisplay || !mainView ||
-                !detailView || !primaryView || !ordnanceView || !displayProfile || !lightProfile ||
-                paintedParts == null || paintedParts.Length == 0 || !launchSurface ||
-                lampGlows == null || !Wired(launchLamps, launchLampGlows) || !Wired(statusLamps, statusLampGlows) ||
-                overheadGlows == null || !lensGlow.card)
+            if (!hardwareCamera || !mainScreenGlass || !primaryScreenGlass || !ordnanceScreenGlass ||
+                !selectorKnob || !knob || !previousButton || !nextButton || !launchButton ||
+                !primaryPreviousButton || !primaryNextButton || !ordnancePreviousButton || !ordnanceNextButton ||
+                !launchLegend || !projectorLens || !compositeImage || !checklist || !commFont || !projector ||
+                !mainDisplay || !primaryDisplay || !ordnanceDisplay || !mainView || !primaryView ||
+                !ordnanceView || !displayProfile || !lightProfile || paintedParts == null || paintedParts.Length == 0 ||
+                !launchSurface || lampGlows == null || !Wired(launchLamps, launchLampGlows) ||
+                !Wired(statusLamps, statusLampGlows) || overheadGlows == null || !lensGlow.card)
                 throw new InvalidOperationException(
-                    "HangarConsole needs its camera, four screen glasses, controls, weapon keys, knob, launch legend, displays, display profile, light profile, projector lens, composite image, checklist, comm font, projector, painted parts, launch surface, lamp glows, launch lamps, launch lamp glows, status lamps, status lamp glows, overhead glows and lens glow.");
+                    "HangarConsole needs its camera, three screen glasses, controls, weapon keys, knob, launch legend, displays, display profile, light profile, projector lens, composite image, checklist, comm font, projector, painted parts, launch surface, lamp glows, launch lamps, launch lamp glows, status lamps, status lamp glows, overhead glows and lens glow.");
             commLine = CommLine.Create(checklist.transform, commFont, commMaterial, CommLineBottom);
             raycaster = GetComponent<HangarConsoleRaycaster>();
             if (!raycaster)
@@ -169,8 +165,6 @@ namespace UI.Hangar.Hardware
             LightLegend(true);
             mainDisplay.Initialize(hardwareCamera, mainScreenGlass, () => displayProfile.MainDisplay,
                 () => lightProfile.MainScreenSpill, () => lightProfile.DisplayBacking);
-            detailDisplay.Initialize(hardwareCamera, detailScreenGlass, () => displayProfile.DetailDisplay,
-                () => lightProfile.DetailScreenSpill, () => lightProfile.DisplayBacking);
             primaryDisplay.Initialize(hardwareCamera, primaryScreenGlass, () => displayProfile.WeaponDisplay,
                 () => lightProfile.WeaponScreenSpill, () => lightProfile.DisplayBacking);
             ordnanceDisplay.Initialize(hardwareCamera, ordnanceScreenGlass, () => displayProfile.WeaponDisplay,
@@ -178,17 +172,19 @@ namespace UI.Hangar.Hardware
         }
 
         public void Show(ItemSubset offer, ShipLoadout loadout, Func<Ship, bool> earned, bool tutorial,
-            Action<CommLine> greet, Action launch)
+            Action<CommLine> greet, Action<Ship, CommLine> introduceShip, Action launch)
         {
             if (selection != null)
                 throw new InvalidOperationException("HangarConsole.Show was called twice.");
             onLaunch = launch;
-            checklist.gameObject.SetActive(tutorial);
+            this.introduceShip = introduceShip;
+            checklist.gameObject.SetActive(true);
+            checklist.alpha = tutorial ? 1f : 0f;
             selection = new HangarSelection(offer, loadout, earned);
             projector.Open(offer ? offer.ships : Array.Empty<Ship>(), loadout.Ship);
             selection.ShipChanged += projector.Select;
+            selection.ShipChanged += (ship, _) => OfferSelectedShip(ship);
             mainView.Bind(selection, tutorial);
-            detailView.Bind(selection);
             BindWeaponScreen(primaryView, HangarSlot.Weapon, primaryPreviousButton, primaryNextButton, tutorial);
             BindWeaponScreen(ordnanceView, HangarSlot.Ordnance, ordnancePreviousButton, ordnanceNextButton, tutorial);
             mainView.ArrowPressed += step => (step < 0 ? previousButton : nextButton).Press();
@@ -199,13 +195,14 @@ namespace UI.Hangar.Hardware
             selection.Changed += ApplyKnob;
             selection.Changed += ApplyLaunch;
             selection.OptionChanged += mainDisplay.Glitch;
-            selection.OptionChanged += detailDisplay.Glitch;
             selection.OptionChanged += primaryDisplay.Glitch;
             selection.OptionChanged += ordnanceDisplay.Glitch;
             EnableKeys();
             knob.Snap(Detent());
             ApplyLaunch();
             if (tutorial && greet != null) StartCoroutine(Greet(greet));
+            if (introduceShip != null && selection.Ship && !selection.ShipLocked)
+                StartCoroutine(IntroduceOpeningShip(selection.Ship));
         }
 
         public void Launch()
@@ -219,7 +216,6 @@ namespace UI.Hangar.Hardware
             raycaster.enabled = false;
             launchButton.Move();
             mainDisplay.PowerDown();
-            detailDisplay.PowerDown();
             primaryDisplay.PowerDown();
             ordnanceDisplay.PowerDown();
             StartCoroutine(HandOff());
@@ -234,6 +230,12 @@ namespace UI.Hangar.Hardware
             nextKey.Pressed += () => selection.Step(slot, 1);
         }
 
+        private void OfferSelectedShip(Ship ship)
+        {
+            if (introduceShip == null || launching || selection.ShipLocked) return;
+            introduceShip(ship, commLine);
+        }
+
         private IEnumerator Greet(Action<CommLine> greet)
         {
             var started = Time.unscaledTime;
@@ -241,12 +243,29 @@ namespace UI.Hangar.Hardware
             if (!launching) greet(commLine);
         }
 
+        private IEnumerator IntroduceOpeningShip(Ship opening)
+        {
+            var started = Time.unscaledTime;
+            while (Time.unscaledTime - started < GreetDelaySeconds) yield return null;
+
+            var waited = Time.unscaledTime;
+            while (commLine.Speaking && Time.unscaledTime - waited < OpeningShipLineWaitSeconds)
+            {
+                if (launching || selection.Ship != opening) yield break;
+                yield return null;
+            }
+
+            if (launching || selection.Ship != opening || selection.ShipLocked) yield break;
+            introduceShip(opening, commLine);
+        }
+
         private IEnumerator HandOff()
         {
             var started = Time.unscaledTime;
+            var fadeFrom = checklist.alpha;
             while (Time.unscaledTime - started < HangarDisplay.PowerDownSeconds)
             {
-                checklist.alpha = 1f - (Time.unscaledTime - started) / HangarDisplay.PowerDownSeconds;
+                checklist.alpha = fadeFrom * (1f - (Time.unscaledTime - started) / HangarDisplay.PowerDownSeconds);
                 yield return null;
             }
             checklist.alpha = 0f;
@@ -293,7 +312,6 @@ namespace UI.Hangar.Hardware
         {
             var count = 0;
             count = AddLight(count, mainDisplay.Light);
-            count = AddLight(count, detailDisplay.Light);
             count = AddLight(count, primaryDisplay.Light);
             count = AddLight(count, ordnanceDisplay.Light);
             count = AddLight(count, new HangarLight(

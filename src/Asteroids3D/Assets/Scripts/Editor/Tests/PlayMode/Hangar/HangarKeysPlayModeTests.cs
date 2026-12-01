@@ -43,7 +43,7 @@ namespace Tests.PlayMode.Hangar
             console = Object.Instantiate(AssetDatabase.LoadAssetAtPath<HangarConsole>(ConsolePath));
             var launched = false;
             console.Show(offer, new ShipLoadout(valis, null, null), _ => true, tutorial: false, greet: null,
-                () => launched = true);
+                introduceShip: null, () => launched = true);
             yield return null;
 
             Press(keyboard.rightArrowKey);

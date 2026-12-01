@@ -114,3 +114,23 @@ MonoBehaviour:
     speaker: 
     mustSay: 1
     oncePerRun: 0
+  - moment: hangar.ship-selected.vanguard
+    speaker: 
+    mustSay: 0
+    oncePerRun: 0
+  - moment: hangar.ship-selected.crimson
+    speaker: 
+    mustSay: 0
+    oncePerRun: 0
+  - moment: hangar.ship-selected.nightshade
+    speaker: 
+    mustSay: 0
+    oncePerRun: 0
+  - moment: hangar.ship-selected.valis
+    speaker: 
+    mustSay: 0
+    oncePerRun: 0
+  - moment: hangar.ship-selected.bulwark
+    speaker: 
+    mustSay: 0
+    oncePerRun: 0

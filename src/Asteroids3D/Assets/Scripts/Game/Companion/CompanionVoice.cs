@@ -19,6 +19,9 @@ namespace Game.Companion
     /// hands it the moment stream. With debug labels on, a moment with no matching line speaks a bracketed
     /// label of its id and facts instead of staying silent, prefixed the same way. Outside a run, where the
     /// comm line is hidden, <see cref="SpeakNow"/> puts a moment's opening line straight on another comm line.
+    /// <see cref="OfferShipLine"/> speaks one of the selected ship's lines on the hangar's comm line: once per
+    /// ship each visit, once per line each session, only after the gap, only when the chance roll lands, and
+    /// never over a line still showing.
     /// </summary>
     public sealed class CompanionVoice : MonoBehaviour
     {
@@ -32,6 +35,9 @@ namespace Game.Companion
         private RunMomentStream moments;
         private Dictionary<string, Color> factionColors;
         private readonly HashSet<string> heard = new HashSet<string>();
+        private readonly HashSet<string> shipLinesHeard = new HashSet<string>();
+        private readonly HashSet<string> hangarVisitChassis = new HashSet<string>();
+        private float lastShipLine = float.NegativeInfinity;
 
         public static CompanionVoice Create(Transform parent, CompanionLineSheet sheet, CompanionFeelProfile feel,
             CommLine display, Func<bool> canSpeak, bool debugLabels)
@@ -113,6 +119,32 @@ namespace Game.Companion
             else if (debugLabels) line = new CommMessage(slot.SpokenBy, SpeakerColor(slot.SpokenBy, slot, moment), DebugLabel(moment));
             else return;
             onto.Show(line, feel.HoldFor(line.Plain), feel.FadeSeconds);
+        }
+
+        public void BeginHangarVisit()
+        {
+            hangarVisitChassis.Clear();
+        }
+
+        public bool OfferShipLine(HangarShipSelected moment, CommLine onto)
+        {
+            if (!onto) throw new ArgumentNullException(nameof(onto));
+            if (hangarVisitChassis.Contains(moment.Chassis)) return false;
+            if (Time.unscaledTime - lastShipLine < feel.ShipSelectLineGapSeconds) return false;
+            if (onto.Speaking) return false;
+            if (UnityEngine.Random.value >= feel.ShipSelectLineChance) return false;
+
+            var slot = sheet.Find(moment.Slot);
+            var picked = lines.Pick(moment.Slot, moment.Facts, n => UnityEngine.Random.Range(0, n), false,
+                shipLinesHeard.Contains);
+            if (picked.Count == 0) return false;
+
+            var line = Spoken(picked[0], slot, moment);
+            onto.Show(line, feel.HoldFor(line.Plain), feel.FadeSeconds);
+            shipLinesHeard.Add(picked[0].Id);
+            hangarVisitChassis.Add(moment.Chassis);
+            lastShipLine = Time.unscaledTime;
+            return true;
         }
 
         private CommMessage Spoken(SpokenLine line, LineSlot slot, IRunMoment moment)

@@ -31,6 +31,12 @@ namespace Game.Companion
         [Tooltip("Chance that a wave after a sector's first gets a combat-start line.")]
         [SerializeField, Range(0f, 1f)] private float laterWaveLineChance = 1f / 3f;
 
+        [Tooltip("Chance, from 0 to 1, that selecting an owned ship in the hangar speaks one of that ship's lines. Higher speaks on more selects; 0 never does.")]
+        [SerializeField, Range(0f, 1f)] private float shipSelectLineChance = 0.4f;
+
+        [Tooltip("Least seconds between two hangar ship-select lines. A select inside the gap stays silent. Higher spaces them further apart; 0 allows one on every eligible select.")]
+        [SerializeField, Min(0f)] private float shipSelectLineGapSeconds = 10f;
+
         [Tooltip("Colour of the companion's name on the comm line.")]
         [SerializeField] private Color companionColor = new Color(.78f, .62f, 1f);
 
@@ -43,6 +49,8 @@ namespace Game.Companion
         public float FadeSeconds => fadeSeconds;
         public float ReplyChance => replyChance;
         public float LaterWaveLineChance => laterWaveLineChance;
+        public float ShipSelectLineChance => shipSelectLineChance;
+        public float ShipSelectLineGapSeconds => shipSelectLineGapSeconds;
         public Color CompanionColor => companionColor;
         public Color NeutralSpeakerColor => neutralSpeakerColor;
     }

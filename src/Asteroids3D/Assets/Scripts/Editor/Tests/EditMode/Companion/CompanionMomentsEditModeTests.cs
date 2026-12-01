@@ -294,6 +294,22 @@ namespace Tests.EditMode.Companion
         }
 
         [Test]
+        public void HangarShipSelected_NamesItsSlotFromTheChassis_AndRejectsAnEmptyOne()
+        {
+            var moment = new HangarShipSelected("Vanguard");
+
+            Assert.AreEqual(HangarShipSelected.SlotFor("Vanguard"), moment.Slot);
+            Assert.AreEqual("hangar.ship-selected.vanguard", moment.Slot);
+            Assert.AreEqual("Vanguard", moment.Chassis);
+            Assert.AreEqual("Vanguard", moment.Facts["ship"]);
+
+            var blank = Assert.Throws<ArgumentException>(() => new HangarShipSelected(""));
+            Assert.AreEqual("chassis", blank.ParamName);
+            Assert.Throws<ArgumentException>(() => new HangarShipSelected(" "));
+            Assert.Throws<ArgumentException>(() => new HangarShipSelected(null));
+        }
+
+        [Test]
         public void SectorEntered_CarriesItsFaction()
         {
             var named = new SectorEntered(2, "veil");

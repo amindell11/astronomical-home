@@ -576,6 +576,15 @@ PrefabInstance:
       propertyPath: maxHealth
       value: 160
       objectReference: {fileID: 0}
+    - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
+        type: 3}
+      propertyPath: hangarDescription
+      value: 'A heavy Bastion brawler built to close and trade.
+
+
+        Ram turns
+        the whole ship into a battering ram.'
+      objectReference: {fileID: 0}
     - target: {fileID: 7501917339619365639, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}
       propertyPath: m_LocalPosition.x
