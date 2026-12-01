@@ -32,6 +32,7 @@ namespace UI.Hangar.Displays
         [SerializeField] private Image keystoneIcon;
         [SerializeField] private Text keystoneName;
         [SerializeField] private Text keystoneCooldown;
+        [Tooltip("Text below the icon, name and cooldown that explains the browsed ship's keystone.")]
         [SerializeField] private Text keystoneDescription;
 
         private readonly Dictionary<Ship, Texture2D> silhouettes = new();
