@@ -1,0 +1,9 @@
+{
+    "source": "native-game-view",
+    "dataKind": "png",
+    "timingBasis": "unscaled",
+    "width": 1920,
+    "height": 1080,
+    "qualityLevel": "High Fidelity",
+    "commit": "01bac39ea66b746a6efc66ca284c3171290fa9f3"
+}

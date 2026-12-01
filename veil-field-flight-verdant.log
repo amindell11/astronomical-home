@@ -1,0 +1,23 @@
+# locale VerdantGiant; field 'AsteroidField' preset MediumField seed 12345 origin (0.00, 0.00); player Crimson(Clone) maxSpeed 28.0; start (0.00, 0.00)
+# survey 1621 rocks over 720x720 u; density 0.0031/u^2; preset MediumField (SurvivalTrialRun Veil row)
+# per slot: 0:Veil Splinter=192 1:Veil Fan=153 2:Veil Lobes=156 3:Veil Chunk=158 4:Veil Lobes=150 5:Veil Fan=166 6:Veil Saddle=158 7:Veil Boulder=153 8:Veil Wedge=164 9:Veil Boulder=171
+# per rock: Veil Splinter=192 Veil Fan=319 Veil Lobes=306 Veil Chunk=158 Veil Saddle=158 Veil Boulder=324 Veil Wedge=164
+# mass factor q0 0.50 q50 1.48 q100 2.50
+# equivalent radius q0 0.80 q10 1.24 q50 2.15 q90 3.40 q100 4.16
+# radius histogram [0.00,1.25)=169 [1.25,1.75)=315 [1.75,2.25)=401 [2.25,2.75)=373 [2.75,3.25)=151 [3.25,3.75)=164 [3.75,9.00)=48
+# rock Veil Splinter: unity mesh volume 11.01 centroid (0.00, 0.00, 0.00) bounds (6.97, 2.08, 2.59)
+# rock Veil Fan: unity mesh volume 11.99 centroid (0.00, 0.00, 0.00) bounds (5.74, 1.17, 5.57)
+# rock Veil Lobes: unity mesh volume 15.87 centroid (0.00, 0.00, 0.00) bounds (5.37, 2.70, 3.61)
+# rock Veil Chunk: unity mesh volume 37.61 centroid (0.00, 0.00, 0.00) bounds (6.04, 4.15, 4.34)
+# rock Veil Saddle: unity mesh volume 23.40 centroid (0.00, 0.00, 0.00) bounds (6.83, 2.55, 2.89)
+# rock Veil Boulder: unity mesh volume 16.50 centroid (0.00, 0.00, 0.00) bounds (3.53, 3.21, 3.28)
+# rock Veil Wedge: unity mesh volume 20.40 centroid (0.00, 0.00, 0.00) bounds (5.40, 3.49, 3.02)
+# windows 68x38 u: 1043 occupied, counts q10 3 q55 8 q92 15 max 28
+# leg 0 typical (8 rocks in a 68x38 window): centre (-260.00, -220.00) heading (0.97, 0.24) start (-304.82, -231.21) ortho 20.99
+# leg 0 frames 152 at D:\amind\git\agent-4\results\capture\frames\20261201-214018-451-veil-flight-verdant-leg0; ortho end 20.99; speed 15.3
+# visible at end of leg0: Veil Boulder x2 r 2.23,2.24; Veil Chunk x1 r 2.34; Veil Lobes x1 r 3.29
+# leg 1 dense (15 rocks in a 68x38 window): centre (-40.00, 160.00) heading (-0.29, 0.96) start (-26.72, 115.75) ortho 20.99
+# leg 1 frames 152 at D:\amind\git\agent-4\results\capture\frames\20261201-214049-005-veil-flight-verdant-leg1; ortho end 20.99; speed 15.3
+# visible at end of leg1: Veil Boulder x1 r 1.13; Veil Fan x1 r 3.01; Veil Lobes x1 r 4.13; Veil Saddle x1 r 2.51; Veil Splinter x2 r 1.40,1.61; Veil Wedge x1 r 2.02
+# ab revised frames 4 at D:\amind\git\agent-4\results\capture\frames\20261201-214122-625-veil-ab-verdant-revised
+# ab basic frames 4 at D:\amind\git\agent-4\results\capture\frames\20261201-214123-530-veil-ab-verdant-basic

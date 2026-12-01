@@ -1,0 +1,23 @@
+# locale CyanAurora; field 'AsteroidField' preset MediumField seed 12345 origin (0.00, 0.00); player Crimson(Clone) maxSpeed 28.0; start (0.00, 0.00)
+# survey 1635 rocks over 720x720 u; density 0.0032/u^2; preset MediumField (SurvivalTrialRun Veil row)
+# per slot: 0:Veil Splinter=188 1:Veil Fan=155 2:Veil Lobes=152 3:Veil Chunk=159 4:Veil Lobes=151 5:Veil Fan=172 6:Veil Saddle=161 7:Veil Boulder=155 8:Veil Wedge=167 9:Veil Boulder=175
+# per rock: Veil Splinter=188 Veil Fan=327 Veil Lobes=303 Veil Chunk=159 Veil Saddle=161 Veil Boulder=330 Veil Wedge=167
+# mass factor q0 0.50 q50 1.48 q100 2.50
+# equivalent radius q0 0.80 q10 1.24 q50 2.15 q90 3.40 q100 4.16
+# radius histogram [0.00,1.25)=169 [1.25,1.75)=316 [1.75,2.25)=403 [2.25,2.75)=376 [2.75,3.25)=158 [3.25,3.75)=167 [3.75,9.00)=46
+# rock Veil Splinter: unity mesh volume 11.01 centroid (0.00, 0.00, 0.00) bounds (6.97, 2.08, 2.59)
+# rock Veil Fan: unity mesh volume 11.99 centroid (0.00, 0.00, 0.00) bounds (5.74, 1.17, 5.57)
+# rock Veil Lobes: unity mesh volume 15.87 centroid (0.00, 0.00, 0.00) bounds (5.37, 2.70, 3.61)
+# rock Veil Chunk: unity mesh volume 37.61 centroid (0.00, 0.00, 0.00) bounds (6.04, 4.15, 4.34)
+# rock Veil Saddle: unity mesh volume 23.40 centroid (0.00, 0.00, 0.00) bounds (6.83, 2.55, 2.89)
+# rock Veil Boulder: unity mesh volume 16.50 centroid (0.00, 0.00, 0.00) bounds (3.53, 3.21, 3.28)
+# rock Veil Wedge: unity mesh volume 20.40 centroid (0.00, 0.00, 0.00) bounds (5.40, 3.49, 3.02)
+# windows 68x38 u: 1037 occupied, counts q10 4 q55 8 q92 15 max 28
+# leg 0 typical (8 rocks in a 68x38 window): centre (-100.00, -120.00) heading (0.97, 0.24) start (-144.82, -131.21) ortho 20.99
+# leg 0 frames 152 at D:\amind\git\agent-4\results\capture\frames\20261201-213806-995-veil-flight-cyan-leg0; ortho end 20.99; speed 15.3
+# visible at end of leg0: Veil Boulder x3 r 0.83,0.99,1.20; Veil Chunk x1 r 3.17; Veil Fan x2 r 1.72,2.35; Veil Lobes x2 r 1.91,2.47; Veil Saddle x2 r 2.42,2.48; Veil Splinter x4 r 1.05,1.21,1.46,1.54
+# leg 1 dense (15 rocks in a 68x38 window): centre (-20.00, -260.00) heading (-0.29, 0.96) start (-6.72, -304.25) ortho 20.99
+# leg 1 frames 152 at D:\amind\git\agent-4\results\capture\frames\20261201-213833-551-veil-flight-cyan-leg1; ortho end 20.99; speed 15.3
+# visible at end of leg1: Veil Boulder x3 r 0.82,1.18,2.24; Veil Chunk x1 r 3.33; Veil Fan x2 r 1.67,3.33; Veil Lobes x4 r 2.15,2.26,2.27,4.16; Veil Splinter x1 r 1.61; Veil Wedge x1 r 2.30
+# ab revised frames 4 at D:\amind\git\agent-4\results\capture\frames\20261201-213904-847-veil-ab-cyan-revised
+# ab basic frames 4 at D:\amind\git\agent-4\results\capture\frames\20261201-213905-723-veil-ab-cyan-basic
