@@ -140,12 +140,6 @@ namespace Substrate.Sessions
                  "without one; the layout must carry a giant rock element for it to appear.")]
         [Stat] public bool giantRock;
 
-        [Tooltip("Places the Listening Arc on the hunt's opening route: two solid cliff shoulders with a flyable gap " +
-                 "between them, a bank of Veil receivers in one cliff, and a tilted relay past the gap that the bank " +
-                 "pulses toward. Off for a sector without it; the layout must carry a Listening Arc element for it " +
-                 "to appear.")]
-        [Stat] public bool listeningArc;
-
         [Tooltip("Asteroid field preset, for a layout whose field names none of its own.")]
         public AsteroidFieldSettings field;
 

@@ -57,6 +57,58 @@ MonoBehaviour:
   clearanceRadius: 6
   placementAttempts: 4
   ambushSpawnAhead: 25
+--- !u!1 &1477400242702830999
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4399981635270384846}
+  - component: {fileID: 2785309938771821975}
+  m_Layer: 0
+  m_Name: ListeningArc
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4399981635270384846
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1477400242702830999}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 464567137062519928}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2785309938771821975
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1477400242702830999}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 557eed8f87c0f6649b5ae427e8cfbb82, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  activationToken: 
+  faction: {fileID: 11400000, guid: d2f3d0db478d4212936af9c856faf5c8, type: 2}
+  piece: {fileID: 8078490100912544223, guid: 6c41d4ae501f5074bb1bd77954499738, type: 3}
+  field: {fileID: 393807887964278560}
+  alongRoute: 0.35
+  fallbackDistance: 45
+  rimCircles: 16
+  moatWidth: 6
 --- !u!1 &4210092014597554681
 GameObject:
   m_ObjectHideFlags: 0
@@ -467,6 +519,7 @@ Transform:
   - {fileID: 1373608193289829419}
   - {fileID: 5095481330062612138}
   - {fileID: 1906144926231845551}
+  - {fileID: 4399981635270384846}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &9090061438643016835
@@ -487,6 +540,7 @@ MonoBehaviour:
   - {fileID: 1116166669378757183}
   - {fileID: 7436810692243587915}
   - {fileID: 403415796545529661}
+  - {fileID: 2785309938771821975}
   modules:
   - {fileID: 1227466035045939097}
   - {fileID: 8194898144890016393}
@@ -967,6 +1021,10 @@ PrefabInstance:
       propertyPath: giantRock
       value: 
       objectReference: {fileID: 403415796545529661}
+    - target: {fileID: 6137243209126494, guid: a4a07ada72adcc44ba51f616ad29384b, type: 3}
+      propertyPath: listeningArc
+      value: 
+      objectReference: {fileID: 2785309938771821975}
     - target: {fileID: 2199105733414487549, guid: a4a07ada72adcc44ba51f616ad29384b,
         type: 3}
       propertyPath: m_LocalPosition.x
