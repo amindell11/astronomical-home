@@ -62,7 +62,7 @@ namespace AI.Navigation.MPC
                 warmStart[i] = sequence[i];
 
             ConvertObstacles(scan, useObstacles, multiSphereObstacles);
-            CopySquadPlans(in squadScan);
+            CopySquadPlans(in squadScan, in cfg);
 
             var hasEnemyRollout = !math.isnan(enemyYaw) && enemyDynamics.mass > 0f;
             var enemyStateCount = 0;
@@ -367,24 +367,37 @@ namespace AI.Navigation.MPC
             };
         }
 
-        private void CopySquadPlans(in SquadPlanScan scan)
+        internal void CopySquadPlans(in SquadPlanScan scan, in Config cfg)
         {
-            if (scan.positions == null || scan.mateCount <= 0 || scan.horizon <= 0)
+            if (scan.mates == null || scan.mateCount <= 0 || cfg.horizon <= 0)
             {
                 lastSquadMateCount = 0;
                 lastSquadPlanHorizon = 0;
                 return;
             }
 
-            var stride = math.min(scan.horizon, Scout.MaxSquadHorizon);
+            var stride = math.min(cfg.horizon, Scout.MaxSquadHorizon);
             var maxMates = squadPlans.Length / math.max(stride, 1);
             var mates = math.min(scan.mateCount, maxMates);
             for (var m = 0; m < mates; m++)
             {
-                var srcRow = m * scan.horizon;
+                var mate = scan.mates[m];
                 var dstRow = m * stride;
-                for (var j = 0; j < stride; j++)
-                    squadPlans[dstRow + j] = scan.positions[srcRow + j];
+                if (mate.predictedStates is { Length: > 0 } states)
+                {
+                    var lastIdx = states.Length - 1;
+                    for (var j = 0; j < stride; j++)
+                        squadPlans[dstRow + j] = states[j <= lastIdx ? j : lastIdx].pos;
+                }
+                else
+                {
+                    var elapsed = 0f;
+                    for (var j = 0; j < stride; j++)
+                    {
+                        elapsed += cfg.StepDt(j);
+                        squadPlans[dstRow + j] = mate.pos + mate.vel * elapsed;
+                    }
+                }
             }
             lastSquadMateCount = mates;
             lastSquadPlanHorizon = stride;
@@ -412,6 +425,7 @@ namespace AI.Navigation.MPC
                             position = new float2(lobe.center.x, lobe.center.y),
                             radius = lobe.radius,
                             velocity = new float2(obs.velocity.x, obs.velocity.y),
+                            isAsteroid = obs.isAsteroid ? (byte)1 : (byte)0,
                         };
                     }
                 }
@@ -425,6 +439,7 @@ namespace AI.Navigation.MPC
                         radius = obs.radius,
                         velocity = new float2(obs.velocity.x, obs.velocity.y),
                         isFriendly = obs.isFriendly ? (byte)1 : (byte)0,
+                        isAsteroid = obs.isAsteroid ? (byte)1 : (byte)0,
                     };
                 }
             }

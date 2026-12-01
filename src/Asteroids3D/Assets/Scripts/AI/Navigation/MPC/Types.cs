@@ -112,18 +112,31 @@ namespace AI.Navigation.MPC
         }
     }
 
-    /// <summary>Zero-alloc view of friendly squadmates' 1-tick-lagged predicted planar trajectories.</summary>
+    /// <summary>Raw per-mate snapshot captured by Scout: either the mate's solved MPC states or its live planar kinematics.</summary>
+    public readonly struct SquadMatePlan
+    {
+        public readonly State[] predictedStates;
+        public readonly float2 pos;
+        public readonly float2 vel;
+
+        public SquadMatePlan(State[] predictedStates, float2 pos, float2 vel)
+        {
+            this.predictedStates = predictedStates;
+            this.pos = pos;
+            this.vel = vel;
+        }
+    }
+
+    /// <summary>Zero-alloc view of friendly squadmates captured by Scout; SolverBuffers materializes the solver's horizon grid.</summary>
     public readonly struct SquadPlanScan
     {
-        public readonly float2[] positions;
+        public readonly SquadMatePlan[] mates;
         public readonly int mateCount;
-        public readonly int horizon;
 
-        public SquadPlanScan(float2[] positions, int mateCount, int horizon)
+        public SquadPlanScan(SquadMatePlan[] mates, int mateCount)
         {
-            this.positions = positions;
+            this.mates = mates;
             this.mateCount = mateCount;
-            this.horizon = horizon;
         }
     }
 
@@ -135,6 +148,7 @@ namespace AI.Navigation.MPC
         public float radius;
         public float weight;
         public byte isFriendly;
+        public byte isAsteroid;
     }
 
     /// <summary>Read-only world data for cost evaluation; extend it to add inputs without changing Cost.Evaluate's signature or touching the Burst job.</summary>

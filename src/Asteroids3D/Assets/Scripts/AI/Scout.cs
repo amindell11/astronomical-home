@@ -55,10 +55,9 @@ namespace AI
         private readonly ShipId[] mergedShipIds = new ShipId[128];
         private readonly DetectedObstacle[] exemptScan = new DetectedObstacle[128];
         private readonly DetectedObstacle.PlaneCircle[] keepOuts = new DetectedObstacle.PlaneCircle[8];
-        private readonly float2[] squadPlanPositions = new float2[MaxSquadMates * MaxSquadHorizon];
+        private readonly SquadMatePlan[] squadMates = new SquadMatePlan[MaxSquadMates];
         private int mergedObstacleCount;
         private int squadMateCount;
-        private int squadPlanHorizon;
 
         public void Initialize(Transform origin, ShipId shipId, Dynamics shipDynamics,
             IShipRegistry registry, IObstacleField field, IWeaponContext weapons)
@@ -81,7 +80,6 @@ namespace AI
             HasNearbyCover = false;
             mergedObstacleCount = 0;
             squadMateCount = 0;
-            squadPlanHorizon = 0;
             obstacleScanner?.Clear();
         }
 
@@ -102,7 +100,6 @@ namespace AI
         {
             mergedObstacleCount = 0;
             squadMateCount = 0;
-            squadPlanHorizon = 0;
             AddKeepOuts();
 
             if (obstacleScanner != null)
@@ -112,7 +109,7 @@ namespace AI
                 for (var i = 0; i < srcCount && mergedObstacleCount < mergedObstacles.Length; i++)
                 {
                     mergedShipIds[mergedObstacleCount] = ShipId.Invalid;
-                    mergedObstacles[mergedObstacleCount++] = src[i];
+                    mergedObstacles[mergedObstacleCount++] = src[i].AsAsteroid();
                 }
             }
 
@@ -140,35 +137,18 @@ namespace AI
 
         internal void RecordSquadMatePlan(Ship ally)
         {
-            var slot = squadMateCount;
             var flight = ally.Flight as AIFlight;
             var states = flight && flight.Navigator && flight.Navigator.mpc is { HasPredictedStates: true }
                 ? flight.Navigator.mpc.PredictedStates
                 : null;
-            var stride = squadPlanHorizon > 0
-                ? squadPlanHorizon
-                : states is { Length: > 0 } ? Mathf.Min(states.Length, MaxSquadHorizon) : 17;
-            squadPlanHorizon = stride;
-
-            var rowOffset = slot * stride;
-            if (states is { Length: > 0 })
-            {
-                var lastIdx = states.Length - 1;
-                for (var j = 0; j < stride; j++)
-                    squadPlanPositions[rowOffset + j] = states[j <= lastIdx ? j : lastIdx].pos;
-            }
-            else
-            {
-                var kin = ally.Kinematics;
-                var p0 = new float2(kin.pos.x, kin.pos.y);
-                var v0 = new float2(kin.vel.x, kin.vel.y);
-                for (var j = 0; j < stride; j++)
-                    squadPlanPositions[rowOffset + j] = p0 + v0 * (j * 0.12f);
-            }
-            squadMateCount++;
+            var kin = ally.Kinematics;
+            squadMates[squadMateCount++] = new SquadMatePlan(
+                states,
+                new float2(kin.pos.x, kin.pos.y),
+                new float2(kin.vel.x, kin.vel.y));
         }
 
-        public SquadPlanScan SquadPlanScan => new(squadPlanPositions, squadMateCount, squadPlanHorizon);
+        public SquadPlanScan SquadPlanScan => new(squadMates, squadMateCount);
 
         // Written first: the solver truncates at its row cap, so rocks and ships drop before keep-outs.
         private void AddKeepOuts()

@@ -168,7 +168,7 @@ namespace AI.Navigation.MPC
                 for (var i = 0; i < input.obstacleCount; i++)
                 {
                     var obs = input.obstacles[i];
-                    if (obs.isFriendly != 0) continue;
+                    if (obs.isAsteroid == 0) continue;
 
                     var rockToShip = s.pos - obs.position;
                     var rockDistSq = math.lengthsq(rockToShip);

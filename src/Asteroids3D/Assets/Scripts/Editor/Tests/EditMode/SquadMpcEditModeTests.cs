@@ -101,15 +101,20 @@ namespace Tests.EditMode
             Assert.That(tail, Is.LessThan(0.05f));
 
             var cover = Cfg(cover: 1f, coverRim: 5.5f);
-            var rock = Rock(new float2(0f, 12f), 3f);
+            var rock = Rock(new float2(0f, 12f), 3f, isAsteroid: true);
             var sheltered = Squad(At(0f, 20.5f), cover, rocks: rock);
             var exposed = Squad(At(0f, 3.5f), cover, rocks: rock);
             Assert.That(sheltered, Is.EqualTo(0f).Within(1e-3f));
             Assert.That(exposed, Is.GreaterThan(0.9f));
 
+            var hostileOrKeepOut = Rock(new float2(0f, 12f), 3f, isAsteroid: false);
+            var nonAsteroidCover = Squad(At(0f, 20.5f), cover, rocks: hostileOrKeepOut);
+            Assert.That(nonAsteroidCover, Is.EqualTo(1f).Within(1e-4f),
+                "ships and weapon keep-outs must never count as asteroid cover");
+
             var wounded = Cfg(cover: 1f, coverRim: 5.5f, coverWounded: 2f);
-            var calm = Squad(At(0f, 3.5f), wounded, rocks: rock, hurt: 0f);
-            var hurt = Squad(At(0f, 3.5f), wounded, rocks: rock, hurt: 1f);
+            var calm = Squad(At(0f, 3.5f), wounded, rocks: Rock(new float2(0f, 12f), 3f, isAsteroid: true), hurt: 0f);
+            var hurt = Squad(At(0f, 3.5f), wounded, rocks: Rock(new float2(0f, 12f), 3f, isAsteroid: true), hurt: 1f);
             Assert.That(hurt, Is.GreaterThan(calm * 2f), "hurtFraction raises cover weight");
         }
 
@@ -196,12 +201,14 @@ namespace Tests.EditMode
                 recorder.RecordSquadMatePlan(ship);
                 var linear = recorder.SquadPlanScan;
                 Assert.AreEqual(1, linear.mateCount);
-                Assert.AreEqual(17, linear.horizon);
-                Assert.That(linear.positions[0].x, Is.EqualTo(4f).Within(1e-4f));
-                Assert.That(linear.positions[0].y, Is.EqualTo(2f).Within(1e-4f));
-                Assert.That(linear.positions[1].x, Is.EqualTo(4f + 3f * 0.12f).Within(1e-4f));
-                Assert.That(linear.positions[1].y, Is.EqualTo(2f + -1f * 0.12f).Within(1e-4f));
-                var linearStep = linear.positions[1];
+                Assert.IsNull(linear.mates[0].predictedStates);
+                Assert.That(linear.mates[0].pos.x, Is.EqualTo(4f).Within(1e-4f));
+                Assert.That(linear.mates[0].pos.y, Is.EqualTo(2f).Within(1e-4f));
+
+                var stretchCfg = new Config { dt = 0.1f, horizon = 6, horizonStretch = 2f };
+                var t0 = stretchCfg.StepDt(0);
+                var t1 = t0 + stretchCfg.StepDt(1);
+                var fallbackStep1 = new float2(4f + 3f * t1, 2f + -1f * t1);
 
                 nav.mpc.Plan(new MpcInputs
                 {
@@ -210,19 +217,27 @@ namespace Tests.EditMode
                     facingRad = float.NaN,
                     enemyYaw = float.NaN,
                     obstacleScan = new ObstacleScan(Array.Empty<DetectedObstacle>(), 0),
+                    squadPlans = linear,
                     enableObstacleAvoidance = false,
                 });
+                nav.mpc.Solver.CopySquadPlans(in linear, in stretchCfg);
+                Assert.That(nav.mpc.Solver.SquadPlans[0].x, Is.EqualTo(4f + 3f * t0).Within(1e-4f),
+                    "fallback step 0 sits at post-step time StepDt(0)");
+                Assert.That(nav.mpc.Solver.SquadPlans[1].x, Is.EqualTo(fallbackStep1.x).Within(1e-4f),
+                    "fallback step 1 advances along the solver's stretched StepDt grid");
+                Assert.That(nav.mpc.Solver.SquadPlans[1].y, Is.EqualTo(fallbackStep1.y).Within(1e-4f));
                 Assert.IsTrue(nav.mpc.HasPredictedStates);
 
                 recorder.ResetState();
                 recorder.RecordSquadMatePlan(ship);
                 var copied = recorder.SquadPlanScan;
                 var predicted = nav.mpc.PredictedStates;
-                Assert.AreEqual(predicted.Length, copied.horizon);
-                Assert.That(copied.positions[0].x, Is.EqualTo(predicted[0].pos.x).Within(1e-4f));
-                Assert.That(copied.positions[3].y, Is.EqualTo(predicted[3].pos.y).Within(1e-4f));
-                Assert.That(math.distance(copied.positions[1], linearStep), Is.GreaterThan(1e-3f),
-                    "a solved plan is not the tick-0 line");
+                Assert.AreSame(predicted, copied.mates[0].predictedStates);
+                nav.mpc.Solver.CopySquadPlans(in copied, in stretchCfg);
+                Assert.That(nav.mpc.Solver.SquadPlans[0].x, Is.EqualTo(predicted[0].pos.x).Within(1e-4f));
+                Assert.That(nav.mpc.Solver.SquadPlans[3].y, Is.EqualTo(predicted[3].pos.y).Within(1e-4f));
+                Assert.That(math.distance(nav.mpc.Solver.SquadPlans[1], fallbackStep1), Is.GreaterThan(1e-3f),
+                    "a solved plan is not the fallback kinematic line");
             }
             finally
             {
@@ -276,11 +291,16 @@ namespace Tests.EditMode
             return plans;
         }
 
-        private NativeArray<ObstacleData> Rock(float2 position, float radius)
+        private NativeArray<ObstacleData> Rock(float2 position, float radius, bool isAsteroid = true)
         {
             if (rocks.IsCreated) rocks.Dispose();
             rocks = new NativeArray<ObstacleData>(1, Allocator.Persistent);
-            rocks[0] = new ObstacleData { position = position, radius = radius };
+            rocks[0] = new ObstacleData
+            {
+                position = position,
+                radius = radius,
+                isAsteroid = isAsteroid ? (byte)1 : (byte)0,
+            };
             return rocks;
         }
 

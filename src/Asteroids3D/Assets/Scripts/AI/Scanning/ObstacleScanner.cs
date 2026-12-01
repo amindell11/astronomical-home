@@ -34,6 +34,9 @@ namespace AI.Scanning
         // True when this entry represents a friendly ship (drives wingman spacing and firing-lane clearance).
         public readonly bool isFriendly;
 
+        // True when this entry represents a physical asteroid (eligible for cover affinity; excludes ships and weapon keep-outs).
+        public readonly bool isAsteroid;
+
         // Remaining health fraction (0,1]; 1 for undamageable sources. RL obs consume it; solver inputs never read it.
         public readonly float healthPct;
 
@@ -51,6 +54,7 @@ namespace AI.Scanning
             radius = Mathf.Max(collider.bounds.extents.x, collider.bounds.extents.z);
             velocity = Vector2.zero;
             isFriendly = false;
+            isAsteroid = false;
             healthPct = 1f;
             source = null;
             lobe0 = default;
@@ -63,13 +67,14 @@ namespace AI.Scanning
         // position is the ship's transform, not necessarily a child collider's local origin,
         // and radius comes from ship settings rather than collider bounds.
         public DetectedObstacle(Vector3 worldPos, float radius, Collider collider, Vector2 velocity = default, float healthPct = 1f,
-            Asteroids.AsteroidController source = null, bool isFriendly = false)
+            Asteroids.AsteroidController source = null, bool isFriendly = false, bool isAsteroid = false)
         {
             this.collider = collider;
             position = GamePlane.WorldPointToPlane(worldPos);
             this.radius = radius;
             this.velocity = velocity;
             this.isFriendly = isFriendly;
+            this.isAsteroid = isAsteroid || source != null;
             this.healthPct = healthPct;
             this.source = source;
             lobe0 = default;
@@ -89,6 +94,7 @@ namespace AI.Scanning
             this.radius = radius;
             this.velocity = velocity;
             isFriendly = false;
+            isAsteroid = true;
             this.healthPct = healthPct;
             this.source = source;
             this.lobe0 = lobe0;
@@ -96,6 +102,14 @@ namespace AI.Scanning
             this.lobe2 = lobe2;
             this.lobeCount = Mathf.Clamp(lobeCount, 0, 3);
         }
+
+        internal DetectedObstacle AsAsteroid() => isAsteroid
+            ? this
+            : lobeCount > 0
+                ? new DetectedObstacle(GamePlane.PlanePointToWorld(position), radius, collider,
+                    lobe0, lobe1, lobe2, lobeCount, velocity, healthPct, source)
+                : new DetectedObstacle(GamePlane.PlanePointToWorld(position), radius, collider,
+                    velocity, healthPct, source, isFriendly: false, isAsteroid: true);
 
         public bool UsesLobes(bool multiSphereObstacles) => multiSphereObstacles && lobeCount > 0;
 
