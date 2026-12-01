@@ -96,6 +96,24 @@ namespace Tests.PlayMode.Companion
             voice.Initialize(moments, new[] { faction });
         }
 
+        private void SetShipSelectFeel(float chance, float gapSeconds)
+        {
+            using (var serialized = new SerializedObject(feel))
+            {
+                serialized.FindProperty("shipSelectLineChance").floatValue = chance;
+                serialized.FindProperty("shipSelectLineGapSeconds").floatValue = gapSeconds;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        private void BuildTwoShipLines() =>
+            BuildVoice(
+                (HangarShipSelected.SlotFor("Vanguard"), false, new[] { "Honest hull." }),
+                (HangarShipSelected.SlotFor("Crimson"), false, new[] { "Barely a ship." }));
+
+        private CommLine Bay() =>
+            CommLine.Create(hud.transform, TestAssets.Load<Font>(FontPath), null);
+
         [UnityTest]
         public IEnumerator SpeakNow_PutsTheHangarLineOnTheGivenCommLine()
         {
@@ -175,6 +193,105 @@ namespace Tests.PlayMode.Companion
 
             Assert.Throws<InvalidOperationException>(() => moments.Raise(new PlayerDied(1, DamageKind.Laser, "")));
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator OfferShipLine_SpeaksOnTheBay_AndASecondOfferForThatShipStaysSilentAfterTheBayIsCleared()
+        {
+            SetShipSelectFeel(1f, 0f);
+            BuildTwoShipLines();
+            var bay = Bay();
+            var moment = new HangarShipSelected("Vanguard");
+
+            Assert.IsTrue(voice.OfferShipLine(moment, bay));
+            yield return null;
+            Assert.IsTrue(bay.Speaking, "the bay's comm line speaks");
+            StringAssert.EndsWith("Honest hull.", bay.Line);
+
+            bay.Clear();
+            yield return null;
+            Assert.IsFalse(bay.Speaking, "test premise: the bay was cleared, so the visit gate is what refuses");
+            Assert.IsFalse(voice.OfferShipLine(moment, bay));
+            Assert.IsFalse(bay.Speaking);
+            Assert.AreEqual(string.Empty, bay.Line);
+        }
+
+        [UnityTest]
+        public IEnumerator OfferShipLine_AfterANewVisit_StaysSilentForALineAlreadyHeardThisSession()
+        {
+            SetShipSelectFeel(1f, 0f);
+            BuildTwoShipLines();
+            var bay = Bay();
+            var moment = new HangarShipSelected("Vanguard");
+            Assert.IsTrue(voice.OfferShipLine(moment, bay));
+            bay.Clear();
+            yield return null;
+            voice.BeginHangarVisit();
+
+            Assert.IsFalse(voice.OfferShipLine(moment, bay));
+            Assert.IsFalse(bay.Speaking);
+            Assert.AreEqual(string.Empty, bay.Line);
+        }
+
+        [UnityTest]
+        public IEnumerator OfferShipLine_WithChanceZero_StaysSilent()
+        {
+            SetShipSelectFeel(0f, 0f);
+            BuildTwoShipLines();
+            var bay = Bay();
+
+            Assert.IsFalse(voice.OfferShipLine(new HangarShipSelected("Vanguard"), bay));
+            yield return null;
+            Assert.IsFalse(bay.Speaking);
+            Assert.AreEqual(string.Empty, bay.Line);
+        }
+
+        [UnityTest]
+        public IEnumerator OfferShipLine_InsideTheGap_StaysSilentForTheNextShipAfterTheBayIsCleared()
+        {
+            SetShipSelectFeel(1f, 999f);
+            BuildTwoShipLines();
+            var bay = Bay();
+
+            Assert.IsTrue(voice.OfferShipLine(new HangarShipSelected("Vanguard"), bay));
+            bay.Clear();
+            yield return null;
+            Assert.IsFalse(voice.OfferShipLine(new HangarShipSelected("Crimson"), bay));
+            Assert.IsFalse(bay.Speaking);
+            Assert.AreEqual(string.Empty, bay.Line);
+        }
+
+        [UnityTest]
+        public IEnumerator OfferShipLine_WithNoGap_SpeaksTheNextShipAfterTheBayIsCleared()
+        {
+            SetShipSelectFeel(1f, 0f);
+            BuildTwoShipLines();
+            var bay = Bay();
+
+            Assert.IsTrue(voice.OfferShipLine(new HangarShipSelected("Vanguard"), bay));
+            bay.Clear();
+            yield return null;
+            Assert.IsTrue(voice.OfferShipLine(new HangarShipSelected("Crimson"), bay));
+            yield return null;
+            Assert.IsTrue(bay.Speaking);
+            StringAssert.EndsWith("Barely a ship.", bay.Line);
+        }
+
+        [UnityTest]
+        public IEnumerator OfferShipLine_WhileTheBayIsAlreadySpeaking_ReturnsFalse()
+        {
+            SetShipSelectFeel(1f, 0f);
+            BuildVoice(
+                (HangarOpened.TutorialSlot, true, new[] { "Bay's yours." }),
+                (HangarShipSelected.SlotFor("Vanguard"), false, new[] { "Honest hull." }),
+                (HangarShipSelected.SlotFor("Crimson"), false, new[] { "Barely a ship." }));
+            var bay = Bay();
+            voice.SpeakNow(new HangarOpened(), bay);
+            yield return null;
+
+            Assert.IsTrue(bay.Speaking, "test premise: a line is already up");
+            Assert.IsFalse(voice.OfferShipLine(new HangarShipSelected("Vanguard"), bay));
+            StringAssert.EndsWith("Bay's yours.", bay.Line);
         }
     }
 }

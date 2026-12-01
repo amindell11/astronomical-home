@@ -409,10 +409,44 @@ namespace Tests.PlayMode.Hangar
             yield return null;
 
             Assert.IsFalse(console.ChecklistShown);
+            Assert.IsTrue(console.CommLine.gameObject.activeInHierarchy, "the comm line is up without tutorial prompts");
+            var checklistGroup = console.CommLine.transform.parent.GetComponent<CanvasGroup>();
+            Assert.AreEqual(0f, checklistGroup.alpha, "the checklist stays hidden without tutorial prompts");
+            Assert.IsTrue(checklistGroup.gameObject.activeInHierarchy, "the checklist stays active so the comm line can show");
             Assert.IsFalse(console.GetComponentInChildren<HangarMainDisplayView>().Hinted);
             Assert.IsFalse(console.PrimaryDisplay.GetComponent<HangarWeaponDisplayView>().Hinted);
             yield return Elapsed(GreetWait);
             Assert.IsEmpty(greeted, "no tutorial, no greeting");
+        }
+
+        [UnityTest]
+        public IEnumerator SelectingAnEarnedShip_HandsItAndTheCommLineToTheCaller()
+        {
+            Ship introduced = null;
+            CommLine onto = null;
+            Open(_ => true, out var valis, introduceShip: (ship, line) =>
+            {
+                introduced = ship;
+                onto = line;
+            });
+            console.Selection.Step(1);
+
+            Assert.AreSame(valis, introduced);
+            Assert.AreSame(console.CommLine, onto);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator SelectingALockedShip_DoesNotIntroduceIt()
+        {
+            var introduced = 0;
+            Open(ship => ship.name == "Vanguard", out var valis, introduceShip: (_, _) => { introduced++; });
+            console.Selection.Step(1);
+
+            Assert.AreSame(valis, console.Selection.Ship, "test premise: the second ship is selected");
+            Assert.IsTrue(console.Selection.ShipLocked, "test premise: it is locked");
+            Assert.AreEqual(0, introduced);
+            yield return null;
         }
 
         private static IEnumerator Elapsed(float seconds)
@@ -425,7 +459,7 @@ namespace Tests.PlayMode.Hangar
             main.transform.Find("Canvas/Content/Layout/Description").GetComponent<Text>();
 
         private Ship Open(System.Func<Ship, bool> earned, out Ship second, bool tutorial = false,
-            System.Action<CommLine> greet = null)
+            System.Action<CommLine> greet = null, System.Action<Ship, CommLine> introduceShip = null)
         {
             var vanguard = AssetDatabase.LoadAssetAtPath<Ship>(VanguardPath);
             second = AssetDatabase.LoadAssetAtPath<Ship>(ValisPath);
@@ -435,7 +469,8 @@ namespace Tests.PlayMode.Hangar
             console = Object.Instantiate(AssetDatabase.LoadAssetAtPath<HangarConsole>(ConsolePath));
             knobRest = console.SelectorKnob.localRotation;
             launches = 0;
-            console.Show(offer, new ShipLoadout(vanguard, null, null), earned, tutorial, greet, () => launches++);
+            console.Show(offer, new ShipLoadout(vanguard, null, null), earned, tutorial, greet, introduceShip,
+                () => launches++);
             return vanguard;
         }
 
@@ -447,7 +482,7 @@ namespace Tests.PlayMode.Hangar
             System.Func<Ship, bool> earned = _ => true;
             if (onlyStarter) earned = ship => ship == catalog.starter;
             console.Show(catalog, new ShipLoadout(catalog.starter, null, null), earned, tutorial: false, greet: null,
-                () => launches++);
+                introduceShip: null, () => launches++);
             return catalog;
         }
 

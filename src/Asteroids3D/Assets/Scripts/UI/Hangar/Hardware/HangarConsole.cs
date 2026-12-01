@@ -22,8 +22,8 @@ namespace UI.Hangar.Hardware
     /// pending loadout, once. Each frame the console applies its light profile and hands its painted
     /// parts the light of its screens, hologram, Launch and overheads, which their shader sums per pixel.
     /// The six status lamps beside the screens carry no meaning; each blinks on Perlin noise in its own colour.
-    /// With tutorial prompts on, the windshield shows the bay's checklist, the bracketed screen names its keys,
-    /// and the caller is handed the bay's comm line once, shortly after the bay comes up.
+    /// With tutorial prompts on, the windshield shows the bay's checklist and the bracketed screen names its keys.
+    /// The caller is handed the bay's comm line whether or not tutorial prompts are on.
     /// </summary>
     public sealed class HangarConsole : MonoBehaviour
     {
@@ -50,6 +50,7 @@ namespace UI.Hangar.Hardware
         private const float StatusLampNoiseRowSpacing = .37f;
         private const float StatusLampNoiseRowOrigin = .5f;
         private const float GreetDelaySeconds = 1.5f;
+        private const float OpeningShipLineWaitSeconds = 20f;
         private const float CommLineBottom = 8f;
 
         [SerializeField] private Camera hardwareCamera;
@@ -108,6 +109,7 @@ namespace UI.Hangar.Hardware
         private HangarConsoleRaycaster raycaster;
         private HangarSelection selection;
         private Action onLaunch;
+        private Action<Ship, CommLine> introduceShip;
         private bool launching;
         private float launchPressedAt;
 
@@ -136,7 +138,7 @@ namespace UI.Hangar.Hardware
         internal bool KnobSettled => knob.Settled;
         internal bool InputLocked => launching;
         internal bool LaunchLegendLit => legendBlock.GetColor(ConstantEmissionId) == legendLit;
-        internal bool ChecklistShown => checklist.gameObject.activeSelf;
+        internal bool ChecklistShown => checklist.gameObject.activeInHierarchy && checklist.alpha > 0f;
         internal CommLine CommLine => commLine;
 
         private void Awake()
@@ -170,15 +172,18 @@ namespace UI.Hangar.Hardware
         }
 
         public void Show(ItemSubset offer, ShipLoadout loadout, Func<Ship, bool> earned, bool tutorial,
-            Action<CommLine> greet, Action launch)
+            Action<CommLine> greet, Action<Ship, CommLine> introduceShip, Action launch)
         {
             if (selection != null)
                 throw new InvalidOperationException("HangarConsole.Show was called twice.");
             onLaunch = launch;
-            checklist.gameObject.SetActive(tutorial);
+            this.introduceShip = introduceShip;
+            checklist.gameObject.SetActive(true);
+            checklist.alpha = tutorial ? 1f : 0f;
             selection = new HangarSelection(offer, loadout, earned);
             projector.Open(offer ? offer.ships : Array.Empty<Ship>(), loadout.Ship);
             selection.ShipChanged += projector.Select;
+            selection.ShipChanged += (ship, _) => OfferSelectedShip(ship);
             mainView.Bind(selection, tutorial);
             BindWeaponScreen(primaryView, HangarSlot.Weapon, primaryPreviousButton, primaryNextButton, tutorial);
             BindWeaponScreen(ordnanceView, HangarSlot.Ordnance, ordnancePreviousButton, ordnanceNextButton, tutorial);
@@ -196,6 +201,8 @@ namespace UI.Hangar.Hardware
             knob.Snap(Detent());
             ApplyLaunch();
             if (tutorial && greet != null) StartCoroutine(Greet(greet));
+            if (introduceShip != null && selection.Ship && !selection.ShipLocked)
+                StartCoroutine(IntroduceOpeningShip(selection.Ship));
         }
 
         public void Launch()
@@ -223,6 +230,12 @@ namespace UI.Hangar.Hardware
             nextKey.Pressed += () => selection.Step(slot, 1);
         }
 
+        private void OfferSelectedShip(Ship ship)
+        {
+            if (introduceShip == null || launching || selection.ShipLocked) return;
+            introduceShip(ship, commLine);
+        }
+
         private IEnumerator Greet(Action<CommLine> greet)
         {
             var started = Time.unscaledTime;
@@ -230,12 +243,29 @@ namespace UI.Hangar.Hardware
             if (!launching) greet(commLine);
         }
 
+        private IEnumerator IntroduceOpeningShip(Ship opening)
+        {
+            var started = Time.unscaledTime;
+            while (Time.unscaledTime - started < GreetDelaySeconds) yield return null;
+
+            var waited = Time.unscaledTime;
+            while (commLine.Speaking && Time.unscaledTime - waited < OpeningShipLineWaitSeconds)
+            {
+                if (launching || selection.Ship != opening) yield break;
+                yield return null;
+            }
+
+            if (launching || selection.Ship != opening || selection.ShipLocked) yield break;
+            introduceShip(opening, commLine);
+        }
+
         private IEnumerator HandOff()
         {
             var started = Time.unscaledTime;
+            var fadeFrom = checklist.alpha;
             while (Time.unscaledTime - started < HangarDisplay.PowerDownSeconds)
             {
-                checklist.alpha = 1f - (Time.unscaledTime - started) / HangarDisplay.PowerDownSeconds;
+                checklist.alpha = fadeFrom * (1f - (Time.unscaledTime - started) / HangarDisplay.PowerDownSeconds);
                 yield return null;
             }
             checklist.alpha = 0f;
