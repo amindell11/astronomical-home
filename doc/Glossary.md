@@ -747,6 +747,12 @@ Format: **term** — definition. *(authority)*
   not live noise, so it must stay static and zoom-free (`_NebulaSpeed` and
   `_NebulaZoomResponse` at 0; the locale wiring test pins both). `_Seed` picks
   the tile's cloud layout. *(`CloudBankTile`, #1048)*
+- **scenery** — a faction's draw-only flight background: seeded rock clusters
+  and placed wrecks below the flight plane, never a sky layer and never an
+  obstacle. The flight camera is orthographic, so depth reads only as the
+  share of camera travel a piece follows; pieces are re-placed per camera
+  before it renders. Headless runs draw none. *(`SectorScenery`,
+  `SceneryParallax`, `Faction.scenery`)*
 - **palette role** — one of base, primary, secondary or accent: the colours
   Blender exports in a flat background's sidecar `.json`. Scene-linear.
   *(FlatBackgroundSidecar)*
