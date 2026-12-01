@@ -537,8 +537,8 @@ namespace Tests.PlayMode.Preview
             yield return AsyncAssert.WaitUntil(() => arc.transform.childCount > 0 && arc.gameObject.activeInHierarchy,
                 30f, "the dealt sector has completed setup");
             var solidColliders = arc.Obstacles.Select(item => item.collider).Distinct().ToArray();
-            Assert.That(solidColliders.Any(c => c is SphereCollider), Is.True, "The relay registers with the asteroid field.");
-            Assert.That(solidColliders.Any(c => c is MeshCollider), Is.True, "The cliffs register with the asteroid field.");
+            Assert.That(solidColliders.OfType<SphereCollider>(), Is.Not.Empty, "The relay registers with the asteroid field.");
+            Assert.That(solidColliders.OfType<MeshCollider>(), Is.Not.Empty, "The cliffs register with the asteroid field.");
             Assert.That(solidColliders.All(c => c.GetComponent<GiantRockContact>()), Is.True);
         }
 
