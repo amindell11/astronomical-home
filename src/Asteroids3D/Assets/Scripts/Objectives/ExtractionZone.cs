@@ -11,7 +11,8 @@ namespace Objectives
     /// <summary>
     /// A trigger zone that reports the player inside only while armed; the extraction zone and the lull beacon
     /// both use it. Occupancy is a per-rigidbody level, so player identity and the blocker can arrive while
-    /// the player is already parked inside.
+    /// the player is already parked inside. <see cref="IsPlayerPresent"/> reads that occupancy alone, armed
+    /// or not and blocked or not, for a station that answers a fly-in while dark.
     /// </summary>
     [RequireComponent(typeof(Collider))]
     public class ExtractionZone : MonoBehaviour, IExtractionZone
@@ -38,6 +39,8 @@ namespace Objectives
                        (blocker.position - playerBody.position).sqrMagnitude > blockDistance * blockDistance;
             }
         }
+
+        public bool IsPlayerPresent => occupancy.Contains(playerBody);
 
         public void BindPlayer(Rigidbody playerBody) => this.playerBody = playerBody;
 

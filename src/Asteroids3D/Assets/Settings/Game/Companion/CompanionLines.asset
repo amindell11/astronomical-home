@@ -114,3 +114,31 @@ MonoBehaviour:
     speaker: 
     mustSay: 1
     oncePerRun: 0
+  - moment: repair-visit-complete
+    speaker: Repair crew
+    mustSay: 1
+    oncePerRun: 0
+  - moment: repair-wave-interrupted
+    speaker: Repair crew
+    mustSay: 1
+    oncePerRun: 0
+  - moment: repair-wave-closed
+    speaker: Repair crew
+    mustSay: 1
+    oncePerRun: 0
+  - moment: repair-last-plate
+    speaker: Repair crew
+    mustSay: 1
+    oncePerRun: 0
+  - moment: repair-arrived-empty
+    speaker: Repair crew
+    mustSay: 1
+    oncePerRun: 0
+  - moment: repair-returned-empty
+    speaker: Repair crew
+    mustSay: 1
+    oncePerRun: 0
+  - moment: repair-lingering-empty
+    speaker: Repair crew
+    mustSay: 1
+    oncePerRun: 0

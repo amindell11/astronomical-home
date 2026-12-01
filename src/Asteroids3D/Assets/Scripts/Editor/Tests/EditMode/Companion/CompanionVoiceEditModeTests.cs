@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text;
 using Game.Companion;
 using Game.Moments;
@@ -176,6 +177,41 @@ namespace Tests.EditMode.Companion
             Assert.IsTrue(alphaFirst || first == "Companion: beta 1", first);
             Assert.AreEqual(alphaFirst ? "Companion: beta 2" : "Companion: alpha 2", second);
             Assert.AreEqual(second, display.Line);
+        }
+
+        [Test]
+        public void HeardMoment_ShownOnTheCommLine_HearsHowLongItHolds()
+        {
+            BuildVoice(false, "Repair crew", CrewMoment.CrewSlot, true, false, "out of plates");
+            var moment = new CrewMoment();
+
+            moments.Raise(moment);
+
+            Assert.AreEqual("Repair crew: out of plates", display.Line);
+            Assert.AreEqual(feel.HoldFor("Repair crew: out of plates"), moment.HeardFor);
+        }
+
+        [Test]
+        public void HeardMoment_NoLongerDue_IsNeitherShownNorHeard()
+        {
+            BuildVoice(false, "Repair crew", CrewMoment.CrewSlot, true, false, "out of plates");
+            var moment = new CrewMoment { Due = false };
+
+            moments.Raise(moment);
+
+            Assert.AreNotEqual("Repair crew: out of plates", display.Line);
+            Assert.IsNull(moment.HeardFor);
+        }
+
+        private sealed class CrewMoment : IHeardMoment
+        {
+            public const string CrewSlot = "test-crew";
+            public bool Due = true;
+            public float? HeardFor;
+            public string Slot => CrewSlot;
+            public IReadOnlyDictionary<string, string> Facts { get; } = new Dictionary<string, string>();
+            public bool StillDue => Due;
+            public void Heard(float readSeconds) => HeardFor = readSeconds;
         }
     }
 }

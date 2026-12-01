@@ -464,6 +464,40 @@ namespace Tests.EditMode.Companion
             }
         }
 
+        [TestCase(RepairCallReason.VisitComplete, "repair-visit-complete", "RP7a",
+            "Hull's sound, pilot. You're clear to fly.")]
+        [TestCase(RepairCallReason.WaveInterrupted, "repair-wave-interrupted", "RP8a",
+            "Hostiles on scope. We're closing the cradle.")]
+        [TestCase(RepairCallReason.WaveClosed, "repair-wave-closed", "RP9a",
+            "Cradle's closed, pilot. We've still got hostiles out there.")]
+        [TestCase(RepairCallReason.LastPlate, "repair-last-plate", "RP10a",
+            "That was our last hull plate, pilot. You're patched as far as we can take you.")]
+        [TestCase(RepairCallReason.ArrivedEmpty, "repair-arrived-empty", "RP11a",
+            "We're out of plates, pilot. You'll have to try somewhere else.")]
+        [TestCase(RepairCallReason.ReturnedEmpty, "repair-returned-empty", "RP12a",
+            "Still dry, pilot. You took the last one.")]
+        [TestCase(RepairCallReason.LingeringEmpty, "repair-lingering-empty", "RP13a",
+            "Pilot, you can park there all day. We're still out of plates.")]
+        public void RepairCrewCalled_SpeaksItsReasonsSlot_AndTheShippedSheetCarriesItsOneCrewLine(
+            RepairCallReason reason, string slot, string id, string text)
+        {
+            var heardFor = -1f;
+            var call = new RepairCall(reason, () => true, seconds => heardFor = seconds);
+            var moment = new RepairCrewCalled(call, 2);
+            Assert.AreEqual(slot, moment.Slot);
+            Assert.AreEqual("2", moment.Facts["sector"]);
+            moment.Heard(4.5f);
+            Assert.AreEqual(4.5f, heardFor, "hearing the moment hears its call");
+
+            var sheet = AssetDatabase.LoadAssetAtPath<CompanionLineSheet>(SheetPath);
+            Assert.AreEqual("Repair crew", sheet.Find(slot).SpokenBy);
+            var picked = sheet.LoadLines().Pick(slot, moment.Facts, _ => 0, withReply: true, _ => false);
+            Assert.AreEqual(1, picked.Count, "one opener and no reply");
+            Assert.AreEqual(id, picked[0].Id);
+            Assert.AreEqual("Repair crew", picked[0].Speaker);
+            Assert.AreEqual(text, picked[0].Text);
+        }
+
         [Test]
         public void SectorMoments_Disposed_IgnoresTheWaveSignal()
         {
@@ -503,7 +537,8 @@ namespace Tests.EditMode.Companion
                          PatrolSpotted.SpottedSlot, AlarmRaised.AlarmSlot,
                          PatrolSilenced.SilencedSlot, CombatStarted.StartedSlot, EliteAnnounced.AnnouncedSlot,
                          EliteBeaten.BeatenSlot, ShipEarned.EarnedSlot,
-                     })
+                     }.Concat(((RepairCallReason[])Enum.GetValues(typeof(RepairCallReason)))
+                         .Select(RepairCrewCalled.SlotFor)))
                 Assert.DoesNotThrow(() => sheet.Find(moment), $"{moment} has a line slot");
         }
 
