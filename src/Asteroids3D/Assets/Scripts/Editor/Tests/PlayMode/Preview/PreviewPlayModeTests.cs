@@ -22,6 +22,7 @@ using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Elites;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Elements.Hunt;
+using Substrate.Sectors.Elements.Terrain;
 using Substrate.Sectors.Factions;
 using Substrate.Services.Locales;
 using Substrate.Services.Objectives;
@@ -514,6 +515,31 @@ namespace Tests.PlayMode.Preview
         {
             var commander = ship.Commander as AI.AICommander;
             return commander && commander.Brain as AI.Pilots.ArchetypeBrain && commander.Brain.CurrentTactic.HasValue;
+        }
+
+        [UnityTest]
+        [Timeout(180000)]
+        public IEnumerator VeilSector_LaunchFromHangarRegistersTheCliffsAndRelay()
+        {
+            var root = new GameObject("Veil flight test");
+            root.SetActive(false);
+            host = root.AddComponent<PreviewHost>();
+            host.entry = PreviewEntry.Combat;
+            host.gameHostPrefab = TestAssets.Load<GameHost>("Assets/Prefabs/Game/GameHost.prefab");
+            host.sessionProfile = new SessionProfile();
+            var rows = host.gameHostPrefab.sessionProfile.run.Sectors;
+            host.combatSector = Enumerable.Range(0, rows.Count).First(i => rows[i].faction.id == "veil");
+            root.SetActive(true);
+
+            var game = host.Playtest;
+            yield return LaunchFromHangar(game);
+            var arc = game.ActiveSector.GetComponentInChildren<ListeningArc>(true);
+            yield return AsyncAssert.WaitUntil(() => arc.transform.childCount > 0 && arc.gameObject.activeInHierarchy,
+                30f, "the dealt sector has completed setup");
+            var solidColliders = arc.Obstacles.Select(item => item.collider).Distinct().ToArray();
+            Assert.That(solidColliders.OfType<SphereCollider>(), Is.Not.Empty, "The relay registers with the asteroid field.");
+            Assert.That(solidColliders.OfType<MeshCollider>(), Is.Not.Empty, "The cliffs register with the asteroid field.");
+            Assert.That(solidColliders.All(c => c.GetComponent<GiantRockContact>()), Is.True);
         }
 
         [UnityTest]
