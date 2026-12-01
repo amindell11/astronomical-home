@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Balance;
 using Combat.Weapons;
+using Objectives;
 using Ships;
 using Ships.Command;
 using Ships.Loadout;
@@ -59,6 +60,11 @@ namespace Substrate.Sectors.Factions
         [Header("Stations")]
         [Tooltip("How the find stations in this faction's sectors are dressed: a dressed model for each kind and the palettes they roll.")]
         public StationDress stationDress;
+
+        [Header("Extraction")]
+        [Tooltip("Optional jump gate placed at its prefab pose under the sector on arrival. " +
+                 "It arms in place and launches along local +Y. Empty uses the sector's usual extraction zone.")]
+        public FixedJumpGate fixedJumpGate;
 
         [Header("Scenery")]
         [Tooltip("Background rocks and wrecks drawn below the flight plane in this faction's sectors, seeded by each sector's asteroid field. Unset → no scenery. Visual only: never an obstacle or target.")]

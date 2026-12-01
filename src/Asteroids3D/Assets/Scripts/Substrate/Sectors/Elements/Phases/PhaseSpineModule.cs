@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using AI.Scanning;
+using Asteroids.Fields.Core;
 using Objectives;
 using Objectives.Presentation;
 using Objectives.States;
@@ -17,15 +18,11 @@ using UnityEngine;
 namespace Substrate.Sectors.Elements.Phases
 {
     /// <summary>
-    /// A sector spine over its wave director's sector phases: survive them, then reach the extraction
-    /// zone, hidden until the table is done, then placed on a clear point away from the hero. A jump
-    /// request inside commits extraction. Shortly before a lull, a beacon opens the same way and stays
-    /// through that lull and a grace window after it: into the next phase, or into the elite fight for
-    /// the lull before the elite. Flying in claims it (<see cref="BeaconClaimed"/>); an unclaimed one
-    /// closes when its grace runs out or the next beacon opens. While the hunt runs, the HUD countdown
-    /// reads the hunt. The director, the hunt and the elite are held to observe, never commanded. With
-    /// an elite, a lull follows the last phase; the director summons the elite when that lull ends, and
-    /// extraction opens on the elite's death.
+    /// The wave director, hunt and elite supply the sector objective and its HUD countdown.
+    /// Extraction opens after the phases and any elite fight. A faction's fixed jump gate arms
+    /// where it stood from arrival. Other sectors place the exit near the hero when it opens.
+    /// A jump request inside commits extraction. Flying into a lull beacon claims it instead.
+    /// Each unclaimed beacon stays through the lull and its grace into the next phase or elite fight.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1051
     /// </summary>
     public class PhaseSpineModule : SectorModule
@@ -43,7 +40,7 @@ namespace Substrate.Sectors.Elements.Phases
         [Header("Zone placement")]
         [Tooltip("Plane distance from the hero the zone appears at when extraction opens.")]
         [SerializeField, Min(0f)] private float zoneDistance = 150f;
-        [Tooltip("A candidate point with an asteroid within this radius is passed over.")]
+        [Tooltip("Asteroid clearance in world units for exit and beacon placement. A fixed jump gate reserves this radius in the field layout.")]
         [SerializeField, Min(0f)] private float zoneClearance = 35f;
         [Tooltip("Random angles tried for a clear point; the last one tried is used when none is clear.")]
         [SerializeField, Min(1)] private int placementAttempts = 8;
@@ -63,6 +60,7 @@ namespace Substrate.Sectors.Elements.Phases
         private Ship hero;
         private IObstacleField field;
         private ExtractionJumpState extraction;
+        private FixedJumpGate fixedGate;
         private bool beaconsEnabled;
         private bool beaconOpen;
         // The last beacon's lull, kept after it closes so a claimed lull never reopens.
@@ -77,6 +75,10 @@ namespace Substrate.Sectors.Elements.Phases
         public IWaveSignal Waves => director;
 
         internal WaveDirector Director => director;
+
+        internal ExclusionVolume? FixedGateClearing => fixedGate
+            ? new ExclusionVolume { Center = GamePlane.WorldPointToPlane(fixedGate.transform.position), Radius = zoneClearance }
+            : null;
 
         public bool IsRival(ShipId ship) => director.IsRival(ship);
 
@@ -94,7 +96,6 @@ namespace Substrate.Sectors.Elements.Phases
 
             hero = ctx.Hero;
             field = ctx.Field;
-            extractionZone.BindPlayer(hero ? hero.Body : null);
             extractionZone.gameObject.SetActive(false);
             beaconZone.BindPlayer(hero ? hero.Body : null);
             beaconZone.gameObject.SetActive(false);
@@ -102,8 +103,18 @@ namespace Substrate.Sectors.Elements.Phases
             beaconLull = -1;
             beaconOpen = false;
             BeaconClaimed = false;
-            extraction = new ExtractionJumpState(extractionZone, hero,
-                () => RequestSectorEnd(SectorResult.Extracted(extractionZone.DepartureHeading)), OpenExtraction);
+            var zone = extractionZone;
+            var faction = ctx.Row?.faction;
+            if (faction && faction.fixedJumpGate)
+            {
+                fixedGate = faction.fixedJumpGate.Place(ctx.Sector.transform);
+                zone = fixedGate;
+            }
+            zone.BindPlayer(hero ? hero.Body : null);
+            zone.Disarm();
+            if (fixedGate) fixedGate.gameObject.SetActive(true);
+            extraction = new ExtractionJumpState(zone, hero,
+                () => RequestSectorEnd(SectorResult.Extracted(zone.DepartureHeading)), () => OpenExtraction(zone));
 
             var steps = new Dictionary<string, string>
             {
@@ -132,6 +143,13 @@ namespace Substrate.Sectors.Elements.Phases
         {
             ReleaseExtraction();
             if (extractionZone) extractionZone.Disarm();
+            if (fixedGate)
+            {
+                fixedGate.gameObject.SetActive(false);
+                if (Application.isPlaying) Destroy(fixedGate.gameObject);
+                else DestroyImmediate(fixedGate.gameObject);
+                fixedGate = null;
+            }
             beaconsEnabled = false;
             if (beaconOpen) CloseBeacon();
             spine?.Close();
@@ -259,13 +277,13 @@ namespace Substrate.Sectors.Elements.Phases
             seconds = 0f;
         }
 
-        private void OpenExtraction()
+        private void OpenExtraction(ExtractionZone zone)
         {
-            if (hero)
-                extractionZone.transform.position = ClearPointAround(GamePlane.WorldPointToPlane(hero.transform.position), zoneDistance);
-            extractionZone.gameObject.SetActive(true);
-            extractionZone.Arm();
-            spine.Target = extractionZone.transform;
+            if (zone == extractionZone && hero)
+                zone.transform.position = ClearPointAround(GamePlane.WorldPointToPlane(hero.transform.position), zoneDistance);
+            zone.gameObject.SetActive(true);
+            zone.Arm();
+            spine.Target = zone.transform;
         }
 
         private Vector3 ClearPointAround(Vector2 center, float distance)

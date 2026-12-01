@@ -67,4 +67,6 @@ MonoBehaviour:
     mod: {fileID: 8916139845929668984, guid: 11bb2fb628cd2fe4cb310f158b1e1d9b, type: 3}
     armory: {fileID: 6527111072709949979, guid: c34661f56e1ffd34c8ce870449a7a38d,
       type: 3}
+  fixedJumpGate: {fileID: 5126268243605585042, guid: c86abd06da9e66441a70ae5b93832b1a,
+    type: 3}
   scenery: {fileID: 11400000, guid: 17f7453a28cd9e74a8dca4fcfaf938bc, type: 2}

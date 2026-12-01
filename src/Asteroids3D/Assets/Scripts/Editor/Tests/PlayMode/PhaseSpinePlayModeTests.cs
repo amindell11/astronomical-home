@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEditor;
 using Objectives;
 using Objectives.Presentation;
 using Ships;
@@ -24,7 +25,6 @@ using Substrate.Sessions;
 
 namespace Tests.PlayMode
 {
-    /// <summary>A phased sector end to end: the director's phases run out, the extraction zone appears at its distance from the hero, and a non-player hero's jump request inside ends the sector extracted; a beacon opens ahead of a lull at its distance and flying in claims it. The lull before an elite opens one too, and it stays its grace past the table's end.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class PhaseSpinePlayModeTests : PlayModeWorldFixture
@@ -213,16 +213,19 @@ namespace Tests.PlayMode
 
         [UnityTest]
         [Timeout(600000)]
-        public IEnumerator ClosingLull_OpensABeacon_ThatOutlivesTheTable()
+        public IEnumerator ClosingLull_OpensABeacon_AndTheEliteArmsTheFixedJumpGate()
         {
             var player = SpawnKinematicShip(Vector2.zero);
             var sectorGO = TrackGO(new GameObject("ClosingLullSector"));
+            sectorGO.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
             var sector = sectorGO.AddComponent<Sector>();
+            var flight = JumpTestFlight.Fly(player);
 
             var crimson = TestAssets.LoadCrimsonPrefab();
             var pilot = TestAssets.LoadTestPilotMpc();
             var faction = TrackAsset(ScriptableObject.CreateInstance<Faction>());
             faction.id = "shoal";
+            faction.fixedJumpGate = AssetDatabase.LoadAssetAtPath<Faction>("Assets/Settings/Factions/Shoal.asset").fixedJumpGate;
             faction.signature = new FactionShip { ship = crimson, kit = crimson.Weapons.PrimaryMountPrefab, pilot = pilot };
             faction.minion = new FactionMinion
             {
@@ -257,7 +260,18 @@ namespace Tests.PlayMode
             sector.SetManifest(null, new SectorSpawner[] { director }, new SectorModule[] { sectorFaction, spine });
             sector.Initialize(_unitService, _objectives, true, default, player, row);
 
+            SectorResult? result = null;
+            ((ISector)sector).OnSectorComplete += value => result = value;
             yield return sector.Setup();
+            var landmark = sector.GetComponentInChildren<FixedJumpGate>();
+            Assert.IsNotNull(landmark);
+            var position = sector.transform.TransformPoint(faction.fixedJumpGate.transform.localPosition);
+            Assert.AreEqual(position, landmark.transform.position);
+            var visuals = new SerializedObject(landmark);
+            var dormant = (GameObject)visuals.FindProperty("dormant").objectReferenceValue;
+            var ready = (GameObject)visuals.FindProperty("ready").objectReferenceValue;
+            Assert.IsTrue(dormant.activeInHierarchy);
+            Assert.IsFalse(ready.activeInHierarchy);
             yield return WaitSeconds(() => beacon.gameObject.activeSelf, 5f);
             Assert.IsTrue(beacon.gameObject.activeSelf, "The closing lull opens a beacon.");
             Assert.IsFalse(spine.BeaconClaimed);
@@ -268,6 +282,24 @@ namespace Tests.PlayMode
 
             yield return WaitSeconds(() => !beacon.gameObject.activeSelf, 5f);
             Assert.IsFalse(beacon.gameObject.activeSelf, "The grace into the elite closes it.");
+
+            ShipTestFactory.MoveKinematicShip(player, position);
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(landmark.IsPlayerPresent);
+            Assert.IsFalse(landmark.IsPlayerInZone);
+            flight.RequestJump();
+            Assert.IsFalse(result.HasValue);
+
+            TestDamage.Kill(elite.Ship, player);
+            yield return WaitSeconds(() => _objectives.SpineStep == PhaseSpineModule.StepExtract, 2f);
+            Assert.AreEqual(landmark.transform, _objectives.SpineTarget);
+            Assert.AreEqual(position, landmark.transform.position);
+            Assert.IsFalse(dormant.activeInHierarchy);
+            Assert.IsTrue(ready.activeInHierarchy);
+            flight.RequestJump();
+            Assert.IsTrue(result.HasValue && result.Value.Success);
+            Assert.AreEqual(landmark.DepartureHeading, result.Value.DepartureHeading);
 
             yield return sector.Teardown();
         }

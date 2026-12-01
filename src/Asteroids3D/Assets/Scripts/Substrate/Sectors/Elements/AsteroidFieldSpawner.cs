@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Asteroids.Fields.Core;
+using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Elements.Scenery;
 using Substrate.Sectors.Elements.Stations;
 using Substrate.Sessions;
@@ -11,7 +12,7 @@ namespace Substrate.Sectors.Elements
 {
     /// <summary>
     /// The sector builds its field under an inactive holder before the field's Awake.
-    /// The field reads station clearings at Start, after station modules choose their positions.
+    /// The field reads its clearings at Start, after modules place stations and the fixed jump gate.
     /// Presented fields also draw the faction's scenery using their layout seed.
     /// </summary>
     public class AsteroidFieldSpawner : SectorSpawner, ISectorRowReader
@@ -46,7 +47,8 @@ namespace Substrate.Sectors.Elements
                 updating.SetAnchor(ctx.Hero ? ctx.Hero.transform : null);
                 // Declared even in spectator/headless runs so the layout is identical regardless of who is flying.
                 if (ctx.Sector) updating.SetStartPoint(ctx.Sector.StartPoint);
-                updating.SetExclusionVolumes(StationClearings);
+                var spine = ctx.Sector ? ctx.Sector.Module<PhaseSpineModule>() : null;
+                updating.SetExclusionVolumes(() => SectorClearings(spine));
                 RaiseScenery(ctx, updating);
             }
             yield break;
@@ -59,7 +61,7 @@ namespace Substrate.Sectors.Elements
                 updating.transform.position);
         }
 
-        private ExclusionVolume[] StationClearings()
+        private ExclusionVolume[] SectorClearings(PhaseSpineModule spine)
         {
             var volumes = new List<ExclusionVolume>();
             if (repairs)
@@ -71,6 +73,8 @@ namespace Substrate.Sectors.Elements
             if (armories)
                 foreach (var station in armories.Stations)
                     volumes.Add(Clearing(station.Position, armories.ClearRadius));
+            if (spine && spine.FixedGateClearing is { } gate)
+                volumes.Add(gate);
             return volumes.ToArray();
         }
 

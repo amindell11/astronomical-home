@@ -17,10 +17,12 @@ namespace Objectives
     [RequireComponent(typeof(Collider))]
     public class ExtractionZone : MonoBehaviour, IExtractionZone
     {
+        [Tooltip("Distance in world units within which the hostile blocks an armed zone.")]
         [SerializeField] private float blockDistance = 20f;
+        [Tooltip("Jump direction in degrees counterclockwise from game-plane up. Fixed jump gates use their own up axis.")]
         [SerializeField] private float departureHeading = 70f;
 
-        public float DepartureHeading => departureHeading;
+        public virtual float DepartureHeading => departureHeading;
 
         [Tooltip("Optional hostile whose proximity blocks extraction while the zone is armed (observation-only binding).")]
         [SerializeField] private Transform blocker;
@@ -44,9 +46,11 @@ namespace Objectives
 
         public void BindPlayer(Rigidbody playerBody) => this.playerBody = playerBody;
 
-        public void Arm() => armed = true;
+        public void Arm() => SetArmed(true);
 
-        public void Disarm() => armed = false;
+        public void Disarm() => SetArmed(false);
+
+        protected virtual void SetArmed(bool value) => armed = value;
 
 #if UNITY_EDITOR
         internal void Bind(Transform blocker) => this.blocker = blocker;
