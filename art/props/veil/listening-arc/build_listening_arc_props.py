@@ -9,8 +9,12 @@ Props, in Blender units (1 u = 1 Unity unit), +Z toward the game camera:
                      spine, sealed pods hung on cables, a glowing finial.
   Receiver Bank    - a row of leaning violet receiver blades on a rail with green
                      signal dashes, set into a cliff face.
+  Listening Cliff  - two fractured blue-slate shoulders either side of the gap, one convex
+                     block per object so each doubles as its own convex collider, with a low
+                     terrace on the far shoulder's relay face that seats the receiver bank.
 
-Material slots carry the names the Unity prefab remaps: Hull, Deep, Recess, Glow, Cable.
+Material slots carry the names the Unity prefab remaps: Hull, Deep, Recess, Glow, Cable, Slate,
+Slate Top, Slate Crack.
 """
 
 import math
@@ -227,6 +231,119 @@ def receiver_bank():
     join(parts, "Receiver Bank")
 
 
+SLATE = (0x1D / 255, 0x25 / 255, 0x3F / 255)
+SLATE_TOP = (0x37 / 255, 0x47 / 255, 0x72 / 255)
+SLATE_CRACK = (0x0B / 255, 0x0E / 255, 0x1C / 255)
+
+# Each block: (name, centre across, centre along, ridge angle deg, half length, half thickness, base, top, seed).
+# Across is the game's +X (gap at 0), along is +Y toward the relay, height is toward the camera; the play plane
+# is height 0, so a block whose base is above 0 is a stratum no ship meets and the AI never reports.
+CLIFF_BLOCKS = [
+    ("Near Block 1", -13.2, -0.8, 14, 6.4, 6.2, -6.0, 4.2, 11),
+    ("Near Block 2", -22.5, 1.6, 6, 7.2, 7.0, -6.0, 3.4, 12),
+    ("Near Block 3", -34.0, 2.4, -4, 7.0, 5.6, -6.0, 2.8, 13),
+    ("Near Block 4", -44.0, 3.6, 10, 4.6, 4.4, -6.0, 2.2, 14),
+    ("Near Spur", -30.0, 7.6, 22, 4.0, 2.4, -6.0, 2.0, 17),
+    ("Near Stratum 1", -12.0, -2.0, 18, 5.0, 4.4, 1.0, 6.8, 15),
+    ("Near Stratum 2", -21.0, 0.0, 4, 5.6, 4.6, 1.0, 5.6, 16),
+    ("Near Stratum 3", -33.0, 1.0, -8, 4.8, 3.6, 1.0, 4.6, 18),
+    ("Near Shard", -14.5, -3.6, 24, 3.0, 2.6, 4.0, 8.4, 19),
+    ("Far Block 1", 12.4, 0.6, -10, 6.4, 6.4, -6.0, 4.6, 21),
+    ("Far Block 2", 23.6, -1.8, -14, 7.4, 6.6, -6.0, 4.8, 22),
+    ("Far Terrace", 20.6, 4.9, -14, 9.4, 2.3, -6.0, 3.6, 23),
+    ("Far Lip", 22.6, 8.2, -14, 8.0, 1.3, -6.0, 4.4, 28),
+    ("Far Block 3", 35.8, -4.6, -6, 6.4, 6.0, -6.0, 3.4, 24),
+    ("Far Block 4", 45.4, -5.4, 8, 4.2, 4.6, -6.0, 2.4, 25),
+    ("Far Spur", 38.4, 1.2, -30, 3.6, 2.2, -6.0, 2.6, 29),
+    ("Far Stratum 1", 23.0, -3.6, -14, 6.4, 4.0, 1.0, 7.6, 26),
+    ("Far Stratum 2", 12.0, -0.6, -4, 5.0, 4.6, 1.0, 7.0, 27),
+    ("Far Stratum 3", 34.0, -6.0, -8, 5.0, 3.8, 1.0, 5.4, 30),
+    ("Far Shard", 22.0, -5.0, -18, 3.6, 2.6, 5.0, 9.6, 31),
+]
+
+
+def cliff_block(m, name, cx, cy, angle, half_len, half_thick, base, top, seed):
+    """A fractured slab: a sheared footprint pulled up into near-sheer walls, then sliced by a few slanted fracture
+    planes and hulled, so every face is a flat break. Blender X and Y are the game's negated, so the prefab's
+    upright import lands them."""
+    import bmesh
+    import random
+
+    rng = random.Random(seed)
+    a = math.radians(angle)
+    along = Vector((math.cos(a), math.sin(a)))
+    across = Vector((-math.sin(a), math.cos(a)))
+    tilt = Vector((rng.uniform(-0.1, 0.1), rng.uniform(-0.1, 0.1)))
+
+    def footprint(length, thick):
+        # A rectangle with most corners sheared off at random depths reads as a broken slab, not a pebble.
+        box_corners = [Vector((-length, -thick)), Vector((length, -thick)), Vector((length, thick)), Vector((-length, thick))]
+        ring = []
+        for i, corner in enumerate(box_corners):
+            prev, nxt = box_corners[i - 1], box_corners[(i + 1) % 4]
+            if rng.random() < 0.85:
+                ring.append(corner + (prev - corner) * rng.uniform(0.08, 0.38))
+                ring.append(corner + (nxt - corner) * rng.uniform(0.08, 0.38))
+            else:
+                ring.append(corner)
+        return [p + Vector((rng.uniform(-0.5, 0.5), rng.uniform(-0.3, 0.3))) for p in ring]
+
+    def world(p, height, tilted):
+        flat = Vector((cx, cy)) + along * p.x + across * p.y
+        h = height + (tilt.dot(along * p.x + across * p.y) if tilted else 0)
+        return Vector((-flat.x, -flat.y, h))
+
+    ring = footprint(half_len, half_thick)
+    shrink = rng.uniform(0.9, 0.97)
+    points = [world(p * 1.03, base, False) for p in ring]
+    points += [world(p * shrink, top + rng.uniform(-0.25, 0.25), True) for p in ring]
+
+    bm = bmesh.new()
+    for p in points:
+        bm.verts.new(p)
+    bmesh.ops.convex_hull(bm, input=bm.verts)
+    centre = world(Vector((0, 0)), top, True)
+    for _ in range(rng.randint(2, 3)):
+        # A fracture plane leaning outward-up, through a point under one rim, takes a slanted bite off that edge.
+        t = rng.uniform(0, 2 * math.pi)
+        out = Vector((math.cos(t) * half_len, math.sin(t) * half_thick)) * rng.uniform(0.55, 0.85)
+        anchor = world(out, top - rng.uniform(0.6, 2.2), True)
+        normal = (anchor - centre).normalized()
+        normal.z = rng.uniform(0.6, 1.4)
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=anchor,
+                               plane_no=normal.normalized(), clear_outer=True)
+    kept = [v.co.copy() for v in bm.verts]
+    bm.free()
+
+    mesh = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    for p in kept:
+        bm.verts.new(p)
+    bmesh.ops.convex_hull(bm, input=bm.verts)
+    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(4), verts=bm.verts, edges=bm.edges)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    for slot in ("Slate", "Slate Top", "Slate Crack"):
+        obj.data.materials.append(m[slot])
+    for poly in obj.data.polygons:
+        up = poly.normal.z
+        poly.material_index = 1 if up > 0.55 else (2 if up < -0.2 else 0)
+        poly.use_smooth = False
+    return obj
+
+
+def cliff():
+    m = {
+        "Slate": material("Slate", SLATE),
+        "Slate Top": material("Slate Top", SLATE_TOP),
+        "Slate Crack": material("Slate Crack", SLATE_CRACK),
+    }
+    for block in CLIFF_BLOCKS:
+        cliff_block(m, *block)
+
+
 def export(path):
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.fbx(filepath=path, use_selection=True, apply_unit_scale=True, apply_scale_options="FBX_SCALE_ALL",
@@ -236,7 +353,7 @@ def export(path):
 
 def main():
     out = sys.argv[sys.argv.index("--") + 1]
-    for build, name in ((relay, "Listening Relay"), (receiver_bank, "Receiver Bank")):
+    for build, name in ((relay, "Listening Relay"), (receiver_bank, "Receiver Bank"), (cliff, "Listening Cliff")):
         reset()
         build()
         export(f"{out}/{name}.fbx")
