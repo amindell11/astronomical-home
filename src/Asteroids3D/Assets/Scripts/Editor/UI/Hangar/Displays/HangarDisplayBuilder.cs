@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace UI.Hangar.Displays
 {
     /// <summary>
-    /// Builds the console's display rigs. Each layout is authored at a fixed design size,
+    /// Builds the console's display rigs. Each layout is authored at a design size,
     /// top-left origin, and fitted uniformly into that glass's content rectangle.
     /// </summary>
     public static class HangarDisplayBuilder
@@ -16,9 +16,7 @@ namespace UI.Hangar.Displays
         private const string TitleFontPath = "Assets/Visuals/Ui/Fonts/Orbitron-Medium.ttf";
         private const string NumberFontPath = "Assets/Visuals/Ui/Fonts/IBMPlexMono.ttf";
         private const int MainDesignWidth = 700;
-        private const int MainDesignHeight = 495;
-        private const int DetailDesignWidth = 594;
-        private const int DetailDesignHeight = 142;
+        private const int MainDesignHeight = 596;
         private const int WeaponDesignHeight = 296;
         private const int Segments = 12;
         private const float SegmentWidth = 9f;
@@ -44,20 +42,8 @@ namespace UI.Hangar.Displays
         {
             var display = Rig(parent, "MainDisplay", localPosition, resolution, feature, out var canvas);
             var view = display.gameObject.AddComponent<HangarMainDisplayView>();
-            LayoutMain(Fit(canvas, resolution, content, MainDesignWidth, MainDesignHeight), new SerializedObject(view));
-            return view;
-        }
-
-        public static HangarDetailDisplayView BuildDetail(Transform parent, Vector3 localPosition, Vector2Int resolution,
-            Rect content, Object feature)
-        {
-            var display = Rig(parent, "DetailDisplay", localPosition, resolution, feature, out var canvas);
-            LayoutDetail(Fit(canvas, resolution, content, DetailDesignWidth, DetailDesignHeight), out var title, out var body);
-            var view = display.gameObject.AddComponent<HangarDetailDisplayView>();
-            var data = new SerializedObject(view);
-            data.FindProperty("title").objectReferenceValue = title;
-            data.FindProperty("body").objectReferenceValue = body;
-            data.ApplyModifiedPropertiesWithoutUndo();
+            LayoutMain(Fit(canvas, resolution, content, MainDesignWidth, MainDesignHeight),
+                new SerializedObject(view));
             return view;
         }
 
@@ -137,7 +123,7 @@ namespace UI.Hangar.Displays
             var titles = Font(TitleFontPath);
             var numbers = Font(NumberFontPath);
 
-            var shipRect = new Rect(width * .5f - 160f, 4f, 320f, 376f);
+            var shipRect = new Rect(width * .5f - 158f, 4f, 316f, 390f);
             var shipObject = Box(layout, "Ship", shipRect).gameObject;
             var shipFace = shipObject.AddComponent<Image>();
             shipFace.color = Clear;
@@ -145,22 +131,28 @@ namespace UI.Hangar.Displays
             var shipButton = shipObject.AddComponent<Button>();
             shipButton.targetGraphic = shipFace;
             shipButton.transition = Selectable.Transition.None;
-            var shipBracket = Bracket(layout, "ShipBracket", shipRect);
+            var shipBracket = Bracket(layout, "ShipBracket", new Rect(194f, 140f, 312f, 253f));
 
-            var title = Text(layout, "Title", titles, 40, TextAnchor.MiddleCenter, Ink, new Rect(0f, 6f, width, 52f));
-            var lockTag = Text(layout, "LockTag", labels, 24, TextAnchor.MiddleCenter, Locked, new Rect(0f, 56f, width, 26f));
+            var title = Text(layout, "Title", titles, 40, TextAnchor.MiddleCenter, Ink, new Rect(160f, 6f, 380f, 52f));
+            var description = Text(layout, "Description", labels, 32, TextAnchor.UpperLeft, Description,
+                new Rect(20f, 56f, width - 40f, 82f));
+            description.lineSpacing = 1f;
+            description.supportRichText = false;
+            var lockTag = Text(layout, "LockTag", labels, 26, TextAnchor.MiddleCenter, Locked,
+                new Rect(194f, 356f, 312f, 32f));
             lockTag.text = "LOCKED";
-            var hint = Text(layout, "Hint", labels, 34, TextAnchor.MiddleCenter, Ink, new Rect(0f, 54f, width, 34f));
+            var hint = Text(layout, "Hint", labels, 30, TextAnchor.MiddleCenter, Ink,
+                new Rect(194f, 356f, 312f, 32f));
             hint.horizontalOverflow = HorizontalWrapMode.Overflow;
             hint.text = HintKeys + "  " + HintVerb;
             hint.gameObject.SetActive(false);
             lockTag.gameObject.SetActive(false);
 
-            const float silhouetteSize = 280f;
-            const float silhouetteY = 88f;
+            const float silhouetteSize = 210f;
+            const float silhouetteY = 144f;
             var silhouetteX = width * .5f - silhouetteSize * .5f;
             var bars = new Object[HangarStats.Count];
-            var rows = new[] { 84f, 180f, 276f };
+            var rows = new[] { 144f, 231f, 318f };
             var hullPoints = new[] { new Vector2(.21f, .23f), new Vector2(.175f, .51f), new Vector2(.21f, .775f) };
             for (var i = 0; i < HangarStats.Count; i++)
             {
@@ -169,12 +161,12 @@ namespace UI.Hangar.Displays
                 var y = rows[i % 3];
                 var x = right ? width - 28f - BarWidth : 28f;
                 var anchor = right ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
-                var row = Box(layout, stat.ToString(), new Rect(x, y, BarWidth, 96f));
-                var label = Text(row, "Label", labels, 28, anchor, Label, new Rect(0f, -2f, BarWidth, 30f));
+                var row = Box(layout, stat.ToString(), new Rect(x, y, BarWidth, 72f));
+                var label = Text(row, "Label", labels, 26, anchor, Label, new Rect(0f, -2f, BarWidth, 30f));
                 label.text = stat.ToString();
-                var number = Text(row, "Number", numbers, 36, anchor, Ink, new Rect(0f, 24f, BarWidth, 48f));
-                bars[i] = Bar(row, number, new Vector2(0f, 76f));
-                var barEnd = right ? new Vector2(x - 10f, y + 80f) : new Vector2(x + BarWidth + 10f, y + 80f);
+                var number = Text(row, "Number", numbers, 31, anchor, Ink, new Rect(0f, 23f, BarWidth, 39f));
+                bars[i] = Bar(row, number, new Vector2(0f, 63f));
+                var barEnd = right ? new Vector2(x - 10f, y + 67f) : new Vector2(x + BarWidth + 10f, y + 67f);
                 var hull = new Vector2(silhouetteX + hullPoints[i % 3].x * silhouetteSize,
                     silhouetteY + hullPoints[i % 3].y * silhouetteSize);
                 if (right) hull.x = width - hull.x;
@@ -186,25 +178,25 @@ namespace UI.Hangar.Displays
             silhouette.raycastTarget = false;
 
             const float ruleInset = 28f;
-            const float ruleTop = 378f;
-            const float ruleBottom = 468f;
+            const float ruleTop = 404f;
+            const float ruleBottom = 593f;
             const float ruleThickness = 2f;
             const float keystoneIconX = 48f;
-            const float keystoneIconY = 386f;
-            const float keystoneIconSize = 72f;
+            const float keystoneIconY = 411f;
+            const float keystoneIconSize = 60f;
             const float keystoneNameX = 140f;
-            const float keystoneNameY = 396f;
+            const float keystoneNameY = 416f;
             const float keystoneNameWidth = 360f;
             const float keystoneNameHeight = 52f;
             const int keystoneNameSize = 34;
             const float keystoneCooldownWidth = 200f;
-            const float keystoneCooldownY = 398f;
+            const float keystoneCooldownY = 419f;
             const float keystoneCooldownHeight = 48f;
             const int keystoneCooldownSize = 36;
-            Line(layout, "KeystoneTop", new Vector2(ruleInset, ruleTop), new Vector2(width - ruleInset, ruleTop),
-                ruleThickness, LeaderInk);
-            Line(layout, "KeystoneBottom", new Vector2(ruleInset, ruleBottom), new Vector2(width - ruleInset, ruleBottom),
-                ruleThickness, LeaderInk);
+            Line(layout, "KeystoneTop", new Vector2(ruleInset, ruleTop),
+                new Vector2(width - ruleInset, ruleTop), ruleThickness, LeaderInk);
+            Line(layout, "KeystoneBottom", new Vector2(ruleInset, ruleBottom),
+                new Vector2(width - ruleInset, ruleBottom), ruleThickness, LeaderInk);
             var keystoneIcon = Box(layout, "KeystoneIcon",
                 new Rect(keystoneIconX, keystoneIconY, keystoneIconSize, keystoneIconSize)).gameObject.AddComponent<Image>();
             keystoneIcon.color = Ink;
@@ -215,6 +207,9 @@ namespace UI.Hangar.Displays
             var keystoneCooldown = Text(layout, "KeystoneCooldown", numbers, keystoneCooldownSize, TextAnchor.MiddleRight,
                 Ink, new Rect(width - ruleInset - keystoneCooldownWidth, keystoneCooldownY, keystoneCooldownWidth,
                     keystoneCooldownHeight));
+            var keystoneDescription = Text(layout, "KeystoneDescription", labels, 32, TextAnchor.UpperLeft,
+                Description, new Rect(20f, 480f, width - 40f, 96f));
+            keystoneDescription.supportRichText = false;
 
             shipBracket.transform.SetAsLastSibling();
             var previousArrow = Arrow(layout, "ShipPrevious",
@@ -223,6 +218,7 @@ namespace UI.Hangar.Displays
                 new Rect(width * .5f + 192f, 4f, ArrowWidth, ArrowHeight), 1, false);
 
             view.FindProperty("title").objectReferenceValue = title;
+            view.FindProperty("description").objectReferenceValue = description;
             view.FindProperty("lockTag").objectReferenceValue = lockTag;
             view.FindProperty("silhouette").objectReferenceValue = silhouette;
             Assign(view.FindProperty("bars"), bars);
@@ -234,15 +230,8 @@ namespace UI.Hangar.Displays
             view.FindProperty("keystoneIcon").objectReferenceValue = keystoneIcon;
             view.FindProperty("keystoneName").objectReferenceValue = keystoneName;
             view.FindProperty("keystoneCooldown").objectReferenceValue = keystoneCooldown;
+            view.FindProperty("keystoneDescription").objectReferenceValue = keystoneDescription;
             view.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void LayoutDetail(RectTransform layout, out Text title, out Text body)
-        {
-            var width = (float)DetailDesignWidth;
-            title = Text(layout, "Title", Font(TitleFontPath), 30, TextAnchor.MiddleLeft, Ink, new Rect(18f, 12f, width - 36f, 40f));
-            body = Text(layout, "Body", Font(LabelFontPath), 26, TextAnchor.UpperLeft, Label, new Rect(18f, 54f, width - 36f, 72f));
-            body.lineSpacing = 1.05f;
         }
 
         private static void LayoutWeapon(RectTransform layout, float width, SerializedObject view, HangarSlot slot,

@@ -726,6 +726,16 @@ PrefabInstance:
       propertyPath: maxHealth
       value: 100
       objectReference: {fileID: 0}
+    - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
+        type: 3}
+      propertyPath: hangarDescription
+      value: A steady all-rounder that answers to no faction.
+      objectReference: {fileID: 0}
+    - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
+        type: 3}
+      propertyPath: hangarKeystoneDescription
+      value: Dash lunges the ship ahead, briefly untouchable.
+      objectReference: {fileID: 0}
     - target: {fileID: 7501917339619365639, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}
       propertyPath: m_LocalPosition.x

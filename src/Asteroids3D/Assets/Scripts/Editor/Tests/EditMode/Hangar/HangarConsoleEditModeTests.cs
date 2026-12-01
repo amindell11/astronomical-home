@@ -18,19 +18,19 @@ namespace Tests.EditMode.Hangar
             var console = AssetDatabase.LoadAssetAtPath<HangarConsole>(PrefabPath);
             var parts = new[]
             {
-                console.MainScreenGlass.transform, console.DetailScreenGlass.transform,
-                console.PrimaryScreenGlass.transform, console.OrdnanceScreenGlass.transform,
+                console.MainScreenGlass.transform, console.PrimaryScreenGlass.transform,
+                console.OrdnanceScreenGlass.transform,
                 console.SelectorKnob, console.PreviousButton, console.NextButton,
                 console.LaunchButton, console.PrimaryPreviousButton, console.PrimaryNextButton,
                 console.OrdnancePreviousButton, console.OrdnanceNextButton, console.ProjectorLens.transform
             };
             Assert.That(parts.Select(part => part.name), Is.EquivalentTo(new[]
             {
-                "MainScreenGlass", "DetailScreenGlass", "PrimaryScreenGlass", "OrdnanceScreenGlass",
+                "MainScreenGlass", "PrimaryScreenGlass", "OrdnanceScreenGlass",
                 "SelectorKnob", "PreviousButton", "NextButton", "LaunchButton", "PrimaryPreviousButton",
                 "PrimaryNextButton", "OrdnancePreviousButton", "OrdnanceNextButton", "ProjectorLens"
             }));
-            Assert.That(parts.Distinct().Count(), Is.EqualTo(13));
+            Assert.That(parts.Distinct().Count(), Is.EqualTo(12));
             foreach (var part in parts)
             {
                 Assert.That(Vector3.Distance(part.lossyScale, Vector3.one), Is.LessThan(.001f), part.name);
@@ -119,8 +119,8 @@ namespace Tests.EditMode.Hangar
             var data = new SerializedObject(console);
             foreach (var name in new[]
                      {
-                         "mainDisplay", "detailDisplay", "primaryDisplay", "ordnanceDisplay",
-                         "mainView", "detailView", "primaryView", "ordnanceView", "displayProfile", "lightProfile",
+                         "mainDisplay", "primaryDisplay", "ordnanceDisplay",
+                         "mainView", "primaryView", "ordnanceView", "displayProfile", "lightProfile",
                          "launchSurface",
                          "selectorKnob", "knob", "previousButton", "nextButton", "launchButton", "launchLegend",
                          "primaryPreviousButton", "primaryNextButton", "ordnancePreviousButton", "ordnanceNextButton"
@@ -128,7 +128,7 @@ namespace Tests.EditMode.Hangar
                 Assert.IsTrue(data.FindProperty(name).objectReferenceValue, name);
             Assert.IsTrue(console.GetComponent<HangarConsoleRaycaster>(), "the console raycasts its own pointers");
             Assert.That(console.GetComponentsInChildren<HangarControl>(true), Has.Length.EqualTo(8));
-            Assert.That(console.GetComponentsInChildren<HangarDisplay>(true), Has.Length.EqualTo(4));
+            Assert.That(console.GetComponentsInChildren<HangarDisplay>(true), Has.Length.EqualTo(3));
             foreach (var display in console.GetComponentsInChildren<HangarDisplay>(true))
                 Assert.IsNull(display.Canvas.GetComponent<UnityEngine.UI.GraphicRaycaster>(), display.name);
         }
@@ -196,8 +196,7 @@ namespace Tests.EditMode.Hangar
             var console = AssetDatabase.LoadAssetAtPath<HangarConsole>(PrefabPath);
             foreach (var glass in new[]
                      {
-                         console.MainScreenGlass, console.DetailScreenGlass, console.PrimaryScreenGlass,
-                         console.OrdnanceScreenGlass
+                         console.MainScreenGlass, console.PrimaryScreenGlass, console.OrdnanceScreenGlass
                      })
             {
                 var mesh = glass.GetComponent<MeshFilter>().sharedMesh;
@@ -220,7 +219,6 @@ namespace Tests.EditMode.Hangar
             foreach (var (glass, display) in new[]
                      {
                          (console.MainScreenGlass, console.MainDisplay),
-                         (console.DetailScreenGlass, console.DetailDisplay),
                          (console.PrimaryScreenGlass, console.PrimaryDisplay),
                          (console.OrdnanceScreenGlass, console.OrdnanceDisplay)
                      })
@@ -250,8 +248,7 @@ namespace Tests.EditMode.Hangar
                 var planes = GeometryUtility.CalculateFrustumPlanes(instance.HardwareCamera);
                 foreach (var display in new[]
                          {
-                             instance.MainDisplay, instance.DetailDisplay, instance.PrimaryDisplay,
-                             instance.OrdnanceDisplay
+                             instance.MainDisplay, instance.PrimaryDisplay, instance.OrdnanceDisplay
                          })
                 {
                     var corners = new Vector3[4];
@@ -291,7 +288,7 @@ namespace Tests.EditMode.Hangar
             var console = AssetDatabase.LoadAssetAtPath<HangarConsole>(PrefabPath);
             foreach (var display in new[]
                      {
-                         console.MainDisplay, console.DetailDisplay, console.PrimaryDisplay, console.OrdnanceDisplay
+                         console.MainDisplay, console.PrimaryDisplay, console.OrdnanceDisplay
                      })
             {
                 var content = display.Canvas.transform.Find("Content") as RectTransform;

@@ -1,19 +1,11 @@
 using System;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
-using Ships;
 
 namespace UI.Hangar.Displays
 {
     public static class HangarDescriptions
     {
-        public const string Separator = " · ";
-
-        public static string Describe(Ship ship) =>
-            $"Hull {ship.maxHealth:0}{Separator}Mass {ship.mass:0}{Separator}Bank {ship.maxBankAngle:0}°\n" +
-            $"{ship.Engine.DisplayName}{Separator}{(ship.Shield ? ship.Shield.DisplayName : "No shield")}{Separator}" +
-            $"{ship.KeystonePrefab.DisplayName} {ship.KeystonePrefab.Cooldown:0.#} s";
-
         // Reads offered prefab assets, where Awake never runs: every weapon property used must be serialized state.
         public static (string number, string caption) Damage(WeaponComponent weapon)
         {

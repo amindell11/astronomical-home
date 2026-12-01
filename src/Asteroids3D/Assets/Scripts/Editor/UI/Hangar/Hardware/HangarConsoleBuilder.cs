@@ -79,14 +79,12 @@ namespace UI.Hangar.Hardware
                 var paint = Material("ConsolePaint", "ConsolePaint", "ConsoleEmission");
                 paint.SetColor("_Starlight", new Color(.18f, .20f, .24f).gamma);
                 var main = Glass("MainScreenGlass");
-                var detail = Glass("DetailScreenGlass");
                 var primary = Glass("PrimaryScreenGlass");
                 var ordnance = Glass("OrdnanceScreenGlass");
                 var parts = model.GetComponentsInChildren<MeshRenderer>().ToDictionary(renderer => renderer.name);
                 var glassMaterials = new Dictionary<string, Material>
                 {
                     { "MainScreenGlass", main },
-                    { "DetailScreenGlass", detail },
                     { "PrimaryScreenGlass", primary },
                     { "OrdnanceScreenGlass", ordnance },
                 };
@@ -159,8 +157,6 @@ namespace UI.Hangar.Hardware
                 var feature = CanopyFeature();
                 var mainView = HangarDisplayBuilder.BuildMain(root.transform, new Vector3(0f, -300f, 0f),
                     Resolution(manifest, "MainScreenGlass"), Content(manifest, "MainScreenGlass"), feature);
-                var detailView = HangarDisplayBuilder.BuildDetail(root.transform, new Vector3(200f, -300f, 0f),
-                    Resolution(manifest, "DetailScreenGlass"), Content(manifest, "DetailScreenGlass"), feature);
                 var primaryView = HangarDisplayBuilder.BuildWeapon(root.transform, "PrimaryDisplay",
                     new Vector3(400f, -300f, 0f), Resolution(manifest, "PrimaryScreenGlass"),
                     Content(manifest, "PrimaryScreenGlass"), feature, HangarSlot.Weapon, "PRIMARY");
@@ -168,7 +164,6 @@ namespace UI.Hangar.Hardware
                     new Vector3(600f, -300f, 0f), Resolution(manifest, "OrdnanceScreenGlass"),
                     Content(manifest, "OrdnanceScreenGlass"), feature, HangarSlot.Ordnance, "ORDNANCE");
                 PlaceLight(mainView.GetComponent<HangarDisplay>(), 1.4f, 8f);
-                PlaceLight(detailView.GetComponent<HangarDisplay>(), .5f, 5f);
                 PlaceLight(primaryView.GetComponent<HangarDisplay>(), .5f, 4f);
                 PlaceLight(ordnanceView.GetComponent<HangarDisplay>(), .5f, 4f);
                 var knobAxis = AuthoredUp(parts["SelectorKnob"]);
@@ -212,7 +207,7 @@ namespace UI.Hangar.Hardware
                 data.FindProperty("referenceVerticalFov").floatValue = authored.verticalFieldOfView;
                 foreach (var name in new[]
                          {
-                             "MainScreenGlass", "DetailScreenGlass", "PrimaryScreenGlass", "OrdnanceScreenGlass",
+                             "MainScreenGlass", "PrimaryScreenGlass", "OrdnanceScreenGlass",
                              "ProjectorLens"
                          })
                     data.FindProperty(char.ToLowerInvariant(name[0]) + name.Substring(1)).objectReferenceValue = parts[name];
@@ -233,11 +228,9 @@ namespace UI.Hangar.Hardware
                     AssetDatabase.GUIDToAssetPath(CanopyTextMaterialGuid));
                 data.FindProperty("projector").objectReferenceValue = projectorObject.GetComponent<HangarHologramProjector>();
                 data.FindProperty("mainDisplay").objectReferenceValue = mainView.GetComponent<HangarDisplay>();
-                data.FindProperty("detailDisplay").objectReferenceValue = detailView.GetComponent<HangarDisplay>();
                 data.FindProperty("primaryDisplay").objectReferenceValue = primaryView.GetComponent<HangarDisplay>();
                 data.FindProperty("ordnanceDisplay").objectReferenceValue = ordnanceView.GetComponent<HangarDisplay>();
                 data.FindProperty("mainView").objectReferenceValue = mainView;
-                data.FindProperty("detailView").objectReferenceValue = detailView;
                 data.FindProperty("primaryView").objectReferenceValue = primaryView;
                 data.FindProperty("ordnanceView").objectReferenceValue = ordnanceView;
                 data.FindProperty("displayProfile").objectReferenceValue = DisplayProfile();

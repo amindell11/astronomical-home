@@ -37,7 +37,7 @@ for role,color in colors.items():
     draw.rounded_rectangle((1940,y,1972,y+30),radius=4,fill='#'+color)
     draw.text((1984,y-2),f'{number:02d}  {role}',font=small,fill='white')
 locations = {
-    'ConsoleBody':(950,170),'MainScreenGlass':(235,380),'DetailScreenGlass':(270,480),
+    'ConsoleBody':(950,170),'MainScreenGlass':(235,380),
     'PrimaryScreenGlass':(1665,365),'OrdnanceScreenGlass':(1650,475),
     'SelectorKnob':(1240,655),'PreviousButton':(540,680),'PreviousLegend':(590,745),
     'NextButton':(675,680),'NextLegend':(710,745),'LaunchButton':(850,760),
