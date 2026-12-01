@@ -7,9 +7,7 @@ using Utils;
 namespace Substrate.Sectors.Elements.Scenery
 {
     /// <summary>
-    /// A faction's flight background: seeded rock clusters around author-placed centers and hand-placed wreck
-    /// silhouettes, each at a depth below the flight plane. It is only drawn, through <see cref="SceneryParallax"/>.
-    /// It never touches the asteroid field, obstacle queries or targeting. A faction opts in by naming one.
+    /// The field seed distributes rocks around authored cluster centers. Wreck placements stay fixed across seeds.
     /// </summary>
     [CreateAssetMenu(fileName = "Scenery", menuName = "Sector/Scenery")]
     public class SectorScenery : ScriptableObject
@@ -32,8 +30,8 @@ namespace Substrate.Sectors.Elements.Scenery
         [Tooltip("Tint and haze for one locale's sectors, replacing the pair above there. A locale not listed uses the pair above.")]
         public LocaleTint[] localeTints = Array.Empty<LocaleTint>();
 
-        [Tooltip("The flight camera's orthographic size at which pieces show at their authored size (7, the camera's authored zoom). Zooming out from it shrinks deep pieces less than near ones.")]
-        [Min(0.01f)] public float zoomReference = 7f;
+        [Tooltip("Orthographic half-height in world units at which pieces appear at their authored size. Use the flight camera's base zoom. Farther pieces shrink less when it zooms out.")]
+        [Min(0.01f)] public float zoomReference = 15f;
 
         [Tooltip("Rock groups placed around fixed centers; the sector's seed picks each rock's sprite, offset, size and roll.")]
         public RockCluster[] clusters = Array.Empty<RockCluster>();
@@ -41,7 +39,6 @@ namespace Substrate.Sectors.Elements.Scenery
         [Tooltip("Wreck silhouettes placed exactly where authored, the same in every run.")]
         public Wreck[] wrecks = Array.Empty<Wreck>();
 
-        /// <summary>Every piece for this seed and locale; the same inputs always give the same pieces.</summary>
         public SceneryPiece[] Lay(int seed, LocaleSky locale)
         {
             var (near, far) = ColoursFor(locale);
@@ -49,8 +46,11 @@ namespace Substrate.Sectors.Elements.Scenery
             for (var c = 0; c < clusters.Length; c++)
             {
                 var cluster = clusters[c];
-                if (cluster.count > 0 && rocks.Length == 0)
+                if (cluster.count == 0) continue;
+                if (rocks.Length == 0)
                     throw new InvalidOperationException($"Scenery '{name}' lists rock clusters and no rock sprites.");
+                if (cluster.size.x <= 0f || cluster.size.y < cluster.size.x)
+                    throw new InvalidOperationException($"Scenery '{name}' cluster {c} needs a positive size range ordered smallest to largest.");
                 var random = new DeterministicRandom(DeterministicRandom.Hash(seed, c, 0x5CE7E));
                 for (var r = 0; r < cluster.count; r++)
                 {
@@ -94,23 +94,23 @@ namespace Substrate.Sectors.Elements.Scenery
         [Tooltip("Middle of the group, in plane units from the asteroid field's origin.")]
         public Vector2 center;
 
-        [Tooltip("Rocks land anywhere within this distance of the center, in plane units. Larger spreads the group out; 8 to 14 reads as one group.")]
+        [Tooltip("Maximum distance in plane units from the cluster center. A larger radius spreads the same rocks farther apart.")]
         [Min(0f)] public float radius;
 
-        [Tooltip("How many rocks the group holds. Keep it sparse (5 to 9) so playable rocks stay the focus.")]
+        [Tooltip("Number of background rocks this group scatters inside its radius. Lower counts leave more open sky.")]
         [Min(0)] public int count;
 
         [Tooltip("Share of the camera's travel the group follows, 0 to 0.95: 0 moves like the playable rocks, 0.9 barely moves on screen. Also sets how far its colour fades toward haze. Each rock varies it by up to 0.05.")]
         [Range(0f, 0.95f)] public float depth;
 
-        [Tooltip("Smallest and largest rock, as the length of its longest side in world units at the reference zoom. Playable rocks are roughly 1 to 4.")]
+        [Tooltip("Smallest and largest rock, measured along its longest side in world units at reference zoom. Set both to the same positive value for a fixed size.")]
         public Vector2 size;
     }
 
     [Serializable]
     public struct Wreck
     {
-        [Tooltip("The wreck silhouette.")]
+        [Tooltip("Silhouette drawn at this placement. Its proportions are preserved when scaled to the chosen size.")]
         public Sprite sprite;
 
         [Tooltip("Where the wreck sits, in plane units from the asteroid field's origin, at the camera's rest.")]
@@ -129,6 +129,7 @@ namespace Substrate.Sectors.Elements.Scenery
     [Serializable]
     public struct LocaleTint
     {
+        [Tooltip("Locale prefab whose sky uses this tint and haze in the sector.")]
         public LocaleSky locale;
 
         [Tooltip("Colour a piece at depth 0 is multiplied by in this locale's sectors.")]
@@ -141,7 +142,6 @@ namespace Substrate.Sectors.Elements.Scenery
     public readonly struct SceneryPiece
     {
         public readonly Sprite Sprite;
-        /// <summary>Plane position relative to the field origin while the camera sits on that origin at the reference zoom.</summary>
         public readonly Vector2 Position;
         public readonly float Depth;
         public readonly float Scale;

@@ -9,7 +9,11 @@ using UnityEngine;
 
 namespace Substrate.Sectors.Elements
 {
-    /// <summary>Bridges the sector lifecycle to an <see cref="Asteroids.Fields.AsteroidField"/> sibling (its base class blocks deriving <see cref="SectorSpawner"/>); the sector builds under an inactive holder, so the field's Awake has not run during <see cref="Produce"/> — only pre-Awake-safe stashes here, wiring runs in the field's Start. A field that names no preset of its own takes the run row's. The station clearings are handed over as a source because the station modules pick their points after spawners produce, and the field reads it at Start. With presentation on, it also raises the row faction's scenery, seeded by the field's layout seed.</summary>
+    /// <summary>
+    /// The sector builds its field under an inactive holder before the field's Awake.
+    /// The field reads station clearings at Start, after station modules choose their positions.
+    /// Presented fields also draw the faction's scenery using their layout seed.
+    /// </summary>
     public class AsteroidFieldSpawner : SectorSpawner, ISectorRowReader
     {
         [SerializeField] private Asteroids.Fields.AsteroidField field;
@@ -48,10 +52,9 @@ namespace Substrate.Sectors.Elements
             yield break;
         }
 
-        // The row's faction opts in; headless runs never draw it.
         private void RaiseScenery(SectorBuildContext ctx, Asteroids.Fields.UpdatingAsteroidField updating)
         {
-            if (!ctx.PresentationEnabled || ctx.Row == null || !ctx.Row.faction || !ctx.Row.faction.scenery) return;
+            if (!ctx.PresentationEnabled || !ctx.Row.faction || !ctx.Row.faction.scenery) return;
             scenery = SceneryParallax.Raise(ctx.Row.faction.scenery, updating.seed, ctx.Row.locale, transform,
                 updating.transform.position);
         }

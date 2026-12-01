@@ -120,17 +120,20 @@ namespace Tests.EditMode.Sectors.Scenery
         public void TheSpawner_RaisesDrawOnlyScenery_ForAPresentedOptedInFaction()
         {
             var scenery = Dressed();
+            scenery.material = Make(new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default")));
             var spawner = Spawner(out var field);
             field.SetLayoutSeed(99);
             Drain(spawner.Build(Context(true, FactionWith(scenery))));
 
             var raised = spawner.GetComponentInChildren<SceneryParallax>(true);
             Assert.IsTrue(raised, "A presented row whose faction names scenery raises it.");
-            Assert.AreEqual(scenery.Lay(99, null).Length, raised.Count);
+            var sprites = raised.GetComponentsInChildren<SpriteRenderer>(true);
+            Assert.AreEqual(scenery.Lay(99, null).Length, sprites.Length);
             Assert.IsEmpty(raised.GetComponentsInChildren<Collider>(true), "Scenery is never an obstacle.");
             Assert.IsEmpty(raised.GetComponentsInChildren<Rigidbody>(true));
-            foreach (var renderer in raised.GetComponentsInChildren<SpriteRenderer>(true))
+            foreach (var renderer in sprites)
             {
+                Assert.AreSame(scenery.material, renderer.sharedMaterial);
                 Assert.AreEqual(LayerIds.Sky, renderer.gameObject.layer);
                 Assert.Greater(Vector3.Dot(renderer.transform.position, GamePlane.Normal), 0f,
                     "Every piece sits below the flight plane.");

@@ -6,10 +6,8 @@ using UnityEngine.Rendering;
 namespace Substrate.Sectors.Elements.Scenery
 {
     /// <summary>
-    /// Draws a <see cref="SectorScenery"/>'s pieces as sprites on the <c>Sky</c> layer below the flight plane. The
-    /// flight camera is orthographic, so depth reads only through relative motion: before each camera renders, every
-    /// piece is re-placed to follow its depth's share of that camera's travel and to resist zoom by the same share.
-    /// Placing per camera keeps snaps, sector offsets and offscreen backdrop renders consistent with no update order.
+    /// Flight and jump-backdrop cameras can view the same sector at different positions and zooms.
+    /// Each places the sky sprites for its own view immediately before rendering.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class SceneryParallax : MonoBehaviour
@@ -26,17 +24,15 @@ namespace Substrate.Sectors.Elements.Scenery
             Vector3 origin)
         {
             if (!scenery) throw new ArgumentNullException(nameof(scenery));
+            if (!scenery.material) throw new InvalidOperationException($"Scenery '{scenery.name}' needs a sprite material.");
+            var laid = scenery.Lay(seed, locale);
             var root = new GameObject($"Scenery ({scenery.name})") { layer = LayerIds.Sky };
             root.transform.SetParent(parent, false);
             root.transform.position = origin;
             var parallax = root.AddComponent<SceneryParallax>();
-            parallax.Initialize(scenery.Lay(seed, locale), scenery.material, scenery.zoomReference);
+            parallax.Initialize(laid, scenery.material, scenery.zoomReference);
             return parallax;
         }
-
-        internal int Count => bodies.Length;
-
-        internal Transform Body(int index) => bodies[index];
 
         private void Initialize(SceneryPiece[] laid, Material material, float reference)
         {
@@ -52,7 +48,7 @@ namespace Substrate.Sectors.Elements.Scenery
                 var sprite = body.AddComponent<SpriteRenderer>();
                 sprite.sprite = piece.Sprite;
                 sprite.color = piece.Colour;
-                if (material) sprite.sharedMaterial = material;
+                sprite.sharedMaterial = material;
                 sprite.shadowCastingMode = ShadowCastingMode.Off;
                 sprite.receiveShadows = false;
                 bodies[i] = body.transform;
@@ -66,6 +62,7 @@ namespace Substrate.Sectors.Elements.Scenery
 
         private void Follow(ScriptableRenderContext context, Camera camera)
         {
+            if ((camera.cullingMask & (1 << LayerIds.Sky)) == 0) return;
             if (camera.cameraType != CameraType.Game)
             {
                 Place(Vector2.zero, 1f);
@@ -76,24 +73,20 @@ namespace Substrate.Sectors.Elements.Scenery
             Place(travel, camera.orthographic ? camera.orthographicSize / zoomReference : 1f);
         }
 
-        /// <param name="travel">The camera's plane position relative to this scenery's origin.</param>
-        /// <param name="zoom">The camera's orthographic size over the reference size.</param>
-        internal void Place(Vector2 travel, float zoom)
+        private void Place(Vector2 travel, float zoom)
         {
+            var origin = transform.position;
             for (var i = 0; i < pieces.Length; i++)
             {
                 var piece = pieces[i];
                 var plane = Project(piece.Position, piece.Depth, travel, zoom);
-                bodies[i].position = transform.position + GamePlane.PlaneDirToWorld(plane) +
+                bodies[i].position = origin + GamePlane.PlaneDirToWorld(plane) +
                                      GamePlane.Normal * (NearDistance + piece.Depth * DepthDistance);
                 bodies[i].localScale = Vector3.one * (piece.Scale * Mathf.Pow(zoom, piece.Depth));
             }
         }
 
-        /// <summary>
-        /// Where a piece at rest position <paramref name="rest"/> draws, relative to the origin: depth 0 stays put,
-        /// depth 1 would ride the screen, and its offset from the camera grows with zoom by zoom^depth.
-        /// </summary>
+        // Orthographic cameras need screen offsets and sprite size to share the same zoom exponent.
         internal static Vector2 Project(Vector2 rest, float depth, Vector2 travel, float zoom) =>
             travel + (rest - travel * (1f - depth)) * Mathf.Pow(zoom, depth);
     }
