@@ -16,3 +16,14 @@
 Each individual file contains an editable prop collection and a separate fighter reference. Append the named prop collection to place it in another Blender scene.
 
 To rebuild one model from this directory, run `blender -b -P scripts/build.py -- mirror` with Blender 5.1, substituting the name of any model script. Once all six have been built, run `blender -b -P scripts/lineup.py` for the combined scene and `python scripts/sheet.py` for the comparison sheets.
+
+## Hangar bay and turbine
+
+The [common-scale comparison](renders/hangar-turbine-scale.jpg) shows both approved designs beside the same Vanguard. The [overhead view](renders/hangar-turbine-overhead.jpg) uses the same scale across both panels.
+
+| Model | Longest dimension | Blender scene | Render |
+| --- | --- | --- | --- |
+| Hangar bay | 26.5 units (13.3 Vanguard lengths) | [Open](blend/hangar.blend) | [Fighter approaching the threshold](renders/hangar-approach.png) |
+| Turbine and generator | 40.4 units (20.2 Vanguard lengths) | [Open](blend/turbine.blend) | [Oblique](renders/turbine.png) |
+
+The compact hangar has a straight, clear passage 11.8 units wide and 4.8 high from its mouth to its torn stern. The fighter measures 1.30 units across the wings. Rebuild these models with the same build script using `hangar` or `turbine`. Running `blender -b -P scripts/hangar-clearance.py` checks the passage against the solid meshes and renders the approach. The [approved paintings](../concepts/props/revision-3/review.jpg) also show the chain ferry, which was dropped during review.

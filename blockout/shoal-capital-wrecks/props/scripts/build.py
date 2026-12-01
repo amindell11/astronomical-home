@@ -13,7 +13,8 @@ folder = Path(__file__).resolve().parents[1]
 yard = folder.parents[1] / "shoal-salvage-yard"
 titles = {"radiator":"Folded radiator", "mirror":"Broken mirror cradle",
           "lift":"Jammed cargo lift", "receiver":"Coolant receiver",
-          "lifeboats":"Lifeboat rack", "capstan":"Salvage capstan"}
+          "lifeboats":"Lifeboat rack", "capstan":"Salvage capstan",
+          "hangar":"Hangar bay", "turbine":"Turbine and generator"}
 tag, = sys.argv[sys.argv.index("--")+1:]
 title = titles[tag]
 design = runpy.run_path(str(folder / "scripts" / (tag+".py")))
@@ -96,6 +97,16 @@ def frame(view,look):
     report["width"][view]=width
     scene.render.filepath="//../renders/"+tag+("-top" if view=="overhead" else "")+".png"
     if view=="oblique":
+        if tag in ("hangar", "turbine"):
+            for screen in bpy.data.screens:
+                for area in screen.areas:
+                    if area.type == "VIEW_3D":
+                        space = area.spaces.active
+                        space.region_3d.view_rotation = rot
+                        space.region_3d.view_distance = width * .93
+                        space.region_3d.view_location = right*((x0+x1)/2)+up*((y0+y1)/2)
+                        space.region_3d.view_perspective = "ORTHO"
+                        space.shading.color_type = "MATERIAL"
         bpy.ops.wm.save_as_mainfile(filepath=str(folder/"blend"/(tag+".blend")),compress=True)
     bpy.ops.render.render(write_still=True)
 
