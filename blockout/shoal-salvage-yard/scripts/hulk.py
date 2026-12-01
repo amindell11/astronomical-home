@@ -392,30 +392,40 @@ def camp_and_citadel_fittings():
                           (3.14,-1.89,-.04),(3.39,-1.98,-.24)],.08,smooth=3)
 
 
-armored_prow()
-neck()
-citadel()
-broadside(-4.64,4.29,1,-10)
-broadside(-.05,5.04,1,1)
-broadside(4.45,4.64,1,12)
-broadside(-5.46,-3.19,-1,-15,broken=True)
-drives()
-camp_and_citadel_fittings()
-scene=bpy.context.scene
-root,tris=b.finish("Scrap ship",kit["materials"](),scene)
-col=bpy.data.collections["Scrap ship"]
-ink=bpy.data.collections["Ink preview (render only)"]
-for ob in list(ink.objects):
-    if ob.name.startswith(("Armor | retired","Decks |","Ram | faded")):
-        ob.modifiers["ink"].strength=.026
-    col.objects.link(ob)
-    ink.objects.unlink(ob)
-    ob.hide_set(True)
-bpy.data.collections.remove(ink)
-for ob in col.objects:
-    if ob.type=="EMPTY":
-        ob.empty_display_size=.1
-bpy.context.view_layer.update()
-bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(folder/"blend/scrap-ship.blend"),compress=True)
-print("HULK",tuple(round(v,3) for v in b.high-b.low),"solid triangles",tris)
+
+def build_hull(forebody, destination):
+    forebody()
+    citadel()
+    broadside(-4.64,4.29,1,-10)
+    broadside(-.05,5.04,1,1)
+    broadside(4.45,4.64,1,12)
+    broadside(-5.46,-3.19,-1,-15,broken=True)
+    drives()
+    camp_and_citadel_fittings()
+    scene=bpy.context.scene
+    root,tris=b.finish("Scrap ship",kit["materials"](),scene)
+    col=bpy.data.collections["Scrap ship"]
+    ink=bpy.data.collections["Ink preview (render only)"]
+    for ob in list(ink.objects):
+        if ob.name.startswith(("Armor | retired","Decks |","Ram | faded")):
+            ob.modifiers["ink"].strength=.026
+        col.objects.link(ob)
+        ink.objects.unlink(ob)
+        ob.hide_set(True)
+    bpy.data.collections.remove(ink)
+    for ob in col.objects:
+        if ob.type=="EMPTY":
+            ob.empty_display_size=.1
+    bpy.context.view_layer.update()
+    bpy.context.preferences.filepaths.save_version=0
+    bpy.ops.wm.save_as_mainfile(filepath=str(destination),compress=True)
+    print("HULK",tuple(round(v,3) for v in b.high-b.low),"solid triangles",tris)
+
+
+def hammerhead():
+    armored_prow()
+    neck()
+
+
+if __name__ == "__main__":
+    build_hull(hammerhead, folder/"blend/scrap-ship.blend")

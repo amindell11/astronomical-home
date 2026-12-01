@@ -4,6 +4,8 @@ The crew has cut open the flank of a 35.5-unit warship. One end of its hammerhea
 
 [Original and revised warship silhouettes](renders/warship-comparison.png) · [Scrap ship with the camp mounted](renders/scrap-ship-camp.png) · [Breaker with a loaded sled](renders/breaker-at-work.png) · [Nine-piece model sheet](renders/salvage-kit.png) · [Whole yard at camera size 25](renders/yard-25.png) · [Camp approach at camera size 15](renders/yard-15.png)
 
+Three alternative bows carry the same guns, camp and stern. [Compare the silhouettes](bow-studies/three-bows.png) or [see them beside the fighter](bow-studies/fighter-scale.png). Open the camp-mounted models in Blender. [Offset lance](bow-studies/lance.blend), [Split forecastle](bow-studies/forecastle.blend), [Bastioned bow](bow-studies/bastioned.blend).
+
 Open the [yard scene](blend/shoal-salvage-yard.blend) to move the structures. Append the collection **Shoal scrap ship camp** from the [assembled landmark](blend/scrap-ship-camp.blend) to place the ship, both camp modules, supply hose and hull-mounted cutter together.
 
 | Placeable model | Longest dimension | Placement |
