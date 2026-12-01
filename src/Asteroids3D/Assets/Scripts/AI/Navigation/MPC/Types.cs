@@ -69,6 +69,25 @@ namespace AI.Navigation.MPC
         public float wFriendlyFireLane;
         public float friendlyLaneWidth;
 
+        public float wSquadRing;
+        public float squadRingRadius;
+        public float squadForwardCurl;
+        public float wSquadSpread;
+        public float squadSpreadWidthRad;
+        public float wSquadRibbon;
+        public float squadRibbonMaxSpan;
+        public float wSquadHerd;
+        public float squadCommitWeight;
+        public float wSquadOrbit;
+        public float squadOrbitSpeed;
+        public float wSquadAlign;
+        public float wSquadExpose;
+        public float squadExposeWidthRad;
+        public float squadSprintAimRelax;
+        public float wSquadCover;
+        public float squadCoverRim;
+        public float wSquadCoverWounded;
+
         public float maxBankAngleRad;
         public float maxSpeedSq;
         public float maxYawRateSq;
@@ -90,6 +109,21 @@ namespace AI.Navigation.MPC
             cfg.shipRadius = dyn.shipRadius;
             // Strafe force at zero speed — optimistic on purpose so the turn-away term under- not over-triggers.
             cfg.maxLatAccel = dyn.mass > 0f ? dyn.maxStrafeAcc / dyn.mass : dyn.maxStrafeAcc;
+        }
+    }
+
+    /// <summary>Zero-alloc view of friendly squadmates' 1-tick-lagged predicted planar trajectories.</summary>
+    public readonly struct SquadPlanScan
+    {
+        public readonly float2[] positions;
+        public readonly int mateCount;
+        public readonly int horizon;
+
+        public SquadPlanScan(float2[] positions, int mateCount, int horizon)
+        {
+            this.positions = positions;
+            this.mateCount = mateCount;
+            this.horizon = horizon;
         }
     }
 
@@ -141,6 +175,15 @@ namespace AI.Navigation.MPC
 
         /// <summary>Live only while the aim servo owns yaw: the armed AIM slot then faces it instead of its referent's lead.</summary>
         public AimReference aimReference;
+
+        /// <summary>Flattened 1-tick-lagged predicted planar trajectories of nearby friendly squadmates (mateIndex * squadPlanHorizon + step).</summary>
+        public NativeArray<float2> squadPlans;
+        public int squadMateCount;
+        public int squadPlanHorizon;
+        /// <summary>This ship's initial polar angle around enemyPos at solve start (NaN if no enemy); anchors commitment inertia.</summary>
+        public float initialBearingRad;
+        /// <summary>Continuous hurt fraction [0..1] driving situational cover affinity when shields or hull drop.</summary>
+        public float hurtFraction;
     }
 
     internal readonly struct EditorProfilingScope : System.IDisposable
@@ -196,6 +239,7 @@ namespace AI.Navigation.MPC
         public float yawRate;
         public float obstacle;
         public float wingman;
+        public float squad;
         public float collision;
         public float momentum;
         public float effort;
@@ -212,6 +256,7 @@ namespace AI.Navigation.MPC
             yawRate += other.yawRate;
             obstacle += other.obstacle;
             wingman += other.wingman;
+            squad += other.squad;
             collision += other.collision;
             momentum += other.momentum;
             effort += other.effort;

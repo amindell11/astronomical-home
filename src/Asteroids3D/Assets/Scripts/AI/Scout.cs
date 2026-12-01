@@ -1,10 +1,12 @@
 using System;
+using AI.Navigation.MPC;
 using AI.Scanning;
 using AI.Scanning.Sensors;
 using Movement;
 using Ships;
 using Ships.Command;
 using Substrate;
+using Unity.Mathematics;
 using UnityEngine;
 using Ships.Registry;
 
@@ -45,12 +47,18 @@ namespace AI
         private Dynamics shipDynamics;
         private IWeaponContext weapons;
 
+        public const int MaxSquadMates = 6;
+        public const int MaxSquadHorizon = 32;
+
         // Merged buffer: own keep-outs + static obstacles + 360° ship detections, so the MPC sees ships at any bearing.
         private DetectedObstacle[] mergedObstacles = new DetectedObstacle[128];
         private readonly ShipId[] mergedShipIds = new ShipId[128];
         private readonly DetectedObstacle[] exemptScan = new DetectedObstacle[128];
         private readonly DetectedObstacle.PlaneCircle[] keepOuts = new DetectedObstacle.PlaneCircle[8];
+        private readonly float2[] squadPlanPositions = new float2[MaxSquadMates * MaxSquadHorizon];
         private int mergedObstacleCount;
+        private int squadMateCount;
+        private int squadPlanHorizon;
 
         public void Initialize(Transform origin, ShipId shipId, Dynamics shipDynamics,
             IShipRegistry registry, IObstacleField field, IWeaponContext weapons)
@@ -72,6 +80,8 @@ namespace AI
             Contacts = ContactSummary.Empty;
             HasNearbyCover = false;
             mergedObstacleCount = 0;
+            squadMateCount = 0;
+            squadPlanHorizon = 0;
             obstacleScanner?.Clear();
         }
 
@@ -91,6 +101,8 @@ namespace AI
         private void BuildMergedObstacles()
         {
             mergedObstacleCount = 0;
+            squadMateCount = 0;
+            squadPlanHorizon = 0;
             AddKeepOuts();
 
             if (obstacleScanner != null)
@@ -113,14 +125,50 @@ namespace AI
                     if (!Registry.TryGetShip(id, out var ship) || ship == null) continue;
                     var col = (ship.Colliders != null && ship.Colliders.Length > 0) ? ship.Colliders[0] : null;
                     if (!col) continue;
+                    var isFriendly = Registry.IsFriendly(shipId, id);
                     var radius = ship.Stats != null ? ship.ShipRadius : col.bounds.extents.magnitude * 0.5f;
                     mergedShipIds[mergedObstacleCount] = id;
                     mergedObstacles[mergedObstacleCount++] =
                         new DetectedObstacle(ship.transform.position, radius, col, ship.Kinematics.vel,
-                            isFriendly: Registry.IsFriendly(shipId, id));
+                            isFriendly: isFriendly);
+
+                    if (isFriendly && squadMateCount < MaxSquadMates)
+                        RecordSquadMatePlan(ship);
                 }
             }
         }
+
+        internal void RecordSquadMatePlan(Ship ally)
+        {
+            var slot = squadMateCount;
+            var flight = ally.Flight as AIFlight;
+            var states = flight && flight.Navigator && flight.Navigator.mpc is { HasPredictedStates: true }
+                ? flight.Navigator.mpc.PredictedStates
+                : null;
+            var stride = squadPlanHorizon > 0
+                ? squadPlanHorizon
+                : states is { Length: > 0 } ? Mathf.Min(states.Length, MaxSquadHorizon) : 17;
+            squadPlanHorizon = stride;
+
+            var rowOffset = slot * stride;
+            if (states is { Length: > 0 })
+            {
+                var lastIdx = states.Length - 1;
+                for (var j = 0; j < stride; j++)
+                    squadPlanPositions[rowOffset + j] = states[j <= lastIdx ? j : lastIdx].pos;
+            }
+            else
+            {
+                var kin = ally.Kinematics;
+                var p0 = new float2(kin.pos.x, kin.pos.y);
+                var v0 = new float2(kin.vel.x, kin.vel.y);
+                for (var j = 0; j < stride; j++)
+                    squadPlanPositions[rowOffset + j] = p0 + v0 * (j * 0.12f);
+            }
+            squadMateCount++;
+        }
+
+        public SquadPlanScan SquadPlanScan => new(squadPlanPositions, squadMateCount, squadPlanHorizon);
 
         // Written first: the solver truncates at its row cap, so rocks and ships drop before keep-outs.
         private void AddKeepOuts()

@@ -34,12 +34,6 @@ namespace AI.Tactics
         [Min(0f)] public float standOffMargin = 5f;
         [Tooltip("Seconds a ship holds every tactic it picks, break off included, before it can pick again.")]
         [Min(0f)] public float minimumHold = 2f;
-
-        [Header("Formation")]
-        [Tooltip("Holds its place on its leader's line, across the line to the target, while it has a leader. Off, it ignores the line.")]
-        public bool holdsLine;
-        [Tooltip("Units between neighbouring places on the line.")]
-        [Min(0f)] public float lineSpacing = 8f;
         [Tooltip("With its leader dead, flies straight away guns cold and leaves past 'jumps beyond', to arrive again with the sector's next wave. Off, it flies its wounded response.")]
         public bool regroupsWithoutLeader;
 
@@ -91,12 +85,8 @@ namespace AI.Tactics
                 throw new InvalidOperationException($"{name}: a ship cannot make breaking off its home tactic");
             if (home == Tactic.Charge)
                 throw new InvalidOperationException($"{name}: a ship cannot make its last stand its home tactic");
-            if (home == Tactic.HoldLine)
-                throw new InvalidOperationException($"{name}: a ship cannot make holding the line its home tactic");
             if (home == Tactic.Ambush)
                 throw new InvalidOperationException($"{name}: a ship cannot make ambushing its home tactic");
-            if (home == Tactic.InPlay)
-                throw new InvalidOperationException($"{name}: a ship cannot make flying a play its home tactic");
             if (home == Tactic.MineRun)
                 throw new InvalidOperationException($"{name}: a ship cannot make its mine run its home tactic");
             if (laysMines && !ambushes)

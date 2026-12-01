@@ -1,5 +1,4 @@
 using System;
-using AI.Plays;
 using Ships;
 using Ships.Command;
 using Ships.Registry;
@@ -11,8 +10,8 @@ namespace AI.Context
     /// (<see cref="Self"/>, <see cref="Senses"/>) over the sensing tier
     /// (<see cref="Scout"/>), plus the distance its primary weapon asks it to hold
     /// (<see cref="HoldRange"/>), how long since the ship was last hit
-    /// (<see cref="SecondsSinceHit"/>), the <see cref="Leader"/> and <see cref="Place"/>
-    /// a minion was given, and the <see cref="Run"/> its wave flies. Holds no actuators (navigator/gunner) — those are
+    /// (<see cref="SecondsSinceHit"/>), and the <see cref="Leader"/> and <see cref="Place"/>
+    /// a minion was given. Holds no actuators (navigator/gunner). Those are
     /// owned by the host that acts on the context.
     /// </summary>
     [Serializable]
@@ -34,7 +33,6 @@ namespace AI.Context
 
         public Ship Leader { get; private set; }
         public int Place { get; private set; }
-        public PlayRun Run { get; private set; }
 
         private float lastHealthPct;
         private float lastShieldPct;
@@ -72,12 +70,6 @@ namespace AI.Context
         {
             Anchor = anchor;
             AnchorShip = ship;
-        }
-
-        internal void JoinRun(PlayRun run)
-        {
-            if (run == null) throw new ArgumentNullException(nameof(run));
-            Run = run;
         }
     }
 }

@@ -24,13 +24,17 @@ namespace AI.Navigation.MPC
         private NativeArray<float> resultCost;
         private NativeArray<ObstacleData> obstacles;
         private NativeArray<State> enemyStates;
+        private NativeArray<float2> squadPlans;
         private bool allocated;
         private int lastObstacleCount;
+        private int lastSquadMateCount;
+        private int lastSquadPlanHorizon;
 
         public NativeArray<ObstacleData> Obstacles => obstacles;
         public int ObstacleCount => lastObstacleCount;
         public NativeArray<State> EnemyStates => enemyStates;
         public int LastEnemyStateCount { get; private set; }
+        public NativeArray<float2> SquadPlans => squadPlans;
 
         // Editor visualization: read-only candidate sequences and costs from the most recent Solve(), valid until the next Solve() rewrites the buffers.
         public NativeArray<Control> Candidates => candidates;
@@ -47,7 +51,7 @@ namespace AI.Navigation.MPC
             Dynamics enemyDynamics, float projectileSpeed, in IntentSentence sentence, in AimReference aimReference,
             in ReferentSnapshot referent1, in ReferentSnapshot referent2, in ReferentSnapshot referent3,
             int samples, float noiseStd, int noiseKnots, Control lastControl,
-            float eliteFraction = 0.1f)
+            float eliteFraction = 0.1f, SquadPlanScan squadScan = default, float hurtFraction = 0f)
         {
             var horizon = cfg.horizon;
             EnsureBuffers(horizon, samples);
@@ -58,6 +62,7 @@ namespace AI.Navigation.MPC
                 warmStart[i] = sequence[i];
 
             ConvertObstacles(scan, useObstacles, multiSphereObstacles);
+            CopySquadPlans(in squadScan);
 
             var hasEnemyRollout = !math.isnan(enemyYaw) && enemyDynamics.mass > 0f;
             var enemyStateCount = 0;
@@ -86,6 +91,10 @@ namespace AI.Navigation.MPC
             }
             LastEnemyStateCount = enemyStateCount;
 
+            var initialBearing = !math.isnan(enemyYaw)
+                ? math.atan2(initialState.pos.y - enemyPos.y, initialState.pos.x - enemyPos.x)
+                : float.NaN;
+
             var costInput = new CostInput
             {
                 velocityReference = velocityReference,
@@ -104,6 +113,11 @@ namespace AI.Navigation.MPC
                 referent2 = referent2,
                 referent3 = referent3,
                 aimReference = aimReference,
+                squadPlans = squadPlans,
+                squadMateCount = lastSquadMateCount,
+                squadPlanHorizon = lastSquadPlanHorizon,
+                initialBearingRad = initialBearing,
+                hurtFraction = math.saturate(hurtFraction),
             };
 
             // Per-ship stream, solve counter, and quantized position hash decorrelate ships/solves/poses while keeping the noise replayable across physically-identical states (raw float bits would make one ulp of pose noise pick a different stream).
@@ -346,7 +360,34 @@ namespace AI.Navigation.MPC
                 referent2 = referent2,
                 referent3 = referent3,
                 aimReference = aimReference,
+                squadPlans = squadPlans.IsCreated ? squadPlans : default,
+                squadMateCount = lastSquadMateCount,
+                squadPlanHorizon = lastSquadPlanHorizon,
+                initialBearingRad = float.NaN,
             };
+        }
+
+        private void CopySquadPlans(in SquadPlanScan scan)
+        {
+            if (scan.positions == null || scan.mateCount <= 0 || scan.horizon <= 0)
+            {
+                lastSquadMateCount = 0;
+                lastSquadPlanHorizon = 0;
+                return;
+            }
+
+            var stride = math.min(scan.horizon, Scout.MaxSquadHorizon);
+            var maxMates = squadPlans.Length / math.max(stride, 1);
+            var mates = math.min(scan.mateCount, maxMates);
+            for (var m = 0; m < mates; m++)
+            {
+                var srcRow = m * scan.horizon;
+                var dstRow = m * stride;
+                for (var j = 0; j < stride; j++)
+                    squadPlans[dstRow + j] = scan.positions[srcRow + j];
+            }
+            lastSquadMateCount = mates;
+            lastSquadPlanHorizon = stride;
         }
 
         private void ConvertObstacles(AI.Scanning.ObstacleScan scan, bool useObstacles,
@@ -401,6 +442,7 @@ namespace AI.Navigation.MPC
             // 96 (not 64): multi-sphere expansion turns each elongated rock into up to 3 rows, so a full nearest-N scan needs headroom above the raw obstacle count.
             obstacles = new NativeArray<ObstacleData>(96, Allocator.Persistent);
             enemyStates = new NativeArray<State>(horizon, Allocator.Persistent);
+            squadPlans = new NativeArray<float2>(Scout.MaxSquadMates * Scout.MaxSquadHorizon, Allocator.Persistent);
             result = new NativeArray<Control>(horizon, Allocator.Persistent);
             resultCost = new NativeArray<float>(1, Allocator.Persistent);
             allocated = true;
@@ -414,6 +456,7 @@ namespace AI.Navigation.MPC
             costs.Dispose();
             obstacles.Dispose();
             enemyStates.Dispose();
+            squadPlans.Dispose();
             result.Dispose();
             resultCost.Dispose();
             allocated = false;

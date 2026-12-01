@@ -1,5 +1,4 @@
 using AI.Context;
-using AI.Plays;
 using AI.Gunnery;
 using AI.Scanning;
 using System;
@@ -50,8 +49,6 @@ namespace AI
         private bool engageSecondary;
         // The keystone lane, latched beside the triggers.
         private KeystoneUse keystoneUse;
-        // A formation ship keeps its slot: a ram never seeks contact out of it.
-        private bool holdsStation;
         private bool hasEngaged;
         private float engagedFor;
         private EnemyTarget anchorTarget;
@@ -91,13 +88,6 @@ namespace AI
             if (!systemsInitialized)
                 throw new InvalidOperationException($"{name} cannot follow a leader before its systems initialise.");
             context.FollowLeader(leader, place);
-        }
-
-        internal void JoinRun(PlayRun run)
-        {
-            if (!systemsInitialized)
-                throw new InvalidOperationException($"{name} cannot join a run before its systems initialise.");
-            context.JoinRun(run);
         }
 
         internal void HuntBySight(Ship known)
@@ -155,7 +145,6 @@ namespace AI
             engagePrimary = false;
             engageSecondary = false;
             keystoneUse = KeystoneUse.Hold;
-            holdsStation = false;
             jumpRequested = false;
             hasEngaged = false;
             engagedFor = 0f;
@@ -175,7 +164,7 @@ namespace AI
 
             var keystone = control.Keystone;
             var anchored = context.Anchor;
-            var seeking = keystone && anchored.HasValue && !holdsStation && keystone.SeeksContact;
+            var seeking = keystone && anchored.HasValue && keystone.SeeksContact;
             Navigator.ExemptFromAvoidance(seeking ? anchored.Value : ShipId.Invalid);
             // A ram flies the navigator's heading; the aim servo would yaw the dash off the sight.
             var command = Navigator.ComputeCommand(keystone && keystone.FliesNavigatorHeading || !Gunner
@@ -194,11 +183,10 @@ namespace AI
             if (Gunner) Gunner.Fire(engagePrimary, engageSecondary);
         }
 
-        /// <summary>Opens one decision and hands each lane to its own consumer; nothing consumes the decision whole. Every referent resolves once here — the anchor, the rock seats, and a formation station — so the nav and fire lanes cannot aim at different moments of the same tick, and a held decision re-resolves fresh each tick (extrapolation only ever bridges one tick).</summary>
+        /// <summary>Opens one decision and hands each lane to its own consumer; nothing consumes the decision whole. Every referent resolves once here, the anchor and the rock seats, so the nav and fire lanes cannot aim at different moments of the same tick, and a held decision re-resolves fresh each tick (extrapolation only ever bridges one tick).</summary>
         private void Route(BrainDecision? decision)
         {
             var concealed = false;
-            holdsStation = false;
             if (decision.HasValue && decision.Value.nav.lastSeen)
             {
                 HuntLastSeen(decision.Value.nav);
@@ -221,8 +209,7 @@ namespace AI
             if (decided.recall)
                 context.Senses.Recall();
             var nav = decided.nav;
-            holdsStation = nav.station != null;
-            var seat1 = holdsStation ? nav.station.Snapshot(Time.time) : ResolveRock(nav.rockSeat1);
+            var seat1 = ResolveRock(nav.rockSeat1);
             var seat2 = ResolveRock(nav.rockSeat2);
             var seat3 = ResolveRock(nav.rockSeat3);
             Navigator.ApplyObjective(nav, anchor, seat1, seat2, seat3);

@@ -82,11 +82,9 @@ namespace Tests.EditMode.Tactics
         }
 
         [Test]
-        public void AmbushAndHoldLine_AreNamed()
+        public void Ambush_IsNamed()
         {
             Assert.AreEqual("Kiter · Ambush", SituationGizmos.Label(temper.name, Tactic.Ambush, temper,
-                wounded: false, respondingSeconds: null, retreatsTaken: 0));
-            Assert.AreEqual("Kiter · Hold Line", SituationGizmos.Label(temper.name, Tactic.HoldLine, temper,
                 wounded: false, respondingSeconds: null, retreatsTaken: 0));
         }
 

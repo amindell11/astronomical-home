@@ -551,43 +551,6 @@ namespace Tests.PlayMode.Preview
                 () => ships.Count(FliesATactic) >= 4, 15f, "the fixture's waves fill with archetype pilots flying tactics");
         }
 
-        [UnityTest]
-        [Timeout(180000)]
-        public IEnumerator Playtest_FormationLab_IsAnEmptyField_WhereAWaveComesOnlyWhenSent()
-        {
-            var root = new GameObject("Formation lab playtest test");
-            root.SetActive(false);
-            host = root.AddComponent<PreviewHost>();
-            host.entry = PreviewEntry.FormationLab;
-            host.gameHostPrefab = TestAssets.Load<GameHost>("Assets/Prefabs/Game/GameHost.prefab");
-            host.sessionProfile = new SessionProfile();
-            host.formationLabSector = TestAssets.Fixture("FormationLabSector");
-            root.SetActive(true);
-
-            var lab = host.Playtest;
-            yield return LaunchFromHangar(lab);
-            var gameRun = host.gameHostPrefab.sessionProfile.run;
-            var row = host.formationLabSector.Resolve(gameRun);
-            Assert.That(lab.sessionProfile.run.Sectors.Select(Shape), Is.EqualTo(new[] { Shape(row) }));
-            Assert.That(lab.ActiveSector.name, Does.StartWith("FormationLabSector"));
-            Assert.That(row.faction.id, Is.EqualTo("bastion"));
-            Assert.That((row.patrols, row.repairStations, row.modStations, row.armories), Is.EqualTo((0, 0, 0, 0)));
-            var director = lab.ActiveSector.GetComponentInChildren<WaveDirector>();
-            Assert.IsNull(director.Elite, "the lab summons no elite");
-
-            var ships = lab.GetComponent<UnitService>().ActiveRegistry.ActiveShips;
-            yield return new WaitForSeconds(8f);
-            Assert.That(ships.Count(IsAI), Is.Zero, "no wave comes on its own");
-            Assert.That(Object.FindObjectsByType<Asteroids.Spawning.AsteroidSpawner>(FindObjectsSortMode.None)
-                .Sum(spawner => spawner.ActiveCount), Is.Zero, "the field is empty");
-
-            Assert.IsTrue(director.SendWaveNow(), "Send a wave now sends one");
-            Assert.That(ships.Count(IsAI), Is.GreaterThan(1),
-                "a rival arrives leading minions");
-        }
-
-        private static bool IsAI(Ship ship) => ship.Flight as AI.AIFlight;
-
         private static bool FliesATactic(Ship ship)
         {
             var flight = ship.Flight as AI.AIFlight;
