@@ -10,11 +10,8 @@ using UnityEngine;
 namespace Game.Tutorial
 {
     /// <summary>
-    /// The guided first sector, one step at a time: movement prompts, then the weapon and keystone prompts, then the
-    /// hunt intro (the stations, then a patrol), then the waves card at the first alarm. Each prompt step ends when the
-    /// player has used every key it shows, or when its lines have been up for the feel's step time, which pauses while
-    /// the companion speaks. The host holds the hunt from the start, runs the intro's camera move when <see cref="IntroDue"/>, and
-    /// resumes the hunt after it. The design and rulings: https://github.com/amindell11/astronomical-home/issues/1761
+    /// After the station overview, each controls step runs until its inputs are used or its visible time expires.
+    /// The host holds the hunt through the patrol warning and resumes it when the camera returns.
     /// </summary>
     internal sealed class FirstSectorTutorial
     {
@@ -24,13 +21,10 @@ namespace Game.Tutorial
                 throw new ArgumentException("The stations card needs at least one kind.", nameof(kinds));
             var parts = new List<string>();
             foreach (var kind in kinds) parts.Add(Does(kind));
-            var list = parts.Count == 1
-                ? parts[0]
-                : string.Join(", ", parts.GetRange(0, parts.Count - 1)) + " AND " + parts[parts.Count - 1];
-            return $"FLY INTO A MARKED STATION.\n{list}.";
+            return "FLY IN BEFORE THE ALARM\n" + string.Join("\n", parts);
         }
 
-        public const string IntroText = "ENEMIES ARE PATROLLING AND CAN SENSE YOU, SO STAY ON THE LOOKOUT.";
+        public const string IntroText = "WATCH THE SIGHT CONE\nKeep an asteroid between you and the patrol to stay hidden.";
         public const string WavesText = "WAVES OF ENEMIES ARE COMING. SURVIVE THEM AND REACH EXTRACTION.";
 
         private enum Step { Movement, Weapons, Intro, Hunting, Done }
@@ -101,9 +95,9 @@ namespace Game.Tutorial
 
         private static string Does(StationKind kind) => kind switch
         {
-            StationKind.Repair => "REPAIR FIXES YOUR HULL",
-            StationKind.Mod => "MOD ADDS AN UPGRADE",
-            StationKind.Armory => "ARMORY SWAPS YOUR WEAPON",
+            StationKind.Repair => "REPAIR   Patch your hull",
+            StationKind.Mod => "MOD   Install an upgrade",
+            StationKind.Armory => "ARMORY   Change a weapon",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "A station kind with no tutorial line."),
         };
 

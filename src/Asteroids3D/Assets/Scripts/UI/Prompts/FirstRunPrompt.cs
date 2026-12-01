@@ -97,9 +97,8 @@ namespace UI.Prompts
             var line = KeyPrompt.Create(parent, keyFont, wordFont, textMaterial, key, action.ToUpperInvariant(), verb);
             line.name = "FirstRunPrompt";
             var rect = (RectTransform)line.transform;
-            rect.anchorMin = rect.anchorMax = new Vector2(.5f, 0f);
-            rect.pivot = new Vector2(.5f, 0f);
-            rect.anchoredPosition = new Vector2(0f, bottomY);
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
+            rect.anchoredPosition = new Vector2(26f, bottomY);
 
             var prompt = line.gameObject.AddComponent<FirstRunPrompt>();
             prompt.group = line.gameObject.AddComponent<CanvasGroup>();

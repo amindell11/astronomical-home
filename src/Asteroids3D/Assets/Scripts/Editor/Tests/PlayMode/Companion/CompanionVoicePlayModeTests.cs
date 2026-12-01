@@ -127,17 +127,43 @@ namespace Tests.PlayMode.Companion
         [UnityTest]
         public IEnumerator EmptyLineSlotWithDebugLabels_SpeaksItsIdAndFactsThroughTheBudget()
         {
-            BuildVoice(true, (RunStarted.FirstLaunchSlot, true, Array.Empty<string>()),
-                (PlayerDied.DeathSlot, false, Array.Empty<string>()));
-
-            moments.Raise(FirstRun());
-            Assert.IsTrue(display.Speaking, "the debug label shows like a line");
-            Assert.AreEqual("Companion: [run-start.first-launch] clone 1", display.Line);
-
+            BuildVoice(true, (PlayerDied.DeathSlot, true, Array.Empty<string>()),
+                (SectorEntered.SectorSlot, false, Array.Empty<string>()));
             moments.Raise(new PlayerDied(2, DamageKind.Missile, ""));
+            Assert.IsTrue(display.Speaking, "the debug label shows like a line");
+            var label = display.Line;
+            StringAssert.Contains("[death] sector 2", label);
+
+            moments.Raise(new SectorEntered(2, "veil"));
             yield return null;
-            Assert.AreEqual("Companion: [run-start.first-launch] clone 1", display.Line,
+            Assert.AreEqual(label, display.Line,
                 "a plain slot's label waits out the nag budget like a plain line");
+        }
+
+        [UnityTest]
+        public IEnumerator EmptyRunStart_LeavesTheFirstSectorLineFreeToSpeak()
+        {
+            BuildVoice(true, (RunStarted.FirstLaunchSlot, true, Array.Empty<string>()),
+                (SectorEntered.SectorSlot, false, new[] { "Veil territory." }));
+            moments.Raise(FirstRun());
+            Assert.IsFalse(display.Speaking);
+            moments.Raise(new SectorEntered(1, "veil"));
+            yield return null;
+            StringAssert.EndsWith("Veil territory.", display.Line);
+        }
+
+        [UnityTest]
+        public IEnumerator PausingTheCommLine_PreservesItsReadingTime()
+        {
+            display.Show(new CommMessage("Companion", Color.white, "Veil territory."), .2f, .1f);
+            display.SetPaused(true);
+            var paused = display.PlaybackTime;
+            yield return new WaitForSecondsRealtime(.4f);
+            Assert.AreEqual(paused, display.PlaybackTime);
+            Assert.IsFalse(display.Speaking);
+            display.SetPaused(false);
+            Assert.IsTrue(display.Speaking);
+            StringAssert.EndsWith("Veil territory.", display.Line);
         }
 
         [UnityTest]
