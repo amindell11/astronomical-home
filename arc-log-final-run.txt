@@ -1,0 +1,27 @@
+[arc] gap (0.00, 45.00) heading (0.00, 1.00) obstacles 205 clearings 14
+[arc] t=0.0 hero (0.00, -22.00) v 0.0 pursuer (-26.00, 14.00) hp 1.00 sight blocked by Cliff/Near Block 2
+[arc] t=0.5 hero (0.00, -21.53) v 1.8 pursuer (-25.27, 13.54) hp 1.00 sight blocked by Cliff/Near Block 2
+[arc] t=1.0 hero (0.00, -20.23) v 3.3 pursuer (-24.03, 12.67) hp 1.00 sight blocked by Cliff/Near Block 2
+[arc] t=1.5 hero (0.00, -18.22) v 4.6 pursuer (-23.11, 11.91) hp 1.00 sight blocked by Cliff/Near Block 2
+[arc] t=2.0 hero (0.00, -15.60) v 5.8 pursuer (-22.78, 11.22) hp 1.00 sight blocked by Cliff/Near Block 2
+[arc] t=2.5 hero (0.00, -12.46) v 6.7 pursuer (-23.03, 10.83) hp 1.00 sight blocked by Cliff/Near Block 2
+[arc] t=3.0 hero (0.00, -8.86) v 7.6 pursuer (-24.10, 10.31) hp 1.00 sight blocked by Cliff/Near Block 2
+[arc] t=3.5 hero (0.00, -4.88) v 8.3 pursuer (-25.37, 10.04) hp 1.00 sight blocked by Cliff/Near Block 2
+[arc] t=4.0 hero (0.00, -0.56) v 8.9 pursuer (-25.86, 10.82) hp 1.00 sight blocked by Cliff/Near Block 2
+[arc] t=4.5 hero (0.00, 4.05) v 9.5 pursuer (-25.73, 12.14) hp 1.00 sight open
+[arc] t=5.0 hero (0.00, 8.90) v 9.9 pursuer (-25.35, 12.32) hp 1.00 sight open
+[arc] t=5.5 hero (0.31, 13.97) v 10.4 pursuer (-24.98, 11.62) hp 1.00 sight open
+[arc] t=6.0 hero (1.22, 19.22) v 10.9 pursuer (-23.90, 11.56) hp 1.00 sight open
+[arc] t=6.5 hero (2.64, 24.63) v 11.4 pursuer (-22.02, 12.16) hp 1.00 sight open
+[arc] t=7.0 hero (4.48, 30.17) v 11.9 pursuer (-18.73, 13.79) hp 1.00 sight open
+[arc] t=7.5 hero (6.70, 35.83) v 12.4 pursuer (-14.03, 16.25) hp 1.00 sight open
+[arc] t=8.0 hero (9.23, 41.59) v 12.8 pursuer (-9.17, 20.18) hp 1.00 sight open
+[arc] t=8.5 hero (12.03, 47.44) v 13.1 pursuer (-3.85, 25.21) hp 1.00 sight open
+[arc] t=9.0 hero (15.07, 53.36) v 13.5 pursuer (1.70, 31.28) hp 1.00 sight open
+[arc] t=9.5 hero (18.29, 59.34) v 13.7 pursuer (7.09, 38.21) hp 1.00 sight open
+[arc] t=10.0 hero (21.69, 65.38) v 14.0 pursuer (12.36, 45.57) hp 1.00 sight open
+[arc] t=10.5 hero (25.23, 71.47) v 14.2 pursuer (17.31, 52.42) hp 1.00 sight open
+[arc] t=11.0 hero (28.89, 77.60) v 14.4 pursuer (21.69, 58.13) hp 1.00 sight open
+[arc] done: sight blocked 207/551 steps; hero hp 1.00->1.00; hero past gap 77.8; lateral offset while within 8 u of the gap 0.00..0.00
+[arc] parked at (20.30, 17.80) from the gap; bank (20.60, 5.60) core (20.00, 30.00)
+[arc] closing view: [Capture] Diagnostic view ortho 15.0 at (20.40, 17.82)
