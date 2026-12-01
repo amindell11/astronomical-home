@@ -147,8 +147,9 @@ namespace AI
         {
             using var _ = EditorProfilingScope.Begin("MPC.Navigator.GenerateNavCommands");
             var kin = context.Kinematics;
-            dynamics = unscaledDynamicsOverride ?? context.Dynamics;
-            mpc.SetDynamics(in dynamics);
+            dynamics = context.Dynamics;
+            var mpcDynamics = unscaledDynamicsOverride ?? dynamics;
+            mpc.SetDynamics(in mpcDynamics);
             var effectiveSentence = sentence;
             if (effectiveSentence.aim.armed && mpcSettings && mpcSettings.squadSprintAimRelax > 0f && !float.IsNaN(enemyYaw))
             {

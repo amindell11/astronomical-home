@@ -122,7 +122,7 @@ namespace AI.Navigation.MPC
             {
                 return new CandidateAction
                 {
-                    primaryFire = (byte)(pack.primary.active != 0 && !stealthKit ? 1 : 0),
+                    primaryFire = (byte)(pack.primary.active != 0 && !primaryIsCharge ? 1 : 0),
                     primaryStep = 0,
                     keystoneFire = 1,
                     keystoneStep = 0,
@@ -196,8 +196,10 @@ namespace AI.Navigation.MPC
             if (pack.keystone.active != 0 && pack.keystone.canTriggerNow != 0 && rng.NextFloat() < 0.32f)
             {
                 action.keystoneFire = 1;
-                action.keystoneStep = rng.NextFloat() < 0.55f ? (byte)0 : (byte)rng.NextInt(1, maxKeyDelay + 1);
-                if (stealthKit && action.keystoneStep == 0)
+                action.keystoneStep = 0;
+                // Keep primaryFire=1 on most stealth commits so CloakBreakGate holds fire far and ambushes close;
+                // reserve 25% silent-only commits for full-horizon evasive cloak.
+                if (stealthKit && rng.NextFloat() < 0.25f)
                     action.primaryFire = 0;
             }
 
@@ -301,8 +303,9 @@ namespace AI.Navigation.MPC
                 && action.keystoneFire != 0 && step == action.keystoneStep
                 && rs.keystoneCd <= 0f && rs.keystoneActive <= 0f && rs.keystoneCharge <= 0f)
             {
-                // Cooldown opportunity cost scaled lightly so genuine tactical advantages win cleanly.
-                costDelta += payoffScale * 0.24f;
+                // Cooldown opportunity cost: light for buff keystones, high enough on contact-strike keystones
+                // that brace-armor savings alone never trigger a whiffed ram.
+                costDelta += payoffScale * (pack.keystone.seeksContact != 0 ? 1.2f : 0.24f);
                 if (pack.keystone.chargeTime > 0f)
                 {
                     rs.keystoneCharge = pack.keystone.chargeTime;
@@ -467,7 +470,8 @@ namespace AI.Navigation.MPC
                 {
                     var canShootNow = rs.primaryOverheated == 0
                         && (spec.resourceKind != ResourceKind.Magazine && spec.resourceKind != ResourceKind.PerRound || rs.primaryAmmo > 0);
-                    var threshold = PrimaryThreshold(in spec, rs.primaryStress, rs.primaryAmmo, rs.concealed != 0, rs.keystoneActive, in cfg);
+                    var resourceThreshold = PrimaryResourceThreshold(in spec, rs.primaryStress, rs.primaryAmmo, in cfg);
+                    var gateThreshold = CloakBreakGate(in spec, rs.concealed != 0, rs.keystoneActive, resourceThreshold);
 
                     // Step 0 tactical authorization does NOT veto on cooldown (so TurboLasers spin up & Rippers run full cadence).
                     if (step == 0)
@@ -483,7 +487,7 @@ namespace AI.Navigation.MPC
                             {
                                 var p0 = EvaluateHitProbability(in spec, current.pos, current.yaw, ePos, eVel,
                                     pack.targetRadius, in input, 0, 0f, out var los0);
-                                if (los0 && p0 > threshold) rs.step0PrimaryIntent = 1;
+                                if (los0 && p0 > gateThreshold) rs.step0PrimaryIntent = 1;
                             }
                         }
                         else
@@ -491,7 +495,7 @@ namespace AI.Navigation.MPC
                             // Concealed: only break cloak on a strong close/clean shot or when cloak is almost done.
                             var p0 = EvaluateHitProbability(in spec, current.pos, current.yaw, ePos, eVel,
                                 pack.targetRadius, in input, 0, 0f, out var los0);
-                            if (canShootNow && los0 && p0 > threshold) rs.step0PrimaryIntent = 1;
+                            if (canShootNow && los0 && p0 > gateThreshold) rs.step0PrimaryIntent = 1;
                         }
                     }
 
@@ -499,15 +503,20 @@ namespace AI.Navigation.MPC
                     {
                         var hitProb = EvaluateHitProbability(in spec, current.pos, current.yaw, ePos, eVel,
                             pack.targetRadius, in input, step, stepTime, out var losClear);
-                        var margin = hitProb - threshold;
-                        if (losClear && margin > 0f)
+                        var margin = hitProb - resourceThreshold;
+                        if (losClear && hitProb > gateThreshold && margin > 0f)
                         {
                             var cadence = math.max(spec.cadenceSeconds, 0.04f);
                             var dpsFactor = math.min((spec.damage * shotDmgScale / cadence) / BaselineDps, 2.2f);
-                            var shotsInStep = math.max(1, (int)math.floor(stepDt / cadence + 0.5f));
-                            // Per-step scale matching Cost.Evaluate (which does not multiply stage costs by stepDt).
-                            costDelta -= payoffScale * dpsFactor * margin * 2.4f;
+                            var shotsInStep = math.max(1, (int)math.floor((stepDt + 1e-4f) / cadence));
+                            // Convert real shot-span seconds (clipped to remaining horizon) into grid-independent mean-step units.
+                            var meanStepDt = math.max(cfg.dt * 0.5f * (1f + math.max(1f, cfg.horizonStretch)), 0.05f);
+                            var totalHorizonTime = math.max(1, cfg.horizon) * meanStepDt;
+                            var creditedSeconds = math.min(shotsInStep * cadence, math.max(stepDt, totalHorizonTime - stepTime));
+                            var cadenceSpan = creditedSeconds / meanStepDt;
+                            costDelta -= payoffScale * dpsFactor * margin * cadenceSpan * 2.4f;
                             firingPrimaryThisStep = true;
+                            rs.primaryCd = shotsInStep * cadence;
 
                             if (spec.resourceKind == ResourceKind.Heat)
                             {
@@ -576,9 +585,10 @@ namespace AI.Navigation.MPC
                 {
                     var hitProb = EvaluateHitProbability(in spec, current.pos, current.yaw, ePos, eVel,
                         pack.targetRadius, in input, step, stepTime, out var losClear);
-                    var threshold = SecondaryThreshold(in spec, rs.secondaryAmmo, rs.concealed != 0, rs.keystoneActive, in cfg);
-                    var margin = hitProb - threshold;
-                    if (losClear && margin > 0f)
+                    var resourceThreshold = SecondaryResourceThreshold(rs.secondaryAmmo, in cfg);
+                    var gateThreshold = CloakBreakGate(in spec, rs.concealed != 0, rs.keystoneActive, resourceThreshold);
+                    var margin = hitProb - resourceThreshold;
+                    if (losClear && hitProb > gateThreshold && margin > 0f)
                     {
                         costDelta -= payoffScale * (spec.damage * shotDmgScale / DamageNorm) * margin * 2.2f;
                         rs.secondaryAmmo = math.max(0, rs.secondaryAmmo - 1);
@@ -598,7 +608,11 @@ namespace AI.Navigation.MPC
             // 6. Contact keystone strike payoff (e.g. RamDash) with swept segment check and post-hit brake.
             if (hasEnemy && pack.keystone.active != 0 && pack.keystone.seeksContact != 0 && rs.keystoneActive > 0f && rs.contactScored == 0)
             {
-                var stepEndPos = current.pos + (current.vel + velDelta) * stepDt;
+                var stepVel = current.vel + velDelta;
+                var speedCap = stepDynamics.maxSpeed;
+                if (speedCap > 0f && math.lengthsq(stepVel) > speedCap * speedCap)
+                    stepVel = math.normalize(stepVel) * speedCap;
+                var stepEndPos = current.pos + stepVel * stepDt;
                 var seg = stepEndPos - current.pos;
                 var segLenSq = math.lengthsq(seg);
                 var segT = segLenSq > 1e-4f ? math.saturate(math.dot(ePos - current.pos, seg) / segLenSq) : 0f;
@@ -619,10 +633,6 @@ namespace AI.Navigation.MPC
                         var fwdSpeed = math.max(0f, math.dot(current.vel, dir));
                         velDelta -= dir * (fwdSpeed * 0.65f);
                     }
-                }
-                else if (contactDist < pack.keystone.maxRange)
-                {
-                    costDelta -= payoffScale * 0.45f * math.saturate(1f - contactDist / math.max(pack.keystone.maxRange, 1f));
                 }
             }
 
@@ -713,9 +723,9 @@ namespace AI.Navigation.MPC
             return mask;
         }
 
-        internal static float PrimaryThreshold(in ActuatorSpec spec, float stress, int ammo, bool concealed, float cloakLeft, in Config cfg)
+        internal static float PrimaryResourceThreshold(in ActuatorSpec spec, float stress, int ammo, in Config cfg)
         {
-            var threshold = spec.resourceKind switch
+            return spec.resourceKind switch
             {
                 // Magazine weapons only reload when empty: never conserve bullets and stall!
                 ResourceKind.Magazine => cfg.actuatorShadowBase * 0.5f,
@@ -725,17 +735,18 @@ namespace AI.Navigation.MPC
                 ResourceKind.Heat => ShadowPrice(stress, in cfg),
                 _ => cfg.actuatorShadowBase,
             };
-            if (concealed && spec.breaksConcealment != 0 && cloakLeft > 0.45f)
-                threshold = math.max(threshold, 0.52f);
-            return threshold;
         }
 
-        private static float SecondaryThreshold(in ActuatorSpec spec, int ammo, bool concealed, float cloakLeft, in Config cfg)
+        private static float SecondaryResourceThreshold(int ammo, in Config cfg)
         {
-            var threshold = ammo <= 1 ? cfg.actuatorShadowBase + cfg.actuatorShadowScale * 0.40f : cfg.actuatorShadowBase;
-            if (concealed && spec.breaksConcealment != 0 && cloakLeft > 0.45f)
-                threshold = math.max(threshold, 0.52f);
-            return threshold;
+            return ammo <= 1 ? cfg.actuatorShadowBase + cfg.actuatorShadowScale * 0.40f : cfg.actuatorShadowBase;
+        }
+
+        private static float CloakBreakGate(in ActuatorSpec spec, bool concealed, float cloakLeft, float resourceThreshold)
+        {
+            return concealed && spec.breaksConcealment != 0 && cloakLeft > 0.45f
+                ? math.max(resourceThreshold, 0.52f)
+                : resourceThreshold;
         }
 
         /// <summary>Dimensionless [0..1] hit-probability threshold for heat conservation.</summary>

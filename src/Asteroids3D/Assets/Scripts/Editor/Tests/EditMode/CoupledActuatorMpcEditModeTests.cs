@@ -422,6 +422,28 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void SlowCadenceInstantFire_AdvancesPrimaryCooldownInsteadOfSpendingShotEveryStep()
+        {
+            var pack = new ActuatorPack { primary = ScattergunSpec(ammo: 6), targetRadius = 1.5f };
+            var rs = Actuators.InitRollout(in pack, float2.zero, float2.zero);
+            var cfg = settings.ToConfig();
+            var dyn = DefaultShipDynamics();
+            var input = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI, actuators = pack };
+            var action = new CandidateAction { primaryFire = 1, primaryStep = 0 };
+            var state = new State { pos = new float2(0f, -8f), vel = float2.zero, yaw = 0f };
+
+            // Five 0.1s steps (0.4s elapsed) with 0.45s cadence must spend only 1 shell, not 5.
+            for (var step = 0; step < 5; step++)
+            {
+                Actuators.StepTransition(ref rs, in action, in pack, in state, default, default, in dyn,
+                    in input, in cfg, step, step * 0.1f, 0.1f, true, out _, out _);
+            }
+
+            Assert.AreEqual(5, rs.primaryAmmo,
+                "0.45s-cadence weapon across 0.4s of rollout steps must advance primaryCd and spend only 1 shell");
+        }
+
+        [Test]
         public void RamDash_AgainstMovingTargetInObstacleScan_TriggersWhenReachable_HoldsWhenOutOfReach_AndPreservesLaunchMidBrake()
         {
             settings.wSquadCover = 0f;
