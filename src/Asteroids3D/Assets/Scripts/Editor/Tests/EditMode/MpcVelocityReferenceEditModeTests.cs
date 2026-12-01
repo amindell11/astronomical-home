@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Tests.EditMode
 {
-    /// <summary>Validates the VelocityReference objective: closed-form unit tests of <see cref="Cost.VelocityTrackCost"/>, plus a tracking-fidelity test driving <c>Mpc.Plan</c> directly to confirm the solver converges velocity onto the command — tight on-axis, within a characterized strafe-authority envelope off-axis.</summary>
+    /// <summary>Checks velocity-tracking cost and closed-loop convergence, including the force-limited initial response.</summary>
     [Category("MPC")]
     public class MpcVelocityReferenceEditModeTests
     {
@@ -106,16 +106,20 @@ namespace Tests.EditMode
         public void OffAxis_StrafesTowardCommand_ForwardAuthorityDominates()
         {
             var speed = 0.5f * dynamics.maxSpeed;
-            var forward = ClosedLoopFinalVelocity(new float2(0f, speed), facingRad: 0f);
-            var strafe = ClosedLoopFinalVelocity(new float2(speed, 0f), facingRad: 0f);
+            var forwardCommand = new float2(0f, speed);
+            var strafeCommand = new float2(speed, 0f);
+            var earlyForward = ClosedLoopFinalVelocity(forwardCommand, facingRad: 0f, steps: 5);
+            var earlyStrafe = ClosedLoopFinalVelocity(strafeCommand, facingRad: 0f, steps: 5);
+            var forward = ClosedLoopFinalVelocity(forwardCommand, facingRad: 0f);
+            var strafe = ClosedLoopFinalVelocity(strafeCommand, facingRad: 0f);
 
-            Assert.That(strafe.x, Is.GreaterThan(0f),
-                "A perpendicular command (nose pinned) must still push strafe velocity toward it.");
-            Assert.That(forward.y, Is.GreaterThan(strafe.x),
-                "Same-magnitude command: forward authority must strictly exceed strafe authority — " +
-                "moving hard perpendicular to the nose is the physically-hardest case. This is the " +
-                "characterized envelope, not a tight tracking bound (strafe authority is limited at " +
-                "the base wVelTrack; the reward tunes it in PR-3).");
+            Assert.That(earlyStrafe.x, Is.GreaterThan(0f));
+            Assert.That(earlyForward.y, Is.GreaterThan(earlyStrafe.x),
+                "During acceleration, forward authority must strictly exceed strafe authority.");
+            Assert.That(math.distance(forward, forwardCommand), Is.LessThan(0.1f * speed),
+                "Forward velocity must settle within 10% of the commanded vector.");
+            Assert.That(math.distance(strafe, strafeCommand), Is.LessThan(0.1f * speed),
+                "Strafe velocity must settle within 10% of the commanded vector.");
         }
 
         [Test]
