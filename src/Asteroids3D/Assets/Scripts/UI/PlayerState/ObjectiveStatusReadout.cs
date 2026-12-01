@@ -14,6 +14,7 @@ namespace UI.PlayerState
         private const float BannerSeconds = 2.05f;
         private const float BannerFadeIn = .22f;
         private const float BannerFadeOut = .45f;
+        private const float PausedSpottedOpacity = .25f;
         private const float SpotBarWidth = 160f;
         private static readonly Color SpottedRed = new(1f, .25f, .2f);
 
@@ -37,6 +38,7 @@ namespace UI.PlayerState
         private Image spotBar;
         private Banner banner;
         private float bannerAt;
+        private float spottedOpacity = 1f;
         private ObjectiveTracker huntTracker;
         private HuntReading lastHunt;
 
@@ -129,6 +131,7 @@ namespace UI.PlayerState
             announcedTracker = null;
             huntTracker = null;
             banner = Banner.None;
+            spottedOpacity = 1f;
             enabled = true;
             Apply();
         }
@@ -162,17 +165,27 @@ namespace UI.PlayerState
             var elapsed = Time.unscaledTime - bannerAt;
             var spotted = banner == Banner.Spotted;
             var held = spotted || banner == Banner.Coming && hunt == HuntReading.Coming;
+            var stopped = Time.timeScale == 0f;
+            spottedOpacity = Mathf.MoveTowards(spottedOpacity, stopped ? PausedSpottedOpacity : 1f,
+                Time.unscaledDeltaTime * (1f - PausedSpottedOpacity) / (stopped ? BannerFadeOut : BannerFadeIn));
             announcement.enabled = held || banner != Banner.None && elapsed < BannerSeconds;
             var tint = spotted ? SpottedRed : Color.white;
             tint.a = Mathf.Clamp01(held
                 ? elapsed / BannerFadeIn
                 : Mathf.Min(elapsed / BannerFadeIn, (BannerSeconds - elapsed) / BannerFadeOut));
+            if (spotted)
+                tint.a *= spottedOpacity;
             announcement.color = tint;
             var showBar = spotted && progress.HasValue;
             spotBar.enabled = showBar;
             if (showBar)
+            {
                 spotBar.rectTransform.sizeDelta = new Vector2(
                     SpotBarWidth * Mathf.Clamp01(progress.Value.SpottedFill), 2f);
+                var barTint = SpottedRed;
+                barTint.a = spottedOpacity;
+                spotBar.color = barTint;
+            }
             var prompt = tracker?.CurrentPrompt;
             if (progress.HasValue && tracker.CurrentState is ObjectiveType.Survive or ObjectiveType.ExtractionChallenge)
             {

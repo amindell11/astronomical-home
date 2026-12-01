@@ -226,6 +226,46 @@ namespace Tests.PlayMode.PlayerState
         }
 
         [UnityTest]
+        public IEnumerator HuntSpotted_DimsWhileClockStopped_AndRestoresOnResume()
+        {
+            var phase = new SectorPhaseProgress(-1, 2, 40f, false, HuntReading.Spotted, .4f);
+            var readout = CreateReadout();
+            readout.Initialize(service);
+            var announcement = readout.transform.Find("Extraction announcement").GetComponent<Text>();
+            var bar = readout.transform.Find("Extraction announcement/Spotted bar").GetComponent<Image>();
+            OpenPhases(null, () => phase);
+            yield return null;
+            yield return new WaitForSecondsRealtime(.3f);
+            Assert.IsTrue(announcement.enabled);
+            Assert.IsTrue(bar.enabled);
+            Assert.AreEqual(1f, announcement.color.a, .01f);
+            Assert.AreEqual(1f, bar.color.a, .01f);
+            var width = bar.rectTransform.sizeDelta.x;
+            var scale = Time.timeScale;
+            try
+            {
+                Time.timeScale = 0f;
+                yield return new WaitForSecondsRealtime(.6f);
+                Assert.IsTrue(announcement.enabled);
+                Assert.IsTrue(bar.enabled);
+                Assert.AreEqual(.25f, announcement.color.a, .02f);
+                Assert.AreEqual(.25f, bar.color.a, .02f);
+                Assert.AreEqual(width, bar.rectTransform.sizeDelta.x);
+                Time.timeScale = scale;
+                yield return new WaitForSecondsRealtime(.35f);
+                Assert.IsTrue(announcement.enabled);
+                Assert.IsTrue(bar.enabled);
+                Assert.AreEqual(1f, announcement.color.a, .01f);
+                Assert.AreEqual(1f, bar.color.a, .01f);
+                Assert.AreEqual(width, bar.rectTransform.sizeDelta.x);
+            }
+            finally
+            {
+                Time.timeScale = scale;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Readout_AnnouncesABeacon_WhenASurviveTargetAppears_AndReplaysForTheNext()
         {
             var readout = CreateReadout();
