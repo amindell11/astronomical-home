@@ -1110,9 +1110,11 @@ PrefabInstance:
     - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}
       propertyPath: hangarDescription
-      value: "Shoal crews fly the Valis to get first pick of a fresh wreck. There\u2019s
-        rarely much left for second place.\n\nHit Overdrive to close the distance.
-        The extra steering lets you stay on a target through the turn."
+      value: 'A light Shoal racer built for salvage runs.
+
+
+        Overdrive boosts
+        speed and turning for a few seconds.'
       objectReference: {fileID: 0}
     - target: {fileID: 7501917339619365639, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}

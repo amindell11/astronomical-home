@@ -579,9 +579,11 @@ PrefabInstance:
     - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}
       propertyPath: hangarDescription
-      value: "Ask a Bastion duelist about the dents in a Bulwark\u2019s bow. Set
-        aside an afternoon.\n\nRam braces the nose, then drives all that armor straight
-        into whoever\u2019s ahead."
+      value: 'A heavy Bastion brawler built to close and trade.
+
+
+        Ram turns
+        the whole ship into a battering ram.'
       objectReference: {fileID: 0}
     - target: {fileID: 7501917339619365639, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}
