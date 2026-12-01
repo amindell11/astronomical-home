@@ -11,6 +11,7 @@ using Game.Player;
 using Game.Preview;
 using Game.Preview.Targets;
 using NUnit.Framework;
+using Ships.Keystones.Kits;
 using Ships.Keystones.Tells;
 using Ships.Visuals;
 using Ships.Visuals.Breakup;

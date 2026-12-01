@@ -14,6 +14,7 @@ using Game.Runs;
 using Game.Travel;
 using NUnit.Framework;
 using Ships;
+using Ships.Keystones.Kits;
 using Ships.Loadout;
 using Ships.Registry;
 using Ships.Visuals.Breakup;
@@ -273,7 +274,7 @@ namespace Tests.PlayMode.Preview
                 var next = host.Observer.Subject.GetComponent<Ship>();
                 Assert.That(next, Is.Not.SameAs(rammer));
                 float? scaleAtContact = null;
-                ((Ships.Keystones.Kits.RamDash)next.Keystone).Contacted += _ => scaleAtContact = Time.timeScale;
+                ((RamDash)next.Keystone).Contacted += _ => scaleAtContact = Time.timeScale;
                 yield return AsyncAssert.WaitUntil(() => scaleAtContact.HasValue, 10f, "the next ram hits");
                 Assert.That(scaleAtContact, Is.EqualTo(1f));
             }

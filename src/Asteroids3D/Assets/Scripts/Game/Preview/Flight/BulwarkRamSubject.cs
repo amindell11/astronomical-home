@@ -58,14 +58,14 @@ namespace Game.Preview.Flight
             rammer = StagedMoments.Fly(world.Session.Units, bulwark, 0, origin, GamePlane.PlanePose(GamePlane.Normal, heading));
             target = StagedMoments.Fly(world.Session.Units, vanguard, 1, origin + heading * 5.4f,
                 GamePlane.PlanePose(GamePlane.Normal, -heading));
-            pilot = (ScriptedPilot)rammer.Commander;
+            pilot = (ScriptedPilot)rammer.Flight;
             Watch(rammer);
             world.Observer.SetManualZoom(9f);
             hitStop = new RamHitStop((RamDash)rammer.Keystone, world.Observer, clock, feel);
         }
 
         public void Show(int span, float seconds, float holdSeconds) =>
-            pilot.Command = new PilotCommand { boost = seconds >= .65f && rammer.Keystone.Activations == 0 ? 1f : 0f };
+            pilot.Command = new FlightInput { keystone = seconds >= .65f && rammer.Keystone.Activations == 0 ? 1f : 0f };
 
         private void Watch(Ship ship)
         {

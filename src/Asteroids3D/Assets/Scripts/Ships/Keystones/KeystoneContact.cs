@@ -9,6 +9,8 @@ namespace Ships.Keystones
         public readonly ShipId Self;
         public readonly float SelfMass;
         public readonly Vector3 SelfVelocity;
+        // Hull contacts queue their mutual impulse before physics updates either body's velocity.
+        public readonly Vector3 SelfCollisionDelta;
         public readonly Collider Other;
         public readonly Rigidbody OtherBody;
         public readonly Vector3 Point;
@@ -20,11 +22,12 @@ namespace Ships.Keystones
         public readonly float RelativeSpeed;
 
         public KeystoneContact(ShipId self, float selfMass, Vector3 selfVelocity, Collider other, Rigidbody otherBody,
-            Vector3 point, float closingFraction, float relativeSpeed)
+            Vector3 point, float closingFraction, float relativeSpeed, Vector3 selfCollisionDelta = default)
         {
             Self = self;
             SelfMass = selfMass;
             SelfVelocity = selfVelocity;
+            SelfCollisionDelta = selfCollisionDelta;
             Other = other;
             OtherBody = otherBody;
             Point = point;

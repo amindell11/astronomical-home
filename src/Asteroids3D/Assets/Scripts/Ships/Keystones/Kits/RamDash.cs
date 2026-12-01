@@ -16,8 +16,9 @@ namespace Ships.Keystones.Kits
     /// dashes along the nose. Through the brake and the live ram the ship braces: every hit from ahead
     /// is absorbed, while the sides and rear stay open. While the ram is live the speed cap lifts, a
     /// burn drives along the launch line, and the ship is heavier. Damage and knockback follow how
-    /// centred the ram's aim is, and speed only adds damage; a lighter rock shatters, a heavier one
-    /// stops the ship, and Battering ram raises that limit. A ram that makes contact refunds part of
+    /// centred the ram's aim is, and speed only adds damage. A ship hit brakes Bulwark along its launch
+    /// line. A lighter rock shatters, a heavier one stops the ship, and Battering ram raises that limit.
+    /// A ram that makes contact refunds part of
     /// its cooldown, and with Chain ram one that kills a ship refunds all of it; one that hits nothing
     /// keeps the full cooldown and sheds its surge speed.
     /// </summary>
@@ -69,6 +70,9 @@ namespace Ships.Keystones.Kits
 
         [Tooltip("Most speed, in units per second, the knockback adds to its target.")]
         [Stat, SerializeField] private float maxKnockbackSpeed = 15f;
+
+        [Tooltip("Ram impact profile shared with the flight camera. Its forward brake sets how much Bulwark slows on a ship hit.")]
+        [SerializeField] private RamImpactFeel impactFeel;
 
         [Tooltip("Impact speed, in units per second, from which hits start dealing more than a full hit.")]
         [Stat, SerializeField] private float damageReferenceSpeed = 16f;
@@ -183,6 +187,12 @@ namespace Ships.Keystones.Kits
             }
             else
             {
+                if (target as DamageController)
+                {
+                    var heading = GamePlane.PlaneDirToWorld(launchDirection);
+                    var forward = Vector3.Dot(contact.SelfVelocity + contact.SelfCollisionDelta, heading);
+                    Body.AddForce(-heading * (Mathf.Max(0f, forward) * impactFeel.forwardBrake), ForceMode.VelocityChange);
+                }
                 target.TakeDamage(Hit(
                     shipDamage * aim * Mathf.Clamp(contact.RelativeSpeed / damageReferenceSpeed, 1f, maxSpeedBonus),
                     in contact));

@@ -137,6 +137,43 @@ namespace Tests.PlayMode.Keystones
         }
 
         [UnityTest]
+        public IEnumerator ShipHit_ForwardBrakeLeavesSidewaysMotionTargetShoveAndDamageIntact()
+        {
+            feel = ScriptableObject.CreateInstance<RamImpactFeel>();
+            var samples = new List<(Vector3 self, Vector3 target, float damage)>();
+            foreach (var brake in new[] { 0f, .8f })
+            {
+                yield return SpawnBulwark();
+                feel.forwardBrake = brake;
+                SetReference(ram, "impactFeel", feel);
+                target = Object.Instantiate(TestAssets.Load<Ship>(VanguardPath), Nose * 4.5f,
+                    GamePlane.PlanePose(GamePlane.Normal, -Nose));
+                target.Initialize(1, 0, Projectiles);
+                var hits = new List<AppliedDamage>();
+                target.Damage.OnDamaged += hits.Add;
+                yield return new WaitForFixedUpdate();
+                yield return RamUntilResolved(strafeSpeed: 1.5f);
+                Assert.That(hits, Has.Count.EqualTo(1));
+                samples.Add((bulwark.Rigidbody.linearVelocity, target.Rigidbody.linearVelocity, hits[0].Info.Amount));
+                ShipTestFactory.DestroyShip(bulwark);
+                ShipTestFactory.DestroyShip(target);
+                yield return null;
+            }
+
+            var control = samples[0];
+            var trial = samples[1];
+            var controlForward = Vector3.Dot(control.self, Nose);
+            Assert.That(controlForward, Is.GreaterThan(1f));
+            Assert.That(Vector3.Dot(trial.self, Nose), Is.EqualTo(.2f * controlForward).Within(.05f));
+            var sideways = Vector3.ProjectOnPlane(control.self, Nose);
+            Assert.That(sideways.magnitude, Is.GreaterThan(.1f));
+            Assert.That(Vector3.Distance(Vector3.ProjectOnPlane(trial.self, Nose), sideways), Is.LessThan(.05f));
+            Assert.That(Vector3.Dot(control.target, Nose), Is.GreaterThan(5f));
+            Assert.That(Vector3.Distance(trial.target, control.target), Is.LessThan(.05f));
+            Assert.That(trial.damage, Is.EqualTo(control.damage).Within(.01f));
+        }
+
+        [UnityTest]
         public IEnumerator PlayerRam_StopsBothShipsAtVisibleContact_ThenReleasesRecoil([Values] bool visible)
         {
             yield return SpawnBulwark();
@@ -157,7 +194,7 @@ namespace Tests.PlayMode.Keystones
             var stoppedAtContact = false;
             ram.Contacted += _ => stoppedAtContact = clock.Stopped;
 
-            bulwark.Movement.Drive(new PilotCommand { boost = 1f });
+            bulwark.Movement.Drive(new FlightInput { keystone = 1f });
             yield return new WaitForFixedUpdate();
             bulwark.Movement.Drive(default);
             var deadline = Time.realtimeSinceStartupAsDouble + 5;
@@ -256,7 +293,7 @@ namespace Tests.PlayMode.Keystones
             Assert.That(ram, Is.Not.Null, "Bulwark carries the ram");
         }
 
-        private IEnumerator RamUntilResolved()
+        private IEnumerator RamUntilResolved(float strafeSpeed = 0f)
         {
             bulwark.Movement.Drive(new FlightInput { keystone = 1f });
             yield return new WaitForFixedUpdate();
@@ -266,6 +303,7 @@ namespace Tests.PlayMode.Keystones
                 yield return new WaitForFixedUpdate();
             }
             Assert.That(ram.RamLive, Is.True, "the launch armed the ram");
+            if (strafeSpeed != 0f) bulwark.Rigidbody.linearVelocity += GamePlane.Right * strafeSpeed;
             for (var i = 0; i < MaxSteps && ram.RamLive; i++)
             {
                 bulwark.Movement.Drive(default);
