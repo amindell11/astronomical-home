@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Substrate.Sectors.Elements
 {
-    /// <summary>Bridges the sector lifecycle to an <see cref="Asteroids.Fields.AsteroidField"/> sibling (its base class blocks deriving <see cref="SectorSpawner"/>); the sector builds under an inactive holder, so the field's Awake has not run during <see cref="Produce"/> — only pre-Awake-safe stashes here, wiring runs in the field's Start. A field that names no preset of its own takes the run row's. The clearings (stations, and the giant rock's moat) are handed over as a source because the station modules pick their points after spawners produce, and the field reads it at Start; the giant's covering circles go over as its live list.</summary>
+    /// <summary>Bridges the sector lifecycle to an <see cref="Asteroids.Fields.AsteroidField"/> sibling (its base class blocks deriving <see cref="SectorSpawner"/>); the sector builds under an inactive holder, so the field's Awake has not run during <see cref="Produce"/> — only pre-Awake-safe stashes here, wiring runs in the field's Start. A field that names no preset of its own takes the run row's. The clearings (stations, and the terrain's moats) are handed over as a source because the station modules pick their points after spawners produce, and the field reads it at Start; each terrain piece's covering circles go over as its live list.</summary>
     public class AsteroidFieldSpawner : SectorSpawner, ISectorRowReader
     {
         [SerializeField] private Asteroids.Fields.AsteroidField field;
@@ -22,6 +22,9 @@ namespace Substrate.Sectors.Elements
         [Tooltip("The sector's giant rock: the field reports its covering circles to the AI beside its own rocks and " +
                  "leaves its moat empty. Unset for none.")]
         [SerializeField] private GiantRock giantRock;
+        [Tooltip("The sector's Listening Arc: the field reports its cliffs' and relay's covering circles to the AI " +
+                 "beside its own rocks and leaves the ground around them empty. Unset for none.")]
+        [SerializeField] private ListeningArc listeningArc;
 
         public void CheckRow(SectorEntry row)
         {
@@ -44,7 +47,7 @@ namespace Substrate.Sectors.Elements
                 // Declared even in spectator/headless runs so the layout is identical regardless of who is flying.
                 if (ctx.Sector) updating.SetStartPoint(ctx.Sector.StartPoint);
                 updating.SetExclusionVolumes(Clearings);
-                if (giantRock) updating.SetFixedObstacles(giantRock.Obstacles);
+                updating.SetFixedObstacles(FixedObstacles());
             }
             yield break;
         }
@@ -63,7 +66,17 @@ namespace Substrate.Sectors.Elements
                     volumes.Add(Clearing(station.Position, armories.ClearRadius));
             if (giantRock && giantRock.Moat is { } moat)
                 volumes.Add(moat);
+            if (listeningArc)
+                volumes.AddRange(listeningArc.Clearings);
             return volumes.ToArray();
+        }
+
+        private IReadOnlyList<AI.Scanning.DetectedObstacle>[] FixedObstacles()
+        {
+            var pieces = new List<IReadOnlyList<AI.Scanning.DetectedObstacle>>();
+            if (giantRock) pieces.Add(giantRock.Obstacles);
+            if (listeningArc) pieces.Add(listeningArc.Obstacles);
+            return pieces.ToArray();
         }
 
         private static ExclusionVolume Clearing(Vector3 position, float radius) =>

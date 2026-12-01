@@ -29,7 +29,7 @@ namespace Asteroids.Fields
         private float densityScale = 1f;
         private float lethalityScale = 1f;
         private Func<ExclusionVolume[]> hostExclusionsPlane;
-        private IReadOnlyList<AI.Scanning.DetectedObstacle> fixedObstacles;
+        private IReadOnlyList<AI.Scanning.DetectedObstacle>[] fixedObstacles = Array.Empty<IReadOnlyList<AI.Scanning.DetectedObstacle>>();
         internal ChunkStreamer streamer;
         internal Vector2 fieldOriginPlane;
         internal bool initialized;
@@ -117,11 +117,11 @@ namespace Asteroids.Fields
             hostExclusionsPlane = absolutePlaneVolumes;
 
         /// <summary>
-        /// Host-owned circles of terrain that never moves, reported beside the field's rocks by both obstacle
-        /// queries, even before the field's Start. Read on every query, so the host may fill the list after
-        /// handing it over.
+        /// Host-owned circles of terrain that never moves, one list per terrain piece, reported beside the field's
+        /// rocks by both obstacle queries, even before the field's Start. Read on every query, so the host may fill
+        /// the lists after handing them over.
         /// </summary>
-        public void SetFixedObstacles(IReadOnlyList<AI.Scanning.DetectedObstacle> obstacles) =>
+        public void SetFixedObstacles(params IReadOnlyList<AI.Scanning.DetectedObstacle>[] obstacles) =>
             fixedObstacles = obstacles;
 
         /// <summary>The ship-contact damage law this field's rocks deal, built at each layout build; default before.</summary>
@@ -475,10 +475,10 @@ namespace Asteroids.Fields
         {
             if (buffer == null || buffer.Length == 0) return 0;
             queryScratch.Clear();
-            if (fixedObstacles != null)
-                for (var i = 0; i < fixedObstacles.Count; i++)
+            foreach (var piece in fixedObstacles)
+                for (var i = 0; i < piece.Count; i++)
                 {
-                    var obstacle = fixedObstacles[i];
+                    var obstacle = piece[i];
                     var reach = halfExtent + obstacle.radius;
                     if (Mathf.Abs(obstacle.position.x - centerPlane.x) > reach
                         || Mathf.Abs(obstacle.position.y - centerPlane.y) > reach) continue;
@@ -512,10 +512,10 @@ namespace Asteroids.Fields
 
         public bool AnyObstacleWithin(Vector2 centerPlane, float radius)
         {
-            if (fixedObstacles != null)
-                for (var i = 0; i < fixedObstacles.Count; i++)
+            foreach (var piece in fixedObstacles)
+                for (var i = 0; i < piece.Count; i++)
                 {
-                    var obstacle = fixedObstacles[i];
+                    var obstacle = piece[i];
                     var reach = radius + obstacle.radius;
                     if ((obstacle.position - centerPlane).sqrMagnitude < reach * reach) return true;
                 }
