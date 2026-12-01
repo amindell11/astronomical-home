@@ -245,7 +245,14 @@ namespace Tests.EditMode.Navigation
                 run.Advance(rivalPose, inFront, 0f, 15f);
                 Assert.AreEqual(PlayStage.Imposing, run.Stage);
 
-                // After shatter grace, player slips behind the wall (negative Y while frame faces +Y).
+                var movement = minion.GetComponent<global::Ships.Movement.MovementController>();
+                typeof(Ship).GetProperty(nameof(Ship.Movement)).SetValue(minion, movement);
+                var stationPose = new Kinematics(run.SlotPoint(1, rivalPose, inFront, 0f), Vector2.zero, 0f, 0f, 0f);
+                movement.Initialize(null, () => stationPose, null, null, new global::Ships.Status.StatusEffects());
+                run.Advance(rivalPose, inFront, 0.2f, 15f);
+                Assert.AreEqual(PlayStage.Imposing, run.Stage);
+
+                // After assembly and grace, the player slips behind the frame.
                 var behind = new Kinematics(new Vector2(0f, -10f), Vector2.zero, 0f, 0f, 0f);
                 run.Advance(rivalPose, behind, 4f, 15f);
                 Assert.AreEqual(PlayStage.Brawl, run.Stage);

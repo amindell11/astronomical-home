@@ -73,6 +73,15 @@ namespace Tests.EditMode.Plays
         }
 
         [Test]
+        public void Swing_OuterStationSpeedStaysBounded()
+        {
+            var rival = Pose(Vector2.zero);
+            var start = View(rival, Pose(Vector2.right), PlayStage.Imposing, 0f, 4);
+            var next = View(rival, Pose(Vector2.right), PlayStage.Imposing, 1f, 4);
+            Assert.LessOrEqual(Vector2.Distance(wall.LocalSlot(start, 4), wall.LocalSlot(next, 4)), 4.01f);
+        }
+
+        [Test]
         public void AnswerB_OrdersTheRivalTowardTheTarget_AndEngages()
         {
             var rival = Pose(Vector2.zero);

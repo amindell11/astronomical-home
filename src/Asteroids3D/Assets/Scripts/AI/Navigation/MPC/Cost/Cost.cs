@@ -23,6 +23,8 @@ namespace AI.Navigation.MPC
             public float2 laneStart;
             public float2 laneEnd;
             public float laneWeightScale;
+            public float2 enemyPos;
+            public bool hasEnemy;
 
             internal static EvalContext Create(State s, CostInput input, Config cfg, int step, float stepTime = -1f)
             {
@@ -129,6 +131,8 @@ namespace AI.Navigation.MPC
                     laneStart = laneStart,
                     laneEnd = laneEnd,
                     laneWeightScale = laneWeightScale,
+                    enemyPos = enemyPos,
+                    hasEnemy = hasEnemy,
                 };
             }
 
@@ -192,15 +196,19 @@ namespace AI.Navigation.MPC
         public static float Evaluate(State s, Control u, Control prevU,
             CostInput input, Config cfg, int step = 0, float stepTime = -1f)
         {
-            var ctx = EvalContext.Create(s, input, cfg, step, stepTime);
+            var resolvedTime = stepTime < 0f ? step * cfg.dt : stepTime;
+            var ctx = EvalContext.Create(s, input, cfg, step, resolvedTime);
             var profileScale = BankProfileScale(u.strafe, cfg);
 
-            ObstacleCosts(s, input, cfg, profileScale, ctx.fieldScale, out var collisionCost, out var obstacleCost);
+            ObstacleCosts(s, input, cfg, profileScale, ctx.fieldScale, out var collisionCost, out var obstacleCost, resolvedTime);
+            var hullRadius = cfg.shipRadius * profileScale + cfg.collisionSafetyMargin;
+            var wingmanCost = WingmanCost(s, input, cfg, hullRadius, resolvedTime, ctx.enemyPos, ctx.hasEnemy);
 
             // Control effort (a function of u) and the velocity tracker (regulation, not reaching) stay outside the terminal ramp.
             var stateCost = Aim(s, ctx, cfg)
                 + FacingPriorCost(s.yaw, s.vel, cfg)
                 + StateRegularizers(s, input, cfg, obstacleCost)
+                + wingmanCost
                 + Pos(s, ctx, cfg)
                 + Lane(s, ctx, cfg);
 
@@ -228,11 +236,14 @@ namespace AI.Navigation.MPC
         public static CostBreakdown EvaluateBreakdown(State s, Control u, Control prevU,
             CostInput input, Config cfg, int step = 0, float stepTime = -1f)
         {
-            var ctx = EvalContext.Create(s, input, cfg, step, stepTime);
+            var resolvedTime = stepTime < 0f ? step * cfg.dt : stepTime;
+            var ctx = EvalContext.Create(s, input, cfg, step, resolvedTime);
             var profileScale = BankProfileScale(u.strafe, cfg);
 
             // Shares Evaluate's obstacle resolution so the two can't drift.
-            ObstacleCosts(s, input, cfg, profileScale, ctx.fieldScale, out var collision, out var obstacle);
+            ObstacleCosts(s, input, cfg, profileScale, ctx.fieldScale, out var collision, out var obstacle, resolvedTime);
+            var hullRadius = cfg.shipRadius * profileScale + cfg.collisionSafetyMargin;
+            var wingman = WingmanCost(s, input, cfg, hullRadius, resolvedTime, ctx.enemyPos, ctx.hasEnemy);
 
             var breakdown = new CostBreakdown
             {
@@ -243,6 +254,7 @@ namespace AI.Navigation.MPC
                 lane = Lane(s, ctx, cfg),
                 yawRate = YawRateCost(s.yawRate, cfg.maxYawRateSq) * cfg.wYawRate,
                 obstacle = obstacle,
+                wingman = wingman,
                 collision = collision,
                 momentum = cfg.wMomentum > 0f
                     ? MomentumCost(s.vel, input.initialVel) * cfg.wMomentum
@@ -251,8 +263,8 @@ namespace AI.Navigation.MPC
                 smoothness = SmoothnessCost(u, prevU, cfg)
             };
 
-            // Mirrors Cost.Evaluate: the ramp applies to state cost (facing + prior + pos + regularizers); the tracker and control terms stay per-step.
-            var stateCost = breakdown.facing + breakdown.facingPrior + breakdown.yawRate + breakdown.obstacle + breakdown.momentum + breakdown.pos + breakdown.lane;
+            // Mirrors Cost.Evaluate: the ramp applies to state cost (facing + prior + pos + regularizers + wingman); the tracker and control terms stay per-step.
+            var stateCost = breakdown.facing + breakdown.facingPrior + breakdown.yawRate + breakdown.obstacle + breakdown.wingman + breakdown.momentum + breakdown.pos + breakdown.lane;
             var total = stateCost + breakdown.effort + breakdown.smoothness + breakdown.velocityTrack;
 
             if (cfg.terminalMultiplier > 0f && cfg.horizon > 1)

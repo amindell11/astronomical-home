@@ -82,7 +82,9 @@ namespace AI.Plays
 
         private float Angle(in PlayView view)
         {
-            var swung = Mathf.Min(maxSwing, swingRate * view.imposedSeconds);
+            var outerRadius = spacing * Mathf.Max(1, view.minions);
+            var speedBudget = 4f / Mathf.Max(outerRadius, 0.01f) * Mathf.Rad2Deg;
+            var swung = Mathf.Min(maxSwing, Mathf.Min(swingRate, speedBudget) * view.imposedSeconds);
             float Shut(float seconds) => Mathf.Min(maxSlam, swung + slamRate * seconds);
             switch (view.stage)
             {

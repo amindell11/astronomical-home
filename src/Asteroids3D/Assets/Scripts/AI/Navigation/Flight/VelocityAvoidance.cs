@@ -32,11 +32,14 @@ namespace AI.Navigation.Flight
             public Vector2 pos;
             public Vector2 vel;
             public float radius;
+            public bool friendly;
         }
 
         private readonly ObstacleCircle[] circles = new ObstacleCircle[MaxCircles];
         private int lastAvoidSide;
         private float clearTime;
+        private float friendlySeparationRadius;
+        private float friendlySeparationWeight;
 
         public void Reset()
         {
@@ -46,7 +49,7 @@ namespace AI.Navigation.Flight
 
         public Vector2 Resolve(in Kinematics self, in Dynamics dynamics, Vector2 desiredVel,
             in ObstacleScan scan, bool enableAvoidance, bool multiSphere, float safetyMargin,
-            float dt, out bool avoiding)
+            float dt, out bool avoiding, float separationRadius = 0f, float separationWeight = 0f)
         {
             var maxSpeed = dynamics.maxSpeed > 0f ? dynamics.maxSpeed : 20f;
             var clampedDesired = Vector2.ClampMagnitude(desiredVel, maxSpeed);
@@ -58,6 +61,8 @@ namespace AI.Navigation.Flight
                 return clampedDesired;
             }
 
+            friendlySeparationRadius = separationRadius;
+            friendlySeparationWeight = separationWeight;
             var circleCount = Flatten(in scan, multiSphere);
             if (circleCount == 0)
             {
@@ -68,9 +73,9 @@ namespace AI.Navigation.Flight
 
             var hullRadius = dynamics.shipRadius + Mathf.Max(safetyMargin, 0f);
             Evaluate(self.pos, clampedDesired, hullRadius, circleCount,
-                out var desiredCollides, out var penetrating, out var escapeDir);
+                out var desiredCollides, out var penetrating, out var escapeDir, out var separationPenalty);
 
-            if (!desiredCollides && !penetrating)
+            if (!desiredCollides && !penetrating && separationPenalty < 0.05f)
             {
                 DecaySide(dt);
                 avoiding = false;
@@ -84,7 +89,7 @@ namespace AI.Navigation.Flight
                     ? self.vel.normalized
                     : self.Forward;
             var baseSpeed = clampedDesired.magnitude;
-            if ((penetrating || desiredCollides) && baseSpeed < 0.4f * maxSpeed)
+            if ((penetrating || desiredCollides || separationPenalty >= 0.05f) && baseSpeed < 0.4f * maxSpeed)
                 baseSpeed = 0.45f * maxSpeed;
 
             var maxSpeedSq = maxSpeed * maxSpeed;
@@ -146,7 +151,7 @@ namespace AI.Navigation.Flight
         private float ScoreCandidate(Vector2 shipPos, Vector2 shipVel, Vector2 desiredVel, Vector2 candidate,
             Vector2 refDir, float hullRadius, float maxSpeedSq, int circleCount)
         {
-            var penalty = Evaluate(shipPos, candidate, hullRadius, circleCount, out _, out _, out _);
+            var penalty = Evaluate(shipPos, candidate, hullRadius, circleCount, out _, out _, out _, out _);
             var track = (candidate - desiredVel).sqrMagnitude / maxSpeedSq;
             var smooth = VelSmoothWeight * (candidate - shipVel).sqrMagnitude / maxSpeedSq;
 
@@ -166,12 +171,13 @@ namespace AI.Navigation.Flight
         }
 
         private float Evaluate(Vector2 shipPos, Vector2 candidate, float hullRadius, int circleCount,
-            out bool collides, out bool penetrating, out Vector2 escapeDir)
+            out bool collides, out bool penetrating, out Vector2 escapeDir, out float separationPenalty)
         {
             collides = false;
             penetrating = false;
             escapeDir = Vector2.zero;
             var penalty = 0f;
+            separationPenalty = 0f;
 
             for (var i = 0; i < circleCount; i++)
             {
@@ -181,6 +187,12 @@ namespace AI.Navigation.Flight
                 var combinedR = obs.radius + hullRadius;
                 var combinedRSq = combinedR * combinedR;
                 var relVel = candidate - obs.vel;
+                if (obs.friendly && friendlySeparationRadius > 0f && friendlySeparationWeight > 0f)
+                {
+                    var futureDist = (toObs - relVel * HorizonSeconds).magnitude;
+                    var proximity = Mathf.Clamp01((combinedR + friendlySeparationRadius - futureDist) / friendlySeparationRadius);
+                    separationPenalty += friendlySeparationWeight * proximity * proximity;
+                }
 
                 if (distSq < combinedRSq)
                 {
@@ -228,7 +240,7 @@ namespace AI.Navigation.Flight
                 }
             }
 
-            return penalty;
+            return penalty + separationPenalty;
         }
 
         private int Flatten(in ObstacleScan scan, bool multiSphere)
@@ -260,6 +272,7 @@ namespace AI.Navigation.Flight
                         pos = obs.position,
                         vel = obs.velocity,
                         radius = obs.radius,
+                        friendly = obs.isFriendly,
                     };
                 }
             }

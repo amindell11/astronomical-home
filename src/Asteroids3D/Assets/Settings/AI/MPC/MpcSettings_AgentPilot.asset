@@ -16,7 +16,7 @@ MonoBehaviour:
   rolloutDt: 0.1
   horizonStretch: 2
   samples: 128
-  noiseStd: 0.75
+  noiseStd: 0.55
   noiseKnots: 5
   eliteFraction: 0.113
   wVelTrack: 50
@@ -41,3 +41,7 @@ MonoBehaviour:
   collisionPenalty: 10000
   collisionSafetyMargin: 0.3
   multiSphereObstacles: 1
+  wingmanSeparationRadius: 4.5
+  wWingmanSeparation: 2
+  wFriendlyFireLane: 1.8
+  friendlyLaneWidth: 3

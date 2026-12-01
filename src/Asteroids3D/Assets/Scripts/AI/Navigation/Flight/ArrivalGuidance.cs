@@ -57,7 +57,8 @@ namespace AI.Navigation.Flight
             var vBrake = Mathf.Sqrt(2f * brakeAccel * dist);
             var vClose = Mathf.Min(vBrake, settleKp * dist);
 
-            desiredVel = Vector2.ClampMagnitude(targetVel + dir * vClose, maxSpeed);
+            var feedForward = inTransit ? Vector2.ClampMagnitude(targetVel, vClose) : targetVel;
+            desiredVel = Vector2.ClampMagnitude(feedForward + dir * vClose, maxSpeed);
             faceVelocity = inTransit || (!hasAimTarget && desiredVel.sqrMagnitude > MovingSpeedSq);
         }
 

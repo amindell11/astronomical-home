@@ -162,7 +162,7 @@ namespace AI.Navigation.MPC
         }
 
         // Hashes the solve seed with the candidate index into a scattered nonzero seed (Unity.Mathematics.Random rejects a zero seed). Inline, not SeedScope, to keep the Burst solver decoupled from the command layer.
-        private static uint CandidateSeed(uint solveSeed, uint candidateIndex)
+        internal static uint CandidateSeed(uint solveSeed, uint candidateIndex)
         {
             var h = solveSeed * 2654435761u;
             h = (h ^ candidateIndex) * 2654435761u;
@@ -170,7 +170,7 @@ namespace AI.Navigation.MPC
             return h == 0u ? 1u : h;
         }
 
-        private static float3 NextGaussian3(ref Unity.Mathematics.Random rng)
+        internal static float3 NextGaussian3(ref Unity.Mathematics.Random rng)
         {
             return new float3(NextGaussian(ref rng), NextGaussian(ref rng), NextGaussian(ref rng));
         }

@@ -60,6 +60,15 @@ namespace AI.Navigation.MPC
         public float collisionPenalty;
         public float collisionSafetyMargin;
 
+        public float aimServoAccelFraction;
+        public float aimServoTau;
+        public float aimServoKp;
+
+        public float wingmanSeparationRadius;
+        public float wWingmanSeparation;
+        public float wFriendlyFireLane;
+        public float friendlyLaneWidth;
+
         public float maxBankAngleRad;
         public float maxSpeedSq;
         public float maxYawRateSq;
@@ -88,8 +97,10 @@ namespace AI.Navigation.MPC
     public struct ObstacleData
     {
         public float2 position;
+        public float2 velocity;
         public float radius;
         public float weight;
+        public byte isFriendly;
     }
 
     /// <summary>Read-only world data for cost evaluation; extend it to add inputs without changing Cost.Evaluate's signature or touching the Burst job.</summary>
@@ -184,6 +195,7 @@ namespace AI.Navigation.MPC
         public float lane;
         public float yawRate;
         public float obstacle;
+        public float wingman;
         public float collision;
         public float momentum;
         public float effort;
@@ -199,6 +211,7 @@ namespace AI.Navigation.MPC
             lane += other.lane;
             yawRate += other.yawRate;
             obstacle += other.obstacle;
+            wingman += other.wingman;
             collision += other.collision;
             momentum += other.momentum;
             effort += other.effort;
