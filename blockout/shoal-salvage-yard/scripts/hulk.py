@@ -1,6 +1,7 @@
 """Rebuild the stripped warship with blender -b -P hulk.py."""
 import math
 import random
+import runpy
 import sys
 from pathlib import Path
 
@@ -422,10 +423,6 @@ def build_hull(forebody, destination):
     print("HULK",tuple(round(v,3) for v in b.high-b.low),"solid triangles",tris)
 
 
-def hammerhead():
-    armored_prow()
-    neck()
-
-
 if __name__ == "__main__":
-    build_hull(hammerhead, folder/"blend/scrap-ship.blend")
+    bastioned = runpy.run_path(str(folder / "bow-studies/bastioned.py"))["build"]
+    build_hull(lambda: bastioned(globals()), folder/"blend/scrap-ship.blend")
