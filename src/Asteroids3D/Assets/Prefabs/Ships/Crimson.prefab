@@ -389,11 +389,12 @@ PrefabInstance:
     - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}
       propertyPath: hangarDescription
-      value: 'A fragile interceptor that out-turns everything.
-
-
-        Blink jumps
-        the ship a short way toward your aim.'
+      value: A fragile interceptor that out-turns everything.
+      objectReference: {fileID: 0}
+    - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
+        type: 3}
+      propertyPath: hangarKeystoneDescription
+      value: Blink jumps the ship a short way toward your aim.
       objectReference: {fileID: 0}
     - target: {fileID: 7501917339619365639, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}

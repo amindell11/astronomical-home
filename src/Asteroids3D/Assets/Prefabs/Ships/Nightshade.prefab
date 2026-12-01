@@ -573,11 +573,12 @@ PrefabInstance:
     - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}
       propertyPath: hangarDescription
-      value: 'A light Veil assassin that strikes unseen.
-
-
-        Stealth hides
-        it from every lock for a few seconds.'
+      value: A light Veil assassin that strikes unseen.
+      objectReference: {fileID: 0}
+    - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
+        type: 3}
+      propertyPath: hangarKeystoneDescription
+      value: Stealth hides it from every lock for a few seconds.
       objectReference: {fileID: 0}
     - target: {fileID: 7604545048589130545, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}

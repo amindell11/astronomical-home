@@ -60,9 +60,11 @@ namespace Ships
                  "Null → the ship has no visuals.")]
         [SerializeField] private ShipVisualRig visualRig;
 
-        [Tooltip("Shown below the hull name when browsing the hangar. A blank line separates paragraphs. " +
-                 "The display fits about five lines of text plus the blank line at its normal size.")]
-        [SerializeField, TextArea(3, 6)] private string hangarDescription;
+        [Tooltip("Shown below the hull name in the hangar. Keep the description within two lines at console size.")]
+        [SerializeField, TextArea(1, 2)] private string hangarDescription;
+
+        [Tooltip("Shown below the keystone name and cooldown in the hangar. Describe the ability in two lines or fewer.")]
+        [SerializeField, TextArea(1, 2)] private string hangarKeystoneDescription;
 
         [Header("Passives")]
         [Stat, SerializeField] private Backstab backstab = new();
@@ -88,6 +90,7 @@ namespace Ships
         public Keystone KeystonePrefab => keystone;
 
         public string HangarDescription => hangarDescription;
+        public string HangarKeystoneDescription => hangarKeystoneDescription;
 
         public Backstab Backstab => backstab;
 

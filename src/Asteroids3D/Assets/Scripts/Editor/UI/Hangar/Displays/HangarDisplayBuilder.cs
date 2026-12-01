@@ -123,7 +123,7 @@ namespace UI.Hangar.Displays
             var titles = Font(TitleFontPath);
             var numbers = Font(NumberFontPath);
 
-            var shipRect = new Rect(width * .5f - 158f, 4f, 316f, 506f);
+            var shipRect = new Rect(width * .5f - 158f, 4f, 316f, 390f);
             var shipObject = Box(layout, "Ship", shipRect).gameObject;
             var shipFace = shipObject.AddComponent<Image>();
             shipFace.color = Clear;
@@ -131,28 +131,28 @@ namespace UI.Hangar.Displays
             var shipButton = shipObject.AddComponent<Button>();
             shipButton.targetGraphic = shipFace;
             shipButton.transition = Selectable.Transition.None;
-            var shipBracket = Bracket(layout, "ShipBracket", new Rect(194f, 289f, 312f, 222f));
+            var shipBracket = Bracket(layout, "ShipBracket", new Rect(194f, 140f, 312f, 253f));
 
             var title = Text(layout, "Title", titles, 40, TextAnchor.MiddleCenter, Ink, new Rect(160f, 6f, 380f, 52f));
-            var description = Text(layout, "Description", labels, 30, TextAnchor.UpperLeft, Description,
-                new Rect(20f, 56f, width - 40f, 232f));
+            var description = Text(layout, "Description", labels, 32, TextAnchor.UpperLeft, Description,
+                new Rect(20f, 56f, width - 40f, 82f));
             description.lineSpacing = 1f;
             description.supportRichText = false;
             var lockTag = Text(layout, "LockTag", labels, 26, TextAnchor.MiddleCenter, Locked,
-                new Rect(194f, 475f, 312f, 32f));
+                new Rect(194f, 356f, 312f, 32f));
             lockTag.text = "LOCKED";
             var hint = Text(layout, "Hint", labels, 30, TextAnchor.MiddleCenter, Ink,
-                new Rect(194f, 475f, 312f, 32f));
+                new Rect(194f, 356f, 312f, 32f));
             hint.horizontalOverflow = HorizontalWrapMode.Overflow;
             hint.text = HintKeys + "  " + HintVerb;
             hint.gameObject.SetActive(false);
             lockTag.gameObject.SetActive(false);
 
-            const float silhouetteSize = 182f;
-            const float silhouetteY = 292f;
+            const float silhouetteSize = 210f;
+            const float silhouetteY = 144f;
             var silhouetteX = width * .5f - silhouetteSize * .5f;
             var bars = new Object[HangarStats.Count];
-            var rows = new[] { 292f, 365f, 438f };
+            var rows = new[] { 144f, 231f, 318f };
             var hullPoints = new[] { new Vector2(.21f, .23f), new Vector2(.175f, .51f), new Vector2(.21f, .775f) };
             for (var i = 0; i < HangarStats.Count; i++)
             {
@@ -178,19 +178,19 @@ namespace UI.Hangar.Displays
             silhouette.raycastTarget = false;
 
             const float ruleInset = 28f;
-            const float ruleTop = 520f;
+            const float ruleTop = 404f;
             const float ruleBottom = 593f;
             const float ruleThickness = 2f;
             const float keystoneIconX = 48f;
-            const float keystoneIconY = 526f;
+            const float keystoneIconY = 411f;
             const float keystoneIconSize = 60f;
             const float keystoneNameX = 140f;
-            const float keystoneNameY = 532f;
+            const float keystoneNameY = 416f;
             const float keystoneNameWidth = 360f;
             const float keystoneNameHeight = 52f;
             const int keystoneNameSize = 34;
             const float keystoneCooldownWidth = 200f;
-            const float keystoneCooldownY = 535f;
+            const float keystoneCooldownY = 419f;
             const float keystoneCooldownHeight = 48f;
             const int keystoneCooldownSize = 36;
             Line(layout, "KeystoneTop", new Vector2(ruleInset, ruleTop),
@@ -207,6 +207,9 @@ namespace UI.Hangar.Displays
             var keystoneCooldown = Text(layout, "KeystoneCooldown", numbers, keystoneCooldownSize, TextAnchor.MiddleRight,
                 Ink, new Rect(width - ruleInset - keystoneCooldownWidth, keystoneCooldownY, keystoneCooldownWidth,
                     keystoneCooldownHeight));
+            var keystoneDescription = Text(layout, "KeystoneDescription", labels, 32, TextAnchor.UpperLeft,
+                Description, new Rect(20f, 480f, width - 40f, 96f));
+            keystoneDescription.supportRichText = false;
 
             shipBracket.transform.SetAsLastSibling();
             var previousArrow = Arrow(layout, "ShipPrevious",
@@ -227,6 +230,7 @@ namespace UI.Hangar.Displays
             view.FindProperty("keystoneIcon").objectReferenceValue = keystoneIcon;
             view.FindProperty("keystoneName").objectReferenceValue = keystoneName;
             view.FindProperty("keystoneCooldown").objectReferenceValue = keystoneCooldown;
+            view.FindProperty("keystoneDescription").objectReferenceValue = keystoneDescription;
             view.ApplyModifiedPropertiesWithoutUndo();
         }
 

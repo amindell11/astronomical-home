@@ -9,7 +9,7 @@ namespace UI.Hangar.Displays
 {
     /// <summary>
     /// The hull screen: the selected ship's name, the prose under that name, its silhouette
-    /// ringed by six stat bars, and its keystone. The ship is the button under that diagram;
+    /// ringed by six stat bars, and a footer explaining its keystone. The ship is the button under that diagram;
     /// while it is selected it wears a bracket and a pair of arrows, which ask for a step
     /// through <see cref="ArrowPressed"/>, and, when hinted, names its keys.
     /// </summary>
@@ -32,6 +32,7 @@ namespace UI.Hangar.Displays
         [SerializeField] private Image keystoneIcon;
         [SerializeField] private Text keystoneName;
         [SerializeField] private Text keystoneCooldown;
+        [SerializeField] private Text keystoneDescription;
 
         private readonly Dictionary<Ship, Texture2D> silhouettes = new();
         private HangarSelection selection;
@@ -53,10 +54,10 @@ namespace UI.Hangar.Displays
         private void Awake()
         {
             if (!title || !description || !lockTag || !silhouette || !keystoneIcon || !keystoneName ||
-                !keystoneCooldown || !shipButton || !shipBracket || !hint || !previousArrow || !nextArrow ||
+                !keystoneCooldown || !keystoneDescription || !shipButton || !shipBracket || !hint || !previousArrow || !nextArrow ||
                 bars == null || bars.Length != HangarStats.Count || Array.Exists(bars, bar => !bar))
                 throw new InvalidOperationException(
-                    "HangarMainDisplayView needs its title, description, lock tag, silhouette, six bars, the ship button, its bracket, arrows and key hint, and the keystone's icon, name and cooldown.");
+                    "HangarMainDisplayView needs its title, description, lock tag, silhouette, six bars, the ship button, its bracket, arrows and key hint, and the keystone's icon, name, cooldown and description.");
         }
 
         public void Bind(HangarSelection selection, bool hinted)
@@ -101,6 +102,7 @@ namespace UI.Hangar.Displays
             keystoneIcon.sprite = keystone ? keystone.Icon : null;
             keystoneName.text = keystone ? keystone.DisplayName : "";
             keystoneCooldown.text = keystone ? $"{keystone.Cooldown:0.#}<size=24> s</size>" : "";
+            keystoneDescription.text = ship ? ship.HangarKeystoneDescription : "";
             var shipSelected = selection.Selected == HangarSlot.Ship;
             shipBracket.SetActive(shipSelected);
             previousArrow.gameObject.SetActive(shipSelected);

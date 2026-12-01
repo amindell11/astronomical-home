@@ -361,6 +361,10 @@ namespace Tests.PlayMode.Hangar
             Canvas.ForceUpdateCanvases();
             var main = console.GetComponentInChildren<HangarMainDisplayView>();
             var prose = Prose(main);
+            var ability = prose.transform.parent.Find("KeystoneDescription").GetComponent<Text>();
+            var cooldown = prose.transform.parent.Find("KeystoneCooldown").GetComponent<Text>();
+            Assert.Less(ability.rectTransform.anchoredPosition.y,
+                cooldown.rectTransform.anchoredPosition.y - cooldown.rectTransform.rect.height);
             for (var i = 0; i < catalog.ships.Length; i++)
             {
                 var ship = catalog.ships[i];
@@ -368,11 +372,14 @@ namespace Tests.PlayMode.Hangar
                 Assert.AreEqual(ship.name, main.Title, ship.name);
                 Assert.AreEqual(ship.HangarDescription, main.Description, ship.name);
                 Assert.That(string.IsNullOrWhiteSpace(main.Description), Is.False, ship.name);
+                Assert.AreEqual(ship.HangarKeystoneDescription, ability.text, ship.name);
+                Assert.That(string.IsNullOrWhiteSpace(ability.text), Is.False, ship.name);
                 Assert.IsFalse(main.Locked, ship.name);
                 Assert.AreEqual(ship.KeystonePrefab.DisplayName, main.KeystoneName, ship.name);
                 StringAssert.Contains($"{ship.KeystonePrefab.Cooldown:0.#}", main.KeystoneCooldown, ship.name);
                 Canvas.ForceUpdateCanvases();
                 Assert.That(prose.preferredHeight, Is.LessThanOrEqualTo(prose.rectTransform.rect.height), ship.name);
+                Assert.That(ability.preferredHeight, Is.LessThanOrEqualTo(ability.rectTransform.rect.height), ship.name);
                 if (i + 1 < catalog.ships.Length) console.Selection.Step(1);
             }
         }
