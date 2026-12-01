@@ -8,7 +8,7 @@ from mathutils import Vector
 
 out=Path(__file__).resolve().parent
 root=out.parent
-field=root/'shoal-fable-r4/blend/shoal-wreck-field.blend'
+field=root/'shoal-refit/field.blend'
 yard=root/'shoal-salvage-yard/blend'
 props=root/'shoal-capital-wrecks/props/blend'
 bow=root/'shoal-salvage-yard/bow-studies/bastioned.blend'
@@ -48,7 +48,9 @@ groups=[
  ('Grow dome','grow-dome','Grow dome'),('Tow winch','tow-winch','Tow winch'),
  ('Stores raft','stores-raft','Stores raft'),('Claim beacon','claim-beacon','Claim beacon')]]),
  ("Capital wrecks",[item('Bastioned Bow',model(bow,'Shoal scrap ship camp'),(-.65,-1)),
- item('Ruptured drive section',model(drive,'Ruptured drive section'),(-.5,-1))])]
+ item('Ruptured drive section',model(drive,'Ruptured drive section'),(-.5,-1)),
+ item('Split thrust saddle',model(props/'stern.blend','Split thrust saddle'),(.46,-1)),
+ item('Sheared keel fin',model(props/'fin.blend','Sheared keel fin'),(.38,-1))])]
 look=Vector((.3,-1,.68)).normalized()
 rotation=(-look).to_track_quat('-Z','Y')
 right=rotation@Vector((1,0,0))

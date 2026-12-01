@@ -14,7 +14,8 @@ yard = folder.parents[1] / "shoal-salvage-yard"
 titles = {"radiator":"Folded radiator", "mirror":"Broken mirror cradle",
           "lift":"Jammed cargo lift", "receiver":"Coolant receiver",
           "lifeboats":"Lifeboat rack", "capstan":"Salvage capstan",
-          "hangar":"Hangar bay", "turbine":"Turbine and generator"}
+          "hangar":"Hangar bay", "turbine":"Turbine and generator",
+          "stern":"Split thrust saddle", "fin":"Sheared keel fin"}
 tag, = sys.argv[sys.argv.index("--")+1:]
 title = titles[tag]
 design = runpy.run_path(str(folder / "scripts" / (tag+".py")))
@@ -97,7 +98,7 @@ def frame(view,look):
     report["width"][view]=width
     scene.render.filepath="//../renders/"+tag+("-top" if view=="overhead" else "")+".png"
     if view=="oblique":
-        if tag in ("hangar", "turbine"):
+        if tag in ("hangar", "turbine", "stern", "fin"):
             for screen in bpy.data.screens:
                 for area in screen.areas:
                     if area.type == "VIEW_3D":
