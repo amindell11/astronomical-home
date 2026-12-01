@@ -676,6 +676,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: Cliff
       objectReference: {fileID: 0}
+    - target: {fileID: 1538614726290162008, guid: cad65276dc09a1d4d8b13b2477f12f2d,
+        type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 2016068336527757903, guid: cad65276dc09a1d4d8b13b2477f12f2d,
         type: 3}
       propertyPath: m_Layer
@@ -736,7 +741,18 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 8
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 4527569119690401303, guid: cad65276dc09a1d4d8b13b2477f12f2d, type: 3}
+    - {fileID: -3540379958065692232, guid: cad65276dc09a1d4d8b13b2477f12f2d, type: 3}
+    - {fileID: 6524505061134990780, guid: cad65276dc09a1d4d8b13b2477f12f2d, type: 3}
+    - {fileID: 8929128594078719702, guid: cad65276dc09a1d4d8b13b2477f12f2d, type: 3}
+    - {fileID: 7084588228254920700, guid: cad65276dc09a1d4d8b13b2477f12f2d, type: 3}
+    - {fileID: 7171467438969405452, guid: cad65276dc09a1d4d8b13b2477f12f2d, type: 3}
+    - {fileID: -1536726002127095308, guid: cad65276dc09a1d4d8b13b2477f12f2d, type: 3}
+    - {fileID: 8203370249068662476, guid: cad65276dc09a1d4d8b13b2477f12f2d, type: 3}
+    - {fileID: -5682102476925232614, guid: cad65276dc09a1d4d8b13b2477f12f2d, type: 3}
+    - {fileID: 3639848457990790125, guid: cad65276dc09a1d4d8b13b2477f12f2d, type: 3}
+    - {fileID: -1721034471784472057, guid: cad65276dc09a1d4d8b13b2477f12f2d, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:

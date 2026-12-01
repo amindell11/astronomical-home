@@ -11,10 +11,12 @@ Props, in Blender units (1 u = 1 Unity unit), +Z toward the game camera:
                      signal dashes, set into a cliff face.
   Listening Cliff  - two fractured blue-slate shoulders either side of the gap, one convex
                      block per object so each doubles as its own convex collider, with a low
-                     terrace on the far shoulder's relay face that seats the receiver bank.
+                     terrace on the far shoulder's relay face that seats the receiver bank. The
+                     far blocks are collider-only in the prefab; Far Face draws them, cut along
+                     shared long fractures and painted per face from Listening Cliff Paint.png.
 
 Material slots carry the names the Unity prefab remaps: Hull, Deep, Recess, Glow, Cable, Slate,
-Slate Top, Slate Crack.
+Slate Top, Slate Crack, Slate Paint.
 """
 
 import math
@@ -339,9 +341,273 @@ def cliff():
         "Slate": material("Slate", SLATE),
         "Slate Top": material("Slate Top", SLATE_TOP),
         "Slate Crack": material("Slate Crack", SLATE_CRACK),
+        "Slate Paint": material("Slate Paint", SLATE_TOP),
     }
+    far = []
     for block in CLIFF_BLOCKS:
-        cliff_block(m, *block)
+        obj = cliff_block(m, *block)
+        if block[0].startswith("Far"):
+            far.append((obj, block))
+    far_face(m["Slate Paint"], far)
+
+
+# Far Face is cut from the far blocks, which stay behind as its colliders.
+# Game frame below: x across (gap at 0), y along toward the relay, z toward the camera.
+FRACTURE_ANGLE = -12.0
+PAINT_LIGHT = Vector((-0.55, 0.55, 0.63)).normalized()
+BANK_CENTRE = Vector((20.6, 5.6))
+BANK_TURN = -14.0
+BANK_HALF_LENGTH = 8.6
+BANK_TOP = 3.6
+
+# Paint swatches: (top-of-face colour, foot-of-face colour), each a vertical strip of the palette.
+PAINT = {
+    "top": ("#4a4e82", "#3c3f6c"),
+    "top cool": ("#3f4a80", "#333c6a"),
+    "top high": ("#585b90", "#474a7a"),
+    "top shade": ("#2e3262", "#252852"),
+    "top warm": ("#54497e", "#433a68"),
+    "chip": ("#7c79ac", "#5e5c8e"),
+    "chip warm": ("#8a72a2", "#6a5684"),
+    "wall lit": ("#363c70", "#10132c"),
+    "wall": ("#282d5a", "#0b0e24"),
+    "wall shadow": ("#1c2046", "#080a1c"),
+    "cleft": ("#121530", "#050614"),
+    "wall warm": ("#352d62", "#0e0b24"),
+    "under": ("#0a0c20", "#050614"),
+}
+PAINT_SLOTS = list(PAINT)
+PAINT_STRIP = 4
+PAINT_HEIGHT = 32
+
+
+def hex_rgb(code):
+    return tuple(int(code[i:i + 2], 16) / 255 for i in (1, 3, 5))
+
+
+def paint_palette(path):
+    width = PAINT_STRIP * 16
+    image = bpy.data.images.new("Listening Cliff Paint", width, PAINT_HEIGHT, alpha=False)
+    pixels = [0.0] * (width * PAINT_HEIGHT * 4)
+    for slot, name in enumerate(PAINT_SLOTS):
+        top, foot = (hex_rgb(c) for c in PAINT[name])
+        for row in range(PAINT_HEIGHT):
+            t = row / (PAINT_HEIGHT - 1)
+            colour = [f + (h - f) * t for h, f in zip(top, foot)]
+            for col in range(slot * PAINT_STRIP, (slot + 1) * PAINT_STRIP):
+                i = (row * width + col) * 4
+                pixels[i:i + 4] = [*colour, 1.0]
+    image.pixels = pixels
+    image.filepath_raw = path
+    image.file_format = "PNG"
+    image.save()
+
+
+def convex_points(points):
+    import bmesh
+
+    bm = bmesh.new()
+    for p in points:
+        bm.verts.new(p)
+    bmesh.ops.convex_hull(bm, input=bm.verts)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.normal_update()
+    return bm
+
+
+def cut(points, co, no):
+    """Both halves of a convex point set split by a plane; a sliver half comes back None."""
+    import bmesh
+
+    halves = []
+    for outer in (False, True):
+        bm = convex_points(points)
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=no,
+                               clear_outer=not outer, clear_inner=outer)
+        kept = [v.co.copy() for v in bm.verts]
+        bm.free()
+        if len(kept) < 4:
+            halves.append(None)
+            continue
+        bm = convex_points(kept)
+        volume = bm.calc_volume()
+        bm.free()
+        halves.append(kept if volume > 1.5 else None)
+    return halves
+
+
+def split_all(pieces, planes):
+    """Splits each piece by each plane in turn; a plane that would leave a sliver leaves its piece whole."""
+    for co, no in planes:
+        nxt = []
+        for piece in pieces:
+            inner, outer = cut(piece, co, no)
+            nxt += [inner, outer] if inner and outer else [piece]
+        pieces = nxt
+    return pieces
+
+
+def fracture_planes(rng):
+    """Long fractures run the shoulder's length, leaning so one wall of each crack faces the camera; each band
+    between them breaks across at its own staggered spacing."""
+    a = math.radians(FRACTURE_ANGLE)
+    along = Vector((math.cos(a), math.sin(a), 0))
+    bands = []
+    u = -12.5
+    while u < 12.0:
+        u += rng.uniform(2.2, 3.8)
+        twist = math.radians(rng.uniform(-5, 5))
+        normal = Vector((-math.sin(a + twist), math.cos(a + twist), rng.uniform(0.18, 0.42) * rng.choice((-1, 1))))
+        bands.append((Vector((0, u, 0)), normal.normalized()))
+    crosses = []
+    for _ in range(len(bands) + 1):
+        row = []
+        s = rng.uniform(3.0, 7.0)
+        while s < 56.0:
+            turn = math.radians(rng.uniform(-28, 28))
+            normal = Vector((math.cos(a + turn), math.sin(a + turn), rng.uniform(-0.35, 0.35)))
+            row.append((along * s, normal.normalized()))
+            s += rng.uniform(3.6, 7.5)
+        crosses.append(row)
+    return bands, crosses
+
+
+def near_bank(p):
+    a = math.radians(BANK_TURN)
+    axis = Vector((math.cos(a), math.sin(a)))
+    rel = Vector((p.x, p.y)) - BANK_CENTRE
+    along = max(-BANK_HALF_LENGTH, min(BANK_HALF_LENGTH, rel.dot(axis)))
+    return (rel - axis * along).length
+
+
+def shape_cell(points, rng, seating, step):
+    """Steps a cell's top, leans it, pinches its upper walls in so neighbours part in a cleft, and chips a corner."""
+    import bmesh
+
+    bm = convex_points(points)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(0, 0, 1))
+    points = [v.co.copy() for v in bm.verts]
+    bm.free()
+    top = max(p.z for p in points)
+    centre = sum((Vector((p.x, p.y, 0)) for p in points), Vector()) / len(points)
+    if seating:
+        dz, inset, lean = rng.uniform(-0.15, 0.0), rng.uniform(0.08, 0.16), Vector((0, 0))
+    else:
+        dz = step + rng.uniform(-0.22, 0.22) + (rng.choice((-0.8, -0.5)) if rng.random() < 0.15 else 0.0)
+        inset = rng.uniform(0.45, 0.65) if rng.random() < 0.25 else rng.uniform(0.1, 0.3)
+        lean = Vector((rng.uniform(-0.09, 0.09), rng.uniform(-0.09, 0.09)))
+    if near_bank(centre) < 2.2 and top + dz > BANK_TOP + 0.15:
+        dz = BANK_TOP - top
+    # The pinch starts above the play plane, so the slice ships meet stays the collider's.
+    pinch_from = max(0.0, top - rng.uniform(1.4, 2.6))
+    shaped = []
+    for p in points:
+        q = p.copy()
+        t = max(0.0, min(1.0, (p.z - pinch_from) / max(top - pinch_from, 1e-3)))
+        flat = Vector((q.x - centre.x, q.y - centre.y))
+        # Walls tuck under below the play plane, so the broken rim is the silhouette.
+        tuck = inset * t + max(0.0, -p.z) * 0.14
+        if flat.length > 1e-4:
+            flat = flat * max(0.3, 1 - tuck / flat.length)
+        q.x, q.y = centre.x + flat.x, centre.y + flat.y
+        rise = max(0.0, min(1.0, p.z / max(top, 1e-3)))
+        q.z += (dz + lean.dot(flat)) * rise
+        shaped.append(q)
+    if not seating:
+        bite = 0.0 if centre.x < 12.0 else 0.6
+        for _ in range(rng.choice((1, 1, 2, 2))):
+            t = rng.uniform(0, 2 * math.pi)
+            d = Vector((math.cos(t), math.sin(t), 0))
+            reach = max((p - centre).dot(d) for p in shaped)
+            ztop = max(p.z for p in shaped)
+            depth = rng.uniform(0.35, 1.0)
+            co = centre + d * (reach - depth)
+            co.z = ztop - rng.uniform(0.5, 1.3)
+            normal = (d + Vector((0, 0, rng.uniform(0.7, 1.4)))).normalized()
+            if normal.z * co.z < (depth - bite) * Vector((normal.x, normal.y)).length:
+                continue  # this chip would bite too far into the slice ships meet
+            half = cut(shaped, co, normal)[0]
+            if half:
+                shaped = half
+    return shaped
+
+
+def paint_face(face, top, rng):
+    n = face.normal
+    c = face.calc_center_median()
+    warm = near_bank(c) < 3.5 and rng.random() < 0.35
+    lit = Vector((n.x, n.y)).normalized().dot(Vector((PAINT_LIGHT.x, PAINT_LIGHT.y)).normalized()) \
+        if Vector((n.x, n.y)).length > 1e-3 else 0.0
+    if n.z > 0.86:
+        if warm:
+            return "top warm"
+        light = n.dot(PAINT_LIGHT) + rng.uniform(-0.06, 0.06) + (c.z - top) * 0.05
+        return "top high" if light > 0.7 else ("top" if light > 0.6 else ("top cool" if light > 0.5 else "top shade"))
+    if n.z > 0.3:
+        if lit > 0.25:
+            return "chip warm" if warm else "chip"
+        return "top shade" if lit > -0.35 else "wall shadow"
+    if n.z > -0.15:
+        if warm and lit > -0.2:
+            return "wall warm"
+        return "wall lit" if lit > 0.45 else ("wall" if lit > -0.2 else ("wall shadow" if lit > -0.7 else "cleft"))
+    return "under"
+
+
+def far_face(mat, hulls):
+    """One painted mesh fractured out of the far shoulder's blocks along shared long fractures."""
+    import bmesh
+    import random
+
+    rng = random.Random(41)
+    bands, crosses = fracture_planes(rng)
+    # Each long band steps as a whole, so its fractures read as one line down the shoulder.
+    steps = [rng.choice((-0.9, -0.5, -0.2, 0.1, 0.35)) for _ in range(len(bands) + 1)]
+    cells = []
+    for obj, block in hulls:
+        seating = block[0] in ("Far Terrace", "Far Lip")
+        points = [Vector((-v.co.x, -v.co.y, v.co.z)) for v in obj.data.vertices]
+        strips = split_all([points], bands)
+        for strip in strips:
+            mid = sum(strip, Vector()) / len(strip)
+            band = sum(1 for co, no in bands if (mid - co).dot(no) > 0)
+            pieces = split_all([strip], crosses[band])
+            cells += [shape_cell(piece, rng, seating, steps[band]) for piece in pieces]
+
+    mesh = bpy.data.meshes.new("Far Face")
+    out = bmesh.new()
+    uv = out.loops.layers.uv.new("Paint")
+    width = PAINT_STRIP * 16
+    for points in cells:
+        bm = convex_points(points)
+        bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(3), verts=bm.verts, edges=bm.edges)
+        top = max(v.co.z for v in bm.verts)
+        verts = {v: out.verts.new(v.co) for v in bm.verts}
+        for face in bm.faces:
+            slot = PAINT_SLOTS.index(paint_face(face, top, rng))
+            u = (slot * PAINT_STRIP + PAINT_STRIP / 2) / width
+            made = out.faces.new([verts[v] for v in face.verts])
+            for loop, src in zip(made.loops, face.loops):
+                z = src.vert.co.z
+                if face.normal.z > 0.86:
+                    shade = 0.75 + 0.25 * max(-1.0, min(1.0, (src.vert.co - face.calc_center_median()).dot(PAINT_LIGHT) / 2.5))
+                else:
+                    shade = max(0.0, min(1.0, (z - (top - 2.6)) / 2.6))
+                loop[uv].uv = (u, 0.03 + 0.94 * shade)
+        bm.free()
+    for v in out.verts:
+        v.co = Vector((-v.co.x, -v.co.y, v.co.z))
+    out.normal_update()
+    out.to_mesh(mesh)
+    out.free()
+    obj = bpy.data.objects.new("Far Face", mesh)
+    bpy.context.collection.objects.link(obj)
+    obj.data.materials.append(mat)
+    for poly in obj.data.polygons:
+        poly.use_smooth = False
+    print(f"Far Face: {len(cells)} cells, {len(mesh.polygons)} faces")
+    return obj
 
 
 def export(path):
@@ -358,6 +624,7 @@ def main():
         build()
         export(f"{out}/{name}.fbx")
         print(f"exported {out}/{name}.fbx")
+    paint_palette(f"{out}/Listening Cliff Paint.png")
 
 
 main()

@@ -17,6 +17,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Slate Paint
+    second: {fileID: 2100000, guid: e5ebcabbf5beca34a8aa14110e5df551, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Slate Top
     second: {fileID: 2100000, guid: d607c15c19412364bbb284e4aaa5f147, type: 2}
   materials:
