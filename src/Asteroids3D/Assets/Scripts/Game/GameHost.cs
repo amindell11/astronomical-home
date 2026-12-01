@@ -381,12 +381,12 @@ namespace Game
                 runFactions = presentation ? sessionProfile.run.DealFactions(draw) : null;
                 if (runFactions != null)
                     SectorRun.PutFirst(runFactions, LaunchArgs.FirstFaction(System.Environment.GetCommandLineArgs()));
-                if (voice) voice.Initialize(moments, runFactions);
                 while (true)
                 {
+                    var launch = index == 0 && splash && splash.CoveringLaunch;
                     if (!transferred)
                     {
-                        SetSplashVisible(true);
+                        if (!launch) SetSplashVisible(true);
                         sectorEnded = false;
                         activeSectorIndex = index;
                         if (rigInstance) rigInstance.BeginSector(index + 1);
@@ -395,23 +395,31 @@ namespace Game
                     }
                     transferred = false;
                     if (shutdownRequested) yield break;
+                    var spine = session.ActiveSector.Module<PhaseSpineModule>();
+                    var guided = Teaches(index, presentation, spine);
+                    RunStarted runStarted = null;
                     if (index == 0)
+                    {
+                        if (voice) voice.Initialize(moments, runFactions, guided);
                         runLoadoutHash = rigInstance ? BeginRun() : null;
+                        if (rigInstance)
+                        {
+                            runStarted = new RunStarted(PastRuns.Read(runRecords.Path));
+                            moments.Raise(runStarted);
+                        }
+                    }
                     else if (rigInstance)
                         rigInstance.Player.Damage.Health.SetFraction(hull);
                     var factionModule = session.ActiveSector.Module<SectorFaction>();
                     var faction = factionModule ? factionModule.Faction.id : string.Empty;
                     activeSectorFaction = faction;
-                    moments.Raise(new SectorEntered(index + 1, faction));
-                    SetSplashVisible(false);
+                    var sectorEntered = new SectorEntered(index + 1, faction);
+                    moments.Raise(sectorEntered);
+                    if (!launch) SetSplashVisible(false);
                     if (music) music.EnterSector(session.ActiveSector, session.ActiveLocale);
-                    var spine = session.ActiveSector.Module<PhaseSpineModule>();
                     if (rigInstance) rigInstance.EnterSector(spine);
-                    var tutorial = Teaches(index, presentation, spine)
-                        ? new FirstSectorTutorial(rigInstance.Overlay, spine.Hunt, tutorialFeel.wavesCardSeconds,
-                            tutorialFeel.promptStepSeconds)
-                        : null;
-                    if (tutorial != null) spine.Hunt.Hold();
+                    FirstSectorTutorial tutorial = null;
+                    if (guided) spine.Hunt.Hold();
                     var sectorStartTime = Time.time;
                     OpenSector(index);
                     var modStations = presentation && lullMods && rigInstance
@@ -449,6 +457,16 @@ namespace Game
                     closeUpRival = null;
 
                     pauseRequested = false;
+                    if (launch) yield return RevealFlightHud();
+                    if (guided)
+                    {
+                        yield return RunTutorialStations(findStations);
+                        yield return ReadOpeningLine(runStarted);
+                        yield return ReadOpeningLine(sectorEntered);
+                        if (!OpeningEnded)
+                            tutorial = new FirstSectorTutorial(rigInstance.Overlay, spine.Hunt,
+                                tutorialFeel.wavesCardSeconds, tutorialFeel.promptStepSeconds);
+                    }
                     while (!playerDied && !sectorEnded && !shutdownRequested && !quitRun)
                     {
                         if (pauseRequested) yield return RunPause();
@@ -474,8 +492,7 @@ namespace Game
                                 tutorial.Tick();
                                 if (tutorial.IntroDue)
                                 {
-                                    yield return RunTutorialStations(findStations);
-                                    if (!pauseRequested) yield return RunTutorialPatrol(tutorial.Patrol);
+                                    yield return RunTutorialPatrol(tutorial.Patrol);
                                     tutorial.IntroDone();
                                     spine.Hunt.Resume();
                                     if (pauseRequested) continue;
@@ -946,7 +963,6 @@ namespace Game
             clearedSectors = 0;
             runOpen = true;
             rigInstance.SetAssist(AssistSetting.On);
-            moments.Raise(new RunStarted(PastRuns.Read(runRecords.Path)));
             return StatHash.OfLoadout(rigInstance.Player);
         }
 
@@ -1119,6 +1135,15 @@ namespace Game
 
             yield return new WaitUntil(() => launched || shutdownRequested);
 
+            if (splash && !shutdownRequested)
+            {
+                for (var t = 0f; t < .3f && !shutdownRequested; t += Time.unscaledDeltaTime)
+                {
+                    splash.SetBlackout(Mathf.SmoothStep(0f, 1f, t / .3f));
+                    yield return null;
+                }
+                splash.SetBlackout(1f);
+            }
             if (!shutdownRequested) rig.ApplyLoadout();
             Destroy(console.gameObject);
         }
@@ -1167,6 +1192,49 @@ namespace Game
         private bool Teaches(int sectorIndex, bool presentation, PhaseSpineModule spine) =>
             sectorIndex == 0 && teachFirstSector && presentation && TutorialSetting.On && rigInstance &&
             rigInstance.Overlay && spine && spine.Hunt;
+
+        private IEnumerator RevealFlightHud()
+        {
+            var hud = rigInstance.Overlay;
+            for (var t = 0f; t < 1f && !shutdownRequested; t += Time.unscaledDeltaTime)
+            {
+                splash.SetBlackout(1f - Mathf.SmoothStep(0f, 1f, t / .4f));
+                if (hud) hud.PowerOn(Mathf.InverseLerp(.22f, 1f, t));
+                yield return null;
+            }
+            splash.SetVisible(false);
+            if (hud) hud.SetOpacity(1f);
+        }
+
+        private IEnumerator ReadOpeningLine(IRunMoment moment)
+        {
+            if (!voice || OpeningEnded) yield break;
+            var comm = rigInstance.Overlay.CommLine;
+            if (pauseRequested) yield return PauseOpening(comm);
+            if (OpeningEnded) yield break;
+            voice.SpeakOpening(moment);
+            if (!comm.Speaking) yield break;
+            var lastSpoken = comm.PlaybackTime;
+            while (!OpeningEnded && (comm.Speaking || comm.PlaybackTime - lastSpoken < .45f))
+            {
+                if (pauseRequested) yield return PauseOpening(comm);
+                if (comm.Speaking) lastSpoken = comm.PlaybackTime;
+                yield return null;
+            }
+        }
+
+        private bool OpeningEnded => playerDied || sectorEnded || shutdownRequested || quitRun;
+
+        private IEnumerator PauseOpening(CommLine comm)
+        {
+            comm.SetPaused(true);
+            try { yield return RunPause(); }
+            finally
+            {
+                comm.SetPaused(false);
+                pauseRequested = false;
+            }
+        }
 
         private IEnumerator RunTutorialStations(FindStation[] finds)
         {
@@ -1256,6 +1324,8 @@ namespace Game
                 fire.Dispose();
                 rigInstance.SetInputEnabled(true);
             }
+            for (var t = 0f; t < .5f && !OpeningEnded && !pauseRequested; t += Time.unscaledDeltaTime)
+                yield return null;
         }
 
         private IEnumerator RunCloseUp(Ship rival)

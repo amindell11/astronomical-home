@@ -116,13 +116,20 @@ namespace UI
         }
 
         public void SetOpacity(float opacity, float? shipOpacity = null)
+            => SetOpacity(opacity, shipOpacity ?? opacity, true);
+
+        public void PowerOn(float progress) => SetOpacity(
+            Mathf.SmoothStep(0f, 1f, (progress - .32f) / .42f),
+            Mathf.SmoothStep(0f, 1f, progress / .32f), progress >= .76f);
+
+        private void SetOpacity(float opacity, float shipOpacity, bool weaponsPowered)
         {
             visibility.alpha = opacity;
             if (chargeMarkers) chargeMarkers.SetVisible(opacity > 0f);
             if (rockRings) rockRings.gameObject.SetActive(visible && opacity > 0f);
             crosshair.gameObject.SetActive(visible && opacity > 0f);
-            weaponResources.gameObject.SetActive(visible && opacity > 0f);
-            if (shipStatus) shipStatus.SetOpacity(shipOpacity ?? opacity);
+            weaponResources.gameObject.SetActive(visible && opacity > 0f && weaponsPowered);
+            if (shipStatus) shipStatus.SetOpacity(shipOpacity);
         }
 
         public void ShowHullGain(float amount, Vector3 worldPoint) =>

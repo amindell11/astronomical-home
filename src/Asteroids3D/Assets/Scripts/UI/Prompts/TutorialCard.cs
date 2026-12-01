@@ -10,7 +10,7 @@ namespace UI.Prompts
 
         private const float FadeSeconds = .3f;
         private const float UnderBannerY = 176f;
-        private const float HighY = 270f;
+        private const float SideWidth = 245f;
         private const float Width = 440f;
         private const int TextSize = 15;
         private const float SkipGap = 10f;
@@ -34,10 +34,12 @@ namespace UI.Prompts
             go.layer = parent.gameObject.layer;
             go.transform.SetParent(parent, false);
             var rect = (RectTransform)go.transform;
-            rect.anchorMin = rect.anchorMax = new Vector2(.5f, 0f);
-            rect.pivot = new Vector2(.5f, 0f);
-            rect.anchoredPosition = new Vector2(0f, spot == Spot.High ? HighY : UnderBannerY);
-            rect.sizeDelta = new Vector2(Width, 0f);
+            var side = spot == Spot.High;
+            var origin = side ? new Vector2(0f, 1f) : new Vector2(.5f, 0f);
+            var width = side ? SideWidth : Width;
+            rect.anchorMin = rect.anchorMax = rect.pivot = origin;
+            rect.anchoredPosition = side ? new Vector2(26f, -45f) : new Vector2(0f, UnderBannerY);
+            rect.sizeDelta = new Vector2(width, 0f);
 
             var card = go.AddComponent<TutorialCard>();
             card.group = go.AddComponent<CanvasGroup>();
@@ -54,23 +56,23 @@ namespace UI.Prompts
             label.material = textMaterial;
             label.fontSize = TextSize;
             label.color = Color.white;
-            label.alignment = TextAnchor.LowerCenter;
+            label.alignment = side ? TextAnchor.UpperLeft : TextAnchor.LowerCenter;
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.verticalOverflow = VerticalWrapMode.Overflow;
             label.raycastTarget = false;
             label.text = text;
             var labelRect = label.rectTransform;
-            labelRect.anchorMin = labelRect.anchorMax = new Vector2(.5f, 0f);
-            labelRect.pivot = new Vector2(.5f, 0f);
-            labelRect.sizeDelta = new Vector2(Width, label.preferredHeight);
+            labelRect.anchorMin = labelRect.anchorMax = labelRect.pivot = origin;
+            labelRect.sizeDelta = new Vector2(width, 0f);
+            labelRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, label.preferredHeight);
             labelRect.anchoredPosition = Vector2.zero;
 
             if (skippable == null) return card;
             card.skip = KeyPrompt.Create(go.transform, keyFont, wordFont, textMaterial, "LMB", "CONTINUE");
             var skipRect = (RectTransform)card.skip.transform;
-            skipRect.anchorMin = skipRect.anchorMax = new Vector2(.5f, 0f);
-            skipRect.pivot = new Vector2(.5f, 1f);
-            skipRect.anchoredPosition = new Vector2(0f, -SkipGap);
+            skipRect.anchorMin = skipRect.anchorMax = origin;
+            skipRect.pivot = new Vector2(origin.x, 1f);
+            skipRect.anchoredPosition = new Vector2(0f, -SkipGap - (side ? labelRect.rect.height : 0f));
             card.skip.gameObject.SetActive(false);
             return card;
         }
