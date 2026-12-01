@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace Substrate.Sectors.Elements.Terrain
 {
-    /// <summary>A thin beam between two points with pulses that travel along it, looping.</summary>
     public sealed class SignalPulse : MonoBehaviour, IPresentationPart
     {
         [Tooltip("Where the signal leaves, e.g. the receiver bank's emitter.")]

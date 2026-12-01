@@ -99,7 +99,6 @@ namespace Substrate.Sectors.Elements.Terrain
 
         internal bool Places(SectorEntry row) => row.faction && row.faction == faction;
 
-        /// <summary>The gap's plane point and the route heading the arc's +Y turns to.</summary>
         internal static (Vector2 gap, Vector2 heading) Place(Vector2 start, Vector2 centre, float alongRoute,
             float fallbackDistance)
         {
@@ -108,7 +107,6 @@ namespace Substrate.Sectors.Elements.Terrain
             return (start + route * alongRoute, route.normalized);
         }
 
-        /// <summary>Turns the piece's local +Y onto the plane <paramref name="heading"/>, keeping its local z on the plane's.</summary>
         internal static Quaternion Turn(Vector2 heading) =>
             Quaternion.LookRotation(Vector3.Cross(GamePlane.Right, GamePlane.Forward),
                 GamePlane.PlaneDirToWorld(heading));
@@ -122,39 +120,36 @@ namespace Substrate.Sectors.Elements.Terrain
         {
             var anchor = GamePlane.WorldPointToPlane(solid.bounds.center);
             DetectedObstacle.PlaneCircle[] circles;
-            switch (solid)
+            var hull = solid as MeshCollider;
+            if (hull)
             {
-                case MeshCollider hull:
-                {
-                    var mesh = hull.sharedMesh;
-                    var vertices = mesh.vertices;
-                    var origin = GamePlane.PlanePointToWorld(anchor);
-                    for (var i = 0; i < vertices.Length; i++)
-                        vertices[i] = hull.transform.TransformPoint(vertices[i]) - origin;
-                    var slice = SliceCover.Slice(vertices, mesh.triangles, Quaternion.identity);
-                    circles = slice.Count == 0
-                        ? Array.Empty<DetectedObstacle.PlaneCircle>()
-                        : SliceCover.Cover(slice, rimCircles);
-                    break;
-                }
-                case SphereCollider sphere:
-                {
-                    var scale = sphere.transform.lossyScale;
-                    var radius = sphere.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
-                    var centre = sphere.transform.TransformPoint(sphere.center);
-                    var height = Vector3.Dot(centre - GamePlane.Origin, GamePlane.Normal);
-                    circles = Mathf.Abs(height) >= radius
-                        ? Array.Empty<DetectedObstacle.PlaneCircle>()
-                        : new[]
-                        {
-                            new DetectedObstacle.PlaneCircle(GamePlane.WorldPointToPlane(centre) - anchor,
-                                Mathf.Sqrt(radius * radius - height * height))
-                        };
-                    break;
-                }
-                default:
+                var mesh = hull.sharedMesh;
+                var vertices = mesh.vertices;
+                var origin = GamePlane.PlanePointToWorld(anchor);
+                for (var i = 0; i < vertices.Length; i++)
+                    vertices[i] = hull.transform.TransformPoint(vertices[i]) - origin;
+                var slice = SliceCover.Slice(vertices, mesh.triangles, Quaternion.identity);
+                circles = slice.Count == 0
+                    ? Array.Empty<DetectedObstacle.PlaneCircle>()
+                    : SliceCover.Cover(slice, rimCircles);
+            }
+            else
+            {
+                var sphere = solid as SphereCollider;
+                if (!sphere)
                     throw new InvalidOperationException(
                         $"ListeningArc covers only mesh and sphere colliders, and '{solid.name}' has a {solid.GetType().Name}.");
+                var scale = sphere.transform.lossyScale;
+                var radius = sphere.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
+                var centre = sphere.transform.TransformPoint(sphere.center);
+                var height = Vector3.Dot(centre - GamePlane.Origin, GamePlane.Normal);
+                circles = Mathf.Abs(height) >= radius
+                    ? Array.Empty<DetectedObstacle.PlaneCircle>()
+                    : new[]
+                    {
+                        new DetectedObstacle.PlaneCircle(GamePlane.WorldPointToPlane(centre) - anchor,
+                            Mathf.Sqrt(radius * radius - height * height))
+                    };
             }
 
             var reach = 0f;

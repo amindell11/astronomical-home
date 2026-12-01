@@ -15,7 +15,6 @@ using UnityEngine;
 
 namespace Tests.EditMode.Sectors
 {
-    /// <summary>The Listening Arc follows its faction to whichever sector a run deals it, sits on the route with its +Y along it, and hands the field circles and clearings for each solid that crosses the play plane.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class ListeningArcEditModeTests
@@ -108,7 +107,7 @@ namespace Tests.EditMode.Sectors
         }
 
         [Test]
-        public void ProducedArc_HandsTheFieldEachPlaneCrossingSolid_OnlyInItsFactionsSector()
+        public void InactiveSectorSetup_HandsTheFieldEachPlaneCrossingSolid_OnlyForVeil()
         {
             var veil = Track(ScriptableObject.CreateInstance<Faction>());
             var other = Track(ScriptableObject.CreateInstance<Faction>());
@@ -117,6 +116,9 @@ namespace Tests.EditMode.Sectors
             var field = fieldObject.AddComponent<UpdatingAsteroidField>();
             var spawner = fieldObject.AddComponent<AsteroidFieldSpawner>();
             var arc = Track(new GameObject("Arc")).AddComponent<ListeningArc>();
+            sector.transform.position = GamePlane.PlanePointToWorld(new Vector2(55f, 24f));
+            arc.transform.SetParent(sector.transform, false);
+            sector.gameObject.SetActive(false);
             Wire(arc, veil, Piece(), field);
             using (var serialized = new SerializedObject(spawner))
             {
@@ -135,11 +137,18 @@ namespace Tests.EditMode.Sectors
             Drive(spawner.Build(ctx));
 
             var placed = arc.transform.GetChild(0);
+            Assert.IsFalse(placed.gameObject.activeInHierarchy);
             var (gap, _) = ListeningArc.Place(sector.StartPoint, GamePlane.WorldPointToPlane(sector.transform.position), 0.35f, 45f);
             Assert.That(Vector2.Distance(GamePlane.WorldPointToPlane(placed.position), gap), Is.LessThan(1e-3f));
             Assert.AreEqual(3, arc.Clearings.Count, "The gap's clearing, then one per solid that crosses the plane; the floating one has none.");
             Assert.That(Vector2.Distance(arc.Clearings[0].Center, gap), Is.LessThan(1e-3f), "The first clearing keeps the gap's lane open.");
             Assert.AreEqual(14f, arc.Clearings[0].Radius);
+            var relay = placed.Find("Relay");
+            var relayCentre = GamePlane.WorldPointToPlane(relay.position);
+            Assert.That(arc.Clearings, Has.Some.Matches<ExclusionVolume>(clearing =>
+                Vector2.Distance(clearing.Center, relayCentre) < 1e-3f && Mathf.Abs(clearing.Radius - 11f) < 1e-3f));
+            Assert.That(arc.Obstacles, Has.Some.Matches<DetectedObstacle>(obstacle =>
+                obstacle.collider.transform == relay));
             foreach (var obstacle in arc.Obstacles)
             {
                 Assert.AreNotEqual("Floating", obstacle.collider.name);
