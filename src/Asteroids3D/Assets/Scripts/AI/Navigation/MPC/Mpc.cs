@@ -25,6 +25,8 @@ namespace AI.Navigation.MPC
         public ReferentSnapshot referent3;
         public AimReference aimReference;   // live only while the aim servo owns yaw
         public ObstacleScan obstacleScan;
+        public SquadPlanScan squadPlans;
+        public float hurtFraction;
         public bool enableObstacleAvoidance;
     }
 
@@ -51,6 +53,7 @@ namespace AI.Navigation.MPC
         private Control lastControl;
         private float lastBestCost;
         private State lastInitialState;
+        public bool HasPredictedStates { get; private set; }
 
         public Mpc(MpcSettings settings, Dynamics dynamics, uint seed)
         {
@@ -97,7 +100,7 @@ namespace AI.Navigation.MPC
                     inputs.enemyDynamics, inputs.projectileSpeed, inputs.sentence, inputs.aimReference,
                     inputs.referent1, inputs.referent2, inputs.referent3,
                     settings.samples, settings.noiseStd, settings.noiseKnots, lastControl,
-                    settings.eliteFraction);
+                    settings.eliteFraction, inputs.squadPlans, inputs.hurtFraction);
             }
 
             UpdatePredictedStates(mpcState);
@@ -232,6 +235,7 @@ namespace AI.Navigation.MPC
                 current = Model.Step(current, bestSequence[i], config, dynamics, config.StepDt(i));
                 predictedStates[i] = current;
             }
+            HasPredictedStates = true;
         }
 
         // POS width is error-relative per solve: widened from the initial ring error so reach

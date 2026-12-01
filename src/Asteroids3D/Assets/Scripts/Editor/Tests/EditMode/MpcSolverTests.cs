@@ -188,6 +188,7 @@ namespace Tests.EditMode
                     enemyYaw = float.NaN,
                     enemyStates = solver.EnemyStates,
                     enemyStateCount = solver.LastEnemyStateCount,
+                    squadPlans = solver.SquadPlans,
                     initialVel = mpc.LastInitialState.vel,
                 },
                 initialState = mpc.LastInitialState,

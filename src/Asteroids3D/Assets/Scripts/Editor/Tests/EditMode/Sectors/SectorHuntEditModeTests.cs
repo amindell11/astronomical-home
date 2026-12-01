@@ -197,7 +197,6 @@ namespace Tests.EditMode.Sectors
         [TestCase("BossSector")]
         [TestCase("EliteSector1")]
         [TestCase("EliteSector2")]
-        [TestCase("FormationLabSector")]
         public void FixtureSector_RunsNoHunt(string sector)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<Sector>($"Assets/Prefabs/Sectors/Preview/{sector}.prefab");

@@ -56,7 +56,7 @@ namespace Tests.EditMode.Bootstrap
             var fixtures = AssetDatabase.LoadAssetAtPath<PreviewFixtures>(PreviewHostBootstrap.FixturesPath).Entries;
             var flown = host.crowdedJumpSectors.Concat(hud)
                 .Append(host.bossSector).Append(host.sector1EliteSector).Append(host.sector2EliteSector)
-                .Append(host.crowdedFightSector).Append(host.formationLabSector).ToArray();
+                .Append(host.crowdedFightSector).ToArray();
             Assert.That(flown, Is.EquivalentTo(fixtures), "each host field is that layout's fixture entry");
             Assert.That(fixtures.Where(fixture => fixture.layout.name != "CrowdedJumpArrival")
                     .Select(fixture => fixture.Resolve(run).locale),

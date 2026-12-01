@@ -22,8 +22,6 @@ MonoBehaviour:
   nerveShield: 0
   standOffMargin: 5
   minimumHold: 2
-  holdsLine: 0
-  lineSpacing: 8
   regroupsWithoutLeader: 0
   ambushes: 1
   ambushAhead: 15
@@ -32,7 +30,6 @@ MonoBehaviour:
   dropBehind: 6
   passBeyond: 6
   mineHold: 3
-  plays: []
   wounded: 0
   woundedBy: 0
   woundedBelow: 25

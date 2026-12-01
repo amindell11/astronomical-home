@@ -301,27 +301,6 @@ namespace Tests.EditMode.Tactics
         }
 
         [Test]
-        public void HoldLine_IsPickedWithALeaderAndATarget_AndWoundedRulesWinOverBoth()
-        {
-            settings.holdsLine = true;
-            settings.ambushes = true;
-            settings.ambushHold = 4f;
-
-            Assert.AreEqual(Tactic.HoldLine, Pick(Fight(hasLeader: true), wounded: false));
-            Assert.AreEqual(Tactic.Ambush, Pick(Fight(hasLeader: true, kitReady: true), wounded: false),
-                "ambush comes before hold the line");
-            Assert.AreNotEqual(Tactic.HoldLine, Pick(Fight(), wounded: false), "no leader, no line");
-            Assert.AreEqual(Tactic.AttackRun,
-                TacticRules.Next(Tactic.HoldLine, 10f, Fight(), settings, wounded: false),
-                "the line ends when the leader is gone");
-            Assert.AreEqual(Tactic.BreakOff,
-                TacticRules.Next(Tactic.HoldLine, 10f, Fight(hasLeader: true), settings, wounded: true));
-            Assert.AreEqual(Tactic.BreakOff,
-                Pick(Fight(hasLeader: true, kitReady: true, concealed: true), wounded: true),
-                "a wounded break off wins over ambush and the line");
-        }
-
-        [Test]
         public void MineLayer_WithAReadyMine_PicksTheMineRunOverAmbush_AndAmbushesWithoutOne()
         {
             settings.ambushes = true;

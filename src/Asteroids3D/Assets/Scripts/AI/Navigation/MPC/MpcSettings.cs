@@ -138,6 +138,61 @@ namespace AI.Navigation.MPC
         [Min(0.5f)]
         public float friendlyLaneWidth = 3f;
 
+        [Header("Squad Coordination (Decentralized DMPC)")]
+        [Tooltip("Weight holding the decentralized engagement ring around the tracked enemy (0 disables; typical 2-4). Raising tightens the ring radius; lowering lets individual combat jobs dominate.")]
+        [Min(0f)]
+        public float wSquadRing = 0f;
+        [Tooltip("Base standoff radius in units for the decentralized encirclement ring (typical 16-28u). Raising keeps the squad further out; lowering tightens the pocket.")]
+        [Min(6f)]
+        public float squadRingRadius = 20f;
+        [Tooltip("Signed units the encirclement ring shifts along the enemy's velocity vector (positive = Bastion curls horns closer ahead to seal escape; negative = Veil yields ground when rushed while rear flankers tighten in).")]
+        public float squadForwardCurl = 2.5f;
+        [Tooltip("Muro wolf-pack angular repulsion weight separating squadmates around the enemy using their 1-tick-lagged predicted trajectories (0 disables; typical 3-5). Raising spreads ships into wider crossfire arcs automatically.")]
+        [Min(0f)]
+        public float wSquadSpread = 0f;
+        [Tooltip("Gaussian angular width in radians for wolf-pack repulsion between squadmates (typical 0.5-0.8 rad). Raising widens angular separation around the target; lowering packs ships into a tighter crescent.")]
+        [Min(0.15f)]
+        public float squadSpreadWidthRad = 0.62f;
+        [Tooltip("Ferrante elastic-ribbon cohesion weight keeping a ship tethered to its 2 nearest topological squadmates (0 = loose wolf-pack, typical 1-2.5 for Bastion's cohesive curling crescent). Raising keeps the wall linked while still bending around asteroids.")]
+        [Min(0f)]
+        public float wSquadRibbon = 0f;
+        [Tooltip("Comfortable cord distance in units to a ship's 2 nearest topological squadmates before elastic ribbon tension pulls them together (typical 12-20u). Raising widens the crescent; lowering compacts it.")]
+        [Min(4f)]
+        public float squadRibbonMaxSpan = 16f;
+        [Tooltip("Forward herding bias pulling the curling arc across the enemy's escape velocity vector (0 disables; typical 1-2.5). Raising shifts the squad like a defender blocking the player's escape cone.")]
+        [Min(0f)]
+        public float wSquadHerd = 0f;
+        [Tooltip("Light angular commitment inertia around the enemy (0 disables; typical 0.15-0.4). Prevents flank dithering and makes heavy flankers physically overshoot sharp player feints.")]
+        [Min(0f)]
+        public float squadCommitWeight = 0f;
+        [Tooltip("Tangential schooling/orbit speed weight around the tracked enemy (0 disables; typical 2-3 for Shoal's fast swirling flybys). Rewards high tangential speed in either swirl direction.")]
+        [Min(0f)]
+        public float wSquadOrbit = 0f;
+        [Tooltip("Preferred tangential swirl speed in units/s when wSquadOrbit is active (typical 16-24 u/s).")]
+        [Min(0f)]
+        public float squadOrbitSpeed = 18f;
+        [Tooltip("Velocity-alignment schooling weight matching nearby squadmates' predicted heading directions (0 disables; typical 1.5-2.5 for Shoal's synchronized waves).")]
+        [Min(0f)]
+        public float wSquadAlign = 0f;
+        [Tooltip("Soft penalty for sitting inside the enemy's forward gun cone (0 = fearless Bastion marching into guns; 2-4 = Shoal parting around the player's nose or Veil fading out of sightlines).")]
+        [Min(0f)]
+        public float wSquadExpose = 0f;
+        [Tooltip("Gaussian angular half-width in radians of the enemy nose-cone aversion zone when wSquadExpose is active (typical 0.5-0.75 rad).")]
+        [Min(0.15f)]
+        public float squadExposeWidthRad = 0.6f;
+        [Tooltip("Continuous aim-authority relaxation during high-speed or out-of-ring flank sprints (0 = always turret-aim, 0.7-0.9 = sprinting flankers ease nose into velocity via wFacingPrior and hold fire until settled).")]
+        [Range(0f, 1f)]
+        public float squadSprintAimRelax = 0f;
+        [Tooltip("Baseline asteroid cover-affinity weight rewarding positions hugging the sheltered flank or rear rim of nearby asteroids relative to the enemy (0 = open-space fighter, 2-3 = Veil rock-to-rock stalker).")]
+        [Min(0f)]
+        public float wSquadCover = 0f;
+        [Tooltip("Preferred distance in units from an asteroid's surface when hugging cover (typical 4.5-7u, safely outside collision clearance).")]
+        [Min(2f)]
+        public float squadCoverRim = 5.5f;
+        [Tooltip("Situational cover-affinity boost scaled by the ship's continuous hurt fraction (0 = Bastion never seeks cover when hurt; 2.5-3.5 = wounded Shoal or Veil ships organically peel behind the nearest rock while shields or hull are low).")]
+        [Min(0f)]
+        public float wSquadCoverWounded = 0f;
+
         public int Horizon => Mathf.CeilToInt(horizonSeconds / rolloutDt);
 
         public Config ToConfig(float facingTargetRad = float.NaN)
@@ -174,6 +229,24 @@ namespace AI.Navigation.MPC
                 wWingmanSeparation = wWingmanSeparation,
                 wFriendlyFireLane = wFriendlyFireLane,
                 friendlyLaneWidth = friendlyLaneWidth,
+                wSquadRing = wSquadRing,
+                squadRingRadius = squadRingRadius,
+                squadForwardCurl = squadForwardCurl,
+                wSquadSpread = wSquadSpread,
+                squadSpreadWidthRad = squadSpreadWidthRad,
+                wSquadRibbon = wSquadRibbon,
+                squadRibbonMaxSpan = squadRibbonMaxSpan,
+                wSquadHerd = wSquadHerd,
+                squadCommitWeight = squadCommitWeight,
+                wSquadOrbit = wSquadOrbit,
+                squadOrbitSpeed = squadOrbitSpeed,
+                wSquadAlign = wSquadAlign,
+                wSquadExpose = wSquadExpose,
+                squadExposeWidthRad = squadExposeWidthRad,
+                squadSprintAimRelax = squadSprintAimRelax,
+                wSquadCover = wSquadCover,
+                squadCoverRim = squadCoverRim,
+                wSquadCoverWounded = wSquadCoverWounded,
                 wVelTrack = wVelTrack,
             };
         }

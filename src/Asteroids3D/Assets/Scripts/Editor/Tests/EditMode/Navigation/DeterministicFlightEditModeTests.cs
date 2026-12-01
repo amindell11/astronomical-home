@@ -2,18 +2,13 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using AI.Formations;
-using AI.Jobs;
 using AI.Navigation.Flight;
 using AI.Navigation.MPC;
-using AI.Plays;
 using AI.Scanning;
-using AI.Strategy;
 using Game.Dev;
 using Movement;
 using NUnit.Framework;
 using Ships;
-using Ships.Registry;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
@@ -149,26 +144,6 @@ namespace Tests.EditMode.Navigation
         }
 
         [Test]
-        public void FormationStation_IncludesLocalVelocity_AndIgnoresShapeTeleports()
-        {
-            var frame = new Formation();
-            frame.Place(Vector2.zero, 0f, 0f);
-            var station = new FormationStation(frame, Vector2.zero);
-
-            station.MoveTo(new Vector2(10f, 0f), 1.0f);
-            station.MoveTo(new Vector2(10.5f, 0f), 1.1f);
-            var swinging = station.Snapshot(1.1f);
-            Assert.AreEqual(5f, swinging.vel.x, 1e-3f, "Continuous local motion must feed into snapshot velocity");
-            Assert.AreEqual(0f, swinging.vel.y, 1e-3f);
-
-            // Discontinuous shape teleport (20u in 0.02s = 1000 u/s) must not inject a spike.
-            station.MoveTo(new Vector2(-10f, 0f), 1.12f);
-            var teleported = station.Snapshot(1.12f);
-            Assert.AreEqual(0f, teleported.vel.x, 1e-3f);
-            Assert.AreEqual(0f, teleported.vel.y, 1e-3f);
-        }
-
-        [Test]
         public void BlindFlightTrial_DrawsBalancedPairs_AndWritesJsonlLog()
         {
             var dir = Path.Combine(Path.GetTempPath(), "blind-trial-test-" + Guid.NewGuid().ToString("N"));
@@ -203,71 +178,6 @@ namespace Tests.EditMode.Navigation
             {
                 FlightControllerPolicy.Selection = prevSelection;
                 if (Directory.Exists(dir)) Directory.Delete(dir, true);
-            }
-        }
-
-        [Test]
-        public void NavObjective_StationUsesDeterministic_CombatAndLastSeenUseMpc()
-        {
-            var frame = new Formation();
-            frame.Place(Vector2.zero, 0f, 0f);
-            var station = new FormationStation(frame, Vector2.zero);
-            var target = new ShipId(42);
-
-            var stationDecision = HoldStation.Fly(target, station, 1f, 0.1f, 0.3f, engages: true);
-            var planarObjective = NavObjective.Planar(new Vector2(5f, 0f));
-            var lastSeenObjective = NavObjective.LastSeen(target);
-
-            Assert.AreEqual(FlightControllerMode.Deterministic, stationDecision.nav.controller);
-            Assert.AreEqual(FlightControllerMode.Mpc, planarObjective.controller);
-            Assert.AreEqual(FlightControllerMode.Mpc, lastSeenObjective.controller);
-        }
-
-        [Test]
-        public void PlayRun_ShattersIntoBrawl_WhenPlayerSlipsBehindFrame_ThenRallies()
-        {
-            var rivalGo = new GameObject("Rival");
-            var minionGo = new GameObject("Minion");
-            var targetGo = new GameObject("Target");
-            var wall = ScriptableObject.CreateInstance<ShieldWall>();
-            wall.brawlSeconds = 4f;
-            wall.minMinions = 1;
-            try
-            {
-                var rival = rivalGo.AddComponent<Ship>();
-                var minion = minionGo.AddComponent<Ship>();
-                var target = targetGo.AddComponent<Ship>();
-                var run = new PlayRun(rival, new WavePlay[] { wall }, new System.Random(1));
-                run.Join(minion);
-
-                var rivalPose = new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f);
-                var inFront = new Kinematics(new Vector2(0f, 25f), Vector2.zero, 0f, 0f, 0f);
-                run.Advance(rivalPose, inFront, 0f, 15f);
-                Assert.AreEqual(PlayStage.Imposing, run.Stage);
-
-                var movement = minion.GetComponent<global::Ships.Movement.MovementController>();
-                typeof(Ship).GetProperty(nameof(Ship.Movement)).SetValue(minion, movement);
-                var stationPose = new Kinematics(run.SlotPoint(1, rivalPose, inFront, 0f), Vector2.zero, 0f, 0f, 0f);
-                movement.Initialize(null, () => stationPose, null, null, new global::Ships.Status.StatusEffects());
-                run.Advance(rivalPose, inFront, 0.2f, 15f);
-                Assert.AreEqual(PlayStage.Imposing, run.Stage);
-
-                // After assembly and grace, the player slips behind the frame.
-                var behind = new Kinematics(new Vector2(0f, -10f), Vector2.zero, 0f, 0f, 0f);
-                run.Advance(rivalPose, behind, 4f, 15f);
-                Assert.AreEqual(PlayStage.Brawl, run.Stage);
-                Assert.IsNull(run.JobFor(minion, rivalPose, target, true, 10f, 15f, 4f),
-                    "Brawl stage yields null jobs so ships fight free on MPC");
-
-                run.Advance(rivalPose, inFront, 8.5f, 15f);
-                Assert.AreEqual(PlayStage.Imposing, run.Stage, "After brawlSeconds the wave rallies back to Imposing");
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(rivalGo);
-                UnityEngine.Object.DestroyImmediate(minionGo);
-                UnityEngine.Object.DestroyImmediate(targetGo);
-                UnityEngine.Object.DestroyImmediate(wall);
             }
         }
 

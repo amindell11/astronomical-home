@@ -15,7 +15,6 @@ using UnityEditor;
 using UnityEngine;
 using Ships.Registry;
 using AI.Pilots;
-using AI.Plays;
 using AI.Strategy;
 using System.Collections.Generic;
 using Combat.Targeting;
@@ -64,7 +63,7 @@ namespace Tests.EditMode
         private GameObject brainHost;
         private GameObject targetHost;
         private readonly List<Temper> createdTempers = new();
-        private readonly List<WavePlay> createdPlays = new();
+        private readonly List<MpcSettings> createdSettings = new();
 
         [SetUp]
         public void SetUp()
@@ -80,8 +79,8 @@ namespace Tests.EditMode
             if (targetHost) UnityEngine.Object.DestroyImmediate(targetHost);
             foreach (var temper in createdTempers)
                 if (temper) UnityEngine.Object.DestroyImmediate(temper);
-            foreach (var play in createdPlays)
-                if (play) UnityEngine.Object.DestroyImmediate(play);
+            foreach (var settings in createdSettings)
+                if (settings) UnityEngine.Object.DestroyImmediate(settings);
         }
 
         private Pilot NewBrain(OpponentArchetype archetype, Ship target, bool liveTargeting = false,
@@ -814,71 +813,61 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void HoldLine_SteersTowardThePlace_OnTheMinusPerpendicularSide()
+        public void SquadAim_EvadesAMissile_AndSteersAtTheBorder_ThenHoldsAimWhenSettled()
         {
+            var settings = ScriptableObject.CreateInstance<MpcSettings>();
+            settings.wSquadRing = 1f;
+            createdSettings.Add(settings);
+            var nav = brainHost.AddComponent<Navigator>();
+            nav.mpcSettings = settings;
+
             var temper = ScriptableObject.CreateInstance<Temper>();
-            temper.holdsLine = true;
-            temper.lineSpacing = 8f;
             temper.minimumHold = 0f;
             createdTempers.Add(temper);
             var target = targetHost.AddComponent<Ship>();
-            var leader = new GameObject("Leader").AddComponent<Ship>();
-            leader.transform.SetParent(brainHost.transform);
-            PinPose(target, new Vector2(20f, 0f));
-            PinPose(leader, Vector2.zero);
-
-            var flown = DecideFight(temper, target, concealed: false, kitReady: false, leader: leader, place: 1);
-            Assert.AreEqual(Tactic.HoldLine, flown.brain.CurrentTactic);
-
-            var them = target.Kinematics;
-            var leaderKin = leader.Kinematics;
-            var toTarget = them.pos - leaderKin.pos;
-            Assert.Greater(toTarget.magnitude, 1f, "the target sits off the leader");
-            var point = leaderKin.pos - Vector2.Perpendicular(toTarget.normalized) * temper.lineSpacing;
-            Assert.Less(point.y, leaderKin.pos.y, "place +1 lies on -Perpendicular(to the target)");
-            var speed = Shape().speedFraction * Dynamics.Default.maxSpeed;
-            var expected = Vector2.ClampMagnitude(leaderKin.vel + (point - Vector2.zero), speed);
-            Assert.That(Vector2.Distance(flown.decision.nav.planarVelocity, expected), Is.LessThan(1e-3f));
-        }
-
-        [Test]
-        public void PlayStation_UnderAClosingMissile_LoosensItsHold_WithoutLeavingTheSlot()
-        {
-            var (brain, status, ctx, run) = PlayMinion(WoundedResponse.Never);
+            PinPose(target, new Vector2(40f, 0f));
+            var self = new GameObject("Self").AddComponent<Ship>();
+            self.transform.SetParent(brainHost.transform);
+            var status = new StubStatus
+            {
+                Kinematics = new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f),
+            };
+            var ctx = Fighting(status, self, target);
+            var brain = brainHost.AddComponent<Pilot>();
+            typeof(Pilot).GetField("navigator", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(brain, nav);
             var serialized = new SerializedObject(brain);
+            serialized.FindProperty("tactics").objectReferenceValue = temper;
             serialized.FindProperty("evadeMissiles").boolValue = true;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            var shape = Shape();
+            brain.Configure(target, OpponentArchetype.Aggressor, in shape, JukeSeed, Vector2.zero, borderRadius: 500f);
 
-            var calm = brain.Decide(ctx);
-            Assert.IsTrue(calm.HasValue && calm.Value.nav.station != null, "a play minion holds its station");
-            Assert.AreEqual(run.Play.positionAuthority, calm.Value.nav.sentence.pos.weight);
-            Assert.AreEqual(run.Play.facingAuthority, calm.Value.nav.sentence.aim.weight);
+            var settled = brain.Decide(ctx);
+            Assert.IsTrue(settled.HasValue);
+            Assert.IsFalse(settled.Value.nav.hasPlanarVelocity, "a settled squad fight stays aim-only");
+            Assert.IsTrue(settled.Value.nav.sentence.aim.armed);
+            Assert.IsTrue(settled.Value.nav.TryGetAnchorId(out _));
 
             status.TrackingMissiles = new ITrackingMissile[] { new StubMissile(new Vector2(0f, -3f), new Vector2(0f, 30f)) };
-            // Past the reaction delay, to the recompute after it.
-            for (var i = 0; i < 39; i++) brain.Decide(ctx);
-            var evading = brain.Decide(ctx);
+            BrainDecision evading = default;
+            var evaded = false;
+            for (var i = 0; i < 40; i++)
+            {
+                var step = brain.Decide(ctx);
+                if (!step.HasValue || !step.Value.nav.hasPlanarVelocity) continue;
+                evading = step.Value;
+                evaded = true;
+            }
 
-            Assert.IsTrue(evading.HasValue && evading.Value.nav.station != null, "the missile loosens the slot, it does not leave it");
-            Assert.Less(evading.Value.nav.sentence.pos.weight, run.Play.positionAuthority);
-            Assert.Less(evading.Value.nav.sentence.vel.weight, run.Play.velocityMatchAuthority);
-            Assert.Less(evading.Value.nav.sentence.aim.weight, run.Play.facingAuthority);
-        }
+            Assert.IsTrue(evaded, "a closing missile bends the squad job into a planar escape");
+            Assert.IsTrue(evading.nav.TryGetAnchorId(out _), "evasion keeps the target anchor");
 
-        [Test]
-        public void PlayMinion_HurtOnItsStation_SpendsNoRetreat_UntilItFliesItsOwnTactic()
-        {
-            var (brain, status, ctx, run) = PlayMinion(WoundedResponse.BreakOff);
-            Hurt(status, ctx);
-
-            for (var i = 0; i < 4; i++) Fly(brain, ctx);
-            Assert.AreEqual(0, brain.RetreatsTaken, "the wave's job comes first, so no discarded tactic spends a retreat");
-            Assert.IsFalse(brain.Wounded);
-
-            run.Break();
-            Fly(brain, ctx);
-            Assert.AreEqual(Tactic.BreakOff, brain.CurrentTactic);
-            Assert.AreEqual(1, brain.RetreatsTaken, "the retreat is spent when the ship flies its own response");
+            status.TrackingMissiles = Array.Empty<ITrackingMissile>();
+            status.Kinematics = new Kinematics(new Vector2(40f, 0f), Vector2.zero, 0f, 0f, 0f);
+            brain.Configure(target, OpponentArchetype.Aggressor, in shape, JukeSeed, Vector2.zero, borderRadius: 80f);
+            var bordered = brain.Decide(ctx);
+            Assert.IsTrue(bordered.HasValue && bordered.Value.nav.hasPlanarVelocity,
+                "inside the border margin the squad job takes a planar border steer");
         }
 
         [Test]
@@ -912,34 +901,6 @@ namespace Tests.EditMode
             Assert.IsTrue(brain.Wounded, "a last stand never ends, a sight flicker included");
             Assert.AreEqual(Tactic.Charge, brain.CurrentTactic);
             Assert.AreEqual(1, brain.RetreatsTaken, "the same stand, counted once");
-        }
-
-        private (Pilot brain, StubStatus status, AIContext ctx, PlayRun run) PlayMinion(
-            WoundedResponse response)
-        {
-            var target = targetHost.AddComponent<Ship>();
-            PinPose(target, new Vector2(30f, 0f));
-            var brain = NewBrain(OpponentArchetype.Aggressor, target, liveTargeting: true);
-            var temper = TemperOf(brain);
-            temper.wounded = response;
-            temper.minimumHold = 0f;
-            temper.woundedBelow = 25f;
-            temper.hitWithin = 2f;
-            temper.commits = true;
-            temper.retreats = 1;
-            var self = new GameObject("Self").AddComponent<Ship>();
-            self.transform.SetParent(brainHost.transform);
-            var rival = new GameObject("Rival").AddComponent<Ship>();
-            rival.transform.SetParent(brainHost.transform);
-            PinPose(rival, new Vector2(-5f, 0f));
-            var status = new StubStatus { Kinematics = new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f) };
-            var ctx = Fighting(status, self, target);
-            var wall = ScriptableObject.CreateInstance<ShieldWall>();
-            createdPlays.Add(wall);
-            var run = new PlayRun(rival, new WavePlay[] { wall }, new System.Random(0));
-            run.Join(self);
-            ctx.JoinRun(run);
-            return (brain, status, ctx, run);
         }
 
         private void FlyLostLeader(WoundedResponse response, Tactic tactic, bool engages)

@@ -22,8 +22,6 @@ MonoBehaviour:
   nerveShield: 0
   standOffMargin: 5
   minimumHold: 2
-  holdsLine: 0
-  lineSpacing: 8
   regroupsWithoutLeader: 0
   ambushes: 0
   ambushAhead: 15

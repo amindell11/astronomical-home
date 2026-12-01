@@ -12,15 +12,13 @@ namespace AI.Tactics
         FallBack,
         Charge,
         Ambush,
-        HoldLine,
-        InPlay,
-        MineRun,
+        MineRun = 9,
     }
 
     /// <summary>
     /// Situation in, tactic out, at each brain recompute. The wounded last stand, jump out, break off and
     /// fall back come before any other rule, then a mine layer's attack run on a stalled target and its
-    /// mine run, then ambush, then hold the line, and turn cautious reads a full nerve. A tactic holds while
+    /// mine run, then ambush, and turn cautious reads a full nerve. A tactic holds while
     /// the reason it was picked holds, a home tactic also while the rules still pick it, and always for the
     /// minimum hold; once it ends, the ordered rules pick again. The mine run's live mine counts only for
     /// the seconds since its drop that the brain hands in.
@@ -49,7 +47,6 @@ namespace AI.Tactics
                 return Tactic.MineRun;
             if (settings.ambushes && situation.hasTarget && (situation.selfConcealed || situation.kitReady))
                 return Tactic.Ambush;
-            if (settings.holdsLine && situation.hasLeader && situation.hasTarget) return Tactic.HoldLine;
             var nerve = wounded && settings.wounded == WoundedResponse.TurnCautious ? 100f : settings.nerveShield;
             var shield = situation.shieldPct * 100f;
             if (situation.alliesInLane > 0 || (situation.exposed && Shies(shield, nerve)))
@@ -73,7 +70,6 @@ namespace AI.Tactics
                     || settings.wounded == WoundedResponse.JumpOut),
                 Tactic.FallBack => wounded && settings.wounded == WoundedResponse.FallBack,
                 Tactic.Ambush => settings.ambushes && (situation.selfConcealed || heldSeconds < settings.ambushHold),
-                Tactic.HoldLine => settings.holdsLine && situation.hasLeader && !wounded,
                 Tactic.Flank => situation.openSide != Vector2.zero && (situation.alliesInLane > 0 || situation.exposed),
                 Tactic.StandOff => situation.openSide == Vector2.zero
                     && (situation.alliesInLane > 0 || situation.inTargetsCone),

@@ -334,8 +334,7 @@ namespace Tests.PlayMode
                 GamePlane.Rotation, null);
             var rivalPilot = TestAssets.LoadTestPilotMpc();
             var minionPilot = TestAssets.Load<AIFlight>("Assets/Prefabs/Pilots/AggressorPilot.prefab");
-            var spacing = minionPilot.GetComponent<Pilot>().AuthoredTemper.lineSpacing;
-            Assert.Greater(spacing, 0f, "the minion temper's line spacing");
+            const float spacing = 8f;
             const float radius = 120f;
             var director = NewTrial(template, player, out var sector, fewest: 2, most: 2,
                 rivalPilot: rivalPilot, minionPilot: minionPilot, spawnRadius: radius, groupSpread: spacing);

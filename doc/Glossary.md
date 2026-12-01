@@ -994,15 +994,14 @@ Format: **term** — definition. *(authority)*
   ⚠ Not to be confused with `FlightInput`/`IThrusters`, which are the actuator end.
   *(Brain, BrainDecision, KeystoneUse)*
 - **pilot** — the brain every shipped AI ship flies (`Pilot`, ex-`ArchetypeBrain`).
-  It takes its wave's *job* when its *play run* gives one and picks a *tactic*
-  of its own otherwise, then applies its reflexes: missile evasion and the
-  border steer. It also takes an owner's route over every job (`SteerTo`), and
-  decides how the keystone
-  may be used: a limping ship never uses it, and a ship holding a formation
-  slot uses it only when its job presses it. Its senses (`AIContext.Senses`,
+  It picks a *tactic* from its temper, then applies its reflexes: missile evasion
+  and the border steer. A temper whose MPC settings weight the squad ring flies
+  attack, flank, stand off and fall back as aim-only MPC, and the *squad* cost
+  coordinates the wave. It also takes an owner's route over every job (`SteerTo`),
+  and a limping ship never uses its keystone. Its senses (`AIContext.Senses`,
   ex-`Combat`) hold its target (`Senses.Target`). Like every brain, it hands a
   concealed anchor to the last-seen hunt (`Brain.Tick`). ⚠ `IThrusters` was `IPilot`;
-  the actuator is no pilot. *(Pilot, Senses)*
+  the actuator is no pilot. *(Pilot, Senses, Cost.Squad)*
 - **flight** (AI flight / player flight) — the component that drives one ship:
   `Flight`, ex-`Commander`. The AI flight (`AIFlight`) routes each lane of its
   pilot's decision to the solver, the Gunner, the keystone and the jump drive,
@@ -1013,14 +1012,11 @@ Format: **term** — definition. *(authority)*
   `Ship.Flight` holds either. Always qualified (collision table).
   *(Flight, AIFlight, PlayerFlight, FlightInput)*
 - **job** — one ship's instruction against a referent: the target, the rival, a
-  teammate, a rock or a formation slot. A job is a plain function in `AI/Jobs`
-  that returns the `BrainDecision` the solver flies, so there is no separate
-  command layer. A play hands each ship a job, a tactic flies one, and a play
-  may override a job's numbers. Ruled on #1765, 2026-11-29.
-  *(AI.Jobs, HoldStation, SearchAstern)*
+  teammate or a rock. A job is a plain function in `AI/Jobs` that returns the
+  `BrainDecision` the solver flies, so there is no separate command layer. A
+  tactic flies one. *(AI.Jobs)*
 - **tactic**. What a ship picks to fight with: attack run, flank, stand off,
-  fall back, break off, charge, ambush, mine run, or hold the line. A minion flying its play's job shows *in play*,
-  which is no tactic of its own. A ship picks for its own sake, the best shot for the least risk,
+  fall back, break off, charge, ambush or mine run. A ship picks for its own sake, the best shot for the least risk,
   and never knows it paces the player. "Beat" is the retired name. Owner rulings
   on #1349. Each tactic flies a law the archetype pilots already have:
   - *attack run*: hold at the gun hold range plus the temper's attack-run margin
@@ -1045,14 +1041,11 @@ Format: **term** — definition. *(authority)*
     from the target so a chaser crosses the mine, for the temper's mine hold
     after the drop. Before it, the same temper flies an attack run on a
     stalled target. Owner rulings on #1775.
-  - *hold the line*: hold a place on the leader's line, across the line to the
-    target, while the leader is there. It comes after ambush and before flank
-    or stand off.
 
   A ship picks by *ordered rules*, the first rule that fires winning: the
   tactic its *wounded response* names while it is wounded (break off, fall
   back or charge), then a mine layer's attack run on a stalled target and its
-  mine run, then ambush, then hold the line, then flank or stand off, then its *home tactic*, the tactic it flies when no
+  mine run, then ambush, then flank or stand off, then its *home tactic*, the tactic it flies when no
   rule overrides it. It keeps a tactic until the reason it was picked ends, and
   never for less than the *minimum hold*, break off included. A home tactic also
   holds while the rules still pick it.
@@ -1064,9 +1057,9 @@ Format: **term** — definition. *(authority)*
   one ship's pick. A phrase has a tell the player can spot at its start, teeth
   that make it dangerous in a new way while it runs, and a window where the
   enemy has committed and the player can use that commitment. Coined
-  2026-11-25 as a research direction. The shipped form is the *wave play*
-  (2026-11-27); use that term for anything in the game.
-  *(doc/design/Design/Gameplay/Combat.md; #1589)*
+  2026-11-25 as a research direction. Nothing in the game flies a scripted phrase.
+  A faction wave coordinates through the *squad* weights on its MPC settings.
+  *(doc/design/Design/Gameplay/Combat.md; Cost.Squad)*
 - **geometry verb**. A player action that changes positions or angles in a
   fight, such as a blast that moves ships, a ram, a blink, or a rock knocked
   into an enemy. The test for a lull mod that claims to change play is a new
@@ -1080,7 +1073,7 @@ Format: **term** — definition. *(authority)*
   minion's pilot. Both of a faction's
   tempers carry the faction's wounded response, ruled on #1589, 2026-11-16:
   Veil never breaks, Shoal jumps out, and Bastion makes a last stand. On the
-  same ruling the Veil rival ambushes and Bastion minions hold the line, and a
+  same ruling the Veil rival ambushes, and a
   minion whose leader is lost flies its wounded response. Veil minions *regroup*
   instead (arye, 2026-11-23). The
   elite flies the pilot its faction names (`Faction.ElitePilot`); escorts keep
@@ -1092,33 +1085,15 @@ Format: **term** — definition. *(authority)*
   hold at every shield level. The temper also records whether the ship circles
   the wreck before it wanders. A pilot with a temper never reads `archetype`.
   *(Faction.Rival, Faction.Minion, Faction.ElitePilot; Settings/AI/Tactics/Factions; EliteTemper, EscortTemper)*
-- **leader**. The ship a minion flies with: its wave's rival, or the rival or elite its reinforcement joined. Outside a
-  *wave play* the minion observes that ship's position and velocity and nothing of its brain. In a wave play the
-  *play run* coordinates the wave and hands each ship its job; the rival is observed, never the one advancing the
-  play (#1765, 2026-11-29). When the leader is gone, the minion flies its wounded response, or regroups.
-  *(AIContext.Leader, AIFlight.FollowLeader)*
-- **wave play**. What a wave flies together under its rival: a formation, one *read* of the player, and two
-  answers. The faction's rival rank lists the plays its waves can fly (`Faction.signature.plays`), and a faction
-  that lists none sends waves without one.
-  A minion under a live play flies its order even when hurt. When the rival dies the play is broken and the
-  minions fly as they do without a leader. When the rival loses the player the wave searches in formation, and
-  any ship that sees the player starts the play again. Coined 2026-11-27, replacing the research term
-  *enemy phrase* for what ships. ⚠ "Play" alone also means Unity's play mode; say "wave play".
-  *(WavePlay, PlayRun, FactionShip.plays; #1765)*
-- **play run** — one wave's live run of a wave play (`PlayRun`, ex-`PlayCall`): its stage, its read, its
-  *formation frame* and each ship's slot. The wave director advances every run each physics tick on what the
-  rival senses (`PlayRun.Advance`), hands the rival a target a member sees when it has lost its own, and breaks
-  the run once the rival is gone. *(PlayRun, WaveDirector.TickPlays)*
-- **formation frame** — a formation's own moving frame, with a position, a heading, a top speed and a turn rate,
-  and slots fixed inside it. A play run owns one; while a play imposes, the rival holds slot 0. Ships hold their
-  slots through the solver's own position and velocity-match terms on the slot. *(Formation, FormationStation)*
-- **Formation lab** — a preview entry: an empty Bastion field where a wave comes only when the *Wave plays* tuning
-  target sends one. It proves formation flight, with the formation drill or the shield wall.
-  *(PreviewEntry.FormationLab, WavePlaysTarget)*
-- **read** (of a wave play). The one moment a wave play samples what the player is doing and, after the play's
-  read delay, commits to one of its two answers. The delay is why a wave never reacts on the frame the player
-  moves. ⚠ Qualify it outside a wave-play context: "read" is also an ordinary verb here.
-  *(WavePlay.Read, PlayRun.Advance)*
+- **leader**. The ship a minion flies with: its wave's rival, or the rival or elite its reinforcement joined. The
+  minion observes that ship's position and velocity and nothing of its brain. When the temper's MPC settings carry
+  *squad* weights, each ship coordinates from its mates' predicted trajectories. When the leader is gone, the
+  minion flies its wounded response, or regroups.
+  *(AIContext.Leader, AIFlight.FollowLeader, Cost.Squad)*
+- **squad** — continuous coordination on a faction's MPC settings (`MpcSettings` squad weights, `Cost.Squad`).
+  Each ship solves its own plan from mates' predicted trajectories lagged one tick. Bastion curls a ring across
+  the target's escape, Shoal orbits and matches neighbors' velocity, and Veil stays off the nose and near rock
+  cover. Zero weights leave the solve unchanged. *(Cost.Squad, Scout.SquadPlanScan)*
 - **regroup**. What a minion whose temper says so does when its leader dies: it
   flees with guns cold and leaves past the temper's jump distance, and the wave
   director sends it again with the sector's next rival's wave (never with a
@@ -1127,8 +1102,8 @@ Format: **term** — definition. *(authority)*
   minions are lost when the sector ends. Only Veil minions regroup: the Veil
   can't cloak a minion, so they withdraw in plain sight.
   *(Temper.regroupsWithoutLeader, WaveDirector.Rejoined)*
-- **place**. A minion's signed position along its leader's line, counted in
-  line spacings (..., -2, -1, +1, +2, ...). *(AIContext.Place, AIFlight.FollowLeader)*
+- **place**. A minion's signed index beside its leader on the spawn arc
+  (..., -2, -1, +1, +2, ...). *(AIContext.Place, AIFlight.FollowLeader)*
 - **wounded response**. What a temper says its ships do when hurt: never
   retreat, break off, fall back, *turn cautious*, make a *last stand*, or *jump
   out*. Turn cautious adds no tactic and reads the ship's nerve as 100%, so the

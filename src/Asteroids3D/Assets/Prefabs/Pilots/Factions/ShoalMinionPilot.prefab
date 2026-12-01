@@ -74,6 +74,12 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6465956901735768372, guid: a08154a041195b2419d2fcf936851764,
+        type: 3}
+      propertyPath: mpcSettings
+      value: 
+      objectReference: {fileID: 11400000, guid: 439d684f568c1d14d8c87a2c7f702661,
+        type: 2}
     - target: {fileID: 8273019275446968503, guid: a08154a041195b2419d2fcf936851764,
         type: 3}
       propertyPath: tactics

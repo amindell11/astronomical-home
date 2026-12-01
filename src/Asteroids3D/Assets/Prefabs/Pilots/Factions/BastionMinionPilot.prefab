@@ -8,6 +8,12 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 4964911763937738184, guid: 2a67010d59bac134caa6a455f8ef2660,
+        type: 3}
+      propertyPath: mpcSettings
+      value: 
+      objectReference: {fileID: 11400000, guid: 8845f25da927fbf4687452b63df498f7,
+        type: 2}
     - target: {fileID: 5196882810687186728, guid: 2a67010d59bac134caa6a455f8ef2660,
         type: 3}
       propertyPath: m_LocalPosition.x

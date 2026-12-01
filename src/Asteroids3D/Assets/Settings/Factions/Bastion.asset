@@ -21,8 +21,6 @@ MonoBehaviour:
     pilot: {fileID: 2192947864415885685, guid: 206554d511c77e94bb28a5ff32fbd6d4, type: 3}
     hull: []
     palettes: {fileID: 0}
-    plays:
-    - {fileID: 11400000, guid: 1caa173816cad5b4cb06079a7b30035f, type: 2}
   minion:
     ship: {fileID: 8715764876294517832, guid: 2337aeffb200b9847b977efe36c79ec7, type: 3}
     kit: {fileID: -8301958025146036882, guid: a17b4473baa216a4eba58800a76acfc3, type: 3}

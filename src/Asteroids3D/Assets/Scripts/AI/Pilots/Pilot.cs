@@ -2,6 +2,7 @@ using System;
 using AI;
 using AI.Context;
 using AI.Jobs;
+using AI.Navigation.Flight;
 using AI.Tactics;
 using Combat.Targeting;
 using Movement;
@@ -12,9 +13,9 @@ using AI.Strategy;
 
 namespace AI.Pilots
 {
-    /// <summary>The one scripted opponent component: target validity, the 5 Hz recompute cache, the missile evasion blended over the law, and the border tangent-steer world-velocity pack. The matrix lane Configures a pinned target and flies <see cref="OpponentArchetype"/>; an authored pilot flies their defaults and can instead track the context's enemy.
+    /// <summary>The one scripted opponent component: target validity, the 5 Hz recompute cache, missile evasion blended over the law, and the border tangent-steer. The matrix lane Configures a pinned target and flies <see cref="OpponentArchetype"/>; an authored pilot flies its temper and can track the context's enemy.
     /// With that enemy gone, a live-targeting pilot roams around its last live position (the wreck) through held waypoints. A lost enemy, still alive and not concealed, is circled for its laps and then recalled once. A dead one is circled only when the temper circles the wreck, then wanders, and otherwise wanders from the start.
-    /// A pilot with tactics settings never reads <c>archetype</c>. Its temper names its home tactic, how it roams, and what it does when hurt. <see cref="TacticRules"/> picks the tactic from the ship's situation, and the ship flies one of the same laws through the same evasion and border pack. A ship that jumps out flees past the border and asks to jump beyond its temper's distance. A temper that ambushes cloaks and strikes when its keystone is ready, one that lays mines flies its mine run on a clock the pilot starts at the drop, and one that holds the line keeps its place beside its leader. A minion whose leader is gone flies its wounded response, or regroups when its temper says so: it flees guns cold and asks to jump past its temper's distance. A minion that regroups or jumps out keeps fleeing the target's last live position while the target is out of sight. A ship in a wave play first asks the play for its job, and flies its own tactic only when the play gives none; the wave director advances the play. Every job, a play's included, flies through the pilot's reflexes: missile evasion and the border steer, which a station takes as a weakened hold instead. An owner's route (<see cref="SteerTo"/>) overrides every job. A limping ship never uses its keystone, and a ship on a formation station uses it only when its job presses it.</summary>
+    /// A pilot with tactics settings never reads <c>archetype</c>. <see cref="TacticRules"/> picks the tactic, and the ship flies that law through the same evasion and border pack. A temper whose navigator settings weight the squad ring flies attack, flank, stand-off and fall-back as aim-only MPC; missile evasion, the border, roaming, ambush, mines, break-off, jump-out and last stand stay on their laws. A ship that jumps out flees past the border. A minion whose leader is gone flies its wounded response, or regroups. An owner's route (<see cref="SteerTo"/>) overrides every job. A limping ship never uses its keystone.</summary>
     public sealed class Pilot : Brain
     {
         private const int RecomputeIntervalTicks = 10;
@@ -86,6 +87,9 @@ namespace AI.Pilots
 
         // Outlives ResetState: the live-target change that resets the brain is when roaming begins.
         private Vector2? wreck;
+        private Navigator navigator;
+
+        private bool UsesSquadDmpc => navigator && navigator.mpcSettings && navigator.mpcSettings.wSquadRing > 0f;
 
         private bool roaming;
         private bool roamCircling;
@@ -180,11 +184,11 @@ namespace AI.Pilots
             return decided.HasValue ? KeystoneRule(decided.Value, ctx) : null;
         }
 
-        /// <summary>A limping ship never uses its keystone, and a ship holding a formation station uses it only when the job presses it.</summary>
+        /// <summary>A limping ship never uses its keystone.</summary>
         private static BrainDecision KeystoneRule(in BrainDecision decided, AIContext ctx)
         {
             var use = decided.keystone;
-            if (ctx.Limping || use == KeystoneUse.OnSight && decided.nav.station != null) use = KeystoneUse.Hold;
+            if (ctx.Limping) use = KeystoneUse.Hold;
             return use == decided.keystone
                 ? decided
                 : new BrainDecision(decided.nav, decided.engagePrimary, decided.engageSecondary, use, decided.jump,
@@ -216,19 +220,6 @@ namespace AI.Pilots
             // A minion leaving after its leader died keeps leaving with its target out of sight.
             if (IsGone(target) && LeavesWithoutLeader() && wreck.HasValue)
                 return Leave(ctx.Self, wreck.Value);
-
-            var run = ctx.Run;
-            if (run != null && !run.Broken && IsGone(target))
-            {
-                var maxSpeed = ctx.Self.Dynamics.maxSpeed;
-                var job = run.JobFor(Situation.Myself(ctx), ctx.Self.Kinematics, null, laneClear: false,
-                    shape.speedFraction * maxSpeed, maxSpeed, Time.time);
-                if (job.HasValue)
-                {
-                    CurrentTactic = Tactic.InPlay;
-                    return Reflexes(ctx.Self, job.Value, keepBorder: true);
-                }
-            }
 
             // Null on a concealed target hands it to the last-seen hunt.
             if (archetype != OpponentArchetype.Dummy && IsGone(target))
@@ -337,22 +328,6 @@ namespace AI.Pilots
             var situation = Situation.Read(ctx, tactics);
             var speed = tactics.chasesFlatOut && !situation.inMyRange ? maxSpeed : shape.speedFraction * maxSpeed;
             var laneClear = situation.alliesInLane == 0;
-            var run = ctx.Run;
-            if (run != null && !run.Broken)
-            {
-                var breaksForWound = !run.Play.holdsThroughWound && ShouldPeelOffWounded(in situation);
-                if (!breaksForWound)
-                {
-                    var me = Situation.Myself(ctx);
-                    var job = run.JobFor(me, self, target, laneClear, speed, maxSpeed, Time.time);
-                    if (job.HasValue)
-                    {
-                        if (me != run.Rival) Hold(Tactic.InPlay);
-                        else if (job.Value.nav.station == null) Hold(Tactic.Charge);
-                        return Reflexes(ctx.Self, job.Value, keepBorder: true);
-                    }
-                }
-            }
 
             var respondingSeconds = RespondingSeconds ?? 0f;
             wounded = leaderLost || WoundedRules.Next(wounded, respondingSeconds, in situation, tactics, retreatsTaken);
@@ -365,11 +340,9 @@ namespace AI.Pilots
             var sinceDrop = mineDropTick.HasValue
                 ? (tickCounter - mineDropTick.Value) * Time.fixedDeltaTime
                 : float.PositiveInfinity;
-            // A ship out of its play picks up where its place on the line would have it.
-            var current = CurrentTactic == Tactic.InPlay ? Tactic.HoldLine : CurrentTactic;
-            var tactic = TacticRules.Next(current ?? tactics.home, held, in situation, tactics, wounded, sinceDrop);
+            var tactic = TacticRules.Next(CurrentTactic ?? tactics.home, held, in situation, tactics, wounded, sinceDrop);
             // An ambush holds for its strike, so its clock starts when the ship shows.
-            if (tactic != current || (tactic == Tactic.Ambush && situation.selfConcealed))
+            if (tactic != CurrentTactic || (tactic == Tactic.Ambush && situation.selfConcealed))
                 tacticTick = tickCounter;
             CurrentTactic = tactic;
 
@@ -385,7 +358,12 @@ namespace AI.Pilots
             var gunRange = ctx.HoldRange ?? shape.desiredRange;
             var flankSide = flankSign != 0 ? flankSign : (shape.orbitDirection >= 0 ? 1 : -1);
             var id = target.Id;
-            var flown = tactic switch
+            var useSquad = UsesSquadDmpc && tactic is Tactic.AttackRun or Tactic.Flank or Tactic.StandOff or Tactic.FallBack;
+            var flown = useSquad
+                ? new BrainDecision(
+                    NavObjective.Anchored(id).Facing(0f, 1f).Controller(FlightControllerMode.Mpc),
+                    engagePrimary: true, engageSecondary: laneClear)
+                : tactic switch
             {
                 Tactic.AttackRun => AttackRun.Fly(id, self, them, gunRange, tactics.attackRunMargin, speed),
                 Tactic.Flank => Flank.Fly(id, self, them, gunRange, flankSide, shape.speedFraction, maxSpeed,
@@ -399,29 +377,12 @@ namespace AI.Pilots
                 Tactic.Charge => Charge.Fly(id, self, them, tactics.chargeRange, speed),
                 Tactic.Ambush => Ambush.Fly(id, self, them, tactics.ambushAhead, gunRange, speed,
                     situation.selfConcealed, situation.kitReady),
-                Tactic.HoldLine => HoldLine.Fly(id, self, situation.leader, them, ctx.Place, tactics.lineSpacing,
-                    speed, laneClear),
                 Tactic.MineRun => mineRun.Fly(id, self, them, in situation, tactics, speed, flankSide),
                 _ => throw new ArgumentOutOfRangeException(nameof(tactic), tactic, null),
             };
             // A ship that jumps out flees past the border.
             return Reflexes(ctx.Self, flown,
                 keepBorder: tactic != Tactic.BreakOff || tactics.wounded != WoundedResponse.JumpOut);
-        }
-
-        private bool ShouldPeelOffWounded(in Situation situation)
-        {
-            var respondingSeconds = RespondingSeconds ?? 0f;
-            return leaderLost || WoundedRules.Next(wounded, respondingSeconds, in situation, tactics, retreatsTaken);
-        }
-
-        private void Hold(Tactic tactic)
-        {
-            if (CurrentTactic == tactic) return;
-            // Flying the play keeps the line's clock.
-            var lineClock = tactic == Tactic.InPlay && CurrentTactic == Tactic.HoldLine;
-            CurrentTactic = tactic;
-            if (!lineClock) tacticTick = tickCounter;
         }
 
         private int NextJuke()
@@ -434,7 +395,7 @@ namespace AI.Pilots
         private Vector2 FleeVelocity(Vector2 selfPos, Vector2 threatPos, float speed) =>
             ArchetypeLaws.FleeVelocity(selfPos, threatPos, NextJuke(), speed);
 
-        /// <summary>The pilot's reflexes over whatever job it flies. Missile evasion blends a planar velocity toward the escape and weakens the nose, then the border steer bends the velocity. A station has no planar velocity to bend, so evasion weakens its hold and its nose instead, and the border leaves it be.</summary>
+        /// <summary>The pilot's reflexes over whatever job it flies. Missile evasion blends a planar velocity toward the escape and weakens the nose, then the border steer bends the velocity. An aim-only squad job gains a planar velocity only while it is evading or against the border.</summary>
         private BrainDecision Reflexes(IShipStatus status, in BrainDecision job, bool keepBorder)
         {
             var self = status.Kinematics;
@@ -443,19 +404,32 @@ namespace AI.Pilots
             var nav = job.nav;
             var aim = nav.sentence.aim;
             NavObjective flown;
-            if (nav.station != null)
+            if (!nav.hasPlanarVelocity && nav.TryGetAnchorId(out var squadAnchor))
             {
-                nav.TryGetAnchorId(out var anchor);
-                var station = NavObjective.Anchored(anchor)
-                    .Station(nav.station, nav.sentence.pos.weight * hold, nav.sentence.vel.weight * hold);
-                if (urgency > 0f)
-                    station = station.Evade(escapeHeading * status.Dynamics.maxSpeed, urgency);
-                flown = aim.armed ? station.Facing(aim.offsetRad, aim.weight * hold) : station;
+                var nearBorder = keepBorder
+                    && Vector2.Distance(self.pos, arenaCenter) > borderRadius - ArchetypeSteering.BorderMargin;
+                if (urgency > 0.05f || nearBorder)
+                {
+                    var velocity = urgency > 0.05f
+                        ? ArchetypeLaws.EvasionVelocity(self.vel, escapeHeading, status.Dynamics.maxSpeed, urgency)
+                        : self.vel;
+                    var worldVelocity = keepBorder
+                        ? ArchetypeSteering.BorderTangentSteer(self.pos, velocity, arenaCenter, borderRadius,
+                            ArchetypeSteering.BorderMargin)
+                        : velocity;
+                    var steer = NavObjective.Anchored(squadAnchor).Planar(worldVelocity).Controller(nav.controller);
+                    flown = aim.armed ? steer.Facing(aim.offsetRad, aim.weight * hold) : steer;
+                }
+                else
+                {
+                    var holdNav = NavObjective.Anchored(squadAnchor).Controller(nav.controller);
+                    flown = aim.armed ? holdNav.Facing(aim.offsetRad, aim.weight * hold) : holdNav;
+                }
             }
             else
             {
                 if (!nav.hasPlanarVelocity)
-                    throw new InvalidOperationException("A pilot's reflexes bend a planar or a station job; this job is neither.");
+                    throw new InvalidOperationException("A pilot's reflexes bend a planar job or an aim-only squad job; this job is neither.");
                 var velocity = ArchetypeLaws.EvasionVelocity(nav.planarVelocity, escapeHeading,
                     status.Dynamics.maxSpeed, urgency);
                 var worldVelocity = keepBorder
@@ -507,6 +481,7 @@ namespace AI.Pilots
         // Awake, not OnValidate: the base pilot prefab has no temper, so variants inherit none.
         private void Awake()
         {
+            navigator = GetComponent<Navigator>();
             if (!liveTargeting || tactics) return;
             throw new InvalidOperationException($"{name}: a live-targeting pilot must name its temper");
         }

@@ -249,6 +249,25 @@ namespace AI.Navigation.MPC
                     }
                 }
             }
+            else if (cfg.wSquadRing > 0f && ctx.hasEnemy)
+            {
+                var toEnemy = ctx.enemyPos - s.pos;
+                var dist = math.length(toEnemy);
+                if (dist > 1e-3f)
+                {
+                    var dir = toEnemy / dist;
+                    var radialErr = dist - cfg.squadRingRadius;
+                    var brakeAccel = math.max(dynamics.minStrafeAcc / mass, 1f);
+                    var speed = math.min(math.sqrt(2f * brakeAccel * math.abs(radialErr)), maxSpeed);
+                    vDes = ctx.enemyVel + dir * (math.sign(radialErr) * speed);
+                    if (cfg.wSquadOrbit > 0f && cfg.squadOrbitSpeed > 0f)
+                    {
+                        var tHat = new float2(dir.y, -dir.x);
+                        var sign = math.dot(s.vel - ctx.enemyVel, tHat) >= 0f ? 1f : -1f;
+                        vDes += tHat * (sign * cfg.squadOrbitSpeed);
+                    }
+                }
+            }
 
             var vLenSq = math.lengthsq(vDes);
             if (vLenSq > maxSpeed * maxSpeed)
@@ -270,10 +289,17 @@ namespace AI.Navigation.MPC
             var strafe = sForce > 1e-4f ? math.clamp(aRight * mass / sForce, -1f, 1f) : 0f;
 
             var yawTorque = 0f;
-            if (!costInput.aimReference.live && !math.isnan(ctx.facingTarget) && ctx.facingWeightScale > 0f)
+            if (!costInput.aimReference.live)
             {
-                yawTorque = AimServo.YawTorque(s.yaw, s.yawRate, ctx.facingTarget, 0f, in dynamics,
-                    cfg.aimServoAccelFraction, cfg.aimServoTau, cfg.aimServoKp);
+                var desiredYaw = float.NaN;
+                if (cfg.wFacingPrior > 0f && ctx.facingWeightScale * cfg.wFacing < cfg.wFacingPrior && math.lengthsq(vDes) > 4f)
+                    desiredYaw = math.atan2(-vDes.x, vDes.y);
+                else if (!math.isnan(ctx.facingTarget) && ctx.facingWeightScale > 0f)
+                    desiredYaw = ctx.facingTarget;
+
+                if (!math.isnan(desiredYaw))
+                    yawTorque = AimServo.YawTorque(s.yaw, s.yawRate, desiredYaw, 0f, in dynamics,
+                        cfg.aimServoAccelFraction, cfg.aimServoTau, cfg.aimServoKp);
             }
 
             return new Control

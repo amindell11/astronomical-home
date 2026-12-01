@@ -63,9 +63,8 @@ namespace AI
         internal Dynamics dynamics;
         private SeedScope navScope;
         private FlightControllerMode objectiveController = FlightControllerMode.Mpc;
-        private Vector2 evadeVelocity;
-        private float evadeUrgency;
         private FlightControllerMode? lastSolvedMode;
+        private bool hadShield;
 
         /// <summary>Per-navigator override for tests; null follows <see cref="FlightControllerPolicy"/> and the objective's controller.</summary>
         public FlightControllerMode? ControllerOverride { get; set; }
@@ -97,6 +96,7 @@ namespace AI
             currentCommand = default;
             lastSolveFixedTime = double.NaN;
             lastSolvedMode = null;
+            hadShield = false;
             mpc?.Dispose();
             mpc = new Mpc(mpcSettings, dynamics, navScope.Derive(MpcSamplerStream).ToUint());
             deterministic?.Reset();
@@ -115,13 +115,28 @@ namespace AI
                 ? new Vector2(plan[^1].pos.x, plan[^1].pos.y)
                 : null;
 
+        internal static float SquadSprintAimWeight(float aimWeight, float relax, float ringRadius,
+            Vector2 selfPos, Vector2 enemyPos, Vector2 selfVel, float maxSpeed)
+        {
+            var ringErr = Mathf.Abs(Vector2.Distance(selfPos, enemyPos) - ringRadius);
+            var speedFrac = selfVel.magnitude / Mathf.Max(maxSpeed, 1f);
+            var sprint = Mathf.Clamp01(Mathf.Max((ringErr - 4f) / 14f, (speedFrac - 0.55f) / 0.45f));
+            return aimWeight * (1f - sprint * Mathf.Clamp01(relax));
+        }
+
         public FlightInput ComputeCommand(in AimReference aim)
         {
             using var _ = EditorProfilingScope.Begin("MPC.Navigator.GenerateNavCommands");
             var kin = context.Kinematics;
             dynamics = context.Dynamics;
             mpc.SetDynamics(in dynamics);
-            handover.UpdateAuthority(sentence.aim.armed ? sentence.aim.weight : 0f);
+            var effectiveSentence = sentence;
+            if (effectiveSentence.aim.armed && mpcSettings && mpcSettings.squadSprintAimRelax > 0f && !float.IsNaN(enemyYaw))
+                effectiveSentence.aim.weight = SquadSprintAimWeight(effectiveSentence.aim.weight,
+                    mpcSettings.squadSprintAimRelax, mpcSettings.squadRingRadius, kin.pos,
+                    new Vector2(enemyPos.x, enemyPos.y), kin.vel, dynamics.maxSpeed);
+
+            handover.UpdateAuthority(effectiveSentence.aim.armed ? effectiveSentence.aim.weight : 0f);
             if (ShouldIdle())
                 return currentCommand = default;
 
@@ -139,9 +154,16 @@ namespace AI
             var sinceLastSolve = Mathf.Min(ticksSinceSolve * tickSeconds, mpcSettings.horizonSeconds);
 
             var servoAim = aim.live
-                ? new AimReference(Cost.WrapRadians(aim.heading + sentence.aim.offsetRad), aim.rate)
+                ? new AimReference(Cost.WrapRadians(aim.heading + effectiveSentence.aim.offsetRad), aim.rate)
                 : aim;
             costAimReference = handover.ServoOwnsYaw(in servoAim) ? servoAim : AimReference.None;
+
+            var shieldPct = Mathf.Clamp01(context.ShieldPct);
+            var healthPct = Mathf.Clamp01(context.HealthPct);
+            if (shieldPct > 0.01f) hadShield = true;
+            var hurtFraction = hadShield
+                ? 1f - Mathf.Clamp01(0.5f * shieldPct + 0.5f * healthPct)
+                : 1f - healthPct;
 
             var inputs = new MpcInputs
             {
@@ -155,12 +177,14 @@ namespace AI
                 enemyYawRate = enemyYawRate,
                 projectileSpeed = projectileSpeed,
                 enemyDynamics = enemyDynamics,
-                sentence = sentence,
+                sentence = effectiveSentence,
                 referent1 = referent1,
                 referent2 = referent2,
                 referent3 = referent3,
                 aimReference = costAimReference,
                 obstacleScan = scan,
+                squadPlans = scout ? scout.SquadPlanScan : default,
+                hurtFraction = hurtFraction,
                 enableObstacleAvoidance = enableObstacleAvoidance,
             };
 
@@ -180,8 +204,7 @@ namespace AI
                 var detSw = System.Diagnostics.Stopwatch.StartNew();
 #endif
                 using (EditorProfilingScope.Begin("Flight.Deterministic.Solve"))
-                    currentCommand = deterministic.Solve(in inputs, in dynamics, mpcSettings, in servoAim,
-                        evadeVelocity, evadeUrgency);
+                    currentCommand = deterministic.Solve(in inputs, in dynamics, mpcSettings, in servoAim);
 #if UNITY_EDITOR
                 detSw.Stop();
                 lastSolveTimeMs = (float)detSw.Elapsed.TotalMilliseconds;
@@ -257,8 +280,6 @@ namespace AI
             referent2 = rockSeat2;
             referent3 = rockSeat3;
             objectiveController = objective.controller;
-            evadeVelocity = objective.evadeVelocity;
-            evadeUrgency = objective.evadeUrgency;
 
             // The builder can only arm instance slots through an anchor, so the anchor is live whenever one is.
             if (sentence.aim.armed || sentence.pos.armed || sentence.vel.armed)
@@ -277,8 +298,6 @@ namespace AI
             referent2 = default;
             referent3 = default;
             objectiveController = FlightControllerMode.Mpc;
-            evadeVelocity = default;
-            evadeUrgency = 0f;
             ClearFacingOverride();
             ClearEnemyState();
         }
