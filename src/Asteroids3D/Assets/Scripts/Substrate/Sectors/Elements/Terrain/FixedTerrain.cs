@@ -18,6 +18,17 @@ namespace Substrate.Sectors.Elements.Terrain
     /// </summary>
     public sealed class FixedTerrain : SectorSpawner
     {
+        [Serializable]
+        public struct PropClearing
+        {
+            [Tooltip("Transform of a non-solid decorative prop whose footprint should stay free of ambient field asteroids.")]
+            public Transform prop;
+
+            [Tooltip("Base clearing radius around the prop before transform scale, in units (min 0.5). " +
+                     "Multiplied by the prop's planar scale at setup so scaling a prop keeps asteroids clear of its mesh.")]
+            [Min(0.5f)] public float radius;
+        }
+
         [Tooltip("The sector's asteroid field. Solid props use its collision damage law when ships strike them.")]
         [SerializeField] private UpdatingAsteroidField field;
 
@@ -25,13 +36,17 @@ namespace Substrate.Sectors.Elements.Terrain
                  "obstacles and asteroid-field clearings at sector setup.")]
         [SerializeField] private SolidTerrainProp[] solidProps = Array.Empty<SolidTerrainProp>();
 
+        [Tooltip("Non-solid decorative props (buoys, standards, relays, conduits) that carve hard asteroid-field " +
+                 "clearings without adding collision geometry.")]
+        [SerializeField] private PropClearing[] propClearings = Array.Empty<PropClearing>();
+
         private readonly List<DetectedObstacle> obstacles = new();
         private readonly List<ExclusionVolume> clearings = new();
 
         /// <summary>Covering circles for every solid prop in this cluster, live from production to teardown.</summary>
         public IReadOnlyList<DetectedObstacle> Obstacles => obstacles;
 
-        /// <summary>Cleared volumes around every solid prop in absolute plane space, live from production to teardown.</summary>
+        /// <summary>Cleared volumes around every solid and cleared decorative prop in absolute plane space, live from production to teardown.</summary>
         public IReadOnlyList<ExclusionVolume> Clearings => clearings;
 
         protected override IEnumerator Produce(SectorBuildContext ctx)
@@ -44,6 +59,20 @@ namespace Substrate.Sectors.Elements.Terrain
                 var prop = solidProps[i];
                 if (!prop) continue;
                 prop.Build(field, obstacles, clearings);
+            }
+
+            for (var i = 0; i < propClearings.Length; i++)
+            {
+                var entry = propClearings[i];
+                if (!entry.prop || entry.radius <= 0f) continue;
+                var scale = entry.prop.lossyScale;
+                var scaleFactor = Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y));
+                if (scaleFactor <= 1e-4f) scaleFactor = 1f;
+                clearings.Add(new ExclusionVolume
+                {
+                    Center = GamePlane.WorldPointToPlane(entry.prop.position),
+                    Radius = entry.radius * scaleFactor,
+                });
             }
             yield break;
         }

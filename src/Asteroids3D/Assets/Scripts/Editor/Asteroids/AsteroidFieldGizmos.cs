@@ -19,6 +19,8 @@ namespace Asteroids.Fields
                 "chunk grid + green/magenta load-unload rings + field-radius sphere", "Environment");
             GizmoView.Register(typeof(AsteroidField), "heatmap", "Noise Heatmap",
                 "blue→red per-cell authored-density heatmap", "Environment");
+            GizmoView.Register(typeof(AsteroidField), "zones", "Density Zones",
+                "core and falloff outlines of static authored density zones (cyan = clear/thin, orange = dense)", "Environment");
         }
 
         // Edit-mode preview of the exact runtime layout (same seed + params via the same core code).
@@ -38,7 +40,8 @@ namespace Asteroids.Fields
 
             var chunks = GizmoView.IsOn(typeof(AsteroidField), "chunks");
             var heatmap = GizmoView.IsOn(typeof(AsteroidField), "heatmap");
-            if (!chunks && !heatmap) return;
+            var zones = GizmoView.IsOn(typeof(AsteroidField), "zones");
+            if (!chunks && !heatmap && !zones) return;
 
             if (chunks)
             {
@@ -47,22 +50,23 @@ namespace Asteroids.Fields
             }
 
             var updating = field as UpdatingAsteroidField;
-            if (updating) DrawStreaming(updating, chunks, heatmap);
+            if (updating) DrawStreaming(updating, chunks, heatmap, zones);
         }
 
-        private static void DrawStreaming(UpdatingAsteroidField field, bool chunks, bool heatmap)
+        private static void DrawStreaming(UpdatingAsteroidField field, bool chunks, bool heatmap, bool zones)
         {
             var settings = field.settings;
-            var layout = ActiveLayout(field);
+            var originPlane = field.initialized ? field.fieldOriginPlane : WorldToPlaneSafe(field.transform.position);
+            var layout = ActiveLayout(field, originPlane);
             if (layout == null) return;
 
-            var originPlane = field.initialized ? field.fieldOriginPlane : WorldToPlaneSafe(field.transform.position);
             var anchorWorld = Application.isPlaying && field.initialized && field.CurrentAnchorPos != null
                 ? field.CurrentAnchorPos()
                 : field.transform.position;
             var anchorPlane = WorldToPlaneSafe(anchorWorld) - originPlane;
 
             if (heatmap) DrawNoiseHeatmap(settings, layout, originPlane, anchorPlane);
+            if (zones) DrawDensityZones(field, originPlane);
             if (!chunks) return;
 
             DrawChunkGrid(field, originPlane, anchorPlane);
@@ -76,12 +80,60 @@ namespace Asteroids.Fields
             Handles.Label(anchorWorld + Vector3.forward * (settings.UnloadRadius + 2f), "Unload");
         }
 
+        private static void DrawDensityZones(UpdatingAsteroidField field, Vector2 originPlane)
+        {
+            var zones = field.BuildDensityZones(originPlane);
+            if (zones == null) return;
+
+            for (var i = 0; i < zones.Length; i++)
+            {
+                var z = zones[i];
+                var baseColor = z.Multiplier < 1f
+                    ? new Color(0.2f, 0.9f, 1f, 0.85f)
+                    : new Color(1f, 0.55f, 0.15f, 0.85f);
+                var falloffColor = new Color(baseColor.r, baseColor.g, baseColor.b, 0.35f);
+
+                DrawZoneOutline(z, originPlane, z.Radius, baseColor);
+                if (z.Falloff > 0f)
+                    DrawZoneOutline(z, originPlane, z.Radius + z.Falloff, falloffColor);
+            }
+        }
+
+        private static void DrawZoneOutline(DensityZone z, Vector2 originPlane, float radius, Color color)
+        {
+            Handles.color = color;
+            var a = GamePlane.PlanePointToWorld(originPlane + z.Center);
+            if (z.Shape != DensityZoneShape.Capsule || Vector2.Distance(z.Center, z.End) <= 1e-4f)
+            {
+                Handles.DrawWireDisc(a, GamePlane.Normal, radius);
+                return;
+            }
+
+            var b = GamePlane.PlanePointToWorld(originPlane + z.End);
+            var dir = (z.End - z.Center).normalized;
+            var perp = new Vector2(-dir.y, dir.x) * radius;
+            Handles.DrawWireDisc(a, GamePlane.Normal, radius);
+            Handles.DrawWireDisc(b, GamePlane.Normal, radius);
+            Handles.DrawLine(GamePlane.PlanePointToWorld(originPlane + z.Center + perp),
+                GamePlane.PlanePointToWorld(originPlane + z.End + perp));
+            Handles.DrawLine(GamePlane.PlanePointToWorld(originPlane + z.Center - perp),
+                GamePlane.PlanePointToWorld(originPlane + z.End - perp));
+        }
+
         /// <summary>Runtime layout when playing; otherwise a settings-synced preview.</summary>
-        private static AsteroidFieldLayout ActiveLayout(UpdatingAsteroidField field)
+        private static AsteroidFieldLayout ActiveLayout(UpdatingAsteroidField field, Vector2 originPlane)
         {
             if (field.initialized && field.Model != null) return field.Model.Layout;
 
             var settings = field.settings;
+            var authoredZones = field.BuildDensityZones(originPlane);
+            if (authoredZones != null)
+            {
+                var genParams = settings.BuildGenerationParams();
+                genParams.DensityZones = authoredZones;
+                return new AsteroidFieldLayout(field.seed, genParams);
+            }
+
             var preview = Previews.GetValue(field, _ => new PreviewState());
             if (preview.Layout == null || preview.SettingsVersion != settings.Version || preview.Seed != field.seed)
             {

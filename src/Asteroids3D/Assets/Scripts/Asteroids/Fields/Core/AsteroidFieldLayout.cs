@@ -41,6 +41,11 @@ namespace Asteroids.Fields.Core
         // hole, exactly parallel to the FieldRadius cull. Null/empty = none.
         public ExclusionVolume[] ExclusionVolumes;
 
+        // Static authored density zones (field-relative plane space): smoothly
+        // scale per-cell density (0 = cleared channel, <1 = thinned, >1 = packed).
+        // Null/empty = uniform noise baseline.
+        public DensityZone[] DensityZones;
+
         public float[] MeshVolumes;
         public float MeshDensity;
         public Vector2 MassScaleRange;
@@ -153,13 +158,21 @@ namespace Asteroids.Fields.Core
         /// <summary>
         /// Density multiplier sampled at the cell. Shaped noise below the
         /// density floor produces exactly 0 (true void); everything else maps
-        /// into the authored multiplier range.
+        /// into the authored multiplier range, modulated by any static density zones.
         /// </summary>
         public float DensityMultiplier(int cellX, int cellY)
         {
-            var shaped = SampleShapedNoise(cellX + 0.5f, cellY + 0.5f);
+            var zoneFactor = p.DensityZones is { Length: > 0 }
+                ? DensityZone.EvaluateCombined(
+                    p.DensityZones,
+                    new Vector2((cellX + 0.5f) * p.CellSize, (cellY + 0.5f) * p.CellSize))
+                : 1f;
+            if (zoneFactor <= 0f) return 0f;
+
+            var floorScale = zoneFactor > 1f ? 1f / zoneFactor : 1f;
+            var shaped = SampleShapedNoise(cellX + 0.5f, cellY + 0.5f, floorScale);
             if (shaped < 0f) return 0f; // below the coverage floor: true void
-            return Mathf.Lerp(p.DensityMultiplierRange.x, p.DensityMultiplierRange.y, shaped);
+            return Mathf.Lerp(p.DensityMultiplierRange.x, p.DensityMultiplierRange.y, shaped) * zoneFactor;
         }
 
         /// <summary>
@@ -167,7 +180,7 @@ namespace Asteroids.Fields.Core
         /// octaves (optionally ridged) → contrast exponent → coverage floor.
         /// Returns 0..1, or -1 when below the floor (empty corridor).
         /// </summary>
-        private float SampleShapedNoise(float x, float y)
+        private float SampleShapedNoise(float x, float y, float floorScale)
         {
             if (p.WarpStrength > 0f && p.WarpFrequency > 0f)
             {
@@ -203,7 +216,7 @@ namespace Asteroids.Fields.Core
 
             // Coverage floor: below it is a true void; above renormalizes to
             // keep the full multiplier range reachable.
-            var floor = Mathf.Clamp01(p.DensityFloor);
+            var floor = Mathf.Clamp01(p.DensityFloor) * floorScale;
             if (floor > 0f)
             {
                 if (shaped <= floor) return -1f;

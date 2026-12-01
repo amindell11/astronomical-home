@@ -19,6 +19,9 @@ namespace Asteroids.Fields
         [Tooltip("Authored layout seed for this placed field. Two sectors sharing the same settings asset still get distinct layouts by varying this.")]
         [SerializeField] internal int seed = 12345;
 
+        [Tooltip("Static authored density zones in this sector prefab (approach channels, thinned courts, dense flank belts). Evaluated deterministically alongside the field's baseline noise.")]
+        [SerializeField] internal FieldDensityZone[] densityZones = Array.Empty<FieldDensityZone>();
+
         public Func<Vector3> CurrentAnchorPos { internal get; set; }
 
         /// <summary>Headless core, exposed for tests and tooling.</summary>
@@ -29,6 +32,7 @@ namespace Asteroids.Fields
         private float densityScale = 1f;
         private float lethalityScale = 1f;
         private Func<ExclusionVolume[]> hostExclusionsPlane;
+        private Func<DensityZone[]> hostDensityZonesPlane;
         private readonly List<IReadOnlyList<AI.Scanning.DetectedObstacle>> fixedObstacleSources = new();
         internal ChunkStreamer streamer;
         internal Vector2 fieldOriginPlane;
@@ -117,6 +121,13 @@ namespace Asteroids.Fields
             hostExclusionsPlane = absolutePlaneVolumes;
 
         /// <summary>
+        /// Host-declared source of static density zones (absolute plane space), combined with any serialized
+        /// <see cref="FieldDensityZone"/> components when the layout builds.
+        /// </summary>
+        public void SetDensityZones(Func<DensityZone[]> absolutePlaneZones) =>
+            hostDensityZonesPlane = absolutePlaneZones;
+
+        /// <summary>
         /// Host-owned circles of terrain that never moves, reported beside the field's rocks by both obstacle
         /// queries, even before the field's Start. Read on every query, so the host may fill the list after
         /// handing it over. Replaces any previously registered fixed obstacle sources.
@@ -179,6 +190,7 @@ namespace Asteroids.Fields
             genParams.VelocityRange = spawnSettings.velocityRange;
             genParams.SpinRange = spawnSettings.spinRange;
             genParams.ExclusionVolumes = BuildExclusionVolumes();
+            genParams.DensityZones = BuildDensityZones(fieldOriginPlane);
 
             var layout = new AsteroidFieldLayout(seed, genParams);
             Model = new AsteroidFieldModel(layout);
@@ -221,6 +233,43 @@ namespace Asteroids.Fields
                     Radius = host[i].Radius
                 };
             return volumes;
+        }
+
+        internal DensityZone[] BuildDensityZones(Vector2 originPlane)
+        {
+            var authoredCount = 0;
+            if (densityZones != null)
+                for (var i = 0; i < densityZones.Length; i++)
+                    if (densityZones[i] && densityZones[i].isActiveAndEnabled)
+                        authoredCount++;
+
+            var host = hostDensityZonesPlane?.Invoke();
+            var hostCount = host?.Length ?? 0;
+            if (authoredCount + hostCount == 0) return null;
+
+            var zones = new DensityZone[authoredCount + hostCount];
+            var cursor = 0;
+            if (densityZones != null)
+            {
+                for (var i = 0; i < densityZones.Length; i++)
+                {
+                    var zone = densityZones[i];
+                    if (!zone || !zone.isActiveAndEnabled) continue;
+                    var abs = zone.ToAbsoluteDensityZone();
+                    abs.Center -= originPlane;
+                    abs.End -= originPlane;
+                    zones[cursor++] = abs;
+                }
+            }
+
+            for (var i = 0; i < hostCount; i++)
+            {
+                var abs = host[i];
+                abs.Center -= originPlane;
+                abs.End -= originPlane;
+                zones[cursor++] = abs;
+            }
+            return zones;
         }
 
         /// <summary>

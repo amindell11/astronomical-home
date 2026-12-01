@@ -82,6 +82,19 @@ namespace Tests.EditMode.Sectors
             {
                 Assert.GreaterOrEqual(terrainSo.FindProperty("solidProps").arraySize, 5,
                     "Half slabs and caltrops are baked as solid terrain props.");
+                Assert.GreaterOrEqual(terrainSo.FindProperty("propClearings").arraySize, 10,
+                    "Decorative buoys, standards, relays and conduits register asteroid clearings.");
+            }
+
+            var field = prefab.GetComponentInChildren<UpdatingAsteroidField>(true);
+            using (var fieldSo = new SerializedObject(field))
+            {
+                var zonesProp = fieldSo.FindProperty("densityZones");
+                Assert.GreaterOrEqual(zonesProp.arraySize, 6,
+                    "Authored density zones sculpt channels, court thinning and flank belts.");
+                for (var i = 0; i < zonesProp.arraySize; i++)
+                    Assert.IsNotNull(zonesProp.GetArrayElementAtIndex(i).objectReferenceValue,
+                        $"Density zone {i} is wired.");
             }
 
             var hunt = prefab.Spawners.OfType<SectorHunt>().Single();
