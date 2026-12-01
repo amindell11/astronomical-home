@@ -13,3 +13,4 @@ MonoBehaviour:
   m_Name: RamImpactFeel
   m_EditorClassIdentifier: 
   holdSeconds: 0.09
+  forwardBrake: 0.8
