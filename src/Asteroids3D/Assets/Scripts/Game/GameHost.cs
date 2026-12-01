@@ -170,6 +170,8 @@ namespace Game
         internal ShipUnlocks unlocks;
 
         private RunRecordStore runRecords;
+        private PlayLab playLab;
+        private BlindFlightTrial blindTrial;
         private DamageInfo lastKillingBlow;
         private Vector2 deathPosition;
         private bool playerDied;
@@ -284,6 +286,25 @@ namespace Game
                 rigInstance.Tally.Killed += RefillPlayerHull;
                 rigInstance.Spawns.EliteKilled += unlocks.Claim;
                 unlocks.Unlocked += OnShipUnlocked;
+                var launchArgs = System.Environment.GetCommandLineArgs();
+                if (LaunchArgs.Has(launchArgs, "-playLab"))
+                {
+                    if (!buildIdentity(out var identity, out var failure))
+                        throw new InvalidOperationException(
+                            $"Play lab has no readable build identity: {failure}");
+                    playLab = PlayLab.Create(transform, runRecords, identity);
+                }
+
+                var controllerArg = LaunchArgs.Value(launchArgs, "-flightController");
+                if (LaunchArgs.Has(launchArgs, "-blindAB")
+                    || string.Equals(controllerArg, "blind", StringComparison.OrdinalIgnoreCase))
+                {
+                    blindTrial = new BlindFlightTrial(runRecords.Path);
+                }
+                else if (AI.Navigation.Flight.FlightControllerPolicy.TryParseOverride(controllerArg, out var parsedSelection))
+                {
+                    AI.Navigation.Flight.FlightControllerPolicy.Selection = parsedSelection;
+                }
             }
             if (presentation && rigInstance)
             {
@@ -352,6 +373,7 @@ namespace Game
                 }
                 if (shutdownRequested) yield break;
 
+                blindTrial?.BeginRun();
                 playerDied = false;
                 moments = new RunMomentStream();
                 moments.Raised += OnMomentRaised;
@@ -388,6 +410,11 @@ namespace Game
                     SetSplashVisible(false);
                     if (music) music.EnterSector(session.ActiveSector, session.ActiveLocale);
                     var spine = session.ActiveSector.Module<PhaseSpineModule>();
+                    if (playLab)
+                    {
+                        var runFaction = runFactions != null ? runFactions[index] : null;
+                        playLab.Enter(spine ? spine.Director : null, runFaction ? runFaction.id : null, index + 1);
+                    }
                     if (rigInstance) rigInstance.EnterSector(spine);
                     var tutorial = Teaches(index, presentation, spine)
                         ? new FirstSectorTutorial(rigInstance.Overlay, spine.Hunt, tutorialFeel.wavesCardSeconds,
@@ -593,7 +620,11 @@ namespace Game
                     rigInstance.EnterSector(null);
                     yield return session.TransferSector(destination, rigInstance.Player, OnSectorComplete,
                         destinationLocale, destinationFaction);
-                    rigInstance.EnterSector(session.ActiveSector.Module<PhaseSpineModule>());
+                    var spine = session.ActiveSector.Module<PhaseSpineModule>();
+                    rigInstance.EnterSector(spine);
+                    if (playLab)
+                        playLab.Enter(spine ? spine.Director : null,
+                            destinationFaction ? destinationFaction.id : null, destination + 1);
                     rigInstance.Player.Damage.Health.SetFraction(hull);
                     destinationReady = true;
                 }
@@ -979,7 +1010,18 @@ namespace Game
             }
 
             var sectorsCleared = abandoned ? clearedSectors : killingBlow.HasValue ? endedIn : endedIn + 1;
-            var record = RunRecord.Compose(DateTime.UtcNow, sectorsCleared, endedIn, locales, identity,
+            var endedUtc = DateTime.UtcNow;
+            var outcome = abandoned ? RunRecord.Abandoned : killingBlow.HasValue ? RunRecord.Died : RunRecord.Extracted;
+            if (blindTrial != null)
+            {
+                var factionIds = runFactions != null
+                    ? Array.ConvertAll(runFactions, f => f ? f.id : string.Empty)
+                    : Array.Empty<string>();
+                blindTrial.RecordRun(endedUtc, outcome, sectorsCleared, rigInstance.Tally.Kills,
+                    rigInstance.Tally.SecondsSurvived, factionIds);
+            }
+
+            var record = RunRecord.Compose(endedUtc, sectorsCleared, endedIn, locales, identity,
                 StatHash.OfSetting(hangarOffer, lullMods, sessionProfile.run.Sectors, minionKillHeal, rivalKillHeal), rigInstance.Loadout,
                 playerLoadoutStatHash, rigInstance.Tally, rigInstance.Ledger, rigInstance.Spawns, killingBlow,
                 course, MountedLoadout(rigInstance.Player), rigInstance.Mods.PickedNames(), ReadEndPhase(),
@@ -1141,9 +1183,10 @@ namespace Game
             foreach (var find in finds)
             {
                 if (!find) continue;
-                foreach (var station in find.Stations)
+                for (var i = 0; i < find.Stations.Count; i++)
                 {
-                    if (station.Spent) continue;
+                    if (!find.Offered(i)) continue;
+                    var station = find.Stations[i];
                     labels.Add((find.Kind.ToString().ToUpperInvariant(), FindColours.Of(find.Kind), station.Position));
                     if (!kinds.Contains(find.Kind)) kinds.Add(find.Kind);
                 }

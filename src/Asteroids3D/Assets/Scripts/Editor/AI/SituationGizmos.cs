@@ -15,7 +15,7 @@ namespace AI
         private const string SettingsPath = "Assets/Settings/AI/Tactics/AggressorTemper.asset";
 
         static SituationGizmos() =>
-            GizmoView.Register(typeof(AICommander), "situation", "Situation",
+            GizmoView.Register(typeof(AIFlight), "situation", "Situation",
                 "that ship's firing lane to the target (red, with a count, when allies are in it); exposed (red) or " +
                 "clear (green) ring; dotted line to the target's open side; the temper and tactic it flies " +
                 "(orange while wounded), and whether it is waiting, retreating, cautious, or committed", "Combat");
@@ -33,36 +33,36 @@ namespace AI
         private static readonly Color WoundedLabel = new(1f, 0.55f, 0.08f);
         private static readonly Vector3 PlaneNormal = GamePlane.Rotation * Vector3.forward;
 
-        private static TacticsSettings settings;
+        private static Temper settings;
 
-        private static TacticsSettings Settings
+        private static Temper Settings
         {
             get
             {
                 if (settings) return settings;
-                settings = AssetDatabase.LoadAssetAtPath<TacticsSettings>(SettingsPath);
+                settings = AssetDatabase.LoadAssetAtPath<Temper>(SettingsPath);
                 if (!settings) throw new InvalidOperationException($"The tactics settings '{SettingsPath}' are missing.");
                 return settings;
             }
         }
 
-        [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected, typeof(AICommander))]
-        private static void Draw(AICommander commander, GizmoType gizmoType)
+        [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected, typeof(AIFlight))]
+        private static void Draw(AIFlight flight, GizmoType gizmoType)
         {
-            if (!GizmoView.IsOn(typeof(AICommander), "situation") || !GizmoView.InScope(commander)) return;
-            if (!Application.isPlaying || commander.context?.Combat == null) return;
+            if (!GizmoView.IsOn(typeof(AIFlight), "situation") || !GizmoView.InScope(flight)) return;
+            if (!Application.isPlaying || flight.context?.Senses == null) return;
 
-            var archetype = commander.Brain as ArchetypeBrain;
-            var temper = archetype && archetype.AuthoredTactics ? archetype.AuthoredTactics : null;
+            var archetype = flight.Brain as Pilot;
+            var temper = archetype && archetype.AuthoredTemper ? archetype.AuthoredTemper : null;
             var tuned = temper ? temper : Settings;
-            var situation = Situation.Read(commander.context, tuned);
+            var situation = Situation.Read(flight.context, tuned);
             if (!situation.hasTarget) return;
 
-            var me = commander.context.Self.Kinematics.pos;
-            var target = commander.context.Combat.EnemyPos;
+            var me = flight.context.Self.Kinematics.pos;
+            var target = flight.context.Senses.TargetPos;
             DrawLane(me, target, tuned.laneWidth, situation.alliesInLane);
             Ring(me, MarkRadius, situation.exposed ? Exposed : Clear, 3f);
-            if (commander.Brain && commander.Brain.CurrentTactic is { } tactic)
+            if (flight.Brain && flight.Brain.CurrentTactic is { } tactic)
             {
                 var wounded = temper && archetype.Wounded;
                 Handles.Label(GamePlane.PlanePointToWorld(me + Vector2.up * (MarkRadius + 1f)),
@@ -79,7 +79,7 @@ namespace AI
             Ring(flank, OpenSideRadius, OpenSide, 2f);
         }
 
-        internal static string Label(string temperName, Tactic tactic, TacticsSettings temper, bool wounded,
+        internal static string Label(string temperName, Tactic tactic, Temper temper, bool wounded,
             float? respondingSeconds, int retreatsTaken)
         {
             var tacticName = ObjectNames.NicifyVariableName(tactic.ToString());
@@ -100,7 +100,7 @@ namespace AI
             return stem.Length == 0 ? temperName : stem;
         }
 
-        private static string SecondLine(TacticsSettings temper, bool wounded, float? respondingSeconds,
+        private static string SecondLine(Temper temper, bool wounded, float? respondingSeconds,
             int retreatsTaken)
         {
             if (!wounded)

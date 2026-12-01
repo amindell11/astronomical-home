@@ -18,7 +18,7 @@ namespace Game.Preview.Targets
         private static ScriptableObject Temper(string kind)
         {
             var path = $"Assets/Settings/AI/Tactics/{kind}Temper.asset";
-            var temper = AssetDatabase.LoadAssetAtPath<TacticsSettings>(path);
+            var temper = AssetDatabase.LoadAssetAtPath<Temper>(path);
             if (!temper) throw new InvalidOperationException($"The {kind.ToLowerInvariant()} temper '{path}' is missing.");
             return temper;
         }

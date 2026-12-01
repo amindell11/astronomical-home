@@ -46,6 +46,7 @@ namespace AI.Navigation.MPC
 
         private Config config;
         private Control[] bestSequence;
+        private Control[] shiftScratch;
         private State[] predictedStates;
         private Control lastControl;
         private float lastBestCost;
@@ -59,13 +60,22 @@ namespace AI.Navigation.MPC
             config = settings.ToConfig();
             config.ApplyDynamics(in dynamics);
             bestSequence = new Control[config.horizon];
+            shiftScratch = new Control[config.horizon];
             predictedStates = new State[config.horizon];
             solver = new SolverBuffers(seed);
         }
 
-        /// <summary>Solve for one step and return the first control of the best sequence.</summary>
         /// <summary>Swaps the motion model the next plan uses, for a ship whose limits change in flight.</summary>
         public void SetDynamics(in Dynamics live) => dynamics = live;
+
+        /// <summary>Seeds the warm start from live flight controls when handing a ship back from deterministic flight.</summary>
+        public void SeedWarmStart(in Ships.Command.FlightInput live)
+        {
+            var c = new Control { thrust = live.thrust, strafe = live.strafe, yawTorque = live.yawTorque };
+            for (var i = 0; i < bestSequence.Length; i++)
+                bestSequence[i] = c;
+            lastControl = c;
+        }
 
         public MpcResult Plan(in MpcInputs inputs)
         {
@@ -74,15 +84,8 @@ namespace AI.Navigation.MPC
             ApplyErrorRelativePosWidth(in inputs, mpcState);
             lastInitialState = mpcState;
 
-            // Slide the warm start's time origin forward by dt so its plan clock tracks sim
-            // time at solve rate: whole slots first, then the ZOH-faithful fractional resample.
-            var remaining = inputs.dt;
-            while (remaining >= settings.rolloutDt)
-            {
-                ShiftSequenceForward();
-                remaining -= settings.rolloutDt;
-            }
-            FractionalShift(remaining / settings.rolloutDt);
+            // Slide the warm start's time origin forward by dt so its plan clock tracks sim time at solve rate.
+            ShiftWarmStartByTime(inputs.dt);
 
             using (EditorProfilingScope.Begin("MPC.Mpc.Solve"))
             {
@@ -118,6 +121,83 @@ namespace AI.Navigation.MPC
             yawRate = kin.yawRate * Mathf.Deg2Rad
         };
 
+        internal void ShiftWarmStartByTime(float dt)
+        {
+            if (dt <= 0f || bestSequence.Length <= 1) return;
+
+            if (config.horizonStretch <= 1f)
+            {
+                var remaining = dt;
+                while (remaining >= settings.rolloutDt)
+                {
+                    ShiftSequenceForward();
+                    remaining -= settings.rolloutDt;
+                }
+                FractionalShift(remaining / settings.rolloutDt);
+                return;
+            }
+
+            // Exact ZOH time resample over stretched step intervals: new[i] averages old slots overlapping [t_i + dt, t_{i+1} + dt].
+            var n = bestSequence.Length;
+            if (shiftScratch == null || shiftScratch.Length != n)
+                shiftScratch = new Control[n];
+
+            var tStart = 0f;
+            var oldIdx = 0;
+            var oldEnd = config.StepDt(0);
+
+            for (var i = 0; i < n; i++)
+            {
+                var slotDt = config.StepDt(i);
+                var winStart = tStart + dt;
+                var winEnd = winStart + slotDt;
+
+                while (oldIdx < n - 1 && oldEnd <= winStart)
+                {
+                    oldIdx++;
+                    oldEnd += config.StepDt(oldIdx);
+                }
+
+                var tSum = 0f;
+                var sSum = 0f;
+                var ySum = 0f;
+                var cursor = winStart;
+                var k = oldIdx;
+                var kEnd = oldEnd;
+
+                while (cursor < winEnd - 1e-6f)
+                {
+                    var segEnd = k < n - 1 ? math.min(winEnd, kEnd) : winEnd;
+                    var span = math.max(0f, segEnd - cursor);
+                    var c = bestSequence[k];
+                    tSum += c.thrust * span;
+                    sSum += c.strafe * span;
+                    ySum += c.yawTorque * span;
+                    cursor = segEnd;
+                    if (k < n - 1 && cursor >= kEnd - 1e-6f)
+                    {
+                        k++;
+                        kEnd += config.StepDt(k);
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+
+                var invDt = slotDt > 1e-6f ? 1f / slotDt : 0f;
+                shiftScratch[i] = new Control
+                {
+                    thrust = tSum * invDt,
+                    strafe = sSum * invDt,
+                    yawTorque = ySum * invDt,
+                };
+                tStart += slotDt;
+            }
+
+            Array.Copy(shiftScratch, bestSequence, n);
+        }
+
         private void ShiftSequenceForward()
         {
             if (bestSequence.Length > 1)
@@ -149,7 +229,7 @@ namespace AI.Navigation.MPC
             var current = initial;
             for (var i = 0; i < predictedStates.Length; i++)
             {
-                current = Model.Step(current, bestSequence[i], config, dynamics);
+                current = Model.Step(current, bestSequence[i], config, dynamics, config.StepDt(i));
                 predictedStates[i] = current;
             }
         }
@@ -178,6 +258,7 @@ namespace AI.Navigation.MPC
 
             if (bestSequence.Length == config.horizon) return;
             bestSequence = new Control[config.horizon];
+            shiftScratch = new Control[config.horizon];
             predictedStates = new State[config.horizon];
         }
 
@@ -192,5 +273,6 @@ namespace AI.Navigation.MPC
         internal Control LastControl => lastControl;
         internal State LastInitialState => lastInitialState;
         internal float LastBestCost => lastBestCost;
+        internal SolveTelemetry LastTelemetry => solver.LastTelemetry;
     }
 }

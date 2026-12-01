@@ -86,18 +86,18 @@ namespace Tests.PlayMode.Bootstrap
         {
             yield return BootToFlight();
             var sector = host.ActiveSector;
-            Assert.IsTrue(rig.Player.Commander.enabled, "flight starts under the player's control");
+            Assert.IsTrue(rig.Player.Flight.enabled, "flight starts under the player's control");
 
             TapEscape();
             yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "escape opens pause");
             Assert.AreEqual(0f, Time.timeScale);
-            Assert.IsFalse(rig.Player.Commander.enabled);
+            Assert.IsFalse(rig.Player.Flight.enabled);
             AssertWorldPaused(true);
 
             hostGo.GetComponentInChildren<PauseScreen>().transform.Find("Resume").GetComponent<Button>().onClick.Invoke();
             yield return WaitFor(() => !hostGo.GetComponentInChildren<PauseScreen>(), "resume closes pause");
             Assert.AreEqual(1f, Time.timeScale);
-            Assert.IsTrue(rig.Player.Commander.enabled);
+            Assert.IsTrue(rig.Player.Flight.enabled);
             Assert.AreSame(sector, host.ActiveSector);
             AssertWorldPaused(false);
         }
@@ -194,11 +194,11 @@ namespace Tests.PlayMode.Bootstrap
 
         private static bool AssistOn(PlayerRig playerRig)
         {
-            var commander = playerRig.Player.Commander as PlayerCommander;
-            Assert.IsNotNull(commander);
-            return (bool)typeof(PlayerCommander)
+            var flight = playerRig.Player.Flight as PlayerFlight;
+            Assert.IsNotNull(flight);
+            return (bool)typeof(PlayerFlight)
                 .GetField("assistOn", BindingFlags.Instance | BindingFlags.NonPublic)
-                .GetValue(commander);
+                .GetValue(flight);
         }
 
         private void TapEscape()

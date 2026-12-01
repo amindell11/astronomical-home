@@ -40,7 +40,7 @@ namespace Game.Preview
         private Quaternion startRotation;
         private float startHeading;
         private bool observerEnabled;
-        private bool commanderEnabled;
+        private bool flightEnabled;
         private SectorJumpPassage passage;
         private SectorJumpMotion motion;
         private int revision = -1;
@@ -79,9 +79,9 @@ namespace Game.Preview
                 Vector3.ProjectOnPlane(ship.transform.up, GamePlane.Normal), GamePlane.Normal);
             startCamera = observer.transform.position;
             observerEnabled = observer.enabled;
-            commanderEnabled = ship.Commander.enabled;
+            flightEnabled = ship.Flight.enabled;
             observer.enabled = false;
-            ship.Commander.enabled = false;
+            ship.Flight.enabled = false;
             presentation = SectorJumpPresentation.Create(world.Ui, ship, overlay, ships, observer, backdrop, feature);
             yield break;
         }
@@ -140,7 +140,7 @@ namespace Game.Preview
                 if (active && active.VisualRig) active.VisualRig.SetHudOpacity(1f);
             ship.transform.rotation = startRotation;
             ship.Body.rotation = startRotation;
-            ship.Commander.enabled = commanderEnabled;
+            ship.Flight.enabled = flightEnabled;
             observer.transform.position = startCamera;
             observer.enabled = observerEnabled;
             freezeSimulation(false);

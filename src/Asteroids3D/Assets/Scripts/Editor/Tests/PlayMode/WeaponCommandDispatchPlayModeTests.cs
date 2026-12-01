@@ -9,15 +9,15 @@ using UnityEngine.TestTools;
 
 namespace Tests.PlayMode
 {
-    /// <summary>A commander pushing fire commands each FixedUpdate reaches the mounted weapons: Ship dispatches to WeaponsController and OnFire is raised for both slots.</summary>
+    /// <summary>A flight pushing fire commands each FixedUpdate reaches the mounted weapons: Ship dispatches to WeaponsController and OnFire is raised for both slots.</summary>
     [Category("Weapons")]
     public class WeaponCommandDispatchPlayModeTests : PlayModeWorldFixture
     {
         private Ship ship;
         private Ship combatShip;
-        private Commander commanderPrefab;
+        private Flight flightPrefab;
 
-        private sealed class AlwaysFireCommander : Commander
+        private sealed class AlwaysFireFlight : Flight
         {
             private IWeapons weapons;
             public bool Fired { get; private set; }
@@ -46,10 +46,10 @@ namespace Tests.PlayMode
 
             Assert.IsNotNull(shipPrefab, "Crimson prefab failed to load");
 
-            var commanderGo = new GameObject("AlwaysFireCommanderPrefab");
-            commanderPrefab = commanderGo.AddComponent<AlwaysFireCommander>();
+            var flightGo = new GameObject("AlwaysFireFlightPrefab");
+            flightPrefab = flightGo.AddComponent<AlwaysFireFlight>();
 
-            ship = Factory.CreateShip(shipPrefab, commanderPrefab, team: 0, decisionSeed: 0, projectiles: Projectiles, position: Vector3.zero, rotation: Quaternion.identity);
+            ship = Factory.CreateShip(shipPrefab, flightPrefab, team: 0, decisionSeed: 0, projectiles: Projectiles, position: Vector3.zero, rotation: Quaternion.identity);
             combatShip = ship;
             Assert.IsNotNull(ship, "Ship failed to instantiate");
             Assert.IsNotNull(combatShip.Weapons, "Ship must be armed (WeaponsController present)");
@@ -66,8 +66,8 @@ namespace Tests.PlayMode
             if (ship != null)
                 Object.DestroyImmediate(ship.gameObject);
 
-            if (commanderPrefab != null)
-                DestroyTestObject(commanderPrefab.gameObject);
+            if (flightPrefab != null)
+                DestroyTestObject(flightPrefab.gameObject);
 
             base.TearDown();
         }
@@ -81,8 +81,9 @@ namespace Tests.PlayMode
             combatShip.Weapons.Secondary.OnFire += () => secondaryFires++;
 
             yield return new WaitForFixedUpdate();
-            Assert.IsTrue((ship.Commander as AlwaysFireCommander)?.Fired ?? false,
-                "Setup sanity: commander should be pushing fire commands.");
+            var flight = ship.Flight as AlwaysFireFlight;
+            Assert.IsTrue(flight && flight.Fired,
+                "Setup sanity: flight should be pushing fire commands.");
 
             var elapsed = 0f;
             const float timeoutSec = 1.0f;
@@ -93,9 +94,9 @@ namespace Tests.PlayMode
             }
 
             Assert.Greater(primaryFires, 0,
-                "Primary OnFire must be raised while the commander holds primaryFire.");
+                "Primary OnFire must be raised while the flight holds primaryFire.");
             Assert.Greater(secondaryFires, 0,
-                "Secondary OnFire must be raised while the commander holds secondaryFire.");
+                "Secondary OnFire must be raised while the flight holds secondaryFire.");
         }
     }
 }

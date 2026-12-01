@@ -22,15 +22,15 @@ namespace Harness.Episodes.Compositions
         public EpisodePair Pair { get; }
 
         private readonly UnitService units;
-        private readonly AICommander agentCommander;
-        private readonly AICommander baselineCommander;
+        private readonly AIFlight agentFlight;
+        private readonly AIFlight baselineFlight;
         private readonly bool installAggressor;
         private readonly string rosterPilotName;
         private readonly Vector2 arenaCenter;
         private readonly ShieldModule runtimeShieldA;
         private readonly ShieldModule runtimeShieldB;
         private readonly Ship[] extras;
-        private readonly TacticsSettings breakOffClone;
+        private readonly Temper breakOffClone;
         private SpawnPoses poses;
         private bool swapPending;
         private bool applyingSwap;
@@ -46,16 +46,16 @@ namespace Harness.Episodes.Compositions
             arenaCenter = offset;
             Pair = MatrixSpawner.Spawn(units, offset, field: null, projectiles, in spec, sideA, sideB,
                 enemies, out extras, out runtimeShieldA, out runtimeShieldB);
-            agentCommander = Pair.Agent.GetComponentInChildren<AICommander>();
-            baselineCommander = Pair.Baseline.GetComponentInChildren<AICommander>();
+            agentFlight = Pair.Agent.GetComponentInChildren<AIFlight>();
+            baselineFlight = Pair.Baseline.GetComponentInChildren<AIFlight>();
             if (kitsOff)
             {
-                agentCommander.suppressKeystone = true;
-                baselineCommander.suppressKeystone = true;
+                agentFlight.suppressKeystone = true;
+                baselineFlight.suppressKeystone = true;
                 for (var i = 0; i < extras.Length; i++)
-                    extras[i].GetComponentInChildren<AICommander>().suppressKeystone = true;
+                    extras[i].GetComponentInChildren<AIFlight>().suppressKeystone = true;
             }
-            if (breakOffSet) breakOffClone = ApplyBreakOff(agentCommander, breakOff);
+            if (breakOffSet) breakOffClone = ApplyBreakOff(agentFlight, breakOff);
             Driver = new EpisodeLoopDriver(Pair, offset);
             Driver.TrackExtraOpponents(extras);
             units.OnShipRespawned += OnRespawned;
@@ -67,10 +67,10 @@ namespace Harness.Episodes.Compositions
             if (installAggressor)
             {
                 var arenaRadius = spec.arenaRadius;
-                agentCommander.InstallBrain<ArchetypeBrain>()
+                agentFlight.InstallBrain<Pilot>()
                     .Configure(Pair.Baseline, OpponentArchetype.Aggressor, in ShooterShape, jukeSeed: 0,
                         arenaCenter, arenaRadius);
-                baselineCommander.InstallBrain<ArchetypeBrain>()
+                baselineFlight.InstallBrain<Pilot>()
                     .Configure(Pair.Agent, OpponentArchetype.Aggressor, in ShooterShape, jukeSeed: 0,
                         arenaCenter, arenaRadius);
                 draw = new OpponentDraw
@@ -101,24 +101,24 @@ namespace Harness.Episodes.Compositions
             if (breakOffClone) UnityEngine.Object.DestroyImmediate(breakOffClone);
         }
 
-        private static TacticsSettings ApplyBreakOff(AICommander commander, float breakOff)
+        private static Temper ApplyBreakOff(AIFlight flight, float breakOff)
         {
-            var brain = commander.Brain as ArchetypeBrain;
+            var brain = flight.Brain as Pilot;
             if (!brain)
                 throw new InvalidOperationException(
-                    $"{commander.name}: a break-off override needs an archetype brain");
-            if (!brain.AuthoredTactics)
+                    $"{flight.name}: a break-off override needs an archetype brain");
+            if (!brain.AuthoredTemper)
                 throw new InvalidOperationException(
-                    $"{commander.name}: a break-off override needs authored tactics settings");
-            var clone = UnityEngine.Object.Instantiate(brain.AuthoredTactics);
-            clone.name = brain.AuthoredTactics.name;
+                    $"{flight.name}: a break-off override needs authored tactics settings");
+            var clone = UnityEngine.Object.Instantiate(brain.AuthoredTemper);
+            clone.name = brain.AuthoredTemper.name;
             clone.hideFlags = HideFlags.HideAndDontSave;
             clone.wounded = WoundedResponse.BreakOff;
             clone.woundedBy = WoundGauge.Shield;
             clone.woundedBelow = breakOff;
             clone.woundedEnds = WoundedEnds.WhenShieldIsBack;
             clone.commits = false;
-            brain.ReplaceTactics(clone);
+            brain.ReplaceTemper(clone);
             return clone;
         }
 

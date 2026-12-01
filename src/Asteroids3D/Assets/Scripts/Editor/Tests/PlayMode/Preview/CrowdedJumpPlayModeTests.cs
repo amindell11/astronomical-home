@@ -235,7 +235,7 @@ namespace Tests.PlayMode.Preview
             yield return ClickContinue(host.Playtest.GetComponentInChildren<RunRecapScreen>());
             yield return new WaitForSecondsRealtime(.3f);
             var arrivalVelocity = player.Body.linearVelocity.magnitude;
-            var protectedArrival = !player.Commander.enabled;
+            var protectedArrival = !player.Flight.enabled;
             var lastVelocity = arrivalVelocity;
             while (host.Playtest.Jump)
             {
@@ -283,7 +283,7 @@ namespace Tests.PlayMode.Preview
             Assert.That(player.Damage.Health.CurrentValue, Is.EqualTo(hull).Within(.001f));
             Assert.That(Vector3.Dot(player.Body.linearVelocity, direction), Is.GreaterThan(1f));
             Assert.That(Vector3.Dot(player.transform.up, direction), Is.GreaterThan(.99f));
-            Assert.That(player.Commander.enabled && player.Movement.enabled, Is.True);
+            Assert.That(player.Flight.enabled && player.Movement.enabled, Is.True);
             Assert.That(player.Colliders.Select(collider => collider.enabled), Is.EqualTo(colliderStates));
             Assert.That(player.Damage.IsInvulnerable, Is.False);
             Assert.That(rig.Overlay.GetComponent<CanvasGroup>().alpha, Is.EqualTo(1f));
@@ -474,7 +474,7 @@ namespace Tests.PlayMode.Preview
 
         private static void AssertProtected(Ship player)
         {
-            Assert.That(player.Commander.enabled || player.Movement.enabled, Is.False);
+            Assert.That(player.Flight.enabled || player.Movement.enabled, Is.False);
             Assert.That(player.Colliders.Any(collider => collider.enabled), Is.False);
             Assert.That(player.Damage.IsInvulnerable, Is.True);
         }

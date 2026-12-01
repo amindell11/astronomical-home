@@ -8,7 +8,7 @@ using UnityEngine.TestTools;
 
 namespace Tests.PlayMode
 {
-    /// <summary>Pins the ship sim contract (movement/kinematics) so refactors are provably behavior-preserving. Commander-less ships: PilotCommand goes straight into MovementController.Drive each physics step, so input is fully deterministic; Vanguard carries the full presentation footprint.</summary>
+    /// <summary>Pins the ship sim contract (movement/kinematics) so refactors are provably behavior-preserving. Flight-less ships: FlightInput goes straight into MovementController.Drive each physics step, so input is fully deterministic; Vanguard carries the full presentation footprint.</summary>
     [Category("Movement")]
     public class ShipSimInvariancePlayModeTests : PlayModeWorldFixture
     {
@@ -74,7 +74,7 @@ namespace Tests.PlayMode
 
             for (var i = 0; i < 90; i++)
             {
-                ship.Movement.Drive(new PilotCommand { thrust = 1f });
+                ship.Movement.Drive(new FlightInput { thrust = 1f });
                 yield return new WaitForFixedUpdate();
             }
 
@@ -98,7 +98,7 @@ namespace Tests.PlayMode
 
             for (var i = 0; i < 200; i++)
             {
-                ship.Movement.Drive(new PilotCommand { thrust = 1f });
+                ship.Movement.Drive(new FlightInput { thrust = 1f });
                 yield return new WaitForFixedUpdate();
                 Assert.LessOrEqual(ship.Movement.Kinematics.Speed, maxSpeed * 1.05f,
                     $"Speed exceeded max at step {i}");
@@ -116,7 +116,7 @@ namespace Tests.PlayMode
 
             for (var i = 0; i < 60; i++)
             {
-                ship.Movement.Drive(new PilotCommand { yawTorque = 1f });
+                ship.Movement.Drive(new FlightInput { yawTorque = 1f });
                 yield return new WaitForFixedUpdate();
             }
 
@@ -173,7 +173,7 @@ namespace Tests.PlayMode
 #endif
         }
 
-        private static PilotCommand ScriptedCommand(int i) => new()
+        private static FlightInput ScriptedCommand(int i) => new()
         {
             thrust = 0.5f + 0.5f * Mathf.Sin(i * 0.3f),
             strafe = 0.3f * Mathf.Sin(i * 0.5f),
@@ -192,7 +192,7 @@ namespace Tests.PlayMode
             var prefab = TestAssets.Load<Ship>(VanguardPath);
             if (prefab == null) return null;
 
-            // Null commander → deterministic manual piloting via MovementController.Drive; never arms, so no registry.
+            // Null flight → deterministic manual piloting via MovementController.Drive; never arms, so no registry.
             return Factory.CreateShip(prefab, null, 0, 0, projectiles: null, position, rotation);
 #else
             return null;

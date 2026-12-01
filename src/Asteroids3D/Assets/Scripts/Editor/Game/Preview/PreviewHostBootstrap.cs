@@ -56,6 +56,7 @@ namespace Game.Preview
             host.sector1EliteSector = Fixture("EliteSector1");
             host.sector2EliteSector = Fixture("EliteSector2");
             host.crowdedFightSector = Fixture("CrowdedFightSector");
+            host.formationLabSector = Fixture("FormationLabSector");
             host.jumpDestination = Locale(CopperTurquoisePath);
             host.entry = entry;
             host.combatSector = combatSector;

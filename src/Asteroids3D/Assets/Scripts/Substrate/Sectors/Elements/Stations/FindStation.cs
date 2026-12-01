@@ -16,11 +16,11 @@ namespace Substrate.Sectors.Elements.Stations
     /// setup each picks its own point away from the sector's start, spaced from the others and from other
     /// kinds' stations, which pick first; the asteroid field reads those points and leaves a clearing of the clear
     /// radius. Each station wears the sector faction's dressed model for its kind and a palette rolled from its
-    /// placed point. On the first tick each shows, marked as a find, until it closes: when its supply is spent, or
-    /// when the sector's hunt releases. The release spends the supply unless the kind keeps it and opens
-    /// again. A sector with no hunt keeps them live. The arrival events are plain C#, raised once per
-    /// station on its first arrival. A kind supplies its effect: what a live station gives the hero sitting
-    /// in it, drawn from that station's supply. It may also watch every shown station, dark ones included.
+    /// placed point. A station shows on the first tick its kind offers it, marked as a find, until it closes:
+    /// when its supply is spent, or when the kind stops offering it, by default at the sector's hunt release.
+    /// Closing spends the supply unless the kind keeps it and opens again. A sector with no hunt keeps them
+    /// live. The arrival events are plain C#, raised once per station on its first arrival. A kind supplies
+    /// its effect and may also watch every shown station, dark ones included.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1319
     /// </summary>
     public abstract class FindStation : SectorModule
@@ -49,7 +49,6 @@ namespace Substrate.Sectors.Elements.Stations
         private readonly List<GameObject> copies = new();
         private Ship hero;
         private IObjectiveService objectives;
-        private bool shown;
 
         /// <summary>The hero reached a station for the first time: station kind.</summary>
         public event Action<StationKind> Arrived;
@@ -104,6 +103,12 @@ namespace Substrate.Sectors.Elements.Stations
 
         protected virtual bool Open => !(hunt && hunt.Released);
 
+        protected bool HuntLive => hunt && hunt.isActiveAndEnabled;
+
+        public bool Offered(int index) => !stations[index].Spent && Offers(index);
+
+        protected virtual bool Offers(int index) => Open;
+
         protected virtual void CloseStation(Station station) => station.GoDark();
 
         public override IEnumerator Setup(SectorBuildContext ctx)
@@ -118,7 +123,6 @@ namespace Substrate.Sectors.Elements.Stations
 
             hero = ctx.Hero;
             objectives = ctx.Objectives;
-            shown = false;
             ClearStations();
             body.gameObject.SetActive(false);
             StationDress dress = default;
@@ -161,22 +165,21 @@ namespace Substrate.Sectors.Elements.Stations
 
         private void Tick(float deltaTime)
         {
-            if (!shown)
+            for (var i = 0; i < stations.Count; i++)
             {
-                Show();
-                return;
-            }
-
-            var open = Open;
-            foreach (var station in stations)
-            {
-                if (!station.Spent)
+                var station = stations[i];
+                var offered = Offered(i);
+                if (!station.Body.activeSelf)
                 {
-                    if (!open && !station.Closed) CloseStation(station);
-                    else if (open && station.Closed) station.Reopen(MarkFind(station));
+                    if (offered) station.Show(MarkFind(station));
+                    continue;
                 }
+
+                if (offered && station.Closed) station.Reopen(MarkFind(station));
+                else if (!offered && !station.Spent && !station.Closed) CloseStation(station);
+
                 Watch(station, deltaTime);
-                if (station.Spent || !open) continue;
+                if (!offered) continue;
 
                 var entered = station.Zone.IsPlayerInZone && !station.Inside;
                 station.Inside = station.Zone.IsPlayerInZone;
@@ -191,13 +194,6 @@ namespace Substrate.Sectors.Elements.Stations
                 if (entered) Enter(station);
                 Visit(station, hero, deltaTime);
             }
-        }
-
-        private void Show()
-        {
-            foreach (var station in stations)
-                station.Show(MarkFind(station));
-            shown = true;
         }
 
         private FindMarker MarkFind(Station station) =>

@@ -49,7 +49,7 @@ namespace Combat.Targeting
         public float LockProgress => targetLock?.LockProgress ?? 0f;
         public bool IsLocked => targetLock?.IsLocked ?? false;
         public float LockedFor => targetLock?.LockedFor ?? 0f;
-        public float GraceLeft => State == LockState.Locked && selfShip && selfShip.Commander && selfShip.Commander.IsPlayer
+        public float GraceLeft => State == LockState.Locked && selfShip && selfShip.Flight && selfShip.Flight.IsPlayer
             ? Mathf.Max(0f, lockGrace - targetLock.LockedFor)
             : 0f;
         public bool HasRegistry => registry != null;

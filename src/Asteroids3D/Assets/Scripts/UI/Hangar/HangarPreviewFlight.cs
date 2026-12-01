@@ -32,7 +32,7 @@ namespace UI.Hangar
         private float lastOffset;
         private bool arriving;
         private float mirror = 1f;
-        private PilotCommand command;
+        private FlightInput command;
 
         private void Awake()
         {

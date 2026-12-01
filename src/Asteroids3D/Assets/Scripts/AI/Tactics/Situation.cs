@@ -72,7 +72,7 @@ namespace AI.Tactics
             this.targetStalled = targetStalled;
         }
 
-        public static Situation Read(AIContext context, TacticsSettings settings)
+        public static Situation Read(AIContext context, Temper settings)
         {
             var self = context.Self;
             var leaderShip = context.Leader;
@@ -83,13 +83,13 @@ namespace AI.Tactics
             var mines = settings.laysMines ? Myself(context).Weapons.Secondary as IonMines : null;
             var mineReady = mines && mines.CanFire();
             var mineLive = mines && mines.Live;
-            if (!context.Combat.HasEnemy)
+            if (!context.Senses.HasTarget)
                 return new Situation(self.ShieldPct, self.HealthPct, context.SecondsSinceHit,
                     hasLeader: hasLeader, leader: leader, selfConcealed: selfConcealed, kitReady: kitReady,
                     mineReady: mineReady, mineLive: mineLive);
 
             var me = self.Kinematics;
-            var target = context.Combat.Enemy;
+            var target = context.Senses.Target;
             var them = target.Kinematics;
             var toTarget = them.pos - me.pos;
             var distance = toTarget.magnitude;

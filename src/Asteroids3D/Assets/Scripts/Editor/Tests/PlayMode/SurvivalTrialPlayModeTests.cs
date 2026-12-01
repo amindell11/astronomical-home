@@ -95,7 +95,7 @@ namespace Tests.PlayMode
         }
 
         private WaveDirector NewTrial(Ship template, Ship player, out Sector sector, bool sendsWaves = true,
-            int fewest = 0, int most = 0, int rivalCap = 1, int minionCap = 4, Commander rivalPilot = null, Commander minionPilot = null,
+            int fewest = 0, int most = 0, int rivalCap = 1, int minionCap = 4, Flight rivalPilot = null, Flight minionPilot = null,
             float? spawnRadius = null, float? groupSpread = null, float waveEvery = 100f, Material[] rivalHull = null)
         {
             var sectorGO = TrackGO(new GameObject("TrialSector"));
@@ -240,7 +240,7 @@ namespace Tests.PlayMode
             var player = _unitService.SpawnShip(template, null, 0, GamePlane.PlanePointToWorld(Vector2.zero),
                 GamePlane.Rotation, null);
             var rivalPilot = TestAssets.LoadTestPilotMpc();
-            var minionPilot = TestAssets.Load<AICommander>("Assets/Prefabs/Pilots/AggressorPilot.prefab");
+            var minionPilot = TestAssets.Load<AIFlight>("Assets/Prefabs/Pilots/AggressorPilot.prefab");
             var director = NewTrial(template, player, out var sector, fewest: 2, most: 2,
                 rivalPilot: rivalPilot, minionPilot: minionPilot);
 
@@ -249,10 +249,10 @@ namespace Tests.PlayMode
                 yield return null;
 
             Assert.AreEqual(3, director.Spawned.Count, "The wave is one rival plus the phase's two minions.");
-            Assert.That(director.Spawned[1].Commander.name, Does.StartWith(rivalPilot.name),
+            Assert.That(director.Spawned[1].Flight.name, Does.StartWith(rivalPilot.name),
                 "The rival takes the arc's centre slot.");
-            Assert.That(director.Spawned[0].Commander.name, Does.StartWith(minionPilot.name));
-            Assert.That(director.Spawned[2].Commander.name, Does.StartWith(minionPilot.name));
+            Assert.That(director.Spawned[0].Flight.name, Does.StartWith(minionPilot.name));
+            Assert.That(director.Spawned[2].Flight.name, Does.StartWith(minionPilot.name));
             var rival = director.Spawned[1];
             foreach (var minion in new[] { director.Spawned[0], director.Spawned[2] })
             {
@@ -264,10 +264,10 @@ namespace Tests.PlayMode
 
             foreach (var ship in director.Spawned)
             {
-                var commander = (AICommander)ship.Commander;
-                Assert.IsTrue(commander.context.Combat.SightLimited, $"{ship.Commander.name} hunts by sight.");
-                Assert.AreSame(player, commander.context.Combat.Enemy,
-                    $"{ship.Commander.name} starts holding the hero.");
+                var flight = (AIFlight)ship.Flight;
+                Assert.IsTrue(flight.context.Senses.SightLimited, $"{ship.Flight.name} hunts by sight.");
+                Assert.AreSame(player, flight.context.Senses.Target,
+                    $"{ship.Flight.name} starts holding the hero.");
             }
 
             yield return sector.Teardown();
@@ -280,7 +280,7 @@ namespace Tests.PlayMode
             var player = _unitService.SpawnShip(template, null, 0, GamePlane.PlanePointToWorld(Vector2.zero),
                 GamePlane.Rotation, null);
             var rivalPilot = TestAssets.LoadTestPilotMpc();
-            var minionPilot = TestAssets.Load<AICommander>("Assets/Prefabs/Pilots/AggressorPilot.prefab");
+            var minionPilot = TestAssets.Load<AIFlight>("Assets/Prefabs/Pilots/AggressorPilot.prefab");
             var director = NewTrial(template, player, out var sector, fewest: 4, most: 4, minionCap: 0,
                 rivalPilot: rivalPilot, minionPilot: minionPilot);
 
@@ -289,7 +289,7 @@ namespace Tests.PlayMode
                 yield return null;
 
             Assert.AreEqual(1, director.Spawned.Count, "With no minion room, the wave is its rival alone.");
-            Assert.That(director.Spawned[0].Commander.name, Does.StartWith(rivalPilot.name));
+            Assert.That(director.Spawned[0].Flight.name, Does.StartWith(rivalPilot.name));
 
             yield return sector.Teardown();
         }
@@ -312,7 +312,7 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator SpawnWithLoadout_AiCommanderInitialisesAgainstTheChassisEngine()
+        public IEnumerator SpawnWithLoadout_AiFlightInitialisesAgainstTheChassisEngine()
         {
             _chassisEngine.maxSpeed = 7f;
 
@@ -321,7 +321,7 @@ namespace Tests.PlayMode
                 new ShipLoadout(null, null, null));
 
             Assert.AreEqual(_chassisEngine, enemy.Engine, "The loadout equip leaves the chassis's engine in place.");
-            Assert.AreEqual(7f, ((AICommander)enemy.Commander).Navigator.dynamics.maxSpeed,
+            Assert.AreEqual(7f, ((AIFlight)enemy.Flight).Navigator.dynamics.maxSpeed,
                 "The AI plans against the chassis's engine.");
             yield return null;
         }
@@ -333,8 +333,8 @@ namespace Tests.PlayMode
             var player = _unitService.SpawnShip(template, null, 0, GamePlane.PlanePointToWorld(Vector2.zero),
                 GamePlane.Rotation, null);
             var rivalPilot = TestAssets.LoadTestPilotMpc();
-            var minionPilot = TestAssets.Load<AICommander>("Assets/Prefabs/Pilots/AggressorPilot.prefab");
-            var spacing = minionPilot.GetComponent<ArchetypeBrain>().AuthoredTactics.lineSpacing;
+            var minionPilot = TestAssets.Load<AIFlight>("Assets/Prefabs/Pilots/AggressorPilot.prefab");
+            var spacing = minionPilot.GetComponent<Pilot>().AuthoredTemper.lineSpacing;
             Assert.Greater(spacing, 0f, "the minion temper's line spacing");
             const float radius = 120f;
             var director = NewTrial(template, player, out var sector, fewest: 2, most: 2,
@@ -346,13 +346,13 @@ namespace Tests.PlayMode
 
             Assert.AreEqual(3, director.Spawned.Count);
             var rival = director.Spawned[1];
-            Assert.That(rival.Commander.name, Does.StartWith(rivalPilot.name));
+            Assert.That(rival.Flight.name, Does.StartWith(rivalPilot.name));
             Assert.AreEqual(radius, Vector2.Distance(rival.Kinematics.pos, player.Kinematics.pos), 0.5f,
                 "A rival that does not ambush takes the arc's centre.");
-            Assert.IsNull(((AICommander)rival.Commander).context.Leader);
+            Assert.IsNull(((AIFlight)rival.Flight).context.Leader);
 
-            var plus = (AICommander)director.Spawned[2].Commander;
-            var minus = (AICommander)director.Spawned[0].Commander;
+            var plus = (AIFlight)director.Spawned[2].Flight;
+            var minus = (AIFlight)director.Spawned[0].Flight;
             Assert.AreSame(rival, plus.context.Leader);
             Assert.AreSame(rival, minus.context.Leader);
             Assert.AreEqual(1, plus.context.Place);
@@ -374,7 +374,7 @@ namespace Tests.PlayMode
                 GamePlane.Rotation, null);
             CarryStealth(template);
             var rivalPilot = AmbushPilot();
-            var minionPilot = TestAssets.Load<AICommander>("Assets/Prefabs/Pilots/AggressorPilot.prefab");
+            var minionPilot = TestAssets.Load<AIFlight>("Assets/Prefabs/Pilots/AggressorPilot.prefab");
             var director = NewTrial(template, player, out var sector, fewest: 2, most: 2,
                 rivalPilot: rivalPilot, minionPilot: minionPilot);
 
@@ -382,7 +382,7 @@ namespace Tests.PlayMode
             for (var i = 0; i < 10 && director.Spawned.Count == 0; i++)
                 yield return null;
 
-            var rival = director.Spawned.Single(ship => ship.Commander.name.StartsWith(rivalPilot.name));
+            var rival = director.Spawned.Single(ship => ship.Flight.name.StartsWith(rivalPilot.name));
             var ahead = new SerializedObject(director).FindProperty("ambushSpawnAhead").floatValue;
             var expected = player.Kinematics.pos + player.Kinematics.Forward * ahead;
             Assert.That(Vector2.Distance(rival.Kinematics.pos, expected), Is.LessThan(0.5f),
@@ -391,7 +391,7 @@ namespace Tests.PlayMode
             Assert.IsFalse(rival.Keystone.Ready, "arrival starts the kit's cooldown");
 
             var places = director.Spawned.Where(ship => ship != rival)
-                .Select(ship => ((AICommander)ship.Commander).context)
+                .Select(ship => ((AIFlight)ship.Flight).context)
                 .OrderBy(context => context.Place)
                 .ToArray();
             Assert.AreEqual(2, places.Length, "minions still take the arc");
@@ -423,7 +423,7 @@ namespace Tests.PlayMode
             for (var i = 0; i < 10 && director.Spawned.Count == 0; i++)
                 yield return null;
             Assert.AreEqual(2, director.Spawned.Count, "test premise: a rival and one minion");
-            var rival = director.Spawned.Single(ship => ((AICommander)ship.Commander).context.Leader == null);
+            var rival = director.Spawned.Single(ship => ((AIFlight)ship.Flight).context.Leader == null);
             var minion = director.Spawned.Single(ship => ship != rival);
 
             minion.Damage.TakeDamage(new DamageInfo(1e6f, DamageKind.Laser, player.Id, 0f, Vector3.zero, Vector3.zero));
@@ -448,7 +448,7 @@ namespace Tests.PlayMode
             var player = _unitService.SpawnShip(template, null, 0, GamePlane.PlanePointToWorld(Vector2.zero),
                 GamePlane.Rotation, null);
             var rivalPilot = TestAssets.LoadTestPilotMpc();
-            var minionPilot = TestAssets.Load<AICommander>("Assets/Prefabs/Pilots/AggressorPilot.prefab");
+            var minionPilot = TestAssets.Load<AIFlight>("Assets/Prefabs/Pilots/AggressorPilot.prefab");
             const float beat = 10f;
             var director = NewTrial(template, player, out var sector, fewest: 1, most: 1, rivalCap: 1, minionCap: 3,
                 rivalPilot: rivalPilot, minionPilot: minionPilot, waveEvery: beat);
@@ -465,10 +465,10 @@ namespace Tests.PlayMode
 
             Assert.AreEqual(4, director.Spawned.Count, "Two beats add a minion each; the third finds the minion cap full.");
             Assert.AreEqual(1, waves, "A reinforcement is no wave.");
-            var rival = director.Spawned.Single(ship => ship.Commander.name.StartsWith(rivalPilot.name));
+            var rival = director.Spawned.Single(ship => ship.Flight.name.StartsWith(rivalPilot.name));
             Assert.IsTrue(director.IsRival(rival.Id));
             var minions = director.Spawned.Where(ship => ship != rival)
-                .Select(ship => ((AICommander)ship.Commander).context)
+                .Select(ship => ((AIFlight)ship.Flight).context)
                 .ToArray();
             Assert.IsTrue(minions.All(context => context.Leader == rival), "Every minion follows the live rival.");
             CollectionAssert.AreEquivalent(new[] { -2, -1, 1 }, minions.Select(context => context.Place),
@@ -484,7 +484,7 @@ namespace Tests.PlayMode
             var player = _unitService.SpawnShip(template, null, 0, GamePlane.PlanePointToWorld(Vector2.zero),
                 GamePlane.Rotation, null);
             var rivalPilot = TestAssets.LoadTestPilotMpc();
-            var minionPilot = TestAssets.Load<AICommander>("Assets/Prefabs/Pilots/AggressorPilot.prefab");
+            var minionPilot = TestAssets.Load<AIFlight>("Assets/Prefabs/Pilots/AggressorPilot.prefab");
             const float beat = 10f;
             var director = NewTrial(template, player, out var sector, fewest: 1, most: 1, rivalCap: 2, minionCap: 2,
                 rivalPilot: rivalPilot, minionPilot: minionPilot, waveEvery: beat);
@@ -495,8 +495,8 @@ namespace Tests.PlayMode
             var at = Time.time;
             director.Tick(at += beat);
             Assert.AreEqual(4, director.Spawned.Count, "test premise: two waves of a rival and one minion");
-            var second = director.Spawned.Where(ship => ship.Commander.name.StartsWith(rivalPilot.name)).Last();
-            var escort = director.Spawned.Single(ship => ((AICommander)ship.Commander).context.Leader == second);
+            var second = director.Spawned.Where(ship => ship.Flight.name.StartsWith(rivalPilot.name)).Last();
+            var escort = director.Spawned.Single(ship => ((AIFlight)ship.Flight).context.Leader == second);
             escort.Damage.TakeDamage(new DamageInfo(1e6f, DamageKind.Laser, player.Id, 0f, Vector3.zero, Vector3.zero));
             for (var i = 0; i < 10 && director.Spawned.Contains(escort); i++)
                 yield return null;
@@ -505,7 +505,7 @@ namespace Tests.PlayMode
             director.Tick(at + beat);
 
             Assert.AreEqual(4, director.Spawned.Count, "The rival cap is full, so the beat sends one minion.");
-            Assert.AreEqual(1, director.Spawned.Count(ship => ((AICommander)ship.Commander).context.Leader == second),
+            Assert.AreEqual(1, director.Spawned.Count(ship => ((AIFlight)ship.Flight).context.Leader == second),
                 "The minion joins the rival left with none.");
 
             yield return sector.Teardown();
@@ -535,18 +535,18 @@ namespace Tests.PlayMode
             yield return sector.Teardown();
         }
 
-        private Commander AmbushPilot()
+        private Flight AmbushPilot()
         {
-            var source = TestAssets.Load<AICommander>("Assets/Prefabs/Pilots/AggressorPilot.prefab");
+            var source = TestAssets.Load<AIFlight>("Assets/Prefabs/Pilots/AggressorPilot.prefab");
             var go = TrackGO(Object.Instantiate(source).gameObject);
             go.name = "AmbushPilot";
-            var temper = ScriptableObject.CreateInstance<TacticsSettings>();
+            var temper = ScriptableObject.CreateInstance<Temper>();
             _assets.Add(temper);
             temper.ambushes = true;
-            var serialized = new SerializedObject(go.GetComponent<ArchetypeBrain>());
+            var serialized = new SerializedObject(go.GetComponent<Pilot>());
             serialized.FindProperty("tactics").objectReferenceValue = temper;
             serialized.ApplyModifiedPropertiesWithoutUndo();
-            return go.GetComponent<AICommander>();
+            return go.GetComponent<AIFlight>();
         }
 
         private static void CarryStealth(Ship template)

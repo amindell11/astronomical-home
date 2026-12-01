@@ -11,7 +11,7 @@ namespace Harness.Hosts
     public struct MatrixSide
     {
         public Ship chassis;
-        public AICommander pilot;
+        public AIFlight pilot;
         public WeaponComponent weapon;
         public ShieldModule shield;
         public bool shieldNumbers;

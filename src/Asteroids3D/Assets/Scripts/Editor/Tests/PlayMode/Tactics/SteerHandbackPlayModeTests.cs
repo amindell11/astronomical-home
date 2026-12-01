@@ -20,12 +20,12 @@ namespace Tests.PlayMode.Tactics
         private const int SteeredSteps = 50;
         private const int AcquireSteps = 200;
 
-        private TacticsSettings settings;
+        private Temper settings;
 
         public override void SetUp()
         {
             base.SetUp();
-            settings = ScriptableObject.CreateInstance<TacticsSettings>();
+            settings = ScriptableObject.CreateInstance<Temper>();
         }
 
         public override void TearDown()
@@ -39,19 +39,19 @@ namespace Tests.PlayMode.Tactics
         {
             CreateAIShip(Vector3.zero, team: 0);
             var (_, patrol) = CreateAIShip(GamePlane.PlanePointToWorld(new Vector2(0f, 20f)), team: 1);
-            var brain = patrol.InstallBrain<ArchetypeBrain>();
+            var brain = patrol.InstallBrain<Pilot>();
             var serialized = new SerializedObject(brain);
             serialized.FindProperty("liveTargeting").boolValue = true;
             serialized.FindProperty("tactics").objectReferenceValue = settings;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             patrol.Scout.Unaware = true;
-            patrol.SteerTo(new Vector2(40f, 20f), 5f);
+            brain.SteerTo(new Vector2(40f, 20f), 5f);
             for (var step = 0; step < SteeredSteps; step++) yield return new WaitForFixedUpdate();
             Assert.IsNull(brain.CurrentTactic, "a steered pilot's brain doesn't decide");
 
             patrol.Scout.Unaware = false;
-            patrol.ClearSteer();
+            brain.ClearSteer();
             for (var step = 0; !brain.CurrentTactic.HasValue; step++)
             {
                 Assert.Less(step, AcquireSteps, "the released pilot picks a tactic");

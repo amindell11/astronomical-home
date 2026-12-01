@@ -9,7 +9,7 @@ using UnityEngine.TestTools;
 
 namespace Tests.PlayMode
 {
-    /// <summary>The aim servo through the real commander path and physics: a full-authority AIM brings the nose onto a still target and holds it there.</summary>
+    /// <summary>The aim servo through the real flight path and physics: a full-authority AIM brings the nose onto a still target and holds it there.</summary>
     [TestFixture]
     [Category("AI")]
     public class AimServoPlayModeTests : AIIntegrationFixture

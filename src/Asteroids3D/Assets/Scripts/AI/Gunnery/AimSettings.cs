@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace AI.Gunnery
 {
-    /// <summary>One pilot's aim knobs: how late and how loosely its Gunner sees the target, and its earned accuracy. The AICommander hands the asset to the Gunner, which reads it every tick, so edits in Play apply live. The servo's turn acceleration stays on <see cref="AI.Navigation.MPC.MpcSettings"/>.</summary>
+    /// <summary>One pilot's aim knobs: how late and how loosely its Gunner sees the target, and its earned accuracy. The AIFlight hands the asset to the Gunner, which reads it every tick, so edits in Play apply live. The servo's turn acceleration stays on <see cref="AI.Navigation.MPC.MpcSettings"/>.</summary>
     [CreateAssetMenu(fileName = "AimSettings", menuName = "AI/Aim Settings")]
     public class AimSettings : ScriptableObject
     {

@@ -34,7 +34,7 @@ namespace Substrate.Sectors.Elements.Elites
                  "minion rank, with this encounter's escort pilot.")]
         [SerializeField] private SectorFaction faction;
         [Tooltip("The escorts' pilot.")]
-        [SerializeField] private Commander escortPilot;
+        [SerializeField] private Flight escortPilot;
         [SerializeField] private int team = 1;
 
         [Header("Placement")]
@@ -195,7 +195,7 @@ namespace Substrate.Sectors.Elements.Elites
         }
 
 #if UNITY_EDITOR
-        internal void Configure(SectorFaction faction, Commander escortPilot)
+        internal void Configure(SectorFaction faction, Flight escortPilot)
         {
             this.faction = faction;
             this.escortPilot = escortPilot;

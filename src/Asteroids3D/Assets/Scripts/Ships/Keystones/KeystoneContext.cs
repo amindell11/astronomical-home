@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Ships.Keystones
 {
-    /// <summary>What a kit's sight sees on one tick: its own ship and the enemy the commander is engaging.</summary>
+    /// <summary>What a kit's sight sees on one tick: its own ship and the enemy the flight is engaging.</summary>
     public readonly struct KeystoneContext
     {
         public readonly Kinematics Self;

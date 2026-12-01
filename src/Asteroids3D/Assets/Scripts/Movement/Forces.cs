@@ -34,7 +34,7 @@ namespace Ships.Movement
         }
 
         /// <param name="speedScale">A keystone's live multiplier on the cap, so strafe authority falls off against the cap the solver plans with.</param>
-        public static Outputs ComputeOutputs(Kinematics kin, PilotCommand cmd, ResolvedShipStats sets, float speedScale = 1f)
+        public static Outputs ComputeOutputs(Kinematics kin, FlightInput cmd, ResolvedShipStats sets, float speedScale = 1f)
         {
             if (sets == null)
             {

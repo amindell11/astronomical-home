@@ -5,7 +5,7 @@ var at = typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.Annotation");
 var scriptClass = at.GetField("scriptClass", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
 var gizmoEnabled = at.GetField("gizmoEnabled", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
 var wanted = new string[] { "Ship", "MovementController", "DamageController", "Lasers", "Missiles", "Missile",
-    "LockOnSensor", "AICommander", "Navigator", "Gunner", "Scout", "ProjectileBase", "ObserverCam", "PlayerCommander" };
+    "LockOnSensor", "AIFlight", "Navigator", "Gunner", "Scout", "ProjectileBase", "ObserverCam", "PlayerFlight" };
 var sb = new System.Text.StringBuilder();
 foreach (var a in annotations)
 {

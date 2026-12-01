@@ -22,25 +22,25 @@ namespace Game.Preview.Flight
         private const float CloseUpSize = 3f;
         private const float Distance = 40f;
 
-        private static readonly (float until, PilotCommand command)[] Loop =
+        private static readonly (float until, FlightInput command)[] Loop =
         {
             (0.6f, default),
-            (2.1f, new PilotCommand { strafe = 1f }),
+            (2.1f, new FlightInput { strafe = 1f }),
             (2.6f, default),
-            (4.1f, new PilotCommand { strafe = -1f }),
+            (4.1f, new FlightInput { strafe = -1f }),
             (4.6f, default),
-            (5.1f, new PilotCommand { strafe = 1f }),
-            (5.6f, new PilotCommand { strafe = -1f }),
-            (6.1f, new PilotCommand { strafe = 1f }),
-            (6.6f, new PilotCommand { strafe = -1f }),
-            (7.1f, new PilotCommand { strafe = 1f }),
-            (7.6f, new PilotCommand { strafe = -1f }),
+            (5.1f, new FlightInput { strafe = 1f }),
+            (5.6f, new FlightInput { strafe = -1f }),
+            (6.1f, new FlightInput { strafe = 1f }),
+            (6.6f, new FlightInput { strafe = -1f }),
+            (7.1f, new FlightInput { strafe = 1f }),
+            (7.6f, new FlightInput { strafe = -1f }),
             (8.1f, default),
-            (9.3f, new PilotCommand { yawTorque = 1f }),
+            (9.3f, new FlightInput { yawTorque = 1f }),
             (9.6f, default),
-            (10.8f, new PilotCommand { yawTorque = -1f }),
+            (10.8f, new FlightInput { yawTorque = -1f }),
             (11.3f, default),
-            (12.5f, new PilotCommand { thrust = -1f }),
+            (12.5f, new FlightInput { thrust = -1f }),
             (13.5f, default),
         };
 
@@ -77,7 +77,7 @@ namespace Game.Preview.Flight
 
         public PreviewSpan Span(int index) => index == 0 ? Timeline : throw new ArgumentOutOfRangeException(nameof(index));
 
-        private static PilotCommand CommandAt(float seconds)
+        private static FlightInput CommandAt(float seconds)
         {
             foreach (var (until, command) in Loop)
                 if (seconds < until)
@@ -97,7 +97,7 @@ namespace Game.Preview.Flight
             var heading = GamePlane.WorldDirOnPlane(player.up);
             flown = StagedMoments.Fly(world.Session.Units, ships[Fixture], 0,
                 GamePlane.WorldPointOnPlane(player.position + heading * Distance), GamePlane.PlanePose(GamePlane.Normal, heading));
-            pilot = (ScriptedPilot)flown.Commander;
+            pilot = (ScriptedPilot)flown.Flight;
             // The flown ship's visual rig binds in Start, before it can wear a livery.
             yield return null;
             if (livery) flown.VisualRig.Wear(new ShipLivery(null, livery.flame, livery.shieldRing));

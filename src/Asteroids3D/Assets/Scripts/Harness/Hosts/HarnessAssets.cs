@@ -11,9 +11,9 @@ namespace Harness.Hosts
         public const string AssetPath = "Assets/Settings/Harness/HarnessAssets.asset";
 
         [SerializeField] private Ship shipPrefab;
-        [SerializeField] private AICommander agentPilot;
+        [SerializeField] private AIFlight agentPilot;
 
         public Ship ShipPrefab => shipPrefab;
-        public AICommander AgentPilot => agentPilot;
+        public AIFlight AgentPilot => agentPilot;
     }
 }

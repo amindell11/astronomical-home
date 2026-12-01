@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   horizonSeconds: 1.7
   rolloutDt: 0.1
+  horizonStretch: 2
   samples: 128
-  noiseStd: 0.75
+  noiseStd: 0.55
   noiseKnots: 5
   eliteFraction: 0.113
   wVelTrack: 50
-  wYawRate: 1
+  wYawRate: 0.25
   terminalMultiplier: 10
   terminalCurve: 1
   wEffort: 0.1
@@ -29,7 +30,7 @@ MonoBehaviour:
   wMomentum: 0
   wFacing: 1
   facingWidth: 1.5
-  wFacingPrior: 0
+  wFacingPrior: 0.25
   aimServoAccelFraction: 0.21
   aimServoTau: 0.06
   aimServoKp: 8
@@ -40,3 +41,7 @@ MonoBehaviour:
   collisionPenalty: 10000
   collisionSafetyMargin: 0.3
   multiSphereObstacles: 1
+  wingmanSeparationRadius: 4.5
+  wWingmanSeparation: 2
+  wFriendlyFireLane: 1.8
+  friendlyLaneWidth: 3

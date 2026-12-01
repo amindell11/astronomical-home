@@ -13,6 +13,7 @@ namespace AI.Navigation.MPC
 
         private readonly uint samplerSeed;
         private uint solveCount;
+        private float lastCollisionFraction;
 
         public SolverBuffers(uint seed) => samplerSeed = seed;
 
@@ -36,6 +37,7 @@ namespace AI.Navigation.MPC
         public NativeArray<float> Costs => costs;
         public int LastSampleCount { get; private set; }
         public int LastHorizon { get; private set; }
+        public SolveTelemetry LastTelemetry { get; private set; }
 
         public float Solve(State initialState, Control[] sequence,
             Config cfg, Dynamics dynamics,
@@ -55,7 +57,7 @@ namespace AI.Navigation.MPC
             for (var i = 0; i < horizon; i++)
                 warmStart[i] = sequence[i];
 
-            ConvertObstacles(scan, useObstacles, multiSphereObstacles, dynamics.mass);
+            ConvertObstacles(scan, useObstacles, multiSphereObstacles);
 
             var hasEnemyRollout = !math.isnan(enemyYaw) && enemyDynamics.mass > 0f;
             var enemyStateCount = 0;
@@ -77,7 +79,7 @@ namespace AI.Navigation.MPC
                 var enemyControl = new Control { thrust = estimatedThrust, strafe = estimatedStrafe };
                 for (var i = 0; i < horizon; i++)
                 {
-                    enemyState = Model.Step(enemyState, enemyControl, cfg, enemyDynamics);
+                    enemyState = Model.Step(enemyState, enemyControl, cfg, enemyDynamics, cfg.StepDt(i));
                     enemyStates[i] = enemyState;
                 }
                 enemyStateCount = horizon;
@@ -110,15 +112,44 @@ namespace AI.Navigation.MPC
             var quantizedPos = (int2)math.round(initialState.pos * 8f);
             var rngSeed = baseSeed + solveCount * 7919u + math.hash(quantizedPos);
 
-            // Inner batch 1: 51% better worst-frame than 8 when measured.
-            new GenerateCandidatesJob
+            var useProposals = samples >= GenerateCandidatesJob.ProposalCount + 4;
+            var step0Ctx = Cost.EvalContext.Create(initialState, costInput, cfg, 0, 0f);
+            var facingPinned = !math.isnan(step0Ctx.facingTarget) && step0Ctx.facingWeightScale > 0f;
+            var proposalYaw = float.NaN;
+            var proposalTurnOnly = false;
+            if (step0Ctx.velTrackScale > 0f && math.lengthsq(step0Ctx.velocityRef) > 0.25f)
+            {
+                var velYaw = math.atan2(-step0Ctx.velocityRef.x, step0Ctx.velocityRef.y);
+                var facingDelta = facingPinned ? math.abs(Cost.WrapRadians(velYaw - step0Ctx.facingTarget)) : 0f;
+                // Propose turn-and-burn when unpinned, aligned with the pinned nose (<40 deg), or reversing (>120 deg); abstain in the lateral strafe band so we don't spin off target.
+                if (!facingPinned || facingDelta < 0.7f || facingDelta > 2.1f)
+                    proposalYaw = velYaw;
+            }
+            if (math.isnan(proposalYaw) && facingPinned)
+            {
+                proposalYaw = step0Ctx.facingTarget;
+                proposalTurnOnly = true;
+            }
+
+            // Fused generate + rollout evaluation in one Burst dispatch (inner batch 1 measured 51% better worst-frame than 8).
+            new SolveCandidatesJob
             {
                 warmStart = warmStart,
                 candidates = candidates,
-                horizon = horizon,
+                costs = costs,
+                costInput = costInput,
+                initialState = initialState,
+                cfg = cfg,
+                dynamics = dynamics,
+                lastControl = lastControl,
                 noiseStd = noiseStd,
                 noiseKnots = noiseKnots,
-                rngSeed = rngSeed
+                rngSeed = rngSeed,
+                sampleCount = samples,
+                useProposals = useProposals,
+                threatBoost = lastCollisionFraction > 0.30f,
+                proposalYaw = proposalYaw,
+                proposalTurnOnly = proposalTurnOnly,
             }.Schedule(samples, 1).Complete();
 
             var evaluator = new EvaluateCandidatesJob
@@ -129,9 +160,8 @@ namespace AI.Navigation.MPC
                 dynamics = dynamics,
                 lastControl = lastControl,
             };
-            Evaluate(evaluator, candidates, costs, samples);
 
-            return IncumbentElite(sequence, horizon, samples, eliteFraction, evaluator);
+            return IncumbentElite(sequence, horizon, samples, eliteFraction, evaluator, useProposals, cfg.collisionPenalty);
         }
 
         private static void Evaluate(EvaluateCandidatesJob evaluator,
@@ -139,27 +169,36 @@ namespace AI.Navigation.MPC
         {
             evaluator.candidates = rows;
             evaluator.costs = rowCosts;
+            if (count == 1)
+            {
+                evaluator.Run(1);
+                return;
+            }
             // Inner batch 1: 51% better worst-frame than 8 when measured.
             evaluator.Schedule(count, 1).Complete();
         }
 
         // Every contender is scored, so the emitted winner is returned with its own cost.
         private float IncumbentElite(Control[] sequence, int horizon, int samples, float eliteFraction,
-            EvaluateCandidatesJob evaluator)
+            EvaluateCandidatesJob evaluator, bool useProposals, float collisionPenalty)
         {
             var incumbentCost = costs[0];
             var eliteCount = math.max(1, (int)(samples * math.clamp(eliteFraction, 0.01f, 0.5f)));
             var costThreshold = FindKthSmallest(costs, samples, eliteCount);
+            var collisionThreshold = collisionPenalty > 0f ? collisionPenalty * 0.5f : float.PositiveInfinity;
+            var collidingCount = incumbentCost >= collisionThreshold ? 1 : 0;
 
             for (var j = 0; j < horizon; j++)
                 result[j] = default;
 
             var bestIndex = 0;
             var counted = 0;
-            for (var i = 1; i < samples && counted < eliteCount; i++)
+            for (var i = 1; i < samples; i++)
             {
-                if (costs[i] > costThreshold || costs[i] >= incumbentCost) continue;
-                if (costs[i] < costs[bestIndex]) bestIndex = i;
+                var cCost = costs[i];
+                if (cCost >= collisionThreshold) collidingCount++;
+                if (counted >= eliteCount || cCost > costThreshold || cCost >= incumbentCost) continue;
+                if (cCost < costs[bestIndex]) bestIndex = i;
 
                 var offset = i * horizon;
                 for (var j = 0; j < horizon; j++)
@@ -176,7 +215,17 @@ namespace AI.Navigation.MPC
                 counted++;
             }
 
-            if (counted == 0) return incumbentCost;
+            if (counted == 0)
+            {
+                lastCollisionFraction = samples > 0 ? collidingCount / (float)samples : 0f;
+                for (var j = 0; j < horizon; j++)
+                    sequence[j] = candidates[j];
+                RecordTelemetry(SolveWinnerKind.Incumbent, 0, 0, collidingCount,
+                    incumbentCost, incumbentCost, costThreshold, incumbentCost, sequence[0]);
+                return incumbentCost;
+            }
+
+            lastCollisionFraction = samples > 0 ? collidingCount / (float)samples : 0f;
 
             var invCount = 1f / counted;
             for (var j = 0; j < horizon; j++)
@@ -195,13 +244,40 @@ namespace AI.Navigation.MPC
             {
                 for (var j = 0; j < horizon; j++)
                     sequence[j] = result[j];
+                RecordTelemetry(SolveWinnerKind.EliteMean, -1, counted, collidingCount,
+                    incumbentCost, costs[bestIndex], costThreshold, resultCost[0], sequence[0]);
                 return resultCost[0];
             }
 
             var bestOffset = bestIndex * horizon;
             for (var j = 0; j < horizon; j++)
                 sequence[j] = candidates[bestOffset + j];
+            var kind = useProposals && bestIndex <= GenerateCandidatesJob.ProposalCount
+                ? SolveWinnerKind.Proposal
+                : SolveWinnerKind.Sample;
+            RecordTelemetry(kind, bestIndex, counted, collidingCount,
+                incumbentCost, costs[bestIndex], costThreshold, costs[bestIndex], sequence[0]);
             return costs[bestIndex];
+        }
+
+        private void RecordTelemetry(SolveWinnerKind kind, int winnerIndex, int eliteCount, int collidingCandidates,
+            float incumbentCost, float bestCandidateCost, float eliteThresholdCost, float winningCost, Control u0)
+        {
+            const float sat = 0.95f;
+            LastTelemetry = new SolveTelemetry
+            {
+                winnerKind = kind,
+                winnerIndex = winnerIndex,
+                eliteCount = eliteCount,
+                collidingCandidates = collidingCandidates,
+                incumbentCost = incumbentCost,
+                bestCandidateCost = bestCandidateCost,
+                eliteThresholdCost = eliteThresholdCost,
+                winningCost = winningCost,
+                thrustSaturated = math.abs(u0.thrust) >= sat,
+                strafeSaturated = math.abs(u0.strafe) >= sat,
+                yawSaturated = math.abs(u0.yawTorque) >= sat,
+            };
         }
 
         /// <summary>Single-pass K-th smallest of costs[0..count-1], returned as a threshold: at least K elements have cost &lt;= it.</summary>
@@ -274,18 +350,15 @@ namespace AI.Navigation.MPC
         }
 
         private void ConvertObstacles(AI.Scanning.ObstacleScan scan, bool useObstacles,
-            bool multiSphereObstacles, float shipMass)
+            bool multiSphereObstacles)
         {
             var rawCount = (scan.count > 0 && useObstacles) ? scan.count : 0;
-            var invShipMass = shipMass > 0f ? 1f / shipMass : 1f;
 
             // Admit each rock atomically (all lobes or none) so the buffer never holds a partial obstacle.
             var written = 0;
             for (var i = 0; i < rawCount; i++)
             {
                 var obs = scan.buffer[i];
-                var rb = obs.source ? obs.source.Rb : obs.collider ? obs.collider.attachedRigidbody : null;
-                var weight = (rb ? rb.mass : shipMass) * invShipMass;
 
                 if (obs.UsesLobes(multiSphereObstacles))
                 {
@@ -297,7 +370,7 @@ namespace AI.Navigation.MPC
                         {
                             position = new float2(lobe.center.x, lobe.center.y),
                             radius = lobe.radius,
-                            weight = weight
+                            velocity = new float2(obs.velocity.x, obs.velocity.y),
                         };
                     }
                 }
@@ -309,7 +382,8 @@ namespace AI.Navigation.MPC
                     {
                         position = new float2(obs.position.x, obs.position.y),
                         radius = obs.radius,
-                        weight = weight
+                        velocity = new float2(obs.velocity.x, obs.velocity.y),
+                        isFriendly = obs.isFriendly ? (byte)1 : (byte)0,
                     };
                 }
             }

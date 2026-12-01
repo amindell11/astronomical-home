@@ -1,6 +1,7 @@
 using System;
 using Movement;
 using AI.Navigation.Aim;
+using AI.Navigation.Flight;
 using AI.Navigation.MPC;
 using AI.Context;
 using Ships.Command;
@@ -20,7 +21,7 @@ namespace AI
     }
 #endif
 
-    /// <summary>Turns a <see cref="NavObjective"/> into per-frame movement commands: owns the control surface (velocity reference, enemy state) and drives an <see cref="Mpc"/> solver, holding no solver state or MPC math itself. It stays the single author of the <see cref="PilotCommand"/>: while the <see cref="YawHandover"/> gives the aim servo yaw, <see cref="AimServo"/> replaces only the solver's yaw torque.</summary>
+    /// <summary>Turns a <see cref="NavObjective"/> into per-frame movement commands: owns the control surface (velocity reference, enemy state) and routes each tick to either the <see cref="Mpc"/> solver or <see cref="DeterministicFlightController"/> per <see cref="EffectiveControllerMode"/>, seeding warm starts across handoffs. It stays the single author of the <see cref="FlightInput"/>: while <see cref="YawHandover"/> gives the aim servo yaw, <see cref="AimServo"/> replaces only the solver's yaw torque.</summary>
     [DefaultExecutionOrder(-60)]
     public class Navigator : MonoBehaviour
     {
@@ -44,8 +45,8 @@ namespace AI
         internal AimReference costAimReference;
         private YawHandover handover;
 
-        protected PilotCommand currentCommand;
-        public PilotCommand CurrentCommand => currentCommand;
+        protected FlightInput currentCommand;
+        public FlightInput CurrentCommand => currentCommand;
         private double lastSolveFixedTime = double.NaN;
 
         protected IShipStatus context;
@@ -58,8 +59,19 @@ namespace AI
         public bool enableObstacleAvoidance = true;
 
         internal Mpc mpc;
+        internal DeterministicFlightController deterministic;
         internal Dynamics dynamics;
         private SeedScope navScope;
+        private FlightControllerMode objectiveController = FlightControllerMode.Mpc;
+        private Vector2 evadeVelocity;
+        private float evadeUrgency;
+        private FlightControllerMode? lastSolvedMode;
+
+        /// <summary>Per-navigator override for tests; null follows <see cref="FlightControllerPolicy"/> and the objective's controller.</summary>
+        public FlightControllerMode? ControllerOverride { get; set; }
+
+        public FlightControllerMode EffectiveControllerMode =>
+            ControllerOverride ?? FlightControllerPolicy.Resolve(objectiveController);
 
         /// <summary>Ballistics never cross the decision seam: the solver leads with this muzzle speed, the aim servo with the Gunner's aim reference.</summary>
         public void Initialize(IShipStatus shipContext, Dynamics dynamics, Scout scout, SeedScope navScope,
@@ -73,6 +85,7 @@ namespace AI
             if (!mpcSettings)
                 mpcSettings = ScriptableObject.CreateInstance<MpcSettings>();
             mpc = new Mpc(mpcSettings, dynamics, navScope.Derive(MpcSamplerStream).ToUint());
+            deterministic = new DeterministicFlightController();
             handover = new YawHandover(mpcSettings);
         }
 
@@ -83,8 +96,10 @@ namespace AI
             AvoidanceExempt = ShipId.Invalid;
             currentCommand = default;
             lastSolveFixedTime = double.NaN;
+            lastSolvedMode = null;
             mpc?.Dispose();
             mpc = new Mpc(mpcSettings, dynamics, navScope.Derive(MpcSamplerStream).ToUint());
+            deterministic?.Reset();
             handover = new YawHandover(mpcSettings);
         }
 
@@ -94,9 +109,13 @@ namespace AI
         public void ExemptFromAvoidance(ShipId ship) => AvoidanceExempt = ship;
 
         /// <summary>Where the current plan ends, or null before the first plan.</summary>
-        public Vector2? PlanEnd => mpc?.PredictedStates is { Length: > 0 } plan ? new Vector2(plan[^1].pos.x, plan[^1].pos.y) : null;
+        public Vector2? PlanEnd => EffectiveControllerMode == FlightControllerMode.Deterministic
+            ? deterministic?.LastPlanEnd
+            : mpc?.PredictedStates is { Length: > 0 } plan
+                ? new Vector2(plan[^1].pos.x, plan[^1].pos.y)
+                : null;
 
-        public PilotCommand ComputeCommand(in AimReference aim)
+        public FlightInput ComputeCommand(in AimReference aim)
         {
             using var _ = EditorProfilingScope.Begin("MPC.Navigator.GenerateNavCommands");
             var kin = context.Kinematics;
@@ -144,6 +163,32 @@ namespace AI
                 obstacleScan = scan,
                 enableObstacleAvoidance = enableObstacleAvoidance,
             };
+
+            var mode = EffectiveControllerMode;
+            if (lastSolvedMode.HasValue && lastSolvedMode.Value != mode)
+            {
+                if (mode == FlightControllerMode.Mpc)
+                    mpc?.SeedWarmStart(currentCommand);
+                else
+                    deterministic?.Reset();
+            }
+            lastSolvedMode = mode;
+
+            if (mode == FlightControllerMode.Deterministic && deterministic != null)
+            {
+#if UNITY_EDITOR
+                var detSw = System.Diagnostics.Stopwatch.StartNew();
+#endif
+                using (EditorProfilingScope.Begin("Flight.Deterministic.Solve"))
+                    currentCommand = deterministic.Solve(in inputs, in dynamics, mpcSettings, in servoAim,
+                        evadeVelocity, evadeUrgency);
+#if UNITY_EDITOR
+                detSw.Stop();
+                lastSolveTimeMs = (float)detSw.Elapsed.TotalMilliseconds;
+                LogSolverPerformanceIfNeeded();
+#endif
+                return currentCommand;
+            }
 
 #if UNITY_EDITOR
             var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -211,6 +256,9 @@ namespace AI
             referent1 = rockSeat1;
             referent2 = rockSeat2;
             referent3 = rockSeat3;
+            objectiveController = objective.controller;
+            evadeVelocity = objective.evadeVelocity;
+            evadeUrgency = objective.evadeUrgency;
 
             // The builder can only arm instance slots through an anchor, so the anchor is live whenever one is.
             if (sentence.aim.armed || sentence.pos.armed || sentence.vel.armed)
@@ -228,6 +276,9 @@ namespace AI
             referent1 = default;
             referent2 = default;
             referent3 = default;
+            objectiveController = FlightControllerMode.Mpc;
+            evadeVelocity = default;
+            evadeUrgency = 0f;
             ClearFacingOverride();
             ClearEnemyState();
         }

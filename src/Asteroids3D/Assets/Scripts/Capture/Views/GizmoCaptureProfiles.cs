@@ -30,7 +30,7 @@ namespace Capture.Views
     {
         private static readonly Type[] Steering =
         {
-            typeof(AICommander),
+            typeof(AIFlight),
             typeof(Navigator),
             typeof(Scout),
             typeof(MovementController),
