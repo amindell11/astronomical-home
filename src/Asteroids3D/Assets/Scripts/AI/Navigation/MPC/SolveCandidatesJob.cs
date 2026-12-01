@@ -22,6 +22,8 @@ namespace AI.Navigation.MPC
         [NativeDisableParallelForRestriction]
         public NativeArray<Control> candidates;
         public NativeArray<float> costs;
+        public NativeArray<CandidateAction> candidateActions;
+        public CandidateAction warmStartAction;
 
         [ReadOnly] public CostInput costInput;
         public State initialState;
@@ -51,7 +53,15 @@ namespace AI.Navigation.MPC
 
             var isIncumbent = candidateIndex == 0;
             var isProposal = useProposals && candidateIndex >= 1 && candidateIndex <= GenerateCandidatesJob.ProposalCount;
-            var isCloud = !isIncumbent && !isProposal && candidateIndex >= cloudStart;
+            var coupled = cfg.wActuatorPayoff > 0f && costInput.actuators.AnyActive;
+            var hasReadyKeystone = coupled && costInput.actuators.keystone.active != 0 && costInput.actuators.keystone.canTriggerNow != 0;
+            var hasReadyHazard = coupled && costInput.actuators.secondary.active != 0
+                && costInput.actuators.secondary.dropsHazard != 0 && costInput.actuators.secondary.canTriggerNow != 0;
+            var isKeystoneCommitProposal = hasReadyKeystone && useProposals && sampleCount >= firstNoisy + 4 && candidateIndex == firstNoisy;
+            var isKeystoneHoldProposal = hasReadyKeystone && useProposals && sampleCount >= firstNoisy + 4 && candidateIndex == firstNoisy + 1;
+            var isHazardDropProposal = hasReadyHazard && useProposals && sampleCount >= firstNoisy + 5 && candidateIndex == firstNoisy + 2;
+            var isStructuredHybrid = isKeystoneCommitProposal || isKeystoneHoldProposal || isHazardDropProposal;
+            var isCloud = !isIncumbent && !isProposal && !isStructuredHybrid && candidateIndex >= cloudStart;
 
             var cloudAutopilotCount = (cloudBudget * 2) / 3;
             var cloudIdx = candidateIndex - cloudStart;
@@ -94,6 +104,17 @@ namespace AI.Navigation.MPC
             var prevU = lastControl;
             var stepTime = 0f;
 
+            var hasEnemy = !math.isnan(costInput.enemyYaw);
+            var blockedBehindRock = coupled && hasEnemy
+                && !Actuators.HasClearLos(initialState.pos, costInput.enemyPos, costInput.coverAsteroids, costInput.coverAsteroidCount);
+            var action = coupled
+                ? Actuators.SampleCandidateAction(candidateIndex, horizon, in warmStartAction, in costInput.actuators,
+                    isIncumbent, isProposal, isKeystoneCommitProposal, isKeystoneHoldProposal, isHazardDropProposal, ref rng)
+                : default;
+            var actState = coupled
+                ? Actuators.InitRollout(in costInput.actuators, costInput.enemyPos, costInput.enemyVel)
+                : default;
+
             for (var j = 0; j < horizon; j++)
             {
                 var stepDt = cfg.StepDt(j);
@@ -105,8 +126,15 @@ namespace AI.Navigation.MPC
                 }
                 else if (isProposal)
                 {
-                    u = ComputeProposalStep(candidateIndex, stepDt, brakeThrust, brakeStrafe,
+                    u = ComputeProposalStep(candidateIndex, j, stepDt, current, brakeThrust, brakeStrafe, blockedBehindRock,
                         ref propYaw, ref propYawRate, maxRate, torqueScale, angDrag);
+                }
+                else if (isStructuredHybrid)
+                {
+                    if ((isKeystoneCommitProposal || isKeystoneHoldProposal) && costInput.actuators.keystone.seeksContact != 0 && hasEnemy)
+                        u = ComputeContactInterceptControl(current, j, stepTime);
+                    else
+                        u = ComputeAutopilotControl(current, j, stepTime);
                 }
                 else
                 {
@@ -142,8 +170,8 @@ namespace AI.Navigation.MPC
                     };
                 }
 
-                // Match the live servo when it owns yaw.
-                if (costInput.aimReference.live)
+                // Match the live servo when it owns yaw (coupled path applies AimServo inside StepTransition with live stepDynamics).
+                if (!coupled && costInput.aimReference.live)
                 {
                     var aimHeading = costInput.aimReference.heading + costInput.aimReference.rate * stepTime;
                     u.yawTorque = AimServo.YawTorque(current.yaw, current.yawRate,
@@ -151,17 +179,34 @@ namespace AI.Navigation.MPC
                         cfg.aimServoAccelFraction, cfg.aimServoTau, cfg.aimServoKp);
                 }
 
-                candidates[offset + j] = u;
-                totalCost += Cost.Evaluate(current, u, prevU, costInput, cfg, j, stepTime);
-                current = Model.Step(current, u, cfg, dynamics, stepDt);
+                if (coupled)
+                {
+                    totalCost += Actuators.StepTransition(ref actState, in action, in costInput.actuators,
+                        in current, in u, in prevU, in dynamics, in costInput, in cfg, j, stepTime, stepDt, hasEnemy,
+                        out current, out var applied);
+                    candidates[offset + j] = applied;
+                    prevU = applied;
+                }
+                else
+                {
+                    candidates[offset + j] = u;
+                    totalCost += Cost.Evaluate(current, u, prevU, costInput, cfg, j, stepTime);
+                    current = Model.Step(current, u, cfg, dynamics, stepDt);
+                    prevU = u;
+                }
                 stepTime += stepDt;
-                prevU = u;
             }
 
+            if (coupled)
+            {
+                action.step0Mask = Actuators.PackStep0Mask(in actState, in costInput.actuators);
+                candidateActions[candidateIndex] = action;
+            }
             costs[candidateIndex] = totalCost;
         }
 
-        private Control ComputeProposalStep(int candidateIndex, float stepDt, float brakeThrust, float brakeStrafe,
+        private Control ComputeProposalStep(int candidateIndex, int step, float stepDt, State current,
+            float brakeThrust, float brakeStrafe, bool blockedBehindRock,
             ref float yaw, ref float yawRate, float maxRate, float torqueScale, float angDrag)
         {
             if (candidateIndex == 1)
@@ -198,6 +243,27 @@ namespace AI.Navigation.MPC
                 };
             }
 
+            if (blockedBehindRock)
+            {
+                var side = candidateIndex == 3 ? -1f : 1f;
+                var sin = math.sin(current.yaw);
+                var cos = math.cos(current.yaw);
+                var right = new float2(cos, sin);
+                var latVel = math.dot(current.vel, right);
+                // Peek out past the rock rim for the first ~0.8s, then brake smoothly on the rim while keeping nose on target.
+                var strafeCmd = step < 7 ? side : math.clamp(-latVel * 0.16f, -1f, 1f);
+                var toEnemy = costInput.enemyPos - current.pos;
+                var aimYaw = math.lengthsq(toEnemy) > 1e-4f ? math.atan2(-toEnemy.x, toEnemy.y) : current.yaw;
+                var yawCmd = AimServo.YawTorque(current.yaw, current.yawRate, aimYaw, 0f, in dynamics,
+                    cfg.aimServoAccelFraction, cfg.aimServoTau, cfg.aimServoKp);
+                return new Control
+                {
+                    thrust = 0f,
+                    strafe = strafeCmd,
+                    yawTorque = yawCmd,
+                };
+            }
+
             return new Control
             {
                 thrust = 0.5f,
@@ -216,6 +282,22 @@ namespace AI.Navigation.MPC
                 case 3: return new Control { thrust = -0.5f, strafe = -1f, yawTorque = 0f };
                 default: return new Control { thrust = -0.5f, strafe = 1f, yawTorque = 0f };
             }
+        }
+
+        private Control ComputeContactInterceptControl(State s, int step, float stepTime)
+        {
+            var ctx = Cost.EvalContext.Create(s, costInput, cfg, step, stepTime);
+            var toEnemy = ctx.enemyPos + ctx.enemyVel * 0.35f - s.pos;
+            var desiredYaw = math.lengthsq(toEnemy) > 1e-4f ? math.atan2(-toEnemy.x, toEnemy.y) : s.yaw;
+            var yawTorque = AimServo.YawTorque(s.yaw, s.yawRate, desiredYaw, 0f, in dynamics,
+                cfg.aimServoAccelFraction, cfg.aimServoTau, cfg.aimServoKp);
+            var align = math.cos(Cost.WrapRadians(desiredYaw - s.yaw));
+            return new Control
+            {
+                thrust = align > 0.7f ? 1f : 0f,
+                strafe = 0f,
+                yawTorque = yawTorque,
+            };
         }
 
         private Control ComputeAutopilotControl(State s, int step, float stepTime)
@@ -256,7 +338,8 @@ namespace AI.Navigation.MPC
                 if (dist > 1e-3f)
                 {
                     var dir = toEnemy / dist;
-                    var radialErr = dist - cfg.squadRingRadius;
+                    var ringR = Cost.EffectiveSquadRingRadius(in cfg, in costInput.actuators);
+                    var radialErr = dist - ringR;
                     var brakeAccel = math.max(dynamics.minStrafeAcc / mass, 1f);
                     var speed = math.min(math.sqrt(2f * brakeAccel * math.abs(radialErr)), maxSpeed);
                     vDes = ctx.enemyVel + dir * (math.sign(radialErr) * speed);

@@ -27,6 +27,8 @@ namespace AI.Gunnery
         private float lastBoostCooldown;
 
         public float Progress { get; private set; }
+        /// <summary>Continuous [0..1] fire-control tracking confidence fed to the coupled MPC (1 when earned accuracy is disabled).</summary>
+        public float FireConfidence => settings.startingError <= 0f ? 1f : Mathf.Lerp(0.35f, 1f, Progress);
 
         public EarnedAccuracy(AimSettings settings, SeedScope scope)
         {
@@ -67,6 +69,8 @@ namespace AI.Gunnery
             var inRange = settings.range <= 0f || dist <= settings.range;
             if (inCone && inRange && lineOfSight)
                 Progress = Mathf.Clamp01(Progress + dt / settings.timeToTighten);
+            else if (settings.smoothFireControl && dt > 0f)
+                Progress = Mathf.Clamp01(Progress - dt / (lineOfSight ? 1.8f : 0.45f));
 
             error.Step(dt, ErrorCorrelationTime);
             return settings.startingError * (1f - Progress) * error.Value;
@@ -92,6 +96,15 @@ namespace AI.Gunnery
             var threshold = settings.jinkThreshold;
             if (threshold <= 0f) return;
             var lateral = Mathf.Abs(accel.x * losHat.y - accel.y * losHat.x);
+            if (settings.smoothFireControl)
+            {
+                if (dt > 0f && lateral > 0.35f * threshold)
+                {
+                    var excess = (lateral - 0.35f * threshold) / threshold;
+                    Progress = Mathf.Clamp01(Progress - excess * dt * 1.1f);
+                }
+                return;
+            }
             if (jinkArmed && lateral > threshold)
             {
                 jinkArmed = false;
@@ -103,7 +116,8 @@ namespace AI.Gunnery
         private void ObserveBoost(in EnemyTarget sighted)
         {
             if (!settings.resetOnBoost || !sighted.id.IsValid) return;
-            if (sighted.boostCooldownRemaining > lastBoostCooldown + BoostCooldownJump) Progress = 0f;
+            if (sighted.boostCooldownRemaining > lastBoostCooldown + BoostCooldownJump)
+                Progress = settings.smoothFireControl ? Progress * 0.35f : 0f;
             lastBoostCooldown = sighted.boostCooldownRemaining;
         }
 
@@ -111,7 +125,7 @@ namespace AI.Gunnery
         {
             if (!settings.resetOnLostLineOfSight) return true;
             var clear = TargetingMath.HasLineOfSight(in self, GamePlane.PlanePointToWorld(targetPos));
-            if (!clear && hadLineOfSight) Progress = 0f;
+            if (!clear && hadLineOfSight && !settings.smoothFireControl) Progress = 0f;
             hadLineOfSight = clear;
             return clear;
         }

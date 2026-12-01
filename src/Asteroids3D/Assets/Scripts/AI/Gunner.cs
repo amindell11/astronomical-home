@@ -35,6 +35,7 @@ namespace AI
         /// <summary>The primary weapon's intercept point (world space), for diagnostics/gizmos.</summary>
         internal Vector3 Target { get; private set; }
         public bool HasTarget => hasTarget;
+        public float FireConfidence => perception?.FireConfidence ?? 1f;
 
         private void ClearTarget() => Target = Vector3.zero;
 
@@ -77,8 +78,10 @@ namespace AI
                 var engage = slot == WeaponSlot.Primary ? engagePrimary : engageSecondary;
                 var aim = AimPointFor(slot);
                 var sight = weapons.Sight(slot);
+                var spec = weapons.DescribeActuator(slot);
+                var rearDrop = spec.dropsHazard != 0 && spec.projectileSpeed <= 0f;
                 var held = engage && hasTarget && sight != null
-                    && !FriendlyInFiringLane(sight.FirePoint, aim) && sight.Evaluate(aim);
+                    && (rearDrop || !FriendlyInFiringLane(sight.FirePoint, aim)) && sight.Evaluate(aim);
                 if (slot == WeaponSlot.Primary) FireSlot(slot, held, aim, ref prevPrimaryHeld);
                 else FireSlot(slot, held, aim, ref prevSecondaryHeld);
             }

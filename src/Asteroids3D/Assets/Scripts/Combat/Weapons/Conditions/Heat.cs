@@ -54,6 +54,8 @@ namespace Combat.Weapons.Conditions
         public bool Overheated { get; private set; }
 
         private float CoolingRate => mods.Apply(WeaponModField.Cooling, coolingRate);
+        internal float EffectiveCoolingRate => CoolingRate * (weapon ? weapon.RecoveryScale : 1f);
+        internal float CoolDownDelay => coolDownDelay;
 
         private void Update() => Tick(Time.deltaTime * weapon.RecoveryScale);
 

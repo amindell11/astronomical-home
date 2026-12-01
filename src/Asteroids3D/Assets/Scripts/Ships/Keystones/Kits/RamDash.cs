@@ -1,4 +1,5 @@
 using System;
+using AI.Navigation.MPC;
 using Asteroids;
 using Balance;
 using Damage;
@@ -159,6 +160,47 @@ namespace Ships.Keystones.Kits
                 context.SelfMaxSpeed * surgeSpeedScale * window);
             toward = atLaunch / reach;
             return gap <= Vector2.Dot(context.Self.Forward, toward) * travel - Vector2.Dot(context.Target.vel, toward) * window;
+        }
+
+        public override ActuatorSpec DescribeActuator()
+        {
+            var mass = Host.Body ? Host.Body.mass / Mathf.Max(MassScale, 0.1f) : 100f;
+            var launchSpeed = Impulse / Mathf.Max(mass, 1f);
+            var physicsReach = Mathf.Max(10f, launchSpeed * window + 0.5f * surgeAcceleration * window * window + Host.Radius * 2f);
+            var brakeLeft = Braking
+                ? (brakeStepsLeft > 0 ? brakeStepsLeft * Time.fixedDeltaTime : brake)
+                : 0f;
+            return new ActuatorSpec
+            {
+                role = ActuatorRole.Keystone,
+                active = 1,
+                canTriggerNow = Ready ? (byte)1 : (byte)0,
+                isChargingNow = Braking ? (byte)1 : (byte)0,
+                isActiveNow = RamLive ? (byte)1 : (byte)0,
+                needsLos = 1,
+                breaksConcealment = 1,
+                seeksContact = 1,
+                damage = shipDamage,
+                maxRange = physicsReach,
+                halfConeRad = sightAngle * Mathf.Deg2Rad,
+                chargeTime = brake,
+                chargeRemaining = brakeLeft,
+                activeTime = window,
+                activeRemaining = RamLive ? Mathf.Max(0f, window - SinceLaunch) : 0f,
+                chargeThrustScale = 0f,
+                activeThrustScale = 1f,
+                activeSpeedScale = surgeSpeedScale,
+                activeManeuverabilityScale = 1f,
+                activeShotDamageScale = 1f,
+                exposureScale = 0.25f,
+                launchImpulse = Impulse,
+                surgeAcceleration = surgeAcceleration,
+                launchDir = RamLive ? new Unity.Mathematics.float2(launchDirection.x, launchDirection.y) : default,
+                resourceStress = CooldownPct,
+                stressPerUse = 1f,
+                recoveryPerSec = Cooldown > 0f ? 1f / Cooldown : 0.2f,
+                cooldownRemaining = CooldownRemaining,
+            };
         }
 
         public override void OnContact(in KeystoneContact contact)

@@ -19,6 +19,7 @@ namespace AI.Gunnery
         private double lastTime;
 
         internal EarnedAccuracy Earned { get; }
+        public float FireConfidence => Earned.FireConfidence;
 
         public AimPerception(AimSettings settings, SeedScope scope)
         {

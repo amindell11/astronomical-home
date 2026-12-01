@@ -12,13 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4958b8fdb8bc4325b4d0c417f64c67ab, type: 3}
   m_Name: AimSettings_Minion
   m_EditorClassIdentifier: 
-  reactionDelay: 0.6
-  wanderSize: 14
+  reactionDelay: 0.42
+  wanderSize: 6.5
   wanderCorrelationTime: 0.5
-  startingError: 30
-  timeToTighten: 10
+  startingError: 14
+  timeToTighten: 4.5
   cone: 30
   range: 25
   jinkThreshold: 5
   resetOnBoost: 1
   resetOnLostLineOfSight: 1
+  smoothFireControl: 1

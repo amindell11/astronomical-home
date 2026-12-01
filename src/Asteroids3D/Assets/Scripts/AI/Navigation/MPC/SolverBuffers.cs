@@ -1,4 +1,5 @@
 using Movement;
+using Ships.Registry;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
@@ -22,8 +23,10 @@ namespace AI.Navigation.MPC
         private NativeArray<Control> warmStart;
         private NativeArray<Control> candidates;
         private NativeArray<float> costs;
+        private NativeArray<CandidateAction> candidateActions;
         private NativeArray<Control> result;
         private NativeArray<float> resultCost;
+        private NativeArray<CandidateAction> resultAction;
         private NativeArray<ObstacleData> obstacles;
         private NativeArray<ObstacleData> coverAsteroids;
         private int coverAsteroidCount;
@@ -51,6 +54,8 @@ namespace AI.Navigation.MPC
         public int LastSampleCount { get; private set; }
         public int LastHorizon { get; private set; }
         public SolveTelemetry LastTelemetry { get; private set; }
+        public CandidateAction LastWinningAction { get; private set; }
+        public bool LastActuatorControlled { get; private set; }
 
         public float Solve(State initialState, Control[] sequence,
             Config cfg, Dynamics dynamics,
@@ -61,7 +66,8 @@ namespace AI.Navigation.MPC
             in ReferentSnapshot referent1, in ReferentSnapshot referent2, in ReferentSnapshot referent3,
             int samples, float noiseStd, int noiseKnots, Control lastControl,
             float eliteFraction = 0.1f, SquadPlanScan squadScan = default, float hurtFraction = 0f,
-            int sampleCapacity = 0)
+            int sampleCapacity = 0, ActuatorPack actuators = default, CandidateAction warmStartAction = default,
+            ShipId enemyAnchorId = default)
         {
             var horizon = cfg.horizon;
             EnsureBuffers(horizon, math.max(samples, sampleCapacity));
@@ -71,7 +77,7 @@ namespace AI.Navigation.MPC
             for (var i = 0; i < horizon; i++)
                 warmStart[i] = sequence[i];
 
-            ConvertObstacles(scan, useObstacles, multiSphereObstacles, initialState.pos);
+            ConvertObstacles(scan, useObstacles, multiSphereObstacles, initialState.pos, enemyAnchorId, enemyPos);
             CopySquadPlans(in squadScan, in cfg);
 
             var hasEnemyRollout = !math.isnan(enemyYaw) && enemyDynamics.mass > 0f;
@@ -94,8 +100,9 @@ namespace AI.Navigation.MPC
                 var enemyControl = new Control { thrust = estimatedThrust, strafe = estimatedStrafe };
                 for (var i = 0; i < horizon; i++)
                 {
-                    enemyState = Model.Step(enemyState, enemyControl, cfg, enemyDynamics, cfg.StepDt(i));
+                    // Store step-start pose at t_i so enemyStates[0] aligns with initialState at t = 0.
                     enemyStates[i] = enemyState;
+                    enemyState = Model.Step(enemyState, enemyControl, cfg, enemyDynamics, cfg.StepDt(i));
                 }
                 enemyStateCount = horizon;
             }
@@ -130,6 +137,7 @@ namespace AI.Navigation.MPC
                 hurtFraction = math.saturate(hurtFraction),
                 coverAsteroids = coverAsteroids,
                 coverAsteroidCount = coverAsteroidCount,
+                actuators = actuators,
             };
 
             // Per-ship stream, solve counter, and quantized position hash decorrelate ships/solves/poses while keeping the noise replayable across physically-identical states (raw float bits would make one ulp of pose noise pick a different stream).
@@ -158,11 +166,14 @@ namespace AI.Navigation.MPC
             }
 
             // Fused generate + rollout evaluation in one Burst dispatch (inner batch 1 measured 51% better worst-frame than 8).
+            var useCoupled = cfg.wActuatorPayoff > 0f && actuators.AnyActive;
             new SolveCandidatesJob
             {
                 warmStart = warmStart,
                 candidates = candidates,
                 costs = costs,
+                candidateActions = candidateActions,
+                warmStartAction = warmStartAction,
                 costInput = costInput,
                 initialState = initialState,
                 cfg = cfg,
@@ -185,9 +196,90 @@ namespace AI.Navigation.MPC
                 cfg = cfg,
                 dynamics = dynamics,
                 lastControl = lastControl,
+                candidateActions = resultAction,
+                useCoupledActuators = useCoupled,
             };
 
-            return IncumbentElite(sequence, horizon, samples, eliteFraction, evaluator, useProposals, cfg.collisionPenalty);
+            var winCost = IncumbentElite(sequence, horizon, samples, eliteFraction, evaluator, useProposals, cfg.collisionPenalty, useCoupled);
+            if (useCoupled && !math.isnan(enemyYaw))
+                winCost = RefineDiscreteAction(sequence, horizon, evaluator, in actuators, winCost);
+            return winCost;
+        }
+
+        // Pure head-to-head counterfactual comparison on the winning flight tape: eliminates flight-noise
+        // bias on discrete keystone, secondary drop, stealth-hold, and charge decisions.
+        private float RefineDiscreteAction(Control[] sequence, int horizon, EvaluateCandidatesJob evaluator,
+            in ActuatorPack pack, float currentCost)
+        {
+            var bestAction = LastWinningAction;
+            var bestCost = currentCost;
+            var primaryIsCharge = pack.primary.active != 0 && pack.primary.chargeTime > 0f;
+            var stealthKit = pack.keystone.active != 0 && pack.keystone.exposureScale < 0.05f;
+            var currentlyConcealed = stealthKit && pack.keystone.isActiveNow != 0;
+
+            void TryAction(CandidateAction trial)
+            {
+                for (var j = 0; j < horizon; j++)
+                    result[j] = sequence[j];
+                resultAction[0] = trial;
+                Evaluate(evaluator, result, resultCost, 1);
+                if (resultCost[0] < bestCost)
+                {
+                    bestCost = resultCost[0];
+                    bestAction = resultAction[0];
+                }
+            }
+
+            // 1. Clean baseline with no one-shot trigger on the winning flight tape.
+            var baseline = new CandidateAction
+            {
+                primaryFire = (byte)(pack.primary.active != 0 && !primaryIsCharge && !currentlyConcealed ? 1 : 0),
+                primaryStep = 0,
+            };
+            TryAction(baseline);
+
+            if (currentlyConcealed && pack.primary.active != 0 && !primaryIsCharge)
+            {
+                var breakCloak = baseline;
+                breakCloak.primaryFire = 1;
+                TryAction(breakCloak);
+            }
+
+            // 2. If a charge weapon is ready or charging, test starting/continuing vs aborting cleanly.
+            if (primaryIsCharge && (pack.primary.canTriggerNow != 0 || pack.primary.isChargingNow != 0))
+            {
+                var chargeNow = baseline;
+                chargeNow.primaryFire = 1;
+                chargeNow.primaryStep = 0;
+                TryAction(chargeNow);
+            }
+
+            // 3. Ready keystone counterfactual: commit at step 0 vs hold on the same flight tape.
+            if (pack.keystone.active != 0 && pack.keystone.canTriggerNow != 0)
+            {
+                var commitKey = baseline;
+                commitKey.keystoneFire = 1;
+                commitKey.keystoneStep = 0;
+                TryAction(commitKey);
+                if (stealthKit && pack.primary.active != 0 && !primaryIsCharge)
+                {
+                    commitKey.primaryFire = 0;
+                    TryAction(commitKey);
+                }
+            }
+
+            // 4. Ready secondary counterfactual: trigger at step 0 vs hold on the winning action.
+            if (pack.secondary.active != 0 && pack.secondary.canTriggerNow != 0)
+            {
+                var commitSec = bestAction;
+                commitSec.secondaryFire = 1;
+                commitSec.secondaryStep = 0;
+                commitSec.step0Mask = 0;
+                TryAction(commitSec);
+            }
+
+            LastWinningAction = bestAction;
+            return bestCost;
         }
 
         private static void Evaluate(EvaluateCandidatesJob evaluator,
@@ -206,8 +298,9 @@ namespace AI.Navigation.MPC
 
         // Every contender is scored, so the emitted winner is returned with its own cost.
         private float IncumbentElite(Control[] sequence, int horizon, int samples, float eliteFraction,
-            EvaluateCandidatesJob evaluator, bool useProposals, float collisionPenalty)
+            EvaluateCandidatesJob evaluator, bool useProposals, float collisionPenalty, bool useCoupled)
         {
+            LastActuatorControlled = useCoupled;
             var incumbentCost = costs[0];
             var eliteCount = math.max(1, (int)(samples * math.clamp(eliteFraction, 0.01f, 0.5f)));
             var costThreshold = FindKthSmallest(costs, samples, eliteCount);
@@ -246,6 +339,7 @@ namespace AI.Navigation.MPC
                 lastCollisionFraction = samples > 0 ? collidingCount / (float)samples : 0f;
                 for (var j = 0; j < horizon; j++)
                     sequence[j] = candidates[j];
+                LastWinningAction = useCoupled ? candidateActions[0] : default;
                 RecordTelemetry(SolveWinnerKind.Incumbent, 0, 0, collidingCount,
                     incumbentCost, incumbentCost, costThreshold, incumbentCost, sequence[0]);
                 return incumbentCost;
@@ -265,11 +359,14 @@ namespace AI.Navigation.MPC
                 };
             }
 
+            if (useCoupled)
+                resultAction[0] = candidateActions[bestIndex];
             Evaluate(evaluator, result, resultCost, 1);
             if (resultCost[0] < costs[bestIndex])
             {
                 for (var j = 0; j < horizon; j++)
                     sequence[j] = result[j];
+                LastWinningAction = useCoupled ? resultAction[0] : default;
                 RecordTelemetry(SolveWinnerKind.EliteMean, -1, counted, collidingCount,
                     incumbentCost, costs[bestIndex], costThreshold, resultCost[0], sequence[0]);
                 return resultCost[0];
@@ -278,6 +375,7 @@ namespace AI.Navigation.MPC
             var bestOffset = bestIndex * horizon;
             for (var j = 0; j < horizon; j++)
                 sequence[j] = candidates[bestOffset + j];
+            LastWinningAction = useCoupled ? candidateActions[bestIndex] : default;
             var kind = useProposals && bestIndex <= GenerateCandidatesJob.ProposalCount
                 ? SolveWinnerKind.Proposal
                 : SolveWinnerKind.Sample;
@@ -418,7 +516,7 @@ namespace AI.Navigation.MPC
         }
 
         internal void ConvertObstacles(AI.Scanning.ObstacleScan scan, bool useObstacles,
-            bool multiSphereObstacles, float2 shipPos)
+            bool multiSphereObstacles, float2 shipPos, ShipId enemyAnchorId = default, float2 enemyPos = default)
         {
             if (!allocated)
             {
@@ -428,6 +526,7 @@ namespace AI.Navigation.MPC
             }
 
             var rawCount = (scan.count > 0 && useObstacles) ? scan.count : 0;
+            var hasAnchorId = enemyAnchorId.IsValid;
 
             // Admit each rock atomically (all lobes or none) so the buffer never holds a partial obstacle.
             var written = 0;
@@ -453,14 +552,19 @@ namespace AI.Navigation.MPC
                 else
                 {
                     if (written + 1 > obstacles.Length) break;
+                    var obsPos = new float2(obs.position.x, obs.position.y);
+                    var isEnemyAnchor = !obs.isAsteroid && !obs.isFriendly && (hasAnchorId
+                        ? obs.shipId == enemyAnchorId
+                        : math.distancesq(obsPos, enemyPos) < 4f);
                     // True obstacle radius — the ship footprint lives in the cost evaluation (bank-narrowed hull), not the world geometry.
                     obstacles[written++] = new ObstacleData
                     {
-                        position = new float2(obs.position.x, obs.position.y),
+                        position = obsPos,
                         radius = obs.radius,
                         velocity = new float2(obs.velocity.x, obs.velocity.y),
                         isFriendly = obs.isFriendly ? (byte)1 : (byte)0,
                         isAsteroid = obs.isAsteroid ? (byte)1 : (byte)0,
+                        isEnemyAnchor = isEnemyAnchor ? (byte)1 : (byte)0,
                     };
                 }
             }
@@ -524,6 +628,7 @@ namespace AI.Navigation.MPC
             warmStart = new NativeArray<Control>(horizon, Allocator.Persistent);
             candidates = new NativeArray<Control>(samples * horizon, Allocator.Persistent);
             costs = new NativeArray<float>(samples, Allocator.Persistent);
+            candidateActions = new NativeArray<CandidateAction>(samples, Allocator.Persistent);
             // 96 (not 64): multi-sphere expansion turns each elongated rock into up to 3 rows, so a full nearest-N scan needs headroom above the raw obstacle count.
             obstacles = new NativeArray<ObstacleData>(96, Allocator.Persistent);
             coverAsteroids = new NativeArray<ObstacleData>(CoverAsteroidCapacity, Allocator.Persistent);
@@ -531,6 +636,7 @@ namespace AI.Navigation.MPC
             squadPlans = new NativeArray<float2>(Scout.MaxSquadMates * Scout.MaxSquadHorizon, Allocator.Persistent);
             result = new NativeArray<Control>(horizon, Allocator.Persistent);
             resultCost = new NativeArray<float>(1, Allocator.Persistent);
+            resultAction = new NativeArray<CandidateAction>(1, Allocator.Persistent);
             allocated = true;
         }
 
@@ -540,12 +646,14 @@ namespace AI.Navigation.MPC
             warmStart.Dispose();
             candidates.Dispose();
             costs.Dispose();
+            candidateActions.Dispose();
             obstacles.Dispose();
             coverAsteroids.Dispose();
             enemyStates.Dispose();
             squadPlans.Dispose();
             result.Dispose();
             resultCost.Dispose();
+            resultAction.Dispose();
             allocated = false;
         }
     }

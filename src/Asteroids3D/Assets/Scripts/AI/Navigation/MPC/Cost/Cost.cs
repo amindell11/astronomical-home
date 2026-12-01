@@ -198,25 +198,32 @@ namespace AI.Navigation.MPC
         }
 
         public static float Evaluate(State s, Control u, Control prevU,
-            CostInput input, Config cfg, int step = 0, float stepTime = -1f)
+            CostInput input, Config cfg, int step = 0, float stepTime = -1f,
+            float exposureScale = 1f, float primaryStress = -1f, int primaryAmmo = -1,
+            bool primaryOverheated = false, bool concealed = false, bool exemptEnemyCollision = false)
         {
             var resolvedTime = stepTime < 0f ? step * cfg.dt : stepTime;
             var ctx = EvalContext.Create(s, input, cfg, step, resolvedTime);
             var profileScale = BankProfileScale(u.strafe, cfg);
 
-            ObstacleCosts(s, input, cfg, profileScale, ctx.fieldScale, out var collisionCost, out var obstacleCost, resolvedTime);
+            ObstacleCosts(s, input, cfg, profileScale, ctx.fieldScale, out var collisionCost, out var obstacleCost,
+                resolvedTime, exemptEnemyCollision && ctx.hasEnemy);
             var hullRadius = cfg.shipRadius * profileScale + cfg.collisionSafetyMargin;
             var wingmanCost = WingmanCost(s, input, cfg, hullRadius, resolvedTime, ctx.enemyPos, ctx.hasEnemy);
-            var squadCost = Squad(s, ctx, input, cfg, step);
+            var squadCost = Squad(s, ctx, input, cfg, step, resolvedTime, exposureScale,
+                primaryStress, primaryAmmo, primaryOverheated, concealed);
 
             // Control effort (a function of u) and the velocity tracker (regulation, not reaching) stay outside the terminal ramp.
+            var laneCost = Lane(s, ctx, cfg);
+            if (ctx.laneWeightScale < 0f && exposureScale < 1f)
+                laneCost *= exposureScale;
             var stateCost = Aim(s, ctx, cfg)
                 + FacingPriorCost(s.yaw, s.vel, cfg)
                 + StateRegularizers(s, input, cfg, obstacleCost)
                 + wingmanCost
                 + squadCost
                 + Pos(s, ctx, cfg)
-                + Lane(s, ctx, cfg);
+                + laneCost;
 
             var perStepCost = ControlCost(u, prevU, cfg)
                 + VelocityTrackCost(s.vel, ctx.velocityRef, cfg.maxSpeedSq) * cfg.wVelTrack * ctx.velTrackScale;

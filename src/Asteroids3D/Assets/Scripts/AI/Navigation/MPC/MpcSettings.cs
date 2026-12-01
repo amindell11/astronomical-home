@@ -193,7 +193,7 @@ namespace AI.Navigation.MPC
         [Tooltip("Gaussian angular half-width in radians of the enemy nose-cone aversion zone when wSquadExpose is active (typical 0.5-0.75 rad).")]
         [Min(0.15f)]
         public float squadExposeWidthRad = 0.6f;
-        [Tooltip("Continuous aim-authority relaxation during high-speed or out-of-ring flank sprints (0 = always turret-aim, 0.7-0.9 = sprinting flankers ease nose into velocity via wFacingPrior and hold fire until settled).")]
+        [Tooltip("Continuous aim-authority relaxation when far off the engagement ring (0 = always turret-aim, 0.7-0.9 = distant ships closing from >6u off the ring ease nose into velocity via wFacingPrior while keeping full aim lock once inside combat range).")]
         [Range(0f, 1f)]
         public float squadSprintAimRelax = 0f;
         [Tooltip("Baseline asteroid cover-affinity weight rewarding positions hugging the sheltered flank or rear rim of nearby asteroids relative to the enemy (0 = open-space fighter, 2-3 = Veil rock-to-rock stalker).")]
@@ -205,6 +205,17 @@ namespace AI.Navigation.MPC
         [Tooltip("Situational cover-affinity boost scaled by the ship's continuous hurt fraction (0 = Bastion never seeks cover when hurt; 2.5-3.5 = wounded Shoal or Veil ships organically peel behind the nearest rock while shields or hull are low).")]
         [Min(0f)]
         public float wSquadCoverWounded = 0f;
+
+        [Header("Coupled Actuators (Hybrid Control-Tape MPC)")]
+        [Tooltip("Weight on coupled weapon, ordnance, and keystone tactical payoff inside MPC rollouts (0 disables and keeps the legacy flight-only solver; typical 2.0-3.0). Raising makes the ship prioritize clear firing windows, cover peek-tuck timing, drift-charging, cloak ambushes, and mine luring over pure formation holding.")]
+        [Min(0f)]
+        public float wActuatorPayoff = 0f;
+        [Tooltip("Baseline hit-probability threshold [0..1] for firing a cool, full-resource weapon (typical 0.08-0.14). Lower permits aggressive opening fire; higher waits for cleaner shots even when cool.")]
+        [Min(0f)]
+        public float actuatorShadowBase = 0.10f;
+        [Tooltip("Convex resource-scarcity threshold ramp [0..1] scaled by resourceStress^2.5 as heat climbs or magazines empty (typical 0.55-0.75). Raising makes hot or low-ammo pilots conserve their last shots and tuck behind cover to cool instead of overheating.")]
+        [Min(0f)]
+        public float actuatorShadowScale = 0.68f;
 
         public int Horizon => Mathf.CeilToInt(horizonSeconds / rolloutDt);
 
@@ -260,6 +271,9 @@ namespace AI.Navigation.MPC
                 wSquadCover = wSquadCover,
                 squadCoverRim = squadCoverRim,
                 wSquadCoverWounded = wSquadCoverWounded,
+                wActuatorPayoff = wActuatorPayoff,
+                actuatorShadowBase = actuatorShadowBase,
+                actuatorShadowScale = actuatorShadowScale,
                 wVelTrack = wVelTrack,
             };
         }

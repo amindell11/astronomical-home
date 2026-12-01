@@ -1,0 +1,832 @@
+using AI.Navigation.Aim;
+using Movement;
+using Unity.Collections;
+using Unity.Mathematics;
+
+namespace AI.Navigation.MPC
+{
+    /// <summary>
+    /// Burst-compatible unified hybrid control-tape actuator transition and payoff model.
+    /// Shared by <see cref="SolveCandidatesJob"/>, <see cref="EvaluateCandidatesJob"/>, and
+    /// <see cref="Mpc"/> winner replay so candidate scoring, counterfactual refinement, and
+    /// published squad trajectories execute identical physics.
+    /// </summary>
+    public static class Actuators
+    {
+        private const float BaselineDps = 50f;
+        private const float DamageNorm = 30f;
+        private const float PursuitTurnRate = 1.15f;
+        private const float PursuitClosingThreshold = 0.35f;
+        private const float MinPursuitSpeedSq = 2.25f;
+
+        public struct RolloutState
+        {
+            public float primaryStress;
+            public float primaryCd;
+            public float primaryCoolDelay;
+            public float primaryCharge;
+            public float primaryRegenTimer;
+            public int primaryAmmo;
+            public byte primaryCharging;
+            public byte primaryOverheated;
+
+            public float secondaryStress;
+            public float secondaryCd;
+            public float secondaryRegenTimer;
+            public int secondaryAmmo;
+
+            public float keystoneCd;
+            public float keystoneCharge;
+            public float keystoneActive;
+            public float2 launchDir;
+            public byte concealed;
+            public byte contactScored;
+
+            public byte droppedHazard;
+            public float2 droppedHazardPos;
+            public float droppedHazardRadius;
+            public float droppedHazardTriggerRadius;
+            public float droppedHazardArming;
+            public float droppedHazardValue;
+            public byte liveHazardMask;
+            public float liveHazardArm0;
+            public float liveHazardArm1;
+            public float liveHazardArm2;
+            public float liveHazardArm3;
+            public byte droppedHazardHit;
+
+            public float2 pursuitPos;
+            public float2 pursuitVel;
+
+            public byte step0PrimaryIntent;
+            public byte step0SecondaryIntent;
+            public byte step0KeystoneIntent;
+            public byte pendingChargeFired;
+        }
+
+        public static RolloutState InitRollout(in ActuatorPack pack, float2 enemyPos, float2 enemyVel)
+        {
+            var primaryCharging = (byte)(pack.primary.active != 0 && pack.primary.isChargingNow != 0 && pack.primary.chargeTime > 0f ? 1 : 0);
+            var keystoneCharge = pack.keystone.active != 0 && pack.keystone.isChargingNow != 0
+                ? math.max(pack.keystone.chargeRemaining, 0.02f)
+                : 0f;
+            var keystoneActive = pack.keystone.active != 0 && pack.keystone.isActiveNow != 0
+                ? math.max(pack.keystone.activeRemaining, 0.02f)
+                : 0f;
+            var concealed = (byte)(keystoneActive > 0f && pack.keystone.exposureScale < 0.05f ? 1 : 0);
+
+            return new RolloutState
+            {
+                primaryStress = math.saturate(pack.primary.resourceStress),
+                primaryCd = math.max(0f, pack.primary.cooldownRemaining),
+                primaryCoolDelay = 0f,
+                primaryCharge = math.saturate(pack.primary.chargeProgress),
+                primaryAmmo = pack.primary.ammoCount > 0 || pack.primary.maxAmmo > 0 ? pack.primary.ammoCount : 1,
+                primaryCharging = primaryCharging,
+                primaryOverheated = pack.primary.overheated,
+                secondaryStress = math.saturate(pack.secondary.resourceStress),
+                secondaryCd = math.max(0f, pack.secondary.cooldownRemaining),
+                secondaryAmmo = pack.secondary.ammoCount > 0 || pack.secondary.maxAmmo > 0 ? pack.secondary.ammoCount : 1,
+                keystoneCd = math.max(0f, pack.keystone.cooldownRemaining),
+                keystoneCharge = keystoneCharge,
+                keystoneActive = keystoneActive,
+                launchDir = pack.keystone.launchDir,
+                concealed = concealed,
+                liveHazardArm0 = pack.hazard0.armingRemaining,
+                liveHazardArm1 = pack.hazard1.armingRemaining,
+                liveHazardArm2 = pack.hazard2.armingRemaining,
+                liveHazardArm3 = pack.hazard3.armingRemaining,
+                pursuitPos = enemyPos,
+                pursuitVel = enemyVel,
+            };
+        }
+
+        public static CandidateAction SampleCandidateAction(int candidateIndex, int horizon,
+            in CandidateAction warmStart, in ActuatorPack pack, bool isIncumbent, bool isProposal,
+            bool isKeystoneCommitProposal, bool isKeystoneHoldProposal, bool isHazardDropProposal,
+            ref Unity.Mathematics.Random rng)
+        {
+            var primaryIsCharge = pack.primary.active != 0 && pack.primary.chargeTime > 0f;
+            var stealthKit = pack.keystone.active != 0 && pack.keystone.exposureScale < 0.05f;
+            var currentlyConcealed = stealthKit && pack.keystone.isActiveNow != 0;
+
+            if (isIncumbent)
+            {
+                var inc = warmStart;
+                if (pack.primary.active != 0 && !primaryIsCharge && !currentlyConcealed)
+                    inc.primaryFire = 1;
+                return inc;
+            }
+
+            if (isKeystoneCommitProposal)
+            {
+                return new CandidateAction
+                {
+                    primaryFire = (byte)(pack.primary.active != 0 && !stealthKit ? 1 : 0),
+                    primaryStep = 0,
+                    keystoneFire = 1,
+                    keystoneStep = 0,
+                };
+            }
+
+            if (isKeystoneHoldProposal)
+            {
+                return new CandidateAction
+                {
+                    primaryFire = (byte)(pack.primary.active != 0 && !currentlyConcealed ? 1 : 0),
+                    primaryStep = 0,
+                    keystoneFire = 0,
+                };
+            }
+
+            if (isHazardDropProposal)
+            {
+                return new CandidateAction
+                {
+                    primaryFire = (byte)(pack.primary.active != 0 && !currentlyConcealed ? 1 : 0),
+                    primaryStep = 0,
+                    secondaryFire = 1,
+                    secondaryStep = 0,
+                };
+            }
+
+            if (isProposal)
+            {
+                return new CandidateAction
+                {
+                    primaryFire = (byte)(pack.primary.active != 0 && !currentlyConcealed ? 1 : 0),
+                    primaryStep = 0,
+                };
+            }
+
+            var action = default(CandidateAction);
+            var maxDelay = math.max(1, math.min(horizon - 1, 8));
+            var maxKeyDelay = math.max(1, math.min(horizon - 1, 4));
+
+            if (pack.primary.active != 0)
+            {
+                if (primaryIsCharge)
+                {
+                    var roll = rng.NextFloat();
+                    if (roll < 0.35f)
+                    {
+                        action.primaryFire = 1;
+                        action.primaryStep = 0;
+                    }
+                    else if (roll < 0.80f)
+                    {
+                        action.primaryFire = 1;
+                        action.primaryStep = (byte)rng.NextInt(1, maxDelay + 1);
+                    }
+                }
+                else
+                {
+                    // Instant-fire guns stay authorized unless actively concealed and sampling stealth hold-fire.
+                    action.primaryFire = currentlyConcealed && rng.NextFloat() < 0.50f ? (byte)0 : (byte)1;
+                    action.primaryStep = 0;
+                }
+            }
+
+            if (pack.secondary.active != 0 && pack.secondary.canTriggerNow != 0 && rng.NextFloat() < 0.35f)
+            {
+                action.secondaryFire = 1;
+                action.secondaryStep = rng.NextFloat() < 0.50f ? (byte)0 : (byte)rng.NextInt(1, maxKeyDelay + 1);
+            }
+
+            if (pack.keystone.active != 0 && pack.keystone.canTriggerNow != 0 && rng.NextFloat() < 0.32f)
+            {
+                action.keystoneFire = 1;
+                action.keystoneStep = rng.NextFloat() < 0.55f ? (byte)0 : (byte)rng.NextInt(1, maxKeyDelay + 1);
+                if (stealthKit && action.keystoneStep == 0)
+                    action.primaryFire = 0;
+            }
+
+            return action;
+        }
+
+        /// <summary>
+        /// Executes one coupled rollout step: advances actuator phases and resource dynamics, scores
+        /// actuator payoffs + incoming threat + standard stage costs, and integrates the next state.
+        /// </summary>
+        public static float StepTransition(ref RolloutState rs, in CandidateAction action, in ActuatorPack pack,
+            in State current, in Control rawControl, in Control prevU, in Dynamics baseDynamics,
+            in CostInput input, in Config cfg, int step, float stepTime, float stepDt, bool hasEnemy,
+            out State nextState, out Control appliedControl)
+        {
+            appliedControl = rawControl;
+            var stepDynamics = baseDynamics;
+            var velDelta = float2.zero;
+            var exposureScale = 1f;
+            var exemptEnemyCollision = false;
+
+            var costDelta = 0f;
+            var firingPrimaryThisStep = false;
+            var firingSecondaryThisStep = false;
+            var tRamp = cfg.horizon > 1 ? step / (float)(cfg.horizon - 1) : 0f;
+            var stepRamp = 1f + math.pow(tRamp, cfg.terminalCurve) * math.max(0f, cfg.terminalMultiplier);
+            var midRamp = 1f + 0.5f * math.max(0f, cfg.terminalMultiplier);
+            // Floor at midRamp so early shots never procrastinate; ride stepRamp late so peeking matches ramped cover/expose.
+            var payoffScale = cfg.wActuatorPayoff * math.max(midRamp, stepRamp);
+
+            var nose = new float2(-math.sin(current.yaw), math.cos(current.yaw));
+            var ePos = rs.pursuitPos;
+            var eVel = rs.pursuitVel;
+            var enemyYaw = hasEnemy ? input.enemyYaw + input.enemyYawRate * stepTime : float.NaN;
+            if (hasEnemy && input.enemyStates.IsCreated && step < input.enemyStateCount)
+                enemyYaw = input.enemyStates[step].yaw;
+
+            // 1. Advance timers on subsequent steps.
+            if (step > 0)
+            {
+                rs.primaryCd = math.max(0f, rs.primaryCd - stepDt);
+                rs.secondaryCd = math.max(0f, rs.secondaryCd - stepDt);
+                rs.keystoneCd = math.max(0f, rs.keystoneCd - stepDt);
+                if (rs.primaryCoolDelay > 0f)
+                    rs.primaryCoolDelay = math.max(0f, rs.primaryCoolDelay - stepDt);
+
+                // Magazine reload completes when cooldown hits 0 at 0 ammo.
+                if (pack.primary.resourceKind == ResourceKind.Magazine && rs.primaryAmmo <= 0 && rs.primaryCd <= 0f)
+                {
+                    rs.primaryAmmo = math.max(1, pack.primary.maxAmmo);
+                    rs.primaryStress = 0f;
+                }
+                if (pack.secondary.resourceKind == ResourceKind.Magazine && rs.secondaryAmmo <= 0 && rs.secondaryCd <= 0f)
+                {
+                    rs.secondaryAmmo = math.max(1, pack.secondary.maxAmmo);
+                    rs.secondaryStress = 0f;
+                }
+
+                // Per-round regeneration adds 1 round per reloadTime.
+                if (pack.primary.resourceKind == ResourceKind.PerRound && pack.primary.reloadTime > 0f
+                    && rs.primaryAmmo < pack.primary.maxAmmo)
+                {
+                    rs.primaryRegenTimer += stepDt;
+                    while (rs.primaryRegenTimer >= pack.primary.reloadTime && rs.primaryAmmo < pack.primary.maxAmmo)
+                    {
+                        rs.primaryRegenTimer -= pack.primary.reloadTime;
+                        rs.primaryAmmo++;
+                        rs.primaryStress = 1f - rs.primaryAmmo / (float)math.max(1, pack.primary.maxAmmo);
+                    }
+                }
+                if (pack.secondary.resourceKind == ResourceKind.PerRound && pack.secondary.reloadTime > 0f
+                    && rs.secondaryAmmo < pack.secondary.maxAmmo)
+                {
+                    rs.secondaryRegenTimer += stepDt;
+                    while (rs.secondaryRegenTimer >= pack.secondary.reloadTime && rs.secondaryAmmo < pack.secondary.maxAmmo)
+                    {
+                        rs.secondaryRegenTimer -= pack.secondary.reloadTime;
+                        rs.secondaryAmmo++;
+                        rs.secondaryStress = 1f - rs.secondaryAmmo / (float)math.max(1, pack.secondary.maxAmmo);
+                    }
+                }
+
+                if (rs.keystoneActive > 0f)
+                {
+                    rs.keystoneActive = math.max(0f, rs.keystoneActive - stepDt);
+                    if (rs.keystoneActive <= 0f) rs.concealed = 0;
+                }
+
+                if (rs.droppedHazard != 0 && rs.droppedHazardArming > 0f)
+                    rs.droppedHazardArming = math.max(0f, rs.droppedHazardArming - stepDt);
+                if (rs.liveHazardArm0 > 0f) rs.liveHazardArm0 = math.max(0f, rs.liveHazardArm0 - stepDt);
+                if (rs.liveHazardArm1 > 0f) rs.liveHazardArm1 = math.max(0f, rs.liveHazardArm1 - stepDt);
+                if (rs.liveHazardArm2 > 0f) rs.liveHazardArm2 = math.max(0f, rs.liveHazardArm2 - stepDt);
+                if (rs.liveHazardArm3 > 0f) rs.liveHazardArm3 = math.max(0f, rs.liveHazardArm3 - stepDt);
+            }
+
+            var enginesCut = rs.primaryCharging != 0 && pack.primary.chargeThrustScale <= 0.01f;
+
+            // 2. Keystone trigger & phase execution (MovementController clears keystone input while engines are cut).
+            if (hasEnemy && pack.keystone.active != 0 && !enginesCut
+                && action.keystoneFire != 0 && step == action.keystoneStep
+                && rs.keystoneCd <= 0f && rs.keystoneActive <= 0f && rs.keystoneCharge <= 0f)
+            {
+                // Cooldown opportunity cost scaled lightly so genuine tactical advantages win cleanly.
+                costDelta += payoffScale * 0.24f;
+                if (pack.keystone.chargeTime > 0f)
+                {
+                    rs.keystoneCharge = pack.keystone.chargeTime;
+                }
+                else
+                {
+                    rs.keystoneActive = math.max(pack.keystone.activeTime, stepDt);
+                    if (pack.keystone.exposureScale < 0.05f) rs.concealed = 1;
+                    if (pack.keystone.launchImpulse > 0f && baseDynamics.mass > 1e-4f)
+                    {
+                        rs.launchDir = nose;
+                        velDelta += rs.launchDir * (pack.keystone.launchImpulse / baseDynamics.mass);
+                    }
+                }
+                rs.keystoneCd = pack.keystone.recoveryPerSec > 1e-4f ? 1f / pack.keystone.recoveryPerSec : 6f;
+                if (step == 0) rs.step0KeystoneIntent = 1;
+            }
+
+            var ramJustLaunched = false;
+            if (rs.keystoneCharge > 0f)
+            {
+                appliedControl.thrust *= pack.keystone.chargeThrustScale;
+                appliedControl.strafe *= pack.keystone.chargeThrustScale;
+                if (pack.keystone.chargeThrustScale <= 0.01f && pack.keystone.seeksContact != 0)
+                {
+                    var frac = math.saturate(stepDt / math.max(rs.keystoneCharge, stepDt));
+                    velDelta -= current.vel * frac;
+                }
+                exposureScale = math.min(exposureScale, pack.keystone.exposureScale);
+                if (pack.keystone.seeksContact != 0) exemptEnemyCollision = true;
+
+                rs.keystoneCharge = math.max(0f, rs.keystoneCharge - stepDt);
+                if (rs.keystoneCharge <= 0f)
+                {
+                    rs.keystoneActive = math.max(pack.keystone.activeTime, stepDt);
+                    ramJustLaunched = true;
+                    if (pack.keystone.exposureScale < 0.05f) rs.concealed = 1;
+                    if (pack.keystone.launchImpulse > 0f && baseDynamics.mass > 1e-4f)
+                    {
+                        rs.launchDir = nose;
+                        velDelta += rs.launchDir * (pack.keystone.launchImpulse / baseDynamics.mass);
+                    }
+                }
+            }
+
+            if (rs.keystoneActive > 0f)
+            {
+                var spdScale = pack.keystone.activeSpeedScale > 0f ? pack.keystone.activeSpeedScale : 1f;
+                var thrScale = pack.keystone.activeThrustScale > 0f ? pack.keystone.activeThrustScale : 1f;
+                var manScale = pack.keystone.activeManeuverabilityScale > 0f ? pack.keystone.activeManeuverabilityScale : 1f;
+                if (spdScale != 1f || thrScale != 1f || manScale != 1f)
+                    stepDynamics = baseDynamics.Scaled(spdScale, thrScale, manScale);
+
+                if (!ramJustLaunched && pack.keystone.surgeAcceleration > 0f)
+                {
+                    var dir = math.lengthsq(rs.launchDir) > 0.25f ? rs.launchDir : nose;
+                    velDelta += dir * (pack.keystone.surgeAcceleration * stepDt);
+                }
+                if (pack.keystone.seeksContact != 0)
+                {
+                    exemptEnemyCollision = true;
+                    // Live AIFlight forces thrust=1 while SeeksContact is true.
+                    appliedControl.thrust = 1f;
+                }
+                exposureScale = math.min(exposureScale, rs.concealed != 0 ? 0f : pack.keystone.exposureScale);
+            }
+            else if (pack.keystone.seeksContact != 0 && rs.contactScored != 0)
+            {
+                // Keep target collision exemption after scoring contact so the post-hit step doesn't pay +10,000.
+                exemptEnemyCollision = true;
+            }
+
+            // Recompute live AimServo yaw using stepDynamics, except during live RamDash (FliesNavigatorHeading).
+            var ramLocksHeading = pack.keystone.seeksContact != 0 && rs.keystoneActive > 0f;
+            if (input.aimReference.live && !ramLocksHeading)
+            {
+                var aimHeading = input.aimReference.heading + input.aimReference.rate * stepTime;
+                appliedControl.yawTorque = AimServo.YawTorque(current.yaw, current.yawRate,
+                    aimHeading, input.aimReference.rate, in stepDynamics,
+                    cfg.aimServoAccelFraction, cfg.aimServoTau, cfg.aimServoKp);
+            }
+
+            var shotDmgScale = rs.keystoneActive > 0f && pack.keystone.activeShotDamageScale > 1f
+                ? pack.keystone.activeShotDamageScale
+                : 1f;
+
+            // 3. Incoming-threat cost (enemy nose cone with clear LOS within 30u): gives Stealth, RamDash brace, Overdrive, and rock cover real survival value.
+            if (hasEnemy && cfg.wActuatorPayoff > 0f && exposureScale > 0f)
+            {
+                var fromEnemy = current.pos - ePos;
+                var distSq = math.lengthsq(fromEnemy);
+                if (distSq > 1f && distSq < 32f * 32f)
+                {
+                    var dist = math.sqrt(distSq);
+                    var rangeW = math.saturate((32f - dist) / 14f);
+                    var enemyFwd = new float2(-math.sin(enemyYaw), math.cos(enemyYaw));
+                    var noseAng = math.acos(math.clamp(math.dot(fromEnemy / dist, enemyFwd), -1f, 1f));
+                    if (noseAng < 1.0f && HasClearLos(current.pos, ePos, input.coverAsteroids, input.coverAsteroidCount, stepTime))
+                    {
+                        var z = noseAng / 0.55f;
+                        costDelta += payoffScale * 0.14f * exposureScale * rangeW * math.exp(-0.5f * z * z);
+                    }
+                }
+            }
+
+            // 4. Primary weapon evaluation.
+            if (hasEnemy && pack.primary.active != 0)
+            {
+                var spec = pack.primary;
+                if (spec.chargeTime > 0f)
+                {
+                    // Live ChargeTime drains any partial charge immediately when trigger is released.
+                    if (rs.primaryCharging != 0 && action.primaryFire == 0)
+                    {
+                        rs.primaryCharging = 0;
+                        rs.primaryCharge = 0f;
+                    }
+                    else if (rs.primaryCharging == 0 && action.primaryFire != 0 && step >= action.primaryStep && rs.primaryCd <= 0f)
+                    {
+                        rs.primaryCharging = 1;
+                        if (step == 0) rs.step0PrimaryIntent = 1;
+                    }
+                    else if (rs.primaryCharging != 0 && step == 0 && action.primaryFire != 0)
+                    {
+                        rs.step0PrimaryIntent = 1;
+                    }
+
+                    if (rs.primaryCharging != 0)
+                    {
+                        firingPrimaryThisStep = true;
+                        appliedControl.thrust *= spec.chargeThrustScale;
+                        appliedControl.strafe *= spec.chargeThrustScale;
+                        rs.primaryCharge += stepDt / math.max(spec.chargeTime, 0.05f);
+                        if (rs.primaryCharge >= 1f)
+                        {
+                            var hitProb = EvaluateHitProbability(in spec, current.pos, current.yaw, ePos, eVel,
+                                pack.targetRadius, in input, step, stepTime, out var losClear);
+                            var margin = hitProb - ShadowPrice(rs.primaryStress, in cfg);
+                            if (losClear && margin > 0f)
+                            {
+                                var burstValue = (spec.damage * shotDmgScale / DamageNorm) * margin;
+                                costDelta -= payoffScale * burstValue * 4.5f;
+                                rs.pendingChargeFired = 1;
+                            }
+                            else
+                            {
+                                costDelta += payoffScale * 1.4f;
+                            }
+                            if (spec.breaksConcealment != 0 && rs.concealed != 0)
+                            {
+                                rs.concealed = 0;
+                                rs.keystoneActive = 0f;
+                            }
+                            rs.primaryCharge = 0f;
+                            rs.primaryCharging = 0;
+                            rs.primaryCd = math.max(spec.cadenceSeconds, 0.5f);
+                            rs.primaryStress = math.saturate(rs.primaryStress + spec.stressPerUse);
+                        }
+                    }
+                }
+                else if (spec.dropsHazard == 0 && action.primaryFire != 0)
+                {
+                    var canShootNow = rs.primaryOverheated == 0
+                        && (spec.resourceKind != ResourceKind.Magazine && spec.resourceKind != ResourceKind.PerRound || rs.primaryAmmo > 0);
+                    var threshold = PrimaryThreshold(in spec, rs.primaryStress, rs.primaryAmmo, rs.concealed != 0, rs.keystoneActive, in cfg);
+
+                    // Step 0 tactical authorization does NOT veto on cooldown (so TurboLasers spin up & Rippers run full cadence).
+                    if (step == 0)
+                    {
+                        if (rs.concealed == 0 || spec.breaksConcealment == 0)
+                        {
+                            // Uncloaked: authorize trigger hold unless a Heat weapon is near overheat on a weak shot.
+                            if (spec.resourceKind != ResourceKind.Heat || rs.primaryStress < 0.72f)
+                            {
+                                rs.step0PrimaryIntent = 1;
+                            }
+                            else
+                            {
+                                var p0 = EvaluateHitProbability(in spec, current.pos, current.yaw, ePos, eVel,
+                                    pack.targetRadius, in input, 0, 0f, out var los0);
+                                if (los0 && p0 > threshold) rs.step0PrimaryIntent = 1;
+                            }
+                        }
+                        else
+                        {
+                            // Concealed: only break cloak on a strong close/clean shot or when cloak is almost done.
+                            var p0 = EvaluateHitProbability(in spec, current.pos, current.yaw, ePos, eVel,
+                                pack.targetRadius, in input, 0, 0f, out var los0);
+                            if (canShootNow && los0 && p0 > threshold) rs.step0PrimaryIntent = 1;
+                        }
+                    }
+
+                    if (canShootNow && rs.primaryCd <= 0.01f)
+                    {
+                        var hitProb = EvaluateHitProbability(in spec, current.pos, current.yaw, ePos, eVel,
+                            pack.targetRadius, in input, step, stepTime, out var losClear);
+                        var margin = hitProb - threshold;
+                        if (losClear && margin > 0f)
+                        {
+                            var cadence = math.max(spec.cadenceSeconds, 0.04f);
+                            var dpsFactor = math.min((spec.damage * shotDmgScale / cadence) / BaselineDps, 2.2f);
+                            var shotsInStep = math.max(1, (int)math.floor(stepDt / cadence + 0.5f));
+                            // Per-step scale matching Cost.Evaluate (which does not multiply stage costs by stepDt).
+                            costDelta -= payoffScale * dpsFactor * margin * 2.4f;
+                            firingPrimaryThisStep = true;
+
+                            if (spec.resourceKind == ResourceKind.Heat)
+                            {
+                                rs.primaryStress = math.saturate(rs.primaryStress + spec.stressPerUse * shotsInStep);
+                                rs.primaryCoolDelay = spec.coolDownDelay;
+                                if (rs.primaryStress >= 0.999f) rs.primaryOverheated = 1;
+                            }
+                            else if (spec.resourceKind == ResourceKind.Magazine || spec.resourceKind == ResourceKind.PerRound)
+                            {
+                                rs.primaryAmmo = math.max(0, rs.primaryAmmo - shotsInStep);
+                                rs.primaryStress = rs.primaryAmmo <= 0 ? 1f : 1f - rs.primaryAmmo / (float)math.max(1, spec.maxAmmo);
+                                if (spec.resourceKind == ResourceKind.Magazine && rs.primaryAmmo <= 0)
+                                    rs.primaryCd = math.max(spec.reloadTime, cadence);
+                            }
+
+                            if (spec.breaksConcealment != 0 && rs.concealed != 0)
+                            {
+                                rs.concealed = 0;
+                                rs.keystoneActive = 0f;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 5. Secondary weapon evaluation (ordnance: IonMines, Grenades, Missiles).
+            if (hasEnemy && pack.secondary.active != 0 && action.secondaryFire != 0)
+            {
+                var spec = pack.secondary;
+                var secHasAmmo = spec.resourceKind != ResourceKind.Magazine && spec.resourceKind != ResourceKind.PerRound || rs.secondaryAmmo > 0;
+                if (spec.dropsHazard != 0)
+                {
+                    if (step == action.secondaryStep && secHasAmmo && rs.secondaryCd <= 0.01f && rs.droppedHazard == 0)
+                    {
+                        var dist = math.distance(current.pos, ePos);
+                        if (dist >= spec.minRange && dist <= spec.maxRange)
+                        {
+                            var dropPos = spec.projectileSpeed > 0f
+                                ? ePos + eVel * math.min(dist / spec.projectileSpeed, 1.2f)
+                                : current.pos - nose * (baseDynamics.shipRadius + spec.hazardDropGap);
+                            var losOk = spec.needsLos == 0 || HasClearLos(current.pos, dropPos, input.coverAsteroids, input.coverAsteroidCount, stepTime);
+                            if (losOk)
+                            {
+                                rs.droppedHazard = 1;
+                                rs.droppedHazardPos = dropPos;
+                                rs.droppedHazardRadius = math.max(spec.hazardRadius, 2f);
+                                rs.droppedHazardTriggerRadius = spec.hazardTriggerRadius > 0f ? spec.hazardTriggerRadius : rs.droppedHazardRadius;
+                                rs.droppedHazardArming = spec.hazardArmTime;
+                                rs.droppedHazardValue = math.max(spec.hazardValue, 25f);
+                                rs.secondaryAmmo = math.max(0, rs.secondaryAmmo - 1);
+                                rs.secondaryStress = rs.secondaryAmmo <= 0 ? 1f : 1f - rs.secondaryAmmo / (float)math.max(1, spec.maxAmmo);
+                                rs.secondaryCd = math.max(spec.cadenceSeconds, 1f);
+                                firingSecondaryThisStep = true;
+                                costDelta += payoffScale * 0.22f;
+                                if (spec.breaksConcealment != 0 && rs.concealed != 0)
+                                {
+                                    rs.concealed = 0;
+                                    rs.keystoneActive = 0f;
+                                }
+                                if (step == 0) rs.step0SecondaryIntent = 1;
+                            }
+                        }
+                    }
+                }
+                else if (step >= action.secondaryStep && secHasAmmo && rs.secondaryCd <= 0.01f)
+                {
+                    var hitProb = EvaluateHitProbability(in spec, current.pos, current.yaw, ePos, eVel,
+                        pack.targetRadius, in input, step, stepTime, out var losClear);
+                    var threshold = SecondaryThreshold(in spec, rs.secondaryAmmo, rs.concealed != 0, rs.keystoneActive, in cfg);
+                    var margin = hitProb - threshold;
+                    if (losClear && margin > 0f)
+                    {
+                        costDelta -= payoffScale * (spec.damage * shotDmgScale / DamageNorm) * margin * 2.2f;
+                        rs.secondaryAmmo = math.max(0, rs.secondaryAmmo - 1);
+                        rs.secondaryStress = rs.secondaryAmmo <= 0 ? 1f : 1f - rs.secondaryAmmo / (float)math.max(1, spec.maxAmmo);
+                        rs.secondaryCd = math.max(spec.cadenceSeconds, 0.35f);
+                        firingSecondaryThisStep = true;
+                        if (spec.breaksConcealment != 0 && rs.concealed != 0)
+                        {
+                            rs.concealed = 0;
+                            rs.keystoneActive = 0f;
+                        }
+                        if (step == 0) rs.step0SecondaryIntent = 1;
+                    }
+                }
+            }
+
+            // 6. Contact keystone strike payoff (e.g. RamDash) with swept segment check and post-hit brake.
+            if (hasEnemy && pack.keystone.active != 0 && pack.keystone.seeksContact != 0 && rs.keystoneActive > 0f && rs.contactScored == 0)
+            {
+                var stepEndPos = current.pos + (current.vel + velDelta) * stepDt;
+                var seg = stepEndPos - current.pos;
+                var segLenSq = math.lengthsq(seg);
+                var segT = segLenSq > 1e-4f ? math.saturate(math.dot(ePos - current.pos, seg) / segLenSq) : 0f;
+                var sweptClosest = current.pos + seg * segT;
+                var contactDist = math.distance(sweptClosest, ePos);
+                var hitDist = baseDynamics.shipRadius + math.max(pack.targetRadius, 1.2f) + 0.8f;
+                if (contactDist <= hitDist)
+                {
+                    var losOk = pack.keystone.needsLos == 0 || HasClearLos(current.pos, ePos, input.coverAsteroids, input.coverAsteroidCount, stepTime);
+                    if (losOk)
+                    {
+                        var burstScale = cfg.wActuatorPayoff * (1f + 0.85f * math.max(0f, cfg.terminalMultiplier));
+                        costDelta -= burstScale * (pack.keystone.damage / DamageNorm) * 6.5f;
+                        rs.contactScored = 1;
+                        rs.keystoneActive = 0f;
+                        // Live RamDash brakes forward momentum on contact.
+                        var dir = math.lengthsq(rs.launchDir) > 0.25f ? rs.launchDir : nose;
+                        var fwdSpeed = math.max(0f, math.dot(current.vel, dir));
+                        velDelta -= dir * (fwdSpeed * 0.65f);
+                    }
+                }
+                else if (contactDist < pack.keystone.maxRange)
+                {
+                    costDelta -= payoffScale * 0.45f * math.saturate(1f - contactDist / math.max(pack.keystone.maxRange, 1f));
+                }
+            }
+
+            // 7. Armed tactical hazard intersection reward (live friendly mines/grenades + virtual dropped hazard).
+            if (hasEnemy)
+            {
+                for (var h = 0; h < pack.hazardCount; h++)
+                {
+                    var bit = (byte)(1 << h);
+                    if ((rs.liveHazardMask & bit) != 0) continue;
+                    var armLeft = h == 0 ? rs.liveHazardArm0 : h == 1 ? rs.liveHazardArm1 : h == 2 ? rs.liveHazardArm2 : rs.liveHazardArm3;
+                    if (armLeft > 0f) continue;
+
+                    var haz = pack.GetHazard(h);
+                    var d = math.distance(ePos, haz.position);
+                    var trigR = haz.triggerRadius > 0f ? haz.triggerRadius : math.max(haz.radius, 2f);
+                    if (d <= trigR)
+                    {
+                        costDelta -= payoffScale * (haz.value / DamageNorm) * 2.6f;
+                        rs.liveHazardMask |= bit;
+                    }
+                    else if (d <= trigR * 2.6f)
+                    {
+                        var prox = math.saturate(1f - (d - trigR) / (trigR * 1.6f));
+                        costDelta -= payoffScale * (haz.value / DamageNorm) * 0.30f * prox * prox;
+                    }
+                }
+
+                if (rs.droppedHazard != 0 && rs.droppedHazardHit == 0 && rs.droppedHazardArming <= 0f)
+                {
+                    var d = math.distance(ePos, rs.droppedHazardPos);
+                    var trigR = rs.droppedHazardTriggerRadius;
+                    if (d <= trigR)
+                    {
+                        costDelta -= payoffScale * (rs.droppedHazardValue / DamageNorm) * 2.6f;
+                        rs.droppedHazardHit = 1;
+                    }
+                    else if (d <= trigR * 2.6f)
+                    {
+                        var prox = math.saturate(1f - (d - trigR) / (trigR * 1.6f));
+                        costDelta -= payoffScale * (rs.droppedHazardValue / DamageNorm) * 0.30f * prox * prox;
+                    }
+                }
+            }
+
+            // 8. Heat recovery when idle and coolDownDelay elapsed (full lockout clears only at 0).
+            if (!firingPrimaryThisStep && pack.primary.resourceKind == ResourceKind.Heat
+                && rs.primaryCoolDelay <= 0f && pack.primary.recoveryPerSec > 0f)
+            {
+                rs.primaryStress = math.max(0f, rs.primaryStress - pack.primary.recoveryPerSec * stepDt);
+                if (rs.primaryStress <= 0.001f) rs.primaryOverheated = 0;
+            }
+
+            // 9. Standard MPC stage cost (with live exposureScale, primaryStress, concealed, and exact target collision exemption).
+            var stageCost = Cost.Evaluate(current, appliedControl, prevU, input, cfg, step, stepTime,
+                exposureScale, rs.primaryStress, rs.primaryAmmo, rs.primaryOverheated != 0,
+                rs.concealed != 0, exemptEnemyCollision);
+
+            // 10. Integrate next state cleanly (single clamp on velocity, position advances by clamped velocity).
+            nextState = Model.Step(current, appliedControl, cfg, stepDynamics, stepDt);
+            if (math.lengthsq(velDelta) > 1e-6f)
+            {
+                var boosted = nextState.vel + velDelta;
+                var cap = stepDynamics.maxSpeed;
+                var capSq = cap * cap;
+                if (capSq > 0f && math.lengthsq(boosted) > capSq)
+                    boosted = math.normalize(boosted) * cap;
+                var clampedDelta = boosted - nextState.vel;
+                nextState.vel = boosted;
+                nextState.pos += clampedDelta * stepDt;
+            }
+
+            // 11. Advance closed-loop enemy pursuit estimate for the next step.
+            if (hasEnemy)
+                StepEnemyPursuit(ref rs.pursuitPos, ref rs.pursuitVel, current.pos, stepDt, rs.concealed != 0);
+
+            return costDelta + stageCost;
+        }
+
+        public static byte PackStep0Mask(in RolloutState rs, in ActuatorPack pack)
+        {
+            byte mask = 0;
+            var primaryOk = rs.step0PrimaryIntent != 0
+                && (pack.primary.chargeTime <= 0f || rs.pendingChargeFired != 0);
+            if (primaryOk) mask |= CandidateAction.Step0PrimaryBit;
+            if (rs.step0SecondaryIntent != 0) mask |= CandidateAction.Step0SecondaryBit;
+            if (rs.step0KeystoneIntent != 0) mask |= CandidateAction.Step0KeystoneBit;
+            return mask;
+        }
+
+        internal static float PrimaryThreshold(in ActuatorSpec spec, float stress, int ammo, bool concealed, float cloakLeft, in Config cfg)
+        {
+            var threshold = spec.resourceKind switch
+            {
+                // Magazine weapons only reload when empty: never conserve bullets and stall!
+                ResourceKind.Magazine => cfg.actuatorShadowBase * 0.5f,
+                // Per-round weapons conserve only when down to the last round.
+                ResourceKind.PerRound => ammo <= 1 ? cfg.actuatorShadowBase + cfg.actuatorShadowScale * 0.45f : cfg.actuatorShadowBase,
+                // Heat weapons ramp steeply as heat nears overheat lockout.
+                ResourceKind.Heat => ShadowPrice(stress, in cfg),
+                _ => cfg.actuatorShadowBase,
+            };
+            if (concealed && spec.breaksConcealment != 0 && cloakLeft > 0.45f)
+                threshold = math.max(threshold, 0.52f);
+            return threshold;
+        }
+
+        private static float SecondaryThreshold(in ActuatorSpec spec, int ammo, bool concealed, float cloakLeft, in Config cfg)
+        {
+            var threshold = ammo <= 1 ? cfg.actuatorShadowBase + cfg.actuatorShadowScale * 0.40f : cfg.actuatorShadowBase;
+            if (concealed && spec.breaksConcealment != 0 && cloakLeft > 0.45f)
+                threshold = math.max(threshold, 0.52f);
+            return threshold;
+        }
+
+        /// <summary>Dimensionless [0..1] hit-probability threshold for heat conservation.</summary>
+        internal static float ShadowPrice(float stress, in Config cfg)
+        {
+            var s = math.saturate(stress);
+            return cfg.actuatorShadowBase + cfg.actuatorShadowScale * math.pow(s, 2.5f);
+        }
+
+        internal static float EvaluateHitProbability(in ActuatorSpec spec, float2 selfPos, float selfYaw,
+            float2 enemyPos, float2 enemyVel, float targetRadius, in CostInput input,
+            int step, float stepTime, out bool losClear)
+        {
+            losClear = false;
+            var toEnemy = enemyPos - selfPos;
+            var distSq = math.lengthsq(toEnemy);
+            if (distSq < 1e-4f) return 0f;
+            var dist = math.sqrt(distSq);
+            if (dist < spec.minRange || dist > spec.maxRange) return 0f;
+
+            if (spec.needsLos != 0 && !HasClearLos(selfPos, enemyPos, input.coverAsteroids, input.coverAsteroidCount, stepTime))
+                return 0f;
+            losClear = true;
+
+            var tof = spec.projectileSpeed > 0f ? dist / spec.projectileSpeed : 0f;
+            var leadPos = enemyPos + enemyVel * tof;
+            var toLead = leadPos - selfPos;
+            var leadLenSq = math.lengthsq(toLead);
+            var aimDir = leadLenSq > 1e-4f ? toLead * math.rsqrt(leadLenSq) : toEnemy / dist;
+
+            var nose = new float2(-math.sin(selfYaw), math.cos(selfYaw));
+            var aimAng = math.acos(math.clamp(math.dot(nose, aimDir), -1f, 1f));
+            var cone = math.max(spec.halfConeRad, 0.12f) + (step > 0 ? 0.42f : 0.18f);
+            if (aimAng > cone * 2.2f) return 0f;
+            var zAim = aimAng / cone;
+            var aimFactor = math.exp(-0.5f * zAim * zAim);
+
+            var tofFactor = 1f / (1f + tof * 0.65f);
+            var spreadFactor = spec.spreadRad > 1e-3f
+                ? math.saturate((2f * math.max(targetRadius, 1.2f)) / math.max(dist * spec.spreadRad, 1e-3f))
+                : 1f;
+
+            return aimFactor * tofFactor * spreadFactor;
+        }
+
+        internal static bool HasClearLos(float2 from, float2 to, NativeArray<ObstacleData> coverAsteroids,
+            int coverCount, float stepTime = 0f)
+        {
+            if (coverCount <= 0 || !coverAsteroids.IsCreated) return true;
+            var seg = to - from;
+            var lenSq = math.lengthsq(seg);
+            if (lenSq < 1e-4f) return true;
+            var invLenSq = 1f / lenSq;
+
+            for (var i = 0; i < coverCount; i++)
+            {
+                var obs = coverAsteroids[i];
+                if (obs.isAsteroid == 0) continue;
+                var obsPos = obs.position + obs.velocity * stepTime;
+                var t = math.saturate(math.dot(obsPos - from, seg) * invLenSq);
+                var closest = from + seg * t;
+                var r = obs.radius + 0.15f;
+                if (math.distancesq(closest, obsPos) < r * r)
+                    return false;
+            }
+            return true;
+        }
+
+        internal static void StepEnemyPursuit(ref float2 ePos, ref float2 eVel, float2 selfPos,
+            float stepDt, bool selfConcealed)
+        {
+            var speedSq = math.lengthsq(eVel);
+            if (!selfConcealed && speedSq > MinPursuitSpeedSq)
+            {
+                var toSelf = selfPos - ePos;
+                var distSq = math.lengthsq(toSelf);
+                if (distSq > 1f)
+                {
+                    var speed = math.sqrt(speedSq);
+                    var velDir = eVel / speed;
+                    var selfDir = toSelf * math.rsqrt(distSq);
+                    var closing = math.dot(velDir, selfDir);
+                    if (closing > PursuitClosingThreshold)
+                    {
+                        var blend = math.saturate(PursuitTurnRate * stepDt * (closing - PursuitClosingThreshold) / (1f - PursuitClosingThreshold));
+                        var desiredDir = math.normalizesafe(math.lerp(velDir, selfDir, blend), velDir);
+                        eVel = desiredDir * speed;
+                    }
+                }
+            }
+            ePos += eVel * stepDt;
+        }
+    }
+}

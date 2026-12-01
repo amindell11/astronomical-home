@@ -1,3 +1,4 @@
+using AI.Navigation.MPC;
 using Balance;
 using Movement;
 using Ships.Mods;
@@ -102,6 +103,26 @@ namespace Ships.Keystones.Kits
             var desired = context.DesiredVelocity;
             return !float.IsNaN(desired.x) && desired.magnitude >= sightSaturation * context.SelfMaxSpeed;
         }
+
+        public override ActuatorSpec DescribeActuator() => new()
+        {
+            role = ActuatorRole.Keystone,
+            active = 1,
+            canTriggerNow = Ready ? (byte)1 : (byte)0,
+            isActiveNow = Active ? (byte)1 : (byte)0,
+            activeTime = window,
+            activeRemaining = Active ? Mathf.Max(0f, window - SinceActivation) : 0f,
+            chargeThrustScale = 1f,
+            activeThrustScale = thrustScale,
+            activeSpeedScale = speedScale,
+            activeManeuverabilityScale = maneuverabilityScale,
+            activeShotDamageScale = 1f,
+            exposureScale = 1f,
+            resourceStress = CooldownPct,
+            stressPerUse = 1f,
+            recoveryPerSec = Cooldown > 0f ? 1f / Cooldown : 0.2f,
+            cooldownRemaining = CooldownRemaining,
+        };
 
         protected override KeystoneEffect Activate(in Kinematics kinematics, Vector2? target) => default;
 

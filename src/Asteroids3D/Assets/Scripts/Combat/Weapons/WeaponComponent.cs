@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AI;
+using AI.Navigation.MPC;
 using AI.Scanning;
 using Combat.Projectiles;
 using Combat.Targeting;
@@ -162,6 +163,12 @@ namespace Combat.Weapons
 
         /// <summary>Writes the circles an AI pilot carrying this weapon keeps out of right now; returns how many. None by default.</summary>
         public virtual int KeepOutCircles(Span<DetectedObstacle.PlaneCircle> circles) => 0;
+
+        /// <summary>Real physical delivery and resource state for coupled hybrid-MPC rollouts; inactive by default.</summary>
+        public virtual ActuatorSpec DescribeActuator(ActuatorRole role) => default;
+
+        /// <summary>Writes live friendly tactical hazard circles (e.g. active mines/grenades) for coupled MPC rollouts; returns how many.</summary>
+        public virtual int LiveHazards(Span<TacticalHazard> hazards) => 0;
 
         /// <summary>True while this weapon holds its ship's engines off: no thrust, strafe or keystone, only turning.</summary>
         public virtual bool CutsEngines => false;

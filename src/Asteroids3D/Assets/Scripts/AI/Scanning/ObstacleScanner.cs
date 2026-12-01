@@ -1,3 +1,4 @@
+using Ships.Registry;
 using UnityEngine;
 using Substrate;
 
@@ -37,6 +38,9 @@ namespace AI.Scanning
         // True when this entry represents a physical asteroid (eligible for cover affinity; excludes ships and weapon keep-outs).
         public readonly bool isAsteroid;
 
+        // Owning ship identity when this obstacle is a ship; ShipId.Invalid for asteroids and keep-outs.
+        public readonly ShipId shipId;
+
         // Remaining health fraction (0,1]; 1 for undamageable sources. RL obs consume it; solver inputs never read it.
         public readonly float healthPct;
 
@@ -55,6 +59,7 @@ namespace AI.Scanning
             velocity = Vector2.zero;
             isFriendly = false;
             isAsteroid = false;
+            shipId = ShipId.Invalid;
             healthPct = 1f;
             source = null;
             lobe0 = default;
@@ -67,7 +72,7 @@ namespace AI.Scanning
         // position is the ship's transform, not necessarily a child collider's local origin,
         // and radius comes from ship settings rather than collider bounds.
         public DetectedObstacle(Vector3 worldPos, float radius, Collider collider, Vector2 velocity = default, float healthPct = 1f,
-            Asteroids.AsteroidController source = null, bool isFriendly = false, bool isAsteroid = false)
+            Asteroids.AsteroidController source = null, bool isFriendly = false, bool isAsteroid = false, ShipId shipId = default)
         {
             this.collider = collider;
             position = GamePlane.WorldPointToPlane(worldPos);
@@ -75,6 +80,7 @@ namespace AI.Scanning
             this.velocity = velocity;
             this.isFriendly = isFriendly;
             this.isAsteroid = isAsteroid || source != null;
+            this.shipId = shipId;
             this.healthPct = healthPct;
             this.source = source;
             lobe0 = default;
@@ -95,6 +101,7 @@ namespace AI.Scanning
             this.velocity = velocity;
             isFriendly = false;
             isAsteroid = true;
+            shipId = ShipId.Invalid;
             this.healthPct = healthPct;
             this.source = source;
             this.lobe0 = lobe0;

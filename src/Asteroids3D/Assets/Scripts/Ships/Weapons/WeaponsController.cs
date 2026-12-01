@@ -1,6 +1,7 @@
 using Balance;
 using System;
 using System.Collections.Generic;
+using AI.Navigation.MPC;
 using AI.Scanning;
 using Combat;
 using Combat.Targeting;
@@ -310,6 +311,19 @@ namespace Ships.Weapons
             {
                 var mount = owner.Mount(slot);
                 return mount ? mount.KeepOutCircles(circles) : 0;
+            }
+
+            public ActuatorSpec DescribeActuator(WeaponSlot slot)
+            {
+                var mount = owner.Mount(slot);
+                var role = slot == WeaponSlot.Primary ? ActuatorRole.PrimaryWeapon : ActuatorRole.SecondaryWeapon;
+                return mount ? mount.DescribeActuator(role) : default;
+            }
+
+            public int LiveHazards(WeaponSlot slot, Span<TacticalHazard> hazards)
+            {
+                var mount = owner.Mount(slot);
+                return mount ? mount.LiveHazards(hazards) : 0;
             }
 
             public Gunsight Sight(WeaponSlot slot) => slot switch

@@ -8,18 +8,19 @@ namespace AI.Navigation.MPC
     {
         /// <summary>The hard collision penalty (fixed, un-ramped) and the gated turn-away cost (ramped) are mutually exclusive per step: an overlapping hull pays only the penalty, a clear hull only turn-away. The FIELD slot's authority scales only the turn-away branch — the penalty is never sentence-weakened.</summary>
         internal static void ObstacleCosts(State s, in CostInput input, in Config cfg,
-            float profileScale, float fieldScale, out float collision, out float obstacle, float stepTime = 0f)
+            float profileScale, float fieldScale, out float collision, out float obstacle, float stepTime = 0f,
+            bool exemptEnemy = false)
         {
             collision = 0f;
             obstacle = 0f;
             if (input.obstacleCount <= 0 || (cfg.collisionPenalty <= 0f && cfg.wObstacle <= 0f)) return;
 
             var hullRadius = cfg.shipRadius * profileScale + cfg.collisionSafetyMargin;
-            if (Collides(s.pos, input.obstacles, input.obstacleCount, hullRadius, stepTime))
+            if (Collides(s.pos, input.obstacles, input.obstacleCount, hullRadius, stepTime, exemptEnemy))
                 collision = cfg.collisionPenalty;
             else if (cfg.wObstacle > 0f)
                 obstacle = TurnAwayCost(s.pos, s.vel, input.obstacles, input.obstacleCount,
-                    hullRadius, cfg.maxLatAccel, stepTime) * cfg.wObstacle * fieldScale;
+                    hullRadius, cfg.maxLatAccel, stepTime, exemptEnemy) * cfg.wObstacle * fieldScale;
         }
 
         /// <summary>Soft wingman personal-space separation and friendly firing-lane clearance at stepTime.</summary>
@@ -107,11 +108,13 @@ namespace AI.Navigation.MPC
 
         /// <summary>Hard hull-overlap test between the (bank-narrowed, margin-inflated) ship disc and any obstacle disc extrapolated linearly to stepTime.</summary>
         internal static bool Collides(float2 pos,
-            Unity.Collections.NativeArray<ObstacleData> obstacles, int count, float hullRadius, float stepTime = 0f)
+            Unity.Collections.NativeArray<ObstacleData> obstacles, int count, float hullRadius, float stepTime = 0f,
+            bool exemptEnemy = false)
         {
             for (var i = 0; i < count; i++)
             {
                 var obs = obstacles[i];
+                if (exemptEnemy && obs.isEnemyAnchor != 0) continue;
                 var obsPos = obs.position + obs.velocity * stepTime;
                 var range = obs.radius + hullRadius;
                 if (math.lengthsq(obsPos - pos) < range * range)
@@ -123,7 +126,8 @@ namespace AI.Navigation.MPC
         /// <summary>Collision-course-gated turn-away cost using relative velocity against moving obstacles projected to stepTime.</summary>
         internal static float TurnAwayCost(float2 pos, float2 vel,
             Unity.Collections.NativeArray<ObstacleData> obstacles, int count,
-            float hullRadius, float maxLatAccel, float stepTime = 0f)
+            float hullRadius, float maxLatAccel, float stepTime = 0f,
+            bool exemptEnemy = false)
         {
             var halfLatAccel = 0.5f * math.max(maxLatAccel, 1e-4f);
             var worst = 0f;
@@ -131,12 +135,13 @@ namespace AI.Navigation.MPC
             for (var i = 0; i < count; i++)
             {
                 var obs = obstacles[i];
+                if (exemptEnemy && obs.isEnemyAnchor != 0) continue;
+                var obsPos = obs.position + obs.velocity * stepTime;
                 var relVel = vel - obs.velocity;
                 var speed = math.length(relVel);
                 if (speed <= 1e-3f) continue;
 
                 var velDir = relVel / speed;
-                var obsPos = obs.position + obs.velocity * stepTime;
                 var toObs = obsPos - pos;
                 var corridor = obs.radius + hullRadius;
 

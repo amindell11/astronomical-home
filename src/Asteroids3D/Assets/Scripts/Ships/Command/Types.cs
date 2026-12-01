@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using AI.Navigation.MPC;
 using AI.Scanning;
 using Combat;
 using Combat.Targeting;
@@ -132,6 +133,12 @@ namespace Ships.Command
 
         /// <summary>Writes the circles the slot's weapon asks an AI pilot to keep out of right now; returns how many it wrote.</summary>
         int KeepOutCircles(WeaponSlot slot, Span<DetectedObstacle.PlaneCircle> circles);
+
+        /// <summary>Physical delivery and resource state of the slot's weapon for coupled MPC rollouts.</summary>
+        ActuatorSpec DescribeActuator(WeaponSlot slot) => default;
+
+        /// <summary>Writes live friendly tactical hazard circles from the slot's weapon; returns how many it wrote.</summary>
+        int LiveHazards(WeaponSlot slot, Span<TacticalHazard> hazards) => 0;
 
         /// <summary>The firing solution helper for the given slot, or null if the slot is empty.</summary>
         Gunsight Sight(WeaponSlot slot);

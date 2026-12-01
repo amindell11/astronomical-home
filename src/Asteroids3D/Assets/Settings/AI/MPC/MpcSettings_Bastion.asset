@@ -70,5 +70,8 @@ MonoBehaviour:
   wSquadCover: 0
   squadCoverRim: 5.5
   wSquadCoverWounded: 0
+  wActuatorPayoff: 2.6
+  actuatorShadowBase: 0.1
+  actuatorShadowScale: 0.65
   solveIntervalTicks: 2
   openSpaceSamples: 64

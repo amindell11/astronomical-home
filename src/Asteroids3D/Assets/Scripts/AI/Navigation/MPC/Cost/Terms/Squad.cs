@@ -6,7 +6,47 @@ namespace AI.Navigation.MPC
     // continuous knobs cover Bastion's curling shield-crescent, Shoal's schooling vortex, and Veil's 360-degree standoff web.
     public static partial class Cost
     {
-        internal static float Squad(State s, in EvalContext ctx, in CostInput input, in Config cfg, int step)
+        /// <summary>Single source of truth for the effective engagement ring radius across Squad cost, autopilot proposals, and sprint aim handover.</summary>
+        public static float EffectiveSquadRingRadius(in Config cfg, in ActuatorPack actuators,
+            float primaryStress = -1f, int primaryAmmo = -1, bool primaryOverheated = false, bool concealed = false)
+        {
+            var targetR = cfg.squadRingRadius;
+            if (cfg.wActuatorPayoff <= 0f || actuators.primary.active == 0 || actuators.primary.maxRange <= 0f)
+                return targetR;
+
+            var weaponR = math.min(targetR, actuators.primary.maxRange * 0.80f);
+            if (actuators.primary.spreadRad > 0.05f)
+            {
+                var spreadR = 2.4f * math.max(actuators.targetRadius, 1.2f) / actuators.primary.spreadRad;
+                weaponR = math.min(weaponR, math.max(7f, spreadR));
+            }
+
+            float readyFactor;
+            if (actuators.primary.resourceKind == ResourceKind.Magazine)
+            {
+                var ammo = primaryAmmo >= 0 ? primaryAmmo : actuators.primary.ammoCount;
+                readyFactor = ammo > 0 ? 1f : 0f;
+            }
+            else if (actuators.primary.resourceKind == ResourceKind.Heat)
+            {
+                var overheated = primaryOverheated || actuators.primary.overheated != 0;
+                var stress = primaryStress >= 0f ? primaryStress : actuators.primary.resourceStress;
+                readyFactor = overheated ? 0f : 1f - math.saturate((stress - 0.65f) / 0.30f);
+            }
+            else
+            {
+                var stress = primaryStress >= 0f ? primaryStress : actuators.primary.resourceStress;
+                readyFactor = 1f - math.saturate((stress - 0.65f) / 0.30f);
+            }
+
+            targetR = math.lerp(targetR, weaponR, readyFactor);
+            if (concealed) targetR = math.max(7f, targetR * 0.72f);
+            return targetR;
+        }
+
+        internal static float Squad(State s, in EvalContext ctx, in CostInput input, in Config cfg, int step,
+            float stepTime = 0f, float exposureScale = 1f, float primaryStress = -1f, int primaryAmmo = -1,
+            bool primaryOverheated = false, bool concealed = false)
         {
             if (!ctx.hasEnemy) return 0f;
             var hasRing = cfg.wSquadRing > 0f;
@@ -16,7 +56,8 @@ namespace AI.Navigation.MPC
             var hasCommit = cfg.squadCommitWeight > 0f;
             var hasOrbit = cfg.wSquadOrbit > 0f && cfg.squadOrbitSpeed > 0f;
             var hasAlign = cfg.wSquadAlign > 0f;
-            var hasExpose = cfg.wSquadExpose > 0f;
+            var effectiveExpose = cfg.wSquadExpose * exposureScale;
+            var hasExpose = effectiveExpose > 0f;
             var effectiveCover = cfg.wSquadCover + cfg.wSquadCoverWounded * input.hurtFraction;
             var hasCover = effectiveCover > 0f && input.coverAsteroidCount > 0 && input.coverAsteroids.IsCreated;
             if (!hasRing && !hasSpread && !hasRibbon && !hasHerd && !hasCommit && !hasOrbit && !hasAlign && !hasExpose && !hasCover)
@@ -34,10 +75,10 @@ namespace AI.Navigation.MPC
 
             var total = 0f;
 
-            // 1. Elastic engagement ring with signed forward curl (+ seals escape ahead; - yields when rushed and tightens behind).
+            // 1. Elastic engagement ring: breathes inside real primary reach when ready/cool, expands back out when hot/reloading.
             if (hasRing)
             {
-                var targetR = cfg.squadRingRadius;
+                var targetR = EffectiveSquadRingRadius(in cfg, in input.actuators, primaryStress, primaryAmmo, primaryOverheated, concealed);
                 if (hasVel && cfg.squadForwardCurl != 0f)
                     targetR = math.max(8f, targetR - cfg.squadForwardCurl * math.cos(ang - escapeAng));
                 var ringErr = (rDist - targetR) / 9f;
@@ -144,13 +185,17 @@ namespace AI.Navigation.MPC
                 total += cfg.wSquadOrbit * orbErr * orbErr;
             }
 
-            // 5. Nose-cone exposure aversion (0 = fearless Bastion; >0 = Shoal parts around the nose / Veil fades out of sightlines).
+            // 5. Nose-cone exposure aversion (occluded by cover rocks and range-attenuated past 28u).
             if (hasExpose)
             {
-                var enemyFwd = new float2(-math.sin(ctx.enemyYaw), math.cos(ctx.enemyYaw));
-                var noseAng = math.acos(math.clamp(math.dot(rHat, enemyFwd), -1f, 1f));
-                var ez = noseAng / math.max(cfg.squadExposeWidthRad, 0.15f);
-                total += cfg.wSquadExpose * math.exp(-0.5f * ez * ez);
+                var rangeFactor = cfg.wActuatorPayoff > 0f ? math.saturate((44f - rDist) / 16f) : 1f;
+                if (rangeFactor > 0f && Actuators.HasClearLos(s.pos, ctx.enemyPos, input.coverAsteroids, input.coverAsteroidCount, stepTime))
+                {
+                    var enemyFwd = new float2(-math.sin(ctx.enemyYaw), math.cos(ctx.enemyYaw));
+                    var noseAng = math.acos(math.clamp(math.dot(rHat, enemyFwd), -1f, 1f));
+                    var ez = noseAng / math.max(cfg.squadExposeWidthRad, 0.15f);
+                    total += effectiveExpose * rangeFactor * math.exp(-0.5f * ez * ez);
+                }
             }
 
             // 6. Angular commitment inertia (prevents dithering; lets sharp player feints make heavy flankers overshoot).

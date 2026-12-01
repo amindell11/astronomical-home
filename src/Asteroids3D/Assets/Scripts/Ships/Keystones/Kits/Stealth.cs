@@ -1,3 +1,4 @@
+using AI.Navigation.MPC;
 using Balance;
 using Movement;
 using Ships.Command;
@@ -78,6 +79,26 @@ namespace Ships.Keystones.Kits
         public override Word? ShotWord => Ambushing ? new Word($"x{ambushDamageScale:0.#}", AmbushInk) : (Word?)null;
 
         public override bool ShouldActivate(in KeystoneContext context) => context.SelfShieldPct < sightShield;
+
+        public override ActuatorSpec DescribeActuator() => new()
+        {
+            role = ActuatorRole.Keystone,
+            active = 1,
+            canTriggerNow = Ready ? (byte)1 : (byte)0,
+            isActiveNow = Active ? (byte)1 : (byte)0,
+            activeTime = window,
+            activeRemaining = Active ? Mathf.Max(0f, Left) : 0f,
+            chargeThrustScale = 1f,
+            activeThrustScale = thrustScale,
+            activeSpeedScale = speedScale,
+            activeManeuverabilityScale = 1f,
+            activeShotDamageScale = Behaviours.Holds(ambush) ? ambushDamageScale : 1f,
+            exposureScale = 0f,
+            resourceStress = CooldownPct,
+            stressPerUse = 1f,
+            recoveryPerSec = Cooldown > 0f ? 1f / Cooldown : 0.2f,
+            cooldownRemaining = CooldownRemaining,
+        };
 
         public override void NotifyFired(WeaponSlot slot)
         {

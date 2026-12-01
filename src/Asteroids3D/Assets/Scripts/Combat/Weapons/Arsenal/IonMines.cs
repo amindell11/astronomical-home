@@ -1,8 +1,12 @@
+using System;
+using AI.Navigation.MPC;
 using Balance;
 using Combat.Projectiles;
 using Combat.Weapons.Conditions;
 using Combat.Weapons.Mods;
+using Substrate;
 using Substrate.Services.Projectiles;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace Combat.Weapons.Arsenal
@@ -66,6 +70,63 @@ namespace Combat.Weapons.Arsenal
 
         public override bool HoldTrigger(TargetingContext context) =>
             CanFire() && InEnvelope(in context);
+
+        public override ActuatorSpec DescribeActuator(ActuatorRole role)
+        {
+            var maxAmmo = rounds ? Mathf.Max(1, rounds.MaxAmmo) : 1;
+            var ammo = rounds ? rounds.AmmoCount : 1;
+            var isMag = rounds && rounds.Refill == Rounds.RefillMode.Magazine;
+            var reloadTime = rounds ? rounds.ReloadTime / Mathf.Max(RecoveryScale, 0.1f) : 0f;
+            var reloadLeft = rounds && ammo <= 0 && rounds.IsReloading ? reloadTime * (1f - rounds.ReloadProgress) : 0f;
+            var cdLeft = Mathf.Max(reloadLeft, cooldown ? cooldown.CooldownRemaining : 0f);
+            var cadence = cooldown ? Mathf.Max(cooldown.SecondsBetweenShots, 1f) : 3f;
+            return new ActuatorSpec
+            {
+                role = role,
+                resourceKind = isMag ? ResourceKind.Magazine : ResourceKind.PerRound,
+                active = 1,
+                canTriggerNow = CanFire() ? (byte)1 : (byte)0,
+                needsLos = 0,
+                breaksConcealment = 1,
+                dropsHazard = 1,
+                maxRange = layRange,
+                halfConeRad = Mathf.PI,
+                chargeThrustScale = 1f,
+                activeThrustScale = 1f,
+                activeSpeedScale = 1f,
+                activeManeuverabilityScale = 1f,
+                activeShotDamageScale = 1f,
+                exposureScale = 1f,
+                resourceStress = ammo <= 0 ? 1f : 1f - ammo / (float)maxAmmo,
+                stressPerUse = 1f / maxAmmo,
+                recoveryPerSec = !isMag && reloadTime > 0f ? (1f / maxAmmo) / reloadTime : 0f,
+                reloadTime = reloadTime,
+                ammoCount = ammo,
+                maxAmmo = maxAmmo,
+                cooldownRemaining = cdLeft,
+                cadenceSeconds = cadence,
+                hazardRadius = BlastRadius,
+                hazardTriggerRadius = projectilePrefab ? projectilePrefab.ProximityRadius : BlastRadius,
+                hazardArmTime = projectilePrefab ? projectilePrefab.ArmingTime : 0.5f,
+                hazardDropGap = projectilePrefab ? projectilePrefab.DropGap : 1.5f,
+                hazardValue = 40f + StallSeconds * 15f,
+            };
+        }
+
+        public override int LiveHazards(Span<TacticalHazard> hazards)
+        {
+            if (!live || hazards.Length == 0) return 0;
+            var p = GamePlane.WorldPointToPlane(live.transform.position);
+            hazards[0] = new TacticalHazard
+            {
+                position = new float2(p.x, p.y),
+                radius = BlastRadius,
+                triggerRadius = live.ProximityRadius,
+                armingRemaining = Mathf.Max(0f, live.ArmingTime - live.SinceLaunch),
+                value = 40f + StallSeconds * 15f,
+            };
+            return 1;
+        }
 
         public override void Reset()
         {

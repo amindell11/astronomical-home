@@ -90,6 +90,7 @@ namespace AI.Pilots
         private Navigator navigator;
 
         private bool UsesSquadDmpc => navigator && navigator.mpcSettings && navigator.mpcSettings.wSquadRing > 0f;
+        private bool UsesCoupledActuators => navigator && navigator.mpcSettings && navigator.mpcSettings.wActuatorPayoff > 0f;
 
         private bool roaming;
         private bool roamCircling;
@@ -358,11 +359,13 @@ namespace AI.Pilots
             var gunRange = ctx.HoldRange ?? shape.desiredRange;
             var flankSide = flankSign != 0 ? flankSign : (shape.orbitDirection >= 0 ? 1 : -1);
             var id = target.Id;
-            var useSquad = UsesSquadDmpc && tactic is Tactic.AttackRun or Tactic.Flank or Tactic.StandOff or Tactic.FallBack;
+            var useSquad = UsesSquadDmpc
+                && (tactic is Tactic.AttackRun or Tactic.Flank or Tactic.StandOff or Tactic.FallBack
+                    || (UsesCoupledActuators && tactic is Tactic.Ambush or Tactic.MineRun));
             var flown = useSquad
                 ? new BrainDecision(
                     NavObjective.Anchored(id).Facing(0f, 1f).Controller(FlightControllerMode.Mpc),
-                    engagePrimary: true, engageSecondary: laneClear)
+                    engagePrimary: true, engageSecondary: UsesCoupledActuators || laneClear)
                 : tactic switch
             {
                 Tactic.AttackRun => AttackRun.Fly(id, self, them, gunRange, tactics.attackRunMargin, speed),

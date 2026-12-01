@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using AI.Navigation.MPC;
 using AI.Scanning;
 using Balance;
 using Combat.Projectiles;
 using Movement;
 using Substrate;
+using Unity.Mathematics;
 using UnityEngine;
 using Combat.Weapons.Conditions;
 using Combat.Weapons.Mods;
@@ -114,6 +116,74 @@ namespace Combat.Weapons.Arsenal
                 circles[count++] = charge
                     ? new DetectedObstacle.PlaneCircle(GamePlane.WorldPointToPlane(charge.TargetPoint), MinLobDistance)
                     : new DetectedObstacle.PlaneCircle(GamePlane.WorldPointToPlane(transient.transform.position), BlastRadius);
+            }
+            return count;
+        }
+
+        public override ActuatorSpec DescribeActuator(ActuatorRole role)
+        {
+            var maxAmmo = rounds ? Mathf.Max(1, rounds.MaxAmmo) : 1;
+            var ammo = rounds ? rounds.AmmoCount : 1;
+            var isMag = rounds && rounds.Refill == Rounds.RefillMode.Magazine;
+            var reloadTime = rounds ? rounds.ReloadTime / Mathf.Max(RecoveryScale, 0.1f) : 0f;
+            var reloadLeft = rounds && ammo <= 0 && rounds.IsReloading ? reloadTime * (1f - rounds.ReloadProgress) : 0f;
+            var cdLeft = Mathf.Max(reloadLeft, cooldown ? cooldown.CooldownRemaining : 0f);
+            var cadence = cooldown ? Mathf.Max(cooldown.SecondsBetweenShots, 1f) : 2.5f;
+            var dmg = BlastDamage * ShotDamageFactor;
+            return new ActuatorSpec
+            {
+                role = role,
+                resourceKind = isMag ? ResourceKind.Magazine : ResourceKind.PerRound,
+                active = 1,
+                canTriggerNow = live.Count == 0 && CanFire() ? (byte)1 : (byte)0,
+                needsLos = 1,
+                breaksConcealment = 1,
+                dropsHazard = 1,
+                damage = dmg,
+                projectileSpeed = projectilePrefab ? projectilePrefab.LaunchSpeed : 25f,
+                minRange = MinLobDistance,
+                maxRange = Range,
+                halfConeRad = 25f * Mathf.Deg2Rad,
+                chargeThrustScale = 1f,
+                activeThrustScale = 1f,
+                activeSpeedScale = 1f,
+                activeManeuverabilityScale = 1f,
+                activeShotDamageScale = 1f,
+                exposureScale = 1f,
+                resourceStress = ammo <= 0 ? 1f : 1f - ammo / (float)maxAmmo,
+                stressPerUse = 1f / maxAmmo,
+                recoveryPerSec = !isMag && reloadTime > 0f ? (1f / maxAmmo) / reloadTime : 0f,
+                reloadTime = reloadTime,
+                ammoCount = ammo,
+                maxAmmo = maxAmmo,
+                cooldownRemaining = cdLeft,
+                cadenceSeconds = cadence,
+                hazardRadius = BlastRadius,
+                hazardTriggerRadius = BlastRadius,
+                hazardArmTime = 0.35f,
+                hazardValue = dmg,
+            };
+        }
+
+        public override int LiveHazards(Span<TacticalHazard> hazards)
+        {
+            var count = 0;
+            var dmg = BlastDamage * ShotDamageFactor;
+            foreach (var transient in live.Keys)
+            {
+                if (count >= hazards.Length) break;
+                var charge = transient as Grenade;
+                var p = charge
+                    ? GamePlane.WorldPointToPlane(charge.TargetPoint)
+                    : GamePlane.WorldPointToPlane(transient.transform.position);
+                hazards[count++] = new TacticalHazard
+                {
+                    position = new float2(p.x, p.y),
+                    radius = BlastRadius,
+                    triggerRadius = BlastRadius,
+                    armingRemaining = 0f,
+                    value = dmg,
+                };
             }
             return count;
         }

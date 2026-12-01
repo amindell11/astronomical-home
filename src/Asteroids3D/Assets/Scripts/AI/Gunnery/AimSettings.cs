@@ -31,5 +31,7 @@ namespace AI.Gunnery
         public bool resetOnBoost = true;
         [Tooltip("An asteroid breaking line of sight resets the tracking, and tracking grows only in line of sight.")]
         public bool resetOnLostLineOfSight = true;
+        [Tooltip("When enabled, target jinks, boosts, and brief line-of-sight breaks decay tracking confidence smoothly (Kalman-style) instead of snapping to zero, and expose continuous FireConfidence [0..1] to the coupled MPC. Off preserves legacy hard-reset tracking.")]
+        public bool smoothFireControl = false;
     }
 }

@@ -56,6 +56,7 @@ namespace AI
         internal AIContext context;
         private LimpingShip limpingShip;
         private bool jumpRequested;
+        private readonly TacticalHazard[] liveHazardsScratch = new TacticalHazard[ActuatorPack.MaxHazards];
 
         public Scout Scout { get; private set; }
         public Navigator Navigator { get; private set; }
@@ -166,21 +167,88 @@ namespace AI
             var anchored = context.Anchor;
             var seeking = keystone && anchored.HasValue && keystone.SeeksContact;
             Navigator.ExemptFromAvoidance(seeking ? anchored.Value : ShipId.Invalid);
+
+            hasEngaged |= Engaged;
+            if (hasEngaged) engagedFor += Time.fixedDeltaTime;
+            // An arriving enemy fights a moment before its kit strikes, so the player can read it.
+            var held = keystone && engagedFor < keystone.FirstEngageHold;
+
+            var pack = BuildActuatorPack(keystone, anchored.HasValue, held);
+            var baseDynamics = UnscaledDynamicsForMpc(keystone);
+            Navigator.SetCoupledState(in pack, anchored ?? ShipId.Invalid, baseDynamics);
+
             // A ram flies the navigator's heading; the aim servo would yaw the dash off the sight.
             var command = Navigator.ComputeCommand(keystone && keystone.FliesNavigatorHeading || !Gunner
                 ? AimReference.None
                 : Gunner.PrimaryAimReference());
             if (seeking) command.thrust = 1f;
             command.abilityTarget = Navigator.PlanEnd;
-            hasEngaged |= Engaged;
-            if (hasEngaged) engagedFor += Time.fixedDeltaTime;
-            // An arriving enemy fights a moment before its kit strikes, so the player can read it.
-            var held = keystone && engagedFor < keystone.FirstEngageHold;
+
+            var navResult = Navigator.LastResult;
+            var mpcOwnsActuators = navResult.actuatorControlled != 0;
+            var mpcTrigger = mpcOwnsActuators && pack.keystone.active != 0 && navResult.triggerKeystone != 0;
             command.keystone = !suppressKeystone && !held && (keystoneUse == KeystoneUse.Press
-                || keystoneUse == KeystoneUse.OnSight && SightFires(keystone)) ? 1f : 0f;
+                || keystoneUse == KeystoneUse.OnSight && (mpcTrigger || SightFires(keystone))) ? 1f : 0f;
             if (limpingShip.Limping && command.thrust > 0f) command.thrust *= LimpScale;
             control.Thrusters.Drive(command);
-            if (Gunner) Gunner.Fire(engagePrimary, engageSecondary);
+
+            var firePrimary = engagePrimary && (!mpcOwnsActuators || pack.primary.active == 0 || navResult.engagePrimary != 0);
+            var fireSecondary = engageSecondary && (!mpcOwnsActuators || pack.secondary.active == 0 || navResult.engageSecondary != 0);
+            if (Gunner) Gunner.Fire(firePrimary, fireSecondary);
+        }
+
+        private Dynamics? UnscaledDynamicsForMpc(Keystone keystone)
+        {
+            if (!keystone || !Navigator.mpcSettings || Navigator.mpcSettings.wActuatorPayoff <= 0f)
+                return null;
+            var spd = Mathf.Max(keystone.SpeedScale, 0.01f);
+            var thr = Mathf.Max(keystone.ThrustScale, 0.01f);
+            var man = Mathf.Max(keystone.ManeuverabilityScale, 0.01f);
+            if (Mathf.Approximately(spd, 1f) && Mathf.Approximately(thr, 1f) && Mathf.Approximately(man, 1f))
+                return null;
+            return control.Ship.Dynamics.Scaled(1f / spd, 1f / thr, 1f / man);
+        }
+
+        private ActuatorPack BuildActuatorPack(Keystone keystone, bool hasAnchor, bool keystoneHeld)
+        {
+            if (!hasAnchor || !Navigator.mpcSettings || Navigator.mpcSettings.wActuatorPayoff <= 0f)
+                return default;
+
+            var aimingAtRock = Navigator.sentence.aim.armed && Navigator.sentence.aim.referent != 0;
+            var pack = new ActuatorPack
+            {
+                targetRadius = Mathf.Max(anchorTarget.dynamics.shipRadius, 1.2f),
+            };
+
+            if (control.Weapons != null)
+            {
+                if (engagePrimary && !aimingAtRock)
+                    pack.primary = control.Weapons.DescribeActuator(WeaponSlot.Primary);
+                if (engageSecondary)
+                    pack.secondary = control.Weapons.DescribeActuator(WeaponSlot.Secondary);
+
+                var slots = control.Weapons.Slots;
+                var hazardCount = 0;
+                for (var s = 0; s < slots.Count && hazardCount < ActuatorPack.MaxHazards; s++)
+                {
+                    var remaining = liveHazardsScratch.AsSpan(hazardCount, ActuatorPack.MaxHazards - hazardCount);
+                    var written = control.Weapons.LiveHazards(slots[s], remaining);
+                    for (var i = 0; i < written; i++)
+                        pack.SetHazard(hazardCount + i, in liveHazardsScratch[hazardCount + i]);
+                    hazardCount += written;
+                }
+                pack.hazardCount = (byte)hazardCount;
+            }
+
+            if (keystone && !suppressKeystone && !keystoneHeld && !limpingShip.Limping
+                && (keystoneUse != KeystoneUse.Hold || keystone.Active || keystone.HoldsThrottle))
+            {
+                pack.keystone = keystone.DescribeActuator();
+                if (keystoneUse == KeystoneUse.Hold)
+                    pack.keystone.canTriggerNow = 0;
+            }
+
+            return pack;
         }
 
         /// <summary>Opens one decision and hands each lane to its own consumer; nothing consumes the decision whole. Every referent resolves once here, the anchor and the rock seats, so the nav and fire lanes cannot aim at different moments of the same tick, and a held decision re-resolves fresh each tick (extrapolation only ever bridges one tick).</summary>
