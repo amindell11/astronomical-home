@@ -24,6 +24,7 @@ namespace AI.Plays
         private readonly Dictionary<Ship, FormationStation> stations = new();
         private readonly Random random;
         private bool clocked;
+        private bool assembled;
         private float imposeStart;
         private float stageStart;
         private float frozenImposed;
@@ -91,7 +92,7 @@ namespace AI.Plays
         internal PlayView View(in Kinematics rival, in Kinematics target, float now)
         {
             var stageSeconds = clocked ? now - stageStart : 0f;
-            var imposedSeconds = !clocked || Stage == PlayStage.Searching
+            var imposedSeconds = !clocked || !assembled || Stage == PlayStage.Searching
                 ? 0f
                 : Stage is PlayStage.AnswerA or PlayStage.AnswerB or PlayStage.Brawl or PlayStage.Reforming
                     ? frozenImposed
@@ -111,12 +112,18 @@ namespace AI.Plays
                 BeginImpose(now, rival, target);
             else if (Stage == PlayStage.Imposing)
             {
-                if (Play.CanShatter && now - imposeStart >= ShatterGraceSeconds && IsShattered(rival, target, now))
+                if (!assembled)
+                {
+                    assembled = IsAssembled(rival, target, now);
+                    imposeStart = now;
+                }
+
+                if (assembled && Play.CanShatter && now - imposeStart >= ShatterGraceSeconds && IsShattered(rival, target, now))
                 {
                     frozenImposed = now - imposeStart;
                     Enter(PlayStage.Brawl, now);
                 }
-                else
+                else if (assembled)
                 {
                     var taken = Play.Read(View(rival, target, now), Frame, now);
                     if (taken != PlayRead.None)
@@ -171,10 +178,15 @@ namespace AI.Plays
             if (offTarget.sqrMagnitude <= 0f)
                 throw new InvalidOperationException("A formation standoff needs a direction off the target.");
             var goal = target.pos + offTarget.normalized * Play.standoff;
-            var heldStill = Stage is PlayStage.AnswerA or PlayStage.AnswerB;
+            var heldStill = !assembled || Stage is PlayStage.AnswerA or PlayStage.AnswerB;
+            var outerRadius = 0f;
+            var view = View(rival, target, now);
+            for (var rank = 1; rank <= view.minions; rank++)
+                outerRadius = Mathf.Max(outerRadius, Play.LocalSlot(view, rank).magnitude);
+            var turnBudget = outerRadius > 0f ? maxSpeed * 0.15f / outerRadius * Mathf.Rad2Deg : Play.frameTurnRate;
             Frame.Advance(now, goal, HeadingToward(radialFrom, target.pos),
                 heldStill ? 0f : Play.frameSpeed * maxSpeed,
-                heldStill ? 0f : Play.frameTurnRate);
+                heldStill ? 0f : Mathf.Min(Play.frameTurnRate, turnBudget));
         }
 
         internal FormationStation StationFor(Ship ship, in Kinematics rival, in Kinematics target, float now)
@@ -272,7 +284,7 @@ namespace AI.Plays
         {
             var them = target.Kinematics;
             var station = StationFor(ship, rival, them, now);
-            var engages = Play.Engages(View(rival, them, now), rank) && laneClear;
+            var engages = assembled && Play.Engages(View(rival, them, now), rank) && laneClear;
             return HoldStation.Fly(target.Id, station, Play.positionAuthority, Play.velocityMatchAuthority,
                 Play.facingAuthority, engages);
         }
@@ -293,8 +305,47 @@ namespace AI.Plays
             Stage = PlayStage.Imposing;
             imposeStart = now;
             stageStart = now;
+            assembled = false;
             clocked = true;
+            AssignNearestRanks(rival, target, now);
             read = PlayRead.None;
+        }
+
+        private bool IsAssembled(in Kinematics rival, in Kinematics target, float now)
+        {
+            var view = View(rival, target, now);
+            var threshold = Mathf.Min(4f, Play.shatterDistance * 0.5f);
+            if (Vector2.Distance(rival.pos, Frame.ToWorld(Vector2.zero, now)) > threshold) return false;
+            var rank = 0;
+            foreach (var ship in members)
+            {
+                if (!ship || !ship.gameObject.activeInHierarchy) continue;
+                var slot = Frame.ToWorld(Play.LocalSlot(view, ++rank), now);
+                if (Vector2.Distance(ship.Kinematics.pos, slot) > threshold)
+                    return false;
+            }
+            return true;
+        }
+
+        private void AssignNearestRanks(in Kinematics rival, in Kinematics target, float now)
+        {
+            var view = View(rival, target, now);
+            for (var rank = 1; rank <= view.minions; rank++)
+            {
+                var slot = Frame.ToWorld(Play.LocalSlot(view, rank), now);
+                var best = -1;
+                var distance = float.PositiveInfinity;
+                for (var i = rank - 1; i < members.Count; i++)
+                {
+                    var ship = members[i];
+                    if (!ship || !ship.gameObject.activeInHierarchy) continue;
+                    var sq = (ship.Kinematics.pos - slot).sqrMagnitude;
+                    if (sq >= distance) continue;
+                    best = i;
+                    distance = sq;
+                }
+                (members[rank - 1], members[best]) = (members[best], members[rank - 1]);
+            }
         }
 
         private void Enter(PlayStage stage, float now)

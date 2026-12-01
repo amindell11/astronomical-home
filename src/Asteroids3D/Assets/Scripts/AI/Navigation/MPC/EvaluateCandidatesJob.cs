@@ -1,3 +1,4 @@
+using AI.Navigation.Aim;
 using Movement;
 using Unity.Burst;
 using Unity.Collections;
@@ -8,7 +9,8 @@ namespace AI.Navigation.MPC
     [BurstCompile(CompileSynchronously = true)]
     public struct EvaluateCandidatesJob : IJobParallelFor
     {
-        [ReadOnly] public NativeArray<Control> candidates;
+        [NativeDisableParallelForRestriction]
+        public NativeArray<Control> candidates;
         public NativeArray<float> costs;
 
         [ReadOnly] public CostInput costInput;
@@ -30,6 +32,14 @@ namespace AI.Navigation.MPC
             for (var i = 0; i < horizon; i++)
             {
                 var u = candidates[offset + i];
+                if (costInput.aimReference.live)
+                {
+                    var aimHeading = costInput.aimReference.heading + costInput.aimReference.rate * stepTime;
+                    u.yawTorque = AimServo.YawTorque(current.yaw, current.yawRate,
+                        aimHeading, costInput.aimReference.rate, in dynamics,
+                        cfg.aimServoAccelFraction, cfg.aimServoTau, cfg.aimServoKp);
+                    candidates[offset + i] = u;
+                }
                 var stepDt = cfg.StepDt(i);
                 totalCost += Cost.Evaluate(current, u, prevU, costInput, cfg, i, stepTime);
                 current = Model.Step(current, u, cfg, dynamics, stepDt);

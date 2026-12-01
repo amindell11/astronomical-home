@@ -111,6 +111,17 @@ namespace Tests.EditMode.Plays
         }
 
         [Test]
+        public void UnassembledPlay_KeepsImposeClockStopped()
+        {
+            play.slot = new Vector2(20f, 0f);
+            play.read = PlayRead.A;
+            Command(0f);
+            Command(10f);
+            Assert.AreEqual(PlayStage.Imposing, run.Stage);
+            Assert.AreEqual(0f, run.View(Pose(), Target(), 10f).imposedSeconds);
+        }
+
+        [Test]
         public void EmptyBook_Throws()
         {
             Assert.Throws<ArgumentException>(() =>
@@ -132,13 +143,14 @@ namespace Tests.EditMode.Plays
         private sealed class ScriptedPlay : WavePlay
         {
             internal PlayRead read;
+            internal Vector2 slot;
             internal float answerSeconds = 3f;
 
             internal override float AnswerSeconds => answerSeconds;
 
             internal override PlayRead Read(in PlayView view, Formation frame, float now) => read;
 
-            internal override Vector2 LocalSlot(in PlayView view, int rank) => Vector2.zero;
+            internal override Vector2 LocalSlot(in PlayView view, int rank) => rank == 0 ? Vector2.zero : slot;
 
             internal override bool Engages(in PlayView view, int rank) => false;
 

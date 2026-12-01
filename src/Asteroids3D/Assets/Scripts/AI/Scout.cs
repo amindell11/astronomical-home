@@ -116,7 +116,8 @@ namespace AI
                     var radius = ship.Stats != null ? ship.ShipRadius : col.bounds.extents.magnitude * 0.5f;
                     mergedShipIds[mergedObstacleCount] = id;
                     mergedObstacles[mergedObstacleCount++] =
-                        new DetectedObstacle(ship.transform.position, radius, col, ship.Kinematics.vel);
+                        new DetectedObstacle(ship.transform.position, radius, col, ship.Kinematics.vel,
+                            isFriendly: Registry.IsFriendly(shipId, id));
                 }
             }
         }

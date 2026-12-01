@@ -13,6 +13,7 @@ namespace AI.Navigation.MPC
 
         private readonly uint samplerSeed;
         private uint solveCount;
+        private float lastCollisionFraction;
 
         public SolverBuffers(uint seed) => samplerSeed = seed;
 
@@ -130,27 +131,25 @@ namespace AI.Navigation.MPC
                 proposalTurnOnly = true;
             }
 
-            // Inner batch 1: 51% better worst-frame than 8 when measured.
-            new GenerateCandidatesJob
+            // Fused generate + rollout evaluation in one Burst dispatch (inner batch 1 measured 51% better worst-frame than 8).
+            new SolveCandidatesJob
             {
                 warmStart = warmStart,
                 candidates = candidates,
-                horizon = horizon,
+                costs = costs,
+                costInput = costInput,
+                initialState = initialState,
+                cfg = cfg,
+                dynamics = dynamics,
+                lastControl = lastControl,
                 noiseStd = noiseStd,
                 noiseKnots = noiseKnots,
                 rngSeed = rngSeed,
+                sampleCount = samples,
                 useProposals = useProposals,
-                initialYaw = initialState.yaw,
-                initialYawRate = initialState.yawRate,
-                initialVel = initialState.vel,
+                threatBoost = lastCollisionFraction > 0.30f,
                 proposalYaw = proposalYaw,
                 proposalTurnOnly = proposalTurnOnly,
-                proposalMaxYawRate = dynamics.maxYawRate,
-                proposalYawTorque = dynamics.yawTorque,
-                proposalYawInertia = dynamics.yawInertia,
-                proposalAngularDrag = dynamics.angularDrag,
-                stepDt = cfg.dt,
-                horizonStretch = cfg.horizonStretch,
             }.Schedule(samples, 1).Complete();
 
             var evaluator = new EvaluateCandidatesJob
@@ -161,7 +160,6 @@ namespace AI.Navigation.MPC
                 dynamics = dynamics,
                 lastControl = lastControl,
             };
-            Evaluate(evaluator, candidates, costs, samples);
 
             return IncumbentElite(sequence, horizon, samples, eliteFraction, evaluator, useProposals, cfg.collisionPenalty);
         }
@@ -219,10 +217,15 @@ namespace AI.Navigation.MPC
 
             if (counted == 0)
             {
+                lastCollisionFraction = samples > 0 ? collidingCount / (float)samples : 0f;
+                for (var j = 0; j < horizon; j++)
+                    sequence[j] = candidates[j];
                 RecordTelemetry(SolveWinnerKind.Incumbent, 0, 0, collidingCount,
                     incumbentCost, incumbentCost, costThreshold, incumbentCost, sequence[0]);
                 return incumbentCost;
             }
+
+            lastCollisionFraction = samples > 0 ? collidingCount / (float)samples : 0f;
 
             var invCount = 1f / counted;
             for (var j = 0; j < horizon; j++)
@@ -367,6 +370,7 @@ namespace AI.Navigation.MPC
                         {
                             position = new float2(lobe.center.x, lobe.center.y),
                             radius = lobe.radius,
+                            velocity = new float2(obs.velocity.x, obs.velocity.y),
                         };
                     }
                 }
@@ -378,6 +382,8 @@ namespace AI.Navigation.MPC
                     {
                         position = new float2(obs.position.x, obs.position.y),
                         radius = obs.radius,
+                        velocity = new float2(obs.velocity.x, obs.velocity.y),
+                        isFriendly = obs.isFriendly ? (byte)1 : (byte)0,
                     };
                 }
             }

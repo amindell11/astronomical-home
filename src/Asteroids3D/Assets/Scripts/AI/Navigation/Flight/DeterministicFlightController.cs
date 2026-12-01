@@ -91,7 +91,7 @@ namespace AI.Navigation.Flight
 
             var safeVel = avoidance.Resolve(in self, in dynamics, desiredVel, in inputs.obstacleScan,
                 inputs.enableObstacleAvoidance, settings.multiSphereObstacles, settings.collisionSafetyMargin,
-                inputs.dt, out var avoiding);
+                inputs.dt, out var avoiding, settings.wingmanSeparationRadius, settings.wWingmanSeparation);
 
             if (avoiding) stage = FlightStage.Evading;
 

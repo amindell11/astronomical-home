@@ -124,6 +124,20 @@ namespace AI.Navigation.MPC
                  "Unbaked obstacles and ships are single circles either way.")]
         public bool multiSphereObstacles = true;
 
+        [Header("Wingman")]
+        [Tooltip("Extra soft personal-space buffer in units beyond hull contact between friendly ships (0 disables). Keeps squadmates spaced in combat without fighting tight 8u formation slots; raising widens spread, lowering lets wingmen fly closer.")]
+        [Min(0f)]
+        public float wingmanSeparationRadius = 4.5f;
+        [Tooltip("Soft penalty weight inside the friendly personal-space buffer (0 disables, typical 1-4). Raising pushes wingmen apart faster during brawls; lowering allows tighter clumping.")]
+        [Min(0f)]
+        public float wWingmanSeparation = 2f;
+        [Tooltip("Soft penalty weight for sitting inside a wingman's firing line or behind a wingman blocking your own shot (0 disables, typical 1-3). Raising makes squadmates fan out laterally into clear firing lanes sooner.")]
+        [Min(0f)]
+        public float wFriendlyFireLane = 1.8f;
+        [Tooltip("Half-width in units of the friendly firing-lane corridor cleared between a ship and its target (typical 2-5u). Raising opens wider firing lanes between wingmen; lowering allows tighter side-by-side fire.")]
+        [Min(0.5f)]
+        public float friendlyLaneWidth = 3f;
+
         public int Horizon => Mathf.CeilToInt(horizonSeconds / rolloutDt);
 
         public Config ToConfig(float facingTargetRad = float.NaN)
@@ -153,6 +167,13 @@ namespace AI.Navigation.MPC
                 wObstacle = wObstacle,
                 collisionPenalty = collisionPenalty,
                 collisionSafetyMargin = collisionSafetyMargin,
+                aimServoAccelFraction = aimServoAccelFraction,
+                aimServoTau = aimServoTau,
+                aimServoKp = aimServoKp,
+                wingmanSeparationRadius = wingmanSeparationRadius,
+                wWingmanSeparation = wWingmanSeparation,
+                wFriendlyFireLane = wFriendlyFireLane,
+                friendlyLaneWidth = friendlyLaneWidth,
                 wVelTrack = wVelTrack,
             };
         }

@@ -28,8 +28,11 @@ namespace AI.Scanning
         /// epoch, #423) so slot consumers never re-derive it through the collider.</summary>
         public readonly Asteroids.AsteroidController source;
 
-        // Plane-projected linear velocity (units/s); zero for static sources. MPC solver inputs never read it.
+        // Plane-projected linear velocity (units/s); zero for static sources.
         public readonly Vector2 velocity;
+
+        // True when this entry represents a friendly ship (drives wingman spacing and firing-lane clearance).
+        public readonly bool isFriendly;
 
         // Remaining health fraction (0,1]; 1 for undamageable sources. RL obs consume it; solver inputs never read it.
         public readonly float healthPct;
@@ -47,6 +50,7 @@ namespace AI.Scanning
             position = GamePlane.WorldPointToPlane(collider.transform.position);
             radius = Mathf.Max(collider.bounds.extents.x, collider.bounds.extents.z);
             velocity = Vector2.zero;
+            isFriendly = false;
             healthPct = 1f;
             source = null;
             lobe0 = default;
@@ -59,12 +63,13 @@ namespace AI.Scanning
         // position is the ship's transform, not necessarily a child collider's local origin,
         // and radius comes from ship settings rather than collider bounds.
         public DetectedObstacle(Vector3 worldPos, float radius, Collider collider, Vector2 velocity = default, float healthPct = 1f,
-            Asteroids.AsteroidController source = null)
+            Asteroids.AsteroidController source = null, bool isFriendly = false)
         {
             this.collider = collider;
             position = GamePlane.WorldPointToPlane(worldPos);
             this.radius = radius;
             this.velocity = velocity;
+            this.isFriendly = isFriendly;
             this.healthPct = healthPct;
             this.source = source;
             lobe0 = default;
@@ -83,6 +88,7 @@ namespace AI.Scanning
             position = GamePlane.WorldPointToPlane(worldPos);
             this.radius = radius;
             this.velocity = velocity;
+            isFriendly = false;
             this.healthPct = healthPct;
             this.source = source;
             this.lobe0 = lobe0;
