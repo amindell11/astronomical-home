@@ -1266,11 +1266,10 @@ Format: **term** — definition. *(authority)*
   new raise from the same source restarts it. Shake layers add to the trauma
   shake, and `shakeOffsetCap` and `shakeRollCap` clamp the total. While the
   game clock is stopped they leave the view alone. *(ShakeLayers)*
-- **shake channel**. The events a ship raises its own shakes on. Its kit and
-  weapon parts raise them. The flight camera subscribes only to its subject's
-  and the canopy only to your ship's, so an enemy's keystone never shakes your
-  view or glitches your HUD. Always "shake
-  channel": the lock channel and the shake noise channels share the word.
+- **shake channel**. A ship reports its own shakes and Concussion detonations
+  here. The flight camera listens to its subject, so only the player's mine can
+  hold the picture. The canopy listens to the player's shakes. Always "shake
+  channel" because the lock channel and the shake noise channels share the word.
   *(Ship.Shake, ShakeChannel)*
 - **shake listener**. The one flight camera registered to hear nearby blasts.
   It measures each blast's distance from its subject and starts a shake layer

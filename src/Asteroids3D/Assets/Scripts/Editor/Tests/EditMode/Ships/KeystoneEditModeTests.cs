@@ -191,6 +191,8 @@ namespace Tests.EditMode.Ships
         {
             var ram = NewKit<RamDash>();
             var so = new SerializedObject(ram);
+            so.FindProperty("impactFeel").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<RamImpactFeel>("Assets/Settings/Ships/Keystones/RamImpactFeel.asset");
             so.FindProperty("impulse").floatValue = 13500f;
             so.FindProperty("brake").floatValue = 0.3f;
             so.FindProperty("window").floatValue = 0.6f;

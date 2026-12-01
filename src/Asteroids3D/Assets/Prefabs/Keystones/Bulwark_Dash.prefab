@@ -68,6 +68,7 @@ MonoBehaviour:
   massScale: 2
   knockback: 12000
   maxKnockbackSpeed: 15
+  impactFeel: {fileID: 11400000, guid: 6f65e55b47a76014197a0183ae1a4fb0, type: 2}
   damageReferenceSpeed: 16
   maxSpeedBonus: 1.6
   batteringRam: {fileID: 11400000, guid: a035c1aa9a4e421eb754e68cffbc891c, type: 2}

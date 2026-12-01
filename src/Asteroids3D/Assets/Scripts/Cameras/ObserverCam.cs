@@ -6,6 +6,7 @@ using Ships.Command;
 using Ships.Damage;
 using Ships.Registry;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using Substrate;
 using Object = UnityEngine.Object;
 
@@ -17,6 +18,7 @@ namespace Cameras
     /// Fits all active ships when unlocked or without a subject.
     /// Manual framing remains available after the last ship deactivates.
     /// Shakes its view on the subject's hits, death, own shakes and nearby blasts without moving its transform.
+    /// Holds the rendered world briefly on its subject's visible Concussion detonations.
     /// While the player's kit raises their speed cap, the view pops out to the full overspeed width
     /// and comes straight back when it ends.
     /// </summary>
@@ -46,6 +48,7 @@ namespace Cameras
         private IShipStatus hull;
         private IDamageEvents damage;
         private ShakeChannel shake;
+        private ImpactHoldPass impactHold;
         private readonly ShakeLayers layers = new();
         private float trauma;
         private Vector2 lead;
@@ -81,6 +84,7 @@ namespace Cameras
                 throw new InvalidOperationException($"{name}'s ObserverCam has no FlightCameraProfile assigned to feel.");
             lockedZoom = feel.zoom;
             base.Awake();
+            impactHold = new ImpactHoldPass(Cam, Cam.GetUniversalAdditionalCameraData());
             secondarySubjects = new HashSet<Transform>();
             engaged = new HashSet<Transform>();
             nextEngaged = new HashSet<Transform>();
@@ -94,6 +98,7 @@ namespace Cameras
         private void OnDisable()
         {
             ShakeListener.Unregister(this);
+            impactHold.Clear();
             trauma = 0f;
             layers.Clear();
             Cam.ResetWorldToCameraMatrix();
@@ -140,6 +145,12 @@ namespace Cameras
             trauma = Mathf.Clamp01(trauma + hit.HitSize(damage.Health.MaxValue) * feel.traumaPerHit);
 
         private void OnSubjectDeath(ShipId victim, DamageInfo blow) => trauma = Mathf.Clamp01(trauma + feel.deathTrauma);
+
+        private void OnImpact(Vector3 position)
+        {
+            if (isActiveAndEnabled && Cam.isActiveAndEnabled)
+                impactHold.Request(position);
+        }
 
         private void OnShakeRaised(Object source, CameraShakeProfile profile, Vector2 direction) =>
             layers.Start(source, profile, direction, Time.unscaledTime);
@@ -446,11 +457,13 @@ namespace Cameras
         private void BindShake(ShakeChannel newShake)
         {
             if (ReferenceEquals(shake, newShake)) return;
+            impactHold.Clear();
             if (shake != null)
             {
                 shake.Raised -= OnShakeRaised;
                 shake.Released -= OnShakeReleased;
                 shake.Scaled -= OnShakeScaled;
+                shake.Impacted -= OnImpact;
             }
             shake = newShake;
             if (shake != null)
@@ -458,6 +471,7 @@ namespace Cameras
                 shake.Raised += OnShakeRaised;
                 shake.Released += OnShakeReleased;
                 shake.Scaled += OnShakeScaled;
+                shake.Impacted += OnImpact;
             }
         }
 
@@ -478,7 +492,11 @@ namespace Cameras
         }
         public void ClearSecondarySubjects() => secondarySubjects.Clear();
 
-        public void SetVisible(bool visible) => Cam.enabled = visible;
+        public void SetVisible(bool visible)
+        {
+            Cam.enabled = visible;
+            if (!visible) impactHold.Clear();
+        }
 
         public void SetManualCenter(Vector2? center) => manualCenter = center;
         public void SetManualZoom(float? zoom) => manualZoom = zoom;

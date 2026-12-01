@@ -539,6 +539,59 @@ public class CameraFollowPlayModeTests : PlayModeWorldFixture
         Assert.That(cam.Trauma, Is.EqualTo(0f));
     }
 
+    [UnityTest, Category("RequiresGraphics")]
+    public IEnumerator VisibleSubjectImpact_HoldsTheWorldAndReturnsToTheLiveFrame()
+    {
+        var channel = Listen();
+        var camera = cam.Cam;
+        var target = RenderTexture.GetTemporary(64, 64, 24);
+        var pixel = new Texture2D(1, 1, TextureFormat.RGB24, false);
+        var previous = RenderTexture.active;
+        try
+        {
+            camera.targetTexture = target;
+            camera.cullingMask = 0;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            var visible = camera.ViewportToWorldPoint(new Vector3(.5f, .5f, 10f));
+            new ShakeChannel().RaiseImpact(visible);
+            channel.RaiseImpact(camera.ViewportToWorldPoint(new Vector3(2f, .5f, 10f)));
+            Assert.That(DrawRedMinusGreen(Color.red), Is.GreaterThan(16));
+            Assert.That(DrawRedMinusGreen(Color.green), Is.LessThan(-16));
+
+            var scale = Time.timeScale;
+            var step = Time.fixedDeltaTime;
+            var fixedTime = Time.fixedTimeAsDouble;
+            channel.RaiseImpact(visible);
+            Assert.That(DrawRedMinusGreen(Color.red), Is.GreaterThan(16));
+            Assert.That(DrawRedMinusGreen(Color.green), Is.GreaterThan(16), "the contact frame is still on screen");
+            Assert.That(Time.timeScale, Is.EqualTo(scale));
+            Assert.That(Time.fixedDeltaTime, Is.EqualTo(step));
+
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForSecondsRealtime(.06f);
+            Assert.That(Time.fixedTimeAsDouble, Is.GreaterThan(fixedTime));
+            Assert.That(DrawRedMinusGreen(Color.green), Is.LessThan(-16), "the world is live again");
+        }
+        finally
+        {
+            camera.targetTexture = null;
+            RenderTexture.active = previous;
+            RenderTexture.ReleaseTemporary(target);
+            UnityEngine.Object.DestroyImmediate(pixel);
+        }
+
+        int DrawRedMinusGreen(Color background)
+        {
+            camera.backgroundColor = background;
+            camera.Render();
+            RenderTexture.active = target;
+            pixel.ReadPixels(new Rect(32, 32, 1, 1), 0, 0);
+            pixel.Apply();
+            var color = pixel.GetPixels32()[0];
+            return color.r - color.g;
+        }
+    }
+
     [UnityTest]
     public IEnumerator SubjectChannel_KickShakesTheView()
     {

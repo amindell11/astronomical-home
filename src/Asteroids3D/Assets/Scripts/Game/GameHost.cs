@@ -30,6 +30,7 @@ using Substrate.Sectors.Factions;
 using Substrate.Sessions;
 using Ships;
 using Ships.Command;
+using Ships.Keystones.Kits;
 using Ships.Loadout;
 using Ships.Weapons;
 using UI;
@@ -127,6 +128,10 @@ namespace Game
         [Header("Sector travel")]
         [SerializeField] internal SectorJumpProfile jumpFeel;
         [SerializeField] internal SectorJumpFeature jumpFeature;
+
+        [Header("Bulwark ram")]
+        [Tooltip("Timing for the player's ram on visible contact. Set the pause in real seconds on this profile.")]
+        [SerializeField] internal RamImpactFeel ramImpactFeel;
 
         [Header("Death Policy")]
         [Tooltip("What happens when the player ship dies. RestartSector ends the run (run record, death " +
@@ -431,6 +436,9 @@ namespace Game
                     var armoryPicks = 0;
                     var caches = presentation && rigInstance ? session.ActiveSector.Module<BeaconCache>() : null;
                     var cachesClaimed = 0;
+                    var ram = presentation && rigInstance ? rigInstance.Player.Keystone as RamDash : null;
+                    var ramStop = ram && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null
+                        ? new RamHitStop(ram, observer, clock, ramImpactFeel) : null;
                     var closeCalls = rigInstance
                         ? new CloseCallWatch(rigInstance.Player.Damage.Health, moments, index + 1) : null;
                     Action<StationKind> onStationArrived = kind =>
@@ -502,6 +510,7 @@ namespace Game
                         if (station) station.Arrived -= onStationArrived;
                     sectorMoments.Dispose();
                     closeCalls?.Dispose();
+                    ramStop?.Dispose();
                     tutorial?.End();
                     if (shutdownRequested) yield break;
                     CloseOpenSector();
