@@ -6,7 +6,8 @@ VIEW = (.64,-1,.43)
 
 
 def build(h):
-    with h["b"].push(Matrix.Scale(1.07,4)):
+    h["kit"]["INK"] = .024
+    with h["b"].push(Matrix.Scale(.310,4) @ Matrix.Rotation(math.radians(-24),4,"Y")):
         _assembly(h)
 
 
@@ -47,53 +48,65 @@ def _assembly(h):
         kit["thicken"](b,mat,top,below,[tuple(range(len(top)))])
 
     b.begin("Split casing | hoop frames")
-    for x,first,last,rad in [(-14.4,-175,32,11.12),(-10.35,-168,43,11.26),(-5.94,-156,32,11.0)]:
+    for x,first,last,rad in [(-14.4,-148,-39,11.12),(-10.35,-164,-26,11.26),(-5.94,-154,-58,11.0)]:
         rim("rust",x-.29,x+.29,rad-.9,rad-.72,first,last,52)
         rim("girder",x-.15,x+.15,rad-.73,rad-.14,first+1,last-.7,52)
         rim("oxide",x-.32,x+.32,rad-.18,rad+.02,first-.5,last+.6,52)
     b.begin("Split casing | torn longitudinal stringers")
-    for j,a in enumerate((-169,-148,-120,-94,-69,-45,-24,1,23,36)):
-        x0=(-15.9,-16.65,-17.3,-16.67,-16.2,-17.8,-17.55,-17.87,-16.95,-16.43)[j]
-        x1=(-3.15,-4.86,-4.53,-5.67,-4.42,-4.03,-2.87,-3.64,-3.91,-4.50)[j]
-        for rr,w,d,mat in [(11.06,.25,.31,"girder"),(11.32,.39,.10,"rust")]:
-            steps=[x0,-13.66,-10.3,-8.10,-6.12,x1]
+    for a,x0,x1 in [(-151,-15.46,-6.90),(-132,-15.86,-4.68),(-106,-14.35,-4.86),(-81,-15.40,-7.96),
+                    (-61,-13.12,-5.62),(-42,-14.84,-9.64)]:
+        for rr,w,d,mat in [(11.06,.31,.38,"girder"),(11.32,.45,.14,"rust")]:
+            joins=[x for x in (-13.2,-10.2,-8.1,-6.1) if x0 < x < x1]
+            steps=[x0,*joins,x1]
             for k,(lo,hi) in enumerate(zip(steps,steps[1:])):
-                p=point_on_skin(lo,a+(-1.2 if k==0 else 0),rr)
-                q=point_on_skin(hi,a+(1.35 if k==4 else 0),rr+(.16 if k in (0,4) else 0))
+                p=point_on_skin(lo,a-1.2*(k==0),rr)
+                q=point_on_skin(hi,a+1.5*(k+2==len(steps)),rr+.18*(k==0))
                 beam(mat,p,q,w,d)
 
-    # The strip is mostly gone alongside the bearing; two broad plates still turn over the crown.
-    plating=[(-169,-151,-16.4,-11.3,"faded"),(-167,-148,-11.1,-6.4,"verd"),
-             (-150,-130,-16.9,-12.1,"verd"),(-149,-130,-12.0,-8.1,"verd"),(-148,-134,-7.9,-5.3,"faded"),
-             (-129,-110,-16.6,-13.3,"chalk"),(-130,-116,-13.1,-10.2,"chalk"),(-126,-119,-10.1,-6.3,"oxide"),
-             (-99,-86,-15.7,-13.3,"verd"),(-92,-77,-13.2,-11.6,"faded"),
-             (-77,-60,-16.2,-12.8,"chalk"),(-74,-57,-12.65,-9.3,"chalk"),(-66,-55,-9.14,-6.5,"faded"),
-             (-55,-33,-17.0,-13.2,"verd"),(-55,-34,-13.03,-9.35,"verd"),(-53,-32,-9.20,-5.12,"verd"),
-             (-32,-12,-17.25,-13.6,"faded"),(-32,-13,-13.45,-8.9,"chalk"),(-31,-12,-8.75,-5.3,"chalk"),
-             (-12,7,-16.30,-12.3,"chalk"),(-12,8,-12.15,-8.38,"chalk"),(-12,9,-8.2,-4.73,"faded"),
-             (9,24,-15.3,-12.6,"oxide"),(9,26,-12.4,-8.18,"chalk"),(11,22,-8.04,-4.2,"chalk")]
-    for j,(aa,bb,l,r,mat) in enumerate(plating):
-        b.begin("Split casing | shell panel %02d"%(j+1))
-        damaged=l<-14 or r>-6.1
-        if damaged:
-            outline=[(l,aa+.28),(r-.20,aa+.3),(r+.37,aa+2.00),(r+.08,aa+3.52),
-                     (r+.78,aa+4.61),(r+.28,aa+6),(r+.38,bb-3),(r-.22,bb-.35),
-                     (l+.40,bb-.35),(l-.52,bb-.05),(l-.08,bb-2.36),(l-.74,bb-3.85),
-                     (l-.41,bb-5.17),(l-.82,bb-6.03)]
-        else:
-            outline=[(l,aa+.3),(r-.12,aa+.26),(r+.02,aa+2.44),(r-.10,bb-.31),
-                     (l+.18,bb-.26),(l-.04,bb-2.17)]
-        backing_tile(mat,outline,11.57+(j%3)*.055,.24)
-        if j%4==1:
-            x=l+(r-l)*.26
-            backing_tile("oxide",[(x,aa+1),(x+.7,aa+1.16),(x+1.21,aa+2.39),(x+.46,aa+2.24),
-                                 (x+.38,aa+3.36),(x+.15,aa+2.8)],11.79,.07)
+    b.begin("Split casing | surviving armor")
+    backing_tile("chalk",[(-16.5,-154),(-12.0,-153),(-8.8,-149),(-6.86,-148),(-7.04,-142),
+                           (-7.72,-143),(-7.34,-137),(-7.91,-135),(-8.03,-128),(-12.72,-128),
+                           (-13.38,-130),(-15.63,-130),(-15.26,-135),(-16.40,-136)],11.61,.31)
+    backing_tile("verd",[(-15.38,-126),(-12.72,-128),(-8.39,-125),(-7.79,-121),(-8.31,-118),
+                          (-8.12,-115),(-10.18,-116),(-10.58,-111),(-11.10,-113),
+                          (-13.48,-109),(-13.70,-114),(-15.74,-113)],11.66,.31)
+    backing_tile("faded",[(-13.01,-94),(-11.59,-93),(-11.83,-87),(-11.39,-85),
+                           (-11.78,-82),(-12.24,-80),(-12.33,-83),(-13.18,-81)],11.59,.26)
+    backing_tile("verd",[(-15.93,-79),(-12.12,-78),(-8.31,-77),(-8.58,-68),(-9.10,-69),
+                          (-9.02,-61),(-11.75,-57),(-13.04,-60),(-14.97,-57),(-14.57,-63),
+                          (-15.84,-64)],11.64,.33)
+    backing_tile("chalk",[(-12.95,-58),(-10.22,-56),(-10.02,-50),(-9.22,-49),
+                           (-9.59,-46),(-10.25,-47),(-10.34,-42),(-11.88,-45),(-12.97,-40)],11.72,.27)
+
+    b.begin("Split casing | swept fractured end")
+    # A bent stringer pulls one tapering strip out and back across the break.
+    stations=[(-11.9,-10.0,4.6,3.55),(-15.0,-10.45,3.9,3.84),
+              (-17.8,-9.72,3.6,3.02),(-20.15,-8.20,3.52,2.22),(-23.15,-5.48,4.01,.37)]
+    for ratio in (-.44,.35):
+        path=[Vector((x,y+ratio*w,z-.26-abs(ratio)*.62)) for x,y,z,w in stations]
+        for left,right in zip(path,path[1:]):
+            beam("girder",left,right,.33,.45)
+            beam("oxide",left+Vector((0,0,.22)),right+Vector((0,0,.22)),.46,.13)
+    for j,mat in [(0,"chalk"),(1,"chalk"),(2,"verd"),(3,"faded")]:
+        x,y,z,w=stations[j];xx,yy,zz,ww=stations[j+1]
+        pts=[(x-.09,y-.44*w,z-.09),(xx+.12,yy-.44*ww,zz-.08),
+             (xx+.05,yy+.06*ww,zz+.21),(xx-.24,yy+.15*ww,zz+.17),
+             (xx+.16,yy+.40*ww,zz-.02),(x-.13,y+.45*w,z-.03),(x+.19,y+.09*w,z+.25)]
+        h["armor"](mat,pts,.22)
+    for j,(delta,rot,mat,outline) in enumerate([
+        ((-.7,2.38,2.21),14,"chalk",[(-14.23,-35),(-11.31,-34),(-11.61,-30),(-10.57,-29),
+          (-11.22,-24),(-12.33,-22),(-12.77,-18),(-15.14,-21),(-14.64,-25),(-15.36,-27)]),
+        ((.4,.94,1.4),-11,"verd",[(-8.51,-31),(-7.02,-29),(-7.29,-24),(-7.94,-25),(-8.84,-23)])]):
+        b.begin("Split casing | loose cheek %d"%(j+1))
+        center=point_on_skin(outline[0][0],outline[0][1],11.59)
+        with b.push(Matrix.Translation(Vector(delta)+center) @ Matrix.Rotation(math.radians(rot),4,"Y") @ Matrix.Translation(-center)):
+            backing_tile(mat,outline,11.59,.23)
     b.begin("Crescent | inclined radial bracing")
-    for a in (-147,-120,-87,-55,-22,10):
+    for a in (-147,-120,-86,-58):
         for x in (-11.25,-7.4):
             p=polar(x,10.8,a);q=polar(-6.45,7.66,a+7)
             beam("rust",p,q,.44,.63)
-    for x,lo,hi in [(-7.82,-183,-36),(-6.17,-164,61)]:
+    for x,lo,hi in [(-7.82,-174,-54),(-6.17,-161,-31)]:
         rim("girder",x-.43,x+.43,8.05,8.76,lo,hi,42)
     b.begin("Rotor | annular web")
     rim("rustdk",-7.36,-5.47,5.44,7.73,-161,171,48)
@@ -103,13 +116,13 @@ def _assembly(h):
         beam("oxide",p0,p1,.66,1.02)
     rim("steeldk",-5.95,-4.61,5.76,7.31,-153,170,50)
     b.begin("Rotor | outside ring teeth")
-    for j in range(30):
-        angle=-157+j*11.1
-        base=angle-3.9;end=angle+3.9
+    for j in range(22):
+        angle=-157+j*15.15
+        base=angle-5.55;end=angle+5.55
         profile=[(-5.99,6.81),(-5.99,7.69),(-5.76,7.90),(-4.37,7.90),(-4.17,7.68),(-4.17,6.84)]
         annular("tooth" if j%6 else "faded",base,end,profile,64)
     b.begin("Rotor | outer guard slabs")
-    for j,(a,c) in enumerate([(-160,-140),(-137,-121),(-118,-96),(-93,-72),(-70,-49),(-46,-24),(-21,-4),(0,22),(27,39)]):
+    for j,(a,c) in enumerate([(-160,-140),(-137,-121),(-118,-96),(-93,-72),(-70,-49),(-46,-30)]):
         annular("oxide" if j%3 else "faded",a,c,[(-8.45,8.16),(-8.38,8.80),(-7.97,9.07),
                 (-5.81,9.07),(-5.34,8.75),(-5.40,8.15)],52)
     b.begin("Rotor | hub and roller race")
@@ -117,8 +130,8 @@ def _assembly(h):
     for mat,xa,xb,ri,ro in [("race",-5.05,-3.91,2.22,3.77),("burnished",-4.12,-3.63,3.29,3.71),
                              ("gun",-3.95,-3.03,2.19,2.64),("burnished",-3.23,-2.88,2.20,2.65)]:
         rim(mat,xa,xb,ri,ro,n=40)
-    for j in range(22):
-        pos=polar(-3.82,2.95,j*360/22)
+    for j in range(16):
+        pos=polar(-3.82,2.95,j*360/16)
         q=pos+Vector((1,0,0))
         kit["can"](b,"bearing",pos,q,[(.18,-.24),(.31,-.18),(.36,-.03),(.33,.16),(.21,.28),(.08,.32)],10)
     b.begin("Drive | bare splined transmission")
@@ -135,33 +148,30 @@ def _assembly(h):
                              (x+.53,3.22),(x+.53,2.19)],12)
     rim("burnished",7.17,7.59,1.74,2.78,n=24)
     axial("rustdk",[(7.74,2.11),(8.01,2.60),(17.78,2.60),(18.54,2.27)],16)
-    for a in (25,90,147,208,267,318):
+    for a in (67,123,174,215,272):
         beam("gun",polar(7.39,3.16,a),polar(18.55,3.16,a),.40,.43)
     b.begin("Generator | copper coils and bus connections")
-    for j,a in enumerate((-127,-100,-73,-45,17,55)):
+    for j,a in enumerate((-108,-75,-38,-4,27)):
         r=2.74
         y,z=polar(0,r,a).yz
         p0=Vector((8.13,y,z));p1=Vector((17.90,y,z))
-        cyl("race",p0,p1,.40,14)
+        cyl("race",p0,p1,.47,14)
         path=[]
-        for k in range(33*8+1):
-            t=k/(33*8)
-            ph=math.tau*k/8
-            path.append(Vector((8.62+8.54*t,y+.405*math.cos(ph),z+.405*math.sin(ph))))
-        kit["tube"](b,"winding" if j%2 else "winding_light",path,.102,sides=6,smooth=0)
+        for k in range(13*9+1):
+            t=k/(13*9)
+            ph=math.tau*k/9
+            path.append(Vector((8.62+8.54*t,y+.505*math.cos(ph),z+.505*math.sin(ph))))
+        kit["tube"](b,"winding" if j%2 else "winding_light",path,.235,sides=8,smooth=0)
         for xs in (8.10,17.20):
             lathe_end=Vector((xs,y,z))
             kit["can"](b,"burnished",lathe_end,p1+Vector((1,0,0)),[(.40,0),(.49,.11),(.49,.30),(.42,.39)],12)
     b.begin("Generator | interrupted shell and rails")
-    for j,(a,c) in enumerate([(-170,-132),(-52,-24),(-24,9),(36,77),(77,116),(117,151),(152,188)]):
-        if j==1:
-            panes=[(8.0,10.10),(15.60,18.10)]
-        elif j==0:
-            panes=[(7.69,11.60),(11.73,15.39),(15.51,18.27)]
-        elif j==2:
-            panes=[(7.90,10.92),(11.06,14.76),(14.89,18.00)]
-        else:
-            panes=[(7.84,12.58),(12.73,18.03)]
+    for j,(a,c,panes) in enumerate([
+        (-174,-118,[(7.69,13.86),(14.02,18.27)]),
+        (-116,-64,[(7.79,8.78),(16.96,18.05)]),
+        (-52,31,[(7.88,8.73)]),
+        (45,86,[(8.01,12.53),(12.73,17.92)]),
+        (87,131,[(7.84,16.81)]),(132,185,[(7.83,12.13),(12.48,17.99)])]):
         for k,(l,r) in enumerate(panes):
             col=("chalk","verd","faded","verd","chalk")[(j+k)%5]
             edge=[(l,a+.35),(r-.09,a+.40),(r+.27,a+1.8),(r-.05,a+3.7),(r+.05,c-.4),

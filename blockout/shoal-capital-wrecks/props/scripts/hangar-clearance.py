@@ -24,8 +24,8 @@ for obj in bay.all_objects:
 
 lo = min(v.x for v in vertices) - 2
 hi = max(v.x for v in vertices) + 2
-left, right = -5.9, 5.9
-bottom, top = -2.6, 2.2
+left, right = -2.15, 2.15
+bottom, top = -.88, .84
 corners = [(x,y,z) for x in (lo,hi) for y in (left,right) for z in (bottom,top)]
 walls = [(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)]
 passage = BVHTree.FromPolygons(corners,walls)
@@ -33,9 +33,9 @@ surface = BVHTree.FromPolygons(vertices,triangles,all_triangles=True)
 assert not surface.overlap(passage), "Hangar crosses the reserved passage"
 assert not any(left<=v.y<=right and bottom<=v.z<=top for v in vertices), "Mesh inside passage"
 assert not bpy.data.libraries, "Scene requires external Blender files"
-print(f"Clear modeled passage along X: {right-left:.1f} wide x {top-bottom:.1f} high")
+print(f"Clear modeled passage along X: {right-left:.2f} wide x {top-bottom:.2f} high")
 
-fighter.location = (lo-.6,-1.45,-.7)
+fighter.location = (lo+.35,-.24,-.06)
 fighter.rotation_euler = (0,0,-pi/2)
 look = Vector((-1,-.19,.115)).normalized()
 rotation = (-look).to_track_quat("-Z","Y")

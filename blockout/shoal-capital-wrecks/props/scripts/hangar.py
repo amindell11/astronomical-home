@@ -2,13 +2,19 @@
 import math
 from random import Random
 
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 
-VIEW = (-1, -.32, .165)
+VIEW = (-.83, -.86, .61)
 
 
 def build(h):
+    h["kit"]["INK"] = .029
+    with h["b"].push(Matrix.Scale(.376, 4)):
+        build_shell(h)
+
+
+def build_shell(h):
     b, kit = h["b"], h["kit"]
     box, beam, axle = h["box"], h["beam"], h["tube_axis"]
     deck = h["deck_plate"]
@@ -20,8 +26,8 @@ def build(h):
              (-8.05,4.04),(-6.40,5.22),(-2.40,5.95),(2.31,6.13),
              (5.97,5.71),(7.90,4.75),(9.22,2.96),(9.70,1.55),
              (9.12,-2.38),(8.17,-3.56)]
-    rear = [7.70,8.65,6.40,5.94,7.80,9.65,11.50,12.96,
-            10.50,9.84,10.24,8.97,11.05,9.83]
+    rear = [5.80,3.43,.42,-2.95,-4.94,-4.05,-1.36,4.03,
+            10.68,12.28,12.48,12.26,11.05,10.12]
     lead = [-10.98,-10.96,-10.82,-10.96,-11.42,-11.59,-11.31,
             -9.78,-9.58,-10.54,-11.03,-10.94,-11.0,-10.9]
 
@@ -56,52 +62,66 @@ def build(h):
         b.emit(mat,*kit["loft"](rings))
 
     part("Deck beams and threshold")
-    for y, end in [(-7.71,9.17),(-5.17,9.79),(-2.63,8.98),(0,10.48),
+    for y, end in [(-7.71,5.77),(-5.17,6.99),(-2.63,8.48),(0,10.48),
                    (2.62,10.62),(5.15,11.1),(7.73,10.36)]:
         beam("girder",(-11.38,y,-3.57),(end,y,-3.57),.30,.36)
         beam("rust",(-11.42,y,-3.78),(end+.11,y,-3.78),.52,.14)
-    for x in (-11.20,-7.09,-2.02,3.06,7.97):
+    for x in (-11.20,-7.09,-2.02,3.06):
         box("steel",(x,0,-3.48),(.42,16.30,.48),.075)
+    box("steel",(7.97,2.0,-3.48),(.42,12.30,.48),.075)
     for i in range(7):
         yl=-7.91+i*2.26
         shift=.48*((i+1)%3)
         ends=[-11.80-.11*(i%2),-8.39+shift,-3.93+shift,1.42+shift,
-              5.72+shift,(9.09,9.27,8.81,9.87,10.51,10.33,10.83)[i]]
+              4.96+.32*shift,(5.49,6.83,8.31,9.87,10.51,10.33,10.83)[i]]
         for j,(a,c) in enumerate(zip(ends,ends[1:])):
             shape=[(a+.031,yl+.031),(c-.17,yl+.031),(c-.025,yl+.24),
                    (c-.025,yl+2.23),(a+.17,yl+2.23),(a+.031,yl+2.05)]
+            if j==4 and i in (1,3):
+                shape[2:4]=[(c+.22,yl+.53),(c-.68,yl+.76),(c-.50,yl+1.29),
+                            (c-.81,yl+1.53),(c-.30,yl+2.23)]
             deck(("gun","steel","steeldk","gun")[(i*3+j)%4],shape,-3.18,.19)
         box("faded" if i%3 else "rust",(ends[0]-.02,yl+1.13,-3.28),
             (.29,2.12,.30),.06)
     for y in (-4.50,4.50):
-        for x in (-9.83,-6.20,-2.51,1.18,4.87,8.21):
+        for x in (-9.83,-4.61,.49,5.27):
             box("tan",(x,y,-3.069),(1.92,.105,.035),.013)
     for y in (-6.68,-5.94,5.94,6.68):
         deck("orange",[(-11.53,y-.15),(-10.55,y+.13),(-10.55,y+.42),
                        (-11.53,y+.14)],-3.064,.039)
+    for y in (-3.45,-2.65):
+        deck("orange",[(3.30,y),(5.37,y),(5.72,y+.30),(3.64,y+.30)],-3.059,.044)
 
     part("Pressure liners and deep portal ribs")
     frames = [-10.58,-7.39,-3.55,.60,4.59,8.52]
     for j,(a,c) in enumerate(zip(frames,frames[1:])):
         for s in range(13):
-            far=min(c+.08,rear[s]-.54,rear[s+1]-.54)
+            far0=min(c+.08,rear[s]-.65)
+            far1=min(c+.08,rear[s+1]-.65)
+            if min(far0,far1)<a+.08:
+                continue
             sheet(("steeldk","gun","steel")[(j+2*s)%3],
-                  [(a-.08,s),(far,s),(far,s+1),(a-.08,s+1)],.255,.21)
+                  [(a-.08,s),(far0,s),(far1,s+1),(a-.08,s+1)],.255,.21)
     for k,x in enumerate(frames):
-        lo,hi=(3.75,12.9) if k==5 else (0,13)
         crown=.12 if k==0 else None
-        band("girder",x,.51,lo,hi,(.025,.72),crown)
-        band("gun" if k else "faded",x-.24,.14,lo,hi,(.012,.325),crown)
-        band("oxide",x+.23,.11,lo,hi,(.04,.41),crown)
+        sections=[(0,13)] if k<2 else {
+            2:[(0,3.86),(5.11,13)], 3:[(0,2.15),(6.38,13)],
+            4:[(0,.79),(7.28,13)], 5:[(7.83,12.9)]}[k]
+        for lo,hi in sections:
+            band("girder",x,.51,lo,hi,(.025,.72),crown)
+            band("gun" if k else "faded",x-.24,.14,lo,hi,(.012,.325),crown)
+            band("oxide",x+.23,.11,lo,hi,(.04,.41),crown)
     for s in (1.31,1.90,3.57,5.91,7.93,10.27,11.14,11.75):
         end=interp(rear,s)-.72
         beam("steel",pos(-10.57,s,.15),pos(end,s,.15),.16,.105)
-    for x in (-10.91,-7.71,-3.87,.28,4.27):
+    for x in (-10.91,-3.87,4.27):
         for y in (-7.46,7.46):
+            if y<0 and x>0: continue
             for z in (-2.30,.63):
                 box("rustdk",(x,y,z),(.25,.45,.67),.095)
                 box("win",(x-.153,y,z),(.06,.19,.39),.026)
         for y in (-3.28,3.28):
+            if y<0 and x>0: continue
             box("steeldk",(x+.21,y,3.073),(.92,1.02,.25),.10)
             box("win",(x+.16,y,2.926),(.49,.69,.067),.032)
 
@@ -115,15 +135,28 @@ def build(h):
         beam("girder",pos(-10.38,s,.80),p,.26,.25)
         beam("oxide",p,bent,.26,.25)
         beam("steel",p+Vector((0,0,.12)),bent+Vector((0,0,.12)),.40,.095)
-    for x,lo,hi in [(1.8,.15,12.85),(5.54,0,13),(9.90,5.34,9.41)]:
+    for x,lo,hi in [(1.8,.15,1.97),(1.8,6.63,12.85),
+                    (5.54,7.41,13),(9.90,8.08,11.69)]:
         band("rustdk",x,.39,lo,hi,(.64,.99))
         band("oxide",x-.18,.12,lo,hi,(.75,.96))
     for x in (-7.43,-3.56,.60,4.59):
         for s in (2.79,9.76):
+            if s<3 and x>-4: continue
             beam("girder",pos(x,s,.82),pos(x+2.39,s+.56,.85),.24,.22)
-    for x in (1.05,2.85):
-        beam("gun",pos(x,1.13,.91),pos(x+.76,1.89,.87),.27,.23)
-    beam("faded",pos(-1.03,1.24,.99),pos(4.57,1.24,.99),.32,.18)
+    beam("gun",pos(-1.75,1.13,.91),pos(-.67,1.89,.87),.27,.23)
+    beam("faded",pos(-2.43,1.24,.99),pos(2.86,1.24,.99),.32,.18)
+    part("Buckled roof battens")
+    for x,s,reach,bend in [(1.22,6.62,2.63,-.38),(6.27,7.50,1.69,.45)]:
+        origin=pos(x,s+.30,.81)
+        elbow=pos(x,s,.78)
+        end=elbow+Vector((bend,-reach,-.49))
+        for p,q in [(origin,elbow),(elbow,end)]:
+            beam("girder",p,q,.19,.39)
+            beam("oxide",p+Vector((0,0,.19)),q+Vector((0,0,.19)),.42,.105)
+    edge=pos(1.72,6.71,1.01)
+    flap=[edge+Vector(v) for v in [(0,.48,.08),(1.38,.65,.10),(1.23,-.28,.19),
+                                   (.74,-1.13,.58),(.59,-.69,.33),(-.12,-1.24,.69)]]
+    kit["thicken"](b,"faded",flap,[p-Vector((0,0,.11)) for p in flap],[(0,1,2,5),(2,3,4,5)])
     part("Curved plated eyebrow and torn shoulders")
     rng=Random(105)
     for s in range(13):
@@ -133,19 +166,20 @@ def build(h):
         if s in (6,7,8):
             front0+=3.72 if s==6 else 4.56
             front1+=4.36 if s==6 else 4.04
-        ends=[(-6.44+.57*(s%3)),(-1.21-.63*((s+1)%3)),3.82+.43*(s%2)]
-        if s in (6,7,8):
-            ends[0]=max(ends[0],front0+1.19,front1+1.19)
-        loops=[(front0,front1)]+[(x,x+.23) for x in ends]+[(rear[s],rear[s+1])]
+        divisions=[[],[.52],[.40],[.73],[.28],[.61],[.65],
+                   [.28,.73],[.39,.66],[.27,.78],[.53],[.36,.84],[.60]][s]
+        loops=[(front0,front1)]+[(front0+t*(rear[s]-front0),
+                front1+t*(rear[s+1]-front1)+.19) for t in divisions]+[(rear[s],rear[s+1])]
         for j,((a0,a1),(c0,c1)) in enumerate(zip(loops,loops[1:])):
             mat=lane
-            if s in (3,4,5,6,7,8,9) and j==2: mat="verd"
-            if s in (1,10,11) and j==1: mat="verd"
-            if s in (1,10) and j==2: continue
+            if s in (4,5) and j==1: mat="faded"
+            if s in (7,8,9,10) and j==1: mat="verd"
+            if s in (9,10,11) and j==0: mat="chalk"
             lo,hi=s+.009,s+.991
-            if j==3:
-                teeth=(.0,-.49,.46,-.82,-.39,-1.22,.11,-.69,.0)
-                edge=[(c0+(c1-c0)*k/8+teeth[(k if s%2 else 8-k)]*(.79+.37*(s%3)),lo+(hi-lo)*k/8) for k in range(9)]
+            if j==len(loops)-2 and s<8:
+                cuts=[(0,0),(.31,.21),(.39,-.92),(.72,-.64),(1,0)] if s%2 else [
+                    (0,0),(.45,-.18),(.55,-1.11),(.68,-.20),(1,0)]
+                edge=[(c0+(c1-c0)*t+offset,lo+(hi-lo)*t) for t,offset in cuts]
             else:
                 edge=[(c0-.058,lo),(c1-.21,hi-.09),(c1-.081,hi)]
             aa,ab=a0+.055,a1+.061
@@ -155,7 +189,7 @@ def build(h):
                                (aa+(ab-aa)*.60+.44,lo+.57),
                                (aa+(ab-aa)*.56+.08,lo+.56)])
             sheet(mat,coords,1.01,.91)
-            if rng.random()<.77:
+            if rng.random()<.42:
                 n=rng.uniform(.16,.75)
                 x=aa+(ab-aa)*n+.009
                 chip=[(x,lo+n-.089),(x+.31,lo+n-.037),(x+.27,lo+n+.014),
@@ -211,7 +245,7 @@ def build(h):
     for i in (0,2,4,6,8,9,10):
         p,q=Vector(route[i]),Vector(route[i+1]);d=(q-p).normalized()
         axle("oxide",p.lerp(q,.49)-d*.06,d,[(.365,0),(.365,.13)],10)
-    for x,y,z in [(-4.39,.62,6.02),(2.10,1.31,5.99),(6.73,2.34,5.99)]:
+    for x,y,z in [(-4.39,.92,6.04),(5.82,4.16,5.96)]:
         for yy in (y-.55,y+.55):
             side=[Vector((x+dx,yy,z+dz)) for dx,dz in
                   [(-.87,-.09),(-.53,.58),(.64,.58),(.89,.23),(.87,-.08)]]
