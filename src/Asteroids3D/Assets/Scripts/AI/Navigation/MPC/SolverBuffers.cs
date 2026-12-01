@@ -13,6 +13,8 @@ namespace AI.Navigation.MPC
 
         private readonly uint samplerSeed;
         private uint solveCount;
+        public const int CoverAsteroidCapacity = 4;
+
         private float lastCollisionFraction;
 
         public SolverBuffers(uint seed) => samplerSeed = seed;
@@ -23,6 +25,10 @@ namespace AI.Navigation.MPC
         private NativeArray<Control> result;
         private NativeArray<float> resultCost;
         private NativeArray<ObstacleData> obstacles;
+        private NativeArray<ObstacleData> coverAsteroids;
+        private int coverAsteroidCount;
+        private readonly float[] coverGaps = new float[CoverAsteroidCapacity];
+        private readonly int[] coverIndices = new int[CoverAsteroidCapacity];
         private NativeArray<State> enemyStates;
         private NativeArray<float2> squadPlans;
         private bool allocated;
@@ -32,6 +38,9 @@ namespace AI.Navigation.MPC
 
         public NativeArray<ObstacleData> Obstacles => obstacles;
         public int ObstacleCount => lastObstacleCount;
+        public NativeArray<ObstacleData> CoverAsteroids => coverAsteroids;
+        public int CoverAsteroidCount => coverAsteroidCount;
+        public float LastCollisionFraction => lastCollisionFraction;
         public NativeArray<State> EnemyStates => enemyStates;
         public int LastEnemyStateCount { get; private set; }
         public NativeArray<float2> SquadPlans => squadPlans;
@@ -51,17 +60,18 @@ namespace AI.Navigation.MPC
             Dynamics enemyDynamics, float projectileSpeed, in IntentSentence sentence, in AimReference aimReference,
             in ReferentSnapshot referent1, in ReferentSnapshot referent2, in ReferentSnapshot referent3,
             int samples, float noiseStd, int noiseKnots, Control lastControl,
-            float eliteFraction = 0.1f, SquadPlanScan squadScan = default, float hurtFraction = 0f)
+            float eliteFraction = 0.1f, SquadPlanScan squadScan = default, float hurtFraction = 0f,
+            int sampleCapacity = 0)
         {
             var horizon = cfg.horizon;
-            EnsureBuffers(horizon, samples);
+            EnsureBuffers(horizon, math.max(samples, sampleCapacity));
             LastSampleCount = samples;
             LastHorizon = horizon;
 
             for (var i = 0; i < horizon; i++)
                 warmStart[i] = sequence[i];
 
-            ConvertObstacles(scan, useObstacles, multiSphereObstacles);
+            ConvertObstacles(scan, useObstacles, multiSphereObstacles, initialState.pos);
             CopySquadPlans(in squadScan, in cfg);
 
             var hasEnemyRollout = !math.isnan(enemyYaw) && enemyDynamics.mass > 0f;
@@ -118,6 +128,8 @@ namespace AI.Navigation.MPC
                 squadPlanHorizon = lastSquadPlanHorizon,
                 initialBearingRad = initialBearing,
                 hurtFraction = math.saturate(hurtFraction),
+                coverAsteroids = coverAsteroids,
+                coverAsteroidCount = coverAsteroidCount,
             };
 
             // Per-ship stream, solve counter, and quantized position hash decorrelate ships/solves/poses while keeping the noise replayable across physically-identical states (raw float bits would make one ulp of pose noise pick a different stream).
@@ -364,6 +376,8 @@ namespace AI.Navigation.MPC
                 squadMateCount = lastSquadMateCount,
                 squadPlanHorizon = lastSquadPlanHorizon,
                 initialBearingRad = float.NaN,
+                coverAsteroids = coverAsteroids.IsCreated ? coverAsteroids : default,
+                coverAsteroidCount = coverAsteroidCount,
             };
         }
 
@@ -403,9 +417,16 @@ namespace AI.Navigation.MPC
             lastSquadPlanHorizon = stride;
         }
 
-        private void ConvertObstacles(AI.Scanning.ObstacleScan scan, bool useObstacles,
-            bool multiSphereObstacles)
+        internal void ConvertObstacles(AI.Scanning.ObstacleScan scan, bool useObstacles,
+            bool multiSphereObstacles, float2 shipPos)
         {
+            if (!allocated)
+            {
+                lastObstacleCount = 0;
+                coverAsteroidCount = 0;
+                return;
+            }
+
             var rawCount = (scan.count > 0 && useObstacles) ? scan.count : 0;
 
             // Admit each rock atomically (all lobes or none) so the buffer never holds a partial obstacle.
@@ -444,6 +465,55 @@ namespace AI.Navigation.MPC
                 }
             }
             lastObstacleCount = written;
+            SelectCoverAsteroids(scan, rawCount, shipPos);
+        }
+
+        // Primary circles only. Lobes, ships, and keep-outs are not cover.
+        private void SelectCoverAsteroids(in AI.Scanning.ObstacleScan scan, int rawCount, float2 shipPos)
+        {
+            coverAsteroidCount = 0;
+            if (rawCount <= 0 || scan.buffer == null || !coverAsteroids.IsCreated) return;
+
+            for (var i = 0; i < CoverAsteroidCapacity; i++)
+                coverGaps[i] = float.PositiveInfinity;
+
+            var count = 0;
+            for (var i = 0; i < rawCount; i++)
+            {
+                var obs = scan.buffer[i];
+                if (!obs.isAsteroid) continue;
+                var center = new float2(obs.position.x, obs.position.y);
+                var gap = math.distance(center, shipPos) - obs.radius;
+                InsertNearest(gap, i, coverGaps, coverIndices, ref count);
+            }
+
+            for (var k = 0; k < count; k++)
+            {
+                var obs = scan.buffer[coverIndices[k]];
+                coverAsteroids[k] = new ObstacleData
+                {
+                    position = new float2(obs.position.x, obs.position.y),
+                    radius = obs.radius,
+                    velocity = new float2(obs.velocity.x, obs.velocity.y),
+                    isAsteroid = 1,
+                };
+            }
+            coverAsteroidCount = count;
+        }
+
+        private static void InsertNearest(float gap, int index, float[] gaps, int[] indices, ref int count)
+        {
+            var slot = count < gaps.Length ? count : gaps.Length - 1;
+            if (count == gaps.Length && gap >= gaps[slot]) return;
+            if (count < gaps.Length) count++;
+            while (slot > 0 && gap < gaps[slot - 1])
+            {
+                gaps[slot] = gaps[slot - 1];
+                indices[slot] = indices[slot - 1];
+                slot--;
+            }
+            gaps[slot] = gap;
+            indices[slot] = index;
         }
 
         private void EnsureBuffers(int horizon, int samples)
@@ -456,6 +526,7 @@ namespace AI.Navigation.MPC
             costs = new NativeArray<float>(samples, Allocator.Persistent);
             // 96 (not 64): multi-sphere expansion turns each elongated rock into up to 3 rows, so a full nearest-N scan needs headroom above the raw obstacle count.
             obstacles = new NativeArray<ObstacleData>(96, Allocator.Persistent);
+            coverAsteroids = new NativeArray<ObstacleData>(CoverAsteroidCapacity, Allocator.Persistent);
             enemyStates = new NativeArray<State>(horizon, Allocator.Persistent);
             squadPlans = new NativeArray<float2>(Scout.MaxSquadMates * Scout.MaxSquadHorizon, Allocator.Persistent);
             result = new NativeArray<Control>(horizon, Allocator.Persistent);
@@ -470,6 +541,7 @@ namespace AI.Navigation.MPC
             candidates.Dispose();
             costs.Dispose();
             obstacles.Dispose();
+            coverAsteroids.Dispose();
             enemyStates.Dispose();
             squadPlans.Dispose();
             result.Dispose();

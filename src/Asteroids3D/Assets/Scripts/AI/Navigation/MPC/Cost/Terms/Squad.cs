@@ -18,7 +18,7 @@ namespace AI.Navigation.MPC
             var hasAlign = cfg.wSquadAlign > 0f;
             var hasExpose = cfg.wSquadExpose > 0f;
             var effectiveCover = cfg.wSquadCover + cfg.wSquadCoverWounded * input.hurtFraction;
-            var hasCover = effectiveCover > 0f && input.obstacleCount > 0 && input.obstacles.IsCreated;
+            var hasCover = effectiveCover > 0f && input.coverAsteroidCount > 0 && input.coverAsteroids.IsCreated;
             if (!hasRing && !hasSpread && !hasRibbon && !hasHerd && !hasCommit && !hasOrbit && !hasAlign && !hasExpose && !hasCover)
                 return 0f;
 
@@ -165,9 +165,9 @@ namespace AI.Navigation.MPC
             {
                 var rim = math.max(cfg.squadCoverRim, 2f);
                 var bestCover = 0f;
-                for (var i = 0; i < input.obstacleCount; i++)
+                for (var i = 0; i < input.coverAsteroidCount; i++)
                 {
-                    var obs = input.obstacles[i];
+                    var obs = input.coverAsteroids[i];
                     if (obs.isAsteroid == 0) continue;
 
                     var rockToShip = s.pos - obs.position;

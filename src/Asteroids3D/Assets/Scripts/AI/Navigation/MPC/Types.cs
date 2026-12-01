@@ -161,6 +161,9 @@ namespace AI.Navigation.MPC
         public NativeArray<ObstacleData> obstacles;
         public int obstacleCount;
 
+        public NativeArray<ObstacleData> coverAsteroids;
+        public int coverAsteroidCount;
+
         /// <summary>Tracked enemy position/velocity (linear fallback when no rollout exists) — referent 0 for sentence slots.</summary>
         public float2 enemyPos;
         public float2 enemyVel;
