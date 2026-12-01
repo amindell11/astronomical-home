@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Linq;
 using Ships;
 using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sessions;
@@ -7,13 +8,15 @@ using Substrate.Sessions;
 namespace Substrate.Sectors.Elements.Stations
 {
     /// <summary>
-    /// A sector's mod stations, as many as the run row names, spaced from its repair stations: the hero's first
-    /// fly-in claims one, its whole supply of one claim, and <see cref="Claims"/> counts up, which the host reads
-    /// to open one lull pick per claim.
+    /// A sector's mod stations, each with one claim; <see cref="Claims"/> feeds the host's lull pick. With a live
+    /// hunt the wave director windows them: the first through the hunt and every later lull, the rest from the
+    /// lull after phase two, all in the closing lull. A closed window keeps the claim.
+    /// The rulings: https://github.com/amindell11/astronomical-home/issues/1872
     /// </summary>
     public class ModStation : FindStation, ISectorRowReader
     {
         private int stationCount;
+        private WaveDirector director;
 
         public override StationKind Kind => StationKind.Mod;
 
@@ -24,11 +27,26 @@ namespace Substrate.Sectors.Elements.Stations
 
         protected override float Supply => 1f;
 
+        protected override bool Offers(int index) => director && HuntLive ? InWindow(index) : Open;
+
+        protected override void CloseStation(Station station) => station.Close();
+
         public override IEnumerator Setup(SectorBuildContext ctx)
         {
             stationCount = ctx.Row.modStations;
             Claims = 0;
+            director = ctx.Sector.Spawners.OfType<WaveDirector>().FirstOrDefault();
             return base.Setup(ctx);
+        }
+
+        private bool InWindow(int index)
+        {
+            var phase = director.Phase;
+            if (phase.Done) return false;
+            if (phase.Closing || (index == 0 && Open)) return true;
+            if (!director.EarnedLull && (!phase.InLull || phase.InOpeningLull)) return false;
+            // A scheduled lull's index names the upcoming phase; an earned lull's, the current one.
+            return index == 0 || phase.Index >= (director.EarnedLull ? 1 : 2);
         }
 
         public void CheckRow(SectorEntry row)

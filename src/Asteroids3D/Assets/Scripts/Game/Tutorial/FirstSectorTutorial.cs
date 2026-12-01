@@ -27,7 +27,7 @@ namespace Game.Tutorial
             var list = parts.Count == 1
                 ? parts[0]
                 : string.Join(", ", parts.GetRange(0, parts.Count - 1)) + " AND " + parts[parts.Count - 1];
-            return $"STATIONS ARE MARKED ON YOUR MAP. {list}. FLY INTO ONE TO USE IT BEFORE THE ALARM SOUNDS.";
+            return $"FLY INTO A MARKED STATION.\n{list}.";
         }
 
         public const string IntroText = "ENEMIES ARE PATROLLING AND CAN SENSE YOU, SO STAY ON THE LOOKOUT.";

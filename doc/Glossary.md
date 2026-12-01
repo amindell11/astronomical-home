@@ -675,12 +675,13 @@ Format: **term** — definition. *(authority)*
   while the hero's hull is below a threshold. No beacon, no
   cache: headless and harness sectors never grant one. *(BeaconCache,
   BeaconCacheFeelProfile, IObjectiveService.ShowBoost)*
-- **mod station** — the second *station* kind: a *find* each combat sector
-  places, as many as its run row names, spaced from each other and from the
-  repair stations.
-  The first fly-in opens one *lull pick*, then the station goes dark; the
-  hunt's release darkens an unclaimed one, and its pick is lost. Headless and harness
-  runs claim it with no pick. *(ModStation, `SectorEntry.modStations`)*
+- **mod station** gives one *lull pick* on the first fly-in. Taking a mod or
+  skipping spends the station. The opening hunt offers the first station
+  through the alarm grace. The lull after phase two reveals the others.
+  A missed station reopens at the same spot in each later lull, earned or
+  scheduled. The closing lull offers every unclaimed station before the elite.
+  Headless and harness runs claim a station without opening the pick.
+  *(ModStation, `SectorEntry.modStations`)*
 - **armory** — the third *station* kind: a *find* whose count per sector its run
   row names, spaced from the repair and mod stations. Each fly-in opens
   the *weapon pick*. Taking a weapon spends it; a skip leaves it live to come
@@ -693,8 +694,8 @@ Format: **term** — definition. *(authority)*
   aimed at it). Live enemies, patrols included, get an edge pointer too: an
   arrowhead alone, in the minimap's enemy red; a concealed one gets none.
   Each kind has its own find colour, apart from ship markers; the icons are
-  white and take it as a tint. Spent or shut by the hunt's alarm, it closes
-  its registration and both go.
+  white and take it as a tint. Spent or shut, it closes its registration and
+  both go.
   *(IObjectiveService.MarkFind, FindMarker, FindPointers, FindColours)*
 - **sector fixture** — a world object present at spawn, sector-owned, independent
   of encounter state.
