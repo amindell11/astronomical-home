@@ -128,6 +128,62 @@ MonoBehaviour:
   blockDistance: 20
   departureHeading: 70
   blocker: {fileID: 0}
+--- !u!1 &5205009425470503659
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1906144926231845551}
+  - component: {fileID: 403415796545529661}
+  m_Layer: 0
+  m_Name: GiantRock
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1906144926231845551
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5205009425470503659}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 464567137062519928}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &403415796545529661
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5205009425470503659}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14bf83413e1013d4e8ab8da43974ebcd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  activationToken: 
+  look: {fileID: 4088057956371197286, guid: cdd90320c2039c34fb5b2900f101c3e6, type: 3}
+  rockSet: {fileID: 11400000, guid: 31325b171e42d6d4980a0132e0d6ba36, type: 2}
+  field: {fileID: 393807887964278560}
+  excludedShapes: 04000000
+  targetRadius: 18
+  moatWidth: 6
+  rimCircles: 32
+  maxRise: 8
+  alongRoute: {x: 0.3, y: 0.7}
+  lateralOffset: {x: 38, y: 48}
+  routeMargin: 6
 --- !u!1 &5271354609997758887
 GameObject:
   m_ObjectHideFlags: 0
@@ -410,6 +466,7 @@ Transform:
   - {fileID: 9148323159553795304}
   - {fileID: 1373608193289829419}
   - {fileID: 5095481330062612138}
+  - {fileID: 1906144926231845551}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &9090061438643016835
@@ -429,6 +486,7 @@ MonoBehaviour:
   - {fileID: 7753410013603303191}
   - {fileID: 1116166669378757183}
   - {fileID: 7436810692243587915}
+  - {fileID: 403415796545529661}
   modules:
   - {fileID: 1227466035045939097}
   - {fileID: 8194898144890016393}
@@ -905,6 +963,10 @@ PrefabInstance:
       propertyPath: armories
       value: 
       objectReference: {fileID: 9041246990621863037}
+    - target: {fileID: 6137243209126494, guid: a4a07ada72adcc44ba51f616ad29384b, type: 3}
+      propertyPath: giantRock
+      value: 
+      objectReference: {fileID: 403415796545529661}
     - target: {fileID: 2199105733414487549, guid: a4a07ada72adcc44ba51f616ad29384b,
         type: 3}
       propertyPath: m_LocalPosition.x
