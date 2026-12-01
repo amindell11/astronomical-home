@@ -390,6 +390,27 @@ namespace Tests.PlayMode.Sectors
         }
 
         [UnityTest]
+        public IEnumerator AKillHealThatFillsTheHullEndsAnActiveVisit()
+        {
+            yield return Place(supply: 1f);
+            var station = _module.Stations[0];
+            var hull = _hero.Damage.Health;
+            hull.SetFraction(.2f);
+            yield return FlyTo(station.Position);
+            Assert.That(hull.Pct, Is.InRange(.20001f, .99f), "The cradle has started repairing.");
+
+            var remaining = station.SupplyLeft;
+            hull.Restore(hull.MaxValue);
+            yield return null;
+            hull.SetFraction(.5f);
+            yield return null;
+
+            Assert.AreEqual(.5f, hull.Pct, 1e-4f, "A later hit cannot restart the visit.");
+            Assert.AreEqual(remaining, station.SupplyLeft);
+            CollectionAssert.AreEqual(new[] { RepairCallReason.VisitComplete }, Reasons());
+        }
+
+        [UnityTest]
         [Timeout(60000)]
         public IEnumerator FlyingOut_EndsTheVisitSilently_AndOnlyALaterOpeningRepairsAgain()
         {

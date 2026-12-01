@@ -131,14 +131,16 @@ namespace Substrate.Sectors.Elements.Stations
 
             var hull = hero.Damage.Health;
             var heal = Mathf.Min(feel.repairPerSecond * deltaTime, station.SupplyLeft, 1f - hull.Pct);
-            if (heal <= 0f) return;
+            if (heal > 0f)
+            {
+                hull.RestoreFraction(heal);
+                // A last plate that also tops the hull out leaves no rounding sliver behind.
+                var lastPlate = hull.Pct >= 1f - FullSlack && station.SupplyLeft - heal <= FullSlack;
+                station.Draw(lastPlate ? station.SupplyLeft : heal);
+                cradle.Visit = VisitState.Repairing;
+            }
 
-            hull.RestoreFraction(heal);
-            var full = hull.Pct >= 1f - FullSlack;
-            // A last plate that also tops the hull out leaves no rounding sliver behind.
-            station.Draw(full && station.SupplyLeft - heal <= FullSlack ? station.SupplyLeft : heal);
-            cradle.Visit = VisitState.Repairing;
-            if (!full && !station.Spent) return;
+            if (cradle.Visit != VisitState.Repairing || (!station.Spent && hull.Pct < 1f - FullSlack)) return;
 
             cradle.Visit = VisitState.Used;
             Call(station, cradle, station.Spent ? RepairCallReason.LastPlate : RepairCallReason.VisitComplete);
