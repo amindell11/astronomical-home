@@ -3,6 +3,7 @@ using Movement;
 using AI.Navigation.Aim;
 using AI.Navigation.Flight;
 using AI.Navigation.MPC;
+using AI.Scanning;
 using AI.Context;
 using Ships.Command;
 using Ships.Registry;
@@ -26,6 +27,7 @@ namespace AI
     public class Navigator : MonoBehaviour
     {
         private const uint MpcSamplerStream = 1;
+        internal const float CollisionReplanFraction = 0.20f;
 
         protected internal Scout scout;
         protected bool facingOverride;
@@ -68,6 +70,9 @@ namespace AI
 
         /// <summary>Per-navigator override for tests; null follows <see cref="FlightControllerPolicy"/> and the objective's controller.</summary>
         public FlightControllerMode? ControllerOverride { get; set; }
+
+        /// <summary>Test seam: when set, this fixed-step index replaces the session clock for solve staggering.</summary>
+        internal int? StaggerTickOverride { get; set; }
 
         public FlightControllerMode EffectiveControllerMode =>
             ControllerOverride ?? FlightControllerPolicy.Resolve(objectiveController);
@@ -189,7 +194,8 @@ namespace AI
             };
 
             var mode = EffectiveControllerMode;
-            if (lastSolvedMode.HasValue && lastSolvedMode.Value != mode)
+            var modeChanged = lastSolvedMode.HasValue && lastSolvedMode.Value != mode;
+            if (modeChanged)
             {
                 if (mode == FlightControllerMode.Mpc)
                     mpc?.SeedWarmStart(currentCommand);
@@ -213,16 +219,26 @@ namespace AI
                 return currentCommand;
             }
 
+            var replan = ShouldReplan(in kin, scan, modeChanged);
 #if UNITY_EDITOR
             var sw = System.Diagnostics.Stopwatch.StartNew();
 #endif
             MpcResult result;
-            using (EditorProfilingScope.Begin("MPC.Navigator.Solve"))
-                result = mpc.Plan(in inputs);
+            if (replan)
+            {
+                using (EditorProfilingScope.Begin("MPC.Navigator.Solve"))
+                    result = mpc.Plan(in inputs);
+            }
+            else
+            {
+                using (EditorProfilingScope.Begin("MPC.Navigator.Playback"))
+                    result = mpc.Playback(in inputs);
+            }
 #if UNITY_EDITOR
             sw.Stop();
             lastSolveTimeMs = (float)sw.Elapsed.TotalMilliseconds;
-            lastCostBreakdown = EvaluateBreakdown(mpc.LastInitialState);
+            if (replan)
+                lastCostBreakdown = EvaluateBreakdown(mpc.LastInitialState);
             LogSolverPerformanceIfNeeded();
 #endif
 
@@ -231,6 +247,38 @@ namespace AI
             if (handover.ServoOwnsYaw(in servoAim))
                 currentCommand.yawTorque = AimServo.YawTorque(in kin, in servoAim, in dynamics, mpcSettings);
             return currentCommand;
+        }
+
+        // ShipId phase spreads one wave across ticks. Interval 1 solves every tick.
+        private bool ShouldReplan(in Kinematics kin, ObstacleScan scan, bool modeChanged)
+        {
+            var interval = mpcSettings ? Mathf.Max(1, mpcSettings.solveIntervalTicks) : 1;
+            if (interval <= 1) return true;
+            if (mpc == null || !mpc.HasPredictedStates || modeChanged) return true;
+            if (mpc.Solver.LastCollisionFraction > CollisionReplanFraction) return true;
+
+            mpc.Solver.ConvertObstacles(scan, enableObstacleAvoidance, mpcSettings.multiSphereObstacles,
+                new float2(kin.pos.x, kin.pos.y));
+            if (ObstacleThreat(in kin, currentCommand.strafe)) return true;
+
+            var tick = StaggerTickOverride ?? FixedStepTick();
+            var phase = StaggerPhase(context.Id, interval);
+            var slot = tick % interval;
+            if (slot < 0) slot += interval;
+            return slot == phase;
+        }
+
+        internal static int StaggerPhase(ShipId id, int interval)
+        {
+            if (interval <= 1) return 0;
+            return (int)((uint)id.GetHashCode() % (uint)interval);
+        }
+
+        internal static int FixedStepTick()
+        {
+            var dt = Time.fixedDeltaTime;
+            if (dt <= 1e-8f) return 0;
+            return (int)Math.Round(Time.fixedTimeAsDouble / dt);
         }
 
         // The obstacle buffer is valid only until the next solve: classify the step just solved.

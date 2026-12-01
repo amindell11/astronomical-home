@@ -39,7 +39,7 @@ namespace AI.Navigation.MPC
         public float cost;
     }
 
-    /// <summary>Model-predictive control solver owning the rollout buffers, warm-start, and per-tick config refresh. The <see cref="Navigator"/> drives it via <see cref="Plan"/>; it knows nothing of intents or the component graph.</summary>
+    /// <summary>Model-predictive control solver owning the rollout buffers, warm-start, and per-tick config refresh. The <see cref="Navigator"/> drives it via <see cref="Plan"/>, and via <see cref="Playback"/> on ticks that keep the last plan. It knows nothing of intents or the component graph.</summary>
     public class Mpc : IDisposable
     {
         private readonly MpcSettings settings;
@@ -54,6 +54,9 @@ namespace AI.Navigation.MPC
         private float lastBestCost;
         private State lastInitialState;
         public bool HasPredictedStates { get; private set; }
+        public int SolveCount { get; private set; }
+
+        internal const float OpenSpaceClearance = 12f;
 
         public Mpc(MpcSettings settings, Dynamics dynamics, uint seed)
         {
@@ -82,6 +85,7 @@ namespace AI.Navigation.MPC
 
         public MpcResult Plan(in MpcInputs inputs)
         {
+            SolveCount++;
             var mpcState = ToMpcState(inputs.kinematics);
             RefreshConfig(in inputs);
             ApplyErrorRelativePosWidth(in inputs, mpcState);
@@ -90,6 +94,7 @@ namespace AI.Navigation.MPC
             // Slide the warm start's time origin forward by dt so its plan clock tracks sim time at solve rate.
             ShiftWarmStartByTime(inputs.dt);
 
+            var sampleCount = SelectSampleCount(mpcState.pos, inputs.obstacleScan);
             using (EditorProfilingScope.Begin("MPC.Mpc.Solve"))
             {
                 lastBestCost = solver.Solve(mpcState, bestSequence,
@@ -99,8 +104,9 @@ namespace AI.Navigation.MPC
                     inputs.enemyPos, inputs.enemyVel, inputs.enemyYaw, inputs.enemyYawRate,
                     inputs.enemyDynamics, inputs.projectileSpeed, inputs.sentence, inputs.aimReference,
                     inputs.referent1, inputs.referent2, inputs.referent3,
-                    settings.samples, settings.noiseStd, settings.noiseKnots, lastControl,
-                    settings.eliteFraction, inputs.squadPlans, inputs.hurtFraction);
+                    sampleCount, settings.noiseStd, settings.noiseKnots, lastControl,
+                    settings.eliteFraction, inputs.squadPlans, inputs.hurtFraction,
+                    sampleCapacity: settings.samples);
             }
 
             UpdatePredictedStates(mpcState);
@@ -115,6 +121,59 @@ namespace AI.Navigation.MPC
                 cost = lastBestCost,
             };
         }
+
+        /// <summary>Advances the last plan by <paramref name="inputs"/>.dt and emits its current control. Does not solve.</summary>
+        public MpcResult Playback(in MpcInputs inputs)
+        {
+            var mpcState = ToMpcState(inputs.kinematics);
+            config.ApplyDynamics(in dynamics);
+            ShiftWarmStartByTime(inputs.dt);
+            UpdatePredictedStates(mpcState);
+            lastInitialState = mpcState;
+            var raw = bestSequence[0];
+            lastControl = raw;
+            return new MpcResult
+            {
+                thrust = raw.thrust,
+                strafe = raw.strafe,
+                yawTorque = raw.yawTorque,
+                cost = lastBestCost,
+            };
+        }
+
+        internal static int SelectSampleCount(int samples, int openSpaceSamples, float lastCollisionFraction, float nearestClearance)
+        {
+            if (openSpaceSamples <= 0 || openSpaceSamples >= samples) return samples;
+            if (lastCollisionFraction > 0f) return samples;
+            if (nearestClearance <= OpenSpaceClearance) return samples;
+            return openSpaceSamples;
+        }
+
+        private int SelectSampleCount(float2 shipPos, in ObstacleScan scan)
+        {
+            var nearest = NearestClearance(scan, shipPos, dynamics.shipRadius);
+            return SelectSampleCount(settings.samples, settings.openSpaceSamples, solver.LastCollisionFraction, nearest);
+        }
+
+        internal static float NearestClearance(in ObstacleScan scan, float2 shipPos, float shipRadius)
+        {
+            if (scan.buffer == null || scan.count <= 0) return float.PositiveInfinity;
+            var best = float.PositiveInfinity;
+            for (var i = 0; i < scan.count; i++)
+            {
+                var obs = scan.buffer[i];
+                best = math.min(best, Clearance(shipPos, new float2(obs.position.x, obs.position.y), obs.radius, shipRadius));
+                for (var k = 0; k < obs.lobeCount; k++)
+                {
+                    var lobe = obs.Lobe(k);
+                    best = math.min(best, Clearance(shipPos, new float2(lobe.center.x, lobe.center.y), lobe.radius, shipRadius));
+                }
+            }
+            return best;
+        }
+
+        private static float Clearance(float2 shipPos, float2 center, float radius, float shipRadius)
+            => math.distance(shipPos, center) - radius - shipRadius;
 
         private static State ToMpcState(Kinematics kin) => new()
         {

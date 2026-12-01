@@ -267,6 +267,8 @@ namespace Tests.EditMode
             squadPlanHorizon = plans.IsCreated ? Stride(plans) : 0,
             obstacles = rocks,
             obstacleCount = rocks.IsCreated ? rocks.Length : 0,
+            coverAsteroids = rocks,
+            coverAsteroidCount = rocks.IsCreated ? rocks.Length : 0,
             hurtFraction = hurt,
             initialBearingRad = bearing,
         };

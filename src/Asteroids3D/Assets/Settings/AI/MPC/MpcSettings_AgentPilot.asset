@@ -45,3 +45,5 @@ MonoBehaviour:
   wWingmanSeparation: 2
   wFriendlyFireLane: 1.8
   friendlyLaneWidth: 3
+  solveIntervalTicks: 1
+  openSpaceSamples: 0

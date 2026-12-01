@@ -15,6 +15,19 @@ namespace AI.Navigation.MPC
         public float horizonStretch = 1f;
         [Tooltip("Number of random control sequences evaluated each solve step.")]
         public int samples = 128;
+        [Tooltip("Physics ticks between MPC solves (1 = every tick, 50 Hz at the default 0.02 s step; 2 = 25 Hz). " +
+                 "A skipped tick plays the last plan's thrust and strafe, and the aim servo still runs every tick. " +
+                 "Each ship takes a phase from its ShipId, so a wave splits across ticks instead of solving on the same tick. " +
+                 "The first tick, a controller switch, a last solve where more than 20% of candidates collided, " +
+                 "or an imminent obstacle forces a solve that tick. Raising it cuts solve cost and lets the plan run longer; 1 reacts every tick.")]
+        [Min(1)]
+        public int solveIntervalTicks = 1;
+        [Tooltip("Candidate count used when the last solve had no collisions and every obstacle has more than 12 units of clearance " +
+                 "(center distance minus both radii). 0, or any value at or above samples, always uses samples. " +
+                 "A closer obstacle or any collision in the last solve restores the full sample count on the next solve. " +
+                 "Lowering it cheapens open-space solves and thins the search until a rock is close.")]
+        [Min(0)]
+        public int openSpaceSamples = 0;
         [Tooltip("Standard deviation of Gaussian noise added to the warm-start sequence for exploration.")]
         public float noiseStd = 0.25f;
         [Tooltip("Number of noise knots spread evenly over the horizon. Gaussian noise is drawn " +

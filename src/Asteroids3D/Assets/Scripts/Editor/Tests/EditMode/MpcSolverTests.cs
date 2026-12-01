@@ -185,6 +185,8 @@ namespace Tests.EditMode
                     velocityReference = RockAheadVelocity,
                     obstacles = solver.Obstacles,
                     obstacleCount = solver.ObstacleCount,
+                    coverAsteroids = solver.CoverAsteroids,
+                    coverAsteroidCount = solver.CoverAsteroidCount,
                     enemyYaw = float.NaN,
                     enemyStates = solver.EnemyStates,
                     enemyStateCount = solver.LastEnemyStateCount,
