@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using AI.Scanning;
+using Asteroids.Fields.Core;
 using Objectives;
 using Objectives.Presentation;
 using Objectives.States;
@@ -39,7 +40,7 @@ namespace Substrate.Sectors.Elements.Phases
         [Header("Zone placement")]
         [Tooltip("Plane distance from the hero the zone appears at when extraction opens.")]
         [SerializeField, Min(0f)] private float zoneDistance = 150f;
-        [Tooltip("A candidate point with an asteroid within this radius is passed over.")]
+        [Tooltip("Asteroid clearance in world units for exit and beacon placement. A fixed jump gate reserves this radius in the field layout.")]
         [SerializeField, Min(0f)] private float zoneClearance = 35f;
         [Tooltip("Random angles tried for a clear point; the last one tried is used when none is clear.")]
         [SerializeField, Min(1)] private int placementAttempts = 8;
@@ -74,6 +75,10 @@ namespace Substrate.Sectors.Elements.Phases
         public IWaveSignal Waves => director;
 
         internal WaveDirector Director => director;
+
+        internal ExclusionVolume? FixedGateClearing => fixedGate
+            ? new ExclusionVolume { Center = GamePlane.WorldPointToPlane(fixedGate.transform.position), Radius = zoneClearance }
+            : null;
 
         public bool IsRival(ShipId ship) => director.IsRival(ship);
 

@@ -2,13 +2,17 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Asteroids.Fields.Core;
+using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Elements.Stations;
 using Substrate.Sessions;
 using UnityEngine;
 
 namespace Substrate.Sectors.Elements
 {
-    /// <summary>Bridges the sector lifecycle to an <see cref="Asteroids.Fields.AsteroidField"/> sibling (its base class blocks deriving <see cref="SectorSpawner"/>); the sector builds under an inactive holder, so the field's Awake has not run during <see cref="Produce"/> — only pre-Awake-safe stashes here, wiring runs in the field's Start. A field that names no preset of its own takes the run row's. The station clearings are handed over as a source because the station modules pick their points after spawners produce, and the field reads it at Start.</summary>
+    /// <summary>
+    /// The sector builds under an inactive holder before the field wakes.
+    /// The field reads its clearings at Start, after modules place stations and the fixed jump gate.
+    /// </summary>
     public class AsteroidFieldSpawner : SectorSpawner, ISectorRowReader
     {
         [SerializeField] private Asteroids.Fields.AsteroidField field;
@@ -39,12 +43,13 @@ namespace Substrate.Sectors.Elements
                 updating.SetAnchor(ctx.Hero ? ctx.Hero.transform : null);
                 // Declared even in spectator/headless runs so the layout is identical regardless of who is flying.
                 if (ctx.Sector) updating.SetStartPoint(ctx.Sector.StartPoint);
-                updating.SetExclusionVolumes(StationClearings);
+                var spine = ctx.Sector ? ctx.Sector.Module<PhaseSpineModule>() : null;
+                updating.SetExclusionVolumes(() => SectorClearings(spine));
             }
             yield break;
         }
 
-        private ExclusionVolume[] StationClearings()
+        private ExclusionVolume[] SectorClearings(PhaseSpineModule spine)
         {
             var volumes = new List<ExclusionVolume>();
             if (repairs)
@@ -56,6 +61,8 @@ namespace Substrate.Sectors.Elements
             if (armories)
                 foreach (var station in armories.Stations)
                     volumes.Add(Clearing(station.Position, armories.ClearRadius));
+            if (spine && spine.FixedGateClearing is { } gate)
+                volumes.Add(gate);
             return volumes.ToArray();
         }
 

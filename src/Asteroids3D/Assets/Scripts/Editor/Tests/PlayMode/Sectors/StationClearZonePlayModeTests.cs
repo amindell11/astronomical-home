@@ -4,12 +4,14 @@ using System.Collections.Generic;
 using Asteroids.Fields;
 using Asteroids.Fields.Core;
 using NUnit.Framework;
+using Objectives;
 using Substrate;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Stations;
 using Substrate.Sectors.Factions;
 using Substrate.Services.Objectives;
+using Substrate.Services;
 using Substrate.Services.Units;
 using Tests.PlayMode.Common;
 using UnityEditor;
@@ -20,7 +22,6 @@ using Substrate.Sessions;
 
 namespace Tests.PlayMode.Sectors
 {
-    /// <summary>The shipped field and station prefabs built the way a session loads a sector, under an inactive holder: the field's layout seeds no asteroid inside any station's own clear radius, though the dense field packs rocks just outside.</summary>
     [TestFixture]
     [Category("Sectors")]
     [Category("RequiresLfsPng")]
@@ -89,7 +90,34 @@ namespace Tests.PlayMode.Sectors
             Assert.Less(nearest, ModClearRadius + 10f, "The dense field packs rocks just outside the clearings.");
         }
 
-        // Asserts no layout asteroid sits inside the circle; returns the nearest one's distance from its center.
+        [UnityTest]
+        public IEnumerator ShoalField_LeavesTheFixedJumpGateClear()
+        {
+            Random.InitState(1419);
+            var holder = Track(new GameObject("Shoal sector"));
+            holder.SetActive(false);
+            var row = TestAssets.TrialRow(0).WithLocale(null);
+            row.faction = TestAssets.Load<Faction>("Assets/Settings/Factions/Shoal.asset");
+            row.field = TestAssets.Load<AsteroidFieldSettings>("Assets/Settings/Asteroids/DenseField.asset");
+            var sector = Object.Instantiate(row.prefab, holder.transform);
+            sector.transform.SetPositionAndRotation(new Vector3(130f, 40f, 0f), Quaternion.Euler(0f, 0f, 90f));
+            var units = Track(new GameObject("Units")).AddComponent<UnitService>();
+            ShipServices.Compose(units, units.transform, false);
+            var objectives = Track(new GameObject("Objectives")).AddComponent<ObjectiveService>();
+            var hero = ShipTestFactory.CreateKinematicPrimitiveShipAt(sector.StartPoint);
+            Track(hero.gameObject);
+            sector.Initialize(units, objectives, false, default, hero, row);
+            yield return sector.Setup();
+            holder.SetActive(true);
+            yield return null;
+
+            var gate = sector.GetComponentInChildren<FixedJumpGate>();
+            var field = (UpdatingAsteroidField)sector.ObstacleField;
+            var nearest = AssertClear(field, gate.transform.position, 35f);
+            Assert.Less(nearest, 70f, "The gate still has nearby rock cover.");
+            yield return sector.Teardown();
+        }
+
         private static float AssertClear(UpdatingAsteroidField field, Vector3 station, float radius)
         {
             var center = GamePlane.WorldPointToPlane(station);
