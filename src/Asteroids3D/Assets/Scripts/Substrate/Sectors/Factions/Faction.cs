@@ -6,6 +6,7 @@ using Ships;
 using Ships.Command;
 using Ships.Loadout;
 using Ships.Presentation;
+using Substrate.Sectors.Elements.Scenery;
 using Substrate.Sectors.Elements.Stations.Visual;
 using Substrate.Services.Locales;
 using UnityEngine;
@@ -58,6 +59,10 @@ namespace Substrate.Sectors.Factions
         [Header("Stations")]
         [Tooltip("How the find stations in this faction's sectors are dressed: a dressed model for each kind and the palettes they roll.")]
         public StationDress stationDress;
+
+        [Header("Scenery")]
+        [Tooltip("Background rocks and wrecks drawn below the flight plane in this faction's sectors, seeded by each sector's asteroid field. Unset → no scenery. Visual only: never an obstacle or target.")]
+        public SectorScenery scenery;
 
         public Ship EliteShip
         {
