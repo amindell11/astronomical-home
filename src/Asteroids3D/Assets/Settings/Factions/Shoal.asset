@@ -69,3 +69,4 @@ MonoBehaviour:
       type: 3}
   fixedJumpGate: {fileID: 5126268243605585042, guid: c86abd06da9e66441a70ae5b93832b1a,
     type: 3}
+  scenery: {fileID: 11400000, guid: 17f7453a28cd9e74a8dca4fcfaf938bc, type: 2}
