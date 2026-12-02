@@ -40,6 +40,7 @@ namespace Substrate.Sectors.Elements
         {
             if (!field) field = GetComponent<Asteroids.Fields.AsteroidField>();
             if (field && ctx.Row.field) field.settings = ctx.Row.field;
+            if (field && ctx.Row.faction && ctx.Row.faction.rocks) field.SetRocks(ctx.Row.faction.rocks);
             if (field) field.SetPresentation(ctx.PresentationEnabled);
             if (field is Asteroids.Fields.UpdatingAsteroidField updating)
             {

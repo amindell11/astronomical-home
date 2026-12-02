@@ -16,7 +16,7 @@ namespace Asteroids.Spawning
         public AsteroidSpawnSettings Settings => settings;
 
         /// <summary>Attribute roller for the fragment path (mass-constrained rolls).</summary>
-        public RandomAsteroidAttributeRoller AttributeProvider { get; private set; }
+        public RandomAsteroidAttributeRoller AttributeProvider => roller ??= new RandomAsteroidAttributeRoller(settings);
 
         public int ActiveCount => registry.ActiveCount;
         public float TotalVolume => registry.TotalVolume;
@@ -29,6 +29,7 @@ namespace Asteroids.Spawning
 
         private Registry registry;
         private SpawnPool pool;
+        private RandomAsteroidAttributeRoller roller;
         private int poolMaxSizeHint;
         private Func<Vector3?> anchorPosition;
         private Fragger fragger;
@@ -61,6 +62,17 @@ namespace Asteroids.Spawning
         /// <summary>Collision-damage law for every later spawn, fragments included.</summary>
         public void SetCollisionDamageLaw(CollisionDamageLaw law) => damageLaw = law;
 
+        /// <summary>Must precede the first spawn; pool and roller bind to the active settings.</summary>
+        public void UseSettings(AsteroidSpawnSettings rocks)
+        {
+            if (!rocks) throw new ArgumentNullException(nameof(rocks));
+            if (rocks == settings) return;
+            if (pool != null || roller != null)
+                throw new InvalidOperationException(
+                    $"Spawner '{name}' already spawned from '{settings.name}'; it cannot switch to '{rocks.name}'.");
+            settings = rocks;
+        }
+
         /// <summary>
         /// Raises the pool's retained-object cap to the given worst-case count.
         /// Must be called before the first spawn; later calls are ignored.
@@ -81,7 +93,6 @@ namespace Asteroids.Spawning
             settings.ValidateSettings();
             registry = new Registry();
             fragger = GetComponent<Fragger>();
-            AttributeProvider = new RandomAsteroidAttributeRoller(settings);
         }
 
         public void DespawnAll()

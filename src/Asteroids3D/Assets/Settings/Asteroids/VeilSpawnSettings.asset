@@ -1,0 +1,91 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b17379bf45ec2bc40b100cb7238e20ba, type: 3}
+  m_Name: VeilSpawnSettings
+  m_EditorClassIdentifier: 
+  density: 170
+  meshInfos:
+  - mesh: {fileID: 1227055814556815580, guid: 18387974fb19b5045adf9cf70e0337ce, type: 3}
+    colliderMesh: {fileID: 4889515714351676176, guid: 18387974fb19b5045adf9cf70e0337ce,
+      type: 3}
+    cachedVolume: 15.001276
+    cachedLobes:
+    - center: {x: -2.1838956, y: 0.11108478, z: -0.06503277}
+      radius: 1.0595368
+    - center: {x: 0.4712715, y: -0.18247698, z: 0.40350807}
+      radius: 1.1384623
+    - center: {x: 2.1025863, y: 0.2402059, z: -0.29174942}
+      radius: 1.0458924
+    cachedLobeAspect: 2.845912
+  - mesh: {fileID: 3321291177294403784, guid: cf03c0bb5531a9248be7148a1f3de96f, type: 3}
+    colliderMesh: {fileID: 4911873583465298290, guid: cf03c0bb5531a9248be7148a1f3de96f,
+      type: 3}
+    cachedVolume: 33.97685
+    cachedLobes:
+    - center: {x: -1.9695905, y: 0.19783325, z: 0.058774866}
+      radius: 1.5105057
+    - center: {x: 0.8739172, y: -0.3149278, z: 0.2324454}
+      radius: 1.8342726
+    cachedLobeAspect: 1.5348276
+  - mesh: {fileID: 8798794978632762537, guid: b5fd9d7a17a34e047a99fc31ca6431aa, type: 3}
+    colliderMesh: {fileID: -3139326779462298837, guid: b5fd9d7a17a34e047a99fc31ca6431aa,
+      type: 3}
+    cachedVolume: 115.14051
+    cachedLobes:
+    - center: {x: -1.7561383, y: 1.4483083, z: -0.29922143}
+      radius: 2.5608897
+    - center: {x: 1.6685028, y: 0.5167644, z: -1.5329591}
+      radius: 2.7245967
+    cachedLobeAspect: 1.3053503
+  - mesh: {fileID: -7598664544629168884, guid: e7dd866621aae8e4abc1f24e229d1028, type: 3}
+    colliderMesh: {fileID: 4855862264406747254, guid: e7dd866621aae8e4abc1f24e229d1028,
+      type: 3}
+    cachedVolume: 23.908049
+    cachedLobes:
+    - center: {x: 0, y: 0, z: 0}
+      radius: 2.2619402
+    cachedLobeAspect: 1.0649555
+  - mesh: {fileID: -2324372638429082733, guid: c70f4041288e9244d83e3c39ed891fda, type: 3}
+    colliderMesh: {fileID: 2184586611970069591, guid: c70f4041288e9244d83e3c39ed891fda,
+      type: 3}
+    cachedVolume: 50.035408
+    cachedLobes:
+    - center: {x: -2.9800057, y: 0.19377784, z: -0.09548981}
+      radius: 1.8982332
+    - center: {x: 1.9080029, y: 0.5367135, z: 0.24287063}
+      radius: 2.0993478
+    cachedLobeAspect: 2.2667787
+  - mesh: {fileID: 5850733584775341883, guid: f6b127e601f6a3940b8c503c6b8a55ed, type: 3}
+    colliderMesh: {fileID: -1547266781384764942, guid: f6b127e601f6a3940b8c503c6b8a55ed,
+      type: 3}
+    cachedVolume: 84.975655
+    cachedLobes:
+    - center: {x: -2.921413, y: 0.42403325, z: -1.0126977}
+      radius: 2.1206706
+    - center: {x: 0.78443676, y: 0.46174648, z: 0.11182795}
+      radius: 2.1211498
+    cachedLobeAspect: 1.8521022
+  - mesh: {fileID: -3718397890120203902, guid: 8ed03d1c94fecd449a2ecf34fa44a601, type: 3}
+    colliderMesh: {fileID: -6139774737936257198, guid: 8ed03d1c94fecd449a2ecf34fa44a601,
+      type: 3}
+    cachedVolume: 7.0017805
+    cachedLobes:
+    - center: {x: 0, y: 0, z: 0}
+      radius: 1.2009625
+    cachedLobeAspect: 1.2883469
+  massScaleRange: {x: 0.5, y: 2.5}
+  velocityRange: {x: 0.5, y: 1.7}
+  spinRange: {x: -3, y: 3}
+  asteroidPrefab: {fileID: 5589642850798649050, guid: 9b8def94fde52614db9f0ea8099df79d,
+    type: 3}
+  poolCapacity: 200
+  maxPoolSize: 500
