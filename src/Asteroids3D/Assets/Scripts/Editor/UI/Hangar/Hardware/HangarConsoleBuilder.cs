@@ -4,6 +4,8 @@ using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using UI.Audio;
+using UI.Hangar.Audio;
 using UI.Hangar.Displays;
 using UI.Hangar.Hologram;
 using UI.Hangar.Selection;
@@ -177,6 +179,7 @@ namespace UI.Hangar.Hardware
                 var ordnancePrevious = Control(parts["OrdnancePreviousButton"], AuthoredUp(parts["OrdnancePreviousButton"]), .28f, camera);
                 var ordnanceNext = Control(parts["OrdnanceNextButton"], AuthoredUp(parts["OrdnanceNextButton"]), .28f, camera);
                 root.AddComponent<HangarConsoleRaycaster>();
+                ConfigureAudio(root);
 
                 var glows = new GameObject("Glows");
                 glows.transform.SetParent(root.transform, false);
@@ -264,6 +267,38 @@ namespace UI.Hangar.Hardware
             }
 
             AssetDatabase.SaveAssets();
+        }
+
+        [MenuItem("Tools/Hangar/Wire console audio")]
+        public static void WireAudio()
+        {
+            var root = PrefabUtility.LoadPrefabContents(PrefabPath);
+            try
+            {
+                ConfigureAudio(root);
+                PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+            AssetDatabase.SaveAssets();
+        }
+
+        private static void ConfigureAudio(GameObject root)
+        {
+            var audio = root.GetComponent<HangarAudio>();
+            if (!audio) audio = root.AddComponent<HangarAudio>();
+            var guids = UIAudioWirer.LoadFmodGuids();
+            var data = new SerializedObject(audio);
+            UIAudioWirer.AssignEvent(data.FindProperty("ambienceEvent"), "event:/Hangar/Ambience", guids);
+            UIAudioWirer.AssignEvent(data.FindProperty("holoAmbienceEvent"), "event:/Hangar/HoloAmbience", guids);
+            UIAudioWirer.AssignEvent(data.FindProperty("holoSwapEvent"), "event:/Hangar/HoloSwap", guids);
+            UIAudioWirer.AssignEvent(data.FindProperty("launchButtonEvent"), "event:/Hangar/LaunchButton", guids);
+            UIAudioWirer.AssignEvent(data.FindProperty("launchDeniedEvent"), "event:/Hangar/LaunchDenied", guids);
+            UIAudioWirer.AssignEvent(data.FindProperty("stepButtonEvent"), "event:/Hangar/StepButton", guids);
+            UIAudioWirer.AssignEvent(data.FindProperty("commMessageEvent"), "event:/HUD/CommMessage", guids);
+            data.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // Scaled like the flight HUD's canvas so the bay's comm line keeps the HUD comm line's look.

@@ -8329,6 +8329,7 @@ GameObject:
   - component: {fileID: 8217350358952864594}
   - component: {fileID: 4482956013910783870}
   - component: {fileID: 5329162122276970154}
+  - component: {fileID: 3087866543907368900}
   m_Layer: 5
   m_Name: HangarConsole
   m_TagString: Untagged
@@ -8489,6 +8490,67 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b53b929aaee98db46a29075cc41c6322, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &3087866543907368900
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4064025114301680300}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55398cfd77bb5bc40a050a3dba9aa1a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ambienceEvent:
+    Guid:
+      Data1: -1918031606
+      Data2: 1179357868
+      Data3: -1958040905
+      Data4: 528428235
+    Path: event:/Hangar/Ambience
+  holoAmbienceEvent:
+    Guid:
+      Data1: 1618039331
+      Data2: 1148453552
+      Data3: -1981819208
+      Data4: -1410696869
+    Path: event:/Hangar/HoloAmbience
+  holoSwapEvent:
+    Guid:
+      Data1: -440701508
+      Data2: 1095231294
+      Data3: -157051492
+      Data4: -317442736
+    Path: event:/Hangar/HoloSwap
+  launchButtonEvent:
+    Guid:
+      Data1: -506503752
+      Data2: 1288501821
+      Data3: -1505175112
+      Data4: -1907630079
+    Path: event:/Hangar/LaunchButton
+  launchDeniedEvent:
+    Guid:
+      Data1: -687517956
+      Data2: 1176720497
+      Data3: 1215421873
+      Data4: -1588400923
+    Path: event:/Hangar/LaunchDenied
+  stepButtonEvent:
+    Guid:
+      Data1: -743923437
+      Data2: 1185515312
+      Data3: 568073896
+      Data4: -369146150
+    Path: event:/Hangar/StepButton
+  commMessageEvent:
+    Guid:
+      Data1: -270134130
+      Data2: 1105907268
+      Data3: -1881672528
+      Data4: -821838527
+    Path: event:/HUD/CommMessage
 --- !u!1 &4068205814793705125
 GameObject:
   m_ObjectHideFlags: 0

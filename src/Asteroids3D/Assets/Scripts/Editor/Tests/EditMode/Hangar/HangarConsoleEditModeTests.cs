@@ -1,5 +1,6 @@
 using System.Linq;
 using NUnit.Framework;
+using UI.Hangar.Audio;
 using UI.Hangar.Displays;
 using UI.Hangar.Hardware;
 using UnityEditor;
@@ -127,6 +128,20 @@ namespace Tests.EditMode.Hangar
                      })
                 Assert.IsTrue(data.FindProperty(name).objectReferenceValue, name);
             Assert.IsTrue(console.GetComponent<HangarConsoleRaycaster>(), "the console raycasts its own pointers");
+            var audio = console.GetComponent<HangarAudio>();
+            Assert.IsTrue(audio, "the console wires its HangarAudio");
+            var audioData = new SerializedObject(audio);
+            foreach (var (field, path) in new[]
+                     {
+                         ("ambienceEvent", "event:/Hangar/Ambience"),
+                         ("holoAmbienceEvent", "event:/Hangar/HoloAmbience"),
+                         ("holoSwapEvent", "event:/Hangar/HoloSwap"),
+                         ("launchButtonEvent", "event:/Hangar/LaunchButton"),
+                         ("launchDeniedEvent", "event:/Hangar/LaunchDenied"),
+                         ("stepButtonEvent", "event:/Hangar/StepButton"),
+                         ("commMessageEvent", "event:/HUD/CommMessage")
+                     })
+                Assert.AreEqual(path, audioData.FindProperty(field).FindPropertyRelative("Path").stringValue, field);
             Assert.That(console.GetComponentsInChildren<HangarControl>(true), Has.Length.EqualTo(8));
             Assert.That(console.GetComponentsInChildren<HangarDisplay>(true), Has.Length.EqualTo(3));
             foreach (var display in console.GetComponentsInChildren<HangarDisplay>(true))

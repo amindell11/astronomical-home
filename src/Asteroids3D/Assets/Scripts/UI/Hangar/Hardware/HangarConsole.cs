@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Ships;
 using Ships.Loadout;
 using UI.Comms;
+using UI.Hangar.Audio;
 using UI.Hangar.Displays;
 using UI.Hangar.Hologram;
 using UI.Hangar.Selection;
@@ -106,7 +107,10 @@ namespace UI.Hangar.Hardware
         private Color legendLit;
         private Color launchArmed;
         private HangarConsoleRaycaster raycaster;
+        private HangarAudio hangarAudio;
         private HangarSelection selection;
+        private HangarSlot lastSlot;
+        private int lastStepSoundFrame = -1;
         private Action onLaunch;
         private bool launching;
         private float launchPressedAt;
@@ -155,6 +159,9 @@ namespace UI.Hangar.Hardware
             raycaster = GetComponent<HangarConsoleRaycaster>();
             if (!raycaster)
                 throw new InvalidOperationException("HangarConsole needs its raycaster on the same object.");
+            hangarAudio = GetComponent<HangarAudio>();
+            if (!hangarAudio)
+                throw new InvalidOperationException("HangarConsole needs its HangarAudio on the same object.");
             knob.Initialize(knobAxis);
             legendBlock = new MaterialPropertyBlock();
             lightBlock = new MaterialPropertyBlock();
@@ -177,8 +184,11 @@ namespace UI.Hangar.Hardware
             onLaunch = launch;
             checklist.gameObject.SetActive(tutorial);
             selection = new HangarSelection(offer, loadout, earned);
+            lastSlot = selection.Selected;
+            commLine.Shown += hangarAudio.PlayCommMessage;
             projector.Open(offer ? offer.ships : Array.Empty<Ship>(), loadout.Ship);
             selection.ShipChanged += projector.Select;
+            selection.ShipChanged += OnShipChanged;
             mainView.Bind(selection, tutorial);
             BindWeaponScreen(primaryView, HangarSlot.Weapon, primaryPreviousButton, primaryNextButton, tutorial);
             BindWeaponScreen(ordnanceView, HangarSlot.Ordnance, ordnancePreviousButton, ordnanceNextButton, tutorial);
@@ -192,9 +202,11 @@ namespace UI.Hangar.Hardware
             selection.OptionChanged += mainDisplay.Glitch;
             selection.OptionChanged += primaryDisplay.Glitch;
             selection.OptionChanged += ordnanceDisplay.Glitch;
+            selection.OptionChanged += OnOptionChanged;
             EnableKeys();
             knob.Snap(Detent());
             ApplyLaunch();
+            hangarAudio.Open();
             if (tutorial && greet != null) StartCoroutine(Greet(greet));
         }
 
@@ -202,12 +214,18 @@ namespace UI.Hangar.Hardware
         {
             if (selection == null)
                 throw new InvalidOperationException("HangarConsole.Launch was called before Show.");
-            if (!selection.CanLaunch || launching) return;
+            if (launching) return;
+            if (!selection.CanLaunch)
+            {
+                hangarAudio.PlayLaunchDenied();
+                return;
+            }
             launching = true;
             launchPressedAt = Time.unscaledTime;
             for (var i = 0; i < actions.Count; i++) actions[i].Disable();
             raycaster.enabled = false;
             launchButton.Move();
+            hangarAudio.Launch();
             mainDisplay.PowerDown();
             primaryDisplay.PowerDown();
             ordnanceDisplay.PowerDown();
@@ -394,7 +412,29 @@ namespace UI.Hangar.Hardware
             glow.card.transform.localScale = scale;
         }
 
-        private void ApplyKnob() => knob.Turn(Detent());
+        private void OnShipChanged(Ship _, int __) => hangarAudio.PlayHoloSwap();
+
+        private void OnOptionChanged()
+        {
+            if (selection.Selected != HangarSlot.Ship) PlayStepSound();
+        }
+
+        private void ApplyKnob()
+        {
+            if (selection.Selected != lastSlot)
+            {
+                lastSlot = selection.Selected;
+                PlayStepSound();
+            }
+            knob.Turn(Detent());
+        }
+
+        private void PlayStepSound()
+        {
+            if (lastStepSoundFrame == Time.frameCount) return;
+            lastStepSoundFrame = Time.frameCount;
+            hangarAudio.PlayStepButton();
+        }
 
         private float Detent() => ((int)selection.Selected - 1) * knobDetentDegrees;
 
@@ -449,6 +489,7 @@ namespace UI.Hangar.Hardware
 
         private void OnDestroy()
         {
+            if (commLine && hangarAudio) commLine.Shown -= hangarAudio.PlayCommMessage;
             for (var i = 0; i < actions.Count; i++) actions[i].Dispose();
             actions.Clear();
             ReleaseTexture();

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <objects serializationModel="Studio.02.04.00">
-	<object class="AudioFile" id="{54691ea3-e200-435f-bf36-f31d95eef10e}">
+	<object class="AudioFile" id="{215e3d9d-d2f1-4893-b0f4-6da2a6b085bb}">
 		<property name="assetPath">
-			<value>Sfx/UI/shield_depleted.wav</value>
+			<value>Sfx/UI/Suite/crt_window_close.wav</value>
 		</property>
 		<property name="frequencyInKHz">
 			<value>44.100000000000001</value>
@@ -11,7 +11,7 @@
 			<value>2</value>
 		</property>
 		<property name="length">
-			<value>0.67337868480725627</value>
+			<value>0.39054421768707481</value>
 		</property>
 		<relationship name="masterAssetFolder">
 			<destination>{f3f5788a-2024-4cc1-9c4a-b275a56be015}</destination>

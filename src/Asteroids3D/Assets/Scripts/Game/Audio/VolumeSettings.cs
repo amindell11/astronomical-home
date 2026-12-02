@@ -19,7 +19,7 @@ namespace Game.Audio
 
         private static readonly string[] MasterBuses = { MixBuses.Master };
         private static readonly string[] MusicBuses = { MixBuses.Music };
-        private static readonly string[] EffectsBuses = { MixBuses.World, MixBuses.Hud };
+        private static readonly string[] EffectsBuses = { MixBuses.World, MixBuses.Ui };
 
         public static string Label(Channel channel) => channel.ToString().ToUpperInvariant();
 

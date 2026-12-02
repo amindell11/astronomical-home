@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.04.00">
+	<object class="AudioFile" id="{66dfd298-0b14-40ec-a2df-649b7b760c41}">
+		<property name="assetPath">
+			<value>Sfx/Hangar/holo_ambience.wav</value>
+		</property>
+		<property name="frequencyInKHz">
+			<value>44.100000000000001</value>
+		</property>
+		<property name="channelCount">
+			<value>2</value>
+		</property>
+		<property name="length">
+			<value>7</value>
+		</property>
+		<relationship name="masterAssetFolder">
+			<destination>{f3f5788a-2024-4cc1-9c4a-b275a56be015}</destination>
+		</relationship>
+		<relationship name="overridingMetadataTags">
+			<destination>{4a364870-353d-4d56-9651-1eb7aa959334}</destination>
+		</relationship>
+	</object>
+	<object class="OverridingMetadataTags" id="{4a364870-353d-4d56-9651-1eb7aa959334}">
+		<property name="assetMarkersOverridden">
+			<value>true</value>
+		</property>
+		<property name="loopsOverridden">
+			<value>true</value>
+		</property>
+		<relationship name="loopPoint">
+			<destination>{9182dd53-758f-46cf-92b2-de1ec86bbece}</destination>
+		</relationship>
+	</object>
+	<object class="LoopPoint" id="{9182dd53-758f-46cf-92b2-de1ec86bbece}">
+		<property name="endSec">
+			<value>6.999977324263039</value>
+		</property>
+	</object>
+</objects>
