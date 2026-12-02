@@ -34,6 +34,7 @@ using Ships.Keystones.Kits;
 using Ships.Loadout;
 using Ships.Weapons;
 using UI;
+using UI.Audio;
 using UI.Comms;
 using UI.Hangar.Hardware;
 using UI.Prompts;
@@ -207,6 +208,7 @@ namespace Game
         private PlayerRig rigInstance;
         private LoadingSplash splash;
         private GameMusic music;
+        private UIScreenAudio screenAudio;
         private CompanionVoice voice;
         private RunMomentStream moments;
         private Ship closeUpRival;
@@ -222,6 +224,7 @@ namespace Game
         {
             unitService = GetComponent<UnitService>();
             objectiveService = GetComponent<ObjectiveService>();
+            screenAudio = GetComponent<UIScreenAudio>();
 
             viewport = NewRoot("Viewport");
             ui = NewRoot("UI");
@@ -250,6 +253,8 @@ namespace Game
             var presentation = sessionProfile.presentation;
             if (presentation && !recapFeel)
                 throw new InvalidOperationException("GameHost presents but has no recap feel profile assigned.");
+            if (presentation && !screenAudio)
+                throw new InvalidOperationException("GameHost presents but has no UIScreenAudio component attached.");
             if (presentation && jumpFeel && !jumpFeature)
                 throw new InvalidOperationException("GameHost enables jump travel but has no jump feature assigned.");
             if (presentation && companionLines && !companionFeel)
@@ -289,6 +294,8 @@ namespace Game
                 rigInstance.Tally.Killed += RefillPlayerHull;
                 rigInstance.Spawns.EliteKilled += unlocks.Claim;
                 unlocks.Unlocked += OnShipUnlocked;
+                if (presentation && rigInstance.Screens != null)
+                    rigInstance.Screens.WindowOpened += screenAudio.PlayCrtWindowOpen;
             }
             if (presentation && rigInstance)
             {
@@ -319,6 +326,8 @@ namespace Game
             if (voice) Destroy(voice.gameObject);
             if (rigInstance)
             {
+                if (presentation && rigInstance.Screens != null)
+                    rigInstance.Screens.WindowOpened -= screenAudio.PlayCrtWindowOpen;
                 rigInstance.Tally.Killed -= RefillPlayerHull;
                 unlocks.Unlocked -= OnShipUnlocked;
                 rigInstance.Teardown();
@@ -592,7 +601,14 @@ namespace Game
                         rigInstance.Screens,
                         cancelled: () => shutdownRequested || exited,
                         ready: () => destinationReady && jump.State.LocaleBlend >= 1f,
-                        onContinue: () => continued = true));
+                        onContinue: () =>
+                        {
+                            screenAudio.PlayCrtConfirm();
+                            continued = true;
+                        },
+                        onBannerAdvance: screenAudio.PlayCrtConfirm,
+                        onScoreboardClosed: screenAudio.PlayCrtWindowClose,
+                        onPageChanged: screenAudio.PlayCrtConfirm));
                 }
                 if (!shutdownRequested)
                 {
@@ -643,6 +659,11 @@ namespace Game
                 try
                 {
                     while (!screen.Choice.HasValue && !shutdownRequested) yield return null;
+                    if (screen.Choice.HasValue)
+                    {
+                        if (screen.Choice == TitleScreen.Option.Quit) screenAudio.PlayBack();
+                        else screenAudio.PlayConfirm();
+                    }
                     if (screen.Choice == TitleScreen.Option.Quit)
                     {
                         QuitGame();
@@ -707,6 +728,7 @@ namespace Game
             var stop = clock.Hold();
             MixBuses.SetWorldPaused(true);
             rigInstance.SetInputEnabled(false);
+            screenAudio.PlayPauseOpen();
             try
             {
                 // The screen under settings goes, so its Escape can't fire too; it is rebuilt after.
@@ -716,6 +738,11 @@ namespace Game
                     try
                     {
                         while (!screen.Choice.HasValue && !shutdownRequested) yield return null;
+                        if (screen.Choice.HasValue)
+                        {
+                            if (screen.Choice == PauseScreen.Option.Resume) screenAudio.PlayPauseClose();
+                            else screenAudio.PlayConfirm();
+                        }
                         quitRun = screen.Choice == PauseScreen.Option.QuitRun;
                         if (screen.Choice != PauseScreen.Option.Settings) yield break;
                     }
@@ -742,19 +769,31 @@ namespace Game
             {
                 AssistSetting.Set(on);
                 if (rigInstance) rigInstance.SetAssist(on);
+                screenAudio.PlayToggle();
             }));
-            rows.Add(SettingsRow.Toggle("TUTORIAL PROMPTS", TutorialSetting.On, TutorialSetting.Set));
+            rows.Add(SettingsRow.Toggle("TUTORIAL PROMPTS", TutorialSetting.On, on =>
+            {
+                TutorialSetting.Set(on);
+                screenAudio.PlayToggle();
+            }));
             rows.Add(SettingsRow.Slider("SCREEN SHAKE", CameraSettings.ShakeScale, v => CameraSettings.ShakeScale = v));
-            rows.Add(SettingsRow.Toggle("FULLSCREEN", DisplaySettings.Fullscreen,
-                on => DisplaySettings.Set(DisplaySettings.Resolution, on)));
+            rows.Add(SettingsRow.Toggle("FULLSCREEN", DisplaySettings.Fullscreen, on =>
+            {
+                DisplaySettings.Set(DisplaySettings.Resolution, on);
+                screenAudio.PlayToggle();
+            }));
             rows.Add(SettingsRow.Choice("RESOLUTION", resolutions.Select(DisplaySettings.Label).ToList(),
-                DisplaySettings.IndexOf(resolutions, DisplaySettings.Resolution),
-                i => DisplaySettings.Set(resolutions[i], DisplaySettings.Fullscreen)));
+                DisplaySettings.IndexOf(resolutions, DisplaySettings.Resolution), i =>
+                {
+                    DisplaySettings.Set(resolutions[i], DisplaySettings.Fullscreen);
+                    screenAudio.PlayToggle();
+                }));
 
             var screen = SettingsScreen.Create(ui, titleLabelFont, rows);
             try
             {
                 while (!screen.Closed && !shutdownRequested) yield return null;
+                if (screen.Closed && !shutdownRequested) screenAudio.PlayBack();
             }
             finally
             {
@@ -792,6 +831,8 @@ namespace Game
                 while (!screen.Choice.HasValue && !shutdownRequested) yield return null;
                 if (!screen.Choice.HasValue) yield break;
                 var pick = screen.Choice.Value;
+                if (pick == WeaponPickScreen.Skip) screenAudio.PlayCrtBack();
+                else screenAudio.PlayCrtConfirm();
                 var taken = string.Empty;
                 var replaced = string.Empty;
                 if (pick != WeaponPickScreen.Skip)
@@ -832,6 +873,8 @@ namespace Game
                 while (!screen.Choice.HasValue && !shutdownRequested) yield return null;
                 if (!screen.Choice.HasValue) yield break;
                 var pick = screen.Choice.Value;
+                if (pick == LullPickScreen.Skip) screenAudio.PlayCrtBack();
+                else screenAudio.PlayCrtConfirm();
                 var taken = string.Empty;
                 if (pick != LullPickScreen.Skip)
                 {
@@ -1124,7 +1167,11 @@ namespace Game
                     {
                         presenter.Apply(state);
                         SetRecapClock(state.SimulationFrozen);
-                    }, () => shutdownRequested);
+                    }, () => shutdownRequested,
+                    onContinue: screenAudio.PlayCrtConfirm,
+                    onBannerAdvance: screenAudio.PlayCrtConfirm,
+                    onScoreboardClosed: screenAudio.PlayCrtWindowClose,
+                    onPageChanged: screenAudio.PlayCrtConfirm);
             }
             finally
             {
@@ -1209,7 +1256,11 @@ namespace Game
                 if (Skippable() && !skipped)
                 {
                     if (!fire.IsPressed()) released = true;
-                    else if (released) skipped = true;
+                    else if (released)
+                    {
+                        skipped = true;
+                        screenAudio.PlayCrtConfirm();
+                    }
                 }
                 return skipped || playerDied || sectorEnded || shutdownRequested || quitRun || pauseRequested;
             }
@@ -1255,6 +1306,11 @@ namespace Game
             try
             {
                 while (screen.Note == null && !shutdownRequested) yield return null;
+                if (screen.Note != null && !shutdownRequested)
+                {
+                    if (screen.Saved) screenAudio.PlayCrtConfirm();
+                    else screenAudio.PlayCrtBack();
+                }
                 if (!string.IsNullOrEmpty(screen.Note))
                     runRecords.AppendFeedback(RunFeedback.Of(run, DateTime.UtcNow, screen.Note));
             }

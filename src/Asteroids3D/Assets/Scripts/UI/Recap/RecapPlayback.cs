@@ -16,9 +16,12 @@ namespace UI.Recap
     {
         public static IEnumerator RunScreen(RecapOutcomeSequence sequence, Transform parent, ScreenCameras cameras,
             Action<RecapState> applyWorld = null, Func<bool> cancelled = null,
-            Func<bool> ready = null, Action onContinue = null)
+            Func<bool> ready = null, Action onContinue = null, Action onBannerAdvance = null,
+            Action onScoreboardClosed = null, Action onPageChanged = null)
         {
             var screen = RunRecapScreen.Create(parent, sequence.Context, cameras);
+            if (onScoreboardClosed != null) screen.ScoreboardClosed += onScoreboardClosed;
+            if (onPageChanged != null) screen.PageChanged += onPageChanged;
             try
             {
                 yield return Run(sequence, state =>
@@ -27,13 +30,19 @@ namespace UI.Recap
                         state.HudAlpha, state.ShipHudAlpha, state.CameraHeld, state.SimulationFrozen,
                         state.BannerAlpha, state.BannerPrompt, state.BreakdownAlpha, false));
                     applyWorld?.Invoke(state);
-                }, () => screen.Continued, cancelled, onContinue);
+                }, () => screen.Continued, cancelled, onContinue, onBannerAdvance);
             }
-            finally { UnityEngine.Object.Destroy(screen.gameObject); }
+            finally
+            {
+                if (onScoreboardClosed != null) screen.ScoreboardClosed -= onScoreboardClosed;
+                if (onPageChanged != null) screen.PageChanged -= onPageChanged;
+                UnityEngine.Object.Destroy(screen.gameObject);
+            }
         }
 
         public static IEnumerator Run(RecapOutcomeSequence sequence, Action<RecapState> apply,
-            Func<bool> continued, Func<bool> cancelled = null, Action onContinue = null)
+            Func<bool> continued, Func<bool> cancelled = null, Action onContinue = null,
+            Action onBannerAdvance = null)
         {
             using var advance = new InputAction("Continue", InputActionType.Button, "<Keyboard>/anyKey");
             advance.AddBinding("<Mouse>/leftButton");
@@ -58,6 +67,7 @@ namespace UI.Recap
                     case RecapHold.Press:
                         advance.Enable();
                         yield return Hold(held, apply, () => requested || Stopped());
+                        if (requested && !Stopped()) onBannerAdvance?.Invoke();
                         break;
                     case RecapHold.Release:
                         yield return Hold(held, apply, () => !advance.IsPressed() || Stopped());

@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <objects serializationModel="Studio.02.04.00">
 	<object class="MixerGroup" id="{471d796d-640c-40db-aece-e2c3fd28edd3}">
+		<property name="volume">
+			<value>-5</value>
+		</property>
 		<property name="name">
 			<value>HUD</value>
 		</property>
@@ -11,7 +14,7 @@
 			<destination>{c0557def-496f-4874-87fa-b8fc7581b617}</destination>
 		</relationship>
 		<relationship name="output">
-			<destination>{2fbb1511-ccb2-4fd2-9a27-eff30263dc28}</destination>
+			<destination>{06ab1771-9808-44da-a531-80d3fdcfc990}</destination>
 		</relationship>
 	</object>
 	<object class="MixerBusEffectChain" id="{610b8682-3c35-4f80-b54c-9ff4b85cb57c}">

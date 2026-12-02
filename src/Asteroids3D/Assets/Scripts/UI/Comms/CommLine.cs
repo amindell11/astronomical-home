@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -16,6 +17,8 @@ namespace UI.Comms
         private float shownAt = float.NegativeInfinity;
         private float holdSeconds;
         private float fadeSeconds;
+
+        public event Action Shown;
 
         public bool Speaking => group.alpha > 0f;
         public string Line => shown?.Plain ?? string.Empty;
@@ -68,6 +71,7 @@ namespace UI.Comms
             this.fadeSeconds = fadeSeconds;
             shownAt = Time.unscaledTime;
             group.alpha = 1f;
+            Shown?.Invoke();
         }
 
         public void Clear()

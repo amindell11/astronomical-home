@@ -7,7 +7,8 @@ namespace Game.Audio
         public const string Master = "bus:/";
         public const string Music = "bus:/Music";
         public const string World = "bus:/World";
-        public const string Hud = "bus:/HUD";
+        public const string Ui = "bus:/UI";
+        public const string Hud = "bus:/UI/HUD";
 
         public static void SetWorldPaused(bool paused) => RuntimeManager.GetBus(World).setPaused(paused);
 

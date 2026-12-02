@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 5103204506053746729}
   - component: {fileID: 7632041640955592545}
   - component: {fileID: 9181470203395003821}
+  - component: {fileID: 3895389115134479940}
   m_Layer: 0
   m_Name: GameHost
   m_TagString: Untagged
@@ -107,6 +108,7 @@ MonoBehaviour:
       height: 0.25
     patrolScreenHeight: 0.36
     introSkipDelaySeconds: 0.6
+    promptStepSeconds: 10
     wavesCardSeconds: 7
 --- !u!114 &7632041640955592545
 MonoBehaviour:
@@ -132,3 +134,78 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9458e7b24e6d44118fdb90f215d50924, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &3895389115134479940
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 770315178542164805}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b09b25e2cfbf1043ba33058c1ea78f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  confirmEvent:
+    Guid:
+      Data1: 1969850972
+      Data2: 1172742628
+      Data3: 803577494
+      Data4: -1186437671
+    Path: event:/UI/Confirm
+  backEvent:
+    Guid:
+      Data1: -1464809019
+      Data2: 1246278589
+      Data3: 1429159335
+      Data4: -2118462889
+    Path: event:/UI/Back
+  pauseOpenEvent:
+    Guid:
+      Data1: 1114326692
+      Data2: 1172260645
+      Data3: -1434491259
+      Data4: -1676252430
+    Path: event:/UI/PauseOpen
+  pauseCloseEvent:
+    Guid:
+      Data1: -956686191
+      Data2: 1133396962
+      Data3: -997760886
+      Data4: -154681661
+    Path: event:/UI/PauseClose
+  toggleEvent:
+    Guid:
+      Data1: -1953542613
+      Data2: 1314989814
+      Data3: -1325227886
+      Data4: 1697236367
+    Path: event:/UI/Toggle
+  crtWindowOpenEvent:
+    Guid:
+      Data1: 822406795
+      Data2: 1141474828
+      Data3: 1671208887
+      Data4: -1509371335
+    Path: event:/HUD/CRT/WindowOpen
+  crtWindowCloseEvent:
+    Guid:
+      Data1: 340949568
+      Data2: 1229032013
+      Data3: 1115843508
+      Data4: -123197896
+    Path: event:/HUD/CRT/WindowClose
+  crtConfirmEvent:
+    Guid:
+      Data1: -1387677228
+      Data2: 1260547952
+      Data3: 1686419870
+      Data4: -1608637610
+    Path: event:/HUD/CRT/Confirm
+  crtBackEvent:
+    Guid:
+      Data1: -1626452382
+      Data2: 1301320332
+      Data3: 1217256611
+      Data4: -2016910333
+    Path: event:/HUD/CRT/Back
