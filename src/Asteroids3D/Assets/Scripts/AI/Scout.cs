@@ -1,7 +1,6 @@
 using System;
 using AI.Navigation.MPC;
 using AI.Scanning;
-using AI.Scanning.Sensors;
 using Movement;
 using Ships;
 using Ships.Command;
@@ -25,16 +24,15 @@ namespace AI
         [Tooltip("Seconds out of sight after which a ship limited to sight loses its enemy.")]
         public float loseSightAfter = 3f;
 
-        public float asteroidCoverRadius = 15f;
+        [Tooltip("Layers that hide an enemy from a sight-limited pilot. The sight ray keeps the closest hit on this mask, and that hit blocks sight unless it belongs to the enemy. Add a layer and rocks on it break the line; clear the mask and nothing occludes.")]
+        public LayerMask asteroidMask;
 
         [Header("Obstacle Detection")]
-        public LayerMask asteroidMask;
         [Tooltip("Lookahead time used to size the obstacle query box. Sizes a FIXED worst-case " +
                  "AABB (from max speed, not current speed), so the box no longer grows as the ship accelerates.")]
         public float obstacleLookaheadTime = 2f;
 
         private ShipScanner shipScanner;
-        private SphereSensor coverSensor;
         internal ObstacleScanner obstacleScanner;
         private Transform origin;
         private ShipId shipId;
@@ -68,7 +66,6 @@ namespace AI
             Registry = registry;
             this.weapons = weapons;
             shipScanner = new ShipScanner(origin, nearbyShipRadius, shipId, registry);
-            coverSensor = new SphereSensor(origin, asteroidCoverRadius, asteroidMask, bufferSize: 8);
             var maxAccel = Mathf.Sqrt(shipDynamics.forwardAcc * shipDynamics.forwardAcc + shipDynamics.maxStrafeAcc * shipDynamics.maxStrafeAcc) / shipDynamics.mass;
             obstacleScanner = new ObstacleScanner(origin, shipDynamics.maxSpeed, maxAccel, obstacleLookaheadTime, field);
         }
@@ -77,7 +74,6 @@ namespace AI
         public void ResetState()
         {
             Contacts = ContactSummary.Empty;
-            HasNearbyCover = false;
             mergedObstacleCount = 0;
             squadMateCount = 0;
             obstacleScanner?.Clear();
@@ -91,7 +87,6 @@ namespace AI
             Contacts = shipScanner != null && !Unaware
                 ? ContactSummary.Build(shipScanner.LastResult, shipId, origin.position, Registry)
                 : ContactSummary.Empty;
-            HasNearbyCover = coverSensor != null && coverSensor.Detect() > 0;
             obstacleScanner?.Scan();
             BuildMergedObstacles();
         }
@@ -180,8 +175,7 @@ namespace AI
         /// <summary>Raw asteroid-only scanner view (no ship detections) — the RL obstacle-token source.</summary>
         public ObstacleScan AsteroidScan => new(obstacleScanner.DetectedBuffer, obstacleScanner.DetectedCount);
         public ShipScanResult? ShipScan => shipScanner?.LastResult;
-        /// <summary>Cached per-tick contact summary (nearest enemy + force balance).</summary>
+        /// <summary>Cached nearest hostile contact this tick. Empty while <see cref="Unaware"/>.</summary>
         public ContactSummary Contacts { get; private set; } = ContactSummary.Empty;
-        public bool HasNearbyCover { get; private set; }
     }
 }

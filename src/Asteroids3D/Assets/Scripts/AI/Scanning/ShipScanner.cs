@@ -30,34 +30,6 @@ namespace AI.Scanning
             }
             return nearestId;
         }
-
-        public readonly int FriendCount(ShipId self, IShipRegistry registry)
-        {
-            if (registry == null) return 0;
-
-            var friendCount = 0;
-            for (var i = 0; i < count; i++)
-            {
-                if (registry.IsFriendly(self, shipIds[i]))
-                    friendCount++;
-            }
-
-            return friendCount;
-        }
-
-        public readonly int EnemyCount(ShipId self, IShipRegistry registry)
-        {
-            if (registry == null) return 0;
-
-            var enemyCount = 0;
-            for (var i = 0; i < count; i++)
-            {
-                if (registry.IsHostile(self, shipIds[i]))
-                    enemyCount++;
-            }
-
-            return enemyCount;
-        }
     }
 
     public class ShipScanner
@@ -87,8 +59,13 @@ namespace AI.Scanning
             {
                 var col = sensor.Buffer[i];
                 if (!col) continue;
-                if (!registry.TryGetShipId(col, out var id)) continue;
-                if (id != selfId) shipIdBuffer[shipCount++] = id;
+                if (!registry.TryGetShipId(col, out var id) || id == selfId) continue;
+                // One ship, several colliders; keep the first id.
+                var j = 0;
+                for (; j < shipCount; j++)
+                    if (shipIdBuffer[j] == id) break;
+                if (j < shipCount) continue;
+                shipIdBuffer[shipCount++] = id;
             }
             LastResult = new ShipScanResult { shipIds = shipIdBuffer, count = shipCount };
             return LastResult;
