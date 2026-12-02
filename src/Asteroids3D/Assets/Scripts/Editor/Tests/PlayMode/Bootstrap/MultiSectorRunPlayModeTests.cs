@@ -28,6 +28,7 @@ using Substrate.Sectors.Factions;
 using Substrate.Sessions;
 using Substrate.Services.Locales;
 using Substrate.Services.Units;
+using UI.Audio;
 using UI.PlayerState;
 using UI.Recap;
 using UI.Screens;
@@ -35,6 +36,7 @@ using Tests.PlayMode.Common;
 using Tests.PlayMode.Common.Locales;
 using Tests.PlayMode.Common.SimulatedInput;
 using UnityEditor;
+using UnityEditorInternal;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
@@ -50,6 +52,7 @@ namespace Tests.PlayMode.Bootstrap
     [Category("Bootstrap")]
     public class MultiSectorRunPlayModeTests : PlayModeWorldFixture
     {
+        private const string GameHostPrefabPath = "Assets/Prefabs/Game/GameHost.prefab";
         private const string RigPrefabPath = "Assets/Prefabs/MiscObjects/PlayerRig.prefab";
         private const string ObserverCamPrefabPath = "Assets/Prefabs/Cameras/Main Camera.prefab";
         private const string LocalePath = "Assets/Prefabs/Locales/IllustratedBlue.prefab";
@@ -209,12 +212,50 @@ namespace Tests.PlayMode.Bootstrap
             Assert.IsTrue(rig.Player.Damage.IsInvulnerable, "nothing left in the sector can shoot the winner down");
             yield return WaitFor(() => hostGo.GetComponentInChildren<RunRecapScreen>(), "final recap appears");
             recap = hostGo.GetComponentInChildren<RunRecapScreen>();
-            Assert.AreEqual("VICTORY", recap.transform.Find("Panels/Recap/Body/Outcome").GetComponent<Text>().text);
+            Assert.AreEqual("VICTORY", recap.GetComponentsInChildren<Text>(true).Single(text => text.name == "Outcome").text);
             Assert.IsNotNull(recap.transform.Find("Panels/Scoreboard/Body/Row1/CurrentRun"));
             Assert.AreEqual(1, File.ReadAllLines(recordPath).Length);
             UnityEngine.Object.Destroy(hostGo);
             yield return null;
             Assert.AreEqual(1f, Time.timeScale, "tearing down a paused host restores the clock");
+        }
+
+        [UnityTest]
+        [Category("RequiresGraphics")]
+        public IEnumerator PlaytestVictory_AsksForFeedback_AndKeepsTheWinnerParkedUntilSkipped()
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            PlayerRig rig = null;
+            yield return BootToTheFirstSector(built => rig = built, presentation: true, playtest: true);
+            host.ActiveSector.GetComponent<ExtractOnCueModule>().Extract();
+            yield return WaitFor(() => hostGo.GetComponentInChildren<RunRecapScreen>(), "sector recap appears");
+            hostGo.GetComponentInChildren<RunRecapScreen>().transform.Find("Panels/Actions/Continue")
+                .GetComponent<Button>().onClick.Invoke();
+            yield return WaitFor(() => InSector("SectorB"), "the next sector loads");
+            host.ActiveSector.GetComponent<ExtractOnCueModule>().Extract();
+            yield return WaitFor(() => hostGo.GetComponentInChildren<RunRecapScreen>(), "victory recap appears");
+            var recap = hostGo.GetComponentInChildren<RunRecapScreen>();
+            Assert.AreEqual("VICTORY", recap.GetComponentsInChildren<Text>(true).Single(text => text.name == "Outcome").text);
+            Assert.IsFalse(hostGo.GetComponentInChildren<RunFeedbackScreen>(), "feedback follows the recap");
+            var prompt = recap.transform.Find("OutcomeIntro/ContinueHint");
+            yield return WaitFor(() => prompt.gameObject.activeInHierarchy, "the victory banner asks to continue");
+            input.Press(keyboard.spaceKey);
+            yield return null;
+            input.Release(keyboard.spaceKey);
+            var button = recap.transform.Find("Panels/Actions/Continue").GetComponent<Button>();
+            yield return WaitFor(button.IsInteractable, "the recap is ready to dismiss");
+            button.onClick.Invoke();
+            yield return WaitFor(() => hostGo.GetComponentInChildren<RunFeedbackScreen>(), "victory feedback appears");
+            var feedback = hostGo.GetComponentInChildren<RunFeedbackScreen>();
+            Assert.AreEqual("HOW DID THE RUN FEEL? WHAT FELT OFF?",
+                feedback.transform.Find("Panel/Feedback/Body/Prompt").GetComponent<Text>().text);
+            Assert.IsFalse(rig.Player.Flight.enabled);
+            Assert.IsTrue(rig.Player.Damage.IsInvulnerable);
+            input.Press(keyboard.escapeKey);
+            yield return null;
+            input.Release(keyboard.escapeKey);
+            yield return WaitFor(() => !feedback && !rig.Player.Damage.IsInvulnerable, "skip releases the winner");
+            Assert.IsFalse(File.Exists(new RunRecordStore(recordPath).FeedbackPath));
         }
 
         [UnityTest]
@@ -582,7 +623,7 @@ namespace Tests.PlayMode.Bootstrap
 
         private IEnumerator BootToTheFirstSector(Action<PlayerRig> onBuilt, bool presentation = false,
             bool productionJump = false, bool jumpTravel = false, ItemSubset hangarOffer = null,
-            LocaleSky idleLocale = null, LocaleSky[] localePool = null)
+            LocaleSky idleLocale = null, LocaleSky[] localePool = null, bool playtest = false)
         {
             var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath);
             hostGo = new GameObject("TestHost");
@@ -593,6 +634,12 @@ namespace Tests.PlayMode.Bootstrap
             foreach (var template in templates) template.SetActive(false);
             foreach (var template in templates) template.transform.SetParent(hostGo.transform);
             host = hostGo.AddComponent<GameHost>();
+            if (presentation)
+            {
+                var prefabAudio = AssetDatabase.LoadAssetAtPath<GameObject>(GameHostPrefabPath).GetComponent<UIScreenAudio>();
+                ComponentUtility.CopyComponent(prefabAudio);
+                ComponentUtility.PasteComponentAsNew(hostGo);
+            }
             host.sessionProfile = new SessionProfile
             {
                 run = SectorRun.Create(localePool ?? Array.Empty<LocaleSky>(), productionJump
@@ -613,7 +660,7 @@ namespace Tests.PlayMode.Bootstrap
             host.hangarOffer = hangarOffer;
             host.buildIdentity = (out BuildIdentity identity, out string failure) =>
             {
-                identity = new BuildIdentity { commit = "test-commit" };
+                identity = new BuildIdentity { commit = "test-commit", playtest = playtest };
                 failure = null;
                 return true;
             };
