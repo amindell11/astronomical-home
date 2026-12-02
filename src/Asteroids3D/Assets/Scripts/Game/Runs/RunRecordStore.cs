@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using Substrate.Results;
 using UnityEngine;
 
@@ -22,12 +23,13 @@ namespace Game.Runs
     }
 
     /// <summary>
-    /// The one append-only file of run records. It owns its path: a reader is handed
-    /// <see cref="Path"/> (logged on every append), never derives it. A failed write is logged and
-    /// swallowed so the run loop goes on without that record — an exception here would stop the
-    /// game host's coroutine on the death frame. Export copies that file into a chosen folder and
-    /// never rewrites it; no file yet is a normal state, reported apart from a failed copy.
-    /// Run feedback goes to its own file beside it, so no run-record reader meets a foreign line.
+    /// The append-only run records, and the playtest notes in a sibling file so no run-record reader
+    /// meets a foreign line. It owns both paths: a reader is handed <see cref="Path"/> (logged on
+    /// every append), never derives it. A failed write is logged and swallowed so the run loop goes
+    /// on without that record — an exception here would stop the game host's coroutine on the death
+    /// frame. Export packs the records, and the notes when that file exists, into one zip in a chosen
+    /// folder and never rewrites either source; no records file yet is a normal state, reported apart
+    /// from a failed zip.
     /// </summary>
     public sealed class RunRecordStore
     {
@@ -78,19 +80,41 @@ namespace Game.Runs
 
             var token = string.IsNullOrEmpty(identity.label) ? identity.commit.Substring(0, 8) : identity.label;
             var name = "andromeda-runs-" + token + "-"
-                + DateTime.UtcNow.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture) + ".jsonl";
+                + DateTime.UtcNow.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture) + ".zip";
             var destination = System.IO.Path.Combine(folder, name);
             try
             {
-                File.Copy(Path, destination, overwrite: true);
+                using var zip = new FileStream(destination, FileMode.Create, FileAccess.Write);
+                using var archive = new ZipArchive(zip, ZipArchiveMode.Create);
+                WriteEntry(archive, FileName, Path);
+                if (File.Exists(FeedbackPath))
+                    WriteEntry(archive, FeedbackFileName, FeedbackPath);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 Debug.LogError($"Run records not exported to '{destination}': {e.Message}");
+                try
+                {
+                    if (File.Exists(destination))
+                        File.Delete(destination);
+                }
+                catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException)
+                {
+                    Debug.LogError($"Partial run export left at '{destination}': {cleanup.Message}");
+                }
+
                 return RunRecordExport.Failed();
             }
 
             return RunRecordExport.Saved(destination);
+        }
+
+        private static void WriteEntry(ZipArchive archive, string entryName, string source)
+        {
+            var entry = archive.CreateEntry(entryName);
+            using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var output = entry.Open();
+            input.CopyTo(output);
         }
     }
 }

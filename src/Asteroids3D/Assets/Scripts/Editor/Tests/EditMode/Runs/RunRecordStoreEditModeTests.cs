@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
 using Game.Runs;
@@ -9,7 +10,7 @@ using UnityEngine.TestTools;
 
 namespace Tests.EditMode.Runs
 {
-    /// <summary>The run-record store on a temp path: each append adds one parseable line, the default path sits under the results root, a write that cannot land is logged with its path, not thrown, and export copies the file under a name taken from the build label or the commit.</summary>
+    /// <summary>The run-record store on a temp path: each append adds one parseable line, the default path sits under the results root, a write that cannot land is logged with its path, not thrown, and export packs the file, plus sibling feedback when present, into a zip named from the build label or the commit.</summary>
     [Category("Bootstrap")]
     public class RunRecordStoreEditModeTests
     {
@@ -101,8 +102,8 @@ namespace Tests.EditMode.Runs
 
             Assert.AreEqual(RunRecordExport.Kind.Saved, export.Outcome);
             Assert.IsTrue(Regex.IsMatch(Path.GetFileName(export.WrittenPath),
-                "^andromeda-runs-friends-1-\\d{8}-\\d{4}\\.jsonl$"));
-            CollectionAssert.AreEqual(bytes, File.ReadAllBytes(export.WrittenPath));
+                "^andromeda-runs-friends-1-\\d{8}-\\d{4}\\.zip$"));
+            CollectionAssert.AreEqual(bytes, EntryBytes(export.WrittenPath, RunRecordStore.FileName));
             CollectionAssert.AreEqual(bytes, File.ReadAllBytes(storePath));
         }
 
@@ -110,7 +111,8 @@ namespace Tests.EditMode.Runs
         public void Export_WithoutALabel_NamesTheFileFromTheCommitPrefix()
         {
             var storePath = Path.Combine(dir, "run-records.jsonl");
-            File.WriteAllText(storePath, "{\"kills\":1}\n");
+            var bytes = Encoding.UTF8.GetBytes("{\"kills\":1}\n");
+            File.WriteAllBytes(storePath, bytes);
             var folder = Path.Combine(dir, "out");
             Directory.CreateDirectory(folder);
 
@@ -119,7 +121,49 @@ namespace Tests.EditMode.Runs
 
             Assert.AreEqual(RunRecordExport.Kind.Saved, export.Outcome);
             Assert.IsTrue(Regex.IsMatch(Path.GetFileName(export.WrittenPath),
-                "^andromeda-runs-abc123de-\\d{8}-\\d{4}\\.jsonl$"));
+                "^andromeda-runs-abc123de-\\d{8}-\\d{4}\\.zip$"));
+            CollectionAssert.AreEqual(bytes, EntryBytes(export.WrittenPath, RunRecordStore.FileName));
+            CollectionAssert.AreEqual(bytes, File.ReadAllBytes(storePath));
+        }
+
+        [Test]
+        public void Export_BundlesFeedbackWhenItExists_AndOmitsItWhenAbsent()
+        {
+            var storePath = Path.Combine(dir, "run-records.jsonl");
+            var records = Encoding.UTF8.GetBytes("{\"kills\":1}\n");
+            var notes = Encoding.UTF8.GetBytes("{\"note\":\"too dark\"}\n");
+            File.WriteAllBytes(storePath, records);
+            var folder = Path.Combine(dir, "out");
+            Directory.CreateDirectory(folder);
+            var identity = new BuildIdentity { commit = "abc123def4567890", label = "friends-1" };
+
+            var recordsOnly = new RunRecordStore(storePath).Export(folder, identity);
+
+            Assert.AreEqual(RunRecordExport.Kind.Saved, recordsOnly.Outcome);
+            using (var archive = OpenZip(recordsOnly.WrittenPath))
+            {
+                Assert.AreEqual(1, archive.Entries.Count);
+                CollectionAssert.AreEqual(records, EntryBytes(archive, RunRecordStore.FileName));
+                Assert.IsNull(archive.GetEntry(RunRecordStore.FeedbackFileName));
+            }
+
+            CollectionAssert.AreEqual(records, File.ReadAllBytes(storePath));
+            File.WriteAllBytes(Path.Combine(dir, RunRecordStore.FeedbackFileName), notes);
+            var bothFolder = Path.Combine(dir, "out-both");
+            Directory.CreateDirectory(bothFolder);
+
+            var both = new RunRecordStore(storePath).Export(bothFolder, identity);
+
+            Assert.AreEqual(RunRecordExport.Kind.Saved, both.Outcome);
+            using (var archive = OpenZip(both.WrittenPath))
+            {
+                Assert.AreEqual(2, archive.Entries.Count);
+                CollectionAssert.AreEqual(records, EntryBytes(archive, RunRecordStore.FileName));
+                CollectionAssert.AreEqual(notes, EntryBytes(archive, RunRecordStore.FeedbackFileName));
+            }
+
+            CollectionAssert.AreEqual(records, File.ReadAllBytes(storePath));
+            CollectionAssert.AreEqual(notes, File.ReadAllBytes(Path.Combine(dir, RunRecordStore.FeedbackFileName)));
         }
 
         [Test]
@@ -134,6 +178,25 @@ namespace Tests.EditMode.Runs
             Assert.AreEqual(RunRecordExport.Kind.NothingYet, export.Outcome);
             Assert.IsFalse(File.Exists(store.Path));
             Assert.AreEqual(0, Directory.GetFiles(folder).Length);
+        }
+
+        private static ZipArchive OpenZip(string zipPath) =>
+            new(File.OpenRead(zipPath), ZipArchiveMode.Read);
+
+        private static byte[] EntryBytes(string zipPath, string name)
+        {
+            using var archive = OpenZip(zipPath);
+            return EntryBytes(archive, name);
+        }
+
+        private static byte[] EntryBytes(ZipArchive archive, string name)
+        {
+            var entry = archive.GetEntry(name);
+            Assert.IsNotNull(entry, name);
+            using var entryStream = entry.Open();
+            using var buffer = new MemoryStream();
+            entryStream.CopyTo(buffer);
+            return buffer.ToArray();
         }
     }
 }

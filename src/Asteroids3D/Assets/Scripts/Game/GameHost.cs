@@ -542,11 +542,14 @@ namespace Game
                         if (playerDied) SetMusic(GameMusic.State.Defeat);
                         if (presentation)
                         {
-                            if (!playerDied) StandDown(true);
+                            var parked = !playerDied;
+                            if (parked) StandDown(true);
                             yield return RunRecap(OutcomeContext(board, index));
-                            if (!playerDied) StandDown(false);
-                            if (playerDied && record is { buildIdentity: { playtest: true } } run)
-                                yield return AskFeedback(run);
+                            if (!shutdownRequested && record is { buildIdentity: { playtest: true } } run)
+                                yield return AskFeedback(run, victory: !playerDied);
+                            // Shutdown destroys the rig only after this loop returns.
+                            if (parked && rigInstance)
+                                StandDown(false);
                         }
                     }
                 }
@@ -1300,9 +1303,9 @@ namespace Game
             }
         }
 
-        private IEnumerator AskFeedback(RunRecord run)
+        private IEnumerator AskFeedback(RunRecord run, bool victory)
         {
-            var screen = RunFeedbackScreen.Create(ui, rigInstance.Screens);
+            var screen = RunFeedbackScreen.Create(ui, rigInstance.Screens, victory);
             try
             {
                 while (screen.Note == null && !shutdownRequested) yield return null;
@@ -1317,7 +1320,7 @@ namespace Game
             finally { Destroy(screen.gameObject); }
         }
 
-        // The world plays on behind the victory recap: the winner can't fly out of the held view or be shot down.
+        // The world plays on behind a victory recap and its note: the winner stays parked and can't be shot down.
         private void StandDown(bool down)
         {
             rigInstance.SetInputEnabled(!down);

@@ -7,11 +7,14 @@ using UnityEngine.UI;
 namespace UI.Screens
 {
     /// <summary>
-    /// A playtest build's note box after a death: one window with a text field, saved with Enter or
-    /// skipped with Escape, answered through <see cref="Note"/>. The host writes the note.
+    /// A playtest build's note box after a death or a victory: one window with a text field, saved
+    /// with Enter or skipped with Escape, answered through <see cref="Note"/>. The host writes the note.
     /// </summary>
     public sealed class RunFeedbackScreen : MonoBehaviour
     {
+        public const string DefeatPrompt = "WHAT KILLED YOU? WHAT FELT OFF?";
+        public const string VictoryPrompt = "HOW DID THE RUN FEEL? WHAT FELT OFF?";
+
         public const int MaxLength = 500;
 
         private const float Width = 640f;
@@ -30,14 +33,14 @@ namespace UI.Screens
 
         public bool Saved { get; private set; }
 
-        public static RunFeedbackScreen Create(Transform parent, ScreenCameras cameras)
+        public static RunFeedbackScreen Create(Transform parent, ScreenCameras cameras, bool victory = false)
         {
             var go = new GameObject("RunFeedbackScreen", typeof(RectTransform));
             go.transform.SetParent(parent, false);
             var layers = ScreenLayers.Create(go, cameras);
             var screen = go.AddComponent<RunFeedbackScreen>();
             screen.layers = layers;
-            screen.Build();
+            screen.Build(victory ? VictoryPrompt : DefeatPrompt);
             screen.BindKeys();
             return screen;
         }
@@ -67,7 +70,7 @@ namespace UI.Screens
             actions.Clear();
         }
 
-        private void Build()
+        private void Build(string prompt)
         {
             WindowKit.Fade(layers.Under, WindowKit.StrongFade);
             var panel = ScreenKit.Centered(transform, "Panel", Width, Height + 58f, 0f);
@@ -75,8 +78,7 @@ namespace UI.Screens
                 fonts.Label);
             var body = window.Body;
             var width = Width - 2f * Inset;
-            WindowKit.Label(body, "Prompt", "WHAT KILLED YOU? WHAT FELT OFF?", Inset, 14f, width, 22f, 16,
-                WindowKit.Ink, fonts.Label);
+            WindowKit.Label(body, "Prompt", prompt, Inset, 14f, width, 22f, 16, WindowKit.Ink, fonts.Label);
             BuildField(body, Inset, 46f, width, Height - ScreenWindow.BarHeight - 46f - Inset);
             WindowKit.KeyButton(layers, ScreenKit.Box(panel, "Skip", 0f, Height + 17f, 200f, 41f), "SKIP", "ESC",
                 fonts.Label, Skip);
