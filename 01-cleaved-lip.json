@@ -1,0 +1,55 @@
+{
+  "file": "01-cleaved-lip.png",
+  "status": "exploration",
+  "provider": "OpenAI built-in image editor",
+  "dimensions": [
+    1672,
+    941
+  ],
+  "sha256": "03beb79c9098e128407b200f372abe41e6a042e0a3cdc2fd23d4e449e89bdeec",
+  "original_workflow_attempt": {
+    "script": "art/tools/imagegen/imagegen.py",
+    "status": "HTTP 402, Gemini prepaid credits depleted",
+    "prompt": "USE CASE: stylized-concept, game art material paintover. Image 1 is the EDIT TARGET, a real Unity gameplay capture of the Verdant Giant, showing the existing rock silhouettes and the small white/red Crimson ship (near center). Preserve its exact 16:9 framing, camera, planet, empty space, all rock counts, positions, shapes, scale, silhouette and black ink contours, and the ship's red-white paint and position. Change ONLY the rock surface paint and lighting, with no added or removed geometry. Image 2 is the alternate Cyan Aurora gameplay capture, for reference to the existing family of seven shapes and black contour treatment. Images 3 and 4 are the APPROVED Listening Arc paintings: use their hand-painted cold muted blue slate, blue-black shadow, distinct broken planes, irregular painterly small chipped edges, and economical drawing. Images 5 and 6 are REJECTED comparison strips: their added thin drawn lines, stripes, veins and overly bright fill are exactly what NOT to do. \nThe edit is an art-directable material target, not a redesign. Keep the illustration cel-shaded, solid flat broad planes with gently painted tone variation, desaturated indigo/slate and subdued blue-grey. Keep the existing dark hand-ink outer contours. Simplify surface detail even below the clean pass-2 target; no drawn interior scratches, geometric triangles, thin striations, vein lines, \"faceted gemstones\", noise, sparkle particles, photographic textures or chrome/plastic. No acid-lime or green pigment on rock. The red-white ship must stay the brightest, most readable object. Do not edit the background or ship. No labels, borders, title, inset panels, or added text.\n\nDIRECTION A: QUIET CLEAVED SLATE. Keep the big slate surfaces remarkably clean and matte with just two or three restrained, softly painted tones. Let the actual cut shoulders and freshly chipped lips catch a handful of tiny cold silver-lavender edge accents. The glint is a short irregular dash or small pale chipped plane on selected upward-facing shoulders only: not a full bright rim, not an interior line, not a bevel stripe all the way around every plate. Most surface should be muted blue-grey like the Listening Cliff. Shadows deep blue-black but retain form. The rock looks dry and dense, not crystal. Reference image 3 is the strongest color target."
+  },
+  "pass1": {
+    "prompt": "Create a landscape 16:9 game art PAINTOVER of the first supplied image, a real Unity gameplay frame. Image 1 is the exact EDIT TARGET (Verdant Giant pass-2); retain its camera projection/composition, planet and stars, all existing rock footprints, scale, silhouettes, black ink contours, spacing, and the very small bright red-white Crimson ship in exactly its position. Image 2 (Listening Arc) is the approved house style: natural dense blue slate, restrained painterly cel shading, cold sky bounce and dark shadow. Image 3 is the flight view of the same painted cliff, for style and scale. Image 4 is the alternative gameplay capture with the Cyan Aurora sky, showing the same carved rock family. Only the loose rock surface finish is allowed to change. No added or removed rocks, no added text, no border, no inset. Keep the broad cleaved rock planes quiet, free of stripes and scratch marks; existing relief should supply the shape. Keep the handmade 2.5D illustration, matte deep blue blacks and muted slate indigo, reduce the amount of bright trim. The red-white ship remains the brightest thing. No green or acid-lime on rocks, no veins, no fine scratches, no noisy grime, no gem-like glints, no plastic or CG realism. Preserve original gameplay scale.\n\nA: Quiet Cleaved Slate. Main body toned down to blue-gray indigo from the Listening Cliff, with several broad nearly flat dark slate planes and irregular painterly shading. Short, rare, crisp pale cold silver lavender glints only on selected freshly chipped shoulder lips, not outlines around every rock. Most planes are quiet matte. Sharply restrained highlights should be a small fraction of rock area, one or two glints per large rock; no painted interior pattern.",
+    "references_in_order": [
+      {
+        "file": "glisten-verdant-dense-still-pass2.png",
+        "role": "Verdant Giant gameplay edit target",
+        "sha256": "10ff26c98aeea9202814d1a492bfb7df7424af7986335a076138d2f3e4ee29f9"
+      },
+      {
+        "file": "Listening Arc.png",
+        "role": "approved Listening Arc style",
+        "sha256": "da58a1290712a86cac8a868d2bbfbcfd0f36cc33286cc5c640a28fcdef58f939"
+      },
+      {
+        "file": "Listening Arc flight.png",
+        "role": "Listening Arc flight style and scale",
+        "sha256": "74349a18dfff10dfba012a2db698984af1cb84cc71d9ffa8a910ab639b9f0b95"
+      },
+      {
+        "file": "glisten-cyan-dense-still-pass2.png",
+        "role": "alternate Cyan Aurora gameplay frame",
+        "sha256": "94d1f26b16f839e4393ee0b39c50a111186550ecd879f0d297d86359f2ea4e0a"
+      }
+    ],
+    "anti_references_inspected": [
+      {
+        "file": "glisten-cyan-dense-crop.png",
+        "role": "rejected Cyan comparison, inspected only",
+        "sha256": "02a661a3eaf6a264bde7f5138dff13dbe75fa19290556df1e58078235193adcc"
+      },
+      {
+        "file": "glisten-verdant-dense-crop.png",
+        "role": "rejected Verdant comparison, inspected only",
+        "sha256": "1be95aa9fc42d21b2b6bbbdbf5f6e8572ff6be99dcaf313cf0756842be880e1c"
+      }
+    ]
+  },
+  "selected_round": 1,
+  "utc_packaged": "2026-12-02T00:40:30.413176+00:00",
+  "note": "Concept paintover, not a Unity render. Actual camera framing and relative rock/ship scale are retained visually; pixel-perfect outlines are not claimed."
+}

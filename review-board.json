@@ -1,0 +1,39 @@
+{
+  "file": "review-board.png",
+  "status": "exploration",
+  "dimensions": [
+    5912,
+    2760
+  ],
+  "sha256": "2c30ccb466f4b47009877253489d6905ccaaaf76ff14691536d13c5926463c93",
+  "layout": {
+    "field_panel_pixels": [
+      1920,
+      1080
+    ],
+    "hero_crop_xyxy_in_field": [
+      470,
+      275,
+      1020,
+      815
+    ],
+    "hero_enlargement": 2
+  },
+  "concepts": [
+    {
+      "file": "01-cleaved-lip.png",
+      "role": "A   Quiet cleaved slate",
+      "sha256": "03beb79c9098e128407b200f372abe41e6a042e0a3cdc2fd23d4e449e89bdeec"
+    },
+    {
+      "file": "02-midnight-satin.png",
+      "role": "B   Midnight satin slate",
+      "sha256": "e5b6cc177df7c0acc1f9b90590568262100ace19882902c5290714388a3145c5"
+    },
+    {
+      "file": "03-frost-mineral.png",
+      "role": "C   Frost mineral slate",
+      "sha256": "dd89b85283ab19a16f9c7c028031a142815b16a1de848093b54548904dcc373e"
+    }
+  ]
+}
