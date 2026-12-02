@@ -88,6 +88,10 @@ namespace AI.Navigation.MPC
         public float squadCoverRim;
         public float wSquadCoverWounded;
 
+        public float wActuatorPayoff;
+        public float actuatorShadowBase;
+        public float actuatorShadowScale;
+
         public float maxBankAngleRad;
         public float maxSpeedSq;
         public float maxYawRateSq;
@@ -149,6 +153,7 @@ namespace AI.Navigation.MPC
         public float weight;
         public byte isFriendly;
         public byte isAsteroid;
+        public byte isEnemyAnchor;
     }
 
     /// <summary>Read-only world data for cost evaluation; extend it to add inputs without changing Cost.Evaluate's signature or touching the Burst job.</summary>
@@ -201,6 +206,9 @@ namespace AI.Navigation.MPC
         public float initialBearingRad;
         /// <summary>Continuous hurt fraction [0..1] driving situational cover affinity when shields or hull drop.</summary>
         public float hurtFraction;
+
+        /// <summary>Live weapon/keystone physics and tactical hazard pack for hybrid control-tape evaluation.</summary>
+        public ActuatorPack actuators;
     }
 
     internal readonly struct EditorProfilingScope : System.IDisposable

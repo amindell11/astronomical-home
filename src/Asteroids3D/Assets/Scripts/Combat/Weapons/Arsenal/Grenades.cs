@@ -118,6 +118,12 @@ namespace Combat.Weapons.Arsenal
             return count;
         }
 
+        internal Grenade ProjectilePrefab => projectilePrefab;
+        internal float BaseBlastDamage => BlastDamage * BaseShotDamageFactor;
+        internal int ActiveChargeCount => live.Count;
+        internal IReadOnlyCollection<MonoBehaviour> LiveTransients => live.Keys;
+        internal Cooldown CooldownCondition => cooldown;
+
         public override void Reset()
         {
             base.Reset();

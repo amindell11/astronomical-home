@@ -127,7 +127,7 @@ namespace AI
                     mergedShipIds[mergedObstacleCount] = id;
                     mergedObstacles[mergedObstacleCount++] =
                         new DetectedObstacle(ship.transform.position, radius, col, ship.Kinematics.vel,
-                            isFriendly: isFriendly);
+                            isFriendly: isFriendly, shipId: id);
 
                     if (isFriendly && squadMateCount < MaxSquadMates)
                         RecordSquadMatePlan(ship);

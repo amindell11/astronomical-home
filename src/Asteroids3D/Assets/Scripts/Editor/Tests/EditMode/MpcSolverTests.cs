@@ -176,10 +176,12 @@ namespace Tests.EditMode
             var solver = mpc.Solver;
             using var rows = new NativeArray<Control>(sequence, Allocator.TempJob);
             using var cost = new NativeArray<float>(1, Allocator.TempJob);
+            using var actions = new NativeArray<CandidateAction>(1, Allocator.TempJob);
             new EvaluateCandidatesJob
             {
                 candidates = rows,
                 costs = cost,
+                candidateActions = actions,
                 costInput = new CostInput
                 {
                     velocityReference = RockAheadVelocity,

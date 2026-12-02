@@ -145,5 +145,12 @@ namespace Combat.Weapons.Arsenal
                 _ => false,
             };
         }
+
+        internal float BaseDamage => (Damage + SplashDamage) * BaseShotDamageFactor;
+        internal float FallbackRange => fallbackRange;
+        internal float FallbackAngleTolerance => fallbackAngleTolerance;
+        internal float AiLockWindUp => aiLockWindUp;
+        internal LockOnSensor TargetingComputer => targetingComputer;
+        internal Cooldown CooldownCondition => cooldown;
     }
 }

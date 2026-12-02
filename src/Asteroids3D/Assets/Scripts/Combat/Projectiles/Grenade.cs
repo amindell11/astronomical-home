@@ -63,6 +63,17 @@ namespace Combat.Projectiles
         public Vector3 TargetPoint => targetPoint;
 
         public float LaunchSpeed => launchSpeed;
+        internal float ArmingRemaining => Mathf.Max(0f, armingTime - sinceLaunch);
+        internal float RemainingFlightTime
+        {
+            get
+            {
+                var rem = Vector3.Dot(targetPoint - transform.position, heading);
+                if (rem <= 0f) return 0f;
+                var spd = rb ? Mathf.Max(Vector3.Dot(rb.linearVelocity, heading), launchSpeed * 0.25f) : launchSpeed;
+                return rem / Mathf.Max(spd, 0.1f);
+            }
+        }
 
         /// <summary>The ship a limpet charge rides, null until it sticks.</summary>
         public Ships.Ship Carrier { get; private set; }

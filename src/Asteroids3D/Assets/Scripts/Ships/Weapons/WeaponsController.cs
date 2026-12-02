@@ -312,6 +312,10 @@ namespace Ships.Weapons
                 return mount ? mount.KeepOutCircles(circles) : 0;
             }
 
+            public bool CanFire => owner && owner.enabled && owner.status.CanFire;
+
+            public WeaponComponent Mount(WeaponSlot slot) => owner ? owner.Mount(slot) : null;
+
             public Gunsight Sight(WeaponSlot slot) => slot switch
             {
                 WeaponSlot.Primary => primarySight,

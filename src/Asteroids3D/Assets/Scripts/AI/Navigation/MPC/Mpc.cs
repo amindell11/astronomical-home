@@ -1,6 +1,7 @@
 using System;
 using AI.Scanning;
 using Movement;
+using Ships.Registry;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -28,6 +29,8 @@ namespace AI.Navigation.MPC
         public SquadPlanScan squadPlans;
         public float hurtFraction;
         public bool enableObstacleAvoidance;
+        public ActuatorPack actuators;
+        public ShipId enemyAnchorId;
     }
 
     /// <summary>The control output of a single MPC solve.</summary>
@@ -37,6 +40,10 @@ namespace AI.Navigation.MPC
         public float strafe;
         public float yawTorque;
         public float cost;
+        public byte actuatorControlled;
+        public byte engagePrimary;
+        public byte engageSecondary;
+        public byte triggerKeystone;
     }
 
     /// <summary>Model-predictive control solver owning the rollout buffers, warm-start, and per-tick config refresh. The <see cref="Navigator"/> drives it via <see cref="Plan"/>, and via <see cref="Playback"/> on ticks that keep the last plan. It knows nothing of intents or the component graph.</summary>
@@ -53,6 +60,11 @@ namespace AI.Navigation.MPC
         private Control lastControl;
         private float lastBestCost;
         private State lastInitialState;
+        private CandidateAction warmStartAction;
+        private float actionShiftAccum;
+        private byte lastActuatorControlled;
+        private byte lastEngagePrimary;
+        private byte lastEngageSecondary;
         public bool HasPredictedStates { get; private set; }
         public int SolveCount { get; private set; }
 
@@ -81,6 +93,11 @@ namespace AI.Navigation.MPC
             for (var i = 0; i < bestSequence.Length; i++)
                 bestSequence[i] = c;
             lastControl = c;
+            warmStartAction = default;
+            actionShiftAccum = 0f;
+            lastActuatorControlled = 0;
+            lastEngagePrimary = 0;
+            lastEngageSecondary = 0;
         }
 
         public MpcResult Plan(in MpcInputs inputs)
@@ -93,6 +110,7 @@ namespace AI.Navigation.MPC
 
             // Slide the warm start's time origin forward by dt so its plan clock tracks sim time at solve rate.
             ShiftWarmStartByTime(inputs.dt);
+            ShiftWarmStartAction(inputs.dt);
 
             var sampleCount = SelectSampleCount(mpcState.pos, inputs.obstacleScan);
             using (EditorProfilingScope.Begin("MPC.Mpc.Solve"))
@@ -106,19 +124,40 @@ namespace AI.Navigation.MPC
                     inputs.referent1, inputs.referent2, inputs.referent3,
                     sampleCount, settings.noiseStd, settings.noiseKnots, lastControl,
                     settings.eliteFraction, inputs.squadPlans, inputs.hurtFraction,
-                    sampleCapacity: settings.samples);
+                    sampleCapacity: settings.samples,
+                    actuators: inputs.actuators,
+                    warmStartAction: warmStartAction,
+                    enemyAnchorId: inputs.enemyAnchorId);
             }
 
-            UpdatePredictedStates(mpcState);
-            lastControl = bestSequence[0];
+            warmStartAction = solver.LastWinningAction;
+            actionShiftAccum = 0f;
+            UpdatePredictedStates(mpcState, in inputs, out var step0Applied);
+            lastControl = step0Applied;
 
-            var raw = bestSequence[0];
+            var controlled = (byte)(solver.LastActuatorControlled ? 1 : 0);
+            var mask = warmStartAction.step0Mask;
+            lastActuatorControlled = controlled;
+            lastEngagePrimary = (byte)((mask & CandidateAction.Step0PrimaryBit) != 0 ? 1 : 0);
+            lastEngageSecondary = (byte)((mask & CandidateAction.Step0SecondaryBit) != 0 ? 1 : 0);
+            var triggerKeystone = (byte)((mask & CandidateAction.Step0KeystoneBit) != 0 ? 1 : 0);
+
+            // Consume spent step-0 one-shot triggers so the next warm-start doesn't re-request them.
+            if (lastEngageSecondary != 0 && warmStartAction.secondaryStep == 0)
+                warmStartAction.secondaryFire = 0;
+            if (triggerKeystone != 0 && warmStartAction.keystoneStep == 0)
+                warmStartAction.keystoneFire = 0;
+
             return new MpcResult
             {
-                thrust = raw.thrust,
-                strafe = raw.strafe,
-                yawTorque = raw.yawTorque,
+                thrust = step0Applied.thrust,
+                strafe = step0Applied.strafe,
+                yawTorque = step0Applied.yawTorque,
                 cost = lastBestCost,
+                actuatorControlled = controlled,
+                engagePrimary = lastEngagePrimary,
+                engageSecondary = lastEngageSecondary,
+                triggerKeystone = triggerKeystone,
             };
         }
 
@@ -128,17 +167,38 @@ namespace AI.Navigation.MPC
             var mpcState = ToMpcState(inputs.kinematics);
             config.ApplyDynamics(in dynamics);
             ShiftWarmStartByTime(inputs.dt);
-            UpdatePredictedStates(mpcState);
+            ShiftWarmStartAction(inputs.dt);
+            UpdatePredictedStates(mpcState, in inputs, out var step0Applied);
             lastInitialState = mpcState;
-            var raw = bestSequence[0];
-            lastControl = raw;
+            lastControl = step0Applied;
             return new MpcResult
             {
-                thrust = raw.thrust,
-                strafe = raw.strafe,
-                yawTorque = raw.yawTorque,
+                thrust = step0Applied.thrust,
+                strafe = step0Applied.strafe,
+                yawTorque = step0Applied.yawTorque,
                 cost = lastBestCost,
+                actuatorControlled = lastActuatorControlled,
+                engagePrimary = lastEngagePrimary,
+                engageSecondary = 0,
+                triggerKeystone = 0,
             };
+        }
+
+        private void ShiftWarmStartAction(float dt)
+        {
+            if (dt <= 0f) return;
+            actionShiftAccum += dt;
+            var wholeSteps = 0;
+            var horizon = math.max(1, config.horizon);
+            while (wholeSteps < horizon)
+            {
+                var stepDt = math.max(config.StepDt(wholeSteps), 0.02f);
+                if (actionShiftAccum < stepDt) break;
+                actionShiftAccum -= stepDt;
+                wholeSteps++;
+            }
+            if (wholeSteps > 0)
+                warmStartAction = warmStartAction.ShiftSteps(wholeSteps);
         }
 
         internal static int SelectSampleCount(int samples, int openSpaceSamples, float lastCollisionFraction, float nearestClearance)
@@ -286,13 +346,41 @@ namespace AI.Navigation.MPC
             }
         }
 
-        private void UpdatePredictedStates(State initial)
+        private void UpdatePredictedStates(State initial, in MpcInputs inputs, out Control step0Applied)
         {
             var current = initial;
+            step0Applied = bestSequence.Length > 0 ? bestSequence[0] : default;
+            var coupled = config.wActuatorPayoff > 0f && inputs.actuators.AnyActive && !math.isnan(inputs.enemyYaw);
+            if (!coupled)
+            {
+                for (var i = 0; i < predictedStates.Length; i++)
+                {
+                    current = Model.Step(current, bestSequence[i], config, dynamics, config.StepDt(i));
+                    predictedStates[i] = current;
+                }
+                HasPredictedStates = true;
+                return;
+            }
+
+            var costInput = solver.BuildCostInput(inputs.velocityReference,
+                inputs.enemyPos, inputs.enemyVel, inputs.enemyYaw, inputs.enemyYawRate,
+                inputs.projectileSpeed, initial.vel, inputs.sentence,
+                inputs.referent1, inputs.referent2, inputs.referent3, inputs.aimReference);
+            costInput.actuators = inputs.actuators;
+            var actState = Actuators.InitRollout(in inputs.actuators, inputs.enemyPos, inputs.enemyVel);
+            var prevU = lastControl;
+            var stepTime = 0f;
             for (var i = 0; i < predictedStates.Length; i++)
             {
-                current = Model.Step(current, bestSequence[i], config, dynamics, config.StepDt(i));
+                var stepDt = config.StepDt(i);
+                Actuators.StepTransition(ref actState, in warmStartAction, in inputs.actuators,
+                    in current, in bestSequence[i], in prevU, in dynamics, in costInput, in config,
+                    i, stepTime, stepDt, true, out var next, out var applied, evaluateCosts: false);
+                if (i == 0) step0Applied = applied;
+                current = next;
+                prevU = applied;
                 predictedStates[i] = current;
+                stepTime += stepDt;
             }
             HasPredictedStates = true;
         }

@@ -31,6 +31,7 @@ namespace AI.Context
         public float HealthPct => inner.HealthPct;
         public float ShieldPct => inner.ShieldPct;
         public bool BoostAvailable => !Limping && inner.BoostAvailable;
+        public bool CanKeystone => !Limping && inner.CanKeystone;
         public float BoostCooldownRemaining => inner.BoostCooldownRemaining;
         public float BoostCooldownPct => inner.BoostCooldownPct;
         public float MaxSpeed => Limping ? inner.MaxSpeed * speedScale : inner.MaxSpeed;

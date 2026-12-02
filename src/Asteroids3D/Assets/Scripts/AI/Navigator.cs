@@ -49,6 +49,7 @@ namespace AI
 
         protected FlightInput currentCommand;
         public FlightInput CurrentCommand => currentCommand;
+        internal MpcResult LastResult { get; private set; }
         private double lastSolveFixedTime = double.NaN;
 
         protected IShipStatus context;
@@ -99,6 +100,7 @@ namespace AI
             ResetNavigation();
             AvoidanceExempt = ShipId.Invalid;
             currentCommand = default;
+            LastResult = default;
             lastSolveFixedTime = double.NaN;
             lastSolvedMode = null;
             hadShield = false;
@@ -124,26 +126,38 @@ namespace AI
             Vector2 selfPos, Vector2 enemyPos, Vector2 selfVel, float maxSpeed)
         {
             var ringErr = Mathf.Abs(Vector2.Distance(selfPos, enemyPos) - ringRadius);
-            var speedFrac = selfVel.magnitude / Mathf.Max(maxSpeed, 1f);
-            var sprint = Mathf.Clamp01(Mathf.Max((ringErr - 4f) / 14f, (speedFrac - 0.55f) / 0.45f));
+            var sprint = Mathf.Clamp01((ringErr - 6f) / 14f);
             return aimWeight * (1f - sprint * Mathf.Clamp01(relax));
         }
 
-        public FlightInput ComputeCommand(in AimReference aim)
+        public FlightInput ComputeCommand(in AimReference aim) =>
+            ComputeCommand(in aim, default, ShipId.Invalid, null);
+
+        public FlightInput ComputeCommand(in AimReference aim, in ActuatorPack actuators,
+            ShipId enemyAnchorId, Dynamics? unscaledDynamicsOverride)
         {
             using var _ = EditorProfilingScope.Begin("MPC.Navigator.GenerateNavCommands");
             var kin = context.Kinematics;
             dynamics = context.Dynamics;
-            mpc.SetDynamics(in dynamics);
+            var mpcDynamics = unscaledDynamicsOverride ?? dynamics;
+            mpc.SetDynamics(in mpcDynamics);
             var effectiveSentence = sentence;
             if (effectiveSentence.aim.armed && mpcSettings && mpcSettings.squadSprintAimRelax > 0f && !float.IsNaN(enemyYaw))
+            {
+                var ringRadius = mpcSettings.wActuatorPayoff > 0f
+                    ? Cost.EffectiveSquadRingRadius(mpcSettings.ToConfig(), in actuators)
+                    : mpcSettings.squadRingRadius;
                 effectiveSentence.aim.weight = SquadSprintAimWeight(effectiveSentence.aim.weight,
-                    mpcSettings.squadSprintAimRelax, mpcSettings.squadRingRadius, kin.pos,
+                    mpcSettings.squadSprintAimRelax, ringRadius, kin.pos,
                     new Vector2(enemyPos.x, enemyPos.y), kin.vel, dynamics.maxSpeed);
+            }
 
             handover.UpdateAuthority(effectiveSentence.aim.armed ? effectiveSentence.aim.weight : 0f);
             if (ShouldIdle())
+            {
+                LastResult = default;
                 return currentCommand = default;
+            }
 
             var scan = AvoidanceExempt.IsValid ? scout.ObstacleScanWithout(AvoidanceExempt) : scout.ObstacleScan;
 
@@ -191,6 +205,8 @@ namespace AI
                 squadPlans = scout ? scout.SquadPlanScan : default,
                 hurtFraction = hurtFraction,
                 enableObstacleAvoidance = enableObstacleAvoidance,
+                actuators = actuators,
+                enemyAnchorId = enemyAnchorId,
             };
 
             var mode = EffectiveControllerMode;
@@ -206,6 +222,7 @@ namespace AI
 
             if (mode == FlightControllerMode.Deterministic && deterministic != null)
             {
+                LastResult = default;
 #if UNITY_EDITOR
                 var detSw = System.Diagnostics.Stopwatch.StartNew();
 #endif
@@ -219,7 +236,7 @@ namespace AI
                 return currentCommand;
             }
 
-            var replan = ShouldReplan(in kin, scan, modeChanged);
+            var replan = ShouldReplan(in kin, scan, modeChanged, enemyAnchorId);
 #if UNITY_EDITOR
             var sw = System.Diagnostics.Stopwatch.StartNew();
 #endif
@@ -242,6 +259,7 @@ namespace AI
             LogSolverPerformanceIfNeeded();
 #endif
 
+            LastResult = result;
             ApplyControl(in result);
             handover.ObserveThreat(ObstacleThreat(in kin, result.strafe), sinceLastSolve);
             if (handover.ServoOwnsYaw(in servoAim))
@@ -250,7 +268,7 @@ namespace AI
         }
 
         // ShipId phase spreads one wave across ticks. Interval 1 solves every tick.
-        private bool ShouldReplan(in Kinematics kin, ObstacleScan scan, bool modeChanged)
+        private bool ShouldReplan(in Kinematics kin, ObstacleScan scan, bool modeChanged, ShipId anchorId)
         {
             var interval = mpcSettings ? Mathf.Max(1, mpcSettings.solveIntervalTicks) : 1;
             if (interval <= 1) return true;
@@ -258,7 +276,7 @@ namespace AI
             if (mpc.Solver.LastCollisionFraction > CollisionReplanFraction) return true;
 
             mpc.Solver.ConvertObstacles(scan, enableObstacleAvoidance, mpcSettings.multiSphereObstacles,
-                new float2(kin.pos.x, kin.pos.y));
+                new float2(kin.pos.x, kin.pos.y), anchorId);
             if (ObstacleThreat(in kin, currentCommand.strafe)) return true;
 
             var tick = StaggerTickOverride ?? FixedStepTick();

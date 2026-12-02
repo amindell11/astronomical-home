@@ -157,17 +157,18 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void SprintAim_RelaxesOffTheRingAndAtSpeed_AndHoldsWhenSettled()
+        public void SprintAim_RelaxesOffTheRing_AndHoldsOnRingAtCombatSpeed()
         {
             var settled = Navigator.SquadSprintAimWeight(1f, relax: 1f, ringRadius: 20f,
                 selfPos: new Vector2(0f, 20f), enemyPos: Vector2.zero, selfVel: new Vector2(0f, 8f), maxSpeed: 20f);
             var offRing = Navigator.SquadSprintAimWeight(1f, relax: 1f, ringRadius: 20f,
                 selfPos: new Vector2(0f, 40f), enemyPos: Vector2.zero, selfVel: new Vector2(0f, 8f), maxSpeed: 20f);
-            var sprinting = Navigator.SquadSprintAimWeight(1f, relax: 0.5f, ringRadius: 20f,
-                selfPos: new Vector2(0f, 20f), enemyPos: Vector2.zero, selfVel: new Vector2(0f, 20f), maxSpeed: 20f);
+            var orbitingFast = Navigator.SquadSprintAimWeight(1f, relax: 0.75f, ringRadius: 20f,
+                selfPos: new Vector2(0f, 20f), enemyPos: Vector2.zero, selfVel: new Vector2(20f, 0f), maxSpeed: 20f);
             Assert.That(settled, Is.EqualTo(1f).Within(1e-4f));
             Assert.That(offRing, Is.EqualTo(0f).Within(1e-4f));
-            Assert.That(sprinting, Is.EqualTo(0.5f).Within(1e-4f));
+            Assert.That(orbitingFast, Is.EqualTo(1f).Within(1e-4f),
+                "high-speed combat orbiting on the engagement ring must keep full aim authority");
         }
 
         [Test]

@@ -163,6 +163,7 @@ namespace Ships
         public float HealthPct => Damage ? Damage.Health.Pct : 1f;
         public float ShieldPct => Damage ? Damage.Shield.Pct : 1f;
         public bool BoostAvailable => Keystone && Keystone.Ready;
+        public bool CanKeystone => Status.CanKeystone;
         public bool KeystoneTakesPress => Keystone && Keystone.TakesPress;
         public bool KeystoneFollowUpOpen => Keystone && Keystone.FollowUpOpen;
         public float BoostCooldownRemaining => Keystone ? Keystone.CooldownRemaining : 0f;

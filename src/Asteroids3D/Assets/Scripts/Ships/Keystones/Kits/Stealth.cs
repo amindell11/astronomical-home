@@ -79,6 +79,12 @@ namespace Ships.Keystones.Kits
 
         public override bool ShouldActivate(in KeystoneContext context) => context.SelfShieldPct < sightShield;
 
+        internal float ActiveRemaining => Active ? Mathf.Max(0f, Left) : 0f;
+        internal float WindowThrustScale => thrustScale;
+        internal float WindowSpeedScale => speedScale;
+        internal float AmbushDamageScale => Behaviours.Holds(ambush) ? ambushDamageScale : 1f;
+        internal bool BreaksConcealment(WeaponSlot slot) => !(slot == WeaponSlot.Secondary && Behaviours.Holds(quietOrdnance));
+
         public override void NotifyFired(WeaponSlot slot)
         {
             if (!concealed || (slot == WeaponSlot.Secondary && Behaviours.Holds(quietOrdnance))) return;

@@ -124,6 +124,11 @@ namespace Combat.Weapons.Arsenal
             return charge.ChargePct >= commitPoint || context.angleToTarget <= breakAngle;
         }
 
+        internal float BaseDamage => damage * BaseShotDamageFactor;
+        internal float StartAngle => startAngle;
+        internal ChargeTime ChargeCondition => charge;
+        internal Cooldown CooldownCondition => cooldown;
+
         private static RaycastHit[] beamHits = new RaycastHit[32];
         private static readonly IComparer<RaycastHit> nearestFirst =
             Comparer<RaycastHit>.Create((a, b) => a.distance.CompareTo(b.distance));

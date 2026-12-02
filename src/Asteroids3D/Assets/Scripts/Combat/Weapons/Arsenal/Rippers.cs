@@ -57,5 +57,9 @@ namespace Combat.Weapons.Arsenal
 
         public override bool HoldTrigger(TargetingContext context) =>
             Rounds && Rounds.CanFire() && InEnvelope(in context);
+
+        internal float BaseDamage => Damage * BaseShotDamageFactor;
+        internal float FireAngleTolerance => fireAngleTolerance;
+        internal Cooldown CooldownCondition => cooldown;
     }
 }

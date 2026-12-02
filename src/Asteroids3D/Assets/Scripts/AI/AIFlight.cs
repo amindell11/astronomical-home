@@ -1,5 +1,6 @@
 using AI.Context;
 using AI.Gunnery;
+using AI.Navigation;
 using AI.Scanning;
 using System;
 using Movement;
@@ -55,6 +56,7 @@ namespace AI
 
         internal AIContext context;
         private LimpingShip limpingShip;
+        private LimpingShip limpingHull;
         private bool jumpRequested;
 
         public Scout Scout { get; private set; }
@@ -118,7 +120,7 @@ namespace AI
             var self = control.Ship;
             limpingShip = new LimpingShip(self, limpBelowHull, LimpScale, LimpScale);
             // The motion model keeps the hull's real speed cap; only the pilot's chosen speed drops.
-            var limpingHull = new LimpingShip(self, limpBelowHull, 1f, LimpScale);
+            limpingHull = new LimpingShip(self, limpBelowHull, 1f, LimpScale);
             Func<Kinematics> pose = () => self.Kinematics;
             var seed = control.DecisionSeed;
 
@@ -166,21 +168,43 @@ namespace AI
             var anchored = context.Anchor;
             var seeking = keystone && anchored.HasValue && keystone.SeeksContact;
             Navigator.ExemptFromAvoidance(seeking ? anchored.Value : ShipId.Invalid);
-            // A ram flies the navigator's heading; the aim servo would yaw the dash off the sight.
-            var command = Navigator.ComputeCommand(keystone && keystone.FliesNavigatorHeading || !Gunner
-                ? AimReference.None
-                : Gunner.PrimaryAimReference());
-            if (seeking) command.thrust = 1f;
-            command.abilityTarget = Navigator.PlanEnd;
+
             hasEngaged |= Engaged;
             if (hasEngaged) engagedFor += Time.fixedDeltaTime;
             // An arriving enemy fights a moment before its kit strikes, so the player can read it.
             var held = keystone && engagedFor < keystone.FirstEngageHold;
-            command.keystone = !suppressKeystone && !held && (keystoneUse == KeystoneUse.Press
-                || keystoneUse == KeystoneUse.OnSight && SightFires(keystone)) ? 1f : 0f;
+
+            var canUseKeystone = !suppressKeystone && !held && !limpingShip.Limping && control.Ship.CanKeystone;
+            var aimingAtRock = Navigator.sentence.aim.armed && Navigator.sentence.aim.referent != 0;
+            var coupledEnabled = Navigator.mpcSettings && Navigator.mpcSettings.wActuatorPayoff > 0f;
+            Dynamics? baseDynamics = null;
+            var pack = coupledEnabled
+                ? ActuatorPackBuilder.Build(control.Weapons, keystone, limpingHull.Dynamics, anchored.HasValue,
+                    aimingAtRock, engagePrimary, engageSecondary, keystoneUse, canUseKeystone,
+                    anchorTarget.dynamics.shipRadius, Gunner ? Gunner.FireConfidence : 1f, out baseDynamics)
+                : default;
+
+            // A ram flies the navigator's heading; the aim servo would yaw the dash off the sight.
+            var aimRef = keystone && keystone.FliesNavigatorHeading || !Gunner
+                ? AimReference.None
+                : Gunner.PrimaryAimReference();
+            var command = Navigator.ComputeCommand(in aimRef, in pack, anchored ?? ShipId.Invalid, baseDynamics);
+            if (seeking) command.thrust = 1f;
+            command.abilityTarget = Navigator.PlanEnd;
+
+            var navResult = Navigator.LastResult;
+            var mpcOwnsActuators = navResult.actuatorControlled != 0;
+            var mpcModelsKeystone = mpcOwnsActuators && pack.keystone.active != 0;
+            var mpcTrigger = mpcModelsKeystone && navResult.triggerKeystone != 0;
+            var sightTrigger = !mpcModelsKeystone && SightFires(keystone);
+            command.keystone = canUseKeystone && (keystoneUse == KeystoneUse.Press
+                || keystoneUse == KeystoneUse.OnSight && (mpcTrigger || sightTrigger)) ? 1f : 0f;
             if (limpingShip.Limping && command.thrust > 0f) command.thrust *= LimpScale;
             control.Thrusters.Drive(command);
-            if (Gunner) Gunner.Fire(engagePrimary, engageSecondary);
+
+            var firePrimary = engagePrimary && (!mpcOwnsActuators || pack.primary.active == 0 || navResult.engagePrimary != 0);
+            var fireSecondary = engageSecondary && (!mpcOwnsActuators || pack.secondary.active == 0 || navResult.engageSecondary != 0);
+            if (Gunner) Gunner.Fire(firePrimary, fireSecondary);
         }
 
         /// <summary>Opens one decision and hands each lane to its own consumer; nothing consumes the decision whole. Every referent resolves once here, the anchor and the rock seats, so the nav and fire lanes cannot aim at different moments of the same tick, and a held decision re-resolves fresh each tick (extrapolation only ever bridges one tick).</summary>

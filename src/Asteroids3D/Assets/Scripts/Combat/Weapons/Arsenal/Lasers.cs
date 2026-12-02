@@ -68,6 +68,12 @@ namespace Combat.Weapons.Arsenal
             return !venting && InEnvelope(in context);
         }
 
+        internal bool Venting => venting;
+        internal float VentTo => ventTo;
+        internal float BaseDamage => Damage * BaseShotDamageFactor * (dualFire ? 2f : 1f);
+        internal float FireAngleTolerance => fireAngleTolerance;
+        internal Cooldown CooldownCondition => cooldown;
+
         public override void Reset()
         {
             base.Reset();

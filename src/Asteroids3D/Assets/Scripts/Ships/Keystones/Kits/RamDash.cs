@@ -161,6 +161,21 @@ namespace Ships.Keystones.Kits
             return gap <= Vector2.Dot(context.Self.Forward, toward) * travel - Vector2.Dot(context.Target.vel, toward) * window;
         }
 
+        internal bool IsBraking => Braking;
+        internal bool IsRamLive => RamLive;
+        internal bool LaunchesNextStep => Braking && brakeStepsLeft == 0;
+        internal float BrakeRemaining => !Braking ? 0f : brakeStepsLeft > 0 ? brakeStepsLeft * Time.fixedDeltaTime : brakeStepsLeft == 0 ? 0f : brake;
+        internal float ActiveRemaining => RamLive ? Mathf.Max(0f, window - SinceLaunch) : 0f;
+        internal float SightAngle => sightAngle;
+        internal float BrakeDuration => brake;
+        internal float WindowDuration => window;
+        internal float SurgeSpeedScale => surgeSpeedScale;
+        internal float SurgeAcceleration => surgeAcceleration;
+        internal float ImpulseMagnitude => Impulse;
+        internal Vector2 LaunchDirection => launchDirection;
+        internal float HostRadius => Host.Radius;
+        internal float HostBaseMass => Host.Body ? Host.Body.mass / Mathf.Max(MassScale, 0.1f) : 100f;
+
         public override void OnContact(in KeystoneContact contact)
         {
             if (!RamLive || resolved) return;

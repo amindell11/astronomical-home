@@ -31,8 +31,12 @@ namespace Combat.Weapons.Arsenal
 
         public override bool AutoFire => false;
         public override bool IsOrdnance => true;
+        internal override bool DropsBehindShip => true;
         public Rounds Rounds => rounds;
         public bool Live => live;
+        internal IonMine LiveMine => live;
+        internal IonMine ProjectilePrefab => projectilePrefab;
+        internal Cooldown CooldownCondition => cooldown;
         public float LayRange => layRange;
         protected override WeaponCondition[] AuthoredConditions => new WeaponCondition[] { rounds, cooldown };
         public float BlastRadius => projectilePrefab.BlastPrefab.MaxRadius;

@@ -103,6 +103,11 @@ namespace Ships.Keystones.Kits
             return !float.IsNaN(desired.x) && desired.magnitude >= sightSaturation * context.SelfMaxSpeed;
         }
 
+        internal float ActiveRemaining => Active ? Mathf.Max(0f, window - SinceActivation) : 0f;
+        internal float WindowSpeedScale => speedScale;
+        internal float WindowThrustScale => thrustScale * charge;
+        internal float WindowManeuverabilityScale => maneuverabilityScale;
+
         protected override KeystoneEffect Activate(in Kinematics kinematics, Vector2? target) => default;
 
         protected override KeystoneEffect Sustain(in Kinematics kinematics, float dt, float baseMaxSpeed)
