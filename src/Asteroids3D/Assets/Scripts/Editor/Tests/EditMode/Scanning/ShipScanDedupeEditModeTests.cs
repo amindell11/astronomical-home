@@ -12,7 +12,6 @@ using UnityEngine;
 
 namespace Tests.EditMode.Scanning
 {
-    /// <summary>Pins one friendly ship to one scan id, one merged obstacle row, and one squadmate plan, however many Ship-layer colliders it carries.</summary>
     [Category("AI")]
     public class ShipScanDedupeEditModeTests
     {
