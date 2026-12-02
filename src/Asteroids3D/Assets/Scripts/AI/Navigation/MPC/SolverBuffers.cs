@@ -61,7 +61,6 @@ namespace AI.Navigation.MPC
         private Config solvedConfig;
         private Dynamics solvedDynamics;
 
-        /// <summary>Loads one tick's world into the buffers (obstacles, squad plans, the enemy's rolled track) and returns the cost input this solve's rollouts read.</summary>
         public CostInput Load(State initialState, in MpcInputs inputs, in Config cfg, MpcSettings settings)
         {
             EnsureBuffers(cfg.horizon, settings.samples);
@@ -72,7 +71,6 @@ namespace AI.Navigation.MPC
             return BuildCostInput(initialState, in inputs);
         }
 
-        /// <summary>The cost input for <paramref name="inputs"/> over what the buffers hold now.</summary>
         public CostInput BuildCostInput(State initialState, in MpcInputs inputs) => new()
         {
             velocityReference = inputs.velocityReference,
@@ -133,7 +131,6 @@ namespace AI.Navigation.MPC
             LastEnemyStateCount = cfg.horizon;
         }
 
-        /// <summary>Scores candidate tapes against <paramref name="costInput"/> from <see cref="Load"/> and writes the winner into <paramref name="sequence"/>, returning its cost.</summary>
         public float Solve(State initialState, Control[] sequence, in Config cfg, in Dynamics dynamics,
             in CostInput costInput, int samples, MpcSettings settings, Control lastControl, CandidateAction warmStartAction)
         {
@@ -213,7 +210,7 @@ namespace AI.Navigation.MPC
             return winCost;
         }
 
-        /// <summary>Re-scores the first <paramref name="steps"/> steps of <paramref name="tape"/> term by term against the last <see cref="Solve"/>'s inputs, as that solve scored them.</summary>
+        // Reads the last Solve's inputs, so the breakdown is what that solve scored.
         public CostBreakdown Breakdown(Control[] tape, in CandidateAction action, int steps)
         {
             var input = LastCostInput;

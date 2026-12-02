@@ -20,7 +20,6 @@ namespace AI.Navigation.MPC
         private readonly CandidateAction action;
         private Actuators.RolloutState actuators;
 
-        /// <summary>Whether a pilot with these weights and this kit rolls its tapes out through the actuator model.</summary>
         public static bool Coupled(in Config cfg, in ActuatorPack pack) => cfg.wActuatorPayoff > 0f && pack.AnyActive;
 
         public Rollout(State initial, Control lastControl, in CandidateAction action, in CostInput input, in Config cfg)
