@@ -12,7 +12,7 @@ namespace AI.Jobs
             float margin, float nearestRange, float speed, bool laneClear)
         {
             var fallBackRange = Mathf.Max(myRange - margin, nearestRange);
-            return JobDecision.Planar(target, RangerBrain.HoldRangeVelocity(self, them, fallBackRange, speed),
+            return JobDecision.Planar(target, ArchetypeLaws.HoldRangeVelocity(self, them, fallBackRange, speed),
                 engages: laneClear);
         }
     }

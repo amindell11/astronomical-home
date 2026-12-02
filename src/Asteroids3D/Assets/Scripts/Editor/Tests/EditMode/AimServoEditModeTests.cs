@@ -198,7 +198,7 @@ namespace Tests.EditMode
                 float BearingAt(float time)
                 {
                     var shooter = new Kinematics(self.pos + self.vel * time, self.vel, self.yaw, 0f, 0f);
-                    var toAim = Gunner.AimPoint(in shooter, targetPos + targetVel * time, targetVel,
+                    var toAim = TargetingMath.AimPoint(in shooter, targetPos + targetVel * time, targetVel,
                         weapons.ProjectileSpeed(WeaponSlot.Primary)) - shooter.pos;
                     return Mathf.Atan2(-toAim.x, toAim.y);
                 }
@@ -238,7 +238,6 @@ namespace Tests.EditMode
         {
             private static readonly WeaponSlot[] slots = { WeaponSlot.Primary };
             public IReadOnlyList<WeaponSlot> Slots => slots;
-            public bool IsReady(WeaponSlot slot) => true;
             public float ProjectileSpeed(WeaponSlot slot) => 0f;
             public Vector2 AimPoint(WeaponSlot slot, in Kinematics shooter, Vector2 targetPos, Vector2 targetVel) => targetPos;
             public float? HoldRange(WeaponSlot slot) => null;

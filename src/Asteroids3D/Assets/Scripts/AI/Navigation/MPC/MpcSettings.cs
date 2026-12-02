@@ -12,7 +12,7 @@ namespace AI.Navigation.MPC
         public float rolloutDt = 0.1f;
         [Tooltip("Multiplier on rolloutDt at the final horizon step (1 = uniform steps, >1 stretches late steps for longer lookahead at the same step count).")]
         [Min(1f)]
-        public float horizonStretch = 1f;
+        public float horizonStretch = 2f;
         [Tooltip("Number of random control sequences evaluated each solve step.")]
         public int samples = 128;
         [Tooltip("Physics ticks between MPC solves (1 = every tick, 50 Hz at the default 0.02 s step; 2 = 25 Hz). " +
@@ -44,10 +44,6 @@ namespace AI.Navigation.MPC
         [Tooltip("Weight on the velocity-tracking objective: cost = wVelTrack * ‖vel - velocityReference‖² / maxSpeed². " +
                  "Per-step (un-ramped) so tracking is uniform across the horizon rather than terminal-weighted.")]
         public float wVelTrack = 5f;
-        [Tooltip("Reference speed in m/s for VEL decode scaling — the speed a full-authority direction head " +
-                 "commands. Near cruise speed; rig-tuned (the bingo card's authored speeds top out ~12). " +
-                 "No consumer until the Stage C3 decode lands.")]
-        public float speedRef = 12f;
         [Tooltip("Yaw rate cost weight. Penalizes spinning; keeps rotations smooth.")]
         public float wYawRate = 0.1f;
         [Tooltip("Peak multiplier for state costs at the end of the horizon. " +
@@ -267,7 +263,6 @@ namespace AI.Navigation.MPC
                 wSquadAlign = wSquadAlign,
                 wSquadExpose = wSquadExpose,
                 squadExposeWidthRad = squadExposeWidthRad,
-                squadSprintAimRelax = squadSprintAimRelax,
                 wSquadCover = wSquadCover,
                 squadCoverRim = squadCoverRim,
                 wSquadCoverWounded = wSquadCoverWounded,

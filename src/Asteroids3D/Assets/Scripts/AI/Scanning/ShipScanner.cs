@@ -30,34 +30,6 @@ namespace AI.Scanning
             }
             return nearestId;
         }
-
-        public readonly int FriendCount(ShipId self, IShipRegistry registry)
-        {
-            if (registry == null) return 0;
-
-            var friendCount = 0;
-            for (var i = 0; i < count; i++)
-            {
-                if (registry.IsFriendly(self, shipIds[i]))
-                    friendCount++;
-            }
-
-            return friendCount;
-        }
-
-        public readonly int EnemyCount(ShipId self, IShipRegistry registry)
-        {
-            if (registry == null) return 0;
-
-            var enemyCount = 0;
-            for (var i = 0; i < count; i++)
-            {
-                if (registry.IsHostile(self, shipIds[i]))
-                    enemyCount++;
-            }
-
-            return enemyCount;
-        }
     }
 
     public class ShipScanner

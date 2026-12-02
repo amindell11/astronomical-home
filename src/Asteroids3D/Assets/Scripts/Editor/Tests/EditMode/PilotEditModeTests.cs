@@ -33,7 +33,6 @@ namespace Tests.EditMode
         {
             speedFraction = 0.8f,
             jukePeriod = 1f,
-            orbitRadius = 16f,
             orbitDirection = 1,
             desiredRange = 12f,
         };
@@ -131,7 +130,7 @@ namespace Tests.EditMode
 
             var decision = brain.Decide(Ctx(self, holdRange));
 
-            var expected = RangerBrain.HoldRangeVelocity(in self, target.Kinematics, holdRange ?? shape.desiredRange,
+            var expected = ArchetypeLaws.HoldRangeVelocity(in self, target.Kinematics, holdRange ?? shape.desiredRange,
                 shape.speedFraction * Dynamics.Default.maxSpeed);
             Assert.AreNotEqual(18f, shape.desiredRange, "the authored range must differ for the cases to discriminate");
             Assert.IsTrue(decision.HasValue);
@@ -358,7 +357,7 @@ namespace Tests.EditMode
 
                 Assert.AreEqual(Tactic.AttackRun, brain.CurrentTactic, "a full shield with nothing in the way presses");
                 Assert.IsTrue(decision.HasValue);
-                Assert.AreEqual(RangerBrain.HoldRangeVelocity(in self, target.Kinematics, shape.desiredRange,
+                Assert.AreEqual(ArchetypeLaws.HoldRangeVelocity(in self, target.Kinematics, shape.desiredRange,
                     shape.speedFraction * Dynamics.Default.maxSpeed), decision.Value.nav.planarVelocity,
                     "the attack run flies the Aggressor's hold-range law");
                 Assert.IsTrue(decision.Value.engagePrimary, "the attack run fires");
@@ -390,9 +389,9 @@ namespace Tests.EditMode
             Assert.Less(Vector2.Dot(backing.Value.nav.planarVelocity, toward), 0f,
                 "between the hold range and the margin, backs off");
             var speed = Shape().speedFraction * Dynamics.Default.maxSpeed;
-            Assert.AreEqual(RangerBrain.HoldRangeVelocity(in self, target.Kinematics, holdRange, speed),
+            Assert.AreEqual(ArchetypeLaws.HoldRangeVelocity(in self, target.Kinematics, holdRange, speed),
                 closing.Value.nav.planarVelocity);
-            Assert.AreEqual(RangerBrain.HoldRangeVelocity(in self, target.Kinematics, holdRange + margin, speed),
+            Assert.AreEqual(ArchetypeLaws.HoldRangeVelocity(in self, target.Kinematics, holdRange + margin, speed),
                 backing.Value.nav.planarVelocity);
         }
 
@@ -797,7 +796,7 @@ namespace Tests.EditMode
 
             Assert.AreEqual(Tactic.AttackRun, flown.brain.CurrentTactic);
             var speed = chasesFlatOut ? Dynamics.Default.maxSpeed : Shape().speedFraction * Dynamics.Default.maxSpeed;
-            Assert.AreEqual(RangerBrain.HoldRangeVelocity(new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f), target.Kinematics, Shape().desiredRange, speed),
+            Assert.AreEqual(ArchetypeLaws.HoldRangeVelocity(new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f), target.Kinematics, Shape().desiredRange, speed),
                 flown.decision.nav.planarVelocity);
         }
 

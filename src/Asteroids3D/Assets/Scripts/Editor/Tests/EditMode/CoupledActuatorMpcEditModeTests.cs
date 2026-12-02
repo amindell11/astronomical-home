@@ -74,7 +74,6 @@ namespace Tests.EditMode
 
         private static ActuatorSpec LaserSpec(float stress, bool overheated = false, float cooldownRemaining = 0f) => new()
         {
-            role = ActuatorRole.PrimaryWeapon,
             resourceKind = ResourceKind.Heat,
             active = 1,
             canTriggerNow = !overheated && cooldownRemaining <= 0f ? (byte)1 : (byte)0,
@@ -101,7 +100,6 @@ namespace Tests.EditMode
 
         private static ActuatorSpec RipperSpec(int ammo, int maxAmmo = 48) => new()
         {
-            role = ActuatorRole.PrimaryWeapon,
             resourceKind = ResourceKind.Magazine,
             active = 1,
             canTriggerNow = ammo > 0 ? (byte)1 : (byte)0,
@@ -128,7 +126,6 @@ namespace Tests.EditMode
 
         private static ActuatorSpec RailgunSpec() => new()
         {
-            role = ActuatorRole.PrimaryWeapon,
             resourceKind = ResourceKind.None,
             active = 1,
             canTriggerNow = 1,
@@ -153,7 +150,6 @@ namespace Tests.EditMode
 
         private static ActuatorSpec ScattergunSpec(int ammo = 6) => new()
         {
-            role = ActuatorRole.PrimaryWeapon,
             resourceKind = ResourceKind.Magazine,
             active = 1,
             canTriggerNow = ammo > 0 ? (byte)1 : (byte)0,
@@ -180,7 +176,6 @@ namespace Tests.EditMode
 
         private static ActuatorSpec StealthSpec(bool ready = true, bool activeNow = false) => new()
         {
-            role = ActuatorRole.Keystone,
             active = 1,
             canTriggerNow = ready ? (byte)1 : (byte)0,
             isActiveNow = activeNow ? (byte)1 : (byte)0,
@@ -199,7 +194,6 @@ namespace Tests.EditMode
 
         private static ActuatorSpec RamDashSpec(bool ready = true, bool brakingNow = false, float brakeLeft = 0f) => new()
         {
-            role = ActuatorRole.Keystone,
             active = 1,
             canTriggerNow = ready ? (byte)1 : (byte)0,
             isChargingNow = brakingNow ? (byte)1 : (byte)0,
@@ -544,7 +538,6 @@ namespace Tests.EditMode
                 aim.jinkThreshold = 5f;
                 aim.resetOnBoost = true;
                 aim.resetOnLostLineOfSight = false;
-                aim.smoothFireControl = true;
 
                 var perception = new AimPerception(aim, new SeedScope(1));
                 var self = new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f);
@@ -570,7 +563,7 @@ namespace Tests.EditMode
                 };
                 perception.Perceive(in self, in boosted, 64 * dt, out _, out _);
                 Assert.That(perception.Earned.Progress, Is.GreaterThan(0.2f).And.LessThan(0.6f),
-                    "smoothFireControl should damp confidence proportionally on boost rather than snapping to 0");
+                    "a boost damps tracking instead of clearing it");
                 Assert.That(perception.FireConfidence, Is.GreaterThan(0.45f).And.LessThan(0.8f));
             }
             finally

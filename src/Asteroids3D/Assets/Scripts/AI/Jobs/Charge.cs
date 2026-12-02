@@ -9,6 +9,6 @@ namespace AI.Jobs
     {
         internal static BrainDecision Fly(ShipId target, in Kinematics self, in Kinematics them, float range,
             float speed) =>
-            JobDecision.Planar(target, RangerBrain.HoldRangeVelocity(self, them, range, speed), engages: true);
+            JobDecision.Planar(target, ArchetypeLaws.HoldRangeVelocity(self, them, range, speed), engages: true);
     }
 }

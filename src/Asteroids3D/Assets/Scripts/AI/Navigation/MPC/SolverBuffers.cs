@@ -9,9 +9,6 @@ namespace AI.Navigation.MPC
     /// <summary>Owns the NativeArray buffers for the Burst solver: create once, call Solve each frame, Dispose on teardown.</summary>
     public class SolverBuffers : System.IDisposable
     {
-        /// <summary>Optional global base-seed override (benchmark reproducibility): pins every ship to one base so a chase replays identically; null uses the injected per-ship seed. Interim world-scoped seam — see CLAUDE.md dependency philosophy.</summary>
-        public static uint? SamplerSeedOverride;
-
         private readonly uint samplerSeed;
         private uint solveCount;
         public const int CoverAsteroidCapacity = 4;
@@ -142,9 +139,8 @@ namespace AI.Navigation.MPC
 
             // Per-ship stream, solve counter, and quantized position hash decorrelate ships/solves/poses while keeping the noise replayable across physically-identical states (raw float bits would make one ulp of pose noise pick a different stream).
             solveCount++;
-            var baseSeed = SamplerSeedOverride ?? samplerSeed;
             var quantizedPos = (int2)math.round(initialState.pos * 8f);
-            var rngSeed = baseSeed + solveCount * 7919u + math.hash(quantizedPos);
+            var rngSeed = samplerSeed + solveCount * 7919u + math.hash(quantizedPos);
 
             var useProposals = samples >= SolveCandidatesJob.ProposalCount + 4;
             var step0Ctx = Cost.EvalContext.Create(initialState, costInput, cfg, 0, 0f);

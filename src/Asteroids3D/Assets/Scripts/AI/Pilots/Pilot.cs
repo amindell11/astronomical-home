@@ -45,7 +45,6 @@ namespace AI.Pilots
         {
             speedFraction = 0.85f,
             jukePeriod = 1.2f,
-            orbitRadius = 16f,
             orbitDirection = 1,
             desiredRange = 10f,
         };
@@ -180,19 +179,7 @@ namespace AI.Pilots
             if (ctx?.Self == null) return null;
             if (steerPoint.HasValue) return FlyTo.Fly(ctx.Self.Kinematics.pos, steerPoint.Value, steerSpeed);
 
-            var decided = Choose(ctx);
-            return decided.HasValue ? KeystoneRule(decided.Value, ctx) : null;
-        }
-
-        /// <summary>A limping ship never uses its keystone.</summary>
-        private static BrainDecision KeystoneRule(in BrainDecision decided, AIContext ctx)
-        {
-            var use = decided.keystone;
-            if (ctx.Limping) use = KeystoneUse.Hold;
-            return use == decided.keystone
-                ? decided
-                : new BrainDecision(decided.nav, decided.engagePrimary, decided.engageSecondary, use, decided.jump,
-                    decided.recall);
+            return Choose(ctx);
         }
 
         private BrainDecision? Choose(AIContext ctx)

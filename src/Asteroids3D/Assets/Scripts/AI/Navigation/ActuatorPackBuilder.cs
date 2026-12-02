@@ -53,10 +53,10 @@ namespace AI.Navigation
                 if (canFire && !aimingAtRock)
                 {
                     if (engagePrimary)
-                        pack.primary = DescribeWeapon(weapons.Mount(WeaponSlot.Primary), ActuatorRole.PrimaryWeapon,
+                        pack.primary = DescribeWeapon(weapons.Mount(WeaponSlot.Primary),
                             stealth ? stealth.BreaksConcealment(WeaponSlot.Primary) : true);
                     if (engageSecondary)
-                        pack.secondary = DescribeWeapon(weapons.Mount(WeaponSlot.Secondary), ActuatorRole.SecondaryWeapon,
+                        pack.secondary = DescribeWeapon(weapons.Mount(WeaponSlot.Secondary),
                             stealth ? stealth.BreaksConcealment(WeaponSlot.Secondary) : true);
                 }
 
@@ -89,7 +89,7 @@ namespace AI.Navigation
             return pack;
         }
 
-        private static ActuatorSpec DescribeWeapon(WeaponComponent mount, ActuatorRole role, bool breaksConcealment)
+        private static ActuatorSpec DescribeWeapon(WeaponComponent mount, bool breaksConcealment)
         {
             if (!mount) return default;
             var breaks = breaksConcealment ? (byte)1 : (byte)0;
@@ -107,7 +107,6 @@ namespace AI.Navigation
                 var scale = Mathf.Max(lasers.RecoveryScale, 0.01f);
                 return new ActuatorSpec
                 {
-                    role = role,
                     resourceKind = heat ? ResourceKind.Heat : ResourceKind.None,
                     active = 1,
                     canTriggerNow = lasers.CanFire() && !lasers.Venting ? (byte)1 : (byte)0,
@@ -141,7 +140,7 @@ namespace AI.Navigation
             var rippers = mount as Rippers;
             if (rippers)
             {
-                var spec = DefaultWeaponSpec(role, breaks, rippers.CanFire());
+                var spec = DefaultWeaponSpec(breaks, rippers.CanFire());
                 spec.needsLos = 1;
                 spec.damage = rippers.BaseDamage;
                 spec.projectileSpeed = rippers.ProjectileSpeed;
@@ -154,7 +153,7 @@ namespace AI.Navigation
             var scatter = mount as Scatterguns;
             if (scatter)
             {
-                var spec = DefaultWeaponSpec(role, breaks, scatter.CanFire());
+                var spec = DefaultWeaponSpec(breaks, scatter.CanFire());
                 spec.needsLos = 1;
                 spec.damage = scatter.BaseDamage;
                 spec.projectileSpeed = scatter.ProjectileSpeed;
@@ -176,7 +175,6 @@ namespace AI.Navigation
                 var cadence = cooldown ? Mathf.Max(cooldown.SecondsBetweenShots, 0.5f) : 2.5f;
                 return new ActuatorSpec
                 {
-                    role = role,
                     resourceKind = ResourceKind.None,
                     active = 1,
                     canTriggerNow = canStart ? (byte)1 : (byte)0,
@@ -209,7 +207,7 @@ namespace AI.Navigation
             var mines = mount as IonMines;
             if (mines)
             {
-                var spec = DefaultWeaponSpec(role, breaks, mines.CanFire());
+                var spec = DefaultWeaponSpec(breaks, mines.CanFire());
                 var prefab = mines.ProjectilePrefab;
                 spec.needsLos = 0;
                 spec.dropsHazard = 1;
@@ -227,7 +225,7 @@ namespace AI.Navigation
             var grenades = mount as Grenades;
             if (grenades)
             {
-                var spec = DefaultWeaponSpec(role, breaks, grenades.ActiveChargeCount == 0 && grenades.CanFire());
+                var spec = DefaultWeaponSpec(breaks, grenades.ActiveChargeCount == 0 && grenades.CanFire());
                 var prefab = grenades.ProjectilePrefab;
                 var dmg = grenades.BaseBlastDamage;
                 spec.needsLos = 1;
@@ -248,7 +246,7 @@ namespace AI.Navigation
             var missiles = mount as Missiles;
             if (missiles)
             {
-                var spec = DefaultWeaponSpec(role, breaks, missiles.CanFire());
+                var spec = DefaultWeaponSpec(breaks, missiles.CanFire());
                 var tc = missiles.TargetingComputer;
                 var lockedReady = tc && tc.State == LockState.Locked && tc.LockedFor >= missiles.AiLockWindUp;
                 spec.needsLos = lockedReady ? (byte)0 : (byte)1;
@@ -263,9 +261,8 @@ namespace AI.Navigation
             return default;
         }
 
-        private static ActuatorSpec DefaultWeaponSpec(ActuatorRole role, byte breaksConcealment, bool canTrigger) => new()
+        private static ActuatorSpec DefaultWeaponSpec(byte breaksConcealment, bool canTrigger) => new()
         {
-            role = role,
             active = 1,
             canTriggerNow = canTrigger ? (byte)1 : (byte)0,
             breaksConcealment = breaksConcealment,
@@ -372,7 +369,6 @@ namespace AI.Navigation
                 if (ram.IsRamLive) activeSpd = ram.SurgeSpeedScale;
                 return new ActuatorSpec
                 {
-                    role = ActuatorRole.Keystone,
                     active = 1,
                     canTriggerNow = canTrigger,
                     forceTrigger = force,
@@ -416,7 +412,6 @@ namespace AI.Navigation
                 }
                 return new ActuatorSpec
                 {
-                    role = ActuatorRole.Keystone,
                     active = 1,
                     canTriggerNow = canTrigger,
                     forceTrigger = force,
@@ -448,7 +443,6 @@ namespace AI.Navigation
                 }
                 return new ActuatorSpec
                 {
-                    role = ActuatorRole.Keystone,
                     active = 1,
                     canTriggerNow = canTrigger,
                     forceTrigger = force,

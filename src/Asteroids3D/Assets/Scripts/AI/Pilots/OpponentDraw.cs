@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace AI.Pilots
 {
-    /// <summary>An archetype's shape parameters, authored on a live pilot or set by the matrix lane (and embedded in the episode's JSONL row), then handed to <see cref="Pilot.Configure"/>; fields the archetype does not use stay zero.</summary>
+    /// <summary>Shape parameters the matrix lane passes to <see cref="Pilot.Configure"/>, and that the episode's JSONL row carries. An authored pilot flies the code defaults.</summary>
     [Serializable]
     public struct OpponentDraw
     {
@@ -12,8 +12,6 @@ namespace AI.Pilots
         public float speedFraction;
         [Tooltip("Seconds between break-off juke flips, 0.6-1.8.")]
         public float jukePeriod;
-        [Tooltip("No law flies this; the matrix row still carries it.")]
-        public float orbitRadius;
         [Tooltip("The flank side when no open side reads — positive circles counter-clockwise.")]
         public int orbitDirection;
         [Tooltip("The range held on the line of sight when the weapon declares none, 8-12; the laser envelope is 20 u.")]

@@ -83,7 +83,6 @@ namespace AI.Navigation.MPC
         public float wSquadAlign;
         public float wSquadExpose;
         public float squadExposeWidthRad;
-        public float squadSprintAimRelax;
         public float wSquadCover;
         public float squadCoverRim;
         public float wSquadCoverWounded;

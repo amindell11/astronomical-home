@@ -24,14 +24,11 @@ namespace AI.Gunnery
         [Min(0f)] public float cone = 30f;
         [Tooltip("Tracking counts only within this range (units). 0 removes the range gate.")]
         [Min(0f)] public float range = 25f;
-        [Tooltip("Target acceleration across the line of sight (u/s²) that counts as a jink and resets the " +
-                 "tracking. 0 turns the jink reset off.")]
+        [Tooltip("Target acceleration across the line of sight (u/s²) past which tracking decays. 0 turns the jink decay off.")]
         [Min(0f)] public float jinkThreshold = 5f;
-        [Tooltip("A target boost resets the tracking.")]
+        [Tooltip("A target boost decays the tracking.")]
         public bool resetOnBoost = true;
-        [Tooltip("An asteroid breaking line of sight resets the tracking, and tracking grows only in line of sight.")]
+        [Tooltip("An asteroid breaking line of sight decays the tracking, and tracking grows only in line of sight.")]
         public bool resetOnLostLineOfSight = true;
-        [Tooltip("When enabled, target jinks, boosts, and brief line-of-sight breaks decay tracking confidence smoothly (Kalman-style) instead of snapping to zero, and expose continuous FireConfidence [0..1] to the coupled MPC. Off preserves legacy hard-reset tracking.")]
-        public bool smoothFireControl = false;
     }
 }
