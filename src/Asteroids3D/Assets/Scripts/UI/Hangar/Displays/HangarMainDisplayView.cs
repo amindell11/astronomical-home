@@ -8,36 +8,70 @@ using UnityEngine.UI;
 namespace UI.Hangar.Displays
 {
     /// <summary>
-    /// The hull screen: the selected ship's name, the prose under that name, its silhouette
-    /// ringed by six stat bars, and a footer explaining its keystone. The ship is the button under that diagram;
-    /// while it is selected it wears a bracket and a pair of arrows, which ask for a step
-    /// through <see cref="ArrowPressed"/>, and, when hinted, names its keys.
+    /// The ship screen. The heading is the name and description. The body is a scanline silhouette,
+    /// six rank bars with leader lines into the hull, and the keystone. A locked ship shows a LOCKED
+    /// band and fades the body to 30% and the heading to 60%. The clear button on the hull selects the
+    /// ship slot; while that slot is selected the arrows show and ask for a step through
+    /// <see cref="ArrowPressed"/>.
     /// </summary>
     public sealed class HangarMainDisplayView : MonoBehaviour
     {
         public const string SilhouetteFolder = "Hangar/Ships";
-        private static readonly Color Hull = Color.white;
-        private static readonly Color LockedHull = new(1f, 1f, 1f, .3f);
 
-        [SerializeField] private Text title;
-        [SerializeField] private Text description;
-        [SerializeField] private Text lockTag;
-        [SerializeField] private RawImage silhouette;
-        [SerializeField] private HangarStatBar[] bars;
-        [SerializeField] private Button shipButton;
-        [SerializeField] private GameObject shipBracket;
-        [SerializeField] private GameObject hint;
-        [SerializeField] private Button previousArrow;
-        [SerializeField] private Button nextArrow;
-        [SerializeField] private Image keystoneIcon;
-        [SerializeField] private Text keystoneName;
-        [SerializeField] private Text keystoneCooldown;
-        [Tooltip("Text below the icon, name and cooldown that explains the browsed ship's keystone.")]
-        [SerializeField] private Text keystoneDescription;
+        [SerializeField]
+        [Tooltip("Ship name across the top of the glass. Long names shrink from 56 down to 40 so they stay on one line.")]
+        private Text title;
+
+        [SerializeField]
+        [Tooltip("Prose under the ship name, across the top of the glass.")]
+        private Text description;
+
+        [SerializeField]
+        [Tooltip("Title and description. Fades to 60% while the browsed ship is locked, and stays fully lit otherwise.")]
+        private CanvasGroup heading;
+
+        [SerializeField]
+        [Tooltip("Silhouette, rank bars, leader lines and keystone. Fades to 30% while the browsed ship is locked.")]
+        private CanvasGroup body;
+
+        [SerializeField]
+        [Tooltip("Red LOCKED band drawn across the silhouette. Shown only while the browsed ship is locked.")]
+        private GameObject lockBand;
+
+        [SerializeField]
+        [Tooltip("Scanline silhouette of the browsed ship, tinted blue-white. Hidden when no ship is browsed.")]
+        private RawImage silhouette;
+
+        [SerializeField]
+        [Tooltip("The six rank bars, in Hull, Shield, Regen, Speed, Accel, Turn order. Each lights a rank from 1 to 5.")]
+        private HangarStatBar[] bars;
+
+        [SerializeField]
+        [Tooltip("Clear button over the silhouette. Selecting it makes the ship the active slot.")]
+        private Button shipButton;
+
+        [SerializeField]
+        [Tooltip("Steps to the previous ship. Shown only while the ship slot is selected, just right of the name.")]
+        private Button previousArrow;
+
+        [SerializeField]
+        [Tooltip("Steps to the next ship. Shown only while the ship slot is selected, just right of the previous arrow.")]
+        private Button nextArrow;
+
+        [SerializeField]
+        [Tooltip("Icon of the browsed ship's keystone, inside the chamfered square. Hidden when the ship has none.")]
+        private Image keystoneIcon;
+
+        [SerializeField]
+        [Tooltip("Name of the browsed ship's keystone, beside the icon.")]
+        private Text keystoneName;
+
+        [SerializeField]
+        [Tooltip("What the browsed ship's keystone does, under its name.")]
+        private Text keystoneDescription;
 
         private readonly Dictionary<Ship, Texture2D> silhouettes = new();
         private HangarSelection selection;
-        private bool hinted;
 
         public event Action<int> ArrowPressed;
 
@@ -47,24 +81,22 @@ namespace UI.Hangar.Displays
         internal string Title => title.text;
         internal string Description => description.text;
         internal string KeystoneName => keystoneName.text;
-        internal string KeystoneCooldown => keystoneCooldown.text;
-        internal bool Locked => lockTag.gameObject.activeSelf;
-        internal bool Bracketed => shipBracket.activeSelf;
-        internal bool Hinted => hint.activeSelf;
+        internal bool Locked => lockBand.activeSelf;
+        internal float BodyAlpha => body.alpha;
+        internal float HeadingAlpha => heading.alpha;
 
         private void Awake()
         {
-            if (!title || !description || !lockTag || !silhouette || !keystoneIcon || !keystoneName ||
-                !keystoneCooldown || !keystoneDescription || !shipButton || !shipBracket || !hint || !previousArrow || !nextArrow ||
+            if (!title || !description || !heading || !body || !lockBand || !silhouette || !keystoneIcon ||
+                !keystoneName || !keystoneDescription || !shipButton || !previousArrow || !nextArrow ||
                 bars == null || bars.Length != HangarStats.Count || Array.Exists(bars, bar => !bar))
                 throw new InvalidOperationException(
-                    "HangarMainDisplayView needs its title, description, lock tag, silhouette, six bars, the ship button, its bracket, arrows and key hint, and the keystone's icon, name, cooldown and description.");
+                    "HangarMainDisplayView needs its title, description, heading, body, lock band, silhouette, six bars, the ship button, both arrows, and the keystone's icon, name and description.");
         }
 
-        public void Bind(HangarSelection selection, bool hinted)
+        public void Bind(HangarSelection selection)
         {
             this.selection = selection;
-            this.hinted = hinted;
             foreach (var ship in selection.Ships) silhouettes[ship] = Silhouette(ship);
             if (selection.Ship && !silhouettes.ContainsKey(selection.Ship))
                 silhouettes[selection.Ship] = Silhouette(selection.Ship);
@@ -83,40 +115,85 @@ namespace UI.Hangar.Displays
         private void Refresh()
         {
             var ship = selection.Ship;
-            title.text = ship ? ship.name : "None";
+            title.text = ship ? ship.name.ToUpperInvariant() : "NONE";
             description.text = ship ? ship.HangarDescription : "";
-            lockTag.gameObject.SetActive(selection.ShipLocked);
+            var locked = selection.ShipLocked;
+            lockBand.SetActive(locked);
+            body.alpha = locked ? .3f : 1f;
+            heading.alpha = locked ? .6f : 1f;
             silhouette.enabled = ship;
-            silhouette.color = selection.ShipLocked ? LockedHull : Hull;
             if (ship)
             {
                 silhouette.texture = silhouettes[ship];
+                var ships = ShipsForRank(ship);
                 for (var i = 0; i < HangarStats.Count; i++)
                 {
                     var stat = (HangarStat)i;
-                    var value = HangarStats.Value(ship, stat);
-                    bars[i].Show(Number(value, stat), HangarStats.Fill(value, HangarStats.Best(selection.Ships, stat)));
+                    bars[i].Show(HangarStats.Rank(ship, ships, stat));
                 }
             }
+
             var keystone = ship ? ship.KeystonePrefab : null;
             keystoneIcon.enabled = keystone;
             keystoneIcon.sprite = keystone ? keystone.Icon : null;
-            keystoneName.text = keystone ? keystone.DisplayName : "";
-            keystoneCooldown.text = keystone ? $"{keystone.Cooldown:0.#}<size=24> s</size>" : "";
+            keystoneName.text = keystone ? keystone.DisplayName.ToUpperInvariant() : "";
             keystoneDescription.text = ship ? ship.HangarKeystoneDescription : "";
             var shipSelected = selection.Selected == HangarSlot.Ship;
-            shipBracket.SetActive(shipSelected);
             previousArrow.gameObject.SetActive(shipSelected);
             nextArrow.gameObject.SetActive(shipSelected);
-            // A locked ship's tag sits where the hint goes.
-            hint.SetActive(hinted && shipSelected && !selection.ShipLocked);
+            PlaceArrows();
         }
 
-        private static string Number(float value, HangarStat stat)
+        private IReadOnlyList<Ship> ShipsForRank(Ship ship)
         {
-            var number = value.ToString("0.#");
-            var unit = HangarStats.Unit(stat);
-            return unit.Length == 0 ? number : $"{number}<size=22><color=#9FB0BF>{unit}</color></size>";
+            var ships = selection.Ships;
+            for (var i = 0; i < ships.Count; i++)
+                if (ships[i] == ship) return ships;
+            return new List<Ship>(ships) { ship };
+        }
+
+        private void PlaceArrows()
+        {
+            const float rightLimit = 737f - 36f;
+            const float arrowWidth = 48f;
+            const float pitch = 56f;
+            var previousX = title.rectTransform.anchoredPosition.x + RenderedTitleWidth() + 28f;
+            var nextX = previousX + pitch;
+            if (nextX + arrowWidth > rightLimit)
+            {
+                nextX = rightLimit - arrowWidth;
+                previousX = nextX - pitch;
+            }
+
+            SetAnchoredX(previousArrow, previousX);
+            SetAnchoredX(nextArrow, nextX);
+        }
+
+        // preferredWidth ignores best-fit; the generator's characters are at the fitted size.
+        private float RenderedTitleWidth()
+        {
+            var settings = title.GetGenerationSettings(title.rectTransform.rect.size);
+            var generator = title.cachedTextGenerator;
+            generator.Populate(title.text, settings);
+            var count = generator.characterCountVisible;
+            if (count <= 0) return title.preferredWidth;
+            var characters = generator.characters;
+            var edge = 0f;
+            for (var i = 0; i < count; i++)
+            {
+                var character = characters[i];
+                edge = Mathf.Max(edge, character.cursorPos.x + character.charWidth);
+            }
+
+            return edge / title.pixelsPerUnit;
+        }
+
+        private static void SetAnchoredX(Button arrow, float x)
+        {
+            var rect = (RectTransform)arrow.transform;
+            var position = rect.anchoredPosition;
+            position.x = x;
+            rect.anchoredPosition = position;
         }
 
         private static Texture2D Silhouette(Ship ship)

@@ -47,10 +47,10 @@ namespace Tests.PlayMode.Hangar
             var main = console.GetComponentInChildren<HangarMainDisplayView>();
             var primary = console.PrimaryDisplay.GetComponent<HangarWeaponDisplayView>();
             var ordnance = console.OrdnanceDisplay.GetComponent<HangarWeaponDisplayView>();
-            Assert.AreEqual(ship.name, main.Title);
+            Assert.AreEqual(ship.name.ToUpperInvariant(), main.Title);
             Assert.AreEqual(ship.HangarDescription, main.Description);
             Assert.IsFalse(main.Locked);
-            Assert.IsTrue(main.Bracketed, "the ship slot opens bracketed");
+            Assert.IsTrue(main.Arrow(-1).gameObject.activeSelf, "the ship slot opens with its arrows");
             Assert.IsFalse(primary.Bracketed);
             Assert.IsFalse(ordnance.Bracketed);
             AssertDetent(HangarSlot.Ship);
@@ -60,7 +60,7 @@ namespace Tests.PlayMode.Hangar
             yield return Settled(() => console.KnobSettled);
             AssertDetent(HangarSlot.Weapon);
             Assert.IsTrue(primary.Bracketed);
-            Assert.IsFalse(main.Bracketed);
+            Assert.IsFalse(main.Arrow(-1).gameObject.activeSelf);
             Assert.IsFalse(ordnance.Bracketed);
             Assert.AreEqual(ship.HangarDescription, main.Description, "the ship screen stays on the hull");
 
@@ -68,13 +68,13 @@ namespace Tests.PlayMode.Hangar
             yield return Settled(() => console.KnobSettled);
             AssertDetent(HangarSlot.Ordnance);
             Assert.IsTrue(ordnance.Bracketed);
-            Assert.IsFalse(main.Bracketed);
+            Assert.IsFalse(main.Arrow(-1).gameObject.activeSelf);
             Assert.IsFalse(primary.Bracketed);
             Assert.AreEqual(ship.HangarDescription, main.Description, "the ship screen stays on the hull");
         }
 
         [UnityTest]
-        public IEnumerator Bars_FillAgainstTheOffersBest_WithTheFloor_AndShowTheExactValue()
+        public IEnumerator Bars_RankEachStatFromOneToFive_AndEaseToTheNewRank()
         {
             var vanguard = Open(_ => true, out var valis);
             var main = console.GetComponentInChildren<HangarMainDisplayView>();
@@ -84,12 +84,10 @@ namespace Tests.PlayMode.Hangar
             for (var i = 0; i < HangarStats.Count; i++)
             {
                 var stat = (HangarStat)i;
-                var value = HangarStats.Value(vanguard, stat);
-                var best = HangarStats.Best(ships, stat);
                 var bar = main.Bar(stat);
-                Assert.That(bar.Fill, Is.EqualTo(HangarStats.Floor + (1f - HangarStats.Floor) * value / best).Within(1e-4f), stat.ToString());
-                Assert.That(bar.Fill, Is.GreaterThanOrEqualTo(HangarStats.Floor), stat.ToString());
-                StringAssert.StartsWith(value.ToString("0.#"), bar.Number, stat.ToString());
+                var rank = HangarStats.Rank(vanguard, ships, stat);
+                Assert.AreEqual(rank, bar.Rank, stat.ToString());
+                Assert.That(rank, Is.InRange(1, HangarStats.Ranks), stat.ToString());
             }
 
             console.Selection.Step(1);
@@ -103,9 +101,10 @@ namespace Tests.PlayMode.Hangar
                 yield return null;
             }
             Assert.IsTrue(BarsSettled(main), "bars settle after a ship change");
-            Assert.IsTrue(movedBeforeSettling || HangarStats.Value(vanguard, HangarStat.Hull) == HangarStats.Value(valis, HangarStat.Hull),
-                "a changed hull eases to its new fill rather than snapping");
-            Assert.That(hull.Fill, Is.EqualTo(HangarStats.Fill(HangarStats.Value(valis, HangarStat.Hull), HangarStats.Best(ships, HangarStat.Hull))).Within(1e-4f));
+            Assert.IsTrue(movedBeforeSettling || HangarStats.Rank(vanguard, ships, HangarStat.Hull) == HangarStats.Rank(valis, ships, HangarStat.Hull),
+                "a changed hull eases to its new rank rather than snapping");
+            var hullRank = HangarStats.Rank(valis, ships, HangarStat.Hull);
+            Assert.That(hull.Fill, Is.EqualTo(hullRank / (float)HangarStats.Ranks).Within(1e-4f));
         }
 
         [UnityTest]
@@ -127,8 +126,13 @@ namespace Tests.PlayMode.Hangar
 
             var main = console.GetComponentInChildren<HangarMainDisplayView>();
             Assert.IsTrue(main.Locked, "the display shows the ship as locked");
+            Assert.That(main.BodyAlpha, Is.EqualTo(.3f).Within(1e-4f));
+            Assert.That(main.HeadingAlpha, Is.EqualTo(.6f).Within(1e-4f));
             console.PreviousButton.GetComponent<HangarControl>().Press();
             Assert.IsTrue(console.LaunchLegendLit, "back on the starter the legend lights again");
+            Assert.IsFalse(main.Locked);
+            Assert.That(main.BodyAlpha, Is.EqualTo(1f).Within(1e-4f));
+            Assert.That(main.HeadingAlpha, Is.EqualTo(1f).Within(1e-4f));
         }
 
         [UnityTest]
@@ -361,22 +365,18 @@ namespace Tests.PlayMode.Hangar
             Canvas.ForceUpdateCanvases();
             var main = console.GetComponentInChildren<HangarMainDisplayView>();
             var prose = Prose(main);
-            var ability = prose.transform.parent.Find("KeystoneDescription").GetComponent<Text>();
-            var cooldown = prose.transform.parent.Find("KeystoneCooldown").GetComponent<Text>();
-            Assert.Less(ability.rectTransform.anchoredPosition.y,
-                cooldown.rectTransform.anchoredPosition.y - cooldown.rectTransform.rect.height);
+            var ability = main.transform.Find("Canvas/Content/Layout/Body/KeystoneDescription").GetComponent<Text>();
             for (var i = 0; i < catalog.ships.Length; i++)
             {
                 var ship = catalog.ships[i];
                 Assert.AreSame(ship, console.Selection.Ship, ship.name);
-                Assert.AreEqual(ship.name, main.Title, ship.name);
+                Assert.AreEqual(ship.name.ToUpperInvariant(), main.Title, ship.name);
                 Assert.AreEqual(ship.HangarDescription, main.Description, ship.name);
                 Assert.That(string.IsNullOrWhiteSpace(main.Description), Is.False, ship.name);
                 Assert.AreEqual(ship.HangarKeystoneDescription, ability.text, ship.name);
                 Assert.That(string.IsNullOrWhiteSpace(ability.text), Is.False, ship.name);
                 Assert.IsFalse(main.Locked, ship.name);
-                Assert.AreEqual(ship.KeystonePrefab.DisplayName, main.KeystoneName, ship.name);
-                StringAssert.Contains($"{ship.KeystonePrefab.Cooldown:0.#}", main.KeystoneCooldown, ship.name);
+                Assert.AreEqual(ship.KeystonePrefab.DisplayName.ToUpperInvariant(), main.KeystoneName, ship.name);
                 Canvas.ForceUpdateCanvases();
                 Assert.That(prose.preferredHeight, Is.LessThanOrEqualTo(prose.rectTransform.rect.height), ship.name);
                 Assert.That(ability.preferredHeight, Is.LessThanOrEqualTo(ability.rectTransform.rect.height), ship.name);
@@ -391,16 +391,14 @@ namespace Tests.PlayMode.Hangar
             Open(_ => true, out _, tutorial: true, greeted.Add);
             yield return null;
 
-            var main = console.GetComponentInChildren<HangarMainDisplayView>();
             var primary = console.PrimaryDisplay.GetComponent<HangarWeaponDisplayView>();
             var ordnance = console.OrdnanceDisplay.GetComponent<HangarWeaponDisplayView>();
             Assert.IsTrue(console.ChecklistShown, "the bay checklist is up");
-            Assert.IsTrue(main.Hinted, "the bracketed ship screen names its keys");
+            StringAssert.Contains("A / D", console.transform.Find("Checklist/Keys").GetComponent<Text>().text);
             Assert.IsFalse(primary.Hinted);
             Assert.IsFalse(ordnance.Hinted);
 
             console.Selection.Select(HangarSlot.Weapon);
-            Assert.IsFalse(main.Hinted);
             Assert.IsTrue(primary.Hinted, "the hint follows the bracket");
 
             yield return Elapsed(GreetWait);
@@ -416,7 +414,6 @@ namespace Tests.PlayMode.Hangar
             yield return null;
 
             Assert.IsFalse(console.ChecklistShown);
-            Assert.IsFalse(console.GetComponentInChildren<HangarMainDisplayView>().Hinted);
             Assert.IsFalse(console.PrimaryDisplay.GetComponent<HangarWeaponDisplayView>().Hinted);
             yield return Elapsed(GreetWait);
             Assert.IsEmpty(greeted, "no tutorial, no greeting");
@@ -429,7 +426,7 @@ namespace Tests.PlayMode.Hangar
         }
 
         private static Text Prose(HangarMainDisplayView main) =>
-            main.transform.Find("Canvas/Content/Layout/Description").GetComponent<Text>();
+            main.transform.Find("Canvas/Content/Layout/Heading/Description").GetComponent<Text>();
 
         private Ship Open(System.Func<Ship, bool> earned, out Ship second, bool tutorial = false,
             System.Action<CommLine> greet = null)

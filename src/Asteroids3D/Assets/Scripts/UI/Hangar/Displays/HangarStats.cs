@@ -6,14 +6,13 @@ using UnityEngine;
 namespace UI.Hangar.Displays
 {
     /// <summary>
-    /// The six ship stats the hull diagram shows, read off ship prefab assets where Awake never
-    /// ran. A bar measures its ship against the best ship in the offer, with a floor so the
-    /// weakest ship still shows a bar.
+    /// The six ship stats the ship screen shows as ranks, read off ship prefab assets where Awake
+    /// never ran.
     /// </summary>
     public static class HangarStats
     {
         public const int Count = 6;
-        public const float Floor = .12f;
+        public const int Ranks = 5;
 
         public static float Value(Ship ship, HangarStat stat) => stat switch
         {
@@ -26,22 +25,21 @@ namespace UI.Hangar.Displays
             _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, null)
         };
 
-        public static float Best(IReadOnlyList<Ship> ships, HangarStat stat)
+        // 1 for the offer's weakest ship on this stat, 5 for its strongest, in even steps between.
+        public static int Rank(Ship ship, IReadOnlyList<Ship> ships, HangarStat stat)
         {
-            var best = 0f;
-            for (var i = 0; i < ships.Count; i++)
-                best = Mathf.Max(best, Value(ships[i], stat));
-            return best;
+            var min = Value(ships[0], stat);
+            var max = min;
+            for (var i = 1; i < ships.Count; i++)
+            {
+                var sample = Value(ships[i], stat);
+                if (sample < min) min = sample;
+                if (sample > max) max = sample;
+            }
+
+            if (max - min < 1e-4f) return Ranks;
+            var span = (Value(ship, stat) - min) / (max - min);
+            return Mathf.Clamp(1 + Mathf.RoundToInt((Ranks - 1) * span), 1, Ranks);
         }
-
-        public static float Fill(float value, float best) =>
-            best <= 0f ? Floor : Floor + (1f - Floor) * Mathf.Clamp01(value / best);
-
-        public static string Unit(HangarStat stat) => stat switch
-        {
-            HangarStat.Regen => "/s",
-            HangarStat.Turn => "°/s",
-            _ => ""
-        };
     }
 }

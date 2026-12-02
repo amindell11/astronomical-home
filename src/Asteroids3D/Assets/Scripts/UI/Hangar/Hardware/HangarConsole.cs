@@ -22,8 +22,8 @@ namespace UI.Hangar.Hardware
     /// pending loadout, once. Each frame the console applies its light profile and hands its painted
     /// parts the light of its screens, hologram, Launch and overheads, which their shader sums per pixel.
     /// The six status lamps beside the screens carry no meaning; each blinks on Perlin noise in its own colour.
-    /// With tutorial prompts on, the windshield shows the bay's checklist, the bracketed screen names its keys,
-    /// and the caller is handed the bay's comm line once, shortly after the bay comes up.
+    /// With tutorial prompts on, the windshield checklist names the ship slot's keys, a bracketed weapon
+    /// screen names its own, and the caller is handed the bay's comm line once, shortly after the bay comes up.
     /// </summary>
     public sealed class HangarConsole : MonoBehaviour
     {
@@ -179,7 +179,7 @@ namespace UI.Hangar.Hardware
             selection = new HangarSelection(offer, loadout, earned);
             projector.Open(offer ? offer.ships : Array.Empty<Ship>(), loadout.Ship);
             selection.ShipChanged += projector.Select;
-            mainView.Bind(selection, tutorial);
+            mainView.Bind(selection);
             BindWeaponScreen(primaryView, HangarSlot.Weapon, primaryPreviousButton, primaryNextButton, tutorial);
             BindWeaponScreen(ordnanceView, HangarSlot.Ordnance, ordnancePreviousButton, ordnanceNextButton, tutorial);
             mainView.ArrowPressed += step => (step < 0 ? previousButton : nextButton).Press();

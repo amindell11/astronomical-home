@@ -1,5 +1,6 @@
 using UI.Hangar.Selection;
 using UI.Projection;
+using UI.Screens.Windows;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,16 +16,11 @@ namespace UI.Hangar.Displays
         private const string LabelFontPath = "Assets/Visuals/Ui/Fonts/Rajdhani-Medium.ttf";
         private const string TitleFontPath = "Assets/Visuals/Ui/Fonts/Orbitron-Medium.ttf";
         private const string NumberFontPath = "Assets/Visuals/Ui/Fonts/IBMPlexMono.ttf";
-        private const int MainDesignWidth = 700;
-        private const int MainDesignHeight = 596;
+        private const int MainDesignWidth = 737;
+        private const int MainDesignHeight = 704;
         private const int WeaponDesignHeight = 296;
-        private const int Segments = 12;
-        private const float SegmentWidth = 9f;
-        private const float SegmentGap = 3f;
-        private const float BarHeight = 8f;
-        private const float BarWidth = Segments * SegmentWidth + (Segments - 1) * SegmentGap;
-        private const float ArrowWidth = 48f;
-        private const float ArrowHeight = 56f;
+        private const string ScanlineMaterialPath = "Assets/Visuals/Hangar/Displays/ShipScanlines.mat";
+        private const string ScanlineShader = "Hangar/ShipScanlines";
         private const string HintKeys = "\u2039 \u203a  <color=#9FB0BF>or</color>  A / D";
         private const string HintVerb = "<color=#9FB0BF>to change</color>";
 
@@ -34,6 +30,7 @@ namespace UI.Hangar.Displays
         private static readonly Color Description = new(.88f, .92f, .97f, 1f);
         private static readonly Color LeaderInk = new(.45f, .58f, .68f, 1f);
         private static readonly Color Locked = new(1f, .42f, .32f, 1f);
+        private static readonly Color BlueWhite = new(.62f, .80f, 1f, 1f);
         private static readonly Color TagFill = new(.08f, .14f, .24f, 1f);
         private static readonly Color Clear = new(0f, 0f, 0f, 0f);
 
@@ -118,118 +115,116 @@ namespace UI.Hangar.Displays
 
         private static void LayoutMain(RectTransform layout, SerializedObject view)
         {
-            var width = (float)MainDesignWidth;
             var labels = Font(LabelFontPath);
             var titles = Font(TitleFontPath);
-            var numbers = Font(NumberFontPath);
+            var width = (float)MainDesignWidth;
 
-            var shipRect = new Rect(width * .5f - 158f, 4f, 316f, 390f);
-            var shipObject = Box(layout, "Ship", shipRect).gameObject;
+            var body = Box(layout, "Body", new Rect(0f, 0f, width, MainDesignHeight));
+            var bodyGroup = body.gameObject.AddComponent<CanvasGroup>();
+            bodyGroup.interactable = false;
+            bodyGroup.blocksRaycasts = false;
+
+            var silhouetteRect = new Rect(232.5f, 184f, 272f, 272f);
+            var silhouette = Box(body, "Silhouette", silhouetteRect).gameObject.AddComponent<RawImage>();
+            silhouette.raycastTarget = false;
+            silhouette.color = BlueWhite;
+            silhouette.material = ScanlineMaterial();
+
+            var bars = new Object[HangarStats.Count];
+            var rows = new[] { 186f, 286f, 386f };
+            var hullFactors = new[]
+            {
+                new Vector2(.248f, .287f), new Vector2(.219f, .507f), new Vector2(.270f, .765f)
+            };
+            for (var i = 0; i < HangarStats.Count; i++)
+            {
+                var stat = (HangarStat)i;
+                var right = i >= 3;
+                var y = rows[i % 3];
+                var x = right ? width - 40f - 150f : 40f;
+                var label = Text(body, stat.ToString(), labels, 27, right ? TextAnchor.UpperRight : TextAnchor.UpperLeft,
+                    Label, new Rect(x, y, 150f, 34f));
+                label.text = stat.ToString().ToUpperInvariant();
+                var bar = Box(body, stat.ToString(), new Rect(x, y + 40f, 150f, 16f));
+                bars[i] = Bar(bar, right);
+                var from = right ? new Vector2(x - 10f, y + 48f) : new Vector2(x + 160f, y + 48f);
+                var elbow = right ? new Vector2(x - 32f, y + 48f) : new Vector2(x + 182f, y + 48f);
+                var factor = hullFactors[i % 3];
+                var hull = new Vector2(silhouetteRect.x + factor.x * silhouetteRect.width,
+                    silhouetteRect.y + factor.y * silhouetteRect.height);
+                if (right) hull.x = width - hull.x;
+                Leader(body, stat + "Leader", from, elbow, hull);
+            }
+
+            var keystoneBox = Box(body, "KeystoneBox", new Rect(36f, 484f, 186f, 186f));
+            var keystoneShape = keystoneBox.gameObject.AddComponent<ChamferedShape>();
+            keystoneShape.Chamfer = 20f;
+            keystoneShape.Stroke = 4f;
+            keystoneShape.color = LeaderInk;
+            keystoneShape.raycastTarget = false;
+            var keystoneIcon = Box(body, "KeystoneIcon", new Rect(61f, 509f, 136f, 136f)).gameObject.AddComponent<Image>();
+            keystoneIcon.color = Ink;
+            keystoneIcon.preserveAspect = true;
+            keystoneIcon.raycastTarget = false;
+            var keystoneName = Text(body, "KeystoneName", labels, 46, TextAnchor.MiddleLeft, Ink,
+                new Rect(250f, 494f, 450f, 64f));
+            var keystoneDescription = Text(body, "KeystoneDescription", labels, 31, TextAnchor.UpperLeft, Description,
+                new Rect(250f, 566f, 451f, 120f));
+            keystoneDescription.supportRichText = false;
+
+            var heading = Box(layout, "Heading", new Rect(0f, 0f, width, MainDesignHeight));
+            var headingGroup = heading.gameObject.AddComponent<CanvasGroup>();
+            headingGroup.interactable = false;
+            headingGroup.blocksRaycasts = false;
+            var title = Text(heading, "Title", titles, 56, TextAnchor.MiddleLeft, Ink, new Rect(36f, 14f, 520f, 76f));
+            title.resizeTextForBestFit = true;
+            title.resizeTextMinSize = 40;
+            title.resizeTextMaxSize = 56;
+            title.verticalOverflow = VerticalWrapMode.Truncate;
+            var description = Text(heading, "Description", labels, 30, TextAnchor.UpperLeft, Description,
+                new Rect(36f, 98f, 665f, 80f));
+            description.supportRichText = false;
+            description.lineSpacing = 1f;
+
+            var previousArrow = Arrow(layout, "ShipPrevious", new Rect(560f, 24f, 48f, 56f), -1, false);
+            var nextArrow = Arrow(layout, "ShipNext", new Rect(616f, 24f, 48f, 56f), 1, false);
+
+            var shipObject = Box(layout, "Ship", new Rect(190f, 172f, 357f, 300f)).gameObject;
             var shipFace = shipObject.AddComponent<Image>();
             shipFace.color = Clear;
             shipFace.raycastTarget = true;
             var shipButton = shipObject.AddComponent<Button>();
             shipButton.targetGraphic = shipFace;
             shipButton.transition = Selectable.Transition.None;
-            var shipBracket = Bracket(layout, "ShipBracket", new Rect(194f, 140f, 312f, 253f));
 
-            var title = Text(layout, "Title", titles, 40, TextAnchor.MiddleCenter, Ink, new Rect(160f, 6f, 380f, 52f));
-            var description = Text(layout, "Description", labels, 32, TextAnchor.UpperLeft, Description,
-                new Rect(20f, 56f, width - 40f, 82f));
-            description.lineSpacing = 1f;
-            description.supportRichText = false;
-            var lockTag = Text(layout, "LockTag", labels, 26, TextAnchor.MiddleCenter, Locked,
-                new Rect(194f, 356f, 312f, 32f));
-            lockTag.text = "LOCKED";
-            var hint = Text(layout, "Hint", labels, 30, TextAnchor.MiddleCenter, Ink,
-                new Rect(194f, 356f, 312f, 32f));
-            hint.horizontalOverflow = HorizontalWrapMode.Overflow;
-            hint.text = HintKeys + "  " + HintVerb;
-            hint.gameObject.SetActive(false);
-            lockTag.gameObject.SetActive(false);
-
-            const float silhouetteSize = 210f;
-            const float silhouetteY = 144f;
-            var silhouetteX = width * .5f - silhouetteSize * .5f;
-            var bars = new Object[HangarStats.Count];
-            var rows = new[] { 144f, 231f, 318f };
-            var hullPoints = new[] { new Vector2(.21f, .23f), new Vector2(.175f, .51f), new Vector2(.21f, .775f) };
-            for (var i = 0; i < HangarStats.Count; i++)
-            {
-                var stat = (HangarStat)i;
-                var right = i >= 3;
-                var y = rows[i % 3];
-                var x = right ? width - 28f - BarWidth : 28f;
-                var anchor = right ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
-                var row = Box(layout, stat.ToString(), new Rect(x, y, BarWidth, 72f));
-                var label = Text(row, "Label", labels, 26, anchor, Label, new Rect(0f, -2f, BarWidth, 30f));
-                label.text = stat.ToString();
-                var number = Text(row, "Number", numbers, 31, anchor, Ink, new Rect(0f, 23f, BarWidth, 39f));
-                bars[i] = Bar(row, number, new Vector2(0f, 63f));
-                var barEnd = right ? new Vector2(x - 10f, y + 67f) : new Vector2(x + BarWidth + 10f, y + 67f);
-                var hull = new Vector2(silhouetteX + hullPoints[i % 3].x * silhouetteSize,
-                    silhouetteY + hullPoints[i % 3].y * silhouetteSize);
-                if (right) hull.x = width - hull.x;
-                Leader(layout, stat + "Leader", barEnd, hull);
-            }
-
-            var silhouette = Box(layout, "Silhouette", new Rect(silhouetteX, silhouetteY, silhouetteSize, silhouetteSize))
-                .gameObject.AddComponent<RawImage>();
-            silhouette.raycastTarget = false;
-
-            const float ruleInset = 28f;
-            const float ruleTop = 404f;
-            const float ruleBottom = 593f;
-            const float ruleThickness = 2f;
-            const float keystoneIconX = 48f;
-            const float keystoneIconY = 411f;
-            const float keystoneIconSize = 60f;
-            const float keystoneNameX = 140f;
-            const float keystoneNameY = 416f;
-            const float keystoneNameWidth = 360f;
-            const float keystoneNameHeight = 52f;
-            const int keystoneNameSize = 34;
-            const float keystoneCooldownWidth = 200f;
-            const float keystoneCooldownY = 419f;
-            const float keystoneCooldownHeight = 48f;
-            const int keystoneCooldownSize = 36;
-            Line(layout, "KeystoneTop", new Vector2(ruleInset, ruleTop),
-                new Vector2(width - ruleInset, ruleTop), ruleThickness, LeaderInk);
-            Line(layout, "KeystoneBottom", new Vector2(ruleInset, ruleBottom),
-                new Vector2(width - ruleInset, ruleBottom), ruleThickness, LeaderInk);
-            var keystoneIcon = Box(layout, "KeystoneIcon",
-                new Rect(keystoneIconX, keystoneIconY, keystoneIconSize, keystoneIconSize)).gameObject.AddComponent<Image>();
-            keystoneIcon.color = Ink;
-            keystoneIcon.raycastTarget = false;
-            keystoneIcon.preserveAspect = true;
-            var keystoneName = Text(layout, "KeystoneName", labels, keystoneNameSize, TextAnchor.MiddleLeft, Label,
-                new Rect(keystoneNameX, keystoneNameY, keystoneNameWidth, keystoneNameHeight));
-            var keystoneCooldown = Text(layout, "KeystoneCooldown", numbers, keystoneCooldownSize, TextAnchor.MiddleRight,
-                Ink, new Rect(width - ruleInset - keystoneCooldownWidth, keystoneCooldownY, keystoneCooldownWidth,
-                    keystoneCooldownHeight));
-            var keystoneDescription = Text(layout, "KeystoneDescription", labels, 32, TextAnchor.UpperLeft,
-                Description, new Rect(20f, 480f, width - 40f, 96f));
-            keystoneDescription.supportRichText = false;
-
-            shipBracket.transform.SetAsLastSibling();
-            var previousArrow = Arrow(layout, "ShipPrevious",
-                new Rect(width * .5f - 240f, 4f, ArrowWidth, ArrowHeight), -1, false);
-            var nextArrow = Arrow(layout, "ShipNext",
-                new Rect(width * .5f + 192f, 4f, ArrowWidth, ArrowHeight), 1, false);
+            var band = new Rect(214.5f, 290f, 308f, 60f);
+            var lockBand = Box(layout, "LockBand", band);
+            var backing = lockBand.gameObject.AddComponent<Image>();
+            backing.color = new Color(.012f, .022f, .06f, 1f);
+            backing.raycastTarget = false;
+            var outline = Box(lockBand, "Outline", new Rect(0f, 0f, band.width, band.height));
+            var outlineShape = outline.gameObject.AddComponent<ChamferedShape>();
+            outlineShape.Chamfer = 0f;
+            outlineShape.Stroke = 3f;
+            outlineShape.color = Locked;
+            outlineShape.raycastTarget = false;
+            var lockedText = Text(lockBand, "Text", titles, 32, TextAnchor.MiddleCenter, Locked,
+                new Rect(0f, 0f, band.width, band.height));
+            lockedText.text = "LOCKED";
+            lockBand.gameObject.SetActive(false);
 
             view.FindProperty("title").objectReferenceValue = title;
             view.FindProperty("description").objectReferenceValue = description;
-            view.FindProperty("lockTag").objectReferenceValue = lockTag;
+            view.FindProperty("heading").objectReferenceValue = headingGroup;
+            view.FindProperty("body").objectReferenceValue = bodyGroup;
+            view.FindProperty("lockBand").objectReferenceValue = lockBand.gameObject;
             view.FindProperty("silhouette").objectReferenceValue = silhouette;
             Assign(view.FindProperty("bars"), bars);
             view.FindProperty("shipButton").objectReferenceValue = shipButton;
-            view.FindProperty("shipBracket").objectReferenceValue = shipBracket;
-            view.FindProperty("hint").objectReferenceValue = hint.gameObject;
             view.FindProperty("previousArrow").objectReferenceValue = previousArrow;
             view.FindProperty("nextArrow").objectReferenceValue = nextArrow;
             view.FindProperty("keystoneIcon").objectReferenceValue = keystoneIcon;
             view.FindProperty("keystoneName").objectReferenceValue = keystoneName;
-            view.FindProperty("keystoneCooldown").objectReferenceValue = keystoneCooldown;
             view.FindProperty("keystoneDescription").objectReferenceValue = keystoneDescription;
             view.ApplyModifiedPropertiesWithoutUndo();
         }
@@ -381,21 +376,24 @@ namespace UI.Hangar.Displays
             view.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static HangarStatBar Bar(RectTransform row, Text number, Vector2 at)
+        private static HangarStatBar Bar(RectTransform bar, bool right)
         {
-            var bar = Box(row, "Bar", new Rect(at.x, at.y, BarWidth, BarHeight));
-            var segments = new Object[Segments];
-            for (var i = 0; i < Segments; i++)
+            const float cellWidth = 25f;
+            const float cellHeight = 16f;
+            const float pitch = 31f;
+            const float width = 150f;
+            var segments = new Object[HangarStats.Ranks];
+            for (var c = 0; c < segments.Length; c++)
             {
-                var segment = Box(bar, "Segment", new Rect(i * (SegmentWidth + SegmentGap), 0f, SegmentWidth, BarHeight))
-                    .gameObject.AddComponent<Image>();
-                segment.color = HangarStatBar.Unlit;
-                segment.raycastTarget = false;
-                segments[i] = segment;
+                var cellX = right ? width - cellWidth - c * pitch : c * pitch;
+                var cell = Box(bar, "Cell", new Rect(cellX, 0f, cellWidth, cellHeight)).gameObject.AddComponent<Image>();
+                cell.color = HangarStatBar.Unlit;
+                cell.raycastTarget = false;
+                segments[c] = cell;
             }
+
             var component = bar.gameObject.AddComponent<HangarStatBar>();
             var data = new SerializedObject(component);
-            data.FindProperty("number").objectReferenceValue = number;
             Assign(data.FindProperty("segments"), segments);
             data.ApplyModifiedPropertiesWithoutUndo();
             return component;
@@ -452,8 +450,14 @@ namespace UI.Hangar.Displays
             image.raycastTarget = false;
         }
 
-        private static void Leader(RectTransform parent, string name, Vector2 from, Vector2 to) =>
-            Line(parent, name, from, to, 2f, LeaderInk);
+        private static void Leader(RectTransform parent, string name, Vector2 from, Vector2 elbow, Vector2 hull)
+        {
+            Line(parent, name, from, elbow, 2f, LeaderInk);
+            Line(parent, name, elbow, hull, 2f, LeaderInk);
+            var dot = Box(parent, name, new Rect(hull.x - 3f, hull.y - 3f, 6f, 6f)).gameObject.AddComponent<Image>();
+            dot.color = LeaderInk;
+            dot.raycastTarget = false;
+        }
 
         private static void Line(RectTransform parent, string name, Vector2 from, Vector2 to, float thickness, Color color)
         {
@@ -498,6 +502,18 @@ namespace UI.Hangar.Displays
             var font = AssetDatabase.LoadAssetAtPath<Font>(path);
             if (!font) throw new System.InvalidOperationException($"Hangar displays need the font at {path}.");
             return font;
+        }
+
+        private static Material ScanlineMaterial()
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(ScanlineMaterialPath);
+            if (material) return material;
+            var shader = Shader.Find(ScanlineShader);
+            if (!shader)
+                throw new System.InvalidOperationException($"Hangar displays need the shader {ScanlineShader}.");
+            material = new Material(shader) { name = "ShipScanlines" };
+            AssetDatabase.CreateAsset(material, ScanlineMaterialPath);
+            return material;
         }
 
         private static void Assign(SerializedProperty property, Object[] values)

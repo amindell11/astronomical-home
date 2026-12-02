@@ -7,30 +7,30 @@ namespace UI.Hangar.Displays
     public sealed class HangarStatBar : MonoBehaviour
     {
         private const float EaseSeconds = .33f;
-        private static readonly Color Lit = new(.84f, .92f, 1f, 1f);
+        private static readonly Color Lit = new(.62f, .80f, 1f, 1f);
         internal static readonly Color Unlit = new(.26f, .31f, .37f, 1f);
 
-        [SerializeField] private Text number;
-        [SerializeField] private Image[] segments;
+        [SerializeField]
+        [Tooltip("Rank cells in fill order, outer cell first. Show lights rank divided by the cell count, easing over a third of a second.")]
+        private Image[] segments;
 
         private float target;
         private float shown;
 
         internal float Fill => shown;
         internal float Target => target;
-        internal string Number => number.text;
+        internal int Rank => Mathf.RoundToInt(target * segments.Length);
 
         private void Awake()
         {
-            if (!number || segments == null || segments.Length == 0)
-                throw new InvalidOperationException("HangarStatBar needs its number and segments.");
+            if (segments == null || segments.Length == 0)
+                throw new InvalidOperationException("HangarStatBar needs its segments.");
             Paint();
         }
 
-        public void Show(string text, float fill)
+        public void Show(int rank)
         {
-            number.text = text;
-            target = fill;
+            target = (float)rank / segments.Length;
         }
 
         private void Update()

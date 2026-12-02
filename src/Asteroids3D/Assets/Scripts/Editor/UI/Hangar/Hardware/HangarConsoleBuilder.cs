@@ -156,7 +156,7 @@ namespace UI.Hangar.Hardware
 
                 var feature = CanopyFeature();
                 var mainView = HangarDisplayBuilder.BuildMain(root.transform, new Vector3(0f, -300f, 0f),
-                    Resolution(manifest, "MainScreenGlass"), Content(manifest, "MainScreenGlass"), feature);
+                    Resolution(manifest, "MainScreenGlass"), new Rect(0f, 0f, 1f, 1f), feature);
                 var primaryView = HangarDisplayBuilder.BuildWeapon(root.transform, "PrimaryDisplay",
                     new Vector3(400f, -300f, 0f), Resolution(manifest, "PrimaryScreenGlass"),
                     Content(manifest, "PrimaryScreenGlass"), feature, HangarSlot.Weapon, "PRIMARY");
@@ -294,7 +294,7 @@ namespace UI.Hangar.Hardware
             ruleImage.color = new Color(1f, 1f, 1f, .42f);
             ruleImage.raycastTarget = false;
             ChecklistLine(go.transform, "Steps", "SELECT HULL AND WEAPONS LOADOUT", labels, 9, Color.white, 61f, 14f);
-            ChecklistLine(go.transform, "Keys", "W / S or the knob: next screen", labels, 8,
+            ChecklistLine(go.transform, "Keys", "W / S or the knob: next screen    A / D or \u2039 \u203a: change", labels, 8,
                 new Color(1f, 1f, 1f, .58f), 74f, 12f);
             go.SetActive(false);
             return group;

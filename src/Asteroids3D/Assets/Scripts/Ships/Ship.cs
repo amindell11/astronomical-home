@@ -63,7 +63,7 @@ namespace Ships
         [Tooltip("Shown below the hull name in the hangar. Keep the description within two lines at console size.")]
         [SerializeField, TextArea(1, 2)] private string hangarDescription;
 
-        [Tooltip("Shown below the keystone name and cooldown in the hangar. Describe the ability in two lines or fewer.")]
+        [Tooltip("Shown under the keystone's name in the hangar. Describe the ability in two lines or fewer.")]
         [SerializeField, TextArea(1, 2)] private string hangarKeystoneDescription;
 
         [Header("Passives")]

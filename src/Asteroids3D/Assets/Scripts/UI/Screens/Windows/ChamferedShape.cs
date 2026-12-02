@@ -19,9 +19,47 @@ namespace UI.Screens.Windows
         private readonly Vector2[] outer = new Vector2[Corners];
         private readonly Vector2[] inner = new Vector2[Corners];
 
-        public float Chamfer { get; set; }
-        public float Stroke { get; set; }
-        public bool SquareBottom { get; set; }
+        [SerializeField]
+        [Tooltip("Corner cut in pixels of this rectangle. Zero is square. Larger cuts deeper, until a cut would meet the one beside it.")]
+        private float chamfer;
+
+        [SerializeField]
+        [Tooltip("Outline thickness in pixels. Zero fills the shape solid. Larger draws a thicker outline, up to half the shorter side.")]
+        private float stroke;
+
+        [SerializeField]
+        [Tooltip("Leaves the bottom edge square. Off, the bottom corners are cut like the top.")]
+        private bool squareBottom;
+
+        public float Chamfer
+        {
+            get => chamfer;
+            set
+            {
+                chamfer = value;
+                SetVerticesDirty();
+            }
+        }
+
+        public float Stroke
+        {
+            get => stroke;
+            set
+            {
+                stroke = value;
+                SetVerticesDirty();
+            }
+        }
+
+        public bool SquareBottom
+        {
+            get => squareBottom;
+            set
+            {
+                squareBottom = value;
+                SetVerticesDirty();
+            }
+        }
 
         /// <summary>The chamfer as drawn: never so deep that two cuts on one side cross.</summary>
         internal float DrawnChamfer => Fit(rectTransform.rect, Chamfer);

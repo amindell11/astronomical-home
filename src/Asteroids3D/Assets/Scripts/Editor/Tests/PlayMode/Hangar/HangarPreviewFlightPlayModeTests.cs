@@ -133,7 +133,7 @@ namespace Tests.PlayMode.Hangar
                 index = (index + step + ships.Length) % ships.Length;
                 Assert.That(loadout.Ship, Is.SameAs(ships[index]), "the selection follows the press on its frame");
                 Assert.That(screen.view.GetComponentInChildren<HangarMainDisplayView>().Title,
-                    Is.EqualTo(ships[index].name));
+                    Is.EqualTo(ships[index].name.ToUpperInvariant()));
                 for (var end = Time.time + .1f; Time.time < end;)
                 {
                     yield return null;
