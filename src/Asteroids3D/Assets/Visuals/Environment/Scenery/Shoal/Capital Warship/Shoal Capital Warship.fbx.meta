@@ -7,28 +7,23 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Amber
-    second: {fileID: 2100000, guid: 7356e55768afbf2449812366068c3503, type: 2}
+      name: Deck
+    second: {fileID: 2100000, guid: 105dbda1a3cbbb14193dfd041141f410, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Dark Steel
-    second: {fileID: 2100000, guid: 319809cf58785bc43b9dcb0cf87b235b, type: 2}
+      name: Flank
+    second: {fileID: 2100000, guid: 533b24e474cec2040b2842897b07f8a6, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Putty
-    second: {fileID: 2100000, guid: 28ed0d5a0fc42634fadf756e54b648b5, type: 2}
+      name: Keel
+    second: {fileID: 2100000, guid: 2394f7b0bf845f84ca7125aa59fc47ea, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Rust
-    second: {fileID: 2100000, guid: 8f0b61107144574479983e770471c664, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Sea Green
-    second: {fileID: 2100000, guid: 62037d21bf99f564eacb3e2a9e4b6785, type: 2}
+      name: Interior
+    second: {fileID: 2100000, guid: 5091298561a61b24987facd4f77e1f9a, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
