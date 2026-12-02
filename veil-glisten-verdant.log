@@ -1,0 +1,18 @@
+# locale VerdantGiant; field 'AsteroidField' preset MediumField seed 12345 origin (0.00, 0.00); player Crimson(Clone) maxSpeed 28.0 cruise 15.4; looks pass2, lookA, lookB
+# params LookA bump=0.82 spec=0.30; LookB bump=0.82 glint=0.48 pow=72 rim=0.46 rimPow=2.6
+# survey 1633 rocks over 720x720 u; density 0.0032/u^2
+# windows 68x38 u: 1041 occupied; typical (280.00, -180.00) n 8; dense (-160.00, -140.00) n 15
+# typical frozen: player (284.69, -186.77) ortho 20.98
+# typical (8 rocks in a 68x38 window) still pass2 at D:\amind\git\agent-4\results\capture\frames\20261202-002340-770-veil-glisten-verdant-typical-still-pass2
+# typical (8 rocks in a 68x38 window) still lookA at D:\amind\git\agent-4\results\capture\frames\20261202-002341-297-veil-glisten-verdant-typical-still-lookA
+# typical (8 rocks in a 68x38 window) still lookB at D:\amind\git\agent-4\results\capture\frames\20261202-002341-828-veil-glisten-verdant-typical-still-lookB
+# dense frozen: player (-167.39, -138.16) ortho 20.99
+# dense (15 rocks in a 68x38 window) still pass2 at D:\amind\git\agent-4\results\capture\frames\20261202-002343-592-veil-glisten-verdant-dense-still-pass2
+# dense (15 rocks in a 68x38 window) still lookA at D:\amind\git\agent-4\results\capture\frames\20261202-002344-115-veil-glisten-verdant-dense-still-lookA
+# dense (15 rocks in a 68x38 window) still lookB at D:\amind\git\agent-4\results\capture\frames\20261202-002344-640-veil-glisten-verdant-dense-still-lookB
+# dense (15 rocks in a 68x38 window) flight pass2: 139 frames at D:\amind\git\agent-4\results\capture\frames\20261202-002345-868-veil-glisten-verdant-dense-flight-pass2; ortho 20.99 speed 15.4
+# visible at end of dense flight pass2: Veil Boulder x3 [2.65(t0),2.09(t1),2.39(t1)]; Veil Fan x2 [3.65(t2),1.86(t2)]; Veil Lobes x3 [3.88(t2),2.47(t1),2.73(t1)]; Veil Wedge x1 [2.23(t1)]
+# dense (15 rocks in a 68x38 window) flight lookA: 139 frames at D:\amind\git\agent-4\results\capture\frames\20261202-002408-889-veil-glisten-verdant-dense-flight-lookA; ortho 20.99 speed 15.4
+# visible at end of dense flight lookA: Veil Boulder x3 [2.65(t0),2.09(t1),2.39(t1)]; Veil Fan x2 [3.65(t2),1.86(t2)]; Veil Lobes x3 [3.88(t2),2.47(t1),2.73(t1)]; Veil Wedge x1 [2.23(t1)]
+# dense (15 rocks in a 68x38 window) flight lookB: 139 frames at D:\amind\git\agent-4\results\capture\frames\20261202-002432-340-veil-glisten-verdant-dense-flight-lookB; ortho 20.99 speed 15.4
+# visible at end of dense flight lookB: Veil Boulder x3 [2.65(t0),2.09(t1),2.39(t1)]; Veil Fan x2 [3.65(t2),1.86(t2)]; Veil Lobes x3 [3.88(t2),2.47(t1),2.73(t1)]; Veil Wedge x1 [2.23(t1)]

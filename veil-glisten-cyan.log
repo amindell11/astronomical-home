@@ -1,0 +1,18 @@
+# locale CyanAurora; field 'AsteroidField' preset MediumField seed 12345 origin (0.00, 0.00); player Crimson(Clone) maxSpeed 28.0 cruise 15.4; looks pass2, lookA, lookB
+# params LookA bump=0.82 spec=0.30; LookB bump=0.82 glint=0.48 pow=72 rim=0.46 rimPow=2.6
+# survey 1624 rocks over 720x720 u; density 0.0031/u^2
+# windows 68x38 u: 1038 occupied; typical (220.00, 160.00) n 8; dense (-160.00, -280.00) n 15
+# typical frozen: player (225.80, 162.25) ortho 20.99
+# typical (8 rocks in a 68x38 window) still pass2 at D:\amind\git\agent-4\results\capture\frames\20261202-002152-794-veil-glisten-cyan-typical-still-pass2
+# typical (8 rocks in a 68x38 window) still lookA at D:\amind\git\agent-4\results\capture\frames\20261202-002153-282-veil-glisten-cyan-typical-still-lookA
+# typical (8 rocks in a 68x38 window) still lookB at D:\amind\git\agent-4\results\capture\frames\20261202-002153-734-veil-glisten-cyan-typical-still-lookB
+# dense frozen: player (-165.77, -276.60) ortho 20.99
+# dense (15 rocks in a 68x38 window) still pass2 at D:\amind\git\agent-4\results\capture\frames\20261202-002155-304-veil-glisten-cyan-dense-still-pass2
+# dense (15 rocks in a 68x38 window) still lookA at D:\amind\git\agent-4\results\capture\frames\20261202-002155-803-veil-glisten-cyan-dense-still-lookA
+# dense (15 rocks in a 68x38 window) still lookB at D:\amind\git\agent-4\results\capture\frames\20261202-002156-311-veil-glisten-cyan-dense-still-lookB
+# dense (15 rocks in a 68x38 window) flight pass2: 139 frames at D:\amind\git\agent-4\results\capture\frames\20261202-002157-467-veil-glisten-cyan-dense-flight-pass2; ortho 20.99 speed 15.4
+# visible at end of dense flight pass2: Veil Boulder x1 [2.32(t1)]; Veil Chunk x2 [2.97(t0),3.18(t2)]; Veil Fan x4 [3.70(t1),1.70(t1),3.11(t2),1.78(t1)]; Veil Lobes x2 [3.71(t0),2.51(t1)]; Veil Saddle x2 [2.50(t2),2.10(t2)]; Veil Splinter x2 [1.64(t2),1.26(t1)]
+# dense (15 rocks in a 68x38 window) flight lookA: 139 frames at D:\amind\git\agent-4\results\capture\frames\20261202-002219-659-veil-glisten-cyan-dense-flight-lookA; ortho 20.99 speed 15.4
+# visible at end of dense flight lookA: Veil Boulder x1 [2.32(t1)]; Veil Chunk x2 [2.97(t0),3.18(t2)]; Veil Fan x4 [3.70(t1),1.70(t1),3.11(t2),1.78(t1)]; Veil Lobes x2 [3.71(t0),2.51(t1)]; Veil Saddle x2 [2.50(t2),2.10(t2)]; Veil Splinter x2 [1.64(t2),1.26(t1)]
+# dense (15 rocks in a 68x38 window) flight lookB: 139 frames at D:\amind\git\agent-4\results\capture\frames\20261202-002242-894-veil-glisten-cyan-dense-flight-lookB; ortho 20.99 speed 15.4
+# visible at end of dense flight lookB: Veil Boulder x1 [2.32(t1)]; Veil Chunk x2 [2.97(t0),3.18(t2)]; Veil Fan x4 [3.70(t1),1.70(t1),3.11(t2),1.78(t1)]; Veil Lobes x2 [3.71(t0),2.51(t1)]; Veil Saddle x2 [2.50(t2),2.10(t2)]; Veil Splinter x2 [1.64(t2),1.26(t1)]

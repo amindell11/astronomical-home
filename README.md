@@ -1,3 +1,51 @@
+# Veil field rocks: glisten, surface richness & stone-tone variety (fourth review)
+
+Fourth art study pass on the seven carved-relief Veil field rocks from pass 2 (`f7b717ddb`). All seven silhouettes, `AsteroidContour.mat`, and `FieldGraphite.mat` are unchanged; Veil lime stays off the rocks; no production shader, material, prefab, or setting was modified.
+
+## Look at these first
+
+- `glisten-cyan-dense-trio.png`, `glisten-verdant-dense-trio.png`, `glisten-verdant-typical-trio.png`, `glisten-cyan-typical-trio.png`: pose-matched frozen frames (1280Ã—720 per strip), top to bottom: **Baseline (`pass2`)**, **Look A (`normal-spec`, shipped `DrawnSurface`)**, **Look B (`mineral-glint`, scratch `VeilGlistenProbe`)**.
+- `glisten-cyan-dense-crop.png`, `glisten-cyan-dense-crop-b.png`, `glisten-verdant-dense-crop.png`, `glisten-verdant-dense-crop-b.png`: native-pixel 1:1 crops side by side (Baseline | Look A | Look B).
+- `glisten-{cyan,verdant}-dense-flight-compare-lookA.mp4` and `glisten-{cyan,verdant}-dense-flight-compare-lookB.mp4`: 5.5 s real-time tumbling flight clips at 25 fps (1280Ã—720 stacked, pose-synced at leg start so rocks tumble in lockstep). Full-resolution 1920Ã—1080 clips are alongside (`glisten-{cyan,verdant}-dense-flight-{pass2,lookA,lookB}.mp4`).
+- `glisten-{cyan,verdant}-{typical,dense}-still-{pass2,lookA,lookB}.png`: raw 1920Ã—1080 frames behind the sheets and crops.
+- `glisten-blender-check.png`: Blender EEVEE tumble check (pass 2 left vs glisten right, five tumbles per rock).
+
+## What changed
+
+1. **Upgraded `<Rock> Paint.png` (1024Â²):**
+   - Wider, higher-contrast cleavage bedding bands plus macro strata that wrap cleanly across adjoining faces in build-frame 3D space, and stepped slate-sheet contours on broad cleavage/terrace slabs (`Chunk`, `Wedge`, `Saddle`, `Fan`).
+   - Curated finite pale-quartz / frosted-silver-cyan mineral veins (strictly cold blue-silver mineral, no lime) on all seven rocks, crossing 1â€“2 facets cleanly.
+   - Sparse, organic dark-ink fracture flicks, step-riser creases, and finite transverse cracks scaled for ortho 20.99 flight zoom.
+   - Tight pass-2 Cycles AO bake (`0.5 u` reach) retained.
+2. **Baked tangent-space `<Rock> Normal.png` + linear `<Rock> Glint.png` (1024Â²):**
+   - Tangent-space normals baked via exact per-triangle UV tangent basis (`T = +dP/du`, `B = +dP/dv`, MikkTSpace-matched to Unity `CalculateMikk` + `DrawnWorldNormal`) with seam-free convex edge micro-bevels, stepped cleavage ledges, crystalline vein bevels, and broad matte crust pitting (no sub-pixel shimmer).
+   - Linear glint mask by facet role: `0.85â€“1.0` fresh chips/nicks/chamfers and mineral veins, `0.45â€“0.80` cleavage plates/terraces modulated along slate grain, `0.05â€“0.15` weathered outer crust, `0.0â€“0.15` cross-breaks and clefts, attenuated by AO and fracture ink.
+3. **Field-level stone-tone variety (3 subtle Listening Cliff variants):**
+   - Deterministic per-instance `_BaseColor` tint across deep charcoal-slate `(0.90, 0.91, 0.96)`, core Veil slate `(1.00, 1.00, 1.00)`, and frosty pale-slate `(1.07, 1.08, 1.13)`.
+
+## The three looks
+
+1. **Baseline (`pass2`):** `Field Rocks Relief` assets, pass-2 paint, shipped `DrawnSurface` (`_UseRelief = 0`, `_SpecularStrength = 0.05`, deep `_ShadowColor (0.34, 0.35, 0.50)`), uniform tint.
+2. **Look A (`normal-spec` â€” zero shader changes):** Upgraded paint + baked `_BumpMap` (`_UseRelief = 1`, `_BumpScale = 0.82`) + `_SpecularStrength = 0.30` on shipped `DrawnSurface` + 3 stone-tone tints.
+   - *Tuning note:* First capture at `_SpecularStrength = 0.50` blew broad facets out to chalk white under `CyanAurora`/`VerdantGiant`'s `1.15` linear sun; lowering to `0.30` keeps slate hue intact on most faces, though unmasked specular still glazes dark weathered outer crust into flat grey whenever a crusted face aligns with the half-vector (visible on the giant `Veil Fan` in `glisten-verdant-dense-crop.png` and right-side `Veil Fan` in `glisten-cyan-dense-crop-b.png`).
+3. **Look B (`mineral-glint` â€” scratch shader probe `Astronomical/Scratch/VeilGlistenProbe`):** Same paint, normal maps, `_BumpScale = 0.82`, and 3 stone-tone tints, routing specular through `_GlintMap` (`_GlintStrength = 0.48`, `_GlintPower = 72`, cold ice-blue `_GlintColor (0.76, 0.86, 1.00)`, tight stepped highlight) plus a subtle cool grazing Fresnel rim (`_RimColor (0.50, 0.62, 0.90)`, `_RimStrength = 0.46`, `_RimPower = 2.6`, attenuated by baked darkness so inner clefts stay black).
+   - *Trade-off observed:* Masking completely stops weathered crust from washing out into grey glare while letting fresh edges, chamfers, cleavage ledges, and quartz veins catch crisp travelling glints. On direct half-vector alignment, crusted facets read slightly darker than pass 2 because pass 2's flat `0.05` unmasked specular was quietly lifting those dark faces grey.
+
+## Measured (whole 1920Ã—1080 frame, luma)
+
+| Frame | mean (pass2 â†’ Look A / Look B) | p99 (pass2 â†’ Look A / Look B) | mean edge gradient (pass2 â†’ Look A / Look B) |
+|---|---|---|---|
+| Cyan typical | 0.0671 â†’ 0.0716 / 0.0713 | 0.5378 â†’ 0.5997 / 0.5792 | 0.00444 â†’ 0.00503 (+13%) / 0.00515 (+16%) |
+| Cyan dense | 0.1143 â†’ 0.1226 / 0.1201 | 0.6148 â†’ 0.6558 / 0.6582 | 0.00736 â†’ 0.00916 (+24%) / 0.00914 (+24%) |
+| Verdant typical | 0.1316 â†’ 0.1355 / 0.1349 | 0.6232 â†’ 0.6299 / 0.6283 | 0.00624 â†’ 0.00678 (+9%) / 0.00663 (+6%) |
+| Verdant dense | 0.1311 â†’ 0.1541 / 0.1378 | 0.6352 â†’ 0.7374 / 0.6928 | 0.00777 â†’ 0.00932 (+20%) / 0.00893 (+15%) |
+
+## Sources
+
+`veil-field-rocks-source-v4.zip` holds the updated `build_veil_field_rocks.py`, `Veil Field Rocks.blend`, all 7 rocks' FBXs, `Paint Flat.png`, `Paint.png`, `Normal.png`, `Glint.png`, `rocks.json`, `VeilGlistenProbe.shader`, both capture scenarios (`VeilGlistenCyan.cs`, `VeilGlistenVerdant.cs`), `compose_glisten.py`, and `SHA256SUMS.txt`.
+
+---
+
 # Veil field rocks: carved relief (third review)
 
 The owner picked option 4 from the depth probe (`depth/`: baked occlusion plus a deeper shadow colour) and asked to go further. This revision carves the relief into the geometry of all seven rocks and measures it against option 4 in the real Veil field. It's still an art study: no PR, and no production file or setting changes.
