@@ -216,6 +216,27 @@ namespace Substrate.Sectors.Elements.Stations
             return new Station(copy);
         }
 
+#if UNITY_EDITOR
+        internal void PlaceLead(Vector3 position)
+        {
+            var root = new GameObject("Lead station");
+            root.transform.SetParent(transform, false);
+            var zoneObject = new GameObject("Zone");
+            zoneObject.transform.SetParent(root.transform, false);
+            zoneObject.AddComponent<SphereCollider>().isTrigger = true;
+            var zone = zoneObject.AddComponent<ExtractionZone>();
+            var lit = new GameObject("Lit");
+            lit.transform.SetParent(root.transform, false);
+            var markerObject = new GameObject("Marker");
+            markerObject.transform.SetParent(lit.transform, false);
+            var body = root.AddComponent<FindStationBody>();
+            body.Wire(zone, lit, markerObject.AddComponent<MeshRenderer>());
+            var placed = new Station(body);
+            placed.Reset(1f, null, position);
+            stations.Add(placed);
+        }
+#endif
+
         private void ClearStations()
         {
             foreach (var station in stations)

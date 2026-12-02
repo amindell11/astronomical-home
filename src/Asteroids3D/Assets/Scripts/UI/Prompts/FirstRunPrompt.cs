@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Game.Player;
 using Ships.Command;
 using UnityEngine;
@@ -12,7 +11,6 @@ namespace UI.Prompts
     {
         private const float FadeSeconds = .3f;
         private const float BottomY = 90f;
-        private const float LineStep = 19f;
         private const float AimTravelPixels = 60f;
 
         private CanvasGroup group;
@@ -21,43 +19,6 @@ namespace UI.Prompts
         private Func<bool> waiting;
         private bool fading;
         private float fadeElapsed;
-
-        // The keystone line sits lowest; weapon lines stack above it, the primary on top.
-        public static IReadOnlyList<FirstRunPrompt> Show(Transform parent, Font keyFont, Font wordFont,
-            Material textMaterial, IFlightInput input, string keystone, IWeaponReadouts weapons, Func<bool> dismissed,
-            Func<bool> waiting)
-        {
-            Check(input, dismissed, waiting);
-            var lines = new List<FirstRunPrompt>();
-            var y = BottomY;
-            lines.Add(Create(parent, keyFont, wordFont, textMaterial, "SPACE", keystone, y, () => input.BoostDown,
-                dismissed, waiting));
-            if (weapons == null) return lines;
-            for (var i = weapons.Slots.Count - 1; i >= 0; i--)
-            {
-                var slot = weapons.Slots[i];
-                y += LineStep;
-                lines.Add(Create(parent, keyFont, wordFont, textMaterial, Key(slot), $"FIRE {weapons.DisplayName(slot)}",
-                    y, Used(input, slot), dismissed, waiting));
-            }
-            return lines;
-        }
-
-        // Aim sits lowest, thrust on top, in the order a pilot reaches for them.
-        public static IReadOnlyList<FirstRunPrompt> ShowMovement(Transform parent, Font keyFont, Font wordFont,
-            Material textMaterial, IFlightInput input, Func<bool> dismissed, Func<bool> waiting)
-        {
-            Check(input, dismissed, waiting);
-            return new[]
-            {
-                Create(parent, keyFont, wordFont, textMaterial, "W/S", "THRUST", BottomY + 2f * LineStep,
-                    () => input.Thrust != 0f, dismissed, waiting),
-                Create(parent, keyFont, wordFont, textMaterial, "A/D", "STRAFE", BottomY + LineStep,
-                    () => input.Strafe != 0f, dismissed, waiting),
-                Create(parent, keyFont, wordFont, textMaterial, "MOUSE", "AIM", BottomY, Aimed(input), dismissed,
-                    waiting, "MOVE"),
-            };
-        }
 
         public static FirstRunPrompt Show(Transform parent, Font keyFont, Font wordFont, Material textMaterial,
             KeyHint hint, string keystone, IWeaponReadouts weapons, IFlightInput input, Func<bool> dismissed,
@@ -120,20 +81,6 @@ namespace UI.Prompts
                 return (at - from.Value).sqrMagnitude >= AimTravelPixels * AimTravelPixels;
             };
         }
-
-        private static string Key(WeaponSlot slot) => slot switch
-        {
-            WeaponSlot.Primary => "LMB",
-            WeaponSlot.Secondary => "RMB",
-            _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null),
-        };
-
-        private static Func<bool> Used(IFlightInput input, WeaponSlot slot) => slot switch
-        {
-            WeaponSlot.Primary => () => input.PrimaryFire,
-            WeaponSlot.Secondary => () => input.SecondaryFire,
-            _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null),
-        };
 
         private static FirstRunPrompt Create(Transform parent, Font keyFont, Font wordFont, Material textMaterial,
             string key, string action, float bottomY, Func<bool> used, Func<bool> dismissed, Func<bool> waiting,

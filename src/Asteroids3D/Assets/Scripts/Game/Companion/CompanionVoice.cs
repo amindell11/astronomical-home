@@ -17,7 +17,8 @@ namespace Game.Companion
     /// speaks it in that speaker's colour (the moment's faction colour for an enemy), and offered to the
     /// nag budget. A line the budget lets through shows on the comm line, and a moment that must know its
     /// opener showed is told how long it holds. Built once per session; each run
-    /// hands it the moment stream. The guided opening schedules its lines and skips unpublished slots.
+    /// hands it the moment stream. While the host marks a guided opening, run-start and the first
+    /// sector's entry stay quiet so the tutorial's own lines can lead.
     /// With debug labels on, other empty slots speak a bracketed label of their id and facts. Outside a run, where the
     /// comm line is hidden, <see cref="SpeakNow"/> puts a moment's opening line straight on another comm line.
     /// </summary>
@@ -78,14 +79,12 @@ namespace Game.Companion
         private void OnRaised(IRunMoment moment)
         {
             if (guidedOpening && IsOpening(moment)) return;
-            Speak(moment, false);
+            Speak(moment);
         }
-
-        public void SpeakOpening(IRunMoment moment) => Speak(moment, true);
 
         private static bool IsOpening(IRunMoment moment) => moment is RunStarted or SectorEntered { Sector: 1 };
 
-        private void Speak(IRunMoment moment, bool opening)
+        private void Speak(IRunMoment moment)
         {
             if (moment is CombatStarted { LaterWave: true } &&
                 UnityEngine.Random.value >= feel.LaterWaveLineChance)
@@ -111,7 +110,7 @@ namespace Game.Companion
 
             var first = Spoken(picked[0], slot, moment);
             var second = picked.Count > 1 ? Spoken(picked[1], slot, moment) : (CommMessage?)null;
-            budget.Offer(first, opening || slot.MustSay, display.PlaybackTime, second, moment as IHeardMoment);
+            budget.Offer(first, slot.MustSay, display.PlaybackTime, second, moment as IHeardMoment);
             TrySpeak();
         }
 

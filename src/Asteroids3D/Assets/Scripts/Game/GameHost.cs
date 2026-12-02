@@ -163,9 +163,9 @@ namespace Game
         [SerializeField] internal CloseUpFeel closeUpFeel = new CloseUpFeel();
 
         [Header("Guided first sector")]
-        [Tooltip("Teach the controls and the hunt in sector 1 while the player's Tutorial prompts setting is on: " +
-                 "the goal card, the control prompts and the sight-cone card, with the hunt held until the " +
-                 "player's first movement. Presentation only.")]
+        [Tooltip("Teach sector 1 while the player's Tutorial prompts setting is on: one key chip at a time, " +
+                 "the companion's opening lines, and a hunt that stays quiet until the flyby and starts its " +
+                 "clock at the first dock. Presentation only.")]
         [SerializeField] internal bool teachFirstSector;
         [SerializeField] internal TutorialFeel tutorialFeel = new TutorialFeel();
 
@@ -393,31 +393,29 @@ namespace Game
                     if (shutdownRequested) yield break;
                     var spine = session.ActiveSector.Module<PhaseSpineModule>();
                     var guided = Teaches(index, presentation, spine);
-                    RunStarted runStarted = null;
+                    var openingLessons = TutorialSetting.Learned;
                     if (index == 0)
                     {
-                        if (voice) voice.Initialize(moments, runFactions, guided);
+                        if (voice) voice.Initialize(moments, runFactions,
+                            guided && !openingLessons.HasFlag(TutorialLessons.DestinationLine));
                         runLoadoutHash = rigInstance ? BeginRun() : null;
                         if (rigInstance)
-                        {
-                            runStarted = new RunStarted(PastRuns.Read(runRecords.Path));
-                            moments.Raise(runStarted);
-                        }
+                            moments.Raise(new RunStarted(PastRuns.Read(runRecords.Path)));
                     }
                     else if (rigInstance)
                         rigInstance.Player.Damage.Health.SetFraction(hull);
                     var factionModule = session.ActiveSector.Module<SectorFaction>();
                     var faction = factionModule ? factionModule.Faction.id : string.Empty;
                     activeSectorFaction = faction;
-                    var sectorEntered = new SectorEntered(index + 1, faction);
-                    moments.Raise(sectorEntered);
+                    moments.Raise(new SectorEntered(index + 1, faction));
                     if (!launch) SetSplashVisible(false);
                     if (music) music.EnterSector(session.ActiveSector, session.ActiveLocale);
                     if (rigInstance) rigInstance.EnterSector(spine);
                     FirstSectorTutorial tutorial = null;
-                    if (guided) spine.Hunt.Hold();
-                    IEnumerator openingLines = null;
-                    var openingLinesDue = guided;
+                    if (guided)
+                        tutorial = new FirstSectorTutorial(rigInstance.Overlay, spine.Hunt,
+                            session.ActiveSector.Module<ModStation>(), rigInstance.Player.transform, moments,
+                            tutorialFeel, openingLessons, TutorialSetting.Learn);
                     var sectorStartTime = Time.time;
                     OpenSector(index);
                     var modStations = presentation && lullMods && rigInstance
@@ -456,14 +454,10 @@ namespace Game
 
                     pauseRequested = false;
                     if (launch) yield return RevealFlightHud();
-                    if (guided && !playerDied && !sectorEnded && !shutdownRequested && !quitRun)
-                        tutorial = new FirstSectorTutorial(rigInstance.Overlay, rigInstance.FlightInput, spine.Hunt,
-                            observer.Cam, tutorialFeel.goalCardSeconds, tutorialFeel.patrolCardSeconds,
-                            tutorialFeel.wavesCardSeconds, tutorialFeel.promptStepSeconds);
                     while (!playerDied && !sectorEnded && !shutdownRequested && !quitRun)
                     {
                         if (pauseRequested)
-                            yield return openingLines != null ? PauseOpening(rigInstance.Overlay.CommLine) : RunPause();
+                            yield return tutorial != null ? PauseOpening(rigInstance.Overlay.CommLine) : RunPause();
                         else
                         {
                             if (modStations && modStations.Claims > picksOpened)
@@ -481,16 +475,6 @@ namespace Game
                                 cachesClaimed++;
                                 moments.Raise(new CacheClaimed(index + 1, caches.LastBonus));
                             }
-                            if (tutorial != null)
-                            {
-                                tutorial.Tick();
-                                if (openingLinesDue && tutorial.CardsDone)
-                                {
-                                    openingLinesDue = false;
-                                    if (voice) openingLines = ReadOpeningLines(runStarted, sectorEntered);
-                                }
-                            }
-                            if (openingLines != null && !openingLines.MoveNext()) openingLines = null;
                             if (closeUpRival)
                             {
                                 var rival = closeUpRival;
@@ -499,6 +483,7 @@ namespace Game
                                 // A pause cuts the close-up short and must survive the drop below.
                                 if (pauseRequested) continue;
                             }
+                            tutorial?.Tick();
                         }
 
                         // Drops presses that arrived while a pick, pause or other screen blocked.
@@ -838,6 +823,12 @@ namespace Game
 
             var stop = clock.Hold();
             rigInstance.SetInputEnabled(false);
+            var overlay = rigInstance.Overlay;
+            if (overlay)
+            {
+                overlay.SetVisible(false);
+                overlay.CommLine.SetPaused(true);
+            }
             var screen = WeaponPickScreen.Create(ui, offers, primary, secondary, rigInstance.Mods,
                 rigInstance.Screens);
             try
@@ -865,6 +856,11 @@ namespace Game
             finally
             {
                 Destroy(screen.gameObject);
+                if (overlay)
+                {
+                    overlay.SetVisible(true);
+                    overlay.CommLine.SetPaused(false);
+                }
                 rigInstance.SetInputEnabled(true);
                 stop.Dispose();
             }
@@ -880,6 +876,12 @@ namespace Game
 
             var stop = clock.Hold();
             rigInstance.SetInputEnabled(false);
+            var overlay = rigInstance.Overlay;
+            if (overlay)
+            {
+                overlay.SetVisible(false);
+                overlay.CommLine.SetPaused(true);
+            }
             var screen = LullPickScreen.Create(ui, offers, mod => mod.Landing(player),
                 mod => mod.LandingIcon(player), rigInstance.Screens);
             try
@@ -902,6 +904,11 @@ namespace Game
             finally
             {
                 Destroy(screen.gameObject);
+                if (overlay)
+                {
+                    overlay.SetVisible(true);
+                    overlay.CommLine.SetPaused(false);
+                }
                 rigInstance.SetInputEnabled(true);
                 stop.Dispose();
             }
@@ -1226,23 +1233,6 @@ namespace Game
             }
             splash.SetVisible(false);
             if (hud) hud.SetOpacity(1f);
-        }
-
-        // Stepped by the sector loop, which pauses the comm line with the game while the lines read.
-        private IEnumerator ReadOpeningLines(params IRunMoment[] lines)
-        {
-            var comm = rigInstance.Overlay.CommLine;
-            foreach (var moment in lines)
-            {
-                voice.SpeakOpening(moment);
-                if (!comm.Speaking) continue;
-                var lastSpoken = comm.PlaybackTime;
-                while (comm.Speaking || comm.PlaybackTime - lastSpoken < .45f)
-                {
-                    if (comm.Speaking) lastSpoken = comm.PlaybackTime;
-                    yield return null;
-                }
-            }
         }
 
         private IEnumerator PauseOpening(CommLine comm)

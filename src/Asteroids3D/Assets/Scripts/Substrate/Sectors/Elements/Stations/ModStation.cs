@@ -66,6 +66,8 @@ namespace Substrate.Sectors.Elements.Stations
         }
 
 #if UNITY_EDITOR
+        internal void NoteClaim() => Claims++;
+
         internal void Configure(float distance, SectorHunt hunt = null, float spacing = 0f,
             RepairStation repairs = null)
         {

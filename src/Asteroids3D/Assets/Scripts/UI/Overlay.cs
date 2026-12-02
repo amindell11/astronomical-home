@@ -259,16 +259,5 @@ namespace UI
                 if (weapons.Slots[i] == slot) return true;
             return false;
         }
-
-        public IReadOnlyList<FirstRunPrompt> ShowMovementPrompts(Func<bool> dismissed) =>
-            FirstRunPrompt.ShowMovement(transform, readoutFont, labelFont, textMaterial, flightInput, dismissed,
-                () => PromptsWaiting);
-
-        public IReadOnlyList<FirstRunPrompt> ShowFirstRunPrompts(Func<bool> dismissed) =>
-            FirstRunPrompt.Show(transform, readoutFont, labelFont, textMaterial, flightInput, keystoneName, weapons,
-                dismissed, () => PromptsWaiting);
-
-        public TutorialCard ShowTutorialCard(string text, TutorialCard.Spot spot, Func<bool> ended) =>
-            TutorialCard.Show(transform, headingFont, labelFont, textMaterial, text, spot, ended);
     }
 }
