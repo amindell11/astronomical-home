@@ -257,6 +257,7 @@ namespace AI.Navigation.MPC
         public float momentum;
         public float effort;
         public float smoothness;
+        public float actuatorPayoff;
         public float total;
 
         public void Add(CostBreakdown other)
@@ -273,6 +274,7 @@ namespace AI.Navigation.MPC
             momentum += other.momentum;
             effort += other.effort;
             smoothness += other.smoothness;
+            actuatorPayoff += other.actuatorPayoff;
             total += other.total;
         }
     }

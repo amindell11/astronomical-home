@@ -39,9 +39,7 @@ namespace AI
             var sentence = nav.sentence;
             if (!sentence.AnyArmed) return;
             var s0 = nav.lastInitialState;
-            var input = nav.solver.BuildCostInput(nav.CostVelocityReference, nav.enemyPos, nav.enemyVel,
-                nav.enemyYaw, nav.enemyYawRate, nav.projectileSpeed, s0.vel, sentence, nav.costAimReference);
-            var ctx = Cost.EvalContext.Create(s0, input, nav.config, 0);
+            var ctx = Cost.EvalContext.Create(s0, nav.solver.LastCostInput, nav.config, 0);
             var shipPos = Plane(s0.pos);
 
             if (sentence.aim.armed) DrawAim(nav, shipPos, sentence.aim, ctx);

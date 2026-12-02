@@ -5,10 +5,7 @@ namespace AI.Navigation.MPC
 {
     public static class Model
     {
-        public static State Step(State s, Control u, Config cfg, Dynamics shp) =>
-            Step(s, u, cfg, shp, cfg.dt);
-
-        public static State Step(State s, Control u, Config cfg, Dynamics shp, float stepDt)
+        public static State Step(State s, Control u, Dynamics shp, float stepDt)
         {
             BodyAxes(s.yaw, out var fwd, out var right);
             var acc = ComputeAcceleration(u, fwd, right, shp, s.vel);

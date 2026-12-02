@@ -87,7 +87,6 @@ namespace AI.Navigation.MPC
             SolveCount++;
             var mpcState = ToMpcState(inputs.kinematics);
             RefreshConfig(in inputs);
-            ApplyErrorRelativePosWidth(in inputs, mpcState);
             lastInitialState = mpcState;
 
             // Slide the warm start's time origin forward by dt so its plan clock tracks sim time at solve rate.
@@ -95,25 +94,20 @@ namespace AI.Navigation.MPC
             ShiftWarmStartAction(inputs.dt);
 
             var sampleCount = SelectSampleCount(mpcState.pos, inputs.obstacleScan);
+            CostInput costInput;
             using (EditorProfilingScope.Begin("MPC.Mpc.Solve"))
             {
-                lastBestCost = solver.Solve(mpcState, bestSequence,
-                    config, dynamics,
-                    inputs.obstacleScan, inputs.enableObstacleAvoidance, settings.multiSphereObstacles,
-                    inputs.velocityReference,
-                    inputs.enemyPos, inputs.enemyVel, inputs.enemyYaw, inputs.enemyYawRate,
-                    inputs.enemyDynamics, inputs.projectileSpeed, inputs.sentence, inputs.aimReference,
-                    sampleCount, settings.noiseStd, settings.noiseKnots, lastControl,
-                    settings.eliteFraction, inputs.squadPlans, inputs.hurtFraction,
-                    sampleCapacity: settings.samples,
-                    actuators: inputs.actuators,
-                    warmStartAction: warmStartAction,
-                    enemyAnchorId: inputs.enemyAnchorId);
+                costInput = solver.Load(mpcState, in inputs, in config, settings);
+                // POS width is error-relative per solve: widened from the initial ring error so reach
+                // keeps a gradient; posWidth stays the settle floor.
+                config.posWidth = Cost.EffectivePosWidth(mpcState, in costInput, in config, settings.posWidthSlope);
+                lastBestCost = solver.Solve(mpcState, bestSequence, in config, in dynamics, in costInput,
+                    sampleCount, settings, lastControl, warmStartAction);
             }
 
             warmStartAction = solver.LastWinningAction;
             actionShiftAccum = 0f;
-            UpdatePredictedStates(mpcState, in inputs, out var step0Applied);
+            UpdatePredictedStates(mpcState, in costInput, out var step0Applied);
             lastControl = step0Applied;
 
             var controlled = (byte)(solver.LastActuatorControlled ? 1 : 0);
@@ -149,7 +143,8 @@ namespace AI.Navigation.MPC
             config.ApplyDynamics(in dynamics);
             ShiftWarmStartByTime(inputs.dt);
             ShiftWarmStartAction(inputs.dt);
-            UpdatePredictedStates(mpcState, in inputs, out var step0Applied);
+            var costInput = solver.BuildCostInput(mpcState, in inputs);
+            UpdatePredictedStates(mpcState, in costInput, out var step0Applied);
             lastInitialState = mpcState;
             lastControl = step0Applied;
             return new MpcResult
@@ -289,57 +284,17 @@ namespace AI.Navigation.MPC
             Array.Copy(shiftScratch, bestSequence, n);
         }
 
-        private void UpdatePredictedStates(State initial, in MpcInputs inputs, out Control step0Applied)
+        private void UpdatePredictedStates(State initial, in CostInput costInput, out Control step0Applied)
         {
-            var current = initial;
-            step0Applied = bestSequence.Length > 0 ? bestSequence[0] : default;
-            var coupled = config.wActuatorPayoff > 0f && inputs.actuators.AnyActive && !math.isnan(inputs.enemyYaw);
-            if (!coupled)
-            {
-                for (var i = 0; i < predictedStates.Length; i++)
-                {
-                    current = Model.Step(current, bestSequence[i], config, dynamics, config.StepDt(i));
-                    predictedStates[i] = current;
-                }
-                HasPredictedStates = true;
-                return;
-            }
-
-            var costInput = solver.BuildCostInput(inputs.velocityReference,
-                inputs.enemyPos, inputs.enemyVel, inputs.enemyYaw, inputs.enemyYawRate,
-                inputs.projectileSpeed, initial.vel, inputs.sentence, inputs.aimReference);
-            costInput.actuators = inputs.actuators;
-            var actState = Actuators.InitRollout(in inputs.actuators, inputs.enemyPos, inputs.enemyVel);
-            var prevU = lastControl;
-            var stepTime = 0f;
+            var rollout = new Rollout(initial, lastControl, in warmStartAction, in costInput, in config);
+            step0Applied = default;
             for (var i = 0; i < predictedStates.Length; i++)
             {
-                var stepDt = config.StepDt(i);
-                Actuators.StepTransition(ref actState, in warmStartAction, in inputs.actuators,
-                    in current, in bestSequence[i], in prevU, in dynamics, in costInput, in config,
-                    i, stepTime, stepDt, true, out var next, out var applied, evaluateCosts: false);
-                if (i == 0) step0Applied = applied;
-                current = next;
-                prevU = applied;
-                predictedStates[i] = current;
-                stepTime += stepDt;
+                rollout.Advance(bestSequence[i], i, in costInput, in config, in dynamics);
+                if (i == 0) step0Applied = rollout.applied;
+                predictedStates[i] = rollout.state;
             }
             HasPredictedStates = true;
-        }
-
-        // POS width is error-relative per solve: widened from the initial ring error so reach
-        // keeps a gradient; posWidth stays the settle floor.
-        private void ApplyErrorRelativePosWidth(in MpcInputs inputs, State state)
-        {
-            var probe = new CostInput
-            {
-                enemyPos = inputs.enemyPos,
-                enemyVel = inputs.enemyVel,
-                enemyYaw = inputs.enemyYaw,
-                enemyYawRate = inputs.enemyYawRate,
-                sentence = inputs.sentence,
-            };
-            config.posWidth = Cost.EffectivePosWidth(state, in probe, in config, settings.posWidthSlope);
         }
 
         private void RefreshConfig(in MpcInputs inputs)

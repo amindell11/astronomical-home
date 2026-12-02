@@ -130,42 +130,26 @@ namespace AI.Navigation.MPC
             private static float2 Direction(float yaw) => new(-math.sin(yaw), math.cos(yaw));
         }
 
-        public static float Evaluate(State s, Control u, Control prevU,
-            CostInput input, Config cfg, int step = 0, float stepTime = -1f,
-            float exposureScale = 1f, float primaryStress = -1f, int primaryAmmo = -1,
-            bool primaryOverheated = false, bool concealed = false, bool exemptEnemyCollision = false)
+        /// <summary>How one step's actuator state bends its stage cost; <see cref="None"/> on the uncoupled path.</summary>
+        public struct StageEffects
         {
-            var resolvedTime = stepTime < 0f ? step * cfg.dt : stepTime;
-            var ctx = EvalContext.Create(s, input, cfg, step, resolvedTime);
-            var profileScale = BankProfileScale(u.strafe, cfg);
+            public float exposureScale;
+            public float primaryStress;
+            public int primaryAmmo;
+            public bool primaryOverheated;
+            public bool concealed;
+            public bool exemptEnemyCollision;
 
-            ObstacleCosts(s, input, cfg, profileScale, out var collisionCost, out var obstacleCost,
-                resolvedTime, exemptEnemyCollision && ctx.hasEnemy);
-            var hullRadius = cfg.shipRadius * profileScale + cfg.collisionSafetyMargin;
-            var wingmanCost = WingmanCost(s, input, cfg, hullRadius, resolvedTime, ctx.enemyPos, ctx.hasEnemy);
-            var squadCost = Squad(s, ctx, input, cfg, step, resolvedTime, exposureScale,
-                primaryStress, primaryAmmo, primaryOverheated, concealed);
-
-            // Control effort (a function of u) and the velocity tracker (regulation, not reaching) stay outside the terminal ramp.
-            var stateCost = Aim(s, ctx, cfg)
-                + FacingPriorCost(s.yaw, s.vel, cfg)
-                + StateRegularizers(s, input, cfg, obstacleCost)
-                + wingmanCost
-                + squadCost
-                + Pos(s, ctx, cfg);
-
-            var perStepCost = ControlCost(u, prevU, cfg)
-                + VelocityTrackCost(s.vel, ctx.velocityRef, cfg.maxSpeedSq) * cfg.wVelTrack * ctx.velTrackScale;
-
-            var total = stateCost + perStepCost;
-            if (cfg.terminalMultiplier > 0f && cfg.horizon > 1)
-            {
-                var t = step / (float)(cfg.horizon - 1);
-                total += math.pow(t, cfg.terminalCurve) * cfg.terminalMultiplier * stateCost;
-            }
-
-            return total + collisionCost;
+            public static StageEffects None => new() { exposureScale = 1f, primaryStress = -1f, primaryAmmo = -1 };
         }
+
+        public static float Evaluate(State s, Control u, Control prevU,
+            CostInput input, Config cfg, int step = 0, float stepTime = -1f)
+            => Compose(s, u, prevU, in input, in cfg, step, stepTime, StageEffects.None, out _);
+
+        public static float Evaluate(State s, Control u, Control prevU,
+            in CostInput input, in Config cfg, int step, float stepTime, in StageEffects effects)
+            => Compose(s, u, prevU, in input, in cfg, step, stepTime, in effects, out _);
 
         internal static float WrapRadians(float angle)
         {
@@ -174,21 +158,30 @@ namespace AI.Navigation.MPC
             return angle;
         }
 
-// Unguarded: the MPC solver rig reads step-0 breakdowns into its trace rows in player builds.
         public static CostBreakdown EvaluateBreakdown(State s, Control u, Control prevU,
             CostInput input, Config cfg, int step = 0, float stepTime = -1f)
+            => EvaluateBreakdown(s, u, prevU, in input, in cfg, step, stepTime, StageEffects.None);
+
+        public static CostBreakdown EvaluateBreakdown(State s, Control u, Control prevU,
+            in CostInput input, in Config cfg, int step, float stepTime, in StageEffects effects)
+        {
+            Compose(s, u, prevU, in input, in cfg, step, stepTime, in effects, out var breakdown);
+            return breakdown;
+        }
+
+        // The one summation: Evaluate discards the terms, so Burst inlines this and drops their stores.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        private static float Compose(State s, Control u, Control prevU, in CostInput input, in Config cfg,
+            int step, float stepTime, in StageEffects effects, out CostBreakdown terms)
         {
             var resolvedTime = stepTime < 0f ? step * cfg.dt : stepTime;
             var ctx = EvalContext.Create(s, input, cfg, step, resolvedTime);
             var profileScale = BankProfileScale(u.strafe, cfg);
 
-            // Shares Evaluate's obstacle resolution so the two can't drift.
-            ObstacleCosts(s, input, cfg, profileScale, out var collision, out var obstacle, resolvedTime);
+            ObstacleCosts(s, input, cfg, profileScale, out var collision, out var obstacle,
+                resolvedTime, effects.exemptEnemyCollision && ctx.hasEnemy);
             var hullRadius = cfg.shipRadius * profileScale + cfg.collisionSafetyMargin;
-            var wingman = WingmanCost(s, input, cfg, hullRadius, resolvedTime, ctx.enemyPos, ctx.hasEnemy);
-            var squad = Squad(s, ctx, input, cfg, step);
-
-            var breakdown = new CostBreakdown
+            terms = new CostBreakdown
             {
                 velocityTrack = VelocityTrackCost(s.vel, ctx.velocityRef, cfg.maxSpeedSq) * cfg.wVelTrack * ctx.velTrackScale,
                 facing = Aim(s, ctx, cfg),
@@ -196,52 +189,27 @@ namespace AI.Navigation.MPC
                 pos = Pos(s, ctx, cfg),
                 yawRate = YawRateCost(s.yawRate, cfg.maxYawRateSq) * cfg.wYawRate,
                 obstacle = obstacle,
-                wingman = wingman,
-                squad = squad,
+                wingman = WingmanCost(s, input, cfg, hullRadius, resolvedTime, ctx.enemyPos, ctx.hasEnemy),
+                squad = Squad(s, ctx, input, cfg, step, resolvedTime, effects.exposureScale,
+                    effects.primaryStress, effects.primaryAmmo, effects.primaryOverheated, effects.concealed),
                 collision = collision,
-                momentum = cfg.wMomentum > 0f
-                    ? MomentumCost(s.vel, input.initialVel) * cfg.wMomentum
-                    : 0f,
+                momentum = cfg.wMomentum > 0f ? MomentumCost(s.vel, input.initialVel) * cfg.wMomentum : 0f,
                 effort = EffortCost(u) * cfg.wEffort,
-                smoothness = SmoothnessCost(u, prevU, cfg)
+                smoothness = SmoothnessCost(u, prevU, cfg),
             };
 
-            // Mirrors Cost.Evaluate: the ramp applies to state cost (facing + prior + pos + regularizers + wingman + squad); the tracker and control terms stay per-step.
-            var stateCost = breakdown.facing + breakdown.facingPrior + breakdown.yawRate + breakdown.obstacle + breakdown.wingman + breakdown.squad + breakdown.momentum + breakdown.pos;
-            var total = stateCost + breakdown.effort + breakdown.smoothness + breakdown.velocityTrack;
-
+            // State terms ride the terminal ramp; control effort and the velocity tracker (regulation, not reaching) stay per-step.
+            var stateCost = terms.facing + terms.facingPrior + (terms.obstacle + terms.yawRate + terms.momentum)
+                + terms.wingman + terms.squad + terms.pos;
+            var total = stateCost + (terms.effort + terms.smoothness + terms.velocityTrack);
             if (cfg.terminalMultiplier > 0f && cfg.horizon > 1)
             {
                 var t = step / (float)(cfg.horizon - 1);
                 total += math.pow(t, cfg.terminalCurve) * cfg.terminalMultiplier * stateCost;
             }
 
-            // Collision is a fixed penalty outside the terminal ramp.
-            breakdown.total = total + breakdown.collision;
-            return breakdown;
+            terms.total = total + collision;
+            return terms.total;
         }
-
-#if UNITY_EDITOR
-        public static CostBreakdown EvaluateTrajectoryBreakdown(State state, Control[] sequence,
-            CostInput input, Config cfg, Dynamics shp, Control lastControl)
-        {
-            var totalBreakdown = new CostBreakdown();
-            var current = state;
-            var prevU = lastControl;
-
-            var stepTime = 0f;
-            for (var i = 0; i < cfg.horizon; i++)
-            {
-                var u = sequence[i];
-                var stepDt = cfg.StepDt(i);
-                totalBreakdown.Add(EvaluateBreakdown(current, u, prevU, input, cfg, i, stepTime));
-                current = Model.Step(current, u, cfg, shp, stepDt);
-                stepTime += stepDt;
-                prevU = u;
-            }
-
-            return totalBreakdown;
-        }
-#endif
     }
 }

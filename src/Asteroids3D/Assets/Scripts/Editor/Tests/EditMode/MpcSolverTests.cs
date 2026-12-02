@@ -438,7 +438,7 @@ namespace Tests.EditMode
                 collidingCandSum += tel.collidingCandidates;
 
                 state = Model.Step(state, new Control { thrust = res.thrust, strafe = res.strafe, yawTorque = res.yawTorque },
-                    mpc.Config, dynamics, dt);
+                    dynamics, dt);
                 for (var r = 0; r < rockCount; r++)
                 {
                     var d = math.distance(state.pos, new float2(rocks[r].position.x, rocks[r].position.y));

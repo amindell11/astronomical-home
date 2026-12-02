@@ -35,7 +35,7 @@ namespace AI
                 var idx = nav.visibleCandidateIndices[i];
                 var current = initial;
                 for (var step = 0; step < horizon; step++)
-                    current = Model.Step(current, candidates[idx * horizon + step], nav.config, nav.dynamics);
+                    current = Model.Step(current, candidates[idx * horizon + step], nav.dynamics, nav.config.StepDt(step));
 
                 var world = GamePlane.PlanePointToWorld(new Vector2(current.pos.x, current.pos.y));
                 var size = HandleUtility.GetHandleSize(world) * 0.05f;
@@ -62,10 +62,7 @@ namespace AI
             for (var i = 0; i < horizon; i++)
                 seq[i] = candidates[nav.selectedCandidateIndex * horizon + i];
 
-            var input = nav.solver.BuildCostInput(nav.CostVelocityReference,
-                nav.enemyPos, nav.enemyVel, nav.enemyYaw, nav.enemyYawRate,
-                nav.projectileSpeed, nav.lastInitialState.vel, nav.sentence, nav.costAimReference);
-            return Cost.EvaluateTrajectoryBreakdown(nav.lastInitialState, seq, input, nav.config, nav.dynamics, nav.lastControl);
+            return nav.solver.Breakdown(seq, nav.solver.CandidateActions[nav.selectedCandidateIndex], horizon);
         }
 
         public override void OnInspectorGUI()
@@ -130,6 +127,7 @@ namespace AI
             DrawCostBar("Momentum", breakdown.momentum, s.wMomentum, total, new Color(0.6f, 1f, 0.6f));
             DrawCostBar("Effort", breakdown.effort, s.wEffort, total, Color.gray);
             DrawCostBar("Smoothness", breakdown.smoothness, 0f, total, Color.white);
+            DrawCostBar("Actuator Payoff", breakdown.actuatorPayoff, s.wActuatorPayoff, total, new Color(1f, 0.5f, 0f));
         }
 
         private void DrawCostBar(string label, float value, float weight, float total, Color color)

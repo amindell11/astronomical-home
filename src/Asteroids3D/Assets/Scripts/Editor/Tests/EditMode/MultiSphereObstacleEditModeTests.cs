@@ -72,7 +72,7 @@ namespace Tests.EditMode
             return new DetectedObstacle(UnityEngine.Vector3.zero, SingleR, null, l0, l1, l2, lobeCount);
         }
 
-        // Runs one solve so ConvertObstacles fires, then returns the resulting obstacle count.
+        // Loads one solve's world so ConvertObstacles fires, then returns the resulting obstacle count.
         private static int RunConvert(DetectedObstacle[] buffer, int count, bool multiSphere) =>
             RunConvert(buffer, count, multiSphere, out _);
 
@@ -82,21 +82,22 @@ namespace Tests.EditMode
             settings.samples = 1;
             settings.horizonSeconds = 0.2f;
             settings.rolloutDt = 0.1f;
+            settings.multiSphereObstacles = multiSphere;
             var dynamics = MakeDynamics();
             var cfg = settings.ToConfig();
             cfg.ApplyDynamics(in dynamics);
 
-            var seq = new Control[settings.Horizon];
             var solver = new SolverBuffers(0u);
             try
             {
-                var scan = new ObstacleScan(buffer, count);
-                var state = new State { pos = float2.zero };
-                solver.Solve(state, seq, cfg, dynamics,
-                    scan, true, multiSphere,
-                    new float2(5f, 0f),
-                    float2.zero, float2.zero, float.NaN, 0f, default, 0f, default, AimReference.None,
-                    1, 0f, 2, default);
+                var inputs = new MpcInputs
+                {
+                    velocityReference = new float2(5f, 0f),
+                    enemyYaw = float.NaN,
+                    obstacleScan = new ObstacleScan(buffer, count),
+                    enableObstacleAvoidance = true,
+                };
+                solver.Load(new State { pos = float2.zero }, in inputs, in cfg, settings);
                 firstRow = solver.Obstacles[0];
                 return solver.ObstacleCount;
             }

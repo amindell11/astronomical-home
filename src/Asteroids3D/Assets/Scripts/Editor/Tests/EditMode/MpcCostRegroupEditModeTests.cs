@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Tests.EditMode
 {
-    /// <summary>Pins the <see cref="Cost.Evaluate"/> grouping: Evaluate must equal the per-term inspector breakdown total — the two summations must not drift.</summary>
+    /// <summary>Pins the <see cref="Cost.Evaluate"/> grouping: Evaluate must equal the per-term inspector breakdown total.</summary>
     [Category("MPC")]
     public class MpcCostRegroupEditModeTests
     {
@@ -84,9 +84,8 @@ namespace Tests.EditMode
                 Assert.That(breakdown.smoothness, Is.GreaterThan(0f), "Fixture must exercise smoothness.");
                 Assert.That(breakdown.collision, Is.EqualTo(0f), "A clear hull must not pay the collision penalty.");
 
-                Assert.That(eval, Is.EqualTo(breakdown.total).Within(0.05f).Percent,
-                    "Evaluate must equal the per-term inspector breakdown total. (Tolerance absorbs " +
-                    "float32 re-association only; a dropped/mis-ramped term shifts the total far more.)");
+                Assert.That(eval, Is.EqualTo(breakdown.total),
+                    "Evaluate must equal the per-term inspector breakdown total exactly: both come from one summation.");
             });
         }
 
@@ -103,7 +102,7 @@ namespace Tests.EditMode
                 Assert.That(breakdown.collision, Is.GreaterThan(0f), "Fixture must exercise the collision penalty.");
                 Assert.That(breakdown.obstacle, Is.EqualTo(0f), "An overlapping hull pays only the penalty, never turn-away.");
 
-                Assert.That(eval, Is.EqualTo(breakdown.total).Within(0.05f).Percent,
+                Assert.That(eval, Is.EqualTo(breakdown.total),
                     "The collision branch must sum identically in Evaluate and the breakdown.");
             });
         }
