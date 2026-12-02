@@ -162,10 +162,10 @@ Shader "Astronomical/Drawn/Form"
             {
                 ShadowOutput output;
                 output.positionCS = GetShadowPositionHClip(input);
-                // Fade by the viewing camera's projection even while drawing the light's shadow map.
+                // URP's unity_WorldToCamera has positive forward depth, including during shadow rendering.
                 float3 world = TransformObjectToWorld(input.positionOS.xyz);
-                float4 view = mul(unity_WorldToCamera, float4(world, 1));
-                float clipW = mul(unity_CameraProjection, view).w;
+                float cameraDepth = mul(unity_WorldToCamera, float4(world, 1)).z;
+                float clipW = lerp(cameraDepth, 1, unity_OrthoParams.w);
                 output.sizeFade = DrawnSizeFade(clipW, _InkFadeRadius, unity_CameraProjection[1][1]);
                 return output;
             }

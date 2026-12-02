@@ -94,6 +94,64 @@ namespace Tests.EditMode.Rendering.Illustrated
                 Assert.That(form.GetFloat(property), Is.Zero, property);
         }
 
+        [TestCase(false), TestCase(true)]
+        public void ShadowCaster_FadesAtTheViewingCamerasPixelRadius(bool orthographic)
+        {
+            camera.orthographic = orthographic;
+            camera.fieldOfView = 55;
+            camera.farClipPlane = 10;
+            key.shadows = LightShadows.Hard;
+            key.shadowBias = .01f;
+            key.shadowNormalBias = 0;
+            key.transform.rotation = Quaternion.Euler(0, 15, 0);
+            subject.transform.localScale = Vector3.one * 2;
+            form.SetFloat("_CastShadowStrength", 1);
+            var caster = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            caster.transform.SetParent(root.transform, false);
+            caster.transform.localPosition = Vector3.back * .45f;
+            caster.transform.localScale = Vector3.one * .5f;
+            caster.layer = 31;
+            var renderer = caster.GetComponent<Renderer>();
+            renderer.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+            var material = new Material(form);
+            try
+            {
+                renderer.sharedMaterial = material;
+                renderer.enabled = false;
+                var clear = Read();
+                renderer.enabled = true;
+                var shadow = Read();
+                int sample = -1;
+                for (int i = 0; i < shadow.Length; i++)
+                {
+                    if (clear[i].r - shadow[i].r <= 60) continue;
+                    sample = i;
+                    break;
+                }
+                Assert.That(sample, Is.GreaterThanOrEqualTo(0), "The caster must darken the receiver.");
+                material.SetFloat("_InkFadeRadius", 1);
+                Assert.That(Read()[sample], Is.EqualTo(shadow[sample]), "A large on-screen caster keeps its shadow.");
+                float centerX = camera.WorldToScreenPoint(renderer.bounds.center).x;
+                float radius = camera.WorldToScreenPoint(renderer.bounds.center + Vector3.right * renderer.bounds.extents.x).x - centerX;
+                material.SetFloat("_InkFadeRadius", radius * 4f / 3f);
+                var partial = Read();
+                float totalShadow = 0;
+                float partialShadow = 0;
+                for (int i = 0; i < clear.Length; i++)
+                {
+                    totalShadow += clear[i].r - shadow[i].r;
+                    partialShadow += clear[i].r - partial[i].r;
+                }
+                Assert.That(partialShadow / totalShadow, Is.InRange(.1f, .9f), "The camera target sets the fade scale.");
+                material.SetFloat("_InkFadeRadius", 1000);
+                Assert.That(Read()[sample].r, Is.EqualTo(clear[sample].r).Within(2), "A faded caster loses its shadow.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(material);
+            }
+        }
+
         [Test]
         public void ForwardPass_WritesTheBitReadByDrawnContour()
         {
