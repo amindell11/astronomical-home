@@ -56,6 +56,7 @@ namespace Tests.PlayMode.AsteroidLifecycle
                     Attributes(settings, ReusedVelocity, ReusedSpin), BreakSeed);
                 Assert.That(again, Is.SameAs(rock),
                     "OnFragmentSpawned runs inside the spawn loop, so the pool must hand that component back");
+                again.Rb.angularDamping = 0f;
                 reused = again;
             };
 
