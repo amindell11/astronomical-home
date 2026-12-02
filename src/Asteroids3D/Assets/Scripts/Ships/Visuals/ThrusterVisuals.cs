@@ -56,6 +56,7 @@ namespace Ships.Visuals
         private float[] litUntil;
         private float[] litStrength;
         private float[] envelope;
+        private bool[] lit;
         private bool[] rolls;
         private Vector3[] outward;
         private float[] skin;
@@ -68,6 +69,10 @@ namespace Ships.Visuals
         private float stepClock;
         private Vector4 jetColour;
         private EngineFlame[] mainFlames;
+
+        public int RcsCount => rcsSockets.Length;
+        public Transform RcsSocket(int index) => rcsSockets[index];
+        public bool IsRcsLit(int index) => lit != null && lit[index];
 
         private void Awake()
         {
@@ -92,6 +97,7 @@ namespace Ships.Visuals
             litUntil = new float[count];
             litStrength = new float[count];
             envelope = new float[count];
+            lit = new bool[count];
             rolls = new bool[count];
             outward = new Vector3[count];
             skin = new float[count];
@@ -176,10 +182,11 @@ namespace Ships.Visuals
                     litStrength[i] = Mathf.Clamp01((demand - fireThreshold) / (1f - fireThreshold));
                 }
 
-                var lit = Time.time < litUntil[i];
-                var seconds = lit ? rcsFeel.IgniteTime : rcsFeel.CutoffTime;
-                envelope[i] = seconds <= 0f ? (lit ? 1f : 0f)
-                    : Mathf.MoveTowards(envelope[i], lit ? 1f : 0f, Time.deltaTime / seconds);
+                var active = Time.time < litUntil[i];
+                lit[i] = active;
+                var seconds = active ? rcsFeel.IgniteTime : rcsFeel.CutoffTime;
+                envelope[i] = seconds <= 0f ? (active ? 1f : 0f)
+                    : Mathf.MoveTowards(envelope[i], active ? 1f : 0f, Time.deltaTime / seconds);
                 jets[i].enabled = envelope[i] > 0f;
                 if (!jets[i].enabled) continue;
 
