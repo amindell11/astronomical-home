@@ -99,14 +99,6 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void ApplyObjective_AnchoredPolarWithoutPlanar_ArmsTheTracker()
-        {
-            nav.ApplyObjective(NavObjective.Anchored(AnchorId).Velocity(1f, 0f, 1f), default);
-            Assert.That(nav.ShouldIdle(), Is.False,
-                "An enemy-polar move channel arms the navigator even with no world reference.");
-        }
-
-        [Test]
         public void ApplyObjective_PositionOnly_ArmsTheNavigator()
         {
             nav.ApplyObjective(NavObjective.Anchored(AnchorId).Position(0f, 0f, 12f, 1f), default);
@@ -114,14 +106,6 @@ namespace Tests.EditMode
                 "A POS-only objective must solve, not reset — idleness is 'no armed sentence slot'.");
             Assert.That(float.IsNaN(nav.CostVelocityReference.x), Is.True,
                 "No move channel was authored, so the tracker must see NaN, not a commanded stop.");
-        }
-
-        [Test]
-        public void ApplyObjective_FieldOnly_ArmsTheNavigator()
-        {
-            nav.ApplyObjective(NavObjective.Anchored(AnchorId).Field(0f), default);
-            Assert.That(nav.ShouldIdle(), Is.False,
-                "An armed weight-0 FIELD is a live 'no hazard shaping' command, not idleness.");
         }
     }
 }

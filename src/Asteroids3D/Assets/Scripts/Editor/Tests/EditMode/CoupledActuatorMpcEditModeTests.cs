@@ -225,14 +225,13 @@ namespace Tests.EditMode
         {
             var sentence = new IntentSentence
             {
-                aim = new AimSlot { armed = true, referent = 0, weight = 1f },
+                aim = new AimSlot { armed = true, weight = 1f },
             };
             return new MpcInputs
             {
                 kinematics = self,
                 dt = 0.04f,
                 velocityReference = new float2(float.NaN, float.NaN),
-                facingRad = float.NaN,
                 enemyPos = new float2(enemyPos.x, enemyPos.y),
                 enemyVel = new float2(enemyVel.x, enemyVel.y),
                 enemyYaw = enemyYaw,

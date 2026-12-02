@@ -42,7 +42,6 @@ namespace Tests.EditMode
         {
             kinematics = default,                 // ship at rest at origin, yaw 0 (nose +Y)
             velocityReference = velocityReference,
-            facingRad = float.NaN,
             enemyYaw = float.NaN,                 // no enemy
             obstacleScan = default,
             enableObstacleAvoidance = false,
@@ -142,18 +141,21 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void Plan_FacingOverride_SteersYawTowardRequestedHeading()
+        public void Plan_AimSlot_SteersYawTowardTheAnchor()
         {
+            var aim = new IntentSentence { aim = new AimSlot { armed = true, weight = 1f } };
             var left = VelocityInputs(float2.zero);
-            left.facingRad = 0.5f * Mathf.PI;          // +90°
-            var right = VelocityInputs(float2.zero);
-            right.facingRad = -0.5f * Mathf.PI;        // -90°
+            left.sentence = aim;
+            left.enemyPos = new float2(-20f, 0f);    // bearing +90°
+            left.enemyYaw = 0f;
+            var right = left;
+            right.enemyPos = new float2(20f, 0f);    // bearing -90°
 
             var yawLeft = SolveTerminal(left).yaw;
             var yawRight = SolveTerminal(right).yaw;
 
             Assert.That(yawLeft, Is.GreaterThan(yawRight),
-                "Opposite facing overrides should drive planned yaw in opposite directions");
+                "Anchors on opposite sides should drive planned yaw in opposite directions");
         }
 
         private static readonly uint[] SelectionSeeds = { 1u, 2u, 3u, 4u, 5u, 6u, 7u, 8u };
@@ -165,7 +167,6 @@ namespace Tests.EditMode
             kinematics = new Kinematics(Vector2.zero, new Vector2(0f, 25f), 0f, 0f, 0f),
             dt = 0.02f,
             velocityReference = RockAheadVelocity,
-            facingRad = float.NaN,
             enemyYaw = float.NaN,
             obstacleScan = new ObstacleScan(new[] { new DetectedObstacle(new Vector3(0f, 30f, 0f), 4f, null) }, 1),
             enableObstacleAvoidance = true,
@@ -383,15 +384,10 @@ namespace Tests.EditMode
             var enemyPos = new float2(0f, 24f);
             var enemyVel = new float2(8f, 0f);
             var sentence = default(IntentSentence);
-            sentence.aim = new AimSlot { armed = true, referent = 0, weight = 1f };
-            sentence.vel = new VelSlot
-            {
-                armed = true, referent = 0, frame = ReferentFrame.Position,
-                radialSpeed = 6f, tangentialSpeed = 7f, weight = 0.8f,
-            };
+            sentence.aim = new AimSlot { armed = true, weight = 1f };
             sentence.pos = new PosSlot
             {
-                armed = true, referent = 0, frame = ReferentFrame.Position, setpoint = 16f, weight = 0.6f,
+                armed = true, frame = ReferentFrame.Position, setpoint = 16f, weight = 0.6f,
             };
 
             const int ticks = 250; // 5.0 s at 50 Hz
@@ -415,7 +411,6 @@ namespace Tests.EditMode
                         state.yawRate * Mathf.Rad2Deg, 0f),
                     dt = dt,
                     velocityReference = new float2(float.NaN, float.NaN),
-                    facingRad = float.NaN,
                     enemyPos = enemyPos,
                     enemyVel = enemyVel,
                     enemyYaw = math.atan2(-enemyVel.x, enemyVel.y),

@@ -13,7 +13,6 @@ namespace AI.Navigation.MPC
         public Kinematics kinematics;
         public float dt;               // sim seconds since the previous solve; drives the Fractional plan shift
         public float2 velocityReference;   // commanded planar velocity
-        public float facingRad;            // NaN = no facing override
         public float2 enemyPos;
         public float2 enemyVel;
         public float enemyYaw;
@@ -21,9 +20,6 @@ namespace AI.Navigation.MPC
         public Dynamics enemyDynamics;
         public float projectileSpeed;
         public IntentSentence sentence;
-        public ReferentSnapshot referent1;
-        public ReferentSnapshot referent2;
-        public ReferentSnapshot referent3;
         public AimReference aimReference;   // live only while the aim servo owns yaw
         public ObstacleScan obstacleScan;
         public SquadPlanScan squadPlans;
@@ -107,7 +103,6 @@ namespace AI.Navigation.MPC
                     inputs.velocityReference,
                     inputs.enemyPos, inputs.enemyVel, inputs.enemyYaw, inputs.enemyYawRate,
                     inputs.enemyDynamics, inputs.projectileSpeed, inputs.sentence, inputs.aimReference,
-                    inputs.referent1, inputs.referent2, inputs.referent3,
                     sampleCount, settings.noiseStd, settings.noiseKnots, lastControl,
                     settings.eliteFraction, inputs.squadPlans, inputs.hurtFraction,
                     sampleCapacity: settings.samples,
@@ -312,8 +307,7 @@ namespace AI.Navigation.MPC
 
             var costInput = solver.BuildCostInput(inputs.velocityReference,
                 inputs.enemyPos, inputs.enemyVel, inputs.enemyYaw, inputs.enemyYawRate,
-                inputs.projectileSpeed, initial.vel, inputs.sentence,
-                inputs.referent1, inputs.referent2, inputs.referent3, inputs.aimReference);
+                inputs.projectileSpeed, initial.vel, inputs.sentence, inputs.aimReference);
             costInput.actuators = inputs.actuators;
             var actState = Actuators.InitRollout(in inputs.actuators, inputs.enemyPos, inputs.enemyVel);
             var prevU = lastControl;
@@ -344,15 +338,13 @@ namespace AI.Navigation.MPC
                 enemyYaw = inputs.enemyYaw,
                 enemyYawRate = inputs.enemyYawRate,
                 sentence = inputs.sentence,
-                referent1 = inputs.referent1,
-                referent2 = inputs.referent2,
             };
             config.posWidth = Cost.EffectivePosWidth(state, in probe, in config, settings.posWidthSlope);
         }
 
         private void RefreshConfig(in MpcInputs inputs)
         {
-            config = settings.ToConfig(inputs.facingRad);
+            config = settings.ToConfig();
             config.ApplyDynamics(in dynamics);
 
             if (bestSequence.Length == config.horizon) return;

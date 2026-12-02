@@ -17,66 +17,17 @@ using Combat.Targeting;
 
 namespace Tests.EditMode
 {
-    /// <summary>Pins the anchored-intent semantics — the enemy-bound AIM+VEL degenerate sentence (doc/Glossary.md → anchored intent): the enemy-polar frame is relative to the enemy's motion, vr &gt; 0 closes along +losHat, vt &gt; 0 and positive facing offsets are CCW, references re-resolve per rollout step from the rolled ship pos, weight-0 falls back to the delegation priors, and the default (nothing-armed) sentence leaves the legacy world-frame path unchanged.</summary>
+    /// <summary>Pins the anchored-intent semantics — the anchor-bound AIM and POS sentence (doc/Glossary.md → anchored intent): positive facing offsets are CCW, references re-resolve per rollout step from the rolled ship pos, weight-0 falls back to the delegation priors, and the default (nothing-armed) sentence leaves the world-plane path unchanged.</summary>
     [Category("MPC")]
     public class MpcAnchoredIntentEditModeTests
     {
         private static Config BareConfig() => new()
         {
             dt = 0.1f, horizon = 17,
-            wFacing = 1f, facingWidth = 0.5f, facingTarget = float.NaN,
+            wFacing = 1f, facingWidth = 0.5f,
             maxSpeedSq = 100f,
             wVelTrack = 5f,
         };
-
-        private static IntentSentence Velocity(float vr, float vt, float weight = 1f) =>
-            new() { vel = new VelSlot { armed = true, radialSpeed = vr, tangentialSpeed = vt, weight = weight } };
-
-        // ---- Anchored velocity reference (closed-form) ----
-
-        [Test]
-        public void VelocityRef_PositiveRadial_ClosesAlongLos()
-        {
-            // Enemy dead ahead on +Y, stationary: losHat = (0,1), so vr > 0 must point AT the enemy.
-            var vRef = Cost.AnchoredVelocityRef(float2.zero, new float2(0f, 10f), float2.zero, radialSpeed: 3f, tangentialSpeed: 0f);
-            Assert.That(vRef.x, Is.EqualTo(0f).Within(1e-5f));
-            Assert.That(vRef.y, Is.EqualTo(3f).Within(1e-5f), "vr > 0 closes along +losHat");
-        }
-
-        [Test]
-        public void VelocityRef_PositiveTangential_OrbitsCcw()
-        {
-            // Ship due south of the enemy: a CCW orbit (viewed on the XY plane) moves +X there.
-            var vRef = Cost.AnchoredVelocityRef(float2.zero, new float2(0f, 10f), float2.zero, radialSpeed: 0f, tangentialSpeed: 4f);
-            Assert.That(vRef.x, Is.EqualTo(4f).Within(1e-5f), "vt > 0 is CCW around the enemy");
-            Assert.That(vRef.y, Is.EqualTo(0f).Within(1e-5f));
-        }
-
-        [Test]
-        public void VelocityRef_IsRelativeToEnemyMotion()
-        {
-            // Zero polar command against a moving enemy = match its velocity (an orbit is an orbit because the frame moves).
-            var vRef = Cost.AnchoredVelocityRef(float2.zero, new float2(0f, 10f), new float2(3f, -1f), radialSpeed: 0f, tangentialSpeed: 0f);
-            Assert.That(vRef.x, Is.EqualTo(3f).Within(1e-5f));
-            Assert.That(vRef.y, Is.EqualTo(-1f).Within(1e-5f));
-        }
-
-        [Test]
-        public void VelocityRef_IsDeliberatelyUnclamped()
-        {
-            // Closing on a fleeing enemy can command more than maxSpeed — best-effort tracking is the honest semantics.
-            var vRef = Cost.AnchoredVelocityRef(float2.zero, new float2(0f, 10f), new float2(0f, 10f), radialSpeed: 10f, tangentialSpeed: 0f);
-            Assert.That(math.length(vRef), Is.EqualTo(20f).Within(1e-4f));
-        }
-
-        [Test]
-        public void VelocityRef_ZeroRange_CollapsesToVelocityMatch()
-        {
-            // Polar directions are undefined at zero range: both components drop, reference = enemy velocity.
-            var vRef = Cost.AnchoredVelocityRef(new float2(5f, 5f), new float2(5f, 5f), new float2(2f, 1f), radialSpeed: 9f, tangentialSpeed: 9f);
-            Assert.That(vRef.x, Is.EqualTo(2f).Within(1e-5f));
-            Assert.That(vRef.y, Is.EqualTo(1f).Within(1e-5f));
-        }
 
         // ---- Anchored facing target ----
 
@@ -146,18 +97,12 @@ namespace Tests.EditMode
                     enemyYaw = 0f,
                     enemyStates = enemyStates,
                     enemyStateCount = 2,
-                    sentence = new IntentSentence
-                    {
-                        aim = new AimSlot { armed = true, weight = 1f },
-                        vel = new VelSlot { armed = true, radialSpeed = 3f, weight = 1f },
-                    },
+                    sentence = new IntentSentence { aim = new AimSlot { armed = true, weight = 1f } },
                 };
 
                 var step0 = Cost.EvalContext.Create(default, input, cfg, step: 0);
                 var step1 = Cost.EvalContext.Create(default, input, cfg, step: 1);
 
-                Assert.That(step0.velocityRef.y, Is.EqualTo(3f).Within(1e-5f), "step 0: enemy on +Y → close along +Y");
-                Assert.That(step1.velocityRef.x, Is.EqualTo(3f).Within(1e-5f), "step 1: enemy on +X → close along +X");
                 Assert.That(step0.facingTarget, Is.Not.EqualTo(step1.facingTarget).Within(1e-3f),
                     "the facing anchor must re-resolve against the rolled enemy, not the decision-time snapshot");
             }
@@ -174,14 +119,14 @@ namespace Tests.EditMode
             {
                 enemyPos = new float2(0f, 10f),
                 enemyYaw = 0f,
-                sentence = Velocity(vr: 3f, vt: 0f),
+                sentence = new IntentSentence { aim = new AimSlot { armed = true, weight = 1f } },
             };
             var cfg = BareConfig();
             var fromOrigin = Cost.EvalContext.Create(new State { pos = float2.zero }, input, cfg, 0);
             var fromEast = Cost.EvalContext.Create(new State { pos = new float2(10f, 10f) }, input, cfg, 0);
-            Assert.That(fromOrigin.velocityRef.y, Is.EqualTo(3f).Within(1e-5f));
-            Assert.That(fromEast.velocityRef.x, Is.EqualTo(-3f).Within(1e-5f),
-                "a candidate rolled east of the enemy closes westward — the reference follows the rolled position");
+            Assert.That(fromOrigin.facingTarget, Is.EqualTo(0f).Within(1e-5f));
+            Assert.That(fromEast.facingTarget, Is.EqualTo(0.5f * math.PI).Within(1e-5f),
+                "a candidate rolled east of the enemy faces west — the target follows the rolled position");
         }
 
         // ---- Authority weights and the delegation priors ----
@@ -196,12 +141,12 @@ namespace Tests.EditMode
                 sentence = new IntentSentence
                 {
                     aim = new AimSlot { armed = true, offsetRad = 1f, weight = 0.25f },
-                    vel = new VelSlot { armed = true, radialSpeed = 3f, weight = 0.5f },
+                    pos = new PosSlot { armed = true, setpoint = 3f, weight = 0.5f },
                 },
             };
             var ctx = Cost.EvalContext.Create(default, input, BareConfig(), 0);
             Assert.That(ctx.facingWeightScale, Is.EqualTo(0.25f));
-            Assert.That(ctx.velTrackScale, Is.EqualTo(0.5f));
+            Assert.That(ctx.posWeightScale, Is.EqualTo(0.5f));
         }
 
         [Test]
@@ -249,21 +194,20 @@ namespace Tests.EditMode
                 sentence = new IntentSentence
                 {
                     aim = new AimSlot { armed = true, weight = 1f },
-                    vel = new VelSlot { armed = true, radialSpeed = 5f, weight = 1f },
+                    pos = new PosSlot { armed = true, setpoint = 5f, weight = 1f },
                 },
             };
             var ctx = Cost.EvalContext.Create(default, input, BareConfig(), 0);
-            Assert.That(float.IsNaN(ctx.facingTarget), Is.True, "no referent → no facing target (FacingCost reads NaN as 0)");
-            Assert.That(ctx.velTrackScale, Is.EqualTo(0f), "no referent → the velocity term drops; the momentum prior carries delegation");
+            Assert.That(float.IsNaN(ctx.facingTarget), Is.True, "no anchor → no facing target (FacingCost reads NaN as 0)");
+            Assert.That(ctx.posWeightScale, Is.EqualTo(0f), "no anchor → the position term drops");
         }
 
-        // ---- Dormancy: the legacy path is bit-unchanged ----
+        // ---- Dormancy: the world-plane path is bit-unchanged ----
 
         [Test]
-        public void DefaultSentence_LeavesTheLegacyPathUntouched()
+        public void DefaultSentence_LeavesTheWorldPlanePathUntouched()
         {
             var cfg = BareConfig();
-            cfg.facingTarget = 0.7f;
             var input = new CostInput
             {
                 velocityReference = new float2(2f, -6f),
@@ -274,14 +218,13 @@ namespace Tests.EditMode
             };
             var ctx = Cost.EvalContext.Create(default, input, cfg, 0);
 
-            Assert.That(ctx.facingTarget, Is.EqualTo(0.7f),
-                "projectileSpeed alone no longer arms intercept-facing — the old silent precedence is gone; intercept aim now arrives as an AIM slot at offset 0");
+            Assert.That(float.IsNaN(ctx.facingTarget), Is.True,
+                "projectileSpeed alone does not arm intercept-facing; intercept aim arrives as an AIM slot at offset 0");
             Assert.That(ctx.facingWeightScale, Is.EqualTo(1f));
             Assert.That(ctx.velocityRef.x, Is.EqualTo(2f));
             Assert.That(ctx.velocityRef.y, Is.EqualTo(-6f));
             Assert.That(ctx.velTrackScale, Is.EqualTo(1f));
             Assert.That(ctx.posWeightScale, Is.EqualTo(0f), "POS unarmed → no position term");
-            Assert.That(ctx.fieldScale, Is.EqualTo(1f), "FIELD unarmed → the turn-away branch runs at the character ceiling");
         }
 
         // ---- Navigator seam: mapping, contradiction, collapse, arming ----
@@ -341,28 +284,12 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void AnchoredBuilder_MoveChannelsAreExclusive()
+        public void ApplyObjective_AnchoredPosition_FeedsEnemyStateWithoutAFacingChannel()
         {
-            var planarWins = (NavObjective)NavObjective.Anchored(AnchorId)
-                .Velocity(3f, 0f, 1f)
-                .Planar(new Vector2(1f, 2f));
-            Assert.That(planarWins.sentence.vel.armed, Is.False,
-                "a world reference replaces the polar channel rather than stacking with it");
-
-            var polarWins = (NavObjective)NavObjective.Anchored(AnchorId)
-                .Planar(new Vector2(1f, 2f))
-                .Velocity(3f, 0f, 1f);
-            Assert.That(polarWins.hasPlanarVelocity, Is.False);
-            Assert.That(polarWins.sentence.vel.radialSpeed, Is.EqualTo(3f));
-        }
-
-        [Test]
-        public void ApplyObjective_AnchoredVelocity_FeedsEnemyStateWithoutAFacingChannel()
-        {
-            nav.ApplyObjective(NavObjective.Anchored(AnchorId).Velocity(3f, 0f, 1f), Anchor());
+            nav.ApplyObjective(NavObjective.Anchored(AnchorId).Position(0f, 0f, 12f, 1f), Anchor());
 
             Assert.That(nav.ShouldIdle(), Is.False,
-                "an enemy-polar move channel arms the navigator on its own");
+                "a POS slot arms the navigator on its own");
             Assert.That(float.IsNaN(nav.enemyYaw), Is.False,
                 "anchored slots need the enemy in the solver even with no facing command");
         }
@@ -370,10 +297,10 @@ namespace Tests.EditMode
         [Test]
         public void ApplyObjective_Planar_ClearsEnemyStateSoTheCostModelCollapsesToPriors()
         {
-            nav.ApplyObjective(NavObjective.Anchored(AnchorId).Velocity(3f, 0f, 1f), Anchor());
+            nav.ApplyObjective(NavObjective.Anchored(AnchorId).Facing(0f, 1f), Anchor());
             nav.ApplyObjective(NavObjective.Planar(new Vector2(3f, 0f)), Anchor());
 
-            Assert.That(nav.sentence.vel.armed, Is.False,
+            Assert.That(nav.sentence.aim.armed, Is.False,
                 "an unanchored objective must not leak the prior anchored command");
             Assert.That(float.IsNaN(nav.enemyYaw), Is.True,
                 "no instance slot → no enemy state → the cost model collapses to the priors");
@@ -382,10 +309,10 @@ namespace Tests.EditMode
         [Test]
         public void ApplyObjective_Drift_ClearsTheSentence()
         {
-            nav.ApplyObjective(NavObjective.Anchored(AnchorId).Velocity(3f, 0f, 1f), Anchor());
+            nav.ApplyObjective(NavObjective.Anchored(AnchorId).Facing(0f, 1f), Anchor());
             nav.ApplyObjective(NavObjective.Drift, Anchor());
 
-            Assert.That(nav.sentence.vel.armed, Is.False, "reset must not leak a stale anchored command");
+            Assert.That(nav.sentence.aim.armed, Is.False, "reset must not leak a stale anchored command");
         }
 
         [Test]
@@ -393,7 +320,7 @@ namespace Tests.EditMode
         {
             // The objective names a ship; the pose comes from the host's per-tick resolution. Re-applying
             // an unchanged decision against a moved anchor is precisely what a held 5 Hz decision does.
-            var objective = (NavObjective)NavObjective.Anchored(AnchorId).Velocity(3f, 0f, 1f);
+            var objective = (NavObjective)NavObjective.Anchored(AnchorId).Facing(0f, 1f);
 
             nav.ApplyObjective(objective, Anchor());
             var atDecisionTime = nav.enemyPos;

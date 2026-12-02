@@ -6,9 +6,9 @@ namespace AI.Navigation.MPC
     // weaken them. Character-axis strength lives in MpcSettings, not in a decision.
     public static partial class Cost
     {
-        /// <summary>The hard collision penalty (fixed, un-ramped) and the gated turn-away cost (ramped) are mutually exclusive per step: an overlapping hull pays only the penalty, a clear hull only turn-away. The FIELD slot's authority scales only the turn-away branch — the penalty is never sentence-weakened.</summary>
+        /// <summary>The hard collision penalty (fixed, un-ramped) and the gated turn-away cost (ramped) are mutually exclusive per step: an overlapping hull pays only the penalty, a clear hull only turn-away.</summary>
         internal static void ObstacleCosts(State s, in CostInput input, in Config cfg,
-            float profileScale, float fieldScale, out float collision, out float obstacle, float stepTime = 0f,
+            float profileScale, out float collision, out float obstacle, float stepTime = 0f,
             bool exemptEnemy = false)
         {
             collision = 0f;
@@ -20,7 +20,7 @@ namespace AI.Navigation.MPC
                 collision = cfg.collisionPenalty;
             else if (cfg.wObstacle > 0f)
                 obstacle = TurnAwayCost(s.pos, s.vel, input.obstacles, input.obstacleCount,
-                    hullRadius, cfg.maxLatAccel, stepTime, exemptEnemy) * cfg.wObstacle * fieldScale;
+                    hullRadius, cfg.maxLatAccel, stepTime, exemptEnemy) * cfg.wObstacle;
         }
 
         /// <summary>Soft wingman personal-space separation and friendly firing-lane clearance at stepTime.</summary>

@@ -45,16 +45,11 @@ namespace AI.Navigation.MPC
         public float wMomentum;
 
         public float wFacing;
-        public float facingTarget;
         public float facingWidth;
         public float wFacingPrior;
 
         public float wPos;
         public float posWidth;
-
-        public float wLane;
-        public float laneRange;
-        public float laneWidth;
 
         public float wObstacle;
         public float collisionPenalty;
@@ -168,7 +163,7 @@ namespace AI.Navigation.MPC
         public NativeArray<ObstacleData> coverAsteroids;
         public int coverAsteroidCount;
 
-        /// <summary>Tracked enemy position/velocity (linear fallback when no rollout exists) — referent 0 for sentence slots.</summary>
+        /// <summary>Tracked enemy position/velocity (linear fallback when no rollout exists) — the anchor sentence slots bind.</summary>
         public float2 enemyPos;
         public float2 enemyVel;
 
@@ -189,12 +184,7 @@ namespace AI.Navigation.MPC
         /// <summary>The decision's intent sentence; default = nothing armed (legacy path, bit-unchanged).</summary>
         public IntentSentence sentence;
 
-        /// <summary>Synthetic referents 1–3 for slots binding past the enemy — the sentence's own max (AIM/POS/VEL, one distinct rock each).</summary>
-        public ReferentSnapshot referent1;
-        public ReferentSnapshot referent2;
-        public ReferentSnapshot referent3;
-
-        /// <summary>Live only while the aim servo owns yaw: the armed AIM slot then faces it instead of its referent's lead.</summary>
+        /// <summary>Live only while the aim servo owns yaw: the armed AIM slot then faces it instead of the anchor's lead.</summary>
         public AimReference aimReference;
 
         /// <summary>Flattened 1-tick-lagged predicted planar trajectories of nearby friendly squadmates (mateIndex * squadPlanHorizon + step).</summary>
@@ -259,7 +249,6 @@ namespace AI.Navigation.MPC
         public float facing;
         public float facingPrior;
         public float pos;
-        public float lane;
         public float yawRate;
         public float obstacle;
         public float wingman;
@@ -276,7 +265,6 @@ namespace AI.Navigation.MPC
             facing += other.facing;
             facingPrior += other.facingPrior;
             pos += other.pos;
-            lane += other.lane;
             yawRate += other.yawRate;
             obstacle += other.obstacle;
             wingman += other.wingman;
