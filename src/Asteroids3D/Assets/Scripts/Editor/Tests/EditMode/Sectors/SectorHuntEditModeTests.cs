@@ -94,11 +94,13 @@ namespace Tests.EditMode.Sectors
             Tick(0f);
             hunt.Hold();
             Tick(SearchSeconds * 3f);
+            Assert.AreEqual(HuntHold.Patrols, hunt.Holding);
             Assert.IsFalse(hunt.Alarmed, "A held hunt never sounds its alarm.");
             Assert.AreEqual(SearchSeconds, hunt.SearchSecondsLeft, 1e-3f, "The search clock waits full.");
             Assert.IsTrue(director.Phase.InOpeningLull, "No wave opens while the hunt is held.");
 
             hunt.Resume();
+            Assert.AreEqual(HuntHold.None, hunt.Holding);
             Tick(SearchSeconds * 3f + 1f);
             Assert.AreEqual(SearchSeconds - 1f, hunt.SearchSecondsLeft, 1e-3f, "The clock starts at the resume.");
             Tick(SearchSeconds * 4f - .1f);

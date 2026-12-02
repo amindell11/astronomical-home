@@ -148,6 +148,14 @@ namespace Tests.PlayMode.PlayerState
             yield return null;
             Assert.AreEqual("0:45", clock.text);
             Assert.AreEqual("SEARCHING", caption.text, "The hunt's search clock reads as the search.");
+            phase = new SectorPhaseProgress(-1, 1, 44.2f, false, HuntReading.Held);
+            yield return null;
+            Assert.IsFalse(clock.enabled, "A guided hold shows no search clock.");
+            Assert.AreEqual(string.Empty, caption.text, "A guided hold shows no searching label.");
+            phase = new SectorPhaseProgress(-1, 1, 44.2f, false, HuntReading.Searching);
+            yield return null;
+            Assert.IsTrue(clock.enabled);
+            Assert.AreEqual("SEARCHING", caption.text);
             phase = new SectorPhaseProgress(-1, 1, 2.1f, false, HuntReading.Spotted, .4f);
             yield return null;
             Assert.AreEqual("0:03", clock.text);

@@ -21,6 +21,9 @@ namespace Substrate.Sectors.Elements.Hunt
 
     public enum PatrolMode { Route, Chase, Search }
 
+    /// <summary>How much of an opening hunt is still held. A hold only ever lowers.</summary>
+    public enum HuntHold { None, Clock, Sight, Patrols }
+
     /// <summary>
     /// A sector's opening hunt. Patrols spawn clear of the hero and fly a looped route past the start, the
     /// sector center and back, scouts unaware so they hold fire until the alarm; in a sector laid out for the
@@ -33,8 +36,9 @@ namespace Substrate.Sectors.Elements.Hunt
     /// and hunts the hero by sight. The marker pulses while a patrol sees the hero. The sight wedge, on the
     /// minimap and in the play view, is faint on the route, red while it sees, and amber while it chases or
     /// searches blind. The wave director holds its opening lull until <see cref="Released"/> and counts
-    /// <see cref="LivePatrols"/> as enemies alive. A held hunt keeps its patrols waiting and its clock full until it
-    /// resumes, so the guided first sector can teach before anything hunts. A patrol's sight stamps the hero's
+    /// <see cref="LivePatrols"/> as enemies alive. <see cref="Holding"/> starts with the patrols waiting and only
+    /// lowers: routes with sight off, then sight on with the clock still pinned. A resume or the alarm clears it.
+    /// A patrol's sight stamps the hero's
     /// sighting. The events are plain C#, for listeners outside the sector.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1319
     /// </summary>
@@ -63,15 +67,15 @@ namespace Substrate.Sectors.Elements.Hunt
         [Tooltip("Plane distance, in units, past the cover rock's level that the first patrol's first leg crosses " +
                  "the route to the lead station, in a sector laid out for the guided opening. Raise it to cross " +
                  "nearer the station; the leg must still pass clear of the rock.")]
-        [SerializeField, Min(0f)] private float openingCrossingAhead = 6f;
+        [SerializeField, Min(0f)] private float openingCrossingAhead = 11f;
         [Tooltip("Degrees the guided opening's first patrol waits swung back toward the start from square to the " +
-                 "route, on the side away from the rock, 0 to 90. Raise it to bring the patrol into the opening " +
-                 "view sooner; its leg then climbs the route steeply and its nose stays off the start.")]
-        [SerializeField, Range(0f, 90f)] private float openingSwingDegrees = 60f;
+                 "route, on the side away from the rock, 0 to 90. Zero sweeps square across the route so frame zero " +
+                 "starts clear of the patrol; raise it to pull the patrol back toward the start.")]
+        [SerializeField, Range(0f, 90f)] private float openingSwingDegrees = 0f;
         [Tooltip("Seconds from the hunt's start until the guided opening's first patrol, at its route speed, " +
-                 "reaches the crossing; it waits route speed times this from it. At 5 it waits inside the rest " +
-                 "view and its cone meets a straight-flying player a little before the rock. Lower it to cross sooner.")]
-        [SerializeField, Min(0f)] private float openingCrossingSeconds = 5f;
+                 "reaches the crossing; it waits route speed times this from it. At 5.8 it starts off-screen to the " +
+                 "right with its cone clear of frame zero and enters view alongside the cover rock once the player thrusts. Lower it to cross sooner.")]
+        [SerializeField, Min(0f)] private float openingCrossingSeconds = 5.8f;
 
         private readonly List<Ship> products = new();
         private readonly List<Patrol> patrols = new();
@@ -98,10 +102,13 @@ namespace Substrate.Sectors.Elements.Hunt
         /// <summary>A patrol died before the alarm: sector index, patrol.</summary>
         public event Action<int, Ship> PatrolSilenced;
 
+        /// <summary>A patrol took a counted hero hit before the alarm: sector index, patrol.</summary>
+        public event Action<int, Ship> PatrolProvoked;
+
         public bool Alarmed { get; private set; }
 
-        /// <summary>True between <see cref="Hold"/> and <see cref="Resume"/>: patrols wait, nothing sees, the search clock waits full.</summary>
-        public bool Held { get; private set; }
+        /// <summary>What the guided opening is still holding. Patrols wait, then fly blind, then see, and the clock stays pinned until this is <see cref="HuntHold.None"/>.</summary>
+        public HuntHold Holding { get; private set; }
 
         /// <summary>True once <see cref="GraceSecondsLeft"/> has run out after the alarm. The first wave waits for it.</summary>
         public bool Released { get; private set; }
@@ -141,7 +148,7 @@ namespace Substrate.Sectors.Elements.Hunt
             started = false;
             hasTicked = false;
             Alarmed = false;
-            Held = false;
+            Holding = HuntHold.None;
             Released = false;
             SpottedFill = 0f;
             SearchSecondsLeft = searchSeconds;
@@ -180,11 +187,14 @@ namespace Substrate.Sectors.Elements.Hunt
         public void Hold()
         {
             if (Alarmed) throw new InvalidOperationException($"SectorHunt on '{name}' cannot hold a hunt whose alarm has sounded.");
-            Held = true;
+            Holding = HuntHold.Patrols;
             SpottedFill = 0f;
         }
 
-        public void Resume() => Held = false;
+        public void ReleasePatrols() =>
+            Holding = (HuntHold)Mathf.Min((int)Holding, (int)HuntHold.Sight);
+
+        public void Resume() => Holding = HuntHold.None;
 
         private void Update()
         {
@@ -206,7 +216,7 @@ namespace Substrate.Sectors.Elements.Hunt
             lastNow = now;
 
             DespawnDead();
-            if (Held)
+            if (Holding == HuntHold.Patrols)
             {
                 foreach (var patrol in patrols) patrol.Wait();
                 startTime = now;
@@ -253,12 +263,19 @@ namespace Substrate.Sectors.Elements.Hunt
 
             foreach (var patrol in patrols) patrol.Fly(feel, hero);
 
+            if (Holding != HuntHold.None)
+            {
+                startTime = now;
+                SearchSecondsLeft = searchSeconds;
+                return;
+            }
+
             SearchSecondsLeft = Mathf.Max(0f, searchSeconds - (now - startTime));
             if (SearchSecondsLeft <= 0f) Sound(HuntAlarmReason.SearchClock, null, now);
         }
 
         private bool Sees(Ship patrol) =>
-            !hero.Lock.IsConcealed && Sees(patrol, hero.transform.position, hero.transform);
+            Holding < HuntHold.Sight && !hero.Lock.IsConcealed && Sees(patrol, hero.transform.position, hero.transform);
 
         private bool Sees(Ship patrol, Vector3 to, Transform target)
         {
@@ -295,6 +312,7 @@ namespace Substrate.Sectors.Elements.Hunt
         private void Sound(HuntAlarmReason reason, Ship caller, float now)
         {
             Alarmed = true;
+            Holding = HuntHold.None;
             alarmAt = now;
             GraceSecondsLeft = feel.alarmGraceSeconds;
             Released = GraceSecondsLeft <= 0f;
@@ -343,10 +361,12 @@ namespace Substrate.Sectors.Elements.Hunt
                 patrol.Wedge = SpawnWedge(ship);
                 patrol.OnDamaged = hit =>
                 {
-                    if (Alarmed || Held || !hero || hit.Info.AttackerId != hero.Id) return;
+                    if (Alarmed || Holding == HuntHold.Patrols || !hero || hit.Info.AttackerId != hero.Id) return;
+                    Holding = (HuntHold)Mathf.Min((int)Holding, (int)HuntHold.Clock);
                     SpottedFill = Mathf.Min(1f, SpottedFill + feel.hitFill);
                     if (!patrol.Seeing)
                         patrol.ChaseBlind(GamePlane.WorldPointToPlane(hero.transform.position), PlanarVelocity(hero));
+                    PatrolProvoked?.Invoke(sectorIndex, patrol.Ship);
                     if (SpottedFill >= 1f) Sound(HuntAlarmReason.Patrol, patrol.Ship, lastNow);
                 };
                 ship.Damage.OnDamaged += patrol.OnDamaged;
@@ -362,7 +382,7 @@ namespace Substrate.Sectors.Elements.Hunt
             var wedgeObject = new GameObject("Patrol sight");
             wedgeObject.transform.SetParent(ship.transform, false);
             var wedge = wedgeObject.AddComponent<PatrolSightWedge>();
-            wedge.Build(feel, sightWedge);
+            wedge.Build(feel, sightWedge, asteroidMask);
             return wedge;
         }
 

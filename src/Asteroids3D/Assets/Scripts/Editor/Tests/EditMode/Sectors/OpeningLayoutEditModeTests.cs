@@ -12,7 +12,7 @@ using UnityEngine;
 
 namespace Tests.EditMode.Sectors
 {
-    /// <summary>The guided opening's geometry: the lead point straight ahead of the start, the cover rock beside the route's midpoint and kept through every clearing, and the first patrol's first leg crossing the route from the far side, waiting inside the rest view but out of sight of the start, on the shipped hunt.</summary>
+    /// <summary>The guided opening's geometry: the lead point straight ahead of the start, the cover rock beside the route's midpoint and kept through every clearing, and the first patrol's first leg crossing the route from the far side, waiting outside the rest view and out of sight of the start, on the shipped hunt.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class OpeningLayoutEditModeTests
@@ -75,7 +75,7 @@ namespace Tests.EditMode.Sectors
         }
 
         [Test]
-        public void OpeningPatrol_FirstLegCrossesTheRoute_FromTheFarSide_InTheRestView_OutOfSightOfTheStart()
+        public void OpeningPatrol_FirstLegCrossesTheRoute_FromTheFarSide_OutsideTheRestView_OutOfSightOfTheStart()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<Sector>("Assets/Prefabs/Sectors/TrialSector.prefab");
             var hunt = prefab.Spawners.OfType<SectorHunt>().Single();
@@ -104,8 +104,8 @@ namespace Tests.EditMode.Sectors
 
             var camera = AssetDatabase.LoadAssetAtPath<FlightCameraProfile>("Assets/Settings/Cameras/FlightCamera.asset");
             var fromStart = spawn - Start;
-            Assert.That(Mathf.Abs(fromStart.x), Is.LessThan(camera.zoom * 16f / 9f), "It waits inside the rest view's width.");
-            Assert.That(Mathf.Abs(fromStart.y), Is.LessThan(camera.zoom), "It waits inside the rest view's height.");
+            var outsideRest = Mathf.Abs(fromStart.x) > camera.zoom * 16f / 9f || Mathf.Abs(fromStart.y) > camera.zoom;
+            Assert.IsTrue(outsideRest, "Frame zero starts clear of the patrol so it glides in after the player thrusts.");
         }
 
         private static bool Crosses(Vector2 a, Vector2 b, Vector2 c, Vector2 d, out Vector2 at)

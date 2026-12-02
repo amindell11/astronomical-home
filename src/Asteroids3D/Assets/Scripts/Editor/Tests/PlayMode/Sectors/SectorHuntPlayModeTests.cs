@@ -117,9 +117,27 @@ namespace Tests.PlayMode.Sectors
             var worldWedge = wedge.GetComponentsInChildren<MeshRenderer>()
                 .Single(renderer => renderer.gameObject != wedge.gameObject);
             Assert.AreEqual(0, worldWedge.gameObject.layer, "The wedge also draws in the play view.");
-            Assert.AreSame(wedge.GetComponent<MeshFilter>().sharedMesh, worldWedge.GetComponent<MeshFilter>().sharedMesh,
-                "The play view draws the minimap's own wedge mesh.");
-            Assert.Less(worldWedge.sharedMaterial.GetColor("_Color").a, .1f, "On its route the play view's wedge is a faint veil.");
+            var worldMesh = worldWedge.GetComponent<MeshFilter>().sharedMesh;
+            Assert.AreNotSame(wedge.GetComponent<MeshFilter>().sharedMesh, worldMesh,
+                "The play view builds its own asteroid-clipped wedge mesh.");
+            Assert.Greater(worldMesh.vertexCount, 0, "The play view wedge has live geometry.");
+            var faintTint = worldWedge.sharedMaterial.GetColor("_Color");
+            Assert.Less(faintTint.a, .4f, "On its route the play view's wedge stays pale.");
+
+            // An asteroid directly ahead of the patrol clips the play-view sight cone along its nose ray.
+            var blocker = Track(GameObject.CreatePrimitive(PrimitiveType.Sphere));
+            blocker.layer = 8;
+            blocker.transform.position = patrol.transform.position + patrol.transform.up * 8f;
+            blocker.transform.localScale = Vector3.one * 3f;
+            Physics.SyncTransforms();
+            wedge.UpdateWorldMesh();
+            var noseReach = worldMesh.vertices
+                .Where(v => v.y > 0.5f && Mathf.Abs(v.x) < 0.35f)
+                .Max(v => v.y);
+            Assert.Less(noseReach, 10f, "An asteroid in the cone clips the play-view sight wedge behind it.");
+            Object.DestroyImmediate(blocker);
+            Physics.SyncTransforms();
+            wedge.UpdateWorldMesh();
 
             ShipTestFactory.MoveKinematicShip(hero, patrol.transform.position + GamePlane.Right * 10f);
             yield return null;
@@ -134,7 +152,7 @@ namespace Tests.PlayMode.Sectors
             Assert.IsTrue(Scout(patrol).Unaware, "A seen patrol still holds fire.");
             Assert.IsTrue(Marker(patrol).Pulsing, "The patrol's marker pulses while it sees the hero.");
             var seeingTint = worldWedge.sharedMaterial.GetColor("_Color");
-            Assert.That(seeingTint.a, Is.GreaterThan(.2f), "Seeing, the play view's wedge turns strong.");
+            Assert.That(seeingTint.a, Is.GreaterThan(faintTint.a), "Seeing, the play view's wedge turns stronger than its route veil.");
             Assert.That(seeingTint.g, Is.LessThan(.2f), "It turns red.");
 
             yield return WaitSeconds(() => hunt.Alarmed, 3f);
@@ -593,6 +611,114 @@ namespace Tests.PlayMode.Sectors
             Assert.IsTrue(Scout(patrol).Unaware, "It holds fire through the search.");
             Assert.IsFalse(hunt.Alarmed);
         }
+
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator GuidedHold_LowersThroughSightAndClock_AndTheAlarmClearsIt()
+        {
+            var provoked = new List<string>();
+            var hero = SpawnHero();
+            var hunt = NewHunt(sightRadius: 40f, searchSeconds: 30f, spotFillSeconds: 30f, spotDrainSeconds: 30f,
+                hitFill: .6f, alarmGraceSeconds: 2f, routeSpeed: 16f, coneDegrees: 360f, closeSightRadius: 0f);
+            hunt.PatrolProvoked += (_, patrol) => provoked.Add(patrol.name);
+            var sectorGO = Track(new GameObject("HuntedSector"));
+            hunt.transform.SetParent(sectorGO.transform, false);
+            var director = Child(sectorGO, "WaveDirector").AddComponent<WaveDirector>();
+            var row = HuntRow(new SectorPhase { seconds = 30f });
+            row.faction = _faction;
+            director.Configure(row.phases, openingLullSeconds: 5f, hunt: hunt,
+                faction: sectorGO.AddComponent<SectorFaction>());
+            var spine = sectorGO.AddComponent<PhaseSpineModule>();
+            spine.Bind(director, NewZone(sectorGO, "Zone"), NewZone(sectorGO, "Beacon"), hunt: hunt);
+            var sector = sectorGO.AddComponent<Sector>();
+            sector.SetManifest(null, new SectorSpawner[] { director, hunt }, new SectorModule[] { spine });
+            sector.Initialize(_unitService, _objectives, true, default, hero, row, SectorIndex);
+
+            yield return sector.Setup();
+            hunt.Hold();
+            yield return null;
+            yield return null;
+            _beats.Clear();
+            var patrol = Patrol(hunt);
+            var parked = patrol.transform.position;
+            Assert.AreEqual(HuntHold.Patrols, hunt.Holding);
+            Assert.AreEqual(30f, hunt.SearchSecondsLeft, .05f, "The clock stays full while the patrols wait.");
+            Assert.AreEqual(HuntReading.Held, Progress().Hunt, "The band shows nothing before the clock starts.");
+
+            Hit(patrol, hero);
+            yield return null;
+            Assert.IsEmpty(provoked, "A hit while the patrols wait does not count.");
+            Assert.AreEqual(HuntHold.Patrols, hunt.Holding);
+            Assert.AreEqual(0f, hunt.SpottedFill);
+            Assert.That(Vector3.Distance(patrol.transform.position, parked), Is.LessThan(.5f));
+
+            hunt.ReleasePatrols();
+            Face(patrol, GamePlane.Right);
+            MoveShip(hero, patrol.transform.position + GamePlane.Right * 12f);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(HuntHold.Sight, hunt.Holding);
+            Assert.AreEqual(0f, hunt.SpottedFill, "Released patrols fly with sight off.");
+            Assert.IsEmpty(SpottedBeats(), "Sight stays off, so the hero in the cone is not seen.");
+            Assert.AreEqual(HuntReading.Held, Progress().Hunt);
+
+            var releasedAt = patrol.transform.position;
+            yield return WaitSeconds(() => Vector3.Distance(patrol.transform.position, releasedAt) > 1f, 4f);
+            Assert.Greater(Vector3.Distance(patrol.transform.position, releasedAt), 1f,
+                $"Released patrols fly their route (velocity {patrol.Body.linearVelocity.magnitude:0.00}, steered {Pilot(patrol).Steered}).");
+            Assert.AreEqual(30f, hunt.SearchSecondsLeft, .15f, "The clock stays pinned after the patrols are released.");
+
+            Hit(patrol, hero);
+            yield return null;
+            Assert.AreEqual(new[] { patrol.name }, provoked);
+            Assert.AreEqual(HuntHold.Clock, hunt.Holding, "A counted hit lets the patrol see and keeps the clock held.");
+            Assert.GreaterOrEqual(hunt.SpottedFill, .6f);
+            yield return null;
+            Assert.IsNotEmpty(SpottedBeats(), "The shot patrol can see the hero and chase.");
+            Assert.IsFalse(hunt.Alarmed);
+
+            Hit(patrol, hero);
+            yield return null;
+            Assert.IsTrue(hunt.Alarmed);
+            Assert.AreEqual(HuntHold.None, hunt.Holding, "The alarm clears whatever hold is left.");
+            Assert.AreEqual(2, provoked.Count, "Both counted hits provoke; the alarm itself adds none.");
+            Hit(patrol, hero);
+            yield return null;
+            Assert.AreEqual(2, provoked.Count, "A hit after the alarm does not provoke.");
+
+            yield return sector.Teardown();
+        }
+
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator ReleasedHold_ResumesTheClockFromFull()
+        {
+            var hero = SpawnHero();
+            var hunt = NewHunt(sightRadius: 20f, searchSeconds: 30f, routeSpeed: 0f);
+            hunt.enabled = false;
+            yield return Build(hunt, hero);
+            hunt.Tick(5f);
+            hunt.Hold();
+            hunt.Tick(80f);
+            Assert.AreEqual(HuntHold.Patrols, hunt.Holding);
+            Assert.AreEqual(30f, hunt.SearchSecondsLeft, 1e-3f);
+
+            hunt.ReleasePatrols();
+            hunt.Tick(200f);
+            Assert.AreEqual(HuntHold.Sight, hunt.Holding);
+            Assert.AreEqual(30f, hunt.SearchSecondsLeft, 1e-3f, "Sight off still pins the clock.");
+
+            hunt.Resume();
+            hunt.Tick(201f);
+            Assert.AreEqual(HuntHold.None, hunt.Holding);
+            Assert.AreEqual(29f, hunt.SearchSecondsLeft, 1e-3f, "The clock starts full on the tick it resumes.");
+        }
+
+        private static void Hit(Ship patrol, Ship hero) =>
+            patrol.Damage.TakeDamage(new DamageInfo(1f, DamageKind.Laser, hero.Id, 0f, Vector3.zero,
+                patrol.transform.position));
+
+        private IEnumerable<string> SpottedBeats() => _beats.Where(beat => beat.StartsWith("spotted"));
 
         private Ship SpawnHero()
         {

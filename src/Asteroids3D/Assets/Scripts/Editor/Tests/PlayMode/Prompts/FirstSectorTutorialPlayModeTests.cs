@@ -100,7 +100,7 @@ namespace Tests.PlayMode.Prompts
                 tutorial.Tick();
                 yield return null;
             }
-            Assert.IsTrue(hunt.Held, "aiming is no movement, so the hunt stays held");
+            Assert.AreEqual(HuntHold.Patrols, hunt.Holding, "aiming is no movement, so the hunt stays held");
             Assert.AreEqual(SearchSeconds, hunt.SearchSecondsLeft, 1e-3f, "the search clock waits full");
 
             input.Press(keyboard.wKey);
@@ -108,7 +108,7 @@ namespace Tests.PlayMode.Prompts
             yield return AsyncAssert.WaitUntil(() => Step(tutorial, () => Keys().Contains("SPACE")), Timeout,
                 "using every movement key brings up the weapon and keystone lines");
             CollectionAssert.DoesNotContain(Keys(), "W/S", "the movement lines have gone");
-            Assert.IsFalse(hunt.Held, "the first thrust resumes the hunt");
+            Assert.AreEqual(HuntHold.None, hunt.Holding, "the first thrust resumes the hunt");
 
             input.Release(keyboard.wKey);
             input.Release(keyboard.dKey);
@@ -188,7 +188,7 @@ namespace Tests.PlayMode.Prompts
             yield return AsyncAssert.WaitUntil(() => Step(tutorial, () => Cards().Length == 0), Timeout,
                 "the first strafe resumes the hunt and clears the goal card");
             input.Release(keyboard.dKey);
-            Assert.IsFalse(hunt.Held);
+            Assert.AreEqual(HuntHold.None, hunt.Holding);
             for (var i = 0; i < 5; i++)
             {
                 tutorial.Tick();

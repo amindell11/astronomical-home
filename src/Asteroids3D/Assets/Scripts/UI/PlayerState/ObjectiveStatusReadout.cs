@@ -250,7 +250,7 @@ namespace UI.PlayerState
         private void ApplyPhase(SectorPhaseProgress phase, string instruction, InteractionPrompt? prompt)
         {
             display.anchoredPosition = new Vector2(0f, -20f);
-            clock.enabled = !phase.ExtractionOpen;
+            clock.enabled = !phase.ExtractionOpen && phase.Hunt != HuntReading.Held;
             label.enabled = phase.ExtractionOpen;
             label.font = labelFont;
             label.fontSize = 10;
@@ -271,6 +271,7 @@ namespace UI.PlayerState
                     HuntReading.Searching => "SEARCHING",
                     HuntReading.Spotted => "SPOTTED",
                     HuntReading.Coming => "INCOMING",
+                    HuntReading.Held => string.Empty,
                     _ => string.Empty,
                 };
             }
