@@ -3,7 +3,7 @@ using System;
 namespace Ships.Presentation
 {
     /// <summary>
-    /// Physical ship impacts reported to presentation consumers (collision audio, sparks).
+    /// Ship-on-asteroid impacts reported to presentation consumers (collision audio, sparks).
     /// </summary>
     public sealed class CollisionChannel
     {

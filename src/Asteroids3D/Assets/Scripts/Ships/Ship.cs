@@ -357,13 +357,8 @@ namespace Ships
                 collision.collider, collision.rigidbody, contact.point, closing, relative.magnitude));
 
             if (Keystone is Ships.Keystones.Kits.RamDash ram && ram.RamLive) return;
-            var otherShip = global::Damage.DamageableColliders.TryGet(collision.collider, out var owner)
-                && owner is DamageController otherDamage ? otherDamage.Ship : null;
-            if (otherShip)
-            {
-                if (otherShip.Keystone is Ships.Keystones.Kits.RamDash otherRam && otherRam.RamLive) return;
-                if (GetInstanceID() > otherShip.GetInstanceID()) return;
-            }
+            if (!global::Damage.DamageableColliders.TryGet(collision.collider, out var struck)
+                || struck is not Asteroids.AsteroidDamage) return;
 
             var energy = 0.5f * collision.impulse.magnitude * relative.magnitude;
             if (energy <= 0f)

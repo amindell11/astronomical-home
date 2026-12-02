@@ -5,8 +5,8 @@ using UnityEngine;
 namespace Ships.Audio
 {
     /// <summary>
-    /// Plays energy-scaled collision one-shots when the ship bumps asteroids, stations, or other
-    /// ships. Uses square-root energy mapping so light taps through heavy slams spread evenly
+    /// Plays energy-scaled collision one-shots when the ship hits an asteroid; ship-on-ship bumps stay
+    /// silent. Uses square-root energy mapping so light taps through heavy slams spread evenly
     /// across FMOD's <c>CollisionEnergy</c> parameter sheet.
     /// </summary>
     public sealed class ShipCollisionAudio : MonoBehaviour, IShipVisual
