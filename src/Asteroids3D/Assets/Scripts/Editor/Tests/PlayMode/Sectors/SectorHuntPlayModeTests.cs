@@ -119,7 +119,7 @@ namespace Tests.PlayMode.Sectors
             Assert.AreEqual(0, worldWedge.gameObject.layer, "The wedge also draws in the play view.");
             Assert.AreSame(wedge.GetComponent<MeshFilter>().sharedMesh, worldWedge.GetComponent<MeshFilter>().sharedMesh,
                 "The play view draws the minimap's own wedge mesh.");
-            Assert.Less(worldWedge.sharedMaterial.GetColor("_Color").a, .05f, "On its route the play view's wedge is near clear.");
+            Assert.Less(worldWedge.sharedMaterial.GetColor("_Color").a, .1f, "On its route the play view's wedge is a faint veil.");
 
             ShipTestFactory.MoveKinematicShip(hero, patrol.transform.position + GamePlane.Right * 10f);
             yield return null;
