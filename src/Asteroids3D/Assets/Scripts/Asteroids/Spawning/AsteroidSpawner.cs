@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Asteroids.Fragnetics;
+using Ships;
 using Substrate.Presentation;
 using UnityEngine;
 using Utils;
@@ -85,6 +86,8 @@ namespace Asteroids.Spawning
 
         public void DespawnAll()
         {
+            // Stop settle before release so it cannot despawn a later occupant.
+            fragger.CancelPending();
             // Snapshot first: Despawn -> Registry.Unregister mutates ActiveAsteroids mid-enumeration.
             foreach (var a in new List<AsteroidController>(registry.ActiveAsteroids)) Despawn(a);
         }
@@ -104,13 +107,17 @@ namespace Asteroids.Spawning
         }
 
         /// <summary>The fragment's break seed is drawn from its parent's stream: seeds follow lineage, not break order.</summary>
-        public AsteroidController SpawnFragment(Frag frag, ref DeterministicRandom parentBreakStream)
+        public (AsteroidController rock, int epoch) SpawnFragment(Frag frag, ref DeterministicRandom parentBreakStream, Ship thrower)
         {
             var pose = new Pose(frag.Position, frag.Rotation);
             var attrs = AttributeProvider.RollForMass(frag.Mass, frag.Velocity, frag.Spin, ref parentBreakStream);
             var ast = Spawn(pose, attrs, parentBreakStream.NextUInt());
+            // OnFragmentSpawned may reuse this component before it returns.
+            var epoch = ast.SpawnEpoch;
+            if (thrower)
+                ast.Damage.ThrownBy(thrower);
             OnFragmentSpawned?.Invoke(ast);
-            return ast;
+            return (ast, epoch);
         }
 
         private AsteroidController SpawnAtPose(Pose pose)

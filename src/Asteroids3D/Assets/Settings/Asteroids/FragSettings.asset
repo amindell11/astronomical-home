@@ -24,4 +24,3 @@ MonoBehaviour:
   bulletBias: 1
   randomBias: 0.3
   massLossFactor: 0.43
-  fragmentFadeInTime: 0.1

@@ -31,9 +31,8 @@ namespace Asteroids.Fragnetics
             StartCoroutine(CreateFragmentsWithPlaceholders(ast, hit, breakSeed, asteroid.AsteroidSpawner, shrapnelThrower, onFragment));
         }
 
-        /// <summary>
-        /// spawns placeholder fragments immediately, then updates them with proper physics
-        /// </summary>
+        public void CancelPending() => StopAllCoroutines();
+
         private IEnumerator CreateFragmentsWithPlaceholders(AsteroidData ast, HitData hit, uint breakSeed, AsteroidSpawner spawn,
             [CanBeNull] Ship shrapnelThrower, [CanBeNull] Action<Frag[]> onFragment = null)
         {
@@ -41,83 +40,47 @@ namespace Asteroids.Fragnetics
             var frags = calc.GenerateFragments(ast, ref rng);
             var momentum = calc.CalculateInitialMomentum(ast, hit);
             calc.CalculatePlaceholderPhysics(ast, hit, frags, ref rng);
-            var placeholderFragments = SpawnPlaceholderFragments(ast, hit, frags, spawn, ref rng);
-            // Read now: the thrower may die before the fragment physics settles.
+            // OnFragmentSpawned can destroy the thrower before settle applies Throw.
             var shrapnel = shrapnelThrower ? shrapnelThrower.ShrapnelRocks : null;
             var away = shrapnelThrower ? GamePlane.WorldDirOnPlane(ast.Position - shrapnelThrower.transform.position) : Vector3.zero;
-            if (shrapnelThrower)
-                foreach (var fragment in placeholderFragments)
-                    fragment.Damage.ThrownBy(shrapnelThrower);
+            var placeholders = SpawnPlaceholderFragments(frags, spawn, shrapnelThrower, ref rng);
             onFragment += OnFrag;
             yield return null;
             yield return StartCoroutine(calc.CoCalculateFragmentPhysics(
                 ast,
                 hit,
                 frags,
-                momentum, 
+                momentum,
                 onFragment,
                 ref rng
             ));
-            yield break;
+
             void OnFrag(Frag[] f)
             {
                 shrapnel?.Throw(f, ast.Velocity, away);
-                UpdatePlaceholderFragments(placeholderFragments, f);
+                UpdatePlaceholderFragments(placeholders, f);
             }
         }
 
-        /// <summary>
-        /// Spawn fragments immediately with rough physics for visual continuity
-        /// </summary>
-        private AsteroidController[] SpawnPlaceholderFragments(AsteroidData ast, HitData hit, Frag[] frags, AsteroidSpawner spawn, ref DeterministicRandom rng)
+        private static (AsteroidController rock, int epoch)[] SpawnPlaceholderFragments(Frag[] frags, AsteroidSpawner spawn,
+            [CanBeNull] Ship shrapnelThrower, ref DeterministicRandom rng)
         {
-            var fragments = new AsteroidController[frags.Length];
-            calc.CalculatePlaceholderPhysics(ast, hit, frags, ref rng);
+            var fragments = new (AsteroidController rock, int epoch)[frags.Length];
             for (var i = 0; i < frags.Length; i++)
-            {
-                fragments[i] = spawn.SpawnFragment(frags[i], ref rng);
-                if (asteroidFragAsteroidFragSettings.fragmentFadeInTime > 0f)
-                    StartCoroutine(FadeInFragment(fragments[i]));
-            }
+                fragments[i] = spawn.SpawnFragment(frags[i], ref rng, shrapnelThrower);
             return fragments;
         }
 
-        /// <summary>
-        /// Update placeholder fragments with proper physics calculations
-        /// </summary>
-        private static void UpdatePlaceholderFragments(AsteroidController[] fragments, Frag[] frags)
+        private static void UpdatePlaceholderFragments((AsteroidController rock, int epoch)[] fragments, Frag[] frags)
         {
             for (var i = 0; i < fragments.Length; i++)
-                fragments[i]?.UpdateKinematics(frags[i].Velocity, frags[i].Spin);
-            
-        }
-
-        /// <summary>
-        /// Fade in a fragment over time for smoother visual transition
-        /// </summary>
-        private IEnumerator FadeInFragment(AsteroidController fragment)
-        {
-            if (!fragment || asteroidFragAsteroidFragSettings.fragmentFadeInTime <= 0f) yield break;
-
-            var re = fragment.Renderer;
-            if (!re) yield break;
-
-            var material = re.material;
-            var originalColor = material.color;
-            var transparentColor = new Color(originalColor.r, originalColor.g, originalColor.b, 0f);
-        
-            material.color = transparentColor;
-
-            var elapsed = 0f;
-            while (elapsed < asteroidFragAsteroidFragSettings.fragmentFadeInTime)
             {
-                elapsed += Time.deltaTime;
-                var alpha = Mathf.Lerp(0f, originalColor.a, elapsed / asteroidFragAsteroidFragSettings.fragmentFadeInTime);
-                material.color = new Color(originalColor.r, originalColor.g, originalColor.b, alpha);
-                yield return null;
+                var (rock, epoch) = fragments[i];
+                // Settle applies only while this spawn still holds the component.
+                if (!rock || !rock.gameObject.activeSelf || rock.SpawnEpoch != epoch)
+                    continue;
+                rock.UpdateKinematics(frags[i].Velocity, frags[i].Spin);
             }
-
-            material.color = originalColor;
         }
     }
 }
