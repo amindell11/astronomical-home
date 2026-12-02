@@ -159,8 +159,11 @@ namespace UI.PlayerState
             breakAge += Time.deltaTime;
             fullAge += Time.deltaTime;
             if (!source.Shield.IsRegenerating && float.IsPositiveInfinity(fullAge)) recoveryAge = 0f;
-            ring.enabled = false;
-            if (enemyLock is { IsConcealed: true }) return;
+            if (enemyLock is { IsConcealed: true })
+            {
+                ring.enabled = false;
+                return;
+            }
 
             if (breakAge < 0.42f)
             {
@@ -191,6 +194,8 @@ namespace UI.PlayerState
                     Smooth((recoveryAge + fullAge) / 0.18f) * (1f - Smooth((closedAge - fullHold) / 0.38f)),
                     1f - progress, 1f - progress, highlight);
             }
+            else
+                ring.enabled = false;
         }
 
         private void Draw(float fill, float start, float alpha, float tips, float trail = 0f, float highlight = 0f)

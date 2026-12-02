@@ -6,7 +6,7 @@ using Substrate;
 
 namespace AI
 {
-    /// <summary>Scout scan envelopes in plane space: nearby-ship and asteroid-cover radius rings, the fixed worst-case obstacle query box, and a ring per detected obstacle.</summary>
+    /// <summary>Scout scan envelopes in plane space: the nearby-ship radius ring, the fixed worst-case obstacle query box, and a ring per detected obstacle.</summary>
     [InitializeOnLoad]
     internal static class ScoutGizmos
     {
@@ -15,7 +15,6 @@ namespace AI
                 "scan-envelope rings, query box + detected-obstacle rings", "Steering");
 
         private static readonly Color NearbyShips = new(1f, 1f, 0f, 0.2f);
-        private static readonly Color AsteroidCover = new(0f, 1f, 1f, 0.2f);
         private static readonly Color QueryBox = new(1f, 0.75f, 0f, 0.15f);
         private static readonly Vector3 PlaneNormal = GamePlane.Rotation * Vector3.forward;
 
@@ -27,7 +26,6 @@ namespace AI
 
             var pos = GamePlane.WorldPointToPlane(scout.transform.position);
             Ring(pos, scout.nearbyShipRadius, NearbyShips);
-            Ring(pos, scout.asteroidCoverRadius, AsteroidCover);
             DrawObstacles(scout.obstacleScanner, pos);
         }
 

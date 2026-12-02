@@ -1,14 +1,17 @@
 #if UNITY_EDITOR
 using AI.Navigation.MPC;
+using Movement;
 using NUnit.Framework;
 using Unity.Collections;
 using Unity.Jobs;
+using Unity.Mathematics;
+using UnityEngine;
 
 namespace Tests.EditMode
 {
     /// <summary>
     /// Sampler-level tests for the knot-interpolated (time-correlated) exploration noise
-    /// in <see cref="GenerateCandidatesJob"/>. i.i.d. per-step Gaussian noise almost never
+    /// in <see cref="SolveCandidatesJob"/>. i.i.d. per-step Gaussian noise almost never
     /// holds one control sign long enough to express a sustained maneuver; knot-based noise
     /// must, by construction. These drive the job directly with a fixed seed — no ship,
     /// solver, or assets.
@@ -29,16 +32,23 @@ namespace Tests.EditMode
         {
             var warmStart = new NativeArray<Control>(Horizon, Allocator.TempJob);
             var candidates = new NativeArray<Control>(Samples * Horizon, Allocator.TempJob);
+            var costs = new NativeArray<float>(Samples, Allocator.TempJob);
+            var actions = new NativeArray<CandidateAction>(Samples, Allocator.TempJob);
             try
             {
-                new GenerateCandidatesJob
+                new SolveCandidatesJob
                 {
                     warmStart = warmStart,
                     candidates = candidates,
-                    horizon = Horizon,
+                    costs = costs,
+                    candidateActions = actions,
+                    costInput = QuietCost,
+                    cfg = new Config { horizon = Horizon, dt = 0.1f },
+                    dynamics = Dynamics.Default,
                     noiseStd = NoiseStd,
                     noiseKnots = NoiseKnots,
                     rngSeed = Seed,
+                    sampleCount = Samples,
                 }.Schedule(Samples, 1).Complete();
 
                 assert(candidates);
@@ -47,7 +57,31 @@ namespace Tests.EditMode
             {
                 warmStart.Dispose();
                 candidates.Dispose();
+                costs.Dispose();
+                actions.Dispose();
             }
+        }
+
+        private static CostInput QuietCost;
+
+        [OneTimeSetUp]
+        public void AllocateQuietCost() => QuietCost = new CostInput
+        {
+            enemyYaw = float.NaN,
+            velocityReference = new float2(float.NaN, float.NaN),
+            obstacles = new NativeArray<ObstacleData>(0, Allocator.Persistent),
+            coverAsteroids = new NativeArray<ObstacleData>(0, Allocator.Persistent),
+            enemyStates = new NativeArray<State>(0, Allocator.Persistent),
+            squadPlans = new NativeArray<float2>(0, Allocator.Persistent),
+        };
+
+        [OneTimeTearDown]
+        public void DisposeQuietCost()
+        {
+            QuietCost.obstacles.Dispose();
+            QuietCost.coverAsteroids.Dispose();
+            QuietCost.enemyStates.Dispose();
+            QuietCost.squadPlans.Dispose();
         }
 
         private static int LongestSameSignRun(NativeArray<Control> candidates, int candidate, int channel)
@@ -127,6 +161,87 @@ namespace Tests.EditMode
                     Assert.That(candidates[j].yawTorque, Is.Zero);
                 }
             });
+        }
+
+        [Test]
+        public void StretchedHorizon_AndTurnAndBurnProposal_WorkAsDesigned()
+        {
+            var settings = ScriptableObject.CreateInstance<MpcSettings>();
+            settings.horizonSeconds = 1.7f;
+            settings.rolloutDt = 0.1f;
+            settings.horizonStretch = 2f;
+            var cfg = settings.ToConfig();
+            var dynamics = new Dynamics(
+                mass: 215f, forwardAcc: 8100f, reverseAcc: 1800f, maxStrafeAcc: 4800f, minStrafeAcc: 3900f,
+                maxSpeed: 21f, maxYawRate: 140f * Mathf.Deg2Rad, yawTorque: 18000f, angularDrag: 3f, linearDrag: 0.3f,
+                yawInertia: 215f, shipRadius: 1.5f);
+
+            var totalTime = 0f;
+            for (var i = 0; i < cfg.horizon; i++)
+                totalTime += cfg.StepDt(i);
+            Assert.Greater(totalTime, 2.5f, "Stretched 17-step horizon must exceed 2.5 s lookahead");
+            Assert.AreEqual(0.1f, cfg.StepDt(0), 1e-4f);
+            Assert.AreEqual(0.2f, cfg.StepDt(cfg.horizon - 1), 1e-4f);
+
+            var warmStart = new NativeArray<Control>(cfg.horizon, Allocator.TempJob);
+            var candidates = new NativeArray<Control>(12 * cfg.horizon, Allocator.TempJob);
+            var costs = new NativeArray<float>(12, Allocator.TempJob);
+            var actions = new NativeArray<CandidateAction>(12, Allocator.TempJob);
+            try
+            {
+                new SolveCandidatesJob
+                {
+                    warmStart = warmStart,
+                    candidates = candidates,
+                    costs = costs,
+                    candidateActions = actions,
+                    costInput = QuietCost,
+                    initialState = new State { yaw = 0f },
+                    cfg = cfg,
+                    dynamics = dynamics,
+                    noiseStd = 0.75f,
+                    noiseKnots = 5,
+                    rngSeed = 1u,
+                    sampleCount = 12,
+                    useProposals = true,
+                    proposalYaw = math.PI,
+                }.Schedule(12, 1).Complete();
+
+                // Candidate 1 starts turning immediately (torque sized for inertia + dt) and burns forward once aligned.
+                var firstStep = candidates[1 * cfg.horizon];
+                var lateStep = candidates[1 * cfg.horizon + cfg.horizon - 1];
+                Assert.Greater(math.abs(firstStep.yawTorque), 0.3f, "Turn-and-burn proposal must apply strong initial yaw");
+                Assert.Greater(lateStep.thrust, 0.9f, "Turn-and-burn proposal must burn main thrust once turned");
+
+                // With NaN proposalYaw, candidate 1 must NOT duplicate candidate 4 (right dodge).
+                new SolveCandidatesJob
+                {
+                    warmStart = warmStart,
+                    candidates = candidates,
+                    costs = costs,
+                    candidateActions = actions,
+                    costInput = QuietCost,
+                    initialState = new State { yaw = 0f },
+                    cfg = cfg,
+                    dynamics = dynamics,
+                    noiseStd = 0.75f,
+                    noiseKnots = 5,
+                    rngSeed = 1u,
+                    sampleCount = 12,
+                    useProposals = true,
+                    proposalYaw = float.NaN,
+                }.Schedule(12, 1).Complete();
+                Assert.AreNotEqual(candidates[4 * cfg.horizon].strafe, candidates[1 * cfg.horizon].strafe,
+                    "NaN proposalYaw must not duplicate candidate 4");
+            }
+            finally
+            {
+                warmStart.Dispose();
+                candidates.Dispose();
+                costs.Dispose();
+                actions.Dispose();
+                UnityEngine.Object.DestroyImmediate(settings);
+            }
         }
     }
 }

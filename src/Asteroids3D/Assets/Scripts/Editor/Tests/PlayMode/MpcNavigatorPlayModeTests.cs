@@ -1,6 +1,9 @@
 using System.Collections;
 using AI;
-using AI.Navigation.MPC;
+using AI.Context;
+using AI.Strategy;
+using Movement;
+using Ships.Registry;
 using NUnit.Framework;
 using Ships;
 using Tests.Common;
@@ -77,11 +80,17 @@ public class MpcNavigatorPlayModeTests : PlayModeWorldFixture
 
     [UnityTest]
     [Category("Smoke")]
-    public IEnumerator MpcYawOnly_ShipRotatesToFacingOverride()
+    public IEnumerator AimSlot_ShipRotatesToFaceTheAnchor()
     {
-        // A zero reference is a valid "stop", keeping the MPC running while only the facing override acts.
-        mpc.SetVelocityReference(Vector2.zero);
-        mpc.SetFacingOverride(90f * Mathf.Deg2Rad);
+        // A zero reference is a valid "stop", keeping the MPC running while only the AIM slot turns the ship.
+        // The anchor sits at plane (−20, 0): heading 90° in the MPC convention (fwd = (−sin, cos)).
+        // The Gunner stays unaimed, so the MPC's facing term owns yaw rather than the noisy perceived aim.
+        var anchor = new EnemyTarget
+        {
+            kinematics = new Kinematics(new Vector2(-20f, 0f), Vector2.zero, 0f, 0f, 0f),
+            id = new ShipId(1),
+        };
+        mpc.ApplyObjective(NavObjective.Anchored(anchor.id).Planar(Vector2.zero).Facing(0f, 1f), anchor);
 
         yield return AsyncAssert.WaitUntilThen(
             () => TestUtilities.AngleDeltaToTarget(ship.transform, 90f) < 5f,

@@ -1,4 +1,5 @@
 using AI;
+using AI.Context;
 using Combat.Projectiles;
 using Combat.Weapons;
 using Movement;
@@ -78,7 +79,7 @@ namespace Tests.EditMode
                 gunner.Initialize(
                     new GunnerTriggerStreamEditModeTests.PrimarySlotContext { sight = new Gunsight(weapon, Pose) },
                     recorder, Pose, TestAimSettings.Perfect, new SeedScope(1), Shooter, registry);
-                gunner.Aim(AimPlane, Vector2.zero);
+                gunner.Aim(new EnemyTarget { kinematics = new Kinematics(AimPlane, Vector2.zero, 0f, 0f, 0f) });
 
                 gunner.Fire(engagePrimary: true, engageSecondary: false);
 

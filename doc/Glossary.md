@@ -59,7 +59,7 @@ whole-file sweeps belong in dedicated hygiene PRs.
 | Word | Live senses | Rule |
 |---|---|---|
 | **gate** | merge gate · cost gate (fix-ladder rung 3) · go/no-go gate · anti-churn gate · scoping gate · owner's gate (a ship art stage approval) · "gated off" code conditionals | Always qualified. Bare "the gate" is legal only in pool-merge context (= merge gate), and never in a title. |
-| **lane** | boot lane · remote lane (the second Unity box, `remote_lane.sh`) · harness lane · watch/capture lane · audit lane · access-queue lane · firing lane (lane clearing; a situation's allies in lane) · decision lane (nav, fire, keystone, jump and recall, the lanes a `BrainDecision` carries) · LANE slot (the MPC sentence term, always caps) | Always qualified. |
+| **lane** | boot lane · remote lane (the second Unity box, `remote_lane.sh`) · harness lane · watch/capture lane · audit lane · access-queue lane · firing lane (lane clearing; a situation's allies in lane) · decision lane (nav, fire, keystone, jump and recall, the lanes a `BrainDecision` carries) | Always qualified. |
 | **pool** | worktree pool · ship resource pool (`PoolDifferential`) · object pool (`SimplePool`) · Dev Pool issue labels (`mid-dev-pool`/`high-dev-pool`, ex-board columns) | Always qualified. |
 | **token** | bus/signal token · obs obstacle token (`ObstacleTokenCap`) · threat token · LLM context token | Always qualified. |
 | **term** | intent/cost term (a weighted sentence-slot cost the MPC solves — #485) · activation term (`ActivationTerm`, the AND-ed predicate atoms of sector activation rules) | Always qualified. An intent-grammar doc may read bare "term" = intent/cost term only after declaring the carve-out (Stage A brief precedent). |
@@ -467,7 +467,7 @@ Format: **term** — definition. *(authority)*
   solve than sim time has elapsed: the solver re-plans every fixed step
   (0.02 s) but consumes one rollout step (0.1 s) per solve, so the plan runs
   5× ahead of reality. Observed 2026-08-06; evidence in
-  #486 §The churn diagnosis. *(Mpc.ShiftSequenceForward)*
+  #486 §The churn diagnosis. *(Mpc.ShiftWarmStartByTime)*
 - **seed sets** — two roles, do not mix them: the `train` selector runs seed 1
   (`HarnessSeeds.TrainingRunSeed`); **1001–1020 is the sealed held-out set**,
   the default — reserved for defensible claims, and a knob change resets the
@@ -924,19 +924,14 @@ Format: **term** — definition. *(authority)*
   sidecar's `threat`/`clear` field names are context-bound and stay.
   *(Cost.ObstacleCosts, Cost.ObstacleThreat)*
 - **intent sentence** — the decision-varying slice of the MPC cost as a fixed
-  set of typed sentence slots (AIM/POS/VEL binding one referent each, LANE
-  pinned to the enemy, FIELD a class slot binding none), each with a signed
-  authority weight against its settings ceiling; the solver re-resolves every
-  armed slot against live referent state each rollout step. An armed weight-0
-  slot is a live command ("nothing matters"); an absent sentence is idleness —
-  the distinction is structural (`IsIdle` = no armed slot). Design + staging:
-  #485. *(IntentSentence, Cost.EvalContext)*
-- **LANE slot** — the sentence term over the enemy's fire-lane geometry: a
-  ray-segment down the enemy's facing, held (+) or dodged (−) by the weight's
-  sign. Referent pinned to the enemy — rocks have no facing, so a referent
-  branch would be noise (§Stage C fork 2). Always caps, always "LANE slot" or
-  "LANE term" — bare "lane" stays collision-table qualified. *(LaneSlot,
-  Cost.Lane)*
+  set of typed sentence slots (AIM and POS, both bound to the anchor), each
+  with a signed authority weight against its settings ceiling; the solver
+  re-resolves every armed slot against the predicted anchor each rollout step.
+  An armed weight-0 slot is a live command ("nothing matters"); an absent
+  sentence is idleness — the distinction is structural (`IsIdle` = no armed
+  slot). Design + staging: #485. The VEL, LANE and FIELD slots and the rock
+  referents were built for RL and retired unused (#1909).
+  *(IntentSentence, Cost.EvalContext)*
 - **error-relative POS width** — the per-solve POS saturation law:
   width = max(posWidthSlope × err₀, posWidth), with err₀ the ring error at the
   solve's initial state, frozen for that solve's rollouts. Reach and settle
@@ -951,17 +946,13 @@ Format: **term** — definition. *(authority)*
   admission rules gate new vocabulary. "Closed" means syntax never grows, only
   vocabulary. Frozen at Stage B (2026-08-13) with the normalization contract.
   *(#485 §The grammar + §Stage B freeze)*
-- **anchored intent** — the enemy-bound AIM+VEL degenerate intent sentence,
-  today's production shape: a facing offset around the enemy intercept anchor,
-  and a polar velocity in the enemy frame, each with a [0,1] weight. The MPC
-  re-resolves both against the predicted enemy every rollout step, so the
-  command never goes stale. **Sign pins:** radial > 0 closes along +losHat;
-  tangential > 0 and positive facing offsets are CCW; the polar velocity is
-  *relative to the enemy's motion*. Since Stage C3 the action-side VEL mapping
-  is the θ-head — unit direction × the character-axis `speedRef`, vector
-  magnitude = the slot weight. Authored through `NavObjective.Anchored(...)`;
-  the `IntentSentence` struct is the solver-side carrier.
-  *(AnchoredBuilder, IntentSentence, Cost.EvalContext)*
+- **anchored intent** — an intent sentence bound to the enemy anchor: a facing
+  offset around the anchor's intercept (AIM) and a point or ring around the
+  anchor (POS), each with a signed weight. The MPC re-resolves both against the
+  predicted anchor every rollout step, so the command never goes stale.
+  **Sign pins:** positive facing offsets are CCW. Authored through
+  `NavObjective.Anchored(...)`; the `IntentSentence` struct is the solver-side
+  carrier. *(AnchoredBuilder, IntentSentence, Cost.EvalContext)*
 - **delegation prior** — the low-weight, config-gated fallback that steers a
   channel when its anchored authority is 0: facing eases to the velocity-aligned
   pose (`wFacingPrior`), velocity keeps course (`wMomentum`). Weight-0 reads as
@@ -971,21 +962,10 @@ Format: **term** — definition. *(authority)*
   deliberately sit outside it (regulation semantics). *(Cost.Evaluate)*
 - **nav objective** — the decision-varying slice of the MPC cost function, and
   the only thing that crosses the seam's navigation lane: an intent sentence
-  plus the legacy world-plane move channel, and (since Stage C2) the rock-seat
-  identities behind the sentence's non-anchor referents. Two constraints are
-  structural, not conventions: referent-frame slots are reachable only through
-  `Anchored(...)`, so an anchorless one cannot be authored, and the move
-  channels (world-plane vs VEL slot) overwrite each other, so only one
-  survives. Idempotent per decision — re-applying one is safe, which is what
-  lets a 5 Hz decision be re-pushed every tick. *(NavObjective, AnchoredBuilder)*
-- **rock seat** — one of the three synthetic-referent identity carriers (sentence
-  referent 1–3) riding a nav objective beside its sentence: the sentence's own
-  max, since only AIM/POS/VEL bind one referent each. Asteroids bind by
-  component-ref + spawn-epoch — an explicitly interim identity, replaced by an
-  AsteroidId registry on its carded trigger (#423); the host re-resolves every
-  seat into a fresh snapshot each tick, and a dead seat rides to the solver
-  invalid (its slots drop to weight 0 until the next decision).
-  *(AsteroidRef, NavObjective.RockSeat, CostInput.referent1–3)*
+  plus the world-plane move channel. Sentence slots are reachable only through
+  `Anchored(...)`, so an anchorless one cannot be authored. Idempotent per
+  decision — re-applying one is safe, which is what lets a 5 Hz decision be
+  re-pushed every tick. *(NavObjective, AnchoredBuilder)*
 - **brain / decision lane** — the swappable-decision seam. A **brain** is the
   component that decides: one `Brain` subclass per policy, installed through
   `AIFlight.InstallBrain` or authored on the pilot prefab. Every shipped ship's

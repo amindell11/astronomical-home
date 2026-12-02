@@ -160,15 +160,15 @@ namespace Tests.EditMode
         public void SprintAim_RelaxesOffTheRing_AndHoldsOnRingAtCombatSpeed()
         {
             var settled = Navigator.SquadSprintAimWeight(1f, relax: 1f, ringRadius: 20f,
-                selfPos: new Vector2(0f, 20f), enemyPos: Vector2.zero, selfVel: new Vector2(0f, 8f), maxSpeed: 20f);
+                selfPos: new Vector2(0f, 20f), enemyPos: Vector2.zero);
             var offRing = Navigator.SquadSprintAimWeight(1f, relax: 1f, ringRadius: 20f,
-                selfPos: new Vector2(0f, 40f), enemyPos: Vector2.zero, selfVel: new Vector2(0f, 8f), maxSpeed: 20f);
+                selfPos: new Vector2(0f, 40f), enemyPos: Vector2.zero);
             var orbitingFast = Navigator.SquadSprintAimWeight(1f, relax: 0.75f, ringRadius: 20f,
-                selfPos: new Vector2(0f, 20f), enemyPos: Vector2.zero, selfVel: new Vector2(20f, 0f), maxSpeed: 20f);
+                selfPos: new Vector2(0f, 20f), enemyPos: Vector2.zero);
             Assert.That(settled, Is.EqualTo(1f).Within(1e-4f));
             Assert.That(offRing, Is.EqualTo(0f).Within(1e-4f));
             Assert.That(orbitingFast, Is.EqualTo(1f).Within(1e-4f),
-                "high-speed combat orbiting on the engagement ring must keep full aim authority");
+                "on the engagement ring the aim weight stays full");
         }
 
         [Test]
@@ -215,7 +215,6 @@ namespace Tests.EditMode
                 {
                     kinematics = pose,
                     dt = 0.02f,
-                    facingRad = float.NaN,
                     enemyYaw = float.NaN,
                     obstacleScan = new ObstacleScan(Array.Empty<DetectedObstacle>(), 0),
                     squadPlans = linear,

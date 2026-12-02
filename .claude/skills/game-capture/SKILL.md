@@ -281,7 +281,7 @@ everything and exits nonzero.
   than a headless run — synchronous PNG render/readback runs at wall clock, not
   the sped-up sim. Expect a recording run to occupy Unity access far longer than
   the same run headless; plan the coordinator lease accordingly.
-- **Aim visuals use the public `Gunner.AimPoint(...)` static** — the same lead the
+- **Aim visuals use the public `TargetingMath.AimPoint(...)` static** — the same lead the
   AI uses.
 - **Eyeball a mid-clip PNG (Read the file) before assembling** — compile-green
   says nothing about render output, a frame-count read-back cannot see a blank

@@ -33,7 +33,6 @@ namespace Tests.EditMode
             collisionPenalty = CollisionPenalty,
             maxBankAngleRad = MaxBankRad,
             maxLatAccel = MaxLatAccel,
-            facingTarget = float.NaN,
             // Every weight left at 0 so Evaluate's total isolates the collision term.
         };
 

@@ -2,7 +2,6 @@ using System;
 using AI;
 using AI.Context;
 using AI.Jobs;
-using AI.Navigation.Flight;
 using AI.Tactics;
 using Combat.Targeting;
 using Movement;
@@ -46,7 +45,6 @@ namespace AI.Pilots
         {
             speedFraction = 0.85f,
             jukePeriod = 1.2f,
-            orbitRadius = 16f,
             orbitDirection = 1,
             desiredRange = 10f,
         };
@@ -89,10 +87,8 @@ namespace AI.Pilots
         private Vector2? wreck;
         private Navigator navigator;
 
-        private bool UsesMpc => !navigator
-            || (navigator.ControllerOverride ?? FlightControllerPolicy.Resolve(FlightControllerMode.Mpc)) == FlightControllerMode.Mpc;
-        private bool UsesSquadDmpc => UsesMpc && navigator && navigator.mpcSettings && navigator.mpcSettings.wSquadRing > 0f;
-        private bool UsesCoupledActuators => UsesMpc && navigator && navigator.mpcSettings && navigator.mpcSettings.wActuatorPayoff > 0f;
+        private bool UsesSquadDmpc => navigator && navigator.mpcSettings && navigator.mpcSettings.wSquadRing > 0f;
+        private bool UsesCoupledActuators => navigator && navigator.mpcSettings && navigator.mpcSettings.wActuatorPayoff > 0f;
 
         private bool roaming;
         private bool roamCircling;
@@ -183,19 +179,7 @@ namespace AI.Pilots
             if (ctx?.Self == null) return null;
             if (steerPoint.HasValue) return FlyTo.Fly(ctx.Self.Kinematics.pos, steerPoint.Value, steerSpeed);
 
-            var decided = Choose(ctx);
-            return decided.HasValue ? KeystoneRule(decided.Value, ctx) : null;
-        }
-
-        /// <summary>A limping ship never uses its keystone.</summary>
-        private static BrainDecision KeystoneRule(in BrainDecision decided, AIContext ctx)
-        {
-            var use = decided.keystone;
-            if (ctx.Limping) use = KeystoneUse.Hold;
-            return use == decided.keystone
-                ? decided
-                : new BrainDecision(decided.nav, decided.engagePrimary, decided.engageSecondary, use, decided.jump,
-                    decided.recall);
+            return Choose(ctx);
         }
 
         private BrainDecision? Choose(AIContext ctx)
@@ -366,7 +350,7 @@ namespace AI.Pilots
                     || (UsesCoupledActuators && tactic is Tactic.Ambush or Tactic.MineRun));
             var flown = useSquad
                 ? new BrainDecision(
-                    NavObjective.Anchored(id).Facing(0f, 1f).Controller(FlightControllerMode.Mpc),
+                    NavObjective.Anchored(id).Facing(0f, 1f),
                     engagePrimary: true, engageSecondary: UsesCoupledActuators || laneClear)
                 : tactic switch
             {
@@ -422,12 +406,12 @@ namespace AI.Pilots
                         ? ArchetypeSteering.BorderTangentSteer(self.pos, velocity, arenaCenter, borderRadius,
                             ArchetypeSteering.BorderMargin)
                         : velocity;
-                    var steer = NavObjective.Anchored(squadAnchor).Planar(worldVelocity).Controller(nav.controller);
+                    var steer = NavObjective.Anchored(squadAnchor).Planar(worldVelocity);
                     flown = aim.armed ? steer.Facing(aim.offsetRad, aim.weight * hold) : steer;
                 }
                 else
                 {
-                    var holdNav = NavObjective.Anchored(squadAnchor).Controller(nav.controller);
+                    var holdNav = NavObjective.Anchored(squadAnchor);
                     flown = aim.armed ? holdNav.Facing(aim.offsetRad, aim.weight * hold) : holdNav;
                 }
             }

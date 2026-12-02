@@ -42,6 +42,7 @@ Shader "Hidden/UI/CanopyProjection"
 
         float2 CanopyOffset(float2 p, float strength)
         {
+            [branch] if (strength == 0.0) return 0.0;
             float radius = CanopyRadius(p);
             if (radius < .26) return 0.0;
             float2 gradient = float2(

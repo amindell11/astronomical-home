@@ -25,8 +25,6 @@ namespace AI.Context
 
         public float SecondsSinceHit { get; private set; } = float.PositiveInfinity;
 
-        internal bool Limping => Self is LimpingShip { Limping: true };
-
         /// <summary>The ship the flight bound the last decision's anchor to; null when it bound none.</summary>
         internal ShipId? Anchor { get; private set; }
         internal Ship AnchorShip { get; private set; }

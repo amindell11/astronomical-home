@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using AI;
 using AI.Scanning;
 using Combat.Projectiles;
 using Combat.Targeting;
@@ -158,7 +157,7 @@ namespace Combat.Weapons
 
         /// <summary>Where an AI gunner aims this weapon at a target: by default the intercept lead for <see cref="ProjectileSpeed"/>.</summary>
         public virtual Vector2 AimPoint(in Kinematics shooterPose, Vector2 targetPos, Vector2 targetVel) =>
-            Gunner.AimPoint(in shooterPose, targetPos, targetVel, ProjectileSpeed);
+            TargetingMath.AimPoint(in shooterPose, targetPos, targetVel, ProjectileSpeed);
 
         /// <summary>The distance an AI pilot carrying this weapon holds from its target; null leaves the pilot's own.</summary>
         public virtual float? HoldRange => null;
@@ -193,7 +192,9 @@ namespace Combat.Weapons
 
         public virtual bool CanFire()
         {
-            return conditions.All(c => c.CanFire());
+            for (var i = 0; i < conditions.Length; i++)
+                if (!conditions[i].CanFire()) return false;
+            return true;
         }
 
         protected bool TrySpendFireConditions()

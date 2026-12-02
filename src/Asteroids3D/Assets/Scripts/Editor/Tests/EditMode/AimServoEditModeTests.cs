@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using AI;
+using AI.Context;
 using AI.Navigation.Aim;
 using AI.Navigation.MPC;
 using Combat.Targeting;
@@ -161,7 +162,7 @@ namespace Tests.EditMode
 
                 var targetPos = new Vector2(12f, 9f);
                 var targetVel = new Vector2(-3f, 2f);
-                gunner.Aim(targetPos, targetVel);
+                gunner.Aim(new EnemyTarget { kinematics = new Kinematics(targetPos, targetVel, 0f, 0f, 0f) });
                 var reference = gunner.PrimaryAimReference();
                 var toIntercept = TargetingMath.PredictIntercept(in self, targetPos, targetVel,
                     weapons.ProjectileSpeed(WeaponSlot.Primary)) - self.pos;
@@ -192,13 +193,13 @@ namespace Tests.EditMode
                 var gunner = host.AddComponent<Gunner>();
                 gunner.Initialize(weapons, null, () => self, TestAimSettings.Perfect, new SeedScope(1),
                     ShipId.Invalid, new StubShipRegistry());
-                gunner.Aim(targetPos, targetVel);
+                gunner.Aim(new EnemyTarget { kinematics = new Kinematics(targetPos, targetVel, 0f, 0f, 0f) });
 
                 // Both ships coast and the shooter keeps its heading; the lead time still changes with range.
                 float BearingAt(float time)
                 {
                     var shooter = new Kinematics(self.pos + self.vel * time, self.vel, self.yaw, 0f, 0f);
-                    var toAim = Gunner.AimPoint(in shooter, targetPos + targetVel * time, targetVel,
+                    var toAim = TargetingMath.AimPoint(in shooter, targetPos + targetVel * time, targetVel,
                         weapons.ProjectileSpeed(WeaponSlot.Primary)) - shooter.pos;
                     return Mathf.Atan2(-toAim.x, toAim.y);
                 }
@@ -222,7 +223,10 @@ namespace Tests.EditMode
                 gunner.Initialize(new HitscanContext(), null,
                     () => new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f), TestAimSettings.Perfect, new SeedScope(1),
                     ShipId.Invalid, new StubShipRegistry());
-                gunner.Aim(new Vector2(0f, 10f), new Vector2(-5f, 0f));
+                gunner.Aim(new EnemyTarget
+                {
+                    kinematics = new Kinematics(new Vector2(0f, 10f), new Vector2(-5f, 0f), 0f, 0f, 0f),
+                });
 
                 var reference = gunner.PrimaryAimReference();
                 Assert.AreEqual(0f, reference.heading, 1e-6f, "hitscan aims at the present position");
@@ -238,7 +242,6 @@ namespace Tests.EditMode
         {
             private static readonly WeaponSlot[] slots = { WeaponSlot.Primary };
             public IReadOnlyList<WeaponSlot> Slots => slots;
-            public bool IsReady(WeaponSlot slot) => true;
             public float ProjectileSpeed(WeaponSlot slot) => 0f;
             public Vector2 AimPoint(WeaponSlot slot, in Kinematics shooter, Vector2 targetPos, Vector2 targetVel) => targetPos;
             public float? HoldRange(WeaponSlot slot) => null;

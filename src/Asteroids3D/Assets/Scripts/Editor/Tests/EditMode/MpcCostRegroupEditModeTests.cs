@@ -19,7 +19,7 @@ namespace Tests.EditMode
             terminalMultiplier = 10f, terminalCurve = 1f,
             wEffort = 0.05f, wSmoothnessThrust = 0.5f, wSmoothnessStrafe = 5f, wSmoothnessYaw = 0.2f,
             wMomentum = 0.3f,
-            wFacing = 1f, facingWidth = 0.5f, facingTarget = float.NaN,
+            wFacing = 1f, facingWidth = 0.5f,
             wObstacle = 5f, collisionPenalty = 10000f, collisionSafetyMargin = 0.3f,
             maxBankAngleRad = 35f * Mathf.Deg2Rad, maxSpeedSq = 900f, maxYawRateSq = 100f,
             shipRadius = 1.4f, maxLatAccel = 6f,

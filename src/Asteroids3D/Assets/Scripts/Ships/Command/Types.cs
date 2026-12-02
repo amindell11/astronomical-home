@@ -121,9 +121,6 @@ namespace Ships.Command
         /// <summary>The weapon slots this ship has equipped.</summary>
         IReadOnlyList<WeaponSlot> Slots { get; }
 
-        /// <summary>Whether the weapon in the given slot can currently fire (cooldown, heat, ammo…).</summary>
-        bool IsReady(WeaponSlot slot);
-
         /// <summary>Muzzle speed of the slot's projectile (for AI intercept lead). 0 = hitscan/no lead.</summary>
         float ProjectileSpeed(WeaponSlot slot);
 

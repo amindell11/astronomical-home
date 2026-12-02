@@ -14,7 +14,6 @@ using Utils;
 
 namespace AI
 {
-    [DefaultExecutionOrder(-50)]
     public class Gunner : MonoBehaviour
     {
         internal IWeaponContext weapons;
@@ -35,7 +34,7 @@ namespace AI
         /// <summary>The primary weapon's intercept point (world space), for diagnostics/gizmos.</summary>
         internal Vector3 Target { get; private set; }
         public bool HasTarget => hasTarget;
-        public float FireConfidence => perception?.FireConfidence ?? 1f;
+        public float FireConfidence => perception.FireConfidence;
 
         private void ClearTarget() => Target = Vector3.zero;
 
@@ -62,15 +61,13 @@ namespace AI
             targetVel = default;
             prevPrimaryHeld = false;
             prevSecondaryHeld = false;
-            perception?.Reset();
+            perception.Reset();
             ClearTarget();
         }
 
         /// <summary>Pushes each slot's raw trigger every step; pressed marks only the step held rises.</summary>
         public void Fire(bool engagePrimary, bool engageSecondary)
         {
-            if (weapons == null || actuator == null) return;
-
             var slots = weapons.Slots;
             for (var i = 0; i < slots.Count; i++)
             {
@@ -113,26 +110,13 @@ namespace AI
             actuator.Fire(slot, cmd);
         }
 
-        /// <summary>The default intercept lead from a muzzle speed; non-positive speed = hitscan, aim at the present position.</summary>
-        public static Vector2 AimPoint(in Kinematics shooterPose, Vector2 targetPos, Vector2 targetVel, float projectileSpeed) =>
-            AimPoint(in shooterPose, targetPos, targetVel, projectileSpeed, out _);
-
-        private static Vector2 AimPoint(in Kinematics shooterPose, Vector2 targetPos, Vector2 targetVel, float projectileSpeed,
-            out Vector2 aimVel)
-        {
-            if (projectileSpeed > 0f)
-                return TargetingMath.PredictIntercept(in shooterPose, targetPos, targetVel, projectileSpeed, out aimVel);
-            aimVel = targetVel;
-            return targetPos;
-        }
-
         /// <summary>Bearing to the primary weapon's aim point and its rate; none without a target.</summary>
         public AimReference PrimaryAimReference()
         {
             if (!hasTarget) return AimReference.None;
 
             var self = pose();
-            var toAim = AimPoint(in self, targetPos, targetVel, weapons.ProjectileSpeed(WeaponSlot.Primary),
+            var toAim = TargetingMath.AimPoint(in self, targetPos, targetVel, weapons.ProjectileSpeed(WeaponSlot.Primary),
                 out var aimVel) - self.pos;
             var rangeSq = toAim.sqrMagnitude;
             // On top of the aim point the bearing is undefined.
@@ -143,27 +127,16 @@ namespace AI
                 (toAim.x * relVel.y - toAim.y * relVel.x) / rangeSq);
         }
 
-        internal Vector3 AimPointFor(WeaponSlot slot)
-        {
-            if (pose == null)
-                return GamePlane.PlanePointToWorld(targetPos);
-
-            return GamePlane.PlanePointToWorld(weapons.AimPoint(slot, pose(), targetPos, targetVel));
-        }
+        internal Vector3 AimPointFor(WeaponSlot slot) =>
+            GamePlane.PlanePointToWorld(weapons.AimPoint(slot, pose(), targetPos, targetVel));
 
         /// <summary>Stores the fire lane's anchor as perceived, for per-slot firing solutions and the aim reference.</summary>
         public void Aim(in EnemyTarget anchor)
         {
-            if (pose == null) return;
-
             perception.Perceive(pose(), in anchor, Time.fixedTimeAsDouble, out targetPos, out targetVel);
             hasTarget = true;
             Target = AimPointFor(WeaponSlot.Primary);
         }
-
-        /// <summary>The AIM-referent swap's entry: a rock gets the same perception and lead as a ship.</summary>
-        public void Aim(Vector2 referentPos, Vector2 referentVel) =>
-            Aim(new EnemyTarget { kinematics = new Kinematics(referentPos, referentVel, 0f, 0f, 0f) });
 
         /// <summary>Drops the aim without dropping the weapons: the slots stay the gunner's, it just has nothing to shoot at.</summary>
         public void HoldFire()

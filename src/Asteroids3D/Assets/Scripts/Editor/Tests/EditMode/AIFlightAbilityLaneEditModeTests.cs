@@ -98,7 +98,7 @@ namespace Tests.EditMode
             new(NavObjective.Planar(Vector2.zero), keystone: Use(keystone));
 
         private static BrainDecision Anchored(bool engage = false, bool keystone = false) =>
-            new(NavObjective.Anchored(AnchorId).Velocity(1f, 0f, 1f).Facing(0f, 1f), engagePrimary: engage, keystone: Use(keystone));
+            new(NavObjective.Anchored(AnchorId).Facing(0f, 1f), engagePrimary: engage, keystone: Use(keystone));
 
         [Test]
         public void KeystoneSight_AddsAnActivation_WhenEngagedOnAnAnchor()

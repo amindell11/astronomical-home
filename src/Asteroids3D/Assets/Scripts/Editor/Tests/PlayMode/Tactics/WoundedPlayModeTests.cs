@@ -137,7 +137,7 @@ namespace Tests.PlayMode.Tactics
             var speed = shape.speedFraction * meShip.Dynamics.maxSpeed;
             Assert.AreEqual(Tactic.FallBack, brain.CurrentTactic);
             Assert.IsTrue(blocked.HasValue);
-            Assert.AreEqual(RangerBrain.HoldRangeVelocity(in self, in them, fallBackRange, speed),
+            Assert.AreEqual(ArchetypeLaws.HoldRangeVelocity(in self, in them, fallBackRange, speed),
                 blocked.Value.nav.planarVelocity);
             Assert.IsFalse(blocked.Value.engagePrimary, "an ally is in the lane");
             Assert.IsFalse(blocked.Value.engageSecondary, "an ally is in the lane");

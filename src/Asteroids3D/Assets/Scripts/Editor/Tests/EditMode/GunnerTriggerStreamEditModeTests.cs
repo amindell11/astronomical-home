@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using AI;
+using AI.Context;
 using Combat.Projectiles;
 using Combat.Weapons;
 using Movement;
@@ -33,7 +34,6 @@ namespace Tests.EditMode
             public Gunsight sight;
 
             public IReadOnlyList<WeaponSlot> Slots => slots;
-            public bool IsReady(WeaponSlot slot) => true;
             public float ProjectileSpeed(WeaponSlot slot) => 0f;
             public Vector2 AimPoint(WeaponSlot slot, in Kinematics shooter, Vector2 targetPos, Vector2 targetVel) => targetPos;
             public float? HoldRange(WeaponSlot slot) => null;
@@ -61,7 +61,7 @@ namespace Tests.EditMode
                 var gunner = host.AddComponent<Gunner>();
                 gunner.Initialize(new PrimarySlotContext { sight = new Gunsight(weapon, Pose) }, recorder, Pose,
                     TestAimSettings.Perfect, new SeedScope(1), ShipId.Invalid, new StubShipRegistry());
-                gunner.Aim(new Vector2(0f, 10f), Vector2.zero);
+                gunner.Aim(new EnemyTarget { kinematics = new Kinematics(new Vector2(0f, 10f), Vector2.zero, 0f, 0f, 0f) });
 
                 for (var i = 0; i < solution.Length; i++)
                     gunner.Fire(engagePrimary: true, engageSecondary: false);

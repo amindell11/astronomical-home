@@ -1,7 +1,6 @@
 using System;
 using Movement;
 using AI.Navigation.Aim;
-using AI.Navigation.Flight;
 using AI.Navigation.MPC;
 using AI.Scanning;
 using AI.Context;
@@ -10,7 +9,6 @@ using Ships.Registry;
 using Utils;
 using Unity.Mathematics;
 using UnityEngine;
-using UnityEngine.Serialization;
 using AI.Strategy;
 namespace AI
 {
@@ -22,7 +20,7 @@ namespace AI
     }
 #endif
 
-    /// <summary>Turns a <see cref="NavObjective"/> into per-frame movement commands: owns the control surface (velocity reference, enemy state) and routes each tick to either the <see cref="Mpc"/> solver or <see cref="DeterministicFlightController"/> per <see cref="EffectiveControllerMode"/>, seeding warm starts across handoffs. It stays the single author of the <see cref="FlightInput"/>: while <see cref="YawHandover"/> gives the aim servo yaw, <see cref="AimServo"/> replaces only the solver's yaw torque.</summary>
+    /// <summary>Turns a <see cref="NavObjective"/> into per-frame movement commands: owns the control surface (velocity reference, enemy state) and routes each tick to the <see cref="Mpc"/> solver. It stays the single author of the <see cref="FlightInput"/>: while <see cref="YawHandover"/> gives the aim servo yaw, <see cref="AimServo"/> replaces only the solver's yaw torque.</summary>
     [DefaultExecutionOrder(-60)]
     public class Navigator : MonoBehaviour
     {
@@ -30,8 +28,6 @@ namespace AI
         internal const float CollisionReplanFraction = 0.20f;
 
         protected internal Scout scout;
-        protected bool facingOverride;
-        protected float facingRadOverride;
         protected internal float2 velocityReference;
         protected bool hasVelocityReference;
         protected internal float2 enemyPos;
@@ -41,9 +37,6 @@ namespace AI
         protected internal float projectileSpeed;
         protected Dynamics enemyDynamics;
         protected internal IntentSentence sentence;
-        protected internal ReferentSnapshot referent1;
-        protected internal ReferentSnapshot referent2;
-        protected internal ReferentSnapshot referent3;
         internal AimReference costAimReference;
         private YawHandover handover;
 
@@ -55,28 +48,18 @@ namespace AI
         protected IShipStatus context;
 
         [Header("Settings")]
-        [FormerlySerializedAs("settings")]
         public MpcSettings mpcSettings;
 
         [Header("Obstacle Avoidance")]
         public bool enableObstacleAvoidance = true;
 
         internal Mpc mpc;
-        internal DeterministicFlightController deterministic;
         internal Dynamics dynamics;
         private SeedScope navScope;
-        private FlightControllerMode objectiveController = FlightControllerMode.Mpc;
-        private FlightControllerMode? lastSolvedMode;
         private bool hadShield;
-
-        /// <summary>Per-navigator override for tests; null follows <see cref="FlightControllerPolicy"/> and the objective's controller.</summary>
-        public FlightControllerMode? ControllerOverride { get; set; }
 
         /// <summary>Test seam: when set, this fixed-step index replaces the session clock for solve staggering.</summary>
         internal int? StaggerTickOverride { get; set; }
-
-        public FlightControllerMode EffectiveControllerMode =>
-            ControllerOverride ?? FlightControllerPolicy.Resolve(objectiveController);
 
         /// <summary>Ballistics never cross the decision seam: the solver leads with this muzzle speed, the aim servo with the Gunner's aim reference.</summary>
         public void Initialize(IShipStatus shipContext, Dynamics dynamics, Scout scout, SeedScope navScope,
@@ -90,7 +73,6 @@ namespace AI
             if (!mpcSettings)
                 mpcSettings = ScriptableObject.CreateInstance<MpcSettings>();
             mpc = new Mpc(mpcSettings, dynamics, navScope.Derive(MpcSamplerStream).ToUint());
-            deterministic = new DeterministicFlightController();
             handover = new YawHandover(mpcSettings);
         }
 
@@ -102,11 +84,9 @@ namespace AI
             currentCommand = default;
             LastResult = default;
             lastSolveFixedTime = double.NaN;
-            lastSolvedMode = null;
             hadShield = false;
             mpc?.Dispose();
             mpc = new Mpc(mpcSettings, dynamics, navScope.Derive(MpcSamplerStream).ToUint());
-            deterministic?.Reset();
             handover = new YawHandover(mpcSettings);
         }
 
@@ -116,14 +96,12 @@ namespace AI
         public void ExemptFromAvoidance(ShipId ship) => AvoidanceExempt = ship;
 
         /// <summary>Where the current plan ends, or null before the first plan.</summary>
-        public Vector2? PlanEnd => EffectiveControllerMode == FlightControllerMode.Deterministic
-            ? deterministic?.LastPlanEnd
-            : mpc?.PredictedStates is { Length: > 0 } plan
-                ? new Vector2(plan[^1].pos.x, plan[^1].pos.y)
-                : null;
+        public Vector2? PlanEnd => mpc?.PredictedStates is { Length: > 0 } plan
+            ? new Vector2(plan[^1].pos.x, plan[^1].pos.y)
+            : null;
 
         internal static float SquadSprintAimWeight(float aimWeight, float relax, float ringRadius,
-            Vector2 selfPos, Vector2 enemyPos, Vector2 selfVel, float maxSpeed)
+            Vector2 selfPos, Vector2 enemyPos)
         {
             var ringErr = Mathf.Abs(Vector2.Distance(selfPos, enemyPos) - ringRadius);
             var sprint = Mathf.Clamp01((ringErr - 6f) / 14f);
@@ -149,7 +127,7 @@ namespace AI
                     : mpcSettings.squadRingRadius;
                 effectiveSentence.aim.weight = SquadSprintAimWeight(effectiveSentence.aim.weight,
                     mpcSettings.squadSprintAimRelax, ringRadius, kin.pos,
-                    new Vector2(enemyPos.x, enemyPos.y), kin.vel, dynamics.maxSpeed);
+                    new Vector2(enemyPos.x, enemyPos.y));
             }
 
             handover.UpdateAuthority(effectiveSentence.aim.armed ? effectiveSentence.aim.weight : 0f);
@@ -189,7 +167,6 @@ namespace AI
                 kinematics = kin,
                 dt = sinceLastSolve,
                 velocityReference = CostVelocityReference,
-                facingRad = facingOverride ? facingRadOverride : float.NaN,
                 enemyPos = enemyPos,
                 enemyVel = enemyVel,
                 enemyYaw = enemyYaw,
@@ -197,9 +174,6 @@ namespace AI
                 projectileSpeed = projectileSpeed,
                 enemyDynamics = enemyDynamics,
                 sentence = effectiveSentence,
-                referent1 = referent1,
-                referent2 = referent2,
-                referent3 = referent3,
                 aimReference = costAimReference,
                 obstacleScan = scan,
                 squadPlans = scout ? scout.SquadPlanScan : default,
@@ -209,34 +183,7 @@ namespace AI
                 enemyAnchorId = enemyAnchorId,
             };
 
-            var mode = EffectiveControllerMode;
-            var modeChanged = lastSolvedMode.HasValue && lastSolvedMode.Value != mode;
-            if (modeChanged)
-            {
-                if (mode == FlightControllerMode.Mpc)
-                    mpc?.SeedWarmStart(currentCommand);
-                else
-                    deterministic?.Reset();
-            }
-            lastSolvedMode = mode;
-
-            if (mode == FlightControllerMode.Deterministic && deterministic != null)
-            {
-                LastResult = default;
-#if UNITY_EDITOR
-                var detSw = System.Diagnostics.Stopwatch.StartNew();
-#endif
-                using (EditorProfilingScope.Begin("Flight.Deterministic.Solve"))
-                    currentCommand = deterministic.Solve(in inputs, in dynamics, mpcSettings, in servoAim);
-#if UNITY_EDITOR
-                detSw.Stop();
-                lastSolveTimeMs = (float)detSw.Elapsed.TotalMilliseconds;
-                LogSolverPerformanceIfNeeded();
-#endif
-                return currentCommand;
-            }
-
-            var replan = ShouldReplan(in kin, scan, modeChanged, enemyAnchorId);
+            var replan = ShouldReplan(in kin, scan, enemyAnchorId);
 #if UNITY_EDITOR
             var sw = System.Diagnostics.Stopwatch.StartNew();
 #endif
@@ -268,11 +215,11 @@ namespace AI
         }
 
         // ShipId phase spreads one wave across ticks. Interval 1 solves every tick.
-        private bool ShouldReplan(in Kinematics kin, ObstacleScan scan, bool modeChanged, ShipId anchorId)
+        private bool ShouldReplan(in Kinematics kin, ObstacleScan scan, ShipId anchorId)
         {
             var interval = mpcSettings ? Mathf.Max(1, mpcSettings.solveIntervalTicks) : 1;
             if (interval <= 1) return true;
-            if (mpc == null || !mpc.HasPredictedStates || modeChanged) return true;
+            if (mpc == null || !mpc.HasPredictedStates) return true;
             if (mpc.Solver.LastCollisionFraction > CollisionReplanFraction) return true;
 
             mpc.Solver.ConvertObstacles(scan, enableObstacleAvoidance, mpcSettings.multiSphereObstacles,
@@ -322,10 +269,8 @@ namespace AI
             currentCommand.yawTorque = r.yawTorque;
         }
 
-        /// <summary>The single production entry point for driving the navigator, resetting every field each call so the result depends only on the objective, never on prior state or call order. Composes the granular Set*/Clear* seam below (which tests also drive directly). The objective names its referents by identity; <paramref name="resolvedAnchor"/> and the seat snapshots are their kinematics as the host resolved them this tick, so re-applying a held decision tracks live referents and a dead rock rides in as an invalid snapshot (its slots drop to weight 0).</summary>
-        public void ApplyObjective(in NavObjective objective, in EnemyTarget resolvedAnchor,
-            in ReferentSnapshot rockSeat1 = default, in ReferentSnapshot rockSeat2 = default,
-            in ReferentSnapshot rockSeat3 = default)
+        /// <summary>The single production entry point for driving the navigator, resetting every field each call so the result depends only on the objective, never on prior state or call order. Composes the granular Set*/Clear* seam below (which tests also drive directly). The objective names its anchor by identity; <paramref name="resolvedAnchor"/> is its kinematics as the host resolved them this tick, so re-applying a held decision tracks the live anchor.</summary>
+        public void ApplyObjective(in NavObjective objective, in EnemyTarget resolvedAnchor)
         {
             if (objective.IsIdle)
             {
@@ -340,15 +285,10 @@ namespace AI
                 hasVelocityReference = false;
                 velocityReference = default;
             }
-            ClearFacingOverride();
             sentence = objective.sentence;
-            referent1 = rockSeat1;
-            referent2 = rockSeat2;
-            referent3 = rockSeat3;
-            objectiveController = objective.controller;
 
             // The builder can only arm instance slots through an anchor, so the anchor is live whenever one is.
-            if (sentence.aim.armed || sentence.pos.armed || sentence.vel.armed)
+            if (sentence.aim.armed || sentence.pos.armed)
                 SetEnemyState(resolvedAnchor);
             else
                 ClearEnemyState();
@@ -360,11 +300,6 @@ namespace AI
             hasVelocityReference = false;
             velocityReference = default;
             sentence = default;
-            referent1 = default;
-            referent2 = default;
-            referent3 = default;
-            objectiveController = FlightControllerMode.Mpc;
-            ClearFacingOverride();
             ClearEnemyState();
         }
 
@@ -373,17 +308,6 @@ namespace AI
         {
             velocityReference = new float2(reference.x, reference.y);
             hasVelocityReference = true;
-        }
-
-        public void SetFacingOverride(float facingRad)
-        {
-            facingOverride = true;
-            facingRadOverride = facingRad;
-        }
-
-        public void ClearFacingOverride()
-        {
-            facingOverride = false;
         }
 
         // Converts the enemy snapshot to MPC inputs; the MPC yaw convention (fwd = (-sin, cos)) lives here at the boundary, not in the policy layer.
@@ -452,7 +376,7 @@ namespace AI
 
         private CostBreakdown EvaluateBreakdown(State mpcState)
         {
-            var input = solver.BuildCostInput(CostVelocityReference, enemyPos, enemyVel, enemyYaw, enemyYawRate, projectileSpeed, mpcState.vel, sentence, referent1, referent2, referent3, costAimReference);
+            var input = solver.BuildCostInput(CostVelocityReference, enemyPos, enemyVel, enemyYaw, enemyYawRate, projectileSpeed, mpcState.vel, sentence, costAimReference);
             if (costBreakdownMode == CostBreakdownMode.CurrentState)
                 return Cost.EvaluateBreakdown(mpcState, bestSequence[0], lastControl, input, config);
             return Cost.EvaluateTrajectoryBreakdown(mpcState, bestSequence, input, config, dynamics, lastControl);

@@ -54,7 +54,6 @@
     "ai": {
       "paths": [
         "src/Asteroids3D/Assets/Scripts/AI/**",
-        "src/Asteroids3D/Assets/Scripts/Editor/Tests/EditMode/TacticalObservationEditModeTests.cs*",
         "src/Asteroids3D/Assets/Scripts/Editor/Tests/PlayMode/AiCommanderDeterminismPlayModeTests.cs*",
         "src/Asteroids3D/Assets/Scripts/Editor/Tests/PlayMode/AgentDecisionSeedPlayModeTests.cs*",
         "src/Asteroids3D/Assets/Scripts/Editor/Tests/PlayMode/ScannerPlayModeTests.cs*"
