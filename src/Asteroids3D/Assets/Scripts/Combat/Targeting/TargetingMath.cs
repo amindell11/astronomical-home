@@ -43,7 +43,6 @@ namespace Combat.Targeting
             return LineOfSight.IsClear(fromPos, targetPos, ObstacleMask);
         }
 
-        /// <summary>The default intercept lead from a muzzle speed; non-positive speed = hitscan, aim at the present position.</summary>
         public static Vector2 AimPoint(in Kinematics shooterPose, Vector2 targetPos, Vector2 targetVel, float projectileSpeed) =>
             AimPoint(in shooterPose, targetPos, targetVel, projectileSpeed, out _);
 

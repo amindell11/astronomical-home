@@ -63,6 +63,7 @@ namespace AI
         public Navigator Navigator { get; private set; }
         // Held only for an armed ship, assigned when that Gunner is initialized.
         public Gunner Gunner { get; private set; }
+        private Gunner gunnerComponent;
         // Brain is optional too: the harness pilots author none and install one per episode.
         public Brain Brain { get; private set; }
 
@@ -71,6 +72,7 @@ namespace AI
             Navigator = GetComponent<Navigator>();
             Scout = GetComponent<Scout>();
             Brain = GetComponent<Brain>();
+            gunnerComponent = GetComponent<Gunner>();
         }
 
         /// <summary>Swaps the decision component, retiring whatever was installed before. The sole install path: an AddComponent that went around it would leave a ship whose decisions nothing reads.</summary>
@@ -125,7 +127,7 @@ namespace AI
             Scout.Initialize(self.Transform, self.Id, PeakDynamics(self), registry, field, control.Weapons);
             Navigator.Initialize(limpingHull, limpingHull.Dynamics, Scout, seed.Derive(NavStream),
                 control.Weapons?.ProjectileSpeed(WeaponSlot.Primary) ?? 0f);
-            Gunner = control.IsArmed ? GetComponent<Gunner>() : null;
+            Gunner = control.IsArmed ? gunnerComponent : null;
             if (Gunner)
                 Gunner.Initialize(control.Weapons, control.WeaponActuator, pose, aimSettings,
                     seed.Derive(GunnerStream), self.Id, registry);
