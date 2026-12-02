@@ -222,6 +222,75 @@ namespace Tests.PlayMode.Presentation
                 Assert.That(Off(i, originals[i]), Is.LessThan(1e-4f), "The tint clears when the effect ends.");
         }
 
+        [UnityTest]
+        public IEnumerator VisibleRecovery_DoesNotDisableTheRingToRedrawIt()
+        {
+            yield return null;
+            ship.Damage.TakeDamage(Hit(80f));
+            yield return new WaitForSeconds(0.7f);
+            Assert.That(ring.enabled, Is.False);
+            ship.Damage.Shield.Update(1f, false);
+            yield return null;
+            yield return null;
+            Assert.That(ring.enabled, Is.True, "recovery is showing before the steady frame");
+            Assert.That(ring.color.a, Is.GreaterThan(0f));
+            Assert.That(ring.fillAmount, Is.GreaterThan(0f).And.LessThan(0.3f));
+
+            var layoutDirties = 0;
+            UnityEngine.Events.UnityAction onLayout = () => layoutDirties++;
+            ring.RegisterDirtyLayoutCallback(onLayout);
+            try
+            {
+                yield return null;
+                Assert.That(layoutDirties, Is.Zero, "a visible recovery frame must not disable and re-enable the ring");
+                Assert.That(ring.enabled, Is.True);
+                Assert.That(ring.color.a, Is.GreaterThan(0f));
+                Assert.That(ring.fillAmount, Is.GreaterThan(0f).And.LessThan(0.3f));
+            }
+            finally
+            {
+                ring.UnregisterDirtyLayoutCallback(onLayout);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ConcealedAndFaded_KeepTheRingDisabled()
+        {
+            yield return null;
+            ship.Damage.TakeDamage(Hit(20f));
+            yield return null;
+            Assert.That(ring.enabled, Is.True, "the flash is visible");
+            Assert.That(ring.color.a, Is.GreaterThan(0f));
+            yield return new WaitForSeconds(0.6f);
+            Assert.That(ring.enabled, Is.False, "a faded flash leaves the ring off");
+
+            var fadedDirties = 0;
+            UnityEngine.Events.UnityAction onFaded = () => fadedDirties++;
+            ring.RegisterDirtyLayoutCallback(onFaded);
+            try
+            {
+                yield return null;
+                Assert.That(fadedDirties, Is.Zero, "a zero-alpha idle frame does not enable the ring");
+                Assert.That(ring.enabled, Is.False);
+            }
+            finally
+            {
+                ring.UnregisterDirtyLayoutCallback(onFaded);
+            }
+
+            ring.GetComponent<ShieldUI>().Bind(new ShipView(ship.transform, ship.Damage, null, ship.Lock, false));
+            ship.Damage.Shield.Update(1f, false);
+            ship.Lock.Conceal();
+            yield return null;
+            yield return null;
+            Assert.That(ring.enabled, Is.False, "concealment hides an active recovery");
+            ship.Lock.Reveal();
+            yield return null;
+            yield return null;
+            Assert.That(ring.enabled, Is.True, "revealing shows the recovery arc");
+            Assert.That(ring.color.a, Is.GreaterThan(0f));
+        }
+
         private static DamageInfo Hit(float amount, bool bypass = false) =>
             new(amount, DamageKind.Laser, ShipId.Invalid, 1f, Vector3.left, Vector3.right, bypass);
 

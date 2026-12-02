@@ -13,8 +13,16 @@ namespace UI.PlayerState
         private static readonly Color Colour = new(.72f, .48f, 1f, 1f);
 
         private readonly StringBuilder lines = new();
+        private ShownBoost[] shown = Array.Empty<ShownBoost>();
+        private int shownCount;
         private Text text;
         private IObjectiveService objectives;
+
+        private struct ShownBoost
+        {
+            public string Label;
+            public int Seconds;
+        }
 
         public static BoostReadout Create(Transform parent, Font font, Material material, CanopyProjection projection = null,
             Func<bool> isVisible = null)
@@ -49,13 +57,43 @@ namespace UI.PlayerState
         private void LateUpdate()
         {
             var boosts = objectives.Boosts;
-            text.enabled = boosts.Count > 0;
-            if (!text.enabled) return;
+            var count = boosts.Count;
+            text.enabled = count > 0;
+            if (count == 0) return;
+
+            var changed = count != shownCount;
+            if (!changed)
+            {
+                for (var i = 0; i < count; i++)
+                {
+                    var boost = boosts[i];
+                    var seconds = WholeSecondsLeft(boost.EndsAt);
+                    if (shown[i].Label != boost.Label || shown[i].Seconds != seconds)
+                    {
+                        changed = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!changed) return;
+
+            if (shown.Length < count) shown = new ShownBoost[count];
             lines.Clear();
-            foreach (var boost in boosts)
-                lines.Append(boost.Label.ToUpperInvariant()).Append("  ")
-                    .Append(Mathf.CeilToInt(Mathf.Max(0f, boost.EndsAt - Time.time))).AppendLine("s");
+            for (var i = 0; i < count; i++)
+            {
+                var boost = boosts[i];
+                var seconds = WholeSecondsLeft(boost.EndsAt);
+                shown[i].Label = boost.Label;
+                shown[i].Seconds = seconds;
+                lines.Append(boost.Label.ToUpperInvariant()).Append("  ").Append(seconds).AppendLine("s");
+            }
+
+            shownCount = count;
             text.text = lines.ToString().TrimEnd();
         }
+
+        private static int WholeSecondsLeft(float endsAt) =>
+            Mathf.CeilToInt(Mathf.Max(0f, endsAt - Time.time));
     }
 }

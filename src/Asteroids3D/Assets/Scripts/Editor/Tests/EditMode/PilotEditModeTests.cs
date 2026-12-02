@@ -18,6 +18,7 @@ using AI.Pilots;
 using AI.Strategy;
 using System.Collections.Generic;
 using Combat.Targeting;
+using Tests.Common;
 
 namespace Tests.EditMode
 {
@@ -647,6 +648,30 @@ namespace Tests.EditMode
             var picked = ArchetypeLaws.MostUrgentTracker(in self, new ITrackingMissile[] { fastFar, slowNear, cruising },
                 speedFloor: 15f, out var timeToImpact);
 
+            Assert.AreSame(slowNear, picked, "a parked missile 6 u away closes at the speed floor: 0.4 s beats 0.5 s and 2 s");
+            Assert.AreEqual(0.4f, timeToImpact, 1e-5f);
+        }
+
+        [Test]
+        public void MostUrgentTracker_PopulatedList_AllocatesNothingAfterWarmup()
+        {
+            var self = new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f);
+            var fastFar = new StubMissile(new Vector2(0f, -20f), new Vector2(0f, 40f));
+            var slowNear = new StubMissile(new Vector2(6f, 0f), Vector2.zero);
+            var cruising = new StubMissile(new Vector2(-30f, 0f), new Vector2(15f, 0f));
+            IReadOnlyList<ITrackingMissile> trackers = new List<ITrackingMissile> { fastFar, slowNear, cruising };
+
+            ITrackingMissile picked = null;
+            var timeToImpact = 0f;
+            Action measure = () =>
+            {
+                picked = ArchetypeLaws.MostUrgentTracker(in self, trackers, 15f, out timeToImpact);
+            };
+            measure();
+            Assert.AreSame(slowNear, picked);
+            Assert.AreEqual(0.4f, timeToImpact, 1e-5f);
+
+            Assert.AreEqual(0, AllocationProbe.LowestBatchCount(measure));
             Assert.AreSame(slowNear, picked, "a parked missile 6 u away closes at the speed floor: 0.4 s beats 0.5 s and 2 s");
             Assert.AreEqual(0.4f, timeToImpact, 1e-5f);
         }
