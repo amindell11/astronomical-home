@@ -15,8 +15,8 @@ namespace Substrate.Sectors.Elements.Hunt
         private static readonly Color Faint = new(1f, .45f, .4f, .18f);
         private static readonly Color Seeing = new(1f, .12f, .08f, .7f);
         private static readonly Color Seeking = new(1f, .62f, .1f, .55f);
-        // Over dark space a linear blend reads stronger than its alpha, so faint stays near clear.
-        private static readonly Color WorldFaint = new(1f, .85f, .8f, .015f);
+        // Over dark space a linear blend reads stronger than its alpha, so faint stays a pale veil.
+        private static readonly Color WorldFaint = new(1f, .9f, .85f, .05f);
         private static readonly Color WorldSeeing = new(1f, .12f, .08f, .28f);
         private static readonly Color WorldSeeking = new(1f, .62f, .1f, .18f);
         private static readonly int ColorId = Shader.PropertyToID("_Color");
