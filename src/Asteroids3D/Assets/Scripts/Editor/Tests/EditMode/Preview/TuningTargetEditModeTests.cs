@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using AI.Gunnery;
+using AI.Navigation.MPC;
 using AI.Tactics;
 using Asteroids.Fields;
 using Cameras;
@@ -88,6 +90,12 @@ namespace Tests.EditMode.Preview
             AssertTarget(Target<TacticsTarget>(), new[] { PreviewEntry.CrowdedFight },
                 new[] { "Aggressor", "Orbiter", "Kiter", "Lurker", "Elite", "Escort" }.Select(kind =>
                     AssetDatabase.LoadAssetAtPath<Temper>($"Assets/Settings/AI/Tactics/{kind}Temper.asset"))
+                    .ToArray());
+            AssertTarget(Target<EnemyAiTarget>(), new[] { PreviewEntry.CrowdedFight, PreviewEntry.Combat },
+                new[] { "Bastion", "Shoal", "Veil", "AgentPilot" }.Select(pilot =>
+                        (UnityEngine.Object)AssetDatabase.LoadAssetAtPath<MpcSettings>($"Assets/Settings/AI/MPC/MpcSettings_{pilot}.asset"))
+                    .Concat(new[] { "EnemyPilot", "Minion" }.Select(pilot =>
+                        AssetDatabase.LoadAssetAtPath<AimSettings>($"Assets/Settings/AI/Aim/AimSettings_{pilot}.asset")))
                     .ToArray());
             AssertTarget(Target<StationsTarget>(), new[] { PreviewEntry.Combat },
                 AssetDatabase.LoadAssetAtPath<StationMotionFeelProfile>("Assets/Settings/Game/StationMotionFeel.asset"));
