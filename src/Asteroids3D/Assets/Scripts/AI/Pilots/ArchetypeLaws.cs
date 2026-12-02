@@ -57,8 +57,9 @@ namespace AI.Pilots
         {
             ITrackingMissile mostUrgent = null;
             timeToImpact = float.PositiveInfinity;
-            foreach (var missile in trackers)
+            for (var i = 0; i < trackers.Count; i++)
             {
+                var missile = trackers[i];
                 var t = TimeToImpact(in self, missile.Kinematics, speedFloor);
                 if (t >= timeToImpact) continue;
                 timeToImpact = t;

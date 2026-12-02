@@ -193,7 +193,9 @@ namespace Combat.Weapons
 
         public virtual bool CanFire()
         {
-            return conditions.All(c => c.CanFire());
+            for (var i = 0; i < conditions.Length; i++)
+                if (!conditions[i].CanFire()) return false;
+            return true;
         }
 
         protected bool TrySpendFireConditions()

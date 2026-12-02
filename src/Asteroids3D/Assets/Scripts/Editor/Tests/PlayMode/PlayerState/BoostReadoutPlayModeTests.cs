@@ -1,9 +1,12 @@
+using System;
 using System.Collections;
+using System.Reflection;
 using NUnit.Framework;
 using Substrate.Services.Objectives;
 using UI.PlayerState;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Tests.Common;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -16,6 +19,7 @@ namespace Tests.PlayMode.PlayerState
         private GameObject root;
         private ObjectiveService service;
         private Text text;
+        private Action tick;
 
         [SetUp]
         public void SetUp()
@@ -28,6 +32,9 @@ namespace Tests.PlayMode.PlayerState
             var readout = BoostReadout.Create(canvas.transform, Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"), null);
             readout.Initialize(service);
             text = readout.GetComponent<Text>();
+            var lateUpdate = typeof(BoostReadout).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(lateUpdate, "BoostReadout.LateUpdate");
+            tick = (Action)lateUpdate.CreateDelegate(typeof(Action), readout);
         }
 
         [TearDown]
@@ -57,5 +64,65 @@ namespace Tests.PlayMode.PlayerState
             yield return null;
             Assert.IsFalse(text.enabled, "Clearing the service hides the readout.");
         }
+
+        [Test]
+        public void SteadyVisibleFrame_AllocatesNothing()
+        {
+            var surgeEnds = Time.time + 5.5f;
+            var shieldEnds = Time.time + 8.5f;
+            service.ShowBoost("Surge", surgeEnds);
+            service.ShowBoost("Shield", shieldEnds);
+            var expected = Joined(Line("Surge", surgeEnds), Line("Shield", shieldEnds));
+
+            tick();
+            Assert.IsTrue(text.enabled);
+            Assert.AreEqual(expected, Shown());
+
+            Assert.AreEqual(0, AllocationProbe.LowestBatchCount(tick));
+            Assert.AreEqual(expected, Shown(), "the steady frame stays on the same whole second");
+        }
+
+        [UnityTest]
+        public IEnumerator BoostLine_FollowsReorderCountdownAndHide()
+        {
+            var alphaEnds = Time.time + 5.5f;
+            var betaEnds = Time.time + 3.25f;
+            var alpha = service.ShowBoost("Alpha", alphaEnds);
+            service.ShowBoost("Beta", betaEnds);
+            tick();
+            Assert.AreEqual(Joined(Line("Alpha", alphaEnds), Line("Beta", betaEnds)), Shown());
+
+            alpha.Close();
+            var alphaAgain = Time.time + 5.5f;
+            service.ShowBoost("Alpha", alphaAgain);
+            tick();
+            Assert.AreEqual(Joined(Line("Beta", betaEnds), Line("Alpha", alphaAgain)), Shown(),
+                "A re-opened boost takes its new place in the list.");
+
+            service.ClearAll();
+            var hidden = text.text;
+            tick();
+            Assert.IsFalse(text.enabled, "Clearing the service hides the readout.");
+            Assert.AreEqual(hidden, text.text, "Hiding does not rewrite the line.");
+
+            var again = Time.time + 5.5f;
+            service.ShowBoost("Alpha", again);
+            tick();
+            Assert.IsTrue(text.enabled);
+            Assert.AreEqual(Line("Alpha", again), text.text);
+
+            var shown = text.text;
+            yield return new WaitForSeconds(0.6f);
+            tick();
+            Assert.AreNotEqual(shown, text.text);
+            Assert.AreEqual(Line("Alpha", again), text.text);
+        }
+
+        private static string Line(string label, float endsAt) =>
+            $"{label.ToUpperInvariant()}  {Mathf.CeilToInt(Mathf.Max(0f, endsAt - Time.time))}s";
+
+        private string Shown() => text.text.Replace("\r", string.Empty).Replace("\n", "|");
+
+        private static string Joined(params string[] lines) => string.Join("|", lines);
     }
 }
