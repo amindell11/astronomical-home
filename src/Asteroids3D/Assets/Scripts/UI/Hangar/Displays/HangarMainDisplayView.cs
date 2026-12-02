@@ -51,11 +51,11 @@ namespace UI.Hangar.Displays
         private Button shipButton;
 
         [SerializeField]
-        [Tooltip("Steps to the previous ship. Shown only while the ship slot is selected, just right of the name.")]
+        [Tooltip("Steps to the previous ship. Shown only while the ship slot is selected, at the right end of the title row.")]
         private Button previousArrow;
 
         [SerializeField]
-        [Tooltip("Steps to the next ship. Shown only while the ship slot is selected, just right of the previous arrow.")]
+        [Tooltip("Steps to the next ship. Shown only while the ship slot is selected, at the right end of the title row.")]
         private Button nextArrow;
 
         [SerializeField]
@@ -141,7 +141,6 @@ namespace UI.Hangar.Displays
             var shipSelected = selection.Selected == HangarSlot.Ship;
             previousArrow.gameObject.SetActive(shipSelected);
             nextArrow.gameObject.SetActive(shipSelected);
-            PlaceArrows();
         }
 
         private IReadOnlyList<Ship> ShipsForRank(Ship ship)
@@ -150,50 +149,6 @@ namespace UI.Hangar.Displays
             for (var i = 0; i < ships.Count; i++)
                 if (ships[i] == ship) return ships;
             return new List<Ship>(ships) { ship };
-        }
-
-        private void PlaceArrows()
-        {
-            const float rightLimit = 737f - 36f;
-            const float arrowWidth = 48f;
-            const float pitch = 56f;
-            var previousX = title.rectTransform.anchoredPosition.x + RenderedTitleWidth() + 28f;
-            var nextX = previousX + pitch;
-            if (nextX + arrowWidth > rightLimit)
-            {
-                nextX = rightLimit - arrowWidth;
-                previousX = nextX - pitch;
-            }
-
-            SetAnchoredX(previousArrow, previousX);
-            SetAnchoredX(nextArrow, nextX);
-        }
-
-        // preferredWidth ignores best-fit; the generator's characters are at the fitted size.
-        private float RenderedTitleWidth()
-        {
-            var settings = title.GetGenerationSettings(title.rectTransform.rect.size);
-            var generator = title.cachedTextGenerator;
-            generator.Populate(title.text, settings);
-            var count = generator.characterCountVisible;
-            if (count <= 0) return title.preferredWidth;
-            var characters = generator.characters;
-            var edge = 0f;
-            for (var i = 0; i < count; i++)
-            {
-                var character = characters[i];
-                edge = Mathf.Max(edge, character.cursorPos.x + character.charWidth);
-            }
-
-            return edge / title.pixelsPerUnit;
-        }
-
-        private static void SetAnchoredX(Button arrow, float x)
-        {
-            var rect = (RectTransform)arrow.transform;
-            var position = rect.anchoredPosition;
-            position.x = x;
-            rect.anchoredPosition = position;
         }
 
         private static Texture2D Silhouette(Ship ship)
