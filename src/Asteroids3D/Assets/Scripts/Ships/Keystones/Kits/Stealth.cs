@@ -30,9 +30,6 @@ namespace Ships.Keystones.Kits
         [Tooltip("Seconds before the window ends that the tell plays.")]
         [Stat, SerializeField, Min(0f)] private float tellLead = 0.4f;
 
-        [Tooltip("Shield fraction under which an engaged AI conceals itself.")]
-        [Stat, SerializeField] private float sightShield = 0.3f;
-
         [Tooltip("Multiplier on the speed cap while concealed.")]
         [Stat, SerializeField] private float speedScale = 1.3f;
 
@@ -76,8 +73,6 @@ namespace Ships.Keystones.Kits
         public bool AmbushLingering => Ambushing && !concealed;
 
         public override Word? ShotWord => Ambushing ? new Word($"x{ambushDamageScale:0.#}", AmbushInk) : (Word?)null;
-
-        public override bool ShouldActivate(in KeystoneContext context) => context.SelfShieldPct < sightShield;
 
         internal float ActiveRemaining => Active ? Mathf.Max(0f, Left) : 0f;
         internal float WindowThrustScale => thrustScale;

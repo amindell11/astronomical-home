@@ -14,7 +14,7 @@ namespace AI.Pilots
 {
     /// <summary>The one scripted opponent component: target validity, the 5 Hz recompute cache, missile evasion blended over the law, and the border tangent-steer. The matrix lane Configures a pinned target and flies <see cref="OpponentArchetype"/>; an authored pilot flies its temper and can track the context's enemy.
     /// With that enemy gone, a live-targeting pilot roams around its last live position (the wreck) through held waypoints. A lost enemy, still alive and not concealed, is circled for its laps and then recalled once. A dead one is circled only when the temper circles the wreck, then wanders, and otherwise wanders from the start.
-    /// A pilot with tactics settings never reads <c>archetype</c>. <see cref="TacticRules"/> picks the tactic, and the ship flies that law through the same evasion and border pack. A temper whose navigator settings weight the squad ring flies attack, flank, stand-off and fall-back as aim-only MPC; missile evasion, the border, roaming, ambush, mines, break-off, jump-out and last stand stay on their laws. A ship that jumps out flees past the border. A minion whose leader is gone flies its wounded response, or regroups. An owner's route (<see cref="SteerTo"/>) overrides every job. A limping ship never uses its keystone.</summary>
+    /// A pilot with tactics settings never reads <c>archetype</c>. <see cref="TacticRules"/> picks the tactic, and the ship flies that law through the same evasion and border pack. A temper whose navigator settings weight the squad ring flies attack, flank, stand-off, fall-back, ambush and mine runs as aim-only MPC; missile evasion, the border, roaming, break-off, jump-out and last stand stay on their laws. A ship that jumps out flees past the border. A minion whose leader is gone flies its wounded response, or regroups. An owner's route (<see cref="SteerTo"/>) overrides every job. A limping ship never uses its keystone.</summary>
     public sealed class Pilot : Brain
     {
         private const int RecomputeIntervalTicks = 10;
@@ -88,7 +88,6 @@ namespace AI.Pilots
         private Navigator navigator;
 
         private bool UsesSquadDmpc => navigator && navigator.mpcSettings && navigator.mpcSettings.wSquadRing > 0f;
-        private bool UsesCoupledActuators => navigator && navigator.mpcSettings && navigator.mpcSettings.wActuatorPayoff > 0f;
 
         private bool roaming;
         private bool roamCircling;
@@ -346,12 +345,12 @@ namespace AI.Pilots
             var flankSide = flankSign != 0 ? flankSign : (shape.orbitDirection >= 0 ? 1 : -1);
             var id = target.Id;
             var useSquad = UsesSquadDmpc
-                && (tactic is Tactic.AttackRun or Tactic.Flank or Tactic.StandOff or Tactic.FallBack
-                    || (UsesCoupledActuators && tactic is Tactic.Ambush or Tactic.MineRun));
+                && tactic is Tactic.AttackRun or Tactic.Flank or Tactic.StandOff or Tactic.FallBack
+                    or Tactic.Ambush or Tactic.MineRun;
             var flown = useSquad
                 ? new BrainDecision(
                     NavObjective.Anchored(id).Facing(0f, 1f),
-                    engagePrimary: true, engageSecondary: UsesCoupledActuators || laneClear)
+                    engagePrimary: true, engageSecondary: true)
                 : tactic switch
             {
                 Tactic.AttackRun => AttackRun.Fly(id, self, them, gunRange, tactics.attackRunMargin, speed),

@@ -34,9 +34,6 @@ namespace Ships.Keystones.Kits
         [Tooltip("Multiplier on yaw torque, maximum yaw rate and lateral thrust during the window.")]
         [Stat, SerializeField] private float maneuverabilityScale = 1.5f;
 
-        [Tooltip("Fraction of the cap the navigator must ask for before an AI fires.")]
-        [Stat, SerializeField] private float sightSaturation = 0.8f;
-
         [Tooltip("The Orbit keystone mod, whose holding turns skimmed rocks into speed and lets the window pass through rocks.")]
         [SerializeField] private KeystoneMod orbit;
 
@@ -95,13 +92,6 @@ namespace Ships.Keystones.Kits
         public int SkimStacks => skims;
         private float SkimScale => 1f + skimGain * skims;
         private float PeakSkimScale => Behaviours.Holds(orbit) ? 1f + skimGain * skimMaxStacks : 1f;
-
-        // Saturated: the navigator asks for (nearly) all the speed the cap allows.
-        public override bool ShouldActivate(in KeystoneContext context)
-        {
-            var desired = context.DesiredVelocity;
-            return !float.IsNaN(desired.x) && desired.magnitude >= sightSaturation * context.SelfMaxSpeed;
-        }
 
         internal float ActiveRemaining => Active ? Mathf.Max(0f, window - SinceActivation) : 0f;
         internal float WindowSpeedScale => speedScale;

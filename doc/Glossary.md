@@ -975,14 +975,15 @@ Format: **term** — definition. *(authority)*
   The nav lane is *solved* into a `FlightInput` by the MPC; the fire lane is a
   per-slot **engage** bool the Gunner converts into trigger commands; the
   keystone lane says whether the ship holds its keystone, presses it, or fires
-  it when the kit's own sight fires. On the nav lane, objective and command are
+  it on sight: on the MPC's trigger for a kit the MPC models, on the kit's own
+  sight otherwise. On the nav lane, objective and command are
   different altitudes rather than synonyms.
   ⚠ Not to be confused with `FlightInput`/`IThrusters`, which are the actuator end.
   *(Brain, BrainDecision, KeystoneUse)*
 - **pilot** — the brain every shipped AI ship flies (`Pilot`, ex-`ArchetypeBrain`).
   It picks a *tactic* from its temper, then applies its reflexes: missile evasion
   and the border steer. A temper whose MPC settings weight the squad ring flies
-  attack, flank, stand off and fall back as aim-only MPC, and the *squad* cost
+  attack, flank, stand off, fall back, ambush and mine runs as aim-only MPC, and the *squad* cost
   coordinates the wave. It also takes an owner's route over every job (`SteerTo`),
   and a limping ship never uses its keystone. Its senses (`AIContext.Senses`,
   ex-`Combat`) hold its target (`Senses.Target`). Like every brain, it hands a
