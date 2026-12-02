@@ -311,9 +311,9 @@ namespace Substrate.Sectors.Elements.Hunt
         private void SpawnPatrols()
         {
             var center = GamePlane.WorldPointToPlane(hero.transform.position);
-            var sectorCenter = GamePlane.WorldPointToPlane(sector.transform.position);
             for (var i = 0; i < patrolCount; i++)
             {
+                var sectorCenter = GamePlane.WorldPointToPlane(sector.transform.position);
                 Vector3 position;
                 Vector3 heading;
                 Vector2[] route;
