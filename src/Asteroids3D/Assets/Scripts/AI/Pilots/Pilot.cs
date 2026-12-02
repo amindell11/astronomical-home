@@ -2,7 +2,6 @@ using System;
 using AI;
 using AI.Context;
 using AI.Jobs;
-using AI.Navigation.Flight;
 using AI.Tactics;
 using Combat.Targeting;
 using Movement;
@@ -89,10 +88,8 @@ namespace AI.Pilots
         private Vector2? wreck;
         private Navigator navigator;
 
-        private bool UsesMpc => !navigator
-            || (navigator.ControllerOverride ?? FlightControllerPolicy.Resolve(FlightControllerMode.Mpc)) == FlightControllerMode.Mpc;
-        private bool UsesSquadDmpc => UsesMpc && navigator && navigator.mpcSettings && navigator.mpcSettings.wSquadRing > 0f;
-        private bool UsesCoupledActuators => UsesMpc && navigator && navigator.mpcSettings && navigator.mpcSettings.wActuatorPayoff > 0f;
+        private bool UsesSquadDmpc => navigator && navigator.mpcSettings && navigator.mpcSettings.wSquadRing > 0f;
+        private bool UsesCoupledActuators => navigator && navigator.mpcSettings && navigator.mpcSettings.wActuatorPayoff > 0f;
 
         private bool roaming;
         private bool roamCircling;
@@ -366,7 +363,7 @@ namespace AI.Pilots
                     || (UsesCoupledActuators && tactic is Tactic.Ambush or Tactic.MineRun));
             var flown = useSquad
                 ? new BrainDecision(
-                    NavObjective.Anchored(id).Facing(0f, 1f).Controller(FlightControllerMode.Mpc),
+                    NavObjective.Anchored(id).Facing(0f, 1f),
                     engagePrimary: true, engageSecondary: UsesCoupledActuators || laneClear)
                 : tactic switch
             {
@@ -422,12 +419,12 @@ namespace AI.Pilots
                         ? ArchetypeSteering.BorderTangentSteer(self.pos, velocity, arenaCenter, borderRadius,
                             ArchetypeSteering.BorderMargin)
                         : velocity;
-                    var steer = NavObjective.Anchored(squadAnchor).Planar(worldVelocity).Controller(nav.controller);
+                    var steer = NavObjective.Anchored(squadAnchor).Planar(worldVelocity);
                     flown = aim.armed ? steer.Facing(aim.offsetRad, aim.weight * hold) : steer;
                 }
                 else
                 {
-                    var holdNav = NavObjective.Anchored(squadAnchor).Controller(nav.controller);
+                    var holdNav = NavObjective.Anchored(squadAnchor);
                     flown = aim.armed ? holdNav.Facing(aim.offsetRad, aim.weight * hold) : holdNav;
                 }
             }

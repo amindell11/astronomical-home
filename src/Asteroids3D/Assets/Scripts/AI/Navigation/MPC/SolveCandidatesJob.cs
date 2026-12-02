@@ -18,6 +18,8 @@ namespace AI.Navigation.MPC
         private const float CloudMaxStd = 0.50f;
         private const float AutopilotResponseTau = 0.12f;
 
+        public const int ProposalCount = 4;
+
         [ReadOnly] public NativeArray<Control> warmStart;
         [NativeDisableParallelForRestriction]
         public NativeArray<Control> candidates;
@@ -46,13 +48,13 @@ namespace AI.Navigation.MPC
             var horizon = cfg.horizon;
             var offset = candidateIndex * horizon;
 
-            var firstNoisy = useProposals ? GenerateCandidatesJob.ProposalCount + 1 : 1;
+            var firstNoisy = useProposals ? ProposalCount + 1 : 1;
             var noisyCount = math.max(0, sampleCount - firstNoisy);
             var cloudBudget = useProposals && noisyCount >= 12 ? math.min(36, noisyCount / 3) : 0;
             var cloudStart = sampleCount - cloudBudget;
 
             var isIncumbent = candidateIndex == 0;
-            var isProposal = useProposals && candidateIndex >= 1 && candidateIndex <= GenerateCandidatesJob.ProposalCount;
+            var isProposal = useProposals && candidateIndex >= 1 && candidateIndex <= ProposalCount;
             var coupled = cfg.wActuatorPayoff > 0f && costInput.actuators.AnyActive;
             var hasReadyKeystone = coupled && costInput.actuators.keystone.active != 0 && costInput.actuators.keystone.canTriggerNow != 0;
             var hasReadyHazard = coupled && costInput.actuators.secondary.active != 0
@@ -83,12 +85,12 @@ namespace AI.Navigation.MPC
 
             var useNoise = !isIncumbent && !isProposal;
             var rng = useNoise
-                ? new Unity.Mathematics.Random(GenerateCandidatesJob.CandidateSeed(rngSeed, (uint)candidateIndex))
+                ? new Unity.Mathematics.Random(CandidateSeed(rngSeed, (uint)candidateIndex))
                 : default;
             var knots = math.max(2, noiseKnots);
             var knotScale = (knots - 1) / (float)math.max(1, horizon - 1);
-            var prevKnot = useNoise ? GenerateCandidatesJob.NextGaussian3(ref rng) : float3.zero;
-            var nextKnot = useNoise ? GenerateCandidatesJob.NextGaussian3(ref rng) : float3.zero;
+            var prevKnot = useNoise ? NextGaussian3(ref rng) : float3.zero;
+            var nextKnot = useNoise ? NextGaussian3(ref rng) : float3.zero;
             var segment = 0;
             var sampleStd = isCloud ? math.min(noiseStd, CloudMaxStd) : noiseStd;
 
@@ -143,7 +145,7 @@ namespace AI.Navigation.MPC
                     while (segment < seg)
                     {
                         prevKnot = nextKnot;
-                        nextKnot = GenerateCandidatesJob.NextGaussian3(ref rng);
+                        nextKnot = NextGaussian3(ref rng);
                         segment++;
                     }
 
@@ -392,6 +394,27 @@ namespace AI.Navigation.MPC
                 strafe = strafe,
                 yawTorque = yawTorque,
             };
+        }
+
+        // Hashes the solve seed with the candidate index into a scattered nonzero seed (Unity.Mathematics.Random rejects a zero seed). Inline, not SeedScope, to keep the Burst solver decoupled from the command layer.
+        internal static uint CandidateSeed(uint solveSeed, uint candidateIndex)
+        {
+            var h = solveSeed * 2654435761u;
+            h = (h ^ candidateIndex) * 2654435761u;
+            h ^= h >> 15;
+            return h == 0u ? 1u : h;
+        }
+
+        internal static float3 NextGaussian3(ref Unity.Mathematics.Random rng)
+        {
+            return new float3(NextGaussian(ref rng), NextGaussian(ref rng), NextGaussian(ref rng));
+        }
+
+        private static float NextGaussian(ref Unity.Mathematics.Random rng)
+        {
+            var u1 = 1f - rng.NextFloat();
+            var u2 = 1f - rng.NextFloat();
+            return math.sqrt(-2f * math.log(u1)) * math.sin(2f * math.PI * u2);
         }
     }
 }

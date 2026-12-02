@@ -1,5 +1,4 @@
 using System;
-using AI.Navigation.Flight;
 using AI.Navigation.MPC;
 using Ships;
 using UnityEngine;
@@ -19,13 +18,11 @@ namespace AI.Strategy
         internal readonly AsteroidRef rockSeat2;
         internal readonly AsteroidRef rockSeat3;
         internal readonly bool lastSeen;
-        internal readonly FlightControllerMode controller;
 
         internal NavObjective(bool hasAnchor, ShipId anchor, bool hasPlanarVelocity,
             Vector2 planarVelocity, in IntentSentence sentence,
             in AsteroidRef rockSeat1 = default, in AsteroidRef rockSeat2 = default,
-            in AsteroidRef rockSeat3 = default, bool lastSeen = false,
-            FlightControllerMode controller = FlightControllerMode.Mpc)
+            in AsteroidRef rockSeat3 = default, bool lastSeen = false)
         {
             this.hasAnchor = hasAnchor;
             this.anchor = anchor;
@@ -36,7 +33,6 @@ namespace AI.Strategy
             this.rockSeat2 = rockSeat2;
             this.rockSeat3 = rockSeat3;
             this.lastSeen = lastSeen;
-            this.controller = controller;
         }
 
         /// <summary>No armed channel at all, so the navigator idles and never solves. Distinct from an armed all-weights-0 sentence, which solves on the priors.</summary>
@@ -83,14 +79,13 @@ namespace AI.Strategy
         private readonly AsteroidRef rockSeat1;
         private readonly AsteroidRef rockSeat2;
         private readonly AsteroidRef rockSeat3;
-        private readonly FlightControllerMode controller;
 
         internal AnchoredBuilder(ShipId anchor)
-            : this(anchor, false, default, default, default, default, default, FlightControllerMode.Mpc) { }
+            : this(anchor, false, default, default, default, default, default) { }
 
         private AnchoredBuilder(ShipId anchor, bool hasPlanarVelocity, Vector2 planarVelocity,
             in IntentSentence sentence, in AsteroidRef rockSeat1, in AsteroidRef rockSeat2,
-            in AsteroidRef rockSeat3, FlightControllerMode controller)
+            in AsteroidRef rockSeat3)
         {
             this.anchor = anchor;
             this.hasPlanarVelocity = hasPlanarVelocity;
@@ -99,14 +94,10 @@ namespace AI.Strategy
             this.rockSeat1 = rockSeat1;
             this.rockSeat2 = rockSeat2;
             this.rockSeat3 = rockSeat3;
-            this.controller = controller;
         }
 
         private AnchoredBuilder With(in IntentSentence next) =>
-            new(anchor, hasPlanarVelocity, planarVelocity, next, rockSeat1, rockSeat2, rockSeat3, controller);
-
-        public AnchoredBuilder Controller(FlightControllerMode mode) =>
-            new(anchor, hasPlanarVelocity, planarVelocity, sentence, rockSeat1, rockSeat2, rockSeat3, mode);
+            new(anchor, hasPlanarVelocity, planarVelocity, next, rockSeat1, rockSeat2, rockSeat3);
 
         /// <summary>Polar velocity in the anchor frame: radial &gt; 0 closes along the LOS, tangential &gt; 0 orbits CCW; non-Position frames swap the basis forward for the anchor's facing or motion direction.</summary>
         public AnchoredBuilder Velocity(float radial, float tangential, float authority,
@@ -121,7 +112,7 @@ namespace AI.Strategy
                 weight = authority,
                 frame = frame,
             };
-            return new AnchoredBuilder(anchor, false, default, next, rockSeat1, rockSeat2, rockSeat3, controller);
+            return new AnchoredBuilder(anchor, false, default, next, rockSeat1, rockSeat2, rockSeat3);
         }
 
         /// <summary>The VEL slot bound to a rock: polar velocity relative to the rock's motion. Rocks have no facing: the Facing frame degrades to world axes (rock referents resolve with yaw 0).</summary>
@@ -140,7 +131,7 @@ namespace AI.Strategy
                 frame = frame,
             };
             return new AnchoredBuilder(bound.anchor, false, default, next,
-                bound.rockSeat1, bound.rockSeat2, bound.rockSeat3, bound.controller);
+                bound.rockSeat1, bound.rockSeat2, bound.rockSeat3);
         }
 
         /// <summary>A world-plane velocity reference while the other slots stay anchored.</summary>
@@ -148,7 +139,7 @@ namespace AI.Strategy
         {
             var next = sentence;
             next.vel = default;
-            return new AnchoredBuilder(anchor, true, velocity, next, rockSeat1, rockSeat2, rockSeat3, controller);
+            return new AnchoredBuilder(anchor, true, velocity, next, rockSeat1, rockSeat2, rockSeat3);
         }
 
         /// <summary>Nose offset from the intercept anchor, CCW positive; authority scales the settings asset's wFacing ceiling.</summary>
@@ -243,20 +234,17 @@ namespace AI.Strategy
             if (!rockSeat1.IsBound)
             {
                 referent = 1;
-                return new AnchoredBuilder(anchor, hasPlanarVelocity, planarVelocity, sentence, rock, rockSeat2, rockSeat3,
-                    controller);
+                return new AnchoredBuilder(anchor, hasPlanarVelocity, planarVelocity, sentence, rock, rockSeat2, rockSeat3);
             }
             if (!rockSeat2.IsBound)
             {
                 referent = 2;
-                return new AnchoredBuilder(anchor, hasPlanarVelocity, planarVelocity, sentence, rockSeat1, rock, rockSeat3,
-                    controller);
+                return new AnchoredBuilder(anchor, hasPlanarVelocity, planarVelocity, sentence, rockSeat1, rock, rockSeat3);
             }
             if (!rockSeat3.IsBound)
             {
                 referent = 3;
-                return new AnchoredBuilder(anchor, hasPlanarVelocity, planarVelocity, sentence, rockSeat1, rockSeat2, rock,
-                    controller);
+                return new AnchoredBuilder(anchor, hasPlanarVelocity, planarVelocity, sentence, rockSeat1, rockSeat2, rock);
             }
             throw new InvalidOperationException(
                 "Sentence already binds three distinct rocks — re-binding a slot never frees its seat.");
@@ -264,6 +252,6 @@ namespace AI.Strategy
 
         public static implicit operator NavObjective(AnchoredBuilder builder) =>
             new(true, builder.anchor, builder.hasPlanarVelocity, builder.planarVelocity, builder.sentence,
-                builder.rockSeat1, builder.rockSeat2, builder.rockSeat3, controller: builder.controller);
+                builder.rockSeat1, builder.rockSeat2, builder.rockSeat3);
     }
 }

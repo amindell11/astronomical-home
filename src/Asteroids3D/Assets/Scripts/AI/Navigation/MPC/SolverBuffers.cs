@@ -146,7 +146,7 @@ namespace AI.Navigation.MPC
             var quantizedPos = (int2)math.round(initialState.pos * 8f);
             var rngSeed = baseSeed + solveCount * 7919u + math.hash(quantizedPos);
 
-            var useProposals = samples >= GenerateCandidatesJob.ProposalCount + 4;
+            var useProposals = samples >= SolveCandidatesJob.ProposalCount + 4;
             var step0Ctx = Cost.EvalContext.Create(initialState, costInput, cfg, 0, 0f);
             var facingPinned = !math.isnan(step0Ctx.facingTarget) && step0Ctx.facingWeightScale > 0f;
             var proposalYaw = float.NaN;
@@ -398,7 +398,7 @@ namespace AI.Navigation.MPC
             for (var j = 0; j < horizon; j++)
                 sequence[j] = candidates[bestOffset + j];
             LastWinningAction = useCoupled ? bestAction : default;
-            var kind = useProposals && bestIndex <= GenerateCandidatesJob.ProposalCount
+            var kind = useProposals && bestIndex <= SolveCandidatesJob.ProposalCount
                 ? SolveWinnerKind.Proposal
                 : SolveWinnerKind.Sample;
             RecordTelemetry(kind, bestIndex, counted, collidingCount,

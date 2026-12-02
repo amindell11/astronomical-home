@@ -1,4 +1,3 @@
-using AI.Navigation.Flight;
 using AI.Navigation.MPC;
 using AI.Scanning;
 using Diagnostics;
@@ -51,8 +50,7 @@ namespace AI
         {
             if (!Application.isPlaying || nav.mpc == null || !GizmoView.InScope(nav)) return;
 
-            var isMpc = nav.EffectiveControllerMode == FlightControllerMode.Mpc;
-            if (isMpc && nav.solver != null)
+            if (nav.solver != null)
             {
                 if (GizmoView.IsOn(typeof(Navigator), "candidates")) DrawCandidates(nav);
                 if (GizmoView.IsOn(typeof(Navigator), "predicted"))

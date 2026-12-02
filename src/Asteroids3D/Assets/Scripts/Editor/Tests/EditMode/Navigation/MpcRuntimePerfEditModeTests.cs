@@ -5,7 +5,6 @@ using System.Diagnostics;
 using System.Reflection;
 using AI;
 using AI.Navigation.Aim;
-using AI.Navigation.Flight;
 using AI.Navigation.MPC;
 using AI.Scanning;
 using Combat.Targeting;
@@ -152,22 +151,12 @@ namespace Tests.EditMode.Navigation
         }
 
         [Test]
-        public void ResetAndModeSwitch_ForceASolveOffPhase()
+        public void Reset_ForcesASolveOffPhase()
         {
             var settings = Settings(interval: 2, samples: 8, open: 0);
             var nav = NewNav(settings, id: 2);
             nav.StaggerTickOverride = 0;
             nav.ComputeCommand(AimReference.None);
-            var solves = nav.mpc.SolveCount;
-
-            nav.ControllerOverride = FlightControllerMode.Deterministic;
-            nav.StaggerTickOverride = 1;
-            nav.ComputeCommand(AimReference.None);
-            Assert.That(nav.mpc.SolveCount, Is.EqualTo(solves));
-
-            nav.ControllerOverride = null;
-            nav.ComputeCommand(AimReference.None);
-            Assert.That(nav.mpc.SolveCount, Is.EqualTo(solves + 1));
 
             nav.ResetState();
             nav.SetVelocityReference(new Vector2(6f, 0f));
