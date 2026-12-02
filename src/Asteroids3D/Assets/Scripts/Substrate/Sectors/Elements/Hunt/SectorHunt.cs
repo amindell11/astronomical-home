@@ -25,14 +25,14 @@ namespace Substrate.Sectors.Elements.Hunt
     /// A sector's opening hunt. Patrols spawn clear of the hero and fly a looped route past the start, the
     /// sector center and back, scouts unaware so they hold fire until the alarm; in a sector laid out for the
     /// guided opening the first instead waits beside the route to the lead station and crosses it by the cover
-    /// rock. One spotted meter fills while
-    /// any patrol sees the hero, inside the close radius or the forward cone, clear of asteroids and not
-    /// concealed, and drains while none does. A hero hit adds its share. Seeing the hero, or a hero hit, pulls
-    /// that patrol off its route to chase. Losing the hero, it follows the last heading and circles there until
-    /// the meter empties, then takes the nearest waypoint of its own route. The alarm sounds when the meter
-    /// fills or the search clock runs out, and every live patrol wakes and hunts the hero by sight. The marker
-    /// pulses while a patrol sees the hero. The sight wedge, on the minimap and in the play view, is faint on the route, red while it sees, and amber while it chases or searches
-    /// blind. The wave director holds its opening lull until <see cref="Released"/> and counts
+    /// rock. One spotted meter fills while any patrol sees the hero, inside the close radius or the forward
+    /// cone, clear of asteroids and not concealed, and drains while none does. A hero hit adds its share.
+    /// Seeing the hero, or a hero hit, pulls that patrol off its route to chase. Losing the hero, it follows the
+    /// last heading and circles there until the meter empties, then takes the nearest waypoint of its own
+    /// route. The alarm sounds when the meter fills or the search clock runs out, and every live patrol wakes
+    /// and hunts the hero by sight. The marker pulses while a patrol sees the hero. The sight wedge, on the
+    /// minimap and in the play view, is faint on the route, red while it sees, and amber while it chases or
+    /// searches blind. The wave director holds its opening lull until <see cref="Released"/> and counts
     /// <see cref="LivePatrols"/> as enemies alive. A held hunt keeps its patrols waiting and its clock full until it
     /// resumes, so the guided first sector can teach before anything hunts. A patrol's sight stamps the hero's
     /// sighting. The events are plain C#, for listeners outside the sector.
@@ -311,9 +311,9 @@ namespace Substrate.Sectors.Elements.Hunt
         private void SpawnPatrols()
         {
             var center = GamePlane.WorldPointToPlane(hero.transform.position);
+            var sectorCenter = GamePlane.WorldPointToPlane(sector.transform.position);
             for (var i = 0; i < patrolCount; i++)
             {
-                var sectorCenter = GamePlane.WorldPointToPlane(sector.transform.position);
                 Vector3 position;
                 Vector3 heading;
                 Vector2[] route;

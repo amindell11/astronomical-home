@@ -460,7 +460,7 @@ namespace Game
 
                     pauseRequested = false;
                     if (launch) yield return RevealFlightHud();
-                    if (guided && !OpeningEnded)
+                    if (guided && !playerDied && !sectorEnded && !shutdownRequested && !quitRun)
                         tutorial = new FirstSectorTutorial(rigInstance.Overlay, rigInstance.FlightInput, spine.Hunt,
                             observer.Cam, tutorialFeel.goalCardSeconds, tutorialFeel.patrolCardSeconds,
                             tutorialFeel.wavesCardSeconds, tutorialFeel.promptStepSeconds);
@@ -1134,9 +1134,10 @@ namespace Game
 
             if (splash && !shutdownRequested)
             {
-                for (var t = 0f; t < .3f && !shutdownRequested; t += Time.unscaledDeltaTime)
+                const float fadeSeconds = .3f;
+                for (var t = 0f; t < fadeSeconds && !shutdownRequested; t += Time.unscaledDeltaTime)
                 {
-                    splash.SetBlackout(Mathf.SmoothStep(0f, 1f, t / .3f));
+                    splash.SetBlackout(Mathf.SmoothStep(0f, 1f, t / fadeSeconds));
                     yield return null;
                 }
                 splash.SetBlackout(1f);
@@ -1220,17 +1221,11 @@ namespace Game
             }
         }
 
-        private bool OpeningEnded => playerDied || sectorEnded || shutdownRequested || quitRun;
-
         private IEnumerator PauseOpening(CommLine comm)
         {
             comm.SetPaused(true);
             try { yield return RunPause(); }
-            finally
-            {
-                comm.SetPaused(false);
-                pauseRequested = false;
-            }
+            finally { comm.SetPaused(false); }
         }
 
         private IEnumerator RunCloseUp(Ship rival)

@@ -89,7 +89,14 @@ namespace Game
         public ScreenCameras Screens { get; private set; }
 
         /// <summary>The player's flight controls as read this frame; null when the ship isn't player-flown.</summary>
-        public IFlightInput FlightInput => Player.Flight is PlayerFlight flight && flight ? flight.playerInput : null;
+        public IFlightInput FlightInput
+        {
+            get
+            {
+                var flight = Player.Flight as PlayerFlight;
+                return flight ? flight.playerInput : null;
+            }
+        }
 
         // The session's unit service, captured at Build so the hangar can rebuild the player between runs.
         private IUnitService units;

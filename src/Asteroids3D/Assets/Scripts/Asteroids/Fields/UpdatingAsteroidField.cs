@@ -163,6 +163,7 @@ namespace Asteroids.Fields
             genParams.MassScaleRange = spawnSettings.massScaleRange;
             genParams.VelocityRange = spawnSettings.velocityRange;
             genParams.SpinRange = spawnSettings.spinRange;
+            // Room for the pinned rock plus the largest generated rock beside it.
             genParams.ExclusionVolumes = BuildExclusionVolumes(2f * spawnSettings.MaxSpawnRadius);
 
             var layout = new AsteroidFieldLayout(seed, genParams);
