@@ -27,6 +27,8 @@ namespace Substrate.Sectors.Elements.Stations
 
         protected override float Supply => 1f;
 
+        protected override bool LeadsOpening => true;
+
         protected override bool Offers(int index) => director && HuntLive ? InWindow(index) : Open;
 
         protected override void CloseStation(Station station) => station.Close();

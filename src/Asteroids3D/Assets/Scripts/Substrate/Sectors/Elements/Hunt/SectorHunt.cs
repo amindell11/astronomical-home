@@ -23,13 +23,15 @@ namespace Substrate.Sectors.Elements.Hunt
 
     /// <summary>
     /// A sector's opening hunt. Patrols spawn clear of the hero and fly a looped route past the start, the
-    /// sector center and back, scouts unaware so they hold fire until the alarm. One spotted meter fills while
+    /// sector center and back, scouts unaware so they hold fire until the alarm; in a sector laid out for the
+    /// guided opening the first instead waits beside the route to the lead station and crosses it by the cover
+    /// rock. One spotted meter fills while
     /// any patrol sees the hero, inside the close radius or the forward cone, clear of asteroids and not
     /// concealed, and drains while none does. A hero hit adds its share. Seeing the hero, or a hero hit, pulls
     /// that patrol off its route to chase. Losing the hero, it follows the last heading and circles there until
     /// the meter empties, then takes the nearest waypoint of its own route. The alarm sounds when the meter
     /// fills or the search clock runs out, and every live patrol wakes and hunts the hero by sight. The marker
-    /// pulses while a patrol sees the hero. The sight wedge is faint on the route, red while it sees, and amber while it chases or searches
+    /// pulses while a patrol sees the hero. The sight wedge, on the minimap and in the play view, is faint on the route, red while it sees, and amber while it chases or searches
     /// blind. The wave director holds its opening lull until <see cref="Released"/> and counts
     /// <see cref="LivePatrols"/> as enemies alive. A held hunt keeps its patrols waiting and its clock full until it
     /// resumes, so the guided first sector can teach before anything hunts. A patrol's sight stamps the hero's
@@ -57,12 +59,23 @@ namespace Substrate.Sectors.Elements.Hunt
         [Tooltip("Random points tried per patrol; the last one tried is used when none is clear.")]
         [SerializeField, Min(1)] private int placementAttempts = 8;
 
+        [Header("Guided opening")]
+        [Tooltip("Plane distance, in units, past the cover rock's level that the first patrol's first leg crosses " +
+                 "the route to the lead station, in a sector laid out for the guided opening. Keep it above the " +
+                 "rock's radius so the patrol flies clear of the rock; raise it to cross nearer the station.")]
+        [SerializeField, Min(0f)] private float openingCrossingAhead = 10f;
+        [Tooltip("Seconds from the hunt's start until the guided opening's first patrol, at its route speed, " +
+                 "reaches the crossing: about when a player flying straight from the start gets there. It waits " +
+                 "route speed times this beside the route. Raise it to start the patrol farther out.")]
+        [SerializeField, Min(0f)] private float openingCrossingSeconds = 2.5f;
+
         private readonly List<Ship> products = new();
         private readonly List<Patrol> patrols = new();
         private IUnitService units;
         private IObstacleField field;
         private Ship hero;
         private Sector sector;
+        private OpeningLayout? opening;
         private int sectorIndex;
         private int patrolCount;
         private float searchSeconds;
@@ -119,6 +132,7 @@ namespace Substrate.Sectors.Elements.Hunt
             field = ctx.Field;
             hero = ctx.Hero;
             sector = ctx.Sector;
+            opening = OpeningLayout.Of(ctx);
             sectorIndex = ctx.SectorIndex;
             started = false;
             hasTicked = false;
@@ -151,6 +165,7 @@ namespace Substrate.Sectors.Elements.Hunt
             patrols.Clear();
             hero = null;
             sector = null;
+            opening = null;
             var teardown = base.OnTeardown(ctx);
             while (teardown.MoveNext()) yield return teardown.Current;
             products.Clear();
@@ -294,16 +309,31 @@ namespace Substrate.Sectors.Elements.Hunt
             var center = GamePlane.WorldPointToPlane(hero.transform.position);
             for (var i = 0; i < patrolCount; i++)
             {
-                var angle = UnityEngine.Random.Range(0f, 2f * Mathf.PI);
-                var heading = GamePlane.PlaneDirToWorld(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)));
+                var sectorCenter = GamePlane.WorldPointToPlane(sector.transform.position);
+                Vector3 position;
+                Vector3 heading;
+                Vector2[] route;
+                if (i == 0 && opening is { } layout)
+                {
+                    var approach = feel.routeSpeed * openingCrossingSeconds;
+                    route = PatrolRoute.Opening(layout, sectorCenter, openingCrossingAhead, approach,
+                        approach + feel.arrivalRadius, out var spawn);
+                    position = GamePlane.PlanePointToWorld(spawn);
+                    heading = GamePlane.PlaneDirToWorld(layout.CoverSide);
+                }
+                else
+                {
+                    var angle = UnityEngine.Random.Range(0f, 2f * Mathf.PI);
+                    heading = GamePlane.PlaneDirToWorld(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)));
+                    position = ClearPoint.Around(center, spawnDistanceMin, spawnDistanceMax, clearanceRadius,
+                        field, placementAttempts);
+                    route = PatrolRoute.Waypoints(center, sectorCenter, GamePlane.WorldPointToPlane(position),
+                        feel.routeStartPass);
+                }
                 var minion = faction.Faction.Minion;
-                var position = ClearPoint.Around(center, spawnDistanceMin, spawnDistanceMax, clearanceRadius,
-                    field, placementAttempts);
                 var ship = units.SpawnShip(minion.ship, minion.pilot, team, position,
                     GamePlane.PlanePose(GamePlane.Normal, heading), field, minion.Loadout, minion.scale);
                 faction.Faction.Dress(ship, minion, faction.Locale);
-                var route = PatrolRoute.Waypoints(center, GamePlane.WorldPointToPlane(sector.transform.position),
-                    GamePlane.WorldPointToPlane(position), feel.routeStartPass);
                 var patrol = new Patrol(ship, (AIFlight)ship.Flight, route);
                 patrol.Scout.Unaware = true;
                 patrol.Wedge = SpawnWedge(ship);

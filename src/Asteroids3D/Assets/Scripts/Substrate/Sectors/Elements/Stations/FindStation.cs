@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Objectives;
 using Ships;
 using Substrate.Sectors.Elements.Hunt;
+using Substrate.Sectors.Elements.Placement;
 using Substrate.Sectors.Elements.Stations.Visual;
 using Substrate.Services.Objectives;
 using Substrate.Sessions;
@@ -15,7 +16,8 @@ namespace Substrate.Sectors.Elements.Stations
     /// A sector's stations of one kind: the authored body plus copies of it, as many as the kind asks for. At
     /// setup each picks its own point away from the sector's start, spaced from the others and from other
     /// kinds' stations, which pick first; the asteroid field reads those points and leaves a clearing of the clear
-    /// radius. Each station wears the sector faction's dressed model for its kind and a palette rolled from its
+    /// radius. In a sector laid out for the guided opening, the leading kind's first station takes the opening's
+    /// lead point and every other station spaces from it. Each station wears the sector faction's dressed model for its kind and a palette rolled from its
     /// placed point. A station shows on the first tick its kind offers it, marked as a find, until it closes:
     /// when its supply is spent, or when the kind stops offering it, by default at the sector's hunt release.
     /// Closing spends the supply unless the kind keeps it and opens again. A sector with no hunt keeps them
@@ -63,6 +65,9 @@ namespace Substrate.Sectors.Elements.Stations
         public float ClearRadius => clearRadius;
 
         protected abstract int StationsPerSector { get; }
+
+        /// <summary>This kind's first station takes the guided opening's lead point; every other kind spaces from it.</summary>
+        protected virtual bool LeadsOpening => false;
 
         /// <summary>What each station holds to give when it is placed.</summary>
         protected abstract float Supply { get; }
@@ -135,11 +140,16 @@ namespace Substrate.Sectors.Elements.Stations
             foreach (var kind in spacedFrom)
                 foreach (var other in kind.Stations)
                     taken.Add(other.Position);
+            var opening = OpeningLayout.Of(ctx);
+            if (opening is { } reserved)
+                taken.Add(GamePlane.PlanePointToWorld(reserved.Station));
             for (var i = 0; i < StationsPerSector; i++)
             {
                 var station = i == 0 ? new Station(body) : Copy();
-                var point = SpacedPoint.Around(ctx.Sector.StartPoint, distanceMin, distanceMax, placementAttempts,
-                    taken, spacing);
+                var point = i == 0 && LeadsOpening && opening is { } lead
+                    ? GamePlane.PlanePointToWorld(lead.Station)
+                    : SpacedPoint.Around(ctx.Sector.StartPoint, distanceMin, distanceMax, placementAttempts, taken,
+                        spacing);
                 taken.Add(point);
                 station.Reset(Supply, hero, point);
                 station.Model.Wear(dress.PaletteAt(point));

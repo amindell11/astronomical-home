@@ -5,10 +5,10 @@ using UnityEngine.Rendering;
 namespace Substrate.Sectors.Elements.Hunt
 {
     /// <summary>
-    /// One patrol's sight on the minimap: a flat cone out to the sight radius and a disc of the close
-    /// radius, in the game plane, parented to the ship so it turns with the nose. <see cref="SetMode"/>
-    /// tints it faint on the route, red while that patrol sees the hero, and amber while it chases or
-    /// searches without sight.
+    /// One patrol's sight: a flat cone out to the sight radius and a disc of the close radius, in the game
+    /// plane, parented to the ship so it turns with the nose. It draws on the minimap and, from a child sharing
+    /// the mesh, more faintly in the play view. <see cref="SetMode"/> tints both faint on the route, red while
+    /// that patrol sees the hero, and amber while it chases or searches without sight.
     /// </summary>
     public sealed class PatrolSightWedge : MonoBehaviour
     {
@@ -16,11 +16,14 @@ namespace Substrate.Sectors.Elements.Hunt
         private static readonly Color Seeing = new(1f, .12f, .08f, .7f);
         private static readonly Color Seeking = new(1f, .62f, .1f, .55f);
         private static readonly int ColorId = Shader.PropertyToID("_Color");
+        private const float WorldOpacity = .4f;
 
         private MeshFilter meshFilter;
         private MeshRenderer meshRenderer;
         private Mesh mesh;
         private Material tint;
+        private MeshRenderer worldRenderer;
+        private Material worldTint;
 
         public void Build(HuntFeelProfile feel, Material source)
         {
@@ -34,6 +37,15 @@ namespace Substrate.Sectors.Elements.Hunt
             meshRenderer.shadowCastingMode = ShadowCastingMode.Off;
             meshRenderer.receiveShadows = false;
             gameObject.layer = LayerIds.MinimapEnemy;
+
+            var world = new GameObject("Patrol sight (world)");
+            world.transform.SetParent(transform, false);
+            world.AddComponent<MeshFilter>().sharedMesh = mesh;
+            worldRenderer = world.AddComponent<MeshRenderer>();
+            worldTint = new Material(source) { hideFlags = HideFlags.HideAndDontSave };
+            worldRenderer.sharedMaterial = worldTint;
+            worldRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            worldRenderer.receiveShadows = false;
             SetMode(PatrolMode.Route, false);
         }
 
@@ -44,16 +56,21 @@ namespace Substrate.Sectors.Elements.Hunt
             else if (mode == PatrolMode.Route) color = Faint;
             else color = Seeking;
             tint.SetColor(ColorId, color);
+            color.a *= WorldOpacity;
+            worldTint.SetColor(ColorId, color);
         }
 
         private void OnDestroy()
         {
             if (meshFilter) meshFilter.sharedMesh = null;
             if (meshRenderer) meshRenderer.sharedMaterial = null;
+            if (worldRenderer) worldRenderer.sharedMaterial = null;
             if (mesh) DestroyImmediate(mesh);
             if (tint) DestroyImmediate(tint);
+            if (worldTint) DestroyImmediate(worldTint);
             mesh = null;
             tint = null;
+            worldTint = null;
         }
 
         private static Mesh Fan(float coneDegrees, float sightRadius, float closeRadius)

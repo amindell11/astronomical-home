@@ -26,6 +26,7 @@ namespace Asteroids.Fields
 
         private Transform streamAnchor;
         private Vector2? startPointPlane;
+        private Vector2? pinnedRockPlane;
         private float densityScale = 1f;
         private float lethalityScale = 1f;
         private Func<ExclusionVolume[]> hostExclusionsPlane;
@@ -80,6 +81,13 @@ namespace Asteroids.Fields
         /// permanent clearing around it. Only static authored positions may feed the deterministic baseline.
         /// </summary>
         public void SetStartPoint(Vector2 absolutePlanePosition) => startPointPlane = absolutePlanePosition;
+
+        /// <summary>
+        /// Pins the field's largest ordinary rock at a static authored point (absolute plane space), inside a
+        /// clearing that keeps generated rocks off it; the other clearings never cull it. Same pre-rebuild
+        /// contract as <see cref="SetLayoutSeed"/>.
+        /// </summary>
+        public void PinRock(Vector2 absolutePlanePosition) => pinnedRockPlane = absolutePlanePosition;
 
         /// <summary>
         /// Benchmark/tooling override of the authored seed. Takes effect on the next
@@ -155,10 +163,11 @@ namespace Asteroids.Fields
             genParams.MassScaleRange = spawnSettings.massScaleRange;
             genParams.VelocityRange = spawnSettings.velocityRange;
             genParams.SpinRange = spawnSettings.spinRange;
-            genParams.ExclusionVolumes = BuildExclusionVolumes();
+            genParams.ExclusionVolumes = BuildExclusionVolumes(2f * spawnSettings.MaxSpawnRadius);
 
             var layout = new AsteroidFieldLayout(seed, genParams);
             Model = new AsteroidFieldModel(layout);
+            if (pinnedRockPlane is { } pin) Model.PinRock(pin - fieldOriginPlane);
             streamer = new ChunkStreamer(settings.chunkSize, loadRadius, unloadRadius);
 
             AsteroidSpawner.PreSizePool(Mathf.CeilToInt(settings.WorstCaseLoadedCount() * densityScale));
@@ -177,27 +186,22 @@ namespace Asteroids.Fields
 
         /// <summary>
         /// The start point is static and authored, so it is safe to bake as a
-        /// generation-time cull (a persistent clearing); host clearings ride the
-        /// same mechanism. Spec positions are field-relative; both sources
-        /// arrive in absolute plane space.
+        /// generation-time cull (a persistent clearing); the pinned rock's and the
+        /// host's clearings ride the same mechanism. Spec positions are
+        /// field-relative; every source arrives in absolute plane space.
         /// </summary>
-        private ExclusionVolume[] BuildExclusionVolumes()
+        private ExclusionVolume[] BuildExclusionVolumes(float pinClearRadius)
         {
-            var startCount = startPointPlane.HasValue && settings.startClearRadius > 0f ? 1 : 0;
+            var volumes = new List<ExclusionVolume>();
+            if (startPointPlane.HasValue && settings.startClearRadius > 0f)
+                volumes.Add(new ExclusionVolume { Center = startPointPlane.Value - fieldOriginPlane, Radius = settings.startClearRadius });
+            if (pinnedRockPlane is { } pin)
+                volumes.Add(new ExclusionVolume { Center = pin - fieldOriginPlane, Radius = pinClearRadius });
             var host = hostExclusionsPlane?.Invoke();
-            var hostCount = host?.Length ?? 0;
-            if (startCount + hostCount == 0) return null;
-
-            var volumes = new ExclusionVolume[startCount + hostCount];
-            if (startCount > 0)
-                volumes[0] = new ExclusionVolume { Center = startPointPlane.Value - fieldOriginPlane, Radius = settings.startClearRadius };
-            for (var i = 0; i < hostCount; i++)
-                volumes[startCount + i] = new ExclusionVolume
-                {
-                    Center = host[i].Center - fieldOriginPlane,
-                    Radius = host[i].Radius
-                };
-            return volumes;
+            if (host != null)
+                foreach (var volume in host)
+                    volumes.Add(new ExclusionVolume { Center = volume.Center - fieldOriginPlane, Radius = volume.Radius });
+            return volumes.Count == 0 ? null : volumes.ToArray();
         }
 
         /// <summary>

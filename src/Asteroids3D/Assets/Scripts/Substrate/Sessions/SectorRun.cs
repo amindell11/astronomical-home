@@ -138,6 +138,12 @@ namespace Substrate.Sessions
         [Tooltip("Asteroid field preset, for a layout whose field names none of its own.")]
         public AsteroidFieldSettings field;
 
+        [Tooltip("Lay the sector out for the guided opening on every run, tutorial prompts on or off: one mod " +
+                 "station straight ahead of the start, a cover rock beside the route to it, and the first patrol's " +
+                 "route crossing that route by the rock. The host also opens such a sector on a wide view that " +
+                 "narrows at the player's first movement. Meant for the run's first sector only.")]
+        public bool openingLayout;
+
         /// <summary>A copy of this row showing <paramref name="shown"/>, Random only when <paramref name="drawn"/>.</summary>
         public SectorEntry WithLocale(LocaleSky shown, bool drawn = false)
         {

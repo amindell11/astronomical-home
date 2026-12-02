@@ -345,6 +345,27 @@ namespace Asteroids.Fields.Core
         /// <summary>Seeds the rock's fragmentation stream, salted apart from its attribute stream.</summary>
         public uint BreakSeedFor(AsteroidId id) => DeterministicRandom.Hash(seed, id.GetHashCode(), BreakStreamSalt);
 
+        /// <summary>The field's largest ordinary rock, its biggest mesh at the top of the mass range, at rest.</summary>
+        public AuthoredAsteroid LargestRockAt(AsteroidId id, Vector2 planePosition)
+        {
+            var meshCount = p.MeshVolumes?.Length ?? 0;
+            var meshIndex = 0;
+            for (var i = 1; i < meshCount; i++)
+                if (p.MeshVolumes[i] > p.MeshVolumes[meshIndex]) meshIndex = i;
+            var baseVolume = meshCount > 0 ? p.MeshVolumes[meshIndex] : 0f;
+            var massFactor = p.MassScaleRange.y;
+            return new AuthoredAsteroid
+            {
+                Id = id,
+                PlanePosition = planePosition,
+                Rotation = Quaternion.identity,
+                MeshIndex = meshIndex,
+                Mass = baseVolume * p.MeshDensity * massFactor,
+                Scale = Mathf.Pow(massFactor, 1f / 3f),
+                HealthFraction = 1f
+            };
+        }
+
         /// <summary>
         /// Regenerates one baseline asteroid purely from its stable ID — the
         /// determinism keystone: no dependence on neighbours or load order.

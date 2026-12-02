@@ -13,19 +13,16 @@ namespace UI.Prompts
         private const float SideWidth = 245f;
         private const float Width = 440f;
         private const int TextSize = 15;
-        private const float SkipGap = 10f;
 
         private CanvasGroup group;
-        private KeyPrompt skip;
         private Func<bool> ended;
-        private Func<bool> skippable;
         private float shownAt;
         private float fadeAt = float.PositiveInfinity;
 
         public string Message { get; private set; }
 
-        public static TutorialCard Show(Transform parent, Font keyFont, Font wordFont, Material textMaterial,
-            string text, Spot spot, Func<bool> ended, Func<bool> skippable = null)
+        public static TutorialCard Show(Transform parent, Font wordFont, Material textMaterial,
+            string text, Spot spot, Func<bool> ended)
         {
             if (string.IsNullOrEmpty(text)) throw new ArgumentException("A card needs its text.", nameof(text));
             if (ended == null) throw new ArgumentNullException(nameof(ended));
@@ -46,7 +43,6 @@ namespace UI.Prompts
             card.group.alpha = 0f;
             card.Message = text;
             card.ended = ended;
-            card.skippable = skippable;
             card.shownAt = Time.unscaledTime;
 
             var label = new GameObject("Text", typeof(RectTransform)).AddComponent<Text>();
@@ -66,14 +62,6 @@ namespace UI.Prompts
             labelRect.sizeDelta = new Vector2(width, 0f);
             labelRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, label.preferredHeight);
             labelRect.anchoredPosition = Vector2.zero;
-
-            if (skippable == null) return card;
-            card.skip = KeyPrompt.Create(go.transform, keyFont, wordFont, textMaterial, "LMB", "CONTINUE");
-            var skipRect = (RectTransform)card.skip.transform;
-            skipRect.anchorMin = skipRect.anchorMax = origin;
-            skipRect.pivot = new Vector2(origin.x, 1f);
-            skipRect.anchoredPosition = new Vector2(0f, -SkipGap - (side ? labelRect.rect.height : 0f));
-            card.skip.gameObject.SetActive(false);
             return card;
         }
 
@@ -81,7 +69,6 @@ namespace UI.Prompts
         {
             var now = Time.unscaledTime;
             if (float.IsPositiveInfinity(fadeAt) && ended()) fadeAt = now;
-            if (skip) skip.gameObject.SetActive(float.IsPositiveInfinity(fadeAt) && skippable());
             group.alpha = float.IsPositiveInfinity(fadeAt)
                 ? Mathf.Clamp01((now - shownAt) / FadeSeconds)
                 : Mathf.Min(group.alpha, 1f - Mathf.Clamp01((now - fadeAt) / FadeSeconds));

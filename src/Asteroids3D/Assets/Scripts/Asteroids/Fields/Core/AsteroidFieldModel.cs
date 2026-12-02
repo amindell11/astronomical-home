@@ -23,6 +23,10 @@ namespace Asteroids.Fields.Core
 
         public AsteroidId NextAuthoredId() => AsteroidId.CreateAuthored(nextAuthoredIndex++);
 
+        /// <summary>Adds the layout's largest rock at a field-relative point; as an authored entry no clearing culls it.</summary>
+        public void PinRock(Vector2 planePosition) =>
+            Overlay.WriteAuthored(Layout.LargestRockAt(NextAuthoredId(), planePosition));
+
         /// <summary>
         /// Appends everything that should exist in a chunk: baseline asteroids
         /// minus tombstones with recorded damage applied, plus authored
