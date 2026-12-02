@@ -1,0 +1,3310 @@
+{
+  "before/exceptions-0.png": {
+    "changed": 14092,
+    "pixels": 193536,
+    "max": 16,
+    "foreground": 132888,
+    "materials": {
+      "Assets/Visuals/Environment/Stations/Jump Gate/Shoal/Shoal jump gate.mat": [
+        6297,
+        16
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Edge.mat": [
+        222,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Glass.mat": [
+        395,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Midnight.mat": [
+        997,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Plum.mat": [
+        361,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Recess.mat": [
+        244,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Violet.mat": [
+        713,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Edge.mat": [
+        300,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Glass.mat": [
+        539,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Midnight.mat": [
+        278,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Plum.mat": [
+        815,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Recess.mat": [
+        238,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Violet.mat": [
+        306,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Edge.mat": [
+        287,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Glass.mat": [
+        534,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Midnight.mat": [
+        276,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Plum.mat": [
+        615,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Recess.mat": [
+        236,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Violet.mat": [
+        315,
+        1
+      ],
+      "Assets/Visuals/Ships/Vanguard/Breakup/Materials/Debris ink.mat": [
+        62,
+        1
+      ],
+      "Assets/Visuals/Ships/Vanguard/Materials/Structural ink.mat": [
+        62,
+        1
+      ]
+    },
+    "before_png_sha256": "ced9c43b88a6e2f098e8d99924b09d511f2c6e5094bb1099b7e1f485162b9c62",
+    "after_png_sha256": "ba9bba703eac155436587196499d518cf2f45c6ceb5059975aefe71d53551672"
+  },
+  "normalized-reference/exceptions-0.png": {
+    "changed": 0,
+    "pixels": 193536,
+    "max": 0,
+    "foreground": 132888,
+    "materials": {
+      "Assets/Visuals/Environment/Stations/Jump Gate/Shoal/Shoal jump gate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Midnight.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Plum.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Recess.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Violet.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Midnight.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Plum.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Recess.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Violet.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Midnight.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Plum.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Recess.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Violet.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Breakup/Materials/Debris ink.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Materials/Structural ink.mat": [
+        0,
+        0
+      ]
+    },
+    "before_png_sha256": "ba9bba703eac155436587196499d518cf2f45c6ceb5059975aefe71d53551672",
+    "after_png_sha256": "ba9bba703eac155436587196499d518cf2f45c6ceb5059975aefe71d53551672"
+  },
+  "before/exceptions-1.png": {
+    "changed": 17209,
+    "pixels": 193536,
+    "max": 16,
+    "foreground": 132888,
+    "materials": {
+      "Assets/Visuals/Environment/Stations/Jump Gate/Shoal/Shoal jump gate.mat": [
+        6287,
+        16
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Edge.mat": [
+        287,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Glass.mat": [
+        502,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Midnight.mat": [
+        1454,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Plum.mat": [
+        412,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Recess.mat": [
+        464,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Violet.mat": [
+        1103,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Edge.mat": [
+        338,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Glass.mat": [
+        716,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Midnight.mat": [
+        347,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Plum.mat": [
+        1279,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Recess.mat": [
+        469,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Violet.mat": [
+        405,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Edge.mat": [
+        361,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Glass.mat": [
+        700,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Midnight.mat": [
+        350,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Plum.mat": [
+        717,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Recess.mat": [
+        482,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Violet.mat": [
+        412,
+        1
+      ],
+      "Assets/Visuals/Ships/Vanguard/Breakup/Materials/Debris ink.mat": [
+        62,
+        1
+      ],
+      "Assets/Visuals/Ships/Vanguard/Materials/Structural ink.mat": [
+        62,
+        1
+      ]
+    },
+    "before_png_sha256": "b0de9b9ea0f5cf5ef6e8aa781eeb7f99cfe0330c559848eacd55a765ffdcb0ec",
+    "after_png_sha256": "71519dbd11b9bad061b95bcab8dda968afb331cc175f3e8cdcb8b24a323f5394"
+  },
+  "normalized-reference/exceptions-1.png": {
+    "changed": 0,
+    "pixels": 193536,
+    "max": 0,
+    "foreground": 132888,
+    "materials": {
+      "Assets/Visuals/Environment/Stations/Jump Gate/Shoal/Shoal jump gate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Midnight.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Plum.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Recess.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Violet.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Midnight.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Plum.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Recess.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Violet.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Midnight.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Plum.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Recess.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Violet.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Breakup/Materials/Debris ink.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Materials/Structural ink.mat": [
+        0,
+        0
+      ]
+    },
+    "before_png_sha256": "71519dbd11b9bad061b95bcab8dda968afb331cc175f3e8cdcb8b24a323f5394",
+    "after_png_sha256": "71519dbd11b9bad061b95bcab8dda968afb331cc175f3e8cdcb8b24a323f5394"
+  },
+  "before/exceptions-2.png": {
+    "changed": 45103,
+    "pixels": 193536,
+    "max": 24,
+    "foreground": 95699,
+    "materials": {
+      "Assets/Visuals/Environment/Stations/Jump Gate/Shoal/Shoal jump gate.mat": [
+        4555,
+        24
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Edge.mat": [
+        614,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Glass.mat": [
+        631,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Midnight.mat": [
+        2910,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Plum.mat": [
+        663,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Recess.mat": [
+        605,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Violet.mat": [
+        2795,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Edge.mat": [
+        642,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Glass.mat": [
+        3533,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Midnight.mat": [
+        2663,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Plum.mat": [
+        3465,
+        2
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Recess.mat": [
+        618,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Violet.mat": [
+        671,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Edge.mat": [
+        652,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Glass.mat": [
+        3556,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Midnight.mat": [
+        2683,
+        3
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Plum.mat": [
+        3454,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Recess.mat": [
+        595,
+        1
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Violet.mat": [
+        682,
+        1
+      ],
+      "Assets/Visuals/Ships/Vanguard/Breakup/Materials/Debris ink.mat": [
+        4555,
+        5
+      ],
+      "Assets/Visuals/Ships/Vanguard/Materials/Structural ink.mat": [
+        4561,
+        5
+      ]
+    },
+    "before_png_sha256": "28dcdebc6143ea0a6d868117610fc27a2d1e11b949be59f91b09fdbb5976ca5a",
+    "after_png_sha256": "2b40e57562404cf8f3abe3f0d23a30b82ddaf8ea27fb5f107cb8ae71b5658a34"
+  },
+  "normalized-reference/exceptions-2.png": {
+    "changed": 0,
+    "pixels": 193536,
+    "max": 0,
+    "foreground": 95699,
+    "materials": {
+      "Assets/Visuals/Environment/Stations/Jump Gate/Shoal/Shoal jump gate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Midnight.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Plum.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Recess.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/nightshade/Nightshade Violet.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Midnight.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Plum.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Recess.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil-elite/Nightshade Violet.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Midnight.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Plum.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Recess.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Nightshade/Materials/veil/Nightshade Violet.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Breakup/Materials/Debris ink.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Materials/Structural ink.mat": [
+        0,
+        0
+      ]
+    },
+    "before_png_sha256": "2b40e57562404cf8f3abe3f0d23a30b82ddaf8ea27fb5f107cb8ae71b5658a34",
+    "after_png_sha256": "2b40e57562404cf8f3abe3f0d23a30b82ddaf8ea27fb5f107cb8ae71b5658a34"
+  },
+  "before/models-0.png": {
+    "changed": 51384,
+    "pixels": 528000,
+    "max": 12,
+    "foreground": 142677,
+    "before_png_sha256": "22d25e4099c206afa80c39be96602bd6fc81a3bec36f466be19991732169e8eb",
+    "after_png_sha256": "268f718d18eb1a1f98e8d407fd1a7f9d6896454c1ccc006cb0df240ae8b4131b"
+  },
+  "normalized-reference/models-0.png": {
+    "changed": 0,
+    "pixels": 528000,
+    "max": 0,
+    "foreground": 142677,
+    "before_png_sha256": "268f718d18eb1a1f98e8d407fd1a7f9d6896454c1ccc006cb0df240ae8b4131b",
+    "after_png_sha256": "268f718d18eb1a1f98e8d407fd1a7f9d6896454c1ccc006cb0df240ae8b4131b"
+  },
+  "before/models-1.png": {
+    "changed": 52089,
+    "pixels": 528000,
+    "max": 12,
+    "foreground": 142677,
+    "before_png_sha256": "5a55da197805a162891578c8653a4c8ac9b4b8c0598fa80b050bc1d96fe8b430",
+    "after_png_sha256": "3c15a7c9bd32b760d4a606fdf5551cc0f52348c220d194f797aab93105c2eec3"
+  },
+  "normalized-reference/models-1.png": {
+    "changed": 0,
+    "pixels": 528000,
+    "max": 0,
+    "foreground": 142677,
+    "before_png_sha256": "3c15a7c9bd32b760d4a606fdf5551cc0f52348c220d194f797aab93105c2eec3",
+    "after_png_sha256": "3c15a7c9bd32b760d4a606fdf5551cc0f52348c220d194f797aab93105c2eec3"
+  },
+  "before/models-2.png": {
+    "changed": 39803,
+    "pixels": 528000,
+    "max": 39,
+    "foreground": 102744,
+    "before_png_sha256": "f6ed982546b0f446662fc1929937238cf0901ff51d3d422b84acfdff80b8c954",
+    "after_png_sha256": "8e5f28916650522c169e7c65f5e688a18f8474ca5e89d5f1d327bdb1bdcadca7"
+  },
+  "normalized-reference/models-2.png": {
+    "changed": 0,
+    "pixels": 528000,
+    "max": 0,
+    "foreground": 102744,
+    "before_png_sha256": "8e5f28916650522c169e7c65f5e688a18f8474ca5e89d5f1d327bdb1bdcadca7",
+    "after_png_sha256": "8e5f28916650522c169e7c65f5e688a18f8474ca5e89d5f1d327bdb1bdcadca7"
+  },
+  "before/parity-0.png": {
+    "changed": 1,
+    "pixels": 2073600,
+    "max": 1,
+    "foreground": 1385828,
+    "materials": {
+      "Assets/Visuals/Environment/Stations/Armory/Armory Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Armory Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Armory Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Armory Canvas.mat": [
+        1,
+        1
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Armory Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Armory Service.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Armory Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Bastion/Armory Bastion Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Bastion/Armory Bastion Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Bastion/Armory Bastion Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Bastion/Armory Bastion Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Bastion/Armory Bastion Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Bastion/Armory Bastion Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Shoal/Armory Shoal Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Shoal/Armory Shoal Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Shoal/Armory Shoal Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Shoal/Armory Shoal Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Shoal/Armory Shoal Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Shoal/Armory Shoal Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Veil/Armory Veil Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Veil/Armory Veil Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Veil/Armory Veil Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Veil/Armory Veil Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Veil/Armory Veil Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Veil/Armory Veil Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Bastion/Mod Station Bastion Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Bastion/Mod Station Bastion Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Bastion/Mod Station Bastion Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Bastion/Mod Station Bastion Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Bastion/Mod Station Bastion Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Bastion/Mod Station Bastion Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Mod Station Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Mod Station Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Mod Station Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Mod Station Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Mod Station Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Mod Station Service.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Mod Station Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Shoal/Mod Station Shoal Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Shoal/Mod Station Shoal Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Shoal/Mod Station Shoal Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Shoal/Mod Station Shoal Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Shoal/Mod Station Shoal Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Shoal/Mod Station Shoal Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Veil/Mod Station Veil Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Veil/Mod Station Veil Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Veil/Mod Station Veil Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Veil/Mod Station Veil Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Veil/Mod Station Veil Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Veil/Mod Station Veil Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Outpost/Materials/Outpost Prize.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Outpost/Materials/Outpost Window.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Bastion/Repair Station Bastion Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Bastion/Repair Station Bastion Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Bastion/Repair Station Bastion Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Bastion/Repair Station Bastion Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Bastion/Repair Station Bastion Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Bastion/Repair Station Bastion Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Repair Station Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Repair Station Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Repair Station Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Repair Station Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Repair Station Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Repair Station Service.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Repair Station Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Shoal/Repair Station Shoal Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Shoal/Repair Station Shoal Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Shoal/Repair Station Shoal Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Shoal/Repair Station Shoal Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Shoal/Repair Station Shoal Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Shoal/Repair Station Shoal Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Veil/Repair Station Veil Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Veil/Repair Station Veil Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Veil/Repair Station Veil Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Veil/Repair Station Veil Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Veil/Repair Station Veil Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Veil/Repair Station Veil Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Gameplay/ConcussionMine/ConcussionMine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Gameplay/IonMine/IonMine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion-elite/Bulwark Armor Charcoal.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion-elite/Bulwark Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion-elite/Bulwark EdgeCoat.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion-elite/Bulwark Flap.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion-elite/Bulwark Guard Plum.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion-elite/Bulwark Metal.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion-elite/Bulwark Structure.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion/Bulwark Armor Charcoal.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion/Bulwark Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion/Bulwark EdgeCoat.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion/Bulwark Flap.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion/Bulwark Guard Plum.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion/Bulwark Metal.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion/Bulwark Structure.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/plum-bone/Bulwark Armor Charcoal.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/plum-bone/Bulwark Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/plum-bone/Bulwark EdgeCoat.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/plum-bone/Bulwark Flap.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/plum-bone/Bulwark Guard Plum.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/plum-bone/Bulwark Metal.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/plum-bone/Bulwark Structure.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Engine Steel.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Oxblood Secondary.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Oxblood.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Rank Chevron.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Rank Fin Band.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkMinion/Materials/bastion-red/Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkMinion/Materials/bastion-red/Engine Steel.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkMinion/Materials/bastion-red/Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkMinion/Materials/bastion-red/Oxblood Secondary.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkMinion/Materials/bastion-red/Oxblood.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkMinion/Materials/bastion-red/Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Engine Steel.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Oxblood Secondary.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Oxblood.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Rank Chevron.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Rank Fin Band.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Crimson/Hull paint.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Crimson/Materials/bastion/Hull paint.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Crimson/Materials/shoal/Hull paint.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Crimson/Materials/veil/Hull paint.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeElite/Materials/dusk-violet/Nightshade Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeElite/Materials/dusk-violet/Nightshade Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeElite/Materials/dusk-violet/Nightshade Midnight.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeElite/Materials/dusk-violet/Nightshade Recess.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeElite/Materials/dusk-violet/Nightshade Violet.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeElite/Materials/dusk-violet/Veil Accent.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeMinion/Materials/dusk-violet/Nightshade Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeMinion/Materials/dusk-violet/Nightshade Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeMinion/Materials/dusk-violet/Nightshade Midnight.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeMinion/Materials/dusk-violet/Nightshade Recess.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeMinion/Materials/dusk-violet/Nightshade Violet.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeRival/Materials/dusk-violet/Nightshade Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeRival/Materials/dusk-violet/Nightshade Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeRival/Materials/dusk-violet/Nightshade Midnight.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeRival/Materials/dusk-violet/Nightshade Recess.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeRival/Materials/dusk-violet/Nightshade Violet.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeRival/Materials/dusk-violet/Veil Mark.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/ivory-lavender/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/ivory-lavender/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/ivory-lavender/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/ivory-lavender/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/ivory-lavender/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/ivory-lavender/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-gray/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-gray/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-gray/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-gray/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-gray/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-gray/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-iris/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-iris/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-iris/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-iris/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-iris/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-iris/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal-elite/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal-elite/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal-elite/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal-elite/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal-elite/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal-elite/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal-rust/Canopy.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal-rust/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal-rust/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal-rust/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal-rust/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal-rust/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal-rust/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal/Canopy.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal-rust/Canopy.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal-rust/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal-rust/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal-rust/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal-rust/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal-rust/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal/Canopy.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal-rust/Canopy.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal-rust/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal-rust/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal-rust/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal-rust/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal-rust/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal-rust/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal/Canopy.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Breakup/Materials/Debris blue core.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Breakup/Materials/Debris paint.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Materials/Engine glow.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Materials/vanguard/HullAccent.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Materials/vanguard/HullPrimary.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Materials/vanguard/Structure.mat": [
+        0,
+        0
+      ]
+    },
+    "before_png_sha256": "623e9900b3f7452fa2a457677fa6350bd308287398d56a5eb807ecc2bb1c145b",
+    "after_png_sha256": "3b4adb4b8cf0544116ceee50cc92461b4889b027e4f5e8ea4dde37111b07173a"
+  },
+  "before/parity-1.png": {
+    "changed": 2,
+    "pixels": 2073600,
+    "max": 1,
+    "foreground": 1385827,
+    "materials": {
+      "Assets/Visuals/Environment/Stations/Armory/Armory Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Armory Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Armory Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Armory Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Armory Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Armory Service.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Armory Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Bastion/Armory Bastion Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Bastion/Armory Bastion Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Bastion/Armory Bastion Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Bastion/Armory Bastion Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Bastion/Armory Bastion Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Bastion/Armory Bastion Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Shoal/Armory Shoal Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Shoal/Armory Shoal Bone.mat": [
+        1,
+        1
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Shoal/Armory Shoal Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Shoal/Armory Shoal Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Shoal/Armory Shoal Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Shoal/Armory Shoal Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Veil/Armory Veil Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Veil/Armory Veil Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Veil/Armory Veil Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Veil/Armory Veil Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Veil/Armory Veil Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Veil/Armory Veil Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Bastion/Mod Station Bastion Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Bastion/Mod Station Bastion Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Bastion/Mod Station Bastion Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Bastion/Mod Station Bastion Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Bastion/Mod Station Bastion Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Bastion/Mod Station Bastion Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Mod Station Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Mod Station Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Mod Station Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Mod Station Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Mod Station Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Mod Station Service.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Mod Station Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Shoal/Mod Station Shoal Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Shoal/Mod Station Shoal Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Shoal/Mod Station Shoal Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Shoal/Mod Station Shoal Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Shoal/Mod Station Shoal Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Shoal/Mod Station Shoal Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Veil/Mod Station Veil Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Veil/Mod Station Veil Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Veil/Mod Station Veil Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Veil/Mod Station Veil Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Veil/Mod Station Veil Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Veil/Mod Station Veil Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Outpost/Materials/Outpost Prize.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Outpost/Materials/Outpost Window.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Bastion/Repair Station Bastion Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Bastion/Repair Station Bastion Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Bastion/Repair Station Bastion Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Bastion/Repair Station Bastion Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Bastion/Repair Station Bastion Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Bastion/Repair Station Bastion Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Repair Station Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Repair Station Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Repair Station Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Repair Station Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Repair Station Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Repair Station Service.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Repair Station Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Shoal/Repair Station Shoal Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Shoal/Repair Station Shoal Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Shoal/Repair Station Shoal Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Shoal/Repair Station Shoal Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Shoal/Repair Station Shoal Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Shoal/Repair Station Shoal Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Veil/Repair Station Veil Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Veil/Repair Station Veil Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Veil/Repair Station Veil Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Veil/Repair Station Veil Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Veil/Repair Station Veil Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Veil/Repair Station Veil Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Gameplay/ConcussionMine/ConcussionMine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Gameplay/IonMine/IonMine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion-elite/Bulwark Armor Charcoal.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion-elite/Bulwark Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion-elite/Bulwark EdgeCoat.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion-elite/Bulwark Flap.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion-elite/Bulwark Guard Plum.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion-elite/Bulwark Metal.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion-elite/Bulwark Structure.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion/Bulwark Armor Charcoal.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion/Bulwark Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion/Bulwark EdgeCoat.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion/Bulwark Flap.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion/Bulwark Guard Plum.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion/Bulwark Metal.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion/Bulwark Structure.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/plum-bone/Bulwark Armor Charcoal.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/plum-bone/Bulwark Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/plum-bone/Bulwark EdgeCoat.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/plum-bone/Bulwark Flap.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/plum-bone/Bulwark Guard Plum.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/plum-bone/Bulwark Metal.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/plum-bone/Bulwark Structure.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Engine Steel.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Oxblood Secondary.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Oxblood.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Rank Chevron.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Rank Fin Band.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkMinion/Materials/bastion-red/Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkMinion/Materials/bastion-red/Engine Steel.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkMinion/Materials/bastion-red/Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkMinion/Materials/bastion-red/Oxblood Secondary.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkMinion/Materials/bastion-red/Oxblood.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkMinion/Materials/bastion-red/Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Engine Steel.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Oxblood Secondary.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Oxblood.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Rank Chevron.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Rank Fin Band.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Crimson/Hull paint.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Crimson/Materials/bastion/Hull paint.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Crimson/Materials/shoal/Hull paint.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Crimson/Materials/veil/Hull paint.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeElite/Materials/dusk-violet/Nightshade Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeElite/Materials/dusk-violet/Nightshade Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeElite/Materials/dusk-violet/Nightshade Midnight.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeElite/Materials/dusk-violet/Nightshade Recess.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeElite/Materials/dusk-violet/Nightshade Violet.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeElite/Materials/dusk-violet/Veil Accent.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeMinion/Materials/dusk-violet/Nightshade Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeMinion/Materials/dusk-violet/Nightshade Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeMinion/Materials/dusk-violet/Nightshade Midnight.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeMinion/Materials/dusk-violet/Nightshade Recess.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeMinion/Materials/dusk-violet/Nightshade Violet.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeRival/Materials/dusk-violet/Nightshade Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeRival/Materials/dusk-violet/Nightshade Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeRival/Materials/dusk-violet/Nightshade Midnight.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeRival/Materials/dusk-violet/Nightshade Recess.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeRival/Materials/dusk-violet/Nightshade Violet.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeRival/Materials/dusk-violet/Veil Mark.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/ivory-lavender/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/ivory-lavender/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/ivory-lavender/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/ivory-lavender/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/ivory-lavender/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/ivory-lavender/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-gray/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-gray/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-gray/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-gray/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-gray/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-gray/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-iris/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-iris/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-iris/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-iris/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-iris/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-iris/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal-elite/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal-elite/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal-elite/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal-elite/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal-elite/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal-elite/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal-rust/Canopy.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal-rust/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal-rust/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal-rust/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal-rust/Graphite.mat": [
+        1,
+        1
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal-rust/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal-rust/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal/Canopy.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal-rust/Canopy.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal-rust/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal-rust/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal-rust/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal-rust/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal-rust/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal/Canopy.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal-rust/Canopy.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal-rust/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal-rust/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal-rust/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal-rust/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal-rust/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal-rust/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal/Canopy.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Breakup/Materials/Debris blue core.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Breakup/Materials/Debris paint.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Materials/Engine glow.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Materials/vanguard/HullAccent.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Materials/vanguard/HullPrimary.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Materials/vanguard/Structure.mat": [
+        0,
+        0
+      ]
+    },
+    "before_png_sha256": "25fdfce172ea5315ed7a39ebfd327bb01b65c3c6dfc4f021424aec1fe49fb6c5",
+    "after_png_sha256": "5b47fa8278a6fc66a84d56630aa4befee2e9f4b14ee093b313c7082d86c5c6cd"
+  },
+  "before/parity-2.png": {
+    "changed": 0,
+    "pixels": 2073600,
+    "max": 0,
+    "foreground": 998072,
+    "materials": {
+      "Assets/Visuals/Environment/Stations/Armory/Armory Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Armory Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Armory Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Armory Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Armory Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Armory Service.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Armory Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Bastion/Armory Bastion Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Bastion/Armory Bastion Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Bastion/Armory Bastion Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Bastion/Armory Bastion Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Bastion/Armory Bastion Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Bastion/Armory Bastion Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Shoal/Armory Shoal Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Shoal/Armory Shoal Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Shoal/Armory Shoal Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Shoal/Armory Shoal Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Shoal/Armory Shoal Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Shoal/Armory Shoal Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Veil/Armory Veil Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Veil/Armory Veil Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Veil/Armory Veil Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Veil/Armory Veil Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Veil/Armory Veil Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Armory/Veil/Armory Veil Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Bastion/Mod Station Bastion Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Bastion/Mod Station Bastion Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Bastion/Mod Station Bastion Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Bastion/Mod Station Bastion Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Bastion/Mod Station Bastion Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Bastion/Mod Station Bastion Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Mod Station Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Mod Station Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Mod Station Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Mod Station Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Mod Station Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Mod Station Service.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Mod Station Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Shoal/Mod Station Shoal Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Shoal/Mod Station Shoal Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Shoal/Mod Station Shoal Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Shoal/Mod Station Shoal Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Shoal/Mod Station Shoal Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Shoal/Mod Station Shoal Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Veil/Mod Station Veil Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Veil/Mod Station Veil Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Veil/Mod Station Veil Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Veil/Mod Station Veil Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Veil/Mod Station Veil Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Mod Station/Veil/Mod Station Veil Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Outpost/Materials/Outpost Prize.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Outpost/Materials/Outpost Window.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Bastion/Repair Station Bastion Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Bastion/Repair Station Bastion Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Bastion/Repair Station Bastion Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Bastion/Repair Station Bastion Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Bastion/Repair Station Bastion Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Bastion/Repair Station Bastion Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Repair Station Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Repair Station Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Repair Station Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Repair Station Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Repair Station Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Repair Station Service.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Repair Station Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Shoal/Repair Station Shoal Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Shoal/Repair Station Shoal Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Shoal/Repair Station Shoal Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Shoal/Repair Station Shoal Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Shoal/Repair Station Shoal Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Shoal/Repair Station Shoal Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Veil/Repair Station Veil Blue.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Veil/Repair Station Veil Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Veil/Repair Station Veil Brick.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Veil/Repair Station Veil Canvas.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Veil/Repair Station Veil Ochre.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Environment/Stations/Repair Station/Veil/Repair Station Veil Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Gameplay/ConcussionMine/ConcussionMine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Gameplay/IonMine/IonMine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion-elite/Bulwark Armor Charcoal.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion-elite/Bulwark Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion-elite/Bulwark EdgeCoat.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion-elite/Bulwark Flap.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion-elite/Bulwark Guard Plum.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion-elite/Bulwark Metal.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion-elite/Bulwark Structure.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion/Bulwark Armor Charcoal.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion/Bulwark Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion/Bulwark EdgeCoat.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion/Bulwark Flap.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion/Bulwark Guard Plum.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion/Bulwark Metal.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/bastion/Bulwark Structure.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/plum-bone/Bulwark Armor Charcoal.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/plum-bone/Bulwark Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/plum-bone/Bulwark EdgeCoat.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/plum-bone/Bulwark Flap.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/plum-bone/Bulwark Guard Plum.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/plum-bone/Bulwark Metal.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Bulwark/Materials/plum-bone/Bulwark Structure.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Engine Steel.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Oxblood Secondary.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Oxblood.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Rank Chevron.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Rank Fin Band.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkElite/Materials/bastion-red/Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkMinion/Materials/bastion-red/Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkMinion/Materials/bastion-red/Engine Steel.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkMinion/Materials/bastion-red/Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkMinion/Materials/bastion-red/Oxblood Secondary.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkMinion/Materials/bastion-red/Oxblood.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkMinion/Materials/bastion-red/Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Bone.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Engine Steel.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Oxblood Secondary.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Oxblood.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Rank Chevron.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Rank Fin Band.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/BulwarkRival/Materials/bastion-red/Slate.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Crimson/Hull paint.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Crimson/Materials/bastion/Hull paint.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Crimson/Materials/shoal/Hull paint.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Crimson/Materials/veil/Hull paint.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeElite/Materials/dusk-violet/Nightshade Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeElite/Materials/dusk-violet/Nightshade Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeElite/Materials/dusk-violet/Nightshade Midnight.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeElite/Materials/dusk-violet/Nightshade Recess.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeElite/Materials/dusk-violet/Nightshade Violet.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeElite/Materials/dusk-violet/Veil Accent.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeMinion/Materials/dusk-violet/Nightshade Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeMinion/Materials/dusk-violet/Nightshade Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeMinion/Materials/dusk-violet/Nightshade Midnight.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeMinion/Materials/dusk-violet/Nightshade Recess.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeMinion/Materials/dusk-violet/Nightshade Violet.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeRival/Materials/dusk-violet/Nightshade Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeRival/Materials/dusk-violet/Nightshade Glass.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeRival/Materials/dusk-violet/Nightshade Midnight.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeRival/Materials/dusk-violet/Nightshade Recess.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeRival/Materials/dusk-violet/Nightshade Violet.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/NightshadeRival/Materials/dusk-violet/Veil Mark.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/ivory-lavender/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/ivory-lavender/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/ivory-lavender/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/ivory-lavender/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/ivory-lavender/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/ivory-lavender/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-gray/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-gray/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-gray/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-gray/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-gray/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-gray/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-iris/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-iris/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-iris/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-iris/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-iris/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/jade-iris/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal-elite/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal-elite/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal-elite/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal-elite/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal-elite/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal-elite/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Valis/Materials/shoal/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal-rust/Canopy.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal-rust/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal-rust/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal-rust/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal-rust/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal-rust/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal-rust/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal/Canopy.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisElite/Materials/shoal/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal-rust/Canopy.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal-rust/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal-rust/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal-rust/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal-rust/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal-rust/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal/Canopy.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisMinion/Materials/shoal/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal-rust/Canopy.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal-rust/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal-rust/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal-rust/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal-rust/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal-rust/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal-rust/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal/Canopy.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal/Cool gray.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal/Edge.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal/Engine.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal/Graphite.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal/Ivory.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/ValisRival/Materials/shoal/Lavender.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Breakup/Materials/Debris blue core.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Breakup/Materials/Debris paint.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Materials/Engine glow.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Materials/vanguard/HullAccent.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Materials/vanguard/HullPrimary.mat": [
+        0,
+        0
+      ],
+      "Assets/Visuals/Ships/Vanguard/Materials/vanguard/Structure.mat": [
+        0,
+        0
+      ]
+    },
+    "before_png_sha256": "03aa9cf01da66a22598bd28c1faf667a1c07cade76993e14d023109f018900ff",
+    "after_png_sha256": "03aa9cf01da66a22598bd28c1faf667a1c07cade76993e14d023109f018900ff"
+  },
+  "before/production-0.png": {
+    "changed": 0,
+    "pixels": 528000,
+    "max": 0,
+    "foreground": 130867,
+    "before_png_sha256": "5f011db7e3d518a975bfab55bacd937c84ca670065aa54e459d76f0587402c8e",
+    "after_png_sha256": "5f011db7e3d518a975bfab55bacd937c84ca670065aa54e459d76f0587402c8e"
+  },
+  "before/production-1.png": {
+    "changed": 0,
+    "pixels": 528000,
+    "max": 0,
+    "foreground": 130777,
+    "before_png_sha256": "6c1446abea2b5b5ae19d144527bc85005686f37007557f986b99e9149cb5595d",
+    "after_png_sha256": "6c1446abea2b5b5ae19d144527bc85005686f37007557f986b99e9149cb5595d"
+  },
+  "before/production-2.png": {
+    "changed": 0,
+    "pixels": 528000,
+    "max": 0,
+    "foreground": 85733,
+    "before_png_sha256": "bcb73823d35e99248c58d5b4c50180f9dbfc0fd82b0125dd4f6ef755aef357b8",
+    "after_png_sha256": "bcb73823d35e99248c58d5b4c50180f9dbfc0fd82b0125dd4f6ef755aef357b8"
+  },
+  "before/CyanAurora-0.png": {
+    "changed": 105,
+    "max": 1,
+    "pixels": 812000,
+    "before_png_sha256": "754610f2aa8d0bce3d3a73ca9688b9505afdfac591b986d8fda17811fc63b9c3",
+    "after_png_sha256": "5cbf867e6ba193ab2053d807d2318c87f1840cfad9ab8703e0492f19f03bae8f"
+  },
+  "before/CopperTurquoise-0.png": {
+    "changed": 35,
+    "max": 1,
+    "pixels": 812000,
+    "before_png_sha256": "78eeaee359260d669ac9ee40d13ea7b503863dced949e55564a45e73ad111d0a",
+    "after_png_sha256": "1af0bbb7109e91b0fd1cb87c7b54f7d7744233d4a1ed8b997ec952134ed5c6fd"
+  }
+}
