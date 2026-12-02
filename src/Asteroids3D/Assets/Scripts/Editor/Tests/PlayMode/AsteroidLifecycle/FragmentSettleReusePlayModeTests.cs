@@ -65,7 +65,7 @@ namespace Tests.PlayMode.AsteroidLifecycle
             AssertKinematics(reused, "the new spawn's kinematics are intact when the fragment loop returns");
 
             var paint = paints[reused.MeshIndex];
-            var materialAtNotification = reused.Renderer.sharedMaterial;
+            var materialAfterSpawn = reused.Renderer.sharedMaterial;
             yield return WaitUntilInactive(parent.gameObject, FramesUntilSettle(fragSettings.maxFragments));
 
             Assert.That(parent.gameObject.activeSelf, Is.False,
@@ -73,8 +73,8 @@ namespace Tests.PlayMode.AsteroidLifecycle
             Assert.That(reused.gameObject.activeSelf, Is.True,
                 "the rock that reused the fragment component must stay spawned");
             AssertKinematics(reused, "deferred settle must not rewrite a component reused during OnFragmentSpawned");
-            Assert.That(materialAtNotification, Is.SameAs(paint),
-                "shared material after OnFragmentSpawned");
+            Assert.That(materialAfterSpawn, Is.SameAs(paint),
+                "shared material after the spawn loop");
             Assert.That(reused.Renderer.sharedMaterial, Is.SameAs(paint),
                 "shared material after the parent settle");
         }

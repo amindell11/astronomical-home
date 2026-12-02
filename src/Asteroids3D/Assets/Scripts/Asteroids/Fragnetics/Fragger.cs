@@ -76,7 +76,6 @@ namespace Asteroids.Fragnetics
             for (var i = 0; i < fragments.Length; i++)
             {
                 var (rock, epoch) = fragments[i];
-                // Settle applies only while this spawn still holds the component.
                 if (!rock || !rock.gameObject.activeSelf || rock.SpawnEpoch != epoch)
                     continue;
                 rock.UpdateKinematics(frags[i].Velocity, frags[i].Spin);
