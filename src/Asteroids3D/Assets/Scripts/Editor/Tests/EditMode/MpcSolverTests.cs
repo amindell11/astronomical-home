@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System;
 using AI.Scanning;
 using Movement;
 using AI.Navigation.MPC;
@@ -296,6 +297,164 @@ namespace Tests.EditMode
                         $"Seed {seed}, solve {solve}: the emitted plan must never score worse than the incumbent.");
                 }
             }
+        }
+
+        [Test]
+        public void StretchedHorizon_TimeResampleWarmStart_PreservesFeatureTime()
+        {
+            var stretched = ScriptableObject.CreateInstance<MpcSettings>();
+            try
+            {
+                stretched.horizonSeconds = 1.7f;
+                stretched.rolloutDt = 0.1f;
+                stretched.horizonStretch = 2f;
+
+                using var mpc = new Mpc(stretched, Dynamics.Default, 1u);
+                var cfg = mpc.Config;
+                // Place an interior pulse at slot N-2 (leaving tail slot N-1 at 0 so ZOH tail-hold does not fill behind it).
+                var pulseSlot = cfg.horizon - 2;
+                var pulseStart = 0f;
+                for (var i = 0; i < pulseSlot; i++) pulseStart += cfg.StepDt(i);
+
+                // Exact single-shot shift by 1.4s leaves slot 0 untouched (old index shift would have landed slot 15 near slot 1).
+                mpc.BestSequence[pulseSlot] = new Control { thrust = 1f };
+                mpc.ShiftWarmStartByTime(1.4f);
+                Assert.AreEqual(0f, mpc.BestSequence[0].thrust, 1e-5f,
+                    $"Single 1.4s shift of pulse at {pulseStart:F2}s must not reach slot 0");
+
+                // Repeated 50 Hz ticks over 1.4s keep slot 0 low and peak near pulseStart - 1.4s (~0.75s).
+                Array.Clear(mpc.BestSequence, 0, cfg.horizon);
+                mpc.BestSequence[pulseSlot] = new Control { thrust = 1f };
+                for (var tick = 0; tick < 70; tick++)
+                    mpc.ShiftWarmStartByTime(0.02f);
+
+                Assert.Less(mpc.BestSequence[0].thrust, 0.15f,
+                    $"Stretched warm-start pulse at {pulseStart:F2}s must not reach slot 0 after only 1.4s");
+
+                var peakIdx = 0;
+                for (var i = 1; i < cfg.horizon; i++)
+                    if (mpc.BestSequence[i].thrust > mpc.BestSequence[peakIdx].thrust) peakIdx = i;
+                var peakTime = 0f;
+                for (var i = 0; i < peakIdx; i++) peakTime += cfg.StepDt(i);
+                Assert.That(peakTime, Is.InRange(0.45f, 1.05f),
+                    $"Shifted pulse peak should sit near {pulseStart - 1.4f:F2}s, got {peakTime:F2}s (slot {peakIdx})");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(stretched);
+            }
+        }
+
+        [Test]
+        public void Telemetry_CapturesWinnerAndBaselineSweep()
+        {
+            var dyn = dynamics;
+            Debug.Log($"MPC_CALIB_DYN mass={dyn.mass} fwd={dyn.forwardAcc} rev={dyn.reverseAcc} " +
+                      $"strafeMax={dyn.maxStrafeAcc} strafeMin={dyn.minStrafeAcc} maxSpeed={dyn.maxSpeed} " +
+                      $"maxYawRate={dyn.maxYawRate} yawTorque={dyn.yawTorque} yawInertia={dyn.yawInertia} " +
+                      $"linDrag={dyn.linearDrag} angDrag={dyn.angularDrag} radius={dyn.shipRadius} " +
+                      $"maxBank={dyn.maxBankAngleRad} bankDamp={dyn.bankDamping}");
+
+            RunBaselineScenario("open_dogfight", rockCount: 0, rearStart: false);
+            RunBaselineScenario("asteroid_weave", rockCount: 8, rearStart: false);
+            RunBaselineScenario("rear_reversal", rockCount: 4, rearStart: true);
+        }
+
+        private void RunBaselineScenario(string name, int rockCount, bool rearStart)
+        {
+            using var mpc = new Mpc(settings, dynamics, 42u);
+            var rocks = new DetectedObstacle[rockCount];
+            var rng = new System.Random(101);
+            for (var r = 0; r < rockCount; r++)
+            {
+                var rx = (float)(rng.NextDouble() * 30.0 - 15.0);
+                var ry = (float)(rng.NextDouble() * 30.0 - 5.0);
+                rocks[r] = new DetectedObstacle(new Vector3(rx, ry, 0f), 2.5f, null);
+            }
+            var scan = rockCount > 0 ? new ObstacleScan(rocks, rockCount) : default;
+
+            var state = new State
+            {
+                pos = float2.zero,
+                vel = rearStart ? new float2(0f, 10f) : float2.zero,
+                yaw = rearStart ? math.PI : 0f,
+                yawRate = 0f,
+            };
+            var enemyPos = new float2(0f, 24f);
+            var enemyVel = new float2(8f, 0f);
+            var sentence = default(IntentSentence);
+            sentence.aim = new AimSlot { armed = true, referent = 0, weight = 1f };
+            sentence.vel = new VelSlot
+            {
+                armed = true, referent = 0, frame = ReferentFrame.Position,
+                radialSpeed = 6f, tangentialSpeed = 7f, weight = 0.8f,
+            };
+            sentence.pos = new PosSlot
+            {
+                armed = true, referent = 0, frame = ReferentFrame.Position, setpoint = 16f, weight = 0.6f,
+            };
+
+            const int ticks = 250; // 5.0 s at 50 Hz
+            const float dt = 0.02f;
+            int winInc = 0, winProp = 0, winSample = 0, winMean = 0;
+            int satT = 0, satS = 0, satY = 0;
+            int collisions = 0;
+            double costSum = 0;
+            double collidingCandSum = 0;
+
+            for (var t = 0; t < ticks; t++)
+            {
+                var time = t * dt;
+                enemyVel = new float2(math.cos(time * 1.1f) * 9f, math.sin(time * 0.7f) * 5f);
+                enemyPos += enemyVel * dt;
+
+                var inputs = new MpcInputs
+                {
+                    kinematics = new Kinematics(new Vector2(state.pos.x, state.pos.y),
+                        new Vector2(state.vel.x, state.vel.y), state.yaw * Mathf.Rad2Deg,
+                        state.yawRate * Mathf.Rad2Deg, 0f),
+                    dt = dt,
+                    velocityReference = new float2(float.NaN, float.NaN),
+                    facingRad = float.NaN,
+                    enemyPos = enemyPos,
+                    enemyVel = enemyVel,
+                    enemyYaw = math.atan2(-enemyVel.x, enemyVel.y),
+                    enemyYawRate = 0f,
+                    enemyDynamics = dynamics,
+                    projectileSpeed = 60f,
+                    sentence = sentence,
+                    obstacleScan = scan,
+                    enableObstacleAvoidance = rockCount > 0,
+                };
+
+                var res = mpc.Plan(in inputs);
+                var tel = mpc.LastTelemetry;
+                switch (tel.winnerKind)
+                {
+                    case SolveWinnerKind.Incumbent: winInc++; break;
+                    case SolveWinnerKind.Proposal: winProp++; break;
+                    case SolveWinnerKind.Sample: winSample++; break;
+                    case SolveWinnerKind.EliteMean: winMean++; break;
+                }
+                if (tel.thrustSaturated) satT++;
+                if (tel.strafeSaturated) satS++;
+                if (tel.yawSaturated) satY++;
+                costSum += tel.winningCost;
+                collidingCandSum += tel.collidingCandidates;
+
+                state = Model.Step(state, new Control { thrust = res.thrust, strafe = res.strafe, yawTorque = res.yawTorque },
+                    mpc.Config, dynamics, dt);
+                for (var r = 0; r < rockCount; r++)
+                {
+                    var d = math.distance(state.pos, new float2(rocks[r].position.x, rocks[r].position.y));
+                    if (d < rocks[r].radius + dynamics.shipRadius) { collisions++; break; }
+                }
+            }
+
+            Debug.Log($"MPC_TELEM scenario={name} ticks={ticks} win_inc={winInc} win_prop={winProp} " +
+                      $"win_sample={winSample} win_mean={winMean} satT={satT} satS={satS} satY={satY} " +
+                      $"avgCost={costSum / ticks:F2} avgCollCand={collidingCandSum / ticks:F1} hullHits={collisions}");
+            Assert.Greater(winInc + winProp + winSample + winMean, 0);
         }
 
         // NOTE: A projectile-lead facing test (enemy moving, projectileSpeed > 0 shifts the

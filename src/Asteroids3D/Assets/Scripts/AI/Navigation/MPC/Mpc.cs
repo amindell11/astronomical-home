@@ -86,20 +86,6 @@ namespace AI.Navigation.MPC
         /// <summary>Swaps the motion model the next plan uses, for a ship whose limits change in flight.</summary>
         public void SetDynamics(in Dynamics live) => dynamics = live;
 
-        /// <summary>Seeds the warm start from live flight controls when handing a ship back from deterministic flight.</summary>
-        public void SeedWarmStart(in Ships.Command.FlightInput live)
-        {
-            var c = new Control { thrust = live.thrust, strafe = live.strafe, yawTorque = live.yawTorque };
-            for (var i = 0; i < bestSequence.Length; i++)
-                bestSequence[i] = c;
-            lastControl = c;
-            warmStartAction = default;
-            actionShiftAccum = 0f;
-            lastActuatorControlled = 0;
-            lastEngagePrimary = 0;
-            lastEngageSecondary = 0;
-        }
-
         public MpcResult Plan(in MpcInputs inputs)
         {
             SolveCount++;
