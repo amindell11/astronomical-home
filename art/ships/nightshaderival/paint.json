@@ -113,8 +113,7 @@
     ],
     "emission_blend": 0,
     "lighting": {
-      "_SpecularStrength": 0,
-      "_PaletteLighting": 1
+      "_SpecularStrength": 0
     }
   },
   "paint_space": "folded",

@@ -86,7 +86,7 @@ namespace Tests.EditMode.Ships
         [Test]
         public void Validate_Throws_ForACounterpartDrawnWithTheHullShader()
         {
-            var hull = Shader.Find("Astronomical/Drawn/Surface");
+            var hull = Shader.Find("Astronomical/Drawn/Paint");
             var restyle = With(new MaterialRestyle.Counterpart { drawn = hull, counterpart = Own(new Material(hull)) });
             var error = Assert.Throws<InvalidOperationException>(() => restyle.Validate("Probe"));
             Assert.That(error.Message, Does.Contain("Probe").And.Contain("_BaseColor"));

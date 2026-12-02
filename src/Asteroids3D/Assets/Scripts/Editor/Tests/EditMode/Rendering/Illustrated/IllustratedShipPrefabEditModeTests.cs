@@ -12,7 +12,7 @@ namespace Tests.EditMode.Rendering.Illustrated
     [Category("Ships")]
     public sealed class IllustratedShipPrefabEditModeTests
     {
-        private const string SurfaceShader = "Astronomical/Drawn/Surface";
+        private const string PaintShader = "Astronomical/Drawn/Paint";
         private const string ContourShader = "Astronomical/Drawn/Contour";
         private const string Vanguard = "Assets/Prefabs/Ships/Vanguard.prefab";
         private const string Crimson = "Assets/Prefabs/Ships/Crimson.prefab";
@@ -28,7 +28,7 @@ namespace Tests.EditMode.Rendering.Illustrated
             Assert.That(rigs, Has.Length.EqualTo(1), "A variant must not inherit a second visual rig.");
             var hull = rigs[0].GetComponentsInChildren<Transform>(true).Single(t => t.name == "Vanguard");
             var surfaces = hull.GetComponentsInChildren<MeshRenderer>(true)
-                .Where(r => UsesShader(r, SurfaceShader)).ToArray();
+                .Where(r => UsesShader(r, PaintShader)).ToArray();
             var contours = hull.GetComponentsInChildren<MeshRenderer>(true)
                 .Where(r => UsesShader(r, ContourShader)).ToArray();
             Assert.That(surfaces, Is.Not.Empty, "The saved hull must carry its painted geometry.");
@@ -67,9 +67,9 @@ namespace Tests.EditMode.Rendering.Illustrated
             {
                 Assert.That(renderer.enabled, Is.True);
                 Assert.That(AssetDatabase.GetAssetPath(renderer.GetComponent<MeshFilter>().sharedMesh), Is.EqualTo(NightshadeHullModel));
-                foreach (var material in renderer.sharedMaterials.Where(m => m.shader.name == SurfaceShader))
+                foreach (var material in renderer.sharedMaterials.Where(m => m.shader.name == PaintShader))
                 {
-                    Assert.That(material.IsKeywordEnabled("_PAINT_LAYERS"), Is.True);
+                    Assert.That(material.GetTexture("_PaintShadowMap"), Is.Not.Null);
                     Assert.That(material.GetFloat("_PaintSaturation"), Is.EqualTo(1.25f));
                     Assert.That(material.GetFloat("_PaintEmissionBlend"), Is.EqualTo(1f));
                     Assert.That(material.GetFloat("_SpecularStrength"), Is.Zero);
@@ -90,7 +90,7 @@ namespace Tests.EditMode.Rendering.Illustrated
             foreach (var collider in colliders.Skip(1))
                 colliderBounds.Encapsulate(BoundsInShip(ship.transform, collider.transform, collider.sharedMesh.bounds));
             var surfaces = ship.GetComponentsInChildren<MeshRenderer>(true)
-                .Where(r => UsesShader(r, SurfaceShader)).ToArray();
+                .Where(r => UsesShader(r, PaintShader)).ToArray();
             Assert.That(surfaces, Is.Not.Empty);
             var hull = new Bounds();
             var any = false;

@@ -1480,9 +1480,9 @@ Format: **term** — definition. *(authority)*
   in `palettes.json` names; the unit of recolouring. *(art/tools/ship/README.md → Paint
   settings)*
 - **paint mask** — Shadow, Light or Ink (Emission for painted indicators): a grayscale
-  image on `PaintUV` the drawn-surface shader applies over the region colour. Never
-  "paint layer": *layer* is a collision word; `layers/` is only the folder and
-  `_PaintLayers` only the shader toggle. *(ship_paint.py; DrawnSurface.shader)*
+  image on `PaintUV` the drawn-paint shader applies over the region colour. Never
+  "paint layer": *layer* is a collision word; `layers/` is only the folder.
+  *(ship_paint.py; DrawnPaint.shader)*
 - **plate** — one connected up-or-down-facing face group of a part (|n·z| ≥
   `plates.cap_facing`), with its own boundary; the unit the diagonal sweep and the inset
   ink line are drawn on. *(ship_paint.Part)*

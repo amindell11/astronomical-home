@@ -55,7 +55,7 @@ ACCENT_TARGETS = ("light", "ink", "emission")
 MATERIAL_FIELDS = ("shadow_strength", "light_strength", "ink_strength", "light_lift", "ink_color",
                    "emission_blend", "lighting")
 LIGHTING_FLOATS = ("_ShadowThreshold", "_ShadowSoftness", "_CastShadowStrength", "_AmbientStrength",
-                   "_PaletteLighting", "_SpecularStrength", "_PaintSaturation", "_EmissionStrength")
+                   "_SpecularStrength", "_PaintSaturation", "_EmissionStrength")
 LIGHTING_COLORS = ("_ShadowColor",)
 
 
@@ -317,7 +317,7 @@ def parse_paint(value):
         elif key in LIGHTING_COLORS:
             _color(setting, f"material.lighting.{key}", 3)
         else:
-            raise ValueError(f"material.lighting.{key}: not a lighting property of the drawn surface shader")
+            raise ValueError(f"material.lighting.{key}: not a lighting property of the drawn paint shader")
     return value
 
 

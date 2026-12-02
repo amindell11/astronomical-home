@@ -1,5 +1,5 @@
 """Write the Unity side of a painted ship: mask textures with import settings and one
-_PaintLayers material per palette per region, as files Unity reads unchanged.
+DrawnPaint material per palette per region, as files Unity reads unchanged.
 
 Pure Python. The bundle lands under <out>/unity/<Name>/ (Paint/, Materials/<palette>/) with
 .meta files whose GUIDs are derived from the ship name and path, so a re-run keeps every
@@ -13,17 +13,16 @@ import uuid
 
 import ship_contract as contract
 
-SHADER_META = Path(__file__).resolve().parents[3] / "src/Asteroids3D/Assets/Visuals/Shaders/DrawnSurface.shader.meta"
+SHADER_META = Path(__file__).resolve().parents[3] / "src/Asteroids3D/Assets/Visuals/Shaders/DrawnPaint.shader.meta"
 GUID_LINE = re.compile(r"^guid: ([0-9a-f]{32})\s*$", re.MULTILINE)
 MATERIAL_FLOATS = {
-    "_AmbientStrength": 0.35, "_BumpScale": 1, "_CastShadowStrength": 0.6, "_DebrisVisibility": 1,
-    "_DetailAlbedoMapScale": 0, "_EmissionStrength": 0.35, "_LineSoftness": 0.08, "_LineStrength": 0,
-    "_LineThreshold": 0.12, "_PaintEmissionBlend": 0, "_PaintLayers": 1, "_PaintSaturation": 1,
-    "_PaletteLighting": 1, "_PigmentPreservation": 0, "_ShadowSoftness": 0.1, "_ShadowThreshold": 0.35,
-    "_SootStrength": 0, "_SpecularStrength": 0, "_TextureStrength": 0, "_UseRelief": 0, "_WearStrength": 0,
+    "_AmbientStrength": 0.35, "_CastShadowStrength": 0.6, "_DebrisVisibility": 1,
+    "_EmissionStrength": 0.35, "_LineSoftness": 0.08, "_LineStrength": 0,
+    "_LineThreshold": 0.12, "_PaintEmissionBlend": 0, "_PaintSaturation": 1,
+    "_ShadowSoftness": 0.1, "_ShadowThreshold": 0.35, "_SootStrength": 0, "_SpecularStrength": 0,
 }
 MATERIAL_COLORS = {"_ShadowColor": [0.5, 0.6, 0.72]}
-UNBOUND_MAPS = ("_BaseMap", "_BumpMap", "_DetailAlbedoMap", "_DetailMask", "_WearMap")
+UNBOUND_MAPS = ("_BaseMap",)
 FOLDER_META = "fileFormatVersion: 2\nguid: {guid}\nfolderAsset: yes\nDefaultImporter:\n  externalObjects: {{}}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n"
 MATERIAL_META = "fileFormatVersion: 2\nguid: {guid}\nNativeFormatImporter:\n  externalObjects: {{}}\n  mainObjectFileID: 2100000\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n"
 TEXTURE_META = """fileFormatVersion: 2
@@ -176,12 +175,12 @@ def _texture(name, guid):
 
 
 def material_yaml(name, shader, maps, floats, colours):
-    """Serialize one drawn-surface material in the shape Unity writes (Valis's Ivory.mat)."""
+    """Serialize one drawn-paint material in the shape Unity writes (Valis's Ivory.mat)."""
     lines = ["%YAML 1.1", "%TAG !u! tag:unity3d.com,2011:", "--- !u!21 &2100000", "Material:",
              "  serializedVersion: 8", "  m_ObjectHideFlags: 0", "  m_CorrespondingSourceObject: {fileID: 0}",
              "  m_PrefabInstance: {fileID: 0}", "  m_PrefabAsset: {fileID: 0}", f"  m_Name: {name}",
              f"  m_Shader: {{fileID: 4800000, guid: {shader}, type: 3}}", "  m_Parent: {fileID: 0}",
-             "  m_ModifiedSerializedProperties: 0", "  m_ValidKeywords:", "  - _PAINT_LAYERS",
+             "  m_ModifiedSerializedProperties: 0", "  m_ValidKeywords: []",
              "  m_InvalidKeywords: []", "  m_LightmapFlags: 4", "  m_EnableInstancingVariants: 0",
              "  m_DoubleSidedGI: 0", "  m_CustomRenderQueue: -1", "  stringTagMap: {}",
              "  disabledShaderPasses: []", "  m_LockedProperties: ", "  m_SavedProperties:",
@@ -270,7 +269,7 @@ def write_bundle(out, ship, masks, palettes, paint, emission_colours, existing=N
         bundle.folder(f"Materials/{palette}")
         for region in sorted(colours):
             base = colours[region]
-            colour_values = {"_BaseColor": [1, 1, 1], "_OrangeGain": [1, 1, 1],
+            colour_values = {"_BaseColor": [1, 1, 1],
                              "_PaperColor": srgb(base),
                              "_PaintLightColor": srgb(lift(base, material["light_lift"])),
                              "_PaintInkColor": srgb(material["ink_color"]),

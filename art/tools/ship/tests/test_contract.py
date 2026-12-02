@@ -203,6 +203,7 @@ class PaintSettingsTests(unittest.TestCase):
             "material strength range": lambda v: v["material"].update(shadow_strength=3),
             "material ink colour": lambda v: v["material"].update(ink_color=[0, 0]),
             "material lighting unknown": lambda v: v["material"]["lighting"].update(_WearStrength=1),
+            "material lighting retired": lambda v: v["material"]["lighting"].update(_PaletteLighting=1),
             "material lighting colour shape": lambda v: v["material"]["lighting"].update(_ShadowColor=[1, 1]),
         }
         for label, change in cases.items():

@@ -121,7 +121,7 @@ namespace Tests.EditMode.Sectors
                             wired.Add(renderers.GetArrayElementAtIndex(i).objectReferenceValue);
                     }
                     foreach (var renderer in dressed.GetComponentsInChildren<Renderer>(true))
-                        if (renderer.sharedMaterial.IsKeywordEnabled("_PAINT_LAYERS"))
+                        if (renderer.sharedMaterial.HasTexture("_PaintShadowMap") && renderer.sharedMaterial.GetTexture("_PaintShadowMap"))
                             Assert.IsTrue(wired.Contains(renderer), $"{where}: painted '{renderer.name}' takes a role.");
                 }
             }

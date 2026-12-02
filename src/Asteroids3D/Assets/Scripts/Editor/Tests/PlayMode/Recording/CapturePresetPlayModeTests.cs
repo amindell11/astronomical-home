@@ -101,7 +101,7 @@ namespace Tests.PlayMode.Recording
             {
                 var copies = renderer.sharedMaterials.Select(material => new Material(material)).ToArray();
                 colourFixture.AddRange(copies);
-                materials.AddRange(copies.Where(material => material.shader.name == "Astronomical/Drawn/Surface"));
+                materials.AddRange(copies.Where(material => material.shader.name == "Astronomical/Drawn/Paint"));
                 renderer.sharedMaterials = copies;
             }
             return materials.ToArray();
@@ -110,10 +110,10 @@ namespace Tests.PlayMode.Recording
         private void RequireFirstUseCompilation(Material[] materials)
         {
             var identifier = "firstUse" + Guid.NewGuid().ToString("N");
-            var source = File.ReadAllText(Path.Combine(Application.dataPath, "Visuals/Shaders/DrawnSurface.shader"))
-                .Replace("Astronomical/Drawn/Surface", "Hidden/" + identifier)
-                .Replace("return half4(MixFog(color, input.fog), 1);",
-                    "half3 " + identifier + " = color; return half4(MixFog(" + identifier + ", input.fog), 1);");
+            var source = File.ReadAllText(Path.Combine(Application.dataPath, "Visuals/Shaders/DrawnPaint.shader"))
+                .Replace("Astronomical/Drawn/Paint", "Hidden/" + identifier)
+                .Replace("return DrawnFog(color, input.fog);",
+                    "half3 " + identifier + " = color; return DrawnFog(" + identifier + ", input.fog);");
             var shader = ShaderUtil.CreateShaderAsset(source, false);
             colourFixture.Add(shader);
             foreach (var material in materials)

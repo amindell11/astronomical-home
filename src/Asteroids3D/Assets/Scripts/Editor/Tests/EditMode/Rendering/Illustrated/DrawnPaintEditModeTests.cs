@@ -7,8 +7,10 @@ using UnityEngine.Rendering;
 namespace Tests.EditMode.Rendering.Illustrated
 {
     [Category("Ships"), Category("RequiresGraphics")]
-    public sealed class DrawnSurfaceEditModeTests
+    public sealed class DrawnPaintEditModeTests
     {
+        private const string PaintShader = "Astronomical/Drawn/Paint";
+
         [Test]
         public void Nightshade_PaintTexturesAreImported()
         {
@@ -16,7 +18,7 @@ namespace Tests.EditMode.Rendering.Illustrated
             foreach (var renderer in ship.GetComponentsInChildren<MeshRenderer>(true))
             foreach (var material in renderer.sharedMaterials)
             {
-                if (!material.IsKeywordEnabled("_PAINT_LAYERS")) continue;
+                if (material.shader.name != PaintShader) continue;
                 foreach (var slot in new[] {"_PaintShadowMap", "_PaintLightMap", "_PaintInkMap", "_EmissionMap"})
                     Assert.That(material.GetTexture(slot), Is.Not.Null, material.name + " " + slot);
             }
@@ -29,7 +31,7 @@ namespace Tests.EditMode.Rendering.Illustrated
             var priorTarget = RenderTexture.active;
             var priorAsync = ShaderUtil.allowAsyncCompilation;
             var root = new GameObject("Paint flash test");
-            var material = new Material(Shader.Find("Astronomical/Drawn/Surface"));
+            var material = new Material(Shader.Find(PaintShader));
             var target = new RenderTexture(64, 64, 24);
             var image = new Texture2D(64, 64, TextureFormat.RGB24, false);
             try
@@ -42,14 +44,11 @@ namespace Tests.EditMode.Rendering.Illustrated
                 subject.layer = 31;
                 var renderer = subject.GetComponent<Renderer>();
                 renderer.sharedMaterial = material;
-                material.EnableKeyword("_PAINT_LAYERS");
-                if (lightDriven) material.EnableKeyword("_LIGHT_DRIVEN_PAINT");
+                material.SetFloat("_LightDrivenPaint", lightDriven ? 1 : 0);
                 material.SetColor("_PaperColor", new Color(.1f, .2f, .5f));
-                material.SetFloat("_PaletteLighting", 1);
                 material.SetFloat("_SpecularStrength", 0);
                 material.SetFloat("_EmissionStrength", 0);
                 material.SetFloat("_LineStrength", 0);
-                material.SetFloat("_WearStrength", 0);
                 var camera = new GameObject("Flash camera", typeof(Camera)).GetComponent<Camera>();
                 camera.transform.SetParent(root.transform, false);
                 camera.transform.position = new Vector3(0, 0, -2);
@@ -101,7 +100,7 @@ namespace Tests.EditMode.Rendering.Illustrated
             var priorSun = RenderSettings.sun;
             var priorAsync = ShaderUtil.allowAsyncCompilation;
             var root = new GameObject("Hull lighting test");
-            var material = new Material(Shader.Find("Astronomical/Drawn/Surface"));
+            var material = new Material(Shader.Find(PaintShader));
             var target = new RenderTexture(64, 64, 24);
             var image = new Texture2D(64, 64, TextureFormat.RGB24, false);
             var shadow = new Texture2D(64, 64, TextureFormat.RGBA32, true, true);
@@ -123,8 +122,7 @@ namespace Tests.EditMode.Rendering.Illustrated
                 subject.transform.SetParent(root.transform, false);
                 subject.layer = 31;
                 subject.GetComponent<Renderer>().sharedMaterial = material;
-                material.EnableKeyword("_PAINT_LAYERS");
-                material.EnableKeyword("_LIGHT_DRIVEN_PAINT");
+                material.SetFloat("_LightDrivenPaint", 1);
                 material.SetTexture("_PaintShadowMap", shadow);
                 material.SetTexture("_PaintInkMap", ink);
                 material.SetColor("_PaperColor", new Color(.2f, .4f, .4f));
@@ -132,12 +130,10 @@ namespace Tests.EditMode.Rendering.Illustrated
                 material.SetFloat("_PaintLightStrength", 0);
                 material.SetFloat("_ShadowThreshold", .35f);
                 material.SetFloat("_ShadowSoftness", .1f);
-                material.SetFloat("_PaletteLighting", 1);
                 material.SetFloat("_AmbientStrength", 0);
                 material.SetFloat("_SpecularStrength", 0);
                 material.SetFloat("_EmissionStrength", 0);
                 material.SetFloat("_LineStrength", 0);
-                material.SetFloat("_WearStrength", 0);
                 var camera = new GameObject("Hull camera", typeof(Camera)).GetComponent<Camera>();
                 camera.transform.SetParent(root.transform, false);
                 camera.transform.position = new Vector3(0, 0, -2);

@@ -127,7 +127,6 @@
     "emission_blend": 0,
     "lighting": {
       "_SpecularStrength": 0,
-      "_PaletteLighting": 1,
       "_EmissionStrength": 1.0
     }
   },

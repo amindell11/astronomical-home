@@ -8,7 +8,7 @@
   "ink_color": "#29222F",
   "base_region_mask": "layers/BaseRegion.png",
   "base_region_meaning": "Solid bone coat opacity over the underlying plum or charcoal; white adds bone, black reveals substrate",
-  "unity_shader": "Astronomical/Drawn/Surface",
+  "unity_shader": "Astronomical/Drawn/Paint",
   "base_region_shader_binding": "_PaintRegionMask0 RG = substrate complement, original BaseRegion; region colors blend beneath shadow/light/ink",
   "shader_shadow_color": [
     0.78,
