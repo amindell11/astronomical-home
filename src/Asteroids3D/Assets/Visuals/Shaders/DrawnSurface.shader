@@ -74,7 +74,7 @@ Shader "Astronomical/Drawn/Surface"
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
         HLSLINCLUDE
-        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "DrawnLighting.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST, _DetailAlbedoMap_ST;
             half4 _BaseColor, _PaperColor, _ShadowColor, _EmissionColor;
@@ -121,8 +121,6 @@ Shader "Astronomical/Drawn/Surface"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fog
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            #include "DrawnScreenSize.hlsl"
             TEXTURE2D(_PaintShadowMap); SAMPLER(sampler_PaintShadowMap);
             TEXTURE2D(_PaintLightMap); SAMPLER(sampler_PaintLightMap);
             TEXTURE2D(_PaintInkMap); SAMPLER(sampler_PaintInkMap);
@@ -168,23 +166,14 @@ Shader "Astronomical/Drawn/Surface"
                 output.fog = ComputeFogFactor(position.positionCS.z);
                 output.soot = input.color.r;
                 output.paintFacing = input.normalOS.z;
-                output.sizeFade = 1;
-                if (_InkFadeRadius > 0)
-                {
-                    output.sizeFade = saturate(2 * DrawnOnScreenRadius(position.positionCS.w) / _InkFadeRadius - 1);
-                }
+                output.sizeFade = DrawnSizeFade(position.positionCS.w, _InkFadeRadius);
                 return output;
             }
             half4 SurfaceFragment(SurfaceOutput input) : SV_Target
             {
-                clip(_DebrisVisibility * input.sizeFade - InterleavedGradientNoise(input.positionCS.xy, 0));
+                DrawnClipDebris(input.positionCS.xy, _DebrisVisibility * input.sizeFade, 0);
                 half3 normal = DrawnWorldNormal(input.normalWS, input.tangentWS, input.uv);
-                #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
-                    float4 shadowCoord = ComputeScreenPos(TransformWorldToHClip(input.positionWS));
-                #else
-                    float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
-                #endif
-                Light light = GetMainLight(shadowCoord);
+                Light light = DrawnMainLight(input.positionWS);
                 half ndl = dot(normal, light.direction);
                 half paintLighting = 0;
                 half3 painted = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb;
@@ -234,9 +223,8 @@ Shader "Astronomical/Drawn/Surface"
                         half3 broadPaint = lerp(basePalette * (1 - broadShadow), lightPalette, broadLight);
                         half3 brush = albedo / max(broadPaint, 0.001h);
                         half response = ndl + (broadLight - broadShadow) * _PaintLightingBias;
-                        half edge = max(_ShadowSoftness, fwidth(response));
-                        half lit = smoothstep(_ShadowThreshold - edge, _ShadowThreshold + edge, response);
-                        half3 relit = basePalette * lerp(_ShadowColor.rgb, 1, lit);
+                        half lit = DrawnCelPlane(response, _ShadowThreshold, _ShadowSoftness);
+                        half3 relit = basePalette * lerp(DrawnShadowTint(_ShadowColor.rgb), 1, lit);
                         relit = lerp(relit, lightPalette,
                             smoothstep(0.7h, 1.0h, response) * saturate(_PaintLightStrength));
                         // Side-wall darkness stays authored; only the broad hull faces participate.
@@ -260,25 +248,21 @@ Shader "Astronomical/Drawn/Surface"
                 half mask = SAMPLE_TEXTURE2D(_DetailMask, sampler_DetailMask, input.uv).a;
                 albedo *= lerp(1, 2 * detail * _DetailAlbedoMapScale - _DetailAlbedoMapScale + 1, mask);
                 albedo *= _BaseColor.rgb;
-                albedo = lerp(albedo, _BaseColor.rgb, _DamageFlash);
-                half soot = smoothstep(0.22, 0.72, input.soot) * _SootStrength;
-                albedo = lerp(albedo * (1 - _SootStrength * 0.18), half3(0.065, 0.055, 0.05), soot * 0.88);
+                albedo = DrawnDamageFlash(albedo, _BaseColor.rgb, _DamageFlash);
+                half soot;
+                albedo = DrawnApplySoot(albedo, input.soot, _SootStrength, soot);
 
-                half transition = max(_ShadowSoftness, fwidth(ndl));
-                half plane = smoothstep(_ShadowThreshold - transition, _ShadowThreshold + transition, ndl);
-                half3 diffuse = lerp(_ShadowColor.rgb, 1, plane * light.shadowAttenuation);
-                diffuse = lerp(diffuse, lerp(_ShadowColor.rgb, 1, light.shadowAttenuation), paintLighting);
-                diffuse *= lerp(1, light.shadowAttenuation, _CastShadowStrength);
+                half plane = DrawnCelPlane(ndl, _ShadowThreshold, _ShadowSoftness);
+                half3 diffuse = DrawnDiffuse(DrawnShadowTint(_ShadowColor.rgb), plane, light.shadowAttenuation,
+                    _CastShadowStrength, paintLighting);
                 half3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 half highlight = pow(saturate(dot(normal, SafeNormalize(light.direction + view))), 48);
                 half3 color = albedo * (SampleSH(normal) + light.color * diffuse * light.distanceAttenuation);
-                half3 illumination = light.color * light.distanceAttenuation + max(SampleSH(normal), 0) * _AmbientStrength;
-                half peak = max(illumination.r, max(illumination.g, illumination.b));
-                illumination /= max(1, peak);
+                half3 illumination = DrawnPaletteIllumination(normal, light, _AmbientStrength);
                 color = lerp(color, albedo * diffuse * illumination, _PaletteLighting);
                 color += light.color * highlight * _SpecularStrength * light.shadowAttenuation * (1 - soot);
                 color += SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, input.uv).rgb * _EmissionColor.rgb * _EmissionStrength * (1 - _SootStrength) * (1 - _PaintEmissionBlend);
-                return half4(MixFog(color, input.fog), 1);
+                return DrawnFog(color, input.fog);
             }
             ENDHLSL
         }
@@ -295,7 +279,7 @@ Shader "Astronomical/Drawn/Surface"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
             half4 DebrisShadowFragment(Varyings input) : SV_Target
             {
-                clip(_DebrisVisibility - InterleavedGradientNoise(input.positionCS.xy, 0));
+                DrawnClipDebris(input.positionCS.xy, _DebrisVisibility, 0);
                 return ShadowPassFragment(input);
             }
             ENDHLSL
@@ -336,7 +320,7 @@ Shader "Astronomical/Drawn/Surface"
             }
             half4 DrawnDepthFragment(DepthOutput input) : SV_Target
             {
-                clip(_DebrisVisibility - InterleavedGradientNoise(input.positionCS.xy, 0));
+                DrawnClipDebris(input.positionCS.xy, _DebrisVisibility, 0);
                 half3 normalWS = DrawnWorldNormal(input.normalWS, input.tangentWS, input.uv);
                 #if defined(_GBUFFER_NORMALS_OCT)
                     float2 oct = saturate(PackNormalOctQuadEncode(normalWS) * 0.5 + 0.5);
@@ -362,7 +346,7 @@ Shader "Astronomical/Drawn/Surface"
             }
             half DepthFragment(float4 positionCS : SV_POSITION) : SV_Target
             {
-                clip(_DebrisVisibility - InterleavedGradientNoise(positionCS.xy, 0));
+                DrawnClipDebris(positionCS.xy, _DebrisVisibility, 0);
                 return positionCS.z;
             }
             ENDHLSL

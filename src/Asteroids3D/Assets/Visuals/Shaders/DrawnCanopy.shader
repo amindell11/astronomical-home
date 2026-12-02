@@ -29,8 +29,7 @@ Shader "Astronomical/Drawn/Canopy"
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
         HLSLINCLUDE
-        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #include "DrawnLighting.hlsl"
         CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor, _GlassColor, _ReflectionColor, _ReflectionEdgeColor, _ReflectionInkColor, _ShadowColor;
             float4 _ReflectionBounds, _ReflectionMap_TexelSize, _ReflectionMap_ST, _ReflectionLayerStrengths;
@@ -66,10 +65,6 @@ Shader "Astronomical/Drawn/Canopy"
             output.fog = ComputeFogFactor(position.positionCS.z);
             output.localFacing = input.normalOS.z;
             return output;
-        }
-        void ClipDebris(float4 positionCS)
-        {
-            clip(_DebrisVisibility - InterleavedGradientNoise(positionCS.xy, 0) - 0.0001);
         }
         half4 SampleReflection(float2 uv, half localFacing)
         {
@@ -127,21 +122,14 @@ Shader "Astronomical/Drawn/Canopy"
             #pragma multi_compile_fog
             half4 CanopyFragment(Interpolated input) : SV_Target
             {
-                ClipDebris(input.positionCS);
+                DrawnClipDebris(input.positionCS.xy, _DebrisVisibility, 0.0001);
                 half3 normal = NormalizeNormalPerPixel(input.normalWS);
-                #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
-                    float4 shadowCoord = ComputeScreenPos(TransformWorldToHClip(input.positionWS));
-                #else
-                    float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
-                #endif
-                Light light = GetMainLight(shadowCoord);
+                Light light = DrawnMainLight(input.positionWS);
                 half ndl = dot(normal, light.direction);
-                half transition = max(_ShadowSoftness, fwidth(ndl));
-                half plane = smoothstep(_ShadowThreshold - transition, _ShadowThreshold + transition, ndl);
-                half3 diffuse = lerp(_ShadowColor.rgb, 1, plane * light.shadowAttenuation);
-                diffuse *= lerp(1, light.shadowAttenuation, _CastShadowStrength);
-                half3 illumination = light.color * light.distanceAttenuation + max(SampleSH(normal), 0) * _AmbientStrength;
-                illumination /= max(1, max(illumination.r, max(illumination.g, illumination.b)));
+                half plane = DrawnCelPlane(ndl, _ShadowThreshold, _ShadowSoftness);
+                half3 diffuse = DrawnDiffuse(DrawnShadowTint(_ShadowColor.rgb), plane, light.shadowAttenuation,
+                    _CastShadowStrength, 0);
+                half3 illumination = DrawnPaletteIllumination(normal, light, _AmbientStrength);
                 half3 glass = _GlassColor.rgb;
                 half3 fixedLayers = 0;
                 #if defined(_AUTHORED_REFLECTION)
@@ -200,8 +188,8 @@ Shader "Astronomical/Drawn/Canopy"
                     color = lerp(color, _ReflectionColor.rgb * light.color, reflection * response);
                     color = lerp(color, _ReflectionEdgeColor.rgb * light.color, rim * response);
                 #endif
-                color = lerp(color * _BaseColor.rgb, _BaseColor.rgb * diffuse * illumination, _DamageFlash);
-                return half4(MixFog(color, input.fog), 1);
+                color = DrawnDamageFlash(color * _BaseColor.rgb, _BaseColor.rgb * diffuse * illumination, _DamageFlash);
+                return DrawnFog(color, input.fog);
             }
             ENDHLSL
         }
@@ -229,7 +217,7 @@ Shader "Astronomical/Drawn/Canopy"
             }
             half4 CanopyShadowFragment(float4 positionCS : SV_POSITION) : SV_Target
             {
-                ClipDebris(positionCS);
+                DrawnClipDebris(positionCS.xy, _DebrisVisibility, 0.0001);
                 return 0;
             }
             ENDHLSL
@@ -244,7 +232,7 @@ Shader "Astronomical/Drawn/Canopy"
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             half4 CanopyNormalsFragment(Interpolated input) : SV_Target
             {
-                ClipDebris(input.positionCS);
+                DrawnClipDebris(input.positionCS.xy, _DebrisVisibility, 0.0001);
                 half3 normal = NormalizeNormalPerPixel(input.normalWS);
                 #if defined(_GBUFFER_NORMALS_OCT)
                     float2 oct = PackNormalOctQuadEncode(normal);
@@ -265,7 +253,7 @@ Shader "Astronomical/Drawn/Canopy"
             #pragma fragment CanopyDepthFragment
             half CanopyDepthFragment(Interpolated input) : SV_Target
             {
-                ClipDebris(input.positionCS);
+                DrawnClipDebris(input.positionCS.xy, _DebrisVisibility, 0.0001);
                 return input.positionCS.z;
             }
             ENDHLSL
