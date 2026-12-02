@@ -45,10 +45,11 @@ namespace Substrate.Sectors.Elements
             if (field && ctx.Row.faction && ctx.Row.faction.rocks) field.SetRocks(ctx.Row.faction.rocks);
             if (field) field.SetPresentation(ctx.PresentationEnabled);
             var opening = OpeningLayout.Of(ctx);
-            if (opening.HasValue && field is not Asteroids.Fields.UpdatingAsteroidField)
+            var updating = field as Asteroids.Fields.UpdatingAsteroidField;
+            if (opening.HasValue && !updating)
                 throw new InvalidOperationException(
                     $"The asteroid field on '{name}' cannot pin the opening's cover rock: the guided opening needs an updating field.");
-            if (field is Asteroids.Fields.UpdatingAsteroidField updating)
+            if (updating)
             {
                 // Unity lifetime check, NOT `?.` — the context can hold a destroyed ship and `?.` would pass it through to .transform.
                 updating.SetAnchor(ctx.Hero ? ctx.Hero.transform : null);

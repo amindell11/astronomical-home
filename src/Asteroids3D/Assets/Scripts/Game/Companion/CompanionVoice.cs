@@ -18,7 +18,7 @@ namespace Game.Companion
     /// nag budget. A line the budget lets through shows on the comm line, and a moment that must know its
     /// opener showed is told how long it holds. Built once per session; each run
     /// hands it the moment stream. The guided opening schedules its lines and skips unpublished slots.
-    /// Other empty slots can show their id and facts in debug builds. Outside a run, where the
+    /// With debug labels on, other empty slots speak a bracketed label of their id and facts. Outside a run, where the
     /// comm line is hidden, <see cref="SpeakNow"/> puts a moment's opening line straight on another comm line.
     /// </summary>
     public sealed class CompanionVoice : MonoBehaviour

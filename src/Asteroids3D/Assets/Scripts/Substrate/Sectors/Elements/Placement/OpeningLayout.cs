@@ -12,14 +12,12 @@ namespace Substrate.Sectors.Elements.Placement
         public const float LeadDistance = 80f;
         public const float CoverOffset = 10f;
 
-        // Session.LoadSector respawns the hero at rotation 0, nose along plane +Y.
-        public static readonly Vector2 StartHeading = Vector2.up;
-
         public readonly Vector2 Start;
 
         public OpeningLayout(Vector2 start) => Start = start;
 
-        public Vector2 Heading => StartHeading;
+        // Session.LoadSector respawns the hero at rotation 0, nose along plane +Y.
+        public Vector2 Heading => Vector2.up;
 
         /// <summary>Square to the route, toward the cover rock's side.</summary>
         public Vector2 CoverSide => new(-Heading.y, Heading.x);
