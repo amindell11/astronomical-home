@@ -46,6 +46,7 @@ GameObject:
   - component: {fileID: 7485980348268028267}
   - component: {fileID: 5959759570422215558}
   - component: {fileID: 2718093645109822731}
+  - component: {fileID: 3305858797593230540}
   m_Layer: 7
   m_Name: ShipBaseRig
   m_TagString: Ship
@@ -191,6 +192,28 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dim: {r: 0, g: 0, b: 0, a: 1}
   strength: 0.5
+--- !u!114 &3305858797593230540
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 579888702181409527}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c824f3c21c822ae42bc0fb59a98b24c5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  collisionEvent:
+    Guid:
+      Data1: -1968717242
+      Data2: 1154055238
+      Data3: 1069608369
+      Data4: -378640411
+    Path: event:/Ships/Collision
+  minEnergy: 1500
+  maxEnergy: 200000
+  cooldownSeconds: 0.08
 --- !u!1 &925614821042537757
 GameObject:
   m_ObjectHideFlags: 0
@@ -467,6 +490,7 @@ GameObject:
   - component: {fileID: 6789276593053200670}
   - component: {fileID: 6096710645051560555}
   - component: {fileID: 6939788962704231255}
+  - component: {fileID: 2802441289759926078}
   m_Layer: 0
   m_Name: Thruster
   m_TagString: Untagged
@@ -541,6 +565,25 @@ MonoBehaviour:
       Data3: -1509622638
       Data4: -185054237
     Path: event:/Ships/Engine
+--- !u!114 &2802441289759926078
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3849108126043262516}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0fd75760de73e8747bc029b86c6b7b59, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  thrusterEvent:
+    Guid:
+      Data1: 1379479350
+      Data2: 1101160720
+      Data3: 310832822
+      Data4: -419329771
+    Path: event:/Ships/Thruster
 --- !u!1 &4213010662780825967
 GameObject:
   m_ObjectHideFlags: 0
