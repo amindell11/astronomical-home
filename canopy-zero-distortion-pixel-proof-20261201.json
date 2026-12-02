@@ -1,0 +1,146 @@
+{
+  "baseCommit": "87b777a62b79cfa2a8207e1e5c5b73409ed44084",
+  "candidateChange": "[branch] if (strength == 0.0) return 0.0;",
+  "resolution": "3840x2160",
+  "strengths": [
+    0,
+    0.334
+  ],
+  "clock": 4.75,
+  "grainOff": true,
+  "total": 26,
+  "passed": 26,
+  "tests": [
+    {
+      "name": "Tests.PlayMode.Rendering.Projection.CanopyEventsPlayModeTests.ExtractionAppearance_MultipliesExistingFade_AndUsesResolvedWorkingProfile",
+      "result": "Passed",
+      "durationSeconds": 1.457602
+    },
+    {
+      "name": "Tests.PlayMode.Rendering.Projection.CanopyEventsPlayModeTests.HitsHullAndRebinding_UseUnscaledClocks_AndHiddenOrOffEventsDoNotReplay",
+      "result": "Passed",
+      "durationSeconds": 0.093556
+    },
+    {
+      "name": "Tests.PlayMode.Rendering.Projection.CanopyEventsPlayModeTests.HitSize_IsHalfForAnEighthOfHull_AndFullWhenTheHeartbeatIsYounger",
+      "result": "Passed",
+      "durationSeconds": 0.058106
+    },
+    {
+      "name": "Tests.PlayMode.Rendering.Projection.CanopyEventsPlayModeTests.Moments_StartAtLivePhasesAndExtraction_PreservePriorityAndSourceIdentity",
+      "result": "Passed",
+      "durationSeconds": 0.352519
+    },
+    {
+      "name": "Tests.PlayMode.Rendering.Projection.CanopyEventsPlayModeTests.ShakeGlitch_FiresOnRaiseAndRelease_AndDropsForAnotherChannelOrAHiddenHud",
+      "result": "Passed",
+      "durationSeconds": 0.006252
+    },
+    {
+      "name": "Tests.PlayMode.Rendering.Projection.CanopyEventsPlayModeTests.ShakeScale_HalvesHitSizeAndGlitchStrength",
+      "result": "Passed",
+      "durationSeconds": 0.001829
+    },
+    {
+      "name": "Tests.PlayMode.Rendering.Projection.CanopyImagePlayModeTests.ImageOutput_FollowsItsInput_ThroughTheFeature",
+      "result": "Passed",
+      "durationSeconds": 3.130508
+    },
+    {
+      "name": "Tests.PlayMode.Rendering.Projection.CanopyProjectionPlayModeTests.BloomUsesTheAlphaMask_IsolatedTextAddsLightWithoutAHalo",
+      "result": "Passed",
+      "durationSeconds": 0.016873
+    },
+    {
+      "name": "Tests.PlayMode.Rendering.Projection.CanopyProjectionPlayModeTests.CameraPairRendersThroughTheFeature_AndResizesItsTarget",
+      "result": "Passed",
+      "durationSeconds": 3.047266
+    },
+    {
+      "name": "Tests.PlayMode.Rendering.Projection.CanopyProjectionPlayModeTests.EveryEffectAtMaximum_LeavesAnEmptyHudSceneUnchanged_AndLightNeverDarkensIt",
+      "result": "Passed",
+      "durationSeconds": 0.010603
+    },
+    {
+      "name": "Tests.PlayMode.Rendering.Projection.CanopyProjectionPlayModeTests.GlassWarpKeepsTheCenterStill_AndBendsBothSidesSymmetrically",
+      "result": "Passed",
+      "durationSeconds": 0.005495
+    },
+    {
+      "name": "Tests.PlayMode.Rendering.Projection.CanopyProjectionPlayModeTests.HistoryKeepsTheBrighterCurrentOrDecayedChannel_AndZeroDecayClearsIt",
+      "result": "Passed",
+      "durationSeconds": 0.004085
+    },
+    {
+      "name": "Tests.PlayMode.Rendering.Projection.CanopyProjectionPlayModeTests.ImagePass_EveryEffectAtMaximum_LeavesAnEmptyInputTransparent",
+      "result": "Passed",
+      "durationSeconds": 0.007267
+    },
+    {
+      "name": "Tests.PlayMode.Rendering.Projection.CanopyProjectionPlayModeTests.ImagePass_LightPastTheInputsCoverage_AddsWithoutAlpha",
+      "result": "Passed",
+      "durationSeconds": 0.006095
+    },
+    {
+      "name": "Tests.PlayMode.Rendering.Projection.CanopyProjectionPlayModeTests.ImagePass_WithEffectsOff_IsThePremultipliedInput",
+      "result": "Passed",
+      "durationSeconds": 0.007281
+    },
+    {
+      "name": "Tests.PlayMode.Rendering.Projection.CanopyProjectionPlayModeTests.ScanlinesAreSizedInScreenPixels_TwoApartOnAnImageThatIsItsOwnScreen_FourAtHalfSize_AndFiveOnA3840WideScreen",
+      "result": "Passed",
+      "durationSeconds": 0.027999
+    },
+    {
+      "name": "Tests.PlayMode.Rendering.Projection.CanopyProjectionPlayModeTests.TextShaderAddsRgbAndPreservesDestinationAlpha",
+      "result": "Passed",
+      "durationSeconds": 0.006651
+    },
+    {
+      "name": "Tests.PlayMode.Rendering.Projection.CanopyScreenPlayModeTests.AnImage_IsItsOwnScreenUntold_AndReportsTheScreenAndGlitchItIsTold",
+      "result": "Passed",
+      "durationSeconds": 0.012652
+    },
+    {
+      "name": "Tests.PlayMode.Rendering.Projection.CanopyScreenPlayModeTests.TheHudProjection_IsItsOwnScreen",
+      "result": "Passed",
+      "durationSeconds": 0.006391
+    },
+    {
+      "name": "Tests.PlayMode.Rendering.Projection.CanopyZeroDistortionScratch.CanopyZeroDistortionScratchProbe.Composite_AtZeroAndPartialStrength_MatchesBaseline_AndWarpChangesPixels",
+      "result": "Passed",
+      "durationSeconds": 4.325504
+    },
+    {
+      "name": "Tests.PlayMode.Rendering.Projection.CanopyZeroDistortionScratch.CanopyZeroDistortionScratchProbe.Image_AtZeroAndPartialStrength_MatchesBaseline_AndWarpChangesPixels",
+      "result": "Passed",
+      "durationSeconds": 3.805494
+    },
+    {
+      "name": "Tests.PlayMode.Screens.ScreenCanopyPlayModeTests.AWeaponPick_DrawsItsLightOnTheInkCamera_AndItsFadeAndBodiesOnTheGameplayCamera",
+      "result": "Passed",
+      "durationSeconds": 0.388898
+    },
+    {
+      "name": "Tests.PlayMode.Screens.ScreenCanopyPlayModeTests.AWindowShade_FollowsItsWindowsUnfold_AndTheFadeOfTheGroupAboveIt",
+      "result": "Passed",
+      "durationSeconds": 0.043189
+    },
+    {
+      "name": "Tests.PlayMode.Screens.ScreenCanopyPlayModeTests.AWindowTear_FollowsTheScreenShakeSetting_LikeTheCanopysOtherGlitches",
+      "result": "Passed",
+      "durationSeconds": 0.009849
+    },
+    {
+      "name": "Tests.PlayMode.Screens.ScreenCanopyPlayModeTests.DestroyingAScreen_RemovesItsUnderCanvas",
+      "result": "Passed",
+      "durationSeconds": 0.0181
+    },
+    {
+      "name": "Tests.PlayMode.Screens.ScreenCanopyPlayModeTests.OpeningAWindow_TearsTheCanopy_AndDipsItsInkOnlyInTheAppearanceDips",
+      "result": "Passed",
+      "durationSeconds": 0.616693
+    }
+  ],
+  "limitation": "Exact color component comparison on deterministic fixed inputs. No timing or frame-time measurement."
+}
