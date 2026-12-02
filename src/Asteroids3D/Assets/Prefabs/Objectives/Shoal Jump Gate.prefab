@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 123810295651462682}
   - component: {fileID: 5126268243605585042}
   m_Layer: 0
-  m_Name: Shoal Winch Gate
+  m_Name: Shoal Jump Gate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -65,8 +65,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a6e3194657a242d4caae221a830faab7, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   blockDistance: 20
   departureHeading: 70
   blocker: {fileID: 0}
@@ -80,6 +80,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 2452482487643280758}
     m_Modifications:
+    - target: {fileID: -8739543138464908766, guid: 747f08caea674194391820edd3a2749a,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 4214c4e9a4e47b84e9eaccb345bf7ee4, type: 2}
     - target: {fileID: -8679921383154817045, guid: 747f08caea674194391820edd3a2749a,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -130,35 +135,74 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -4444415208861724521, guid: 747f08caea674194391820edd3a2749a,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 4214c4e9a4e47b84e9eaccb345bf7ee4, type: 2}
     - target: {fileID: -3930436063548599597, guid: 747f08caea674194391820edd3a2749a,
         type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 4214c4e9a4e47b84e9eaccb345bf7ee4, type: 2}
-    - target: {fileID: -2705915125372151933, guid: 747f08caea674194391820edd3a2749a,
+    - target: {fileID: -3429231017494373592, guid: 747f08caea674194391820edd3a2749a,
         type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 4214c4e9a4e47b84e9eaccb345bf7ee4, type: 2}
     - target: {fileID: -1246803671156670912, guid: 747f08caea674194391820edd3a2749a,
         type: 3}
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -726514574765795032, guid: 747f08caea674194391820edd3a2749a,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 4214c4e9a4e47b84e9eaccb345bf7ee4, type: 2}
     - target: {fileID: 919132149155446097, guid: 747f08caea674194391820edd3a2749a,
         type: 3}
       propertyPath: m_Name
-      value: Shoal winch gate
+      value: Shoal rail assembly
       objectReference: {fileID: 0}
-    - target: {fileID: 5773089700364475697, guid: 747f08caea674194391820edd3a2749a,
+    - target: {fileID: 1675888686781983087, guid: 747f08caea674194391820edd3a2749a,
         type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
+      objectReference: {fileID: 2100000, guid: 4214c4e9a4e47b84e9eaccb345bf7ee4, type: 2}
+    - target: {fileID: 2441199476847784254, guid: 747f08caea674194391820edd3a2749a,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 4214c4e9a4e47b84e9eaccb345bf7ee4, type: 2}
+    - target: {fileID: 2744021427934087259, guid: 747f08caea674194391820edd3a2749a,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 4214c4e9a4e47b84e9eaccb345bf7ee4, type: 2}
+    - target: {fileID: 3803723739061526295, guid: 747f08caea674194391820edd3a2749a,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 4214c4e9a4e47b84e9eaccb345bf7ee4, type: 2}
+    - target: {fileID: 5036597478811165807, guid: 747f08caea674194391820edd3a2749a,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 4214c4e9a4e47b84e9eaccb345bf7ee4, type: 2}
+    - target: {fileID: 7749441359084888824, guid: 747f08caea674194391820edd3a2749a,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
       objectReference: {fileID: 2100000, guid: 4214c4e9a4e47b84e9eaccb345bf7ee4, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: -1246803671156670912, guid: 747f08caea674194391820edd3a2749a,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4637676259314463446}
   m_SourcePrefab: {fileID: 100100000, guid: 747f08caea674194391820edd3a2749a, type: 3}
 --- !u!1 &3769873301694621539 stripped
 GameObject:
@@ -166,6 +210,23 @@ GameObject:
     type: 3}
   m_PrefabInstance: {fileID: 6549132579829782819}
   m_PrefabAsset: {fileID: 0}
+--- !u!111 &4637676259314463446
+Animation:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3769873301694621539}
+  m_Enabled: 1
+  serializedVersion: 4
+  m_Animation: {fileID: 7400000, guid: eeb5d8f3b161b7f4f84718cf8d14a4df, type: 2}
+  m_Animations:
+  - {fileID: 7400000, guid: eeb5d8f3b161b7f4f84718cf8d14a4df, type: 2}
+  m_WrapMode: 8
+  m_PlayAutomatically: 1
+  m_AnimatePhysics: 0
+  m_UpdateMode: 0
+  m_CullingType: 0
 --- !u!1 &5338288245611294412 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: -8001109273834883089, guid: 747f08caea674194391820edd3a2749a,
