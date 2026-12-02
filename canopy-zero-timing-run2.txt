@@ -1,0 +1,313 @@
+status fail
+reason time scale is 0.0009968722, required 0.001
+meta unity 6000.1.8f1
+meta product AndromedaCanopyZeroProbe
+meta screen 3840x2160
+meta quality High Fidelity
+meta vSyncCount 0
+meta targetFrameRate -1
+meta frameInterval 1
+meta graphics Direct3D11
+meta gpu NVIDIA RTX 2000 Ada Generation Laptop GPU
+meta gpuTiming 1
+meta batchMode 0
+meta armA candidate
+meta armB baseline
+meta candidateShader Hidden/UI/CanopyProjection
+meta baselineShader Hidden/Scratch/CanopyZeroProbeBaseline
+meta blocks AB,BA,AB,BA
+meta warmupFrames 120
+meta edgeDiscard 8
+meta samplesPerSegment 40
+meta blockCount 4
+meta timeScale 0.0009968722
+meta froze 1
+meta frozenTimeScale 0.001
+meta state Base
+meta personality 1
+meta profilePersonality 1
+meta effects 1
+meta glassDistortion 0
+meta flightFrame 3840x2160
+count arm=candidate n=120
+count arm=baseline n=160
+sample arm=candidate block=0 order=AB index=0 gpuMs=18.235392 timestamp=1134505728766 complete=1134506110037 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=1 gpuMs=18.255872 timestamp=1134505909309 complete=1134506293415 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=2 gpuMs=18.236416 timestamp=1134506091298 complete=1134506475858 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=3 gpuMs=18.225152 timestamp=1134506274409 complete=1134506660811 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=4 gpuMs=18.280448 timestamp=1134506458444 complete=1134506842213 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=5 gpuMs=18.479104 timestamp=1134506641169 complete=1134507031154 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=6 gpuMs=18.465792 timestamp=1134506824580 complete=1134507210662 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=7 gpuMs=18.469888 timestamp=1134507007793 complete=1134507395734 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=8 gpuMs=18.454528 timestamp=1134507193157 complete=1134507583448 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=9 gpuMs=18.340864 timestamp=1134507380004 complete=1134507766160 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=10 gpuMs=18.658304 timestamp=1134507565050 complete=1134507959127 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=11 gpuMs=18.683904 timestamp=1134507751566 complete=1134508140942 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=12 gpuMs=18.637824 timestamp=1134507936060 complete=1134508329740 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=13 gpuMs=18.64704 timestamp=1134508122178 complete=1134508514238 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=14 gpuMs=18.568192 timestamp=1134508309799 complete=1134508702712 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=15 gpuMs=18.797568 timestamp=1134508497860 complete=1134508894853 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=16 gpuMs=18.890752 timestamp=1134508685900 complete=1134509085649 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=17 gpuMs=18.90816 timestamp=1134508872623 complete=1134509269505 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=18 gpuMs=18.935808 timestamp=1134509060079 complete=1134509457437 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=19 gpuMs=18.935808 timestamp=1134509249949 complete=1134509648836 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=20 gpuMs=18.953216 timestamp=1134509439904 complete=1134509843349 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=21 gpuMs=19.130368 timestamp=1134509631409 complete=1134510029261 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=22 gpuMs=19.137536 timestamp=1134509820024 complete=1134510221666 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=23 gpuMs=19.120128 timestamp=1134510010825 complete=1134510411890 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=24 gpuMs=19.149824 timestamp=1134510203102 complete=1134510609260 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=25 gpuMs=19.095552 timestamp=1134510395271 complete=1134510799573 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=26 gpuMs=19.178496 timestamp=1134510587754 complete=1134511003713 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=27 gpuMs=19.255296 timestamp=1134510780085 complete=1134511182237 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=28 gpuMs=19.396608 timestamp=1134510972279 complete=1134511376179 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=29 gpuMs=19.39456 timestamp=1134511164105 complete=1134511573663 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=30 gpuMs=19.372032 timestamp=1134511358891 complete=1134511764223 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=31 gpuMs=19.572736 timestamp=1134511553526 complete=1134511962257 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=32 gpuMs=19.601408 timestamp=1134511748373 complete=1134512161184 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=33 gpuMs=19.639296 timestamp=1134511944438 complete=1134512354262 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=34 gpuMs=19.621888 timestamp=1134512139979 complete=1134512550273 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=35 gpuMs=19.58912 timestamp=1134512336315 complete=1134512749403 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=36 gpuMs=19.848192 timestamp=1134512533678 complete=1134512946607 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=37 gpuMs=19.893248 timestamp=1134512730468 complete=1134513154046 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=38 gpuMs=19.90144 timestamp=1134512931658 complete=1134513344806 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=0 order=AB index=39 gpuMs=19.8912 timestamp=1134513127934 complete=1134513544182 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=0 gpuMs=20.580352 timestamp=1134541081361 complete=1134541520037 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=1 gpuMs=20.5568 timestamp=1134541290124 complete=1134541721132 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=2 gpuMs=20.54144 timestamp=1134541494416 complete=1134541930263 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=3 gpuMs=20.600832 timestamp=1134541702129 complete=1134542137933 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=4 gpuMs=20.581376 timestamp=1134541908645 complete=1134542347830 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=5 gpuMs=20.57728 timestamp=1134542115153 complete=1134542554591 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=6 gpuMs=20.571136 timestamp=1134542321178 complete=1134542759556 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=7 gpuMs=20.581376 timestamp=1134542529628 complete=1134542968044 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=8 gpuMs=20.610048 timestamp=1134542735884 complete=1134543172713 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=9 gpuMs=20.559872 timestamp=1134542942176 complete=1134543385559 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=10 gpuMs=20.389888 timestamp=1134543151578 complete=1134543585244 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=11 gpuMs=20.9152 timestamp=1134543355970 complete=1134543801735 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=12 gpuMs=20.512768 timestamp=1134543563820 complete=1134544025288 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=13 gpuMs=20.5568 timestamp=1134543790008 complete=1134544208406 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=14 gpuMs=20.59264 timestamp=1134543978415 complete=1134544417566 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=15 gpuMs=20.578304 timestamp=1134544184466 complete=1134544623823 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=16 gpuMs=20.524032 timestamp=1134544390556 complete=1134544829186 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=17 gpuMs=20.48512 timestamp=1134544597121 complete=1134545037613 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=18 gpuMs=20.524032 timestamp=1134544803600 complete=1134545239688 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=19 gpuMs=20.550656 timestamp=1134545010057 complete=1134545446333 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=20 gpuMs=20.601856 timestamp=1134545215343 complete=1134545655776 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=21 gpuMs=20.54144 timestamp=1134545422345 complete=1134545858230 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=22 gpuMs=20.583424 timestamp=1134545628265 complete=1134546071860 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=23 gpuMs=20.534272 timestamp=1134545835197 complete=1134546280279 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=24 gpuMs=20.589568 timestamp=1134546041514 complete=1134546482865 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=25 gpuMs=20.56704 timestamp=1134546249156 complete=1134546688890 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=26 gpuMs=20.553728 timestamp=1134546455754 complete=1134546892947 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=27 gpuMs=20.524032 timestamp=1134546662552 complete=1134547105723 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=28 gpuMs=20.573184 timestamp=1134546868986 complete=1134547306540 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=29 gpuMs=20.548608 timestamp=1134547076343 complete=1134547512704 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=30 gpuMs=20.593664 timestamp=1134547282072 complete=1134547720947 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=31 gpuMs=20.583424 timestamp=1134547488703 complete=1134547930692 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=32 gpuMs=20.54144 timestamp=1134547696193 complete=1134548134431 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=33 gpuMs=20.593664 timestamp=1134547901315 complete=1134548344442 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=34 gpuMs=20.569088 timestamp=1134548109065 complete=1134548549649 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=35 gpuMs=20.574208 timestamp=1134548314129 complete=1134548754386 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=36 gpuMs=20.589568 timestamp=1134548521310 complete=1134548959813 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=37 gpuMs=20.615168 timestamp=1134548728723 complete=1134549166815 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=38 gpuMs=20.576256 timestamp=1134548934943 complete=1134549381613 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=0 order=AB index=39 gpuMs=20.560896 timestamp=1134549141502 complete=1134549586104 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=0 gpuMs=20.486144 timestamp=1134576876418 complete=1134577313459 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=1 gpuMs=20.581376 timestamp=1134577081616 complete=1134577521037 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=2 gpuMs=20.555776 timestamp=1134577288035 complete=1134577730055 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=3 gpuMs=20.584448 timestamp=1134577493794 complete=1134577939149 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=4 gpuMs=20.566016 timestamp=1134577700066 complete=1134578141115 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=5 gpuMs=20.850688 timestamp=1134577908458 complete=1134578351606 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=6 gpuMs=20.569088 timestamp=1134578114018 complete=1134578557861 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=7 gpuMs=20.590592 timestamp=1134578320877 complete=1134578763429 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=8 gpuMs=20.540416 timestamp=1134578530942 complete=1134578968406 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=9 gpuMs=20.594688 timestamp=1134578737173 complete=1134579175781 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=10 gpuMs=20.543488 timestamp=1134578943584 complete=1134579388274 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=11 gpuMs=20.601856 timestamp=1134579151583 complete=1134579605420 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=12 gpuMs=20.576256 timestamp=1134579359327 complete=1134579796574 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=13 gpuMs=20.5824 timestamp=1134579564676 complete=1134580003583 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=14 gpuMs=20.424704 timestamp=1134579771057 complete=1134580209125 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=15 gpuMs=20.568064 timestamp=1134579977343 complete=1134580419085 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=16 gpuMs=20.569088 timestamp=1134580184486 complete=1134580627013 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=17 gpuMs=20.5824 timestamp=1134580389930 complete=1134580834147 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=18 gpuMs=20.5824 timestamp=1134580597345 complete=1134581039517 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=19 gpuMs=20.511744 timestamp=1134580804233 complete=1134581239854 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=20 gpuMs=20.470784 timestamp=1134581009029 complete=1134581451100 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=21 gpuMs=20.902912 timestamp=1134581216720 complete=1134581662693 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=22 gpuMs=20.503552 timestamp=1134581422704 complete=1134581860577 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=23 gpuMs=20.60288 timestamp=1134581628342 complete=1134582071548 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=24 gpuMs=20.414464 timestamp=1134581837755 complete=1134582277435 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=25 gpuMs=21.328896 timestamp=1134582042759 complete=1134582498152 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=26 gpuMs=21.229568 timestamp=1134582252029 complete=1134582698978 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=27 gpuMs=20.5056 timestamp=1134582455640 complete=1134582902530 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=28 gpuMs=20.506624 timestamp=1134582670800 complete=1134583123940 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=29 gpuMs=21.849088 timestamp=1134582884368 complete=1134583335238 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=30 gpuMs=21.011456 timestamp=1134583090298 complete=1134583531602 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=31 gpuMs=20.201472 timestamp=1134583295680 complete=1134583745566 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=32 gpuMs=20.435968 timestamp=1134583516048 complete=1134583959162 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=33 gpuMs=20.252672 timestamp=1134583726898 complete=1134584157930 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=34 gpuMs=20.216832 timestamp=1134583929760 complete=1134584364323 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=35 gpuMs=20.642816 timestamp=1134584134732 complete=1134584569251 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=36 gpuMs=21.047296 timestamp=1134584338240 complete=1134584789871 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=37 gpuMs=21.177344 timestamp=1134584541921 complete=1134584985468 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=38 gpuMs=20.143104 timestamp=1134584748604 complete=1134585187965 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=1 order=BA index=39 gpuMs=20.228096 timestamp=1134584959633 complete=1134585404000 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=0 gpuMs=19.924992 timestamp=1134611838304 complete=1134612270926 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=1 gpuMs=19.749888 timestamp=1134612038653 complete=1134612464212 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=2 gpuMs=19.820544 timestamp=1134612238512 complete=1134612671377 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=3 gpuMs=19.909632 timestamp=1134612440083 complete=1134612867625 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=4 gpuMs=19.890176 timestamp=1134612638433 complete=1134613065844 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=5 gpuMs=19.874816 timestamp=1134612839322 complete=1134613262702 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=6 gpuMs=19.902464 timestamp=1134613036251 complete=1134613463142 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=7 gpuMs=19.822592 timestamp=1134613235562 complete=1134613662239 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=8 gpuMs=19.91168 timestamp=1134613435908 complete=1134613860502 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=9 gpuMs=19.893248 timestamp=1134613635531 complete=1134614063000 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=10 gpuMs=19.918848 timestamp=1134613835927 complete=1134614258136 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=11 gpuMs=19.8144 timestamp=1134614235571 complete=1134614662776 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=12 gpuMs=52.690944 timestamp=1134614434739 complete=1134615618834 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=13 gpuMs=21.003264 timestamp=1134614635133 complete=1134615363285 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=14 gpuMs=19.980288 timestamp=1134615125662 complete=1134615945014 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=15 gpuMs=19.961856 timestamp=1134615718490 complete=1134616154779 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=16 gpuMs=19.9168 timestamp=1134615928279 complete=1134616359299 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=17 gpuMs=20.004864 timestamp=1134616129033 complete=1134616554922 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=18 gpuMs=19.91168 timestamp=1134616328810 complete=1134616755719 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=19 gpuMs=19.982336 timestamp=1134616529087 complete=1134616956549 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=20 gpuMs=19.929088 timestamp=1134616730960 complete=1134617155331 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=21 gpuMs=19.987456 timestamp=1134616930330 complete=1134617357221 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=22 gpuMs=19.85536 timestamp=1134617132075 complete=1134617555790 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=23 gpuMs=19.837952 timestamp=1134617332289 complete=1134617753750 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=24 gpuMs=19.922944 timestamp=1134617531177 complete=1134617952528 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=25 gpuMs=19.948544 timestamp=1134617730541 complete=1134618157105 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=26 gpuMs=19.90144 timestamp=1134617931469 complete=1134618353723 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=27 gpuMs=19.976192 timestamp=1134618131832 complete=1134618553691 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=28 gpuMs=19.884032 timestamp=1134618331549 complete=1134618758737 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=29 gpuMs=19.903488 timestamp=1134618531247 complete=1134618955011 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=30 gpuMs=19.918848 timestamp=1134618732826 complete=1134619154490 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=31 gpuMs=19.984384 timestamp=1134618932088 complete=1134619352487 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=32 gpuMs=19.914752 timestamp=1134619131548 complete=1134619555733 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=33 gpuMs=19.928064 timestamp=1134619332507 complete=1134619755649 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=34 gpuMs=19.966976 timestamp=1134619533066 complete=1134619954964 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=35 gpuMs=19.9424 timestamp=1134619733630 complete=1134620159883 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=36 gpuMs=19.898368 timestamp=1134619934825 complete=1134620355263 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=37 gpuMs=19.953664 timestamp=1134620134739 complete=1134620554877 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=38 gpuMs=19.848192 timestamp=1134620334795 complete=1134620755529 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=1 order=BA index=39 gpuMs=19.954688 timestamp=1134620533886 complete=1134620960341 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=0 gpuMs=19.971072 timestamp=1134647473441 complete=1134647901864 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=1 gpuMs=19.868672 timestamp=1134647673035 complete=1134648098519 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=2 gpuMs=19.953664 timestamp=1134647874939 complete=1134648298744 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=3 gpuMs=19.897344 timestamp=1134648074163 complete=1134648501379 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=4 gpuMs=19.938304 timestamp=1134648274263 complete=1134648697901 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=5 gpuMs=19.84 timestamp=1134648474561 complete=1134648896208 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=6 gpuMs=19.981312 timestamp=1134648674686 complete=1134649103044 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=7 gpuMs=19.968 timestamp=1134648875213 complete=1134649300122 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=8 gpuMs=19.96288 timestamp=1134649076099 complete=1134649499815 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=9 gpuMs=19.908608 timestamp=1134649276497 complete=1134649700137 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=10 gpuMs=19.890176 timestamp=1134649476360 complete=1134649902648 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=11 gpuMs=19.956736 timestamp=1134649678223 complete=1134650103771 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=12 gpuMs=19.951616 timestamp=1134649877434 complete=1134650306471 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=13 gpuMs=19.945472 timestamp=1134650078325 complete=1134650503295 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=14 gpuMs=19.961856 timestamp=1134650278399 complete=1134650701762 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=15 gpuMs=19.847168 timestamp=1134650478278 complete=1134650905002 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=16 gpuMs=19.992576 timestamp=1134650678787 complete=1134651104952 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=17 gpuMs=19.930112 timestamp=1134650880852 complete=1134651304803 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=18 gpuMs=19.9424 timestamp=1134651079915 complete=1134651510284 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=19 gpuMs=19.94752 timestamp=1134651281632 complete=1134651705801 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=20 gpuMs=19.87072 timestamp=1134651481534 complete=1134651904846 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=21 gpuMs=19.90144 timestamp=1134651681992 complete=1134652110137 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=22 gpuMs=19.946496 timestamp=1134651882688 complete=1134652307440 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=23 gpuMs=19.933184 timestamp=1134652082097 complete=1134652508006 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=24 gpuMs=19.966976 timestamp=1134652283864 complete=1134652711578 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=25 gpuMs=19.91168 timestamp=1134652484202 complete=1134652906636 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=26 gpuMs=19.912704 timestamp=1134652683010 complete=1134653108103 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=27 gpuMs=19.934208 timestamp=1134652885002 complete=1134653312705 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=28 gpuMs=19.943424 timestamp=1134653084132 complete=1134653510397 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=29 gpuMs=19.933184 timestamp=1134653285925 complete=1134653709397 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=30 gpuMs=19.861504 timestamp=1134653485732 complete=1134653912463 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=31 gpuMs=19.910656 timestamp=1134653687893 complete=1134654108873 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=32 gpuMs=19.929088 timestamp=1134653886759 complete=1134654309380 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=33 gpuMs=19.954688 timestamp=1134654086508 complete=1134654517663 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=34 gpuMs=19.807232 timestamp=1134654288038 complete=1134654708694 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=35 gpuMs=19.854336 timestamp=1134654486637 complete=1134654911920 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=36 gpuMs=19.915776 timestamp=1134654688458 complete=1134655111865 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=37 gpuMs=19.910656 timestamp=1134654887698 complete=1134655309354 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=38 gpuMs=19.938304 timestamp=1134655086009 complete=1134655510590 sync=60 widthScale=1 heightScale=1
+sample arm=candidate block=2 order=AB index=39 gpuMs=19.93216 timestamp=1134655287829 complete=1134655714302 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=0 gpuMs=20.636672 timestamp=1134683068548 complete=1134683509151 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=1 gpuMs=20.620288 timestamp=1134683277275 complete=1134683713402 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=2 gpuMs=20.612096 timestamp=1134683483975 complete=1134683924962 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=3 gpuMs=20.594688 timestamp=1134683693273 complete=1134684130219 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=4 gpuMs=20.599808 timestamp=1134683898204 complete=1134684336379 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=5 gpuMs=20.59776 timestamp=1134684105528 complete=1134684543485 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=6 gpuMs=20.61312 timestamp=1134684312696 complete=1134684753938 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=7 gpuMs=20.600832 timestamp=1134684518788 complete=1134684955765 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=8 gpuMs=20.419584 timestamp=1134684726619 complete=1134685160358 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=9 gpuMs=20.559872 timestamp=1134684932590 complete=1134685372680 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=10 gpuMs=20.608 timestamp=1134685141156 complete=1134685580946 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=11 gpuMs=21.018624 timestamp=1134685345893 complete=1134685787495 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=12 gpuMs=20.637696 timestamp=1134685552571 complete=1134685991324 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=13 gpuMs=20.594688 timestamp=1134685760065 complete=1134686205357 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=14 gpuMs=20.632576 timestamp=1134685973057 complete=1134686416724 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=15 gpuMs=20.649984 timestamp=1134686180911 complete=1134686617538 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=16 gpuMs=20.626432 timestamp=1134686387038 complete=1134686824613 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=17 gpuMs=20.603904 timestamp=1134686593083 complete=1134687033863 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=18 gpuMs=20.5824 timestamp=1134686801163 complete=1134687241522 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=19 gpuMs=20.62848 timestamp=1134687008920 complete=1134687463754 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=20 gpuMs=20.610048 timestamp=1134687216657 complete=1134687654127 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=21 gpuMs=20.630528 timestamp=1134687422663 complete=1134687862751 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=22 gpuMs=20.603904 timestamp=1134687629694 complete=1134688069058 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=23 gpuMs=21.00736 timestamp=1134687837712 complete=1134688279998 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=24 gpuMs=20.627456 timestamp=1134688045055 complete=1134688485833 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=25 gpuMs=20.610048 timestamp=1134688252726 complete=1134688697377 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=26 gpuMs=20.501504 timestamp=1134688464131 complete=1134688900237 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=27 gpuMs=20.57728 timestamp=1134688670440 complete=1134689107558 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=28 gpuMs=20.499456 timestamp=1134688877997 complete=1134689320943 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=29 gpuMs=20.453376 timestamp=1134689084566 complete=1134689523821 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=30 gpuMs=20.554752 timestamp=1134689291390 complete=1134689732478 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=31 gpuMs=21.216256 timestamp=1134689497667 complete=1134689939399 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=32 gpuMs=21.056512 timestamp=1134689703026 complete=1134690149442 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=33 gpuMs=20.640768 timestamp=1134689909502 complete=1134690353818 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=34 gpuMs=20.815872 timestamp=1134690123386 complete=1134690568180 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=35 gpuMs=21.886976 timestamp=1134690335515 complete=1134690790914 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=36 gpuMs=21.153792 timestamp=1134690543267 complete=1134690992266 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=37 gpuMs=20.539392 timestamp=1134690751886 complete=1134691201264 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=38 gpuMs=20.637696 timestamp=1134690971718 complete=1134691414026 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=2 order=AB index=39 gpuMs=20.752384 timestamp=1134691184890 complete=1134691624298 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=0 gpuMs=20.568064 timestamp=1134719003428 complete=1134719445490 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=1 gpuMs=20.583424 timestamp=1134719210198 complete=1134719663767 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=2 gpuMs=20.586496 timestamp=1134719418713 complete=1134719865804 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=3 gpuMs=20.5824 timestamp=1134719624528 complete=1134720070706 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=4 gpuMs=20.575232 timestamp=1134719831134 complete=1134720279624 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=5 gpuMs=20.564992 timestamp=1134720038529 complete=1134720479968 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=6 gpuMs=20.603904 timestamp=1134720245571 complete=1134720685926 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=7 gpuMs=20.594688 timestamp=1134720451558 complete=1134720897209 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=8 gpuMs=20.673536 timestamp=1134720659525 complete=1134721106207 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=9 gpuMs=20.580352 timestamp=1134720865862 complete=1134721313415 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=10 gpuMs=20.610048 timestamp=1134721073366 complete=1134721516431 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=11 gpuMs=20.593664 timestamp=1134721280800 complete=1134721729177 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=12 gpuMs=20.61312 timestamp=1134721488894 complete=1134721928066 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=13 gpuMs=20.620288 timestamp=1134721694914 complete=1134722140115 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=14 gpuMs=20.54656 timestamp=1134721902489 complete=1134722342042 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=15 gpuMs=20.59776 timestamp=1134722108982 complete=1134722554009 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=16 gpuMs=20.622336 timestamp=1134722315683 complete=1134722754188 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=17 gpuMs=20.612096 timestamp=1134722522117 complete=1134722964118 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=18 gpuMs=20.60288 timestamp=1134722731025 complete=1134723172133 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=19 gpuMs=20.58752 timestamp=1134722937682 complete=1134723384654 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=20 gpuMs=20.642816 timestamp=1134723147408 complete=1134723591642 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=21 gpuMs=20.585472 timestamp=1134723352111 complete=1134723794546 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=22 gpuMs=20.600832 timestamp=1134723558852 complete=1134724006981 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=23 gpuMs=20.60288 timestamp=1134723767035 complete=1134724212524 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=24 gpuMs=20.61824 timestamp=1134723974142 complete=1134724421663 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=25 gpuMs=20.649984 timestamp=1134724181698 complete=1134724628504 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=26 gpuMs=20.642816 timestamp=1134724387932 complete=1134724838610 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=27 gpuMs=20.562944 timestamp=1134724596035 complete=1134725041525 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=28 gpuMs=20.491264 timestamp=1134724802487 complete=1134725244348 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=29 gpuMs=20.612096 timestamp=1134725011641 complete=1134725456036 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=30 gpuMs=20.625408 timestamp=1134725217605 complete=1134725661394 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=31 gpuMs=20.635648 timestamp=1134725422801 complete=1134725867058 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=32 gpuMs=20.604928 timestamp=1134725631121 complete=1134726071221 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=33 gpuMs=20.605952 timestamp=1134725837488 complete=1134726287132 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=34 gpuMs=20.57728 timestamp=1134726046001 complete=1134726485520 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=35 gpuMs=20.64384 timestamp=1134726252112 complete=1134726701722 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=36 gpuMs=20.630528 timestamp=1134726460666 complete=1134726901302 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=37 gpuMs=20.591616 timestamp=1134726666955 complete=1134727115220 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=38 gpuMs=20.663296 timestamp=1134726874237 complete=1134727321562 sync=60 widthScale=1 heightScale=1
+sample arm=baseline block=3 order=BA index=39 gpuMs=20.67456 timestamp=1134727083280 complete=1134727525137 sync=60 widthScale=1 heightScale=1

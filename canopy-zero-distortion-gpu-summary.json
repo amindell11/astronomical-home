@@ -1,0 +1,122 @@
+{
+  "base": "87b777a62b79cfa2a8207e1e5c5b73409ed44084",
+  "resolution": "3840x2160",
+  "player": "Development D3D11 High Fidelity",
+  "gpu": "NVIDIA RTX 2000 Ada Generation Laptop GPU",
+  "run": "timing-run3.txt",
+  "sync_interval_raw": 60,
+  "vSyncCount": 0,
+  "frame_cap": -1,
+  "overall": {
+    "baseline": {
+      "n": 160,
+      "median_ms": 16.068607999999998,
+      "mean_ms": 15.7652416,
+      "p95_ms": 16.5519872,
+      "min_ms": 14.598144,
+      "max_ms": 17.43872
+    },
+    "candidate": {
+      "n": 160,
+      "median_ms": 15.407104,
+      "mean_ms": 15.2318272,
+      "p95_ms": 16.190515199999997,
+      "min_ms": 13.898752,
+      "max_ms": 17.028096
+    }
+  },
+  "pairs": [
+    {
+      "block": 0,
+      "order": "AB",
+      "baseline": {
+        "n": 40,
+        "median_ms": 14.835712000000001,
+        "mean_ms": 14.8447488,
+        "p95_ms": 14.987315200000001,
+        "min_ms": 14.598144,
+        "max_ms": 14.994432
+      },
+      "candidate": {
+        "n": 40,
+        "median_ms": 14.037504,
+        "mean_ms": 14.02688,
+        "p95_ms": 14.0554752,
+        "min_ms": 13.898752,
+        "max_ms": 14.060544
+      },
+      "delta_ms": 0.7982080000000007,
+      "delta_pct": 5.380314743235786
+    },
+    {
+      "block": 1,
+      "order": "BA",
+      "baseline": {
+        "n": 40,
+        "median_ms": 15.241216,
+        "mean_ms": 15.3585664,
+        "p95_ms": 15.965183999999999,
+        "min_ms": 15.035392,
+        "max_ms": 16.218112
+      },
+      "candidate": {
+        "n": 40,
+        "median_ms": 15.189504,
+        "mean_ms": 15.2491008,
+        "p95_ms": 15.8362624,
+        "min_ms": 15.025152,
+        "max_ms": 16.884736
+      },
+      "delta_ms": 0.0517120000000002,
+      "delta_pct": 0.3392905133028769
+    },
+    {
+      "block": 2,
+      "order": "AB",
+      "baseline": {
+        "n": 40,
+        "median_ms": 16.328192,
+        "mean_ms": 16.3585792,
+        "p95_ms": 16.9955328,
+        "min_ms": 16.02048,
+        "max_ms": 17.43872
+      },
+      "candidate": {
+        "n": 40,
+        "median_ms": 15.474176,
+        "mean_ms": 15.4733568,
+        "p95_ms": 15.5228672,
+        "min_ms": 15.315968,
+        "max_ms": 15.532032
+      },
+      "delta_ms": 0.8540160000000014,
+      "delta_pct": 5.230315763067958
+    },
+    {
+      "block": 3,
+      "order": "BA",
+      "baseline": {
+        "n": 40,
+        "median_ms": 16.509439999999998,
+        "mean_ms": 16.499071999999998,
+        "p95_ms": 16.556032,
+        "min_ms": 16.335872,
+        "max_ms": 16.557056
+      },
+      "candidate": {
+        "n": 40,
+        "median_ms": 16.174592,
+        "mean_ms": 16.1779712,
+        "p95_ms": 16.509952,
+        "min_ms": 15.965184,
+        "max_ms": 17.028096
+      },
+      "delta_ms": 0.33484799999999737,
+      "delta_pct": 2.028221429679004
+    }
+  ],
+  "overall_median_delta_ms": 0.6615039999999972,
+  "overall_median_delta_pct": 4.116747387203654,
+  "median_of_paired_deltas_ms": 0.566527999999999,
+  "limitation": "Whole GPU-frame timing in one frozen 4K flight scene; no whole-game CPU or live frame-time claim. Two rejected runs: raw sync telemetry guard and tiny simulation clock adjustment."
+}

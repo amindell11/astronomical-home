@@ -1,0 +1,33 @@
+status fail
+reason vsync syncInterval 60 on a sample
+meta unity 6000.1.8f1
+meta product AndromedaCanopyZeroProbe
+meta screen 3840x2160
+meta quality High Fidelity
+meta vSyncCount 0
+meta targetFrameRate -1
+meta frameInterval 1
+meta graphics Direct3D11
+meta gpu NVIDIA RTX 2000 Ada Generation Laptop GPU
+meta gpuTiming 1
+meta batchMode 0
+meta armA candidate
+meta armB baseline
+meta candidateShader Hidden/UI/CanopyProjection
+meta baselineShader Hidden/Scratch/CanopyZeroProbeBaseline
+meta blocks AB,BA,AB,BA
+meta warmupFrames 120
+meta edgeDiscard 8
+meta samplesPerSegment 40
+meta blockCount 4
+meta timeScale 0.001
+meta froze 1
+meta frozenTimeScale 0.001
+meta state Base
+meta personality 1
+meta profilePersonality 1
+meta effects 1
+meta glassDistortion 0
+meta flightFrame 3840x2160
+count arm=candidate n=0
+count arm=baseline n=0
