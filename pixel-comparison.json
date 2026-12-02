@@ -1,0 +1,113 @@
+{
+  "0": {
+    "changed_pixels": 0,
+    "foreground_pixels": 201766,
+    "size": [
+      1200,
+      440
+    ],
+    "main_png_sha256": "096f85b9c8527e96e2c6aef16bb5382f7d819c5eda0de14a4bd257a0fa32eaa4",
+    "slice_png_sha256": "096f85b9c8527e96e2c6aef16bb5382f7d819c5eda0de14a4bd257a0fa32eaa4"
+  },
+  "1": {
+    "changed_pixels": 0,
+    "foreground_pixels": 201491,
+    "size": [
+      1200,
+      440
+    ],
+    "main_png_sha256": "3b36028e7a1b88ef1e9f97a6ebd39939106dde3f49b6656782367a1bdaeeca1d",
+    "slice_png_sha256": "3b36028e7a1b88ef1e9f97a6ebd39939106dde3f49b6656782367a1bdaeeca1d"
+  },
+  "effects": {
+    "changed_pixels": 0,
+    "foreground_pixels": 110012,
+    "size": [
+      1200,
+      440
+    ],
+    "main_png_sha256": "68dffb775050ad7c600e42da553f004fa229f2c6eaa38df95a9febffda3be1c3",
+    "slice_png_sha256": "68dffb775050ad7c600e42da553f004fa229f2c6eaa38df95a9febffda3be1c3"
+  },
+  "veil-0": {
+    "option2 to baked": {
+      "mean_absolute_channel_error": 0.579,
+      "p95_largest_channel_error": 2,
+      "max_channel_error": 8
+    },
+    "baked to normalized": {
+      "mean_absolute_channel_error": 1.096,
+      "p95_largest_channel_error": 6,
+      "max_channel_error": 7
+    },
+    "normalized to mesh": {
+      "mean_absolute_channel_error": 3.157,
+      "p95_largest_channel_error": 14,
+      "max_channel_error": 38
+    },
+    "mesh to form": {
+      "mean_absolute_channel_error": 0.63,
+      "p95_largest_channel_error": 3,
+      "max_channel_error": 4
+    },
+    "option2 to form": {
+      "mean_absolute_channel_error": 3.227,
+      "p95_largest_channel_error": 13,
+      "max_channel_error": 34
+    }
+  },
+  "veil-1": {
+    "option2 to baked": {
+      "mean_absolute_channel_error": 0.599,
+      "p95_largest_channel_error": 2,
+      "max_channel_error": 8
+    },
+    "baked to normalized": {
+      "mean_absolute_channel_error": 0.796,
+      "p95_largest_channel_error": 3,
+      "max_channel_error": 7
+    },
+    "normalized to mesh": {
+      "mean_absolute_channel_error": 5.9,
+      "p95_largest_channel_error": 22,
+      "max_channel_error": 40
+    },
+    "mesh to form": {
+      "mean_absolute_channel_error": 0.949,
+      "p95_largest_channel_error": 2,
+      "max_channel_error": 4
+    },
+    "option2 to form": {
+      "mean_absolute_channel_error": 5.465,
+      "p95_largest_channel_error": 18,
+      "max_channel_error": 36
+    }
+  },
+  "veil-2": {
+    "option2 to baked": {
+      "mean_absolute_channel_error": 0.593,
+      "p95_largest_channel_error": 2,
+      "max_channel_error": 10
+    },
+    "baked to normalized": {
+      "mean_absolute_channel_error": 0.922,
+      "p95_largest_channel_error": 4,
+      "max_channel_error": 7
+    },
+    "normalized to mesh": {
+      "mean_absolute_channel_error": 4.104,
+      "p95_largest_channel_error": 15,
+      "max_channel_error": 28
+    },
+    "mesh to form": {
+      "mean_absolute_channel_error": 0.727,
+      "p95_largest_channel_error": 2,
+      "max_channel_error": 4
+    },
+    "option2 to form": {
+      "mean_absolute_channel_error": 4.274,
+      "p95_largest_channel_error": 13,
+      "max_channel_error": 26
+    }
+  }
+}
