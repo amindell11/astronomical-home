@@ -118,7 +118,7 @@ MonoBehaviour:
     - line: '|   dedicatedServerOptimizations: 0'
     - line: '|   bakeCollisionMeshes: 0'
     - line: '|   forceSingleInstance: 0'
-    - line: '|   useFlipModelSwapchain: 1'
+    - line: '|   useFlipModelSwapchain: 0'
     - line: '|   resizableWindow: 1'
     - line: '|   useMacAppStoreValidation: 0'
     - line: '|   macAppStoreCategory: public.app-category.games'
