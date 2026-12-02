@@ -50,6 +50,7 @@ MonoBehaviour:
   firePoint: {fileID: 0}
   displayName: CONCUSSION
   hangarDescription: A lobbed charge with a wide blast. It hurts friend and foe alike.
+  hangarCatch: Hurts friend and foe alike.
   hangarTags:
   - Blast
   - Friendly fire

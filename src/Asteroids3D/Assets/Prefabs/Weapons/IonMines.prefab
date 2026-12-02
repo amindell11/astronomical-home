@@ -101,6 +101,7 @@ MonoBehaviour:
   displayName: ION MINE
   hangarDescription: A mine dropped behind you. Its blast stalls enemy engines and
     keystones, but their guns stay live.
+  hangarCatch: No damage. Their guns stay live.
   hangarTags:
   - Stall
   - No damage

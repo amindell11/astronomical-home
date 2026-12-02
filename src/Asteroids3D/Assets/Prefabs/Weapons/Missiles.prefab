@@ -51,6 +51,7 @@ MonoBehaviour:
   displayName: 
   hangarDescription: Locks on and homes. A direct hit skips shields, and the blast
     catches whatever is close.
+  hangarCatch: A direct hit skips shields.
   hangarTags:
   - Homing
   - Splash
@@ -64,6 +65,7 @@ MonoBehaviour:
   rounds: {fileID: 8865327791154650922}
   cooldown: {fileID: 7892887138566842922}
   holdRange: 13
+  aiLockWindUp: 0.3
   fallbackRange: 7
   fallbackAngleTolerance: 15
 --- !u!114 &8865327791154650922
@@ -112,4 +114,6 @@ MonoBehaviour:
   lockOnConeAngle: 30
   lockOnTime: 0.85
   lockExpiry: 3
+  lockGrace: 1
+  lateBreakRecovery: 0
   weapon: {fileID: 2094418735087310904}

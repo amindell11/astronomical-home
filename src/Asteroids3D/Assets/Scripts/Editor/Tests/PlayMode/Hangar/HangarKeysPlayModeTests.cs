@@ -40,6 +40,8 @@ namespace Tests.PlayMode.Hangar
             offer = ScriptableObject.CreateInstance<ItemSubset>();
             offer.starter = valis;
             offer.ships = new[] { valis, nightshade };
+            var catalog = AssetDatabase.LoadAssetAtPath<Game.GameHost>("Assets/Prefabs/Game/GameHost.prefab").hangarOffer;
+            offer.weapons = catalog.weapons;
             console = Object.Instantiate(AssetDatabase.LoadAssetAtPath<HangarConsole>(ConsolePath));
             var launched = false;
             console.Show(offer, new ShipLoadout(valis, null, null), _ => true, tutorial: false, greet: null,
@@ -58,11 +60,13 @@ namespace Tests.PlayMode.Hangar
             InputSystem.Update();
             yield return null;
             Assert.AreEqual(HangarSlot.Weapon, console.Selection.Selected, "Down moves to the next slot");
+            var mounted = console.Selection.Weapon;
 
             Press(keyboard.rightArrowKey);
             InputSystem.Update();
             yield return null;
             Assert.AreEqual(HangarSlot.Weapon, console.Selection.Selected, "Right steps the weapon slot it is on");
+            Assert.AreNotSame(mounted, console.Selection.Weapon, "Right steps the weapon");
             Assert.AreSame(nightshade, console.Selection.Ship, "Right on the weapon slot leaves the ship");
 
             Press(keyboard.enterKey);

@@ -48,12 +48,15 @@ namespace Combat.Weapons
         [SerializeField] private string displayName;
         [Tooltip("One or two short lines shown on the hangar's weapon screen.")]
         [SerializeField, TextArea(2, 3)] private string hangarDescription;
+        [Tooltip("One short line on the hangar weapon panel, behind a red caution mark. The single fact most likely to change a pick, for example \"Engines cut while it charges.\" Keep it to one line at console size.")]
+        [SerializeField, TextArea(1, 1)] private string hangarCatch;
         [Tooltip("One or two keywords shown as tags under the hangar description.")]
         [SerializeField] private string[] hangarTags;
         [SerializeField] private Sprite hudIcon;
 
         public Sprite HudIcon => hudIcon;
         public string HangarDescription => hangarDescription;
+        public string HangarCatch => hangarCatch;
         public IReadOnlyList<string> HangarTags => hangarTags ?? Array.Empty<string>();
         protected IShooter shooter;
         protected WeaponCondition[] conditions;

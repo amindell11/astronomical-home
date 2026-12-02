@@ -1,4 +1,3 @@
-using UI.Hangar.Selection;
 using UI.Projection;
 using UI.Screens.Windows;
 using UnityEditor;
@@ -15,23 +14,18 @@ namespace UI.Hangar.Displays
     {
         private const string LabelFontPath = "Assets/Visuals/Ui/Fonts/Rajdhani-Medium.ttf";
         private const string TitleFontPath = "Assets/Visuals/Ui/Fonts/Orbitron-Medium.ttf";
-        private const string NumberFontPath = "Assets/Visuals/Ui/Fonts/IBMPlexMono.ttf";
         private const int MainDesignWidth = 737;
         private const int MainDesignHeight = 704;
         private const int WeaponDesignHeight = 296;
         private const string ScanlineMaterialPath = "Assets/Visuals/Hangar/Displays/ShipScanlines.mat";
         private const string ScanlineShader = "Hangar/ShipScanlines";
-        private const string HintKeys = "\u2039 \u203a  <color=#9FB0BF>or</color>  A / D";
-        private const string HintVerb = "<color=#9FB0BF>to change</color>";
 
-        private static readonly Color Amber = new(1f, .80f, .50f, 1f);
         private static readonly Color Ink = new(.84f, .92f, 1f, 1f);
         private static readonly Color Label = new(.62f, .70f, .78f, 1f);
         private static readonly Color Description = new(.88f, .92f, .97f, 1f);
         private static readonly Color LeaderInk = new(.45f, .58f, .68f, 1f);
         private static readonly Color Locked = new(1f, .42f, .32f, 1f);
         private static readonly Color BlueWhite = new(.62f, .80f, 1f, 1f);
-        private static readonly Color TagFill = new(.08f, .14f, .24f, 1f);
         private static readonly Color Clear = new(0f, 0f, 0f, 0f);
 
         public static HangarMainDisplayView BuildMain(Transform parent, Vector3 localPosition, Vector2Int resolution,
@@ -44,17 +38,27 @@ namespace UI.Hangar.Displays
             return view;
         }
 
-        public static HangarWeaponDisplayView BuildWeapon(Transform parent, string name, Vector3 localPosition,
-            Vector2Int resolution, Rect content, Object feature, HangarSlot slot, string header)
+        public static HangarWeaponDisplayView BuildWeaponDetails(Transform parent, Vector3 localPosition,
+            Vector2Int resolution, Rect content, Object feature)
         {
-            var display = Rig(parent, name, localPosition, resolution, feature, out var canvas);
+            var display = Rig(parent, "OrdnanceDisplay", localPosition, resolution, feature, out var canvas);
             var view = display.gameObject.AddComponent<HangarWeaponDisplayView>();
-            // PRIMARY and ORDNANCE share a height but not a width, so the width follows each glass.
-            var width = Mathf.RoundToInt(WeaponDesignHeight * content.width * resolution.x / (content.height * resolution.y));
-            LayoutWeapon(Fit(canvas, resolution, content, width, WeaponDesignHeight), width,
-                new SerializedObject(view), slot, header);
+            var width = WeaponWidth(resolution, content);
+            LayoutWeaponDetails(Fit(canvas, resolution, content, width, WeaponDesignHeight), width,
+                new SerializedObject(view));
             return view;
         }
+
+        public static HangarDisplay BuildWeaponBlank(Transform parent, string name, Vector3 localPosition,
+            Vector2Int resolution, Rect content, Object feature)
+        {
+            var display = Rig(parent, name, localPosition, resolution, feature, out var canvas);
+            Fit(canvas, resolution, content, WeaponWidth(resolution, content), WeaponDesignHeight);
+            return display;
+        }
+
+        private static int WeaponWidth(Vector2Int resolution, Rect content) =>
+            Mathf.RoundToInt(WeaponDesignHeight * content.width * resolution.x / (content.height * resolution.y));
 
         private static RectTransform Fit(RectTransform canvas, Vector2Int resolution, Rect content,
             int designWidth, int designHeight)
@@ -229,151 +233,105 @@ namespace UI.Hangar.Displays
             view.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void LayoutWeapon(RectTransform layout, float width, SerializedObject view, HangarSlot slot,
-            string header)
+        private static void LayoutWeaponDetails(RectTransform layout, float width, SerializedObject view)
         {
-            var height = (float)WeaponDesignHeight;
             var labels = Font(LabelFontPath);
             var titles = Font(TitleFontPath);
-            var numbers = Font(NumberFontPath);
+            var primary = new Rect(40f, 6f, 340f, 52f);
+            var ordnance = new Rect(400f, 6f, 340f, 52f);
+            var primaryTab = ClearButton(layout, "PrimaryTab", primary);
+            var ordnanceTab = ClearButton(layout, "OrdnanceTab", ordnance);
 
-            const float margin = 24f;
-            const float headerX = 28f;
-            const float headerY = 20f;
-            const float headerWidth = 140f;
-            const float headerHeight = 30f;
-            const int headerSize = 24;
-            const float titleHeight = 56f;
-            const float titleY = 10f;
-            const int titleSize = 38;
-            const float arrowWidth = 48f;
-            const float arrowHeight = 56f;
-            const float arrowY = 10f;
-            const float iconX = 28f;
-            const float iconY = 84f;
-            const float iconSize = 116f;
-            const float dividerX = 162f;
-            const float dividerTop = 78f;
-            const float dividerBottom = 274f;
-            const float dividerThickness = 2f;
-            const float descriptionX = 180f;
-            const float descriptionY = 66f;
-            const float descriptionHeight = 118f;
-            const int descriptionSize = 30;
-            const float descriptionLineSpacing = 1.05f;
-            const float tagRowX = 180f;
-            const float tagRowFromBottom = 66f;
-            const float tagRowHeight = 36f;
-            const float tagSpacing = 10f;
-            const int tagPadX = 12;
-            const int tagPadY = 2;
-            const int tagCount = 3;
-            const int tagSize = 24;
-            const float damageWidth = 170f;
-            const float damageFromBottom = 92f;
-            const float damageHeight = 56f;
-            const int damageSize = 56;
-            const float captionWidth = 300f;
-            const float captionFromBottom = 38f;
-            const float captionHeight = 26f;
-            const int captionSize = 24;
-            const float damageLabelFromBottom = 112f;
-            const float damageLabelHeight = 26f;
-            const int damageLabelSize = 22;
-            const float bracketInset = 8f;
-            var titleLeft = dividerX + arrowWidth;
-            var titleRight = width - margin - arrowWidth;
-
-            var selectObject = Box(layout, "Select", new Rect(0f, 0f, width, height)).gameObject;
-            var selectFace = selectObject.AddComponent<Image>();
-            selectFace.color = Clear;
-            selectFace.raycastTarget = true;
-            var select = selectObject.AddComponent<Button>();
-            select.targetGraphic = selectFace;
-            select.transition = Selectable.Transition.None;
-
-            var content = Box(layout, "Content", new Rect(0f, 0f, width, height));
+            var content = Box(layout, "Content", new Rect(0f, 0f, width, WeaponDesignHeight));
             var group = content.gameObject.AddComponent<CanvasGroup>();
+            var primarySlot = TabLabel(content, "PrimarySlot", labels, "PRIMARY", primary);
+            var primaryWeapon = TabWeapon(content, "PrimaryWeapon", titles, primary);
+            var primaryBracket = CornerBrackets(content, "PrimaryBracket", primary, 12f, 3f, BlueWhite);
+            var ordnanceSlot = TabLabel(content, "OrdnanceSlot", labels, "ORDNANCE", ordnance);
+            var ordnanceWeapon = TabWeapon(content, "OrdnanceWeapon", titles, ordnance);
+            ordnanceSlot.color = LeaderInk;
+            ordnanceWeapon.color = LeaderInk;
+            var ordnanceBracket = CornerBrackets(content, "OrdnanceBracket", ordnance, 12f, 3f, BlueWhite);
 
-            var headerText = Text(content, "Header", labels, headerSize, TextAnchor.UpperLeft, Label,
-                new Rect(headerX, headerY, headerWidth, headerHeight));
-            headerText.text = header;
-            var hint = Text(content, "Hint", labels, 23, TextAnchor.UpperLeft, Ink,
-                new Rect(headerX, headerY + 24f, dividerX - headerX, 44f));
-            hint.lineSpacing = .9f;
-            hint.horizontalOverflow = HorizontalWrapMode.Overflow;
-            hint.text = HintKeys + "\n" + HintVerb;
-            hint.gameObject.SetActive(false);
-            var title = Text(content, "Title", titles, titleSize, TextAnchor.MiddleCenter, Ink,
-                new Rect(titleLeft, titleY, titleRight - titleLeft, titleHeight));
-            var previous = Arrow(content, "Previous", new Rect(dividerX, arrowY, arrowWidth, arrowHeight), -1, true);
-            var next = Arrow(content, "Next", new Rect(titleRight, arrowY, arrowWidth, arrowHeight), 1, true);
-            var icon = Box(content, "Icon", new Rect(iconX, iconY, iconSize, iconSize)).gameObject.AddComponent<Image>();
-            icon.color = Color.white;
+            var iconBox = Box(content, "IconBox", new Rect(22f, 66f, 208f, 208f));
+            var iconShape = iconBox.gameObject.AddComponent<ChamferedShape>();
+            iconShape.Chamfer = 18f;
+            iconShape.Stroke = 4f;
+            iconShape.color = LeaderInk;
+            iconShape.raycastTarget = false;
+            var icon = Box(content, "Icon", new Rect(48f, 92f, 156f, 156f)).gameObject.AddComponent<Image>();
+            icon.color = Ink;
             icon.preserveAspect = true;
             icon.raycastTarget = false;
-            Line(content, "Divider", new Vector2(dividerX, dividerTop), new Vector2(dividerX, dividerBottom),
-                dividerThickness, LeaderInk);
-            var description = Text(content, "Description", labels, descriptionSize, TextAnchor.UpperLeft, Description,
-                new Rect(descriptionX, descriptionY, width - descriptionX - margin, descriptionHeight));
-            description.lineSpacing = descriptionLineSpacing;
+            icon.enabled = false;
 
-            var tagRow = Box(content, "Tags",
-                new Rect(tagRowX, height - tagRowFromBottom, width - tagRowX - margin - damageWidth, tagRowHeight));
-            var rowLayout = tagRow.gameObject.AddComponent<HorizontalLayoutGroup>();
-            rowLayout.spacing = tagSpacing;
-            rowLayout.childAlignment = TextAnchor.MiddleLeft;
-            rowLayout.childControlWidth = true;
-            rowLayout.childControlHeight = true;
-            rowLayout.childForceExpandWidth = false;
-            rowLayout.childForceExpandHeight = false;
-            var tags = new Object[tagCount];
-            var tagLabels = new Object[tagCount];
-            for (var i = 0; i < tagCount; i++)
-            {
-                var tag = Box(tagRow, "Tag", new Rect(0f, 0f, 0f, 0f));
-                var tagImage = tag.gameObject.AddComponent<Image>();
-                tagImage.color = TagFill;
-                tagImage.raycastTarget = false;
-                var tagLayout = tag.gameObject.AddComponent<HorizontalLayoutGroup>();
-                tagLayout.padding = new RectOffset(tagPadX, tagPadX, tagPadY, tagPadY);
-                tagLayout.childControlWidth = true;
-                tagLayout.childControlHeight = true;
-                tagLayout.childForceExpandWidth = false;
-                tagLayout.childForceExpandHeight = false;
-                var label = Text(tag, "Label", labels, tagSize, TextAnchor.MiddleCenter, Ink, new Rect(0f, 0f, 0f, 0f));
-                label.horizontalOverflow = HorizontalWrapMode.Overflow;
-                tag.gameObject.SetActive(false);
-                tags[i] = tag.gameObject;
-                tagLabels[i] = label;
-            }
+            var title = Text(content, "Title", titles, 38, TextAnchor.MiddleLeft, Ink, new Rect(254f, 60f, 380f, 56f));
+            title.resizeTextForBestFit = true;
+            title.resizeTextMinSize = 28;
+            title.resizeTextMaxSize = 38;
+            title.verticalOverflow = VerticalWrapMode.Truncate;
+            var previous = Arrow(layout, "Previous", new Rect(width - 26f - 48f - 56f, 60f, 48f, 56f), -1, false);
+            var next = Arrow(layout, "Next", new Rect(width - 26f - 48f, 60f, 48f, 56f), 1, false);
+            var description = Text(content, "Description", labels, 25, TextAnchor.UpperLeft, Description,
+                new Rect(256f, 116f, width - 256f - 26f, 112f));
+            description.lineSpacing = 1f;
+            description.supportRichText = false;
 
-            var damageLabel = Text(content, "DamageLabel", labels, damageLabelSize, TextAnchor.MiddleRight, Label,
-                new Rect(width - margin - damageWidth, height - damageLabelFromBottom, damageWidth, damageLabelHeight));
-            damageLabel.text = "DAMAGE";
-            var damage = Text(content, "Damage", numbers, damageSize, TextAnchor.MiddleRight, Ink,
-                new Rect(width - margin - damageWidth, height - damageFromBottom, damageWidth, damageHeight));
-            var damageCaption = Text(content, "DamageCaption", labels, captionSize, TextAnchor.UpperRight, Label,
-                new Rect(width - margin - captionWidth, height - captionFromBottom, captionWidth, captionHeight));
-            var bracket = Bracket(layout, "Bracket",
-                new Rect(bracketInset, bracketInset, width - bracketInset * 2f, height - bracketInset * 2f));
+            var caution = Box(content, "Caution", new Rect(256f, 240f, 26f, 24f));
+            Line(caution, "Edge", new Vector2(13f, 2f), new Vector2(25f, 22f), 3f, Locked);
+            Line(caution, "Edge", new Vector2(25f, 22f), new Vector2(1f, 22f), 3f, Locked);
+            Line(caution, "Edge", new Vector2(1f, 22f), new Vector2(13f, 2f), 3f, Locked);
+            caution.gameObject.SetActive(false);
+            var catchLine = Text(content, "Catch", labels, 26, TextAnchor.MiddleLeft, Ink,
+                new Rect(292f, 232f, width - 292f - 26f, 40f));
+            catchLine.supportRichText = false;
 
-            view.FindProperty("slot").enumValueIndex = (int)slot;
-            view.FindProperty("header").objectReferenceValue = headerText;
-            view.FindProperty("title").objectReferenceValue = title;
+            view.FindProperty("primaryTab").objectReferenceValue = primaryTab;
+            view.FindProperty("ordnanceTab").objectReferenceValue = ordnanceTab;
+            view.FindProperty("primaryTabWeapon").objectReferenceValue = primaryWeapon;
+            view.FindProperty("ordnanceTabWeapon").objectReferenceValue = ordnanceWeapon;
+            view.FindProperty("primaryTabSlot").objectReferenceValue = primarySlot;
+            view.FindProperty("ordnanceTabSlot").objectReferenceValue = ordnanceSlot;
+            view.FindProperty("primaryBracket").objectReferenceValue = primaryBracket;
+            view.FindProperty("ordnanceBracket").objectReferenceValue = ordnanceBracket;
             view.FindProperty("icon").objectReferenceValue = icon;
+            view.FindProperty("title").objectReferenceValue = title;
             view.FindProperty("description").objectReferenceValue = description;
-            Assign(view.FindProperty("tags"), tags);
-            Assign(view.FindProperty("tagLabels"), tagLabels);
-            view.FindProperty("damage").objectReferenceValue = damage;
-            view.FindProperty("damageCaption").objectReferenceValue = damageCaption;
-            view.FindProperty("bracket").objectReferenceValue = bracket;
-            view.FindProperty("hint").objectReferenceValue = hint.gameObject;
-            view.FindProperty("select").objectReferenceValue = select;
+            view.FindProperty("catchLine").objectReferenceValue = catchLine;
+            view.FindProperty("caution").objectReferenceValue = caution.gameObject;
             view.FindProperty("previous").objectReferenceValue = previous;
             view.FindProperty("next").objectReferenceValue = next;
             view.FindProperty("content").objectReferenceValue = group;
             view.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static Text TabLabel(RectTransform parent, string name, Font font, string value, Rect tab)
+        {
+            var text = Text(parent, name, font, 22, TextAnchor.MiddleLeft, Label, new Rect(tab.x + 16f, tab.y, 130f, 52f));
+            text.text = value;
+            return text;
+        }
+
+        private static Text TabWeapon(RectTransform parent, string name, Font font, Rect tab)
+        {
+            var text = Text(parent, name, font, 28, TextAnchor.MiddleLeft, Ink, new Rect(tab.x + 150f, tab.y, 176f, 52f));
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = 18;
+            text.resizeTextMaxSize = 28;
+            text.verticalOverflow = VerticalWrapMode.Truncate;
+            return text;
+        }
+
+        private static Button ClearButton(RectTransform parent, string name, Rect rect)
+        {
+            var box = Box(parent, name, rect).gameObject;
+            var face = box.AddComponent<Image>();
+            face.color = Clear;
+            face.raycastTarget = true;
+            var button = box.AddComponent<Button>();
+            button.targetGraphic = face;
+            button.transition = Selectable.Transition.None;
+            return button;
         }
 
         private static HangarStatBar Bar(RectTransform bar, bool right)
@@ -399,17 +357,24 @@ namespace UI.Hangar.Displays
             return component;
         }
 
-        private static GameObject Bracket(RectTransform parent, string name, Rect rect)
+        private static GameObject CornerBrackets(RectTransform parent, string name, Rect rect, float arm,
+            float thickness, Color color)
         {
-            const float arm = 22f;
-            const float thickness = 3f;
             var root = Box(parent, name, rect);
             foreach (var (cx, cy) in new[] { (0f, 0f), (1f, 0f), (0f, 1f), (1f, 1f) })
             {
                 var x = cx * (rect.width - thickness);
                 var y = cy * (rect.height - thickness);
-                Stroke(root, "Arm", new Rect(cx * (rect.width - arm), y, arm, thickness));
-                Stroke(root, "Arm", new Rect(x, cy * (rect.height - arm), thickness, arm));
+                foreach (var armRect in new[]
+                         {
+                             new Rect(cx * (rect.width - arm), y, arm, thickness),
+                             new Rect(x, cy * (rect.height - arm), thickness, arm)
+                         })
+                {
+                    var image = Box(root, "Arm", armRect).gameObject.AddComponent<Image>();
+                    image.color = color;
+                    image.raycastTarget = false;
+                }
             }
             root.gameObject.SetActive(false);
             return root.gameObject;
@@ -441,13 +406,6 @@ namespace UI.Hangar.Displays
             Line(root, "Arm", tip, new Vector2(tail, rect.height * .5f + 18f), 4f, Ink);
             root.gameObject.SetActive(shown);
             return button;
-        }
-
-        private static void Stroke(RectTransform parent, string name, Rect rect)
-        {
-            var image = Box(parent, name, rect).gameObject.AddComponent<Image>();
-            image.color = Amber;
-            image.raycastTarget = false;
         }
 
         private static void Leader(RectTransform parent, string name, Vector2 from, Vector2 elbow, Vector2 hull)

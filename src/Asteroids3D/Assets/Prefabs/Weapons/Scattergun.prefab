@@ -83,6 +83,7 @@ MonoBehaviour:
   displayName: 
   hangarDescription: A cone of pellets. Brutal up close, and it shoves the target
     back.
+  hangarCatch: Nothing past short range.
   hangarTags:
   - Magazine
   - Knockback

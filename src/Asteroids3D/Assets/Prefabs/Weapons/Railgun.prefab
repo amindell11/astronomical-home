@@ -87,6 +87,7 @@ MonoBehaviour:
   displayName: Railgun
   hangarDescription: Hold to charge, release for an instant beam. Engines cut while
     it charges.
+  hangarCatch: Engines cut while it charges.
   hangarTags:
   - Charge
   - Hitscan

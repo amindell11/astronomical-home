@@ -8,7 +8,6 @@ using UI.Audio;
 using UI.Hangar.Audio;
 using UI.Hangar.Displays;
 using UI.Hangar.Hologram;
-using UI.Hangar.Selection;
 using UI.Projection;
 using UI.Screens;
 using UnityEngine.Rendering;
@@ -159,25 +158,27 @@ namespace UI.Hangar.Hardware
                 var feature = CanopyFeature();
                 var mainView = HangarDisplayBuilder.BuildMain(root.transform, new Vector3(0f, -300f, 0f),
                     Resolution(manifest, "MainScreenGlass"), new Rect(0f, 0f, 1f, 1f), feature);
-                var primaryView = HangarDisplayBuilder.BuildWeapon(root.transform, "PrimaryDisplay",
+                var primaryDisplay = HangarDisplayBuilder.BuildWeaponBlank(root.transform, "PrimaryDisplay",
                     new Vector3(400f, -300f, 0f), Resolution(manifest, "PrimaryScreenGlass"),
-                    Content(manifest, "PrimaryScreenGlass"), feature, HangarSlot.Weapon, "PRIMARY");
-                var ordnanceView = HangarDisplayBuilder.BuildWeapon(root.transform, "OrdnanceDisplay",
+                    new Rect(0f, 0f, 1f, 1f), feature);
+                var weaponView = HangarDisplayBuilder.BuildWeaponDetails(root.transform,
                     new Vector3(600f, -300f, 0f), Resolution(manifest, "OrdnanceScreenGlass"),
-                    Content(manifest, "OrdnanceScreenGlass"), feature, HangarSlot.Ordnance, "ORDNANCE");
+                    new Rect(0f, 0f, 1f, 1f), feature);
                 PlaceLight(mainView.GetComponent<HangarDisplay>(), 1.4f, 8f);
-                PlaceLight(primaryView.GetComponent<HangarDisplay>(), .5f, 4f);
-                PlaceLight(ordnanceView.GetComponent<HangarDisplay>(), .5f, 4f);
+                PlaceLight(primaryDisplay, .5f, 4f);
+                PlaceLight(weaponView.GetComponent<HangarDisplay>(), .5f, 4f);
                 var knobAxis = AuthoredUp(parts["SelectorKnob"]);
                 var knob = Control(parts["SelectorKnob"], knobAxis, .2f, camera);
                 var turn = parts["SelectorKnob"].gameObject.AddComponent<HangarKnob>();
                 var previous = Control(parts["PreviousButton"], AuthoredUp(parts["PreviousButton"]), .28f, camera);
                 var next = Control(parts["NextButton"], AuthoredUp(parts["NextButton"]), .28f, camera);
                 var launch = Control(parts["LaunchButton"], AuthoredUp(parts["LaunchButton"]), .35f, camera);
-                var primaryPrevious = Control(parts["PrimaryPreviousButton"], AuthoredUp(parts["PrimaryPreviousButton"]), .28f, camera);
-                var primaryNext = Control(parts["PrimaryNextButton"], AuthoredUp(parts["PrimaryNextButton"]), .28f, camera);
-                var ordnancePrevious = Control(parts["OrdnancePreviousButton"], AuthoredUp(parts["OrdnancePreviousButton"]), .28f, camera);
-                var ordnanceNext = Control(parts["OrdnanceNextButton"], AuthoredUp(parts["OrdnanceNextButton"]), .28f, camera);
+                foreach (var name in new[]
+                         {
+                             "PrimaryPreviousButton", "PrimaryNextButton", "OrdnancePreviousButton",
+                             "OrdnanceNextButton"
+                         })
+                    parts[name].gameObject.SetActive(false);
                 root.AddComponent<HangarConsoleRaycaster>();
                 ConfigureAudio(root);
 
@@ -219,10 +220,6 @@ namespace UI.Hangar.Hardware
                 data.FindProperty("previousButton").objectReferenceValue = previous;
                 data.FindProperty("nextButton").objectReferenceValue = next;
                 data.FindProperty("launchButton").objectReferenceValue = launch;
-                data.FindProperty("primaryPreviousButton").objectReferenceValue = primaryPrevious;
-                data.FindProperty("primaryNextButton").objectReferenceValue = primaryNext;
-                data.FindProperty("ordnancePreviousButton").objectReferenceValue = ordnancePrevious;
-                data.FindProperty("ordnanceNextButton").objectReferenceValue = ordnanceNext;
                 data.FindProperty("launchLegend").objectReferenceValue = parts["LaunchLegend"];
                 data.FindProperty("compositeImage").objectReferenceValue = image;
                 data.FindProperty("checklist").objectReferenceValue = checklist;
@@ -231,11 +228,10 @@ namespace UI.Hangar.Hardware
                     AssetDatabase.GUIDToAssetPath(CanopyTextMaterialGuid));
                 data.FindProperty("projector").objectReferenceValue = projectorObject.GetComponent<HangarHologramProjector>();
                 data.FindProperty("mainDisplay").objectReferenceValue = mainView.GetComponent<HangarDisplay>();
-                data.FindProperty("primaryDisplay").objectReferenceValue = primaryView.GetComponent<HangarDisplay>();
-                data.FindProperty("ordnanceDisplay").objectReferenceValue = ordnanceView.GetComponent<HangarDisplay>();
+                data.FindProperty("primaryDisplay").objectReferenceValue = primaryDisplay;
+                data.FindProperty("ordnanceDisplay").objectReferenceValue = weaponView.GetComponent<HangarDisplay>();
                 data.FindProperty("mainView").objectReferenceValue = mainView;
-                data.FindProperty("primaryView").objectReferenceValue = primaryView;
-                data.FindProperty("ordnanceView").objectReferenceValue = ordnanceView;
+                data.FindProperty("weaponView").objectReferenceValue = weaponView;
                 data.FindProperty("displayProfile").objectReferenceValue = DisplayProfile();
                 data.FindProperty("lightProfile").objectReferenceValue = LightProfile();
                 var painted = parts.Values.Where(renderer => renderer.sharedMaterial == paint).ToArray();
@@ -359,15 +355,6 @@ namespace UI.Hangar.Hardware
             var glass = ExportedGlass(manifest, glassName);
             return new Vector2Int(Mathf.RoundToInt(glass.width * PixelsPerUnit),
                 Mathf.RoundToInt(glass.height * PixelsPerUnit));
-        }
-
-        private static Rect Content(ExportManifest manifest, string glassName)
-        {
-            var content = ExportedGlass(manifest, glassName).content;
-            if (content == null || content.right <= content.left || content.top <= content.bottom)
-                throw new InvalidOperationException(
-                    $"The hangar console export names no content rectangle for '{glassName}'.");
-            return new Rect(content.left, content.bottom, content.right - content.left, content.top - content.bottom);
         }
 
         private static ExportScreenGlass ExportedGlass(ExportManifest manifest, string glassName)

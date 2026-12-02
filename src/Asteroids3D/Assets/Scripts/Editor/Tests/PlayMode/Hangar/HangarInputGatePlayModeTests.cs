@@ -84,11 +84,12 @@ namespace Tests.PlayMode.Hangar
             Canvas.ForceUpdateCanvases();
             var eventSystem = new GameObject("TestEventSystem").AddComponent<EventSystem>();
             eventSystemGo = eventSystem.gameObject;
-            var weapon = console.PrimaryDisplay.GetComponent<HangarWeaponDisplayView>().Select;
+            var weapons = console.OrdnanceDisplay.GetComponent<HangarWeaponDisplayView>();
+            var tab = weapons.Tab(HangarSlot.Weapon);
             var weaponHit = Click(eventSystem, ScreenPoint(console,
-                ButtonOnGlass(console, console.PrimaryDisplay, console.PrimaryScreenGlass, weapon)));
-            Assert.AreEqual(weapon.gameObject, weaponHit.gameObject, "the weapon screen is the top hit");
-            Assert.AreEqual(HangarSlot.Weapon, console.Selection.Selected, "clicking the screen selects it");
+                ButtonOnGlass(console, console.OrdnanceDisplay, console.OrdnanceScreenGlass, tab)));
+            Assert.AreEqual(tab.gameObject, weaponHit.gameObject, "the weapon tab is the top hit");
+            Assert.AreEqual(HangarSlot.Weapon, console.Selection.Selected, "clicking the tab selects it");
 
             var before = console.Selection.Weapon;
             var nextHit = Click(eventSystem, ScreenPoint(console, console.NextButton.GetComponent<Renderer>().bounds.center));

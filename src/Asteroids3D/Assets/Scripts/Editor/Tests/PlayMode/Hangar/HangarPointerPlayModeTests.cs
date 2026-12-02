@@ -44,17 +44,19 @@ namespace Tests.PlayMode.Hangar
             Canvas.ForceUpdateCanvases();
             var raycaster = console.GetComponent<HangarConsoleRaycaster>();
             var main = console.GetComponentInChildren<HangarMainDisplayView>();
-            var primary = console.PrimaryDisplay.GetComponent<HangarWeaponDisplayView>();
-            var ordnance = console.OrdnanceDisplay.GetComponent<HangarWeaponDisplayView>();
+            var weapons = console.OrdnanceDisplay.GetComponent<HangarWeaponDisplayView>();
             Hits(raycaster, console.MainScreenGlass, console.MainDisplay, main.ShipButton, "Ship");
-            Hits(raycaster, console.PrimaryScreenGlass, console.PrimaryDisplay, primary.Select, "Weapon");
-            Hits(raycaster, console.OrdnanceScreenGlass, console.OrdnanceDisplay, ordnance.Select, "Ordnance");
+            Hits(raycaster, console.OrdnanceScreenGlass, console.OrdnanceDisplay, weapons.Tab(HangarSlot.Weapon), "Weapon");
+            Hits(raycaster, console.OrdnanceScreenGlass, console.OrdnanceDisplay, weapons.Tab(HangarSlot.Ordnance), "Ordnance");
+            var primaryGlass = console.PrimaryScreenGlass;
+            var primarySurface = new MeshSurface(primaryGlass.GetComponent<MeshFilter>().sharedMesh);
+            var primaryCentre = console.HardwareCamera.WorldToViewportPoint(
+                primaryGlass.transform.TransformPoint(primarySurface.LocalPoint(new Vector2(.5f, .5f))));
+            Assert.IsNull(raycaster.HitAt(new Vector2(primaryCentre.x, primaryCentre.y)), "the top weapon glass has no control");
 
             foreach (var control in new[]
                      {
-                         console.SelectorKnob, console.PreviousButton, console.NextButton, console.LaunchButton,
-                         console.PrimaryPreviousButton, console.PrimaryNextButton, console.OrdnancePreviousButton,
-                         console.OrdnanceNextButton
+                         console.SelectorKnob, console.PreviousButton, console.NextButton, console.LaunchButton
                      })
             {
                 var viewport = console.HardwareCamera.WorldToViewportPoint(control.GetComponent<Renderer>().bounds.center);
@@ -80,8 +82,7 @@ namespace Tests.PlayMode.Hangar
             Canvas.ForceUpdateCanvases();
             var raycaster = console.GetComponent<HangarConsoleRaycaster>();
             var main = console.GetComponentInChildren<HangarMainDisplayView>();
-            var primary = console.PrimaryDisplay.GetComponent<HangarWeaponDisplayView>();
-            var ordnanceView = console.OrdnanceDisplay.GetComponent<HangarWeaponDisplayView>();
+            var weapons = console.OrdnanceDisplay.GetComponent<HangarWeaponDisplayView>();
             foreach (HangarSlot slot in Enum.GetValues(typeof(HangarSlot)))
             {
                 console.Selection.Select(slot);
@@ -91,7 +92,7 @@ namespace Tests.PlayMode.Hangar
                 Canvas.ForceUpdateCanvases();
                 foreach (var step in new[] { 1, -1 })
                 {
-                    var arrow = ArrowOf(slot, step, main, primary, ordnanceView);
+                    var arrow = slot == HangarSlot.Ship ? main.Arrow(step) : weapons.Arrow(step);
                     Assert.IsTrue(arrow.gameObject.activeInHierarchy, $"{slot} {step} arrow shows with its slot");
                     var before = Option(slot);
                     var hit = raycaster.HitAt(Viewport(ScreenOf(slot), GlassOf(slot), arrow));
@@ -104,7 +105,7 @@ namespace Tests.PlayMode.Hangar
         }
 
         [UnityTest]
-        public IEnumerator AClickOnAWeaponScreensNextArrow_StepsThatPick_AndABodyClickOnlySelects(
+        public IEnumerator AClickOnTheWeaponArrow_StepsTheKnobsSlot_AndATabClickOnlySelects(
             [ValueSource(nameof(Views))] Vector2Int pixels)
         {
             var offer = AssetDatabase.LoadAssetAtPath<Game.GameHost>("Assets/Prefabs/Game/GameHost.prefab").hangarOffer;
@@ -117,26 +118,27 @@ namespace Tests.PlayMode.Hangar
             console.Resize(pixels);
             RenderScreens();
             Canvas.ForceUpdateCanvases();
-            var primary = console.PrimaryDisplay.GetComponent<HangarWeaponDisplayView>();
-            var ordnanceView = console.OrdnanceDisplay.GetComponent<HangarWeaponDisplayView>();
+            var weapons = console.OrdnanceDisplay.GetComponent<HangarWeaponDisplayView>();
 
+            console.Selection.Select(HangarSlot.Weapon);
             var weaponBefore = console.Selection.Weapon;
-            Click(eventSystem, console.PrimaryDisplay, console.PrimaryScreenGlass, primary.Arrow(1));
+            Click(eventSystem, console.OrdnanceDisplay, console.OrdnanceScreenGlass, weapons.Arrow(1));
             Assert.AreEqual(HangarSlot.Weapon, console.Selection.Selected);
             Assert.AreNotSame(weaponBefore, console.Selection.Weapon);
 
+            console.Selection.Select(HangarSlot.Ordnance);
             var ordnanceBefore = console.Selection.Ordnance;
-            Click(eventSystem, console.OrdnanceDisplay, console.OrdnanceScreenGlass, ordnanceView.Arrow(1));
+            Click(eventSystem, console.OrdnanceDisplay, console.OrdnanceScreenGlass, weapons.Arrow(1));
             Assert.AreEqual(HangarSlot.Ordnance, console.Selection.Selected);
             Assert.AreNotSame(ordnanceBefore, console.Selection.Ordnance);
 
             var weapon = console.Selection.Weapon;
-            Click(eventSystem, console.PrimaryDisplay, console.PrimaryScreenGlass, primary.Select);
+            Click(eventSystem, console.OrdnanceDisplay, console.OrdnanceScreenGlass, weapons.Tab(HangarSlot.Weapon));
             Assert.AreEqual(HangarSlot.Weapon, console.Selection.Selected);
             Assert.AreSame(weapon, console.Selection.Weapon);
 
             var ordnance = console.Selection.Ordnance;
-            Click(eventSystem, console.OrdnanceDisplay, console.OrdnanceScreenGlass, ordnanceView.Select);
+            Click(eventSystem, console.OrdnanceDisplay, console.OrdnanceScreenGlass, weapons.Tab(HangarSlot.Ordnance));
             Assert.AreEqual(HangarSlot.Ordnance, console.Selection.Selected);
             Assert.AreSame(ordnance, console.Selection.Ordnance);
         }
@@ -180,30 +182,11 @@ namespace Tests.PlayMode.Hangar
             console.OrdnanceDisplay.DisplayCamera.Render();
         }
 
-        private HangarDisplay ScreenOf(HangarSlot slot) => slot switch
-        {
-            HangarSlot.Ship => console.MainDisplay,
-            HangarSlot.Weapon => console.PrimaryDisplay,
-            HangarSlot.Ordnance => console.OrdnanceDisplay,
-            _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null)
-        };
+        private HangarDisplay ScreenOf(HangarSlot slot) =>
+            slot == HangarSlot.Ship ? console.MainDisplay : console.OrdnanceDisplay;
 
-        private MeshRenderer GlassOf(HangarSlot slot) => slot switch
-        {
-            HangarSlot.Ship => console.MainScreenGlass,
-            HangarSlot.Weapon => console.PrimaryScreenGlass,
-            HangarSlot.Ordnance => console.OrdnanceScreenGlass,
-            _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null)
-        };
-
-        private static Button ArrowOf(HangarSlot slot, int step, HangarMainDisplayView main,
-            HangarWeaponDisplayView primary, HangarWeaponDisplayView ordnance) => slot switch
-        {
-            HangarSlot.Ship => main.Arrow(step),
-            HangarSlot.Weapon => primary.Arrow(step),
-            HangarSlot.Ordnance => ordnance.Arrow(step),
-            _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null)
-        };
+        private MeshRenderer GlassOf(HangarSlot slot) =>
+            slot == HangarSlot.Ship ? console.MainScreenGlass : console.OrdnanceScreenGlass;
 
         private Vector2 Viewport(HangarDisplay display, MeshRenderer glass, Button button)
         {

@@ -22,16 +22,14 @@ namespace Tests.EditMode.Hangar
                 console.MainScreenGlass.transform, console.PrimaryScreenGlass.transform,
                 console.OrdnanceScreenGlass.transform,
                 console.SelectorKnob, console.PreviousButton, console.NextButton,
-                console.LaunchButton, console.PrimaryPreviousButton, console.PrimaryNextButton,
-                console.OrdnancePreviousButton, console.OrdnanceNextButton, console.ProjectorLens.transform
+                console.LaunchButton, console.ProjectorLens.transform
             };
             Assert.That(parts.Select(part => part.name), Is.EquivalentTo(new[]
             {
                 "MainScreenGlass", "PrimaryScreenGlass", "OrdnanceScreenGlass",
-                "SelectorKnob", "PreviousButton", "NextButton", "LaunchButton", "PrimaryPreviousButton",
-                "PrimaryNextButton", "OrdnancePreviousButton", "OrdnanceNextButton", "ProjectorLens"
+                "SelectorKnob", "PreviousButton", "NextButton", "LaunchButton", "ProjectorLens"
             }));
-            Assert.That(parts.Distinct().Count(), Is.EqualTo(12));
+            Assert.That(parts.Distinct().Count(), Is.EqualTo(8));
             foreach (var part in parts)
             {
                 Assert.That(Vector3.Distance(part.lossyScale, Vector3.one), Is.LessThan(.001f), part.name);
@@ -53,9 +51,7 @@ namespace Tests.EditMode.Hangar
                 var camera = instance.HardwareCamera;
                 camera.aspect = (float)width / height;
                 foreach (var control in new[] { instance.SelectorKnob, instance.PreviousButton,
-                             instance.NextButton, instance.LaunchButton, instance.PrimaryPreviousButton,
-                             instance.PrimaryNextButton, instance.OrdnancePreviousButton,
-                             instance.OrdnanceNextButton, instance.ProjectorLens.transform })
+                             instance.NextButton, instance.LaunchButton, instance.ProjectorLens.transform })
                 {
                     var point = camera.WorldToViewportPoint(control.position);
                     Assert.That(point.x, Is.InRange(.01f, .99f), control.name);
@@ -121,10 +117,9 @@ namespace Tests.EditMode.Hangar
             foreach (var name in new[]
                      {
                          "mainDisplay", "primaryDisplay", "ordnanceDisplay",
-                         "mainView", "primaryView", "ordnanceView", "displayProfile", "lightProfile",
+                         "mainView", "weaponView", "displayProfile", "lightProfile",
                          "launchSurface",
-                         "selectorKnob", "knob", "previousButton", "nextButton", "launchButton", "launchLegend",
-                         "primaryPreviousButton", "primaryNextButton", "ordnancePreviousButton", "ordnanceNextButton"
+                         "selectorKnob", "knob", "previousButton", "nextButton", "launchButton", "launchLegend"
                      })
                 Assert.IsTrue(data.FindProperty(name).objectReferenceValue, name);
             Assert.IsTrue(console.GetComponent<HangarConsoleRaycaster>(), "the console raycasts its own pointers");
@@ -142,7 +137,17 @@ namespace Tests.EditMode.Hangar
                          ("commMessageEvent", "event:/HUD/CommMessage")
                      })
                 Assert.AreEqual(path, audioData.FindProperty(field).FindPropertyRelative("Path").stringValue, field);
-            Assert.That(console.GetComponentsInChildren<HangarControl>(true), Has.Length.EqualTo(8));
+            Assert.That(console.GetComponentsInChildren<HangarControl>(true), Has.Length.EqualTo(4));
+            foreach (var name in new[]
+                     {
+                         "PrimaryPreviousButton", "PrimaryNextButton", "OrdnancePreviousButton",
+                         "OrdnanceNextButton"
+                     })
+            {
+                var part = console.GetComponentsInChildren<Transform>(true).Single(transform => transform.name == name);
+                Assert.IsFalse(part.gameObject.activeSelf, name);
+                Assert.IsNull(part.GetComponent<HangarControl>(), name);
+            }
             Assert.That(console.GetComponentsInChildren<HangarDisplay>(true), Has.Length.EqualTo(3));
             foreach (var display in console.GetComponentsInChildren<HangarDisplay>(true))
                 Assert.IsNull(display.Canvas.GetComponent<UnityEngine.UI.GraphicRaycaster>(), display.name);
@@ -155,9 +160,7 @@ namespace Tests.EditMode.Hangar
             var camera = console.HardwareCamera.transform;
             foreach (var part in new[]
                      {
-                         console.SelectorKnob, console.PreviousButton, console.NextButton, console.LaunchButton,
-                         console.PrimaryPreviousButton, console.PrimaryNextButton, console.OrdnancePreviousButton,
-                         console.OrdnanceNextButton
+                         console.SelectorKnob, console.PreviousButton, console.NextButton, console.LaunchButton
                      })
             {
                 var axis = new SerializedObject(part.GetComponent<HangarControl>()).FindProperty("pressAxis").vector3Value;
@@ -180,12 +183,18 @@ namespace Tests.EditMode.Hangar
                 Assert.IsTrue(arrow, $"ship {step}");
                 Assert.IsTrue(arrow.targetGraphic && arrow.targetGraphic.raycastTarget, $"ship {step} arrow is clickable");
             }
-            foreach (var view in console.GetComponentsInChildren<HangarWeaponDisplayView>(true))
+            var weapons = console.GetComponentsInChildren<HangarWeaponDisplayView>(true);
+            Assert.AreEqual(1, weapons.Length, "one weapon panel, on the bottom glass");
+            Assert.AreSame(weapons[0], console.OrdnanceDisplay.GetComponent<HangarWeaponDisplayView>());
+            Assert.IsNull(console.PrimaryDisplay.GetComponent<HangarWeaponDisplayView>());
+            var blank = console.PrimaryDisplay.Canvas.transform.Find("Content/Layout");
+            Assert.IsTrue(blank, "the top weapon glass keeps an empty layout");
+            Assert.AreEqual(0, blank.childCount);
             foreach (var step in new[] { -1, 1 })
             {
-                var arrow = view.Arrow(step);
-                Assert.IsTrue(arrow, $"{view.name} {step}");
-                Assert.IsTrue(arrow.targetGraphic && arrow.targetGraphic.raycastTarget, $"{view.name} {step} arrow is clickable");
+                var arrow = weapons[0].Arrow(step);
+                Assert.IsTrue(arrow, $"weapon {step}");
+                Assert.IsTrue(arrow.targetGraphic && arrow.targetGraphic.raycastTarget, $"weapon {step} arrow is clickable");
             }
             foreach (var display in console.GetComponentsInChildren<HangarDisplay>(true))
             {
