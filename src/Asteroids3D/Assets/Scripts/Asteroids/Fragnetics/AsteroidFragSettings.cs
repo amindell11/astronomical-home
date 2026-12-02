@@ -54,10 +54,5 @@ namespace Asteroids.Fragnetics
         [SerializeField, Range(0f, 1f)]
         [Tooltip("Fraction of asteroid mass preserved in fragments (e.g., 0.8 = 80% mass retained, 0.2 lost)")]
         public float massLossFactor = 1.0f;
-
-        [Header("Visual Smoothing")]
-        [SerializeField]
-        [Tooltip("How long to fade in fragments after spawning (0 = instant)")]
-        public float fragmentFadeInTime = 0.1f;
     }
 }

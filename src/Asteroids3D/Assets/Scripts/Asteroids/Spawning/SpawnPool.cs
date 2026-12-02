@@ -24,16 +24,8 @@ namespace Asteroids.Spawning
                 settings.poolCapacity,
                 Mathf.Max(settings.maxPoolSize, maxSizeHint)
             );
-            PreWarm(settings.poolCapacity);
         }
 
-        private void PreWarm(int count)
-        {
-            for (var i = 0; i < count; ++i) {
-                var obj = pool.Get();
-                pool.Release(obj);
-            }
-        }
         public void ReleaseAsteroid(AsteroidController ast) => pool.Release(ast);
         private static void OnAsteroidRetrieved(AsteroidController ast) => ast.gameObject.SetActive(true);
         private static void OnAsteroidReleased(AsteroidController ast) => ast.gameObject.SetActive(false);
