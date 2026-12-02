@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: ca06beb35b02485b8697db3b3bdcd968
+guid: 9ba4c06a9e3f4b8186161eb9ecd824fb
 ModelImporter:
   serializedVersion: 22200
   internalIDToNameTable: []
@@ -7,23 +7,38 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Armory Shoal Canvas
+    second: {fileID: 2100000, guid: f0a6a927225e60c4fb196d6e3d9c2ad1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Salvage Marker
+    second: {fileID: 2100000, guid: f39a23654b31427bbeb4c8bb36a29106, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Wreck Frame
+    second: {fileID: 2100000, guid: b7e2a2fc3f034e96b78dddd413f9ed05, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Deck
-    second: {fileID: 2100000, guid: 105dbda1a3cbbb14193dfd041141f410, type: 2}
+    second: {fileID: 2100000, guid: 2db7b52056ae4a7ea50380cf0c768778, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Flank
-    second: {fileID: 2100000, guid: 533b24e474cec2040b2842897b07f8a6, type: 2}
+    second: {fileID: 2100000, guid: e17a4af4668f4e6ebb8bab1755f28efe, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Keel
-    second: {fileID: 2100000, guid: 2394f7b0bf845f84ca7125aa59fc47ea, type: 2}
+    second: {fileID: 2100000, guid: 7e992179a67d4effb4779812afbb53a1, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Interior
-    second: {fileID: 2100000, guid: 5091298561a61b24987facd4f77e1f9a, type: 2}
+    second: {fileID: 2100000, guid: 58f7c28a4aa840d0a3de0c9374b464f1, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
