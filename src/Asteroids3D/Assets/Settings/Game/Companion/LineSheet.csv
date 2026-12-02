@@ -140,3 +140,9 @@ S9,Ship unlocks,ship-unlocked,shoal,Companion,,"Valis. No two panels match, but 
 V8,Ship unlocks,ship-unlocked,veil,Companion,,"Nightshade. No wear on the seat. Either it was kept immaculately, or no one ever sat here.",In game,,,
 B7a,Ship unlocks,ship-unlocked,bastion,Companion,,"This Bulwark is solid Bastion steel. They'd hate seeing you fly it, which is half the fun.",In game,,,
 B7b,Ship unlocks,ship-unlocked,bastion,Companion,,I'm pretty sure I'm the first robot ever to ride in a Bulwark. They'd melt the whole ship down if they knew.,In game,,,
+OP1,Opening,opening.destination,,Companion,,"[PLACEHOLDER] Station's dead ahead.",Draft,,,"Plays at the guided opening's first tick, while the hunt has not alarmed. Draft wording, owner rewrites."
+OP2,Opening,opening.cone,,Companion,,"[PLACEHOLDER] That cone is how they see.",Draft,,,"Plays when the flyby releases the patrols, while sight is still held. Draft wording, owner rewrites."
+OP3,Opening,opening.clock,,Companion,,"[PLACEHOLDER] The clock starts now.",Draft,,,"Plays on the first dock, while the hunt has not alarmed. Draft wording, owner rewrites."
+OP4,Opening,opening.wrong-way,,Companion,,"[PLACEHOLDER] Station's the other way.",Draft,,,"Plays once if the player flies farther from the station than they started, before any claim and before the alarm. Draft wording, owner rewrites."
+OP5,Opening,opening.early-fight,,Companion,,"[PLACEHOLDER] They noticed that.",Draft,,,"Plays once when a patrol takes a hit before the alarm. Draft wording, owner rewrites."
+OP6,Opening,opening.alarm,,Companion,,"[PLACEHOLDER] That's the alarm.",Draft,,,"Plays once when the hunt alarms during the guided opening. Draft wording, owner rewrites."

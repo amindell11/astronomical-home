@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -17,6 +18,7 @@ using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Elements.Stations;
 using UnityEditor;
+using UnityEngine;
 
 namespace Tests.EditMode.Companion
 {
@@ -538,8 +540,64 @@ namespace Tests.EditMode.Companion
                          PatrolSilenced.SilencedSlot, CombatStarted.StartedSlot, EliteAnnounced.AnnouncedSlot,
                          EliteBeaten.BeatenSlot, ShipEarned.EarnedSlot,
                      }.Concat(((RepairCallReason[])Enum.GetValues(typeof(RepairCallReason)))
-                         .Select(RepairCrewCalled.SlotFor)))
+                         .Select(RepairCrewCalled.SlotFor))
+                     .Concat(((OpeningCue[])Enum.GetValues(typeof(OpeningCue))).Select(OpeningLine.SlotFor)))
                 Assert.DoesNotThrow(() => sheet.Find(moment), $"{moment} has a line slot");
+        }
+
+        [Test]
+        public void OpeningLine_MapsEachCue_AndHearingItRunsTheCallback()
+        {
+            var heard = false;
+            var due = true;
+            var moment = new OpeningLine(OpeningCue.Destination, () => due, () => heard = true);
+
+            Assert.AreEqual("opening.destination", moment.Slot);
+            Assert.IsEmpty(moment.Facts);
+            Assert.IsTrue(moment.StillDue);
+            moment.Heard(2f);
+            Assert.IsTrue(heard, "hearing the line runs its callback");
+            due = false;
+            Assert.IsFalse(moment.StillDue, "a passed beat drops the line");
+            Assert.Throws<ArgumentOutOfRangeException>(() => OpeningLine.SlotFor((OpeningCue)99));
+        }
+
+        [Test]
+        public void ShippedSheet_OpeningSlotsMatchTheCues_AndTheDraftRowsDoNotLoad()
+        {
+            var sheet = AssetDatabase.LoadAssetAtPath<CompanionLineSheet>(SheetPath);
+            var lines = sheet.LoadLines();
+            var csv = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Settings/Game/Companion/LineSheet.csv").text;
+
+            foreach (OpeningCue cue in Enum.GetValues(typeof(OpeningCue)))
+            {
+                var slot = sheet.Find(OpeningLine.SlotFor(cue));
+                var scripted = cue is OpeningCue.Destination or OpeningCue.Cone or OpeningCue.Clock;
+                Assert.AreEqual(scripted, slot.MustSay, OpeningLine.SlotFor(cue));
+                Assert.IsFalse(slot.OncePerRun, OpeningLine.SlotFor(cue));
+                Assert.AreEqual(LineTable.CompanionSpeaker, slot.SpokenBy);
+                Assert.IsEmpty(lines.Pick(slot.Moment, new Dictionary<string, string>(), _ => 0, false, _ => false),
+                    "a Draft opening row does not load");
+            }
+
+            Assert.AreEqual(1, Count(csv, "OP1,Opening,opening.destination,,Companion,,\"[PLACEHOLDER] Station's dead ahead.\",Draft"));
+            Assert.AreEqual(1, Count(csv, "OP2,Opening,opening.cone,,Companion,,\"[PLACEHOLDER] That cone is how they see.\",Draft"));
+            Assert.AreEqual(1, Count(csv, "OP3,Opening,opening.clock,,Companion,,\"[PLACEHOLDER] The clock starts now.\",Draft"));
+            Assert.AreEqual(1, Count(csv, "OP4,Opening,opening.wrong-way,,Companion,,\"[PLACEHOLDER] Station's the other way.\",Draft"));
+            Assert.AreEqual(1, Count(csv, "OP5,Opening,opening.early-fight,,Companion,,\"[PLACEHOLDER] They noticed that.\",Draft"));
+            Assert.AreEqual(1, Count(csv, "OP6,Opening,opening.alarm,,Companion,,\"[PLACEHOLDER] That's the alarm.\",Draft"));
+        }
+
+        private static int Count(string text, string needle)
+        {
+            var count = 0;
+            var from = 0;
+            while ((from = text.IndexOf(needle, from, StringComparison.Ordinal)) >= 0)
+            {
+                count++;
+                from += needle.Length;
+            }
+            return count;
         }
 
         [Test]
