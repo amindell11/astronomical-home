@@ -1,0 +1,29 @@
+GameHost with two Shoal rows, shortened opening waves and search for capture.
+Launched through hangar.
+Arrival gate (227.60, 103.10, 0.00) outlet (0.98, 0.21, 0.00) heading -78.00001
+Inside dormant trigger, jump request dropped.
+Defeated live Shoal elite via damage.
+frame=0 seconds=0.04999924 port=0 starboard=0 amber=0
+frame=1 seconds=0.07499695 port=0.05880225 starboard=0.05880225 amber=0.028
+frame=2 seconds=0.09999847 port=0.2184036 starboard=0.2184036 amber=0.104
+frame=3 seconds=0.125 port=0.4536009 starboard=0.4536009 amber=0.216
+frame=4 seconds=0.1499977 port=0.7391983 starboard=0.7391983 amber=0.352
+frame=5 seconds=0.1749992 port=1.049999 starboard=1.049999 amber=0.5
+frame=6 seconds=0.1999969 port=1.3608 starboard=1.3608 amber=0.6480001
+frame=7 seconds=0.2249985 port=1.646397 starboard=1.646397 amber=0.784
+frame=8 seconds=0.25 port=1.881602 starboard=1.881602 amber=0.896
+frame=9 seconds=0.2749977 port=2.041203 starboard=2.041203 amber=0.9719999
+frame=10 seconds=0.2999992 port=2.099998 starboard=2.099998 amber=1
+frame=11 seconds=0.3249969 port=2.099998 starboard=2.099998 amber=1
+frame=12 seconds=0.3499985 port=2.099998 starboard=2.099998 amber=1
+frame=13 seconds=0.375 port=2.099998 starboard=2.099998 amber=1
+frame=14 seconds=0.3999977 port=2.099998 starboard=2.099998 amber=1
+frame=15 seconds=0.4249992 port=2.099998 starboard=2.099998 amber=1
+frame=16 seconds=0.4499969 port=2.099998 starboard=2.099998 amber=1
+frame=17 seconds=0.4749985 port=2.099998 starboard=2.099998 amber=1
+frame=18 seconds=0.5 port=2.099998 starboard=2.099998 amber=1
+frame=19 seconds=0.5249977 port=2.099998 starboard=2.099998 amber=1
+Same gate armed in place; occupied and eligible.
+Rearmed same gate for replay check.
+Requested jump through ship drive.
+PASS jump direction (0.98, 0.21) dot with exported outlet 0.9999999 actual ship heading -78.00001 speed 0.1301135
