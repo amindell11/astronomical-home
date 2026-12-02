@@ -1,7 +1,6 @@
 #if UNITY_EDITOR
 using AI;
 using Combat.Weapons;
-using Asteroids;
 using Combat;
 using AI.Navigation.MPC;
 using NUnit.Framework;
@@ -17,7 +16,7 @@ using Substrate;
 
 namespace Tests.EditMode
 {
-    /// <summary>Pins the flight's rock-referent wiring (Intent_Grammar §Stage C brief, fork 4): rock seats re-resolve into fresh snapshots every tick, a despawned rock rides in invalid (its slots weight 0) while the gunner holds fire, and the AIM-referent swap — the shoot-the-rock hand sentence — aims the gunner at the rock with the anchor path untouched when AIM stays on referent 0.</summary>
+    /// <summary>Pins the flight's referent wiring: an AIM slot on the anchor aims the gunner at the anchor.</summary>
     [Category("AI")]
     public class AIFlightReferentEditModeTests
     {
@@ -36,11 +35,9 @@ namespace Tests.EditMode
 
         private GameObject host;
         private GameObject anchorHost;
-        private GameObject rockHost;
         private TestableFlight flight;
         private Gunner gunner;
         private ScriptedBrain brain;
-        private AsteroidController rock;
         private MpcSettings createdSettings;
 
         [SetUp]
@@ -59,9 +56,6 @@ namespace Tests.EditMode
             var registry = new StubShipRegistry();
             registry.Ships[AnchorId] = anchorHost.AddComponent<Ship>();
 
-            rock = TestRocks.Spawn(new Vector2(10f, 5f));
-            rockHost = rock.gameObject;
-
             var status = new StubShipStatus { transform = host.transform, dynamics = ship.ResolveStats().Dynamics };
             flight.aimSettings = TestAimSettings.Perfect;
             flight.SetSensing(registry, null);
@@ -75,66 +69,21 @@ namespace Tests.EditMode
         {
             if (host) Object.DestroyImmediate(host);
             if (anchorHost) Object.DestroyImmediate(anchorHost);
-            if (rockHost) Object.DestroyImmediate(rockHost);
             if (createdSettings) Object.DestroyImmediate(createdSettings);
         }
 
-        private BrainDecision AimAtRock() => new(
-            NavObjective.Anchored(AnchorId).Facing(AsteroidRef.Of(rock), 0f, 1f), engagePrimary: true);
-
         [Test]
-        public void ShootTheRock_HandSentence_AimsTheGunnerAtTheRock()
+        public void AimOnTheAnchor_AimsTheGunnerAtTheAnchor()
         {
-            brain.decision = AimAtRock();
-            flight.Step();
-
-            Assert.That(gunner.HasTarget, "an armed AIM with a live rock referent gives the fire lane a target");
-            var expected = GamePlane.PlanePointToWorld(new Vector2(10f, 5f));
-            Assert.That(Vector3.Distance(gunner.Target, expected), Is.LessThan(1e-3f),
-                "a stationary rock's intercept point is the rock itself");
-        }
-
-        [Test]
-        public void RockSeat_ReResolvesEveryTick_WhileTheDecisionIsHeld()
-        {
-            brain.decision = AimAtRock();
-            flight.Step();
-
-            rockHost.transform.position = GamePlane.PlanePointToWorld(new Vector2(20f, -3f));
-            flight.Step();
-
-            var expected = GamePlane.PlanePointToWorld(new Vector2(20f, -3f));
-            Assert.That(Vector3.Distance(gunner.Target, expected), Is.LessThan(1e-3f),
-                "binding is identity — a held decision must track the live rock, not its decision-time pose");
-        }
-
-        [Test]
-        public void DespawnedAimRock_HoldsFire_AndInvalidatesTheSeat()
-        {
-            brain.decision = AimAtRock();
-            flight.Step();
-            Assert.That(gunner.HasTarget);
-
-            rockHost.SetActive(false); // the rock died mid-hold
-            flight.Step();
-
-            Assert.That(gunner.HasTarget, Is.False, "no resolvable AIM referent = hold fire until the next decision");
-            Assert.That(flight.Navigator.referent1.valid, Is.False,
-                "the dead rock's seat rides to the solver invalid, dropping its slots to weight 0");
-        }
-
-        [Test]
-        public void AimOnTheAnchor_KeepsTheNavAnchorPath()
-        {
-            // A bare Ship anchor reports default kinematics (plane origin) — distinct from the rock at (10, 5).
+            // A bare Ship anchor reports default kinematics (plane origin).
             brain.decision = new BrainDecision(
                 NavObjective.Anchored(AnchorId).Facing(0f, 1f), engagePrimary: true);
             flight.Step();
 
-            Assert.That(gunner.HasTarget, "AIM on referent 0 is today's behavior: the gunner tracks the anchor");
+            Assert.That(gunner.HasTarget, "an armed AIM on the anchor gives the fire lane a target");
             var anchorPoint = GamePlane.PlanePointToWorld(Vector2.zero);
             Assert.That(Vector3.Distance(gunner.Target, anchorPoint), Is.LessThan(1e-3f),
-                "the gunner aimed at the anchor, not the unbound rock");
+                "a stationary anchor's intercept point is the anchor itself");
         }
     }
 }

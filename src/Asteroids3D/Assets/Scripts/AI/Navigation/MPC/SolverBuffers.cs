@@ -60,7 +60,6 @@ namespace AI.Navigation.MPC
             float2 velocityReference,
             float2 enemyPos, float2 enemyVel, float enemyYaw, float enemyYawRate,
             Dynamics enemyDynamics, float projectileSpeed, in IntentSentence sentence, in AimReference aimReference,
-            in ReferentSnapshot referent1, in ReferentSnapshot referent2, in ReferentSnapshot referent3,
             int samples, float noiseStd, int noiseKnots, Control lastControl,
             float eliteFraction = 0.1f, SquadPlanScan squadScan = default, float hurtFraction = 0f,
             int sampleCapacity = 0, ActuatorPack actuators = default, CandidateAction warmStartAction = default,
@@ -123,9 +122,6 @@ namespace AI.Navigation.MPC
                 enemyStateCount = enemyStateCount,
                 initialVel = initialState.vel,
                 sentence = sentence,
-                referent1 = referent1,
-                referent2 = referent2,
-                referent3 = referent3,
                 aimReference = aimReference,
                 squadPlans = squadPlans,
                 squadMateCount = lastSquadMateCount,
@@ -467,8 +463,7 @@ namespace AI.Navigation.MPC
             float2 enemyPos = default, float2 enemyVel = default,
             float enemyYaw = float.NaN, float enemyYawRate = 0f, float projectileSpeed = 0f,
             float2 initialVel = default, IntentSentence sentence = default,
-            ReferentSnapshot referent1 = default, ReferentSnapshot referent2 = default,
-            ReferentSnapshot referent3 = default, AimReference aimReference = default)
+            AimReference aimReference = default)
         {
             return new CostInput
             {
@@ -484,9 +479,6 @@ namespace AI.Navigation.MPC
                 enemyStateCount = enemyStates.IsCreated ? enemyStates.Length : 0,
                 initialVel = initialVel,
                 sentence = sentence,
-                referent1 = referent1,
-                referent2 = referent2,
-                referent3 = referent3,
                 aimReference = aimReference,
                 squadPlans = squadPlans.IsCreated ? squadPlans : default,
                 squadMateCount = lastSquadMateCount,

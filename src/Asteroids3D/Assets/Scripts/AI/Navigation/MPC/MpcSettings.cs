@@ -65,7 +65,7 @@ namespace AI.Navigation.MPC
         public float wMomentum = 0f;
 
         [Header("Aim")]
-        [Tooltip("Facing weight. Steers the nose toward the intercept-lead angle (or an explicit facing override).")]
+        [Tooltip("Facing weight. Steers the nose toward the intercept-lead angle.")]
         public float wFacing = 1.0f;
         [Tooltip("Facing Huber dead-zone width in radians. Errors within this range get a gentle quadratic penalty; beyond it cost grows linearly.")]
         public float facingWidth = 0.5f;
@@ -102,16 +102,6 @@ namespace AI.Navigation.MPC
                  "gradient while posWidth stays the near-field settle floor. 0 disables (fixed width). " +
                  "2/3 is the bingo card's minefield 90→60 ratio, verified as the transit threshold on the rig.")]
         public float posWidthSlope = 2f / 3f;
-
-        [Header("Lane")]
-        [Tooltip("LANE ceiling: the sentence slot's signed authority multiplies this weight. Positive " +
-                 "authority holds the enemy's fire lane, negative dodges it. Inert until a decision arms LANE.")]
-        public float wLane = 1f;
-        [Tooltip("Lane segment length in meters along the enemy's facing — how far downrange the fire lane reaches.")]
-        public float laneRange = 60f;
-        [Tooltip("LANE saturation half-width in meters: a lateral error of this size costs 0.5; the cost " +
-                 "saturates toward 1 beyond it, keeping far-off-lane errors bounded.")]
-        public float laneWidth = 8f;
 
         [Header("Obstacle Avoidance")]
         [Tooltip("Admissibility (turn-away) weight. Penalizes rollout states whose velocity leads " +
@@ -215,7 +205,7 @@ namespace AI.Navigation.MPC
 
         public int Horizon => Mathf.CeilToInt(horizonSeconds / rolloutDt);
 
-        public Config ToConfig(float facingTargetRad = float.NaN)
+        public Config ToConfig()
         {
             return new Config
             {
@@ -232,13 +222,9 @@ namespace AI.Navigation.MPC
                 wMomentum = wMomentum,
                 wFacing = wFacing,
                 facingWidth = facingWidth,
-                facingTarget = facingTargetRad,
                 wFacingPrior = wFacingPrior,
                 wPos = wPos,
                 posWidth = posWidth,
-                wLane = wLane,
-                laneRange = laneRange,
-                laneWidth = laneWidth,
                 wObstacle = wObstacle,
                 collisionPenalty = collisionPenalty,
                 collisionSafetyMargin = collisionSafetyMargin,

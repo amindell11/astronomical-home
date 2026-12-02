@@ -57,28 +57,29 @@ namespace Tests.EditMode
             dynamics = ship.ResolveStats().Dynamics;
         }
 
-        // Nose pinned by facingRad so the off-axis case genuinely tests strafe authority, not a yaw-then-thrust; the closed-loop driver overwrites kinematics each step.
-        private MpcInputs VelocityInputs(float2 vRef, float facingRad) => new()
+        // Nose pinned at yaw 0 by a live aim reference so the off-axis case genuinely tests strafe authority, not a yaw-then-thrust; the closed-loop driver overwrites kinematics each step.
+        private MpcInputs VelocityInputs(float2 vRef) => new()
         {
             kinematics = default,
             velocityReference = vRef,
-            facingRad = facingRad,
+            sentence = new IntentSentence { aim = new AimSlot { armed = true, weight = 1f } },
+            aimReference = new AimReference(0f, 0f),
             enemyYaw = float.NaN,
             obstacleScan = default,
             enableObstacleAvoidance = false,
         };
 
         // Receding-horizon controller in miniature: re-plan each step and advance the same Model the solver rolls out on. A single plan from rest only sees one horizon of acceleration and drastically under-measures tracking.
-        private float2 ClosedLoopFinalVelocity(float2 vRef, float facingRad, float2 initialVel = default, int steps = 100)
+        private float2 ClosedLoopFinalVelocity(float2 vRef, float2 initialVel = default, int steps = 100)
         {
             using var mpc = new Mpc(settings, dynamics, 0u);
-            var cfg = settings.ToConfig(facingRad);
+            var cfg = settings.ToConfig();
             cfg.ApplyDynamics(in dynamics);
 
             var state = new State { vel = initialVel }; // origin, nose +Y (yaw 0)
             for (var i = 0; i < steps; i++)
             {
-                var inputs = VelocityInputs(vRef, facingRad);
+                var inputs = VelocityInputs(vRef);
                 inputs.kinematics = new Kinematics(
                     new Vector2(state.pos.x, state.pos.y), new Vector2(state.vel.x, state.vel.y),
                     state.yaw * Mathf.Rad2Deg, state.yawRate * Mathf.Rad2Deg, 0f);
@@ -94,7 +95,7 @@ namespace Tests.EditMode
         public void OnAxis_ConvergesTowardCommandedForwardVelocity()
         {
             var speed = 0.5f * dynamics.maxSpeed;
-            var vel = ClosedLoopFinalVelocity(new float2(0f, speed), facingRad: 0f);
+            var vel = ClosedLoopFinalVelocity(new float2(0f, speed));
 
             Assert.That(vel.y, Is.GreaterThan(0.3f * speed),
                 "Closed-loop, a forward command must settle meaningful forward velocity toward the reference.");
@@ -108,10 +109,10 @@ namespace Tests.EditMode
             var speed = 0.5f * dynamics.maxSpeed;
             var forwardCommand = new float2(0f, speed);
             var strafeCommand = new float2(speed, 0f);
-            var earlyForward = ClosedLoopFinalVelocity(forwardCommand, facingRad: 0f, steps: 5);
-            var earlyStrafe = ClosedLoopFinalVelocity(strafeCommand, facingRad: 0f, steps: 5);
-            var forward = ClosedLoopFinalVelocity(forwardCommand, facingRad: 0f);
-            var strafe = ClosedLoopFinalVelocity(strafeCommand, facingRad: 0f);
+            var earlyForward = ClosedLoopFinalVelocity(forwardCommand, steps: 5);
+            var earlyStrafe = ClosedLoopFinalVelocity(strafeCommand, steps: 5);
+            var forward = ClosedLoopFinalVelocity(forwardCommand);
+            var strafe = ClosedLoopFinalVelocity(strafeCommand);
 
             Assert.That(earlyStrafe.x, Is.GreaterThan(0f));
             Assert.That(earlyForward.y, Is.GreaterThan(earlyStrafe.x),
@@ -126,7 +127,7 @@ namespace Tests.EditMode
         public void ZeroReference_BrakesAMovingShip()
         {
             var v0 = 0.5f * dynamics.maxSpeed;
-            var vel = ClosedLoopFinalVelocity(float2.zero, facingRad: 0f, initialVel: new float2(0f, v0));
+            var vel = ClosedLoopFinalVelocity(float2.zero, initialVel: new float2(0f, v0));
 
             Assert.That(math.length(vel), Is.LessThan(0.5f * v0),
                 "A zero reference is a valid 'stop' command — the loop must brake the ship toward rest.");

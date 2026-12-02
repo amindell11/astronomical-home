@@ -3,12 +3,12 @@ using Unity.Mathematics;
 
 namespace AI.Navigation.MPC
 {
-    /// <summary>Composes the fixed cost-term menu. Two axes meet here and nowhere else: the objective terms (<c>Terms/VelocityTrack</c>, <c>Terms/Facing</c>, <c>Terms/Position</c>, <c>Terms/Lane</c>) are parameterized per decision by the intent sentence and cross the pilot-decision seam, while the solver-owned terms (<c>Terms/Obstacles</c>, <c>Terms/Regularization</c>) are ship character read from <see cref="MpcSettings"/> and never do. Burst rules out a runtime-pluggable term list, so the menu is fixed and the sentence selects within it.</summary>
+    /// <summary>Composes the fixed cost-term menu. Two axes meet here and nowhere else: the objective terms (<c>Terms/VelocityTrack</c>, <c>Terms/Facing</c>, <c>Terms/Position</c>) are parameterized per decision by the nav objective and cross the pilot-decision seam, while the solver-owned terms (<c>Terms/Obstacles</c>, <c>Terms/Regularization</c>) are ship character read from <see cref="MpcSettings"/> and never do. Burst rules out a runtime-pluggable term list, so the menu is fixed and the sentence selects within it.</summary>
     public static partial class Cost
     {
         private const float TwoPi = 2f * math.PI;
 
-        /// <summary>Per-step sentence resolution shared by Evaluate and EvaluateBreakdown; unarmed slots take the ×1 legacy path, keeping the default sentence bit-identical.</summary>
+        /// <summary>Per-step sentence resolution shared by Evaluate and EvaluateBreakdown.</summary>
         [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
         internal struct EvalContext
         {
@@ -19,10 +19,6 @@ namespace AI.Navigation.MPC
             public float2 posPoint;
             public float posSetpoint;
             public float posWeightScale;
-            public float fieldScale;
-            public float2 laneStart;
-            public float2 laneEnd;
-            public float laneWeightScale;
             public float2 enemyPos;
             public float2 enemyVel;
             public float enemyYaw;
@@ -60,34 +56,21 @@ namespace AI.Navigation.MPC
                 }
                 else if (sentence.aim.armed)
                 {
-                    // An AIM with no live referent collapses to NaN (FacingCost 0) — the priors carry delegation.
-                    facingTarget = ResolveReferent(sentence.aim.referent, input, hasEnemy,
-                        enemyPos, enemyVel, enemyYaw, stepTime, out var aimPos, out var aimVel, out _)
-                        ? WrapRadians(AnchorYaw(s.pos, aimPos, aimVel, input.projectileSpeed) + sentence.aim.offsetRad)
+                    // An AIM with no live anchor collapses to NaN (FacingCost 0) — the priors carry delegation.
+                    facingTarget = hasEnemy
+                        ? WrapRadians(AnchorYaw(s.pos, enemyPos, enemyVel, input.projectileSpeed) + sentence.aim.offsetRad)
                         : float.NaN;
                     facingWeightScale = sentence.aim.weight;
                 }
                 else
                 {
-                    facingTarget = cfg.facingTarget;
+                    facingTarget = float.NaN;
                     facingWeightScale = 1f;
                 }
 
                 float2 velocityRef;
                 float velTrackScale;
-                if (sentence.vel.armed)
-                {
-                    var hasVelReferent = ResolveReferent(sentence.vel.referent, input, hasEnemy,
-                        enemyPos, enemyVel, enemyYaw, stepTime, out var velPos, out var velVel, out var velYaw);
-                    velocityRef = hasVelReferent
-                        ? sentence.vel.frame == ReferentFrame.Position
-                            ? AnchoredVelocityRef(s.pos, velPos, velVel, sentence.vel.radialSpeed, sentence.vel.tangentialSpeed)
-                            : FrameVelocityRef(velVel, FrameAngle(sentence.vel.frame, velYaw, velVel),
-                                sentence.vel.radialSpeed, sentence.vel.tangentialSpeed)
-                        : default;
-                    velTrackScale = hasVelReferent ? sentence.vel.weight : 0f;
-                }
-                else if (!math.isnan(input.velocityReference.x))
+                if (!math.isnan(input.velocityReference.x))
                 {
                     velocityRef = input.velocityReference;
                     velTrackScale = 1f;
@@ -101,23 +84,12 @@ namespace AI.Navigation.MPC
                 float2 posPoint = default;
                 var posSetpoint = 0f;
                 var posWeightScale = 0f;
-                if (sentence.pos.armed && ResolveReferent(sentence.pos.referent, input, hasEnemy,
-                        enemyPos, enemyVel, enemyYaw, stepTime, out var posRefPos, out var posRefVel, out var posRefYaw))
+                if (sentence.pos.armed && hasEnemy)
                 {
-                    posPoint = posRefPos + sentence.pos.offsetR
-                        * Direction(FrameAngle(sentence.pos.frame, posRefYaw, posRefVel) + sentence.pos.offsetThetaRad);
+                    posPoint = enemyPos + sentence.pos.offsetR
+                        * Direction(FrameAngle(sentence.pos.frame, enemyYaw, enemyVel) + sentence.pos.offsetThetaRad);
                     posSetpoint = sentence.pos.setpoint;
                     posWeightScale = sentence.pos.weight;
-                }
-
-                // LANE binds the enemy only (rocks have no facing): the segment rides the rolled enemy pose per step.
-                float2 laneStart = default, laneEnd = default;
-                var laneWeightScale = 0f;
-                if (sentence.lane.armed && hasEnemy)
-                {
-                    laneStart = enemyPos;
-                    laneEnd = enemyPos + cfg.laneRange * Direction(enemyYaw);
-                    laneWeightScale = sentence.lane.weight;
                 }
 
                 return new EvalContext
@@ -129,10 +101,6 @@ namespace AI.Navigation.MPC
                     posPoint = posPoint,
                     posSetpoint = posSetpoint,
                     posWeightScale = posWeightScale,
-                    fieldScale = sentence.field.armed ? sentence.field.weight : 1f,
-                    laneStart = laneStart,
-                    laneEnd = laneEnd,
-                    laneWeightScale = laneWeightScale,
                     enemyPos = enemyPos,
                     enemyVel = enemyVel,
                     enemyYaw = enemyYaw,
@@ -140,46 +108,11 @@ namespace AI.Navigation.MPC
                 };
             }
 
-            /// <summary>Step-resolved referent kinematics: 0 = the caller-resolved enemy, 1–3 = extrapolated snapshots; false = absent, the slot drops to weight 0.</summary>
-            private static bool ResolveReferent(int referent, in CostInput input, bool hasEnemy,
-                float2 enemyPos, float2 enemyVel, float enemyYaw, float stepTime,
-                out float2 pos, out float2 vel, out float yaw)
-            {
-                switch (referent)
-                {
-                    case 1: return Extrapolate(input.referent1, stepTime, out pos, out vel, out yaw);
-                    case 2: return Extrapolate(input.referent2, stepTime, out pos, out vel, out yaw);
-                    case 3: return Extrapolate(input.referent3, stepTime, out pos, out vel, out yaw);
-                    default:
-                        pos = enemyPos;
-                        vel = enemyVel;
-                        yaw = enemyYaw;
-                        return hasEnemy;
-                }
-            }
-
             // Rounds rather than WrapRadians: a fast bearing rate over the horizon can unwind past one turn.
             private static float ReferenceHeadingAt(in AimReference reference, float stepTime)
             {
                 var heading = reference.heading + reference.rate * stepTime;
                 return heading - TwoPi * math.round(heading / TwoPi);
-            }
-
-            private static bool Extrapolate(in ReferentSnapshot snapshot, float stepTime,
-                out float2 pos, out float2 vel, out float yaw)
-            {
-                pos = snapshot.pos + snapshot.vel * stepTime;
-                vel = snapshot.vel;
-                yaw = snapshot.yaw;
-                return snapshot.valid;
-            }
-
-            /// <summary>Non-Position VEL basis: radial along the frame's forward, tangential keeping the LOS basis's handedness.</summary>
-            private static float2 FrameVelocityRef(float2 refVel, float forwardYaw, float radialSpeed, float tangentialSpeed)
-            {
-                var forward = Direction(forwardYaw);
-                var side = new float2(forward.y, -forward.x);
-                return refVel + radialSpeed * forward + tangentialSpeed * side;
             }
 
             /// <summary>The frame's forward angle; the velocity frame falls back to world axes near rest.</summary>
@@ -206,7 +139,7 @@ namespace AI.Navigation.MPC
             var ctx = EvalContext.Create(s, input, cfg, step, resolvedTime);
             var profileScale = BankProfileScale(u.strafe, cfg);
 
-            ObstacleCosts(s, input, cfg, profileScale, ctx.fieldScale, out var collisionCost, out var obstacleCost,
+            ObstacleCosts(s, input, cfg, profileScale, out var collisionCost, out var obstacleCost,
                 resolvedTime, exemptEnemyCollision && ctx.hasEnemy);
             var hullRadius = cfg.shipRadius * profileScale + cfg.collisionSafetyMargin;
             var wingmanCost = WingmanCost(s, input, cfg, hullRadius, resolvedTime, ctx.enemyPos, ctx.hasEnemy);
@@ -214,16 +147,12 @@ namespace AI.Navigation.MPC
                 primaryStress, primaryAmmo, primaryOverheated, concealed);
 
             // Control effort (a function of u) and the velocity tracker (regulation, not reaching) stay outside the terminal ramp.
-            var laneCost = Lane(s, ctx, cfg);
-            if (ctx.laneWeightScale < 0f && exposureScale < 1f)
-                laneCost *= exposureScale;
             var stateCost = Aim(s, ctx, cfg)
                 + FacingPriorCost(s.yaw, s.vel, cfg)
                 + StateRegularizers(s, input, cfg, obstacleCost)
                 + wingmanCost
                 + squadCost
-                + Pos(s, ctx, cfg)
-                + laneCost;
+                + Pos(s, ctx, cfg);
 
             var perStepCost = ControlCost(u, prevU, cfg)
                 + VelocityTrackCost(s.vel, ctx.velocityRef, cfg.maxSpeedSq) * cfg.wVelTrack * ctx.velTrackScale;
@@ -254,7 +183,7 @@ namespace AI.Navigation.MPC
             var profileScale = BankProfileScale(u.strafe, cfg);
 
             // Shares Evaluate's obstacle resolution so the two can't drift.
-            ObstacleCosts(s, input, cfg, profileScale, ctx.fieldScale, out var collision, out var obstacle, resolvedTime);
+            ObstacleCosts(s, input, cfg, profileScale, out var collision, out var obstacle, resolvedTime);
             var hullRadius = cfg.shipRadius * profileScale + cfg.collisionSafetyMargin;
             var wingman = WingmanCost(s, input, cfg, hullRadius, resolvedTime, ctx.enemyPos, ctx.hasEnemy);
             var squad = Squad(s, ctx, input, cfg, step);
@@ -265,7 +194,6 @@ namespace AI.Navigation.MPC
                 facing = Aim(s, ctx, cfg),
                 facingPrior = FacingPriorCost(s.yaw, s.vel, cfg),
                 pos = Pos(s, ctx, cfg),
-                lane = Lane(s, ctx, cfg),
                 yawRate = YawRateCost(s.yawRate, cfg.maxYawRateSq) * cfg.wYawRate,
                 obstacle = obstacle,
                 wingman = wingman,
@@ -279,7 +207,7 @@ namespace AI.Navigation.MPC
             };
 
             // Mirrors Cost.Evaluate: the ramp applies to state cost (facing + prior + pos + regularizers + wingman + squad); the tracker and control terms stay per-step.
-            var stateCost = breakdown.facing + breakdown.facingPrior + breakdown.yawRate + breakdown.obstacle + breakdown.wingman + breakdown.squad + breakdown.momentum + breakdown.pos + breakdown.lane;
+            var stateCost = breakdown.facing + breakdown.facingPrior + breakdown.yawRate + breakdown.obstacle + breakdown.wingman + breakdown.squad + breakdown.momentum + breakdown.pos;
             var total = stateCost + breakdown.effort + breakdown.smoothness + breakdown.velocityTrack;
 
             if (cfg.terminalMultiplier > 0f && cfg.horizon > 1)

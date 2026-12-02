@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using AI;
+using AI.Context;
 using AI.Navigation.Aim;
 using AI.Navigation.MPC;
 using Combat.Targeting;
@@ -161,7 +162,7 @@ namespace Tests.EditMode
 
                 var targetPos = new Vector2(12f, 9f);
                 var targetVel = new Vector2(-3f, 2f);
-                gunner.Aim(targetPos, targetVel);
+                gunner.Aim(new EnemyTarget { kinematics = new Kinematics(targetPos, targetVel, 0f, 0f, 0f) });
                 var reference = gunner.PrimaryAimReference();
                 var toIntercept = TargetingMath.PredictIntercept(in self, targetPos, targetVel,
                     weapons.ProjectileSpeed(WeaponSlot.Primary)) - self.pos;
@@ -192,7 +193,7 @@ namespace Tests.EditMode
                 var gunner = host.AddComponent<Gunner>();
                 gunner.Initialize(weapons, null, () => self, TestAimSettings.Perfect, new SeedScope(1),
                     ShipId.Invalid, new StubShipRegistry());
-                gunner.Aim(targetPos, targetVel);
+                gunner.Aim(new EnemyTarget { kinematics = new Kinematics(targetPos, targetVel, 0f, 0f, 0f) });
 
                 // Both ships coast and the shooter keeps its heading; the lead time still changes with range.
                 float BearingAt(float time)
@@ -222,7 +223,10 @@ namespace Tests.EditMode
                 gunner.Initialize(new HitscanContext(), null,
                     () => new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f), TestAimSettings.Perfect, new SeedScope(1),
                     ShipId.Invalid, new StubShipRegistry());
-                gunner.Aim(new Vector2(0f, 10f), new Vector2(-5f, 0f));
+                gunner.Aim(new EnemyTarget
+                {
+                    kinematics = new Kinematics(new Vector2(0f, 10f), new Vector2(-5f, 0f), 0f, 0f, 0f),
+                });
 
                 var reference = gunner.PrimaryAimReference();
                 Assert.AreEqual(0f, reference.heading, 1e-6f, "hitscan aims at the present position");

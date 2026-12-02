@@ -138,10 +138,6 @@ namespace AI
             Target = AimPointFor(WeaponSlot.Primary);
         }
 
-        /// <summary>The AIM-referent swap's entry: a rock gets the same perception and lead as a ship.</summary>
-        public void Aim(Vector2 referentPos, Vector2 referentVel) =>
-            Aim(new EnemyTarget { kinematics = new Kinematics(referentPos, referentVel, 0f, 0f, 0f) });
-
         /// <summary>Drops the aim without dropping the weapons: the slots stay the gunner's, it just has nothing to shoot at.</summary>
         public void HoldFire()
         {

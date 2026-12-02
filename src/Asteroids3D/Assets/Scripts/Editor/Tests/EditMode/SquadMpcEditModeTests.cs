@@ -215,7 +215,6 @@ namespace Tests.EditMode
                 {
                     kinematics = pose,
                     dt = 0.02f,
-                    facingRad = float.NaN,
                     enemyYaw = float.NaN,
                     obstacleScan = new ObstacleScan(Array.Empty<DetectedObstacle>(), 0),
                     squadPlans = linear,

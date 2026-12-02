@@ -403,7 +403,6 @@ namespace Tests.EditMode.Navigation
             kinematics = new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f),
             dt = 0.02f,
             velocityReference = new float2(6f, 0f),
-            facingRad = float.NaN,
             enemyYaw = float.NaN,
             obstacleScan = scan,
             enableObstacleAvoidance = true,

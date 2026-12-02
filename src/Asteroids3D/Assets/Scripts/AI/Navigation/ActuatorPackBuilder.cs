@@ -28,7 +28,6 @@ namespace AI.Navigation
             Keystone keystone,
             in Dynamics navigatorDynamics,
             bool hasAnchor,
-            bool aimingAtRock,
             bool engagePrimary,
             bool engageSecondary,
             KeystoneUse keystoneUse,
@@ -50,7 +49,7 @@ namespace AI.Navigation
             if (weapons != null)
             {
                 var canFire = weapons.CanFire;
-                if (canFire && !aimingAtRock)
+                if (canFire)
                 {
                     if (engagePrimary)
                         pack.primary = DescribeWeapon(weapons.Mount(WeaponSlot.Primary),

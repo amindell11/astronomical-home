@@ -175,12 +175,11 @@ namespace AI
             var held = keystone && engagedFor < keystone.FirstEngageHold;
 
             var canUseKeystone = !suppressKeystone && !held && limpingShip.CanKeystone;
-            var aimingAtRock = Navigator.sentence.aim.armed && Navigator.sentence.aim.referent != 0;
             var coupledEnabled = Navigator.mpcSettings && Navigator.mpcSettings.wActuatorPayoff > 0f;
             Dynamics? baseDynamics = null;
             var pack = coupledEnabled
                 ? ActuatorPackBuilder.Build(control.Weapons, keystone, limpingHull.Dynamics, anchored.HasValue,
-                    aimingAtRock, engagePrimary, engageSecondary, keystoneUse, canUseKeystone,
+                    engagePrimary, engageSecondary, keystoneUse, canUseKeystone,
                     anchorTarget.dynamics.shipRadius, Gunner ? Gunner.FireConfidence : 1f, out baseDynamics)
                 : default;
 
@@ -207,7 +206,7 @@ namespace AI
             if (Gunner) Gunner.Fire(firePrimary, fireSecondary);
         }
 
-        /// <summary>Opens one decision and hands each lane to its own consumer; nothing consumes the decision whole. Every referent resolves once here, the anchor and the rock seats, so the nav and fire lanes cannot aim at different moments of the same tick, and a held decision re-resolves fresh each tick (extrapolation only ever bridges one tick).</summary>
+        /// <summary>Opens one decision and hands each lane to its own consumer; nothing consumes the decision whole. The anchor resolves once here, so the nav and fire lanes cannot aim at different moments of the same tick, and a held decision re-resolves fresh each tick (extrapolation only ever bridges one tick).</summary>
         private void Route(BrainDecision? decision)
         {
             var concealed = false;
@@ -233,10 +232,7 @@ namespace AI
             if (decided.recall)
                 context.Senses.Recall();
             var nav = decided.nav;
-            var seat1 = ResolveRock(nav.rockSeat1);
-            var seat2 = ResolveRock(nav.rockSeat2);
-            var seat3 = ResolveRock(nav.rockSeat3);
-            Navigator.ApplyObjective(nav, anchor, seat1, seat2, seat3);
+            Navigator.ApplyObjective(nav, anchor);
             engagePrimary = decided.engagePrimary;
             engageSecondary = decided.engageSecondary;
             keystoneUse = decided.keystone;
@@ -249,23 +245,7 @@ namespace AI
             }
 
             if (!Gunner) return;
-            var aim = nav.sentence.aim;
-            if (aim.armed && aim.referent != 0)
-            {
-                // A dead rock holds fire until the next decision; its nav slot is already weight 0.
-                var snapshot = aim.referent switch
-                {
-                    1 => seat1,
-                    2 => seat2,
-                    3 => seat3,
-                    _ => default,
-                };
-                if (snapshot.valid)
-                    Gunner.Aim(new Vector2(snapshot.pos.x, snapshot.pos.y), new Vector2(snapshot.vel.x, snapshot.vel.y));
-                else
-                    Gunner.HoldFire();
-            }
-            else if (nav.hasAnchor) Gunner.Aim(anchor);
+            if (nav.hasAnchor) Gunner.Aim(anchor);
             else Gunner.HoldFire();
         }
 
@@ -323,18 +303,6 @@ namespace AI
                 boostCooldownRemaining = ship.BoostCooldownRemaining,
             };
             return true;
-        }
-
-        /// <summary>A rock seat as the solver will see it this tick; a dead or unbound rock is an invalid snapshot, dropping its slots to weight 0 until the next decision. Rocks have no facing, so yaw stays 0.</summary>
-        private static ReferentSnapshot ResolveRock(in AsteroidRef rock)
-        {
-            if (!rock.TryResolve(out var pos, out var vel)) return default;
-            return new ReferentSnapshot
-            {
-                valid = true,
-                pos = new float2(pos.x, pos.y),
-                vel = new float2(vel.x, vel.y),
-            };
         }
     }
 }

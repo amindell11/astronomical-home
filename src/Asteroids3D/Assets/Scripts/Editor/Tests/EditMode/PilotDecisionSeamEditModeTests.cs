@@ -75,7 +75,6 @@ namespace Tests.EditMode
             Assert.That(nav.ShouldIdle(), Is.False, "a zero reference is a commanded stop, not idle");
             Assert.That((Vector2)nav.velocityReference, Is.EqualTo(Vector2.zero));
             Assert.That(nav.sentence.aim.armed, Is.False);
-            Assert.That(nav.sentence.vel.armed, Is.False);
             Assert.That(float.IsNaN(nav.enemyYaw), Is.True);
         }
 
@@ -90,22 +89,16 @@ namespace Tests.EditMode
             Assert.That(nav.sentence.aim.armed, Is.True);
             Assert.That(nav.sentence.aim.offsetRad, Is.EqualTo(0f));
             Assert.That(nav.sentence.aim.weight, Is.EqualTo(1f));
-            Assert.That(nav.sentence.vel.armed, Is.False, "the archetypes move in world frame, not enemy-polar");
         }
 
         [Test]
-        public void PolicyShape_AnchoredVelocityAndFacing_LeavesTheWorldReferenceAtZero()
+        public void SquadShape_AimOnly_LeavesTheWorldReferenceDisarmed()
         {
-            nav.ApplyObjective(NavObjective.Anchored(AnchorId)
-                .Velocity(4f, -2f, 0.6f)
-                .Facing(1.2f, 0.4f), Anchor());
+            nav.ApplyObjective(NavObjective.Anchored(AnchorId).Facing(1.2f, 0.4f), Anchor());
 
             Assert.That(float.IsNaN(nav.CostVelocityReference.x), Is.True,
-                "the polar channel carries the command; the disarmed world reference reads NaN at the cost layer");
+                "no move channel was authored; the disarmed world reference reads NaN at the cost layer");
             Assert.That(nav.ShouldIdle(), Is.False);
-            Assert.That(nav.sentence.vel.radialSpeed, Is.EqualTo(4f));
-            Assert.That(nav.sentence.vel.tangentialSpeed, Is.EqualTo(-2f));
-            Assert.That(nav.sentence.vel.weight, Is.EqualTo(0.6f));
             Assert.That(nav.sentence.aim.offsetRad, Is.EqualTo(1.2f));
             Assert.That(nav.sentence.aim.weight, Is.EqualTo(0.4f));
         }
@@ -113,7 +106,7 @@ namespace Tests.EditMode
         [Test]
         public void AnchoredChannels_ConvertTheEnemySnapshotToMpcConventionAtTheBoundary()
         {
-            nav.ApplyObjective(NavObjective.Anchored(AnchorId).Velocity(1f, 0f, 1f), Anchor());
+            nav.ApplyObjective(NavObjective.Anchored(AnchorId).Facing(0f, 1f), Anchor());
 
             Assert.That(nav.enemyPos.x, Is.EqualTo(0f));
             Assert.That(nav.enemyPos.y, Is.EqualTo(10f));
