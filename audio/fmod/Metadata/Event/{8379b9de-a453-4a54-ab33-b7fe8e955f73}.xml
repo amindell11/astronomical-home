@@ -75,6 +75,9 @@
 		</relationship>
 	</object>
 	<object class="EventMixerMaster" id="{0c46f9ab-e9b8-495e-8f7c-63593c59764c}">
+		<property name="volume">
+			<value>-1</value>
+		</property>
 		<relationship name="effectChain">
 			<destination>{358502a0-3a1b-412f-9f0d-fea65c6df36e}</destination>
 		</relationship>
@@ -93,13 +96,13 @@
 	<object class="MixerBusPanner" id="{31c733b2-2370-485c-877d-fc6817ff9670}" />
 	<object class="SingleSound" id="{2b597687-2105-4be7-876b-66915fcbf26e}">
 		<property name="length">
-			<value>2.6935147392290251</value>
+			<value>2.7404761904761905</value>
 		</property>
 		<property name="looping">
 			<value>true</value>
 		</property>
 		<relationship name="audioFile">
-			<destination>{58a31bf0-35e8-4752-b85a-ef6bc58e78df}</destination>
+			<destination>{7592cbbc-535f-4874-8608-3a68719e6090}</destination>
 		</relationship>
 	</object>
 	<object class="EventMixerGroup" id="{a60f0462-1278-4bfe-b132-058c037b1199}">
@@ -121,7 +124,7 @@
 			<value>0</value>
 		</property>
 		<property name="length">
-			<value>2.6935147392290251</value>
+			<value>2.7404761904761905</value>
 		</property>
 		<relationship name="timeline">
 			<destination>{65f4fd33-3469-43dc-9830-58cb00e84c3c}</destination>

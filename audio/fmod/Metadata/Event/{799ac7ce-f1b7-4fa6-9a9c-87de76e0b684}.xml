@@ -72,6 +72,9 @@
 		</relationship>
 	</object>
 	<object class="EventMixerMaster" id="{7ff5f51e-661d-4f70-998c-35e05801b66e}">
+		<property name="volume">
+			<value>-4</value>
+		</property>
 		<relationship name="effectChain">
 			<destination>{ff086d6e-551c-4b17-bd8f-f9d8001e4eb4}</destination>
 		</relationship>
@@ -90,10 +93,10 @@
 	<object class="MixerBusPanner" id="{f691f57f-4de1-4177-9afb-29c1c984a3dd}" />
 	<object class="SingleSound" id="{a39174c1-c055-48f8-ac8d-5b114c0712e0}">
 		<property name="length">
-			<value>0.3826984126984127</value>
+			<value>0.70972789115646262</value>
 		</property>
 		<relationship name="audioFile">
-			<destination>{028a1445-88d1-460c-b2bb-bf0492614203}</destination>
+			<destination>{09ff65c3-ca43-4b66-ad39-0cac33417080}</destination>
 		</relationship>
 	</object>
 	<object class="EventMixerGroup" id="{0eb91260-207b-451f-92ce-e2e70d187a99}">

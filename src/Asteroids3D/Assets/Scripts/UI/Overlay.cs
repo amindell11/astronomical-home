@@ -47,6 +47,7 @@ namespace UI
         private UILaserAudio laserAudio;
         private UIBoostAudio boostAudio;
         private UIMissileWarningAudio missileWarningAudio;
+        private UIHudFeedbackAudio hudFeedbackAudio;
         private BoostGaugeUI boostGauge;
         private WeaponReadoutBuilder readoutBuilder;
         private ChargeTargetMarkers chargeMarkers;
@@ -78,12 +79,14 @@ namespace UI
             laserAudio = GetComponentInChildren<UILaserAudio>();
             boostAudio = GetComponentInChildren<UIBoostAudio>();
             missileWarningAudio = GetComponentInChildren<UIMissileWarningAudio>();
+            hudFeedbackAudio = GetComponentInChildren<UIHudFeedbackAudio>();
             boostGauge = GetComponentInChildren<BoostGaugeUI>(true);
             readoutBuilder = GetComponentInChildren<WeaponReadoutBuilder>(true);
             objectiveMarkers = GetComponentInChildren<ObjectiveMarkers>(true);
             chargeMarkers = GetComponentInChildren<ChargeTargetMarkers>(true);
             rockRings = GetComponentInChildren<ModRockRings>(true);
             CommLine = CommLine.Create(transform, labelFont, textMaterial);
+            if (hudFeedbackAudio) hudFeedbackAudio.BindComm(CommLine);
         }
 
         public void ConfigureCameras(Camera uiCamera, Camera gameplayCamera, CanopyProjection projection = null)
@@ -155,6 +158,9 @@ namespace UI
             if (missileWarningAudio)
                 missileWarningAudio.Initialize(binding.Status);
 
+            if (hudFeedbackAudio)
+                hudFeedbackAudio.BindWeapons(binding.Weapons);
+
             if (readoutBuilder)
                 readoutBuilder.Build(binding.Weapons);
             crosshair.Initialize(binding.Status, gameplayCamera, binding.Weapons);
@@ -194,8 +200,10 @@ namespace UI
             objectiveMarkers.Initialize(objectives, worldCamera, minimapCamera, minimapRect, canvases[0], projection, () => IsVisible);
             FindPointers.Create(minimapRect, projection, () => IsVisible)
                 .Initialize(objectives, minimapCamera, worldCamera, canvases[0], ships, enemyMarker.color);
-            ObjectiveStatusReadout.Create(transform, labelFont, headingFont, timerFont, readoutFont, textMaterial,
-                projection, () => IsVisible).Initialize(objectives);
+            var statusReadout = ObjectiveStatusReadout.Create(transform, labelFont, headingFont, timerFont, readoutFont,
+                textMaterial, projection, () => IsVisible);
+            statusReadout.Initialize(objectives);
+            if (hudFeedbackAudio) hudFeedbackAudio.BindObjectives(statusReadout);
             BoostReadout.Create(transform, labelFont, textMaterial, projection, () => IsVisible).Initialize(objectives);
         }
 
@@ -211,6 +219,7 @@ namespace UI
             if (!shipUnlock)
                 shipUnlock = ShipUnlockBanner.Create(transform, labelFont, headingFont, textMaterial, projection, () => IsVisible);
             shipUnlock.Show(ship);
+            if (hudFeedbackAudio) hudFeedbackAudio.PlayShipUnlocked();
         }
 
         public bool PromptsWaiting => CommLine.Speaking;

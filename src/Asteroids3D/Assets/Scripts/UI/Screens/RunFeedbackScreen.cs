@@ -28,6 +28,8 @@ namespace UI.Screens
         /// <summary>Null until answered; empty when skipped or saved blank. The first answer stands.</summary>
         public string Note { get; private set; }
 
+        public bool Saved { get; private set; }
+
         public static RunFeedbackScreen Create(Transform parent, ScreenCameras cameras)
         {
             var go = new GameObject("RunFeedbackScreen", typeof(RectTransform));
@@ -40,7 +42,12 @@ namespace UI.Screens
             return screen;
         }
 
-        public void Save() => Note ??= field.text.Trim();
+        public void Save()
+        {
+            if (Note != null) return;
+            Saved = true;
+            Note = field.text.Trim();
+        }
 
         public void Skip() => Note ??= string.Empty;
 

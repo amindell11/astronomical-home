@@ -32,6 +32,7 @@ namespace Tests.PlayMode.Audio
             MixBuses.SetVolume(MixBuses.Master, 1f);
             MixBuses.SetVolume(MixBuses.Music, 1f);
             MixBuses.SetVolume(MixBuses.World, 1f);
+            MixBuses.SetVolume(MixBuses.Ui, 1f);
             MixBuses.SetVolume(MixBuses.Hud, 1f);
             RuntimeManager.StudioSystem.flushCommands();
             base.TearDown();
@@ -48,7 +49,7 @@ namespace Tests.PlayMode.Audio
             AssertVolume(MixBuses.Master, .25f);
             AssertVolume(MixBuses.Music, .5f);
             AssertVolume(MixBuses.World, .75f);
-            AssertVolume(MixBuses.Hud, .75f);
+            AssertVolume(MixBuses.Ui, .75f);
             yield break;
         }
 
@@ -64,7 +65,7 @@ namespace Tests.PlayMode.Audio
             AssertVolume(MixBuses.Master, .2f);
             AssertVolume(MixBuses.Music, .4f);
             AssertVolume(MixBuses.World, .6f);
-            AssertVolume(MixBuses.Hud, .6f);
+            AssertVolume(MixBuses.Ui, .6f);
             yield break;
         }
 

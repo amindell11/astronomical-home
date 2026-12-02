@@ -71,6 +71,9 @@ namespace UI.Screens
         /// <summary>Whether the player has the scoreboard window open; only a run outcome has one.</summary>
         public bool ScoreboardShown { get; private set; }
 
+        public event Action ScoreboardClosed;
+        public event Action PageChanged;
+
         private void Awake() => fonts = ScreenFonts.Load();
 
         private void OnDestroy() => boardKey?.Dispose();
@@ -176,6 +179,7 @@ namespace UI.Screens
             if (!board) throw new InvalidOperationException("A sector recap has no scoreboard.");
             if (!interactable) return;
             ScoreboardShown = !ScoreboardShown;
+            if (!ScoreboardShown) ScoreboardClosed?.Invoke();
         }
 
         private void Update()
@@ -412,10 +416,10 @@ namespace UI.Screens
             pageCount = Mathf.Max(1, Mathf.CeilToInt(scores.Rows.Count / (float)PageSize));
             var pager = ScreenKit.Box(body, "Pager", width - 20f - 242f, height - ScreenWindow.BarHeight - 42f, 242f,
                 26f);
-            previousPage = PagerButton(pager, "Previous", 0f, "‹ PREV", () => ShowPage(page - 1), out previousLabel);
+            previousPage = PagerButton(pager, "Previous", 0f, "‹ PREV", () => StepPage(page - 1), out previousLabel);
             pageLabel = WindowKit.Label(pager, "Page", "", 84f, 0f, 74f, 26f, 15, WindowKit.Ink, fonts.Label,
                 TextAnchor.MiddleCenter);
-            nextPage = PagerButton(pager, "Next", 158f, "NEXT ›", () => ShowPage(page + 1), out nextLabel);
+            nextPage = PagerButton(pager, "Next", 158f, "NEXT ›", () => StepPage(page + 1), out nextLabel);
             pager.gameObject.SetActive(pageCount > 1);
             ShowPage(scores.Rank.HasValue ? (scores.Rank.Value - 1) / PageSize : 0);
             board.Open = 0f;
@@ -429,6 +433,13 @@ namespace UI.Screens
             label = WindowKit.Label(rect, "Label", caption, 0f, 0f, 84f, 26f, 15, WindowKit.Ink, fonts.Label,
                 TextAnchor.MiddleCenter);
             return ScreenKit.Button(rect, press, WindowKit.Lit(layers, ScreenKit.Hover));
+        }
+
+        private void StepPage(int index)
+        {
+            var previous = page;
+            ShowPage(index);
+            if (page != previous) PageChanged?.Invoke();
         }
 
         private void ShowPage(int index)

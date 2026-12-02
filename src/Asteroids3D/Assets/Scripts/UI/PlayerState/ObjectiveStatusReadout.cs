@@ -42,6 +42,9 @@ namespace UI.PlayerState
         private ObjectiveTracker huntTracker;
         private HuntReading lastHunt;
 
+        public event Action ObjectiveBannerShown;
+        public event Action HuntAlarmShown;
+
         public static ObjectiveStatusReadout Create(Transform parent, Font labelFont, Font headingFont, Font timerFont,
             Font keyFont, Material textMaterial, CanopyProjection projection = null, Func<bool> isVisible = null)
         {
@@ -209,6 +212,8 @@ namespace UI.PlayerState
             banner = shown;
             bannerAt = Time.unscaledTime;
             announcement.text = text;
+            if (shown == Banner.Opening) ObjectiveBannerShown?.Invoke();
+            else if (shown is Banner.Spotted or Banner.Coming) HuntAlarmShown?.Invoke();
         }
 
         // Fades when that tracker's gap ends, not when the tracker changes.
