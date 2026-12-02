@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements.Stations;
@@ -113,16 +114,19 @@ namespace Tests.EditMode.Sectors
 
                     using var modelSerialized = new SerializedObject(dressed);
                     Assert.Greater(modelSerialized.FindProperty("windows").arraySize, 0, $"{where} windows");
-                    var wired = new HashSet<Object>();
+                    var mesh = dressed.GetComponentInChildren<MeshFilter>(true).sharedMesh;
+                    var materialSlots = AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(mesh)).GetExternalObjectMap();
+                    var modelRenderers = dressed.GetComponentsInChildren<Renderer>(true);
                     foreach (var role in new[] { "bone", "canvas", "slate", "ochre", "brick", "blue" })
                     {
+                        var roleMaterial = materialSlots.Single(slot => slot.Key.name == role).Value;
                         var renderers = modelSerialized.FindProperty(role);
+                        var wired = new HashSet<Object>();
                         for (var i = 0; i < renderers.arraySize; i++)
                             wired.Add(renderers.GetArrayElementAtIndex(i).objectReferenceValue);
+                        CollectionAssert.AreEquivalent(modelRenderers.Where(r => r.sharedMaterial == roleMaterial),
+                            wired, $"{where} {role}");
                     }
-                    foreach (var renderer in dressed.GetComponentsInChildren<Renderer>(true))
-                        if (renderer.sharedMaterial.HasTexture("_PaintShadowMap") && renderer.sharedMaterial.GetTexture("_PaintShadowMap"))
-                            Assert.IsTrue(wired.Contains(renderer), $"{where}: painted '{renderer.name}' takes a role.");
                 }
             }
         }

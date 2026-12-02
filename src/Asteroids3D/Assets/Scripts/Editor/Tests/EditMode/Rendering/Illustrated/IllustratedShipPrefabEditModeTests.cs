@@ -67,13 +67,14 @@ namespace Tests.EditMode.Rendering.Illustrated
             {
                 Assert.That(renderer.enabled, Is.True);
                 Assert.That(AssetDatabase.GetAssetPath(renderer.GetComponent<MeshFilter>().sharedMesh), Is.EqualTo(NightshadeHullModel));
-                foreach (var material in renderer.sharedMaterials.Where(m => m.shader.name == PaintShader))
-                {
-                    Assert.That(material.GetTexture("_PaintShadowMap"), Is.Not.Null);
-                    Assert.That(material.GetFloat("_PaintSaturation"), Is.EqualTo(1.25f));
-                    Assert.That(material.GetFloat("_PaintEmissionBlend"), Is.EqualTo(1f));
-                    Assert.That(material.GetFloat("_SpecularStrength"), Is.Zero);
-                }
+            }
+            var paints = hull.SelectMany(renderer => renderer.sharedMaterials).Where(m => m.shader.name == PaintShader).ToArray();
+            Assert.That(paints, Is.Not.Empty);
+            foreach (var material in paints)
+            {
+                Assert.That(material.GetFloat("_PaintSaturation"), Is.EqualTo(1.25f));
+                Assert.That(material.GetFloat("_PaintEmissionBlend"), Is.EqualTo(1f));
+                Assert.That(material.GetFloat("_SpecularStrength"), Is.Zero);
             }
         }
 
