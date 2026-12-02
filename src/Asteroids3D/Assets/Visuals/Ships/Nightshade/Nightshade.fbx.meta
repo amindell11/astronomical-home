@@ -8,7 +8,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Contour
-    second: {fileID: 2100000, guid: bfd639f9701aedb4595e5236e4c87018, type: 2}
+    second: {fileID: 2100000, guid: cd3c4da19d3ac8b4b83601d0d87c7659, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

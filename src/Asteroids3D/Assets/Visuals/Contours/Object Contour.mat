@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Astronomical/Comparison/Drawn Contour
+  m_Name: Object Contour
   m_Shader: {fileID: 4800000, guid: affa24b4d6e246de866922721692a87e, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -25,11 +25,11 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _ContourMinimum: 0.65
-    - _ContourPixels: 1.2
+    - _ContourMinimum: 0.6
+    - _ContourPixels: 2.4
     - _DebrisVisibility: 1
-    - _RadiusWidthCap: 0.05
-    - _UniformWidth: 1
+    - _RadiusWidthCap: 0.08
+    - _UniformWidth: 0
     m_Colors:
     - _ContourColor: {r: 0.007, g: 0.012, b: 0.018, a: 1}
   m_BuildTextureStacks: []
