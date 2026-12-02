@@ -1,0 +1,15 @@
+# locale CyanAurora; field 'AsteroidField' preset MediumField seed 12345 origin (0.00, 0.00); player Crimson(Clone) maxSpeed 28.0 cruise 15.4; looks pass2, lookB, new
+# survey 1616 rocks over 720x720 u; density 0.0031/u^2
+# windows 68x38 u: 1035 occupied; typical (220.00, 160.00) n 8; dense (-160.00, -280.00) n 15
+# typical frozen: player (225.80, 162.25) ortho 20.99
+# typical (8 rocks in a 68x38 window) still pass2 at D:\amind\git\agent-4\results\capture\frames\20261202-011741-687-veil-satin-cyan-typical-still-pass2
+# typical (8 rocks in a 68x38 window) still lookB at D:\amind\git\agent-4\results\capture\frames\20261202-011742-234-veil-satin-cyan-typical-still-lookB
+# typical (8 rocks in a 68x38 window) still new at D:\amind\git\agent-4\results\capture\frames\20261202-011742-800-veil-satin-cyan-typical-still-new
+# dense frozen: player (-165.77, -276.60) ortho 20.99
+# dense (15 rocks in a 68x38 window) still pass2 at D:\amind\git\agent-4\results\capture\frames\20261202-011745-873-veil-satin-cyan-dense-still-pass2
+# dense (15 rocks in a 68x38 window) still lookB at D:\amind\git\agent-4\results\capture\frames\20261202-011746-618-veil-satin-cyan-dense-still-lookB
+# dense (15 rocks in a 68x38 window) still new at D:\amind\git\agent-4\results\capture\frames\20261202-011747-362-veil-satin-cyan-dense-still-new
+# dense (15 rocks in a 68x38 window) flight pass2: 139 frames at D:\amind\git\agent-4\results\capture\frames\20261202-011749-711-veil-satin-cyan-dense-flight-pass2; ortho 20.99 speed 15.4
+# visible at end of dense flight pass2: Veil Boulder x1 [2.32(t1)]; Veil Chunk x2 [2.97(t0),3.18(t2)]; Veil Fan x4 [3.11(t2),1.78(t1),1.70(t1),3.70(t1)]; Veil Lobes x2 [2.51(t1),3.71(t0)]; Veil Saddle x2 [2.10(t2),2.50(t2)]; Veil Splinter x2 [1.26(t1),1.64(t2)]
+# dense (15 rocks in a 68x38 window) flight new: 139 frames at D:\amind\git\agent-4\results\capture\frames\20261202-011822-260-veil-satin-cyan-dense-flight-new; ortho 20.99 speed 15.4
+# visible at end of dense flight new: Veil Boulder x1 [2.32(t1)]; Veil Chunk x2 [2.97(t0),3.18(t2)]; Veil Fan x4 [3.11(t2),1.78(t1),1.70(t1),3.70(t1)]; Veil Lobes x2 [2.51(t1),3.71(t0)]; Veil Saddle x2 [2.10(t2),2.50(t2)]; Veil Splinter x2 [1.26(t1),1.64(t2)]

@@ -1,3 +1,22 @@
+# Veil field rocks · fifth review
+
+The seven rocks now use midnight-indigo paint. The broad reflection moves across the cleaved plates as they tumble. Chips catch a separate silver-lavender highlight. The Fan's upper slab stays darker than Crimson.
+
+[Concept A, concept B and the Unity render, with 2× Fan details](satin-verdant-goal-seek.png)
+
+| Locale | Dense field | Typical field | 5.5 s dense flight | Full-resolution satin flight |
+| --- | --- | --- | --- | --- |
+| Cyan Aurora | [Three stills](satin-cyan-dense-stills.png) · [crop](satin-cyan-dense-crop.png) | [Three stills](satin-cyan-typical-stills.png) · [crop](satin-cyan-typical-crop.png) | [Baseline above satin](satin-cyan-dense-flight-compare.mp4) | [1920 × 1080](satin-cyan-dense-flight-new.mp4) |
+| Verdant Giant | [Three stills](satin-verdant-dense-stills.png) · [crop](satin-verdant-dense-crop.png) | [Three stills](satin-verdant-typical-stills.png) · [crop](satin-verdant-typical-crop.png) | [Baseline above satin](satin-verdant-dense-flight-compare.mp4) | [1920 × 1080](satin-verdant-dense-flight-new.mp4) |
+
+The stills show pass 2, pass 4 Look B and the new material in that order. Each trio uses a single frozen Unity scene. The concept board uses the same Verdant field window. Small differences in painted silhouettes and framing are visible at 2×. The flight comparisons restore the baseline rocks' positions, rotations and velocities before the satin leg. The seed was 12345 on MediumField. The capture logs record a dense-flight ortho size of 20.99 and Crimson's speed of 15.4 u/s. Each movie contains 138 frames at 25 fps (5.52 seconds).
+
+The first Unity capture left the Fan's upper and lower plates almost the same violet. The corrective passes cooled the lit pigment, curved the reflection across broad faces and let a narrow chipped crest catch light across a small arc of surface normals. A 13 × 13 sample at the center of the upper plate, on frames resized to 800 × 450, had median sRGB values of (37, 47, 84) in A, (67, 76, 142) in B and (34, 41, 91) in Unity. The center is close to A in value. Unity's lower lobe still looks flatter than B's, and the dark seams between the lobes are more angular than either painting.
+
+[Blender scene, generator, FBXs, textures, scratch shader, capture scenarios and composition scripts](veil-field-rocks-source-v5.zip). The source archive includes SHA-256 checksums, Unity import metadata and the two concept references. The scenarios reuse Field Rocks Relief and Field Rocks Glisten from the earlier studies. The art source commit on agent-4 is `e2c9528ec34a894df798c3522a8e6f682ff9a7e9`. The captures use the original AsteroidContour and FieldGraphite materials.
+
+---
+
 # Veil field rocks: glisten, surface richness & stone-tone variety (fourth review)
 
 Fourth art study pass on the seven carved-relief Veil field rocks from pass 2 (`f7b717ddb`). All seven silhouettes, `AsteroidContour.mat`, and `FieldGraphite.mat` are unchanged; Veil lime stays off the rocks; no production shader, material, prefab, or setting was modified.
