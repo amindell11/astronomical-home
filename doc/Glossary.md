@@ -601,6 +601,14 @@ Format: **term** — definition. *(authority)*
   *release* ends it. The wave director holds its opening lull until the release,
   so phase numbering is unchanged, and stations stay lit through the gap.
   *(SectorHunt, HuntFeelProfile, `SectorEntry.searchSeconds`)*
+- **guided opening** — sector 1 while Tutorial prompts is on. One voice, the companion,
+  and one verb for the first minute: fly to the mod station. The hunt holds its
+  patrols, then lets them fly with sight off once the player has closed part of
+  the gap, and the search clock starts at the first dock. Key chips are one at a
+  time and separate from the lines. The first dock retires the hold and the safe
+  flyby. The first sector-1 clear turns Tutorial prompts off and retires the rest.
+  Turning Tutorial prompts on from off forgets the learned lessons, so the opening
+  plays once more. *(FirstSectorTutorial, TutorialLessons, TutorialSetting)*
 - **sight-limited** — a sector ship sees the player within its scout's sight
   range when no rock is between them, and loses the player after the scout's
   lose-sight seconds out of sight, or at once when the player conceals. It circles
