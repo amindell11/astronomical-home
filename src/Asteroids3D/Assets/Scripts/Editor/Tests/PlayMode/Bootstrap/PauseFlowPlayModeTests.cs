@@ -16,9 +16,11 @@ using Substrate.Sessions;
 using Tests.PlayMode.Common;
 using Tests.PlayMode.Common.Locales;
 using Tests.PlayMode.Common.SimulatedInput;
+using UI.Audio;
 using UI.Recap;
 using UI.Screens;
 using UnityEditor;
+using UnityEditorInternal;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
@@ -34,6 +36,7 @@ namespace Tests.PlayMode.Bootstrap
     public class PauseFlowPlayModeTests : PlayModeWorldFixture
     {
         private const string RigPrefabPath = "Assets/Prefabs/MiscObjects/PlayerRig.prefab";
+        private const string GameHostPrefabPath = "Assets/Prefabs/Game/GameHost.prefab";
         private const string ObserverCamPrefabPath = "Assets/Prefabs/Cameras/Main Camera.prefab";
         private const string LocalePath = "Assets/Prefabs/Locales/IllustratedBlue.prefab";
         private const string RecapFeelPath = "Assets/Settings/UI/RecapFeel.asset";
@@ -228,6 +231,9 @@ namespace Tests.PlayMode.Bootstrap
             templates = new[] { NewSectorTemplate("SectorA"), NewSectorTemplate("SectorB") };
             foreach (var template in templates) template.transform.SetParent(hostGo.transform);
             host = hostGo.AddComponent<GameHost>();
+            var prefabAudio = AssetDatabase.LoadAssetAtPath<GameObject>(GameHostPrefabPath).GetComponent<UIScreenAudio>();
+            ComponentUtility.CopyComponent(prefabAudio);
+            ComponentUtility.PasteComponentAsNew(hostGo);
             host.sessionProfile = new SessionProfile
             {
                 run = SectorRun.Create(Array.ConvertAll(templates, t => new SectorEntry
