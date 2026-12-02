@@ -18,12 +18,12 @@ namespace Tests.EditMode.Sectors
         [Test]
         public void ShippedFactions_OnlyVeilNamesItsOwnRocks()
         {
-            var factions = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors.Select(row => row.faction).ToArray();
+            var kinds = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors.Select(row => row.kind).ToArray();
             var stock = AssetDatabase.LoadAssetAtPath<AsteroidSpawnSettings>(StockRocksPath);
-            foreach (var faction in factions.Where(f => f.id != "veil"))
-                Assert.That(faction.rocks, Is.Null, $"{faction.id} keeps the stock rocks.");
+            foreach (var kind in kinds.Where(kind => kind.faction.id != "veil"))
+                Assert.That(kind.rocks, Is.Null, $"{kind.faction.id} keeps the stock rocks.");
 
-            var veil = factions.Single(f => f.id == "veil").rocks;
+            var veil = kinds.Single(kind => kind.faction.id == "veil").rocks;
             Assert.That(veil, Is.Not.Null, "Veil names its own rocks.");
             Assert.That(veil.asteroidPrefab, Is.Not.SameAs(stock.asteroidPrefab));
             using var appearance = new SerializedObject(veil.asteroidPrefab.GetComponent<DrawnAsteroidAppearance>());

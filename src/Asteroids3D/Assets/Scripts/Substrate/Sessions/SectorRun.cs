@@ -27,58 +27,60 @@ namespace Substrate.Sessions
         }
 
         /// <summary>
-        /// One resolved row per slot. Factions are shuffled, then each Random row draws a sky from the
-        /// faction that landed in its slot. The row's other fields stay with the slot.
+        /// One resolved row per slot. Sector kinds are shuffled, then each slot without a named sky
+        /// draws one from the kind that landed there. Layout and pacing stay with the slot.
         /// </summary>
         public SectorEntry[] Deal(System.Random random, string firstFactionId = null)
         {
             if (random == null) throw new ArgumentNullException(nameof(random));
-            CheckLocales();
-            var factions = new Faction[sectors.Length];
-            for (var i = 0; i < sectors.Length; i++) factions[i] = sectors[i].faction;
-            // Fisher-Yates before any locale draw, so a seed's faction order stays fixed.
-            for (var i = factions.Length - 1; i > 0; i--)
+            CheckKinds();
+            var kinds = new SectorKind[sectors.Length];
+            for (var i = 0; i < sectors.Length; i++) kinds[i] = sectors[i].kind;
+            // Fisher-Yates before any locale draw, so a seed's kind order stays fixed.
+            for (var i = kinds.Length - 1; i > 0; i--)
             {
                 var pick = random.Next(i + 1);
-                (factions[i], factions[pick]) = (factions[pick], factions[i]);
+                (kinds[i], kinds[pick]) = (kinds[pick], kinds[i]);
             }
-            MoveFirst(factions, firstFactionId);
+            MoveFirst(kinds, firstFactionId);
 
             var used = ReservedLocales();
             var dealt = new SectorEntry[sectors.Length];
             for (var i = 0; i < sectors.Length; i++)
             {
                 var row = sectors[i];
-                var locale = row.random ? DrawLocale(factions[i], used, random) : row.locale;
+                var locale = row.locale ? row.locale : DrawLocale(kinds[i], used, random);
                 if (locale) used.Add(locale);
-                dealt[i] = row.WithFaction(factions[i]).WithLocale(locale);
+                dealt[i] = row.WithKind(kinds[i]).WithLocale(locale);
             }
             return dealt;
         }
 
-        public void CheckLocales()
+        public void CheckKinds()
         {
-            var randomRows = 0;
+            var drawing = 0;
             for (var i = 0; i < sectors.Length; i++)
-                if (sectors[i].random) randomRows++;
-            if (randomRows == 0) return;
+                if (!sectors[i].locale) drawing++;
 
+            var seen = new HashSet<SectorKind>();
             for (var i = 0; i < sectors.Length; i++)
             {
-                if (!sectors[i].random || sectors[i].faction) continue;
-                throw new InvalidOperationException("A Random row names no faction, so its locale cannot be drawn.");
-            }
-
-            var reserved = ReservedLocales();
-            var seen = new HashSet<Faction>();
-            for (var i = 0; i < sectors.Length; i++)
-            {
-                var faction = sectors[i].faction;
-                if (!faction || !seen.Add(faction)) continue;
+                var kind = sectors[i].kind;
+                if (!kind)
+                {
+                    if (!sectors[i].locale)
+                        throw new InvalidOperationException($"Row {i} of sector run '{name}' names no sector kind.");
+                    continue;
+                }
+                if (!seen.Add(kind)) continue;
+                kind.CheckLocales();
                 var copies = 0;
                 for (var j = 0; j < sectors.Length; j++)
-                    if (sectors[j].faction == faction) copies++;
-                RequireDrawable(faction, reserved, Math.Min(copies, randomRows));
+                    if (sectors[j].kind == kind) copies++;
+                var needed = Math.Min(copies, drawing);
+                if (kind.LocaleCount >= needed) continue;
+                throw new InvalidOperationException(
+                    $"Sector kind '{kind.name}' lists {kind.LocaleCount} locales, and a run can deal it onto {needed} slots that draw.");
             }
         }
 
@@ -86,76 +88,45 @@ namespace Substrate.Sessions
         {
             var reserved = new HashSet<LocaleSky>();
             for (var i = 0; i < sectors.Length; i++)
-                if (!sectors[i].random && sectors[i].locale) reserved.Add(sectors[i].locale);
+                if (sectors[i].locale) reserved.Add(sectors[i].locale);
             return reserved;
         }
 
-        private static void RequireDrawable(Faction faction, HashSet<LocaleSky> reserved, int slots)
+        private static LocaleSky DrawLocale(SectorKind kind, HashSet<LocaleSky> used, System.Random random)
         {
-            if (faction.locales != null)
-            {
-                foreach (var locale in faction.locales)
-                {
-                    if (locale) continue;
-                    throw new InvalidOperationException($"Faction '{faction.name}' has an empty locale entry.");
-                }
-            }
-
-            var drawable = Drawable(faction, reserved);
-            if (drawable.Count >= slots) return;
+            var drawable = kind.Drawable(used);
             if (drawable.Count == 0)
-                throw new InvalidOperationException($"Faction '{faction.name}' lists no locale a Random row can draw.");
-            throw new InvalidOperationException(
-                $"Faction '{faction.name}' lists {drawable.Count} locales a Random row can draw, and a run can deal it onto {slots} Random rows.");
-        }
-
-        private static LocaleSky DrawLocale(Faction faction, HashSet<LocaleSky> used, System.Random random)
-        {
-            if (!faction)
-                throw new InvalidOperationException("A Random row names no faction, so its locale cannot be drawn.");
-            var drawable = Drawable(faction, used);
-            if (drawable.Count == 0)
-                throw new InvalidOperationException($"Faction '{faction.name}' lists no locale a Random row can draw.");
+                throw new InvalidOperationException($"Sector kind '{kind.name}' lists no locale this run can draw.");
             return drawable[random.Next(drawable.Count)];
         }
 
-        private static List<LocaleSky> Drawable(Faction faction, HashSet<LocaleSky> used)
-        {
-            var drawable = new List<LocaleSky>();
-            if (faction.locales == null) return drawable;
-            foreach (var locale in faction.locales)
-            {
-                if (!locale || used.Contains(locale) || drawable.Contains(locale)) continue;
-                drawable.Add(locale);
-            }
-            return drawable;
-        }
-
-        private static void MoveFirst(Faction[] dealt, string id)
+        private static void MoveFirst(SectorKind[] dealt, string id)
         {
             if (string.IsNullOrEmpty(id)) return;
             var index = -1;
             for (var i = 0; i < dealt.Length; i++)
             {
-                if (!dealt[i] || !string.Equals(dealt[i].id, id, StringComparison.OrdinalIgnoreCase)) continue;
+                var faction = dealt[i] ? dealt[i].faction : null;
+                if (!faction || !string.Equals(faction.id, id, StringComparison.OrdinalIgnoreCase)) continue;
                 index = i;
                 break;
             }
 
             if (index < 0)
                 throw new ArgumentException(
-                    $"No dealt faction has id '{id}'. This deal has: {Ids(dealt)}.", nameof(id));
+                    $"No dealt sector kind has faction id '{id}'. This deal has: {Ids(dealt)}.", nameof(id));
             (dealt[index], dealt[0]) = (dealt[0], dealt[index]);
         }
 
-        private static string Ids(Faction[] dealt)
+        private static string Ids(SectorKind[] dealt)
         {
             var ids = new string[dealt.Length];
-            for (var i = 0; i < dealt.Length; i++) ids[i] = dealt[i] ? dealt[i].id : "none";
+            for (var i = 0; i < dealt.Length; i++)
+                ids[i] = dealt[i] && dealt[i].faction ? dealt[i].faction.id : "none";
             return string.Join(", ", ids);
         }
 
-        private void OnValidate() => CheckLocales();
+        private void OnValidate() => CheckKinds();
     }
 
     [Serializable]
@@ -163,17 +134,14 @@ namespace Substrate.Sessions
     {
         public Sector prefab;
 
-        [Tooltip("Locale prefab supplying this sector's sky layers, lighting and audio. Required for any " +
-                 "sector a player sees unless the row is Random; only headless rows leave it unassigned.")]
+        [Tooltip("Optional sky this slot always shows. Empty: the run draws one from the sector kind dealt into the slot, and does not repeat a sky in the run.")]
         public LocaleSky locale;
 
-        [Tooltip("Draw this sector's sky from the faction dealt into this slot, one of that faction's locales, " +
-                 "once per run, never repeating a sky. Off: this row keeps the locale named above.")]
-        public bool random;
+        [Tooltip("Where this slot can be: the faction fought there, the skies it can draw, and its rocks, scenery, stations and jump gate. " +
+                 "A presented run deals the rows' sector kinds into the slots in a fresh order. Layout, elite and pacing stay on the slot.")]
+        [Stat] public SectorKind kind;
 
-        [Tooltip("The side this sector's enemies belong to: its waves, hunt and elite fly that faction's ships. " +
-                 "A presented run deals the rows' factions out in a fresh order at its start.")]
-        [Stat] public Faction faction;
+        public Faction faction => kind ? kind.faction : null;
 
         [Tooltip("How strong the elite the sector ends at is; it flies the row's faction under that faction's elite name. " +
                  "None for a layout whose spine summons no elite.")]
@@ -206,19 +174,18 @@ namespace Substrate.Sessions
         [Tooltip("Asteroid field preset, for a layout whose field names none of its own.")]
         public AsteroidFieldSettings field;
 
-        /// <summary>A copy of this row showing <paramref name="shown"/>, Random only when <paramref name="drawn"/>.</summary>
-        public SectorEntry WithLocale(LocaleSky shown, bool drawn = false)
+        /// <summary>A copy of this row showing <paramref name="shown"/>.</summary>
+        public SectorEntry WithLocale(LocaleSky shown)
         {
             var copy = (SectorEntry)MemberwiseClone();
             copy.locale = shown;
-            copy.random = drawn;
             return copy;
         }
 
-        public SectorEntry WithFaction(Faction dealt)
+        public SectorEntry WithKind(SectorKind dealt)
         {
             var copy = (SectorEntry)MemberwiseClone();
-            copy.faction = dealt;
+            copy.kind = dealt;
             return copy;
         }
     }

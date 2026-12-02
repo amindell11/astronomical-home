@@ -61,7 +61,7 @@ namespace Tests.PlayMode.Bootstrap
 
         private readonly PlayModeInputTestFixture input = new();
         private GameObject hostGo;
-        private Faction drawnFaction;
+        private SectorKind drawnKind;
         private GameHost host;
         private GameObject[] templates;
         private string dir;
@@ -83,7 +83,11 @@ namespace Tests.PlayMode.Bootstrap
             DestroyTestObject(hostGo);
             if (templates != null)
                 foreach (var template in templates) DestroyTestObject(template);
-            if (drawnFaction) UnityEngine.Object.Destroy(drawnFaction);
+            if (drawnKind)
+            {
+                if (drawnKind.faction) UnityEngine.Object.Destroy(drawnKind.faction);
+                UnityEngine.Object.Destroy(drawnKind);
+            }
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
             bootLighting.Restore();
             base.TearDown();
@@ -644,9 +648,8 @@ namespace Tests.PlayMode.Bootstrap
             }
             if (drawnLocales != null)
             {
-                drawnFaction = ScriptableObject.CreateInstance<Faction>();
-                drawnFaction.name = "Draw";
-                drawnFaction.locales = drawnLocales;
+                drawnKind = SectorKind.For(ScriptableObject.CreateInstance<Faction>(), drawnLocales);
+                drawnKind.name = "Draw";
             }
             host.sessionProfile = new SessionProfile
             {
@@ -656,8 +659,7 @@ namespace Tests.PlayMode.Bootstrap
                     {
                         prefab = t.GetComponent<Sector>(),
                         locale = drawnLocales == null ? locale : null,
-                        random = drawnLocales != null,
-                        faction = drawnFaction
+                        kind = drawnKind
                     })),
                 idleLocale = idleLocale,
                 presentation = presentation

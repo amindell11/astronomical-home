@@ -164,9 +164,9 @@ namespace Tests.EditMode
             var first = ScratchPilot("FirstPilot");
             var second = ScratchPilot("SecondPilot");
             var paired = ScratchRow(PhaseWaveEvery);
-            paired.faction = ScratchFaction(offer.ships[0], first, second);
+            paired.kind = SectorKind.For(ScratchFaction(offer.ships[0], first, second));
             var swapped = ScratchRow(PhaseWaveEvery);
-            swapped.faction = ScratchFaction(offer.ships[0], second, first);
+            swapped.kind = SectorKind.For(ScratchFaction(offer.ships[0], second, first));
 
             Assert.AreNotEqual(StatHash.OfSetting(offer, null, new[] { paired }, MinionKillHeal, RivalKillHeal),
                 StatHash.OfSetting(offer, null, new[] { swapped }, MinionKillHeal, RivalKillHeal),

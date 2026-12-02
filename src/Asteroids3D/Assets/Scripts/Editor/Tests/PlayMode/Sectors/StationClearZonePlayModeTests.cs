@@ -75,7 +75,7 @@ namespace Tests.PlayMode.Sectors
                 {
                     repairStations = 2,
                     modStations = 2,
-                    faction = AssetDatabase.LoadAssetAtPath<Faction>("Assets/Settings/Factions/Shoal.asset")
+                    kind = AssetDatabase.LoadAssetAtPath<SectorKind>("Assets/Settings/SectorKinds/Shoal.asset")
                 });
             yield return sector.Setup();
             holder.SetActive(true);
@@ -97,7 +97,7 @@ namespace Tests.PlayMode.Sectors
             var holder = Track(new GameObject("Shoal sector"));
             holder.SetActive(false);
             var row = TestAssets.TrialRow(0).WithLocale(null);
-            row.faction = TestAssets.Load<Faction>("Assets/Settings/Factions/Shoal.asset");
+            row.kind = TestAssets.Load<SectorKind>("Assets/Settings/SectorKinds/Shoal.asset");
             row.field = TestAssets.Load<AsteroidFieldSettings>("Assets/Settings/Asteroids/DenseField.asset");
             var sector = Object.Instantiate(row.prefab, holder.transform);
             sector.transform.SetPositionAndRotation(new Vector3(130f, 40f, 0f), Quaternion.Euler(0f, 0f, 90f));

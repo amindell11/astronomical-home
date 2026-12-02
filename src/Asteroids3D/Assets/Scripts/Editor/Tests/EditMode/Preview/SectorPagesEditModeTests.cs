@@ -57,8 +57,8 @@ namespace Tests.EditMode.Preview
                 Row(other, elite), Row(other, elite), Row(partial, elite)));
             var fixtures = new[]
             {
-                new PreviewFixture { layout = Layout("Boss"), values = new SectorEntry { faction = partial } },
-                new PreviewFixture { layout = Layout("Arena"), values = new SectorEntry { faction = partial } },
+                new PreviewFixture { layout = Layout("Boss"), values = new SectorEntry { kind = SectorKind.For(partial ) } },
+                new PreviewFixture { layout = Layout("Arena"), values = new SectorEntry { kind = SectorKind.For(partial ) } },
                 new PreviewFixture { layout = Layout("Crowd"), values = new SectorEntry { elite = elite } },
             };
             var pages = new SectorPages(run, fixtures, Array.Empty<Sector>());
@@ -136,7 +136,8 @@ namespace Tests.EditMode.Preview
             return host.AddComponent<StubWeapon>();
         }
 
-        private static SectorEntry Row(Faction faction, EliteProfile elite) => new() { faction = faction, elite = elite };
+        private static SectorEntry Row(Faction faction, EliteProfile elite) =>
+            new() { kind = SectorKind.For(faction), elite = elite };
 
         private Ship Hull(string name)
         {

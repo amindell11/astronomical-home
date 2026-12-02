@@ -66,7 +66,7 @@ namespace Tests.PlayMode.Sectors
             var run = Track(SectorRun.Create(new SectorEntry
             {
                 armories = 1,
-                faction = AssetDatabase.LoadAssetAtPath<Faction>("Assets/Settings/Factions/Shoal.asset")
+                kind = AssetDatabase.LoadAssetAtPath<SectorKind>("Assets/Settings/SectorKinds/Shoal.asset")
             }));
             var armory = NewArmory();
             Drive(armory.Setup(Context(hero, 0, run.Sectors[0])));
@@ -217,7 +217,7 @@ namespace Tests.PlayMode.Sectors
                     searchSeconds = 1000f,
                     repairStations = 2,
                     modStations = 2,
-                    faction = AssetDatabase.LoadAssetAtPath<Faction>("Assets/Settings/Factions/Shoal.asset")
+                    kind = AssetDatabase.LoadAssetAtPath<SectorKind>("Assets/Settings/SectorKinds/Shoal.asset")
                 });
 
         // Exactly the live armories are finds, in the armory colour, with the armory's own icon.

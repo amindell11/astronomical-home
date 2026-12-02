@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c4e9a2b1d8f4c6e0a5b3d9f2e1c8a70, type: 3}
+  m_Name: Veil
+  m_EditorClassIdentifier: 
+  faction: {fileID: 11400000, guid: d2f3d0db478d4212936af9c856faf5c8, type: 2}
+  locales:
+  - {fileID: 7011407172503594401, guid: 3b311131e47bcc6429e901ef2388479f, type: 3}
+  - {fileID: 3981041967102220573, guid: e7f33ca8e76360a4cb6f94f585cd87f6, type: 3}
+  stationDress:
+    palettes:
+    - name: Veil
+      bone: {r: 0.32156864, g: 0.34509805, b: 0.39215687, a: 1}
+      canvas: {r: 0.22745098, g: 0.24705882, b: 0.2901961, a: 1}
+      slate: {r: 0.06666667, g: 0.07058824, b: 0.08627451, a: 1}
+      ochre: {r: 0.16862746, g: 0.18431373, b: 0.21568628, a: 1}
+      brick: {r: 0.6039216, g: 0.6392157, b: 0.7019608, a: 1}
+      blue: {r: 0.23921569, g: 0.28235295, b: 0.4, a: 1}
+      windowLight: {r: 0.6646597, g: 0.43611455, b: 1.4182411, a: 1}
+      brush: 0.45
+    repair: {fileID: 4149148802334895221, guid: 43ba6d616cae06a4fac3941c53da5719, type: 3}
+    mod: {fileID: 4897386095779373250, guid: eb4cb143e570cbf4f9e7a915d90401b7, type: 3}
+    armory: {fileID: 2229004285683764813, guid: 47f4a8407e7478d4c851e91c7be94d83, type: 3}
+  fixedJumpGate: {fileID: 0}
+  scenery: {fileID: 0}
+  rocks: {fileID: 11400000, guid: f5cbe40cd110936438ac1a88a5e363c0, type: 2}

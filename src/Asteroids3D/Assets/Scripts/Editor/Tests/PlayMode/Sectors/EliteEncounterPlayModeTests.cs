@@ -116,7 +116,7 @@ namespace Tests.PlayMode.Sectors
             encounter.Configure(sectorFaction, escortPilot);
             var row = new SectorEntry
             {
-                faction = faction,
+                kind = SectorKind.For(faction),
                 elite = profile,
                 phases = new[]
                 {

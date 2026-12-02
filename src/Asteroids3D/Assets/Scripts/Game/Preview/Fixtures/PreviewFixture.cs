@@ -54,7 +54,7 @@ namespace Game.Preview.Fixtures
                 throw new InvalidOperationException(
                     $"The {LayoutName} fixture links to Sector {link}, outside the run's {run.Sectors.Count} sectors.");
             var resolved = Copy(run.Sectors[index]);
-            if ((own & PreviewFixtureOwn.Faction) != 0) resolved.faction = values.faction;
+            if ((own & PreviewFixtureOwn.Faction) != 0) resolved.kind = values.kind;
             if ((own & PreviewFixtureOwn.Elite) != 0) resolved.elite = values.elite;
             if ((own & PreviewFixtureOwn.Waves) != 0) resolved.phases = values.phases;
             if ((own & PreviewFixtureOwn.WaveCap) != 0)
@@ -69,10 +69,7 @@ namespace Game.Preview.Fixtures
             if ((own & PreviewFixtureOwn.ModStations) != 0) resolved.modStations = values.modStations;
             if ((own & PreviewFixtureOwn.Field) != 0) resolved.field = values.field;
             if ((own & PreviewFixtureOwn.Locale) != 0)
-            {
                 resolved.locale = values.locale;
-                resolved.random = values.random;
-            }
             return resolved;
         }
 
@@ -80,7 +77,7 @@ namespace Game.Preview.Fixtures
 
         private SectorEntry Copy(SectorEntry row)
         {
-            var copy = row.WithLocale(row.locale, row.random);
+            var copy = row.WithLocale(row.locale);
             copy.prefab = layout;
             return copy;
         }

@@ -11,6 +11,7 @@ using Game.Preview.Fixtures;
 using Game.Runs;
 using Ships;
 using Substrate.Results;
+using Substrate.Sectors;
 using Substrate.Sectors.Factions;
 using Substrate.Services.Locales;
 using Substrate.Services.Objectives;
@@ -172,20 +173,20 @@ namespace Game.Preview
             };
         }
 
-        // Replays draw nothing, so a Random row shows the first sky of the faction the row names.
+        // Replays draw nothing, so a row without a named sky shows the first sky of its sector kind.
         private static SectorEntry Named(SectorEntry row) =>
-            row.random ? row.WithLocale(FirstLocale(row.faction)) : row;
+            row.locale ? row : row.WithLocale(FirstLocale(row.kind));
 
-        private static LocaleSky FirstLocale(Faction faction)
+        private static LocaleSky FirstLocale(SectorKind kind)
         {
-            if (faction && faction.locales != null)
+            if (kind && kind.locales != null)
             {
-                foreach (var locale in faction.locales)
+                foreach (var locale in kind.locales)
                     if (locale) return locale;
             }
 
             throw new InvalidOperationException(
-                $"Faction '{(faction ? faction.name : "unnamed")}' lists no locale a Random row can draw.");
+                $"Sector kind '{(kind ? kind.name : "unnamed")}' lists no locales.");
         }
 
         // GameHost reads its configuration in Awake, so the overrides land while the copy is staged inactive.
@@ -232,7 +233,7 @@ namespace Game.Preview
             if (combatSector == WholeRun && !combatLocale) return run;
             IEnumerable<SectorEntry> rows = combatSector == WholeRun ? run.Sectors : new[] { run.Sectors[combatSector] };
             return SectorRun.Create(rows.Select(row =>
-                row.WithLocale(combatLocale ? combatLocale : row.locale, !combatLocale && row.random)).ToArray());
+                row.WithLocale(combatLocale ? combatLocale : row.locale)).ToArray());
         }
 
         public void Select(PreviewEntry selected)

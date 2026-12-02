@@ -50,7 +50,7 @@ namespace Tests.PlayMode.Sectors
             _sector = Track(new GameObject("Sector")).AddComponent<Sector>();
             _row = new SectorEntry
             {
-                faction = AssetDatabase.LoadAssetAtPath<Faction>("Assets/Settings/Factions/Shoal.asset")
+                kind = AssetDatabase.LoadAssetAtPath<SectorKind>("Assets/Settings/SectorKinds/Shoal.asset")
             };
         }
 

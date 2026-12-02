@@ -9,7 +9,6 @@ namespace Substrate.Sessions
     public sealed class SectorRunEditor : UnityEditor.Editor
     {
         private const float IndexWidth = 24f;
-        private const float RandomWidth = 72f;
         private const float PatrolsWidth = 48f;
         private const float Gap = 6f;
         private const int WideColumns = 4;
@@ -30,7 +29,7 @@ namespace Substrate.Sessions
                     var (index, sector, faction, elite, patrols, armories, field) = Columns(line);
                     EditorGUI.LabelField(index, "#");
                     EditorGUI.LabelField(sector, "Sector");
-                    EditorGUI.LabelField(faction, "Faction");
+                    EditorGUI.LabelField(faction, "Kind");
                     EditorGUI.LabelField(elite, "Elite");
                     EditorGUI.LabelField(patrols, "Patrols");
                     EditorGUI.LabelField(armories, "Armories");
@@ -62,7 +61,7 @@ namespace Substrate.Sessions
             var (index, sector, faction, elite, patrols, armories, field) = Columns(line);
             EditorGUI.LabelField(index, (i + 1).ToString());
             Draw(sector, row, nameof(SectorEntry.prefab));
-            Draw(faction, row, nameof(SectorEntry.faction));
+            Draw(faction, row, nameof(SectorEntry.kind));
             Draw(elite, row, nameof(SectorEntry.elite));
             Draw(patrols, row, nameof(SectorEntry.patrols));
             Draw(armories, row, nameof(SectorEntry.armories));
@@ -70,12 +69,7 @@ namespace Substrate.Sessions
 
             line.y += Line;
             var (locale, search, repairs, mods) = LocaleColumns(line);
-            var random = row.FindPropertyRelative(nameof(SectorEntry.random));
-            random.boolValue = EditorGUI.ToggleLeft(new Rect(locale.x, locale.y, RandomWidth, locale.height),
-                "Random", random.boolValue);
-            if (!random.boolValue)
-                Draw(new Rect(locale.x + RandomWidth, locale.y, locale.width - RandomWidth, locale.height), row,
-                    nameof(SectorEntry.locale));
+            Draw(locale, row, nameof(SectorEntry.locale));
             Draw(search, row, nameof(SectorEntry.searchSeconds));
             Draw(repairs, row, nameof(SectorEntry.repairStations));
             Draw(mods, row, nameof(SectorEntry.modStations));

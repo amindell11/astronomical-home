@@ -4,6 +4,7 @@ using NUnit.Framework;
 using Substrate;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Scenery;
+using Substrate.Sectors;
 using Substrate.Sectors.Factions;
 using Substrate.Services.Locales;
 using Substrate.Sessions;
@@ -123,7 +124,7 @@ namespace Tests.EditMode.Sectors.Scenery
             scenery.material = Make(new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default")));
             var spawner = Spawner(out var field);
             field.SetLayoutSeed(99);
-            Drain(spawner.Build(Context(true, FactionWith(scenery))));
+            Drain(spawner.Build(Context(true, KindWith(scenery))));
 
             var raised = spawner.GetComponentInChildren<SceneryParallax>(true);
             Assert.IsTrue(raised, "A presented row whose faction names scenery raises it.");
@@ -144,11 +145,11 @@ namespace Tests.EditMode.Sectors.Scenery
         public void TheSpawner_RaisesNothing_HeadlessOrForAFactionWithoutScenery()
         {
             var headless = Spawner(out _);
-            Drain(headless.Build(Context(false, FactionWith(Dressed()))));
+            Drain(headless.Build(Context(false, KindWith(Dressed()))));
             Assert.IsFalse(headless.GetComponentInChildren<SceneryParallax>(true), "Headless runs draw no scenery.");
 
             var plain = Spawner(out _);
-            Drain(plain.Build(Context(true, FactionWith(null))));
+            Drain(plain.Build(Context(true, KindWith(null))));
             Assert.IsFalse(plain.GetComponentInChildren<SceneryParallax>(true), "A faction without scenery opts out.");
         }
 
@@ -176,11 +177,12 @@ namespace Tests.EditMode.Sectors.Scenery
             return sprite;
         }
 
-        private Faction FactionWith(SectorScenery scenery)
+        private SectorKind KindWith(SectorScenery scenery)
         {
-            var faction = Make(ScriptableObject.CreateInstance<Faction>());
-            faction.scenery = scenery;
-            return faction;
+            var kind = Make(ScriptableObject.CreateInstance<SectorKind>());
+            kind.name = "Scenery";
+            kind.scenery = scenery;
+            return kind;
         }
 
         private AsteroidFieldSpawner Spawner(out Asteroids.Fields.UpdatingAsteroidField field)
@@ -190,8 +192,8 @@ namespace Tests.EditMode.Sectors.Scenery
             return host.AddComponent<AsteroidFieldSpawner>();
         }
 
-        private static SectorBuildContext Context(bool presented, Faction faction) =>
-            new(null, null, presented, null, default, row: new SectorEntry { faction = faction });
+        private static SectorBuildContext Context(bool presented, SectorKind kind) =>
+            new(null, null, presented, null, default, row: new SectorEntry { kind = kind });
 
         private static void Drain(IEnumerator routine)
         {

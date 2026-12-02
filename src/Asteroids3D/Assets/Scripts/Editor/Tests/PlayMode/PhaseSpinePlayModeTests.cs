@@ -113,7 +113,7 @@ namespace Tests.PlayMode
             };
             var faction = TrackAsset(ScriptableObject.CreateInstance<Faction>());
             Arm(faction);
-            row.faction = faction;
+            row.kind = SectorKind.For(faction);
             director.Configure(row.phases, lullSeconds: 0f, faction: sectorGO.AddComponent<SectorFaction>());
 
             var zone = NewZone(sectorGO.transform, "Zone");
@@ -179,7 +179,7 @@ namespace Tests.PlayMode
             };
             var faction = TrackAsset(ScriptableObject.CreateInstance<Faction>());
             Arm(faction);
-            row.faction = faction;
+            row.kind = SectorKind.For(faction);
             director.Configure(row.phases, lullSeconds: 5f, faction: sectorGO.AddComponent<SectorFaction>());
 
             var beacon = NewZone(sectorGO.transform, "Beacon");
@@ -225,7 +225,8 @@ namespace Tests.PlayMode
             var pilot = TestAssets.LoadTestPilotMpc();
             var faction = TrackAsset(ScriptableObject.CreateInstance<Faction>());
             faction.id = "shoal";
-            faction.fixedJumpGate = AssetDatabase.LoadAssetAtPath<Faction>("Assets/Settings/Factions/Shoal.asset").fixedJumpGate;
+            var kind = TrackAsset(SectorKind.For(faction));
+            kind.fixedJumpGate = AssetDatabase.LoadAssetAtPath<SectorKind>("Assets/Settings/SectorKinds/Shoal.asset").fixedJumpGate;
             faction.signature = new FactionShip { ship = crimson, kit = crimson.Weapons.PrimaryMountPrefab, pilot = pilot };
             faction.minion = new FactionMinion
             {
@@ -247,7 +248,7 @@ namespace Tests.PlayMode
             elite.Configure(sectorFaction, pilot);
             var row = new SectorEntry
             {
-                faction = faction,
+                kind = kind,
                 elite = profile,
                 phases = new[] { new SectorPhase { seconds = 1f } }
             };
@@ -265,7 +266,7 @@ namespace Tests.PlayMode
             yield return sector.Setup();
             var landmark = sector.GetComponentInChildren<FixedJumpGate>();
             Assert.IsNotNull(landmark);
-            var position = sector.transform.TransformPoint(faction.fixedJumpGate.transform.localPosition);
+            var position = sector.transform.TransformPoint(kind.fixedJumpGate.transform.localPosition);
             Assert.AreEqual(position, landmark.transform.position);
             var visuals = new SerializedObject(landmark);
             var dormant = (GameObject)visuals.FindProperty("dormant").objectReferenceValue;

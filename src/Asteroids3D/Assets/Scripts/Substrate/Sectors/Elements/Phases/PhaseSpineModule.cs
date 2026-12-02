@@ -104,10 +104,10 @@ namespace Substrate.Sectors.Elements.Phases
             beaconOpen = false;
             BeaconClaimed = false;
             var zone = extractionZone;
-            var faction = ctx.Row?.faction;
-            if (faction && faction.fixedJumpGate)
+            var kind = ctx.Row?.kind;
+            if (kind && kind.fixedJumpGate)
             {
-                fixedGate = faction.fixedJumpGate.Place(ctx.Sector.transform);
+                fixedGate = kind.fixedJumpGate.Place(ctx.Sector.transform);
                 zone = fixedGate;
             }
             zone.BindPlayer(hero ? hero.Body : null);

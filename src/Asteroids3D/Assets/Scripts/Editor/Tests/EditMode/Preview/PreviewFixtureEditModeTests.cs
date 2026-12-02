@@ -52,8 +52,7 @@ namespace Tests.EditMode.Preview
             {
                 prefab = rowLayout,
                 locale = localeA,
-                random = true,
-                faction = factionA,
+                kind = SectorKind.For(factionA),
                 elite = eliteA,
                 phases = new[] { new SectorPhase { seconds = 4 } },
                 patrols = 2,
@@ -75,28 +74,26 @@ namespace Tests.EditMode.Preview
         {
             var fixture = Linked(new SectorEntry
             {
-                faction = factionB,
+                kind = SectorKind.For(factionB),
                 elite = eliteB,
                 phases = new[] { new SectorPhase { seconds = 1 } },
                 patrols = 9,
                 field = fieldB,
                 locale = localeB,
-                random = false
             });
 
             var resolved = fixture.Resolve(run);
-            AssertSameRow(resolved, factionA, eliteA, row.phases, 2, fieldA, localeA, true);
+            AssertSameRow(resolved, factionA, eliteA, row.phases, 2, fieldA, localeA);
 
-            row.faction = factionB;
+            row.kind = SectorKind.For(factionB);
             row.elite = eliteB;
             row.phases = new[] { new SectorPhase { seconds = 8 } };
             row.patrols = 7;
             row.field = fieldB;
             row.locale = localeB;
-            row.random = false;
 
             resolved = fixture.Resolve(run);
-            AssertSameRow(resolved, factionB, eliteB, row.phases, 7, fieldB, localeB, false);
+            AssertSameRow(resolved, factionB, eliteB, row.phases, 7, fieldB, localeB);
             Assert.AreSame(rowLayout, row.prefab);
         }
 
@@ -106,19 +103,17 @@ namespace Tests.EditMode.Preview
             var ownPhases = new[] { new SectorPhase { seconds = 5 } };
             var fixture = Linked(new SectorEntry
             {
-                faction = factionB,
+                kind = SectorKind.For(factionB),
                 elite = eliteB,
                 phases = ownPhases,
                 patrols = 9,
                 field = fieldB,
                 locale = localeB,
-                random = false
             }, PreviewFixtureOwn.Patrols | PreviewFixtureOwn.Locale | PreviewFixtureOwn.Waves);
 
             var resolved = fixture.Resolve(run);
             Assert.AreEqual(9, resolved.patrols);
             Assert.AreSame(localeB, resolved.locale);
-            Assert.IsFalse(resolved.random);
             Assert.AreSame(ownPhases, resolved.phases);
             Assert.AreSame(factionA, resolved.faction);
             Assert.AreSame(eliteA, resolved.elite);
@@ -126,16 +121,14 @@ namespace Tests.EditMode.Preview
 
             row.patrols = 1;
             row.locale = localeA;
-            row.random = true;
             row.phases = new[] { new SectorPhase { seconds = 11 } };
-            row.faction = factionB;
+            row.kind = SectorKind.For(factionB);
             row.elite = eliteB;
             row.field = fieldB;
 
             resolved = fixture.Resolve(run);
             Assert.AreEqual(9, resolved.patrols);
             Assert.AreSame(localeB, resolved.locale);
-            Assert.IsFalse(resolved.random);
             Assert.AreSame(ownPhases, resolved.phases);
             Assert.AreSame(factionB, resolved.faction);
             Assert.AreSame(eliteB, resolved.elite);
@@ -227,20 +220,18 @@ namespace Tests.EditMode.Preview
                 values = new SectorEntry
                 {
                     prefab = rowLayout,
-                    faction = factionB,
+                    kind = SectorKind.For(factionB),
                     elite = eliteB,
                     phases = phases,
                     patrols = 4,
                     field = fieldB,
                     locale = localeB,
-                    random = false
                 }
             };
 
-            row.faction = factionA;
+            row.kind = SectorKind.For(factionA);
             row.patrols = 1;
             row.locale = localeA;
-            row.random = true;
 
             var resolved = fixture.Resolve(run);
             Assert.AreSame(layout, resolved.prefab);
@@ -250,9 +241,8 @@ namespace Tests.EditMode.Preview
             Assert.AreEqual(4, resolved.patrols);
             Assert.AreSame(fieldB, resolved.field);
             Assert.AreSame(localeB, resolved.locale);
-            Assert.IsFalse(resolved.random);
 
-            row.faction = factionA;
+            row.kind = SectorKind.For(factionA);
             row.patrols = 8;
             resolved = fixture.Resolve(run);
             Assert.AreSame(factionB, resolved.faction);
@@ -264,13 +254,12 @@ namespace Tests.EditMode.Preview
         {
             var fixture = Linked(new SectorEntry
             {
-                faction = factionB,
+                kind = SectorKind.For(factionB),
                 elite = eliteB,
                 phases = new[] { new SectorPhase { seconds = 1 } },
                 patrols = 9,
                 field = fieldB,
                 locale = localeB,
-                random = false
             });
             var phases = row.phases;
 
@@ -279,8 +268,7 @@ namespace Tests.EditMode.Preview
             Assert.AreNotSame(row, resolved);
             resolved.prefab = layout;
             resolved.locale = localeB;
-            resolved.random = false;
-            resolved.faction = factionB;
+            resolved.kind = SectorKind.For(factionB);
             resolved.elite = eliteB;
             resolved.phases = Array.Empty<SectorPhase>();
             resolved.patrols = 99;
@@ -288,7 +276,6 @@ namespace Tests.EditMode.Preview
 
             Assert.AreSame(rowLayout, row.prefab);
             Assert.AreSame(localeA, row.locale);
-            Assert.IsTrue(row.random);
             Assert.AreSame(factionA, row.faction);
             Assert.AreSame(eliteA, row.elite);
             Assert.AreSame(phases, row.phases);
@@ -332,7 +319,7 @@ namespace Tests.EditMode.Preview
             new() { layout = layout, link = 1, own = own, values = values };
 
         private void AssertSameRow(SectorEntry resolved, Faction faction, EliteProfile elite, SectorPhase[] phases,
-            int patrols, AsteroidFieldSettings field, LocaleSky locale, bool random)
+            int patrols, AsteroidFieldSettings field, LocaleSky locale)
         {
             Assert.AreSame(layout, resolved.prefab);
             Assert.AreSame(faction, resolved.faction);
@@ -341,7 +328,6 @@ namespace Tests.EditMode.Preview
             Assert.AreEqual(patrols, resolved.patrols);
             Assert.AreSame(field, resolved.field);
             Assert.AreSame(locale, resolved.locale);
-            Assert.AreEqual(random, resolved.random);
         }
 
         private Sector Layout(string name)

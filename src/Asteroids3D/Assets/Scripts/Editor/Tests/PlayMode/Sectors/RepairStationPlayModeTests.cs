@@ -55,7 +55,7 @@ namespace Tests.PlayMode.Sectors
             _sector = Track(new GameObject("Sector")).AddComponent<Sector>();
             _row = new SectorEntry
             {
-                faction = AssetDatabase.LoadAssetAtPath<Faction>("Assets/Settings/Factions/Shoal.asset")
+                kind = AssetDatabase.LoadAssetAtPath<SectorKind>("Assets/Settings/SectorKinds/Shoal.asset")
             };
         }
 
@@ -81,7 +81,7 @@ namespace Tests.PlayMode.Sectors
             var models = station.Body.GetComponentsInChildren<StationModel>(true);
             Assert.AreEqual(1, models.Length, "The station body holds the sector faction's dressed model.");
             Assert.AreEqual(
-                AssetDatabase.LoadAssetAtPath<Faction>("Assets/Settings/Factions/Shoal.asset").stationDress
+                AssetDatabase.LoadAssetAtPath<SectorKind>("Assets/Settings/SectorKinds/Shoal.asset").stationDress
                     .ModelFor(StationKind.Repair).name,
                 models[0].name, "Setup replaced the plain model with the sector faction's dressed repair dock.");
             Assert.IsFalse(station.Body.activeSelf, "The station hides until its first tick places it.");

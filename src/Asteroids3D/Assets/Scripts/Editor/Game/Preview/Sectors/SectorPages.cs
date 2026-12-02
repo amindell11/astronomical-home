@@ -79,6 +79,7 @@ namespace Game.Preview.Sectors
             var seen = new HashSet<int>();
             if (row != null)
             {
+                AddAsset(list, seen, row.kind);
                 AddAsset(list, seen, row.faction);
                 AddAsset(list, seen, row.elite);
                 AddAsset(list, seen, row.field);
@@ -219,7 +220,7 @@ namespace Game.Preview.Sectors
         private bool SectorUses(SectorEntry row, Object asset)
         {
             if (row == null || !asset) return false;
-            if (row.prefab == asset || row.faction == asset || row.elite == asset || row.field == asset)
+            if (row.prefab == asset || row.kind == asset || row.faction == asset || row.elite == asset || row.field == asset)
                 return true;
             return LayoutUses(row.prefab, asset);
         }
@@ -237,7 +238,7 @@ namespace Game.Preview.Sectors
             {
                 row = null;
             }
-            if (row != null && (row.faction == asset || row.elite == asset || row.field == asset))
+            if (row != null && (row.kind == asset || row.faction == asset || row.elite == asset || row.field == asset))
                 return true;
             return LayoutUses(fixture.layout, asset);
         }

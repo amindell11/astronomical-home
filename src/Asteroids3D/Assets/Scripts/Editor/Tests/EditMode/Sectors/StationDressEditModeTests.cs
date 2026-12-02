@@ -20,9 +20,9 @@ namespace Tests.EditMode.Sectors
     {
         private const string FeelPath = "Assets/Settings/Game/StationMotionFeel.asset";
         private const string RunPath = "Assets/Settings/Game/SurvivalTrialRun.asset";
-        private const string ShoalPath = "Assets/Settings/Factions/Shoal.asset";
-        private const string VeilPath = "Assets/Settings/Factions/Veil.asset";
-        private const string BastionPath = "Assets/Settings/Factions/Bastion.asset";
+        private const string ShoalPath = "Assets/Settings/SectorKinds/Shoal.asset";
+        private const string VeilPath = "Assets/Settings/SectorKinds/Veil.asset";
+        private const string BastionPath = "Assets/Settings/SectorKinds/Bastion.asset";
 
         [Test]
         public void ThePaletteRoll_IsTheSameForTheSamePosition()
@@ -46,7 +46,7 @@ namespace Tests.EditMode.Sectors
             CollectionAssert.AreEquivalent(new[] { "a", "b", "c" }, names,
                 "The positions reach every palette.");
 
-            var bastion = AssetDatabase.LoadAssetAtPath<Faction>(BastionPath);
+            var bastion = AssetDatabase.LoadAssetAtPath<SectorKind>(BastionPath);
             Assert.IsTrue(bastion, BastionPath);
             Assert.AreEqual(2, bastion.stationDress.palettes.Length, "Bastion has two palettes.");
             var reached = new HashSet<string>();
@@ -69,8 +69,8 @@ namespace Tests.EditMode.Sectors
         [TestCase("Assets/Prefabs/Objectives/Armory.prefab")]
         public void ARowWhoseFactionLacksTheKindsModel_FailsItsRowCheck(string path)
         {
-            AssertUndressedRowFails(path, faction =>
-                faction.stationDress.palettes = new[] { new StationPalette { name = "only" } });
+            AssertUndressedRowFails(path, place =>
+                place.stationDress.palettes = new[] { new StationPalette { name = "only" } });
         }
 
         [Test]
@@ -87,16 +87,16 @@ namespace Tests.EditMode.Sectors
         public void EachFactionsDressedModel_IsWiredLikeThePlainOne()
         {
             var feel = AssetDatabase.LoadAssetAtPath<StationMotionFeelProfile>(FeelPath);
-            foreach (var factionPath in new[] { ShoalPath, VeilPath, BastionPath })
+            foreach (var kindPath in new[] { ShoalPath, VeilPath, BastionPath })
             {
-                var faction = AssetDatabase.LoadAssetAtPath<Faction>(factionPath);
-                Assert.IsTrue(faction, factionPath);
-                foreach (StationKind kind in Enum.GetValues(typeof(StationKind)))
+                var place = AssetDatabase.LoadAssetAtPath<SectorKind>(kindPath);
+                Assert.IsTrue(place, kindPath);
+                foreach (StationKind station in Enum.GetValues(typeof(StationKind)))
                 {
-                    var where = $"{faction.name} {kind}";
-                    var dressed = faction.stationDress.ModelFor(kind);
+                    var where = $"{place.name} {station}";
+                    var dressed = place.stationDress.ModelFor(station);
                     Assert.IsTrue(dressed, where);
-                    var plain = PlainModel(kind);
+                    var plain = PlainModel(station);
                     Assert.IsTrue(plain, where);
                     Assert.AreNotSame(plain, dressed, where);
 
@@ -134,7 +134,7 @@ namespace Tests.EditMode.Sectors
         [Test]
         public void WearingAPalette_PaintsEveryRoleAndWindow()
         {
-            var bastion = AssetDatabase.LoadAssetAtPath<Faction>(BastionPath);
+            var bastion = AssetDatabase.LoadAssetAtPath<SectorKind>(BastionPath);
             Assert.IsTrue(bastion, BastionPath);
             var prefab = bastion.stationDress.ModelFor(StationKind.Repair);
             Assert.IsTrue(prefab, "Bastion dresses a repair dock.");
@@ -178,25 +178,26 @@ namespace Tests.EditMode.Sectors
             }
         }
 
-        private static void AssertUndressedRowFails(string path, Action<Faction> dress)
+        private static void AssertUndressedRowFails(string path, Action<SectorKind> dress)
         {
             var module = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<FindStation>();
             var reader = (ISectorRowReader)module;
-            var faction = ScriptableObject.CreateInstance<Faction>();
+            var place = ScriptableObject.CreateInstance<SectorKind>();
+            place.name = "Bare";
             try
             {
-                dress?.Invoke(faction);
-                Assert.Throws<InvalidOperationException>(() => reader.CheckRow(RowPlacingOne(module, faction)), path);
+                dress?.Invoke(place);
+                Assert.Throws<InvalidOperationException>(() => reader.CheckRow(RowPlacingOne(module, place)), path);
             }
             finally
             {
-                Object.DestroyImmediate(faction);
+                Object.DestroyImmediate(place);
             }
         }
 
-        private static SectorEntry RowPlacingOne(FindStation module, Faction faction)
+        private static SectorEntry RowPlacingOne(FindStation module, SectorKind place)
         {
-            var row = new SectorEntry { faction = faction };
+            var row = new SectorEntry { kind = place };
             switch (module.Kind)
             {
                 case StationKind.Repair:

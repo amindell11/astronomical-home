@@ -52,7 +52,7 @@ namespace Tests.PlayMode.Preview
     public sealed class PreviewPlayModeTests : PlayModeWorldFixture
     {
         private PreviewHost host;
-        private Faction standIn;
+        private SectorKind standIn;
         private GameObject template;
         private PlayModeInputTestFixture input;
         private Keyboard keyboard;
@@ -679,13 +679,12 @@ namespace Tests.PlayMode.Preview
             sectorObject.transform.SetParent(template.transform, false);
             var sector = sectorObject.AddComponent<Sector>();
             sector.SetManifest(null, null, System.Array.Empty<SectorModule>());
-            // A Random row whose faction lists one sky: the playtest draws it and the Replays stand it in.
+            // A row whose sector kind lists one sky: the playtest draws it and the Replays stand it in.
             var illustrated = TestAssets.Load<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab");
-            standIn = ScriptableObject.CreateInstance<Faction>();
-            standIn.locales = new[] { illustrated };
+            standIn = SectorKind.For(ScriptableObject.CreateInstance<Faction>(), illustrated);
             var profile = new SessionProfile
             {
-                run = SectorRun.Create(new SectorEntry { prefab = sector, random = true, faction = standIn })
+                run = SectorRun.Create(new SectorEntry { prefab = sector, kind = standIn })
             };
             var game = new GameObject("Playtest game host");
             game.transform.SetParent(template.transform, false);
@@ -731,8 +730,8 @@ namespace Tests.PlayMode.Preview
             return rigTemplate;
         }
 
-        private static (Sector prefab, LocaleSky locale, bool random, Faction faction, EliteProfile elite,
+        private static (Sector prefab, LocaleSky locale, SectorKind kind, EliteProfile elite,
             SectorPhase[] phases, int patrols, AsteroidFieldSettings field) Shape(SectorEntry row) =>
-            (row.prefab, row.locale, row.random, row.faction, row.elite, row.phases, row.patrols, row.field);
+            (row.prefab, row.locale, row.kind, row.elite, row.phases, row.patrols, row.field);
     }
 }

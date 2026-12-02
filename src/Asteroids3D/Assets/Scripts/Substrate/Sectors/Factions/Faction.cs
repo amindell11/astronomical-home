@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Asteroids.Spawning;
 using Balance;
 using Combat.Weapons;
 using Objectives;
@@ -8,8 +7,6 @@ using Ships;
 using Ships.Command;
 using Ships.Loadout;
 using Ships.Presentation;
-using Substrate.Sectors.Elements.Scenery;
-using Substrate.Sectors.Elements.Stations.Visual;
 using Substrate.Services.Locales;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -19,8 +16,7 @@ namespace Substrate.Sectors.Factions
     /// <summary>
     /// One faction's facts, and the one place sector content reads them from. Each rank (minion, rival,
     /// elite) flies its own chassis in its own hull paint; the elite's strength lives with the elite
-    /// profile, which stays with the sector. A sector names its faction through <see cref="SectorFaction"/>.
-    /// A Random row draws its sky from <see cref="locales"/> after the run deals this faction into a slot.
+    /// profile, which stays with the sector. A sector kind names who fights in its sectors.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1320
     /// </summary>
     [CreateAssetMenu(fileName = "Faction", menuName = "Sector/Faction")]
@@ -56,32 +52,8 @@ namespace Substrate.Sectors.Factions
         public Color shieldRing = new(0.51f, 0.75f, 0.76f, 1f);
 
         [Tooltip("The hull palette every rank wears in a locale's sectors, by palette name; each rank's palettes must hold it. " +
-                 "A locale not listed, or an empty list → each chassis's own paint.")]
+                 "A locale not listed, or an empty list, leaves each chassis its own paint.")]
         public LocalePalette[] localePalettes = Array.Empty<LocalePalette>();
-
-        [Header("Stations")]
-        [Tooltip("How the find stations in this faction's sectors are dressed: a dressed model for each kind and the palettes they roll.")]
-        public StationDress stationDress;
-
-        [Header("Extraction")]
-        [Tooltip("Optional jump gate placed at its prefab pose under the sector on arrival. " +
-                 "It arms in place and launches along local +Y. Empty uses the sector's usual extraction zone.")]
-        public FixedJumpGate fixedJumpGate;
-
-        [Header("Scenery")]
-        [Tooltip("Background rocks and wrecks drawn below the flight plane in this faction's sectors, seeded by each sector's asteroid field. Unset → no scenery. Visual only: never an obstacle or target.")]
-        public SectorScenery scenery;
-
-        [Header("Asteroids")]
-        [Tooltip("The rocks this faction's sectors spawn, and the rocks they break into: their meshes, prefab, size, speed and spin ranges. Unset → the field's own stock rocks.")]
-        public AsteroidSpawnSettings rocks;
-
-        [Header("Locales")]
-        [Tooltip("Skies a Random sector of this faction can show once the run has dealt this faction into a slot. " +
-                 "The run picks one per slot and will not repeat a sky in that run. Empty, or fewer skies than the " +
-                 "Random rows this faction can land on, fails a presented run at load and names this faction. " +
-                 "Two is the usual count, so both skies show up across runs.")]
-        public LocaleSky[] locales = Array.Empty<LocaleSky>();
 
         public Ship EliteShip
         {
@@ -154,6 +126,15 @@ namespace Substrate.Sectors.Factions
         public void DressElite(Ship ship, LocaleSky locale) =>
             ship.VisualRig.Wear(new ShipLivery(elite.hull, eliteFlame, shieldRing,
                 palette: PaletteOf(elite.palettes, locale)));
+
+        // An empty list paints every locale with the chassis's own paint, so nothing is missing from it.
+        public bool Paints(LocaleSky locale)
+        {
+            if (localePalettes == null || localePalettes.Length == 0) return true;
+            foreach (var entry in localePalettes)
+                if (entry.locale == locale) return true;
+            return false;
+        }
 
         public void CheckPalettes()
         {

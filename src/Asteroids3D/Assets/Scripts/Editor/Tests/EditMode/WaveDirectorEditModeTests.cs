@@ -8,6 +8,7 @@ using Ships.Loadout;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Elites;
 using Substrate.Sectors.Elements.Phases;
+using Substrate.Sectors;
 using Substrate.Sectors.Factions;
 using UnityEditor;
 using UnityEngine;
@@ -480,7 +481,7 @@ namespace Tests.EditMode
             var sectorFaction = _go.AddComponent<SectorFaction>();
             _director.Configure(_phases, Lull, faction: sectorFaction);
             var row = Row(new SectorPhase { sendsWaves = false });
-            row.faction = faction;
+            row.kind = SectorKind.For(faction);
 
             Assert.DoesNotThrow(() => _director.CheckRow(row));
 
@@ -500,7 +501,7 @@ namespace Tests.EditMode
             var sectorFaction = _go.AddComponent<SectorFaction>();
             _director.Configure(_phases, Lull, faction: sectorFaction);
             var row = Row(new SectorPhase { sendsWaves = true, fewestMinions = 0, mostMinions = 1 });
-            row.faction = faction;
+            row.kind = SectorKind.For(faction);
 
             var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckRow(row));
 
@@ -527,7 +528,11 @@ namespace Tests.EditMode
             };
             faction.elite = new FactionElite { ship = valis };
             var sectorFaction = _go.AddComponent<SectorFaction>();
-            var row = new SectorEntry { faction = faction, phases = new[] { new SectorPhase { sendsWaves = true } } };
+            var row = new SectorEntry
+            {
+                kind = SectorKind.For(faction),
+                phases = new[] { new SectorPhase { sendsWaves = true } }
+            };
             _director.Configure(_phases, Lull, faction: sectorFaction);
 
             var threat = _director.Threat(row);

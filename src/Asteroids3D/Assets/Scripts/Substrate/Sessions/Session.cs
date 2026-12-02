@@ -123,9 +123,6 @@ namespace Substrate.Sessions
             // Show the sector's locale before content builds; skipped headless, where a row may leave it unassigned.
             if (presentation)
             {
-                if (entry.random)
-                    throw new InvalidOperationException(
-                        $"Row {index} is Random; a presented load shows the row its run dealt, and none was passed.");
                 if (!entry.locale)
                     throw new InvalidOperationException(
                         $"Row {index} has no locale; a presented session shows one.");
@@ -236,14 +233,11 @@ namespace Substrate.Sessions
                     throw new ArgumentException($"Row {i} of sector run '{run.name}': {missing.Message}", nameof(profile),
                         missing);
                 }
-                if (profile.presentation && !row.random && !row.locale)
-                    throw new ArgumentException(
-                        $"Row {i} of sector run '{run.name}' has no locale; a presented session shows one.", nameof(profile));
             }
             if (!profile.presentation) return;
             try
             {
-                run.CheckLocales();
+                run.CheckKinds();
             }
             catch (InvalidOperationException missing)
             {

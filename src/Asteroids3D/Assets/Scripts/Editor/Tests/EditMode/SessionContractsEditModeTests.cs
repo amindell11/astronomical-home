@@ -45,7 +45,7 @@ namespace Tests.EditMode
 
         private static SectorEntry NamedRow() => TrialRow().WithLocale(Locale(LocalePath));
 
-        private static SectorEntry RandomRow() => TrialRow().WithLocale(null, drawn: true);
+        private static SectorEntry RandomRow() => TrialRow().WithLocale(null);
 
         // A copy, so a test that blanks a value never edits the run asset.
         private static SectorEntry TrialRow() => AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors[0].WithLocale(null);
@@ -85,7 +85,7 @@ namespace Tests.EditMode
             var row = TrialRow();
             switch (value)
             {
-                case "faction": row.faction = null; break;
+                case "faction": row.kind = SectorKind.For(null); break;
                 case "elite": row.elite = null; break;
                 case "phases": row.phases = System.Array.Empty<SectorPhase>(); break;
                 case "field": row.field = null; break;
@@ -118,11 +118,11 @@ namespace Tests.EditMode
         [Test]
         public void Session_RefusesAPresentedRunWhoseRandomRowFactionListsNoLocale()
         {
-            faction = Object.Instantiate(TrialRow().faction);
-            faction.name = "Hollow";
-            faction.locales = System.Array.Empty<LocaleSky>();
+            var hollow = SectorKind.For(Object.Instantiate(TrialRow().faction));
+            hollow.name = "Hollow";
+            hollow.locales = System.Array.Empty<LocaleSky>();
             var row = RandomRow();
-            row.faction = faction;
+            row.kind = hollow;
             Assert.That(() => Construct(true, NamedRow(), row),
                 Throws.ArgumentException.With.Message.Contains("Hollow").And.Message.Contains("no locale"));
         }

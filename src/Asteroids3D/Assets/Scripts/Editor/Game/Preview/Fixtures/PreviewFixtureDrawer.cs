@@ -11,7 +11,7 @@ namespace Game.Preview.Fixtures
 
         private static readonly (PreviewFixtureOwn flag, string label, string[] names)[] Fields =
         {
-            (PreviewFixtureOwn.Faction, "Faction", new[] { nameof(SectorEntry.faction) }),
+            (PreviewFixtureOwn.Faction, "Sector kind", new[] { nameof(SectorEntry.kind) }),
             (PreviewFixtureOwn.Elite, "Elite", new[] { nameof(SectorEntry.elite) }),
             (PreviewFixtureOwn.Waves, "Waves", new[] { nameof(SectorEntry.phases) }),
             (PreviewFixtureOwn.WaveCap, "Caps", new[] { nameof(SectorEntry.rivalCap), nameof(SectorEntry.minionCap) }),
@@ -21,7 +21,7 @@ namespace Game.Preview.Fixtures
             (PreviewFixtureOwn.ModStations, "Mods", new[] { nameof(SectorEntry.modStations) }),
             (PreviewFixtureOwn.Armories, "Armories", new[] { nameof(SectorEntry.armories) }),
             (PreviewFixtureOwn.Field, "Field", new[] { nameof(SectorEntry.field) }),
-            (PreviewFixtureOwn.Locale, "Locale", new[] { nameof(SectorEntry.locale), nameof(SectorEntry.random) }),
+            (PreviewFixtureOwn.Locale, "Locale", new[] { nameof(SectorEntry.locale) }),
         };
 
         private static float Line => EditorGUIUtility.singleLineHeight;

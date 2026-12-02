@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Asteroids.Fields;
 using Game.Preview.Fixtures;
+using Substrate.Sectors;
 using Substrate.Sectors.Elements.Elites;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Factions;
@@ -249,18 +250,14 @@ namespace Game.Preview.Sectors
 
         private static void DrawLocaleLine(SerializedProperty row, int sector)
         {
-            var random = row.FindPropertyRelative(nameof(SectorEntry.random));
             var labelWidth = EditorGUIUtility.labelWidth;
             EditorGUIUtility.labelWidth = LabelWidth;
             try
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (!random.boolValue)
-                        EditorGUILayout.PropertyField(row.FindPropertyRelative(nameof(SectorEntry.locale)),
-                            GUILayout.Width(LabelWidth + ObjectFieldWidth), GUILayout.ExpandWidth(false));
-                    random.boolValue = EditorGUILayout.ToggleLeft("Random", random.boolValue,
-                        GUILayout.Width(84), GUILayout.ExpandWidth(false));
+                    EditorGUILayout.PropertyField(row.FindPropertyRelative(nameof(SectorEntry.locale)),
+                        GUILayout.Width(LabelWidth + ObjectFieldWidth), GUILayout.ExpandWidth(false));
                     GUILayout.Space(8);
                     using (new EditorGUI.DisabledScope(!PreviewControlPanel.CanFlyCombat()))
                         if (GUILayout.Button("Fly this sector", GUILayout.Width(124), GUILayout.ExpandWidth(false)))
@@ -276,7 +273,8 @@ namespace Game.Preview.Sectors
         private void DrawWaves(SerializedProperty row)
         {
             Heading("Waves");
-            var faction = row.FindPropertyRelative(nameof(SectorEntry.faction)).objectReferenceValue as Faction;
+            var kind = row.FindPropertyRelative(nameof(SectorEntry.kind)).objectReferenceValue as SectorKind;
+            var faction = kind ? kind.faction : null;
             if (faction)
                 EditorGUILayout.LabelField(SectorPages.RankPilots(faction), EditorStyles.miniLabel);
             var phases = row.FindPropertyRelative(nameof(SectorEntry.phases));

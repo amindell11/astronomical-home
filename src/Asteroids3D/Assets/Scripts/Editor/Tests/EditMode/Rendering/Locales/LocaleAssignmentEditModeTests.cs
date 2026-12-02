@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Game;
 using NUnit.Framework;
+using Substrate.Sectors;
 using Substrate.Sectors.Factions;
 using Substrate.Services.Locales;
 using Substrate.Sessions;
@@ -27,18 +28,15 @@ namespace Tests.EditMode.Rendering.Locales
         {
             var run = AssetDatabase.LoadAssetAtPath<SectorRun>(runPath);
             Assert.That(run.Sectors, Is.Not.Empty, $"{runPath}: an authored run flies at least one sector.");
-            for (var i = 0; i < run.Sectors.Count; i++)
-                if (!run.Sectors[i].random)
-                    AssertLocalePrefab(run.Sectors[i].locale, $"{runPath} row {i}");
-            if (!run.Sectors.Any(row => row.random)) return;
-            var seen = new HashSet<Faction>();
+            var seen = new HashSet<SectorKind>();
             for (var i = 0; i < run.Sectors.Count; i++)
             {
-                var faction = run.Sectors[i].faction;
-                if (!faction || !seen.Add(faction)) continue;
-                Assert.That(faction.locales, Is.Not.Empty, $"{faction.name} lists no locale a Random row can draw.");
-                for (var locale = 0; locale < faction.locales.Length; locale++)
-                    AssertLocalePrefab(faction.locales[locale], $"{faction.name} locale {locale}");
+                var row = run.Sectors[i];
+                if (row.locale) AssertLocalePrefab(row.locale, $"{runPath} row {i}");
+                if (!row.kind || !seen.Add(row.kind)) continue;
+                Assert.That(row.kind.locales, Is.Not.Empty, $"{row.kind.name} lists no locales.");
+                for (var locale = 0; locale < row.kind.locales.Length; locale++)
+                    AssertLocalePrefab(row.kind.locales[locale], $"{row.kind.name} locale {locale}");
             }
         }
 
