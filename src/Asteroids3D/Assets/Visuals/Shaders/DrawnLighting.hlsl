@@ -4,13 +4,13 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "DrawnScreenSize.hlsl"
 
-// Scene globals. An unset strength leaves the material shadow unchanged.
+// Linear-space scene globals. An unset strength leaves the material shadow unchanged.
 half4 _DrawnLocaleShadowTint;
 half _DrawnLocaleShadowStrength;
 
 half3 DrawnShadowTint(half3 materialShadow)
 {
-    return materialShadow * lerp(1, _DrawnLocaleShadowTint.rgb, saturate(_DrawnLocaleShadowStrength));
+    return lerp(materialShadow, _DrawnLocaleShadowTint.rgb, saturate(_DrawnLocaleShadowStrength));
 }
 
 Light DrawnMainLight(float3 positionWS)

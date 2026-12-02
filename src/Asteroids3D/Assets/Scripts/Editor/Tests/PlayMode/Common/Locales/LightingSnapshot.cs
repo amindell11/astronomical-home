@@ -6,7 +6,8 @@ namespace Tests.PlayMode.Common.Locales
 {
     /// <summary>
     /// The test scene's lighting before a fixture shows a locale. Showing one writes the scene's
-    /// <see cref="RenderSettings"/>, so a fixture whose host never tears down restores them for the next fixture.
+    /// <see cref="RenderSettings"/> and drawn shadow globals, so a fixture whose host never tears down restores them
+    /// for the next fixture.
     /// </summary>
     public readonly struct LightingSnapshot
     {

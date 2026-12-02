@@ -639,6 +639,8 @@ MonoBehaviour:
     reflection: {fileID: 8900000, guid: e73fbf2f0d52bc9468ccd252b2f5e49c, type: 2}
     reflectionIntensity: 0.35
     sun: {fileID: 6510731844686493455}
+    shadowTint: {r: 0.33, g: 0.7, b: 0.49, a: 1}
+    shadowStrength: 0.35
 --- !u!1 &7633332764173184351
 GameObject:
   m_ObjectHideFlags: 0
