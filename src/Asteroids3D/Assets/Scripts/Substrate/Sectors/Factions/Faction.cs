@@ -20,6 +20,7 @@ namespace Substrate.Sectors.Factions
     /// One faction's facts, and the one place sector content reads them from. Each rank (minion, rival,
     /// elite) flies its own chassis in its own hull paint; the elite's strength lives with the elite
     /// profile, which stays with the sector. A sector names its faction through <see cref="SectorFaction"/>.
+    /// A Random row draws its sky from <see cref="locales"/> after the run deals this faction into a slot.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1320
     /// </summary>
     [CreateAssetMenu(fileName = "Faction", menuName = "Sector/Faction")]
@@ -74,6 +75,13 @@ namespace Substrate.Sectors.Factions
         [Header("Asteroids")]
         [Tooltip("The rocks this faction's sectors spawn, and the rocks they break into: their meshes, prefab, size, speed and spin ranges. Unset → the field's own stock rocks.")]
         public AsteroidSpawnSettings rocks;
+
+        [Header("Locales")]
+        [Tooltip("Skies a Random sector of this faction can show once the run has dealt this faction into a slot. " +
+                 "The run picks one per slot and will not repeat a sky in that run. Empty, or fewer skies than the " +
+                 "Random rows this faction can land on, fails a presented run at load and names this faction. " +
+                 "Two is the usual count, so both skies show up across runs.")]
+        public LocaleSky[] locales = Array.Empty<LocaleSky>();
 
         public Ship EliteShip
         {

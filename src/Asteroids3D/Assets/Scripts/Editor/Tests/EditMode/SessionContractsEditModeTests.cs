@@ -1,5 +1,6 @@
 using Game;
 using Substrate.Sectors;
+using Substrate.Sectors.Factions;
 using Substrate.Services.Locales;
 using Substrate.Services.Objectives;
 using Substrate.Services.Units;
@@ -17,26 +18,27 @@ namespace Tests.EditMode
         private const string RunPath = "Assets/Settings/Game/SurvivalTrialRun.asset";
         private const string ArenaPath = "Assets/Prefabs/Sectors/ArenaSector.prefab";
         private const string LocalePath = "Assets/Prefabs/Locales/IllustratedBlue.prefab";
-        private const string OtherLocalePath = "Assets/Prefabs/Locales/CoralSunset.prefab";
 
         private GameObject owner;
         private SectorRun run;
+        private Faction faction;
 
         [TearDown]
         public void TearDown()
         {
             if (owner) Object.DestroyImmediate(owner);
             if (run) Object.DestroyImmediate(run);
+            if (faction) Object.DestroyImmediate(faction);
         }
 
         private void Construct(SectorEntry second, bool presentation) =>
-            Construct(presentation, System.Array.Empty<LocaleSky>(), NamedRow(), second);
+            Construct(presentation, NamedRow(), second);
 
         // A throw at construction precedes the session scene, so edit mode can host it.
-        private void Construct(bool presentation, LocaleSky[] pool, params SectorEntry[] rows)
+        private void Construct(bool presentation, params SectorEntry[] rows)
         {
             owner = new GameObject("Session owner");
-            run = SectorRun.Create(pool, rows);
+            run = SectorRun.Create(rows);
             _ = new Session(new SessionProfile { run = run, presentation = presentation }, owner,
                 owner.AddComponent<UnitService>(), owner.AddComponent<ObjectiveService>());
         }
@@ -114,19 +116,15 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void Session_RefusesAPresentedLocalePoolWithAnEmptyEntry()
+        public void Session_RefusesAPresentedRunWhoseRandomRowFactionListsNoLocale()
         {
-            var pool = new[] { Locale(OtherLocalePath), null };
-            Assert.That(() => Construct(true, pool, NamedRow(), RandomRow()),
-                Throws.ArgumentException.With.Message.Contains("an empty entry in its locale pool"));
-        }
-
-        [Test]
-        public void Session_RefusesAPoolThatCannotGiveEachRandomRowItsOwnLocale_LeavingOutNamedRowLocales()
-        {
-            var pool = new[] { Locale(LocalePath), Locale(OtherLocalePath) };
-            Assert.That(() => Construct(true, pool, NamedRow(), RandomRow(), RandomRow()),
-                Throws.ArgumentException.With.Message.Contains("its 2 Random rows").And.Message.Contains("has 1 left"));
+            faction = Object.Instantiate(TrialRow().faction);
+            faction.name = "Hollow";
+            faction.locales = System.Array.Empty<LocaleSky>();
+            var row = RandomRow();
+            row.faction = faction;
+            Assert.That(() => Construct(true, NamedRow(), row),
+                Throws.ArgumentException.With.Message.Contains("Hollow").And.Message.Contains("no locale"));
         }
 
         [Test]

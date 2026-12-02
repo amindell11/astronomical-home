@@ -61,6 +61,7 @@ namespace Tests.PlayMode.Bootstrap
 
         private readonly PlayModeInputTestFixture input = new();
         private GameObject hostGo;
+        private Faction drawnFaction;
         private GameHost host;
         private GameObject[] templates;
         private string dir;
@@ -82,6 +83,7 @@ namespace Tests.PlayMode.Bootstrap
             DestroyTestObject(hostGo);
             if (templates != null)
                 foreach (var template in templates) DestroyTestObject(template);
+            if (drawnFaction) UnityEngine.Object.Destroy(drawnFaction);
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
             bootLighting.Restore();
             base.TearDown();
@@ -420,13 +422,13 @@ namespace Tests.PlayMode.Bootstrap
 
         [UnityTest]
         [Category("RequiresGraphics")]
-        public IEnumerator RandomRows_ShowDistinctPoolLocales_TheJumpBlendsToTheNext_AndTheRecordNotesBoth()
+        public IEnumerator RandomRows_ShowDistinctFactionLocales_TheJumpBlendsToTheNext_AndTheRecordNotesBoth()
         {
             var pool = new[] { LocalePath, "Assets/Prefabs/Locales/CopperTurquoise.prefab" }
                 .Select(path => AssetDatabase.LoadAssetAtPath<LocaleSky>(path)).ToArray();
-            yield return BootToTheFirstSector(_ => { }, presentation: true, jumpTravel: true, localePool: pool);
+            yield return BootToTheFirstSector(_ => { }, presentation: true, jumpTravel: true, drawnLocales: pool);
             var first = LocaleInstances.Shown();
-            Assert.That(pool.Select(locale => locale.name), Has.Member(first), "the first sector draws from the pool");
+            Assert.That(pool.Select(locale => locale.name), Has.Member(first), "the first sector draws from its faction");
             var second = pool.Single(locale => locale.name != first).name;
 
             host.ActiveSector.GetComponent<ExtractOnCueModule>().Extract();
@@ -622,8 +624,8 @@ namespace Tests.PlayMode.Bootstrap
         }
 
         private IEnumerator BootToTheFirstSector(Action<PlayerRig> onBuilt, bool presentation = false,
-            bool productionJump = false, bool jumpTravel = false, ItemSubset hangarOffer = null,
-            LocaleSky idleLocale = null, LocaleSky[] localePool = null, bool playtest = false)
+            bool productionJump = false, bool jumpTravel = false,             ItemSubset hangarOffer = null,
+            LocaleSky idleLocale = null, LocaleSky[] drawnLocales = null, bool playtest = false)
         {
             var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath);
             hostGo = new GameObject("TestHost");
@@ -640,15 +642,22 @@ namespace Tests.PlayMode.Bootstrap
                 ComponentUtility.CopyComponent(prefabAudio);
                 ComponentUtility.PasteComponentAsNew(hostGo);
             }
+            if (drawnLocales != null)
+            {
+                drawnFaction = ScriptableObject.CreateInstance<Faction>();
+                drawnFaction.name = "Draw";
+                drawnFaction.locales = drawnLocales;
+            }
             host.sessionProfile = new SessionProfile
             {
-                run = SectorRun.Create(localePool ?? Array.Empty<LocaleSky>(), productionJump
+                run = SectorRun.Create(productionJump
                     ? new[] { 0, 1 }.Select(row => TestAssets.TrialRow(row).WithLocale(locale)).ToArray()
                     : Array.ConvertAll(templates, t => new SectorEntry
                     {
                         prefab = t.GetComponent<Sector>(),
-                        locale = localePool == null ? locale : null,
-                        random = localePool != null
+                        locale = drawnLocales == null ? locale : null,
+                        random = drawnLocales != null,
+                        faction = drawnFaction
                     })),
                 idleLocale = idleLocale,
                 presentation = presentation

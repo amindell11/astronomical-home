@@ -14,58 +14,124 @@ namespace Tests.EditMode.Sectors
     public class SectorRunDrawEditModeTests
     {
         private const int Seeds = 200;
-        private static readonly string[] PoolNames =
-            { "IllustratedBlue", "CopperTurquoise", "CoralSunset", "CyanAurora", "VerdantGiant", "BlueCrescent" };
 
-        private LocaleSky[] pool;
+        private readonly List<Object> created = new();
+        private LocaleSky coral;
+        private LocaleSky copper;
+        private LocaleSky verdant;
+        private LocaleSky cyan;
+        private LocaleSky illustrated;
+        private LocaleSky crescent;
         private SectorRun run;
 
         [SetUp]
-        public void SetUp() =>
-            pool = PoolNames
-                .Select(name => AssetDatabase.LoadAssetAtPath<LocaleSky>($"Assets/Prefabs/Locales/{name}.prefab"))
-                .ToArray();
+        public void SetUp()
+        {
+            coral = Load("CoralSunset");
+            copper = Load("CopperTurquoise");
+            verdant = Load("VerdantGiant");
+            cyan = Load("CyanAurora");
+            illustrated = Load("IllustratedBlue");
+            crescent = Load("BlueCrescent");
+        }
 
         [TearDown]
         public void TearDown()
         {
             if (run) Object.DestroyImmediate(run);
+            foreach (var obj in created)
+                if (obj) Object.DestroyImmediate(obj);
+            created.Clear();
         }
 
-        private static SectorEntry NamedRow(LocaleSky locale) => new() { locale = locale };
-        private static SectorEntry RandomRow() => new() { random = true };
+        private static LocaleSky Load(string name) =>
+            AssetDatabase.LoadAssetAtPath<LocaleSky>($"Assets/Prefabs/Locales/{name}.prefab");
+
+        private Faction Faction(string name, params LocaleSky[] locales)
+        {
+            var faction = ScriptableObject.CreateInstance<Faction>();
+            created.Add(faction);
+            faction.name = name;
+            faction.id = name;
+            faction.locales = locales;
+            return faction;
+        }
+
+        private static SectorEntry RandomRow(Faction faction) => new() { random = true, faction = faction };
+
+        private static SectorEntry NamedRow(LocaleSky locale, Faction faction = null) =>
+            new() { locale = locale, faction = faction };
 
         [Test]
-        public void NamedRows_KeepTheirLocale_AndRandomRowsDrawPoolLocalesNoOtherRowShows()
+        public void AuthoredFactions_ListTheirLocalePair()
         {
-            run = SectorRun.Create(pool, RandomRow(), NamedRow(pool[0]), RandomRow(), RandomRow(), NamedRow(pool[0]));
+            AssertPair("Shoal", "CoralSunset", "CopperTurquoise");
+            AssertPair("Veil", "VerdantGiant", "CyanAurora");
+            AssertPair("Bastion", "IllustratedBlue", "BlueCrescent");
+        }
+
+        [Test]
+        public void DealtFaction_DrawsOneOfItsOwnLocales_AndTheRunRepeatsNone()
+        {
+            var shoal = Faction("shoal", coral, copper);
+            var veil = Faction("veil", verdant, cyan);
+            var bastion = Faction("bastion", illustrated, crescent);
+            run = SectorRun.Create(RandomRow(shoal), RandomRow(veil), RandomRow(bastion));
+            var seen = new Dictionary<Faction, HashSet<LocaleSky>>
+            {
+                [shoal] = new(), [veil] = new(), [bastion] = new()
+            };
             for (var seed = 0; seed < Seeds; seed++)
             {
-                var drawn = run.DrawLocales(new System.Random(seed));
-                Assert.That(drawn, Has.Length.EqualTo(5));
-                Assert.That(drawn[1], Is.SameAs(pool[0]), "a named row keeps its locale");
-                Assert.That(drawn[4], Is.SameAs(pool[0]), "named rows may share a locale");
-                var randoms = new[] { drawn[0], drawn[2], drawn[3] };
-                Assert.That(randoms, Is.SubsetOf(pool.Skip(1)),
-                    "Random rows draw from the pool, leaving out named locales");
-                Assert.That(randoms, Is.Unique, "no Random row repeats another's locale");
+                var dealt = run.Deal(new System.Random(seed));
+                Assert.That(dealt.Select(row => row.locale), Is.Unique, "no sky repeats within a run");
+                foreach (var row in dealt)
+                {
+                    Assert.That(row.faction.locales, Does.Contain(row.locale),
+                        $"{row.faction.id} drew a sky from outside its own pair");
+                    seen[row.faction].Add(row.locale);
+                }
+            }
+
+            Assert.That(seen[shoal], Is.EquivalentTo(new[] { coral, copper }));
+            Assert.That(seen[veil], Is.EquivalentTo(new[] { verdant, cyan }));
+            Assert.That(seen[bastion], Is.EquivalentTo(new[] { illustrated, crescent }));
+        }
+
+        [Test]
+        public void TheSameSeed_DealsTheSameFactionsAndLocales()
+        {
+            var shoal = Faction("shoal", coral, copper);
+            var veil = Faction("veil", verdant, cyan);
+            run = SectorRun.Create(RandomRow(shoal), RandomRow(veil), RandomRow(shoal));
+            var first = run.Deal(new System.Random(42));
+            var second = run.Deal(new System.Random(42));
+            Assert.That(second.Select(row => row.faction), Is.EqualTo(first.Select(row => row.faction)));
+            Assert.That(second.Select(row => row.locale), Is.EqualTo(first.Select(row => row.locale)));
+        }
+
+        [Test]
+        public void ANamedLocale_Stays_AndIsLeftOutOfThatFactionsDraw()
+        {
+            var shoal = Faction("shoal", coral, copper);
+            run = SectorRun.Create(RandomRow(shoal), NamedRow(coral, shoal));
+            for (var seed = 0; seed < Seeds; seed++)
+            {
+                var dealt = run.Deal(new System.Random(seed));
+                Assert.That(dealt[0].faction, Is.SameAs(shoal));
+                Assert.That(dealt[0].locale, Is.SameAs(copper), "the named sky is already used");
+                Assert.That(dealt[1].locale, Is.SameAs(coral));
             }
         }
 
         [Test]
-        public void RandomRows_DrawEveryPoolLocaleAcrossRuns()
+        public void ADuplicatedLocale_IsDrawnOnce()
         {
-            run = SectorRun.Create(pool, RandomRow(), RandomRow(), RandomRow());
-            var seen = Enumerable.Range(0, Seeds).SelectMany(seed => run.DrawLocales(new System.Random(seed))).Distinct();
-            Assert.That(seen, Is.EquivalentTo(pool));
-        }
-
-        [Test]
-        public void ADuplicatedPoolEntry_IsDrawnOnce()
-        {
-            run = SectorRun.Create(new[] { pool[1], pool[1], pool[2] }, RandomRow(), RandomRow());
+            var faction = Faction("twin", copper, copper, coral);
+            run = SectorRun.Create(RandomRow(faction), RandomRow(faction));
             for (var seed = 0; seed < Seeds; seed++)
-                Assert.That(run.DrawLocales(new System.Random(seed)), Is.EquivalentTo(new[] { pool[1], pool[2] }));
+                Assert.That(run.Deal(new System.Random(seed)).Select(row => row.locale),
+                    Is.EquivalentTo(new[] { copper, coral }));
         }
 
         [Test]
@@ -78,22 +144,54 @@ namespace Tests.EditMode.Sectors
             var orders = new HashSet<string>();
             for (var seed = 0; seed < Seeds; seed++)
             {
-                var dealt = run.DealFactions(new System.Random(seed));
-                Assert.That(dealt, Is.EquivalentTo(factions));
-                orders.Add(string.Join(",", dealt.Select(faction => faction.id)));
+                var dealt = run.Deal(new System.Random(seed));
+                Assert.That(dealt.Select(row => row.faction), Is.EquivalentTo(factions));
+                orders.Add(string.Join(",", dealt.Select(row => row.faction.id)));
             }
             Assert.That(orders, Has.Count.EqualTo(6), "every order of three factions turns up");
         }
 
         [Test]
-        public void TheDraw_NeverAdvancesUnityRandom()
+        public void FirstFaction_LandsInTheFirstSlot_WithASkyFromItsOwnList()
         {
-            run = SectorRun.Create(pool, RandomRow(), RandomRow(), RandomRow());
+            var shoal = Faction("shoal", coral);
+            var veil = Faction("veil", verdant);
+            var bastion = Faction("bastion", crescent);
+            run = SectorRun.Create(RandomRow(shoal), RandomRow(veil), RandomRow(bastion));
+            for (var seed = 0; seed < Seeds; seed++)
+            {
+                var dealt = run.Deal(new System.Random(seed), "veil");
+                Assert.That(dealt[0].faction, Is.SameAs(veil));
+                Assert.That(dealt[0].locale, Is.SameAs(verdant));
+                Assert.That(dealt.Select(row => row.locale), Is.Unique);
+                foreach (var row in dealt)
+                    Assert.That(row.locale, Is.SameAs(row.faction.locales[0]));
+            }
+        }
+
+        [Test]
+        public void AnEmptyLocaleList_ThrowsAndNamesTheFaction()
+        {
+            run = SectorRun.Create(RandomRow(Faction("Hollow")));
+            var ex = Assert.Throws<System.InvalidOperationException>(() => run.Deal(new System.Random(0)));
+            Assert.That(ex.Message, Does.Contain("Hollow").And.Contain("no locale"));
+        }
+
+        [Test]
+        public void TheDeal_NeverAdvancesUnityRandom()
+        {
+            run = SectorRun.Create(RandomRow(Faction("shoal", coral, copper)), RandomRow(Faction("veil", verdant)));
             UnityEngine.Random.InitState(1234);
             var before = UnityEngine.Random.state;
-            run.DrawLocales(new System.Random(7));
+            run.Deal(new System.Random(7));
             Assert.That(UnityEngine.Random.state, Is.EqualTo(before),
-                "the sim reads UnityEngine.Random; the draw must not");
+                "the sim reads UnityEngine.Random; the deal must not");
+        }
+
+        private static void AssertPair(string faction, params string[] locales)
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<Faction>($"Assets/Settings/Factions/{faction}.asset");
+            Assert.That(asset.locales.Select(locale => locale.name), Is.EqualTo(locales), faction);
         }
     }
 }

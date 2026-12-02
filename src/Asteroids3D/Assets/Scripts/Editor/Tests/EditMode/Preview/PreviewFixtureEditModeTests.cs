@@ -307,7 +307,7 @@ namespace Tests.EditMode.Preview
         }
 
         [Test]
-        public void OneRowFixtureRun_CarriesTheGameRunsLocalePool()
+        public void OneRowFixtureRun_IsANewRunOfTheResolvedFixture()
         {
             var game = AssetDatabase.LoadAssetAtPath<GameHost>(PreviewHostBootstrap.GameHostPath);
             var root = Track(new GameObject("One row fixture run"));
@@ -324,8 +324,6 @@ namespace Tests.EditMode.Preview
             var flown = Track(host.OneRowFixtureRun(fixture));
 
             Assert.That(flown, Is.Not.SameAs(game.sessionProfile.run));
-            Assert.That(flown.LocalePool, Is.EqualTo(game.sessionProfile.run.LocalePool));
-            Assert.That(flown.LocalePool, Is.Not.SameAs(game.sessionProfile.run.LocalePool));
             Assert.That(flown.Sectors.Count, Is.EqualTo(1));
             Assert.That(flown.Sectors[0].prefab, Is.SameAs(layout));
         }

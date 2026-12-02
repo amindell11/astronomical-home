@@ -16,13 +16,11 @@ namespace Substrate.Sessions
         private static readonly string[] Unfolded = { nameof(SectorEntry.phases) };
 
         private ReorderableList table;
-        private SerializedProperty localePool;
 
         private static float Line => EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
 
         private void OnEnable()
         {
-            localePool = serializedObject.FindProperty("localePool");
             table = new ReorderableList(serializedObject, serializedObject.FindProperty("sectors"), true, true, true, true)
             {
                 headerHeight = 2f * Line + 2f,
@@ -55,7 +53,6 @@ namespace Substrate.Sessions
                 SectorsWindow.Open();
             serializedObject.Update();
             table.DoLayoutList();
-            EditorGUILayout.PropertyField(localePool, true);
             serializedObject.ApplyModifiedProperties();
         }
 

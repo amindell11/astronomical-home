@@ -721,15 +721,16 @@ Format: **term** — definition. *(authority)*
   edits a prefab; tests and the headless lane build theirs with
   `SectorRun.Create`, from the shipped run's rows when they fly the trial
   layout. A preview fixture names one of these rows. See *fixture link*.
-  Random rows draw from the run's locale pool at each run's start, never
-  repeating within the run and leaving out the locales named rows use. The
-  draw takes a `System.Random` because the sim reads `UnityEngine.Random`, and
-  a headless run draws nothing.
-  The host hands each drawn locale to the load and the jump backdrop that show
-  it; the session keeps no draw. A session refuses, at construction, a row
-  missing a value its layout reads, and a presentation session also refuses a
-  named row with no locale and a pool that can't serve its Random rows.
-  *(`SectorRun.DrawLocales`, `ISectorRowReader`, `SessionProfile.run`,
+  Random rows draw a sky from the faction dealt into that slot, from that
+  faction's locales, never repeating a sky within the run and leaving out
+  locales that named rows use. The deal shuffles factions before it draws, and it
+  takes a `System.Random` because the sim reads `UnityEngine.Random`. A
+  headless run deals nothing. The host hands each dealt row to the load and
+  the jump backdrop that show it; the session keeps no deal. A session
+  refuses, at construction, a row missing a value its layout reads, and a
+  presentation session also refuses a named row with no locale and a faction
+  that lists no locale a Random row can draw.
+  *(`SectorRun.Deal`, `ISectorRowReader`, `SessionProfile.run`,
   `Settings/Game/SurvivalTrialRun.asset`, `Settings/Game/Preview/PreviewFixtures.asset`)*
 - **Sectors window** — one page per game-run sector and per preview fixture.
   The window moves no data. "used by" is found from asset references.

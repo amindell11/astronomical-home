@@ -70,3 +70,6 @@ MonoBehaviour:
   fixedJumpGate: {fileID: 5126268243605585042, guid: c86abd06da9e66441a70ae5b93832b1a,
     type: 3}
   scenery: {fileID: 11400000, guid: 17f7453a28cd9e74a8dca4fcfaf938bc, type: 2}
+  locales:
+  - {fileID: 3833049007285589542, guid: dd295c666e4830b4787548eadd27d24c, type: 3}
+  - {fileID: 1719099133570245750, guid: 299ed7319f205e940ad8b61b4d851b30, type: 3}

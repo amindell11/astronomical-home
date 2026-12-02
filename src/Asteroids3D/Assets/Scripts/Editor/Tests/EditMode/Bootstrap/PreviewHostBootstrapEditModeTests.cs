@@ -58,9 +58,10 @@ namespace Tests.EditMode.Bootstrap
                 .Append(host.bossSector).Append(host.sector1EliteSector).Append(host.sector2EliteSector)
                 .Append(host.crowdedFightSector).ToArray();
             Assert.That(flown, Is.EquivalentTo(fixtures), "each host field is that layout's fixture entry");
+            var illustrated = AssetDatabase.LoadAssetAtPath<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab");
             Assert.That(fixtures.Where(fixture => fixture.layout.name != "CrowdedJumpArrival")
                     .Select(fixture => fixture.Resolve(run).locale),
-                Is.All.SameAs(run.LocalePool[0]), "every fixture but the jump's arrival shows the run pool's first locale");
+                Is.All.SameAs(illustrated), "every fixture but the jump's arrival shows IllustratedBlue");
             Assert.That(host.bossSector.Resolve(run).elite.name, Is.EqualTo("BastionBoss"),
                 "the boss fixture ends at sector 3's elite");
         }
@@ -96,7 +97,6 @@ namespace Tests.EditMode.Bootstrap
             Assert.That(combat.Sectors.Select(Values),
                 Is.EqualTo(sector == PreviewHost.WholeRun ? values : new[] { values[sector] }),
                 "each flown row carries its faction, elite, phases, patrols and field");
-            Assert.That(combat.LocalePool, Is.EqualTo(run.LocalePool));
             Assert.That(run.Sectors.Select(row => (row.prefab, row.locale, row.random)), Is.EqualTo(shipped), "a pick never writes to the run asset");
             Object.DestroyImmediate(combat);
         }

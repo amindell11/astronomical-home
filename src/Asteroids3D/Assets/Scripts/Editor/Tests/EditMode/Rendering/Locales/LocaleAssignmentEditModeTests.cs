@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using System.Linq;
 using Game;
 using NUnit.Framework;
+using Substrate.Sectors.Factions;
 using Substrate.Services.Locales;
 using Substrate.Sessions;
 using UnityEditor;
@@ -10,8 +12,8 @@ namespace Tests.EditMode.Rendering.Locales
 {
     /// <summary>
     /// The boot scene carries no sky, so every look the player sees comes from a locale prefab: each
-    /// row of an authored sector run names one or draws one from its pool of them, and the host names the
-    /// idle locale shown between sectors.
+    /// named row of an authored sector run names one, each faction a Random row can be dealt lists its own,
+    /// and the host names the idle locale shown between sectors.
     /// Runs built at runtime (headless and RL sessions, which never show locales) are exempt.
     /// </summary>
     [Category("Sectors")]
@@ -21,15 +23,23 @@ namespace Tests.EditMode.Rendering.Locales
             .Select(AssetDatabase.GUIDToAssetPath).ToArray();
 
         [TestCaseSource(nameof(SectorRunPaths))]
-        public void AuthoredSectorRun_NamesALocalePrefabOnEveryNamedRowAndPoolEntry(string runPath)
+        public void AuthoredSectorRun_NamesALocalePrefabOnEveryNamedRowAndFactionList(string runPath)
         {
             var run = AssetDatabase.LoadAssetAtPath<SectorRun>(runPath);
             Assert.That(run.Sectors, Is.Not.Empty, $"{runPath}: an authored run flies at least one sector.");
             for (var i = 0; i < run.Sectors.Count; i++)
                 if (!run.Sectors[i].random)
                     AssertLocalePrefab(run.Sectors[i].locale, $"{runPath} row {i}");
-            for (var i = 0; i < run.LocalePool.Count; i++)
-                AssertLocalePrefab(run.LocalePool[i], $"{runPath} pool entry {i}");
+            if (!run.Sectors.Any(row => row.random)) return;
+            var seen = new HashSet<Faction>();
+            for (var i = 0; i < run.Sectors.Count; i++)
+            {
+                var faction = run.Sectors[i].faction;
+                if (!faction || !seen.Add(faction)) continue;
+                Assert.That(faction.locales, Is.Not.Empty, $"{faction.name} lists no locale a Random row can draw.");
+                for (var locale = 0; locale < faction.locales.Length; locale++)
+                    AssertLocalePrefab(faction.locales[locale], $"{faction.name} locale {locale}");
+            }
         }
 
         [Test]

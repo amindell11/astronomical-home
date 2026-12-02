@@ -52,6 +52,7 @@ namespace Tests.PlayMode.Preview
     public sealed class PreviewPlayModeTests : PlayModeWorldFixture
     {
         private PreviewHost host;
+        private Faction standIn;
         private GameObject template;
         private PlayModeInputTestFixture input;
         private Keyboard keyboard;
@@ -77,6 +78,7 @@ namespace Tests.PlayMode.Preview
                 Object.Destroy(host.gameObject);
             }
             if (template) Object.Destroy(template);
+            if (standIn) Object.Destroy(standIn);
             if (canopy) Object.Destroy(canopy);
             yield return null;
             input.TearDown();
@@ -497,7 +499,6 @@ namespace Tests.PlayMode.Preview
             var game = host.Playtest;
             yield return LaunchFromHangar(game);
             Assert.That(game.sessionProfile.run.Sectors.Select(Shape), Is.EqualTo(new[] { Shape(row) }));
-            Assert.That(game.sessionProfile.run.LocalePool, Is.EqualTo(host.gameHostPrefab.sessionProfile.run.LocalePool));
             Assert.That(game.ActiveSector.name, Does.StartWith(fixture.Name));
             var spine = game.ActiveSector.Module<PhaseSpineModule>();
             var objectives = game.GetComponent<ObjectiveService>();
@@ -544,7 +545,6 @@ namespace Tests.PlayMode.Preview
             var gameRun = host.gameHostPrefab.sessionProfile.run;
             Assert.That(fight.sessionProfile.run.Sectors.Select(Shape),
                 Is.EqualTo(new[] { Shape(host.crowdedFightSector.Resolve(gameRun)) }));
-            Assert.That(fight.sessionProfile.run.LocalePool, Is.EqualTo(gameRun.LocalePool));
             Assert.That(fight.ActiveSector.name, Does.StartWith("CrowdedFightSector"));
             var ships = fight.GetComponent<UnitService>().ActiveRegistry.ActiveShips;
             yield return AsyncAssert.WaitUntil(
@@ -679,11 +679,13 @@ namespace Tests.PlayMode.Preview
             sectorObject.transform.SetParent(template.transform, false);
             var sector = sectorObject.AddComponent<Sector>();
             sector.SetManifest(null, null, System.Array.Empty<SectorModule>());
-            // A Random row over a one-locale pool: the playtest draws it and the Replays stand it in.
-            var pool = new[] { TestAssets.Load<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab") };
+            // A Random row whose faction lists one sky: the playtest draws it and the Replays stand it in.
+            var illustrated = TestAssets.Load<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab");
+            standIn = ScriptableObject.CreateInstance<Faction>();
+            standIn.locales = new[] { illustrated };
             var profile = new SessionProfile
             {
-                run = SectorRun.Create(pool, new SectorEntry { prefab = sector, random = true })
+                run = SectorRun.Create(new SectorEntry { prefab = sector, random = true, faction = standIn })
             };
             var game = new GameObject("Playtest game host");
             game.transform.SetParent(template.transform, false);

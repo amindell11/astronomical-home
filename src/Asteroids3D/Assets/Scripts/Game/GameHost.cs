@@ -191,8 +191,7 @@ namespace Game
         private int clearedSectors;
         private RunCourse course;
         private string runLoadoutHash;
-        private LocaleSky[] runLocales;
-        private Faction[] runFactions;
+        private SectorEntry[] dealtRun;
         private bool shutdownComplete;
         private int activeSectorIndex;
         private string activeSectorFaction = string.Empty;
@@ -373,11 +372,10 @@ namespace Game
                 var index = 0;
                 var transferred = false;
                 var draw = new System.Random();
-                runLocales = presentation ? sessionProfile.run.DrawLocales(draw) : null;
-                runFactions = presentation ? sessionProfile.run.DealFactions(draw) : null;
-                if (runFactions != null)
-                    SectorRun.PutFirst(runFactions, LaunchArgs.FirstFaction(System.Environment.GetCommandLineArgs()));
-                if (voice) voice.Initialize(moments, runFactions);
+                dealtRun = presentation
+                    ? sessionProfile.run.Deal(draw, LaunchArgs.FirstFaction(System.Environment.GetCommandLineArgs()))
+                    : null;
+                if (voice) voice.Initialize(moments, dealtRun == null ? null : FactionsOf(dealtRun));
                 while (true)
                 {
                     if (!transferred)
@@ -387,7 +385,7 @@ namespace Game
                         activeSectorIndex = index;
                         if (rigInstance) rigInstance.BeginSector(index + 1);
                         yield return session.LoadSector(index, rigInstance ? rigInstance.Player : null, OnSectorComplete,
-                            runLocales?[index], runFactions?[index]);
+                            dealtRun?[index]);
                     }
                     transferred = false;
                     if (shutdownRequested) yield break;
@@ -512,8 +510,7 @@ namespace Game
                     }
                     if (jump)
                     {
-                        yield return RunJump(ExtractionContext(index, sectorStartTime), index + 1, runLocales[index + 1],
-                            runFactions[index + 1], hull);
+                        yield return RunJump(ExtractionContext(index, sectorStartTime), index + 1, dealtRun[index + 1], hull);
                         transferred = true;
                     }
                     else
@@ -534,7 +531,7 @@ namespace Game
                     if (!playerDied) EndRun();
                     runOpen = false;
                     var board = AppendRunRecord(runLoadoutHash, index,
-                        quitRun || !playerDied ? (DamageInfo?)null : lastKillingBlow, runLocales, quitRun,
+                        quitRun || !playerDied ? (DamageInfo?)null : lastKillingBlow, LocalesOf(dealtRun), quitRun,
                         out var record);
                     if (!quitRun)
                     {
@@ -577,8 +574,7 @@ namespace Game
                 jumpFeature, result.DepartureHeading.Value);
         }
 
-        private IEnumerator RunJump(RecapOutcomeContext context, int destination, LocaleSky destinationLocale,
-            Faction destinationFaction, float hull)
+        private IEnumerator RunJump(RecapOutcomeContext context, int destination, SectorEntry destinationRow, float hull)
         {
             LocaleBackdropPair backdrop = null;
             var arrived = false;
@@ -586,7 +582,7 @@ namespace Game
             IDisposable stop = null;
             try
             {
-                backdrop = session.PrepareTravelBackdrop(destinationLocale, transform);
+                backdrop = session.PrepareTravelBackdrop(destinationRow.locale, transform);
                 if (!shutdownRequested)
                 {
                     jump.BindBackdrop(ui, backdrop);
@@ -618,7 +614,7 @@ namespace Game
                     rigInstance.BeginSector(destination + 1);
                     rigInstance.EnterSector(null);
                     yield return session.TransferSector(destination, rigInstance.Player, OnSectorComplete,
-                        destinationLocale, destinationFaction);
+                        destinationRow);
                     var spine = session.ActiveSector.Module<PhaseSpineModule>();
                     rigInstance.EnterSector(spine);
                     rigInstance.Player.Damage.Health.SetFraction(hull);
@@ -1000,7 +996,7 @@ namespace Game
             var endedIn = course.Sectors.Count > 0
                 ? course.Sectors[course.Sectors.Count - 1].sector - 1
                 : activeSectorIndex;
-            AppendRunRecord(runLoadoutHash, endedIn, null, runLocales, true, out _);
+            AppendRunRecord(runLoadoutHash, endedIn, null, LocalesOf(dealtRun), true, out _);
         }
 
         private void OpenSector(int index)
@@ -1022,6 +1018,12 @@ namespace Game
         }
 
         // An unreadable build identity leaves the run unrecorded, like a failed write.
+        private static Faction[] FactionsOf(SectorEntry[] dealt) =>
+            Array.ConvertAll(dealt, row => row.faction);
+
+        private static LocaleSky[] LocalesOf(SectorEntry[] dealt) =>
+            dealt == null ? null : Array.ConvertAll(dealt, row => row.locale);
+
         private Scoreboard AppendRunRecord(string playerLoadoutStatHash, int endedIn, DamageInfo? killingBlow,
             LocaleSky[] locales, bool abandoned, out RunRecord? appended)
         {

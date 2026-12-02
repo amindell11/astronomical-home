@@ -70,3 +70,6 @@ MonoBehaviour:
     mod: {fileID: 5442110553210621147, guid: 3baa9c1b5bcc458458690bf9dd7086cb, type: 3}
     armory: {fileID: 3003334734685471968, guid: 484543bf79f04064083d213f16103570,
       type: 3}
+  locales:
+  - {fileID: 836507228316825353, guid: efda15947979b3345b239b9741b2c488, type: 3}
+  - {fileID: 5133432934505610864, guid: 935b6bfe642839647a70b11027d391dd, type: 3}

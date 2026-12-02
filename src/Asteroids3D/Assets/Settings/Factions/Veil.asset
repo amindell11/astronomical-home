@@ -64,3 +64,6 @@ MonoBehaviour:
   fixedJumpGate: {fileID: 0}
   scenery: {fileID: 0}
   rocks: {fileID: 11400000, guid: f5cbe40cd110936438ac1a88a5e363c0, type: 2}
+  locales:
+  - {fileID: 7011407172503594401, guid: 3b311131e47bcc6429e901ef2388479f, type: 3}
+  - {fileID: 3981041967102220573, guid: e7f33ca8e76360a4cb6f94f585cd87f6, type: 3}
