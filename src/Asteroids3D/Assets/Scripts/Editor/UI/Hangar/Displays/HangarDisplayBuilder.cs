@@ -186,8 +186,8 @@ namespace UI.Hangar.Displays
             description.supportRichText = false;
             description.lineSpacing = 1f;
 
-            var previousArrow = Arrow(layout, "ShipPrevious", new Rect(560f, 24f, 48f, 56f), -1, false);
-            var nextArrow = Arrow(layout, "ShipNext", new Rect(616f, 24f, 48f, 56f), 1, false);
+            var previousArrow = Arrow(layout, "ShipPrevious", new Rect(597f, 24f, 48f, 56f), -1, false);
+            var nextArrow = Arrow(layout, "ShipNext", new Rect(653f, 24f, 48f, 56f), 1, false);
 
             var shipObject = Box(layout, "Ship", new Rect(190f, 172f, 357f, 300f)).gameObject;
             var shipFace = shipObject.AddComponent<Image>();
