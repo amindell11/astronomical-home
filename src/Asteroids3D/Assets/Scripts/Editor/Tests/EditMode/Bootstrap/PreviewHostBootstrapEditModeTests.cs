@@ -58,10 +58,9 @@ namespace Tests.EditMode.Bootstrap
                 .Append(host.bossSector).Append(host.sector1EliteSector).Append(host.sector2EliteSector)
                 .Append(host.crowdedFightSector).ToArray();
             Assert.That(flown, Is.EquivalentTo(fixtures), "each host field is that layout's fixture entry");
-            var illustrated = AssetDatabase.LoadAssetAtPath<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab");
             Assert.That(fixtures.Where(fixture => fixture.layout.name != "CrowdedJumpArrival")
                     .Select(fixture => fixture.Resolve(run).locale),
-                Is.All.SameAs(illustrated), "every fixture but the jump's arrival shows IllustratedBlue");
+                Is.All.SameAs(run.LocalePool[0]), "every fixture but the jump's arrival shows the run pool's first locale");
             Assert.That(host.bossSector.Resolve(run).elite.name, Is.EqualTo("BastionBoss"),
                 "the boss fixture ends at sector 3's elite");
         }
@@ -82,7 +81,7 @@ namespace Tests.EditMode.Bootstrap
         public void CombatRun_FliesTheSectorPickAlone_InTheLocalePick_AndLeavesTheRunAsset(int sector, string locale)
         {
             var run = AssetDatabase.LoadAssetAtPath<GameHost>(PreviewHostBootstrap.GameHostPath).sessionProfile.run;
-            var shipped = run.Sectors.Select(row => (row.prefab, row.locale, row.kind)).ToArray();
+            var shipped = run.Sectors.Select(row => (row.prefab, row.locale, row.random)).ToArray();
             var values = run.Sectors.Select(Values).ToArray();
             var picked = locale == null ? null : AssetDatabase.LoadAssetAtPath<LocaleSky>($"Assets/Prefabs/Locales/{locale}.prefab");
             host = PreviewHostBootstrap.BuildHost(PreviewEntry.Combat, sector, picked);
@@ -93,11 +92,12 @@ namespace Tests.EditMode.Bootstrap
             Assert.That(combat, Is.Not.SameAs(run));
             Assert.That(combat.Sectors.Select(row => row.prefab), Is.EqualTo(flown.Select(row => row.prefab)));
             Assert.That(combat.Sectors.Select(row => row.locale), Is.EqualTo(flown.Select(row => picked ? picked : row.locale)));
-            Assert.That(combat.Sectors.Select(row => row.kind), Is.EqualTo(flown.Select(row => row.kind)));
+            Assert.That(combat.Sectors.Select(row => row.random), Is.EqualTo(flown.Select(row => !picked && row.random)));
             Assert.That(combat.Sectors.Select(Values),
                 Is.EqualTo(sector == PreviewHost.WholeRun ? values : new[] { values[sector] }),
                 "each flown row carries its faction, elite, phases, patrols and field");
-            Assert.That(run.Sectors.Select(row => (row.prefab, row.locale, row.kind)), Is.EqualTo(shipped), "a pick never writes to the run asset");
+            Assert.That(combat.LocalePool, Is.EqualTo(run.LocalePool));
+            Assert.That(run.Sectors.Select(row => (row.prefab, row.locale, row.random)), Is.EqualTo(shipped), "a pick never writes to the run asset");
             Object.DestroyImmediate(combat);
         }
 

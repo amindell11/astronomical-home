@@ -713,34 +713,29 @@ Format: **term** — definition. *(authority)*
   active scene or the boot scene's lighting. The boot scene carries none: every
   authored sector names one or draws one, and the session shows its idle locale
   between sectors.
-- **sector kind** — where a sector is, as opposed to the sector layout prefab.
-  It names the faction fought there, the skies that place can draw, and the
-  rocks, scenery, station dress and jump gate of those sectors. A presented
-  run deals the kinds into the slots. A kind with no locales fails at load
-  and names the kind. *(`SectorKind`, `Settings/SectorKinds/`)*
 - **sector run** — the ordered sectors one run flies, one row each: the sector
-  prefab (the layout), the sector kind, an optional named sky, and the values
-  the layout's parts read: elite, sector phases with their minion counts,
+  prefab (the layout), the locale it shows or Random, and the values the
+  layout's parts read: faction, elite, sector phases with their minion counts,
   patrol count and field preset. The parts take these values from the row and keep no copy.
   Authored as one asset edited as a table, so a locale or pacing change never
   edits a prefab; tests and the headless lane build theirs with
   `SectorRun.Create`, from the shipped run's rows when they fly the trial
   layout. A preview fixture names one of these rows. See *fixture link*.
-  Each run deals the rows' sector kinds into the slots, then each slot without
-  a named sky draws one from that kind's locales, never repeating a sky in the
-  run. The deal takes a `System.Random` because the sim reads `UnityEngine.Random`.
-  A headless run deals nothing. `LaunchArgs.FirstFaction` puts the sector kind
-  whose faction id matches into the first slot before the draw. The host hands
-  each dealt row to the load and the jump backdrop that show it. A session
-  refuses, at construction, a row missing a value its layout reads, and a
-  presentation session also refuses a sector kind that lists no locales.
-  *(`SectorRun.Deal`, `SectorKind`, `ISectorRowReader`, `SessionProfile.run`,
+  Random rows draw from the run's locale pool at each run's start, never
+  repeating within the run and leaving out the locales named rows use. The
+  draw takes a `System.Random` because the sim reads `UnityEngine.Random`, and
+  a headless run draws nothing.
+  The host hands each drawn locale to the load and the jump backdrop that show
+  it; the session keeps no draw. A session refuses, at construction, a row
+  missing a value its layout reads, and a presentation session also refuses a
+  named row with no locale and a pool that can't serve its Random rows.
+  *(`SectorRun.DrawLocales`, `ISectorRowReader`, `SessionProfile.run`,
   `Settings/Game/SurvivalTrialRun.asset`, `Settings/Game/Preview/PreviewFixtures.asset`)*
 - **Sectors window** — one page per game-run sector and per preview fixture.
   The window moves no data. "used by" is found from asset references.
   *(SectorsWindow, SectorPages)*
 - **field preset** — a named asteroid field settings asset (sparse, medium,
-  dense) a run row picks, as it picks a sector kind. A layout's field either names
+  dense) a run row picks, as it picks a faction. A layout's field either names
   its own preset or takes the row's, so the session refuses a row naming one for
   a field with its own, or none for a field without. *(`SectorEntry.field`,
   `Settings/Asteroids/SparseField.asset`)*

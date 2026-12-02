@@ -28,9 +28,9 @@ namespace Tests.PlayMode.Sectors
     {
         private const string FieldPrefabPath = "Assets/Prefabs/Asteroid/AsteroidController.prefab";
         private const string SpawnSettingsPath = "Assets/Settings/Asteroids/SpawnSettings.asset";
-        private const string VeilKindPath = "Assets/Settings/SectorKinds/Veil.asset";
-        private const string BastionKindPath = "Assets/Settings/SectorKinds/Bastion.asset";
-        private const string ShoalKindPath = "Assets/Settings/SectorKinds/Shoal.asset";
+        private const string VeilFactionPath = "Assets/Settings/Factions/Veil.asset";
+        private const string BastionFactionPath = "Assets/Settings/Factions/Bastion.asset";
+        private const string ShoalFactionPath = "Assets/Settings/Factions/Shoal.asset";
         private const uint BreakSeed = 713;
 
         private readonly List<Object> created = new();
@@ -47,9 +47,9 @@ namespace Tests.PlayMode.Sectors
         [UnityTest]
         public IEnumerator VeilFaction_SpawnsVeilRocks_AndFragmentsIntoVeilRocks()
         {
-            var veil = AssetDatabase.LoadAssetAtPath<SectorKind>(VeilKindPath);
+            var veil = AssetDatabase.LoadAssetAtPath<Faction>(VeilFactionPath);
             var rocks = veil.rocks;
-            var sector = NewSector(new SectorEntry { kind = veil }, out var field);
+            var sector = NewSector(new SectorEntry { faction = veil }, out var field);
             yield return sector.Setup();
             sector.transform.parent.gameObject.SetActive(true);
             yield return null;
@@ -68,13 +68,13 @@ namespace Tests.PlayMode.Sectors
         }
 
         [UnityTest]
-        [TestCase(BastionKindPath, ExpectedResult = null)]
-        [TestCase(ShoalKindPath, ExpectedResult = null)]
-        public IEnumerator KindWithoutRocks_KeepsTheFieldsStockRocks(string kindPath)
+        [TestCase(BastionFactionPath, ExpectedResult = null)]
+        [TestCase(ShoalFactionPath, ExpectedResult = null)]
+        public IEnumerator FactionWithoutRocks_KeepsTheFieldsStockRocks(string factionPath)
         {
             var stock = AssetDatabase.LoadAssetAtPath<AsteroidSpawnSettings>(SpawnSettingsPath);
-            var kind = AssetDatabase.LoadAssetAtPath<SectorKind>(kindPath);
-            var sector = NewSector(new SectorEntry { kind = kind }, out var field);
+            var faction = AssetDatabase.LoadAssetAtPath<Faction>(factionPath);
+            var sector = NewSector(new SectorEntry { faction = faction }, out var field);
             yield return sector.Setup();
             sector.transform.parent.gameObject.SetActive(true);
             yield return null;

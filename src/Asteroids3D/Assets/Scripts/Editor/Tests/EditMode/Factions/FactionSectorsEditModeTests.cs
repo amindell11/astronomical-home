@@ -185,13 +185,12 @@ namespace Tests.EditMode.Factions
         }
 
         [Test]
-        public void Shoal_PaintsCoralSunsetInShoal_AndCopperTurquoiseInRust()
+        public void Shoal_PaintsBlueCrescentInRust_AndCoralSunsetInShoal()
         {
             var palettes = LoadFaction("Shoal").localePalettes.ToDictionary(entry => entry.locale, entry => entry.palette);
 
-            Assert.AreEqual(2, palettes.Count);
+            Assert.AreEqual("shoal-rust", palettes[LoadLocale("BlueCrescent")]);
             Assert.AreEqual("shoal", palettes[LoadLocale("CoralSunset")]);
-            Assert.AreEqual("shoal-rust", palettes[LoadLocale("CopperTurquoise")]);
         }
 
         [Test]

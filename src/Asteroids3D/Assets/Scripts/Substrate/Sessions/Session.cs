@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
+using System.Linq;
 using Substrate.Sectors;
+using Substrate.Sectors.Factions;
 using Substrate.Services;
 using Ships;
 using UnityEngine;
@@ -106,28 +108,32 @@ namespace Substrate.Sessions
         /// <summary>
         /// Load the profile's sector at <paramref name="index"/>, inject the host's hero into it, subscribe
         /// <paramref name="onSectorComplete"/> for the life of this load, and reset the hero to the
-        /// sector's declared start. <paramref name="dealt"/> is the row the run resolved for this slot,
-        /// faction and locale together. A presented load with no dealt row uses the authored row, which
-        /// must already name its locale. Every argument is optional: a headless session loads its first
-        /// sector with none.
+        /// sector's declared start. The hero is the main character the sector lays out around — the
+        /// player today, possibly an AI; the sector side still names it the player. A Random row shows
+        /// <paramref name="drawnLocale"/>, the locale its run drew; a named row shows its own; the sector reads
+        /// the shown locale as its row's. A
+        /// <paramref name="dealtFaction"/> replaces the row's faction. Every argument is optional: a
+        /// headless session loads its first sector with none.
         /// </summary>
         public IEnumerator LoadSector(int index = 0, Ship hero = null, Action<SectorResult> onSectorComplete = null,
-            SectorEntry dealt = null)
+            LocaleSky drawnLocale = null, Faction dealtFaction = null)
         {
             Require(Phase.Composed, nameof(LoadSector));
             var sectors = profile.run ? profile.run.Sectors : Array.Empty<SectorEntry>();
             if (index < 0 || index >= sectors.Count)
                 throw new InvalidOperationException($"No sector entry {index} in the session profile's run.");
-            var entry = dealt ?? sectors[index];
+            var entry = dealtFaction ? sectors[index].WithFaction(dealtFaction) : sectors[index];
 
             // Show the sector's locale before content builds; skipped headless, where a row may leave it unassigned.
             if (presentation)
             {
-                if (!entry.locale)
+                var shown = entry.random ? drawnLocale : entry.locale;
+                if (!shown)
                     throw new InvalidOperationException(
-                        $"Row {index} has no locale; a presented session shows one.");
-                locale.Show(entry.locale);
-                ActiveLocale = entry.locale;
+                        $"Row {index} is Random; a presented load shows the locale its run drew, and none was passed.");
+                locale.Show(shown);
+                ActiveLocale = shown;
+                entry = entry.WithLocale(shown, entry.random);
             }
 
             // Inactive holder under the sector root: authored children Awake only after adoption wires them.
@@ -168,11 +174,11 @@ namespace Substrate.Sessions
         }
 
         public IEnumerator TransferSector(int index, Ship hero, Action<SectorResult> onComplete,
-            SectorEntry dealt = null)
+            LocaleSky drawnLocale = null, Faction dealtFaction = null)
         {
             Require(Phase.Loaded, nameof(TransferSector));
             yield return UnloadContent();
-            yield return LoadSector(index, hero, onComplete, dealt);
+            yield return LoadSector(index, hero, onComplete, drawnLocale, dealtFaction);
         }
 
         private IEnumerator UnloadContent()
@@ -233,16 +239,20 @@ namespace Substrate.Sessions
                     throw new ArgumentException($"Row {i} of sector run '{run.name}': {missing.Message}", nameof(profile),
                         missing);
                 }
+                if (profile.presentation && !row.random && !row.locale)
+                    throw new ArgumentException(
+                        $"Row {i} of sector run '{run.name}' has no locale; a presented session shows one.", nameof(profile));
             }
             if (!profile.presentation) return;
-            try
-            {
-                run.CheckKinds();
-            }
-            catch (InvalidOperationException missing)
-            {
-                throw new ArgumentException(missing.Message, nameof(profile), missing);
-            }
+            if (run.LocalePool.Any(pooled => !pooled))
+                throw new ArgumentException($"Sector run '{run.name}' has an empty entry in its locale pool.",
+                    nameof(profile));
+            var randomRows = run.Sectors.Count(row => row.random);
+            var drawable = run.DrawableLocales().Count;
+            if (drawable < randomRows)
+                throw new ArgumentException(
+                    $"Sector run '{run.name}' can't give its {randomRows} Random rows a locale each without repeats: " +
+                    $"its pool has {drawable} left after the locales named rows use.", nameof(profile));
         }
 
         private void Require(Phase expected, string operation)

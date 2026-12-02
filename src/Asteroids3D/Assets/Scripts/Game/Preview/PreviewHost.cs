@@ -11,7 +11,6 @@ using Game.Preview.Fixtures;
 using Game.Runs;
 using Ships;
 using Substrate.Results;
-using Substrate.Sectors;
 using Substrate.Sectors.Factions;
 using Substrate.Services.Locales;
 using Substrate.Services.Objectives;
@@ -164,30 +163,18 @@ namespace Game.Preview
             var gameRun = GameRun();
             return new SessionProfile
             {
-                run = SectorRun.Create(sessionProfile.run.Sectors.Select(Named)
-                    .Append(Named(hudQuietSector.Resolve(gameRun)))
-                    .Append(Named(hudExtractionSector.Resolve(gameRun))).ToArray()),
+                run = SectorRun.Create(sessionProfile.run.Sectors.Select(row => Named(sessionProfile.run, row))
+                    .Append(Named(gameRun, hudQuietSector.Resolve(gameRun)))
+                    .Append(Named(gameRun, hudExtractionSector.Resolve(gameRun))).ToArray()),
                 idleLocale = sessionProfile.idleLocale,
                 presentation = sessionProfile.presentation,
                 offset = sessionProfile.offset
             };
         }
 
-        // Replays draw nothing, so a row without a named sky shows the first sky of its sector kind.
-        private static SectorEntry Named(SectorEntry row) =>
-            row.locale ? row : row.WithLocale(FirstLocale(row.kind));
-
-        private static LocaleSky FirstLocale(SectorKind kind)
-        {
-            if (kind && kind.locales != null)
-            {
-                foreach (var locale in kind.locales)
-                    if (locale) return locale;
-            }
-
-            throw new InvalidOperationException(
-                $"Sector kind '{(kind ? kind.name : "unnamed")}' lists no locales.");
-        }
+        // Replays draw nothing, so a Random row shows its pool's first locale there.
+        private static SectorEntry Named(SectorRun run, SectorEntry row) =>
+            row.random ? row.WithLocale(run.LocalePool[0]) : row;
 
         // GameHost reads its configuration in Awake, so the overrides land while the copy is staged inactive.
         private void BuildPlaytest(PreviewEntry composed)
@@ -221,7 +208,7 @@ namespace Game.Preview
         internal SectorRun OneRowFixtureRun(PreviewFixture fixture)
         {
             var gameRun = GameRun();
-            return SectorRun.Create(fixture.Resolve(gameRun));
+            return SectorRun.Create(gameRun.LocalePool.ToArray(), fixture.Resolve(gameRun));
         }
 
         private SectorRun GameRun() => gameHostPrefab.sessionProfile.run;
@@ -232,8 +219,8 @@ namespace Game.Preview
             var run = gameHostPrefab.sessionProfile.run;
             if (combatSector == WholeRun && !combatLocale) return run;
             IEnumerable<SectorEntry> rows = combatSector == WholeRun ? run.Sectors : new[] { run.Sectors[combatSector] };
-            return SectorRun.Create(rows.Select(row =>
-                row.WithLocale(combatLocale ? combatLocale : row.locale)).ToArray());
+            return SectorRun.Create(run.LocalePool.ToArray(), rows.Select(row =>
+                row.WithLocale(combatLocale ? combatLocale : row.locale, !combatLocale && row.random)).ToArray());
         }
 
         public void Select(PreviewEntry selected)

@@ -84,20 +84,20 @@ namespace Substrate.Sectors.Elements.Stations
 
         private StationDress DressOf(SectorEntry row)
         {
-            var kind = row.kind;
-            if (!kind)
+            var faction = row.faction;
+            if (!faction)
                 throw new InvalidOperationException(
-                    $"{GetType().Name} on '{name}' places stations, and the row names no sector kind.");
+                    $"{GetType().Name} on '{name}' places stations, and the row names no faction.");
 
-            var dress = kind.stationDress;
+            var dress = faction.stationDress;
             if (dress.palettes == null || dress.palettes.Length == 0)
                 throw new InvalidOperationException(
-                    $"{GetType().Name} on '{name}' places stations, and sector kind '{kind.name}' has no station palettes.");
+                    $"{GetType().Name} on '{name}' places stations, and faction '{faction.name}' has no station palettes.");
 
             var model = dress.ModelFor(Kind);
             if (!model)
                 throw new InvalidOperationException(
-                    $"{GetType().Name} on '{name}' places {Kind} stations, and sector kind '{kind.name}' has no dressed model for them.");
+                    $"{GetType().Name} on '{name}' places {Kind} stations, and faction '{faction.name}' has no dressed model for them.");
             return dress;
         }
 

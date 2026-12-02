@@ -82,7 +82,7 @@ namespace Tests.PlayMode.Sectors
             hunt.transform.SetParent(sectorGO.transform, false);
             var director = Child(sectorGO, "WaveDirector").AddComponent<WaveDirector>();
             var row = HuntRow(new SectorPhase { seconds = 30f });
-            row.kind = SectorKind.For(_faction);
+            row.faction = _faction;
             director.Configure(row.phases, openingLullSeconds: 5f, hunt: hunt,
                 faction: sectorGO.AddComponent<SectorFaction>());
             var spine = sectorGO.AddComponent<PhaseSpineModule>();

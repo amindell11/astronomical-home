@@ -1,6 +1,5 @@
 using Game;
 using Substrate.Sectors;
-using Substrate.Sectors.Factions;
 using Substrate.Services.Locales;
 using Substrate.Services.Objectives;
 using Substrate.Services.Units;
@@ -18,34 +17,33 @@ namespace Tests.EditMode
         private const string RunPath = "Assets/Settings/Game/SurvivalTrialRun.asset";
         private const string ArenaPath = "Assets/Prefabs/Sectors/ArenaSector.prefab";
         private const string LocalePath = "Assets/Prefabs/Locales/IllustratedBlue.prefab";
+        private const string OtherLocalePath = "Assets/Prefabs/Locales/CoralSunset.prefab";
 
         private GameObject owner;
         private SectorRun run;
-        private Faction faction;
 
         [TearDown]
         public void TearDown()
         {
             if (owner) Object.DestroyImmediate(owner);
             if (run) Object.DestroyImmediate(run);
-            if (faction) Object.DestroyImmediate(faction);
         }
 
         private void Construct(SectorEntry second, bool presentation) =>
-            Construct(presentation, NamedRow(), second);
+            Construct(presentation, System.Array.Empty<LocaleSky>(), NamedRow(), second);
 
         // A throw at construction precedes the session scene, so edit mode can host it.
-        private void Construct(bool presentation, params SectorEntry[] rows)
+        private void Construct(bool presentation, LocaleSky[] pool, params SectorEntry[] rows)
         {
             owner = new GameObject("Session owner");
-            run = SectorRun.Create(rows);
+            run = SectorRun.Create(pool, rows);
             _ = new Session(new SessionProfile { run = run, presentation = presentation }, owner,
                 owner.AddComponent<UnitService>(), owner.AddComponent<ObjectiveService>());
         }
 
         private static SectorEntry NamedRow() => TrialRow().WithLocale(Locale(LocalePath));
 
-        private static SectorEntry RandomRow() => TrialRow().WithLocale(null);
+        private static SectorEntry RandomRow() => TrialRow().WithLocale(null, drawn: true);
 
         // A copy, so a test that blanks a value never edits the run asset.
         private static SectorEntry TrialRow() => AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors[0].WithLocale(null);
@@ -85,7 +83,7 @@ namespace Tests.EditMode
             var row = TrialRow();
             switch (value)
             {
-                case "faction": row.kind = SectorKind.For(null); break;
+                case "faction": row.faction = null; break;
                 case "elite": row.elite = null; break;
                 case "phases": row.phases = System.Array.Empty<SectorPhase>(); break;
                 case "field": row.field = null; break;
@@ -116,15 +114,19 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void Session_RefusesAPresentedRunWhoseRandomRowFactionListsNoLocale()
+        public void Session_RefusesAPresentedLocalePoolWithAnEmptyEntry()
         {
-            var hollow = SectorKind.For(Object.Instantiate(TrialRow().faction));
-            hollow.name = "Hollow";
-            hollow.locales = System.Array.Empty<LocaleSky>();
-            var row = RandomRow();
-            row.kind = hollow;
-            Assert.That(() => Construct(true, NamedRow(), row),
-                Throws.ArgumentException.With.Message.Contains("Hollow").And.Message.Contains("no locale"));
+            var pool = new[] { Locale(OtherLocalePath), null };
+            Assert.That(() => Construct(true, pool, NamedRow(), RandomRow()),
+                Throws.ArgumentException.With.Message.Contains("an empty entry in its locale pool"));
+        }
+
+        [Test]
+        public void Session_RefusesAPoolThatCannotGiveEachRandomRowItsOwnLocale_LeavingOutNamedRowLocales()
+        {
+            var pool = new[] { Locale(LocalePath), Locale(OtherLocalePath) };
+            Assert.That(() => Construct(true, pool, NamedRow(), RandomRow(), RandomRow()),
+                Throws.ArgumentException.With.Message.Contains("its 2 Random rows").And.Message.Contains("has 1 left"));
         }
 
         [Test]

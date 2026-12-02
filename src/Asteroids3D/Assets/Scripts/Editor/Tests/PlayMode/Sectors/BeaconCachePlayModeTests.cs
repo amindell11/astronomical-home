@@ -196,7 +196,7 @@ namespace Tests.PlayMode.Sectors
             // One-second phases sit inside the beacon's lead, so each lull's beacon opens as the last lull ends.
             var row = new SectorEntry
             {
-                kind = SectorKind.For(Arm(Track(ScriptableObject.CreateInstance<Faction>()))),
+                faction = Arm(Track(ScriptableObject.CreateInstance<Faction>())),
                 phases = Enumerable.Range(0, phases)
                     .Select(_ => new SectorPhase { seconds = 1f })
                     .ToArray()

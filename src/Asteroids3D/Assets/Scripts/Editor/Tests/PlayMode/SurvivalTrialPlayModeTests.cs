@@ -121,7 +121,7 @@ namespace Tests.PlayMode
             sectorFaction.Bind(faction);
             var row = new SectorEntry
             {
-                kind = SectorKind.For(faction),
+                faction = faction,
                 rivalCap = rivalCap,
                 minionCap = minionCap,
                 phases = new[]
