@@ -113,7 +113,7 @@ Material:
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _OrangeGain: {r: 1, g: 1, b: 1, a: 0}
     - _PaintInkColor: {r: 0.039215688, g: 0.03529412, b: 0.06666667, a: 1}
-    - _PaintLightColor: {r: 0.51570946, g: 0.62563735, b: 0.56282145, a: 1}
+    - _PaintLightColor: {r: 0.56477113, g: 0.68642533, b: 0.60658978, a: 1}
     - _PaintRegionColor0: {r: 0, g: 0, b: 0, a: 1}
     - _PaintRegionColor1: {r: 0, g: 0, b: 0, a: 1}
     - _PaintRegionColor10: {r: 0, g: 0, b: 0, a: 1}
@@ -130,7 +130,7 @@ Material:
     - _PaintRegionColor7: {r: 0, g: 0, b: 0, a: 1}
     - _PaintRegionColor8: {r: 0, g: 0, b: 0, a: 1}
     - _PaintRegionColor9: {r: 0, g: 0, b: 0, a: 1}
-    - _PaperColor: {r: 0.37254903, g: 0.45490196, b: 0.40784314, a: 1}
+    - _PaperColor: {r: 0.52143911, g: 0.63458772, b: 0.56033396, a: 1}
     - _ShadowColor: {r: 0.4613561, g: 0.4613561, b: 0.5926193, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
