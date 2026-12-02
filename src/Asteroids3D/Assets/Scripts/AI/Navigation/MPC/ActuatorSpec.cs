@@ -17,12 +17,13 @@ namespace AI.Navigation.MPC
         Heat = 1,
         Magazine = 2,
         PerRound = 3,
+        Sequential = 4,
     }
 
     /// <summary>
     /// Physical mechanics and live resource/phase state of one weapon or keystone slot, read by the
     /// Burst hybrid control-tape solver. Carries only real delivery physics, phase timers, and
-    /// resource recovery rules — no weapon names, authored optimal ranges, or speculative flags.
+    /// resource recovery rules, built on the AI side by <see cref="ActuatorPackBuilder"/>.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct ActuatorSpec
@@ -31,13 +32,17 @@ namespace AI.Navigation.MPC
         public ResourceKind resourceKind;
         public byte active;
         public byte canTriggerNow;
+        public byte forceTrigger;
         public byte isChargingNow;
+        public byte launchesNextStep;
         public byte isActiveNow;
         public byte needsLos;
         public byte breaksConcealment;
         public byte dropsHazard;
         public byte seeksContact;
         public byte overheated;
+        public byte usesVenting;
+        public byte venting;
 
         public float damage;
         public float projectileSpeed;
@@ -64,7 +69,11 @@ namespace AI.Navigation.MPC
         public float stressPerUse;
         public float recoveryPerSec;
         public float coolDownDelay;
+        public float coolDelayRemaining;
+        public float overheatPenaltyTime;
+        public float ventTo;
         public float reloadTime;
+        public float nextRoundRemaining;
         public int ammoCount;
         public int maxAmmo;
         public float cooldownRemaining;
@@ -86,6 +95,7 @@ namespace AI.Navigation.MPC
         public float radius;
         public float triggerRadius;
         public float armingRemaining;
+        public float expiryRemaining;
         public float value;
     }
 
@@ -99,6 +109,7 @@ namespace AI.Navigation.MPC
         public ActuatorSpec secondary;
         public ActuatorSpec keystone;
         public float targetRadius;
+        public float fireConfidence;
         public byte hazardCount;
         public TacticalHazard hazard0;
         public TacticalHazard hazard1;
@@ -145,6 +156,14 @@ namespace AI.Navigation.MPC
         public byte keystoneFire;
         public byte keystoneStep;
         public byte step0Mask;
+
+        public bool SameDiscreteMode(in CandidateAction other) =>
+            primaryFire == other.primaryFire
+            && primaryStep == other.primaryStep
+            && secondaryFire == other.secondaryFire
+            && secondaryStep == other.secondaryStep
+            && keystoneFire == other.keystoneFire
+            && keystoneStep == other.keystoneStep;
 
         public CandidateAction ShiftSteps(int elapsedSteps)
         {

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using AI.Navigation.MPC;
 using AI.Scanning;
 using Combat;
 using Combat.Targeting;
@@ -96,6 +95,9 @@ namespace Ships.Command
         float ShieldPct { get; }
         bool BoostAvailable { get; }
 
+        /// <summary>Whether status effects currently allow activating the keystone (not stunned, suppressed, or stalled).</summary>
+        bool CanKeystone => true;
+
         /// <summary>Whether a keystone press now does something; a kit may take one on cooldown.</summary>
         bool KeystoneTakesPress => BoostAvailable;
 
@@ -134,11 +136,11 @@ namespace Ships.Command
         /// <summary>Writes the circles the slot's weapon asks an AI pilot to keep out of right now; returns how many it wrote.</summary>
         int KeepOutCircles(WeaponSlot slot, Span<DetectedObstacle.PlaneCircle> circles);
 
-        /// <summary>Physical delivery and resource state of the slot's weapon for coupled MPC rollouts.</summary>
-        ActuatorSpec DescribeActuator(WeaponSlot slot) => default;
+        /// <summary>Whether the weapons controller and ship status currently permit firing.</summary>
+        bool CanFire => true;
 
-        /// <summary>Writes live friendly tactical hazard circles from the slot's weapon; returns how many it wrote.</summary>
-        int LiveHazards(WeaponSlot slot, Span<TacticalHazard> hazards) => 0;
+        /// <summary>The mounted weapon component in the given slot, or null if empty.</summary>
+        WeaponComponent Mount(WeaponSlot slot) => null;
 
         /// <summary>The firing solution helper for the given slot, or null if the slot is empty.</summary>
         Gunsight Sight(WeaponSlot slot);

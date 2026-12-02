@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AI;
-using AI.Navigation.MPC;
 using AI.Scanning;
 using Combat.Projectiles;
 using Combat.Targeting;
@@ -69,8 +68,11 @@ namespace Combat.Weapons
         /// <summary>The held weapon behaviour mods that land on this mount.</summary>
         public HeldBehaviours Behaviours { get; } = new();
 
+        /// <summary>Multiplier on a shot's authored damage from weapon mods alone, before keystone multipliers.</summary>
+        internal float BaseShotDamageFactor => Mods.Factor(WeaponModField.Damage);
+
         /// <summary>Multiplier on a shot's authored damage as it leaves: the damage mods and the shooter's own scale.</summary>
-        protected float ShotDamageFactor => Mods.Factor(WeaponModField.Damage) * (shooter?.ShotDamageScale ?? 1f);
+        protected float ShotDamageFactor => BaseShotDamageFactor * (shooter?.ShotDamageScale ?? 1f);
 
         /// <summary>Multiplier on how fast this weapon's conditions reload and cool, from its shooter.</summary>
         public float RecoveryScale => shooter?.RecoveryScale ?? 1f;
@@ -164,11 +166,8 @@ namespace Combat.Weapons
         /// <summary>Writes the circles an AI pilot carrying this weapon keeps out of right now; returns how many. None by default.</summary>
         public virtual int KeepOutCircles(Span<DetectedObstacle.PlaneCircle> circles) => 0;
 
-        /// <summary>Real physical delivery and resource state for coupled hybrid-MPC rollouts; inactive by default.</summary>
-        public virtual ActuatorSpec DescribeActuator(ActuatorRole role) => default;
-
-        /// <summary>Writes live friendly tactical hazard circles (e.g. active mines/grenades) for coupled MPC rollouts; returns how many.</summary>
-        public virtual int LiveHazards(Span<TacticalHazard> hazards) => 0;
+        /// <summary>True when this weapon drops behind the hull rather than firing forward along the aim ray.</summary>
+        internal virtual bool DropsBehindShip => false;
 
         /// <summary>True while this weapon holds its ship's engines off: no thrust, strafe or keystone, only turning.</summary>
         public virtual bool CutsEngines => false;

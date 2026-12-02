@@ -412,13 +412,16 @@ namespace Tests.EditMode
             var input = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI, actuators = pack };
             var action = new CandidateAction { primaryFire = 1, primaryStep = 0 };
             // Point-blank 6u shot breaks stealth cleanly.
-            var state = new State { pos = new float2(0f, -6f), vel = float2.zero, yaw = 0f };
-            Actuators.StepTransition(ref rs, in action, in pack, in state, default, default, in dyn,
-                in input, in cfg, 0, 0f, 0.1f, true, out _, out _);
+            var state = new State { pos = new float2(0f, -6f), vel = new float2(0f, 19.5f), yaw = 0f };
+            var fullThrust = new Control { thrust = 1f };
+            Actuators.StepTransition(ref rs, in action, in pack, in state, in fullThrust, default, in dyn,
+                in input, in cfg, 0, 0f, 0.1f, true, out var revealedNext, out _);
 
             Assert.AreEqual(0, rs.concealed, "firing a weapon with breaksConcealment must reveal immediately");
             Assert.AreEqual(0f, rs.keystoneActive, 1e-5f,
                 "revealing from Stealth must immediately end Stealth speed/exposure protection");
+            Assert.That(math.length(revealedNext.vel), Is.LessThanOrEqualTo(dyn.maxSpeed + 0.05f),
+                "weapons execute before movement in live ticks, so the reveal step must integrate at uncloaked base maxSpeed");
         }
 
         [Test]
@@ -569,6 +572,132 @@ namespace Tests.EditMode
                 Assert.That(perception.Earned.Progress, Is.GreaterThan(0.2f).And.LessThan(0.6f),
                     "smoothFireControl should damp confidence proportionally on boost rather than snapping to 0");
                 Assert.That(perception.FireConfidence, Is.GreaterThan(0.45f).And.LessThan(0.8f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(aim);
+            }
+        }
+
+        [Test]
+        public void RipperLastRound_ScoresSingleShotInsteadOfFullBatch()
+        {
+            var fastRipper = RipperSpec(ammo: 1, maxAmmo: 48);
+            fastRipper.cadenceSeconds = 0.05f;
+            var fullRipper = RipperSpec(ammo: 48, maxAmmo: 48);
+            fullRipper.cadenceSeconds = 0.05f;
+
+            var cfg = settings.ToConfig();
+            var dyn = DefaultShipDynamics();
+            var action = new CandidateAction { primaryFire = 1, primaryStep = 0 };
+            var state = new State { pos = new float2(0f, -10f), vel = float2.zero, yaw = 0f };
+
+            var packOne = new ActuatorPack { primary = fastRipper, targetRadius = 1.5f };
+            var rsOne = Actuators.InitRollout(in packOne, float2.zero, float2.zero);
+            var inOne = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI, actuators = packOne };
+            var costOne = Actuators.StepTransition(ref rsOne, in action, in packOne, in state, default, default, in dyn,
+                in inOne, in cfg, 0, 0f, 0.2f, true, out _, out _);
+
+            var packFull = new ActuatorPack { primary = fullRipper, targetRadius = 1.5f };
+            var rsFull = Actuators.InitRollout(in packFull, float2.zero, float2.zero);
+            var inFull = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI, actuators = packFull };
+            var costFull = Actuators.StepTransition(ref rsFull, in action, in packFull, in state, default, default, in dyn,
+                in inFull, in cfg, 0, 0f, 0.2f, true, out _, out _);
+
+            Assert.AreEqual(0, rsOne.primaryAmmo);
+            Assert.AreEqual(44, rsFull.primaryAmmo);
+            Assert.That(costFull, Is.LessThan(costOne - 10f),
+                $"4-shot batch must score much more payoff than 1 remaining round (full={costFull:F2}, one={costOne:F2})");
+        }
+
+        [Test]
+        public void VentingLaser_HoldsFireUntilStressCoolsBelowVentTo()
+        {
+            var spec = LaserSpec(stress: 0.6f);
+            spec.usesVenting = 1;
+            spec.venting = 1;
+            spec.ventTo = 0f;
+            spec.coolDownDelay = 0f;
+            spec.recoveryPerSec = 0.5f;
+
+            var pack = new ActuatorPack { primary = spec, targetRadius = 1.5f };
+            var rs = Actuators.InitRollout(in pack, float2.zero, float2.zero);
+            var cfg = settings.ToConfig();
+            var dyn = DefaultShipDynamics();
+            var input = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI, actuators = pack };
+            var action = new CandidateAction { primaryFire = 1, primaryStep = 0 };
+            var state = new State { pos = new float2(0f, -12f), vel = float2.zero, yaw = 0f };
+
+            // Step 0 while venting: must NOT fire or raise stress.
+            Actuators.StepTransition(ref rs, in action, in pack, in state, default, default, in dyn,
+                in input, in cfg, 0, 0f, 0.2f, true, out _, out _);
+            Assert.AreEqual(0, rs.step0PrimaryIntent, "venting laser must not authorize step-0 fire");
+            Assert.AreEqual(1, rs.primaryVenting);
+            Assert.That(rs.primaryStress, Is.LessThan(0.55f), "venting laser should cool instead of firing");
+        }
+
+        [Test]
+        public void RamDashLastBrakeTick_LaunchesImmediatelyInsteadOfRestartingFullBrake()
+        {
+            var ram = RamDashSpec(ready: false, brakingNow: true, brakeLeft: 0f);
+            ram.launchesNextStep = 1;
+            var pack = new ActuatorPack { primary = LaserSpec(0.2f), keystone = ram, targetRadius = 1.5f };
+            var rs = Actuators.InitRollout(in pack, float2.zero, float2.zero);
+            var cfg = settings.ToConfig();
+            var dyn = DefaultShipDynamics();
+            var input = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI, actuators = pack };
+            var state = new State { pos = new float2(0f, -10f), vel = float2.zero, yaw = 0f };
+
+            Actuators.StepTransition(ref rs, default, in pack, in state, default, default, in dyn,
+                in input, in cfg, 0, 0f, 0.1f, true, out var next, out _);
+
+            Assert.That(math.length(next.vel), Is.GreaterThan(dyn.maxSpeed + 2f),
+                "RamDash on its last brake tick (launchesNextStep=1) must launch immediately on step 0");
+        }
+
+        [Test]
+        public void ForcedKeystonePress_ConstrainsRolloutToTriggerAtStep0()
+        {
+            settings.wSquadCover = 0f;
+            settings.wSquadExpose = 0f;
+            var ram = RamDashSpec(ready: true);
+            ram.forceTrigger = 1;
+            var pack = new ActuatorPack { primary = LaserSpec(0.2f), keystone = ram, targetRadius = 1.5f };
+            using var mpc = new Mpc(settings, DefaultShipDynamics(), 818u);
+            var fleeInputs = MakeInputs(new Kinematics(new Vector2(0f, -15f), new Vector2(0f, 4f), 0f, 0f, 0f),
+                Vector2.zero, new Vector2(0f, 14f), math.PI, default, in pack);
+
+            var res = mpc.Plan(in fleeInputs);
+            Assert.AreEqual(1, res.triggerKeystone, "forceTrigger=1 must constrain the coupled solver to honor a forced keystone press");
+        }
+
+        [Test]
+        public void FireConfidence_ScalesRolloutHitProbability_AndTargetSwitchClearsReactionDelay()
+        {
+            var spec = LaserSpec(0.1f);
+            var highInput = new CostInput { actuators = new ActuatorPack { fireConfidence = 1f } };
+            var lowInput = new CostInput { actuators = new ActuatorPack { fireConfidence = 0.4f } };
+            var pHigh = Actuators.EvaluateHitProbability(in spec, new float2(0f, -14f), 0f,
+                float2.zero, float2.zero, 1.5f, in highInput, 0, 0f, out _);
+            var pLow = Actuators.EvaluateHitProbability(in spec, new float2(0f, -14f), 0f,
+                float2.zero, float2.zero, 1.5f, in lowInput, 0, 0f, out _);
+            Assert.AreEqual(pHigh * 0.4f, pLow, 1e-4f, "fireConfidence must scale EvaluateHitProbability directly");
+
+            var aim = ScriptableObject.CreateInstance<AimSettings>();
+            try
+            {
+                aim.reactionDelay = 0.5f;
+                aim.wanderSize = 0f;
+                aim.startingError = 0f;
+                var perception = new AimPerception(aim, new SeedScope(2));
+                var self = new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f);
+                var shipA = new EnemyTarget { id = new ShipId(1), kinematics = new Kinematics(new Vector2(-20f, 0f), Vector2.zero, 0f, 0f, 0f) };
+                var shipB = new EnemyTarget { id = new ShipId(2), kinematics = new Kinematics(new Vector2(20f, 0f), Vector2.zero, 0f, 0f, 0f) };
+
+                perception.Perceive(in self, in shipA, 0.0, out _, out _);
+                perception.Perceive(in self, in shipB, 0.1, out var posB, out _);
+                Assert.That(posB.x, Is.GreaterThan(15f),
+                    "switching target ShipId must clear stale reaction-delay history from the previous ship");
             }
             finally
             {

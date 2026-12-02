@@ -1,5 +1,4 @@
 using System;
-using AI.Navigation.MPC;
 using Balance;
 using Damage;
 using Loot;
@@ -180,9 +179,6 @@ namespace Ships.Keystones
 
         /// <summary>The kit's sight: whether an engaged AI should fire it now, beside any brain request.</summary>
         public virtual bool ShouldActivate(in KeystoneContext context) => false;
-
-        /// <summary>Real physical modifiers and cooldown state for coupled hybrid-MPC rollouts; inactive by default.</summary>
-        public virtual ActuatorSpec DescribeActuator() => default;
 
         public virtual void NotifyBlocked(DamageInfo hit) { }
 

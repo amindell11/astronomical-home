@@ -78,8 +78,8 @@ namespace AI
                 var engage = slot == WeaponSlot.Primary ? engagePrimary : engageSecondary;
                 var aim = AimPointFor(slot);
                 var sight = weapons.Sight(slot);
-                var spec = weapons.DescribeActuator(slot);
-                var rearDrop = spec.dropsHazard != 0 && spec.projectileSpeed <= 0f;
+                var mount = weapons.Mount(slot);
+                var rearDrop = mount && mount.DropsBehindShip;
                 var held = engage && hasTarget && sight != null
                     && (rearDrop || !FriendlyInFiringLane(sight.FirePoint, aim)) && sight.Evaluate(aim);
                 if (slot == WeaponSlot.Primary) FireSlot(slot, held, aim, ref prevPrimaryHeld);

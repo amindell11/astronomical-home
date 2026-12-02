@@ -106,7 +106,7 @@ namespace AI.Navigation.MPC
 
             var hasEnemy = !math.isnan(costInput.enemyYaw);
             var blockedBehindRock = coupled && hasEnemy
-                && !Actuators.HasClearLos(initialState.pos, costInput.enemyPos, costInput.coverAsteroids, costInput.coverAsteroidCount);
+                && !Actuators.HasClearLos(initialState.pos, costInput.enemyPos, in costInput);
             var action = coupled
                 ? Actuators.SampleCandidateAction(candidateIndex, horizon, in warmStartAction, in costInput.actuators,
                     isIncumbent, isProposal, isKeystoneCommitProposal, isKeystoneHoldProposal, isHazardDropProposal, ref rng)
@@ -181,10 +181,11 @@ namespace AI.Navigation.MPC
 
                 if (coupled)
                 {
+                    candidates[offset + j] = u;
                     totalCost += Actuators.StepTransition(ref actState, in action, in costInput.actuators,
                         in current, in u, in prevU, in dynamics, in costInput, in cfg, j, stepTime, stepDt, hasEnemy,
-                        out current, out var applied);
-                    candidates[offset + j] = applied;
+                        out var next, out var applied);
+                    current = next;
                     prevU = applied;
                 }
                 else

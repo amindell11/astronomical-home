@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using AI.Context;
 using Movement;
+using Ships.Registry;
 using UnityEngine;
 using Utils;
 
@@ -17,6 +18,7 @@ namespace AI.Gunnery
         private readonly List<(double time, Vector2 pos, Vector2 vel)> history = new();
         private Wander wander;
         private double lastTime;
+        private ShipId lastTargetId;
 
         internal EarnedAccuracy Earned { get; }
         public float FireConfidence => Earned.FireConfidence;
@@ -34,6 +36,7 @@ namespace AI.Gunnery
             history.Clear();
             wander = new Wander(scope.Derive(WanderStream));
             lastTime = double.NaN;
+            lastTargetId = ShipId.Invalid;
             Earned.Reset();
         }
 
@@ -42,6 +45,11 @@ namespace AI.Gunnery
             var dt = double.IsNaN(lastTime) ? 0f : (float)(now - lastTime);
             lastTime = now;
 
+            if (sighted.id != lastTargetId)
+            {
+                history.Clear();
+                lastTargetId = sighted.id;
+            }
             history.Add((now, sighted.kinematics.pos, sighted.kinematics.vel));
             var seenAt = now - settings.reactionDelay;
             while (history.Count > 1 && history[1].time <= seenAt) history.RemoveAt(0);

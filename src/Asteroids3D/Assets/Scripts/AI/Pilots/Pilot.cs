@@ -89,8 +89,10 @@ namespace AI.Pilots
         private Vector2? wreck;
         private Navigator navigator;
 
-        private bool UsesSquadDmpc => navigator && navigator.mpcSettings && navigator.mpcSettings.wSquadRing > 0f;
-        private bool UsesCoupledActuators => navigator && navigator.mpcSettings && navigator.mpcSettings.wActuatorPayoff > 0f;
+        private bool UsesMpc => !navigator
+            || (navigator.ControllerOverride ?? FlightControllerPolicy.Resolve(FlightControllerMode.Mpc)) == FlightControllerMode.Mpc;
+        private bool UsesSquadDmpc => UsesMpc && navigator && navigator.mpcSettings && navigator.mpcSettings.wSquadRing > 0f;
+        private bool UsesCoupledActuators => UsesMpc && navigator && navigator.mpcSettings && navigator.mpcSettings.wActuatorPayoff > 0f;
 
         private bool roaming;
         private bool roamCircling;

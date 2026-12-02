@@ -1,4 +1,3 @@
-using AI.Navigation.MPC;
 using Balance;
 using System;
 using System.Collections.Generic;
@@ -125,42 +124,10 @@ namespace Combat.Weapons.Arsenal
             return charge.ChargePct >= commitPoint || context.angleToTarget <= breakAngle;
         }
 
-        public override ActuatorSpec DescribeActuator(ActuatorRole role)
-        {
-            var canStart = !cooldown || cooldown.CanFire();
-            var charging = charge && charge.ChargePct > 0f;
-            var fullCharge = charge ? charge.FullChargeTime : 0f;
-            var cadence = cooldown ? Mathf.Max(cooldown.SecondsBetweenShots, 0.5f) : 2.5f;
-            return new ActuatorSpec
-            {
-                role = role,
-                resourceKind = ResourceKind.None,
-                active = 1,
-                canTriggerNow = canStart ? (byte)1 : (byte)0,
-                isChargingNow = charging ? (byte)1 : (byte)0,
-                isActiveNow = charging ? (byte)1 : (byte)0,
-                needsLos = 1,
-                breaksConcealment = 1,
-                damage = Damage * ShotDamageFactor,
-                projectileSpeed = 0f,
-                maxRange = fireDistance,
-                halfConeRad = startAngle * Mathf.Deg2Rad,
-                chargeTime = fullCharge,
-                chargeRemaining = charging ? fullCharge * (1f - charge.ChargePct) : 0f,
-                chargeThrustScale = 0f,
-                activeThrustScale = 1f,
-                activeSpeedScale = 1f,
-                activeManeuverabilityScale = 1f,
-                activeShotDamageScale = 1f,
-                exposureScale = 1f,
-                resourceStress = cooldown ? cooldown.CooldownPercentage : 0f,
-                stressPerUse = 1f,
-                recoveryPerSec = 1f / cadence,
-                cooldownRemaining = cooldown ? cooldown.CooldownRemaining : 0f,
-                chargeProgress = charge ? charge.ChargePct : 0f,
-                cadenceSeconds = cadence,
-            };
-        }
+        internal float BaseDamage => damage * BaseShotDamageFactor;
+        internal float StartAngle => startAngle;
+        internal ChargeTime ChargeCondition => charge;
+        internal Cooldown CooldownCondition => cooldown;
 
         private static RaycastHit[] beamHits = new RaycastHit[32];
         private static readonly IComparer<RaycastHit> nearestFirst =

@@ -1,4 +1,3 @@
-using AI.Navigation.MPC;
 using Balance;
 using Combat.Projectiles;
 using UnityEngine;
@@ -69,40 +68,11 @@ namespace Combat.Weapons.Arsenal
             return !venting && InEnvelope(in context);
         }
 
-        public override ActuatorSpec DescribeActuator(ActuatorRole role)
-        {
-            var maxH = heat ? heat.MaxHeat : 0f;
-            var stress = heat ? (heat.Overheated ? 1f : heat.HeatPct) : 0f;
-            var perShot = maxH > 0f ? heat.HeatPerShot / maxH : 0.1f;
-            var recov = maxH > 0f ? heat.EffectiveCoolingRate / maxH : 0.5f;
-            var cadence = cooldown ? Mathf.Max(cooldown.SecondsBetweenShots, 0.05f) : 0.2f;
-            return new ActuatorSpec
-            {
-                role = role,
-                resourceKind = heat ? ResourceKind.Heat : ResourceKind.None,
-                active = 1,
-                canTriggerNow = CanFire() ? (byte)1 : (byte)0,
-                needsLos = 1,
-                breaksConcealment = 1,
-                overheated = heat && heat.Overheated ? (byte)1 : (byte)0,
-                damage = Damage * ShotDamageFactor * (dualFire ? 2f : 1f),
-                projectileSpeed = ProjectileSpeed,
-                maxRange = fireDistance,
-                halfConeRad = fireAngleTolerance * Mathf.Deg2Rad,
-                chargeThrustScale = 1f,
-                activeThrustScale = 1f,
-                activeSpeedScale = 1f,
-                activeManeuverabilityScale = 1f,
-                activeShotDamageScale = 1f,
-                exposureScale = 1f,
-                resourceStress = stress,
-                stressPerUse = perShot,
-                recoveryPerSec = recov,
-                coolDownDelay = heat ? heat.CoolDownDelay : 0f,
-                cooldownRemaining = cooldown ? cooldown.CooldownRemaining : 0f,
-                cadenceSeconds = cadence,
-            };
-        }
+        internal bool Venting => venting;
+        internal float VentTo => ventTo;
+        internal float BaseDamage => Damage * BaseShotDamageFactor * (dualFire ? 2f : 1f);
+        internal float FireAngleTolerance => fireAngleTolerance;
+        internal Cooldown CooldownCondition => cooldown;
 
         public override void Reset()
         {

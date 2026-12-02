@@ -93,6 +93,11 @@ namespace AI.Navigation.MPC
             for (var i = 0; i < bestSequence.Length; i++)
                 bestSequence[i] = c;
             lastControl = c;
+            warmStartAction = default;
+            actionShiftAccum = 0f;
+            lastActuatorControlled = 0;
+            lastEngagePrimary = 0;
+            lastEngageSecondary = 0;
         }
 
         public MpcResult Plan(in MpcInputs inputs)
@@ -126,8 +131,9 @@ namespace AI.Navigation.MPC
             }
 
             warmStartAction = solver.LastWinningAction;
-            UpdatePredictedStates(mpcState, in inputs);
-            lastControl = bestSequence[0];
+            actionShiftAccum = 0f;
+            UpdatePredictedStates(mpcState, in inputs, out var step0Applied);
+            lastControl = step0Applied;
 
             var controlled = (byte)(solver.LastActuatorControlled ? 1 : 0);
             var mask = warmStartAction.step0Mask;
@@ -142,12 +148,11 @@ namespace AI.Navigation.MPC
             if (triggerKeystone != 0 && warmStartAction.keystoneStep == 0)
                 warmStartAction.keystoneFire = 0;
 
-            var raw = bestSequence[0];
             return new MpcResult
             {
-                thrust = raw.thrust,
-                strafe = raw.strafe,
-                yawTorque = raw.yawTorque,
+                thrust = step0Applied.thrust,
+                strafe = step0Applied.strafe,
+                yawTorque = step0Applied.yawTorque,
                 cost = lastBestCost,
                 actuatorControlled = controlled,
                 engagePrimary = lastEngagePrimary,
@@ -163,15 +168,14 @@ namespace AI.Navigation.MPC
             config.ApplyDynamics(in dynamics);
             ShiftWarmStartByTime(inputs.dt);
             ShiftWarmStartAction(inputs.dt);
-            UpdatePredictedStates(mpcState, in inputs);
+            UpdatePredictedStates(mpcState, in inputs, out var step0Applied);
             lastInitialState = mpcState;
-            var raw = bestSequence[0];
-            lastControl = raw;
+            lastControl = step0Applied;
             return new MpcResult
             {
-                thrust = raw.thrust,
-                strafe = raw.strafe,
-                yawTorque = raw.yawTorque,
+                thrust = step0Applied.thrust,
+                strafe = step0Applied.strafe,
+                yawTorque = step0Applied.yawTorque,
                 cost = lastBestCost,
                 actuatorControlled = lastActuatorControlled,
                 engagePrimary = lastEngagePrimary,
@@ -183,12 +187,18 @@ namespace AI.Navigation.MPC
         private void ShiftWarmStartAction(float dt)
         {
             if (dt <= 0f) return;
-            var firstStepDt = math.max(config.StepDt(0), 0.02f);
             actionShiftAccum += dt;
-            var wholeSteps = (int)(actionShiftAccum / firstStepDt);
-            if (wholeSteps <= 0) return;
-            actionShiftAccum -= wholeSteps * firstStepDt;
-            warmStartAction = warmStartAction.ShiftSteps(wholeSteps);
+            var wholeSteps = 0;
+            var horizon = math.max(1, config.horizon);
+            while (wholeSteps < horizon)
+            {
+                var stepDt = math.max(config.StepDt(wholeSteps), 0.02f);
+                if (actionShiftAccum < stepDt) break;
+                actionShiftAccum -= stepDt;
+                wholeSteps++;
+            }
+            if (wholeSteps > 0)
+                warmStartAction = warmStartAction.ShiftSteps(wholeSteps);
         }
 
         internal static int SelectSampleCount(int samples, int openSpaceSamples, float lastCollisionFraction, float nearestClearance)
@@ -336,9 +346,10 @@ namespace AI.Navigation.MPC
             }
         }
 
-        private void UpdatePredictedStates(State initial, in MpcInputs inputs)
+        private void UpdatePredictedStates(State initial, in MpcInputs inputs, out Control step0Applied)
         {
             var current = initial;
+            step0Applied = bestSequence.Length > 0 ? bestSequence[0] : default;
             var coupled = config.wActuatorPayoff > 0f && inputs.actuators.AnyActive && !math.isnan(inputs.enemyYaw);
             if (!coupled)
             {
@@ -364,7 +375,10 @@ namespace AI.Navigation.MPC
                 var stepDt = config.StepDt(i);
                 Actuators.StepTransition(ref actState, in warmStartAction, in inputs.actuators,
                     in current, in bestSequence[i], in prevU, in dynamics, in costInput, in config,
-                    i, stepTime, stepDt, true, out current, out prevU);
+                    i, stepTime, stepDt, true, out var next, out var applied, evaluateCosts: false);
+                if (i == 0) step0Applied = applied;
+                current = next;
+                prevU = applied;
                 predictedStates[i] = current;
                 stepTime += stepDt;
             }

@@ -44,8 +44,8 @@ namespace AI.Navigation.MPC
                 {
                     totalCost += Actuators.StepTransition(ref actState, in action, in costInput.actuators,
                         in current, in u, in prevU, in dynamics, in costInput, in cfg, i, stepTime, stepDt, hasEnemy,
-                        out current, out var applied);
-                    candidates[offset + i] = applied;
+                        out var next, out var applied);
+                    current = next;
                     prevU = applied;
                 }
                 else

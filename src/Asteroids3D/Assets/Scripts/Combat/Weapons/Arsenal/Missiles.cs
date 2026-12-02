@@ -1,4 +1,3 @@
-using AI.Navigation.MPC;
 using Balance;
 using Combat.Projectiles;
 using Combat.Targeting;
@@ -147,45 +146,11 @@ namespace Combat.Weapons.Arsenal
             };
         }
 
-        public override ActuatorSpec DescribeActuator(ActuatorRole role)
-        {
-            var maxAmmo = rounds ? Mathf.Max(1, rounds.MaxAmmo) : 1;
-            var ammo = rounds ? rounds.AmmoCount : 1;
-            var isMag = rounds && rounds.Refill == Rounds.RefillMode.Magazine;
-            var reloadTime = rounds ? rounds.ReloadTime / Mathf.Max(RecoveryScale, 0.1f) : 0f;
-            var reloadLeft = rounds && ammo <= 0 && rounds.IsReloading ? reloadTime * (1f - rounds.ReloadProgress) : 0f;
-            var cdLeft = Mathf.Max(reloadLeft, cooldown ? cooldown.CooldownRemaining : 0f);
-            var cadence = cooldown ? Mathf.Max(cooldown.SecondsBetweenShots, 0.5f) : 1.5f;
-            var maxDist = targetingComputer ? targetingComputer.MaxLockDistance : fallbackRange;
-            var coneRad = (targetingComputer ? targetingComputer.lockOnConeAngle * 0.5f : fallbackAngleTolerance) * Mathf.Deg2Rad;
-            var lockedReady = targetingComputer && targetingComputer.State == LockState.Locked && targetingComputer.LockedFor >= aiLockWindUp;
-            return new ActuatorSpec
-            {
-                role = role,
-                resourceKind = isMag ? ResourceKind.Magazine : ResourceKind.PerRound,
-                active = 1,
-                canTriggerNow = CanFire() ? (byte)1 : (byte)0,
-                needsLos = 1,
-                breaksConcealment = 1,
-                damage = (Damage + SplashDamage) * ShotDamageFactor,
-                projectileSpeed = 35f,
-                maxRange = maxDist,
-                halfConeRad = lockedReady ? Mathf.PI : coneRad,
-                chargeThrustScale = 1f,
-                activeThrustScale = 1f,
-                activeSpeedScale = 1f,
-                activeManeuverabilityScale = 1f,
-                activeShotDamageScale = 1f,
-                exposureScale = 1f,
-                resourceStress = ammo <= 0 ? 1f : 1f - ammo / (float)maxAmmo,
-                stressPerUse = 1f / maxAmmo,
-                recoveryPerSec = !isMag && reloadTime > 0f ? (1f / maxAmmo) / reloadTime : 0f,
-                reloadTime = reloadTime,
-                ammoCount = ammo,
-                maxAmmo = maxAmmo,
-                cooldownRemaining = cdLeft,
-                cadenceSeconds = cadence,
-            };
-        }
+        internal float BaseDamage => (Damage + SplashDamage) * BaseShotDamageFactor;
+        internal float FallbackRange => fallbackRange;
+        internal float FallbackAngleTolerance => fallbackAngleTolerance;
+        internal float AiLockWindUp => aiLockWindUp;
+        internal LockOnSensor TargetingComputer => targetingComputer;
+        internal Cooldown CooldownCondition => cooldown;
     }
 }

@@ -60,6 +60,19 @@ namespace Combat.Weapons.Conditions
             : refill == RefillMode.PerRound ? Mathf.Clamp01(1f - (roundDueTimes.Peek() - regenClock) / ReloadTime)
             : Mathf.Clamp01(reloadElapsed / ReloadTime);
 
+        internal float NextRoundRemaining
+        {
+            get
+            {
+                if (!IsReloading || ReloadTime <= 0f) return 0f;
+                var scale = Mathf.Max(weapon ? weapon.RecoveryScale : 1f, 0.01f);
+                var raw = refill == RefillMode.PerRound
+                    ? Mathf.Max(0f, roundDueTimes.Peek() - regenClock)
+                    : Mathf.Max(0f, ReloadTime - reloadElapsed);
+                return raw / scale;
+            }
+        }
+
         public float RoundProgress(int index)
         {
             if (index < AmmoCount) return 1f;

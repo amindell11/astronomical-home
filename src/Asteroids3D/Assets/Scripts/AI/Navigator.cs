@@ -50,17 +50,7 @@ namespace AI
         protected FlightInput currentCommand;
         public FlightInput CurrentCommand => currentCommand;
         internal MpcResult LastResult { get; private set; }
-        private ActuatorPack actuators;
-        private ShipId enemyAnchorId;
-        private Dynamics? unscaledDynamicsOverride;
         private double lastSolveFixedTime = double.NaN;
-
-        internal void SetCoupledState(in ActuatorPack pack, ShipId anchorId, Dynamics? baseDynamics)
-        {
-            actuators = pack;
-            enemyAnchorId = anchorId;
-            unscaledDynamicsOverride = baseDynamics;
-        }
 
         protected IShipStatus context;
 
@@ -111,9 +101,6 @@ namespace AI
             AvoidanceExempt = ShipId.Invalid;
             currentCommand = default;
             LastResult = default;
-            actuators = default;
-            enemyAnchorId = ShipId.Invalid;
-            unscaledDynamicsOverride = null;
             lastSolveFixedTime = double.NaN;
             lastSolvedMode = null;
             hadShield = false;
@@ -143,7 +130,11 @@ namespace AI
             return aimWeight * (1f - sprint * Mathf.Clamp01(relax));
         }
 
-        public FlightInput ComputeCommand(in AimReference aim)
+        public FlightInput ComputeCommand(in AimReference aim) =>
+            ComputeCommand(in aim, default, ShipId.Invalid, null);
+
+        public FlightInput ComputeCommand(in AimReference aim, in ActuatorPack actuators,
+            ShipId enemyAnchorId, Dynamics? unscaledDynamicsOverride)
         {
             using var _ = EditorProfilingScope.Begin("MPC.Navigator.GenerateNavCommands");
             var kin = context.Kinematics;
@@ -245,7 +236,7 @@ namespace AI
                 return currentCommand;
             }
 
-            var replan = ShouldReplan(in kin, scan, modeChanged);
+            var replan = ShouldReplan(in kin, scan, modeChanged, enemyAnchorId);
 #if UNITY_EDITOR
             var sw = System.Diagnostics.Stopwatch.StartNew();
 #endif
@@ -277,7 +268,7 @@ namespace AI
         }
 
         // ShipId phase spreads one wave across ticks. Interval 1 solves every tick.
-        private bool ShouldReplan(in Kinematics kin, ObstacleScan scan, bool modeChanged)
+        private bool ShouldReplan(in Kinematics kin, ObstacleScan scan, bool modeChanged, ShipId anchorId)
         {
             var interval = mpcSettings ? Mathf.Max(1, mpcSettings.solveIntervalTicks) : 1;
             if (interval <= 1) return true;
@@ -285,7 +276,7 @@ namespace AI
             if (mpc.Solver.LastCollisionFraction > CollisionReplanFraction) return true;
 
             mpc.Solver.ConvertObstacles(scan, enableObstacleAvoidance, mpcSettings.multiSphereObstacles,
-                new float2(kin.pos.x, kin.pos.y));
+                new float2(kin.pos.x, kin.pos.y), anchorId);
             if (ObstacleThreat(in kin, currentCommand.strafe)) return true;
 
             var tick = StaggerTickOverride ?? FixedStepTick();

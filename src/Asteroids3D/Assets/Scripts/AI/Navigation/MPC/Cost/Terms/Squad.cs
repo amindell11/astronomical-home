@@ -29,9 +29,9 @@ namespace AI.Navigation.MPC
             }
             else if (actuators.primary.resourceKind == ResourceKind.Heat)
             {
-                var overheated = primaryOverheated || actuators.primary.overheated != 0;
+                var locked = primaryOverheated || actuators.primary.overheated != 0 || actuators.primary.venting != 0;
                 var stress = primaryStress >= 0f ? primaryStress : actuators.primary.resourceStress;
-                readyFactor = overheated ? 0f : 1f - math.saturate((stress - 0.65f) / 0.30f);
+                readyFactor = locked ? 0f : 1f - math.saturate((stress - 0.65f) / 0.30f);
             }
             else
             {
@@ -185,11 +185,11 @@ namespace AI.Navigation.MPC
                 total += cfg.wSquadOrbit * orbErr * orbErr;
             }
 
-            // 5. Nose-cone exposure aversion (occluded by cover rocks and range-attenuated past 28u).
+            // 5. Nose-cone exposure aversion (occluded by scanned asteroids and range-attenuated past 28u).
             if (hasExpose)
             {
                 var rangeFactor = cfg.wActuatorPayoff > 0f ? math.saturate((44f - rDist) / 16f) : 1f;
-                if (rangeFactor > 0f && Actuators.HasClearLos(s.pos, ctx.enemyPos, input.coverAsteroids, input.coverAsteroidCount, stepTime))
+                if (rangeFactor > 0f && Actuators.HasClearLos(s.pos, ctx.enemyPos, in input, stepTime))
                 {
                     var enemyFwd = new float2(-math.sin(ctx.enemyYaw), math.cos(ctx.enemyYaw));
                     var noseAng = math.acos(math.clamp(math.dot(rHat, enemyFwd), -1f, 1f));
