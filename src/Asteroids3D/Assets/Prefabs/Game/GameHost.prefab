@@ -87,7 +87,6 @@ MonoBehaviour:
     closeSize: 7
   teachFirstSector: 1
   tutorialFeel:
-    openingZoomScale: 7.5
     goalCardSeconds: 3
     patrolCardSeconds: 7
     promptStepSeconds: 10
