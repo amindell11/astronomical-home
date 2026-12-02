@@ -231,6 +231,35 @@ namespace UI
 
         public bool PromptsWaiting => CommLine.Speaking;
 
+        private readonly Func<bool>[] hintUsed = new Func<bool>[6];
+
+        public FirstRunPrompt ShowHint(KeyHint hint, Func<bool> dismissed) =>
+            FirstRunPrompt.Show(transform, readoutFont, labelFont, textMaterial, hint, keystoneName, weapons,
+                flightInput, dismissed, () => PromptsWaiting);
+
+        public bool Offers(KeyHint hint) => hint switch
+        {
+            KeyHint.Primary => HasSlot(WeaponSlot.Primary),
+            KeyHint.Secondary => HasSlot(WeaponSlot.Secondary),
+            _ => true,
+        };
+
+        public bool Used(KeyHint hint)
+        {
+            if (flightInput == null)
+                throw new InvalidOperationException($"Overlay on '{name}' has no flight input to read.");
+            var index = (int)hint;
+            return (hintUsed[index] ??= FirstRunPrompt.UsedProbe(hint, flightInput))();
+        }
+
+        private bool HasSlot(WeaponSlot slot)
+        {
+            if (weapons == null) return false;
+            for (var i = 0; i < weapons.Slots.Count; i++)
+                if (weapons.Slots[i] == slot) return true;
+            return false;
+        }
+
         public IReadOnlyList<FirstRunPrompt> ShowMovementPrompts(Func<bool> dismissed) =>
             FirstRunPrompt.ShowMovement(transform, readoutFont, labelFont, textMaterial, flightInput, dismissed,
                 () => PromptsWaiting);
@@ -240,6 +269,6 @@ namespace UI
                 dismissed, () => PromptsWaiting);
 
         public TutorialCard ShowTutorialCard(string text, TutorialCard.Spot spot, Func<bool> ended) =>
-            TutorialCard.Show(transform, labelFont, textMaterial, text, spot, ended);
+            TutorialCard.Show(transform, headingFont, labelFont, textMaterial, text, spot, ended);
     }
 }
