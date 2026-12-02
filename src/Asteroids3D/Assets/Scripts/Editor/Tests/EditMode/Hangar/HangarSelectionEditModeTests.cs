@@ -324,23 +324,72 @@ namespace Tests.EditMode.Hangar
         }
 
         [Test]
-        public void Fill_MeasuresAgainstTheBest_WithAFloorForTheWeakest()
+        public void Rank_PlacesTheWeakestAtOne_TheStrongestAtFive_AndATieAtFive()
         {
-            Assert.That(HangarStats.Fill(100f, 100f), Is.EqualTo(1f).Within(1e-5f));
-            Assert.That(HangarStats.Fill(0f, 100f), Is.EqualTo(HangarStats.Floor).Within(1e-5f));
-            Assert.That(HangarStats.Fill(50f, 100f), Is.EqualTo(HangarStats.Floor + (1f - HangarStats.Floor) * .5f).Within(1e-5f));
-            Assert.That(HangarStats.Fill(5f, 0f), Is.EqualTo(HangarStats.Floor).Within(1e-5f), "a stat nobody has still draws the floor");
+            var created = new System.Collections.Generic.List<GameObject>();
+            Ship Hull(float health)
+            {
+                var host = new GameObject("RankHull");
+                created.Add(host);
+                var ship = host.AddComponent<Ship>();
+                ship.maxHealth = health;
+                return ship;
+            }
+
+            try
+            {
+                var weak = Hull(0f);
+                var mid = Hull(50f);
+                var strong = Hull(100f);
+                var ships = new[] { weak, mid, strong };
+                Assert.AreEqual(1, HangarStats.Rank(weak, ships, HangarStat.Hull));
+                Assert.AreEqual(3, HangarStats.Rank(mid, ships, HangarStat.Hull));
+                Assert.AreEqual(HangarStats.Ranks, HangarStats.Rank(strong, ships, HangarStat.Hull));
+                Assert.AreEqual(1, HangarStats.Rank(Hull(-20f), ships, HangarStat.Hull));
+                Assert.AreEqual(HangarStats.Ranks, HangarStats.Rank(Hull(250f), ships, HangarStat.Hull));
+
+                var tied = Hull(40f);
+                var tiedToo = Hull(40f);
+                var pair = new[] { tied, tiedToo };
+                Assert.AreEqual(HangarStats.Ranks, HangarStats.Rank(tied, pair, HangarStat.Hull));
+                Assert.AreEqual(HangarStats.Ranks, HangarStats.Rank(tiedToo, pair, HangarStat.Hull));
+                var close = Hull(40f);
+                var closer = Hull(40f + 5e-5f);
+                var almost = new[] { close, closer };
+                Assert.AreEqual(HangarStats.Ranks, HangarStats.Rank(close, almost, HangarStat.Hull));
+                Assert.AreEqual(HangarStats.Ranks, HangarStats.Rank(closer, almost, HangarStat.Hull));
+            }
+            finally
+            {
+                for (var i = 0; i < created.Count; i++)
+                    if (created[i]) Object.DestroyImmediate(created[i]);
+            }
         }
 
         [Test]
-        public void RealCatalog_EveryStatHasABest_AndAccelIsThrustOverMass()
+        public void RealCatalog_EveryStatRanksItsEnds_AndAccelIsThrustOverMass()
         {
             offer = Load<ItemSubset>(RealCatalogPath);
+            Assert.IsNotEmpty(offer.ships, "test premise: the offer holds ships");
             foreach (var ship in offer.ships)
                 Assert.That(HangarStats.Value(ship, HangarStat.Accel),
                     Is.EqualTo(ship.Engine.forwardForce / ship.mass).Within(1e-5f), ship.name);
             for (var i = 0; i < HangarStats.Count; i++)
-                Assert.That(HangarStats.Best(offer.ships, (HangarStat)i), Is.GreaterThan(0f), ((HangarStat)i).ToString());
+            {
+                var stat = (HangarStat)i;
+                var strongest = 0;
+                var weakest = HangarStats.Ranks + 1;
+                for (var s = 0; s < offer.ships.Length; s++)
+                {
+                    var rank = HangarStats.Rank(offer.ships[s], offer.ships, stat);
+                    if (rank > strongest) strongest = rank;
+                    if (rank < weakest) weakest = rank;
+                }
+
+                Assert.AreEqual(HangarStats.Ranks, strongest, stat.ToString());
+                if (weakest != HangarStats.Ranks)
+                    Assert.AreEqual(1, weakest, stat.ToString());
+            }
         }
 
         private HangarSelection WeaponOffer(out Ship vanguard, out ShipLoadout loadout)
