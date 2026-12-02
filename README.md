@@ -1,3 +1,22 @@
+# Veil field rocks · sixth review (highlight A/B)
+
+Shader-only A/B pass on the Pass 5 Veil rocks (same meshes, paint, normals, `AsteroidContour.mat`, and `FieldGraphite.mat`) addressing the drawn-on white lip dashes (`surfaceMask.g` dashes + wide `crestNdh` plateau).
+
+Three looks compared on pose-matched dense stills, native 1:1 crops, and 5.5 s tumbling flight clips (138 frames @ 25 fps, seed 12345 on `MediumField`, ortho 20.99, Crimson at 15.4 u/s):
+
+1. **Pass 5 (`pass5`):** Exact Pass 5 look (`VeilSatinGlintProbe.shader`, `_GlintStrength = 0.65`).
+2. **Option 1 — No highlights (`no-hl`):** Pure satin (`VeilSatinGlintProbe.shader`, `_GlintStrength = 0`).
+3. **Option 2 — Light-moving highlight (`moving`):** `VeilSatinMovingHlProbe.shader`, ignoring `surfaceMask.g` completely. Replaces baked dashes with a sun-facing directional Fresnel edge sheen (`pow(1 - ndv, 3.6)` × `smoothstep(0.18, 0.78, ndl)` × cleft occlusion, cool pale-lavender `(0.74, 0.76, 0.96)`, strength `0.62`) plus a restrained curved continuous specular (`pow(dot(travelNormal, halfway), 96)`, strength `0.20`, cool lavender-silver `(0.78, 0.80, 0.98)`).
+
+| Locale | 3-way trio | Native 1:1 crop | Raw stills (1920×1080) | 5.5 s flight (Option 1 over Option 2) | Full-res flights (1920×1080) |
+| --- | --- | --- | --- | --- | --- |
+| Cyan Aurora dense | [Trio](hl-cyan-dense-trio.png) | [Crop](hl-cyan-dense-crop.png) | [No HL](hl-cyan-dense-still-no-hl.png) · [Moving](hl-cyan-dense-still-moving.png) | [Stacked compare](hl-cyan-dense-flight-compare.mp4) | [No HL](hl-cyan-dense-flight-no-hl.mp4) · [Moving](hl-cyan-dense-flight-moving.mp4) |
+| Verdant Giant dense | [Trio](hl-verdant-dense-trio.png) | [Crop](hl-verdant-dense-crop.png) | [No HL](hl-verdant-dense-still-no-hl.png) · [Moving](hl-verdant-dense-still-moving.png) | [Stacked compare](hl-verdant-dense-flight-compare.mp4) | [No HL](hl-verdant-dense-flight-no-hl.mp4) · [Moving](hl-verdant-dense-flight-moving.mp4) |
+
+[Scratch shaders, capture scenarios, compose script, logs and SHA-256 checksums](veil-field-rocks-source-v6-shader.zip).
+
+---
+
 # Veil field rocks · fifth review
 
 The seven rocks now use midnight-indigo paint. The broad reflection moves across the cleaved plates as they tumble. Chips catch a separate silver-lavender highlight. The Fan's upper slab stays darker than Crimson.

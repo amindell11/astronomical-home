@@ -1,0 +1,10 @@
+# locale CyanAurora; field 'AsteroidField' preset MediumField seed 12345 origin (0.00, 0.00); player Crimson(Clone) maxSpeed 28.0 cruise 15.4; looks pass5, no-hl, moving
+# survey 1615 rocks; dense (-160.00, -280.00) n 15
+# dense frozen: player (-166.24, -276.94) ortho 20.99
+# dense (15 rocks in a 68x38 window) still pass5 at D:\amind\git\agent-3\results\capture\frames\20261202-014650-077-veil-hl-cyan-dense-still-pass5
+# dense (15 rocks in a 68x38 window) still no-hl at D:\amind\git\agent-3\results\capture\frames\20261202-014650-758-veil-hl-cyan-dense-still-no-hl
+# dense (15 rocks in a 68x38 window) still moving at D:\amind\git\agent-3\results\capture\frames\20261202-014651-409-veil-hl-cyan-dense-still-moving
+# dense (15 rocks in a 68x38 window) flight no-hl: 139 frames at D:\amind\git\agent-3\results\capture\frames\20261202-014653-112-veil-hl-cyan-dense-flight-no-hl; ortho 20.99 speed 15.4
+# visible at end of dense flight no-hl: Veil Boulder x1 [2.32(t1)]; Veil Chunk x2 [3.18(t2),2.97(t0)]; Veil Fan x4 [1.78(t1),3.70(t1),1.70(t1),3.11(t2)]; Veil Lobes x2 [3.71(t0),2.51(t1)]; Veil Saddle x2 [2.50(t2),2.10(t2)]; Veil Splinter x2 [1.64(t2),1.26(t1)]
+# dense (15 rocks in a 68x38 window) flight moving: 139 frames at D:\amind\git\agent-3\results\capture\frames\20261202-014714-686-veil-hl-cyan-dense-flight-moving; ortho 20.99 speed 15.4
+# visible at end of dense flight moving: Veil Boulder x1 [2.32(t1)]; Veil Chunk x2 [3.18(t2),2.97(t0)]; Veil Fan x4 [1.78(t1),3.70(t1),1.70(t1),3.11(t2)]; Veil Lobes x2 [3.71(t0),2.51(t1)]; Veil Saddle x2 [2.50(t2),2.10(t2)]; Veil Splinter x2 [1.64(t2),1.26(t1)]
