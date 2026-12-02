@@ -26,13 +26,48 @@ namespace Tests.PlayMode.Presentation
         private const uint BreakSeed = 713;
 
         private GameObject holder;
+        private GameObject template;
         private PooledVFX explosion;
+        private readonly List<Object> assets = new();
 
         public override void TearDown()
         {
             DestroyTestObject(holder);
+            DestroyTestObject(template);
             DestroyTestObject(explosion);
+            foreach (var asset in assets)
+                if (asset) Object.DestroyImmediate(asset);
+            assets.Clear();
             base.TearDown();
+        }
+
+        [Test]
+        public void AuthoredContour_DrawsTheOutline_InPlaceOfTheSurface()
+        {
+            var stock = AssetDatabase.LoadAssetAtPath<AsteroidSpawnSettings>(SpawnSettingsPath);
+            var outline = Track(new Mesh { name = "Smoothed contour" });
+            var settings = Track(Object.Instantiate(stock));
+            template = new GameObject("Template holder");
+            template.SetActive(false);
+            var rock = Object.Instantiate(stock.asteroidPrefab, template.transform);
+            using (var appearance = new SerializedObject(rock.GetComponent<DrawnAsteroidAppearance>()))
+            {
+                var shapes = appearance.FindProperty("shapes");
+                for (var i = 0; i < shapes.arraySize; i++)
+                    shapes.GetArrayElementAtIndex(i).FindPropertyRelative("contour").objectReferenceValue = outline;
+                appearance.ApplyModifiedPropertiesWithoutUndo();
+            }
+            settings.asteroidPrefab = rock;
+            var shape = ReadShapes(rock.GetComponent<DrawnAsteroidAppearance>())[0];
+
+            var spawner = NewSpawner(settings);
+            var info = settings.meshInfos[0];
+            var spawned = spawner.Spawn(new Pose(Vector3.zero, Quaternion.identity),
+                new AsteroidAttributes(info, 0, info.cachedVolume * settings.density, 1f, Vector3.zero, Vector3.zero),
+                BreakSeed);
+
+            Assert.That(Layer(spawned, "Outer contour").GetComponent<MeshFilter>().sharedMesh, Is.SameAs(outline));
+            Assert.That(spawned.CurrentMesh, Is.SameAs(shape.surface), "The body keeps its own surface.");
         }
 
         [UnityTest]
@@ -41,12 +76,7 @@ namespace Tests.PlayMode.Presentation
             var settings = AssetDatabase.LoadAssetAtPath<AsteroidSpawnSettings>(SpawnSettingsPath);
             var shapes = ReadShapes(settings.asteroidPrefab.GetComponent<DrawnAsteroidAppearance>());
 
-            holder = new GameObject("Asteroid spawner");
-            holder.SetActive(false);
-            SetReference(holder.AddComponent<Fragger>(), "asteroidFragAsteroidFragSettings",
-                AssetDatabase.LoadAssetAtPath<AsteroidFragSettings>(FragSettingsPath));
-            var spawner = holder.AddComponent<AsteroidSpawner>();
-            SetReference(spawner, "settings", settings);
+            var spawner = NewSpawner(settings, activate: false);
             var fragments = new List<(AsteroidController rock, Mesh surface, Material paint, Mesh drawing, Mesh contour)>();
             spawner.OnFragmentSpawned += rock => fragments.Add((rock, rock.CurrentMesh, rock.Renderer.sharedMaterial,
                 Layer(rock, "Crease drawing").GetComponent<MeshFilter>().sharedMesh,
@@ -88,6 +118,24 @@ namespace Tests.PlayMode.Presentation
             Assert.That(reused, Is.SameAs(parent));
             Assert.That(Layer(reused, "Crease drawing").gameObject.activeSelf, Is.True);
             Assert.That(Layer(reused, "Outer contour").gameObject.activeSelf, Is.True);
+        }
+
+        private AsteroidSpawner NewSpawner(AsteroidSpawnSettings settings, bool activate = true)
+        {
+            holder = new GameObject("Asteroid spawner");
+            holder.SetActive(false);
+            SetReference(holder.AddComponent<Fragger>(), "asteroidFragAsteroidFragSettings",
+                AssetDatabase.LoadAssetAtPath<AsteroidFragSettings>(FragSettingsPath));
+            var spawner = holder.AddComponent<AsteroidSpawner>();
+            SetReference(spawner, "settings", settings);
+            if (activate) holder.SetActive(true);
+            return spawner;
+        }
+
+        private T Track<T>(T asset) where T : Object
+        {
+            assets.Add(asset);
+            return asset;
         }
 
         private static (Mesh surface, Mesh drawing, Material paint)[] ReadShapes(DrawnAsteroidAppearance appearance)

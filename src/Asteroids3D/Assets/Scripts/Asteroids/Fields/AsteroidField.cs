@@ -16,12 +16,15 @@ namespace Asteroids.Fields
         protected AsteroidSpawner AsteroidSpawner { get; private set; }
 
         private bool presentationEnabled = true;
+        private AsteroidSpawnSettings rocks;
 
         protected virtual void Awake()
         {
             gameObject.tag = TagNames.AsteroidField;
-            AsteroidSpawner = GetComponent<AsteroidSpawner>() ?? gameObject.AddComponent<AsteroidSpawner>();
+            AsteroidSpawner = GetComponent<AsteroidSpawner>();
+            if (!AsteroidSpawner) AsteroidSpawner = gameObject.AddComponent<AsteroidSpawner>();
             AsteroidSpawner.SetPresentation(presentationEnabled);
+            if (rocks) AsteroidSpawner.UseSettings(rocks);
             CacheSettings();
         }
 
@@ -33,9 +36,19 @@ namespace Asteroids.Fields
         public void SetPresentation(bool enabled)
         {
             presentationEnabled = enabled;
-            AsteroidSpawner?.SetPresentation(enabled);
+            if (AsteroidSpawner) AsteroidSpawner.SetPresentation(enabled);
         }
 
-        public virtual void DespawnAll() => AsteroidSpawner?.DespawnAll();
+        /// <summary>Pre-Awake-safe stash; forwarded to the spawner on wiring.</summary>
+        public void SetRocks(AsteroidSpawnSettings rocks)
+        {
+            this.rocks = rocks ? rocks : throw new System.ArgumentNullException(nameof(rocks));
+            if (AsteroidSpawner) AsteroidSpawner.UseSettings(rocks);
+        }
+
+        public virtual void DespawnAll()
+        {
+            if (AsteroidSpawner) AsteroidSpawner.DespawnAll();
+        }
     }
 }

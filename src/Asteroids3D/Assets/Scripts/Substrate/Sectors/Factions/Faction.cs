@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Asteroids.Spawning;
 using Balance;
 using Combat.Weapons;
 using Objectives;
@@ -69,6 +70,10 @@ namespace Substrate.Sectors.Factions
         [Header("Scenery")]
         [Tooltip("Background rocks and wrecks drawn below the flight plane in this faction's sectors, seeded by each sector's asteroid field. Unset → no scenery. Visual only: never an obstacle or target.")]
         public SectorScenery scenery;
+
+        [Header("Asteroids")]
+        [Tooltip("The rocks this faction's sectors spawn, and the rocks they break into: their meshes, prefab, size, speed and spin ranges. Unset → the field's own stock rocks.")]
+        public AsteroidSpawnSettings rocks;
 
         public Ship EliteShip
         {
