@@ -151,6 +151,7 @@ namespace Ships.Keystones.Kits
         internal float WindowDuration => window;
         internal float SurgeSpeedScale => surgeSpeedScale;
         internal float SurgeAcceleration => surgeAcceleration;
+        internal float LiveMassScale => massScale;
         internal float ImpulseMagnitude => Impulse;
         internal Vector2 LaunchDirection => launchDirection;
         internal float HostRadius => Host.Radius;
