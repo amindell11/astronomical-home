@@ -20,6 +20,7 @@ TOOLS = TESTS.parent
 sys.path[:0] = [str(TOOLS), str(TESTS)]
 import ship_contract as contract
 import ship_source
+import ship_unity
 import fixture_ship
 
 parser = argparse.ArgumentParser()
@@ -131,7 +132,7 @@ for palette, regions in fixture_ship.PALETTES["palettes"].items():
         material = bundle / f"Materials/{palette}/{region}.mat"
         assert material.is_file() and material.with_suffix(".mat.meta").is_file(), material
         text = material.read_text()
-        assert "_PAINT_LAYERS" in text and shadow_guid in text, material
+        assert ship_unity.shader_guid() in text and shadow_guid in text, material
 obsolete = bundle / "Materials/removed/Old.mat"
 obsolete.parent.mkdir()
 obsolete.write_text("obsolete")

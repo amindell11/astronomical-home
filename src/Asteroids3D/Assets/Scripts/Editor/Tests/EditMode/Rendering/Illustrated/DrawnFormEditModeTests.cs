@@ -182,29 +182,26 @@ namespace Tests.EditMode.Rendering.Illustrated
 
         [TestCase(0f, 0f, 1f)]
         [TestCase(.4f, .6f, .65f)]
-        public void MatteForm_MatchesNormalizedSurface(float flash, float soot, float visibility)
+        public void MatteForm_MatchesPaint(float flash, float soot, float visibility)
         {
-            var surface = new Material(Shader.Find("Astronomical/Drawn/Surface"));
+            var paint = new Material(Shader.Find("Astronomical/Drawn/Paint"));
             try
             {
-                surface.EnableKeyword("_NORMALMAP");
-                surface.SetFloat("_SpecularStrength", 0);
-                surface.SetFloat("_TextureStrength", 1);
-                surface.SetFloat("_PaletteLighting", 1);
-                surface.SetFloat("_LineStrength", 0);
-                surface.SetFloat("_WearStrength", 0);
+                paint.SetColor("_PaperColor", Color.white);
+                paint.SetFloat("_SpecularStrength", 0);
+                paint.SetFloat("_LineStrength", 0);
                 foreach (var strength in new[] {"_SatinStrength", "_SpecularStrength", "_EdgeStrength", "_RimStrength"})
                     form.SetFloat(strength, 0);
-                foreach (var material in new[] {form, surface})
+                form.SetFloat("_BumpScale", 0);
+                foreach (var material in new[] {form, paint})
                 {
                     material.SetTexture("_BaseMap", Texture2D.grayTexture);
-                    material.SetTexture("_BumpMap", Texture2D.normalTexture);
                     material.SetColor("_BaseColor", new Color(.8f, .6f, .5f));
                     material.SetFloat("_DamageFlash", flash);
                     material.SetFloat("_SootStrength", soot);
                     material.SetFloat("_DebrisVisibility", visibility);
                 }
-                subject.sharedMaterial = surface;
+                subject.sharedMaterial = paint;
                 var baseline = Read();
                 Assert.That(System.Array.Exists(baseline, pixel => !pixel.Equals(baseline[0])), Is.True);
                 subject.sharedMaterial = form;
@@ -212,7 +209,7 @@ namespace Tests.EditMode.Rendering.Illustrated
             }
             finally
             {
-                Object.DestroyImmediate(surface);
+                Object.DestroyImmediate(paint);
             }
         }
 
@@ -234,7 +231,7 @@ namespace Tests.EditMode.Rendering.Illustrated
             Assert.That(Read()[32 * 64 + 32].b, Is.EqualTo(matte.b).Within(1), "A black key contributes no sheen.");
         }
 
-        [TestCase("Surface"), TestCase("Canopy"), TestCase("Form")]
+        [TestCase("Paint"), TestCase("Canopy"), TestCase("Form")]
         public void LocaleTint_LerpsFromTheMaterialShadowToTheAuthoredTint(string family)
         {
             int tint = Shader.PropertyToID("_DrawnLocaleShadowTint");
@@ -249,7 +246,6 @@ namespace Tests.EditMode.Rendering.Illustrated
                 subject.sharedMaterial = material;
                 key.transform.rotation = Quaternion.Euler(0, 100, 0);
                 if (family == "Canopy") material.SetColor("_GlassColor", Color.white);
-                if (family == "Surface") material.SetFloat("_PaletteLighting", 1);
                 Shader.SetGlobalFloat(strength, 0);
                 Shader.SetGlobalVector(tint, Vector4.zero);
                 material.SetColor("_ShadowColor", authored);
@@ -272,7 +268,7 @@ namespace Tests.EditMode.Rendering.Illustrated
             }
         }
 
-        // One step of slack absorbs half-precision rounding in the lerp at its endpoint.
+        // One step of slack absorbs half-precision rounding.
         private static void AssertSamePixels(Color32[] expected, Color32[] actual, string message)
         {
             for (var i = 0; i < expected.Length; i++)

@@ -3,7 +3,7 @@
 One recipe, one tool. Palette regions start in material slots, with optional authored coverage
 on `PaintUV` for livery crossing faces. Three grayscale
 paint masks (Shadow, Light, Ink) on `PaintUV` are generated from the locked geometry by
-Crimson's rules; one `_PaintLayers` material per palette per region, so palettes stay
+Crimson's rules; one DrawnPaint material per palette per region, so palettes stay
 swappable (#823). The rules and knobs: `art/tools/ship/README.md` → Paint settings. Valis is
 the worked example of the storage (`art/ships/valis/README.md`); Crimson is the look.
 

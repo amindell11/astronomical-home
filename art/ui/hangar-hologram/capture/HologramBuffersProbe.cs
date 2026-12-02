@@ -240,7 +240,7 @@ Shader ""Hidden/Scratch/HologramProbe""
                     var material = swapped[i];
                     if (!material) continue;
                     var shader = material.shader.name;
-                    if (shader != "Astronomical/Drawn/Surface" && shader != "Astronomical/Drawn/Canopy") continue;
+                    if (shader != "Astronomical/Drawn/Paint" && shader != "Astronomical/Drawn/Canopy") continue;
                     var probe = new Material(probeShader);
                     created.Add(probe);
                     if (shader == "Astronomical/Drawn/Canopy") probe.SetFloat("_IsGlass", 1f);

@@ -29,7 +29,7 @@ namespace Tests.EditMode.Rendering
                 subject.transform.rotation = new Quaternion(x, y, z, w);
                 subject.layer = 31;
                 subject.GetComponent<MeshFilter>().sharedMesh = settings.meshInfos[0].mesh;
-                var surface = new Material(Shader.Find("Astronomical/Drawn/Surface"));
+                var surface = new Material(Shader.Find("Astronomical/Drawn/Paint"));
                 resources.Add(surface);
                 surface.SetColor("_BaseColor", Color.white);
                 surface.SetTexture("_EmissionMap", Texture2D.whiteTexture);

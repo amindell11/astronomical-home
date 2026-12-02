@@ -69,7 +69,7 @@ Material:
     - _BaseColor: {r: 0.003, g: 0.004, b: 0.009, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _OrangeGain: {r: 1, g: 1, b: 1, a: 0}
-    - _PaperColor: {r: 0.65, g: 0.7, b: 0.75, a: 1}
+    - _PaperColor: {r: 1, g: 1, b: 1, a: 1}
     - _ShadowColor: {r: 0.37999994, g: 0.45999992, b: 0.62, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

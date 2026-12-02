@@ -129,7 +129,7 @@ Material:
     - _PaintRegionColor7: {r: 0, g: 0, b: 0, a: 1}
     - _PaintRegionColor8: {r: 0, g: 0, b: 0, a: 1}
     - _PaintRegionColor9: {r: 0, g: 0, b: 0, a: 1}
-    - _PaperColor: {r: 0.65, g: 0.7, b: 0.75, a: 1}
+    - _PaperColor: {r: 1, g: 1, b: 1, a: 1}
     - _ShadowColor: {r: 0.68, g: 0.73, b: 0.77, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

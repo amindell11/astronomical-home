@@ -127,7 +127,7 @@ naming the same regions. Regions come from material slots and optional authored 
 - **Material.** The Unity strengths, the per-region light colour (`_PaintLightColor` is the
   region colour lifted toward white by `light_lift`), the ink colour, and `lighting`: any of
   `_ShadowThreshold`, `_ShadowSoftness`, `_CastShadowStrength`, `_AmbientStrength`,
-  `_PaletteLighting`, `_SpecularStrength`, `_PaintSaturation`, `_EmissionStrength`, `_ShadowColor` (Valis's values
+  `_SpecularStrength`, `_PaintSaturation`, `_EmissionStrength`, `_ShadowColor` (Valis's values
   are the defaults).
 
 **Outputs.** Beside the source: `layers/Shadow.png`, `Light.png`, `Ink.png`, `Emission.png`
@@ -140,7 +140,7 @@ starting a new baseline. The preview composes the final edited masks in linear c
 `--out`: the report, `preview/Composite.png` (the flat colour composite, for a
 `ship_render --textured` look; review only, never imported) and `unity/<Name>/`: `Paint/`
 textures with `.meta` (linear, clamped, mipmapped) and `Materials/<palette>/<Region>.mat` with
-`.meta`, one drawn-surface material per palette per region binding the masks. GUIDs derive
+`.meta`, one drawn-paint material per palette per region binding the masks. GUIDs derive
 from the ship name and path; `--unity <visuals folder>` reuses the GUIDs of files already
 there. Each generated bundle contains exactly its current reported file set. Copy the bundle over the visuals folder, `.meta` files only where none exist.
 
@@ -178,7 +178,7 @@ uses the final edited coverage and palette; it remains review-only.
 
 For Unity, the tool packs four coverage masks per linear RGBA `RegionWeights<N>.png` under
 the reported `authored_regions.paths`. The bundle binds those textures and the named
-palette colours to Drawn Surface. Filtered coverage is normalized before applying the
+palette colours to Drawn Paint. Filtered coverage is normalized before applying the
 independent Shadow/Light/Ink treatment; highlights lift each pixel's palette colour.
 Existing material-slot-only paint keeps its original path. Generated geometry treatment
 still follows the starting material slot's flags; marks change colour coverage only.

@@ -76,7 +76,7 @@ namespace Tests.EditMode.Ships.Visuals
         [Test]
         public void ColourOf_NormalisesHdrEmission_AndKeepsAnInRangeColour()
         {
-            var shader = Shader.Find("Astronomical/Drawn/Surface");
+            var shader = Shader.Find("Astronomical/Drawn/Paint");
             Assert.That(shader, Is.Not.Null, "a shader with emission");
             emission = new Material(shader);
 

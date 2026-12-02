@@ -11,7 +11,7 @@ layers/Shadow.png, Light.png, Ink.png (and Emission.png when an accent emits), o
 layers/baseline/, the tool's own last output; on a re-run the owner's edits (mask minus
 baseline) ride onto the new generation. Refuses masks that have no baseline and a baseline whose
 UVs or texture size no longer match. --out gets the report, preview/Composite.png (review only;
-never imported) and unity/<Name>/, a copy-ready bundle of mask textures and one _PaintLayers
+never imported) and unity/<Name>/, a copy-ready bundle of mask textures and one DrawnPaint
 material per palette per region; --unity reuses the GUIDs of files already in that visuals folder.
 Prints SHIP_MASKS=<layers dir>.
 """
