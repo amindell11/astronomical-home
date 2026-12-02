@@ -59,13 +59,6 @@ namespace Substrate.Sectors
             var listed = ListedLocales();
             if (listed.Count == 0)
                 throw new InvalidOperationException($"Sector kind '{name}' lists no locales.");
-            if (faction.localePalettes == null || faction.localePalettes.Length == 0) return;
-            foreach (var locale in listed)
-            {
-                if (faction.Paints(locale)) continue;
-                throw new InvalidOperationException(
-                    $"Sector kind '{name}' draws '{locale.name}', which faction '{faction.name}' has no hull palette for.");
-            }
         }
 
         public int LocaleCount => ListedLocales().Count;

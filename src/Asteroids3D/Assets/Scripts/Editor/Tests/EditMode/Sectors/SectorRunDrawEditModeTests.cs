@@ -197,16 +197,6 @@ namespace Tests.EditMode.Sectors
         }
 
         [Test]
-        public void ALocaleMissingFromTheFactionsPalettes_ThrowsAndNamesTheSectorKind()
-        {
-            var faction = Faction("painted");
-            faction.localePalettes = new[] { new LocalePalette { locale = coral, palette = "shoal" } };
-            run = SectorRun.Create(Row(Kind("Unpainted", faction, copper)));
-            var ex = Assert.Throws<System.InvalidOperationException>(() => run.Deal(new System.Random(0)));
-            Assert.That(ex.Message, Does.Contain("Unpainted").And.Contain("CopperTurquoise"));
-        }
-
-        [Test]
         public void TheDeal_NeverAdvancesUnityRandom()
         {
             run = SectorRun.Create(Row(Kind("Shoal", Faction("shoal"), coral, copper)));

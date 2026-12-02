@@ -717,9 +717,7 @@ Format: **term** — definition. *(authority)*
   It names the faction fought there, the skies that place can draw, and the
   rocks, scenery, station dress and jump gate of those sectors. A presented
   run deals the kinds into the slots. A kind with no locales fails at load
-  and names the kind. When a faction lists hull palettes, every sky the kind
-  draws must be one of them. A faction with no locale palettes keeps each
-  chassis's own paint. *(`SectorKind`, `Settings/SectorKinds/`)*
+  and names the kind. *(`SectorKind`, `Settings/SectorKinds/`)*
 - **sector run** — the ordered sectors one run flies, one row each: the sector
   prefab (the layout), the sector kind, an optional named sky, and the values
   the layout's parts read: elite, sector phases with their minion counts,
@@ -735,8 +733,7 @@ Format: **term** — definition. *(authority)*
   whose faction id matches into the first slot before the draw. The host hands
   each dealt row to the load and the jump backdrop that show it. A session
   refuses, at construction, a row missing a value its layout reads, and a
-  presentation session also refuses a sector kind that lists no locales, or a
-  sky its faction has no hull palette for.
+  presentation session also refuses a sector kind that lists no locales.
   *(`SectorRun.Deal`, `SectorKind`, `ISectorRowReader`, `SessionProfile.run`,
   `Settings/Game/SurvivalTrialRun.asset`, `Settings/Game/Preview/PreviewFixtures.asset`)*
 - **Sectors window** — one page per game-run sector and per preview fixture.

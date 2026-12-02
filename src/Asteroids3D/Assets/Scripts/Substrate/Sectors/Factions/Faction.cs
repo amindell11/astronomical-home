@@ -127,15 +127,6 @@ namespace Substrate.Sectors.Factions
             ship.VisualRig.Wear(new ShipLivery(elite.hull, eliteFlame, shieldRing,
                 palette: PaletteOf(elite.palettes, locale)));
 
-        // An empty list paints every locale with the chassis's own paint, so nothing is missing from it.
-        public bool Paints(LocaleSky locale)
-        {
-            if (localePalettes == null || localePalettes.Length == 0) return true;
-            foreach (var entry in localePalettes)
-                if (entry.locale == locale) return true;
-            return false;
-        }
-
         public void CheckPalettes()
         {
             foreach (var entry in localePalettes)
