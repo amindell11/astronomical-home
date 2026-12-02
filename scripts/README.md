@@ -23,6 +23,7 @@ Index only. Each script's contract (exit codes, machine channel, state files) li
 | `unity_test_scopes.json` | The scope map: module path globs and authored test filters. | data | read by the scope lib |
 | `unity_doctor.ps1` | Preflight: live editor, project owner, domain-reload trap, BurstCache. | `[-Json] [-FailOnWarn]` | comment-help |
 | `build_game_player.ps1` | Build the worktree it sits in as a Windows game player into that worktree's `build/game/`, through one coordinated batch boot (its RunBatch child: `build_game_player_batch.ps1`). | `[-WaitSeconds n] [-AllowLowMemory] [-BuildLabel <text>] [-Playtest]` | comment-help |
+| `package_playtest.ps1` | Build a clean labeled playtest player, verify its identity and FMOD banks, and package the Windows ZIP. | `-BuildLabel <text>` | comment-help |
 | `play_game.ps1` | Build the worktree it sits in with `build_game_player.ps1`, then launch the player. | `[-WaitSeconds n] [-BuildLabel <text>] [-Playtest]` | comment-help |
 
 ## Capture

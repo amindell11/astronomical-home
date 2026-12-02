@@ -23,8 +23,12 @@
 
     MACHINE CHANNEL
       Success writes exactly one compressed JSON line on stdout:
-        {"status":"built","buildDir":"<abs path>","exe":"<abs path>","log":"<abs path>"}
+        {"status":"built","buildDir":"<abs path>","exe":"<abs path>","log":"<abs path>","streamingAssetsDir":"<abs path>"}
       exe is the game executable: the folder's one .exe besides UnityCrashHandler64.exe.
+      streamingAssetsDir is that player's StreamingAssets folder. Callers use this path
+      and do not derive the player layout themselves. It contains build-identity.json
+      (Game.Runs.BuildIdentity: commit, dirty, label, playtest) and FMOD Desktop banks
+      (MasterBanks and Banks in FMODStudioSettings.asset, plus Master.strings).
       Everything else goes to stderr.
 
     EXIT CODES
@@ -45,7 +49,7 @@
 
 .PARAMETER Playtest
     Stamps playtest into the build identity, forwarded to Unity as -gamePlaytest. A playtest
-    build asks for a feedback note after each death and saves it beside the run records.
+    build asks for a feedback note after a victory or a death and saves it beside the run records.
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File <worktree>/scripts/build_game_player.ps1
@@ -132,4 +136,10 @@ if ($call.exitCode -ne 0 -or $null -eq $result -or $status -ne "batch_complete" 
 $exes = @(Get-ChildItem -LiteralPath $buildDir -Filter *.exe | Where-Object { $_.Name -ne "UnityCrashHandler64.exe" })
 if ($exes.Count -ne 1) { throw "Expected one game exe in $buildDir, found $($exes.Count). log=$log" }
 
-[Console]::Out.WriteLine(([ordered]@{ status = "built"; buildDir = $buildDir; exe = $exes[0].FullName; log = $log } | ConvertTo-Json -Compress))
+$player = [System.IO.Path]::GetFileNameWithoutExtension($exes[0].Name)
+$streamingAssetsDir = Join-Path (Join-Path $buildDir ($player + "_Data")) "StreamingAssets"
+if (-not (Test-Path -LiteralPath $streamingAssetsDir -PathType Container)) {
+    throw "Player StreamingAssets folder not found: $streamingAssetsDir log=$log"
+}
+
+[Console]::Out.WriteLine(([ordered]@{ status = "built"; buildDir = $buildDir; exe = $exes[0].FullName; log = $log; streamingAssetsDir = $streamingAssetsDir } | ConvertTo-Json -Compress))
