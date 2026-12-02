@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using AI;
 using AI.Pilots;
 using AI.Scanning;
@@ -113,6 +114,11 @@ namespace Tests.PlayMode.Sectors
             Assert.IsEmpty(_objectives.Finds, "A patrol is no find, so it gets no minimap edge pointer.");
             Assert.IsTrue(wedge, "Each patrol carries a sight wedge.");
             Assert.AreEqual(LayerIds.MinimapEnemy, wedge.gameObject.layer);
+            var worldWedge = wedge.GetComponentsInChildren<MeshRenderer>()
+                .Single(renderer => renderer.gameObject != wedge.gameObject);
+            Assert.AreEqual(0, worldWedge.gameObject.layer, "The wedge also draws in the play view.");
+            Assert.AreSame(wedge.GetComponent<MeshFilter>().sharedMesh, worldWedge.GetComponent<MeshFilter>().sharedMesh,
+                "The play view draws the minimap's own wedge mesh.");
 
             ShipTestFactory.MoveKinematicShip(hero, patrol.transform.position + GamePlane.Right * 10f);
             yield return null;
@@ -145,6 +151,7 @@ namespace Tests.PlayMode.Sectors
             Assert.IsFalse(director.Phase.InLull, "Phase one opens when the gap ends.");
             Assert.AreEqual(0, director.Phase.Index, "The hunt adds no sector phase.");
             Assert.IsFalse(wedge, "The alarm retires the sight wedge.");
+            Assert.IsFalse(worldWedge, "The play view's wedge goes with it.");
             Assert.AreEqual(HuntReading.None, Progress().Hunt);
 
             yield return sector.Teardown();

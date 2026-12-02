@@ -88,6 +88,9 @@ namespace Game
         /// <summary>The cameras screens draw through the canopy with; null headless or before Build.</summary>
         public ScreenCameras Screens { get; private set; }
 
+        /// <summary>The player's flight controls as read this frame; null when the ship isn't player-flown.</summary>
+        public IFlightInput FlightInput => Player.Flight is PlayerFlight flight && flight ? flight.playerInput : null;
+
         // The session's unit service, captured at Build so the hangar can rebuild the player between runs.
         private IUnitService units;
 
@@ -351,9 +354,8 @@ namespace Game
         // The HUD binds narrow read surfaces, never the Ship itself (see HudBinding).
         private HudBinding BuildHudBinding()
         {
-            var flight = Player.Flight as PlayerFlight;
             return new HudBinding(Player, Player.Damage, Player.Weapons ? Player.Weapons.ReadoutContext : null, Tally,
-                Mods, Player, flight ? flight.playerInput : null, Player.Keystone.DisplayName, Player.Keystone.Icon);
+                Mods, Player, FlightInput, Player.Keystone.DisplayName, Player.Keystone.Icon);
         }
 
         private void WirePlayerDeath()
