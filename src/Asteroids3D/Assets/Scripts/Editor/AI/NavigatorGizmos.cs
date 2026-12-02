@@ -88,7 +88,7 @@ namespace AI
                 var prev = initial;
                 for (var step = 0; step < horizon; step++)
                 {
-                    var next = Model.Step(prev, candidates[idx * horizon + step], nav.config, nav.dynamics);
+                    var next = Model.Step(prev, candidates[idx * horizon + step], nav.dynamics, nav.config.StepDt(step));
                     Line(Plane(prev.pos), Plane(next.pos), color);
                     prev = next;
                 }
@@ -132,8 +132,7 @@ namespace AI
             if (states == null || states.Length == 0 || sequence == null || sequence.Length == 0) return;
 
             var config = nav.config;
-            var input = nav.solver.BuildCostInput(nav.CostVelocityReference, nav.enemyPos, nav.enemyVel,
-                nav.enemyYaw, nav.enemyYawRate, nav.projectileSpeed, states[0].vel, nav.sentence, nav.costAimReference);
+            var input = nav.solver.LastCostInput;
             var prevPos = Plane(states[0].pos);
             var prevU = sequence[0];
 

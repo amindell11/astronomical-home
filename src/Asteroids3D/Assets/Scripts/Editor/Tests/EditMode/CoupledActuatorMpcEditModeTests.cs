@@ -407,8 +407,8 @@ namespace Tests.EditMode
             // Point-blank 6u shot breaks stealth cleanly.
             var state = new State { pos = new float2(0f, -6f), vel = new float2(0f, 19.5f), yaw = 0f };
             var fullThrust = new Control { thrust = 1f };
-            Actuators.StepTransition(ref rs, in action, in pack, in state, in fullThrust, default, in dyn,
-                in input, in cfg, 0, 0f, 0.1f, true, out var revealedNext, out _);
+            Actuators.StepTransition(ref rs, in action, in pack, in state, in fullThrust, in dyn,
+                in input, in cfg, 0, 0f, 0.1f, true, out var revealedNext, out _, out _);
 
             Assert.AreEqual(0, rs.concealed, "firing a weapon with breaksConcealment must reveal immediately");
             Assert.AreEqual(0f, rs.keystoneActive, 1e-5f,
@@ -431,8 +431,8 @@ namespace Tests.EditMode
             // Five 0.1s steps (0.4s elapsed) with 0.45s cadence must spend only 1 shell, not 5.
             for (var step = 0; step < 5; step++)
             {
-                Actuators.StepTransition(ref rs, in action, in pack, in state, default, default, in dyn,
-                    in input, in cfg, step, step * 0.1f, 0.1f, true, out _, out _);
+                Actuators.StepTransition(ref rs, in action, in pack, in state, default, in dyn,
+                    in input, in cfg, step, step * 0.1f, 0.1f, true, out _, out _, out _);
             }
 
             Assert.AreEqual(5, rs.primaryAmmo,
@@ -587,14 +587,14 @@ namespace Tests.EditMode
             var packOne = new ActuatorPack { primary = fastRipper, targetRadius = 1.5f };
             var rsOne = Actuators.InitRollout(in packOne, float2.zero, float2.zero);
             var inOne = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI, actuators = packOne };
-            var costOne = Actuators.StepTransition(ref rsOne, in action, in packOne, in state, default, default, in dyn,
-                in inOne, in cfg, 0, 0f, 0.2f, true, out _, out _);
+            var costOne = Actuators.StepTransition(ref rsOne, in action, in packOne, in state, default, in dyn,
+                in inOne, in cfg, 0, 0f, 0.2f, true, out _, out _, out _);
 
             var packFull = new ActuatorPack { primary = fullRipper, targetRadius = 1.5f };
             var rsFull = Actuators.InitRollout(in packFull, float2.zero, float2.zero);
             var inFull = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI, actuators = packFull };
-            var costFull = Actuators.StepTransition(ref rsFull, in action, in packFull, in state, default, default, in dyn,
-                in inFull, in cfg, 0, 0f, 0.2f, true, out _, out _);
+            var costFull = Actuators.StepTransition(ref rsFull, in action, in packFull, in state, default, in dyn,
+                in inFull, in cfg, 0, 0f, 0.2f, true, out _, out _, out _);
 
             Assert.AreEqual(0, rsOne.primaryAmmo);
             Assert.AreEqual(44, rsFull.primaryAmmo);
@@ -621,8 +621,8 @@ namespace Tests.EditMode
             var state = new State { pos = new float2(0f, -12f), vel = float2.zero, yaw = 0f };
 
             // Step 0 while venting: must NOT fire or raise stress.
-            Actuators.StepTransition(ref rs, in action, in pack, in state, default, default, in dyn,
-                in input, in cfg, 0, 0f, 0.2f, true, out _, out _);
+            Actuators.StepTransition(ref rs, in action, in pack, in state, default, in dyn,
+                in input, in cfg, 0, 0f, 0.2f, true, out _, out _, out _);
             Assert.AreEqual(0, rs.step0PrimaryIntent, "venting laser must not authorize step-0 fire");
             Assert.AreEqual(1, rs.primaryVenting);
             Assert.That(rs.primaryStress, Is.LessThan(0.55f), "venting laser should cool instead of firing");
@@ -640,8 +640,8 @@ namespace Tests.EditMode
             var input = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI, actuators = pack };
             var state = new State { pos = new float2(0f, -10f), vel = float2.zero, yaw = 0f };
 
-            Actuators.StepTransition(ref rs, default, in pack, in state, default, default, in dyn,
-                in input, in cfg, 0, 0f, 0.1f, true, out var next, out _);
+            Actuators.StepTransition(ref rs, default, in pack, in state, default, in dyn,
+                in input, in cfg, 0, 0f, 0.1f, true, out var next, out _, out _);
 
             Assert.That(math.length(next.vel), Is.GreaterThan(dyn.maxSpeed + 2f),
                 "RamDash on its last brake tick (launchesNextStep=1) must launch immediately on step 0");
@@ -695,6 +695,51 @@ namespace Tests.EditMode
             {
                 Object.DestroyImmediate(aim);
             }
+        }
+
+        [Test]
+        public void Breakdown_OfTheEmittedPlan_IsTheCostTheSolverScored()
+        {
+            settings.wSquadCover = 0f;
+            using var mpc = new Mpc(settings, DefaultShipDynamics(), 31u);
+            var pack = new ActuatorPack { primary = LaserSpec(0.2f), targetRadius = 1.5f };
+            var inputs = MakeInputs(new Kinematics(new Vector2(0f, -14f), Vector2.zero, 0f, 0f, 0f),
+                Vector2.zero, new Vector2(2f, 0f), math.PI, default, in pack);
+            inputs.hurtFraction = 0.5f;
+
+            var res = mpc.Plan(in inputs);
+            var breakdown = mpc.Solver.Breakdown(mpc.BestSequence, mpc.Solver.LastWinningAction, mpc.Solver.LastHorizon);
+
+            Assert.AreEqual(1, res.actuatorControlled, "fixture must fly coupled");
+            Assert.That(breakdown.actuatorPayoff, Is.LessThan(-0.05f * math.abs(res.cost)),
+                "fixture must earn a payoff large enough that dropping it would show in the total");
+            Assert.That(breakdown.total, Is.EqualTo(res.cost).Within(1e-3f * math.max(1f, math.abs(res.cost))),
+                "the inspector breakdown must re-score the emitted plan as the solver scored it, payoff and actuator effects included");
+        }
+
+        [Test]
+        public void AnchorWithNoArmedSlot_ReplaysThePlanThroughTheActuatorModel()
+        {
+            var dyn = DefaultShipDynamics();
+            using var mpc = new Mpc(settings, dyn, 5u);
+            var pack = new ActuatorPack { keystone = StealthSpec(ready: false, activeNow: true), targetRadius = 1.5f };
+            var inputs = new MpcInputs
+            {
+                kinematics = new Kinematics(Vector2.zero, new Vector2(0f, 18f), 0f, 0f, 0f),
+                dt = 0.04f,
+                velocityReference = new float2(0f, 26f),
+                enemyYaw = float.NaN,
+                actuators = pack,
+            };
+
+            mpc.Plan(in inputs);
+            var peakSpeed = 0f;
+            foreach (var s in mpc.PredictedStates)
+                peakSpeed = math.max(peakSpeed, math.length(s.vel));
+
+            Assert.That(mpc.Solver.LastActuatorControlled, Is.True, "an armed kit with no enemy slot still solves coupled");
+            Assert.That(peakSpeed, Is.GreaterThan(dyn.maxSpeed + 0.5f),
+                "the published plan must replay the active Stealth's speed scale the solver planned with, not the base hull's cap");
         }
 
         private static float MaxAbsX(State[] states)

@@ -1,4 +1,3 @@
-using AI.Navigation.Aim;
 using Movement;
 using Unity.Burst;
 using Unity.Collections;
@@ -13,7 +12,6 @@ namespace AI.Navigation.MPC
         public NativeArray<Control> candidates;
         public NativeArray<float> costs;
         public NativeArray<CandidateAction> candidateActions;
-        public bool useCoupledActuators;
 
         [ReadOnly] public CostInput costInput;
         public State initialState;
@@ -26,48 +24,21 @@ namespace AI.Navigation.MPC
             var horizon = cfg.horizon;
             var offset = candidateIndex * horizon;
 
-            var totalCost = 0f;
-            var current = initialState;
-            var prevU = lastControl;
-
-            var coupled = useCoupledActuators && cfg.wActuatorPayoff > 0f && costInput.actuators.AnyActive;
-            var hasEnemy = !Unity.Mathematics.math.isnan(costInput.enemyYaw);
+            var coupled = Rollout.Coupled(in cfg, in costInput.actuators);
             var action = coupled ? candidateActions[candidateIndex] : default;
-            var actState = coupled ? Actuators.InitRollout(in costInput.actuators, costInput.enemyPos, costInput.enemyVel) : default;
+            var rollout = new Rollout(initialState, lastControl, in action, in costInput, in cfg);
 
-            var stepTime = 0f;
+            var totalCost = 0f;
             for (var i = 0; i < horizon; i++)
             {
                 var u = candidates[offset + i];
-                var stepDt = cfg.StepDt(i);
-                if (coupled)
-                {
-                    totalCost += Actuators.StepTransition(ref actState, in action, in costInput.actuators,
-                        in current, in u, in prevU, in dynamics, in costInput, in cfg, i, stepTime, stepDt, hasEnemy,
-                        out var next, out var applied);
-                    current = next;
-                    prevU = applied;
-                }
-                else
-                {
-                    if (costInput.aimReference.live)
-                    {
-                        var aimHeading = costInput.aimReference.heading + costInput.aimReference.rate * stepTime;
-                        u.yawTorque = AimServo.YawTorque(current.yaw, current.yawRate,
-                            aimHeading, costInput.aimReference.rate, in dynamics,
-                            cfg.aimServoAccelFraction, cfg.aimServoTau, cfg.aimServoKp);
-                        candidates[offset + i] = u;
-                    }
-                    totalCost += Cost.Evaluate(current, u, prevU, costInput, cfg, i, stepTime);
-                    current = Model.Step(current, u, cfg, dynamics, stepDt);
-                    prevU = u;
-                }
-                stepTime += stepDt;
+                totalCost += rollout.Step(ref u, i, in costInput, in cfg, in dynamics);
+                candidates[offset + i] = u;
             }
 
             if (coupled)
             {
-                action.step0Mask = Actuators.PackStep0Mask(in actState, in costInput.actuators);
+                action.step0Mask = rollout.Step0Mask(in costInput.actuators);
                 candidateActions[candidateIndex] = action;
             }
             costs[candidateIndex] = totalCost;

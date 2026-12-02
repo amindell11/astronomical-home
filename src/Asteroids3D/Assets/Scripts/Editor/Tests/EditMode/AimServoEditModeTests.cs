@@ -53,7 +53,7 @@ namespace Tests.EditMode
         private State Step(State s, in AimReference reference)
         {
             var torque = AimServo.YawTorque(Pose(s), in reference, in dynamics, settings);
-            return Model.Step(s, new Control { yawTorque = torque }, cfg, dynamics);
+            return Model.Step(s, new Control { yawTorque = torque }, dynamics, cfg.dt);
         }
 
         private static float ErrorDeg(in State s, float headingRad) =>

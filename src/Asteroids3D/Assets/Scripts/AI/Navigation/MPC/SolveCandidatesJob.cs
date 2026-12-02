@@ -55,7 +55,7 @@ namespace AI.Navigation.MPC
 
             var isIncumbent = candidateIndex == 0;
             var isProposal = useProposals && candidateIndex >= 1 && candidateIndex <= ProposalCount;
-            var coupled = cfg.wActuatorPayoff > 0f && costInput.actuators.AnyActive;
+            var coupled = Rollout.Coupled(in cfg, in costInput.actuators);
             var hasReadyKeystone = coupled && costInput.actuators.keystone.active != 0 && costInput.actuators.keystone.canTriggerNow != 0;
             var hasReadyHazard = coupled && costInput.actuators.secondary.active != 0
                 && costInput.actuators.secondary.dropsHazard != 0 && costInput.actuators.secondary.canTriggerNow != 0;
@@ -102,9 +102,6 @@ namespace AI.Navigation.MPC
             var angDrag = math.max(dynamics.angularDrag, 0f);
 
             var totalCost = 0f;
-            var current = initialState;
-            var prevU = lastControl;
-            var stepTime = 0f;
 
             var hasEnemy = !math.isnan(costInput.enemyYaw);
             var blockedBehindRock = coupled && hasEnemy
@@ -113,13 +110,13 @@ namespace AI.Navigation.MPC
                 ? Actuators.SampleCandidateAction(candidateIndex, horizon, in warmStartAction, in costInput.actuators,
                     isIncumbent, isProposal, isKeystoneCommitProposal, isKeystoneHoldProposal, isHazardDropProposal, ref rng)
                 : default;
-            var actState = coupled
-                ? Actuators.InitRollout(in costInput.actuators, costInput.enemyPos, costInput.enemyVel)
-                : default;
+            var rollout = new Rollout(initialState, lastControl, in action, in costInput, in cfg);
 
             for (var j = 0; j < horizon; j++)
             {
                 var stepDt = cfg.StepDt(j);
+                var current = rollout.state;
+                var stepTime = rollout.Time;
                 Control u;
 
                 if (isIncumbent)
@@ -172,37 +169,13 @@ namespace AI.Navigation.MPC
                     };
                 }
 
-                // Match the live servo when it owns yaw (coupled path applies AimServo inside StepTransition with live stepDynamics).
-                if (!coupled && costInput.aimReference.live)
-                {
-                    var aimHeading = costInput.aimReference.heading + costInput.aimReference.rate * stepTime;
-                    u.yawTorque = AimServo.YawTorque(current.yaw, current.yawRate,
-                        aimHeading, costInput.aimReference.rate, in dynamics,
-                        cfg.aimServoAccelFraction, cfg.aimServoTau, cfg.aimServoKp);
-                }
-
-                if (coupled)
-                {
-                    candidates[offset + j] = u;
-                    totalCost += Actuators.StepTransition(ref actState, in action, in costInput.actuators,
-                        in current, in u, in prevU, in dynamics, in costInput, in cfg, j, stepTime, stepDt, hasEnemy,
-                        out var next, out var applied);
-                    current = next;
-                    prevU = applied;
-                }
-                else
-                {
-                    candidates[offset + j] = u;
-                    totalCost += Cost.Evaluate(current, u, prevU, costInput, cfg, j, stepTime);
-                    current = Model.Step(current, u, cfg, dynamics, stepDt);
-                    prevU = u;
-                }
-                stepTime += stepDt;
+                totalCost += rollout.Step(ref u, j, in costInput, in cfg, in dynamics);
+                candidates[offset + j] = u;
             }
 
             if (coupled)
             {
-                action.step0Mask = Actuators.PackStep0Mask(in actState, in costInput.actuators);
+                action.step0Mask = rollout.Step0Mask(in costInput.actuators);
                 candidateActions[candidateIndex] = action;
             }
             costs[candidateIndex] = totalCost;

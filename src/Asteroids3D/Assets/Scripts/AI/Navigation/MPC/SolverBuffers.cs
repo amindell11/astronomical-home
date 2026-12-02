@@ -6,7 +6,7 @@ using Unity.Mathematics;
 
 namespace AI.Navigation.MPC
 {
-    /// <summary>Owns the NativeArray buffers for the Burst solver: create once, call Solve each frame, Dispose on teardown.</summary>
+    /// <summary>Owns the NativeArray buffers for the Burst solver: create once, Load then Solve each solve, Dispose on teardown.</summary>
     public class SolverBuffers : System.IDisposable
     {
         private readonly uint samplerSeed;
@@ -53,85 +53,101 @@ namespace AI.Navigation.MPC
         public SolveTelemetry LastTelemetry { get; private set; }
         public CandidateAction LastWinningAction { get; private set; }
         public bool LastActuatorControlled { get; private set; }
+        public NativeArray<CandidateAction> CandidateActions => candidateActions;
+        public CostInput LastCostInput { get; private set; }
 
-        public float Solve(State initialState, Control[] sequence,
-            Config cfg, Dynamics dynamics,
-            AI.Scanning.ObstacleScan scan, bool useObstacles, bool multiSphereObstacles,
-            float2 velocityReference,
-            float2 enemyPos, float2 enemyVel, float enemyYaw, float enemyYawRate,
-            Dynamics enemyDynamics, float projectileSpeed, in IntentSentence sentence, in AimReference aimReference,
-            int samples, float noiseStd, int noiseKnots, Control lastControl,
-            float eliteFraction = 0.1f, SquadPlanScan squadScan = default, float hurtFraction = 0f,
-            int sampleCapacity = 0, ActuatorPack actuators = default, CandidateAction warmStartAction = default,
-            ShipId enemyAnchorId = default)
+        private State solvedState;
+        private Control solvedLastControl;
+        private Config solvedConfig;
+        private Dynamics solvedDynamics;
+
+        /// <summary>Loads one tick's world into the buffers (obstacles, squad plans, the enemy's rolled track) and returns the cost input this solve's rollouts read.</summary>
+        public CostInput Load(State initialState, in MpcInputs inputs, in Config cfg, MpcSettings settings)
+        {
+            EnsureBuffers(cfg.horizon, settings.samples);
+            ConvertObstacles(inputs.obstacleScan, inputs.enableObstacleAvoidance, settings.multiSphereObstacles,
+                initialState.pos, inputs.enemyAnchorId);
+            CopySquadPlans(in inputs.squadPlans, in cfg);
+            RollEnemyTrack(in inputs, in cfg);
+            return BuildCostInput(initialState, in inputs);
+        }
+
+        /// <summary>The cost input for <paramref name="inputs"/> over what the buffers hold now.</summary>
+        public CostInput BuildCostInput(State initialState, in MpcInputs inputs) => new()
+        {
+            velocityReference = inputs.velocityReference,
+            obstacles = obstacles,
+            obstacleCount = lastObstacleCount,
+            enemyPos = inputs.enemyPos,
+            enemyVel = inputs.enemyVel,
+            enemyYaw = inputs.enemyYaw,
+            enemyYawRate = inputs.enemyYawRate,
+            projectileSpeed = inputs.projectileSpeed,
+            enemyStates = enemyStates,
+            enemyStateCount = LastEnemyStateCount,
+            initialVel = initialState.vel,
+            sentence = inputs.sentence,
+            aimReference = inputs.aimReference,
+            squadPlans = squadPlans,
+            squadMateCount = lastSquadMateCount,
+            squadPlanHorizon = lastSquadPlanHorizon,
+            initialBearingRad = !math.isnan(inputs.enemyYaw)
+                ? math.atan2(initialState.pos.y - inputs.enemyPos.y, initialState.pos.x - inputs.enemyPos.x)
+                : float.NaN,
+            hurtFraction = math.saturate(inputs.hurtFraction),
+            coverAsteroids = coverAsteroids,
+            coverAsteroidCount = coverAsteroidCount,
+            actuators = inputs.actuators,
+        };
+
+        private void RollEnemyTrack(in MpcInputs inputs, in Config cfg)
+        {
+            var enemyDynamics = inputs.enemyDynamics;
+            var hasTrack = !math.isnan(inputs.enemyYaw) && enemyDynamics.mass > 0f;
+            if (!hasTrack)
+            {
+                LastEnemyStateCount = 0;
+                return;
+            }
+
+            var enemyState = new State
+            {
+                pos = inputs.enemyPos,
+                vel = inputs.enemyVel,
+                yaw = inputs.enemyYaw,
+                yawRate = inputs.enemyYawRate,
+            };
+            var sin = math.sin(inputs.enemyYaw);
+            var cos = math.cos(inputs.enemyYaw);
+            var fwd = new float2(-sin, cos);
+            var right = new float2(cos, sin);
+            var estimatedThrust = math.clamp(math.dot(inputs.enemyVel, fwd) / enemyDynamics.maxSpeed, -1f, 1f);
+            var estimatedStrafe = math.clamp(math.dot(inputs.enemyVel, right) / enemyDynamics.maxSpeed, -1f, 1f);
+            var enemyControl = new Control { thrust = estimatedThrust, strafe = estimatedStrafe };
+            for (var i = 0; i < cfg.horizon; i++)
+            {
+                // Store step-start pose at t_i so enemyStates[0] aligns with initialState at t = 0.
+                enemyStates[i] = enemyState;
+                enemyState = Model.Step(enemyState, enemyControl, enemyDynamics, cfg.StepDt(i));
+            }
+            LastEnemyStateCount = cfg.horizon;
+        }
+
+        /// <summary>Scores candidate tapes against <paramref name="costInput"/> from <see cref="Load"/> and writes the winner into <paramref name="sequence"/>, returning its cost.</summary>
+        public float Solve(State initialState, Control[] sequence, in Config cfg, in Dynamics dynamics,
+            in CostInput costInput, int samples, MpcSettings settings, Control lastControl, CandidateAction warmStartAction)
         {
             var horizon = cfg.horizon;
-            EnsureBuffers(horizon, math.max(samples, sampleCapacity));
             LastSampleCount = samples;
             LastHorizon = horizon;
+            LastCostInput = costInput;
+            solvedState = initialState;
+            solvedLastControl = lastControl;
+            solvedConfig = cfg;
+            solvedDynamics = dynamics;
 
             for (var i = 0; i < horizon; i++)
                 warmStart[i] = sequence[i];
-
-            ConvertObstacles(scan, useObstacles, multiSphereObstacles, initialState.pos, enemyAnchorId);
-            CopySquadPlans(in squadScan, in cfg);
-
-            var hasEnemyRollout = !math.isnan(enemyYaw) && enemyDynamics.mass > 0f;
-            var enemyStateCount = 0;
-            if (hasEnemyRollout)
-            {
-                var enemyState = new State
-                {
-                    pos = enemyPos,
-                    vel = enemyVel,
-                    yaw = enemyYaw,
-                    yawRate = enemyYawRate,
-                };
-                var sin = math.sin(enemyYaw);
-                var cos = math.cos(enemyYaw);
-                var fwd = new float2(-sin, cos);
-                var right = new float2(cos, sin);
-                var estimatedThrust = math.clamp(math.dot(enemyVel, fwd) / enemyDynamics.maxSpeed, -1f, 1f);
-                var estimatedStrafe = math.clamp(math.dot(enemyVel, right) / enemyDynamics.maxSpeed, -1f, 1f);
-                var enemyControl = new Control { thrust = estimatedThrust, strafe = estimatedStrafe };
-                for (var i = 0; i < horizon; i++)
-                {
-                    // Store step-start pose at t_i so enemyStates[0] aligns with initialState at t = 0.
-                    enemyStates[i] = enemyState;
-                    enemyState = Model.Step(enemyState, enemyControl, cfg, enemyDynamics, cfg.StepDt(i));
-                }
-                enemyStateCount = horizon;
-            }
-            LastEnemyStateCount = enemyStateCount;
-
-            var initialBearing = !math.isnan(enemyYaw)
-                ? math.atan2(initialState.pos.y - enemyPos.y, initialState.pos.x - enemyPos.x)
-                : float.NaN;
-
-            var costInput = new CostInput
-            {
-                velocityReference = velocityReference,
-                obstacles = obstacles,
-                obstacleCount = lastObstacleCount,
-                enemyPos = enemyPos,
-                enemyVel = enemyVel,
-                enemyYaw = enemyYaw,
-                enemyYawRate = enemyYawRate,
-                projectileSpeed = projectileSpeed,
-                enemyStates = enemyStates,
-                enemyStateCount = enemyStateCount,
-                initialVel = initialState.vel,
-                sentence = sentence,
-                aimReference = aimReference,
-                squadPlans = squadPlans,
-                squadMateCount = lastSquadMateCount,
-                squadPlanHorizon = lastSquadPlanHorizon,
-                initialBearingRad = initialBearing,
-                hurtFraction = math.saturate(hurtFraction),
-                coverAsteroids = coverAsteroids,
-                coverAsteroidCount = coverAsteroidCount,
-                actuators = actuators,
-            };
 
             // Per-ship stream, solve counter, and quantized position hash decorrelate ships/solves/poses while keeping the noise replayable across physically-identical states (raw float bits would make one ulp of pose noise pick a different stream).
             solveCount++;
@@ -158,7 +174,6 @@ namespace AI.Navigation.MPC
             }
 
             // Fused generate + rollout evaluation in one Burst dispatch (inner batch 1 measured 51% better worst-frame than 8).
-            var useCoupled = cfg.wActuatorPayoff > 0f && actuators.AnyActive;
             new SolveCandidatesJob
             {
                 warmStart = warmStart,
@@ -171,8 +186,8 @@ namespace AI.Navigation.MPC
                 cfg = cfg,
                 dynamics = dynamics,
                 lastControl = lastControl,
-                noiseStd = noiseStd,
-                noiseKnots = noiseKnots,
+                noiseStd = settings.noiseStd,
+                noiseKnots = settings.noiseKnots,
                 rngSeed = rngSeed,
                 sampleCount = samples,
                 useProposals = useProposals,
@@ -189,13 +204,27 @@ namespace AI.Navigation.MPC
                 dynamics = dynamics,
                 lastControl = lastControl,
                 candidateActions = resultAction,
-                useCoupledActuators = useCoupled,
             };
 
-            var winCost = IncumbentElite(sequence, horizon, samples, eliteFraction, evaluator, useProposals, cfg.collisionPenalty, useCoupled);
-            if (useCoupled && !math.isnan(enemyYaw))
-                winCost = RefineDiscreteAction(sequence, horizon, evaluator, in actuators, winCost);
+            var useCoupled = Rollout.Coupled(in cfg, in costInput.actuators);
+            var winCost = IncumbentElite(sequence, horizon, samples, settings.eliteFraction, evaluator, useProposals, cfg.collisionPenalty, useCoupled);
+            if (useCoupled && !math.isnan(costInput.enemyYaw))
+                winCost = RefineDiscreteAction(sequence, horizon, evaluator, in costInput.actuators, winCost);
             return winCost;
+        }
+
+        /// <summary>Re-scores the first <paramref name="steps"/> steps of <paramref name="tape"/> term by term against the last <see cref="Solve"/>'s inputs, as that solve scored them.</summary>
+        public CostBreakdown Breakdown(Control[] tape, in CandidateAction action, int steps)
+        {
+            var input = LastCostInput;
+            var rollout = new Rollout(solvedState, solvedLastControl, in action, in input, in solvedConfig);
+            var sum = new CostBreakdown();
+            for (var i = 0; i < steps; i++)
+            {
+                var u = tape[i];
+                sum.Add(rollout.StepBreakdown(ref u, i, in input, in solvedConfig, in solvedDynamics));
+            }
+            return sum;
         }
 
         // Pure head-to-head counterfactual comparison on the winning RAW flight tape: eliminates flight-noise
@@ -457,36 +486,6 @@ namespace AI.Navigation.MPC
                 (heap[i], heap[largest]) = (heap[largest], heap[i]);
                 i = largest;
             }
-        }
-
-        public CostInput BuildCostInput(float2 velocityReference,
-            float2 enemyPos = default, float2 enemyVel = default,
-            float enemyYaw = float.NaN, float enemyYawRate = 0f, float projectileSpeed = 0f,
-            float2 initialVel = default, IntentSentence sentence = default,
-            AimReference aimReference = default)
-        {
-            return new CostInput
-            {
-                velocityReference = velocityReference,
-                obstacles = obstacles,
-                obstacleCount = lastObstacleCount,
-                enemyPos = enemyPos,
-                enemyVel = enemyVel,
-                enemyYaw = enemyYaw,
-                enemyYawRate = enemyYawRate,
-                projectileSpeed = projectileSpeed,
-                enemyStates = enemyStates.IsCreated ? enemyStates : default,
-                enemyStateCount = enemyStates.IsCreated ? enemyStates.Length : 0,
-                initialVel = initialVel,
-                sentence = sentence,
-                aimReference = aimReference,
-                squadPlans = squadPlans.IsCreated ? squadPlans : default,
-                squadMateCount = lastSquadMateCount,
-                squadPlanHorizon = lastSquadPlanHorizon,
-                initialBearingRad = float.NaN,
-                coverAsteroids = coverAsteroids.IsCreated ? coverAsteroids : default,
-                coverAsteroidCount = coverAsteroidCount,
-            };
         }
 
         internal void CopySquadPlans(in SquadPlanScan scan, in Config cfg)

@@ -938,7 +938,7 @@ Format: **term** — definition. *(authority)*
   stop sharing a width by construction; the asset `posWidth` is the near-field
   settle floor, and per-row width overrides are retired. Ruled §Stage C fork 3
   over authored-parameter scaling and a policy width channel.
-  *(Cost.EffectivePosWidth, Mpc.ApplyErrorRelativePosWidth)*
+  *(Cost.EffectivePosWidth, Mpc.Plan)*
 - **intent grammar** — the closed design space intent sentences are written in:
   a term is a point in space × sign × geometry × frame/referent; slots sort
   instance-vs-class by the timescale rule (focused entities bind instance

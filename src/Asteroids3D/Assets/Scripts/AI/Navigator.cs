@@ -202,7 +202,7 @@ namespace AI
             sw.Stop();
             lastSolveTimeMs = (float)sw.Elapsed.TotalMilliseconds;
             if (replan)
-                lastCostBreakdown = EvaluateBreakdown(mpc.LastInitialState);
+                lastCostBreakdown = EvaluateBreakdown();
             LogSolverPerformanceIfNeeded();
 #endif
 
@@ -374,12 +374,10 @@ namespace AI
 
         internal float lastBestCost => mpc != null ? mpc.LastBestCost : 0f;
 
-        private CostBreakdown EvaluateBreakdown(State mpcState)
+        private CostBreakdown EvaluateBreakdown()
         {
-            var input = solver.BuildCostInput(CostVelocityReference, enemyPos, enemyVel, enemyYaw, enemyYawRate, projectileSpeed, mpcState.vel, sentence, costAimReference);
-            if (costBreakdownMode == CostBreakdownMode.CurrentState)
-                return Cost.EvaluateBreakdown(mpcState, bestSequence[0], lastControl, input, config);
-            return Cost.EvaluateTrajectoryBreakdown(mpcState, bestSequence, input, config, dynamics, lastControl);
+            var steps = costBreakdownMode == CostBreakdownMode.CurrentState ? 1 : solver.LastHorizon;
+            return solver.Breakdown(bestSequence, solver.LastWinningAction, steps);
         }
 
         private void LogSolverPerformanceIfNeeded()

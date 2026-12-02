@@ -6,18 +6,6 @@ namespace AI.Navigation.MPC
     // from MpcSettings — constant per ship, never varying per decision.
     public static partial class Cost
     {
-        /// <summary>State regularizers (obstacle turn-away, yaw-rate damping, momentum) — state functions that ride the terminal ramp; always on. Takes the pre-resolved <paramref name="obstacleCost"/> from <see cref="ObstacleCosts"/>.</summary>
-        internal static float StateRegularizers(State s, in CostInput input, in Config cfg, float obstacleCost)
-        {
-            var yawRate = YawRateCost(s.yawRate, cfg.maxYawRateSq) * cfg.wYawRate;
-            var momentum = cfg.wMomentum > 0f ? MomentumCost(s.vel, input.initialVel) * cfg.wMomentum : 0f;
-            return obstacleCost + yawRate + momentum;
-        }
-
-        /// <summary>Control cost (effort, smoothness) — a function of the input u, not the state, so it is per-step and never ramped.</summary>
-        internal static float ControlCost(Control u, Control prevU, in Config cfg)
-            => EffortCost(u) * cfg.wEffort + SmoothnessCost(u, prevU, cfg);
-
         /// <summary>Normalized 0-1: 0 = no spin, 1 = at maxYawRate.</summary>
         internal static float YawRateCost(float yawRate, float maxYawRateSq) =>
             maxYawRateSq > 0f ? (yawRate * yawRate) / maxYawRateSq : 0f;

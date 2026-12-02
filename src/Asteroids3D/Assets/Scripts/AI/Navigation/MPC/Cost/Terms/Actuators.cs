@@ -7,9 +7,8 @@ namespace AI.Navigation.MPC
 {
     /// <summary>
     /// Burst-compatible unified hybrid control-tape actuator transition and payoff model.
-    /// Shared by <see cref="SolveCandidatesJob"/>, <see cref="EvaluateCandidatesJob"/>, and
-    /// <see cref="Mpc"/> winner replay so candidate scoring, counterfactual refinement, and
-    /// published squad trajectories execute identical physics in live tick order (weapons then movement/keystone).
+    /// <see cref="Rollout"/> steps it for candidate scoring, counterfactual refinement, and
+    /// published squad trajectories alike, so all of them execute identical physics in live tick order (weapons then movement/keystone).
     /// </summary>
     public static class Actuators
     {
@@ -236,12 +235,13 @@ namespace AI.Navigation.MPC
         /// <summary>
         /// Executes one coupled rollout step in live tick order: advances timers, resolves weapons
         /// (reveals and engine cuts), then resolves keystone activation/sustain and movement integration.
+        /// Returns the actuator payoff; <paramref name="stage"/> carries what the stage cost reads from this step.
         /// Set <paramref name="evaluateCosts"/> to false for fast states-only trajectory replay.
         /// </summary>
         public static float StepTransition(ref RolloutState rs, in CandidateAction action, in ActuatorPack pack,
-            in State current, in Control rawControl, in Control prevU, in Dynamics baseDynamics,
+            in State current, in Control rawControl, in Dynamics baseDynamics,
             in CostInput input, in Config cfg, int step, float stepTime, float stepDt, bool hasEnemy,
-            out State nextState, out Control appliedControl, bool evaluateCosts = true)
+            out State nextState, out Control appliedControl, out Cost.StageEffects stage, bool evaluateCosts = true)
         {
             appliedControl = rawControl;
             var stepDynamics = baseDynamics;
@@ -782,15 +782,19 @@ namespace AI.Navigation.MPC
                     rs.primaryVenting = 0;
             }
 
-            // 9. Standard MPC stage cost (skipped on states-only replay).
-            var stageCost = evaluateCosts
-                ? Cost.Evaluate(current, appliedControl, prevU, input, cfg, step, stepTime,
-                    exposureScale, rs.primaryStress, rs.primaryAmmo, rs.primaryOverheated != 0 || rs.primaryVenting != 0,
-                    rs.concealed != 0, exemptEnemyCollision)
-                : 0f;
+            // 9. What the standard MPC stage cost reads from this step's actuator state.
+            stage = new Cost.StageEffects
+            {
+                exposureScale = exposureScale,
+                primaryStress = rs.primaryStress,
+                primaryAmmo = rs.primaryAmmo,
+                primaryOverheated = rs.primaryOverheated != 0 || rs.primaryVenting != 0,
+                concealed = rs.concealed != 0,
+                exemptEnemyCollision = exemptEnemyCollision,
+            };
 
             // 10. Integrate next state cleanly (single clamp on velocity, position advances by clamped velocity).
-            nextState = Model.Step(current, appliedControl, cfg, stepDynamics, stepDt);
+            nextState = Model.Step(current, appliedControl, stepDynamics, stepDt);
             if (math.lengthsq(velDelta) > 1e-6f)
             {
                 var boosted = nextState.vel + velDelta;
@@ -807,7 +811,7 @@ namespace AI.Navigation.MPC
             if (hasEnemy)
                 StepEnemyPursuit(ref rs.pursuitPos, ref rs.pursuitVel, current.pos, stepDt, rs.concealed != 0);
 
-            return costDelta + stageCost;
+            return costDelta;
         }
 
         private static void AdvanceHazardExpiry(ref float expiry, float stepDt, byte bit, ref byte mask)

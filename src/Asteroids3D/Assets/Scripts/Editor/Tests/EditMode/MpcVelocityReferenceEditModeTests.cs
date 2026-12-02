@@ -86,7 +86,7 @@ namespace Tests.EditMode
 
                 var r = mpc.Plan(in inputs);
                 var u = new Control { thrust = r.thrust, strafe = r.strafe, yawTorque = r.yawTorque };
-                state = Model.Step(state, u, cfg, dynamics);
+                state = Model.Step(state, u, dynamics, cfg.dt);
             }
             return state.vel;
         }
