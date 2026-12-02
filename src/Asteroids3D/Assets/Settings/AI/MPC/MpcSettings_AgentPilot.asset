@@ -16,6 +16,8 @@ MonoBehaviour:
   rolloutDt: 0.1
   horizonStretch: 2
   samples: 128
+  solveIntervalTicks: 1
+  openSpaceSamples: 0
   noiseStd: 0.55
   noiseKnots: 5
   eliteFraction: 0.113
@@ -37,6 +39,9 @@ MonoBehaviour:
   aimServoEngageWeight: 0.9
   aimServoReleaseWeight: 0.8
   aimServoVetoHold: 0.2
+  wPos: 1
+  posWidth: 10
+  posWidthSlope: 0.6666667
   wObstacle: 5
   collisionPenalty: 10000
   collisionSafetyMargin: 0.3
@@ -45,5 +50,24 @@ MonoBehaviour:
   wWingmanSeparation: 2
   wFriendlyFireLane: 1.8
   friendlyLaneWidth: 3
-  solveIntervalTicks: 1
-  openSpaceSamples: 0
+  wSquadRing: 0
+  squadRingRadius: 20
+  squadForwardCurl: 2.5
+  wSquadSpread: 0
+  squadSpreadWidthRad: 0.62
+  wSquadRibbon: 0
+  squadRibbonMaxSpan: 16
+  wSquadHerd: 0
+  squadCommitWeight: 0
+  wSquadOrbit: 0
+  squadOrbitSpeed: 18
+  wSquadAlign: 0
+  wSquadExpose: 0
+  squadExposeWidthRad: 0.6
+  squadSprintAimRelax: 0
+  wSquadCover: 0
+  squadCoverRim: 5.5
+  wSquadCoverWounded: 0
+  wActuatorPayoff: 2.6
+  actuatorShadowBase: 0.1
+  actuatorShadowScale: 0.68

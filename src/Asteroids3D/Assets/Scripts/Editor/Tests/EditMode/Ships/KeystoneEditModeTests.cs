@@ -207,46 +207,6 @@ namespace Tests.EditMode.Ships
             return ram;
         }
 
-        private static KeystoneContext Sight(Vector2 targetPos, Vector2 targetVel = default, Vector2 selfVel = default,
-            float targetRadius = 0f) =>
-            new(new Kinematics(Vector2.zero, selfVel, 0f, 0f, 0f), 1200f, 21f, new Kinematics(targetPos, targetVel, 0f, 0f, 0f),
-                targetRadius: targetRadius);
-
-        [Test]
-        public void RamSight_FiresOnlyWhenAlignedAndInReachAfterTheBrake()
-        {
-            var ram = NewRam();
-            Assert.That(ram.ShouldActivate(Sight(new Vector2(0f, 5f))), Is.True, "on the nose, inside the 6.75 u a launch from rest covers in the window");
-            Assert.That(ram.ShouldActivate(Sight(new Vector2(5f, 5f))), Is.False, "45 degrees off the nose");
-            Assert.That(ram.ShouldActivate(Sight(new Vector2(0f, 5f), targetVel: new Vector2(0f, 10f))), Is.False, "pulling away: 8 u off at launch, closing at 1.25");
-            Assert.That(ram.ShouldActivate(Sight(new Vector2(0f, 10f))), Is.False, "out of reach from a standstill");
-            Assert.That(ram.ShouldActivate(Sight(new Vector2(0f, 8f), selfVel: new Vector2(0f, 10f))), Is.True, "speed into the brake carries Bulwark 1.5 u closer");
-            Assert.That(ram.ShouldActivate(Sight(new Vector2(0f, 5f), selfVel: new Vector2(0f, -6f))), Is.True, "sliding away no longer spoils the ram: the brake stops it first");
-            Assert.That(ram.ShouldActivate(Sight(new Vector2(0f, 6f), targetVel: new Vector2(0f, 21f), selfVel: new Vector2(0f, 21f))), Is.False,
-                "a target fleeing at the cap outruns a launch from rest");
-        }
-
-        [Test]
-        public void RamSight_ReachesTheTargetsHull_NotItsCentre()
-        {
-            var ram = NewRam();
-            Assert.That(ram.ShouldActivate(Sight(new Vector2(0f, 8.5f))), Is.False,
-                "7.5 u of gap past Bulwark's 1 u hull, beyond the 6.75 u a launch from rest covers");
-            Assert.That(ram.ShouldActivate(Sight(new Vector2(0f, 8.5f), targetRadius: 1.5f)), Is.True,
-                "the target's 1.5 u hull closes the gap to 6 u");
-        }
-
-        [Test]
-        public void RamSight_BurnCarriesAStandstillRamTheLaunchMisses()
-        {
-            var ram = NewRam();
-            var so = new SerializedObject(ram);
-            so.FindProperty("surgeAcceleration").floatValue = 25f;
-            so.ApplyModifiedPropertiesWithoutUndo();
-            Assert.That(ram.ShouldActivate(Sight(new Vector2(0f, 10f))), Is.True,
-                "the burn carries the ram 11.25 u in the window");
-        }
-
         [Test]
         public void RamDash_SurgesHeavyAlongTheLaunchLine_WhileLive()
         {
@@ -576,8 +536,9 @@ namespace Tests.EditMode.Ships
         [Test]
         public void OtherKits_HaveNoSight()
         {
-            Assert.That(NewDash().ShouldActivate(Sight(new Vector2(0f, 2f))), Is.False);
-            Assert.That(NewKit<GuardDash>().ShouldActivate(Sight(new Vector2(0f, 2f))), Is.False);
+            var sight = new KeystoneContext(new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f), new Vector2(0f, 20f));
+            Assert.That(NewDash().ShouldActivate(sight), Is.False);
+            Assert.That(NewKit<GuardDash>().ShouldActivate(sight), Is.False);
         }
 
         [Test]
@@ -703,7 +664,6 @@ namespace Tests.EditMode.Ships
             so.FindProperty("speedScale").floatValue = 1.35f;
             so.FindProperty("thrustScale").floatValue = 1.5f;
             so.FindProperty("maneuverabilityScale").floatValue = 1.5f;
-            so.FindProperty("sightSaturation").floatValue = 0.8f;
             WireKey(so, "orbit", "Orbit");
             WireKey(so, "relentless", "Relentless");
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -744,18 +704,6 @@ namespace Tests.EditMode.Ships
             Assert.That(kit.SpeedScale, Is.EqualTo(1f));
             Assert.That(kit.ThrustScale, Is.EqualTo(1f));
             Assert.That(kit.ManeuverabilityScale, Is.EqualTo(1f));
-        }
-
-        [Test]
-        public void OverdriveSight_FiresOnlyWhenSaturated()
-        {
-            var kit = NewOverdrive();
-            KeystoneContext Ctx(float speed, Vector2 desired) =>
-                new(new Kinematics(Vector2.zero, new Vector2(0f, speed), 0f, 0f, 0f), 650f, 32f, default, desired);
-            Assert.That(kit.ShouldActivate(Ctx(27f, new Vector2(0f, 27f))), Is.True, "cruising at 85% of the cap and asking to stay there");
-            Assert.That(kit.ShouldActivate(Ctx(5f, new Vector2(0f, 32f))), Is.True, "asking for the cap from low speed");
-            Assert.That(kit.ShouldActivate(Ctx(31f, new Vector2(0f, 15f))), Is.False, "asking for well under the cap");
-            Assert.That(kit.ShouldActivate(Ctx(31f, new Vector2(float.NaN, float.NaN))), Is.False, "no velocity request");
         }
 
         [Test]

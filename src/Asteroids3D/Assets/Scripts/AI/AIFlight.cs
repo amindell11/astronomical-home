@@ -175,13 +175,9 @@ namespace AI
             var held = keystone && engagedFor < keystone.FirstEngageHold;
 
             var canUseKeystone = !suppressKeystone && !held && limpingShip.CanKeystone;
-            var coupledEnabled = Navigator.mpcSettings && Navigator.mpcSettings.wActuatorPayoff > 0f;
-            Dynamics? baseDynamics = null;
-            var pack = coupledEnabled
-                ? ActuatorPackBuilder.Build(control.Weapons, keystone, limpingHull.Dynamics, anchored.HasValue,
-                    engagePrimary, engageSecondary, keystoneUse, canUseKeystone,
-                    anchorTarget.dynamics.shipRadius, Gunner ? Gunner.FireConfidence : 1f, out baseDynamics)
-                : default;
+            var pack = ActuatorPackBuilder.Build(control.Weapons, keystone, limpingHull.Dynamics, anchored.HasValue,
+                engagePrimary, engageSecondary, keystoneUse, canUseKeystone,
+                anchorTarget.dynamics.shipRadius, Gunner ? Gunner.FireConfidence : 1f, out var baseDynamics);
 
             // A ram flies the navigator's heading; the aim servo would yaw the dash off the sight.
             var aimRef = keystone && keystone.FliesNavigatorHeading || !Gunner
@@ -193,11 +189,8 @@ namespace AI
 
             var navResult = Navigator.LastResult;
             var mpcOwnsActuators = navResult.actuatorControlled != 0;
-            var mpcModelsKeystone = mpcOwnsActuators && pack.keystone.active != 0;
-            var mpcTrigger = mpcModelsKeystone && navResult.triggerKeystone != 0;
-            var sightTrigger = !mpcModelsKeystone && SightFires(keystone);
             command.keystone = canUseKeystone && (keystoneUse == KeystoneUse.Press
-                || keystoneUse == KeystoneUse.OnSight && (mpcTrigger || sightTrigger)) ? 1f : 0f;
+                || keystoneUse == KeystoneUse.OnSight && OnSightFires(keystone, in pack, in navResult)) ? 1f : 0f;
             if (limpingShip.Limping && command.thrust > 0f) command.thrust *= LimpScale;
             control.Thrusters.Drive(command);
 
@@ -266,20 +259,17 @@ namespace AI
 
         private bool Engaged => context.Anchor.HasValue && (engagePrimary || engageSecondary);
 
-        // The sight only adds an activation for an engaged flight; it never vetoes the brain's.
-        private bool SightFires(Keystone keystone) =>
-            keystone && Engaged
-            && keystone.ShouldActivate(new KeystoneContext(control.Ship.Kinematics, control.Ship.Dynamics.mass, control.Ship.Dynamics.maxSpeed, anchorTarget.kinematics,
-                Desired(Navigator.CostVelocityReference), Navigator.PlanEnd, control.Ship.ShieldPct,
-                anchorTarget.dynamics.shipRadius));
+        // A kit the pack models fires on the solver's trigger; others fire by sight while engaged.
+        private bool OnSightFires(Keystone keystone, in ActuatorPack pack, in MpcResult navResult) =>
+            pack.keystone.active != 0
+                ? navResult.triggerKeystone != 0
+                : keystone && Engaged && keystone.ShouldActivate(new KeystoneContext(control.Ship.Kinematics, Navigator.PlanEnd));
 
         private float? PrimaryHoldRange() => control.Weapons?.HoldRange(WeaponSlot.Primary);
 
         // The scout sizes its look-ahead once, so it must cover the keystone's raised cap.
         private Dynamics PeakDynamics(IShipStatus self) =>
             control.Keystone ? self.Dynamics.Scaled(control.Keystone.PeakSpeedScale, control.Keystone.PeakThrustScale) : self.Dynamics;
-
-        private static Vector2 Desired(float2 velocity) => new(velocity.x, velocity.y);
 
         /// <summary>A registry miss or a concealed target is "target gone" — callers take the no-decision path.</summary>
         private bool TryResolveAnchor(in NavObjective nav, out EnemyTarget anchor, out Ship ship, out bool concealed)

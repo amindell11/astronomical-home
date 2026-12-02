@@ -385,7 +385,8 @@ namespace AI.Navigation
                     activeTime = ram.WindowDuration,
                     activeRemaining = ram.ActiveRemaining,
                     chargeThrustScale = 0f,
-                    activeThrustScale = 1f,
+                    // The live ram's thrust force pushes its raised mass.
+                    activeThrustScale = 1f / ram.LiveMassScale,
                     activeSpeedScale = ram.SurgeSpeedScale,
                     activeManeuverabilityScale = 1f,
                     activeShotDamageScale = 1f,

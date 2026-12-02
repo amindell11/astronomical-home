@@ -11,7 +11,7 @@ namespace AI.Navigation.MPC
             float primaryStress = -1f, int primaryAmmo = -1, bool primaryOverheated = false, bool concealed = false)
         {
             var targetR = cfg.squadRingRadius;
-            if (cfg.wActuatorPayoff <= 0f || actuators.primary.active == 0 || actuators.primary.maxRange <= 0f)
+            if (actuators.primary.active == 0 || actuators.primary.maxRange <= 0f)
                 return targetR;
 
             var weaponR = math.min(targetR, actuators.primary.maxRange * 0.80f);
@@ -188,7 +188,7 @@ namespace AI.Navigation.MPC
             // 5. Nose-cone exposure aversion (occluded by scanned asteroids and range-attenuated past 28u).
             if (hasExpose)
             {
-                var rangeFactor = cfg.wActuatorPayoff > 0f ? math.saturate((44f - rDist) / 16f) : 1f;
+                var rangeFactor = math.saturate((44f - rDist) / 16f);
                 if (rangeFactor > 0f && Actuators.HasClearLos(s.pos, ctx.enemyPos, in input, stepTime))
                 {
                     var enemyFwd = new float2(-math.sin(ctx.enemyYaw), math.cos(ctx.enemyYaw));

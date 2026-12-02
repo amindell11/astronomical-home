@@ -310,12 +310,6 @@ namespace AI.Navigation.MPC
                     }
                 }
 
-                if (rs.keystoneActive > 0f)
-                {
-                    rs.keystoneActive = math.max(0f, rs.keystoneActive - stepDt);
-                    if (rs.keystoneActive <= 0f) rs.concealed = 0;
-                }
-
                 if (rs.droppedHazard != 0 && rs.droppedHazardArming > 0f)
                     rs.droppedHazardArming = math.max(0f, rs.droppedHazardArming - stepDt);
                 if (rs.liveHazardArm0 > 0f) rs.liveHazardArm0 = math.max(0f, rs.liveHazardArm0 - stepDt);
@@ -604,10 +598,12 @@ namespace AI.Navigation.MPC
                 if (step == 0) rs.step0KeystoneIntent = 1;
             }
 
+            // The ram launches on the step boundary nearest the live brake's end.
             var ramJustLaunched = false;
-            if (rs.keystoneLaunchImmediate != 0)
+            if (rs.keystoneLaunchImmediate != 0 || rs.keystoneCharge > 0f && rs.keystoneCharge <= 0.5f * stepDt)
             {
                 rs.keystoneLaunchImmediate = 0;
+                rs.keystoneCharge = 0f;
                 rs.keystoneActive = math.max(pack.keystone.activeTime, stepDt);
                 ramJustLaunched = true;
                 if (pack.keystone.exposureScale < 0.05f) rs.concealed = 1;
@@ -630,19 +626,11 @@ namespace AI.Navigation.MPC
                 if (pack.keystone.seeksContact != 0) exemptEnemyCollision = true;
 
                 rs.keystoneCharge = math.max(0f, rs.keystoneCharge - stepDt);
-                if (rs.keystoneCharge <= 0f)
-                {
-                    rs.keystoneActive = math.max(pack.keystone.activeTime, stepDt);
-                    ramJustLaunched = true;
-                    if (pack.keystone.exposureScale < 0.05f) rs.concealed = 1;
-                    if (pack.keystone.launchImpulse > 0f && baseDynamics.mass > 1e-4f)
-                    {
-                        rs.launchDir = nose;
-                        velDelta += rs.launchDir * (pack.keystone.launchImpulse / baseDynamics.mass);
-                    }
-                }
+                if (rs.keystoneCharge <= 0f) rs.keystoneLaunchImmediate = 1;
             }
 
+            // The window can close partway through a step; the surge and the contact sweep stop with it.
+            var windowDt = math.min(stepDt, rs.keystoneActive);
             if (rs.keystoneActive > 0f)
             {
                 var spdScale = pack.keystone.activeSpeedScale > 0f ? pack.keystone.activeSpeedScale : 1f;
@@ -654,7 +642,7 @@ namespace AI.Navigation.MPC
                 if (!ramJustLaunched && pack.keystone.surgeAcceleration > 0f)
                 {
                     var dir = math.lengthsq(rs.launchDir) > 0.25f ? rs.launchDir : nose;
-                    velDelta += dir * (pack.keystone.surgeAcceleration * stepDt);
+                    velDelta += dir * (pack.keystone.surgeAcceleration * windowDt);
                 }
                 if (pack.keystone.seeksContact != 0)
                 {
@@ -704,13 +692,12 @@ namespace AI.Navigation.MPC
                 var speedCap = stepDynamics.maxSpeed;
                 if (speedCap > 0f && math.lengthsq(stepVel) > speedCap * speedCap)
                     stepVel = math.normalize(stepVel) * speedCap;
-                var stepEndPos = current.pos + stepVel * stepDt;
-                var seg = stepEndPos - current.pos;
+                var seg = stepVel * windowDt;
                 var segLenSq = math.lengthsq(seg);
                 var segT = segLenSq > 1e-4f ? math.saturate(math.dot(ePos - current.pos, seg) / segLenSq) : 0f;
                 var sweptClosest = current.pos + seg * segT;
                 var contactDist = math.distance(sweptClosest, ePos);
-                var hitDist = baseDynamics.shipRadius + math.max(pack.targetRadius, 1.2f) + 0.8f;
+                var hitDist = baseDynamics.shipRadius + math.max(pack.targetRadius, 1.2f);
                 if (contactDist <= hitDist)
                 {
                     var losOk = pack.keystone.needsLos == 0 || HasClearLos(current.pos, ePos, in input, stepTime);
@@ -792,6 +779,12 @@ namespace AI.Navigation.MPC
                 concealed = rs.concealed != 0,
                 exemptEnemyCollision = exemptEnemyCollision,
             };
+
+            if (rs.keystoneActive > 0f)
+            {
+                rs.keystoneActive = math.max(0f, rs.keystoneActive - stepDt);
+                if (rs.keystoneActive <= 0f) rs.concealed = 0;
+            }
 
             // 10. Integrate next state cleanly (single clamp on velocity, position advances by clamped velocity).
             nextState = Model.Step(current, appliedControl, stepDynamics, stepDt);

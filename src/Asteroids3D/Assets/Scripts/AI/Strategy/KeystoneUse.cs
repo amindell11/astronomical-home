@@ -4,7 +4,7 @@ namespace AI.Strategy
     public enum KeystoneUse
     {
         Hold,
-        // When the kit's own sight fires on an engaged anchor.
+        // When the solver triggers a kit it models, or any other kit's sight fires on an engaged anchor.
         OnSight,
         Press,
     }
