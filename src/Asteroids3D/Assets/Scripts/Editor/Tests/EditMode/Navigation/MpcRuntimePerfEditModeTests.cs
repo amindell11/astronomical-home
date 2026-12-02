@@ -383,7 +383,7 @@ namespace Tests.EditMode.Navigation
             settings.horizonSeconds = 0.4f;
             settings.rolloutDt = 0.1f;
             settings.noiseStd = 0.25f;
-            settings.horizonStretch = 1f;
+            settings.horizonStretch = 2f;
             return settings;
         }
 

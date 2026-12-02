@@ -467,7 +467,7 @@ Format: **term** — definition. *(authority)*
   solve than sim time has elapsed: the solver re-plans every fixed step
   (0.02 s) but consumes one rollout step (0.1 s) per solve, so the plan runs
   5× ahead of reality. Observed 2026-08-06; evidence in
-  #486 §The churn diagnosis. *(Mpc.ShiftSequenceForward)*
+  #486 §The churn diagnosis. *(Mpc.ShiftWarmStartByTime)*
 - **seed sets** — two roles, do not mix them: the `train` selector runs seed 1
   (`HarnessSeeds.TrainingRunSeed`); **1001–1020 is the sealed held-out set**,
   the default — reserved for defensible claims, and a knob change resets the
@@ -957,9 +957,7 @@ Format: **term** — definition. *(authority)*
   re-resolves both against the predicted enemy every rollout step, so the
   command never goes stale. **Sign pins:** radial > 0 closes along +losHat;
   tangential > 0 and positive facing offsets are CCW; the polar velocity is
-  *relative to the enemy's motion*. Since Stage C3 the action-side VEL mapping
-  is the θ-head — unit direction × the character-axis `speedRef`, vector
-  magnitude = the slot weight. Authored through `NavObjective.Anchored(...)`;
+  *relative to the enemy's motion*. Authored through `NavObjective.Anchored(...)`;
   the `IntentSentence` struct is the solver-side carrier.
   *(AnchoredBuilder, IntentSentence, Cost.EvalContext)*
 - **delegation prior** — the low-weight, config-gated fallback that steers a

@@ -1,5 +1,5 @@
-using AI;
 using Combat;
+using Combat.Targeting;
 using Combat.Weapons;
 using Movement;
 using NUnit.Framework;
@@ -109,7 +109,7 @@ namespace Tests.EditMode
 
                 var targetPos = shooterPlanePos + new Vector2(-4f, 20f);
                 var targetVel = new Vector2(4f, 0f);
-                var lead = Gunner.AimPoint(in pose, targetPos, targetVel, projectileSpeed: 20f);
+                var lead = TargetingMath.AimPoint(in pose, targetPos, targetVel, projectileSpeed: 20f);
 
                 Assert.IsFalse(sight.InEnvelope(GamePlane.PlanePointToWorld(targetPos)),
                     "A crossing target's CENTER sits outside the aim cone — center-testing must miss");

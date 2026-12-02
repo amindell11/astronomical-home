@@ -45,7 +45,7 @@ namespace AI
         private bool sensingWired;
         protected bool systemsInitialized;
 
-        // Per-slot engage gates, latched from the last decision; the Gunner owns trigger timing.
+        // Per-slot engage gates, latched from the last decision. A weapon fires only when the MPC's engagePrimary and the Gunner's gunsight both agree.
         private bool engagePrimary;
         private bool engageSecondary;
         // The keystone lane, latched beside the triggers.
@@ -61,7 +61,7 @@ namespace AI
 
         public Scout Scout { get; private set; }
         public Navigator Navigator { get; private set; }
-        // Gunner is optional: an unarmed (peaceful) ship has no Gunner component.
+        // Held only for an armed ship, assigned when that Gunner is initialized.
         public Gunner Gunner { get; private set; }
         // Brain is optional too: the harness pilots author none and install one per episode.
         public Brain Brain { get; private set; }
@@ -70,19 +70,16 @@ namespace AI
         {
             Navigator = GetComponent<Navigator>();
             Scout = GetComponent<Scout>();
-            Gunner = GetComponent<Gunner>();
             Brain = GetComponent<Brain>();
         }
 
         /// <summary>Swaps the decision component, retiring whatever was installed before. The sole install path: an AddComponent that went around it would leave a ship whose decisions nothing reads.</summary>
-        internal T InstallBrain<T>() where T : Brain => (T)InstallBrain(host => host.AddComponent<T>());
-
-        /// <summary>Install overload for callers whose brain type is only known at runtime — the archetype switch hands its own attach step in rather than reproducing the swap.</summary>
-        internal Brain InstallBrain(Func<GameObject, Brain> attach)
+        internal T InstallBrain<T>() where T : Brain
         {
             if (Brain) DestroyImmediate(Brain);
-            Brain = attach(gameObject);
-            return Brain;
+            var installed = gameObject.AddComponent<T>();
+            Brain = installed;
+            return installed;
         }
 
         internal void FollowLeader(Ship leader, int place)
@@ -128,7 +125,8 @@ namespace AI
             Scout.Initialize(self.Transform, self.Id, PeakDynamics(self), registry, field, control.Weapons);
             Navigator.Initialize(limpingHull, limpingHull.Dynamics, Scout, seed.Derive(NavStream),
                 control.Weapons?.ProjectileSpeed(WeaponSlot.Primary) ?? 0f);
-            if (Gunner && control.IsArmed)
+            Gunner = control.IsArmed ? GetComponent<Gunner>() : null;
+            if (Gunner)
                 Gunner.Initialize(control.Weapons, control.WeaponActuator, pose, aimSettings,
                     seed.Derive(GunnerStream), self.Id, registry);
 
@@ -174,7 +172,7 @@ namespace AI
             // An arriving enemy fights a moment before its kit strikes, so the player can read it.
             var held = keystone && engagedFor < keystone.FirstEngageHold;
 
-            var canUseKeystone = !suppressKeystone && !held && !limpingShip.Limping && control.Ship.CanKeystone;
+            var canUseKeystone = !suppressKeystone && !held && limpingShip.CanKeystone;
             var aimingAtRock = Navigator.sentence.aim.armed && Navigator.sentence.aim.referent != 0;
             var coupledEnabled = Navigator.mpcSettings && Navigator.mpcSettings.wActuatorPayoff > 0f;
             Dynamics? baseDynamics = null;

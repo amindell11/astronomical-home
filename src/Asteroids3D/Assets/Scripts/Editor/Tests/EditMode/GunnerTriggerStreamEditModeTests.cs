@@ -33,7 +33,6 @@ namespace Tests.EditMode
             public Gunsight sight;
 
             public IReadOnlyList<WeaponSlot> Slots => slots;
-            public bool IsReady(WeaponSlot slot) => true;
             public float ProjectileSpeed(WeaponSlot slot) => 0f;
             public Vector2 AimPoint(WeaponSlot slot, in Kinematics shooter, Vector2 targetPos, Vector2 targetVel) => targetPos;
             public float? HoldRange(WeaponSlot slot) => null;

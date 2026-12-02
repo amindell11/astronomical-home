@@ -171,36 +171,55 @@ namespace Tests.EditMode
             Assert.AreEqual(0f, distant.Earned.Progress, "40 u is beyond the 25 u range");
         }
 
-        public enum ResetTrigger { NewTarget, Jink, Boost, LostLineOfSight }
+        public enum Disturbance { NewTarget, Jink, Boost, LostLineOfSight }
 
-        [TestCase(ResetTrigger.NewTarget)]
-        [TestCase(ResetTrigger.Jink)]
-        [TestCase(ResetTrigger.Boost)]
-        [TestCase(ResetTrigger.LostLineOfSight)]
-        public void EarnedAccuracy_ResetsOnItsTrigger(ResetTrigger trigger)
+        [TestCase(Disturbance.NewTarget)]
+        [TestCase(Disturbance.Jink)]
+        [TestCase(Disturbance.Boost)]
+        [TestCase(Disturbance.LostLineOfSight)]
+        public void EarnedAccuracy_DecaysOnADisturbance_AndClearsForANewTarget(Disturbance trigger)
         {
             ArmEarnedAccuracy();
             var truth = new Vector2(0f, 10f);
             var perception = Perception();
             var step = 0;
             TrackFor(perception, ref step, 32, truth);
-            Assert.That(perception.Earned.Progress, Is.GreaterThan(0.4f), "tracking has earned progress");
+            var earned = perception.Earned.Progress;
+            Assert.That(earned, Is.GreaterThan(0.4f), "tracking has earned progress");
 
             GameObject wall = null;
             try
             {
                 var sighted = trigger switch
                 {
-                    ResetTrigger.NewTarget => Sighted(truth, id: new ShipId(8)),
-                    ResetTrigger.Jink => Sighted(truth, new Vector2(3f, 0f)),
-                    ResetTrigger.Boost => Sighted(truth, boostCooldown: 3f),
+                    Disturbance.NewTarget => Sighted(truth, id: new ShipId(8)),
+                    Disturbance.Jink => Sighted(truth, new Vector2(3f, 0f)),
+                    Disturbance.Boost => Sighted(truth, boostCooldown: 3f),
                     _ => Sighted(truth),
                 };
-                if (trigger == ResetTrigger.LostLineOfSight) wall = AsteroidWallAt(new Vector2(0f, 5f));
+                if (trigger == Disturbance.LostLineOfSight) wall = AsteroidWallAt(new Vector2(0f, 5f));
 
                 Seen(perception, in sighted, step);
-                Assert.That(perception.Earned.Progress, Is.LessThanOrEqualTo((float)Dt / settings.timeToTighten),
-                    $"a {trigger} restarts the tracking; at most this step's growth remains");
+                var progress = perception.Earned.Progress;
+                switch (trigger)
+                {
+                    case Disturbance.NewTarget:
+                        Assert.That(progress, Is.LessThanOrEqualTo((float)Dt / settings.timeToTighten),
+                            "a new target clears the tracking; at most this step's growth remains");
+                        break;
+                    case Disturbance.Jink:
+                        Assert.That(progress, Is.LessThan(earned).And.GreaterThan(0.3f),
+                            "a jink decays tracking and leaves it well above zero");
+                        break;
+                    case Disturbance.Boost:
+                        Assert.That(progress, Is.EqualTo(earned * 0.35f + (float)Dt / settings.timeToTighten).Within(1e-4f),
+                            "a boost keeps 35% of the tracking, plus this step's growth");
+                        break;
+                    default:
+                        Assert.That(progress, Is.EqualTo(earned - (float)Dt / 0.45f).Within(1e-3f),
+                            "a lost line of sight decays tracking over 0.45 s instead of clearing it");
+                        break;
+                }
             }
             finally
             {

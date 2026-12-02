@@ -8,7 +8,7 @@ using Utils;
 
 namespace AI.Gunnery
 {
-    /// <summary>A bearing error that starts loose when the Gunner picks up a target and tightens while the target stays in the nose cone, in range and in line of sight. A new target, a jink, a boost or a lost line of sight resets it. The rules and defaults are #409's lethality calibration.</summary>
+    /// <summary>A bearing error that starts loose when the Gunner picks up a target and tightens while the target stays in the nose cone, in range and in line of sight. A new target clears it; a jink, a boost or a lost line of sight decays it. The rules and defaults are #409's lethality calibration.</summary>
     internal sealed class EarnedAccuracy
     {
         private const float ErrorCorrelationTime = 0.5f;
@@ -23,7 +23,7 @@ namespace AI.Gunnery
         private ShipId target;
         private double lastTime;
         private Vector2 lastVel, accel;
-        private bool haveVel, jinkArmed, hadLineOfSight;
+        private bool haveVel;
         private float lastBoostCooldown;
 
         public float Progress { get; private set; }
@@ -44,8 +44,6 @@ namespace AI.Gunnery
             lastTime = double.NaN;
             accel = Vector2.zero;
             haveVel = false;
-            jinkArmed = true;
-            hadLineOfSight = true;
             lastBoostCooldown = 0f;
             Progress = 0f;
         }
@@ -69,7 +67,7 @@ namespace AI.Gunnery
             var inRange = settings.range <= 0f || dist <= settings.range;
             if (inCone && inRange && lineOfSight)
                 Progress = Mathf.Clamp01(Progress + dt / settings.timeToTighten);
-            else if (settings.smoothFireControl && dt > 0f)
+            else if (dt > 0f)
                 Progress = Mathf.Clamp01(Progress - dt / (lineOfSight ? 1.8f : 0.45f));
 
             error.Step(dt, ErrorCorrelationTime);
@@ -81,8 +79,6 @@ namespace AI.Gunnery
             target = sighted.id;
             Progress = 0f;
             haveVel = false;
-            jinkArmed = true;
-            hadLineOfSight = true;
             lastBoostCooldown = sighted.boostCooldownRemaining;
         }
 
@@ -96,38 +92,25 @@ namespace AI.Gunnery
             var threshold = settings.jinkThreshold;
             if (threshold <= 0f) return;
             var lateral = Mathf.Abs(accel.x * losHat.y - accel.y * losHat.x);
-            if (settings.smoothFireControl)
+            if (dt > 0f && lateral > 0.35f * threshold)
             {
-                if (dt > 0f && lateral > 0.35f * threshold)
-                {
-                    var excess = (lateral - 0.35f * threshold) / threshold;
-                    Progress = Mathf.Clamp01(Progress - excess * dt * 1.1f);
-                }
-                return;
+                var excess = (lateral - 0.35f * threshold) / threshold;
+                Progress = Mathf.Clamp01(Progress - excess * dt * 1.1f);
             }
-            if (jinkArmed && lateral > threshold)
-            {
-                jinkArmed = false;
-                Progress = 0f;
-            }
-            else if (!jinkArmed && lateral < 0.5f * threshold) jinkArmed = true;
         }
 
         private void ObserveBoost(in EnemyTarget sighted)
         {
             if (!settings.resetOnBoost || !sighted.id.IsValid) return;
             if (sighted.boostCooldownRemaining > lastBoostCooldown + BoostCooldownJump)
-                Progress = settings.smoothFireControl ? Progress * 0.35f : 0f;
+                Progress *= 0.35f;
             lastBoostCooldown = sighted.boostCooldownRemaining;
         }
 
         private bool ObserveLineOfSight(in Kinematics self, Vector2 targetPos)
         {
             if (!settings.resetOnLostLineOfSight) return true;
-            var clear = TargetingMath.HasLineOfSight(in self, GamePlane.PlanePointToWorld(targetPos));
-            if (!clear && hadLineOfSight && !settings.smoothFireControl) Progress = 0f;
-            hadLineOfSight = clear;
-            return clear;
+            return TargetingMath.HasLineOfSight(in self, GamePlane.PlanePointToWorld(targetPos));
         }
     }
 }

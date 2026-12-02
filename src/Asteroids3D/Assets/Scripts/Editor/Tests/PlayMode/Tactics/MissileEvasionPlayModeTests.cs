@@ -92,7 +92,7 @@ namespace Tests.PlayMode.Tactics
 
         private static float Facing(in BrainDecision decision) => decision.nav.sentence.aim.weight;
 
-        private Vector2 Law() => RangerBrain.HoldRangeVelocity(self.Kinematics, enemy.Kinematics, Shape.desiredRange,
+        private Vector2 Law() => ArchetypeLaws.HoldRangeVelocity(self.Kinematics, enemy.Kinematics, Shape.desiredRange,
             Shape.speedFraction * self.Dynamics.maxSpeed);
 
         private void AssertLaw(in BrainDecision decision, string when)

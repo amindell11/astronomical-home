@@ -247,18 +247,6 @@ namespace AI.Navigation.MPC
         {
             if (dt <= 0f || bestSequence.Length <= 1) return;
 
-            if (config.horizonStretch <= 1f)
-            {
-                var remaining = dt;
-                while (remaining >= settings.rolloutDt)
-                {
-                    ShiftSequenceForward();
-                    remaining -= settings.rolloutDt;
-                }
-                FractionalShift(remaining / settings.rolloutDt);
-                return;
-            }
-
             // Exact ZOH time resample over stretched step intervals: new[i] averages old slots overlapping [t_i + dt, t_{i+1} + dt].
             var n = bestSequence.Length;
             if (shiftScratch == null || shiftScratch.Length != n)
@@ -318,32 +306,6 @@ namespace AI.Navigation.MPC
             }
 
             Array.Copy(shiftScratch, bestSequence, n);
-        }
-
-        private void ShiftSequenceForward()
-        {
-            if (bestSequence.Length > 1)
-                Array.Copy(bestSequence, 1, bestSequence, 0, bestSequence.Length - 1);
-        }
-
-        // A dt-shifted slot spans (1−α) of old slot i plus α of slot i+1; the time-weighted
-        // average IS the exact resample of a zero-order-hold plan. Tail slot holds. Repeated
-        // application diffuses plan features (binomial blend, mean phase exact); measured
-        // immaterial vs a diffusion-free shift on the rig (2026-08-11, PR #389 P1 experiment).
-        private void FractionalShift(float alpha)
-        {
-            if (alpha <= 0f) return;
-            for (var i = 0; i < bestSequence.Length - 1; i++)
-            {
-                var a = bestSequence[i];
-                var b = bestSequence[i + 1];
-                bestSequence[i] = new Control
-                {
-                    thrust = math.lerp(a.thrust, b.thrust, alpha),
-                    strafe = math.lerp(a.strafe, b.strafe, alpha),
-                    yawTorque = math.lerp(a.yawTorque, b.yawTorque, alpha),
-                };
-            }
         }
 
         private void UpdatePredictedStates(State initial, in MpcInputs inputs, out Control step0Applied)

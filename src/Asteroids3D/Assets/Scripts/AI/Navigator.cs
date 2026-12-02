@@ -10,7 +10,6 @@ using Ships.Registry;
 using Utils;
 using Unity.Mathematics;
 using UnityEngine;
-using UnityEngine.Serialization;
 using AI.Strategy;
 namespace AI
 {
@@ -55,7 +54,6 @@ namespace AI
         protected IShipStatus context;
 
         [Header("Settings")]
-        [FormerlySerializedAs("settings")]
         public MpcSettings mpcSettings;
 
         [Header("Obstacle Avoidance")]
@@ -123,7 +121,7 @@ namespace AI
                 : null;
 
         internal static float SquadSprintAimWeight(float aimWeight, float relax, float ringRadius,
-            Vector2 selfPos, Vector2 enemyPos, Vector2 selfVel, float maxSpeed)
+            Vector2 selfPos, Vector2 enemyPos)
         {
             var ringErr = Mathf.Abs(Vector2.Distance(selfPos, enemyPos) - ringRadius);
             var sprint = Mathf.Clamp01((ringErr - 6f) / 14f);
@@ -149,7 +147,7 @@ namespace AI
                     : mpcSettings.squadRingRadius;
                 effectiveSentence.aim.weight = SquadSprintAimWeight(effectiveSentence.aim.weight,
                     mpcSettings.squadSprintAimRelax, ringRadius, kin.pos,
-                    new Vector2(enemyPos.x, enemyPos.y), kin.vel, dynamics.maxSpeed);
+                    new Vector2(enemyPos.x, enemyPos.y));
             }
 
             handover.UpdateAuthority(effectiveSentence.aim.armed ? effectiveSentence.aim.weight : 0f);

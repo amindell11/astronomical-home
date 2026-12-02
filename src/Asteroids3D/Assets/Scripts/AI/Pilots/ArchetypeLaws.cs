@@ -5,9 +5,11 @@ using UnityEngine;
 
 namespace AI.Pilots
 {
-    /// <summary>The pure archetype laws: the velocity laws (the <see cref="RangerBrain.HoldRangeVelocity"/> style — the hold-range law itself lives there) and the missile-evasion laws the brain blends over them.</summary>
+    /// <summary>The pure archetype laws: the velocity laws and the missile-evasion laws the brain blends over them.</summary>
     internal static class ArchetypeLaws
     {
+        private const float RangeGain = 0.6f;
+        private const float RangeDamping = 0.5f;
         private const float JukeBlend = 0.6f;
         private const float RadialGain = 0.9f;
         // A tangential-only rotating command needs a standing radius error ∝ v²/r to supply
@@ -16,6 +18,17 @@ namespace AI.Pilots
         private const float MinCentripetalRange = 1f;
         // Sideways speed (u/s) below which the nose, not the drift, picks the escape side.
         private const float RestSpeed = 0.5f;
+
+        /// <summary>The pure hold-range velocity law (close, hold, damp along the LOS).</summary>
+        internal static Vector2 HoldRangeVelocity(in Kinematics self, in Kinematics enemy, float desiredRange, float maxSpeed)
+        {
+            var los = enemy.pos - self.pos;
+            var r = los.magnitude;
+            var losHat = r > 1e-4f ? los / r : Vector2.up;
+            var closing = RangeGain * (r - desiredRange) * losHat;
+            var damping = RangeDamping * Vector2.Dot(self.vel, losHat) * losHat;
+            return Vector2.ClampMagnitude(closing - damping, maxSpeed);
+        }
 
         /// <summary>The pure flee law: away from the threat, blended with the seeded tangential juke.</summary>
         internal static Vector2 FleeVelocity(Vector2 selfPos, Vector2 threatPos, int jukeSign, float speed)
