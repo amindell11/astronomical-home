@@ -109,14 +109,14 @@ TextureImporter:
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
     buildTarget: Standalone
-    maxTextureSize: {size}
+    maxTextureSize: {standalone}
     resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
+    textureFormat: 25
+    textureCompression: 2
+    compressionQuality: 100
     crunchedCompression: 0
     allowsAlphaSplitting: 0
-    overridden: 0
+    overridden: 1
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
@@ -227,7 +227,8 @@ class Bundle:
         shutil.copyfile(source, self.root / relative)
         self.files.append(relative)
         guid = self.guid(relative)
-        self._write(f"{relative}.meta", TEXTURE_META.format(guid=guid, size=size))
+        self._write(f"{relative}.meta", TEXTURE_META.format(
+            guid=guid, size=size, standalone=min(size, 2048)))
         return guid
 
     def material(self, relative, text):
