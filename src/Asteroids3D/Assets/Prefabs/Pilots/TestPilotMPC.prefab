@@ -117,7 +117,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   nearbyShipRadius: 30
-  asteroidCoverRadius: 15
+  sightRange: 70
+  loseSightAfter: 3
   asteroidMask:
     serializedVersion: 2
     m_Bits: 256

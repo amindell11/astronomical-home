@@ -59,8 +59,13 @@ namespace AI.Scanning
             {
                 var col = sensor.Buffer[i];
                 if (!col) continue;
-                if (!registry.TryGetShipId(col, out var id)) continue;
-                if (id != selfId) shipIdBuffer[shipCount++] = id;
+                if (!registry.TryGetShipId(col, out var id) || id == selfId) continue;
+                // One ship, several colliders; keep the first id.
+                var j = 0;
+                for (; j < shipCount; j++)
+                    if (shipIdBuffer[j] == id) break;
+                if (j < shipCount) continue;
+                shipIdBuffer[shipCount++] = id;
             }
             LastResult = new ShipScanResult { shipIds = shipIdBuffer, count = shipCount };
             return LastResult;

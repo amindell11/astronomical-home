@@ -115,7 +115,6 @@ MonoBehaviour:
   nearbyShipRadius: 300
   sightRange: 70
   loseSightAfter: 3
-  asteroidCoverRadius: 15
   asteroidMask:
     serializedVersion: 2
     m_Bits: 256
