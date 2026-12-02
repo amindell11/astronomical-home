@@ -235,33 +235,51 @@ namespace Tests.EditMode.Rendering.Illustrated
         }
 
         [TestCase("Surface"), TestCase("Canopy"), TestCase("Form")]
-        public void LocaleTint_AffectsShadowsOnlyWhenEnabled(string family)
+        public void LocaleTint_LerpsFromTheMaterialShadowToTheAuthoredTint(string family)
         {
             int tint = Shader.PropertyToID("_DrawnLocaleShadowTint");
             int strength = Shader.PropertyToID("_DrawnLocaleShadowStrength");
             var priorTint = Shader.GetGlobalVector(tint);
             float priorStrength = Shader.GetGlobalFloat(strength);
+            var materialShadow = new Color(.2f, .6f, .9f);
+            var authored = new Color(.9f, .3f, .1f);
             var material = new Material(Shader.Find("Astronomical/Drawn/" + family));
             try
             {
                 subject.sharedMaterial = material;
                 key.transform.rotation = Quaternion.Euler(0, 100, 0);
-                material.SetColor("_ShadowColor", Color.white);
                 if (family == "Canopy") material.SetColor("_GlassColor", Color.white);
                 if (family == "Surface") material.SetFloat("_PaletteLighting", 1);
                 Shader.SetGlobalFloat(strength, 0);
-                Shader.SetGlobalVector(tint, Vector4.one);
-                var baseline = Read();
-                Shader.SetGlobalVector(tint, new Vector4(0, 1, 1, 1));
-                CollectionAssert.AreEqual(baseline, Read());
+                Shader.SetGlobalVector(tint, Vector4.zero);
+                material.SetColor("_ShadowColor", authored);
+                var authoredShadow = Read();
+                material.SetColor("_ShadowColor", materialShadow);
+                var original = Read();
+                Assert.That(original[32 * 64 + 32].r, Is.LessThan(authoredShadow[32 * 64 + 32].r - 20),
+                    "test premise: the material and authored shadows render apart");
+
+                Shader.SetGlobalVector(tint, authored.linear);
+                CollectionAssert.AreEqual(original, Read(), "Strength 0 keeps the material's own shadow.");
                 Shader.SetGlobalFloat(strength, 1);
-                Assert.That(Read()[32 * 64 + 32].r, Is.LessThan(baseline[32 * 64 + 32].r - 20));
+                AssertSamePixels(authoredShadow, Read(), "Strength 1 replaces the material shadow with the tint.");
             }
             finally
             {
                 Shader.SetGlobalVector(tint, priorTint);
                 Shader.SetGlobalFloat(strength, priorStrength);
                 Object.DestroyImmediate(material);
+            }
+        }
+
+        // One step of slack absorbs half-precision rounding in the lerp at its endpoint.
+        private static void AssertSamePixels(Color32[] expected, Color32[] actual, string message)
+        {
+            for (var i = 0; i < expected.Length; i++)
+            {
+                Assert.That(actual[i].r, Is.EqualTo(expected[i].r).Within(1), $"{message} Pixel {i} red.");
+                Assert.That(actual[i].g, Is.EqualTo(expected[i].g).Within(1), $"{message} Pixel {i} green.");
+                Assert.That(actual[i].b, Is.EqualTo(expected[i].b).Within(1), $"{message} Pixel {i} blue.");
             }
         }
 

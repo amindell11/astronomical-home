@@ -1,13 +1,16 @@
 using System;
 using UnityEngine;
 using UnityEngine.Rendering;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 namespace Substrate.Services.Locales
 {
     /// <summary>
-    /// The <see cref="RenderSettings"/> values a locale owns. A <see cref="LocaleSky"/> serializes one and writes it
-    /// while its locale is shown; the locale service captures the active scene's values in the same shape, so restoring
-    /// them overwrites every value a locale wrote.
+    /// The <see cref="RenderSettings"/> values and drawn-shader shadow globals a locale owns. A <see cref="LocaleSky"/>
+    /// serializes one and writes it while its locale is shown; the locale service captures the active scene's values in
+    /// the same shape, so restoring them overwrites every value a locale wrote.
     /// </summary>
     [Serializable]
     public struct LocaleLighting
@@ -28,6 +31,16 @@ namespace Substrate.Services.Locales
         public float reflectionIntensity;
         [Tooltip("This locale's own directional light; unassigned lets the brightest directional light lead.")]
         public Light sun;
+        [Tooltip("The shadow colour every drawn material's own shadow colour blends toward under this locale.")]
+        [ColorUsage(false)] public Color shadowTint;
+        [Tooltip("How far drawn shadows move from each material's shadow colour to the shadow tint; 0 leaves them unchanged.")]
+        [Range(0, 1)] public float shadowStrength;
+
+        private static readonly int ShadowTintId = Shader.PropertyToID("_DrawnLocaleShadowTint");
+        private static readonly int ShadowStrengthId = Shader.PropertyToID("_DrawnLocaleShadowStrength");
+
+        // A captured tint is already in shader space; converting it back to the authored space would not round-trip.
+        private Vector4? capturedShadowTint;
 
         public static LocaleLighting Capture() => new()
         {
@@ -45,7 +58,9 @@ namespace Substrate.Services.Locales
             reflectionMode = RenderSettings.defaultReflectionMode,
             reflection = RenderSettings.customReflectionTexture,
             reflectionIntensity = RenderSettings.reflectionIntensity,
-            sun = RenderSettings.sun
+            sun = RenderSettings.sun,
+            shadowStrength = Shader.GetGlobalFloat(ShadowStrengthId),
+            capturedShadowTint = Shader.GetGlobalVector(ShadowTintId)
         };
 
         public void Apply()
@@ -65,6 +80,37 @@ namespace Substrate.Services.Locales
             RenderSettings.customReflectionTexture = reflection;
             RenderSettings.reflectionIntensity = reflectionIntensity;
             RenderSettings.sun = sun;
+            Shader.SetGlobalVector(ShadowTintId, capturedShadowTint ?? (Vector4)shadowTint.linear);
+            Shader.SetGlobalFloat(ShadowStrengthId, shadowStrength);
         }
+
+#if UNITY_EDITOR
+        // Leaving play mode reloads the scene's RenderSettings but keeps shader globals, so restore edit mode's own.
+        [InitializeOnLoadMethod]
+        private static void KeepEditModeShadowAcrossPlay() => EditorApplication.playModeStateChanged += change =>
+        {
+            const string key = "LocaleLighting.EditModeShadow";
+            if (change == PlayModeStateChange.ExitingEditMode)
+            {
+                var tint = Shader.GetGlobalVector(ShadowTintId);
+                SessionState.SetIntArray(key, new[]
+                {
+                    BitConverter.SingleToInt32Bits(tint.x), BitConverter.SingleToInt32Bits(tint.y),
+                    BitConverter.SingleToInt32Bits(tint.z), BitConverter.SingleToInt32Bits(tint.w),
+                    BitConverter.SingleToInt32Bits(Shader.GetGlobalFloat(ShadowStrengthId))
+                });
+            }
+            else if (change == PlayModeStateChange.EnteredEditMode)
+            {
+                var bits = SessionState.GetIntArray(key, null);
+                if (bits == null) return;
+                Shader.SetGlobalVector(ShadowTintId, new Vector4(BitConverter.Int32BitsToSingle(bits[0]),
+                    BitConverter.Int32BitsToSingle(bits[1]), BitConverter.Int32BitsToSingle(bits[2]),
+                    BitConverter.Int32BitsToSingle(bits[3])));
+                Shader.SetGlobalFloat(ShadowStrengthId, BitConverter.Int32BitsToSingle(bits[4]));
+                SessionState.EraseIntArray(key);
+            }
+        };
+#endif
     }
 }

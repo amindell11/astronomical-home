@@ -122,6 +122,30 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ShowThenClear_WritesTheLinearShadowTint_AndRestoresTheBootShadowGlobalsExactly()
+        {
+            var tintId = Shader.PropertyToID("_DrawnLocaleShadowTint");
+            var strengthId = Shader.PropertyToID("_DrawnLocaleShadowStrength");
+            var bootTint = new Vector4(0.123f, 0.456f, 0.789f, 0.321f);
+            Shader.SetGlobalVector(tintId, bootTint);
+            Shader.SetGlobalFloat(strengthId, 0.37f);
+            var authored = new Color(0.9f, 0.3f, 0.1f);
+            var lighting = new SerializedObject(localeA);
+            lighting.FindProperty("lighting.shadowTint").colorValue = authored;
+            lighting.FindProperty("lighting.shadowStrength").floatValue = 0.6f;
+            lighting.ApplyModifiedPropertiesWithoutUndo();
+
+            var locales = new LocaleService(root.transform);
+            locales.Show(localeA);
+            Assert.AreEqual((Vector4)authored.linear, Shader.GetGlobalVector(tintId), "The tint is written in linear space.");
+            Assert.AreEqual(0.6f, Shader.GetGlobalFloat(strengthId));
+            locales.Clear();
+            yield return null;
+            Assert.AreEqual(bootTint, Shader.GetGlobalVector(tintId), "Clear restores the boot tint bit for bit.");
+            Assert.AreEqual(0.37f, Shader.GetGlobalFloat(strengthId), "Clear restores the boot strength.");
+        }
+
+        [UnityTest]
         public IEnumerator ShowUnassignedLocale_KeepsTheShownOne()
         {
             var locales = new LocaleService(root.transform);
