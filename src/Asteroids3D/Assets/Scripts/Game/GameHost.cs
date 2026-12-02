@@ -547,9 +547,7 @@ namespace Game
                             yield return RunRecap(OutcomeContext(board, index));
                             if (!shutdownRequested && record is { buildIdentity: { playtest: true } } run)
                                 yield return AskFeedback(run, victory: !playerDied);
-                            // Shutdown destroys the rig only after this loop returns.
-                            if (parked && rigInstance)
-                                StandDown(false);
+                            if (parked) StandDown(false);
                         }
                     }
                 }
@@ -1320,7 +1318,7 @@ namespace Game
             finally { Destroy(screen.gameObject); }
         }
 
-        // The world plays on behind a victory recap and its note: the winner stays parked and can't be shot down.
+        // The winner stays protected while the world plays on.
         private void StandDown(bool down)
         {
             rigInstance.SetInputEnabled(!down);

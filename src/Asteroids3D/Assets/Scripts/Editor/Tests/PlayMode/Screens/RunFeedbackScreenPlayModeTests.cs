@@ -38,7 +38,7 @@ namespace Tests.PlayMode.Screens
         [UnityTest]
         public IEnumerator Save_TrimsTheTypedNote_AndTheFirstAnswerStands()
         {
-            screen = RunFeedbackScreen.Create(root.transform, null);
+            screen = RunFeedbackScreen.Create(root.transform, null, victory: false);
             yield return null;
             Assert.IsNull(screen.Note, "unanswered until saved or skipped");
             Assert.AreEqual(RunFeedbackScreen.MaxLength, Field.characterLimit);
@@ -54,7 +54,7 @@ namespace Tests.PlayMode.Screens
         public IEnumerator Keys_EnterSaves_EscapeSkips()
         {
             var keyboard = InputSystem.AddDevice<Keyboard>();
-            screen = RunFeedbackScreen.Create(root.transform, null);
+            screen = RunFeedbackScreen.Create(root.transform, null, victory: false);
             yield return null;
             Field.text = "too dark";
             input.Press(keyboard.enterKey);
@@ -63,7 +63,7 @@ namespace Tests.PlayMode.Screens
             Assert.AreEqual("too dark", screen.Note);
 
             Object.DestroyImmediate(screen.gameObject);
-            screen = RunFeedbackScreen.Create(root.transform, null);
+            screen = RunFeedbackScreen.Create(root.transform, null, victory: false);
             yield return null;
             Field.text = "dropped";
             input.Press(keyboard.escapeKey);
@@ -75,14 +75,14 @@ namespace Tests.PlayMode.Screens
         [UnityTest]
         public IEnumerator Prompt_AsksWhatKilledYou_OrHowTheRunFelt()
         {
-            screen = RunFeedbackScreen.Create(root.transform, null);
+            screen = RunFeedbackScreen.Create(root.transform, null, victory: false);
             yield return null;
-            Assert.AreEqual(RunFeedbackScreen.DefeatPrompt, Prompt());
+            Assert.AreEqual("WHAT KILLED YOU? WHAT FELT OFF?", Prompt());
 
             Object.DestroyImmediate(screen.gameObject);
             screen = RunFeedbackScreen.Create(root.transform, null, victory: true);
             yield return null;
-            Assert.AreEqual(RunFeedbackScreen.VictoryPrompt, Prompt());
+            Assert.AreEqual("HOW DID THE RUN FEEL? WHAT FELT OFF?", Prompt());
         }
 
         private string Prompt() => screen.transform.Find("Panel/Feedback/Body/Prompt").GetComponent<Text>().text;

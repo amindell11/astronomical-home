@@ -93,16 +93,6 @@ namespace Game.Runs
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 Debug.LogError($"Run records not exported to '{destination}': {e.Message}");
-                try
-                {
-                    if (File.Exists(destination))
-                        File.Delete(destination);
-                }
-                catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException)
-                {
-                    Debug.LogError($"Partial run export left at '{destination}': {cleanup.Message}");
-                }
-
                 return RunRecordExport.Failed();
             }
 

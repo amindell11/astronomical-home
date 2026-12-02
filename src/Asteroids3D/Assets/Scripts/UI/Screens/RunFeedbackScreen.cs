@@ -12,8 +12,8 @@ namespace UI.Screens
     /// </summary>
     public sealed class RunFeedbackScreen : MonoBehaviour
     {
-        public const string DefeatPrompt = "WHAT KILLED YOU? WHAT FELT OFF?";
-        public const string VictoryPrompt = "HOW DID THE RUN FEEL? WHAT FELT OFF?";
+        private const string DefeatPrompt = "WHAT KILLED YOU? WHAT FELT OFF?";
+        private const string VictoryPrompt = "HOW DID THE RUN FEEL? WHAT FELT OFF?";
 
         public const int MaxLength = 500;
 
@@ -33,7 +33,7 @@ namespace UI.Screens
 
         public bool Saved { get; private set; }
 
-        public static RunFeedbackScreen Create(Transform parent, ScreenCameras cameras, bool victory = false)
+        public static RunFeedbackScreen Create(Transform parent, ScreenCameras cameras, bool victory)
         {
             var go = new GameObject("RunFeedbackScreen", typeof(RectTransform));
             go.transform.SetParent(parent, false);
