@@ -1,4 +1,3 @@
-using AI.Navigation.Flight;
 using AI.Navigation.MPC;
 using AI.Scanning;
 using Diagnostics;
@@ -51,8 +50,7 @@ namespace AI
         {
             if (!Application.isPlaying || nav.mpc == null || !GizmoView.InScope(nav)) return;
 
-            var isMpc = nav.EffectiveControllerMode == FlightControllerMode.Mpc;
-            if (isMpc && nav.solver != null)
+            if (nav.solver != null)
             {
                 if (GizmoView.IsOn(typeof(Navigator), "candidates")) DrawCandidates(nav);
                 if (GizmoView.IsOn(typeof(Navigator), "predicted"))
@@ -135,8 +133,7 @@ namespace AI
 
             var config = nav.config;
             var input = nav.solver.BuildCostInput(nav.CostVelocityReference, nav.enemyPos, nav.enemyVel,
-                nav.enemyYaw, nav.enemyYawRate, nav.projectileSpeed, states[0].vel, nav.sentence,
-                nav.referent1, nav.referent2, nav.referent3, nav.costAimReference);
+                nav.enemyYaw, nav.enemyYawRate, nav.projectileSpeed, states[0].vel, nav.sentence, nav.costAimReference);
             var prevPos = Plane(states[0].pos);
             var prevU = sequence[0];
 
@@ -173,8 +170,6 @@ namespace AI
             var terms = "";
             if (sentence.aim.armed && Mathf.Abs(breakdown.facing) > 0.05f) terms += $" F:{breakdown.facing:F1}";
             if (sentence.pos.armed && Mathf.Abs(breakdown.pos) > 0.05f) terms += $" P:{breakdown.pos:F1}";
-            if (sentence.lane.armed && Mathf.Abs(breakdown.lane) > 0.05f) terms += $" L:{breakdown.lane:F1}";
-            if (sentence.vel.armed && Mathf.Abs(breakdown.velocityTrack) > 0.05f) terms += $" V:{breakdown.velocityTrack:F1}";
             return terms;
         }
 

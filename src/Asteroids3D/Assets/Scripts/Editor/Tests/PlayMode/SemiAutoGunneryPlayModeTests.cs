@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using AI;
+using AI.Context;
 using Combat.Targeting;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
@@ -76,7 +77,6 @@ namespace Tests.PlayMode
             }
 
             public IReadOnlyList<WeaponSlot> Slots => slots;
-            public bool IsReady(WeaponSlot slot) => weapon.CanFire();
             public float ProjectileSpeed(WeaponSlot slot) => 0f;
             public Vector2 AimPoint(WeaponSlot slot, in Kinematics shooter, Vector2 targetPos, Vector2 targetVel) => targetPos;
             public float? HoldRange(WeaponSlot slot) => null;
@@ -197,7 +197,7 @@ namespace Tests.PlayMode
             var launchSteps = new List<int>();
             missiles.OnFire += () => launchSteps.Add(step);
 
-            gunner.Aim(new Vector2(0f, 5f), Vector2.zero);
+            gunner.Aim(new EnemyTarget { kinematics = new Kinematics(new Vector2(0f, 5f), Vector2.zero, 0f, 0f, 0f) });
             var steps = Mathf.CeilToInt(2f * cooldown / Time.fixedDeltaTime);
             for (; step < steps; step++)
             {

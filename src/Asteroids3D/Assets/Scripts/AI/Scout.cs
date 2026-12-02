@@ -24,10 +24,8 @@ namespace AI
         [Tooltip("Seconds out of sight after which a ship limited to sight loses its enemy.")]
         public float loseSightAfter = 3f;
 
-        [Tooltip("Layers that hide an enemy from a sight-limited pilot. The sight ray keeps the closest hit on this mask, and that hit blocks sight unless it belongs to the enemy. Add a layer and rocks on it break the line; clear the mask and nothing occludes.")]
-        public LayerMask asteroidMask;
-
         [Header("Obstacle Detection")]
+        public LayerMask asteroidMask;
         [Tooltip("Lookahead time used to size the obstacle query box. Sizes a FIXED worst-case " +
                  "AABB (from max speed, not current speed), so the box no longer grows as the ship accelerates.")]
         public float obstacleLookaheadTime = 2f;
@@ -172,10 +170,8 @@ namespace AI
                 if (mergedShipIds[i] != ship) exemptScan[count++] = mergedObstacles[i];
             return new ObstacleScan(exemptScan, count);
         }
-        /// <summary>Raw asteroid-only scanner view (no ship detections) — the RL obstacle-token source.</summary>
-        public ObstacleScan AsteroidScan => new(obstacleScanner.DetectedBuffer, obstacleScanner.DetectedCount);
         public ShipScanResult? ShipScan => shipScanner?.LastResult;
-        /// <summary>Cached nearest hostile contact this tick. Empty while <see cref="Unaware"/>.</summary>
+        /// <summary>Cached per-tick nearest enemy.</summary>
         public ContactSummary Contacts { get; private set; } = ContactSummary.Empty;
     }
 }

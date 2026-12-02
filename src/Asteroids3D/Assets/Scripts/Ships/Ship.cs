@@ -177,6 +177,7 @@ namespace Ships
 
         private bool isInitialized = false;
         private Collider[] hulls;
+        private readonly HashSet<Rigidbody> struckBodies = new();
         private IProjectileService projectiles;
         private LullModStack mods;
         private ShipScale scale = ShipScale.One;
@@ -369,7 +370,7 @@ namespace Ships
         private void ReportHullContacts()
         {
             var overlaps = PhysicsBuffers.GetColliderBuffer();
-            var struck = new HashSet<Rigidbody>();
+            struckBodies.Clear();
             foreach (var hull in hulls)
             {
                 var bounds = hull.bounds;
@@ -385,7 +386,7 @@ namespace Ships
                         continue;
                     var relative = (body ? body.linearVelocity : Vector3.zero) - Rigidbody.linearVelocity;
                     var closing = relative.sqrMagnitude > 1e-6f ? Mathf.Abs(Vector3.Dot(relative.normalized, normal)) : 0f;
-                    var collisionDelta = body && struck.Add(body)
+                    var collisionDelta = body && struckBodies.Add(body)
                         ? Collide(body, Vector3.ProjectOnPlane(normal, Substrate.GamePlane.Normal).normalized) : Vector3.zero;
                     Keystone.OnContact(new KeystoneContact(Id, Rigidbody.mass, Rigidbody.linearVelocity,
                         other, body, other.ClosestPoint(Rigidbody.worldCenterOfMass), closing, relative.magnitude, collisionDelta));

@@ -45,7 +45,7 @@ namespace AI
         private bool sensingWired;
         protected bool systemsInitialized;
 
-        // Per-slot engage gates, latched from the last decision; the Gunner owns trigger timing.
+        // Per-slot engage gates, latched from the last decision. A weapon fires only when the MPC's engagePrimary and the Gunner's gunsight both agree.
         private bool engagePrimary;
         private bool engageSecondary;
         // The keystone lane, latched beside the triggers.
@@ -61,8 +61,9 @@ namespace AI
 
         public Scout Scout { get; private set; }
         public Navigator Navigator { get; private set; }
-        // Gunner is optional: an unarmed (peaceful) ship has no Gunner component.
+        // Held only for an armed ship, assigned when that Gunner is initialized.
         public Gunner Gunner { get; private set; }
+        private Gunner gunnerComponent;
         // Brain is optional too: the harness pilots author none and install one per episode.
         public Brain Brain { get; private set; }
 
@@ -70,19 +71,17 @@ namespace AI
         {
             Navigator = GetComponent<Navigator>();
             Scout = GetComponent<Scout>();
-            Gunner = GetComponent<Gunner>();
             Brain = GetComponent<Brain>();
+            gunnerComponent = GetComponent<Gunner>();
         }
 
         /// <summary>Swaps the decision component, retiring whatever was installed before. The sole install path: an AddComponent that went around it would leave a ship whose decisions nothing reads.</summary>
-        internal T InstallBrain<T>() where T : Brain => (T)InstallBrain(host => host.AddComponent<T>());
-
-        /// <summary>Install overload for callers whose brain type is only known at runtime — the archetype switch hands its own attach step in rather than reproducing the swap.</summary>
-        internal Brain InstallBrain(Func<GameObject, Brain> attach)
+        internal T InstallBrain<T>() where T : Brain
         {
             if (Brain) DestroyImmediate(Brain);
-            Brain = attach(gameObject);
-            return Brain;
+            var installed = gameObject.AddComponent<T>();
+            Brain = installed;
+            return installed;
         }
 
         internal void FollowLeader(Ship leader, int place)
@@ -128,7 +127,8 @@ namespace AI
             Scout.Initialize(self.Transform, self.Id, PeakDynamics(self), registry, field, control.Weapons);
             Navigator.Initialize(limpingHull, limpingHull.Dynamics, Scout, seed.Derive(NavStream),
                 control.Weapons?.ProjectileSpeed(WeaponSlot.Primary) ?? 0f);
-            if (Gunner && control.IsArmed)
+            Gunner = control.IsArmed ? gunnerComponent : null;
+            if (Gunner)
                 Gunner.Initialize(control.Weapons, control.WeaponActuator, pose, aimSettings,
                     seed.Derive(GunnerStream), self.Id, registry);
 
@@ -174,13 +174,12 @@ namespace AI
             // An arriving enemy fights a moment before its kit strikes, so the player can read it.
             var held = keystone && engagedFor < keystone.FirstEngageHold;
 
-            var canUseKeystone = !suppressKeystone && !held && !limpingShip.Limping && control.Ship.CanKeystone;
-            var aimingAtRock = Navigator.sentence.aim.armed && Navigator.sentence.aim.referent != 0;
+            var canUseKeystone = !suppressKeystone && !held && limpingShip.CanKeystone;
             var coupledEnabled = Navigator.mpcSettings && Navigator.mpcSettings.wActuatorPayoff > 0f;
             Dynamics? baseDynamics = null;
             var pack = coupledEnabled
                 ? ActuatorPackBuilder.Build(control.Weapons, keystone, limpingHull.Dynamics, anchored.HasValue,
-                    aimingAtRock, engagePrimary, engageSecondary, keystoneUse, canUseKeystone,
+                    engagePrimary, engageSecondary, keystoneUse, canUseKeystone,
                     anchorTarget.dynamics.shipRadius, Gunner ? Gunner.FireConfidence : 1f, out baseDynamics)
                 : default;
 
@@ -207,7 +206,7 @@ namespace AI
             if (Gunner) Gunner.Fire(firePrimary, fireSecondary);
         }
 
-        /// <summary>Opens one decision and hands each lane to its own consumer; nothing consumes the decision whole. Every referent resolves once here, the anchor and the rock seats, so the nav and fire lanes cannot aim at different moments of the same tick, and a held decision re-resolves fresh each tick (extrapolation only ever bridges one tick).</summary>
+        /// <summary>Opens one decision and hands each lane to its own consumer; nothing consumes the decision whole. The anchor resolves once here, so the nav and fire lanes cannot aim at different moments of the same tick, and a held decision re-resolves fresh each tick (extrapolation only ever bridges one tick).</summary>
         private void Route(BrainDecision? decision)
         {
             var concealed = false;
@@ -233,10 +232,7 @@ namespace AI
             if (decided.recall)
                 context.Senses.Recall();
             var nav = decided.nav;
-            var seat1 = ResolveRock(nav.rockSeat1);
-            var seat2 = ResolveRock(nav.rockSeat2);
-            var seat3 = ResolveRock(nav.rockSeat3);
-            Navigator.ApplyObjective(nav, anchor, seat1, seat2, seat3);
+            Navigator.ApplyObjective(nav, anchor);
             engagePrimary = decided.engagePrimary;
             engageSecondary = decided.engageSecondary;
             keystoneUse = decided.keystone;
@@ -249,23 +245,7 @@ namespace AI
             }
 
             if (!Gunner) return;
-            var aim = nav.sentence.aim;
-            if (aim.armed && aim.referent != 0)
-            {
-                // A dead rock holds fire until the next decision; its nav slot is already weight 0.
-                var snapshot = aim.referent switch
-                {
-                    1 => seat1,
-                    2 => seat2,
-                    3 => seat3,
-                    _ => default,
-                };
-                if (snapshot.valid)
-                    Gunner.Aim(new Vector2(snapshot.pos.x, snapshot.pos.y), new Vector2(snapshot.vel.x, snapshot.vel.y));
-                else
-                    Gunner.HoldFire();
-            }
-            else if (nav.hasAnchor) Gunner.Aim(anchor);
+            if (nav.hasAnchor) Gunner.Aim(anchor);
             else Gunner.HoldFire();
         }
 
@@ -323,18 +303,6 @@ namespace AI
                 boostCooldownRemaining = ship.BoostCooldownRemaining,
             };
             return true;
-        }
-
-        /// <summary>A rock seat as the solver will see it this tick; a dead or unbound rock is an invalid snapshot, dropping its slots to weight 0 until the next decision. Rocks have no facing, so yaw stays 0.</summary>
-        private static ReferentSnapshot ResolveRock(in AsteroidRef rock)
-        {
-            if (!rock.TryResolve(out var pos, out var vel)) return default;
-            return new ReferentSnapshot
-            {
-                valid = true,
-                pos = new float2(pos.x, pos.y),
-                vel = new float2(vel.x, vel.y),
-            };
         }
     }
 }

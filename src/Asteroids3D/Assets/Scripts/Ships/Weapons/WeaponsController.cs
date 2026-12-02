@@ -290,8 +290,6 @@ namespace Ships.Weapons
 
             public IReadOnlyList<WeaponSlot> Slots => slots;
 
-            public bool IsReady(WeaponSlot slot) => owner.Mount(slot)?.CanFire() ?? false;
-
             public float ProjectileSpeed(WeaponSlot slot) => owner.Mount(slot)?.ProjectileSpeed ?? 0f;
 
             public Vector2 AimPoint(WeaponSlot slot, in Kinematics shooter, Vector2 targetPos, Vector2 targetVel)

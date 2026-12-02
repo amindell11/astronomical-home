@@ -34,7 +34,6 @@ namespace Tests.EditMode.Ships
             {
                 kinematics = atCap,
                 velocityReference = new float2(0f, raised.maxSpeed * 1.5f),
-                facingRad = float.NaN,
                 enemyYaw = float.NaN,
                 obstacleScan = default,
                 enableObstacleAvoidance = false,

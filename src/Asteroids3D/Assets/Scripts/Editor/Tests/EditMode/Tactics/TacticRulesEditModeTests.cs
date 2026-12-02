@@ -33,11 +33,11 @@ namespace Tests.EditMode.Tactics
 
         // 15 u sits inside the target's 20 u guns, so the cone alone decides exposure.
         private static Situation Fight(float shield = Full, float sinceHit = Fresh, int allies = 0,
-            bool openSide = false, bool inCone = false, bool hasLeader = false, bool concealed = false,
+            bool openSide = false, bool inCone = false, bool concealed = false,
             bool kitReady = false, bool mineReady = false, bool mineLive = false, bool stalled = false) =>
             new(shield, 1f, sinceHit, hasTarget: true, distance: 15f, targetRange: 20f, inTargetsCone: inCone,
                 alliesInLane: allies, openSide: openSide ? Vector2.right : Vector2.zero,
-                hasLeader: hasLeader, selfConcealed: concealed, kitReady: kitReady,
+                selfConcealed: concealed, kitReady: kitReady,
                 mineReady: mineReady, mineLive: mineLive, targetStalled: stalled);
 
         private Tactic Pick(in Situation situation, bool wounded) =>

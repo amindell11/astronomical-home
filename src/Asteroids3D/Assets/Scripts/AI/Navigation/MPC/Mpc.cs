@@ -13,7 +13,6 @@ namespace AI.Navigation.MPC
         public Kinematics kinematics;
         public float dt;               // sim seconds since the previous solve; drives the Fractional plan shift
         public float2 velocityReference;   // commanded planar velocity
-        public float facingRad;            // NaN = no facing override
         public float2 enemyPos;
         public float2 enemyVel;
         public float enemyYaw;
@@ -21,9 +20,6 @@ namespace AI.Navigation.MPC
         public Dynamics enemyDynamics;
         public float projectileSpeed;
         public IntentSentence sentence;
-        public ReferentSnapshot referent1;
-        public ReferentSnapshot referent2;
-        public ReferentSnapshot referent3;
         public AimReference aimReference;   // live only while the aim servo owns yaw
         public ObstacleScan obstacleScan;
         public SquadPlanScan squadPlans;
@@ -86,20 +82,6 @@ namespace AI.Navigation.MPC
         /// <summary>Swaps the motion model the next plan uses, for a ship whose limits change in flight.</summary>
         public void SetDynamics(in Dynamics live) => dynamics = live;
 
-        /// <summary>Seeds the warm start from live flight controls when handing a ship back from deterministic flight.</summary>
-        public void SeedWarmStart(in Ships.Command.FlightInput live)
-        {
-            var c = new Control { thrust = live.thrust, strafe = live.strafe, yawTorque = live.yawTorque };
-            for (var i = 0; i < bestSequence.Length; i++)
-                bestSequence[i] = c;
-            lastControl = c;
-            warmStartAction = default;
-            actionShiftAccum = 0f;
-            lastActuatorControlled = 0;
-            lastEngagePrimary = 0;
-            lastEngageSecondary = 0;
-        }
-
         public MpcResult Plan(in MpcInputs inputs)
         {
             SolveCount++;
@@ -121,7 +103,6 @@ namespace AI.Navigation.MPC
                     inputs.velocityReference,
                     inputs.enemyPos, inputs.enemyVel, inputs.enemyYaw, inputs.enemyYawRate,
                     inputs.enemyDynamics, inputs.projectileSpeed, inputs.sentence, inputs.aimReference,
-                    inputs.referent1, inputs.referent2, inputs.referent3,
                     sampleCount, settings.noiseStd, settings.noiseKnots, lastControl,
                     settings.eliteFraction, inputs.squadPlans, inputs.hurtFraction,
                     sampleCapacity: settings.samples,
@@ -247,18 +228,6 @@ namespace AI.Navigation.MPC
         {
             if (dt <= 0f || bestSequence.Length <= 1) return;
 
-            if (config.horizonStretch <= 1f)
-            {
-                var remaining = dt;
-                while (remaining >= settings.rolloutDt)
-                {
-                    ShiftSequenceForward();
-                    remaining -= settings.rolloutDt;
-                }
-                FractionalShift(remaining / settings.rolloutDt);
-                return;
-            }
-
             // Exact ZOH time resample over stretched step intervals: new[i] averages old slots overlapping [t_i + dt, t_{i+1} + dt].
             var n = bestSequence.Length;
             if (shiftScratch == null || shiftScratch.Length != n)
@@ -320,32 +289,6 @@ namespace AI.Navigation.MPC
             Array.Copy(shiftScratch, bestSequence, n);
         }
 
-        private void ShiftSequenceForward()
-        {
-            if (bestSequence.Length > 1)
-                Array.Copy(bestSequence, 1, bestSequence, 0, bestSequence.Length - 1);
-        }
-
-        // A dt-shifted slot spans (1−α) of old slot i plus α of slot i+1; the time-weighted
-        // average IS the exact resample of a zero-order-hold plan. Tail slot holds. Repeated
-        // application diffuses plan features (binomial blend, mean phase exact); measured
-        // immaterial vs a diffusion-free shift on the rig (2026-08-11, PR #389 P1 experiment).
-        private void FractionalShift(float alpha)
-        {
-            if (alpha <= 0f) return;
-            for (var i = 0; i < bestSequence.Length - 1; i++)
-            {
-                var a = bestSequence[i];
-                var b = bestSequence[i + 1];
-                bestSequence[i] = new Control
-                {
-                    thrust = math.lerp(a.thrust, b.thrust, alpha),
-                    strafe = math.lerp(a.strafe, b.strafe, alpha),
-                    yawTorque = math.lerp(a.yawTorque, b.yawTorque, alpha),
-                };
-            }
-        }
-
         private void UpdatePredictedStates(State initial, in MpcInputs inputs, out Control step0Applied)
         {
             var current = initial;
@@ -364,8 +307,7 @@ namespace AI.Navigation.MPC
 
             var costInput = solver.BuildCostInput(inputs.velocityReference,
                 inputs.enemyPos, inputs.enemyVel, inputs.enemyYaw, inputs.enemyYawRate,
-                inputs.projectileSpeed, initial.vel, inputs.sentence,
-                inputs.referent1, inputs.referent2, inputs.referent3, inputs.aimReference);
+                inputs.projectileSpeed, initial.vel, inputs.sentence, inputs.aimReference);
             costInput.actuators = inputs.actuators;
             var actState = Actuators.InitRollout(in inputs.actuators, inputs.enemyPos, inputs.enemyVel);
             var prevU = lastControl;
@@ -396,15 +338,13 @@ namespace AI.Navigation.MPC
                 enemyYaw = inputs.enemyYaw,
                 enemyYawRate = inputs.enemyYawRate,
                 sentence = inputs.sentence,
-                referent1 = inputs.referent1,
-                referent2 = inputs.referent2,
             };
             config.posWidth = Cost.EffectivePosWidth(state, in probe, in config, settings.posWidthSlope);
         }
 
         private void RefreshConfig(in MpcInputs inputs)
         {
-            config = settings.ToConfig(inputs.facingRad);
+            config = settings.ToConfig();
             config.ApplyDynamics(in dynamics);
 
             if (bestSequence.Length == config.horizon) return;

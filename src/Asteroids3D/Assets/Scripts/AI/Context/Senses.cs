@@ -33,10 +33,6 @@ namespace AI.Context
         internal bool SightLimited { get; private set; }
 
         public Vector2 TargetPos => HasTarget ? cachedTarget.Kinematics.pos : Vector2.zero;
-        public Vector2 TargetVel => HasTarget ? cachedTarget.Kinematics.vel : Vector2.zero;
-        public Vector2 TargetForward => HasTarget ? cachedTarget.Kinematics.Forward : Vector2.up;
-        public float TargetHealthPct => HasTarget ? cachedTarget.HealthPct : 0f;
-        public float TargetShieldPct => HasTarget ? cachedTarget.ShieldPct : 0f;
 
         internal void LimitToSight(Ship known)
         {

@@ -3,14 +3,6 @@ using Unity.Mathematics;
 
 namespace AI.Navigation.MPC
 {
-    public enum ActuatorRole : byte
-    {
-        None = 0,
-        PrimaryWeapon = 1,
-        SecondaryWeapon = 2,
-        Keystone = 3,
-    }
-
     public enum ResourceKind : byte
     {
         None = 0,
@@ -28,7 +20,6 @@ namespace AI.Navigation.MPC
     [StructLayout(LayoutKind.Sequential)]
     public struct ActuatorSpec
     {
-        public ActuatorRole role;
         public ResourceKind resourceKind;
         public byte active;
         public byte canTriggerNow;

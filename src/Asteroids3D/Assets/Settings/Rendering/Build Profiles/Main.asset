@@ -178,7 +178,7 @@ MonoBehaviour:
     - line: '|   enableFrameTimingStats: 0'
     - line: '|   enableOpenGLProfilerGPURecorders: 1'
     - line: '|   allowHDRDisplaySupport: 1'
-    - line: '|   useHDRDisplay: 1'
+    - line: '|   useHDRDisplay: 0'
     - line: '|   hdrBitDepth: 0'
     - line: '|   m_ColorGamuts: 00000000'
     - line: '|   targetPixelDensity: 30'

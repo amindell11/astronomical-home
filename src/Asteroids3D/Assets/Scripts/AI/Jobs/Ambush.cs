@@ -17,7 +17,7 @@ namespace AI.Jobs
                     keystone: kitReady && !selfConcealed ? KeystoneUse.Press : KeystoneUse.OnSight);
             }
 
-            return JobDecision.Planar(target, RangerBrain.HoldRangeVelocity(self, them, gunRange, speed),
+            return JobDecision.Planar(target, ArchetypeLaws.HoldRangeVelocity(self, them, gunRange, speed),
                 engages: true);
         }
     }

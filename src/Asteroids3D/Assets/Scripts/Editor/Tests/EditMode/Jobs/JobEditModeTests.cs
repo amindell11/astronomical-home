@@ -48,7 +48,7 @@ namespace Tests.EditMode.Jobs
         {
             var job = AttackRun.Fly(Target, self, them, GunRange, Margin, Speed);
 
-            Assert.AreEqual(RangerBrain.HoldRangeVelocity(self, them, GunRange + Margin, Speed),
+            Assert.AreEqual(ArchetypeLaws.HoldRangeVelocity(self, them, GunRange + Margin, Speed),
                 job.nav.planarVelocity);
             Assert.IsTrue(job.engagePrimary);
             Assert.IsTrue(job.nav.sentence.aim.armed, "an engaged job holds its nose on the target");
