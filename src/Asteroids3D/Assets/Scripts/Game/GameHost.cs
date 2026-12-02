@@ -419,12 +419,7 @@ namespace Game
                     if (music) music.EnterSector(session.ActiveSector, session.ActiveLocale);
                     if (rigInstance) rigInstance.EnterSector(spine);
                     FirstSectorTutorial tutorial = null;
-                    var wideOpening = presentation && rigInstance && sessionProfile.run.Sectors[index].openingLayout;
-                    var opening = guided || wideOpening
-                        ? new OpeningHold(rigInstance.FlightInput, observer,
-                            wideOpening ? observer.BaseZoom * tutorialFeel.openingZoomScale : (float?)null,
-                            guided ? spine.Hunt : null)
-                        : null;
+                    if (guided) spine.Hunt.Hold();
                     IEnumerator openingLines = null;
                     var openingLinesDue = guided;
                     var sectorStartTime = Time.time;
@@ -466,8 +461,8 @@ namespace Game
                     pauseRequested = false;
                     if (launch) yield return RevealFlightHud();
                     if (guided && !OpeningEnded)
-                        tutorial = new FirstSectorTutorial(rigInstance.Overlay, spine.Hunt, observer.Cam,
-                            tutorialFeel.goalCardSeconds, tutorialFeel.patrolCardSeconds,
+                        tutorial = new FirstSectorTutorial(rigInstance.Overlay, rigInstance.FlightInput, spine.Hunt,
+                            observer.Cam, tutorialFeel.goalCardSeconds, tutorialFeel.patrolCardSeconds,
                             tutorialFeel.wavesCardSeconds, tutorialFeel.promptStepSeconds);
                     while (!playerDied && !sectorEnded && !shutdownRequested && !quitRun)
                     {
@@ -475,7 +470,6 @@ namespace Game
                             yield return openingLines != null ? PauseOpening(rigInstance.Overlay.CommLine) : RunPause();
                         else
                         {
-                            opening?.Tick();
                             if (modStations && modStations.Claims > picksOpened)
                             {
                                 picksOpened++;
@@ -522,7 +516,6 @@ namespace Game
                     closeCalls?.Dispose();
                     ramStop?.Dispose();
                     tutorial?.End();
-                    opening?.Release();
                     if (shutdownRequested) yield break;
                     CloseOpenSector();
 

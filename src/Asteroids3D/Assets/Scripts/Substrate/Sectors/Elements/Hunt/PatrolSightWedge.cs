@@ -7,16 +7,19 @@ namespace Substrate.Sectors.Elements.Hunt
     /// <summary>
     /// One patrol's sight: a flat cone out to the sight radius and a disc of the close radius, in the game
     /// plane, parented to the ship so it turns with the nose. It draws on the minimap and, from a child sharing
-    /// the mesh, more faintly in the play view. <see cref="SetMode"/> tints both faint on the route, red while
-    /// that patrol sees the hero, and amber while it chases or searches without sight.
+    /// the mesh, more faintly in the play view. <see cref="SetMode"/> tints both faint on the route and while
+    /// held, red while that patrol sees the hero, and amber while it chases or searches without sight.
     /// </summary>
     public sealed class PatrolSightWedge : MonoBehaviour
     {
         private static readonly Color Faint = new(1f, .45f, .4f, .18f);
         private static readonly Color Seeing = new(1f, .12f, .08f, .7f);
         private static readonly Color Seeking = new(1f, .62f, .1f, .55f);
+        // Over dark space a linear blend reads stronger than its alpha, so faint stays near clear.
+        private static readonly Color WorldFaint = new(1f, .85f, .8f, .015f);
+        private static readonly Color WorldSeeing = new(1f, .12f, .08f, .28f);
+        private static readonly Color WorldSeeking = new(1f, .62f, .1f, .18f);
         private static readonly int ColorId = Shader.PropertyToID("_Color");
-        private const float WorldOpacity = .4f;
 
         private MeshFilter meshFilter;
         private MeshRenderer meshRenderer;
@@ -51,13 +54,9 @@ namespace Substrate.Sectors.Elements.Hunt
 
         public void SetMode(PatrolMode mode, bool seeing)
         {
-            Color color;
-            if (seeing) color = Seeing;
-            else if (mode == PatrolMode.Route) color = Faint;
-            else color = Seeking;
-            tint.SetColor(ColorId, color);
-            color.a *= WorldOpacity;
-            worldTint.SetColor(ColorId, color);
+            var route = mode == PatrolMode.Route;
+            tint.SetColor(ColorId, seeing ? Seeing : route ? Faint : Seeking);
+            worldTint.SetColor(ColorId, seeing ? WorldSeeing : route ? WorldFaint : WorldSeeking);
         }
 
         private void OnDestroy()

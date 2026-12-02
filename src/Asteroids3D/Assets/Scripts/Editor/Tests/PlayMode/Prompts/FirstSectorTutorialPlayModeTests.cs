@@ -29,7 +29,7 @@ using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode.Prompts
 {
-    /// <summary>The guided first sector on a built rig: the goal card and movement lines at once, the goal card reading until the held hunt resumes, the sight-cone card once when the patrol comes into view, the prompt steps and the waves card; and the opening hold, which keeps the wide view and, with the tutorial on, the hunt until the first movement input.</summary>
+    /// <summary>The guided first sector on a built rig: the goal card and movement lines at once, the held hunt resuming at the first thrust or strafe and not on aim, the goal card reading until then, the sight-cone card once when the patrol comes into view, the prompt steps and the waves card.</summary>
     [Category("UI")]
     public class FirstSectorTutorialPlayModeTests : PlayModeWorldFixture
     {
@@ -94,12 +94,21 @@ namespace Tests.PlayMode.Prompts
             input.Set(mouse.position, new Vector2(300f, 300f));
             yield return null;
             yield return null;
+            input.Set(mouse.position, new Vector2(500f, 300f));
+            for (var i = 0; i < 5; i++)
+            {
+                tutorial.Tick();
+                yield return null;
+            }
+            Assert.IsTrue(hunt.Held, "aiming is no movement, so the hunt stays held");
+            Assert.AreEqual(SearchSeconds, hunt.SearchSecondsLeft, 1e-3f, "the search clock waits full");
+
             input.Press(keyboard.wKey);
             input.Press(keyboard.dKey);
-            input.Set(mouse.position, new Vector2(500f, 300f));
             yield return AsyncAssert.WaitUntil(() => Step(tutorial, () => Keys().Contains("SPACE")), Timeout,
                 "using every movement key brings up the weapon and keystone lines");
             CollectionAssert.DoesNotContain(Keys(), "W/S", "the movement lines have gone");
+            Assert.IsFalse(hunt.Held, "the first thrust resumes the hunt");
 
             input.Release(keyboard.wKey);
             input.Release(keyboard.dKey);
@@ -110,10 +119,7 @@ namespace Tests.PlayMode.Prompts
             input.Press(mouse.rightButton);
             yield return AsyncAssert.WaitUntil(() => Step(tutorial, () => Keys().Length == 0), Timeout,
                 "using every weapon key clears the weapon lines");
-            Assert.IsTrue(hunt.Held, "nothing here resumes the hunt");
-            Assert.AreEqual(SearchSeconds, hunt.SearchSecondsLeft, 1e-3f, "the search clock waits full");
 
-            hunt.Resume();
             yield return AsyncAssert.WaitUntil(() => Step(tutorial, () => Cards().Contains(FirstSectorTutorial.WavesText)),
                 Timeout, "the first alarm shows the waves card");
             Assert.IsTrue(tutorial.CardsDone, "the alarm ends the tutorial's cards");
@@ -164,7 +170,7 @@ namespace Tests.PlayMode.Prompts
 
         [UnityTest]
         [Category("RequiresGraphics")]
-        public IEnumerator GoalCard_ReadsUntilTheHuntResumes_ThenTheSightConeCardShowsOnce_WhenThePatrolComesIntoView()
+        public IEnumerator GoalCard_ReadsUntilTheFirstMovement_ThenTheSightConeCardShowsOnce_WhenThePatrolComesIntoView()
         {
             yield return BuildRig();
             yield return BuildHunt(patrols: 1, searchSeconds: 60f);
@@ -178,9 +184,11 @@ namespace Tests.PlayMode.Prompts
                 "time passes while the hunt is held");
             CollectionAssert.AreEqual(new[] { FirstSectorTutorial.GoalText }, Cards(), "the goal card reads while the hunt is held");
 
-            hunt.Resume();
+            input.Press(keyboard.dKey);
             yield return AsyncAssert.WaitUntil(() => Step(tutorial, () => Cards().Length == 0), Timeout,
-                "the resumed hunt clears the goal card");
+                "the first strafe resumes the hunt and clears the goal card");
+            input.Release(keyboard.dKey);
+            Assert.IsFalse(hunt.Held);
             for (var i = 0; i < 5; i++)
             {
                 tutorial.Tick();
@@ -209,58 +217,6 @@ namespace Tests.PlayMode.Prompts
             CollectionAssert.IsEmpty(Cards(), "the sight-cone card shows once");
         }
 
-        [UnityTest]
-        [Category("RequiresGraphics")]
-        public IEnumerator OpeningHold_KeepsTheHuntAndTheWideView_UntilTheFirstMovementInput_ThenNarrowsBack()
-        {
-            yield return BuildRig();
-            yield return BuildHunt(held: false);
-            var rest = observer.BaseZoom;
-            var hold = new OpeningHold(rig.FlightInput, observer, rest * 3f, hunt);
-            Assert.IsTrue(hunt.Held, "with the tutorial on, the hold holds the hunt");
-            yield return AsyncAssert.WaitUntil(() => Ticked(hold, () => observer.Cam.orthographicSize > rest * 2.95f),
-                Timeout, "the view widens");
-
-            input.Set(mouse.position, new Vector2(300f, 300f));
-            yield return null;
-            input.Set(mouse.position, new Vector2(600f, 300f));
-            yield return null;
-            hold.Tick();
-            Assert.IsTrue(hold.Holding && hunt.Held, "aiming is no movement");
-
-            input.Press(keyboard.wKey);
-            yield return AsyncAssert.WaitUntil(() => Ticked(hold, () => !hold.Holding), Timeout,
-                "the first thrust releases the hold");
-            Assert.IsFalse(hunt.Held, "the hunt resumes with the first movement");
-            Assert.IsNull(observer.ManualZoom, "the wide view lets go");
-            var wide = observer.Cam.orthographicSize;
-            yield return AsyncAssert.WaitUntil(() => observer.Cam.orthographicSize < wide - .5f, Timeout,
-                "the view narrows");
-            var easing = Time.unscaledTime + .25f;
-            while (Time.unscaledTime < easing) yield return null;
-            Assert.Greater(observer.Cam.orthographicSize, rest * 2f,
-                "a quarter second on it is still easing back over the flight camera's narrow time, not snapping");
-            input.Release(keyboard.wKey);
-        }
-
-        [UnityTest]
-        [Category("RequiresGraphics")]
-        public IEnumerator OpeningHold_WithTheTutorialOff_WidensTheViewAndLeavesTheHuntRunning()
-        {
-            yield return BuildRig();
-            yield return BuildHunt(held: false);
-            var wide = observer.BaseZoom * 3f;
-            var hold = new OpeningHold(rig.FlightInput, observer, wide, null);
-            Assert.IsFalse(hunt.Held, "without the tutorial nothing holds the hunt");
-            Assert.AreEqual(wide, observer.ManualZoom);
-
-            input.Press(keyboard.sKey);
-            yield return AsyncAssert.WaitUntil(() => Ticked(hold, () => !hold.Holding), Timeout,
-                "the first movement releases the view");
-            Assert.IsNull(observer.ManualZoom);
-            input.Release(keyboard.sKey);
-        }
-
         private IEnumerator BuildRig()
         {
             servicesGo = new GameObject("TestServices");
@@ -276,7 +232,7 @@ namespace Tests.PlayMode.Prompts
         }
 
         // Its patrols spawn far out and are blind, so only the test moves them into view.
-        private IEnumerator BuildHunt(int patrols = 0, bool held = true, float searchSeconds = SearchSeconds)
+        private IEnumerator BuildHunt(int patrols = 0, float searchSeconds = SearchSeconds)
         {
             feel = ScriptableObject.CreateInstance<HuntFeelProfile>();
             feel.alarmGraceSeconds = 1f;
@@ -291,7 +247,7 @@ namespace Tests.PlayMode.Prompts
             yield return hunt.Build(new SectorBuildContext(units, objectives, true, sectorGo.AddComponent<Sector>(),
                 default, hero: rig.Player, sectorIndex: 0,
                 row: new SectorEntry { searchSeconds = searchSeconds, patrols = patrols }));
-            if (held) hunt.Hold();
+            hunt.Hold();
         }
 
         private SectorFaction NewFaction()
@@ -315,18 +271,12 @@ namespace Tests.PlayMode.Prompts
         }
 
         private FirstSectorTutorial NewTutorial(float promptStepSeconds, float patrolCardSeconds = 30f) =>
-            new(rig.Overlay, hunt, observer.Cam, goalCardSeconds: 0f, patrolCardSeconds, wavesCardSeconds: 30f,
+            new(rig.Overlay, rig.FlightInput, hunt, observer.Cam, goalCardSeconds: 0f, patrolCardSeconds, wavesCardSeconds: 30f,
                 promptStepSeconds);
 
         private static bool Step(FirstSectorTutorial tutorial, System.Func<bool> until)
         {
             tutorial.Tick();
-            return until();
-        }
-
-        private static bool Ticked(OpeningHold hold, System.Func<bool> until)
-        {
-            hold.Tick();
             return until();
         }
 

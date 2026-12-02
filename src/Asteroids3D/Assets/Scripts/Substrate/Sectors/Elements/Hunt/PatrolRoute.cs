@@ -14,17 +14,20 @@ namespace Substrate.Sectors.Elements.Hunt
         }
 
         /// <summary>
-        /// The guided opening's first patrol waits <paramref name="approach"/> beside the route to the lead station,
-        /// on the side away from the cover rock, and its first leg crosses that route square on,
-        /// <paramref name="crossingAhead"/> past the rock's level, ending <paramref name="overshoot"/> beyond it.
+        /// The guided opening's first patrol waits <paramref name="approach"/> from where its first leg crosses the
+        /// route to the lead station, <paramref name="crossingAhead"/> past the cover rock's level. It waits on the
+        /// side away from the rock, swung <paramref name="swingDegrees"/> from square back toward the start, and the
+        /// leg ends <paramref name="overshoot"/> beyond the crossing.
         /// </summary>
-        public static Vector2[] Opening(OpeningLayout opening, Vector2 center, float crossingAhead, float approach,
-            float overshoot, out Vector2 spawn)
+        public static Vector2[] Opening(OpeningLayout opening, Vector2 center, float crossingAhead, float swingDegrees,
+            float approach, float overshoot, out Vector2 spawn)
         {
             var along = Vector2.Dot(opening.Cover - opening.Start, opening.Heading) + crossingAhead;
             var crossing = opening.Start + opening.Heading * along;
-            spawn = crossing - opening.CoverSide * approach;
-            return new[] { crossing + opening.CoverSide * overshoot, center, spawn };
+            var swing = swingDegrees * Mathf.Deg2Rad;
+            var back = -opening.CoverSide * Mathf.Cos(swing) - opening.Heading * Mathf.Sin(swing);
+            spawn = crossing + back * approach;
+            return new[] { crossing - back * overshoot, center, spawn };
         }
     }
 }

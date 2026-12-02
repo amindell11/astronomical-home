@@ -119,6 +119,7 @@ namespace Tests.PlayMode.Sectors
             Assert.AreEqual(0, worldWedge.gameObject.layer, "The wedge also draws in the play view.");
             Assert.AreSame(wedge.GetComponent<MeshFilter>().sharedMesh, worldWedge.GetComponent<MeshFilter>().sharedMesh,
                 "The play view draws the minimap's own wedge mesh.");
+            Assert.Less(worldWedge.sharedMaterial.GetColor("_Color").a, .05f, "On its route the play view's wedge is near clear.");
 
             ShipTestFactory.MoveKinematicShip(hero, patrol.transform.position + GamePlane.Right * 10f);
             yield return null;
@@ -132,6 +133,9 @@ namespace Tests.PlayMode.Sectors
             Assert.AreEqual(hunt.SpottedFill, Progress().SpottedFill, 1e-4f);
             Assert.IsTrue(Scout(patrol).Unaware, "A seen patrol still holds fire.");
             Assert.IsTrue(Marker(patrol).Pulsing, "The patrol's marker pulses while it sees the hero.");
+            var seeingTint = worldWedge.sharedMaterial.GetColor("_Color");
+            Assert.That(seeingTint.a, Is.GreaterThan(.2f), "Seeing, the play view's wedge turns strong.");
+            Assert.That(seeingTint.g, Is.LessThan(.2f), "It turns red.");
 
             yield return WaitSeconds(() => hunt.Alarmed, 3f);
             Assert.AreEqual(1f, hunt.SpottedFill, 1e-3f, "The alarm waits until the meter is full.");
