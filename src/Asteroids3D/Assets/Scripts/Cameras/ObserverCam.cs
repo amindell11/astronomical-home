@@ -499,16 +499,7 @@ namespace Cameras
         }
 
         public void SetManualCenter(Vector2? center) => manualCenter = center;
-        public void SetManualZoom(float? zoom)
-        {
-            // The locked zoom picks up from the held view, so clearing a wide one narrows back over narrowTime.
-            if (manualZoom.HasValue && !zoom.HasValue)
-            {
-                lockedZoom = Cam.orthographicSize / AppliedZoomScale;
-                lockedZoomVelocity = 0f;
-            }
-            manualZoom = zoom;
-        }
+        public void SetManualZoom(float? zoom) => manualZoom = zoom;
         public void SetCursor(Vector2? screenPoint) => cursor = screenPoint;
 
         public void ResumeFollow()

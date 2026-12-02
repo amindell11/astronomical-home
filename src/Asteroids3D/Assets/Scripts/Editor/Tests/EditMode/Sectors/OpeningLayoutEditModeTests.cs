@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Asteroids.Fields.Core;
 using Asteroids.Spawning;
+using Cameras;
 using NUnit.Framework;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements.Hunt;
@@ -11,7 +12,7 @@ using UnityEngine;
 
 namespace Tests.EditMode.Sectors
 {
-    /// <summary>The guided opening's geometry: the lead point straight ahead of the start, the cover rock beside the route's midpoint and kept through every clearing, and the first patrol's first leg crossing the route from the far side, out of sight of the start, on the shipped hunt.</summary>
+    /// <summary>The guided opening's geometry: the lead point straight ahead of the start, the cover rock beside the route's midpoint and kept through every clearing, and the first patrol's first leg crossing the route from the far side, waiting inside the rest view but out of sight of the start, on the shipped hunt.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class OpeningLayoutEditModeTests
@@ -74,18 +75,20 @@ namespace Tests.EditMode.Sectors
         }
 
         [Test]
-        public void OpeningPatrol_FirstLegCrossesTheRoute_FromTheFarSide_OutOfSightOfTheStart()
+        public void OpeningPatrol_FirstLegCrossesTheRoute_FromTheFarSide_InTheRestView_OutOfSightOfTheStart()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<Sector>("Assets/Prefabs/Sectors/TrialSector.prefab");
             var hunt = prefab.Spawners.OfType<SectorHunt>().Single();
             using var serialized = new SerializedObject(hunt);
             var feel = (HuntFeelProfile)serialized.FindProperty("feel").objectReferenceValue;
             var ahead = serialized.FindProperty("openingCrossingAhead").floatValue;
+            var swing = serialized.FindProperty("openingSwingDegrees").floatValue;
             var approach = feel.routeSpeed * serialized.FindProperty("openingCrossingSeconds").floatValue;
             var opening = new OpeningLayout(Start);
 
-            var route = PatrolRoute.Opening(opening, Vector2.zero, ahead, approach, approach + feel.arrivalRadius,
-                out var spawn);
+            var route = PatrolRoute.Opening(opening, Vector2.zero, ahead, swing, approach,
+                approach + feel.arrivalRadius, out var spawn);
+            var heading = (route[0] - spawn).normalized;
 
             Assert.Less(Vector2.Dot(spawn - Start, opening.CoverSide), 0f, "The patrol waits on the side away from the rock.");
             Assert.Greater(Vector2.Dot(route[0] - Start, opening.CoverSide), 0f, "Its first leg ends past the route.");
@@ -96,8 +99,13 @@ namespace Tests.EditMode.Sectors
 
             var toStart = Start - spawn;
             var seesStart = toStart.magnitude <= feel.closeSightRadius || toStart.magnitude <= feel.sightRadius
-                && Vector2.Angle(opening.CoverSide, toStart) <= feel.coneDegrees * .5f;
-            Assert.IsFalse(seesStart, "Waiting, facing the route, it cannot see the start.");
+                && Vector2.Angle(heading, toStart) <= feel.coneDegrees * .5f;
+            Assert.IsFalse(seesStart, "Waiting, nose on its leg, it cannot see the start.");
+
+            var camera = AssetDatabase.LoadAssetAtPath<FlightCameraProfile>("Assets/Settings/Cameras/FlightCamera.asset");
+            var fromStart = spawn - Start;
+            Assert.That(Mathf.Abs(fromStart.x), Is.LessThan(camera.zoom * 16f / 9f), "It waits inside the rest view's width.");
+            Assert.That(Mathf.Abs(fromStart.y), Is.LessThan(camera.zoom), "It waits inside the rest view's height.");
         }
 
         private static bool Crosses(Vector2 a, Vector2 b, Vector2 c, Vector2 d, out Vector2 at)
