@@ -6,14 +6,14 @@ The owner designs every sound in FMOD Studio; agents wire events and parameters.
 
 ## Where sound work happens
 
-Sound work happens in the primary tree, on main, as uncommitted edits beside the owner's (owner ruling, 2026-10-19): the Studio project, the clips under `audio/fmod/Assets/`, the scaffolds and banks, and the C# that wires events. Studio, Ableton and the owner's Unity editor keep fixed paths there, and Live Update plays the code the owner is hearing.
+The owner designs in the primary tree: Studio, Ableton and the owner's Unity editor keep fixed paths there, and their unsaved or uncommitted edits under `audio/` are the design in progress. Agents ship that design like any other change, from a slot, as a PR that auto-merges when green (owner ruling, 2026-12-02). Agents write nothing there but main's fast-forward.
 
-- **Main stays checked out.** Every session runs the pool script from the primary tree and pulls main there after each merge, so a sound branch there would be switched out from under the open Studio and editor.
-- **C# compiles in a slot first**, then is copied in: the owner's editor recompiles on focus, and a compile error there blocks play mode.
-- **Scaffolds and bank builds run on the primary tree's project**, with Studio closed, so the primary tree stays the one source of the design.
-- **Ship from a slot.** Copy the sound paths into a slot and take them through the normal loop; the evidence tests run there. A clip ships when the project imports it (`audio/fmod/Metadata/AudioFile/`).
+- **Copy, don't edit.** Copy the event, folder and audio-file metadata the owner saved, plus its clips, from the primary tree's `audio/fmod/` into the slot. A clip ships when the project imports it (`audio/fmod/Metadata/AudioFile/`).
+- **Scaffolds, bank builds and the GUID export run on the slot's project**, so the slot's banks hold exactly what its metadata holds. The owner's other uncommitted Studio edits stay out of the PR.
+- **C#, prefab wiring and the evidence tests** are ordinary slot work through the normal loop.
+- **Ship it right away.** Open the PR as soon as the slot is green, with auto-merge on; a green PR with nothing owed lands with no instruction.
 - **After the merge,** run `./scripts/agent_worktree_pool.sh sync-primary`. Anything that still differs from main stays the owner's uncommitted edit.
-- **The stray report after each sync counts untracked sound files as this work in progress**, not strays; they wait for the ship.
+- **The stray report after each sync counts untracked paths under `audio/` as the owner's design**, not strays; anything else an agent left there is a stray.
 
 ## Studio and `fmodstudiocl`
 
@@ -39,6 +39,7 @@ Unity's built-in audio stays off (`m_DisableAudio: 1` in `ProjectSettings/AudioM
 - The camera's listener, `CameraListener` (a `StudioListener`), sits on `ListenerPanPoint` and attenuates from `ListenerPlaneAnchor`, the point on the game plane beneath the camera. The pan point's height scales with the orthographic zoom, so a sound at the screen's side edge pans the same at every zoom. Event ranges are in plane units: FMOD's default 1–20 silences the zoomed-out screen edge, about 30 units from centre, so a new 3D event takes the weapon events' max distance of 115.
 - Batch `-executeMethod` tooling runs before FMOD's editor startup: call `FMODUnity.EventManager.Startup()` before `EventReference.Find`.
 - Live Update is on in every editor run (port 9264) and cannot be switched off per run: FMOD fixes its init flags before the platform callback handler runs. A port collision restarts FMOD without it, harmlessly.
+- Players get Live Update only as development builds (Default platform: Development). To tune a standalone build live, build with `scripts/build_game_player.ps1 -LiveUpdate`, run the exe, and connect Studio to it (File → Connect to Game).
 - `BatchModeAudioOutput` (the Default platform's callback handler) selects `NOSOUND` in batch mode; `ASTRO_FMOD_OUTPUT=<FMOD.OUTPUTTYPE>` overrides it for one run.
 
 ## The FMOD stub

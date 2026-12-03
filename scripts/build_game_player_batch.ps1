@@ -5,9 +5,9 @@
 .DESCRIPTION
     Takes the config path that build_game_player.ps1 writes. The JSON object has
     projectPath, buildDir, and logPath, plus buildLabel when the front door was
-    given -BuildLabel and playtest when it was given -Playtest. buildLabel is
-    forwarded to Unity as -gameBuildLabel and playtest as -gamePlaytest, beside
-    -gameBuildDir.
+    given -BuildLabel, playtest when it was given -Playtest, and liveUpdate when it
+    was given -LiveUpdate. buildLabel is forwarded to Unity as -gameBuildLabel,
+    playtest as -gamePlaytest and liveUpdate as -gameLiveUpdate, beside -gameBuildDir.
 
     Runs Game.GamePlayerBuild.Build in one Unity batch boot, then exits with Unity's exit code.
 
@@ -49,6 +49,9 @@ if ($null -ne $config.PSObject.Properties["buildLabel"]) {
 }
 if ($null -ne $config.PSObject.Properties["playtest"] -and $config.playtest) {
     $arguments += "-gamePlaytest"
+}
+if ($null -ne $config.PSObject.Properties["liveUpdate"] -and $config.liveUpdate) {
+    $arguments += "-gameLiveUpdate"
 }
 $process = Start-Process -FilePath $unity -ArgumentList $arguments -NoNewWindow -PassThru
 [void]$process.Handle

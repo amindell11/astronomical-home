@@ -1,13 +1,19 @@
 #if UNITY_EDITOR && ASTRO_FMOD
 using System.Collections;
+using System.Linq;
+using Combat.Projectiles;
 using Combat.Targeting;
+using FMOD.Studio;
 using Movement;
 using NUnit.Framework;
 using Ships.Audio;
 using Ships.Keystones;
 using Ships.Keystones.Kits;
+using Ships.Movement;
 using Ships.Presentation;
 using Ships.Registry;
+using Ships.Visuals;
+using Substrate.Presentation;
 using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
@@ -20,10 +26,14 @@ namespace Tests.PlayMode.Audio
     public class SfxSuiteWiringPlayModeTests : FmodEvidenceFixture
     {
         private const string RigPrefabPath = "Assets/Visuals/Ships/_Shared/ShipBaseRig.prefab";
+        private const string BulwarkPath = "Assets/Prefabs/Ships/Bulwark.prefab";
         private const string BulwarkDashPath = "Assets/Prefabs/Keystones/Bulwark_Dash.prefab";
+        private const string IonMinePath = "Assets/Prefabs/Weapons/Projectiles/IonMine.prefab";
 
+        private const string ThrusterEvent = "event:/Ships/Thruster";
         private const string CollisionEvent = "event:/Ships/Collision";
         private const string RamHitEvent = "event:/Ships/RamHit";
+        private const string IonDetonateEvent = "event:/Weapons/IonMine/Detonate";
 
         private static readonly Kinematics Still = new(Vector2.zero, Vector2.zero, 0f, 0f, 0f);
 
@@ -36,6 +46,48 @@ namespace Tests.PlayMode.Audio
             if (host) Object.DestroyImmediate(host);
             if (extra) Object.DestroyImmediate(extra);
             base.TearDown();
+        }
+
+        [UnityTest]
+        public IEnumerator DirectionalThrusters_CreateOneInstancePerActiveSocket_AndStopWhenReleased()
+        {
+            var description = Fresh(ThrusterEvent);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(BulwarkPath);
+            host = Object.Instantiate(prefab.GetComponentInChildren<ShipVisualRig>(true).gameObject);
+            var applied = default(AppliedThrust);
+            var view = new ShipView(host.transform, null, null, null, false, thrust: () => applied);
+            var thrusters = host.GetComponentInChildren<ThrusterVisuals>(true);
+            thrusters.Bind(view);
+            host.GetComponentInChildren<ThrusterAudio>(true).Bind(view);
+            yield return null;
+            yield return Flush();
+            Assert.AreEqual(0, Instances(description).Length, "idle thrusters play nothing");
+
+            applied = new AppliedThrust(new Vector2(1f, 0f), 0f, 0f);
+            yield return null;
+            yield return null;
+            yield return Flush();
+
+            var firing = Instances(description);
+            Debug.Log($"[FMOD] {ThrusterEvent} right-strafe instances={firing.Length}");
+            Assert.AreEqual(2, firing.Length, "right strafe fires both left-side RCS sockets");
+            var sockets = Enumerable.Range(0, thrusters.RcsCount).Where(thrusters.IsRcsLit)
+                .Select(i => thrusters.RcsSocket(i).position).ToArray();
+            Assert.AreEqual(2, sockets.Length, "right strafe lights two sockets");
+            foreach (var socket in sockets)
+                Assert.That(firing.Count(inst => Vector3.Distance(Position(inst), socket) < 0.01f), Is.EqualTo(1),
+                    "each lit socket owns a spatially placed instance");
+            Assert.That(firing.Count(inst => State(inst) is PLAYBACK_STATE.PLAYING or PLAYBACK_STATE.STARTING),
+                Is.EqualTo(1), "the authored trigger cooldown suppresses the simultaneous second start");
+
+            applied = default;
+            yield return new WaitForSecondsRealtime(0.25f);
+            yield return Flush();
+
+            var states = Instances(description).Select(State).ToArray();
+            Debug.Log($"[FMOD] {ThrusterEvent} after release: {string.Join(",", states)}");
+            Assert.That(states.Count(state => state is PLAYBACK_STATE.PLAYING or PLAYBACK_STATE.STARTING),
+                Is.Zero, "releasing thrust fades out the thrusters");
         }
 
         [UnityTest]
@@ -115,6 +167,27 @@ namespace Tests.PlayMode.Audio
             }
         }
 
+        [UnityTest]
+        public IEnumerator IonMine_PrefabPointsAtIonMineDetonateEvent()
+        {
+            var description = Fresh(IonDetonateEvent);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(IonMinePath);
+            Assert.IsNotNull(prefab, IonMinePath);
+            host = Object.Instantiate(prefab);
+            var mine = host.GetComponent<IonMine>();
+            Assert.IsNotNull(mine, "IonMine prefab carries IonMine");
+
+            var detonate = typeof(IonMine).GetMethod("Detonate",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Assert.IsNotNull(detonate);
+            detonate.Invoke(mine, null);
+            yield return Flush();
+
+            var played = Instances(description);
+            Debug.Log($"[FMOD] {IonDetonateEvent} instances={played.Length}");
+            Assert.AreEqual(1, played.Length, "ion mine detonation plays event:/Weapons/IonMine/Detonate");
+            AssertPlaying(played[0], "ion mine detonation sounds");
+        }
     }
 }
 #endif
