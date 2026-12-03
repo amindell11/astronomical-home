@@ -103,7 +103,7 @@ namespace Tests.PlayMode.Sectors
             return sector;
         }
 
-        [UnityTest]
+        [UnityTest, Category("RequiresLfsPng")]
         public IEnumerator VeilDealtFirst_LoadsVeilsWorldLook_AndTheFirstPositionsPacing()
         {
             Random.InitState(1681);
