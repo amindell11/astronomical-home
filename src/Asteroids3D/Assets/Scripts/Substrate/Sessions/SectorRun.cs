@@ -50,16 +50,16 @@ namespace Substrate.Sessions
             if (!string.IsNullOrEmpty(firstFactionId))
             {
                 var index = Array.FindIndex(order,
-                    sector => string.Equals(sector.Faction.id, firstFactionId, StringComparison.OrdinalIgnoreCase));
+                    sector => string.Equals(sector.Layout.Faction.id, firstFactionId, StringComparison.OrdinalIgnoreCase));
                 if (index < 0)
                     throw new ArgumentException(
                         $"No run sector in '{name}' flies faction '{firstFactionId}'. This run has: " +
-                        $"{string.Join(", ", sectors.Select(sector => sector.Faction.id))}.", nameof(firstFactionId));
+                        $"{string.Join(", ", sectors.Select(sector => sector.Layout.Faction.id))}.", nameof(firstFactionId));
                 (order[index], order[0]) = (order[0], order[index]);
             }
             var dealt = new DealtSector[order.Length];
             for (var i = 0; i < order.Length; i++)
-                dealt[i] = new DealtSector(Key, order[i], i, order[i].Locales[random.Next(order[i].Locales.Count)], i);
+                dealt[i] = Visit(order[i], i, order[i].Locales[random.Next(order[i].Locales.Count)]);
             return dealt;
         }
 
@@ -67,25 +67,15 @@ namespace Substrate.Sessions
         public IReadOnlyList<DealtSector> InOrder()
         {
             Check();
-            return sectors.Select((sector, position) => new DealtSector(Key, sector, position, sector.Locales[0], position))
-                .ToArray();
+            return sectors.Select((sector, position) => Visit(sector, position, sector.Locales[0])).ToArray();
         }
 
-        /// <summary>
-        /// <paramref name="source"/> landing at <paramref name="position"/> of the deal being flown, with its first locale and
-        /// the pacing of <paramref name="pacingTier"/>; throws when it is not in this run.
-        /// </summary>
-        internal DealtSector DealtAt(RunSector source, int pacingTier, int position)
-        {
-            if (!sectors.Contains(source))
-                throw new ArgumentException($"Run '{name}' does not hold run sector '{(source ? source.name : "none")}'.",
-                    nameof(source));
-            source.Check();
-            return new DealtSector(Key, source, position, source.Locales[0], pacingTier);
-        }
+        /// <summary>A visit no deal makes: a preview's picks and fixtures, on any layout with any locale and pacing.</summary>
+        internal static DealtSector Stage(Sector layout, int position, LocaleSky locale, PacingBlock pacing) =>
+            new(Key, layout, position, locale, pacing);
 
-        internal static DealtSector Restage(DealtSector from, Sector layout, PacingBlock pacing, LocaleSky locale) =>
-            new(Key, from, layout, pacing, locale);
+        private static DealtSector Visit(RunSector sector, int position, LocaleSky locale) =>
+            new(Key, sector.Layout, position, locale, sector.PacingAt(position).block);
 
         public void Check()
         {
@@ -122,7 +112,7 @@ namespace Substrate.Sessions
                 {
                     try
                     {
-                        _ = new DealtSector(Key, sector, position, sector.Locales[0], position);
+                        _ = Visit(sector, position, sector.Locales[0]);
                     }
                     catch (InvalidOperationException invalid)
                     {
@@ -136,7 +126,7 @@ namespace Substrate.Sessions
 
         /// <summary>
         /// What a <see cref="DealtSector"/> constructor demands. Its constructor is private and its one instance sits
-        /// in a private field of <see cref="SectorRun"/>, so only a deal or a preview copy made here constructs one.
+        /// in a private field of <see cref="SectorRun"/>, so only a deal or a visit staged here constructs one.
         /// </summary>
         public sealed class DealKey
         {

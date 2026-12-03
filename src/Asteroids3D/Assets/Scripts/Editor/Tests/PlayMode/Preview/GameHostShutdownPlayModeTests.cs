@@ -109,7 +109,7 @@ namespace Tests.PlayMode.Preview
         [UnityTest]
         public IEnumerator ADealEntryOutOfPlace_FaultsTheRun_NamingTheEntry()
         {
-            const string expected = "'BastionSector' is entry 0 of the deal but says position 1";
+            const string expected = "'Shutdown test sector' is entry 0 of the deal but says position 1";
             var logged = string.Empty;
             void Capture(string message, string stack, LogType type)
             {
@@ -151,7 +151,7 @@ namespace Tests.PlayMode.Preview
             };
             var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab");
             host.stagedDeal = landingOutOfPlace
-                ? new[] { TestAssets.Dealt("bastion", 1).With(sector, new PacingBlock(), locale) }
+                ? new[] { SectorRun.Stage(sector, 1, locale, new PacingBlock()) }
                 : TestAssets.PlainDeal(locale, sector);
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>("Assets/Prefabs/Cameras/Main Camera.prefab");
             if (withPlayer)

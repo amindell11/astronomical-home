@@ -67,7 +67,7 @@ namespace Tests.EditMode
         public void Session_RefusesARunSectorWithNoLocales()
         {
             var sector = Scratch();
-            sector.Set(sector.Layout, sector.Faction, new LocaleSky[0], sector.PacingAt(0), sector.PacingAt(1), sector.PacingAt(2));
+            sector.Set(new LocaleSky[0], sector.PacingAt(0), sector.PacingAt(1), sector.PacingAt(2));
             Assert.That(() => Construct(true, sector),
                 Throws.InvalidOperationException.With.Message.Contains("ScratchSector").And.Message.Contains("lists no locales"));
         }

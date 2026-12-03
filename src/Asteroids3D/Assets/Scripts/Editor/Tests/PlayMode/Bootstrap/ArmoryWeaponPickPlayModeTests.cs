@@ -42,7 +42,7 @@ namespace Tests.PlayMode.Bootstrap
     {
         private const string RigPrefabPath = "Assets/Prefabs/MiscObjects/PlayerRig.prefab";
         private const string ObserverCamPrefabPath = "Assets/Prefabs/Cameras/Main Camera.prefab";
-        private const string SectorPrefabPath = "Assets/Prefabs/Sectors/TrialSector.prefab";
+        private const string SectorPrefabPath = "Assets/Prefabs/Sectors/Run/ShoalSector.prefab";
         private const string LocalePath = "Assets/Prefabs/Locales/IllustratedBlue.prefab";
         private const string RecapFeelPath = "Assets/Settings/UI/RecapFeel.asset";
         private const string PoolPath = "Assets/Settings/Ships/PlayerLoadout.asset";
@@ -185,7 +185,8 @@ namespace Tests.PlayMode.Bootstrap
             var dealt = TestAssets.Dealt(0);
             var pacing = dealt.Pacing.ToBlock();
             pacing.armories = 1;
-            return dealt.With(TrialSectorWithOneArmory(), pacing, AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath));
+            return SectorRun.Stage(TrialSectorWithOneArmory(), dealt.Position, AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath),
+                pacing);
         }
 
         private Sector TrialSectorWithOneArmory()

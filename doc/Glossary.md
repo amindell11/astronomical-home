@@ -585,8 +585,8 @@ Format: **term** — definition. *(authority)*
 - **survival trial** — a sector whose goal is surviving its sector phases and
   then reaching the extraction zone (`PhaseSpineModule`). A run chains three,
   each faster-paced: extracting moves the run on, extracting from the last wins
-  it, and the game host's player-death path ends it. All three fly one layout,
-  and the run sectors and pacing assets hold what differs. *(TrialSector prefab, `SurvivalTrialRun`)*
+  it, and the game host's player-death path ends it. All three are variants of one
+  layout, and the variants and pacing assets hold what differs. *(TrialSector prefab, `SurvivalTrialRun`)*
 - **hunt** — a combat sector's opening, before its first sector phase. Patrols
   fly a route and hold fire until the alarm. A patrol sees the player inside a
   close radius in every direction, or inside a longer radius and a forward cone,
@@ -612,8 +612,8 @@ Format: **term** — definition. *(authority)*
   EliteEncounter never ask, so their ships keep an enemy at any range. Ruled
   on #1589.
   *(Senses.LimitToSight, Scout.sightRange, Scout.loseSightAfter)*
-- **faction** — the side a sector's enemies belong to; each run sector
-  names one, and its wave director and hunt field only that faction's ships. It
+- **faction** — the side a sector's enemies belong to; each sector prefab
+  names one on its root, and its wave director and hunt field only that faction's ships. It
   flies three ranks, each its own chassis in its own hull paint; the mesh carries
   the rank's size (ruled on #868, 2026-11-21). The **minion** has 70% hull,
   never fires its keystone, and aims worse than the other ranks (ruled on #1589,
@@ -625,7 +625,7 @@ Format: **term** — definition. *(authority)*
   the boss (arye, 2026-11-23, replacing #1320's fixed mapping). Locale palettes
   are a sparse override: a locale the faction doesn't list gets each chassis's own
   paint, which is valid, never a load error.
-  *(Faction.Rival, Faction.Minion, Faction.EliteShip, FactionRank, SectorFaction)*
+  *(Faction.Rival, Faction.Minion, Faction.EliteShip, FactionRank, SectorFaction, `Sector.Faction`)*
 - **elite** — a sector's end-of-sector enemy: its faction's elite chassis, with
   a heavy weapon pair and stacked run mods. A lull follows the
   last phase, and the elite is summoned when that lull ends. Extraction opens
@@ -647,7 +647,7 @@ Format: **term** — definition. *(authority)*
   supply and relight. A kind adds only its effect, which draws on each station's
   supply; a station goes dark when its supply runs out.
   *(FindStation, FindStationBody, StationKind)*
-- **station dress** — how a run sector dresses its *stations*: one
+- **station dress** — how a sector dresses its *stations*: one
   dressed model per kind, with its faction's parts and hatching baked in, and
   palettes that each station rolls from its placed position, never from
   `UnityEngine.Random`. The hatch strength lives in the model's Ink mask, so a
@@ -655,7 +655,7 @@ Format: **term** — definition. *(authority)*
   the game's grading, not the target colour. No station is undressed in play: a
   deal that places stations its dress can't dress fails its check. Service
   lights keep their find colour in every dress.
-  *(StationDress, StationPalette, StationModel, `RunSector.StationDress`)*
+  *(StationDress, StationPalette, StationModel, `Sector.StationDress`)*
 - **repair station** — a fly-in zone each combat sector places, as many as its
   pacing names, each on its own clear point away from the start, marked as a
   *find*. While the player sits in it, it repairs hull from a supply of about
@@ -726,30 +726,35 @@ Format: **term** — definition. *(authority)*
   lane build theirs with `SectorRun.Create` from the shipped run sectors.
   *(SectorRun, IDealtSectorReader, `SessionProfile.run`,
   `Settings/Game/SurvivalTrialRun.asset`, `Settings/Game/Preview/PreviewFixtures.asset`)*
-- **run sector** — a sector prefab carrying a `RunSector`: its faction, the locales
-  it may show, its world look (rocks, scenery, station dress, jump gate) and the
-  pacing asset it flies at each run position. Its layout is the `Sector` on its own
-  prefab. Shoal, Veil and Bastion are prefab
-  variants of the trial layout; preview, tuning and RL layouts carry none. No two
+- **run sector** — a sector prefab carrying a `RunSector`: the locales it may show
+  and the pacing asset it flies at each run position. The prefab is the sector: its
+  root holds its faction and station dress, its asteroid field spawner its rocks and
+  scenery, and its spine its fixed jump gate (ruled on #1681, 2026-12-02). Shoal,
+  Veil and Bastion are prefab variants of the trial layout. A preview layout that
+  needs a faction's look is a variant of that faction's run sector with the
+  `RunSector` removed; tuning and RL layouts carry none. No two
   run sectors in one run may list the same locale, so a locale never repeats within a
   run and the deal needs no draw bookkeeping (ruled on #1681, 2026-12-02).
   *(RunSector, `Prefabs/Sectors/Run/`)*
-- **dealt sector** — one run sector dealt to one run position with one locale. It is
-  the only sector identity a session hands its parts, and it is read-only: its pacing
-  is a copy no part can write back, and only `SectorRun` constructs one. The host
-  deals once per run: a presented run
+- **dealt sector** — one visit to a sector prefab: the prefab, its run position, its
+  locale and its pacing. It never carries what the prefab authors; its faction is the
+  prefab's. It is the only sector identity a session hands its parts, and it is
+  read-only: its pacing is a copy no part can write back, and only `SectorRun`
+  constructs one. The host deals once per run: a presented run
   shuffles the run sectors and draws each one's locale from its own list, and a
-  headless run flies the written order with each one's first locale. Previews
-  restage a dealt copy with a final layout, pacing and locale, any locale included.
+  headless run flies the written order with each one's first locale. Previews stage
+  their own visits (a fixture, a picked sector) through the same constructor.
   *(DealtSector, DealtPacing,
-  `SectorRun.Deal`, `SectorRun.InOrder`, `GameHost.stagedDeal`)*
+  `SectorRun.Deal`, `SectorRun.InOrder`, `SectorRun.Stage`, `GameHost.stagedDeal`)*
 - **pacing asset** — one run position's pacing: waves, caps, hunt, station
   counts, elite strength and field preset. Density stays with the position. All
   three run sectors share Pacing1, Pacing2 and Pacing3 today; a sector with its
   own waves swaps in its own asset for a position with no model change (ruled on
   #1681, 2026-12-02). *(SectorPacing, PacingBlock, `Settings/Game/Pacing/`)*
 - **Sectors window** — one page per run sector of the game run, per pacing
-  asset those run sectors fly, and per preview fixture. The window moves no data. "used by" is found from asset references.
+  asset those run sectors fly, and per preview fixture. A run sector's page edits its
+  root values (faction, station dress, locales, pacing) and opens the prefab for its
+  parts. The window moves no data. "used by" is found from asset references.
   *(SectorsWindow, SectorPages)*
 - **field preset** — a named asteroid field settings asset (sparse, medium,
   dense) a pacing asset picks, so density follows the run position. A layout's
@@ -764,12 +769,12 @@ Format: **term** — definition. *(authority)*
   not live noise, so it must stay static and zoom-free (`_NebulaSpeed` and
   `_NebulaZoomResponse` at 0; the locale wiring test pins both). `_Seed` picks
   the tile's cloud layout. *(`CloudBankTile`, #1048)*
-- **scenery** — a faction's draw-only flight background: seeded rock clusters
+- **scenery** — a sector's draw-only flight background: seeded rock clusters
   and placed wrecks below the flight plane, never a sky layer and never an
   obstacle. The flight camera is orthographic, so depth reads only as the
   share of camera travel a piece follows; pieces are re-placed per camera
   before it renders. Headless runs draw none. *(`SectorScenery`,
-  `SceneryParallax`, `Faction.scenery`)*
+  `SceneryParallax`, `AsteroidFieldSpawner.scenery`)*
 - **palette role** — one of base, primary, secondary or accent: the colours
   Blender exports in a flat background's sidecar `.json`. Scene-linear.
   *(FlatBackgroundSidecar)*
@@ -1445,16 +1450,16 @@ Format: **term** — definition. *(authority)*
 - **preview Playtest** — the panel section and kind of preview entry that runs
   the shipped game host prefab for the owner to fly, with preview run records
   and at most a staged deal, whose entry positions are their indexes. A picked
-  sector flies its run sector alone, paced as its written position, and a fixture
+  sector flies its prefab alone, paced as its first position, and a fixture
   flies the dealt sector its fixture link resolves to. Bare "Playtest" is legal in preview context;
   elsewhere "playtest" is the owner playing the game.
   *(PreviewEntry.Combat, PreviewEntry.CrowdedJumpGate, PreviewEntry.Boss)*
-- **fixture link** — a preview fixture's pick of one run sector of the game run
-  and one pacing tier (which position's pacing asset it starts from). The tier
-  picks values only: the fixture lands at the position its playtest or replay deals
-  it, so a staged one-fixture playtest flies sector 1 whatever its tier. An
-  unticked field reads the tier's pacing at each compose; a ticked one keeps the
-  fixture's own value, and a ticked locale may be any locale. *(`PreviewFixture`)*
+- **fixture link** — a preview fixture's pick of the sector prefab it flies and the
+  pacing asset it starts from. The pacing asset picks values only: the fixture lands
+  at the position its playtest or replay deals it, so a staged one-fixture playtest
+  flies sector 1 whatever asset it names. An unticked field reads the pacing asset at
+  each compose; a ticked one keeps the fixture's own value. Its locale is its own and
+  may be any locale. *(`PreviewFixture`)*
 - **preview subject** — a presentation module with a chosen context (a fixture
   built from constants, or any context a scenario builds), hosted by the preview
   host. *(IPreviewSubject, RecapPreviewSubject, RecapFixtures)*

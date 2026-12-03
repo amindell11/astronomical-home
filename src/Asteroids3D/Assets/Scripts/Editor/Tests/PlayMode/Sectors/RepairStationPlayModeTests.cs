@@ -78,7 +78,7 @@ namespace Tests.PlayMode.Sectors
             var models = station.Body.GetComponentsInChildren<StationModel>(true);
             Assert.AreEqual(1, models.Length, "The station body holds the sector faction's dressed model.");
             Assert.AreEqual(
-                TestAssets.RunSector("shoal").StationDress
+                TestAssets.RunSector("shoal").Layout.StationDress
                     .ModelFor(StationKind.Repair).name,
                 models[0].name, "Setup replaced the plain model with the sector faction's dressed repair dock.");
             Assert.IsFalse(station.Body.activeSelf, "The station hides until its first tick places it.");

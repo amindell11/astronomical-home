@@ -31,13 +31,14 @@ namespace Tests.EditMode.Preview
         private LocaleSky localeA;
         private LocaleSky localeB;
         private SectorPacing second;
-        private RunSector source;
-        private SectorRun run;
+        private Faction faction;
 
         [SetUp]
         public void SetUp()
         {
+            faction = Track(ScriptableObject.CreateInstance<Faction>());
             layout = ScratchDeals.BareLayout(trash, "VeinLayout");
+            layout.SetIdentity(faction);
             eliteA = Track(ScriptableObject.CreateInstance<EliteProfile>());
             eliteB = Track(ScriptableObject.CreateInstance<EliteProfile>());
             fieldA = Track(ScriptableObject.CreateInstance<AsteroidFieldSettings>());
@@ -57,10 +58,6 @@ namespace Tests.EditMode.Preview
                 armories = 3,
                 field = fieldA,
             }, "Second");
-            source = ScratchDeals.RunSector(trash, "SourceSector", true, locales: new[] { localeA },
-                first: ScratchDeals.Pacing(trash, new PacingBlock(), "First"), second: second,
-                third: ScratchDeals.Pacing(trash, new PacingBlock(), "Third"));
-            run = Track(SectorRun.Create(source));
         }
 
         [TearDown]
@@ -72,15 +69,15 @@ namespace Tests.EditMode.Preview
         }
 
         [Test]
-        public void UntickedFields_FollowTheSourcesPacingAtItsPosition()
+        public void UntickedFields_FollowThePacingAsset_AndTheLayoutNamesTheFaction()
         {
             var fixture = Linked(Own());
 
-            var resolved = fixture.Resolve(run, 0);
+            var resolved = fixture.Resolve(0);
             AssertPacing(resolved, eliteA, second.block.phases, 2, fieldA);
-            Assert.AreSame(source.Faction, resolved.Faction);
-            Assert.AreSame(localeA, resolved.Locale, "an unticked locale is the source's first");
-            Assert.AreEqual(0, resolved.Position, "it lands where the caller's deal puts it, not at its pacing tier");
+            Assert.AreSame(faction, resolved.Faction, "the faction is the layout's own");
+            Assert.AreSame(localeA, resolved.Locale);
+            Assert.AreEqual(0, resolved.Position, "it lands where the caller's deal puts it");
             Assert.AreSame(layout, resolved.Layout);
 
             second.block.elite = eliteB;
@@ -88,30 +85,30 @@ namespace Tests.EditMode.Preview
             second.block.patrols = 7;
             second.block.field = fieldB;
 
-            resolved = fixture.Resolve(run, 0);
+            resolved = fixture.Resolve(0);
             AssertPacing(resolved, eliteB, second.block.phases, 7, fieldB);
         }
 
         [TestCase(0)]
         [TestCase(2)]
-        public void Position_IsTheCallersLanding_WhileThePacingTierOnlyPicksTheValues(int landing)
+        public void Position_IsTheCallersLanding_WhileThePacingAssetOnlyPicksTheValues(int landing)
         {
-            var resolved = Linked(Own()).Resolve(run, landing);
+            var resolved = Linked(Own()).Resolve(landing);
 
             Assert.AreEqual(landing, resolved.Position);
-            Assert.AreEqual(second.block.patrols, resolved.Pacing.Patrols, "the second tier's pacing, wherever it lands");
+            Assert.AreEqual(second.block.patrols, resolved.Pacing.Patrols, "the pacing asset's values, wherever it lands");
             Assert.AreSame(second.block.elite, resolved.Pacing.Elite);
         }
 
         [Test]
-        public void TickedFields_KeepTheirOwnValue_AndUntickedOnesTheSources()
+        public void TickedFields_KeepTheirOwnValue_AndUntickedOnesThePacingAssets()
         {
             var values = Own();
             var fixture = Linked(values, PreviewFixtureOwn.Patrols | PreviewFixtureOwn.Waves | PreviewFixtureOwn.Elite |
                 PreviewFixtureOwn.Field | PreviewFixtureOwn.Armories | PreviewFixtureOwn.WaveCap |
                 PreviewFixtureOwn.SearchSeconds | PreviewFixtureOwn.RepairStations | PreviewFixtureOwn.ModStations);
 
-            var resolved = fixture.Resolve(run, 0);
+            var resolved = fixture.Resolve(0);
             AssertPacing(resolved, eliteB, values.phases, 9, fieldB);
             Assert.AreEqual(9, resolved.Pacing.Armories);
             Assert.AreEqual(7, resolved.Pacing.RivalCap);
@@ -121,7 +118,7 @@ namespace Tests.EditMode.Preview
             Assert.AreEqual(3, resolved.Pacing.ModStations);
 
             fixture.own = PreviewFixtureOwn.Patrols;
-            resolved = fixture.Resolve(run, 0);
+            resolved = fixture.Resolve(0);
             Assert.AreEqual(9, resolved.Pacing.Patrols);
             AssertPacing(resolved, eliteA, second.block.phases, 9, fieldA);
             Assert.AreEqual(3, resolved.Pacing.Armories);
@@ -133,24 +130,21 @@ namespace Tests.EditMode.Preview
         }
 
         [Test]
-        public void TickedLocale_ShowsTheFixturesLocale_EvenOneOutsideTheSourcesList()
+        public void TheFixturesLocale_ShowsAsIs()
         {
-            var fixture = Linked(Own(), PreviewFixtureOwn.Locale);
+            var fixture = Linked(Own());
             fixture.locale = localeB;
 
-            Assert.AreSame(localeB, fixture.Resolve(run, 0).Locale);
-
-            fixture.own = PreviewFixtureOwn.None;
-            Assert.AreSame(localeA, fixture.Resolve(run, 0).Locale);
+            Assert.AreSame(localeB, fixture.Resolve(0).Locale);
         }
 
         [Test]
-        public void ResolvedPacing_CannotReachTheSourcesPacingAsset()
+        public void ResolvedPacing_CannotReachThePacingAsset()
         {
             var fixture = Linked(Own(), PreviewFixtureOwn.Patrols);
             var phases = second.block.phases;
 
-            var resolved = fixture.Resolve(run, 0);
+            var resolved = fixture.Resolve(0);
             Assert.Throws<NotSupportedException>(() =>
                 ((IList<SectorPhase>)resolved.Pacing.Phases)[0] = new SectorPhase { seconds = 99 });
             var edited = resolved.Pacing.ToBlock();
@@ -166,40 +160,32 @@ namespace Tests.EditMode.Preview
         }
 
         [Test]
-        public void AMissingLayout_ThrowsNamingTheSource()
+        public void AMissingLayout_ThrowsNamingThePacing()
         {
-            var fixture = new PreviewFixture { source = source, values = new PacingBlock() };
-            var ex = Assert.Throws<InvalidOperationException>(() => fixture.Resolve(run, 0));
-            Assert.That(ex.Message, Does.Contain("SourceSector").And.Contain("no layout"));
+            var fixture = new PreviewFixture { pacing = second, values = new PacingBlock(), locale = localeA };
+            var ex = Assert.Throws<InvalidOperationException>(() => fixture.Resolve(0));
+            Assert.That(ex.Message, Does.Contain("Second").And.Contain("no layout"));
         }
 
         [Test]
-        public void ATickedLocaleNamingNone_ThrowsNamingTheLayout()
+        public void AMissingLocale_ThrowsNamingTheLayout()
         {
-            var fixture = Linked(Own(), PreviewFixtureOwn.Locale);
-            var ex = Assert.Throws<InvalidOperationException>(() => fixture.Resolve(run, 0));
+            var fixture = Linked(Own());
+            fixture.locale = null;
+            var ex = Assert.Throws<InvalidOperationException>(() => fixture.Resolve(0));
             Assert.That(ex.Message, Does.Contain("VeinLayout").And.Contain("locale"));
         }
 
         [Test]
-        public void ANullSource_ThrowsNamingTheLayout()
+        public void AMissingPacing_ThrowsNamingTheLayout()
         {
-            var fixture = new PreviewFixture { layout = layout, values = new PacingBlock() };
-            var ex = Assert.Throws<InvalidOperationException>(() => fixture.Resolve(run, 0));
-            Assert.That(ex.Message, Does.Contain("VeinLayout").And.Contain("no run sector"));
-        }
-
-        [Test]
-        public void ASourceOutsideTheRun_ThrowsNamingTheLayoutAndTheSource()
-        {
-            var foreign = ScratchDeals.RunSector(trash, "ForeignSector", true, locales: new[] { localeB });
-            var fixture = new PreviewFixture { layout = layout, source = foreign, values = new PacingBlock() };
-            var ex = Assert.Throws<InvalidOperationException>(() => fixture.Resolve(run, 0));
-            Assert.That(ex.Message, Does.Contain("VeinLayout").And.Contain("ForeignSector"));
+            var fixture = new PreviewFixture { layout = layout, values = new PacingBlock(), locale = localeA };
+            var ex = Assert.Throws<InvalidOperationException>(() => fixture.Resolve(0));
+            Assert.That(ex.Message, Does.Contain("VeinLayout").And.Contain("no pacing"));
         }
 
         private PreviewFixture Linked(PacingBlock values, PreviewFixtureOwn own = PreviewFixtureOwn.None) =>
-            new() { layout = layout, source = source, pacingTier = 1, own = own, values = values };
+            new() { layout = layout, pacing = second, own = own, values = values, locale = localeA };
 
         private PacingBlock Own() => new()
         {

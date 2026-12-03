@@ -45,7 +45,7 @@ namespace Balance
             float minionKillHeal, float rivalKillHeal) =>
             Digest(SettingLines(hangarOffer, lullMods, sectors, minionKillHeal, rivalKillHeal));
 
-        /// <summary>The stat fingerprint of a staged deal: each dealt sector's layout, faction and pacing in deal order, and the rest as <see cref="OfSetting(ItemSubset, LullModPool, IEnumerable{RunSector}, float, float)"/>.</summary>
+        /// <summary>The stat fingerprint of a staged deal: each dealt sector's layout, its faction included, and pacing in deal order, and the rest as <see cref="OfSetting(ItemSubset, LullModPool, IEnumerable{RunSector}, float, float)"/>.</summary>
         public static string OfSetting(ItemSubset hangarOffer, LullModPool lullMods, IEnumerable<DealtSector> flown,
             float minionKillHeal, float rivalKillHeal) =>
             Digest(SettingLines(hangarOffer, lullMods, flown.Select(FlownLines), minionKillHeal, rivalKillHeal));
@@ -95,7 +95,6 @@ namespace Balance
             var lines = NewLines();
             var visited = new HashSet<Object>();
             Visit(dealt.Layout, lines, visited);
-            Read($"{dealt.Name}/{nameof(DealtSector)}.{nameof(DealtSector.Faction)}", dealt.Faction, lines, visited);
             Read($"{dealt.Name}/{nameof(DealtSector)}.{nameof(DealtSector.Pacing)}", dealt.Pacing.ToBlock(), lines, visited);
             return lines;
         }

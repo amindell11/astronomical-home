@@ -14,7 +14,7 @@ namespace Substrate.Sectors.Elements.Stations
         [Tooltip("The minimap marker under the lit part, tinted with its kind's find colour.")]
         [SerializeField] private Renderer marker;
 
-        [Tooltip("The station's model, outside the lit parts; setup swaps it for the dealt sector's dressed one.")]
+        [Tooltip("The station's model, outside the lit parts; setup swaps it for its sector's dressed one.")]
         [SerializeField] private StationModel model;
 
         public ExtractionZone Zone => zone;

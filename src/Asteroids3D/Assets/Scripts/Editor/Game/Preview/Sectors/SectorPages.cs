@@ -125,7 +125,7 @@ namespace Game.Preview.Sectors
                     var sector = RunSectorOf(page);
                     if (!sector) break;
                     layout = sector.Layout;
-                    AddAsset(list, seen, sector.Faction);
+                    AddAsset(list, seen, layout.Faction);
                     for (var position = 0; position < run.Sectors.Count; position++)
                         AddAsset(list, seen, sector.PacingAt(position));
                     break;
@@ -254,7 +254,7 @@ namespace Game.Preview.Sectors
             try
             {
                 sector.Check();
-                _ = run.DealtAt(sector, position, position);
+                _ = SectorRun.Stage(sector.Layout, position, sector.Locales[0], sector.PacingAt(position).block);
                 return null;
             }
             catch (InvalidOperationException ex)
@@ -271,7 +271,7 @@ namespace Game.Preview.Sectors
             if (fixture == null) return true;
             try
             {
-                dealt = fixture.Resolve(run, 0);
+                dealt = fixture.Resolve(0);
                 return true;
             }
             catch (InvalidOperationException ex)
@@ -299,7 +299,7 @@ namespace Game.Preview.Sectors
         private bool SectorUses(RunSector sector, Object asset)
         {
             if (!sector || !asset) return false;
-            if (sector == asset || sector.Faction == asset) return true;
+            if (sector == asset || sector.Layout.Faction == asset) return true;
             for (var position = 0; position < run.Sectors.Count; position++)
             {
                 var pacing = sector.PacingAt(position);
@@ -318,7 +318,7 @@ namespace Game.Preview.Sectors
             DealtSector dealt;
             try
             {
-                dealt = fixture.Resolve(run, 0);
+                dealt = fixture.Resolve(0);
             }
             catch (InvalidOperationException)
             {

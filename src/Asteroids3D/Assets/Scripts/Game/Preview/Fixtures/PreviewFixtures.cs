@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game.Preview.Fixtures
 {
-    /// <summary>Holds no run: each fixture names a run sector of the game run and the pacing tier it flies.</summary>
+    /// <summary>Holds no run: each fixture names the sector prefab it flies and the pacing asset it starts from.</summary>
     [CreateAssetMenu(fileName = "PreviewFixtures", menuName = "Game/Preview Fixtures")]
     public sealed class PreviewFixtures : ScriptableObject
     {

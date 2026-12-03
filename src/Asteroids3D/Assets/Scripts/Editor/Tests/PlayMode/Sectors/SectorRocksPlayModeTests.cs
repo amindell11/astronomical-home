@@ -10,6 +10,7 @@ using NUnit.Framework;
 using Ships.Registry;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
+using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Factions;
 using Substrate.Services.Locales;
 using Substrate.Services.Objectives;
@@ -30,6 +31,9 @@ namespace Tests.PlayMode.Sectors
         private const string FieldPrefabPath = "Assets/Prefabs/Asteroid/AsteroidController.prefab";
         private const string SpawnSettingsPath = "Assets/Settings/Asteroids/SpawnSettings.asset";
         private const string Pacing1Path = "Assets/Settings/Game/Pacing/Pacing1.asset";
+        private const string VeilPath = "Assets/Prefabs/Sectors/Run/VeilSector.prefab";
+        private const string ShoalPath = "Assets/Prefabs/Sectors/Run/ShoalSector.prefab";
+        private const string BastionPath = "Assets/Prefabs/Sectors/Run/BastionSector.prefab";
         private const string VeilFactionPath = "Assets/Settings/Factions/Veil.asset";
         private const string SparseFieldPath = "Assets/Settings/Asteroids/SparseField.asset";
         private static readonly string[] VeilLocalePaths =
@@ -48,10 +52,11 @@ namespace Tests.PlayMode.Sectors
         }
 
         [UnityTest]
-        public IEnumerator VeilSector_SpawnsVeilRocks_AndFragmentsIntoVeilRocks()
+        public IEnumerator VeilsRocks_SpawnAndFragmentIntoVeilRocks()
         {
-            var rocks = TestAssets.RunSector("veil").Rocks;
-            var sector = NewSector(TestAssets.Dealt("veil", 1), out var field);
+            var rocks = (AsteroidSpawnSettings)Part<AsteroidFieldSpawner>(VeilPath, "rocks");
+            Assert.That(rocks, Is.Not.Null, "test premise: Veil names its own rocks");
+            var sector = NewSector(rocks, out var field);
             yield return sector.Setup();
             sector.transform.parent.gameObject.SetActive(true);
             yield return null;
@@ -70,12 +75,14 @@ namespace Tests.PlayMode.Sectors
         }
 
         [UnityTest]
-        [TestCase("bastion", ExpectedResult = null)]
-        [TestCase("shoal", ExpectedResult = null)]
-        public IEnumerator RunSectorWithoutRocks_KeepsTheFieldsStockRocks(string factionId)
+        [TestCase(BastionPath, ExpectedResult = null)]
+        [TestCase(ShoalPath, ExpectedResult = null)]
+        public IEnumerator RunSectorWithoutRocks_KeepsTheFieldsStockRocks(string path)
         {
             var stock = AssetDatabase.LoadAssetAtPath<AsteroidSpawnSettings>(SpawnSettingsPath);
-            var sector = NewSector(TestAssets.Dealt(factionId, 0), out var field);
+            var rocks = (AsteroidSpawnSettings)Part<AsteroidFieldSpawner>(path, "rocks");
+            Assert.That(rocks, Is.Null, $"test premise: {path} names no rocks of its own");
+            var sector = NewSector(rocks, out var field);
             yield return sector.Setup();
             sector.transform.parent.gameObject.SetActive(true);
             yield return null;
@@ -87,8 +94,8 @@ namespace Tests.PlayMode.Sectors
             Assert.That(laidOut.Select(rock => rock.name), Has.All.StartsWith(stock.asteroidPrefab.name));
         }
 
-        // The dealt sector moved onto a bare layout holding only the stock field, which names its own preset.
-        private Sector NewSector(DealtSector dealt, out UpdatingAsteroidField field)
+        // A bare layout holding only the stock field, which names its own preset, its spawner naming rocks.
+        private Sector NewSector(AsteroidSpawnSettings rocks, out UpdatingAsteroidField field)
         {
             var holder = Track(new GameObject("SectorLoad"));
             holder.SetActive(false);
@@ -96,27 +103,31 @@ namespace Tests.PlayMode.Sectors
             sector.transform.SetParent(holder.transform, false);
             field = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(FieldPrefabPath), sector.transform)
                 .GetComponent<UpdatingAsteroidField>();
-            sector.SetManifest(null, new SectorSpawner[] { field.GetComponent<AsteroidFieldSpawner>() }, null, field);
+            var spawner = field.GetComponent<AsteroidFieldSpawner>();
+            spawner.SetLook(rocks, null);
+            sector.SetManifest(null, new SectorSpawner[] { spawner }, null, field);
             sector.Initialize(Track(new GameObject("Units")).AddComponent<UnitService>(),
                 Track(new GameObject("Objectives")).AddComponent<ObjectiveService>(), false, default, null,
-                dealt.Restaged(sector, new PacingBlock()));
+                TestAssets.Dealt(0).Restaged(sector, new PacingBlock()));
             return sector;
         }
 
         [UnityTest, Category("RequiresLfsPng")]
-        public IEnumerator VeilDealtFirst_LoadsVeilsWorldLook_AndTheFirstPositionsPacing()
+        public IEnumerator VeilDealtFirst_FliesVeilsOwnPrefab_AndTheFirstPositionsPacing()
         {
             Random.InitState(1681);
             var run = TestAssets.TrialRun();
             var seed = Enumerable.Range(0, 100).First(candidate => run.Deal(new System.Random(candidate))[0].Faction.id == "veil");
             var dealt = run.Deal(new System.Random(seed))[0];
-            var veil = AssetDatabase.LoadAssetAtPath<RunSector>("Assets/Prefabs/Sectors/Run/VeilSector.prefab");
-            var shoal = AssetDatabase.LoadAssetAtPath<RunSector>("Assets/Prefabs/Sectors/Run/ShoalSector.prefab");
+            var veil = AssetDatabase.LoadAssetAtPath<RunSector>(VeilPath);
+            var shoal = AssetDatabase.LoadAssetAtPath<RunSector>(ShoalPath);
             var first = AssetDatabase.LoadAssetAtPath<SectorPacing>(Pacing1Path).block;
             Assert.That(run.Sectors[0], Is.SameAs(shoal), "test premise: Shoal is authored first");
             Assert.That(veil.PacingAt(1).block.repairStations, Is.Not.EqualTo(first.repairStations),
                 "test premise: Veil's own written position paces differently");
-            Assert.IsTrue(shoal.JumpGate && !veil.JumpGate, "test premise: only Shoal sets a fixed jump gate");
+            Assert.IsTrue(Part<PhaseSpineModule>(ShoalPath, "jumpGate") && !Part<PhaseSpineModule>(VeilPath, "jumpGate"),
+                "test premise: only Shoal sets a fixed jump gate");
+            Assert.That(dealt.Layout, Is.SameAs(veil.Layout), "the deal names Veil's own prefab");
 
             var holder = Track(new GameObject("Dealt sector"));
             holder.SetActive(false);
@@ -132,17 +143,27 @@ namespace Tests.PlayMode.Sectors
             yield return null;
 
             Assert.AreEqual(0, dealt.Position);
+            Assert.That(dealt.Pacing.Elite, Is.SameAs(first.elite), "Pacing1's elite");
+            CollectionAssert.AreEqual(first.phases, dealt.Pacing.Phases, "Pacing1's phases");
+            Assert.AreEqual(first.patrols, dealt.Pacing.Patrols, "Pacing1's patrols");
+            Assert.That(Serialized(sector, "stationDress.repair"), Is.SameAs(DressedRepair(VeilPath)),
+                "the loaded sector's station dress is Veil's");
+            var loaded = sector.GetComponentInChildren<AsteroidFieldSpawner>(true);
+            foreach (var part in new[] { "rocks", "scenery" })
+                Assert.That(Serialized(loaded, part), Is.SameAs(Part<AsteroidFieldSpawner>(VeilPath, part)),
+                    $"the loaded field's {part} are Veil's");
+            Assert.That(Serialized(sector.GetComponentInChildren<PhaseSpineModule>(true), "jumpGate"),
+                Is.SameAs(Part<PhaseSpineModule>(VeilPath, "jumpGate")), "the loaded spine's jump gate is Veil's");
             var field = (UpdatingAsteroidField)sector.ObstacleField;
-            Assert.That(field.GetComponent<AsteroidSpawner>().Settings, Is.SameAs(veil.Rocks), "Veil's rocks spawn");
+            Assert.That(field.GetComponent<AsteroidSpawner>().Settings, Is.SameAs(Part<AsteroidFieldSpawner>(VeilPath, "rocks")),
+                "Veil's rocks spawn");
             Assert.IsNull(sector.GetComponentInChildren<Objectives.FixedJumpGate>(), "Veil places no fixed jump gate");
-            Assert.IsNull(dealt.Scenery, "Veil draws no scenery");
             var repairs = sector.Module<Substrate.Sectors.Elements.Stations.RepairStation>();
             Assert.AreEqual(first.repairStations, repairs.Stations.Count, "the first position's pacing places the repairs");
             Assert.AreEqual(first.armories, sector.Module<Substrate.Sectors.Elements.Stations.Armory>().Stations.Count);
             var model = repairs.Stations[0].Body.GetComponentsInChildren<Substrate.Sectors.Elements.Stations.Visual.StationModel>(true).Single();
-            Assert.AreEqual(veil.StationDress.ModelFor(Substrate.Sectors.Elements.Stations.StationKind.Repair).name, model.name,
-                "Veil dresses the repair dock");
-            Assert.AreNotEqual(shoal.StationDress.ModelFor(Substrate.Sectors.Elements.Stations.StationKind.Repair).name, model.name);
+            Assert.AreEqual(DressedRepair(VeilPath).name, model.name, "Veil's own dress dresses the repair dock");
+            Assert.AreNotEqual(DressedRepair(ShoalPath).name, model.name);
 
             var live = sector.Module<SectorFaction>();
             Assert.That(live.Faction, Is.SameAs(AssetDatabase.LoadAssetAtPath<Faction>(VeilFactionPath)), "the sector flies Veil");
@@ -150,6 +171,22 @@ namespace Tests.PlayMode.Sectors
                 "the sector shows one of Veil's locales");
             Assert.That(field.settings, Is.SameAs(AssetDatabase.LoadAssetAtPath<AsteroidFieldSettings>(SparseFieldPath)),
                 "the first position's field preset");
+        }
+
+        // A part's serialized reference on the prefab asset at path, read apart from any dealt sector.
+        private static Object Part<T>(string path, string field) where T : Component =>
+            Serialized(AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponentInChildren<T>(true), field);
+
+        private static Object Serialized(Object owner, string field)
+        {
+            using var serialized = new SerializedObject(owner);
+            return serialized.FindProperty(field).objectReferenceValue;
+        }
+
+        private static Object DressedRepair(string path)
+        {
+            using var serialized = new SerializedObject(AssetDatabase.LoadAssetAtPath<Sector>(path));
+            return serialized.FindProperty("stationDress.repair").objectReferenceValue;
         }
 
         private static void Break(AsteroidSpawner spawner, AsteroidSpawnSettings rocks)

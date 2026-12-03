@@ -14,7 +14,7 @@ namespace Tests.EditMode.Sectors
 {
     /// <summary>
     /// Dealt sectors for tests: the shipped run dealt in written order, a scratch copy of its first run sector with its
-    /// own faction and pacing, or a preview copy restaged on another layout. Every scratch object lands in the caller's
+    /// own faction and pacing, or a visit staged on another layout. Every scratch object lands in the caller's
     /// trash list.
     /// </summary>
     internal static class ScratchDeals
@@ -47,9 +47,9 @@ namespace Tests.EditMode.Sectors
             sector.name = name;
             if (bare)
                 sector.Layout.SetManifest(Array.Empty<AdoptedShip>(), Array.Empty<SectorSpawner>(), Array.Empty<SectorModule>());
-            sector.Set(sector.Layout, faction ? faction : shipped.Faction, locales ?? shipped.Locales.ToArray(),
-                first ? first : shipped.PacingAt(0), second ? second : shipped.PacingAt(1),
-                third ? third : shipped.PacingAt(2));
+            sector.Layout.SetIdentity(faction ? faction : shipped.Layout.Faction, shipped.Layout.StationDress);
+            sector.Set(locales ?? shipped.Locales.ToArray(), first ? first : shipped.PacingAt(0),
+                second ? second : shipped.PacingAt(1), third ? third : shipped.PacingAt(2));
             return sector;
         }
 
@@ -76,8 +76,14 @@ namespace Tests.EditMode.Sectors
         public static DealtSector Dealt(List<Object> trash, PacingBlock pacing) =>
             Shipped(0).Restaged(BareLayout(trash), pacing);
 
-        /// <summary>The preview copy of <paramref name="dealt"/> on <paramref name="layout"/> with <paramref name="pacing"/>, keeping its locale.</summary>
-        public static DealtSector Restaged(this DealtSector dealt, Sector layout, PacingBlock pacing) =>
-            dealt.With(layout, pacing, dealt.Locale);
+        /// <summary>
+        /// <paramref name="dealt"/>'s position and locale staged on the scratch <paramref name="layout"/> with
+        /// <paramref name="pacing"/>, the layout first given the dealt prefab's faction and station dress.
+        /// </summary>
+        public static DealtSector Restaged(this DealtSector dealt, Sector layout, PacingBlock pacing)
+        {
+            layout.SetIdentity(dealt.Faction, dealt.Layout.StationDress);
+            return SectorRun.Stage(layout, dealt.Position, dealt.Locale, pacing);
+        }
     }
 }

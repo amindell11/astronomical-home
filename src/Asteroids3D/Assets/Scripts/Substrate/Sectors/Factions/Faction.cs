@@ -15,9 +15,8 @@ namespace Substrate.Sectors.Factions
     /// <summary>
     /// One faction's facts, and the one place sector content reads them from. Each rank (minion, rival,
     /// elite) flies its own chassis in its own hull paint; the elite's strength lives with the elite
-    /// profile, which stays with the sector's pacing. A run sector names its faction, and its world look
-    /// (rocks, scenery, station dress, jump gate) lives there too; sector parts read the dealt faction
-    /// through <see cref="SectorFaction"/>.
+    /// profile, which stays with the sector's pacing. A sector prefab names its faction on its root; sector
+    /// parts read it through <see cref="SectorFaction"/>.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1320
     /// </summary>
     [CreateAssetMenu(fileName = "Faction", menuName = "Sector/Faction")]

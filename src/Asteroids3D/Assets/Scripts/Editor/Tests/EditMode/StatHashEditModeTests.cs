@@ -286,10 +286,9 @@ namespace Tests.EditMode
                 scratch.Add(pacing);
                 return pacing;
             }).ToArray();
-            sector.Set(sector.Layout, shipped[0].Faction, shipped[0].Locales.ToArray(), tiers[0], tiers[1], tiers[2]);
-            var run = SectorRun.Create(sector);
-            scratch.Add(run);
-            string Flown() => StatHash.OfSetting(offer, null, new[] { run.DealtAt(sector, 0, 0) }, MinionKillHeal, RivalKillHeal);
+            sector.Layout.SetIdentity(shipped[0].Layout.Faction, sector.Layout.StationDress);
+            sector.Set(shipped[0].Locales.ToArray(), tiers[0], tiers[1], tiers[2]);
+            string Flown() => StatHash.OfSetting(offer, null, new[] { SectorRun.Stage(sector.Layout, 0, sector.Locales[0], sector.PacingAt(0).block) }, MinionKillHeal, RivalKillHeal);
 
             var baseline = Flown();
             tiers[2].block.patrols += 5;
@@ -297,7 +296,8 @@ namespace Tests.EditMode
             tiers[0].block.patrols += 5;
             var paced = Flown();
             Assert.AreNotEqual(baseline, paced, "the flown tier's pacing is in the fingerprint");
-            sector.Set(sector.Layout, shipped[1].Faction, shipped[0].Locales.ToArray(), tiers[0], tiers[1], tiers[2]);
+            sector.Layout.SetIdentity(shipped[1].Layout.Faction, sector.Layout.StationDress);
+            sector.Set(shipped[0].Locales.ToArray(), tiers[0], tiers[1], tiers[2]);
             Assert.AreNotEqual(paced, Flown(), "the flown faction is in the fingerprint");
         }
 
@@ -407,7 +407,8 @@ namespace Tests.EditMode
             var pacing = ScriptableObject.CreateInstance<SectorPacing>();
             pacing.name = "ScratchPacing";
             scratch.Add(pacing);
-            sector.Set(sector.Layout, faction ? faction : shipped.Faction, shipped.Locales.ToArray(), pacing, pacing, pacing);
+            sector.Layout.SetIdentity(faction ? faction : shipped.Layout.Faction, sector.Layout.StationDress);
+            sector.Set(shipped.Locales.ToArray(), pacing, pacing, pacing);
             pacing.block = new PacingBlock
             {
                 phases = new[]

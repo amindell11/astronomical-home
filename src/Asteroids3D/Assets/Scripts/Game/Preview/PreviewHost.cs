@@ -163,10 +163,9 @@ namespace Game.Preview
 
         private IReadOnlyList<DealtSector> ReplaySectors()
         {
-            var gameRun = GameRun();
             var run = sessionProfile.run.InOrder();
-            return run.Append(hudQuietSector.Resolve(gameRun, run.Count))
-                .Append(hudExtractionSector.Resolve(gameRun, run.Count + 1)).ToArray();
+            return run.Append(hudQuietSector.Resolve(run.Count))
+                .Append(hudExtractionSector.Resolve(run.Count + 1)).ToArray();
         }
 
         // GameHost reads its configuration in Awake, so the overrides land while the copy is staged inactive.
@@ -179,11 +178,10 @@ namespace Game.Preview
             if (composed == PreviewEntry.Combat)
                 playtest.stagedDeal = CombatDeal();
             if (composed == PreviewEntry.CrowdedJumpGate)
-                playtest.stagedDeal = crowdedJumpSectors.Select((fixture, position) => fixture.Resolve(GameRun(), position))
-                    .ToArray();
+                playtest.stagedDeal = crowdedJumpSectors.Select((fixture, position) => fixture.Resolve(position)).ToArray();
             var fixture = PlaytestFixture(composed);
             if (fixture != null)
-                playtest.stagedDeal = new[] { fixture.Resolve(GameRun(), 0) };
+                playtest.stagedDeal = new[] { fixture.Resolve(0) };
             playtest.runRecordPath = Path.Combine(ResultsRoot.Folder("preview"),
                 Guid.NewGuid().ToString("N"), RunRecordStore.FileName);
             playtest.transform.SetParent(null, false);
@@ -200,17 +198,21 @@ namespace Game.Preview
 
         private SectorRun GameRun() => gameHostPrefab.sessionProfile.run;
 
-        // Null deals as the game does; a Sector pick flies alone at its written position's pacing.
+        // Null deals as the game does; a Sector pick flies alone with its first-position pacing.
         internal IReadOnlyList<DealtSector> CombatDeal()
         {
             if (combatSector == WholeRun && !combatLocale) return null;
             var run = GameRun();
-            var dealt = combatSector == WholeRun
-                ? run.Deal(new System.Random())
-                : new[] { run.DealtAt(run.Sectors[combatSector], combatSector, 0) };
-            return combatLocale
-                ? dealt.Select(sector => sector.With(sector.Layout, sector.Pacing.ToBlock(), combatLocale)).ToArray()
-                : dealt;
+            if (combatSector == WholeRun)
+                return run.Deal(new System.Random())
+                    .Select(dealt => SectorRun.Stage(dealt.Layout, dealt.Position, combatLocale, dealt.Pacing.ToBlock()))
+                    .ToArray();
+            var picked = run.Sectors[combatSector];
+            picked.Check();
+            return new[]
+            {
+                SectorRun.Stage(picked.Layout, 0, combatLocale ? combatLocale : picked.Locales[0], picked.PacingAt(0).block)
+            };
         }
 
         public void Select(PreviewEntry selected)

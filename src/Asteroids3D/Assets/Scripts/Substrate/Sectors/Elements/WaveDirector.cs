@@ -154,6 +154,8 @@ namespace Substrate.Sectors.Elements
             if (elite) elite.CheckDealt(dealt);
             if (!faction)
                 throw new InvalidOperationException($"WaveDirector on '{name}' needs its faction.");
+            if (!dealt.Faction)
+                throw new InvalidOperationException($"WaveDirector on '{name}' flies its sector's faction, and sector '{dealt.Name}' names none.");
             _ = dealt.Faction.Rival;
             _ = dealt.Faction.Minion;
         }

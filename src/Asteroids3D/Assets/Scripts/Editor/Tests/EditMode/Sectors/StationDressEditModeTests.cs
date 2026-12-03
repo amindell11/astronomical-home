@@ -13,7 +13,7 @@ using Object = UnityEngine.Object;
 
 namespace Tests.EditMode.Sectors
 {
-    /// <summary>A placed point rolls one palette of its run sector's dress and the roll reaches every palette, a dealt sector fails when its dress cannot dress the stations it places, every trial run sector deals cleanly to every position, and each run sector's dressed model matches the plain one's wiring and paints from the palette it wears.</summary>
+    /// <summary>A placed point rolls one palette of its sector's dress and the roll reaches every palette, a dealt sector fails when its dress cannot dress the stations it places, every trial run sector deals cleanly to every position, and each run sector's dressed model matches the plain one's wiring and paints from the palette it wears.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class StationDressEditModeTests
@@ -46,11 +46,11 @@ namespace Tests.EditMode.Sectors
 
             var bastion = AssetDatabase.LoadAssetAtPath<RunSector>(BastionPath);
             Assert.IsTrue(bastion, BastionPath);
-            Assert.AreEqual(2, bastion.StationDress.palettes.Length, "Bastion has two palettes.");
+            Assert.AreEqual(2, bastion.Layout.StationDress.palettes.Length, "Bastion has two palettes.");
             var reached = new HashSet<string>();
             foreach (var position in Positions())
-                reached.Add(bastion.StationDress.PaletteAt(position).name);
-            foreach (var palette in bastion.StationDress.palettes)
+                reached.Add(bastion.Layout.StationDress.PaletteAt(position).name);
+            foreach (var palette in bastion.Layout.StationDress.palettes)
                 Assert.IsTrue(reached.Contains(palette.name), $"The positions reach Bastion's '{palette.name}'.");
         }
 
@@ -87,7 +87,7 @@ namespace Tests.EditMode.Sectors
                 foreach (StationKind kind in Enum.GetValues(typeof(StationKind)))
                 {
                     var where = $"{sector.name} {kind}";
-                    var dressed = sector.StationDress.ModelFor(kind);
+                    var dressed = sector.Layout.StationDress.ModelFor(kind);
                     Assert.IsTrue(dressed, where);
                     var plain = PlainModel(kind);
                     Assert.IsTrue(plain, where);
@@ -129,7 +129,7 @@ namespace Tests.EditMode.Sectors
         {
             var bastion = AssetDatabase.LoadAssetAtPath<RunSector>(BastionPath);
             Assert.IsTrue(bastion, BastionPath);
-            var prefab = bastion.StationDress.ModelFor(StationKind.Repair);
+            var prefab = bastion.Layout.StationDress.ModelFor(StationKind.Repair);
             Assert.IsTrue(prefab, "Bastion dresses a repair dock.");
             var windowLight = new Color(1.5f, 0.5f, 0.25f);
             var instance = Object.Instantiate(prefab);
@@ -181,9 +181,9 @@ namespace Tests.EditMode.Sectors
             {
                 var sector = ScratchDeals.RunSector(trash, "UndressedSector", true,
                     first: ScratchDeals.Pacing(trash, PacingPlacingOne(module)));
-                using (var serialized = new SerializedObject(sector))
+                using (var serialized = new SerializedObject(sector.Layout))
                 {
-                    var dress = serialized.FindProperty(RunSector.StationDressField);
+                    var dress = serialized.FindProperty(Sector.StationDressField);
                     dress.FindPropertyRelative(nameof(StationDress.palettes)).arraySize = palettes;
                     foreach (var model in new[] { nameof(StationDress.repair), nameof(StationDress.mod), nameof(StationDress.armory) })
                         dress.FindPropertyRelative(model).objectReferenceValue = null;

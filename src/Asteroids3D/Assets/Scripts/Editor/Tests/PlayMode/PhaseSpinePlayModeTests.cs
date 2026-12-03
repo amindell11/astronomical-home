@@ -88,6 +88,13 @@ namespace Tests.PlayMode
             return zoneGO.AddComponent<ExtractionZone>();
         }
 
+        private static FixedJumpGate ShoalJumpGate()
+        {
+            using var spine = new SerializedObject(
+                TestAssets.RunSector("shoal").Layout.GetComponentInChildren<PhaseSpineModule>(true));
+            return (FixedJumpGate)spine.FindProperty("jumpGate").objectReferenceValue;
+        }
+
         private static IEnumerator WaitSeconds(Func<bool> done, float seconds)
         {
             var deadline = Time.time + seconds;
@@ -253,18 +260,20 @@ namespace Tests.PlayMode
 
             var beacon = NewZone(sectorGO.transform, "Beacon");
             var spine = sectorGO.AddComponent<PhaseSpineModule>();
-            spine.Bind(director, NewZone(sectorGO.transform, "Zone"), beacon, leadSeconds: 0f, graceSeconds: 2f);
+            var shoalGate = ShoalJumpGate();
+            spine.Bind(director, NewZone(sectorGO.transform, "Zone"), beacon, leadSeconds: 0f, graceSeconds: 2f,
+                jumpGate: shoalGate);
 
             sector.SetManifest(null, new SectorSpawner[] { director }, new SectorModule[] { sectorFaction, spine });
             sector.Initialize(_unitService, _objectives, true, default, player,
-                TestAssets.ScratchDealt(item => TrackAsset(item), faction, sector, pacing, lookOf: "shoal"));
+                TestAssets.ScratchDealt(item => TrackAsset(item), faction, sector, pacing));
 
             SectorResult? result = null;
             ((ISector)sector).OnSectorComplete += value => result = value;
             yield return sector.Setup();
             var landmark = sector.GetComponentInChildren<FixedJumpGate>();
             Assert.IsNotNull(landmark);
-            var position = sector.transform.TransformPoint(TestAssets.RunSector("shoal").JumpGate.transform.localPosition);
+            var position = sector.transform.TransformPoint(shoalGate.transform.localPosition);
             Assert.AreEqual(position, landmark.transform.position);
             var visuals = new SerializedObject(landmark);
             var dormant = (GameObject)visuals.FindProperty("dormant").objectReferenceValue;

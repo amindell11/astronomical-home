@@ -3,6 +3,7 @@ using Asteroids;
 using Asteroids.Spawning;
 using Asteroids.Visual;
 using NUnit.Framework;
+using Substrate.Sectors.Elements;
 using Substrate.Sessions;
 using UnityEditor;
 
@@ -20,10 +21,10 @@ namespace Tests.EditMode.Sectors
         {
             var sectors = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors;
             var stock = AssetDatabase.LoadAssetAtPath<AsteroidSpawnSettings>(StockRocksPath);
-            foreach (var sector in sectors.Where(s => s.Faction.id != "veil"))
-                Assert.That(sector.Rocks, Is.Null, $"{sector.name} keeps the stock rocks.");
+            foreach (var sector in sectors.Where(s => s.Layout.Faction.id != "veil"))
+                Assert.That(RocksOf(sector), Is.Null, $"{sector.name} keeps the stock rocks.");
 
-            var veil = sectors.Single(s => s.Faction.id == "veil").Rocks;
+            var veil = (AsteroidSpawnSettings)RocksOf(sectors.Single(s => s.Layout.Faction.id == "veil"));
             Assert.That(veil, Is.Not.Null, "Veil names its own rocks.");
             Assert.That(veil.asteroidPrefab, Is.Not.SameAs(stock.asteroidPrefab));
             using var appearance = new SerializedObject(veil.asteroidPrefab.GetComponent<DrawnAsteroidAppearance>());
@@ -35,6 +36,12 @@ namespace Tests.EditMode.Sectors
                     $"Veil shape {i} supplies its smoothed contour mesh.");
 
             Assert.DoesNotThrow(AsteroidGeometryBuildGate.Validate);
+        }
+
+        private static UnityEngine.Object RocksOf(RunSector sector)
+        {
+            using var spawner = new SerializedObject(sector.Layout.GetComponentInChildren<AsteroidFieldSpawner>(true));
+            return spawner.FindProperty("rocks").objectReferenceValue;
         }
     }
 }

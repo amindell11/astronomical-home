@@ -9,11 +9,13 @@ using Substrate.Sessions;
 using Ships;
 using UnityEngine;
 using Substrate.Sectors.Elements;
+using Substrate.Sectors.Elements.Stations.Visual;
 using Substrate.Sectors.Activation;
+using Substrate.Sectors.Factions;
 
 namespace Substrate.Sectors
 {
-    /// <summary>The single concrete play-sector: owns manifest content + modules; the hero is session-lifetime and injected by the host through <see cref="Initialize"/>, with the dealt sector whose values the parts read. Combat/Arena/Testbench are prefabs differing only in manifest.</summary>
+    /// <summary>The single concrete play-sector: owns manifest content + modules, its faction and its station dress; the hero is session-lifetime and injected by the host through <see cref="Initialize"/>, with the dealt sector whose position, locale and pacing the parts read. Combat/Arena/Testbench are prefabs differing only in manifest.</summary>
     public class Sector : MonoBehaviour, ISector
     {
         public event Action<SectorResult> OnSectorComplete;
@@ -33,6 +35,13 @@ namespace Substrate.Sectors
 
         [Tooltip("The authored start point marker (none = the sector begins at its root).")]
         [SerializeField] private StartPointMarker startPointMarker;
+
+        [Tooltip("The side this sector's enemies belong to: its waves, hunt and elite fly that faction's ships, " +
+                 "wherever in the run the sector lands.")]
+        [Stat, SerializeField] private Faction faction;
+
+        [Tooltip("How the find stations in this sector are dressed: a dressed model for each kind and the palettes they roll.")]
+        [SerializeField] private StationDress stationDress;
 
         protected IUnitService Units { get; private set; }
         protected IObjectiveService Objectives { get; private set; }
@@ -59,6 +68,10 @@ namespace Substrate.Sectors
             }
             return null;
         }
+
+        public Faction Faction => faction;
+
+        public StationDress StationDress => stationDress;
 
         /// <summary>The baked obstacle field AI ships spawned into this sector sense; null for a sector without rocks.</summary>
         public AI.Scanning.IObstacleField ObstacleField => obstacleField ? obstacleField : null;
@@ -173,6 +186,16 @@ namespace Substrate.Sectors
             if (spawners != null) this.spawners = spawners;
             if (modules != null) this.modules = modules;
             if (obstacleField) this.obstacleField = obstacleField;
+        }
+
+        internal const string FactionField = nameof(faction);
+        internal const string StationDressField = nameof(stationDress);
+
+        /// <summary>Test seam: the faction and station dress an authored root holds.</summary>
+        internal void SetIdentity(Faction faction, StationDress stationDress = default)
+        {
+            this.faction = faction;
+            this.stationDress = stationDress;
         }
 #endif
     }

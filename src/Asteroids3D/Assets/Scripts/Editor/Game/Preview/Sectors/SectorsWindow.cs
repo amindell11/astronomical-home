@@ -2,11 +2,13 @@ using System.Collections.Generic;
 using System.Linq;
 using Asteroids.Fields;
 using Game.Preview.Fixtures;
+using Substrate.Sectors;
 using Substrate.Sectors.Elements.Elites;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Factions;
 using Substrate.Sessions;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace Game.Preview.Sectors
@@ -161,7 +163,7 @@ namespace Game.Preview.Sectors
         private void DrawStrip(int sectorCount)
         {
             var line = EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
-            stripScroll = EditorGUILayout.BeginScrollView(stripScroll, GUILayout.Height(line * 7f + 24f));
+            stripScroll = EditorGUILayout.BeginScrollView(stripScroll, GUILayout.Height(line * 5f + 24f));
             using (new EditorGUILayout.HorizontalScope())
             {
                 for (var i = 0; i < sectorCount; i++)
@@ -190,22 +192,23 @@ namespace Game.Preview.Sectors
                 if (sector)
                 {
                     var serialized = EditorFor(sector);
+                    var root = EditorFor(sector.Layout);
                     serialized.Update();
+                    root.Update();
                     var labelWidth = EditorGUIUtility.labelWidth;
                     EditorGUIUtility.labelWidth = LabelWidth;
                     try
                     {
-                        DrawStripField(serialized, RunSector.FactionField, "Faction");
+                        DrawStripField(root, Sector.FactionField, "Faction");
                         DrawStripField(serialized, RunSector.PacingFields[0], "1st");
                         DrawStripField(serialized, RunSector.PacingFields[1], "2nd");
                         DrawStripField(serialized, RunSector.PacingFields[2], "3rd");
-                        DrawStripField(serialized, RunSector.RocksField, "Rocks");
-                        DrawStripField(serialized, RunSector.SceneryField, "Scenery");
                     }
                     finally
                     {
                         EditorGUIUtility.labelWidth = labelWidth;
                     }
+                    Apply(root);
                     Apply(serialized);
                 }
             }
@@ -292,7 +295,9 @@ namespace Game.Preview.Sectors
             var sector = pages.RunSectorOf(page);
             if (!sector) return;
             var serialized = EditorFor(sector);
+            var root = EditorFor(sector.Layout);
             serialized.Update();
+            root.Update();
             var labelWidth = EditorGUIUtility.labelWidth;
             EditorGUIUtility.labelWidth = LabelWidth;
             try
@@ -300,20 +305,22 @@ namespace Game.Preview.Sectors
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     GUILayout.FlexibleSpace();
+                    if (GUILayout.Button("Open prefab", GUILayout.Width(124), GUILayout.ExpandWidth(false)))
+                        PrefabStageUtility.OpenPrefab(AssetDatabase.GetAssetPath(sector));
                     using (new EditorGUI.DisabledScope(!PreviewControlPanel.CanFlyCombat()))
                         if (GUILayout.Button("Fly this sector", GUILayout.Width(124), GUILayout.ExpandWidth(false)))
                             PreviewControlPanel.FlyCombat(page.Index);
                 }
-                if (sector.Faction)
-                    EditorGUILayout.LabelField(SectorPages.RankPilots(sector.Faction), EditorStyles.miniLabel);
+                if (sector.Layout.Faction)
+                    EditorGUILayout.LabelField(SectorPages.RankPilots(sector.Layout.Faction), EditorStyles.miniLabel);
                 DrawFixed(serialized.FindProperty(RunSector.LocalesField));
-                DrawFixed(serialized.FindProperty(RunSector.JumpGateField));
-                DrawFixed(serialized.FindProperty(RunSector.StationDressField));
+                DrawFixed(root.FindProperty(Sector.StationDressField));
             }
             finally
             {
                 EditorGUIUtility.labelWidth = labelWidth;
             }
+            Apply(root);
             Apply(serialized);
         }
 

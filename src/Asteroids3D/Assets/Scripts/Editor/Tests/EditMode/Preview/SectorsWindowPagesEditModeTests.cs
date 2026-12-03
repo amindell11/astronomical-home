@@ -4,6 +4,7 @@ using Game.Preview;
 using Game.Preview.Fixtures;
 using Game.Preview.Sectors;
 using NUnit.Framework;
+using Substrate.Sectors;
 using Substrate.Sessions;
 using UnityEditor;
 using UnityEngine;
@@ -40,12 +41,11 @@ namespace Tests.EditMode.Preview
                 {
                     case SectorPages.PageKind.RunSector:
                         using (var sector = new SerializedObject(pages.RunSectorOf(page)))
-                            foreach (var name in RunSector.PacingFields.Concat(new[]
-                                     {
-                                         RunSector.FactionField, RunSector.LocalesField, RunSector.RocksField,
-                                         RunSector.SceneryField, RunSector.StationDressField, RunSector.JumpGateField,
-                                     }))
+                            foreach (var name in RunSector.PacingFields.Append(RunSector.LocalesField))
                                 Assert.IsNotNull(sector.FindProperty(name), $"{page.Name}.{name}");
+                        using (var root = new SerializedObject(pages.RunSectorOf(page).Layout))
+                            foreach (var name in new[] { Sector.FactionField, Sector.StationDressField })
+                                Assert.IsNotNull(root.FindProperty(name), $"{page.Name}.{name}");
                         break;
                     case SectorPages.PageKind.Pacing:
                         StringAssert.StartsWith("Used by ", pages.PacingUsers(page));

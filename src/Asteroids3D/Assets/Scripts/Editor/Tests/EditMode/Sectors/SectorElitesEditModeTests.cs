@@ -60,7 +60,7 @@ namespace Tests.EditMode.Sectors
             CollectionAssert.Contains(offer.ships, offer.starter, "the starter is an offered ship");
             CollectionAssert.Contains(offer.ships, crimson, "Crimson is offered, shown locked");
             foreach (var sector in Load<SectorRun>(RunPath).Sectors)
-                Assert.AreNotSame(crimson, sector.Faction.Unlocks, $"{sector.name}'s elite would unlock Crimson");
+                Assert.AreNotSame(crimson, sector.Layout.Faction.Unlocks, $"{sector.name}'s elite would unlock Crimson");
         }
 
         private static T Load<T>(string path) where T : Object

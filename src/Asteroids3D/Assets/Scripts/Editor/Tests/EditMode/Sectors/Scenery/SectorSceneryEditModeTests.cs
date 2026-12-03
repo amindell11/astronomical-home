@@ -122,9 +122,9 @@ namespace Tests.EditMode.Sectors.Scenery
         {
             var scenery = Dressed();
             scenery.material = Make(new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default")));
-            var spawner = Spawner(out var field);
+            var spawner = Spawner(out var field, scenery);
             field.SetLayoutSeed(99);
-            Drain(spawner.Build(Context(true, scenery)));
+            Drain(spawner.Build(Context(true)));
 
             var raised = spawner.GetComponentInChildren<SceneryParallax>(true);
             Assert.IsTrue(raised, "A presented sector that names scenery raises it.");
@@ -144,12 +144,12 @@ namespace Tests.EditMode.Sectors.Scenery
         [Test]
         public void TheSpawner_RaisesNothing_HeadlessOrForASectorWithoutScenery()
         {
-            var headless = Spawner(out _);
-            Drain(headless.Build(Context(false, Dressed())));
+            var headless = Spawner(out _, Dressed());
+            Drain(headless.Build(Context(false)));
             Assert.IsFalse(headless.GetComponentInChildren<SceneryParallax>(true), "Headless runs draw no scenery.");
 
-            var plain = Spawner(out _);
-            Drain(plain.Build(Context(true, null)));
+            var plain = Spawner(out _, null);
+            Drain(plain.Build(Context(true)));
             Assert.IsFalse(plain.GetComponentInChildren<SceneryParallax>(true), "A sector without scenery opts out.");
         }
 
@@ -178,23 +178,20 @@ namespace Tests.EditMode.Sectors.Scenery
         }
 
 
-        private AsteroidFieldSpawner Spawner(out Asteroids.Fields.UpdatingAsteroidField field)
+        private AsteroidFieldSpawner Spawner(out Asteroids.Fields.UpdatingAsteroidField field, SectorScenery scenery)
         {
             var host = Make(new GameObject("Field"));
             field = host.AddComponent<Asteroids.Fields.UpdatingAsteroidField>();
-            return host.AddComponent<AsteroidFieldSpawner>();
+            var spawner = host.AddComponent<AsteroidFieldSpawner>();
+            spawner.SetLook(null, scenery);
+            return spawner;
         }
 
         // A copy of the shipped first run sector on a bare layout, naming no field preset.
-        private SectorBuildContext Context(bool presented, SectorScenery scenery)
+        private SectorBuildContext Context(bool presented)
         {
             var sector = ScratchDeals.RunSector(made, "SceneryRunSector", true,
                 first: ScratchDeals.Pacing(made, new PacingBlock()));
-            using (var serialized = new SerializedObject(sector))
-            {
-                serialized.FindProperty(RunSector.SceneryField).objectReferenceValue = scenery;
-                serialized.ApplyModifiedPropertiesWithoutUndo();
-            }
             var run = Make(SectorRun.Create(sector));
             return new SectorBuildContext(null, null, presented, null, default, dealt: run.InOrder()[0]);
         }

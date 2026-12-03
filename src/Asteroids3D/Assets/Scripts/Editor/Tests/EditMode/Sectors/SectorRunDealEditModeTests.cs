@@ -97,7 +97,7 @@ namespace Tests.EditMode.Sectors
             var ex = Assert.Throws<ArgumentException>(() => Shipped.Deal(new Random(1), "rust"));
             StringAssert.Contains("rust", ex.Message);
             foreach (var sector in Shipped.Sectors)
-                StringAssert.Contains(sector.Faction.id, ex.Message);
+                StringAssert.Contains(sector.Layout.Faction.id, ex.Message);
         }
 
         [Test]
@@ -109,7 +109,7 @@ namespace Tests.EditMode.Sectors
             {
                 Assert.AreEqual(i, dealt[i].Position);
                 Assert.AreSame(Shipped.Sectors[i].Locales[0], dealt[i].Locale);
-                Assert.AreSame(Shipped.Sectors[i].Faction, dealt[i].Faction);
+                Assert.AreSame(Shipped.Sectors[i].Layout.Faction, dealt[i].Faction);
             }
         }
 
@@ -158,7 +158,7 @@ namespace Tests.EditMode.Sectors
             var sector = ScratchDeals.RunSector(trash, "GapSector");
             var pacings = new[] { sector.PacingAt(0), sector.PacingAt(1), sector.PacingAt(2) };
             pacings[position] = null;
-            sector.Set(sector.Layout, sector.Faction, sector.Locales.ToArray(), pacings[0], pacings[1], pacings[2]);
+            sector.Set(sector.Locales.ToArray(), pacings[0], pacings[1], pacings[2]);
             var ex = Assert.Throws<InvalidOperationException>(() => Run(sector).Check());
             StringAssert.Contains("GapSector", ex.Message);
             StringAssert.Contains($"no pacing for position {position + 1}", ex.Message);
@@ -171,18 +171,6 @@ namespace Tests.EditMode.Sectors
             var ex = Assert.Throws<InvalidOperationException>(() => Run(sector).Check());
             StringAssert.Contains("SkylessSector", ex.Message);
             StringAssert.Contains("no locales", ex.Message);
-        }
-
-        [Test]
-        public void Check_RefusesARunSectorDealingAnotherObjectsLayout()
-        {
-            var sector = ScratchDeals.RunSector(trash, "CrossSector", true);
-            var other = ScratchDeals.BareLayout(trash, "OtherLayout");
-            sector.Set(other, sector.Faction, sector.Locales.ToArray(), sector.PacingAt(0), sector.PacingAt(1),
-                sector.PacingAt(2));
-            var ex = Assert.Throws<InvalidOperationException>(() => Run(sector).Check());
-            StringAssert.Contains("CrossSector", ex.Message);
-            StringAssert.Contains("OtherLayout", ex.Message);
         }
 
         [Test]
@@ -245,24 +233,20 @@ namespace Tests.EditMode.Sectors
         }
 
         [Test]
-        public void ADealtSectorsPhasesAndPalettes_CannotReachTheShippedAssets()
+        public void ADealtSectorsPhases_CannotReachTheShippedPacingAsset()
         {
             var source = Shipped.Sectors[0];
             var pacing = source.PacingAt(0).block;
             var seconds = pacing.phases[0].seconds;
-            var palette = source.StationDress.palettes[0].name;
             var dealt = Shipped.InOrder()[0];
 
             Assert.That(dealt.Pacing.Phases, Is.Not.InstanceOf<SectorPhase[]>(), "no cast back to the copy's array");
             Assert.Throws<NotSupportedException>(() =>
                 ((IList<SectorPhase>)dealt.Pacing.Phases)[0] = new SectorPhase { seconds = seconds + 1f });
             dealt.Pacing.ToBlock().phases[0].seconds = seconds + 1f;
-            dealt.StationDress.palettes[0].name = "Repainted";
 
             Assert.AreEqual(seconds, pacing.phases[0].seconds, "the pacing asset's phase");
             Assert.AreEqual(seconds, dealt.Pacing.Phases[0].seconds, "the dealt copy's phase");
-            Assert.AreEqual(palette, source.StationDress.palettes[0].name, "the run sector's palette");
-            Assert.AreEqual(palette, dealt.StationDress.palettes[0].name, "the dealt copy's palette");
         }
 
         [Test]

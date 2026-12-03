@@ -63,6 +63,335 @@ PrefabInstance:
       propertyPath: m_Name
       value: BastionSector
       objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: faction
+      value: 
+      objectReference: {fileID: 11400000, guid: 899c66c060c147a0bc54fc07a43d283b,
+        type: 2}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.mod
+      value: 
+      objectReference: {fileID: 5442110553210621147, guid: 3baa9c1b5bcc458458690bf9dd7086cb,
+        type: 3}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.armory
+      value: 
+      objectReference: {fileID: 3003334734685471968, guid: 484543bf79f04064083d213f16103570,
+        type: 3}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.repair
+      value: 
+      objectReference: {fileID: 3993653764660167851, guid: e25daf221ab919140ab368562de6f1f4,
+        type: 3}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].name
+      value: Red hull
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].name
+      value: Bone hull
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].brush
+      value: 0.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].brush
+      value: 0.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].blue.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].blue.b
+      value: 0.49411765
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].blue.g
+      value: 0.627451
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].blue.r
+      value: 0.72156864
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].bone.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].bone.b
+      value: 0.20392157
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].bone.g
+      value: 0.15294118
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].bone.r
+      value: 0.47843137
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].blue.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].blue.b
+      value: 0.14901961
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].blue.g
+      value: 0.101960786
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].blue.r
+      value: 0.3372549
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].bone.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].bone.b
+      value: 0.6431373
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].bone.g
+      value: 0.8117647
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].bone.r
+      value: 0.92156863
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].brick.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].brick.b
+      value: 0.1254902
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].brick.g
+      value: 0.08235294
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].brick.r
+      value: 0.2901961
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].ochre.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].ochre.b
+      value: 0.61960787
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].ochre.g
+      value: 0.79607844
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].ochre.r
+      value: 0.92156863
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].slate.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].slate.b
+      value: 0.13333334
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].slate.g
+      value: 0.12156863
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].slate.r
+      value: 0.14117648
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].brick.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].brick.b
+      value: 0.16470589
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].brick.g
+      value: 0.11764706
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].brick.r
+      value: 0.41568628
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].ochre.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].ochre.b
+      value: 0.21960784
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].ochre.g
+      value: 0.16470589
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].ochre.r
+      value: 0.5411765
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].slate.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].slate.b
+      value: 0.13333334
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].slate.g
+      value: 0.12156863
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].slate.r
+      value: 0.14117648
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].canvas.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].canvas.b
+      value: 0.14901961
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].canvas.g
+      value: 0.101960786
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].canvas.r
+      value: 0.3372549
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].canvas.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].canvas.b
+      value: 0.4862745
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].canvas.g
+      value: 0.64705884
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].canvas.r
+      value: 0.7490196
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].windowLight.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].windowLight.b
+      value: 1.4252734
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].windowLight.g
+      value: 0.98378104
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[0].windowLight.r
+      value: 0.84734046
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].windowLight.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].windowLight.b
+      value: 1.4252734
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].windowLight.g
+      value: 0.98378104
+      objectReference: {fileID: 0}
+    - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: stationDress.palettes.Array.data[1].windowLight.r
+      value: 0.84734046
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -90,51 +419,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b039f23e108c3e544b0b907e56a63b78, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  layout: {fileID: 1291139664851215192}
-  faction: {fileID: 11400000, guid: 899c66c060c147a0bc54fc07a43d283b, type: 2}
   locales:
   - {fileID: 836507228316825353, guid: efda15947979b3345b239b9741b2c488, type: 3}
   - {fileID: 5133432934505610864, guid: 935b6bfe642839647a70b11027d391dd, type: 3}
-  rocks: {fileID: 0}
-  scenery: {fileID: 0}
-  stationDress:
-    palettes:
-    - name: Red hull
-      bone: {r: 0.47843137, g: 0.15294118, b: 0.20392157, a: 1}
-      canvas: {r: 0.3372549, g: 0.101960786, b: 0.14901961, a: 1}
-      slate: {r: 0.14117648, g: 0.12156863, b: 0.13333334, a: 1}
-      ochre: {r: 0.92156863, g: 0.79607844, b: 0.61960787, a: 1}
-      brick: {r: 0.2901961, g: 0.08235294, b: 0.1254902, a: 1}
-      blue: {r: 0.72156864, g: 0.627451, b: 0.49411765, a: 1}
-      windowLight: {r: 0.84734046, g: 0.98378104, b: 1.4252734, a: 1}
-      brush: 0.7
-    - name: Bone hull
-      bone: {r: 0.92156863, g: 0.8117647, b: 0.6431373, a: 1}
-      canvas: {r: 0.7490196, g: 0.64705884, b: 0.4862745, a: 1}
-      slate: {r: 0.14117648, g: 0.12156863, b: 0.13333334, a: 1}
-      ochre: {r: 0.5411765, g: 0.16470589, b: 0.21960784, a: 1}
-      brick: {r: 0.41568628, g: 0.11764706, b: 0.16470589, a: 1}
-      blue: {r: 0.3372549, g: 0.101960786, b: 0.14901961, a: 1}
-      windowLight: {r: 0.84734046, g: 0.98378104, b: 1.4252734, a: 1}
-      brush: 0.7
-    repair: {fileID: 3993653764660167851, guid: e25daf221ab919140ab368562de6f1f4,
-      type: 3}
-    mod: {fileID: 5442110553210621147, guid: 3baa9c1b5bcc458458690bf9dd7086cb, type: 3}
-    armory: {fileID: 3003334734685471968, guid: 484543bf79f04064083d213f16103570,
-      type: 3}
-  jumpGate: {fileID: 0}
   first: {fileID: 11400000, guid: d5e21e8a38c852c4eb2e3a482e7ec8d4, type: 2}
   second: {fileID: 11400000, guid: 9c4d93fe4b4f2c54eac395df9540b32e, type: 2}
   third: {fileID: 11400000, guid: afa0b97a757c4ee47bf822cbb1ed2c85, type: 2}
---- !u!114 &1291139664851215192 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
-    type: 3}
-  m_PrefabInstance: {fileID: 8056216360647440347}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1112369047010009549}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 39b192030cca4c3c91b5f8ca080420cf, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 

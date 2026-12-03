@@ -40,8 +40,8 @@ namespace Tests.EditMode.Preview
             var run = ScratchDeals.ShippedRun();
             var fixtures = new[]
             {
-                new PreviewFixture { layout = Layout("Boss"), source = run.Sectors[2], pacingTier = 2 },
-                new PreviewFixture { layout = Layout("Arena"), source = run.Sectors[0] },
+                new PreviewFixture { layout = Layout("Boss"), pacing = run.Sectors[2].PacingAt(2) },
+                new PreviewFixture { layout = Layout("Arena"), pacing = run.Sectors[0].PacingAt(0) },
             };
             var pages = new SectorPages(run, fixtures, Array.Empty<Sector>());
             Assert.That(pages.List.Select(page => page.Name).ToArray(), Is.EqualTo(new[]
@@ -59,17 +59,21 @@ namespace Tests.EditMode.Preview
         {
             var run = ScratchDeals.ShippedRun();
             var shoal = run.Sectors[0];
+            var boss = Layout("Boss");
+            boss.SetIdentity(shoal.Layout.Faction);
+            var arena = Layout("Arena");
+            arena.SetIdentity(run.Sectors[1].Layout.Faction);
             var fixtures = new[]
             {
-                new PreviewFixture { layout = Layout("Boss"), source = shoal },
-                new PreviewFixture { layout = Layout("Arena"), source = run.Sectors[1] },
+                new PreviewFixture { layout = boss, pacing = shoal.PacingAt(0), locale = shoal.Locales[0] },
+                new PreviewFixture { layout = arena, pacing = run.Sectors[1].PacingAt(0), locale = shoal.Locales[0] },
             };
             var pages = new SectorPages(run, fixtures, Array.Empty<Sector>());
 
             var pacing = pages.Uses(pages.List[0]).Single(value => value.Target == shoal.PacingAt(0));
             Assert.AreEqual("all sectors", pacing.UsedBy);
 
-            var faction = pages.Uses(pages.List[0]).Single(value => value.Target == shoal.Faction);
+            var faction = pages.Uses(pages.List[0]).Single(value => value.Target == shoal.Layout.Faction);
             Assert.AreEqual("ShoalSector, Boss", faction.UsedBy);
         }
 
@@ -92,7 +96,8 @@ namespace Tests.EditMode.Preview
             }, "Backwards");
             var sector = ScratchDeals.RunSector(trash, "BadSector", first: pacing);
             var run = Track(SectorRun.Create(sector));
-            var thrown = Assert.Throws<InvalidOperationException>(() => run.DealtAt(sector, 0, 0));
+            var thrown = Assert.Throws<InvalidOperationException>(() =>
+                SectorRun.Stage(sector.Layout, 0, sector.Locales[0], pacing.block));
             StringAssert.Contains(thrown.Message, Assert.Throws<InvalidOperationException>(() => run.InOrder()).Message,
                 "the headless deal refuses the run with the same reason");
             var pages = new SectorPages(run, Array.Empty<PreviewFixture>(), Array.Empty<Sector>());
