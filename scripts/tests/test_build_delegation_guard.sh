@@ -82,7 +82,8 @@ transcript small 250000 10
 expect deny high Edit "$SRC" 20
 got="$(verdict high Write "$SRC" 20)"
 [[ "$got" == *"context is 250,000 tokens"* && "$got" == *"reach 50 lines"* ]] || fail "reason lacks the numbers: $got"
-[[ "$got" == *"scripts/grok_worker.py --slot"* && "$got" == *'model: \"opus\"'* ]] || fail "reason lacks the way out: $got"
+[[ "$got" == *"agent-worktree-pr-loop, Step 2"* && "$got" == *"harness-specific"* ]] || fail "reason lacks the way out: $got"
+[[ "$got" != *"grok_worker"* && "$got" != *"opus"* && "$got" != *"Opus"* ]] || fail "reason names a launcher: $got"
 expect deny high Edit 'd:\amind\git\agent-3\src\Asteroids3D\Assets\Scripts\Ship.cs' 20
 expect deny high Write 'D:/amind/git/agent-8/src/Asteroids3D/Assets/UI/Hud.uss' 20
 expect deny small Write "$SRC" 41
