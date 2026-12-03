@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Game.Moments
 {
-    public enum OpeningCue { Destination, Cone, Clock, WrongWay, EarlyFight, Alarm }
+    public enum OpeningCue { Destination, WrongWay, Alarm }
 
     /// <summary>
     /// One companion line of the guided opening. The tutorial is the only raiser.
@@ -35,10 +35,7 @@ namespace Game.Moments
         public static string SlotFor(OpeningCue cue) => cue switch
         {
             OpeningCue.Destination => "opening.destination",
-            OpeningCue.Cone => "opening.cone",
-            OpeningCue.Clock => "opening.clock",
             OpeningCue.WrongWay => "opening.wrong-way",
-            OpeningCue.EarlyFight => "opening.early-fight",
             OpeningCue.Alarm => "opening.alarm",
             _ => throw new ArgumentOutOfRangeException(nameof(cue), cue, $"No line slot for opening cue '{cue}'."),
         };

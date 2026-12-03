@@ -596,19 +596,21 @@ Format: **term** — definition. *(authority)*
   and chases. Once it loses the player it searches along the player's last heading
   and then around that point. It keeps searching until the meter drains, then
   returns to the nearest point on its route. Other patrols stay on their routes.
-  The alarm sounds when the meter fills or the search clock runs out (its length is the run row's). Killing a
+  The alarm sounds when the meter fills or the search clock runs out (its length is the run row's), or in
+  the guided opening when the first mod pick closes. Killing a
   patrol leaves the meter to drain. A gap of seconds follows the alarm; the hunt's
   *release* ends it. The wave director holds its opening lull until the release,
   so phase numbering is unchanged, and stations stay lit through the gap.
   *(SectorHunt, HuntFeelProfile, `SectorEntry.searchSeconds`)*
-- **guided opening** — sector 1 while Tutorial prompts is on. One voice, the companion,
-  and one verb for the first minute: fly to the mod station. The hunt holds its
-  patrols, then lets them fly with sight off once the player has closed part of
-  the gap, and the search clock starts when the first dock's pick closes. Key chips are one at a
-  time and separate from the lines. The first dock retires the hold and the safe
-  flyby. The first sector-1 clear turns Tutorial prompts off and retires the rest.
-  Turning Tutorial prompts on from off forgets the learned lessons, so the opening
-  plays once more. *(FirstSectorTutorial, TutorialLessons, TutorialSetting)*
+- **guided opening** — sector 1, on every run. Its run row's `openingLayout` puts one
+  mod station straight ahead of the start, with no patrol and no search clock. The
+  waves start when the first mod pick closes, taken or skipped, so a player who never
+  docks never starts them. With Tutorial prompts on, the companion is the one voice
+  on the flight there (the destination, a wrong-way nudge, the alarm as the waves
+  start), and key chips show one at a time, separate from the lines. The first
+  sector-1 clear turns Tutorial prompts off. Turning them on from off forgets the
+  learned lessons, so the opening plays once more.
+  *(`SectorEntry.openingLayout`, SectorHunt, FirstSectorTutorial, TutorialSetting)*
 - **sight-limited** — a sector ship sees the player within its scout's sight
   range when no rock is between them, and loses the player after the scout's
   lose-sight seconds out of sight, or at once when the player conceals. It circles

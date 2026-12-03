@@ -163,9 +163,8 @@ namespace Game
         [SerializeField] internal CloseUpFeel closeUpFeel = new CloseUpFeel();
 
         [Header("Guided first sector")]
-        [Tooltip("Teach sector 1 while the player's Tutorial prompts setting is on: one key chip at a time, " +
-                 "the companion's opening lines, and a hunt that stays quiet until the flyby and starts its " +
-                 "clock at the first dock. Presentation only.")]
+        [Tooltip("Teach sector 1 while the player's Tutorial prompts setting is on: one key chip at a time and " +
+                 "the companion's opening lines on the flight to the lead mod station. Presentation only.")]
         [SerializeField] internal bool teachFirstSector;
         [SerializeField] internal TutorialFeel tutorialFeel = new TutorialFeel();
 
@@ -464,6 +463,7 @@ namespace Game
                             {
                                 picksOpened++;
                                 yield return RunLullPick(index + 1);
+                                if (spine && spine.Hunt) spine.Hunt.PickClosed();
                             }
                             if (armory && armory.Claims > armoryPicks)
                             {

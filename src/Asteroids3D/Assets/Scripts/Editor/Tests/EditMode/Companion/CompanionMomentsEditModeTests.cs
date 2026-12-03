@@ -224,6 +224,7 @@ namespace Tests.EditMode.Companion
             Assert.IsFalse(clock.Patrol.HasValue);
             Assert.AreEqual(string.Empty, clock.Facts["faction"]);
             Assert.AreEqual("search-clock", clock.Facts["reason"]);
+            Assert.AreEqual("pick-closed", new AlarmRaised(1, "", HuntAlarmReason.PickClosed, null).Facts["reason"]);
         }
 
         [Test]
@@ -571,7 +572,7 @@ namespace Tests.EditMode.Companion
             foreach (OpeningCue cue in Enum.GetValues(typeof(OpeningCue)))
             {
                 var slot = sheet.Find(OpeningLine.SlotFor(cue));
-                var scripted = cue is OpeningCue.Destination or OpeningCue.Cone or OpeningCue.Clock or OpeningCue.Alarm;
+                var scripted = cue is OpeningCue.Destination or OpeningCue.Alarm;
                 Assert.AreEqual(scripted, slot.MustSay, OpeningLine.SlotFor(cue));
                 Assert.IsFalse(slot.OncePerRun, OpeningLine.SlotFor(cue));
                 Assert.AreEqual(LineTable.CompanionSpeaker, slot.SpokenBy);

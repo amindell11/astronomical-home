@@ -3,7 +3,7 @@ namespace Objectives.Presentation
     /// <summary>
     /// What the HUD reads while a sector's hunt holds its opening lull.
     /// Searching and Spotted count the search clock, Coming the gap after the alarm.
-    /// Held is a guided opening whose clock has not started, and that band shows nothing.
+    /// Held is a guided-opening hunt waiting for the first pick, with no clock, and that band shows nothing.
     /// </summary>
     public enum HuntReading { None, Searching, Spotted, Coming, Held }
 

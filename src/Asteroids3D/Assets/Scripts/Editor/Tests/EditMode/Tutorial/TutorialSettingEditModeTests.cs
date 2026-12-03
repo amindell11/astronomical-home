@@ -70,30 +70,26 @@ namespace Tests.EditMode.Tutorial
             Assert.AreEqual(16, (int)TutorialLessons.PrimaryHint);
             Assert.AreEqual(32, (int)TutorialLessons.SecondaryHint);
             Assert.AreEqual(64, (int)TutorialLessons.DestinationLine);
-            Assert.AreEqual(128, (int)TutorialLessons.ConeLine);
-            Assert.AreEqual(256, (int)TutorialLessons.ClockLine);
             Assert.AreEqual(512, (int)TutorialLessons.WrongWayLine);
-            Assert.AreEqual(1024, (int)TutorialLessons.EarlyFightLine);
             Assert.AreEqual(2048, (int)TutorialLessons.AlarmLine);
-            Assert.AreEqual(4096, (int)TutorialLessons.Choreography);
 
             TutorialSetting.Learn(TutorialLessons.ThrustHint);
-            TutorialSetting.Learn(TutorialLessons.ConeLine);
-            Assert.AreEqual(TutorialLessons.ThrustHint | TutorialLessons.ConeLine, TutorialSetting.Learned);
-            Assert.AreEqual((int)(TutorialLessons.ThrustHint | TutorialLessons.ConeLine),
+            TutorialSetting.Learn(TutorialLessons.WrongWayLine);
+            Assert.AreEqual(TutorialLessons.ThrustHint | TutorialLessons.WrongWayLine, TutorialSetting.Learned);
+            Assert.AreEqual((int)(TutorialLessons.ThrustHint | TutorialLessons.WrongWayLine),
                 PlayerPrefs.GetInt(TutorialSetting.LearnedKey));
         }
 
         [Test]
         public void TurningPromptsOnFromOff_ForgetsLessons_AndAClearLeavesThem()
         {
-            TutorialSetting.Learn(TutorialLessons.ThrustHint | TutorialLessons.Choreography);
+            TutorialSetting.Learn(TutorialLessons.ThrustHint | TutorialLessons.AimHint);
             TutorialSetting.Set(true);
-            Assert.AreEqual(TutorialLessons.ThrustHint | TutorialLessons.Choreography, TutorialSetting.Learned,
+            Assert.AreEqual(TutorialLessons.ThrustHint | TutorialLessons.AimHint, TutorialSetting.Learned,
                 "turning prompts on while they are already on keeps the lessons");
 
             TutorialSetting.Set(false);
-            Assert.AreEqual(TutorialLessons.ThrustHint | TutorialLessons.Choreography, TutorialSetting.Learned,
+            Assert.AreEqual(TutorialLessons.ThrustHint | TutorialLessons.AimHint, TutorialSetting.Learned,
                 "turning prompts off keeps the lessons");
             TutorialSetting.Set(true);
             Assert.AreEqual(TutorialLessons.None, TutorialSetting.Learned,

@@ -240,7 +240,7 @@ namespace Substrate.Sectors.Elements.Phases
             {
                 if (!hunt.Alarmed)
                 {
-                    var reading = hunt.Holding != HuntHold.None && hunt.SpottedFill <= 0f
+                    var reading = hunt.WaitsForPick && hunt.SpottedFill <= 0f
                         ? HuntReading.Held
                         : hunt.SpottedFill > 0f ? HuntReading.Spotted : HuntReading.Searching;
                     return new SectorPhaseProgress(-1, director.PhaseCount, hunt.SearchSecondsLeft, false,

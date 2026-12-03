@@ -14,7 +14,6 @@ using Game.Runs;
 using Loot;
 using NUnit.Framework;
 using Substrate.Sectors.Elements;
-using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Elements.Stations;
 using Substrate.Services.Locales;
@@ -36,8 +35,8 @@ namespace Tests.PlayMode.Bootstrap
     /// A real host on the trial sector: each mod station claim opens the lull pick once with time stopped and
     /// a taken pick raises mod-pick, a lull beacon claim opens none and raises one cache-claimed with its
     /// bonus key, and a headless host claims stations with no pick. The rig is built without its HUD, so
-    /// the presenting host needs no graphics device, except in the guided opening, whose clock line waits
-    /// out the first dock's pick and comes as the search clock starts.
+    /// the presenting host needs no graphics device, except in the guided opening, whose alarm waits out the
+    /// first dock's pick, tutorial on or off, and whose alarm line comes as the pick closes.
     /// </summary>
     [Category("Bootstrap")]
     [Category("RequiresLfsPng")]
@@ -206,28 +205,42 @@ namespace Tests.PlayMode.Bootstrap
         [UnityTest]
         [Timeout(180000)]
         [Category("RequiresGraphics")]
-        public IEnumerator GuidedOpening_RaisesTheClockLineWhenThePickCloses_AsTheSearchClockStarts()
+        public IEnumerator OpeningSector_SoundsTheAlarmWhenTheFirstPickCloses([Values(true, false)] bool tutorialOn)
         {
+            TutorialSetting.Set(tutorialOn);
             yield return BootToTheTrialSector(presentation: true, guided: true);
             var hunt = hostGo.GetComponent<GameHost>().ActiveSector.Module<PhaseSpineModule>().Hunt;
+            Assert.IsTrue(hunt.WaitsForPick, "test premise: the trial's first row lays out the guided opening");
+            var comm = rig.Overlay.CommLine;
+            var alarmLines = 0;
+            var alarmedAtLine = false;
+            var commPausedAtLine = true;
+            ((RunMomentStream)MomentsField.GetValue(hostGo.GetComponent<GameHost>())).Raised += moment =>
+            {
+                if (moment is not OpeningLine { Slot: "opening.alarm" }) return;
+                alarmLines++;
+                alarmedAtLine = hunt.Alarmed;
+                commPausedAtLine = comm.Paused;
+            };
             var stations = StationsPlaced();
             yield return WaitFor(() => stations.Stations.Count > 0 && stations.Stations[0].Body.activeSelf,
                 "the lead station is placed");
-            Assert.AreEqual(HuntHold.Patrols, hunt.Holding, "test premise: the guided opening holds the hunt");
 
             yield return FlyInto(stations.Stations[0]);
             yield return WaitFor(() => Card(), "the dock opens the pick");
-            Assert.IsEmpty(ClockLines(), "the dock alone raises no clock line");
-            Assert.AreNotEqual(HuntHold.None, hunt.Holding, "the search clock stays held under the pick");
+            yield return Settle();
+            Assert.IsFalse(hunt.Alarmed, "the alarm waits out the pick");
+            Assert.AreEqual(0, alarmLines);
 
-            Card().Choose(0);
-            yield return WaitFor(() => ClockLines().Any(), "closing the pick raises the clock line");
+            Card().Choose(tutorialOn ? 0 : LullPickScreen.Skip);
+            yield return WaitFor(() => hunt.Alarmed, "closing the pick, taken or skipped, sounds the alarm");
             Assert.Greater(Time.timeScale, 0f, "the pick has given the clock back");
-            Assert.AreEqual(HuntHold.None, hunt.Holding, "the clock line comes as the search clock starts");
+            yield return Settle();
+            Assert.AreEqual(tutorialOn ? 1 : 0, alarmLines, "the alarm line is the tutorial's alone");
+            if (!tutorialOn) yield break;
+            Assert.IsTrue(alarmedAtLine, "the alarm line comes with the alarm");
+            Assert.IsFalse(commPausedAtLine, "the alarm line comes after the pick screen gives the comm line back");
         }
-
-        private IEnumerable<OpeningLine> ClockLines() =>
-            Moments().OfType<OpeningLine>().Where(line => line.Slot == OpeningLine.SlotFor(OpeningCue.Clock));
 
         private IEnumerator BootToTheTrialSector(bool presentation, bool guided = false)
         {

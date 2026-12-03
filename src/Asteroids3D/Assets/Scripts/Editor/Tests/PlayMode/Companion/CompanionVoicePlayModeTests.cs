@@ -197,7 +197,7 @@ namespace Tests.PlayMode.Companion
         }
 
         [UnityTest]
-        public IEnumerator OpeningAlarm_RightBehindTheClockLine_Shows()
+        public IEnumerator OpeningAlarm_RightBehindTheDestinationLine_Shows()
         {
             var shipped = AssetDatabase.LoadAssetAtPath<CompanionLineSheet>(ShippedSheetPath);
             voice = CompanionVoice.Create(hud.transform, shipped, feel, display, () => true, false);
@@ -207,12 +207,12 @@ namespace Tests.PlayMode.Companion
                 new Dictionary<string, string>(), _ => 0, false, _ => false)[0].Text;
             var heard = false;
 
-            moments.Raise(new OpeningLine(OpeningCue.Clock, () => true, () => { }));
-            Assert.IsTrue(display.Speaking, "test premise: the clock line is up");
+            moments.Raise(new OpeningLine(OpeningCue.Destination, () => true, () => { }));
+            Assert.IsTrue(display.Speaking, "test premise: the destination line is up");
             moments.Raise(new OpeningLine(OpeningCue.Alarm, () => true, () => heard = true));
             yield return null;
 
-            StringAssert.EndsWith(alarm, display.Line, "the alarm line cuts in while the clock line still holds");
+            StringAssert.EndsWith(alarm, display.Line, "the alarm line cuts in while the destination line still holds");
             Assert.IsTrue(heard);
         }
 

@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using Asteroids.Fields.Core;
 using Substrate.Sectors.Elements.Phases;
-using Substrate.Sectors.Elements.Placement;
 using Substrate.Sectors.Elements.Scenery;
 using Substrate.Sectors.Elements.Stations;
 using Substrate.Sessions;
@@ -15,7 +14,6 @@ namespace Substrate.Sectors.Elements
     /// The sector builds its field under an inactive holder before the field's Awake.
     /// The field reads its clearings at Start, after modules place stations and the fixed jump gate.
     /// Presented fields also draw the faction's scenery using their layout seed.
-    /// A sector laid out for the guided opening pins one rock at the opening's cover point.
     /// </summary>
     public class AsteroidFieldSpawner : SectorSpawner, ISectorRowReader
     {
@@ -44,12 +42,7 @@ namespace Substrate.Sectors.Elements
             if (field && ctx.Row.field) field.settings = ctx.Row.field;
             if (field && ctx.Row.faction && ctx.Row.faction.rocks) field.SetRocks(ctx.Row.faction.rocks);
             if (field) field.SetPresentation(ctx.PresentationEnabled);
-            var opening = OpeningLayout.Of(ctx);
-            var updating = field as Asteroids.Fields.UpdatingAsteroidField;
-            if (opening.HasValue && !updating)
-                throw new InvalidOperationException(
-                    $"The asteroid field on '{name}' cannot pin the opening's cover rock: the guided opening needs an updating field.");
-            if (updating)
+            if (field is Asteroids.Fields.UpdatingAsteroidField updating)
             {
                 // Unity lifetime check, NOT `?.` — the context can hold a destroyed ship and `?.` would pass it through to .transform.
                 updating.SetAnchor(ctx.Hero ? ctx.Hero.transform : null);
@@ -57,7 +50,6 @@ namespace Substrate.Sectors.Elements
                 if (ctx.Sector) updating.SetStartPoint(ctx.Sector.StartPoint);
                 var spine = ctx.Sector ? ctx.Sector.Module<PhaseSpineModule>() : null;
                 updating.SetExclusionVolumes(() => SectorClearings(spine));
-                if (opening is { } layout) updating.PinRock(layout.Cover);
                 RaiseScenery(ctx, updating);
             }
             yield break;

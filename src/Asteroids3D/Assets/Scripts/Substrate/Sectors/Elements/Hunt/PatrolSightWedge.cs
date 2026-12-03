@@ -9,7 +9,7 @@ namespace Substrate.Sectors.Elements.Hunt
     /// game plane, parented to the ship with parent scale compensated so local units match world sight radii.
     /// Draws unoccluded on the minimap and, on a play-view child behind the ship plane, raycast-clipped against
     /// asteroids with a soft radial veil and a crisp perimeter rim so cover shadows read directly in space.
-    /// <see cref="SetMode"/> tints both faint on the route and while held, red while seeing, and amber while
+    /// <see cref="SetMode"/> tints both faint on the route, red while seeing, and amber while
     /// chasing or searching without sight.
     /// </summary>
     public sealed class PatrolSightWedge : MonoBehaviour

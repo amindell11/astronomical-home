@@ -2,7 +2,6 @@ using System;
 using Game.Moments;
 using Game.Moments.Encounters;
 using Game.Player;
-using Ships;
 using Substrate;
 using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sectors.Elements.Stations;
@@ -14,10 +13,9 @@ namespace Game.Tutorial
 {
     /// <summary>
     /// The guided first sector, owned and ticked by the host. Nothing shows until the first tick.
-    /// Beats advance on input, distance, a finished companion line, or a dock. The ctor holds the
-    /// hunt when the choreography is still unlearned, and that hold only lowers: patrols release at
-    /// the flyby, and the clock starts at the first dock. Learned lessons arrive from outside;
-    /// this type never touches player prefs.
+    /// Beats advance on input, distance to the lead station, a finished companion line, a dock, or the
+    /// hunt's alarm. It only reads the hunt. Learned lessons arrive from outside; this type never
+    /// touches player prefs.
     /// </summary>
     internal sealed class FirstSectorTutorial
     {
@@ -39,7 +37,7 @@ namespace Game.Tutorial
         private FirstRunPrompt chip;
         private bool subscribed;
         private bool started;
-        private bool flyby;
+        private bool strafeDue;
         private bool strayed;
         private bool docked;
         private bool combat;
@@ -70,9 +68,7 @@ namespace Game.Tutorial
             this.learned = learned;
             this.learn = learn;
             moments.Raised += OnMoment;
-            hunt.PatrolProvoked += OnProvoked;
             subscribed = true;
-            if (!learned.HasFlag(TutorialLessons.Choreography)) hunt.Hold();
         }
 
         public void Tick()
@@ -89,12 +85,8 @@ namespace Game.Tutorial
                 if (overlay.Used(hint)) Learn(Bit(hint));
 
             var dist = Distance();
-            if (!flyby && (startDist <= .01f || 1f - dist / startDist >= feel.flybyProgress))
-            {
-                flyby = true;
-                hunt.ReleasePatrols();
-                Raise(OpeningCue.Cone, TutorialLessons.ConeLine, () => hunt.Holding >= HuntHold.Sight);
-            }
+            if (!strafeDue && (startDist <= .01f || 1f - dist / startDist >= feel.strafeProgress))
+                strafeDue = true;
 
             if (!strayed && !docked && !hunt.Alarmed && dist > startDist + feel.wrongWayMargin)
             {
@@ -102,16 +94,7 @@ namespace Game.Tutorial
                 Raise(OpeningCue.WrongWay, TutorialLessons.WrongWayLine, () => !docked && !hunt.Alarmed);
             }
 
-            if (!docked && station.Claims > 0)
-            {
-                docked = true;
-                if (!learned.HasFlag(TutorialLessons.Choreography))
-                {
-                    hunt.Resume();
-                    Learn(TutorialLessons.Choreography);
-                    Raise(OpeningCue.Clock, TutorialLessons.ClockLine, () => !hunt.Alarmed);
-                }
-            }
+            if (!docked && station.Claims > 0) docked = true;
 
             if (!alarmed && hunt.Alarmed)
             {
@@ -141,9 +124,6 @@ namespace Game.Tutorial
             if (moment is RivalIntroduced or CombatStarted) combat = true;
         }
 
-        private void OnProvoked(int sectorIndex, Ship patrol) =>
-            Raise(OpeningCue.EarlyFight, TutorialLessons.EarlyFightLine, () => !hunt.Alarmed);
-
         private void Raise(OpeningCue cue, TutorialLessons bit, Func<bool> stillDue)
         {
             if (learned.HasFlag(bit) || raised.HasFlag(bit)) return;
@@ -162,7 +142,7 @@ namespace Game.Tutorial
         {
             KeyHint.Thrust => true,
             KeyHint.Aim => learned.HasFlag(TutorialLessons.ThrustHint),
-            KeyHint.Strafe => flyby,
+            KeyHint.Strafe => strafeDue,
             KeyHint.Keystone => docked,
             KeyHint.Primary => combat,
             KeyHint.Secondary => combat && learned.HasFlag(TutorialLessons.PrimaryHint),
@@ -188,7 +168,6 @@ namespace Game.Tutorial
         {
             if (!subscribed) return;
             moments.Raised -= OnMoment;
-            hunt.PatrolProvoked -= OnProvoked;
             subscribed = false;
         }
     }

@@ -2,10 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using AI;
 using Cameras;
-using Combat.Weapons;
-using Damage;
 using Game;
 using Game.Moments;
 using Game.Moments.Encounters;
@@ -13,13 +10,11 @@ using Game.Player;
 using Game.Tutorial;
 using NUnit.Framework;
 using Ships;
-using Ships.Loadout;
 using Substrate;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sectors.Elements.Stations;
-using Substrate.Sectors.Factions;
 using Substrate.Services;
 using Substrate.Services.Objectives;
 using Substrate.Services.Units;
@@ -34,15 +29,12 @@ using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode.Prompts
 {
-    /// <summary>The guided opening on a built rig: one chip at a time, lines raised once, and a hunt hold that releases at the flyby and resumes at the dock.</summary>
+    /// <summary>The guided opening on a built rig: one chip at a time, lines raised once, and the alarm line when the first pick's close sounds the hunt.</summary>
     [Category("UI")]
     [Category("RequiresGraphics")]
     public class FirstSectorTutorialPlayModeTests : PlayModeWorldFixture
     {
         private const string RigPrefabPath = "Assets/Prefabs/MiscObjects/PlayerRig.prefab";
-        private const string PatrolPilotPath = "Assets/Prefabs/Pilots/AggressorPilot.prefab";
-        private const string PatrolKitPath = "Assets/Prefabs/Weapons/Lasers.prefab";
-        private const string SightWedgePath = "Assets/Visuals/Ui/Minimap/UI_Minimap_Enemy.mat";
         private const float Timeout = 3f;
 
         private PlayModeInputTestFixture input;
@@ -55,7 +47,6 @@ namespace Tests.PlayMode.Prompts
         private PlayerRig rig;
         private SectorHunt hunt;
         private HuntFeelProfile feel;
-        private Faction faction;
         private GameObject sectorGo;
         private ModStation station;
         private RunMomentStream moments;
@@ -87,7 +78,6 @@ namespace Tests.PlayMode.Prompts
             DestroyTestObject(observer ? observer.gameObject : null);
             DestroyTestObject(servicesGo);
             if (feel) Object.Destroy(feel);
-            if (faction) Object.Destroy(faction);
             input.TearDown();
             base.TearDown();
         }
@@ -107,42 +97,39 @@ namespace Tests.PlayMode.Prompts
         }
 
         [UnityTest]
-        public IEnumerator Chips_ArriveOneAtATime_AndThrustDoesNotReleaseThePatrols()
+        public IEnumerator Chips_ArriveOneAtATime_AndStrafeWaitsForProgressTowardTheStation()
         {
             yield return BuildRig();
             yield return BuildHunt();
-            var tutorial = Open(flyby: 0.3f);
+            var tutorial = Open(strafe: 0.3f);
             yield return null;
             tutorial.Tick();
             CollectionAssert.AreEqual(new[] { "W/S" }, Keys());
-            Assert.AreEqual(HuntHold.Patrols, hunt.Holding);
             Assert.AreEqual("opening.destination", Lines().Single().Slot);
 
             input.Press(keyboard.wKey);
             yield return AsyncAssert.WaitUntil(() => Step(tutorial, () => Keys().Length == 1 && Keys()[0] == "MOUSE"),
                 Timeout, "using thrust brings the aim chip alone");
-            Assert.AreEqual(HuntHold.Patrols, hunt.Holding, "thrust does not release the patrols");
             Assert.IsTrue(learned.HasFlag(TutorialLessons.ThrustHint));
 
             input.Set(mouse.position, new Vector2(300f, 300f));
             yield return null;
             input.Set(mouse.position, new Vector2(500f, 300f));
             yield return AsyncAssert.WaitUntil(() => Step(tutorial, () => Keys().Length == 0), Timeout,
-                "aim is learned and strafe waits for the flyby");
+                "aim is learned and strafe waits for progress toward the station");
 
             MoveTowardStation(0.4f);
             yield return AsyncAssert.WaitUntil(() => Step(tutorial, () => Keys().Length == 1 && Keys()[0] == "A/D"),
-                Timeout, "the flyby brings the strafe chip");
-            Assert.AreEqual(HuntHold.Sight, hunt.Holding, "the flyby releases the patrols with sight still off");
-            Assert.IsTrue(Lines().Any(line => line.Slot == "opening.cone"));
+                Timeout, "closing part of the gap brings the strafe chip");
+            Assert.IsFalse(hunt.Alarmed, "flying toward the station sounds nothing");
         }
 
         [UnityTest]
-        public IEnumerator FiringEarly_LearnsTheWeaponHints_AndDoesNotBarkWithoutAPatrolHit()
+        public IEnumerator FiringEarly_LearnsTheWeaponHints()
         {
             yield return BuildRig();
-            yield return BuildHunt(patrols: 1);
-            var tutorial = Open(flyby: 1f);
+            yield return BuildHunt();
+            var tutorial = Open(strafe: 1f);
             yield return null;
             tutorial.Tick();
 
@@ -155,64 +142,47 @@ namespace Tests.PlayMode.Prompts
             tutorial.Tick();
             Assert.IsTrue(learned.HasFlag(TutorialLessons.PrimaryHint), "an early primary shot retires that hint");
             Assert.IsTrue(learned.HasFlag(TutorialLessons.SecondaryHint), "an early secondary shot retires that hint");
-            Assert.IsFalse(Lines().Any(line => line.Slot == "opening.early-fight"));
-
-            yield return AsyncAssert.WaitUntil(() => hunt.Spawned.Count == 1, Timeout, "the patrol spawns");
-            Hit(hunt.Spawned[0]);
-            tutorial.Tick();
-            Assert.IsEmpty(Lines().Where(line => line.Slot == "opening.early-fight"),
-                "a hit while the patrols are held is not a fight");
         }
 
         [UnityTest]
-        public IEnumerator PatrolHit_RaisesTheEarlyFightLineOnce()
-        {
-            yield return BuildRig();
-            yield return BuildHunt(patrols: 1, hitFill: .2f);
-            var tutorial = Open(flyby: 0f);
-            yield return AsyncAssert.WaitUntil(() => Step(tutorial, () => hunt.Spawned.Count == 1 && hunt.Holding == HuntHold.Sight),
-                Timeout, "the flyby releases the patrols");
-
-            Hit(hunt.Spawned[0]);
-            tutorial.Tick();
-            Assert.AreEqual(1, Lines().Count(line => line.Slot == "opening.early-fight"));
-            Assert.AreEqual(HuntHold.Clock, hunt.Holding);
-
-            Hit(hunt.Spawned[0]);
-            tutorial.Tick();
-            Assert.AreEqual(1, Lines().Count(line => line.Slot == "opening.early-fight"), "the bark is once");
-        }
-
-        [UnityTest]
-        public IEnumerator AllLessonsLearned_ShowsNothing_AndDoesNotHold()
+        public IEnumerator AllLessonsLearned_ShowsNothing()
         {
             yield return BuildRig();
             yield return BuildHunt();
             learned = AllLessons();
-            var tutorial = Open(flyby: 0f);
+            var tutorial = Open(strafe: 0f);
             tutorial.Tick();
             yield return null;
             tutorial.Tick();
             Assert.IsEmpty(Keys());
             Assert.IsEmpty(Lines());
-            Assert.AreEqual(HuntHold.None, hunt.Holding);
         }
 
         [UnityTest]
-        public IEnumerator FlybyThenDock_ResumesTheClock_AndRaisesTheClockLine()
+        public IEnumerator PickClosing_RaisesTheAlarmLineOnce_AndNotBefore()
         {
             yield return BuildRig();
             yield return BuildHunt();
-            var tutorial = Open(flyby: 0f);
+            var tutorial = Open(strafe: 0f);
             tutorial.Tick();
-            Assert.AreEqual(HuntHold.Sight, hunt.Holding);
+            yield return null;
+            tutorial.Tick();
 
             station.NoteClaim();
             tutorial.Tick();
-            Assert.AreEqual(HuntHold.None, hunt.Holding, "the dock resumes the hunt");
-            Assert.IsTrue(learned.HasFlag(TutorialLessons.Choreography));
-            Assert.IsTrue(Lines().Any(line => line.Slot == "opening.clock"));
-            Assert.IsFalse(learned.HasFlag(TutorialLessons.ClockLine), "the clock line is learned when it is heard");
+            Assert.IsFalse(hunt.Alarmed, "the claim alone sounds nothing while the pick is open");
+            Assert.IsEmpty(Lines().Where(line => line.Slot == "opening.alarm"));
+
+            hunt.PickClosed();
+            tutorial.Tick();
+            Assert.IsTrue(hunt.Alarmed);
+            Assert.AreEqual(1, Lines().Count(line => line.Slot == "opening.alarm"));
+            Assert.IsFalse(Lines().Single(line => line.Slot == "opening.destination").StillDue,
+                "the alarm drops the destination line");
+
+            hunt.PickClosed();
+            tutorial.Tick();
+            Assert.AreEqual(1, Lines().Count(line => line.Slot == "opening.alarm"), "the alarm line is once");
         }
 
         [UnityTest]
@@ -220,7 +190,7 @@ namespace Tests.PlayMode.Prompts
         {
             yield return BuildRig();
             yield return BuildHunt();
-            var tutorial = Open(flyby: 1f, margin: 25f);
+            var tutorial = Open(strafe: 1f, margin: 25f);
             tutorial.Tick();
             MoveAway(40f);
             tutorial.Tick();
@@ -234,29 +204,11 @@ namespace Tests.PlayMode.Prompts
         }
 
         [UnityTest]
-        public IEnumerator ForcedAlarm_Barks_AndALaterClaimDoesNotThrow()
-        {
-            yield return BuildRig();
-            yield return BuildHunt(patrols: 1, hitFill: 1f);
-            var tutorial = Open(flyby: 0f);
-            yield return AsyncAssert.WaitUntil(() => Step(tutorial, () => hunt.Spawned.Count == 1), Timeout,
-                "the patrol spawns");
-            Hit(hunt.Spawned[0]);
-            tutorial.Tick();
-            Assert.IsTrue(hunt.Alarmed);
-            Assert.AreEqual(HuntHold.None, hunt.Holding);
-            Assert.AreEqual(1, Lines().Count(line => line.Slot == "opening.alarm"));
-
-            station.NoteClaim();
-            Assert.DoesNotThrow(() => tutorial.Tick());
-        }
-
-        [UnityTest]
         public IEnumerator Line_IsLearnedOnlyWhenHeard()
         {
             yield return BuildRig();
             yield return BuildHunt();
-            var tutorial = Open(flyby: 1f);
+            var tutorial = Open(strafe: 1f);
             tutorial.Tick();
             var line = Lines().Single();
             Assert.AreEqual("opening.destination", line.Slot);
@@ -273,22 +225,16 @@ namespace Tests.PlayMode.Prompts
         public IEnumerator End_Unsubscribes()
         {
             yield return BuildRig();
-            yield return BuildHunt(patrols: 1, hitFill: .2f);
+            yield return BuildHunt();
             learned = TutorialLessons.ThrustHint | TutorialLessons.AimHint | TutorialLessons.StrafeHint
-                | TutorialLessons.KeystoneHint | TutorialLessons.Choreography;
-            var tutorial = Open(flyby: 0f);
+                | TutorialLessons.KeystoneHint;
+            var tutorial = Open(strafe: 0f);
             tutorial.Tick();
             tutorial.End();
 
             moments.Raise(new CombatStarted(1, "shoal", false));
             tutorial.Tick();
             Assert.IsEmpty(Keys(), "a combat moment after End shows no chip");
-
-            yield return AsyncAssert.WaitUntil(() => hunt.Spawned.Count == 1, Timeout, "the patrol spawns");
-            var before = Lines().Count();
-            Hit(hunt.Spawned[0]);
-            tutorial.Tick();
-            Assert.AreEqual(before, Lines().Count(), "a patrol hit after End raises no line");
         }
 
         private IEnumerator BuildRig()
@@ -306,47 +252,20 @@ namespace Tests.PlayMode.Prompts
             station.PlaceLead(rig.Player.transform.position + GamePlane.Right * 80f);
         }
 
-        private IEnumerator BuildHunt(int patrols = 0, float hitFill = 0f)
+        private IEnumerator BuildHunt()
         {
             feel = ScriptableObject.CreateInstance<HuntFeelProfile>();
             feel.alarmGraceSeconds = 1f;
-            feel.sightRadius = 0f;
-            feel.closeSightRadius = 0f;
-            feel.hitFill = hitFill;
             hunt = new GameObject("Hunt").AddComponent<SectorHunt>();
             sectorGo = new GameObject("Sector");
-            if (patrols == 0)
-                hunt.Configure(feel, null, 0f);
-            else
-                hunt.Configure(feel, NewFaction(), 900f, TestAssets.Load<Material>(SightWedgePath));
+            hunt.Configure(feel, null, 0f);
             yield return hunt.Build(new SectorBuildContext(units, objectives, true, sectorGo.AddComponent<Sector>(),
-                default, hero: rig.Player, sectorIndex: 0,
-                row: new SectorEntry { searchSeconds = 30f, patrols = patrols }));
+                default, hero: rig.Player, sectorIndex: 0, row: new SectorEntry { openingLayout = true }));
         }
 
-        private SectorFaction NewFaction()
+        private FirstSectorTutorial Open(float strafe, float margin = 25f)
         {
-            faction = ScriptableObject.CreateInstance<Faction>();
-            var ship = TestAssets.LoadCrimsonPrefab();
-            var kit = TestAssets.Load<WeaponComponent>(PatrolKitPath);
-            var pilot = TestAssets.Load<AIFlight>(PatrolPilotPath);
-            faction.signature = new FactionShip { ship = ship, kit = kit, pilot = pilot };
-            faction.minion = new FactionMinion
-            {
-                ship = ship,
-                kit = kit,
-                pilot = pilot,
-                scale = new ShipScale(.75f, 1f, 1f, 1f, .7f),
-            };
-            faction.elite = new FactionElite { ship = ship };
-            var sectorFaction = sectorGo.AddComponent<SectorFaction>();
-            sectorFaction.Bind(faction);
-            return sectorFaction;
-        }
-
-        private FirstSectorTutorial Open(float flyby, float margin = 25f)
-        {
-            var opening = new TutorialFeel { flybyProgress = flyby, wrongWayMargin = margin };
+            var opening = new TutorialFeel { strafeProgress = strafe, wrongWayMargin = margin };
             return new FirstSectorTutorial(rig.Overlay, hunt, station, rig.Player.transform, moments, opening,
                 learned, Learn);
         }
@@ -378,10 +297,6 @@ namespace Tests.PlayMode.Prompts
             if (away.sqrMagnitude < .01f) away = GamePlane.Right;
             MoveShip(rig.Player, from + away * extra);
         }
-
-        private void Hit(Ship patrol) =>
-            patrol.Damage.TakeDamage(new DamageInfo(1f, DamageKind.Laser, rig.Player.Id, 0f, Vector3.zero,
-                patrol.transform.position));
 
         private static void MoveShip(Ship ship, Vector3 position)
         {
