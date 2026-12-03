@@ -238,42 +238,69 @@ arc whose slices are `unity:editor` or move asset paths keeps one PR open:
 build its next slice once the previous PR has merged. Acquire
 a slot. A full pool parks the longest-idle slot that has no Unity editor and no merge gate; post that `HELD=` line on the parked work's issue. If `acquire` fails, every slot has a Unity editor or a merge gate, so wait. A reclaimed stale slot is not prepared, so `prepare` it.
 
-A build worker — Grok by default, an Opus subagent as the fallback — writes the
-implementation from the session's build brief: owner rulings, design path,
-files, tests, the verify command, and the closing `STATUS: DONE | BLOCKED` /
-`CHANGED:` / `VERIFIED:` / `NOTICED:` block. A Grok round only edits files:
-its allow list permits no git writes, scripts or Unity, and `--verify` checks
-the edits after the round. Split the slice around that:
+A build worker writes the implementation from the session's build brief: owner
+rulings, design path, files, tests, the verify command, and the closing
+`STATUS: DONE | BLOCKED` / `CHANGED:` / `VERIFIED:` / `NOTICED:` block. The
+worker writes only the assigned edits. The parent owns git writes, Unity, and
+validation. Which worker runs is harness-specific. Split the slice around that:
 - A rebase or main-merge round: integrate main yourself first (`revise`, or a
   fetch plus a merge or rebase that takes main's side on Unity YAML), then
-  brief Grok on the integrated tree.
+  brief the worker on the integrated tree.
 - Asset, prefab and other Unity YAML changes are yours, made through the
   editor, never as hand-written YAML.
-- Grok gets the C# and text edits.
+- The worker gets the C# and text edits.
 
 Grok follows a brief nearly word for word, so the brief's defects ship. Before
 sending one, read it against AGENTS.md and, for a script change,
 `doc/agents/script-contracts.md`. Where it says to model on a file, check that
 seam's other callers first and model on the strictest.
 
-Run Grok with
-`python scripts/grok_worker.py --slot <slot> --brief <file> --verify "<cmd>"`
-with `run_in_background: true` and wait for its notification; never poll its
-output. `<cmd>` exits 0 on pass, 1 when the change is wrong, and anything else
-when it cannot judge. Use `./scripts/agent_worktree_pool.sh compile-check
+The verify command is the same on every harness. `<cmd>` exits 0 on pass. Exit
+1 means the change is wrong, and so does exit 2 of a scoped `run-tests
+<slot> …`, since that exit covers compile failures. Any other exit means the
+check could not judge. Use `./scripts/agent_worktree_pool.sh compile-check
 <slot>`, after a `compile-check <slot> --refresh` on the clean slot (a refresh
-needs no tracked changes, so it can't run mid-build); for test coverage, a
-scoped `run-tests <slot> …` with `--fail-codes 1,2`, since its exit 2 covers
-compile failures.
-Act on its `FALLBACK=` trailer (exit codes and the rest in its header):
-`none`, review the worker's diff, then test; `fix-verify`, fix the check (a
-stale snapshot, say) and rerun it on the worker's tree before deciding
-anything; `opus`, hand the same brief file to an Opus subagent scoped to the
-slot (Agent tool, `model: "opus"`), naming the `DIRTY=` files that hold Grok's
-partial edits for it to keep or redo (exit 3 means the tree is untouched). Go
-straight to the Opus subagent when the slice needs judgment mid-build. Small
-fixes stay inline; `scripts/build_delegation_guard.py` denies inline slot source
-edits past its context and line budgets.
+needs no tracked changes, so it can't run mid-build). The other-harness
+launcher passes those fail codes as `--fail-codes` (its default, 1, covers
+commands other than `run-tests`). A T3 parent classifies the exit of `<cmd>`
+with the same codes. When the check could not judge, fix it (a stale snapshot,
+say) and rerun it on the worker's tree before deciding anything. When verify
+has passed, review the worker's diff, then test.
+
+**T3.** A slice that needs judgment mid-build goes straight to the Sol fallback
+below. Otherwise use `delegate_task` with `isolation: "shared"` and target
+`providerInstanceId: "cursor"`, `model: "grok-4.7"`, options
+`reasoning_effort: "high"` and `fastMode: false` (the default is true).
+The brief names the existing absolute slot path; the child's cwd may be the
+primary tree. Require the worker to use that slot for all repo reads and
+writes, leave git writes, repo scripts, Unity and verification to the parent,
+and end with the STATUS block. Resume on its completion notification rather
+than polling. If the delegate cannot start, say so and use the Sol fallback.
+
+On DONE, run `<cmd>` in the slot yourself. On the first wrong-change exit,
+send the same child an implementation fix with the verify output and absolute
+slot path (`t3_thread_send`), then verify again on completion. Two rounds in
+all. A second wrong-change exit, a blocked or unfinished worker, or a failed
+follow-up launch uses the Sol fallback.
+
+Sol is Codex `gpt-6.2-sol` on the same absolute slot. Brief Sol on the files
+already changed, for it to keep or redo. Use the native `spawn_agent` and wait
+if the current Codex harness offers that model; otherwise use `delegate_task`,
+provider `codex`, model `gpt-6.2-sol`, isolation `shared`. Independently verify
+its DONE result too. If Sol cannot start or finish, report the blocker.
+
+**Any other harness.** Run
+`python scripts/grok_worker.py --slot <slot> --brief <file> --verify "<cmd>"`
+with `run_in_background: true` and wait for its notification rather than
+polling its output. Act on its `FALLBACK=` trailer (exit codes and the rest in
+its header): `none`, verify passed; `fix-verify`, the check could not judge;
+`opus`, hand the same brief file to an Opus subagent scoped to the slot (Agent
+tool, `model: "opus"`), naming the `DIRTY=` files that hold Grok's partial
+edits for it to keep or redo (exit 3 means the tree is untouched). Go straight
+to the Opus subagent when the slice needs judgment mid-build.
+
+Small fixes stay inline; `scripts/build_delegation_guard.py` denies inline
+slot source edits past its context and line budgets.
 
 Clear every NOTICED line the worker reports: fix it here or defer it to an
 issue, and record each outcome under the PR body's `## Scope check`.

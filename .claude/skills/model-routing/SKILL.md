@@ -20,7 +20,7 @@ those don't.
 | Copy: lines, names, flavour text, creative ideation | **Muse** | — |
 | Code review, bug hunts, correctness checks | **Sol** | Never visual work; weak on architecture and organisation, so pair a structural question with Opus |
 | Planning major builds and refactors; foreman over other workers | **Opus** | Plans and briefs; the build itself goes to a worker. Weak at 3D |
-| Trivial, well-scoped work: renames, scoped builds, housekeeping, mechanical sweeps | **Grok** | Follows a brief word for word, so the brief must already be right. A build Grok can't finish falls back to Sol (wiring pending in #1943; until then the PR loop's Opus fallback stands) |
+| Trivial, well-scoped work: renames, scoped builds, housekeeping, mechanical sweeps | **Grok** | Follows a brief word for word, so the brief must already be right |
 | Talking with the user: grilling, design discussion, orientation | **Neon** | Leans on Opus (architecture) and Sol (code facts) for grounding rather than answering from memory. A session opened on another model carries on in place |
 
 A task spanning two rows gets split into one slice per row, each sent to its
@@ -35,9 +35,9 @@ before the first cross-provider delegation.
   provider as a Claude session, so no `delegate_task` needed.
 - **Astra, Sol** — `delegate_task`, provider `codex`, model `gpt-6.2-astra` /
   `gpt-6.2-sol`.
-- **Grok** — builds in the PR loop use `scripts/grok_worker.py` (PR-loop skill
-  Step 2). Other trivial work: `delegate_task`, provider `cursor`, model
-  `grok-4.7`.
+- **Grok** — PR-loop builds and their fallback follow the harness-specific
+  route in `agent-worktree-pr-loop` Step 2. Other trivial work:
+  `delegate_task`, provider `cursor`, model `grok-4.7`.
 - **Muse** — `delegate_task`, provider `muse`, model `muse-wonder-full-1.0`.
 - **Neon** — the model the owner opens user-facing threads on (provider
   `antigravity`, `gemini-4-neon`). Agents don't switch a thread to it.
