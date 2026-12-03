@@ -552,7 +552,8 @@ namespace Asteroids.Fields
                 if (!piece || !piece.isActiveAndEnabled) continue;
                 foreach (var collider in piece.SolidColliders)
                 {
-                    if (collider is not MeshCollider { convex: false } mesh ||
+                    var mesh = collider as MeshCollider;
+                    if (!mesh || mesh.convex ||
                         !mesh.enabled || !mesh.gameObject.activeInHierarchy || !mesh.bounds.Contains(center)) continue;
                     var bounds = mesh.bounds;
                     var normal = GamePlane.Normal;

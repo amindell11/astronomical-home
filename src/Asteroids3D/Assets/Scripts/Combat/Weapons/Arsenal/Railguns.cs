@@ -171,9 +171,12 @@ namespace Combat.Weapons.Arsenal
         }
 
         // A collider already overlapping the sphere at the origin reports distance 0 and a zero point.
-        private static Vector3 StrikePoint(in RaycastHit hit, Vector3 origin) =>
-            hit.distance > 0f ? hit.point :
-            hit.collider is MeshCollider { convex: false } ? origin : hit.collider.ClosestPoint(origin);
+        private static Vector3 StrikePoint(in RaycastHit hit, Vector3 origin)
+        {
+            if (hit.distance > 0f) return hit.point;
+            var mesh = hit.collider as MeshCollider;
+            return mesh && !mesh.convex ? origin : hit.collider.ClosestPoint(origin);
+        }
 
         private static Vector3 OnBeamLine(Vector3 origin, Vector3 direction, Vector3 point) =>
             origin + direction * Mathf.Max(0f, Vector3.Dot(point - origin, direction));

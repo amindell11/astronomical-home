@@ -74,9 +74,11 @@ namespace Tests.EditMode.Sectors.Scenery
         public void EveryAuthoredRepairAndModSite_StillAdmitsAPlayerSizedApproach()
         {
             var sector = ((GameObject)AssetDatabase.LoadMainAssetAtPath(SectorPath)).GetComponent<Sector>();
-            var stations = sector.GetComponentsInChildren<FindStation>(true)
-                .Where(station => station is RepairStation || station is ModStation).ToArray();
-            Assert.That(stations, Has.Length.EqualTo(2));
+            var stations = new FindStation[]
+            {
+                sector.GetComponentsInChildren<RepairStation>(true).Single(),
+                sector.GetComponentsInChildren<ModStation>(true).Single()
+            };
             foreach (var station in stations)
             {
                 using var serialized = new SerializedObject(station);
