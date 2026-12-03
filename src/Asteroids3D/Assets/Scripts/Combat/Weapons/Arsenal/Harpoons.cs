@@ -25,7 +25,9 @@ namespace Combat.Weapons.Arsenal
         [Stat, SerializeField, Min(0.01f)] private float maxSeconds = 3f;
 
         [Header("Conditions")]
+        [Tooltip("Tracks the available harpoons and restores spent rounds on this mount.")]
         [Stat, SerializeField] private Rounds rounds;
+        [Tooltip("Sets how long this mount must wait between harpoon launches.")]
         [Stat, SerializeField] private Cooldown cooldown;
 
         private Harpoon inFlight;

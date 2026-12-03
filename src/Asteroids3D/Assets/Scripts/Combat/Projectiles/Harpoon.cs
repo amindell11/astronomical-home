@@ -11,6 +11,7 @@ namespace Combat.Projectiles
     public class Harpoon : Projectile<Harpoon>
     {
         [Header("Harpoon")]
+        [Tooltip("Launch speed in units per second, added to forward motion along the shot. Higher values shorten the time to hook a target.")]
         [Stat, SerializeField, Min(0.01f)] private float launchSpeed = 50f;
 
         private int hookableLayers;

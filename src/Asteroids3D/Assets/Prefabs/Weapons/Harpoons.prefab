@@ -81,6 +81,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   firePoint: {fileID: 0}
   displayName: HARPOON
+  hangarDescription: Hold to hook a ship or asteroid and reel it in. Release to let go.
+  hangarTags:
+  - Tether
+  - Hold to reel
   hudIcon: {fileID: 21300000, guid: 87385cf094ca7ce41b87ed1dfff9e060, type: 3}
   projectilePrefab: {fileID: 848274088485602569, guid: 354fa5ad2fe89854c8511bf2124d7da7,
     type: 3}
