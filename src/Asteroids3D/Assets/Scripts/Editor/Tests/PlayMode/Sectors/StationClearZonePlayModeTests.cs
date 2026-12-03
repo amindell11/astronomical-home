@@ -132,8 +132,9 @@ namespace Tests.PlayMode.Sectors
             var dealt = TestAssets.Dealt("shoal", 0);
             var sector = ShoalAt(dealt, copy =>
             {
-                var stations = copy.Modules.OfType<FindStation>().OrderBy(station => station is RepairStation == repairsSetUpFirst ? 0 : 1);
-                copy.SetManifest(null, null, stations.Concat(copy.Modules.Where(module => module is not FindStation)).ToArray());
+                var stations = copy.Modules.OfType<FindStation>().ToArray();
+                var ordered = stations.OrderBy(station => station.Kind == StationKind.Repair == repairsSetUpFirst ? 0 : 1);
+                copy.SetManifest(null, null, ordered.Concat(copy.Modules.Except(stations)).ToArray());
             });
             Assert.AreEqual(1, Field<RepairStation>(sector, "repairStations").intValue, "Shoal places one repair station.");
             Assert.IsTrue(sector.GetComponentInChildren<SectorHunt>(true).WaitsForPick, "Shoal's hunt holds for the mod pick.");
