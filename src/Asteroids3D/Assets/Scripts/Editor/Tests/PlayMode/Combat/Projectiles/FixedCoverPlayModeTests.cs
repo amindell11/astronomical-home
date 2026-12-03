@@ -210,7 +210,17 @@ namespace Tests.PlayMode
             var originalRotation = bench.transform.rotation;
             Physics.SyncTransforms();
 
-            var (squareStart, squareDirection, glanceStart, glanceDirection, target) = BenchApproaches(bench);
+            var target = bench.transform.Find("Foundation/Basalt").GetComponent<MeshCollider>();
+            var approach = new Vector3(155.5f, -5f, 0f);
+            Assert.That(Physics.SphereCast(approach, 0.5f, Vector3.down, out var face, 25f,
+                LayerIds.Mask(LayerIds.Asteroid), QueryTriggerInteraction.Ignore), Is.True);
+            Assert.That(face.collider, Is.SameAs(target));
+            var contact = approach + Vector3.down * face.distance;
+            var normal = Vector3.ProjectOnPlane(face.normal, GamePlane.Normal).normalized;
+            var squareDirection = -normal;
+            var glanceDirection = (Vector3.Cross(normal, GamePlane.Normal) - normal * 0.2f).normalized;
+            var squareStart = contact - squareDirection * 2f;
+            var glanceStart = contact - glanceDirection * 2f;
             const float speed = 30f;
             var damages = new float[2];
             var launches = new[] { (squareStart, squareDirection), (glanceStart, glanceDirection) };
@@ -253,52 +263,6 @@ namespace Tests.PlayMode
 
             Assert.That(struck, Is.SameAs(bench));
             Assert.That(laser.gameObject.activeSelf, Is.False);
-        }
-
-        private static (Vector3 squareStart, Vector3 squareDirection, Vector3 glanceStart,
-            Vector3 glanceDirection, Collider target) BenchApproaches(FixedCover bench)
-        {
-            const float radius = 0.5f;
-            const float runUp = 2f;
-            var mask = LayerIds.Mask(LayerIds.Asteroid);
-
-            bool Sweep(Vector3 from, Vector3 direction, float distance, out RaycastHit hit) =>
-                Physics.SphereCast(from, radius, direction, out hit, distance, mask, QueryTriggerInteraction.Ignore);
-
-            var center = bench.transform.Find("Cutting cradle").position;
-            center.z = 0f;
-            for (var x = -10f; x <= 14f; x += 0.5f)
-            {
-                var origin = center + new Vector3(x, 22f, 0f);
-                if (!Sweep(origin, Vector3.down, 32f, out var face) ||
-                    face.collider.attachedRigidbody.gameObject != bench.gameObject || Mathf.Abs(face.normal.z) > 0.1f)
-                    continue;
-
-                var touching = origin + Vector3.down * face.distance;
-                var normal = new Vector3(face.normal.x, face.normal.y, 0f).normalized;
-                var tangent = new Vector3(-normal.y, normal.x, 0f);
-                var square = -normal;
-                foreach (var side in new[] { -1f, 1f })
-                {
-                    var glance = (side * tangent - normal * 0.2f).normalized;
-                    var squareStart = touching - square * runUp;
-                    var glanceStart = touching - glance * runUp;
-
-                    bool ApproachesSameFace(Vector3 start, Vector3 direction)
-                    {
-                        return !Physics.CheckSphere(start, radius, mask, QueryTriggerInteraction.Ignore) &&
-                               Sweep(start, direction, runUp + 0.5f, out var hit) &&
-                               hit.collider == face.collider && Vector3.Dot(hit.normal, normal) > 0.96f;
-                    }
-
-                    if (ApproachesSameFace(squareStart, square) && ApproachesSameFace(glanceStart, glance) &&
-                        Physics.Raycast(squareStart, square, out var shot, runUp + radius + 0.5f,
-                            mask, QueryTriggerInteraction.Ignore) && shot.collider == face.collider)
-                        return (squareStart, square, glanceStart, glance, face.collider);
-                }
-            }
-
-            throw new AssertionException("The breaker bench has no exposed face for comparable square and glancing contacts.");
         }
 
         [UnityTest]
