@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 3333333333333333333}
   - component: {fileID: 3791456385073129076}
   - component: {fileID: 3623802022773714673}
+  - component: {fileID: 2092186234244664571}
   m_Layer: 6
   m_Name: CannonSlug
   m_TagString: Untagged
@@ -53,7 +54,7 @@ MonoBehaviour:
   damage: 45
   maxDistance: 45
   mass: 0.01
-  laserSpeed: 25
+  laserSpeed: 36
   knockback: 3000
 --- !u!114 &1111111111111111111
 MonoBehaviour:
@@ -185,6 +186,18 @@ CapsuleCollider:
   m_Height: 0.3
   m_Direction: 1
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &2092186234244664571
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2028383931407238149}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32472137752cb9f4895f6a228c9aa5bf, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &4758951705791741412
 GameObject:
   m_ObjectHideFlags: 0
@@ -212,8 +225,8 @@ Transform:
   m_GameObject: {fileID: 4758951705791741412}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -1.6571429, z: 2.4}
-  m_LocalScale: {x: 42.85714, y: 5.714286, z: 4}
+  m_LocalPosition: {x: 0, y: 0, z: 2.4}
+  m_LocalScale: {x: 6.145833, y: 1.605442, z: 4}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3815271880710915890}
@@ -249,7 +262,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 987128a6443eb9a4e801111064e2a32b, type: 2}
+  - {fileID: 2100000, guid: 4733026e9ac68664db92ebbe631088fa, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
