@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -23,6 +24,7 @@ namespace Tests.PlayMode.Companion
     public class CompanionVoicePlayModeTests : PlayModeWorldFixture
     {
         private const string FontPath = "Assets/Visuals/Ui/Fonts/Rajdhani-Medium.ttf";
+        private const string ShippedSheetPath = "Assets/Settings/Game/Companion/CompanionLines.asset";
 
         private GameObject hud;
         private CompanionFeelProfile feel;
@@ -192,6 +194,26 @@ namespace Tests.PlayMode.Companion
             for (var i = 0; i < 5; i++)
                 yield return null;
             Assert.AreEqual("Companion: clone 1", display.Line, "the dropped line never shows");
+        }
+
+        [UnityTest]
+        public IEnumerator OpeningAlarm_RightBehindTheClockLine_Shows()
+        {
+            var shipped = AssetDatabase.LoadAssetAtPath<CompanionLineSheet>(ShippedSheetPath);
+            voice = CompanionVoice.Create(hud.transform, shipped, feel, display, () => true, false);
+            moments = new RunMomentStream();
+            voice.Initialize(moments, new[] { faction }, guidedOpening: true);
+            var alarm = shipped.LoadLines().Pick(OpeningLine.SlotFor(OpeningCue.Alarm),
+                new Dictionary<string, string>(), _ => 0, false, _ => false)[0].Text;
+            var heard = false;
+
+            moments.Raise(new OpeningLine(OpeningCue.Clock, () => true, () => { }));
+            Assert.IsTrue(display.Speaking, "test premise: the clock line is up");
+            moments.Raise(new OpeningLine(OpeningCue.Alarm, () => true, () => heard = true));
+            yield return null;
+
+            StringAssert.EndsWith(alarm, display.Line, "the alarm line cuts in while the clock line still holds");
+            Assert.IsTrue(heard);
         }
 
         [UnityTest]

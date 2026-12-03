@@ -571,7 +571,7 @@ namespace Tests.EditMode.Companion
             foreach (OpeningCue cue in Enum.GetValues(typeof(OpeningCue)))
             {
                 var slot = sheet.Find(OpeningLine.SlotFor(cue));
-                var scripted = cue is OpeningCue.Destination or OpeningCue.Cone or OpeningCue.Clock;
+                var scripted = cue is OpeningCue.Destination or OpeningCue.Cone or OpeningCue.Clock or OpeningCue.Alarm;
                 Assert.AreEqual(scripted, slot.MustSay, OpeningLine.SlotFor(cue));
                 Assert.IsFalse(slot.OncePerRun, OpeningLine.SlotFor(cue));
                 Assert.AreEqual(LineTable.CompanionSpeaker, slot.SpokenBy);
