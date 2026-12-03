@@ -44,7 +44,7 @@ namespace Substrate.Sectors.Elements.Stations
         [SerializeField, Min(0f)] private float clearRadius = 35f;
         [Tooltip("Random points tried; the last one tried is used when none is spaced.")]
         [SerializeField, Min(1)] private int placementAttempts = 8;
-        [Tooltip("Flight-plane offsets in world units from the player start. With an empty list, stations use the distance ring. Otherwise, list at least as many sites as pacing requests. The guided opening replaces the first mod site with its lead point. Other authored sites are drawn without replacement.")]
+        [Tooltip("Flight-plane offsets in world units from the player start. With an empty list, stations use the distance ring. Otherwise, list at least as many sites as the kind places. The guided opening replaces the first mod site with its lead point. Other authored sites are drawn without replacement.")]
         [SerializeField] private Vector2[] authoredOffsets = { };
 
         private readonly List<Station> stations = new();
@@ -67,7 +67,7 @@ namespace Substrate.Sectors.Elements.Stations
         protected abstract int StationsPerSector { get; }
 
         /// <summary>This kind's first station takes the guided opening's lead point; every other kind spaces from it.</summary>
-        protected virtual bool LeadsOpening => false;
+        public virtual bool LeadsOpening => false;
 
         /// <summary>What each station holds to give when it is placed.</summary>
         protected abstract float Supply { get; }
@@ -87,7 +87,7 @@ namespace Substrate.Sectors.Elements.Stations
                 _ = DressOf(dealt.Layout);
             if (authoredOffsets.Length > 0 && authoredOffsets.Length < count)
                 throw new InvalidOperationException(
-                    $"{GetType().Name} on '{name}' in sector '{dealt.Layout.name}': pacing requests {count} stations of kind {Kind}, but the authored site count is {authoredOffsets.Length}.");
+                    $"{GetType().Name} on '{name}' in sector '{dealt.Layout.name}': it places {count} stations of kind {Kind}, but the authored site count is {authoredOffsets.Length}.");
         }
 
         private StationDress DressOf(Sector sector)

@@ -4,7 +4,6 @@ using Asteroids.Fields;
 using Game.Preview.Fixtures;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements.Elites;
-using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Factions;
 using Substrate.Sessions;
 using UnityEditor;
@@ -15,7 +14,7 @@ namespace Game.Preview.Sectors
 {
     internal sealed class SectorsWindow : EditorWindow
     {
-        private enum Tab { Sectors, Pacing, Fixtures }
+        private enum Tab { Sectors, Fixtures }
 
         private const float LabelWidth = 72f;
         private const float PartLabelWidth = 170f;
@@ -31,7 +30,6 @@ namespace Game.Preview.Sectors
 
         private readonly Dictionary<int, SerializedObject> editors = new();
         [SerializeField] private int sectorIndex;
-        [SerializeField] private int pacingIndex;
         [SerializeField] private int fixtureIndex;
         [SerializeField] private Tab tab;
         private string openUse;
@@ -94,8 +92,7 @@ namespace Game.Preview.Sectors
                 EditorGUILayout.HelpBox("The run has no sectors.", MessageType.Info);
                 return;
             }
-            var pacingCount = Count(SectorPages.PageKind.Pacing);
-            ClampSelection(sectorCount, pacingCount, fixtureCount);
+            ClampSelection(sectorCount, fixtureCount);
             DrawStrip(sectorCount);
             GUILayout.Space(6);
             pageScroll = EditorGUILayout.BeginScrollView(pageScroll);
@@ -103,10 +100,6 @@ namespace Game.Preview.Sectors
             {
                 switch (tab)
                 {
-                    case Tab.Pacing:
-                        DrawPicker(SectorPages.PageKind.Pacing, ref pacingIndex, "No pacing assets.");
-                        if (pacingCount > 0) DrawPage(PageAt(SectorPages.PageKind.Pacing, pacingIndex));
-                        break;
                     case Tab.Fixtures:
                         DrawPicker(SectorPages.PageKind.Fixture, ref fixtureIndex, "No fixtures.");
                         if (fixtureCount > 0) DrawPage(PageAt(SectorPages.PageKind.Fixture, fixtureIndex));
@@ -152,18 +145,17 @@ namespace Game.Preview.Sectors
         internal SectorPages.Page PageAt(SectorPages.PageKind kind, int index) =>
             pages.List.Where(page => page.Kind == kind).ElementAt(index);
 
-        private void ClampSelection(int sectorCount, int pacingCount, int fixtureCount)
+        private void ClampSelection(int sectorCount, int fixtureCount)
         {
-            if (sectorCount <= 0 && tab == Tab.Sectors) tab = fixtureCount > 0 ? Tab.Fixtures : Tab.Pacing;
+            if (sectorCount <= 0) tab = Tab.Fixtures;
             sectorIndex = Mathf.Clamp(sectorIndex, 0, Mathf.Max(0, sectorCount - 1));
-            pacingIndex = Mathf.Clamp(pacingIndex, 0, Mathf.Max(0, pacingCount - 1));
             fixtureIndex = Mathf.Clamp(fixtureIndex, 0, Mathf.Max(0, fixtureCount - 1));
         }
 
         private void DrawStrip(int sectorCount)
         {
             var line = EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
-            stripScroll = EditorGUILayout.BeginScrollView(stripScroll, GUILayout.Height(line * 5f + 24f));
+            stripScroll = EditorGUILayout.BeginScrollView(stripScroll, GUILayout.Height(line * 2f + 24f));
             using (new EditorGUILayout.HorizontalScope())
             {
                 for (var i = 0; i < sectorCount; i++)
@@ -174,7 +166,6 @@ namespace Game.Preview.Sectors
                 GUILayout.Space(Gap);
                 using (new EditorGUILayout.VerticalScope(GUILayout.Width(TabButtonWidth)))
                 {
-                    DrawTabButton(Tab.Pacing, "Pacing");
                     DrawTabButton(Tab.Fixtures, "Fixtures");
                 }
             }
@@ -191,25 +182,19 @@ namespace Game.Preview.Sectors
                 EditorGUILayout.LabelField(page.Name, EditorStyles.boldLabel);
                 if (sector)
                 {
-                    var serialized = EditorFor(sector);
-                    var root = EditorFor(sector.Layout);
-                    serialized.Update();
+                    var root = EditorFor(sector);
                     root.Update();
                     var labelWidth = EditorGUIUtility.labelWidth;
                     EditorGUIUtility.labelWidth = LabelWidth;
                     try
                     {
                         DrawStripField(root, Sector.FactionField, "Faction");
-                        DrawStripField(serialized, RunSector.PacingFields[0], "1st");
-                        DrawStripField(serialized, RunSector.PacingFields[1], "2nd");
-                        DrawStripField(serialized, RunSector.PacingFields[2], "3rd");
                     }
                     finally
                     {
                         EditorGUIUtility.labelWidth = labelWidth;
                     }
                     Apply(root);
-                    Apply(serialized);
                 }
             }
             var rect = GUILayoutUtility.GetLastRect();
@@ -274,9 +259,6 @@ namespace Game.Preview.Sectors
                 case SectorPages.PageKind.Fixture:
                     DrawFixture(page);
                     break;
-                case SectorPages.PageKind.Pacing:
-                    DrawPacing(page);
-                    break;
                 default:
                     DrawRunSector(page);
                     break;
@@ -294,9 +276,7 @@ namespace Game.Preview.Sectors
         {
             var sector = pages.RunSectorOf(page);
             if (!sector) return;
-            var serialized = EditorFor(sector);
-            var root = EditorFor(sector.Layout);
-            serialized.Update();
+            var root = EditorFor(sector);
             root.Update();
             var labelWidth = EditorGUIUtility.labelWidth;
             EditorGUIUtility.labelWidth = LabelWidth;
@@ -311,9 +291,9 @@ namespace Game.Preview.Sectors
                         if (GUILayout.Button("Fly this sector", GUILayout.Width(124), GUILayout.ExpandWidth(false)))
                             PreviewControlPanel.FlyCombat(page.Index);
                 }
-                if (sector.Layout.Faction)
-                    EditorGUILayout.LabelField(SectorPages.RankPilots(sector.Layout.Faction), EditorStyles.miniLabel);
-                DrawFixed(serialized.FindProperty(RunSector.LocalesField));
+                if (sector.Faction)
+                    EditorGUILayout.LabelField(SectorPages.RankPilots(sector.Faction), EditorStyles.miniLabel);
+                DrawFixed(root.FindProperty(Sector.LocalesField));
                 DrawFixed(root.FindProperty(Sector.StationDressField));
             }
             finally
@@ -321,85 +301,39 @@ namespace Game.Preview.Sectors
                 EditorGUIUtility.labelWidth = labelWidth;
             }
             Apply(root);
-            Apply(serialized);
+            DrawEncounter(sector);
         }
 
-        private void DrawPacing(SectorPages.Page page)
+        // Read-only: each value is edited on the prefab named beside it.
+        private void DrawEncounter(Sector sector)
         {
-            var pacing = pages.PacingOf(page);
-            EditorGUILayout.LabelField(pages.PacingUsers(page), EditorStyles.wordWrappedMiniLabel);
-            var serialized = EditorFor(pacing);
-            serialized.Update();
-            var block = serialized.FindProperty(nameof(SectorPacing.block));
+            var fields = SectorPages.Encounter(sector);
+            if (fields.Count == 0) return;
+            Heading("Encounter");
             var labelWidth = EditorGUIUtility.labelWidth;
             EditorGUIUtility.labelWidth = PartLabelWidth;
             try
             {
-                foreach (var name in new[]
-                         {
-                             nameof(PacingBlock.elite), nameof(PacingBlock.field), nameof(PacingBlock.rivalCap),
-                             nameof(PacingBlock.minionCap), nameof(PacingBlock.patrols), nameof(PacingBlock.searchSeconds),
-                             nameof(PacingBlock.repairStations), nameof(PacingBlock.modStations), nameof(PacingBlock.armories),
-                         })
-                    DrawFixed(block.FindPropertyRelative(name));
+                foreach (var field in fields)
+                {
+                    var serialized = EditorFor(field.Target);
+                    serialized.Update();
+                    var property = serialized.FindProperty(field.Field);
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        using (new EditorGUI.DisabledScope(true))
+                            DrawFixed(property);
+                        EditorGUILayout.LabelField(new GUIContent($"in {field.AuthoredIn}",
+                                $"{field.AuthoredIn} authors this value; open that prefab to change it."),
+                            EditorStyles.miniLabel);
+                    }
+                }
             }
             finally
             {
                 EditorGUIUtility.labelWidth = labelWidth;
             }
-            DrawWaves(block.FindPropertyRelative(nameof(PacingBlock.phases)));
-            Apply(serialized);
         }
-
-        private static void DrawWaves(SerializedProperty phases)
-        {
-            Heading("Waves");
-            for (var i = 0; i < phases.arraySize; i++)
-            {
-                if (i > 0) GUILayout.Space(8);
-                var phase = phases.GetArrayElementAtIndex(i);
-                DrawPhaseHeader(i + 1, phase);
-                DrawMinions(phase);
-            }
-        }
-
-        private static void DrawMinions(SerializedProperty phase)
-        {
-            var row = EditorGUILayout.GetControlRect(false, EditorGUIUtility.singleLineHeight, GUILayout.Width(PageWidth));
-            row.x += 8f;
-            row.width -= 8f;
-            EditorGUI.PropertyField(Take(ref row, 16f), phase.FindPropertyRelative(nameof(SectorPhase.sendsWaves)),
-                GUIContent.none);
-            EditorGUI.LabelField(Take(ref row, 78f), "sends waves");
-            Dot(ref row);
-            EditorGUI.LabelField(Take(ref row, 52f), "minions");
-            Number(ref row, phase, nameof(SectorPhase.fewestMinions));
-            EditorGUI.LabelField(Take(ref row, 16f), "to");
-            Number(ref row, phase, nameof(SectorPhase.mostMinions));
-        }
-
-        private static void DrawPhaseHeader(int number, SerializedProperty phase)
-        {
-            var row = EditorGUILayout.GetControlRect(false, EditorGUIUtility.singleLineHeight, GUILayout.Width(PageWidth));
-            EditorGUI.LabelField(Take(ref row, 70f), $"Phase {number}", EditorStyles.boldLabel);
-            Dot(ref row);
-            Number(ref row, phase, nameof(SectorPhase.seconds));
-            EditorGUI.LabelField(Take(ref row, 14f), "s");
-            Dot(ref row);
-            EditorGUI.LabelField(Take(ref row, 78f), "wave every");
-            Number(ref row, phase, nameof(SectorPhase.waveEvery));
-            EditorGUI.LabelField(Take(ref row, 14f), "s");
-            var every = phase.FindPropertyRelative(nameof(SectorPhase.waveEvery)).floatValue;
-            if (every <= 0f) return;
-            Dot(ref row);
-            var waves = Mathf.CeilToInt(phase.FindPropertyRelative(nameof(SectorPhase.seconds)).floatValue / every);
-            EditorGUI.LabelField(Take(ref row, 72f), $"{waves} waves");
-        }
-
-        private static void Number(ref Rect row, SerializedProperty phase, string name) =>
-            EditorGUI.PropertyField(Take(ref row, NumberFieldWidth), phase.FindPropertyRelative(name), GUIContent.none);
-
-        private static void Dot(ref Rect row) => EditorGUI.LabelField(Take(ref row, 12f), "\u00b7");
 
         private void DrawUses(SectorPages.Page page)
         {
@@ -433,7 +367,6 @@ namespace Game.Preview.Sectors
         private static string Kind(Object target)
         {
             if (target as Faction) return "faction";
-            if (target as SectorPacing) return "pacing";
             if (target as EliteProfile) return "elite";
             if (target as AsteroidFieldSettings) return "field";
             if (target.GetType().Name.Contains("Feel")) return "feel";
@@ -529,15 +462,6 @@ namespace Game.Preview.Sectors
         {
             GUILayout.Space(10);
             EditorGUILayout.LabelField(text, EditorStyles.boldLabel);
-        }
-
-        private static Rect Take(ref Rect row, float width)
-        {
-            var taken = new Rect(row.x, row.y, Mathf.Max(0f, width), row.height);
-            var step = width + Gap;
-            row.x += step;
-            row.width -= step;
-            return taken;
         }
 
         private void Bind()

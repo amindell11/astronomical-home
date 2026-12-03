@@ -280,10 +280,10 @@ namespace Tests.PlayMode.Prompts
             feel.alarmGraceSeconds = 1f;
             hunt = new GameObject("Hunt").AddComponent<SectorHunt>();
             sectorGo = new GameObject("Sector");
-            hunt.Configure(feel, null, 0f);
+            hunt.Configure(feel, null, 0f, holdsForModPick: true);
             var layout = sectorGo.AddComponent<Sector>();
             yield return hunt.Build(new SectorBuildContext(units, objectives, true, layout, default, hero: rig.Player,
-                dealt: TestAssets.Dealt(0).Restaged(layout, new PacingBlock { openingLayout = true })));
+                dealt: TestAssets.Dealt(0).Restaged(layout)));
         }
 
         private FirstSectorTutorial Open(float strafe, float margin = 25f)

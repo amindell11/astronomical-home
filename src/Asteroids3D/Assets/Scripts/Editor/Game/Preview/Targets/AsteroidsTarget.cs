@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
+using Substrate.Sectors.Elements;
+using UnityEditor;
 using UnityEngine;
 
 namespace Game.Preview.Targets
@@ -9,12 +11,17 @@ namespace Game.Preview.Targets
         public override string Name => "Asteroids";
         public override IReadOnlyList<PreviewEntry> Entries { get; } = new[] { PreviewEntry.Combat };
 
-        public override IEnumerable<ScriptableObject> Profiles(GameHost game)
+        public override IEnumerable<ScriptableObject> Profiles(GameHost game) => game.sessionProfile.run.Sectors
+            .SelectMany(sector => sector.Spawners.OfType<AsteroidFieldSpawner>())
+            .Select(Preset)
+            .Where(preset => preset)
+            .Distinct();
+
+        // Read through serialization, so the spawner grows no member for the preview.
+        private static ScriptableObject Preset(AsteroidFieldSpawner spawner)
         {
-            var sectors = game.sessionProfile.run.Sectors;
-            return sectors
-                .SelectMany(sector => Enumerable.Range(0, sectors.Count).Select(position => sector.PacingAt(position).block.field))
-                .Distinct();
+            using var serialized = new SerializedObject(spawner);
+            return (ScriptableObject)serialized.FindProperty("preset").objectReferenceValue;
         }
     }
 }

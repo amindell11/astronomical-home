@@ -37,17 +37,16 @@ namespace Tests.EditMode.Sectors
         };
 
         [SetUp]
-        public void SetUp() => Build(openingLayout: false);
+        public void SetUp() => Build(holdsForModPick: false);
 
-        private void Build(bool openingLayout)
+        private void Build(bool holdsForModPick)
         {
             var feel = Track(ScriptableObject.CreateInstance<HuntFeelProfile>());
             feel.alarmGraceSeconds = AlarmGrace;
             hunt = Track(new GameObject("Hunt")).AddComponent<SectorHunt>();
-            hunt.Configure(feel, null, 0f);
+            hunt.Configure(feel, null, 0f, searchSeconds: SearchSeconds, holdsForModPick: holdsForModPick);
             var hero = Track(new GameObject("Hero")).AddComponent<Ship>();
-            var dealt = ScratchDeals.Shipped(2).Restaged(ScratchDeals.BareLayout(created),
-                new PacingBlock { searchSeconds = SearchSeconds, openingLayout = openingLayout });
+            var dealt = ScratchDeals.Shipped(2).Restaged(ScratchDeals.BareLayout(created));
             Drive(hunt.Build(new SectorBuildContext(null, null, true, null, default, hero: hero, dealt: dealt)));
             hunt.AlarmRaised += (sector, reason, caller) => alarms.Add((sector, reason, caller));
 
@@ -94,7 +93,7 @@ namespace Tests.EditMode.Sectors
         [Test]
         public void OpeningHunt_RunsNoClock_AndSoundsWhenThePickCloses()
         {
-            Build(openingLayout: true);
+            Build(holdsForModPick: true);
             Assert.IsTrue(hunt.WaitsForPick);
             Tick(0f);
             Tick(SearchSeconds * 3f);
@@ -178,13 +177,13 @@ namespace Tests.EditMode.Sectors
         [TestCase(0, 0)]
         [TestCase(1, 2)]
         [TestCase(2, 2)]
-        public void TrialPosition_HoldsForItsHunt_OfItsPatrolCount_FlyingItsFactionsMinion(int index, int patrols)
+        public void TrialSector_HoldsForItsHunt_OfItsPatrolCount_FlyingItsFactionsMinion(int index, int patrols)
         {
             var dealt = AssetDatabase.LoadAssetAtPath<SectorRun>("Assets/Settings/Game/SurvivalTrialRun.asset").InOrder()[index];
             var prefab = dealt.Layout;
             var hunt = prefab.Spawners.OfType<SectorHunt>().Single();
             using var serialized = new SerializedObject(hunt);
-            Assert.AreEqual(patrols, dealt.Pacing.Patrols, "The position's pacing sets its sector's patrol count.");
+            Assert.AreEqual(patrols, serialized.FindProperty("patrols").intValue, "The sector's hunt sets its own patrol count.");
             Assert.IsTrue(serialized.FindProperty("feel").objectReferenceValue, "The hunt reads its feel.");
             Assert.AreSame(prefab.Module<SectorFaction>(), serialized.FindProperty("faction").objectReferenceValue,
                 "Patrols fly the sector's faction.");
@@ -209,7 +208,8 @@ namespace Tests.EditMode.Sectors
             Assert.IsNull(Field(prefab.Spawners.OfType<WaveDirector>().Single(), "hunt"));
             Assert.IsNull(Field(prefab.GetComponent<PhaseSpineModule>(), "hunt"));
             Assert.IsFalse(prefab.GetComponentInChildren<SectorHunt>(true).gameObject.activeSelf);
-            Assert.AreEqual(0, PreviewHostBootstrap.FixtureSector(sector).Pacing.Patrols, "Its pacing asks for no patrols.");
+            using var serialized = new SerializedObject(PreviewHostBootstrap.FixtureSector(sector).Layout.GetComponentInChildren<SectorHunt>(true));
+            Assert.AreEqual(0, serialized.FindProperty("patrols").intValue, "Its hunt asks for no patrols.");
         }
 
         private static Object Field(Object owner, string field)

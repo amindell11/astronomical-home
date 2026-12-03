@@ -140,8 +140,7 @@ PrefabInstance:
       propertyPath: phases.Array.data[0].fewestMinions
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents:
-    - {fileID: 5409012602272035018, guid: 9154e1e3c6f2b624d8158bbb7c66480a, type: 3}
+    m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []

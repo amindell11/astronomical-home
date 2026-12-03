@@ -13,7 +13,7 @@ using Object = UnityEngine.Object;
 
 namespace Tests.EditMode.Sectors
 {
-    /// <summary>A placed point rolls one palette of its sector's dress and the roll reaches every palette, a dealt sector fails when its dress cannot dress the stations it places, every trial run sector deals cleanly to every position, and each run sector's dressed model matches the plain one's wiring and paints from the palette it wears.</summary>
+    /// <summary>A placed point rolls one palette of its sector's dress and the roll reaches every palette, a dealt sector fails when its dress cannot dress the stations it places, every trial run sector deals cleanly at its written position, and each run sector's dressed model matches the plain one's wiring and paints from the palette it wears.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class StationDressEditModeTests
@@ -44,13 +44,13 @@ namespace Tests.EditMode.Sectors
             CollectionAssert.AreEquivalent(new[] { "a", "b", "c" }, names,
                 "The positions reach every palette.");
 
-            var bastion = AssetDatabase.LoadAssetAtPath<RunSector>(BastionPath);
+            var bastion = AssetDatabase.LoadAssetAtPath<Sector>(BastionPath);
             Assert.IsTrue(bastion, BastionPath);
-            Assert.AreEqual(2, bastion.Layout.StationDress.palettes.Length, "Bastion has two palettes.");
+            Assert.AreEqual(2, bastion.StationDress.palettes.Length, "Bastion has two palettes.");
             var reached = new HashSet<string>();
             foreach (var position in Positions())
-                reached.Add(bastion.Layout.StationDress.PaletteAt(position).name);
-            foreach (var palette in bastion.Layout.StationDress.palettes)
+                reached.Add(bastion.StationDress.PaletteAt(position).name);
+            foreach (var palette in bastion.StationDress.palettes)
                 Assert.IsTrue(reached.Contains(palette.name), $"The positions reach Bastion's '{palette.name}'.");
         }
 
@@ -71,7 +71,7 @@ namespace Tests.EditMode.Sectors
         }
 
         [Test]
-        public void EachTrialRunSector_DealsCleanlyToEveryPosition()
+        public void EachTrialRunSector_DealsCleanlyAtItsWrittenPosition()
         {
             var run = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath);
             Assert.IsTrue(run, RunPath);
@@ -87,7 +87,7 @@ namespace Tests.EditMode.Sectors
                 foreach (StationKind kind in Enum.GetValues(typeof(StationKind)))
                 {
                     var where = $"{sector.name} {kind}";
-                    var dressed = sector.Layout.StationDress.ModelFor(kind);
+                    var dressed = sector.StationDress.ModelFor(kind);
                     Assert.IsTrue(dressed, where);
                     var plain = PlainModel(kind);
                     Assert.IsTrue(plain, where);
@@ -127,9 +127,9 @@ namespace Tests.EditMode.Sectors
         [Test]
         public void WearingAPalette_PaintsEveryRoleAndWindow()
         {
-            var bastion = AssetDatabase.LoadAssetAtPath<RunSector>(BastionPath);
+            var bastion = AssetDatabase.LoadAssetAtPath<Sector>(BastionPath);
             Assert.IsTrue(bastion, BastionPath);
-            var prefab = bastion.Layout.StationDress.ModelFor(StationKind.Repair);
+            var prefab = bastion.StationDress.ModelFor(StationKind.Repair);
             Assert.IsTrue(prefab, "Bastion dresses a repair dock.");
             var windowLight = new Color(1.5f, 0.5f, 0.25f);
             var instance = Object.Instantiate(prefab);
@@ -171,17 +171,25 @@ namespace Tests.EditMode.Sectors
             }
         }
 
-        // A copy of the shipped first run sector whose dress keeps that many palettes and no dressed models.
+        // One placed station, checked against a scratch sector dressed with that many palettes and no models.
         private static void AssertUndressedRowFails(string path, int palettes)
         {
-            var module = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<FindStation>();
-            var reader = (IDealtSectorReader)module;
             var trash = new List<Object>();
             try
             {
-                var sector = ScratchDeals.RunSector(trash, "UndressedSector", true,
-                    first: ScratchDeals.Pacing(trash, PacingPlacingOne(module)));
-                using (var serialized = new SerializedObject(sector.Layout))
+                var holder = new GameObject("Stations");
+                trash.Add(holder);
+                holder.SetActive(false);
+                var module = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path), holder.transform)
+                    .GetComponent<FindStation>();
+                using (var station = new SerializedObject(module))
+                {
+                    station.FindProperty(CountField(module)).intValue = 1;
+                    station.ApplyModifiedPropertiesWithoutUndo();
+                }
+                var reader = (IDealtSectorReader)module;
+                var sector = ScratchDeals.RunSector(trash, "UndressedSector", true);
+                using (var serialized = new SerializedObject(sector))
                 {
                     var dress = serialized.FindProperty(Sector.StationDressField);
                     dress.FindPropertyRelative(nameof(StationDress.palettes)).arraySize = palettes;
@@ -201,25 +209,13 @@ namespace Tests.EditMode.Sectors
             }
         }
 
-        private static PacingBlock PacingPlacingOne(FindStation module)
+        private static string CountField(FindStation module) => module.Kind switch
         {
-            var pacing = new PacingBlock();
-            switch (module.Kind)
-            {
-                case StationKind.Repair:
-                    pacing.repairStations = 1;
-                    break;
-                case StationKind.Mod:
-                    pacing.modStations = 1;
-                    break;
-                case StationKind.Armory:
-                    pacing.armories = 1;
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(module), module.Kind, "No station count for this kind.");
-            }
-            return pacing;
-        }
+            StationKind.Repair => "repairStations",
+            StationKind.Mod => "modStations",
+            StationKind.Armory => "armories",
+            _ => throw new ArgumentOutOfRangeException(nameof(module), module.Kind, "No station count for this kind.")
+        };
 
         private static StationDress ThreePalettes() => new()
         {

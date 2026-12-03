@@ -41,7 +41,6 @@ namespace Tests.PlayMode.Sectors
         private ObjectiveService _objectives;
         private Sector _sector;
         private float alarmAt;
-        private PacingBlock _row;
         private Ship _hero;
         private SectorHunt _hunt;
         private WaveDirector _director;
@@ -53,7 +52,6 @@ namespace Tests.PlayMode.Sectors
             base.SetUp();
             _objectives = Track(new GameObject("Objectives")).AddComponent<ObjectiveService>();
             _sector = Track(new GameObject("Sector")).AddComponent<Sector>();
-            _row = new PacingBlock();
         }
 
         [TearDown]
@@ -78,7 +76,7 @@ namespace Tests.PlayMode.Sectors
             var models = station.Body.GetComponentsInChildren<StationModel>(true);
             Assert.AreEqual(1, models.Length, "The station body holds the sector faction's dressed model.");
             Assert.AreEqual(
-                TestAssets.RunSector("shoal").Layout.StationDress
+                TestAssets.RunSector("shoal").StationDress
                     .ModelFor(StationKind.Repair).name,
                 models[0].name, "Setup replaced the plain model with the sector faction's dressed repair dock.");
             Assert.IsFalse(station.Body.activeSelf, "The station hides until its first tick places it.");
@@ -642,10 +640,9 @@ namespace Tests.PlayMode.Sectors
         private SectorHunt NewHunt(Ship hero)
         {
             var feel = Track(ScriptableObject.CreateInstance<HuntFeelProfile>());
-            _row.searchSeconds = 1000f;
             feel.alarmGraceSeconds = AlarmGrace;
             var hunt = Track(new GameObject("Hunt")).AddComponent<SectorHunt>();
-            hunt.Configure(feel, null, 0f);
+            hunt.Configure(feel, null, 0f, searchSeconds: 1000f);
             Drive(hunt.Build(Context(hero)));
             return hunt;
         }
@@ -683,10 +680,9 @@ namespace Tests.PlayMode.Sectors
             feel.repairPerSecond = repairPerSecond;
             feel.supply = supply;
             feel.lullGraceSeconds = 10f;
-            _row.repairStations = count;
             var prefab = AssetDatabase.LoadAssetAtPath<RepairStation>(StationPath);
             var station = Track(Object.Instantiate(prefab.gameObject)).GetComponent<RepairStation>();
-            station.Configure(feel, Distance, hunt, spacing, director);
+            station.Configure(feel, Distance, hunt, spacing, director, count);
             station.Arrived += kind => _beats.Add($"arrived {kind}");
             station.FindClaimed += kind => _beats.Add($"claimed {kind}");
             station.CrewCalled += _calls.Add;
@@ -695,7 +691,7 @@ namespace Tests.PlayMode.Sectors
 
         private SectorBuildContext Context(Ship hero) =>
             new(null, _objectives, true, _sector, default, hero: hero,
-                dealt: TestAssets.Dealt("shoal", SectorIndex).Restaged(_sector, _row));
+                dealt: TestAssets.Dealt("shoal", SectorIndex).Restaged(_sector));
 
         // Exactly the live stations are finds, in the kind's colour, with the module's icon and find-layer markers.
         private void AssertFinds(RepairStation module, params RepairStation.Station[] live)

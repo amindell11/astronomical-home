@@ -60,12 +60,13 @@ namespace Tests.EditMode.Sectors
                     offsets.arraySize = sites;
                     for (var i = 0; i < sites; i++)
                         offsets.GetArrayElementAtIndex(i).vector2Value = new Vector2(50f * (i + 1), 0f);
+                    serialized.FindProperty("modStations").intValue = 2;
                     serialized.ApplyModifiedPropertiesWithoutUndo();
                 }
                 var layout = ScratchDeals.BareLayout(trash);
                 layout.SetManifest(Array.Empty<AdoptedShip>(), Array.Empty<SectorSpawner>(), new SectorModule[] { module });
 
-                void Deal() => ScratchDeals.Shipped(0).Restaged(layout, new PacingBlock { modStations = 2 });
+                void Deal() => ScratchDeals.Shipped(0).Restaged(layout);
                 if (!fails)
                 {
                     Assert.DoesNotThrow(Deal, "An empty list keeps the ring; a full list covers the count.");
@@ -86,12 +87,23 @@ namespace Tests.EditMode.Sectors
         public void Shoal_RefusesAThirdModStation_ForItsTwoSites()
         {
             var dealt = ScratchDeals.ShippedRun().InOrder().Single(sector => sector.Faction.id == "shoal");
-            var pacing = dealt.Pacing.ToBlock();
-            pacing.modStations = 3;
-            var ex = Assert.Throws<InvalidOperationException>(
-                () => SectorRun.Stage(dealt.Layout, dealt.Position, dealt.Locale, pacing));
-            StringAssert.Contains("3 stations of kind Mod", ex.Message);
-            StringAssert.Contains("authored site count is 2", ex.Message);
+            var shoal = Object.Instantiate(dealt.Layout);
+            try
+            {
+                using (var serialized = new SerializedObject(shoal.GetComponentInChildren<ModStation>(true)))
+                {
+                    serialized.FindProperty("modStations").intValue = 3;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+                var ex = Assert.Throws<InvalidOperationException>(
+                    () => SectorRun.Stage(shoal, dealt.Position, dealt.Locale));
+                StringAssert.Contains("3 stations of kind Mod", ex.Message);
+                StringAssert.Contains("authored site count is 2", ex.Message);
+            }
+            finally
+            {
+                Object.DestroyImmediate(shoal.gameObject);
+            }
         }
     }
 }

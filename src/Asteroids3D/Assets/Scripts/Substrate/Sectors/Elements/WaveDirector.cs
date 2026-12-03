@@ -141,29 +141,25 @@ namespace Substrate.Sectors.Elements
 
         public int PhaseCount => phases.Length;
 
-        /// <summary>A phase whose minion range runs backwards, or a rank missing its kit or pilot, fails when the sector is dealt.</summary>
+        /// <summary>No phases, a cap out of range, a phase whose minion range runs backwards, a wired elite without a valid profile, or a rank missing its kit or pilot, fails when the sector is dealt.</summary>
         public void CheckDealt(DealtSector dealt)
         {
-            var pacing = dealt.Pacing;
-            if (pacing.Phases.Count == 0)
-                throw new InvalidOperationException(
-                    $"WaveDirector on '{name}' reads the sector's phases, and its pacing has none.");
-            if (pacing.RivalCap < 1)
-                throw new InvalidOperationException(
-                    $"WaveDirector on '{name}' reads the sector's rival cap, and its pacing asks for {pacing.RivalCap}.");
-            if (pacing.MinionCap < 0)
-                throw new InvalidOperationException(
-                    $"WaveDirector on '{name}' reads the sector's minion cap, and its pacing asks for {pacing.MinionCap}.");
-            for (var i = 0; i < pacing.Phases.Count; i++)
+            if (phases.Length == 0)
+                throw new InvalidOperationException($"WaveDirector on '{name}' has no phases.");
+            if (rivalCap < 1)
+                throw new InvalidOperationException($"WaveDirector on '{name}' asks for a rival cap of {rivalCap}.");
+            if (minionCap < 0)
+                throw new InvalidOperationException($"WaveDirector on '{name}' asks for a minion cap of {minionCap}.");
+            for (var i = 0; i < phases.Length; i++)
             {
-                var phase = pacing.Phases[i];
+                var phase = phases[i];
                 if (!phase.sendsWaves) continue;
                 if (phase.fewestMinions < 0 || phase.fewestMinions > phase.mostMinions)
                     throw new InvalidOperationException(
                         $"WaveDirector on '{name}' phase {i} asks for {phase.fewestMinions}..{phase.mostMinions} minions.");
             }
 
-            if (elite) elite.CheckDealt(dealt);
+            if (elite) elite.CheckProfile(eliteProfile);
             if (!faction)
                 throw new InvalidOperationException($"WaveDirector on '{name}' needs its faction.");
             if (!dealt.Faction)
@@ -180,7 +176,7 @@ namespace Substrate.Sectors.Elements
             var minionTemper = TemperOf(ctx.Dealt.Faction.Minion.pilot);
             minionsRegroup = minionTemper && minionTemper.regroupsWithoutLeader;
             regrouping = 0;
-            if (elite) elite.Begin(ctx);
+            if (elite) elite.Begin(ctx, eliteProfile);
             products.Clear();
             jumped.Clear();
             jumpHandlers.Clear();
@@ -188,9 +184,6 @@ namespace Substrate.Sectors.Elements
             places.Clear();
             rivals.Clear();
             Spawned = products;
-            phases = ctx.Dealt.Pacing.Phases.ToArray();
-            rivalCap = ctx.Dealt.Pacing.RivalCap;
-            minionCap = ctx.Dealt.Pacing.MinionCap;
 
             if (!ctx.Hero)
             {
@@ -589,10 +582,11 @@ namespace Substrate.Sectors.Elements
         internal void Configure(SectorPhase[] phases, float lullSeconds = 5f, float spawnRadius = 55f,
             SectorFaction faction = null, float openingLullSeconds = 0f, SectorHunt hunt = null,
             EliteEncounter elite = null, float groupSpread = 8f, int rivalCap = 1, int minionCap = 4,
-            float eliteGraceSeconds = 30f)
+            float eliteGraceSeconds = 30f, EliteProfile eliteProfile = null)
         {
             this.hunt = hunt;
             this.elite = elite;
+            this.eliteProfile = eliteProfile;
             this.eliteGraceSeconds = eliteGraceSeconds;
             this.faction = faction;
             this.phases = phases;

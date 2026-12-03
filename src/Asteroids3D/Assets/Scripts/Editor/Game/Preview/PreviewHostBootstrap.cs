@@ -12,7 +12,7 @@ namespace Game.Preview
     /// <summary>
     /// Builds the preview host in an empty scene around the game's GameHost prefab. Replay flies the first
     /// run sector of the prefab's sector run, in written order. The host stores fixture entries from the preview fixtures asset,
-    /// found by layout name, and resolves them against the game run when an entry composes.
+    /// found by layout name, and stages each on its own prefab when an entry composes.
     /// The chosen entry is assigned before activation, so Playtest never composes a Replay session.
     /// The host waits inactive through the play-mode reload; entering play mode snapshots every tuning
     /// target's feel profiles, then activates it, so the panel tunes those assets in place.

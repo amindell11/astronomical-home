@@ -21,10 +21,10 @@ namespace Tests.EditMode.Sectors
         {
             var sectors = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors;
             var stock = AssetDatabase.LoadAssetAtPath<AsteroidSpawnSettings>(StockRocksPath);
-            foreach (var sector in sectors.Where(s => s.Layout.Faction.id != "veil"))
+            foreach (var sector in sectors.Where(s => s.Faction.id != "veil"))
                 Assert.That(RocksOf(sector), Is.Null, $"{sector.name} keeps the stock rocks.");
 
-            var veil = (AsteroidSpawnSettings)RocksOf(sectors.Single(s => s.Layout.Faction.id == "veil"));
+            var veil = (AsteroidSpawnSettings)RocksOf(sectors.Single(s => s.Faction.id == "veil"));
             Assert.That(veil, Is.Not.Null, "Veil names its own rocks.");
             Assert.That(veil.asteroidPrefab, Is.Not.SameAs(stock.asteroidPrefab));
             using var appearance = new SerializedObject(veil.asteroidPrefab.GetComponent<DrawnAsteroidAppearance>());
@@ -38,9 +38,9 @@ namespace Tests.EditMode.Sectors
             Assert.DoesNotThrow(AsteroidGeometryBuildGate.Validate);
         }
 
-        private static UnityEngine.Object RocksOf(RunSector sector)
+        private static UnityEngine.Object RocksOf(Substrate.Sectors.Sector sector)
         {
-            using var spawner = new SerializedObject(sector.Layout.GetComponentInChildren<AsteroidFieldSpawner>(true));
+            using var spawner = new SerializedObject(sector.GetComponentInChildren<AsteroidFieldSpawner>(true));
             return spawner.FindProperty("rocks").objectReferenceValue;
         }
     }

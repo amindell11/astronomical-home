@@ -40,16 +40,16 @@ namespace Substrate.Sectors.Elements
         public void CheckDealt(DealtSector dealt)
         {
             var ownPreset = field && field.settings;
-            if (ownPreset == (bool)dealt.Pacing.Field)
+            if (ownPreset == (bool)preset)
                 throw new InvalidOperationException(ownPreset
-                    ? $"The asteroid field on '{name}' names its own preset, and the sector's pacing names another."
-                    : $"The asteroid field on '{name}' takes the sector's preset, and its pacing names none.");
+                    ? $"The asteroid field on '{name}' names its own preset, and its spawner names another."
+                    : $"The asteroid field on '{name}' takes its spawner's preset, and the spawner names none.");
         }
 
         protected override IEnumerator Produce(SectorBuildContext ctx)
         {
             if (!field) field = GetComponent<Asteroids.Fields.AsteroidField>();
-            if (field && ctx.Dealt.Pacing.Field) field.settings = ctx.Dealt.Pacing.Field;
+            if (field && preset) field.settings = preset;
             if (field && rocks) field.SetRocks(rocks);
             if (field) field.SetPresentation(ctx.PresentationEnabled);
             if (field is Asteroids.Fields.UpdatingAsteroidField updating)

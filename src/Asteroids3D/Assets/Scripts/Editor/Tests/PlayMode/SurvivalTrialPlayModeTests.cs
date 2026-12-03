@@ -29,7 +29,6 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
-using Substrate.Sessions;
 
 namespace Tests.PlayMode
 {
@@ -118,27 +117,22 @@ namespace Tests.PlayMode
             faction.elite = new FactionElite { ship = template };
             var sectorFaction = sectorGO.AddComponent<SectorFaction>();
             sectorFaction.Bind(faction);
-            var pacing = new PacingBlock
+            var phases = new[]
             {
-                rivalCap = rivalCap,
-                minionCap = minionCap,
-                phases = new[]
+                new SectorPhase
                 {
-                    new SectorPhase
-                    {
-                        seconds = 100f,
-                        waveEvery = waveEvery,
-                        sendsWaves = sendsWaves,
-                        fewestMinions = fewest,
-                        mostMinions = most,
-                    },
+                    seconds = 100f,
+                    waveEvery = waveEvery,
+                    sendsWaves = sendsWaves,
+                    fewestMinions = fewest,
+                    mostMinions = most,
                 },
             };
-            director.Configure(pacing.phases, spawnRadius: spawnRadius ?? SpawnRadius, faction: sectorFaction,
+            director.Configure(phases, spawnRadius: spawnRadius ?? SpawnRadius, faction: sectorFaction,
                 rivalCap: rivalCap, minionCap: minionCap, groupSpread: groupSpread ?? 8f);
             sector.SetManifest(null, new SectorSpawner[] { director }, new SectorModule[] { sectorFaction });
             sector.Initialize(_unitService, _objectives, true, default, player,
-                TestAssets.ScratchDealt(_assets.Add, faction, sector, pacing));
+                TestAssets.ScratchDealt(faction, sector));
             return director;
         }
 

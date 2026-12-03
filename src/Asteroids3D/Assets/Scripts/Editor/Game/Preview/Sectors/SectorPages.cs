@@ -6,7 +6,9 @@ using Objectives;
 using Ships.Command;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
+using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sectors.Elements.Phases;
+using Substrate.Sectors.Elements.Stations;
 using Substrate.Sectors.Factions;
 using Substrate.Sessions;
 using UnityEditor;
@@ -16,18 +18,28 @@ using Object = UnityEngine.Object;
 namespace Game.Preview.Sectors
 {
     /// <summary>
-    /// The Sectors window's pages, checks, shared values and rank lines,
-    /// over a sector run, the pacing assets its run sectors fly, its preview fixtures
-    /// and the sector layouts. It writes nothing. Dealing a run sector to a position
-    /// supplies a page's failure messages, and a shared value's users are the run
-    /// sectors, fixtures and other layouts that reference the asset.
+    /// The Sectors window's pages, checks, shared values, encounter fields and rank lines, over a
+    /// sector run, its preview fixtures and the sector layouts. It writes nothing. Staging a listed
+    /// sector at its written position supplies a page's failure messages, a shared value's users are
+    /// the listed sectors, fixtures and other layouts that reference the asset, and each encounter
+    /// field names the prefab in its variant chain that authors its value.
     /// </summary>
     internal sealed class SectorPages
     {
         private const int NamesShown = 3;
 
+        // Each part's encounter fields, by serialized name.
+        private static readonly (Type part, string[] fields)[] EncounterParts =
+        {
+            (typeof(WaveDirector), new[] { "phases", "rivalCap", "minionCap", "eliteProfile" }),
+            (typeof(SectorHunt), new[] { "patrols", "searchSeconds" }),
+            (typeof(RepairStation), new[] { "repairStations" }),
+            (typeof(ModStation), new[] { "modStations" }),
+            (typeof(Armory), new[] { "armories" }),
+            (typeof(AsteroidFieldSpawner), new[] { "preset" }),
+        };
+
         private readonly SectorRun run;
-        private readonly List<SectorPacing> pacings = new();
         private readonly IReadOnlyList<PreviewFixture> fixtures;
         private readonly IReadOnlyList<Sector> layouts;
         private readonly List<Page> pages = new();
@@ -43,39 +55,13 @@ namespace Game.Preview.Sectors
             this.layouts = layouts;
             for (var i = 0; i < run.Sectors.Count; i++)
                 pages.Add(new Page(ObjectName(run.Sectors[i]), PageKind.RunSector, i));
-            foreach (var (sector, position) in Dealable())
-            {
-                var pacing = sector.PacingAt(position);
-                if (!pacing || pacings.Contains(pacing)) continue;
-                pages.Add(new Page(ObjectName(pacing), PageKind.Pacing, pacings.Count));
-                pacings.Add(pacing);
-            }
             for (var i = 0; i < this.fixtures.Count; i++)
                 pages.Add(new Page(FixtureName(this.fixtures[i]), PageKind.Fixture, i));
         }
 
         public IReadOnlyList<Page> List => pages;
 
-        // A malformed run may list more run sectors than a run sector has positions.
-        private int Positions => Math.Min(run.Sectors.Count, SectorRun.MostSectors);
-
-        public RunSector RunSectorOf(Page page) => run.Sectors[page.Index];
-
-        public SectorPacing PacingOf(Page page) => pacings[page.Index];
-
-        /// <summary>Which run sectors fly the page's pacing asset, and at which positions.</summary>
-        public string PacingUsers(Page page)
-        {
-            var pacing = PacingOf(page);
-            var byPosition = new List<string>();
-            for (var position = 0; position < Positions; position++)
-            {
-                var users = run.Sectors.Where(sector => sector && sector.PacingAt(position) == pacing)
-                    .Select(ObjectName).ToArray();
-                if (users.Length > 0) byPosition.Add($"{string.Join(", ", users)} at position {position + 1}");
-            }
-            return byPosition.Count == 0 ? "Used by no run sector." : $"Used by {string.Join("; ", byPosition)}.";
-        }
+        public Sector RunSectorOf(Page page) => run.Sectors[page.Index];
 
         public static SectorPages Load()
         {
@@ -88,43 +74,25 @@ namespace Game.Preview.Sectors
 
         public IReadOnlyList<string> Checks(Page page)
         {
-            if (page.Kind != PageKind.Fixture)
+            if (page.Kind == PageKind.Fixture)
+                return TryResolveFixture(page, out var failure) ? Array.Empty<string>() : new[] { failure };
+            try
             {
-                try
-                {
-                    run.CheckListing();
-                }
-                catch (InvalidOperationException ex)
-                {
-                    return new[] { ex.Message };
-                }
+                run.CheckListing();
             }
-            switch (page.Kind)
+            catch (InvalidOperationException ex)
             {
-                case PageKind.RunSector:
-                {
-                    var sector = RunSectorOf(page);
-                    if (!sector) return new[] { $"Run sector {page.Index + 1} is empty." };
-                    try
-                    {
-                        sector.Check();
-                    }
-                    catch (InvalidOperationException ex)
-                    {
-                        return new[] { ex.Message };
-                    }
-                    return Enumerable.Range(0, run.Sectors.Count).Select(position => DealFailure(sector, position))
-                        .Where(message => message != null).ToArray();
-                }
-                case PageKind.Pacing:
-                {
-                    var pacing = PacingOf(page);
-                    return Dealable().Where(pair => pair.sector.PacingAt(pair.position) == pacing)
-                        .Select(pair => DealFailure(pair.sector, pair.position))
-                        .Where(message => message != null).ToArray();
-                }
-                default:
-                    return TryResolveFixture(page, out _, out var failure) ? Array.Empty<string>() : new[] { failure };
+                return new[] { ex.Message };
+            }
+            var sector = RunSectorOf(page);
+            try
+            {
+                _ = SectorRun.Stage(sector, page.Index, sector.Locales[0]);
+                return Array.Empty<string>();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return new[] { $"At position {page.Index + 1}: {ex.Message}" };
             }
         }
 
@@ -132,43 +100,56 @@ namespace Game.Preview.Sectors
         {
             var list = new List<SharedValue>();
             var seen = new HashSet<int>();
-            Sector layout = null;
-            switch (page.Kind)
+            var layout = page.Kind == PageKind.RunSector ? RunSectorOf(page) : fixtures[page.Index]?.layout;
+            if (!layout) return list;
+            AddAsset(list, seen, layout.Faction);
+            foreach (var field in Encounter(layout))
             {
-                case PageKind.RunSector:
-                    var sector = RunSectorOf(page);
-                    if (!sector) break;
-                    layout = sector.Layout;
-                    AddAsset(list, seen, layout.Faction);
-                    for (var position = 0; position < Positions; position++)
-                        AddAsset(list, seen, sector.PacingAt(position));
-                    break;
-                case PageKind.Pacing:
-                    var block = PacingOf(page).block;
-                    if (block == null) break;
-                    AddAsset(list, seen, block.elite);
-                    AddAsset(list, seen, block.field);
-                    break;
-                default:
-                    if (!TryResolveFixture(page, out var dealt, out _))
-                    {
-                        layout = fixtures[page.Index]?.layout;
-                        break;
-                    }
-                    if (dealt == null) break;
-                    layout = dealt.Layout;
-                    AddAsset(list, seen, dealt.Faction);
-                    AddAsset(list, seen, dealt.Pacing.Elite);
-                    AddAsset(list, seen, dealt.Pacing.Field);
-                    break;
+                using var serialized = new SerializedObject(field.Target);
+                var property = serialized.FindProperty(field.Field);
+                if (property.propertyType == SerializedPropertyType.ObjectReference)
+                    AddAsset(list, seen, property.objectReferenceValue);
             }
-            if (layout)
-            {
-                foreach (var feel in Feels(layout))
-                    AddAsset(list, seen, feel);
-                AddNumbers(list, layout);
-            }
+            foreach (var feel in Feels(layout))
+                AddAsset(list, seen, feel);
+            AddNumbers(list, layout);
             return list;
+        }
+
+        /// <summary>Each encounter field <paramref name="layout"/>'s parts carry, with the prefab that authors its value.</summary>
+        public static IReadOnlyList<EncounterField> Encounter(Sector layout)
+        {
+            var found = new List<EncounterField>();
+            if (!layout) return found;
+            foreach (var (type, names) in EncounterParts)
+            {
+                var part = layout.Spawners.Cast<Component>().Concat(layout.Modules)
+                    .FirstOrDefault(candidate => candidate && type.IsInstanceOfType(candidate));
+                if (!part) continue;
+                foreach (var name in names)
+                    found.Add(new EncounterField(part, name, AuthoredIn(part, name)));
+            }
+            return found;
+        }
+
+        /// <summary>The prefab up <paramref name="part"/>'s variant chain whose override sets <paramref name="field"/>, else the chain's base.</summary>
+        internal static string AuthoredIn(Component part, string field)
+        {
+            Object current = part;
+            while (true)
+            {
+                var root = AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GetAssetPath(current)) as GameObject;
+                if (!root) return ObjectName(part.transform.root);
+                if (PrefabUtility.GetPrefabAssetType(root) != PrefabAssetType.Variant) return root.name;
+                using (var serialized = new SerializedObject(current))
+                {
+                    var property = serialized.FindProperty(field);
+                    if (property == null || property.prefabOverride) return root.name;
+                }
+                var source = PrefabUtility.GetCorrespondingObjectFromSource(current);
+                if (!source) return root.name;
+                current = source;
+            }
         }
 
         internal static string RankPilots(Faction faction)
@@ -254,38 +235,14 @@ namespace Game.Preview.Sectors
             return found.ToArray();
         }
 
-        // Every (run sector, position) pair a deal of this run can make.
-        private IEnumerable<(RunSector sector, int position)> Dealable()
-        {
-            for (var position = 0; position < Positions; position++)
-                foreach (var sector in run.Sectors)
-                    if (sector)
-                        yield return (sector, position);
-        }
-
-        private string DealFailure(RunSector sector, int position)
-        {
-            try
-            {
-                sector.Check();
-                _ = SectorRun.Visit(sector, position, sector.Locales[0]);
-                return null;
-            }
-            catch (InvalidOperationException ex)
-            {
-                return $"At position {position + 1}: {ex.Message}";
-            }
-        }
-
-        private bool TryResolveFixture(Page page, out DealtSector dealt, out string failure)
+        private bool TryResolveFixture(Page page, out string failure)
         {
             failure = null;
-            dealt = null;
             var fixture = fixtures[page.Index];
             if (fixture == null) return true;
             try
             {
-                dealt = fixture.Resolve(0);
+                _ = fixture.Resolve(0);
                 return true;
             }
             catch (InvalidOperationException ex)
@@ -299,7 +256,7 @@ namespace Game.Preview.Sectors
         {
             var names = new List<string>();
             foreach (var sector in run.Sectors)
-                if (SectorUses(sector, asset)) names.Add(ObjectName(sector));
+                if (LayoutUses(sector, asset)) names.Add(ObjectName(sector));
             if (run.Sectors.Count > 0 && names.Count == run.Sectors.Count) return "all sectors";
             foreach (var fixture in fixtures)
                 if (FixtureUses(fixture, asset)) AddName(names, FixtureName(fixture));
@@ -310,38 +267,8 @@ namespace Game.Preview.Sectors
             return string.Join(", ", names.GetRange(0, NamesShown)) + ", …";
         }
 
-        private bool SectorUses(RunSector sector, Object asset)
-        {
-            if (!sector || !asset) return false;
-            if (sector == asset || sector.Layout.Faction == asset) return true;
-            for (var position = 0; position < Positions; position++)
-            {
-                var pacing = sector.PacingAt(position);
-                if (pacing && (pacing == asset || PacingUses(pacing.block, asset))) return true;
-            }
-            return LayoutUses(sector.Layout, asset);
-        }
-
-        private static bool PacingUses(PacingBlock block, Object asset) =>
-            block != null && (block.elite == asset || block.field == asset);
-
-        private bool FixtureUses(PreviewFixture fixture, Object asset)
-        {
-            if (fixture == null || !asset) return false;
-            if (fixture.layout == asset) return true;
-            DealtSector dealt;
-            try
-            {
-                dealt = fixture.Resolve(0);
-            }
-            catch (InvalidOperationException)
-            {
-                dealt = null;
-            }
-            if (dealt != null && (dealt.Faction == asset || dealt.Pacing.Elite == asset || dealt.Pacing.Field == asset))
-                return true;
-            return LayoutUses(fixture.layout, asset);
-        }
+        private bool FixtureUses(PreviewFixture fixture, Object asset) =>
+            fixture != null && LayoutUses(fixture.layout, asset);
 
         private bool LayoutUses(Sector layout, Object asset)
         {
@@ -429,7 +356,7 @@ namespace Game.Preview.Sectors
                 .OrderBy(sector => sector.name, StringComparer.Ordinal)
                 .ToArray();
 
-        internal enum PageKind { RunSector, Pacing, Fixture }
+        internal enum PageKind { RunSector, Fixture }
 
         internal readonly struct Page
         {
@@ -443,6 +370,20 @@ namespace Game.Preview.Sectors
             public string Name { get; }
             public PageKind Kind { get; }
             public int Index { get; }
+        }
+
+        internal readonly struct EncounterField
+        {
+            public EncounterField(Component target, string field, string authoredIn)
+            {
+                Target = target;
+                Field = field;
+                AuthoredIn = authoredIn;
+            }
+
+            public Component Target { get; }
+            public string Field { get; }
+            public string AuthoredIn { get; }
         }
 
         internal sealed class SharedValue

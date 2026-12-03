@@ -7,6 +7,7 @@ using Ships;
 using Ships.Loadout;
 using Ships.Command;
 using Ships.Presentation;
+using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Factions;
 using Substrate.Services.Locales;
@@ -101,7 +102,7 @@ namespace Tests.EditMode.Factions
         {
             var ids = TrialDeal().Select(dealt => FactionOf(dealt).id).ToArray();
 
-            CollectionAssert.AreEqual(new[] { "shoal", "veil", "bastion" }, ids);
+            CollectionAssert.AreEqual(new[] { "shoal", "bastion", "veil" }, ids);
         }
 
         [Test]
@@ -128,14 +129,20 @@ namespace Tests.EditMode.Factions
         }
 
         [Test]
-        public void EachTrialPosition_SendsWaves_OnAnOrderedMinionRange()
+        public void EachTrialSector_SendsWaves_OnAnOrderedMinionRange()
         {
             foreach (var (dealt, i) in TrialDeal().Select((dealt, i) => (dealt, i)))
             {
-                var sending = dealt.Pacing.Phases.Where(phase => phase.sendsWaves).ToArray();
+                using var director = new SerializedObject(dealt.Layout.Spawners.OfType<WaveDirector>().Single());
+                var phases = director.FindProperty("phases");
+                var sending = Enumerable.Range(0, phases.arraySize).Select(phases.GetArrayElementAtIndex)
+                    .Where(phase => phase.FindPropertyRelative(nameof(SectorPhase.sendsWaves)).boolValue)
+                    .Select(phase => (fewest: phase.FindPropertyRelative(nameof(SectorPhase.fewestMinions)).intValue,
+                        most: phase.FindPropertyRelative(nameof(SectorPhase.mostMinions)).intValue))
+                    .ToArray();
                 Assert.IsNotEmpty(sending, $"position {i} sends waves");
-                foreach (var phase in sending)
-                    Assert.That(phase.fewestMinions, Is.InRange(0, phase.mostMinions), $"position {i}");
+                foreach (var (fewest, most) in sending)
+                    Assert.That(fewest, Is.InRange(0, most), $"position {i}");
             }
         }
 

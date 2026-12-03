@@ -234,7 +234,7 @@ namespace Game
             sessionProfile.run.Check();
             var unlockedByElite = new Dictionary<string, string>();
             foreach (var sector in sessionProfile.run.Sectors)
-                unlockedByElite.TryAdd(sector.Layout.Faction.EliteShip.name, sector.Layout.Faction.Unlocks.name);
+                unlockedByElite.TryAdd(sector.Faction.EliteShip.name, sector.Faction.Unlocks.name);
             unlocks = new ShipUnlocks(runRecords.Path, unlockedByElite);
 
             DontDestroyOnLoad(gameObject);
@@ -1046,7 +1046,7 @@ namespace Game
         private LocaleSky[] RunLocales() =>
             sessionProfile.presentation ? deal.Select(sector => sector.Locale).ToArray() : null;
 
-        // A staged deal hashes what the preview flew; a dealt run hashes its run sectors, which no shuffle moves.
+        // A staged deal hashes what the preview flew; a dealt run hashes its listed sectors in written order.
         private string SettingHash() => stagedDeal != null
             ? StatHash.OfSetting(hangarOffer, lullMods, deal, minionKillHeal, rivalKillHeal)
             : StatHash.OfSetting(hangarOffer, lullMods, sessionProfile.run.Sectors, minionKillHeal, rivalKillHeal);

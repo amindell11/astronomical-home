@@ -109,23 +109,19 @@ namespace Tests.PlayMode.Sectors
             eliteGO.transform.SetParent(sectorGO.transform, false);
             var encounter = eliteGO.AddComponent<EliteEncounter>();
             encounter.Configure(sectorFaction, escortPilot);
-            var pacing = new PacingBlock
+            var phases = new[]
             {
-                elite = profile,
-                phases = new[]
+                new SectorPhase
                 {
-                    new SectorPhase
-                    {
-                        seconds = 1f,
-                        waveEvery = waveEvery,
-                        sendsWaves = waveShips > 0,
-                        fewestMinions = waveShips > 0 ? waveShips - 1 : 0,
-                        mostMinions = waveShips > 0 ? waveShips - 1 : 0,
-                    },
+                    seconds = 1f,
+                    waveEvery = waveEvery,
+                    sendsWaves = waveShips > 0,
+                    fewestMinions = waveShips > 0 ? waveShips - 1 : 0,
+                    mostMinions = waveShips > 0 ? waveShips - 1 : 0,
                 },
             };
-            director.Configure(pacing.phases, lullSeconds: 0f, faction: sectorFaction,
-                elite: withElite ? encounter : null, eliteGraceSeconds: Grace);
+            director.Configure(phases, lullSeconds: 0f, faction: sectorFaction,
+                elite: withElite ? encounter : null, eliteGraceSeconds: Grace, eliteProfile: profile);
 
             var zone = NewZone(sectorGO.transform, "Zone");
             var spine = sectorGO.AddComponent<PhaseSpineModule>();
@@ -133,7 +129,7 @@ namespace Tests.PlayMode.Sectors
 
             sector.SetManifest(null, new SectorSpawner[] { director }, new SectorModule[] { sectorFaction, spine });
             sector.Initialize(_unitService, _objectives, true, default, hero,
-                TestAssets.ScratchDealt(item => Track(item), faction, sector, pacing, sectorIndex));
+                TestAssets.ScratchDealt(faction, sector, sectorIndex));
             return (sector, spine, encounter, zone);
         }
 

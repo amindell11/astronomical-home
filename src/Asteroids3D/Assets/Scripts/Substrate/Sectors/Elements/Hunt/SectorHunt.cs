@@ -28,8 +28,8 @@ namespace Substrate.Sectors.Elements.Hunt
     /// concealed, and drains while none does. A hero hit adds its share. Seeing the hero, or a hero hit, pulls
     /// that patrol off its route to chase. Losing the hero, it follows the last heading and circles there until
     /// the meter empties, then takes the nearest waypoint of its own route. The alarm sounds when the meter
-    /// fills or the search clock runs out, and every live patrol wakes and hunts the hero by sight. A sector
-    /// laid out for the guided opening runs no search clock: its alarm waits for <see cref="PickClosed"/>, the
+    /// fills or the search clock runs out, and every live patrol wakes and hunts the hero by sight. A hunt
+    /// that holds for the mod pick runs no search clock: its alarm waits for <see cref="PickClosed"/>, the
     /// host's word that the first mod pick closed. The marker pulses while a patrol sees the hero. The sight
     /// wedge, on the minimap and in the play view, is faint on the route, red while it sees, and amber while it
     /// chases or searches blind. The wave director holds its opening lull until <see cref="Released"/> and counts
@@ -76,7 +76,6 @@ namespace Substrate.Sectors.Elements.Hunt
         private Ship hero;
         private Sector sector;
         private int sectorIndex;
-        private int patrolCount;
         private bool started;
         private bool hasTicked;
         private float startTime;
@@ -94,8 +93,8 @@ namespace Substrate.Sectors.Elements.Hunt
 
         public bool Alarmed { get; private set; }
 
-        /// <summary>A guided-opening hunt: no search clock, and the alarm waits for <see cref="PickClosed"/>.</summary>
-        public bool WaitsForPick { get; private set; }
+        /// <summary>A hunt that holds for the mod pick: no search clock, and the alarm waits for <see cref="PickClosed"/>.</summary>
+        public bool WaitsForPick => holdsForModPick;
 
         /// <summary>True once <see cref="GraceSecondsLeft"/> has run out after the alarm. The first wave waits for it.</summary>
         public bool Released { get; private set; }
@@ -117,12 +116,10 @@ namespace Substrate.Sectors.Elements.Hunt
             Spawned = products;
             if (!feel)
                 throw new InvalidOperationException($"SectorHunt on '{name}' needs its feel profile.");
-            patrolCount = ctx.Dealt.Pacing.Patrols;
-            searchSeconds = ctx.Dealt.Pacing.SearchSeconds;
-            if (patrolCount > 0 && (!faction || !ctx.Sector))
+            if (patrols > 0 && (!faction || !ctx.Sector))
                 throw new InvalidOperationException(
                     $"SectorHunt on '{name}' needs a faction and sector when it spawns patrols.");
-            if (patrolCount > 0 && !sightWedge)
+            if (patrols > 0 && !sightWedge)
                 throw new InvalidOperationException(
                     $"SectorHunt on '{name}' needs its sight wedge when it spawns patrols.");
 
@@ -130,7 +127,6 @@ namespace Substrate.Sectors.Elements.Hunt
             field = ctx.Field;
             hero = ctx.Hero;
             sector = ctx.Sector;
-            WaitsForPick = ctx.Dealt.Pacing.OpeningLayout;
             sectorIndex = ctx.Dealt.Position;
             started = false;
             hasTicked = false;
@@ -144,10 +140,10 @@ namespace Substrate.Sectors.Elements.Hunt
 
         public void CheckDealt(DealtSector dealt)
         {
-            if (dealt.Pacing.Patrols < 0)
-                throw new InvalidOperationException($"SectorHunt on '{name}' spawns the sector's patrols, and its pacing asks for {dealt.Pacing.Patrols}.");
-            if (dealt.Pacing.SearchSeconds < 0)
-                throw new InvalidOperationException($"SectorHunt on '{name}' runs the sector's search clock, and its pacing asks for {dealt.Pacing.SearchSeconds} s.");
+            if (patrols < 0)
+                throw new InvalidOperationException($"SectorHunt on '{name}' asks for {patrols} patrols.");
+            if (searchSeconds < 0)
+                throw new InvalidOperationException($"SectorHunt on '{name}' asks for a {searchSeconds} s search clock.");
         }
 
         protected override IEnumerator OnTeardown(SectorBuildContext ctx)
@@ -294,7 +290,7 @@ namespace Substrate.Sectors.Elements.Hunt
         private void SpawnPatrols()
         {
             var center = GamePlane.WorldPointToPlane(hero.transform.position);
-            for (var i = 0; i < patrolCount; i++)
+            for (var i = 0; i < patrols; i++)
             {
                 var angle = UnityEngine.Random.Range(0f, 2f * Mathf.PI);
                 var heading = GamePlane.PlaneDirToWorld(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)));
@@ -533,9 +529,12 @@ namespace Substrate.Sectors.Elements.Hunt
 
 #if UNITY_EDITOR
         internal void Configure(HuntFeelProfile feel, SectorFaction faction, float spawnDistance,
-            Material sightWedge = null)
+            Material sightWedge = null, int patrols = 0, float searchSeconds = 0f, bool holdsForModPick = false)
         {
             this.feel = feel;
+            this.patrols = patrols;
+            this.searchSeconds = searchSeconds;
+            this.holdsForModPick = holdsForModPick;
             this.faction = faction;
             spawnDistanceMin = spawnDistanceMax = spawnDistance;
             this.sightWedge = sightWedge;

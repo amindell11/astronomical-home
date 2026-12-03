@@ -46,8 +46,6 @@ namespace Tests.PlayMode.Sectors
         private ObjectiveService _objectives;
         private readonly List<Object> _created = new();
         private readonly List<string> _beats = new();
-        private int _patrols;
-        private float _searchSeconds;
         private Faction _faction;
 
         [SetUp]
@@ -81,15 +79,14 @@ namespace Tests.PlayMode.Sectors
             var sectorGO = Track(new GameObject("HuntedSector"));
             hunt.transform.SetParent(sectorGO.transform, false);
             var director = Child(sectorGO, "WaveDirector").AddComponent<WaveDirector>();
-            var pacing = HuntPacing(new SectorPhase { seconds = 30f });
-            director.Configure(pacing.phases, openingLullSeconds: 5f, hunt: hunt,
+            director.Configure(new[] { new SectorPhase { seconds = 30f } }, openingLullSeconds: 5f, hunt: hunt,
                 faction: sectorGO.AddComponent<SectorFaction>());
             var spine = sectorGO.AddComponent<PhaseSpineModule>();
             spine.Bind(director, NewZone(sectorGO, "Zone"), NewZone(sectorGO, "Beacon"), hunt: hunt);
             var sector = sectorGO.AddComponent<Sector>();
             sector.SetManifest(null, new SectorSpawner[] { director, hunt }, new SectorModule[] { spine });
             sector.Initialize(_unitService, _objectives, true, default, hero,
-                TestAssets.ScratchDealt(item => Track(item), _faction, sector, pacing, SectorIndex));
+                TestAssets.ScratchDealt(_faction, sector, SectorIndex));
 
             yield return sector.Setup();
             yield return null;
@@ -616,20 +613,19 @@ namespace Tests.PlayMode.Sectors
         public IEnumerator OpeningHunt_ShowsNoCountdown_ThenThePickClosingBringsTheWaves()
         {
             var hero = SpawnHero();
-            var hunt = NewHunt(sightRadius: 20f, searchSeconds: 0f, patrols: 0, alarmGraceSeconds: .5f);
+            var hunt = NewHunt(sightRadius: 20f, searchSeconds: 0f, patrols: 0, alarmGraceSeconds: .5f,
+                holdsForModPick: true);
             var sectorGO = Track(new GameObject("OpeningSector"));
             hunt.transform.SetParent(sectorGO.transform, false);
             var director = Child(sectorGO, "WaveDirector").AddComponent<WaveDirector>();
-            var pacing = HuntPacing(new SectorPhase { seconds = 30f });
-            pacing.openingLayout = true;
-            director.Configure(pacing.phases, openingLullSeconds: 5f, hunt: hunt,
+            director.Configure(new[] { new SectorPhase { seconds = 30f } }, openingLullSeconds: 5f, hunt: hunt,
                 faction: sectorGO.AddComponent<SectorFaction>());
             var spine = sectorGO.AddComponent<PhaseSpineModule>();
             spine.Bind(director, NewZone(sectorGO, "Zone"), NewZone(sectorGO, "Beacon"), hunt: hunt);
             var sector = sectorGO.AddComponent<Sector>();
             sector.SetManifest(null, new SectorSpawner[] { director, hunt }, new SectorModule[] { spine });
             sector.Initialize(_unitService, _objectives, true, default, hero,
-                TestAssets.ScratchDealt(item => Track(item), _faction, sector, pacing, SectorIndex));
+                TestAssets.ScratchDealt(_faction, sector, SectorIndex));
 
             yield return sector.Setup();
             yield return WaitSeconds(() => false, .3f);
@@ -683,7 +679,7 @@ namespace Tests.PlayMode.Sectors
             float closeSightRadius = 12f, float spotFillSeconds = 30f, float spotDrainSeconds = 3f,
             float hitFill = .5f, float alarmGraceSeconds = 0f, float routeSpeed = 8f, float seekSpeed = 14f,
             float followDistance = 30f, float searchRadius = 25f, float arrivalRadius = 15f, float routeStartPass = 25f,
-            bool sightWedge = true)
+            bool sightWedge = true, bool holdsForModPick = false)
         {
             var feel = Track(ScriptableObject.CreateInstance<HuntFeelProfile>());
             feel.sightRadius = sightRadius;
@@ -699,8 +695,6 @@ namespace Tests.PlayMode.Sectors
             feel.searchRadius = searchRadius;
             feel.arrivalRadius = arrivalRadius;
             feel.routeStartPass = routeStartPass;
-            _patrols = patrols;
-            _searchSeconds = searchSeconds;
             var hunt = Track(new GameObject("Hunt")).AddComponent<SectorHunt>();
             var faction = Track(ScriptableObject.CreateInstance<Faction>());
             var ship = TestAssets.LoadCrimsonPrefab();
@@ -720,7 +714,7 @@ namespace Tests.PlayMode.Sectors
             var wedge = sightWedge
                 ? TestAssets.Load<Material>("Assets/Visuals/Ui/Minimap/UI_Minimap_Enemy.mat")
                 : null;
-            hunt.Configure(feel, sectorFaction, spawnDistance, wedge);
+            hunt.Configure(feel, sectorFaction, spawnDistance, wedge, patrols, searchSeconds, holdsForModPick);
             hunt.PatrolSpotted += (sector, patrol) => _beats.Add($"spotted {sector} {patrol.name}");
             hunt.PatrolSilenced += (sector, patrol) => _beats.Add($"silenced {sector} {patrol.name}");
             hunt.AlarmRaised += (sector, reason, caller) =>
@@ -728,18 +722,11 @@ namespace Tests.PlayMode.Sectors
             return hunt;
         }
 
-        private PacingBlock HuntPacing(SectorPhase phase = default) => new()
-        {
-            phases = new[] { phase },
-            patrols = _patrols,
-            searchSeconds = _searchSeconds
-        };
-
         private IEnumerator Build(SectorHunt hunt, Ship hero, IObstacleField field = null)
         {
             var sector = Track(new GameObject("Sector")).AddComponent<Sector>();
             return hunt.Build(new SectorBuildContext(_unitService, _objectives, true, sector, default, field: field,
-                hero: hero, dealt: TestAssets.Dealt("shoal", SectorIndex).Restaged(sector, HuntPacing())));
+                hero: hero, dealt: TestAssets.Dealt("shoal", SectorIndex).Restaged(sector)));
         }
 
         private static Ship Patrol(SectorHunt hunt)

@@ -9,6 +9,7 @@ using System.Text;
 using Loot;
 using Ships;
 using Ships.Loadout;
+using Substrate.Sectors;
 using Substrate.Sessions;
 using Object = UnityEngine.Object;
 
@@ -40,12 +41,12 @@ namespace Balance
         /// <summary>The loadout stat hash; the same on a spawned instance and on its prefab asset.</summary>
         public static string OfLoadout(Ship ship) => Of(ship);
 
-        /// <summary>The stat fingerprint: the hangar's offer, the lull mod pool, each run sector with its layout and pacing in order, and the kill refills.</summary>
-        public static string OfSetting(ItemSubset hangarOffer, LullModPool lullMods, IEnumerable<RunSector> sectors,
+        /// <summary>The stat fingerprint: the hangar's offer, the lull mod pool, each listed sector prefab with its parts' encounter settings in written order, and the kill refills.</summary>
+        public static string OfSetting(ItemSubset hangarOffer, LullModPool lullMods, IEnumerable<Sector> sectors,
             float minionKillHeal, float rivalKillHeal) =>
             Digest(SettingLines(hangarOffer, lullMods, sectors, minionKillHeal, rivalKillHeal));
 
-        /// <summary>The stat fingerprint of a staged deal: each dealt sector's layout, its faction included, and pacing in deal order, and the rest as <see cref="OfSetting(ItemSubset, LullModPool, IEnumerable{RunSector}, float, float)"/>.</summary>
+        /// <summary>The stat fingerprint of a staged deal: each dealt sector's layout, its faction and parts included, and its position in deal order, and the rest as <see cref="OfSetting(ItemSubset, LullModPool, IEnumerable{Sector}, float, float)"/>.</summary>
         public static string OfSetting(ItemSubset hangarOffer, LullModPool lullMods, IEnumerable<DealtSector> flown,
             float minionKillHeal, float rivalKillHeal) =>
             Digest(SettingLines(hangarOffer, lullMods, flown.Select(FlownLines), minionKillHeal, rivalKillHeal));
@@ -58,8 +59,8 @@ namespace Balance
         }
 
         internal static SortedSet<string> SettingLines(ItemSubset hangarOffer, LullModPool lullMods,
-            IEnumerable<RunSector> sectors, float minionKillHeal, float rivalKillHeal) =>
-            SettingLines(hangarOffer, lullMods, sectors.Select(RunSectorLines), minionKillHeal, rivalKillHeal);
+            IEnumerable<Sector> sectors, float minionKillHeal, float rivalKillHeal) =>
+            SettingLines(hangarOffer, lullMods, sectors.Select(LayoutLines), minionKillHeal, rivalKillHeal);
 
         private static SortedSet<string> SettingLines(ItemSubset hangarOffer, LullModPool lullMods,
             IEnumerable<SortedSet<string>> sectors, float minionKillHeal, float rivalKillHeal)
@@ -81,21 +82,17 @@ namespace Balance
             return lines;
         }
 
-        private static SortedSet<string> RunSectorLines(RunSector sector)
+        private static SortedSet<string> LayoutLines(Sector layout)
         {
             var lines = NewLines();
-            var visited = new HashSet<Object>();
-            Visit(sector.Layout, lines, visited);
-            Visit(sector, lines, visited);
+            Visit(layout, lines, new HashSet<Object>());
             return lines;
         }
 
         private static SortedSet<string> FlownLines(DealtSector dealt)
         {
-            var lines = NewLines();
-            var visited = new HashSet<Object>();
-            Visit(dealt.Layout, lines, visited);
-            Read($"{dealt.Name}/{nameof(DealtSector)}.{nameof(DealtSector.Pacing)}", dealt.Pacing.ToBlock(), lines, visited);
+            var lines = LayoutLines(dealt.Layout);
+            lines.Add($"{dealt.Name}/{nameof(DealtSector)}.{nameof(DealtSector.Position)}={Format(dealt.Position)}");
             return lines;
         }
 

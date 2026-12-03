@@ -7,8 +7,9 @@ using Substrate.Sessions;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
-using Substrate.Sectors.Elements.Phases;
+using Substrate.Sectors.Elements;
 using System.Collections.Generic;
+using System.Linq;
 using Tests.EditMode.Sectors;
 using Object = UnityEngine.Object;
 
@@ -29,7 +30,7 @@ namespace Tests.EditMode
         }
 
         // A throw at construction precedes the session scene, so edit mode can host it.
-        private void Construct(bool presentation, params RunSector[] sectors)
+        private void Construct(bool presentation, params Sector[] sectors)
         {
             var owner = new GameObject("Session owner");
             trash.Add(owner);
@@ -40,12 +41,14 @@ namespace Tests.EditMode
                 owner.AddComponent<UnitService>(), owner.AddComponent<ObjectiveService>());
         }
 
-        // A copy of the shipped first run sector flying its own copy of the first pacing, so a test never edits an asset.
-        private RunSector Scratch(System.Action<PacingBlock> edit = null)
+        // A copy of the shipped first run sector, its parts' settings included, so a test never edits an asset.
+        private Sector Scratch() => ScratchDeals.RunSector(trash, "ScratchSector");
+
+        private static void Edit<T>(Sector sector, string field, System.Action<SerializedProperty> edit) where T : Component
         {
-            var block = ScratchDeals.Shipped(0).Pacing.ToBlock();
-            edit?.Invoke(block);
-            return ScratchDeals.RunSector(trash, "ScratchSector", first: ScratchDeals.Pacing(trash, block));
+            using var serialized = new SerializedObject(sector.GetComponentsInChildren<T>(true).Single());
+            edit(serialized.FindProperty(field));
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         [Test]
@@ -67,7 +70,7 @@ namespace Tests.EditMode
         public void Session_RefusesARunSectorWithNoLocales()
         {
             var sector = Scratch();
-            sector.Set(new LocaleSky[0], sector.PacingAt(0), sector.PacingAt(1), sector.PacingAt(2));
+            sector.SetIdentity(sector.Faction, sector.StationDress, new LocaleSky[0]);
             Assert.That(() => Construct(true, sector),
                 Throws.InvalidOperationException.With.Message.Contains("ScratchSector").And.Message.Contains("lists no locales"));
         }
@@ -75,17 +78,15 @@ namespace Tests.EditMode
         [TestCase("elite", "EliteEncounter")]
         [TestCase("phases", "WaveDirector")]
         [TestCase("field", "asteroid field")]
-        public void Session_RefusesAPacingMissingAValueItsLayoutReads(string value, string reader)
+        public void Session_RefusesASectorWhosePartMissesAValueItReads(string value, string reader)
         {
-            var sector = Scratch(block =>
+            var sector = Scratch();
+            switch (value)
             {
-                switch (value)
-                {
-                    case "elite": block.elite = null; break;
-                    case "phases": block.phases = System.Array.Empty<SectorPhase>(); break;
-                    case "field": block.field = null; break;
-                }
-            });
+                case "elite": Edit<WaveDirector>(sector, "eliteProfile", p => p.objectReferenceValue = null); break;
+                case "phases": Edit<WaveDirector>(sector, "phases", p => p.arraySize = 0); break;
+                case "field": Edit<AsteroidFieldSpawner>(sector, "preset", p => p.objectReferenceValue = null); break;
+            }
             Assert.That(() => Construct(false, sector),
                 Throws.InvalidOperationException.With.Message.Contains("'ScratchSector' at position 1").And.Message.Contains(reader));
         }
@@ -93,24 +94,25 @@ namespace Tests.EditMode
         [Test]
         public void Session_RefusesAPhaseWhoseMinionRangeRunsBackwards()
         {
-            var sector = Scratch(block =>
+            var sector = Scratch();
+            Edit<WaveDirector>(sector, "phases", phases =>
             {
-                var phases = (SectorPhase[])block.phases.Clone();
-                phases[0].sendsWaves = true;
-                phases[0].fewestMinions = 3;
-                phases[0].mostMinions = 1;
-                block.phases = phases;
+                var first = phases.GetArrayElementAtIndex(0);
+                first.FindPropertyRelative("sendsWaves").boolValue = true;
+                first.FindPropertyRelative("fewestMinions").intValue = 3;
+                first.FindPropertyRelative("mostMinions").intValue = 1;
             });
             Assert.That(() => Construct(false, sector),
                 Throws.InvalidOperationException.With.Message.Contains("'ScratchSector' at position 1").And.Message.Contains("phase 0"));
         }
 
         [Test]
-        public void Session_RefusesAFieldPresetInThePacing_WhoseLayoutsFieldNamesItsOwn()
+        public void Session_RefusesASpawnerPreset_WhoseFieldNamesItsOwn()
         {
             var sector = Scratch();
-            var field = sector.Layout.GetComponentInChildren<Asteroids.Fields.AsteroidField>(true);
-            field.settings = sector.PacingAt(0).block.field;
+            var field = sector.GetComponentInChildren<Asteroids.Fields.AsteroidField>(true);
+            Edit<AsteroidFieldSpawner>(sector, "preset",
+                preset => field.settings = (Asteroids.Fields.AsteroidFieldSettings)preset.objectReferenceValue);
             Assert.That(() => Construct(false, sector),
                 Throws.InvalidOperationException.With.Message.Contains("'ScratchSector' at position 1").And.Message.Contains("names its own preset"));
         }

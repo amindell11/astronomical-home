@@ -195,11 +195,10 @@ namespace Tests.EditMode.Sectors.Scenery
             return spawner;
         }
 
-        // A copy of the shipped first run sector on a bare layout, naming no field preset.
+        // A copy of the shipped first run sector on a bare layout, so no part reads the deal.
         private SectorBuildContext Context(bool presented)
         {
-            var sector = ScratchDeals.RunSector(made, "SceneryRunSector", true,
-                first: ScratchDeals.Pacing(made, new PacingBlock()));
+            var sector = ScratchDeals.RunSector(made, "SceneryRunSector", true);
             var run = Make(SectorRun.Create(sector));
             return new SectorBuildContext(null, null, presented, null, default, dealt: run.InOrder()[0]);
         }

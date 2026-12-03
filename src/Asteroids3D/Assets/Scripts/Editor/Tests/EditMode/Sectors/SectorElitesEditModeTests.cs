@@ -13,7 +13,7 @@ using Substrate.Sessions;
 
 namespace Tests.EditMode.Sectors
 {
-    /// <summary>The shipped run and hangar offer, read as assets: each trial run sector, dealt in written order, ends at an elite flown from its own faction and owned by its layout's wave director, only the third position's elite escalating, the HUD fixtures at none, and the hangar offers Vanguard as its starter and Crimson locked, since no trial faction's elite flies it.</summary>
+    /// <summary>The shipped run and hangar offer, read as assets: each trial run sector, dealt in written order, ends at an elite flown from its own faction and owned by its layout's wave director, which names its profile, only the third sector's elite escalating, the HUD fixtures at none, and the hangar offers Vanguard as its starter and Crimson locked, since no trial faction's elite flies it.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class SectorElitesEditModeTests
@@ -22,20 +22,21 @@ namespace Tests.EditMode.Sectors
         private const string RunPath = "Assets/Settings/Game/SurvivalTrialRun.asset";
 
         [TestCase(0, "shoal", false)]
-        [TestCase(1, "veil", false)]
-        [TestCase(2, "bastion", true)]
+        [TestCase(1, "bastion", false)]
+        [TestCase(2, "veil", true)]
         public void TrialPosition_EndsAtAnEliteOfItsOwnFaction(int index, string factionId, bool escalates)
         {
             var dealt = Load<SectorRun>(RunPath).InOrder()[index];
             var prefab = dealt.Layout;
-            var encounter = (EliteEncounter)Field(prefab.Spawners.OfType<WaveDirector>().Single(), "elite");
+            var director = prefab.Spawners.OfType<WaveDirector>().Single();
+            var encounter = (EliteEncounter)Field(director, "elite");
             Assert.IsNotNull(encounter, $"position {index}'s wave director owns an elite");
 
             var faction = (SectorFaction)Field(encounter, "faction");
             Assert.AreSame(prefab.Module<SectorFaction>(), faction, "the elite flies the sector's own faction");
             Assert.AreEqual(factionId, dealt.Faction.id);
 
-            var profile = dealt.Pacing.Elite;
+            var profile = (EliteProfile)Field(director, "eliteProfile");
             Assert.IsNotNull(profile);
             Assert.DoesNotThrow(profile.Validate);
             Assert.AreEqual(escalates, profile.Escalation.Length > 0);
@@ -46,8 +47,10 @@ namespace Tests.EditMode.Sectors
         public void HudFixtureSector_HasNoElite(string sector)
         {
             var prefab = Load<Sector>($"Assets/Prefabs/Sectors/Preview/{sector}.prefab");
-            Assert.IsNull(Field(prefab.Spawners.OfType<WaveDirector>().Single(), "elite"));
-            Assert.IsNull(PreviewHostBootstrap.FixtureSector(sector).Pacing.Elite, "and its pacing names none");
+            var director = PreviewHostBootstrap.FixtureSector(sector).Layout.Spawners.OfType<WaveDirector>().Single();
+            Assert.AreSame(prefab, PreviewHostBootstrap.FixtureSector(sector).Layout, "test premise: the fixture flies the prefab");
+            Assert.IsNull(Field(director, "elite"));
+            Assert.IsNull(Field(director, "eliteProfile"), "and its wave director names no elite profile");
         }
 
         [Test]
@@ -59,7 +62,7 @@ namespace Tests.EditMode.Sectors
             CollectionAssert.Contains(offer.ships, offer.starter, "the starter is an offered ship");
             CollectionAssert.Contains(offer.ships, crimson, "Crimson is offered, shown locked");
             foreach (var sector in Load<SectorRun>(RunPath).Sectors)
-                Assert.AreNotSame(crimson, sector.Layout.Faction.Unlocks, $"{sector.name}'s elite would unlock Crimson");
+                Assert.AreNotSame(crimson, sector.Faction.Unlocks, $"{sector.name}'s elite would unlock Crimson");
         }
 
         private static T Load<T>(string path) where T : Object

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using AI;
 using Capture;
 using Capture.Recording;
@@ -14,7 +13,6 @@ using Substrate.Sectors.Factions;
 using Substrate.Services.Locales;
 using Substrate.Sessions;
 using UnityEngine;
-using UnityEngine.TestTools;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -52,108 +50,80 @@ public static class TestAssets
 
     public static SectorRun TrialRun() => Load<SectorRun>(TrialRunPath);
 
-    /// <summary>The shipped run's run sector at <paramref name="position"/>, dealt there in written order with its first locale.</summary>
+    /// <summary>The shipped run's sector at <paramref name="position"/>, dealt there in written order with its first locale.</summary>
     public static DealtSector Dealt(int position) => TrialRun().InOrder()[position];
 
-    public static RunSector RunSector(string factionId) =>
-        TrialRun().Sectors.Single(sector => sector.Layout.Faction.id == factionId);
+    /// <summary>The shipped run's sector prefab flying <paramref name="factionId"/>.</summary>
+    public static Sector RunSector(string factionId) =>
+        TrialRun().Sectors.Single(sector => sector.Faction.id == factionId);
 
-    /// <summary>The shipped run sector flying <paramref name="factionId"/>, dealt to <paramref name="position"/> with its first locale.</summary>
+    /// <summary>The shipped sector flying <paramref name="factionId"/>, staged at <paramref name="position"/> with its first locale.</summary>
     public static DealtSector Dealt(string factionId, int position)
     {
-        var sectors = TrialRun().Sectors.ToList();
         var sector = RunSector(factionId);
-        sectors.Remove(sector);
-        sectors.Insert(position, sector);
-        var run = SectorRun.Create(sectors.ToArray());
-        try
-        {
-            return run.InOrder()[position];
-        }
-        finally
-        {
-            UnityEngine.Object.DestroyImmediate(run);
-        }
+        return SectorRun.Stage(sector, position, sector.Locales[0]);
     }
 
-    /// <summary>Each of <paramref name="layouts"/> staged at its index with empty pacing under <paramref name="locale"/>.</summary>
+    /// <summary>Each of <paramref name="layouts"/> staged at its index under <paramref name="locale"/>.</summary>
     public static DealtSector[] PlainDeal(LocaleSky locale, params Sector[] layouts) =>
-        layouts.Select((layout, position) => SectorRun.Stage(layout, position, locale, new PacingBlock())).ToArray();
+        layouts.Select((layout, position) => SectorRun.Stage(layout, position, locale)).ToArray();
 
-    /// <summary>Each of <paramref name="layouts"/> staged at its index with empty pacing under Bastion's first locale.</summary>
+    /// <summary>Each of <paramref name="layouts"/> staged at its index under Bastion's first locale.</summary>
     public static DealtSector[] PlainDeal(params Sector[] layouts) => PlainDeal(RunSector("bastion").Locales[0], layouts);
 
     /// <summary>A staged deal for <see cref="GameHost.stagedDeal"/> that flies <paramref name="deal"/> in every run.</summary>
     public static Func<System.Random, IReadOnlyList<DealtSector>> StagedEveryRun(params DealtSector[] deal) => _ => deal;
 
     /// <summary>
-    /// <paramref name="dealt"/>'s position and locale staged on the scratch <paramref name="layout"/> with
-    /// <paramref name="pacing"/>, the layout first given the dealt prefab's faction and station dress.
+    /// <paramref name="dealt"/>'s position and locale staged on the scratch <paramref name="layout"/>, the layout
+    /// first given the dealt prefab's faction and station dress. The layout's parts carry their own settings.
     /// </summary>
-    public static DealtSector Restaged(this DealtSector dealt, Sector layout, PacingBlock pacing)
+    public static DealtSector Restaged(this DealtSector dealt, Sector layout)
     {
         layout.SetIdentity(dealt.Faction, dealt.Layout.StationDress);
-        return SectorRun.Stage(layout, dealt.Position, dealt.Locale, pacing);
+        return SectorRun.Stage(layout, dealt.Position, dealt.Locale);
     }
 
-    /// <summary><paramref name="dealt"/> staged again under <paramref name="locale"/>, keeping its layout, position and pacing.</summary>
+    /// <summary><paramref name="dealt"/> staged again under <paramref name="locale"/>, keeping its layout and position.</summary>
     public static DealtSector Under(this DealtSector dealt, LocaleSky locale) =>
-        SectorRun.Stage(dealt.Layout, dealt.Position, locale, dealt.Pacing.ToBlock());
+        SectorRun.Stage(dealt.Layout, dealt.Position, locale);
 
     /// <summary>
-    /// A run sector on <paramref name="layout"/>'s own GameObject, with <paramref name="lookOf"/>'s station dress and
-    /// locales, flying <paramref name="faction"/> (null: lookOf's) and <paramref name="pacing"/> at every position
-    /// (null: lookOf's pacing assets), and showing <paramref name="locale"/> alone when one is given.
+    /// <paramref name="layout"/> made a run sector: <paramref name="lookOf"/>'s station dress and locales, flying
+    /// <paramref name="faction"/> (null: lookOf's), and showing <paramref name="locale"/> alone when one is given.
     /// </summary>
-    public static RunSector ScratchRunSector(Action<UnityEngine.Object> track, Sector layout, Faction faction = null,
-        PacingBlock pacing = null, LocaleSky locale = null, string lookOf = "bastion")
+    public static Sector ScratchRunSector(Sector layout, Faction faction = null, LocaleSky locale = null,
+        string lookOf = "bastion")
     {
         var source = RunSector(lookOf);
-        layout.SetIdentity(faction ? faction : source.Layout.Faction, source.Layout.StationDress);
-        if (!layout.TryGetComponent<RunSector>(out var sector))
-        {
-            // The editor checks a component as it is added, before Set authors it; deals recheck.
-            LogAssert.Expect(LogType.Exception,
-                new Regex($"Run sector '{Regex.Escape(layout.name)}' lists no locales\\."));
-            sector = layout.gameObject.AddComponent<RunSector>();
-        }
-        SectorPacing first = source.PacingAt(0), second = source.PacingAt(1), third = source.PacingAt(2);
-        if (pacing != null)
-        {
-            var asset = ScriptableObject.CreateInstance<SectorPacing>();
-            asset.block = pacing;
-            track(asset);
-            first = second = third = asset;
-        }
-        sector.Set(locale ? new[] { locale } : source.Locales.ToArray(), first, second, third);
-        return sector;
+        layout.SetIdentity(faction ? faction : source.Faction, source.StationDress,
+            locale ? new[] { locale } : source.Locales.ToArray());
+        return layout;
     }
 
     /// <summary>
-    /// A copy of the shipped run sector flying <paramref name="lookOf"/>, on its own copied layout, showing
-    /// <paramref name="locale"/> alone. The copy sits under an inactive holder, so none of its parts wake.
+    /// A copy of the shipped sector flying <paramref name="lookOf"/>, showing <paramref name="locale"/> alone.
+    /// The copy sits under an inactive holder, so none of its parts wake.
     /// </summary>
-    public static RunSector ScratchRunSector(Action<UnityEngine.Object> track, LocaleSky locale, string lookOf)
+    public static Sector ScratchRunSector(Action<UnityEngine.Object> track, LocaleSky locale, string lookOf)
     {
         var holder = new GameObject("Scratch run sector");
         holder.SetActive(false);
         track(holder);
-        var source = RunSector(lookOf);
-        var copy = UnityEngine.Object.Instantiate(source, holder.transform);
-        copy.Set(new[] { locale }, source.PacingAt(0), source.PacingAt(1), source.PacingAt(2));
+        var copy = UnityEngine.Object.Instantiate(RunSector(lookOf), holder.transform);
+        copy.SetIdentity(copy.Faction, copy.StationDress, new[] { locale });
         return copy;
     }
 
     /// <summary>
-    /// A test's own faction and pacing dealt to <paramref name="position"/> on <paramref name="layout"/>, in
-    /// <paramref name="lookOf"/>'s station dress, beside the other two shipped run sectors.
+    /// <paramref name="layout"/> flying <paramref name="faction"/> in <paramref name="lookOf"/>'s station dress, dealt
+    /// to <paramref name="position"/> beside the other two shipped sectors; its parts carry their own settings.
     /// </summary>
-    public static DealtSector ScratchDealt(Action<UnityEngine.Object> track, Faction faction, Sector layout,
-        PacingBlock pacing, int position = 0, string lookOf = "bastion")
+    public static DealtSector ScratchDealt(Faction faction, Sector layout, int position = 0, string lookOf = "bastion")
     {
         var source = RunSector(lookOf);
         var sectors = TrialRun().Sectors.Where(sector => sector != source).ToList();
-        sectors.Insert(position, ScratchRunSector(track, layout, faction, pacing, lookOf: lookOf));
+        sectors.Insert(position, ScratchRunSector(layout, faction, lookOf: lookOf));
         var run = SectorRun.Create(sectors.ToArray());
         try
         {

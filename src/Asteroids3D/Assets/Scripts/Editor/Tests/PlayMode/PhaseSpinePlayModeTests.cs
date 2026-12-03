@@ -20,7 +20,6 @@ using Tests.PlayMode.Common;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
-using Substrate.Sessions;
 
 namespace Tests.PlayMode
 {
@@ -90,7 +89,7 @@ namespace Tests.PlayMode
         private static FixedJumpGate ShoalJumpGate()
         {
             using var spine = new SerializedObject(
-                TestAssets.RunSector("shoal").Layout.GetComponentInChildren<PhaseSpineModule>(true));
+                TestAssets.RunSector("shoal").GetComponentInChildren<PhaseSpineModule>(true));
             return (FixedJumpGate)spine.FindProperty("jumpGate").objectReferenceValue;
         }
 
@@ -113,13 +112,10 @@ namespace Tests.PlayMode
             var directorGO = new GameObject("WaveDirector");
             directorGO.transform.SetParent(sectorGO.transform, false);
             var director = directorGO.AddComponent<WaveDirector>();
-            var pacing = new PacingBlock
-            {
-                phases = new[] { new SectorPhase { seconds = 1f } }
-            };
             var faction = TrackAsset(ScriptableObject.CreateInstance<Faction>());
             Arm(faction);
-            director.Configure(pacing.phases, lullSeconds: 0f, faction: sectorGO.AddComponent<SectorFaction>());
+            director.Configure(new[] { new SectorPhase { seconds = 1f } }, lullSeconds: 0f,
+                faction: sectorGO.AddComponent<SectorFaction>());
 
             var zone = NewZone(sectorGO.transform, "Zone");
 
@@ -128,7 +124,7 @@ namespace Tests.PlayMode
 
             sector.SetManifest(null, new SectorSpawner[] { director }, new SectorModule[] { spine });
             sector.Initialize(_unitService, _objectives, true, default, player,
-                TestAssets.ScratchDealt(item => TrackAsset(item), faction, sector, pacing));
+                TestAssets.ScratchDealt(faction, sector));
             SectorResult? got = null;
             ((ISector)sector).OnSectorComplete += r => got = r;
 
@@ -175,17 +171,14 @@ namespace Tests.PlayMode
             directorGO.transform.SetParent(sectorGO.transform, false);
             var director = directorGO.AddComponent<WaveDirector>();
             // One-second phases sit inside the default lead, so the beacon opens with the sector.
-            var pacing = new PacingBlock
+            var phases = new[]
             {
-                phases = new[]
-                {
-                    new SectorPhase { seconds = 1f },
-                    new SectorPhase { seconds = 1f },
-                }
+                new SectorPhase { seconds = 1f },
+                new SectorPhase { seconds = 1f },
             };
             var faction = TrackAsset(ScriptableObject.CreateInstance<Faction>());
             Arm(faction);
-            director.Configure(pacing.phases, lullSeconds: 5f, faction: sectorGO.AddComponent<SectorFaction>());
+            director.Configure(phases, lullSeconds: 5f, faction: sectorGO.AddComponent<SectorFaction>());
 
             var beacon = NewZone(sectorGO.transform, "Beacon");
             var spine = sectorGO.AddComponent<PhaseSpineModule>();
@@ -193,7 +186,7 @@ namespace Tests.PlayMode
 
             sector.SetManifest(null, new SectorSpawner[] { director }, new SectorModule[] { spine });
             sector.Initialize(_unitService, _objectives, true, default, player,
-                TestAssets.ScratchDealt(item => TrackAsset(item), faction, sector, pacing));
+                TestAssets.ScratchDealt(faction, sector));
 
             yield return sector.Setup();
             yield return WaitSeconds(() => _objectives.SpineTarget == beacon.transform, 5f);
@@ -249,12 +242,8 @@ namespace Tests.PlayMode
             var director = directorGO.AddComponent<WaveDirector>();
             var elite = directorGO.AddComponent<EliteEncounter>();
             elite.Configure(sectorFaction, pilot);
-            var pacing = new PacingBlock
-            {
-                elite = profile,
-                phases = new[] { new SectorPhase { seconds = 1f } }
-            };
-            director.Configure(pacing.phases, lullSeconds: 1f, faction: sectorFaction, elite: elite);
+            director.Configure(new[] { new SectorPhase { seconds = 1f } }, lullSeconds: 1f, faction: sectorFaction,
+                elite: elite, eliteProfile: profile);
 
             var beacon = NewZone(sectorGO.transform, "Beacon");
             var spine = sectorGO.AddComponent<PhaseSpineModule>();
@@ -264,7 +253,7 @@ namespace Tests.PlayMode
 
             sector.SetManifest(null, new SectorSpawner[] { director }, new SectorModule[] { sectorFaction, spine });
             sector.Initialize(_unitService, _objectives, true, default, player,
-                TestAssets.ScratchDealt(item => TrackAsset(item), faction, sector, pacing));
+                TestAssets.ScratchDealt(faction, sector));
 
             SectorResult? result = null;
             ((ISector)sector).OnSectorComplete += value => result = value;

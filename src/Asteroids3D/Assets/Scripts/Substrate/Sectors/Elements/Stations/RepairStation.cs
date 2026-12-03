@@ -35,14 +35,13 @@ namespace Substrate.Sectors.Elements.Stations
         [Stat, SerializeField, Min(0)] private int repairStations;
 
         private readonly Dictionary<Station, Cradle> cradles = new();
-        private int stationCount;
 
         /// <summary>The crew has something to tell the hero about one cradle.</summary>
         public event Action<RepairCall> CrewCalled;
 
         public override StationKind Kind => StationKind.Repair;
 
-        protected override int StationsPerSector => stationCount;
+        protected override int StationsPerSector => repairStations;
 
         protected override float Supply => feel.supply;
 
@@ -62,7 +61,6 @@ namespace Substrate.Sectors.Elements.Stations
         {
             if (!feel)
                 throw new InvalidOperationException($"RepairStation on '{name}' needs its feel profile.");
-            stationCount = ctx.Dealt.Pacing.RepairStations;
             cradles.Clear();
             return base.Setup(ctx);
         }
@@ -75,10 +73,9 @@ namespace Substrate.Sectors.Elements.Stations
 
         public void CheckDealt(DealtSector dealt)
         {
-            if (dealt.Pacing.RepairStations < 0)
-                throw new InvalidOperationException(
-                    $"RepairStation on '{name}' places the sector's repair stations, and its pacing asks for {dealt.Pacing.RepairStations}.");
-            CheckPlacement(dealt, dealt.Pacing.RepairStations);
+            if (repairStations < 0)
+                throw new InvalidOperationException($"RepairStation on '{name}' asks for {repairStations} repair stations.");
+            CheckPlacement(dealt, repairStations);
         }
 
         protected override void Watch(Station station, float deltaTime)
@@ -214,9 +211,10 @@ namespace Substrate.Sectors.Elements.Stations
 
 #if UNITY_EDITOR
         internal void Configure(RepairStationFeelProfile feel, float distance, SectorHunt hunt = null,
-            float spacing = 0f, WaveDirector director = null)
+            float spacing = 0f, WaveDirector director = null, int repairStations = 0)
         {
             this.feel = feel;
+            this.repairStations = repairStations;
             this.director = director;
             ConfigurePlacement(distance, hunt, spacing);
         }

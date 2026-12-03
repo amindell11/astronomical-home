@@ -16,7 +16,7 @@ using Tests.EditMode.Sectors;
 
 namespace Tests.EditMode
 {
-    /// <summary>Wave director pacing over a sector phase table with injected time: a phase opens with a wave, and another comes on its wave-every beat. Minions that fit under the minion cap arrive whole, ones that only partly fit are trimmed to the room left, a rival comes only under the rival cap, a reinforcing minion takes the free place nearest its leader, and a beat with no room is dropped so the next waits for the beat. A lull, the opening one too, sends nothing, a finished table with an elite sends nothing, and the done table keeps the last phase's waves. A closing lull before the elite sends nothing. A lull window covers a following lull, its grace, and an earned lull, and stays shut for the opening lull and the first phase's first seconds. An earned lull, once the phase's last wave is out and nothing is alive, moves no phase boundary. The threat read lists a chassis every rank shares once and the rival's and minion's kits, off a prefab asset too. A bad dealt sector fails CheckDealt.</summary>
+    /// <summary>Wave director pacing over a sector phase table with injected time: a phase opens with a wave, and another comes on its wave-every beat. Minions that fit under the minion cap arrive whole, ones that only partly fit are trimmed to the room left, a rival comes only under the rival cap, a reinforcing minion takes the free place nearest its leader, and a beat with no room is dropped so the next waits for the beat. A lull, the opening one too, sends nothing, a finished table with an elite sends nothing, and the done table keeps the last phase's waves. A closing lull before the elite sends nothing. A lull window covers a following lull, its grace, and an earned lull, and stays shut for the opening lull and the first phase's first seconds. An earned lull, once the phase's last wave is out and nothing is alive, moves no phase boundary. The threat read lists a chassis every rank shares once and the rival's and minion's kits, off a prefab asset too. A bad phase table, cap or faction fails CheckDealt.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class WaveDirectorEditModeTests
@@ -441,7 +441,8 @@ namespace Tests.EditMode
         [Test]
         public void CheckDealt_RefusesAMinionRangeThatRunsBackwards()
         {
-            var dealt = Dealt(Pacing(new SectorPhase { sendsWaves = true, fewestMinions = 3, mostMinions = 1 }));
+            _director.Configure(new[] { new SectorPhase { sendsWaves = true, fewestMinions = 3, mostMinions = 1 } }, Lull);
+            var dealt = Dealt();
             var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckDealt(dealt));
             StringAssert.Contains("WaveDirector", ex.Message);
             StringAssert.Contains("phase 0", ex.Message);
@@ -450,9 +451,8 @@ namespace Tests.EditMode
         [Test]
         public void CheckDealt_RefusesARivalCapOfZero()
         {
-            var pacing = Pacing(new SectorPhase());
-            pacing.rivalCap = 0;
-            var dealt = Dealt(pacing);
+            _director.Configure(new[] { new SectorPhase() }, Lull, rivalCap: 0);
+            var dealt = Dealt();
             var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckDealt(dealt));
             StringAssert.Contains("rival cap", ex.Message);
             StringAssert.Contains("0", ex.Message);
@@ -461,9 +461,8 @@ namespace Tests.EditMode
         [Test]
         public void CheckDealt_RefusesANegativeMinionCap()
         {
-            var pacing = Pacing(new SectorPhase());
-            pacing.minionCap = -1;
-            var dealt = Dealt(pacing);
+            _director.Configure(new[] { new SectorPhase() }, Lull, minionCap: -1);
+            var dealt = Dealt();
             var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckDealt(dealt));
             StringAssert.Contains("minion cap", ex.Message);
             StringAssert.Contains("-1", ex.Message);
@@ -472,7 +471,8 @@ namespace Tests.EditMode
         [Test]
         public void CheckDealt_RefusesAnUnwiredSectorFaction()
         {
-            var dealt = Dealt(Pacing(new SectorPhase()));
+            _director.Configure(new[] { new SectorPhase() }, Lull);
+            var dealt = Dealt();
             var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckDealt(dealt));
             StringAssert.Contains(_director.name, ex.Message);
         }
@@ -482,8 +482,8 @@ namespace Tests.EditMode
         {
             var faction = CompleteFaction("Shoal");
             var sectorFaction = _go.AddComponent<SectorFaction>();
-            _director.Configure(_phases, Lull, faction: sectorFaction);
-            var dealt = ScratchDeals.Dealt(_trash, faction, Pacing(new SectorPhase { sendsWaves = false }));
+            _director.Configure(new[] { new SectorPhase { sendsWaves = false } }, Lull, faction: sectorFaction);
+            var dealt = ScratchDeals.Dealt(_trash, faction);
 
             Assert.DoesNotThrow(() => _director.CheckDealt(dealt));
 
@@ -501,9 +501,9 @@ namespace Tests.EditMode
             faction.signature = new FactionShip { ship = ship, kit = kit, pilot = pilot };
             faction.minion = new FactionMinion { ship = ship, kit = kit };
             var sectorFaction = _go.AddComponent<SectorFaction>();
-            _director.Configure(_phases, Lull, faction: sectorFaction);
-            var dealt = ScratchDeals.Dealt(_trash, faction,
-                Pacing(new SectorPhase { sendsWaves = true, fewestMinions = 0, mostMinions = 1 }));
+            _director.Configure(new[] { new SectorPhase { sendsWaves = true, fewestMinions = 0, mostMinions = 1 } }, Lull,
+                faction: sectorFaction);
+            var dealt = ScratchDeals.Dealt(_trash, faction);
 
             var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckDealt(dealt));
 
@@ -530,7 +530,7 @@ namespace Tests.EditMode
             };
             faction.elite = new FactionElite { ship = valis };
             var sectorFaction = _go.AddComponent<SectorFaction>();
-            var dealt = ScratchDeals.Dealt(_trash, faction, Pacing(new SectorPhase { sendsWaves = true }));
+            var dealt = ScratchDeals.Dealt(_trash, faction);
             _director.Configure(_phases, Lull, faction: sectorFaction);
 
             var threat = _director.Threat(dealt);
@@ -582,9 +582,8 @@ namespace Tests.EditMode
             return faction;
         }
 
-        private static PacingBlock Pacing(SectorPhase phase) => new() { phases = new[] { phase } };
-
-        private DealtSector Dealt(PacingBlock pacing) => ScratchDeals.Dealt(_trash, pacing);
+        // Any dealt sector: the checks under test read the director's own table and caps.
+        private DealtSector Dealt() => ScratchDeals.Shipped(0).Restaged(ScratchDeals.BareLayout(_trash));
 
         private static float Degrees(Vector2 center, Vector2 slot)
         {
