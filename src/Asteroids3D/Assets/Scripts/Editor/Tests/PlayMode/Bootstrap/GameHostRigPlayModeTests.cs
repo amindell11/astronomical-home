@@ -48,13 +48,10 @@ namespace Tests.PlayMode.Bootstrap
             var host = hostGo.AddComponent<GameHost>();
             host.sessionProfile = new SessionProfile
             {
-                run = SectorRun.Create(new SectorEntry
-                {
-                    prefab = AssetDatabase.LoadAssetAtPath<Sector>(SectorPrefabPath),
-                    locale = AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath)
-                }),
+                run = TestAssets.TrialRun(),
                 presentation = false
             };
+            host.stagedDeal = TestAssets.PlainDeal(AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath), AssetDatabase.LoadAssetAtPath<Sector>(SectorPrefabPath));
             host.playerRig = rigPrefab;
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             hostGo.SetActive(true);

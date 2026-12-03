@@ -120,12 +120,10 @@ namespace Tests.PlayMode.Preview
             host.sessionProfile = new SessionProfile
             {
                 presentation = false,
-                run = SectorRun.Create(new SectorEntry
-                {
-                    prefab = sector,
-                    locale = AssetDatabase.LoadAssetAtPath<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab")
-                })
+                run = TestAssets.TrialRun()
             };
+            host.stagedDeal = TestAssets.PlainDeal(
+                AssetDatabase.LoadAssetAtPath<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab"), sector);
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>("Assets/Prefabs/Cameras/Main Camera.prefab");
             if (withPlayer)
                 host.playerRig = AssetDatabase.LoadAssetAtPath<PlayerRig>("Assets/Prefabs/MiscObjects/PlayerRig.prefab");

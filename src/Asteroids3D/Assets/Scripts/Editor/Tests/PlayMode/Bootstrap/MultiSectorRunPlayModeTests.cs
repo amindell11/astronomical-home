@@ -420,13 +420,13 @@ namespace Tests.PlayMode.Bootstrap
 
         [UnityTest]
         [Category("RequiresGraphics")]
-        public IEnumerator RandomRows_ShowDistinctPoolLocales_TheJumpBlendsToTheNext_AndTheRecordNotesBoth()
+        public IEnumerator DealtSectors_ShowTheirOwnSkies_TheJumpBlendsToTheNext_AndTheRecordNotesBoth()
         {
             var pool = new[] { LocalePath, "Assets/Prefabs/Locales/CopperTurquoise.prefab" }
                 .Select(path => AssetDatabase.LoadAssetAtPath<LocaleSky>(path)).ToArray();
-            yield return BootToTheFirstSector(_ => { }, presentation: true, jumpTravel: true, localePool: pool);
+            yield return BootToTheFirstSector(_ => { }, presentation: true, jumpTravel: true, skies: pool);
             var first = LocaleInstances.Shown();
-            Assert.That(pool.Select(locale => locale.name), Has.Member(first), "the first sector draws from the pool");
+            Assert.That(pool.Select(locale => locale.name), Has.Member(first), "the first sector shows its own sky");
             var second = pool.Single(locale => locale.name != first).name;
 
             host.ActiveSector.GetComponent<ExtractOnCueModule>().Extract();
@@ -508,7 +508,7 @@ namespace Tests.PlayMode.Bootstrap
             PlayerRig rig = null;
             yield return BootToTheFirstSector(built => rig = built, presentation: true, productionJump: true,
                 idleLocale: idle);
-            Assert.AreNotSame(idle, host.sessionProfile.run.Sectors[0].locale,
+            Assert.AreNotSame(idle, host.stagedDeal[0].Sky,
                 "test premise: the sector's locale differs from the idle locale");
             for (var frame = 0; frame < 30; frame++) yield return null;
             Assert.IsTrue(GameObject.Find("Ship lock overlay"), "the ship lock layer outlives the idle locale");
@@ -623,7 +623,7 @@ namespace Tests.PlayMode.Bootstrap
 
         private IEnumerator BootToTheFirstSector(Action<PlayerRig> onBuilt, bool presentation = false,
             bool productionJump = false, bool jumpTravel = false, ItemSubset hangarOffer = null,
-            LocaleSky idleLocale = null, LocaleSky[] localePool = null, bool playtest = false)
+            LocaleSky idleLocale = null, LocaleSky[] skies = null, bool playtest = false)
         {
             var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath);
             hostGo = new GameObject("TestHost");
@@ -640,19 +640,21 @@ namespace Tests.PlayMode.Bootstrap
                 ComponentUtility.CopyComponent(prefabAudio);
                 ComponentUtility.PasteComponentAsNew(hostGo);
             }
+            // Given skies, each template is its own run sector showing one of them, and the host deals the run.
             host.sessionProfile = new SessionProfile
             {
-                run = SectorRun.Create(localePool ?? Array.Empty<LocaleSky>(), productionJump
-                    ? new[] { 0, 1 }.Select(row => TestAssets.TrialRow(row).WithLocale(locale)).ToArray()
-                    : Array.ConvertAll(templates, t => new SectorEntry
-                    {
-                        prefab = t.GetComponent<Sector>(),
-                        locale = localePool == null ? locale : null,
-                        random = localePool != null
-                    })),
+                run = skies == null
+                    ? TestAssets.TrialRun()
+                    : SectorRun.Create(templates.Select((t, i) => TestAssets.ScratchRunSector(
+                        item => ((GameObject)item).transform.SetParent(hostGo.transform, false), t.GetComponent<Sector>(),
+                        pacing: new PacingBlock(), sky: skies[i])).ToArray()),
                 idleLocale = idleLocale,
                 presentation = presentation
             };
+            if (skies == null)
+                host.stagedDeal = productionJump
+                    ? new[] { 0, 1 }.Select(position => TestAssets.Dealt(position).With(sky: locale)).ToArray()
+                    : TestAssets.PlainDeal(locale, Array.ConvertAll(templates, t => t.GetComponent<Sector>()));
             host.playerRig = AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath);
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             host.recapFeel = AssetDatabase.LoadAssetAtPath<RecapFeelProfile>(RecapFeelPath);
@@ -683,7 +685,8 @@ namespace Tests.PlayMode.Bootstrap
             yield return WaitFor(() =>
             {
                 rig = hostGo.GetComponentInChildren<PlayerRig>();
-                return rig && rig.Tally.SecondsSurvived > 0f && InSector(productionJump ? "TrialSector" : "SectorA");
+                return rig && rig.Tally.SecondsSurvived > 0f &&
+                       (productionJump ? InSector("ShoalSector") : InSector("SectorA") || skies != null && InSector("SectorB"));
             }, "the host started a run in the first sector");
             onBuilt(rig);
         }

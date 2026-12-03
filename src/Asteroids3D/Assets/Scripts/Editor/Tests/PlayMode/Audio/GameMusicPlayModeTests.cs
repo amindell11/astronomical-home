@@ -311,10 +311,10 @@ namespace Tests.PlayMode.Audio
             host = hostGo.AddComponent<GameHost>();
             host.sessionProfile = new SessionProfile
             {
-                run = SectorRun.Create(Array.ConvertAll(templates,
-                    t => new SectorEntry { prefab = t.GetComponent<Sector>(), locale = locale })),
+                run = TestAssets.TrialRun(),
                 presentation = presentation
             };
+            host.stagedDeal = TestAssets.PlainDeal(locale, Array.ConvertAll(templates, t => t.GetComponent<Sector>()));
             host.playerRig = AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath);
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             host.musicPrefab = AssetDatabase.LoadAssetAtPath<GameMusic>(MusicPrefabPath);

@@ -10,6 +10,7 @@ using Substrate.Sectors.Elements.Hunt;
 using Substrate.Services;
 using Substrate.Services.Objectives;
 using Substrate.Services.Units;
+using Substrate.Sectors;
 using Substrate.Sessions;
 using Tests.PlayMode.Common;
 using Tests.PlayMode.Common.SimulatedInput;
@@ -167,8 +168,10 @@ namespace Tests.PlayMode.Prompts
             feel.alarmGraceSeconds = 1f;
             hunt = new GameObject("Hunt").AddComponent<SectorHunt>();
             hunt.Configure(feel, null, 0f);
+            // A bare layout beside the hunt, so dealing to it checks nothing.
+            var layout = hunt.gameObject.AddComponent<Sector>();
             yield return hunt.Build(new SectorBuildContext(null, null, true, null, default, hero: rig.Player,
-                sectorIndex: 0, row: new SectorEntry { searchSeconds = SearchSeconds }));
+                dealt: TestAssets.Dealt(0).With(layout, new PacingBlock { searchSeconds = SearchSeconds })));
             hunt.Hold();
         }
 

@@ -157,11 +157,8 @@ namespace Tests.PlayMode.Bootstrap
             hostGo = new GameObject("TestHost");
             hostGo.SetActive(false);
             var host = hostGo.AddComponent<GameHost>();
-            host.sessionProfile = new SessionProfile
-            {
-                run = SectorRun.Create(TrialRowWithOneArmory()),
-                presentation = presentation
-            };
+            host.sessionProfile = new SessionProfile { run = TestAssets.TrialRun(), presentation = presentation };
+            host.stagedDeal = new[] { TrialSectorDealtWithOneArmory() };
             host.playerRig = HudlessRig();
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             host.recapFeel = AssetDatabase.LoadAssetAtPath<RecapFeelProfile>(RecapFeelPath);
@@ -183,12 +180,12 @@ namespace Tests.PlayMode.Bootstrap
         }
 
         // The first sector places no armory as shipped, and the hunt's alarm would darken it mid-test.
-        private SectorEntry TrialRowWithOneArmory()
+        private DealtSector TrialSectorDealtWithOneArmory()
         {
-            var row = TestAssets.TrialRow(0).WithLocale(AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath));
-            row.armories = 1;
-            row.prefab = TrialSectorWithOneArmory();
-            return row;
+            var dealt = TestAssets.Dealt(0);
+            var pacing = dealt.Pacing.Copy();
+            pacing.armories = 1;
+            return dealt.With(TrialSectorWithOneArmory(), pacing, AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath));
         }
 
         private Sector TrialSectorWithOneArmory()

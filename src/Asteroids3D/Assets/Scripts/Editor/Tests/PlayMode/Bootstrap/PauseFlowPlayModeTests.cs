@@ -236,13 +236,10 @@ namespace Tests.PlayMode.Bootstrap
             ComponentUtility.PasteComponentAsNew(hostGo);
             host.sessionProfile = new SessionProfile
             {
-                run = SectorRun.Create(Array.ConvertAll(templates, t => new SectorEntry
-                {
-                    prefab = t.GetComponent<Sector>(),
-                    locale = locale
-                })),
+                run = TestAssets.TrialRun(),
                 presentation = true
             };
+            host.stagedDeal = TestAssets.PlainDeal(locale, Array.ConvertAll(templates, t => t.GetComponent<Sector>()));
             host.playerRig = HudlessRig();
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             host.recapFeel = AssetDatabase.LoadAssetAtPath<RecapFeelProfile>(RecapFeelPath);

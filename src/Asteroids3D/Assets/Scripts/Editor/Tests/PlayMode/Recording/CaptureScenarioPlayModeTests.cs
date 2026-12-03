@@ -57,18 +57,17 @@ namespace Tests.PlayMode.Recording
 
             scenario = CreateScenario(typeName);
             scenario.Commit = CaptureDispatch.ConsumeCommit() ?? CommandLineArg("-captureCommit");
-            var sectorEntry = scenario.SectorEntry;
+            var dealt = scenario.Dealt;
 
             if (scenario.NeedsSession)
             {
                 sessionRoot = new GameObject("CaptureScenarioSession");
                 session = TestSession.Create(sessionRoot, new SessionProfile
                 {
-                    run = sectorEntry != null ? SectorRun.Create(sectorEntry) : null,
                     presentation = GizmoCaptureProfiles.PresentationFor(scenario.Profile),
                 });
                 yield return session.Compose();
-                if (sectorEntry != null) yield return session.LoadSector();
+                if (dealt != null) yield return session.LoadSector(dealt);
                 scenario.Session = session;
             }
 

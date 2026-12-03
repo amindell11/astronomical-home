@@ -28,9 +28,7 @@ namespace Tests.PlayMode.Sectors
     {
         private const string FieldPrefabPath = "Assets/Prefabs/Asteroid/AsteroidController.prefab";
         private const string SpawnSettingsPath = "Assets/Settings/Asteroids/SpawnSettings.asset";
-        private const string VeilFactionPath = "Assets/Settings/Factions/Veil.asset";
-        private const string BastionFactionPath = "Assets/Settings/Factions/Bastion.asset";
-        private const string ShoalFactionPath = "Assets/Settings/Factions/Shoal.asset";
+        private const string Pacing1Path = "Assets/Settings/Game/Pacing/Pacing1.asset";
         private const uint BreakSeed = 713;
 
         private readonly List<Object> created = new();
@@ -45,11 +43,10 @@ namespace Tests.PlayMode.Sectors
         }
 
         [UnityTest]
-        public IEnumerator VeilFaction_SpawnsVeilRocks_AndFragmentsIntoVeilRocks()
+        public IEnumerator VeilSector_SpawnsVeilRocks_AndFragmentsIntoVeilRocks()
         {
-            var veil = AssetDatabase.LoadAssetAtPath<Faction>(VeilFactionPath);
-            var rocks = veil.rocks;
-            var sector = NewSector(new SectorEntry { faction = veil }, out var field);
+            var rocks = TestAssets.RunSector("veil").Rocks;
+            var sector = NewSector(TestAssets.Dealt("veil", 1), out var field);
             yield return sector.Setup();
             sector.transform.parent.gameObject.SetActive(true);
             yield return null;
@@ -68,13 +65,12 @@ namespace Tests.PlayMode.Sectors
         }
 
         [UnityTest]
-        [TestCase(BastionFactionPath, ExpectedResult = null)]
-        [TestCase(ShoalFactionPath, ExpectedResult = null)]
-        public IEnumerator FactionWithoutRocks_KeepsTheFieldsStockRocks(string factionPath)
+        [TestCase("bastion", ExpectedResult = null)]
+        [TestCase("shoal", ExpectedResult = null)]
+        public IEnumerator RunSectorWithoutRocks_KeepsTheFieldsStockRocks(string factionId)
         {
             var stock = AssetDatabase.LoadAssetAtPath<AsteroidSpawnSettings>(SpawnSettingsPath);
-            var faction = AssetDatabase.LoadAssetAtPath<Faction>(factionPath);
-            var sector = NewSector(new SectorEntry { faction = faction }, out var field);
+            var sector = NewSector(TestAssets.Dealt(factionId, 0), out var field);
             yield return sector.Setup();
             sector.transform.parent.gameObject.SetActive(true);
             yield return null;
@@ -86,7 +82,8 @@ namespace Tests.PlayMode.Sectors
             Assert.That(laidOut.Select(rock => rock.name), Has.All.StartsWith(stock.asteroidPrefab.name));
         }
 
-        private Sector NewSector(SectorEntry row, out UpdatingAsteroidField field)
+        // The dealt sector moved onto a bare layout holding only the stock field, which names its own preset.
+        private Sector NewSector(DealtSector dealt, out UpdatingAsteroidField field)
         {
             var holder = Track(new GameObject("SectorLoad"));
             holder.SetActive(false);
@@ -96,8 +93,51 @@ namespace Tests.PlayMode.Sectors
                 .GetComponent<UpdatingAsteroidField>();
             sector.SetManifest(null, new SectorSpawner[] { field.GetComponent<AsteroidFieldSpawner>() }, null, field);
             sector.Initialize(Track(new GameObject("Units")).AddComponent<UnitService>(),
-                Track(new GameObject("Objectives")).AddComponent<ObjectiveService>(), false, default, null, row);
+                Track(new GameObject("Objectives")).AddComponent<ObjectiveService>(), false, default, null,
+                dealt.With(sector, new PacingBlock()));
             return sector;
+        }
+
+        [UnityTest]
+        public IEnumerator VeilDealtFirst_LoadsVeilsWorldLook_AndTheFirstPositionsPacing()
+        {
+            Random.InitState(1681);
+            var run = TestAssets.TrialRun();
+            var seed = Enumerable.Range(0, 100).First(candidate => run.Deal(new System.Random(candidate))[0].Faction.id == "veil");
+            var dealt = run.Deal(new System.Random(seed))[0];
+            var veil = AssetDatabase.LoadAssetAtPath<RunSector>("Assets/Prefabs/Sectors/Run/VeilSector.prefab");
+            var shoal = AssetDatabase.LoadAssetAtPath<RunSector>("Assets/Prefabs/Sectors/Run/ShoalSector.prefab");
+            var first = AssetDatabase.LoadAssetAtPath<SectorPacing>(Pacing1Path).block;
+            Assert.That(run.Sectors[0], Is.SameAs(shoal), "test premise: Shoal is authored first");
+            Assert.That(veil.PacingAt(1).block.repairStations, Is.Not.EqualTo(first.repairStations),
+                "test premise: Veil's own written position paces differently");
+            Assert.IsTrue(shoal.JumpGate && !veil.JumpGate, "test premise: only Shoal sets a fixed jump gate");
+
+            var holder = Track(new GameObject("Dealt sector"));
+            holder.SetActive(false);
+            var sector = Object.Instantiate(dealt.Layout, holder.transform);
+            var units = Track(new GameObject("Units")).AddComponent<UnitService>();
+            Substrate.Services.ShipServices.Compose(units, units.transform, false);
+            var hero = ShipTestFactory.CreateKinematicPrimitiveShipAt(sector.StartPoint);
+            Track(hero.gameObject);
+            sector.Initialize(units, Track(new GameObject("Objectives")).AddComponent<ObjectiveService>(), false,
+                default, hero, dealt);
+            yield return sector.Setup();
+            holder.SetActive(true);
+            yield return null;
+
+            Assert.AreEqual(0, dealt.Position);
+            var field = (UpdatingAsteroidField)sector.ObstacleField;
+            Assert.That(field.GetComponent<AsteroidSpawner>().Settings, Is.SameAs(veil.Rocks), "Veil's rocks spawn");
+            Assert.IsNull(sector.GetComponentInChildren<Objectives.FixedJumpGate>(), "Veil places no fixed jump gate");
+            Assert.IsNull(dealt.Scenery, "Veil draws no scenery");
+            var repairs = sector.Module<Substrate.Sectors.Elements.Stations.RepairStation>();
+            Assert.AreEqual(first.repairStations, repairs.Stations.Count, "the first position's pacing places the repairs");
+            Assert.AreEqual(first.armories, sector.Module<Substrate.Sectors.Elements.Stations.Armory>().Stations.Count);
+            var model = repairs.Stations[0].Body.GetComponentsInChildren<Substrate.Sectors.Elements.Stations.Visual.StationModel>(true).Single();
+            Assert.AreEqual(veil.StationDress.ModelFor(Substrate.Sectors.Elements.Stations.StationKind.Repair).name, model.name,
+                "Veil dresses the repair dock");
+            Assert.AreNotEqual(shoal.StationDress.ModelFor(Substrate.Sectors.Elements.Stations.StationKind.Repair).name, model.name);
         }
 
         private static void Break(AsteroidSpawner spawner, AsteroidSpawnSettings rocks)

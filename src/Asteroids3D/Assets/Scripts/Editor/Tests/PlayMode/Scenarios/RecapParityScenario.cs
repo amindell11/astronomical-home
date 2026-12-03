@@ -98,17 +98,15 @@ namespace Tests.PlayMode.Scenarios
             host = hostGo.AddComponent<PreviewHost>();
             host.sessionProfile = new SessionProfile
             {
-                run = SectorRun.Create(new SectorEntry
-                {
-                    prefab = template.GetComponent<Sector>(),
-                    locale = AssetDatabase.LoadAssetAtPath<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab")
-                }),
+                run = SectorRun.Create(TestAssets.ScratchRunSector(
+                    item => ((GameObject)item).transform.SetParent(hostGo.transform, false), template.GetComponent<Sector>(),
+                    sky: AssetDatabase.LoadAssetAtPath<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab"))),
                 presentation = true
             };
             host.gameHostPrefab = AssetDatabase.LoadAssetAtPath<GameHost>(GameHostPath);
             Assert.IsTrue(host.gameHostPrefab, $"game host prefab at {GameHostPath}");
-            host.hudQuietSector = TestAssets.HudFixture("HudQuietSector");
-            host.hudExtractionSector = TestAssets.HudFixture("HudExtractionSector");
+            host.hudQuietSector = TestAssets.Fixture("HudQuietSector");
+            host.hudExtractionSector = TestAssets.Fixture("HudExtractionSector");
             hostGo.SetActive(true);
         }
 

@@ -31,14 +31,17 @@ namespace Tests.PlayMode.Scenarios
             var host = root.AddComponent<PreviewHost>();
             host.sessionProfile = new SessionProfile
             {
-                run = SectorRun.Create(TestAssets.TrialRow(0)
-                    .WithLocale(AssetDatabase.LoadAssetAtPath<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab"))),
+                run = SectorRun.Create(TestAssets.ScratchRunSector(
+                    item => ((GameObject)item).transform.SetParent(root.transform, false),
+                    TestAssets.RunSector("shoal").Layout,
+                    sky: AssetDatabase.LoadAssetAtPath<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab"),
+                    lookOf: "shoal")),
                 presentation = true
             };
             host.gameHostPrefab = AssetDatabase.LoadAssetAtPath<GameHost>("Assets/Prefabs/Game/GameHost.prefab");
             host.jumpDestination = AssetDatabase.LoadAssetAtPath<LocaleSky>("Assets/Prefabs/Locales/CopperTurquoise.prefab");
-            host.hudQuietSector = TestAssets.HudFixture("HudQuietSector");
-            host.hudExtractionSector = TestAssets.HudFixture("HudExtractionSector");
+            host.hudQuietSector = TestAssets.Fixture("HudQuietSector");
+            host.hudExtractionSector = TestAssets.Fixture("HudExtractionSector");
             host.entry = PreviewEntry.SectorJump;
             var priorTimeScale = Time.timeScale;
             try

@@ -22,7 +22,7 @@ using Random = UnityEngine.Random;
 
 namespace Tests.PlayMode.Sectors
 {
-    /// <summary>The shipped armory prefab: a one-row run at sector index 0 places the one armory its row asks for; every fly-in counts a claim, only a take spends the armory and darkens it, the hunt's release darkens an untaken one, and it picks its point spaced from the repair and mod stations.</summary>
+    /// <summary>The shipped armory prefab: a dealt sector at position 0 places the one armory its pacing asks for; every fly-in counts a claim, only a take spends the armory and darkens it, the hunt's release darkens an untaken one, and it picks its point spaced from the repair and mod stations.</summary>
     [TestFixture]
     [Category("Sectors")]
     [Category("RequiresLfsPng")]
@@ -60,18 +60,12 @@ namespace Tests.PlayMode.Sectors
         }
 
         [Test]
-        public void AOneRowRun_AtSectorIndexZero_PlacesTheOneArmoryItsRowAsksFor()
+        public void ADealtSectorAtPositionZero_PlacesTheOneArmoryItsPacingAsksFor()
         {
             var hero = SpawnHero();
-            var run = Track(SectorRun.Create(new SectorEntry
-            {
-                armories = 1,
-                faction = AssetDatabase.LoadAssetAtPath<Faction>("Assets/Settings/Factions/Shoal.asset")
-            }));
             var armory = NewArmory();
-            Drive(armory.Setup(Context(hero, 0, run.Sectors[0])));
-            Assert.AreEqual(1, run.Sectors.Count);
-            Assert.AreEqual(1, armory.Stations.Count, "Sector index 0 places the row's one armory.");
+            Drive(armory.Setup(Context(hero, 0, new PacingBlock { armories = 1 })));
+            Assert.AreEqual(1, armory.Stations.Count, "Position 0 places the pacing's one armory.");
         }
 
         [UnityTest]
@@ -209,16 +203,15 @@ namespace Tests.PlayMode.Sectors
             return mods;
         }
 
-        private SectorBuildContext Context(Ship hero, int sectorIndex = 0, SectorEntry row = null) =>
-            new(null, _objectives, true, _sector, default, hero: hero, sectorIndex: sectorIndex,
-                row: row ?? new SectorEntry
+        private SectorBuildContext Context(Ship hero, int sectorIndex = 0, PacingBlock pacing = null) =>
+            new(null, _objectives, true, _sector, default, hero: hero,
+                dealt: TestAssets.Dealt("shoal", sectorIndex).With(_sector, pacing ?? new PacingBlock
                 {
                     armories = 1,
                     searchSeconds = 1000f,
                     repairStations = 2,
                     modStations = 2,
-                    faction = AssetDatabase.LoadAssetAtPath<Faction>("Assets/Settings/Factions/Shoal.asset")
-                });
+                }));
 
         // Exactly the live armories are finds, in the armory colour, with the armory's own icon.
         private void AssertFinds(Armory armory, params FindStation.Station[] live)

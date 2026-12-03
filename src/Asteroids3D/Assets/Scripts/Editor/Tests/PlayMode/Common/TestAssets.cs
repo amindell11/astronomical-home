@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using AI;
 using Capture;
 using Capture.Recording;
@@ -6,6 +7,9 @@ using Game;
 using Game.Player;
 using Game.Preview.Fixtures;
 using Ships;
+using Substrate.Sectors;
+using Substrate.Sectors.Factions;
+using Substrate.Services.Locales;
 using Substrate.Sessions;
 using UnityEngine;
 #if UNITY_EDITOR
@@ -36,10 +40,6 @@ public static class TestAssets
 
     public static PlayerFlight LoadPlayerPilot() => Load<PlayerFlight>(PlayerPilotPath);
 
-    /// <summary>The shipped game run's preview fixture for <paramref name="layout"/>, dealt the way the preview flies it.</summary>
-    public static DealtSector FixtureDealt(string layout) =>
-        Fixture(layout).Resolve(Load<GameHost>(GameHostPath).sessionProfile.run);
-
     public static PreviewFixture Fixture(string layout)
     {
         var fixtures = Load<PreviewFixtures>(PreviewFixturesPath);
@@ -52,6 +52,81 @@ public static class TestAssets
 
     /// <summary>The shipped run's run sector at <paramref name="position"/>, dealt there in written order with its first sky.</summary>
     public static DealtSector Dealt(int position) => TrialRun().InOrder()[position];
+
+    public static RunSector RunSector(string factionId) =>
+        TrialRun().Sectors.Single(sector => sector.Faction.id == factionId);
+
+    /// <summary>The shipped run sector flying <paramref name="factionId"/>, dealt to <paramref name="position"/> with its first sky.</summary>
+    public static DealtSector Dealt(string factionId, int position)
+    {
+        var sectors = TrialRun().Sectors.ToList();
+        var sector = RunSector(factionId);
+        sectors.Remove(sector);
+        sectors.Insert(position, sector);
+        var run = SectorRun.Create(sectors.ToArray());
+        try
+        {
+            return run.InOrder()[position];
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(run);
+        }
+    }
+
+    /// <summary>
+    /// Bastion, the shipped run sector with no rocks, scenery or jump gate of its own, dealt to each position in turn
+    /// on <paramref name="layouts"/> with empty pacing, showing <paramref name="sky"/> (null keeps its first sky).
+    /// </summary>
+    public static DealtSector[] PlainDeal(LocaleSky sky, params Sector[] layouts) =>
+        layouts.Select((layout, position) => Dealt("bastion", position).With(layout, new PacingBlock(), sky)).ToArray();
+
+    /// <summary>
+    /// A copy of the shipped run sector flying <paramref name="lookOf"/> (Bastion, by default: no rocks, scenery or jump
+    /// gate of its own) on <paramref name="layout"/>, keeping its world look and skies but flying <paramref name="faction"/>
+    /// (null keeps its own) and <paramref name="pacing"/> at every position (null keeps its own), under
+    /// <paramref name="sky"/> alone (null keeps its skies). The copy sits under an inactive holder, so none of its parts wake.
+    /// </summary>
+    public static RunSector ScratchRunSector(Action<UnityEngine.Object> track, Sector layout, Faction faction = null,
+        PacingBlock pacing = null, LocaleSky sky = null, string lookOf = "bastion")
+    {
+        var holder = new GameObject("Scratch run sector");
+        holder.SetActive(false);
+        track(holder);
+        var source = RunSector(lookOf);
+        var copy = UnityEngine.Object.Instantiate(source, holder.transform);
+        SectorPacing first = source.PacingAt(0), second = source.PacingAt(1), third = source.PacingAt(2);
+        if (pacing != null)
+        {
+            var asset = ScriptableObject.CreateInstance<SectorPacing>();
+            asset.block = pacing;
+            track(asset);
+            first = second = third = asset;
+        }
+        copy.Set(layout, faction ? faction : source.Faction, sky ? new[] { sky } : source.Skies.ToArray(), first, second, third);
+        return copy;
+    }
+
+    /// <summary>
+    /// A test's own faction and pacing dealt to <paramref name="position"/> on <paramref name="layout"/>, in
+    /// <paramref name="lookOf"/>'s world look, beside the other two shipped run sectors.
+    /// </summary>
+    public static DealtSector ScratchDealt(Action<UnityEngine.Object> track, Faction faction, Sector layout,
+        PacingBlock pacing, int position = 0, string lookOf = "bastion")
+    {
+        var source = RunSector(lookOf);
+        var sectors = TrialRun().Sectors.Where(sector => sector != source).ToList();
+        sectors.Insert(position, ScratchRunSector(track, layout, faction, pacing, lookOf: lookOf));
+        var run = SectorRun.Create(sectors.ToArray());
+        try
+        {
+            return run.InOrder()[position];
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(run);
+        }
+    }
 
     public static T Load<T>(string assetPath) where T : UnityEngine.Object
     {

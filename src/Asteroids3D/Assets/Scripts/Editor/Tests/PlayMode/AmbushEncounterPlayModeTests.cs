@@ -111,7 +111,7 @@ namespace Tests.PlayMode
         {
             var go = TrackGO(new GameObject("AmbushSector"));
             var sector = go.AddComponent<BusProbeSector>();
-            sector.Initialize(_unitService, _objectives, true, default, player, new SectorEntry());
+            sector.Initialize(_unitService, _objectives, true, default, player, TestAssets.PlainDeal(null, sector)[0]);
             return sector;
         }
 

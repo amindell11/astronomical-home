@@ -120,7 +120,7 @@ namespace Tests.PlayMode
             modules.Add(activate);
 
             sector.SetManifest(null, null, modules.ToArray());
-            sector.Initialize(_unitService, _objectives, true, default, player, new SectorEntry());
+            sector.Initialize(_unitService, _objectives, true, default, player, TestAssets.PlainDeal(null, sector)[0]);
             return (sector, key, zone, player, chaser);
         }
 
