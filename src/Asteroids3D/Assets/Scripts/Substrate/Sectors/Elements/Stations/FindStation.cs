@@ -14,11 +14,9 @@ namespace Substrate.Sectors.Elements.Stations
 {
     /// <summary>
     /// A sector's stations of one kind: the authored body plus copies of it, as many as the kind asks for. At
-    /// setup each picks its own point away from the sector's start, spaced from the others and from other
-    /// kinds' stations, which pick first; the asteroid field reads those points and leaves a clearing of the clear
-    /// radius. In a sector laid out for the guided opening, the leading kind's first station takes the opening's
-    /// lead point and every other station spaces from it. Each station wears its sector's dressed model for its kind and a palette rolled from its
-    /// placed point. A station shows on the first tick its kind offers it, marked as a find, until it closes:
+    /// setup stations use distinct authored sites or random points spaced from stations placed first.
+    /// The guided opening replaces the leading kind's first site. Each station's position determines
+    /// its asteroid clearing and palette. A station shows on the first tick its kind offers it, marked as a find, until it closes:
     /// when its supply is spent, or when the kind stops offering it, by default at the sector's hunt release.
     /// Closing spends the supply unless the kind keeps it and opens again. A sector with no hunt keeps them
     /// live. The arrival events are plain C#, raised once per station on its first arrival. A kind supplies
@@ -46,6 +44,8 @@ namespace Substrate.Sectors.Elements.Stations
         [SerializeField, Min(0f)] private float clearRadius = 35f;
         [Tooltip("Random points tried; the last one tried is used when none is spaced.")]
         [SerializeField, Min(1)] private int placementAttempts = 8;
+        [Tooltip("Flight-plane offsets in world units from the player start. With an empty list, stations use the distance ring. Otherwise, list at least as many sites as pacing requests. The guided opening replaces the first mod site with its lead point. Other authored sites are drawn without replacement.")]
+        [SerializeField] private Vector2[] authoredOffsets = { };
 
         private readonly List<Station> stations = new();
         private readonly List<GameObject> copies = new();
@@ -81,10 +81,13 @@ namespace Substrate.Sectors.Elements.Stations
         /// <summary>Every shown station each tick, dark ones too, after any closing or reopening.</summary>
         protected virtual void Watch(Station station, float deltaTime) { }
 
-        protected void CheckDress(DealtSector dealt, int count)
+        protected void CheckPlacement(DealtSector dealt, int count)
         {
             if (count > 0)
                 _ = DressOf(dealt.Layout);
+            if (authoredOffsets.Length > 0 && authoredOffsets.Length < count)
+                throw new InvalidOperationException(
+                    $"{GetType().Name} on '{name}' in sector '{dealt.Layout.name}': pacing requests {count} stations of kind {Kind}, but the authored site count is {authoredOffsets.Length}.");
         }
 
         private StationDress DressOf(Sector sector)
@@ -138,19 +141,37 @@ namespace Substrate.Sectors.Elements.Stations
             var opening = OpeningLayout.Of(ctx);
             if (opening is { } reserved)
                 taken.Add(GamePlane.PlanePointToWorld(reserved.Station));
+            var lead = LeadsOpening ? opening : null;
+            var sites = DrawSites(StationsPerSector, lead.HasValue ? 1 : 0);
             for (var i = 0; i < StationsPerSector; i++)
             {
                 var station = i == 0 ? new Station(body) : Copy();
-                var point = i == 0 && LeadsOpening && opening is { } lead
-                    ? GamePlane.PlanePointToWorld(lead.Station)
-                    : SpacedPoint.Around(ctx.Sector.StartPoint, distanceMin, distanceMax, placementAttempts, taken,
-                        spacing);
+                Vector3 point;
+                if (i == 0 && lead is { } guided)
+                    point = GamePlane.PlanePointToWorld(guided.Station);
+                else if (sites != null)
+                    point = GamePlane.PlanePointToWorld(ctx.Sector.StartPoint + sites[i]);
+                else
+                    point = SpacedPoint.Around(ctx.Sector.StartPoint, distanceMin, distanceMax, placementAttempts, taken, spacing);
                 taken.Add(point);
                 station.Reset(Supply, hero, point);
                 station.Model.Wear(dress.PaletteAt(point));
                 stations.Add(station);
             }
             yield break;
+        }
+
+        // Shuffle a copy to preserve authored offsets between visits.
+        private Vector2[] DrawSites(int count, int firstSiteToDraw)
+        {
+            if (authoredOffsets.Length == 0) return null;
+            var sites = (Vector2[])authoredOffsets.Clone();
+            for (var i = firstSiteToDraw; i < count; i++)
+            {
+                var j = UnityEngine.Random.Range(i, sites.Length);
+                (sites[i], sites[j]) = (sites[j], sites[i]);
+            }
+            return sites;
         }
 
         public override IEnumerator Teardown(SectorBuildContext ctx)

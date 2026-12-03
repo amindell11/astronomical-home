@@ -75,7 +75,7 @@ namespace Substrate.Sectors.Elements.Stations
             if (dealt.Pacing.RepairStations < 0)
                 throw new InvalidOperationException(
                     $"RepairStation on '{name}' places the sector's repair stations, and its pacing asks for {dealt.Pacing.RepairStations}.");
-            CheckDress(dealt, dealt.Pacing.RepairStations);
+            CheckPlacement(dealt, dealt.Pacing.RepairStations);
         }
 
         protected override void Watch(Station station, float deltaTime)

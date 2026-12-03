@@ -38,7 +38,7 @@ namespace Substrate.Sectors.Elements.Stations
             if (dealt.Pacing.Armories < 0)
                 throw new InvalidOperationException(
                     $"Armory on '{name}' places the sector's armories, and its pacing asks for {dealt.Pacing.Armories}.");
-            CheckDress(dealt, dealt.Pacing.Armories);
+            CheckPlacement(dealt, dealt.Pacing.Armories);
         }
 
         /// <summary>The weapon pick for the latest claim was taken: that armory is spent.</summary>

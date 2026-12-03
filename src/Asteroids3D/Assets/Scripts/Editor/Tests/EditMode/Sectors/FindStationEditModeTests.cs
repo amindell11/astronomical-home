@@ -1,17 +1,25 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
+using Substrate.Sectors;
+using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Stations;
+using Substrate.Sessions;
 using UnityEditor;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Tests.EditMode.Sectors
 {
-    /// <summary>Every station kind's body carries its zone, lit parts and minimap marker, and a copy of the body points at the copy's own parts, not the authored body's.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class FindStationEditModeTests
     {
+        private const string ModStationPath = "Assets/Prefabs/Objectives/Mod Station.prefab";
+
         [TestCase("Assets/Prefabs/Objectives/Repair Station.prefab")]
-        [TestCase("Assets/Prefabs/Objectives/Mod Station.prefab")]
+        [TestCase(ModStationPath)]
         [TestCase("Assets/Prefabs/Objectives/Armory.prefab")]
         public void ACopiedBody_PointsAtItsOwnParts(string path)
         {
@@ -34,6 +42,56 @@ namespace Tests.EditMode.Sectors
             {
                 Object.DestroyImmediate(copy.gameObject);
             }
+        }
+
+        [TestCase(0, false)]
+        [TestCase(1, true)]
+        [TestCase(2, false)]
+        public void PlacingTwoModStations_FailsTheDealCheck_OnlyWhenANonemptyListHasFewerSites(int sites, bool fails)
+        {
+            var trash = new List<Object>();
+            try
+            {
+                var module = Object.Instantiate(AssetDatabase.LoadAssetAtPath<ModStation>(ModStationPath));
+                trash.Add(module.gameObject);
+                using (var serialized = new SerializedObject(module))
+                {
+                    var offsets = serialized.FindProperty("authoredOffsets");
+                    offsets.arraySize = sites;
+                    for (var i = 0; i < sites; i++)
+                        offsets.GetArrayElementAtIndex(i).vector2Value = new Vector2(50f * (i + 1), 0f);
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+                var layout = ScratchDeals.BareLayout(trash);
+                layout.SetManifest(Array.Empty<AdoptedShip>(), Array.Empty<SectorSpawner>(), new SectorModule[] { module });
+
+                void Deal() => ScratchDeals.Shipped(0).Restaged(layout, new PacingBlock { modStations = 2 });
+                if (!fails)
+                {
+                    Assert.DoesNotThrow(Deal, "An empty list keeps the ring; a full list covers the count.");
+                    return;
+                }
+                var ex = Assert.Throws<InvalidOperationException>(Deal);
+                StringAssert.Contains("2 stations of kind Mod", ex.Message);
+                StringAssert.Contains("authored site count is 1", ex.Message);
+            }
+            finally
+            {
+                foreach (var item in trash)
+                    if (item) Object.DestroyImmediate(item);
+            }
+        }
+
+        [Test]
+        public void Shoal_RefusesAThirdModStation_ForItsTwoSites()
+        {
+            var dealt = ScratchDeals.ShippedRun().InOrder().Single(sector => sector.Faction.id == "shoal");
+            var pacing = dealt.Pacing.ToBlock();
+            pacing.modStations = 3;
+            var ex = Assert.Throws<InvalidOperationException>(
+                () => SectorRun.Stage(dealt.Layout, dealt.Position, dealt.Locale, pacing));
+            StringAssert.Contains("3 stations of kind Mod", ex.Message);
+            StringAssert.Contains("authored site count is 2", ex.Message);
         }
     }
 }
