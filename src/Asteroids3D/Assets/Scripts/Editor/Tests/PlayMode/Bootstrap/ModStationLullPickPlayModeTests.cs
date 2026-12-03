@@ -9,10 +9,12 @@ using Cameras;
 using Game;
 using Game.Moments;
 using Game.Moments.Finds;
+using Game.Player;
 using Game.Runs;
 using Loot;
 using NUnit.Framework;
 using Substrate.Sectors.Elements;
+using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Elements.Stations;
 using Substrate.Services.Locales;
@@ -32,7 +34,8 @@ namespace Tests.PlayMode.Bootstrap
     /// A real host on the trial sector: each mod station claim opens the lull pick once with time stopped and
     /// a taken pick raises mod-pick, a lull beacon claim opens none and raises one cache-claimed with its
     /// bonus key, and a headless host claims stations with no pick. The rig is built without its HUD, so
-    /// the presenting host needs no graphics device.
+    /// the presenting host needs no graphics device, except in the guided opening, whose clock line waits
+    /// out the first dock's pick and comes as the search clock starts.
     /// </summary>
     [Category("Bootstrap")]
     [Category("RequiresLfsPng")]
@@ -49,7 +52,10 @@ namespace Tests.PlayMode.Bootstrap
         private static readonly FieldInfo MomentsField =
             typeof(GameHost).GetField("moments", BindingFlags.Instance | BindingFlags.NonPublic);
         private static readonly string[] BonusKeys = { "damage", "fire-rate", "shield", BeaconCache.HullKey };
+        private static readonly string[] TutorialKeys =
+            { "tutorial.prompts", "tutorial.retired", TutorialSetting.LearnedKey };
 
+        private readonly int?[] savedTutorial = new int?[TutorialKeys.Length];
         private GameObject hostGo;
         private GameObject rigTemplateRoot;
         private PlayerRig rig;
@@ -59,6 +65,11 @@ namespace Tests.PlayMode.Bootstrap
         {
             base.SetUp();
             dir = Path.Combine(Path.GetTempPath(), "mod-station-host-" + Guid.NewGuid().ToString("N"));
+            for (var i = 0; i < TutorialKeys.Length; i++)
+            {
+                savedTutorial[i] = PlayerPrefs.HasKey(TutorialKeys[i]) ? PlayerPrefs.GetInt(TutorialKeys[i]) : null;
+                PlayerPrefs.DeleteKey(TutorialKeys[i]);
+            }
         }
 
         public override void TearDown()
@@ -68,6 +79,12 @@ namespace Tests.PlayMode.Bootstrap
             DestroyTestObject(rigTemplateRoot);
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
             Time.timeScale = 1f;
+            for (var i = 0; i < TutorialKeys.Length; i++)
+            {
+                if (savedTutorial[i].HasValue) PlayerPrefs.SetInt(TutorialKeys[i], savedTutorial[i].Value);
+                else PlayerPrefs.DeleteKey(TutorialKeys[i]);
+            }
+            PlayerPrefs.Save();
             base.TearDown();
         }
 
@@ -183,7 +200,33 @@ namespace Tests.PlayMode.Bootstrap
             CollectionAssert.AreEqual(new[] { taken }, record.mods);
         }
 
-        private IEnumerator BootToTheTrialSector(bool presentation)
+        [UnityTest]
+        [Timeout(180000)]
+        [Category("RequiresGraphics")]
+        public IEnumerator GuidedOpening_RaisesTheClockLineWhenThePickCloses_AsTheSearchClockStarts()
+        {
+            yield return BootToTheTrialSector(presentation: true, guided: true);
+            var hunt = hostGo.GetComponent<GameHost>().ActiveSector.Module<PhaseSpineModule>().Hunt;
+            var stations = StationsPlaced();
+            yield return WaitFor(() => stations.Stations.Count > 0 && stations.Stations[0].Body.activeSelf,
+                "the lead station is placed");
+            Assert.AreEqual(HuntHold.Patrols, hunt.Holding, "test premise: the guided opening holds the hunt");
+
+            yield return FlyInto(stations.Stations[0]);
+            yield return WaitFor(() => Card(), "the dock opens the pick");
+            Assert.IsEmpty(ClockLines(), "the dock alone raises no clock line");
+            Assert.AreNotEqual(HuntHold.None, hunt.Holding, "the search clock stays held under the pick");
+
+            Card().Choose(0);
+            yield return WaitFor(() => ClockLines().Any(), "closing the pick raises the clock line");
+            Assert.IsFalse(Card());
+            Assert.AreEqual(HuntHold.None, hunt.Holding, "the clock line comes as the search clock starts");
+        }
+
+        private IEnumerable<OpeningLine> ClockLines() =>
+            Moments().OfType<OpeningLine>().Where(line => line.Slot == OpeningLine.SlotFor(OpeningCue.Clock));
+
+        private IEnumerator BootToTheTrialSector(bool presentation, bool guided = false)
         {
             var row = TestAssets.TrialRow(0).WithLocale(AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath));
             row.modStations = 2;
@@ -195,7 +238,8 @@ namespace Tests.PlayMode.Bootstrap
                 run = SectorRun.Create(row),
                 presentation = presentation
             };
-            host.playerRig = HudlessRig();
+            host.playerRig = guided ? AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath) : HudlessRig();
+            host.teachFirstSector = guided;
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             host.recapFeel = AssetDatabase.LoadAssetAtPath<RecapFeelProfile>(RecapFeelPath);
             host.lullMods = AssetDatabase.LoadAssetAtPath<LullModPool>(LullModsPath);
