@@ -97,13 +97,13 @@ MonoBehaviour:
   - sprite: {fileID: 21300000, guid: eba60ee5198040e486df896f5aab70d8, type: 3}
     position: {x: 83.400000, y: -27.300000}
     depth: 0.15
-    size: 154.65625
+    size: 154.75
     roll: 0
     useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: a57fdd3abcac4973b4e1b3c6ecf5b4f8, type: 3}
     position: {x: 103.337500, y: -49.893750}
     depth: 0.15
-    size: 15.09375
+    size: 15.125
     roll: 0
     useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: 9439f7c0169745f88fc16182e5b44767, type: 3}
@@ -115,7 +115,7 @@ MonoBehaviour:
   - sprite: {fileID: 21300000, guid: 5002c1c4d2874d89b5e4c093f9202aa6, type: 3}
     position: {x: 88.196875, y: -44.534375}
     depth: 0.15
-    size: 6.78125
+    size: 6.875
     roll: 0
     useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: 1bb8588420ce44f691a1e661bd9b8c67, type: 3}
@@ -127,7 +127,7 @@ MonoBehaviour:
   - sprite: {fileID: 21300000, guid: 778354988b80404bbcfe35bce3e1f01b, type: 3}
     position: {x: 50.150000, y: -56.081250}
     depth: 0.15
-    size: 14.84375
+    size: 14.875
     roll: 0
     useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: 242a29413576437bbc7df53c7a0991ba, type: 3}
@@ -139,6 +139,6 @@ MonoBehaviour:
   - sprite: {fileID: 21300000, guid: de406b13509449bb913368bd19dd25d2, type: 3}
     position: {x: 75.571875, y: -16.362500}
     depth: 0.15
-    size: 4.5625
+    size: 4.625
     roll: 0
     useSpriteColours: 1
