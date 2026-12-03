@@ -1,0 +1,363 @@
+{
+  "harpoon": "f55a68812f6952ff2481bc8f56ccb00a4b7fef37",
+  "cannon": "b3ed3ba8090fecb0322d78abe5f0f39be288a1ea",
+  "integrationTree": "3b3cbf087fb975f48e3279b0ec97d4595dfe4b29",
+  "originalHarpoon": {
+    "commit": "28a6f2c676f0708b3b7dd26439c01ce3f3f2ae3f",
+    "reproduction": {
+      "test": "Tests.PlayMode.Hangar.HangarConsolePlayModeTests.OrdnanceNext_SelectsTheHarpoonAndShowsItsImpactDamage",
+      "result": "Failed"
+    },
+    "error": "System.InvalidOperationException : The hangar has no damage readout for HARPOON (Harpoons)."
+  },
+  "harpoonPlayMode": [
+    {
+      "test": "Tests.PlayMode.Hangar.HangarConsolePlayModeTests.OrdnanceNext_SelectsTheHarpoonAndShowsItsImpactDamage",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.HarpoonPlayModeTests.AsteroidBetweenTheEnds_CutsTheTether",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.HarpoonPlayModeTests.DrivingTheTargetAway_SnapsTheTether",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.HarpoonPlayModeTests.HeldTether_PullsTheLighterBodyFarther",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.HarpoonPlayModeTests.HeldTether_ReelsInToMinLength",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.HarpoonPlayModeTests.HeldTrigger_HooksTheShipAhead_AndDealsNoDamage",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.HarpoonPlayModeTests.NonHookableTrigger_IsIgnored_AndTheShipBehindIsHooked",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.HarpoonPlayModeTests.Release_EndsTheTether",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.HarpoonPlayModeTests.ReleaseBeforeImpact_ReturnsTheHarpoon_AndFormsNoTether",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.HarpoonPlayModeTests.TimeCap_EndsAHeldTether",
+      "result": "Passed"
+    }
+  ],
+  "combinedEditMode": [
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.Damage_ReadsTheWeaponsOwnValue(\"Assets/Prefabs/Weapons/Lasers.prefab\")",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.Damage_ReadsTheWeaponsOwnValue(\"Assets/Prefabs/Weapons/TurboLasers.prefab\")",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.Damage_ReadsTheWeaponsOwnValue(\"Assets/Prefabs/Weapons/Railgun.prefab\")",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.Damage_ReadsTheWeaponsOwnValue(\"Assets/Prefabs/Weapons/Rippers.prefab\")",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.Damage_ReadsTheWeaponsOwnValue(\"Assets/Prefabs/Weapons/Missiles.prefab\")",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.Damage_ReadsTheWeaponsOwnValue(\"Assets/Prefabs/Weapons/Grenades.prefab\")",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.Damage_ReadsTheWeaponsOwnValue(\"Assets/Prefabs/Weapons/IonMines.prefab\")",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.EarnedShip_CanLaunch",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.LockedShip_StepsInAndBlocksLaunch_UntilSteppedAway",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.NullWeaponPool_StepDoesNothing",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.OfferWithShipsButNoStarter_Throws",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.PendingShipNotSelectable_ReseedsToTheStarterWithItsKit",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.Previous_FromAnEmptyMount_EntersAtTheLastWeapon_AndNextAtTheFirst",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.Rank_PlacesTheWeakestAtOne_TheStrongestAtFive_AndATieAtFive",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.RealCatalog_EveryShipIsReachableByCycling",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.RealCatalog_EveryStatRanksItsEnds_AndAccelIsThrustOverMass",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.RealCatalog_EveryWeaponHasHangarCopyAndADamageReadout",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.RealCatalog_FiltersEachWeaponSlot",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.ShipStep_RaisesTheDirection_AndATurnDoesNot",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.ShipStep_ReseedsWeaponsToAuthoredKit",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.Step_FromTheShip_SelectsTheNamedSlotAndAdvancesOnlyIt",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.Turn_WrapsTheSlots_AndSelectOfTheCurrentSlotIsQuiet",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.WeaponRows_EachCycleTheirKindAndWrap",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Hangar.HangarSelectionEditModeTests.WeaponStep_WritesOnlyItsOwnSlot",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.ItemCatalogEditModeTests.Chassis_ListEveryPrefabWithARootShip",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.ItemCatalogEditModeTests.Weapons_ListEveryPrefabWithARootWeaponComponent",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Weapons.WeaponPickEditModeTests.IdledBy_NamesOnlyTheModsTheSwapTakesOutOfForce",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Weapons.WeaponPickEditModeTests.Supports_OnEveryCatalogWeaponPrefab_MatchesItsConditionComponents",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.EditMode.Weapons.WeaponPickEditModeTests.Using_ListsTheHeldModsThatFitTheOffer_WithRepeatsCounted",
+      "result": "Passed"
+    }
+  ],
+  "combinedPlayMode": [
+    {
+      "test": "Tests.PlayMode.Hangar.HangarConsolePlayModeTests.LockedShip_DimsBothWeaponScreens_AndThePrimaryScreenReadsEachWeapon",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Hangar.HangarConsolePlayModeTests.OrdnanceNext_SelectsTheHarpoonAndShowsItsImpactDamage",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.CannonPlayModeTests.AimPoint_LeadsAMovingTarget",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.CannonPlayModeTests.Fire_KicksTheShooterBackAlongTheBarrel",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.CannonPlayModeTests.Fire_LaunchesOneSlugAndStartsTheCooldown",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.CannonPlayModeTests.HoldTrigger_FiresOnlyInsideRangeAndAngle_AndWhileReady",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.CannonPlayModeTests.Slug_ShovesAnAsteroidAtTheContactPoint",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.CannonPlayModeTests.Slug_ShovesAShipAtTheContactPoint",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.HarpoonPlayModeTests.AsteroidBetweenTheEnds_CutsTheTether",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.HarpoonPlayModeTests.DrivingTheTargetAway_SnapsTheTether",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.HarpoonPlayModeTests.HeldTether_PullsTheLighterBodyFarther",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.HarpoonPlayModeTests.HeldTether_ReelsInToMinLength",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.HarpoonPlayModeTests.HeldTrigger_HooksTheShipAhead_AndDealsNoDamage",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.HarpoonPlayModeTests.NonHookableTrigger_IsIgnored_AndTheShipBehindIsHooked",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.HarpoonPlayModeTests.Release_EndsTheTether",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.HarpoonPlayModeTests.ReleaseBeforeImpact_ReturnsTheHarpoon_AndFormsNoTether",
+      "result": "Passed"
+    },
+    {
+      "test": "Tests.PlayMode.Weapons.HarpoonPlayModeTests.TimeCap_EndsAHeldTether",
+      "result": "Passed"
+    }
+  ],
+  "matrix": [
+    {
+      "schema": "matrix-v3",
+      "seed": 3201,
+      "episodeIndex": 0,
+      "pair": "Vanguard-AggressorPilot-Lasers_vs_Vanguard-AggressorPilot-Cannon_kitsoff",
+      "swapped": false,
+      "winner": "A",
+      "simSeconds": 10.35999584197998,
+      "diedA": false,
+      "diedB": true,
+      "aliveSecondsA": 10.35999584197998,
+      "aliveSecondsB": 10.35999584197998,
+      "tallyA": {
+        "weapon": "Lasers",
+        "steps": 517,
+        "envelopeSteps": 162,
+        "meanCrossingSpeed": 1.568991780281067,
+        "fired": 16,
+        "hits": 8,
+        "damageDealt": 155.0,
+        "selfHits": 0,
+        "kill": true,
+        "hasLock": false,
+        "guidedLaunches": 0,
+        "hasCharge": false,
+        "fullChargeShots": 0,
+        "earlyShots": 0,
+        "meanEarlyCharge": 0.0,
+        "droppedCharges": 0
+      },
+      "tallyB": {
+        "weapon": "Cannon",
+        "steps": 517,
+        "envelopeSteps": 132,
+        "meanCrossingSpeed": 1.7425624132156372,
+        "fired": 4,
+        "hits": 2,
+        "damageDealt": 90.0,
+        "selfHits": 0,
+        "kill": false,
+        "hasLock": false,
+        "guidedLaunches": 0,
+        "hasCharge": false,
+        "fullChargeShots": 0,
+        "earlyShots": 0,
+        "meanEarlyCharge": 0.0,
+        "droppedCharges": 0
+      },
+      "enemies": 1,
+      "enemiesKilled": 1,
+      "damageTakenA": 90.0,
+      "damageDealtA": 155.0,
+      "stepsA": 518,
+      "breakOffStepsA": 0,
+      "regenStepsA": 47,
+      "breakOffStepsEnemies": 0,
+      "stepsEnemies": 517,
+      "timedOut": false
+    },
+    {
+      "schema": "matrix-v3",
+      "seed": 3201,
+      "episodeIndex": 1,
+      "pair": "Vanguard-AggressorPilot-Lasers_vs_Vanguard-AggressorPilot-Cannon_kitsoff",
+      "swapped": true,
+      "winner": "A",
+      "simSeconds": 9.639996528625488,
+      "diedA": false,
+      "diedB": true,
+      "aliveSecondsA": 9.639996528625488,
+      "aliveSecondsB": 9.639996528625488,
+      "tallyA": {
+        "weapon": "Lasers",
+        "steps": 481,
+        "envelopeSteps": 132,
+        "meanCrossingSpeed": 1.9407999515533447,
+        "fired": 14,
+        "hits": 8,
+        "damageDealt": 150.0,
+        "selfHits": 0,
+        "kill": true,
+        "hasLock": false,
+        "guidedLaunches": 0,
+        "hasCharge": false,
+        "fullChargeShots": 0,
+        "earlyShots": 0,
+        "meanEarlyCharge": 0.0,
+        "droppedCharges": 0
+      },
+      "tallyB": {
+        "weapon": "Cannon",
+        "steps": 481,
+        "envelopeSteps": 143,
+        "meanCrossingSpeed": 1.6441410779953003,
+        "fired": 4,
+        "hits": 3,
+        "damageDealt": 135.0,
+        "selfHits": 0,
+        "kill": false,
+        "hasLock": false,
+        "guidedLaunches": 0,
+        "hasCharge": false,
+        "fullChargeShots": 0,
+        "earlyShots": 0,
+        "meanEarlyCharge": 0.0,
+        "droppedCharges": 0
+      },
+      "enemies": 1,
+      "enemiesKilled": 1,
+      "damageTakenA": 135.0,
+      "damageDealtA": 150.0,
+      "stepsA": 482,
+      "breakOffStepsA": 0,
+      "regenStepsA": 0,
+      "breakOffStepsEnemies": 0,
+      "stepsEnemies": 481,
+      "timedOut": false
+    }
+  ]
+}
