@@ -563,11 +563,10 @@ namespace Tests.EditMode.Companion
         }
 
         [Test]
-        public void ShippedSheet_OpeningSlotsMatchTheCues_AndTheDraftRowsDoNotLoad()
+        public void ShippedSheet_OpeningSlotsMatchTheCues_AndEachLoadsALine()
         {
             var sheet = AssetDatabase.LoadAssetAtPath<CompanionLineSheet>(SheetPath);
             var lines = sheet.LoadLines();
-            var csv = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Settings/Game/Companion/LineSheet.csv").text;
 
             foreach (OpeningCue cue in Enum.GetValues(typeof(OpeningCue)))
             {
@@ -576,28 +575,9 @@ namespace Tests.EditMode.Companion
                 Assert.AreEqual(scripted, slot.MustSay, OpeningLine.SlotFor(cue));
                 Assert.IsFalse(slot.OncePerRun, OpeningLine.SlotFor(cue));
                 Assert.AreEqual(LineTable.CompanionSpeaker, slot.SpokenBy);
-                Assert.IsEmpty(lines.Pick(slot.Moment, new Dictionary<string, string>(), _ => 0, false, _ => false),
-                    "a Draft opening row does not load");
+                Assert.IsNotEmpty(lines.Pick(slot.Moment, new Dictionary<string, string>(), _ => 0, false, _ => false),
+                    "each opening slot has an In game line");
             }
-
-            Assert.AreEqual(1, Count(csv, "OP1,Opening,opening.destination,,Companion,,\"[PLACEHOLDER] Station's dead ahead.\",Draft"));
-            Assert.AreEqual(1, Count(csv, "OP2,Opening,opening.cone,,Companion,,\"[PLACEHOLDER] That cone is how they see.\",Draft"));
-            Assert.AreEqual(1, Count(csv, "OP3,Opening,opening.clock,,Companion,,\"[PLACEHOLDER] The clock starts now.\",Draft"));
-            Assert.AreEqual(1, Count(csv, "OP4,Opening,opening.wrong-way,,Companion,,\"[PLACEHOLDER] Station's the other way.\",Draft"));
-            Assert.AreEqual(1, Count(csv, "OP5,Opening,opening.early-fight,,Companion,,\"[PLACEHOLDER] They noticed that.\",Draft"));
-            Assert.AreEqual(1, Count(csv, "OP6,Opening,opening.alarm,,Companion,,\"[PLACEHOLDER] That's the alarm.\",Draft"));
-        }
-
-        private static int Count(string text, string needle)
-        {
-            var count = 0;
-            var from = 0;
-            while ((from = text.IndexOf(needle, from, StringComparison.Ordinal)) >= 0)
-            {
-                count++;
-                from += needle.Length;
-            }
-            return count;
         }
 
         [Test]
