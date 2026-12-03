@@ -7,6 +7,7 @@ using Substrate.Sectors.Elements.Scenery;
 using Substrate.Sectors.Factions;
 using Substrate.Services.Locales;
 using Substrate.Sessions;
+using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -95,6 +96,14 @@ namespace Tests.EditMode.Sectors.Scenery
         }
 
         [Test]
+        public void WreckWithSpriteColours_KeepsItsColourAndOpacity()
+        {
+            var scenery = Dressed();
+            scenery.wrecks[^1].useSpriteColours = true;
+            Assert.AreEqual(Color.white, scenery.Lay(3, null)[^1].Colour);
+        }
+
+        [Test]
         public void Projection_FollowsTheDepthShareOfCameraTravel()
         {
             var rest = new Vector2(3f, -2f);
@@ -121,12 +130,12 @@ namespace Tests.EditMode.Sectors.Scenery
         {
             var scenery = Dressed();
             scenery.material = Make(new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default")));
-            var spawner = Spawner(out var field);
+            var spawner = Spawner(out var field, scenery);
             field.SetLayoutSeed(99);
-            Drain(spawner.Build(Context(true, FactionWith(scenery))));
+            Drain(spawner.Build(Context(true)));
 
             var raised = spawner.GetComponentInChildren<SceneryParallax>(true);
-            Assert.IsTrue(raised, "A presented row whose faction names scenery raises it.");
+            Assert.IsTrue(raised, "A presented sector that names scenery raises it.");
             var sprites = raised.GetComponentsInChildren<SpriteRenderer>(true);
             Assert.AreEqual(scenery.Lay(99, null).Length, sprites.Length);
             Assert.IsEmpty(raised.GetComponentsInChildren<Collider>(true), "Scenery is never an obstacle.");
@@ -141,15 +150,15 @@ namespace Tests.EditMode.Sectors.Scenery
         }
 
         [Test]
-        public void TheSpawner_RaisesNothing_HeadlessOrForAFactionWithoutScenery()
+        public void TheSpawner_RaisesNothing_HeadlessOrForASectorWithoutScenery()
         {
-            var headless = Spawner(out _);
-            Drain(headless.Build(Context(false, FactionWith(Dressed()))));
+            var headless = Spawner(out _, Dressed());
+            Drain(headless.Build(Context(false)));
             Assert.IsFalse(headless.GetComponentInChildren<SceneryParallax>(true), "Headless runs draw no scenery.");
 
-            var plain = Spawner(out _);
-            Drain(plain.Build(Context(true, FactionWith(null))));
-            Assert.IsFalse(plain.GetComponentInChildren<SceneryParallax>(true), "A faction without scenery opts out.");
+            var plain = Spawner(out _, null);
+            Drain(plain.Build(Context(true)));
+            Assert.IsFalse(plain.GetComponentInChildren<SceneryParallax>(true), "A sector without scenery opts out.");
         }
 
         private SectorScenery Dressed()
@@ -176,22 +185,24 @@ namespace Tests.EditMode.Sectors.Scenery
             return sprite;
         }
 
-        private Faction FactionWith(SectorScenery scenery)
-        {
-            var faction = Make(ScriptableObject.CreateInstance<Faction>());
-            faction.scenery = scenery;
-            return faction;
-        }
 
-        private AsteroidFieldSpawner Spawner(out Asteroids.Fields.UpdatingAsteroidField field)
+        private AsteroidFieldSpawner Spawner(out Asteroids.Fields.UpdatingAsteroidField field, SectorScenery scenery)
         {
             var host = Make(new GameObject("Field"));
             field = host.AddComponent<Asteroids.Fields.UpdatingAsteroidField>();
-            return host.AddComponent<AsteroidFieldSpawner>();
+            var spawner = host.AddComponent<AsteroidFieldSpawner>();
+            spawner.SetLook(null, scenery);
+            return spawner;
         }
 
-        private static SectorBuildContext Context(bool presented, Faction faction) =>
-            new(null, null, presented, null, default, row: new SectorEntry { faction = faction });
+        // A copy of the shipped first run sector on a bare layout, naming no field preset.
+        private SectorBuildContext Context(bool presented)
+        {
+            var sector = ScratchDeals.RunSector(made, "SceneryRunSector", true,
+                first: ScratchDeals.Pacing(made, new PacingBlock()));
+            var run = Make(SectorRun.Create(sector));
+            return new SectorBuildContext(null, null, presented, null, default, dealt: run.InOrder()[0]);
+        }
 
         private static void Drain(IEnumerator routine)
         {

@@ -19,8 +19,8 @@ namespace Substrate.Sectors.Elements.Placement
 
         public Vector2 Station => Start + Heading * LeadDistance;
 
-        /// <summary>The opening of a sector whose run row asks for it; null otherwise.</summary>
+        /// <summary>The opening of a sector whose dealt pacing asks for it; null otherwise.</summary>
         public static OpeningLayout? Of(in SectorBuildContext ctx) =>
-            ctx.Row.openingLayout ? new OpeningLayout(ctx.Sector.StartPoint) : null;
+            ctx.Dealt.Pacing.OpeningLayout ? new OpeningLayout(ctx.Sector.StartPoint) : null;
     }
 }

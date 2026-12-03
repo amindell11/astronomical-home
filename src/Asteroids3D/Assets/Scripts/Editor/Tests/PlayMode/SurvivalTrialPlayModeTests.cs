@@ -119,9 +119,8 @@ namespace Tests.PlayMode
             faction.elite = new FactionElite { ship = template };
             var sectorFaction = sectorGO.AddComponent<SectorFaction>();
             sectorFaction.Bind(faction);
-            var row = new SectorEntry
+            var pacing = new PacingBlock
             {
-                faction = faction,
                 rivalCap = rivalCap,
                 minionCap = minionCap,
                 phases = new[]
@@ -136,10 +135,11 @@ namespace Tests.PlayMode
                     },
                 },
             };
-            director.Configure(row.phases, spawnRadius: spawnRadius ?? SpawnRadius, faction: sectorFaction,
+            director.Configure(pacing.phases, spawnRadius: spawnRadius ?? SpawnRadius, faction: sectorFaction,
                 rivalCap: rivalCap, minionCap: minionCap, groupSpread: groupSpread ?? 8f);
             sector.SetManifest(null, new SectorSpawner[] { director }, new SectorModule[] { sectorFaction });
-            sector.Initialize(_unitService, _objectives, true, default, player, row);
+            sector.Initialize(_unitService, _objectives, true, default, player,
+                TestAssets.ScratchDealt(_assets.Add, faction, sector, pacing));
             return director;
         }
 

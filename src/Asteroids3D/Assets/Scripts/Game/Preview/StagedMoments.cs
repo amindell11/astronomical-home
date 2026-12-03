@@ -42,7 +42,7 @@ namespace Game.Preview
             return ship;
         }
 
-        public static IEnumerator StartRun(Session session, PlayerRig rig, int sector)
+        public static IEnumerator StartRun(Session session, PlayerRig rig, DealtSector sector)
         {
             rig.EnterSector(null);
             if (session.ActiveSector) yield return session.UnloadSector();
@@ -53,7 +53,7 @@ namespace Game.Preview
         }
 
         // The rig gets no spine: one handed over mid-phase surges the canopy.
-        public static IEnumerator ReloadSector(Session session, PlayerRig rig, int sector)
+        public static IEnumerator ReloadSector(Session session, PlayerRig rig, DealtSector sector)
         {
             rig.EnterSector(null);
             if (session.ActiveSector) yield return session.UnloadSector();

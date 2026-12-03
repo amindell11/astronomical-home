@@ -210,7 +210,7 @@ namespace Tests.PlayMode.Bootstrap
             TutorialSetting.Set(tutorialOn);
             yield return BootToTheTrialSector(presentation: true, guided: true);
             var hunt = hostGo.GetComponent<GameHost>().ActiveSector.Module<PhaseSpineModule>().Hunt;
-            Assert.IsTrue(hunt.WaitsForPick, "test premise: the trial's first row lays out the guided opening");
+            Assert.IsTrue(hunt.WaitsForPick, "test premise: the trial's first position's pacing lays out the guided opening");
             var comm = rig.Overlay.CommLine;
             var alarmLines = 0;
             var alarmedAtLine = false;
@@ -244,18 +244,19 @@ namespace Tests.PlayMode.Bootstrap
 
         private IEnumerator BootToTheTrialSector(bool presentation, bool guided = false)
         {
-            var row = TestAssets.TrialRow(0).WithLocale(AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath));
-            row.modStations = 2;
+            var dealt = TestAssets.Dealt(0);
+            var pacing = dealt.Pacing.ToBlock();
+            pacing.modStations = 2;
             hostGo = new GameObject("TestHost");
             hostGo.SetActive(false);
             var host = hostGo.AddComponent<GameHost>();
             ComponentUtility.CopyComponent(AssetDatabase.LoadAssetAtPath<UIScreenAudio>(GameHostPrefabPath));
             ComponentUtility.PasteComponentAsNew(hostGo);
-            host.sessionProfile = new SessionProfile
+            host.sessionProfile = new SessionProfile { run = TestAssets.TrialRun(), presentation = presentation };
+            host.stagedDeal = TestAssets.StagedEveryRun(new[]
             {
-                run = SectorRun.Create(row),
-                presentation = presentation
-            };
+                SectorRun.Stage(dealt.Layout, dealt.Position, AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath), pacing)
+            });
             host.playerRig = guided ? AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath) : HudlessRig();
             host.teachFirstSector = guided;
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);

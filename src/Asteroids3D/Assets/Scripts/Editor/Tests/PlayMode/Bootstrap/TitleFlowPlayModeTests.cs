@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.IO.Compression;
 using Cameras;
 using Game;
 using Game.Runs;
@@ -14,11 +15,13 @@ using Substrate.Services.Units;
 using Substrate.Sessions;
 using Tests.PlayMode.Common;
 using Tests.PlayMode.Common.Locales;
+using UI.Audio;
 using UI.Hangar;
 using UI.Hangar.Hardware;
 using UI.Recap;
 using UI.Screens;
 using UnityEditor;
+using UnityEditorInternal;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -29,6 +32,7 @@ namespace Tests.PlayMode.Bootstrap
     [Category("Bootstrap")]
     public class TitleFlowPlayModeTests : PlayModeWorldFixture
     {
+        private const string GameHostPrefabPath = "Assets/Prefabs/Game/GameHost.prefab";
         private const string RigPrefabPath = "Assets/Prefabs/MiscObjects/PlayerRig.prefab";
         private const string ObserverCamPrefabPath = "Assets/Prefabs/Cameras/Main Camera.prefab";
         private const string HangarCameraPrefabPath = "Assets/Prefabs/Cameras/Hangar Camera.prefab";
@@ -109,7 +113,7 @@ namespace Tests.PlayMode.Bootstrap
             Assert.AreEqual(1, titles.Length, "the title is still up");
             Assert.IsNull(Object.FindFirstObjectByType<HangarConsole>(), "export does not open the hangar");
             Assert.AreEqual(Path.GetFullPath(exportFolder), Path.GetFullPath(Path.GetDirectoryName(revealedExport)));
-            Assert.AreEqual(body, File.ReadAllText(revealedExport));
+            Assert.AreEqual(body, ExportedRecords(revealedExport));
             Assert.AreEqual(body, File.ReadAllText(recordPath));
             Assert.AreEqual("Saved to Desktop: " + Path.GetFileName(revealedExport),
                 titles[0].transform.Find("ExportResult").GetComponent<Text>().text);
@@ -142,15 +146,16 @@ namespace Tests.PlayMode.Bootstrap
             hostGo = new GameObject("TestHost");
             hostGo.SetActive(false);
             host = hostGo.AddComponent<GameHost>();
+            var prefabAudio = AssetDatabase.LoadAssetAtPath<GameObject>(GameHostPrefabPath).GetComponent<UIScreenAudio>();
+            Assert.IsTrue(prefabAudio, "the game host prefab carries screen audio");
+            ComponentUtility.CopyComponent(prefabAudio);
+            ComponentUtility.PasteComponentAsNew(hostGo);
             host.sessionProfile = new SessionProfile
             {
-                run = SectorRun.Create(new SectorEntry
-                {
-                    prefab = AssetDatabase.LoadAssetAtPath<Sector>(SectorPrefabPath),
-                    locale = AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath)
-                }),
+                run = TestAssets.TrialRun(),
                 presentation = true
             };
+            host.stagedDeal = TestAssets.StagedEveryRun(TestAssets.PlainDeal(AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath), AssetDatabase.LoadAssetAtPath<Sector>(SectorPrefabPath)));
             host.playerRig = AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath);
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             host.hangarCameraPrefab = AssetDatabase.LoadAssetAtPath<DriftCam>(HangarCameraPrefabPath);
@@ -173,10 +178,10 @@ namespace Tests.PlayMode.Bootstrap
             host = hostGo.AddComponent<GameHost>();
             host.sessionProfile = new SessionProfile
             {
-                run = SectorRun.Create(Array.ConvertAll(templates,
-                    t => new SectorEntry { prefab = t.GetComponent<Sector>(), locale = locale })),
+                run = TestAssets.TrialRun(),
                 presentation = false
             };
+            host.stagedDeal = TestAssets.StagedEveryRun(TestAssets.PlainDeal(locale, Array.ConvertAll(templates, t => t.GetComponent<Sector>())));
             host.playerRig = AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath);
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             host.openOnTitle = true;
@@ -194,6 +199,16 @@ namespace Tests.PlayMode.Bootstrap
                 failure = null;
                 return true;
             };
+        }
+
+        private static string ExportedRecords(string zipPath)
+        {
+            using var zip = File.OpenRead(zipPath);
+            using var archive = new ZipArchive(zip, ZipArchiveMode.Read);
+            var entry = archive.GetEntry(RunRecordStore.FileName);
+            Assert.IsNotNull(entry);
+            using var reader = new StreamReader(entry.Open());
+            return reader.ReadToEnd();
         }
 
         private bool ExportResultShowing()

@@ -396,9 +396,10 @@ namespace Tests.PlayMode.Preview
         [UnityTest]
         public IEnumerator ComposeFault_FaultsTheHost_AndEntrySwitchRestartAndShutdownRefuseInsteadOfWaiting()
         {
-            LogAssert.Expect(LogType.Exception, new Regex("requires a feel profile and jump feature"));
             var bootLighting = LightingSnapshot.Capture();
             BuildPreview(PreviewEntry.SectorJump, jumpFeature: false);
+            // After the build, whose scratch run sector queues its own expected log first.
+            LogAssert.Expect(LogType.Exception, new Regex("requires a feel profile and jump feature"));
             host.Select(PreviewEntry.Combat);
             yield return AsyncAssert.WaitUntil(() => host.Fault != null, 45f, "the subject's compose faults the host");
             yield return null;
@@ -430,16 +431,10 @@ namespace Tests.PlayMode.Preview
             host.entry = PreviewEntry.Combat;
             host.gameHostPrefab = shipped;
             host.sessionProfile = new SessionProfile();
-            host.crowdedJumpSectors = new[] { ("CrowdedJumpDeparture", "IllustratedBlue"), ("CrowdedJumpArrival", "CopperTurquoise") }
-                .Select(row => new PreviewFixture
-                {
-                    layout = TestAssets.Load<Sector>($"Assets/Prefabs/Sectors/Preview/{row.Item1}.prefab"),
-                    link = PreviewFixture.Unlinked,
-                    values = new SectorEntry
-                    {
-                        locale = TestAssets.Load<LocaleSky>($"Assets/Prefabs/Locales/{row.Item2}.prefab")
-                    }
-                }).ToArray();
+            host.crowdedJumpSectors = new[]
+            {
+                TestAssets.Fixture("CrowdedJumpDeparture"), TestAssets.Fixture("CrowdedJumpArrival"),
+            };
             root.SetActive(true);
 
             var combat = host.Playtest;
@@ -450,7 +445,9 @@ namespace Tests.PlayMode.Preview
             Assert.IsTrue(combat.GetComponentInChildren<GameMusic>(), "the shipped music plays");
             Assert.IsTrue(combat.GetComponentInChildren<LoadingSplash>(true), "the shipped splash covers loads");
             Assert.That(combat.runRecordPath, Is.Not.EqualTo(new RunRecordStore().Path));
-            Assert.That(combat.ActiveSector.name, Does.StartWith(shipped.sessionProfile.run.Sectors[0].prefab.name));
+            Assert.IsNull(combat.stagedDeal, "Combat with no pick deals the run as the game does");
+            Assert.That(shipped.sessionProfile.run.Sectors.Select(sector => sector.name),
+                Has.Some.Matches<string>(name => combat.ActiveSector.name.StartsWith(name)));
 
             host.Select(PreviewEntry.CrowdedJumpGate);
             yield return AsyncAssert.WaitUntil(() => host.IsReady && host.Playtest != combat, 30f,
@@ -458,8 +455,9 @@ namespace Tests.PlayMode.Preview
             var crowded = host.Playtest;
             yield return LaunchFromHangar(crowded);
             Assert.That(combat == null, Is.True);
-            Assert.That(crowded.sessionProfile.run.Sectors.Select(Shape),
-                Is.EqualTo(host.crowdedJumpSectors.Select(fixture => Shape(fixture.Resolve(shipped.sessionProfile.run)))));
+            Assert.That(crowded.sessionProfile.run, Is.SameAs(shipped.sessionProfile.run));
+            Assert.That(crowded.stagedDeal(new System.Random(0)).Select(Shape),
+                Is.EqualTo(host.crowdedJumpSectors.Select((fixture, position) => Shape(fixture.Resolve(position)))));
             Assert.That(crowded.sessionProfile.idleLocale, Is.SameAs(shipped.sessionProfile.idleLocale));
             Assert.That(crowded.ActiveSector.name, Does.StartWith("CrowdedJumpDeparture"));
             Assert.That(Object.FindObjectsByType<GameHost>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
@@ -477,9 +475,8 @@ namespace Tests.PlayMode.Preview
             host.entry = fixture.Entry;
             host.gameHostPrefab = TestAssets.Load<GameHost>("Assets/Prefabs/Game/GameHost.prefab");
             host.sessionProfile = new SessionProfile();
-            var row = TestAssets.FixtureRow(fixture.Name)
-                .WithLocale(TestAssets.Load<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab"));
-            var entry = new PreviewFixture { layout = row.prefab, link = PreviewFixture.Unlinked, values = row };
+            var entry = TestAssets.Fixture(fixture.Name);
+            var dealt = entry.Resolve(0);
             switch (fixture.Entry)
             {
                 case PreviewEntry.Boss:
@@ -496,14 +493,17 @@ namespace Tests.PlayMode.Preview
 
             var game = host.Playtest;
             yield return LaunchFromHangar(game);
-            Assert.That(game.sessionProfile.run.Sectors.Select(Shape), Is.EqualTo(new[] { Shape(row) }));
-            Assert.That(game.sessionProfile.run.LocalePool, Is.EqualTo(host.gameHostPrefab.sessionProfile.run.LocalePool));
+            Assert.That(game.stagedDeal(new System.Random(0)).Select(Shape), Is.EqualTo(new[] { Shape(dealt) }));
+            Assert.That(game.stagedDeal(new System.Random(1)), Is.SameAs(game.stagedDeal(new System.Random(0))),
+                "a fixture flies the same visit every run");
             Assert.That(game.ActiveSector.name, Does.StartWith(fixture.Name));
             var spine = game.ActiveSector.Module<PhaseSpineModule>();
             var objectives = game.GetComponent<ObjectiveService>();
             yield return AsyncAssert.WaitUntil(
                 () => objectives.SpineStep == PhaseSpineModule.StepElite && spine.Elite.Present, 15f,
                 "the fixture summons its elite at once");
+            var gameRig = game.GetComponentInChildren<PlayerRig>();
+            Assert.IsTrue(gameRig.Spawns.EliteMet(0), "the elite is met in sector 1, the only sector the playtest flies");
         }
 
         private static System.Collections.IEnumerable EliteFixtures()
@@ -541,10 +541,7 @@ namespace Tests.PlayMode.Preview
 
             var fight = host.Playtest;
             yield return LaunchFromHangar(fight);
-            var gameRun = host.gameHostPrefab.sessionProfile.run;
-            Assert.That(fight.sessionProfile.run.Sectors.Select(Shape),
-                Is.EqualTo(new[] { Shape(host.crowdedFightSector.Resolve(gameRun)) }));
-            Assert.That(fight.sessionProfile.run.LocalePool, Is.EqualTo(gameRun.LocalePool));
+            Assert.That(fight.stagedDeal(new System.Random(0)).Select(Shape), Is.EqualTo(new[] { Shape(host.crowdedFightSector.Resolve(0)) }));
             Assert.That(fight.ActiveSector.name, Does.StartWith("CrowdedFightSector"));
             var ships = fight.GetComponent<UnitService>().ActiveRegistry.ActiveShips;
             yield return AsyncAssert.WaitUntil(
@@ -575,15 +572,16 @@ namespace Tests.PlayMode.Preview
             var picked = host.Playtest;
             yield return LaunchFromHangar(picked);
             var second = shipped.sessionProfile.run.Sectors[1];
-            Assert.That(picked.sessionProfile.run.Sectors.Select(row => row.prefab), Is.EqualTo(new[] { second.prefab }),
+            Assert.That(picked.stagedDeal(new System.Random(0)).Select(dealt => dealt.Name), Is.EqualTo(new[] { second.name }),
                 "the Sector pick flies alone");
-            Assert.That(picked.ActiveSector.name, Does.StartWith(second.prefab.name));
+            Assert.That(picked.ActiveSector.name, Does.StartWith(second.name));
             Assert.That(LocaleInstances.Shown(), Is.EqualTo("CoralSunset"));
             var hunt = picked.ActiveSector.GetComponentInChildren<SectorHunt>();
-            Assert.That(second.patrols, Is.Not.EqualTo(shipped.sessionProfile.run.Sectors[0].patrols),
-                "test premise: sectors 1 and 2 ask for different patrol counts");
+            var patrols = second.PacingAt(0).block.patrols;
+            Assert.That(patrols, Is.Not.EqualTo(second.PacingAt(1).block.patrols),
+                "test premise: the first and second positions ask for different patrol counts");
             yield return AsyncAssert.WaitUntil(() => hunt.Spawned.Count > 0, 10f, "the hunt spawns its patrols");
-            Assert.That(hunt.Spawned.Count, Is.EqualTo(second.patrols), "a sector flown alone flies its own patrol count");
+            Assert.That(hunt.Spawned.Count, Is.EqualTo(patrols), "a sector flown alone flies its first position's patrol count");
 
             host.combatSector = PreviewHost.WholeRun;
             host.combatLocale = TestAssets.Load<LocaleSky>("Assets/Prefabs/Locales/BlueCrescent.prefab");
@@ -592,8 +590,8 @@ namespace Tests.PlayMode.Preview
                 "Restart Playtest builds the changed pick");
             var whole = host.Playtest;
             yield return LaunchFromHangar(whole);
-            Assert.That(whole.sessionProfile.run.Sectors.Select(row => row.prefab),
-                Is.EqualTo(shipped.sessionProfile.run.Sectors.Select(row => row.prefab)), "Whole run flies every row");
+            Assert.That(whole.stagedDeal(new System.Random(0)).Select(dealt => dealt.Name),
+                Is.EquivalentTo(shipped.sessionProfile.run.Sectors.Select(sector => sector.name)), "Whole run flies every run sector");
             Assert.That(LocaleInstances.Shown(), Is.EqualTo("BlueCrescent"));
         }
 
@@ -679,12 +677,11 @@ namespace Tests.PlayMode.Preview
             sectorObject.transform.SetParent(template.transform, false);
             var sector = sectorObject.AddComponent<Sector>();
             sector.SetManifest(null, null, System.Array.Empty<SectorModule>());
-            // A Random row over a one-locale pool: the playtest draws it and the Replays stand it in.
-            var pool = new[] { TestAssets.Load<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab") };
-            var profile = new SessionProfile
-            {
-                run = SectorRun.Create(pool, new SectorEntry { prefab = sector, random = true })
-            };
+            // One run sector with one locale: the playtest deals it and the Replays fly it in written order.
+            var runSector = TestAssets.ScratchRunSector(
+                item => ((GameObject)item).transform.SetParent(template.transform, false), sector,
+                locale: TestAssets.Load<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab"), lookOf: "shoal");
+            var profile = new SessionProfile { run = SectorRun.Create(runSector) };
             var game = new GameObject("Playtest game host");
             game.transform.SetParent(template.transform, false);
             var gameHost = game.AddComponent<GameHost>();
@@ -704,8 +701,8 @@ namespace Tests.PlayMode.Preview
             host.gameHostPrefab = gameHost;
             host.sessionProfile = profile;
             host.jumpDestination = TestAssets.Load<LocaleSky>("Assets/Prefabs/Locales/CopperTurquoise.prefab");
-            host.hudQuietSector = TestAssets.HudFixture("HudQuietSector");
-            host.hudExtractionSector = TestAssets.HudFixture("HudExtractionSector");
+            host.hudQuietSector = TestAssets.Fixture("HudQuietSector");
+            host.hudExtractionSector = TestAssets.Fixture("HudExtractionSector");
             host.playerInvulnerable = playerInvulnerable;
             root.SetActive(true);
         }
@@ -729,8 +726,11 @@ namespace Tests.PlayMode.Preview
             return rigTemplate;
         }
 
-        private static (Sector prefab, LocaleSky locale, bool random, Faction faction, EliteProfile elite,
-            SectorPhase[] phases, int patrols, AsteroidFieldSettings field) Shape(SectorEntry row) =>
-            (row.prefab, row.locale, row.random, row.faction, row.elite, row.phases, row.patrols, row.field);
+        // Phases as text: each dealt sector holds its own copy, so only their values can match.
+        private static (Sector layout, LocaleSky locale, int position, Faction faction, EliteProfile elite,
+            string phases, int patrols, AsteroidFieldSettings field) Shape(DealtSector dealt) =>
+            (dealt.Layout, dealt.Locale, dealt.Position, dealt.Faction, dealt.Pacing.Elite,
+                string.Join("|", dealt.Pacing.Phases.Select(phase => JsonUtility.ToJson(phase))), dealt.Pacing.Patrols,
+                dealt.Pacing.Field);
     }
 }

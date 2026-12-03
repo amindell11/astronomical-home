@@ -26,7 +26,7 @@ namespace Tests.EditMode.Bootstrap
             Assert.IsTrue(host.playerRig, "player rig assigned");
             Assert.IsTrue(host.observerCamPrefab, "observer camera assigned");
             Assert.AreEqual(1, host.sessionProfile.run.Sectors.Count, "one headless sector");
-            Assert.IsTrue(host.sessionProfile.run.Sectors[0].prefab, "sector prefab assigned");
+            Assert.IsTrue(host.sessionProfile.run.Sectors[0].Layout, "sector layout assigned");
         }
     }
 }

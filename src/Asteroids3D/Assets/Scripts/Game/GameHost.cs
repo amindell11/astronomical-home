@@ -173,6 +173,8 @@ namespace Game
         internal string runExportFolder;
         internal Action<string> revealExportedRun;
         internal ShipUnlocks unlocks;
+        // Preview seam: deals each run in place of the run's own deal, from that run's random.
+        internal Func<System.Random, IReadOnlyList<DealtSector>> stagedDeal;
 
         private RunRecordStore runRecords;
         private DamageInfo lastKillingBlow;
@@ -190,8 +192,7 @@ namespace Game
         private int clearedSectors;
         private RunCourse course;
         private string runLoadoutHash;
-        private LocaleSky[] runLocales;
-        private Faction[] runFactions;
+        private IReadOnlyList<DealtSector> deal;
         private bool shutdownComplete;
         private int activeSectorIndex;
         private string activeSectorFaction = string.Empty;
@@ -230,12 +231,10 @@ namespace Game
 
             buildIdentity ??= BuildIdentity.Source();
             runRecords = new RunRecordStore(runRecordPath);
+            sessionProfile.run.Check();
             var unlockedByElite = new Dictionary<string, string>();
-            foreach (var row in sessionProfile.run.Sectors)
-            {
-                var faction = row.faction;
-                if (faction) unlockedByElite.TryAdd(faction.EliteShip.name, faction.Unlocks.name);
-            }
+            foreach (var sector in sessionProfile.run.Sectors)
+                unlockedByElite.TryAdd(sector.Layout.Faction.EliteShip.name, sector.Layout.Faction.Unlocks.name);
             unlocks = new ShipUnlocks(runRecords.Path, unlockedByElite);
 
             DontDestroyOnLoad(gameObject);
@@ -371,11 +370,15 @@ namespace Game
                 var hull = 1f;
                 var index = 0;
                 var transferred = false;
-                var draw = new System.Random();
-                runLocales = presentation ? sessionProfile.run.DrawLocales(draw) : null;
-                runFactions = presentation ? sessionProfile.run.DealFactions(draw) : null;
-                if (runFactions != null)
-                    SectorRun.PutFirst(runFactions, LaunchArgs.FirstFaction(System.Environment.GetCommandLineArgs()));
+                var random = new System.Random();
+                deal = stagedDeal != null ? stagedDeal(random) : presentation
+                    ? sessionProfile.run.Deal(random, LaunchArgs.FirstFaction(System.Environment.GetCommandLineArgs()))
+                    : sessionProfile.run.InOrder();
+                for (var i = 0; i < deal.Count; i++)
+                    if (deal[i].Position != i)
+                        throw new InvalidOperationException(
+                            $"Dealt sector '{deal[i].Name}' is entry {i} of the deal but says position {deal[i].Position}; " +
+                            "every entry's position is its index.");
                 while (true)
                 {
                     var launch = index == 0 && splash && splash.CoveringLaunch;
@@ -385,8 +388,8 @@ namespace Game
                         sectorEnded = false;
                         activeSectorIndex = index;
                         if (rigInstance) rigInstance.BeginSector(index + 1);
-                        yield return session.LoadSector(index, rigInstance ? rigInstance.Player : null, OnSectorComplete,
-                            runLocales?[index], runFactions?[index]);
+                        yield return session.LoadSector(deal[index], rigInstance ? rigInstance.Player : null,
+                            OnSectorComplete);
                     }
                     transferred = false;
                     if (shutdownRequested) yield break;
@@ -395,7 +398,7 @@ namespace Game
                     var openingLessons = TutorialSetting.Learned;
                     if (index == 0)
                     {
-                        if (voice) voice.Initialize(moments, runFactions,
+                        if (voice) voice.Initialize(moments, deal.Select(sector => sector.Faction).ToList(),
                             guided && !openingLessons.HasFlag(TutorialLessons.DestinationLine));
                         runLoadoutHash = rigInstance ? BeginRun() : null;
                         if (rigInstance)
@@ -500,7 +503,7 @@ namespace Game
                     if (shutdownRequested) yield break;
                     CloseOpenSector();
 
-                    if (playerDied || quitRun || index == sessionProfile.run.Sectors.Count - 1) break;
+                    if (playerDied || quitRun || index == deal.Count - 1) break;
 
                     // The unload despawns this sector's ships, and the next load resets the player's hull.
                     if (rigInstance)
@@ -511,8 +514,7 @@ namespace Game
                     }
                     if (jump)
                     {
-                        yield return RunJump(ExtractionContext(index, sectorStartTime), index + 1, runLocales[index + 1],
-                            runFactions[index + 1], hull);
+                        yield return RunJump(ExtractionContext(index, sectorStartTime), index + 1, deal[index + 1], hull);
                         transferred = true;
                     }
                     else
@@ -533,7 +535,7 @@ namespace Game
                     if (!playerDied) EndRun();
                     runOpen = false;
                     var board = AppendRunRecord(runLoadoutHash, index,
-                        quitRun || !playerDied ? (DamageInfo?)null : lastKillingBlow, runLocales, quitRun,
+                        quitRun || !playerDied ? (DamageInfo?)null : lastKillingBlow, RunLocales(), quitRun,
                         out var record);
                     if (!quitRun)
                     {
@@ -541,11 +543,12 @@ namespace Game
                         if (playerDied) SetMusic(GameMusic.State.Defeat);
                         if (presentation)
                         {
-                            if (!playerDied) StandDown(true);
+                            var parked = !playerDied;
+                            if (parked) StandDown(true);
                             yield return RunRecap(OutcomeContext(board, index));
-                            if (!playerDied) StandDown(false);
-                            if (playerDied && record is { buildIdentity: { playtest: true } } run)
-                                yield return AskFeedback(run);
+                            if (!shutdownRequested && record is { buildIdentity: { playtest: true } } run)
+                                yield return AskFeedback(run, victory: !playerDied);
+                            if (parked) StandDown(false);
                         }
                     }
                 }
@@ -570,13 +573,13 @@ namespace Game
             if (result.Success && activeSectorIndex == 0 && teachFirstSector && sessionProfile.presentation && rigInstance)
                 TutorialSetting.NoteFirstSectorCleared();
             if (!result.Success || !jumpFeel || !sessionProfile.presentation || !rigInstance ||
-                activeSectorIndex == sessionProfile.run.Sectors.Count - 1) return;
+                activeSectorIndex == deal.Count - 1) return;
             jump = SectorJumpFlight.Begin(transform, rigInstance, session.Units, observer, jumpFeel,
                 jumpFeature, result.DepartureHeading.Value);
         }
 
-        private IEnumerator RunJump(RecapOutcomeContext context, int destination, LocaleSky destinationLocale,
-            Faction destinationFaction, float hull)
+        private IEnumerator RunJump(RecapOutcomeContext context, int destination, DealtSector destinationSector,
+            float hull)
         {
             LocaleBackdropPair backdrop = null;
             var arrived = false;
@@ -584,7 +587,7 @@ namespace Game
             IDisposable stop = null;
             try
             {
-                backdrop = session.PrepareTravelBackdrop(destinationLocale, transform);
+                backdrop = session.PrepareTravelBackdrop(destinationSector.Locale, transform);
                 if (!shutdownRequested)
                 {
                     jump.BindBackdrop(ui, backdrop);
@@ -615,8 +618,7 @@ namespace Game
                     activeSectorIndex = destination;
                     rigInstance.BeginSector(destination + 1);
                     rigInstance.EnterSector(null);
-                    yield return session.TransferSector(destination, rigInstance.Player, OnSectorComplete,
-                        destinationLocale, destinationFaction);
+                    yield return session.TransferSector(destinationSector, rigInstance.Player, OnSectorComplete);
                     var spine = session.ActiveSector.Module<PhaseSpineModule>();
                     rigInstance.EnterSector(spine);
                     rigInstance.Player.Damage.Health.SetFraction(hull);
@@ -1019,7 +1021,7 @@ namespace Game
             var endedIn = course.Sectors.Count > 0
                 ? course.Sectors[course.Sectors.Count - 1].sector - 1
                 : activeSectorIndex;
-            AppendRunRecord(runLoadoutHash, endedIn, null, runLocales, true, out _);
+            AppendRunRecord(runLoadoutHash, endedIn, null, RunLocales(), true, out _);
         }
 
         private void OpenSector(int index)
@@ -1040,6 +1042,15 @@ namespace Game
                 rigInstance.Spawns.EliteBeaten(activeSectorIndex), rigInstance.Recovery.Close());
         }
 
+        // Headless runs record no locales.
+        private LocaleSky[] RunLocales() =>
+            sessionProfile.presentation ? deal.Select(sector => sector.Locale).ToArray() : null;
+
+        // A staged deal hashes what the preview flew; a dealt run hashes its run sectors, which no shuffle moves.
+        private string SettingHash() => stagedDeal != null
+            ? StatHash.OfSetting(hangarOffer, lullMods, deal, minionKillHeal, rivalKillHeal)
+            : StatHash.OfSetting(hangarOffer, lullMods, sessionProfile.run.Sectors, minionKillHeal, rivalKillHeal);
+
         // An unreadable build identity leaves the run unrecorded, like a failed write.
         private Scoreboard AppendRunRecord(string playerLoadoutStatHash, int endedIn, DamageInfo? killingBlow,
             LocaleSky[] locales, bool abandoned, out RunRecord? appended)
@@ -1054,7 +1065,7 @@ namespace Game
             var sectorsCleared = abandoned ? clearedSectors : killingBlow.HasValue ? endedIn : endedIn + 1;
             var endedUtc = DateTime.UtcNow;
             var record = RunRecord.Compose(endedUtc, sectorsCleared, endedIn, locales, identity,
-                StatHash.OfSetting(hangarOffer, lullMods, sessionProfile.run.Sectors, minionKillHeal, rivalKillHeal), rigInstance.Loadout,
+                SettingHash(), rigInstance.Loadout,
                 playerLoadoutStatHash, rigInstance.Tally, rigInstance.Ledger, rigInstance.Spawns, killingBlow,
                 course, MountedLoadout(rigInstance.Player), rigInstance.Mods.PickedNames(), ReadEndPhase(),
                 Application.isEditor ? RunRecord.OriginEditor : RunRecord.OriginBuild, DealtRows(rigInstance.Dealt),
@@ -1180,7 +1191,7 @@ namespace Game
         private RecapOutcomeContext OutcomeContext(Scoreboard board, int index)
         {
             var kills = rigInstance.Spawns.KilledShips();
-            var count = sessionProfile.run.Sectors.Count;
+            var count = deal.Count;
             return playerDied
                 ? RecapOutcomeContext.Defeat(kills, index, count, board, deathPosition)
                 : RecapOutcomeContext.Victory(kills, index + 1, count, board);
@@ -1256,9 +1267,9 @@ namespace Game
             }
         }
 
-        private IEnumerator AskFeedback(RunRecord run)
+        private IEnumerator AskFeedback(RunRecord run, bool victory)
         {
-            var screen = RunFeedbackScreen.Create(ui, rigInstance.Screens);
+            var screen = RunFeedbackScreen.Create(ui, rigInstance.Screens, victory);
             try
             {
                 while (screen.Note == null && !shutdownRequested) yield return null;
@@ -1273,7 +1284,7 @@ namespace Game
             finally { Destroy(screen.gameObject); }
         }
 
-        // The world plays on behind the victory recap: the winner can't fly out of the held view or be shot down.
+        // The winner stays protected while the world plays on.
         private void StandDown(bool down)
         {
             rigInstance.SetInputEnabled(!down);

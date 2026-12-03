@@ -18,7 +18,7 @@ namespace Tests.PlayMode.Scenarios
         private const string SectorPrefabPath = "Assets/Prefabs/Sectors/TuningSector.prefab";
         private const string LocalePath = "Assets/Prefabs/Locales/IllustratedBlue.prefab";
 
-        public override SectorEntry SectorEntry
+        public override DealtSector Dealt
         {
             get
             {
@@ -26,7 +26,7 @@ namespace Tests.PlayMode.Scenarios
                 Assert.IsNotNull(prefab, $"Sector prefab missing at {SectorPrefabPath}");
                 var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath);
                 Assert.IsNotNull(locale, $"Sector locale missing at {LocalePath}");
-                return new SectorEntry { prefab = prefab, locale = locale };
+                return TestAssets.PlainDeal(locale, prefab)[0];
             }
         }
 

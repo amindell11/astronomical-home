@@ -8,38 +8,37 @@ namespace Game.Preview.Fixtures
     internal sealed class PreviewFixtureDrawer : PropertyDrawer
     {
         private const float ToggleWidth = 16f;
+        private const string OwnTooltip = "Ticked: the fixture flies its own value, edited on this line. " +
+                                          "Unticked: it flies its pacing asset's value.";
 
         private static readonly (PreviewFixtureOwn flag, string label, string[] names)[] Fields =
         {
-            (PreviewFixtureOwn.Faction, "Faction", new[] { nameof(SectorEntry.faction) }),
-            (PreviewFixtureOwn.Elite, "Elite", new[] { nameof(SectorEntry.elite) }),
-            (PreviewFixtureOwn.Waves, "Waves", new[] { nameof(SectorEntry.phases) }),
-            (PreviewFixtureOwn.WaveCap, "Caps", new[] { nameof(SectorEntry.rivalCap), nameof(SectorEntry.minionCap) }),
-            (PreviewFixtureOwn.Patrols, "Patrols", new[] { nameof(SectorEntry.patrols) }),
-            (PreviewFixtureOwn.SearchSeconds, "Search", new[] { nameof(SectorEntry.searchSeconds) }),
-            (PreviewFixtureOwn.RepairStations, "Repairs", new[] { nameof(SectorEntry.repairStations) }),
-            (PreviewFixtureOwn.ModStations, "Mods", new[] { nameof(SectorEntry.modStations) }),
-            (PreviewFixtureOwn.Armories, "Armories", new[] { nameof(SectorEntry.armories) }),
-            (PreviewFixtureOwn.Field, "Field", new[] { nameof(SectorEntry.field) }),
-            (PreviewFixtureOwn.Locale, "Locale", new[] { nameof(SectorEntry.locale), nameof(SectorEntry.random) }),
+            (PreviewFixtureOwn.Elite, "Elite", new[] { nameof(PacingBlock.elite) }),
+            (PreviewFixtureOwn.Waves, "Waves", new[] { nameof(PacingBlock.phases) }),
+            (PreviewFixtureOwn.WaveCap, "Caps", new[] { nameof(PacingBlock.rivalCap), nameof(PacingBlock.minionCap) }),
+            (PreviewFixtureOwn.Patrols, "Patrols", new[] { nameof(PacingBlock.patrols) }),
+            (PreviewFixtureOwn.SearchSeconds, "Search", new[] { nameof(PacingBlock.searchSeconds) }),
+            (PreviewFixtureOwn.RepairStations, "Repairs", new[] { nameof(PacingBlock.repairStations) }),
+            (PreviewFixtureOwn.ModStations, "Mods", new[] { nameof(PacingBlock.modStations) }),
+            (PreviewFixtureOwn.Armories, "Armories", new[] { nameof(PacingBlock.armories) }),
+            (PreviewFixtureOwn.Field, "Field", new[] { nameof(PacingBlock.field) }),
         };
 
         private static float Line => EditorGUIUtility.singleLineHeight;
 
         private static float Gap => EditorGUIUtility.standardVerticalSpacing;
 
-        private static SerializedObject cachedRun;
+        private static SerializedObject cachedPacing;
 
         public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
         {
-            var link = property.FindPropertyRelative(nameof(PreviewFixture.link)).intValue;
             var own = (PreviewFixtureOwn)property.FindPropertyRelative(nameof(PreviewFixture.own)).intValue;
             var values = property.FindPropertyRelative(nameof(PreviewFixture.values));
-            var row = LinkedRow(link);
-            var height = Line + Gap + Line;
+            var linked = SourcePacing(property);
+            var height = 2f * Line + Gap;
             foreach (var field in Fields)
-                height += Gap + BlockHeight(link, own, field, values, row);
-            return height;
+                height += Gap + BlockHeight(own, field, values, linked);
+            return height + Gap + Line;
         }
 
         public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
@@ -48,52 +47,32 @@ namespace Game.Preview.Fixtures
             var indent = EditorGUI.indentLevel;
             var rect = EditorGUI.IndentedRect(position);
             EditorGUI.indentLevel = 0;
-            var link = property.FindPropertyRelative(nameof(PreviewFixture.link));
             var own = property.FindPropertyRelative(nameof(PreviewFixture.own));
             var values = property.FindPropertyRelative(nameof(PreviewFixture.values));
-            var row = LinkedRow(link.intValue);
             try
             {
-                var line = Take(ref rect, Line);
-                EditorGUI.PropertyField(line, property.FindPropertyRelative(nameof(PreviewFixture.layout)));
+                EditorGUI.PropertyField(Take(ref rect, Line), property.FindPropertyRelative(nameof(PreviewFixture.layout)));
                 rect.y += Gap;
-                line = Take(ref rect, Line);
-                var linkBefore = link.intValue;
-                DrawSector(line, link);
-                if (link.intValue != linkBefore)
-                    row = LinkedRow(link.intValue);
+                EditorGUI.PropertyField(Take(ref rect, Line), property.FindPropertyRelative(nameof(PreviewFixture.pacing)));
+                var linked = SourcePacing(property);
+                var pacingName = linked == null ? null : linked.serializedObject.targetObject.name;
                 var flags = (PreviewFixtureOwn)own.intValue;
                 foreach (var field in Fields)
                 {
                     rect.y += Gap;
-                    var fromRun = link.intValue != PreviewFixture.Unlinked && (flags & field.flag) == 0;
-                    var height = BlockHeight(link.intValue, flags, field, values, row);
-                    line = Take(ref rect, height);
-                    if (link.intValue != PreviewFixture.Unlinked)
+                    var line = Take(ref rect, BlockHeight(flags, field, values, linked));
+                    var ticked = Toggle(ref line, own, ref flags, field.flag);
+                    if (!ticked && linked == null)
                     {
-                        var toggle = new Rect(line.x, line.y, ToggleWidth, Line);
-                        var ticked = (flags & field.flag) != 0;
-                        var next = EditorGUI.Toggle(toggle, ticked);
-                        if (next != ticked)
-                        {
-                            flags = next ? flags | field.flag : flags & ~field.flag;
-                            own.intValue = (int)flags;
-                            fromRun = !next;
-                        }
-                        line.x += ToggleWidth + Gap;
-                        line.width -= ToggleWidth + Gap;
-                    }
-                    if (fromRun && row == null)
-                    {
-                        EditorGUI.BeginDisabledGroup(true);
-                        EditorGUI.LabelField(line, $"{field.label} from Sector {link.intValue}");
-                        EditorGUI.EndDisabledGroup();
+                        Disabled(line, $"{field.label} from the pacing asset");
                         continue;
                     }
-                    var source = fromRun ? row : values;
-                    var caption = fromRun ? $"{field.label} from Sector {link.intValue}" : field.label;
-                    DrawBlock(line, source, field.names, caption, fromRun);
+                    DrawBlock(line, ticked ? values : linked, field.names,
+                        ticked ? field.label : $"{field.label} from {pacingName}", !ticked);
                 }
+                rect.y += Gap;
+                var locale = property.FindPropertyRelative(nameof(PreviewFixture.locale));
+                EditorGUI.PropertyField(Take(ref rect, Line), locale, new GUIContent("Sky", locale.tooltip));
             }
             finally
             {
@@ -102,13 +81,36 @@ namespace Game.Preview.Fixtures
             }
         }
 
-        private static float BlockHeight(int link, PreviewFixtureOwn own,
-            (PreviewFixtureOwn flag, string label, string[] names) field, SerializedProperty values,
-            SerializedProperty row)
+        private static bool Toggle(ref Rect line, SerializedProperty own, ref PreviewFixtureOwn flags, PreviewFixtureOwn flag)
         {
-            var fromRun = link != PreviewFixture.Unlinked && (own & field.flag) == 0;
-            if (fromRun && row == null) return Line;
-            var source = fromRun ? row : values;
+            var toggle = new Rect(line.x, line.y, ToggleWidth, Line);
+            var ticked = (flags & flag) != 0;
+            GUI.Label(toggle, new GUIContent(string.Empty, OwnTooltip));
+            var next = EditorGUI.Toggle(toggle, ticked);
+            if (next != ticked)
+            {
+                flags = next ? flags | flag : flags & ~flag;
+                own.intValue = (int)flags;
+            }
+            line.x += ToggleWidth + Gap;
+            line.width -= ToggleWidth + Gap;
+            return next;
+        }
+
+        private static void Disabled(Rect line, string text)
+        {
+            EditorGUI.BeginDisabledGroup(true);
+            EditorGUI.LabelField(line, text);
+            EditorGUI.EndDisabledGroup();
+        }
+
+        private static float BlockHeight(PreviewFixtureOwn own,
+            (PreviewFixtureOwn flag, string label, string[] names) field, SerializedProperty values,
+            SerializedProperty linked)
+        {
+            var ticked = (own & field.flag) != 0;
+            if (!ticked && linked == null) return Line;
+            var source = ticked ? values : linked;
             var height = 0f;
             for (var i = 0; i < field.names.Length; i++)
             {
@@ -134,35 +136,20 @@ namespace Game.Preview.Fixtures
             EditorGUI.EndDisabledGroup();
         }
 
-        private static void DrawSector(Rect rect, SerializedProperty link)
+        // The block of the fixture's pacing asset; null when it names none.
+        private static SerializedProperty SourcePacing(SerializedProperty property)
         {
-            var count = GameRun().Sectors.Count;
-            var selected = link.intValue;
-            var labels = new string[Mathf.Max(count, selected) + 1];
-            labels[0] = "None";
-            for (var i = 1; i < labels.Length; i++) labels[i] = $"Sector {i}";
-            var picked = EditorGUI.Popup(rect, "Sector", selected, labels);
-            if (picked != selected) link.intValue = picked;
-        }
-
-        private static SerializedProperty LinkedRow(int link)
-        {
-            if (link == PreviewFixture.Unlinked) return null;
-            var run = GameRun();
-            var index = link - 1;
-            if (index < 0 || index >= run.Sectors.Count) return null;
-            if (cachedRun == null || cachedRun.targetObject != run)
+            var pacing = property.FindPropertyRelative(nameof(PreviewFixture.pacing)).objectReferenceValue as SectorPacing;
+            if (!pacing) return null;
+            if (cachedPacing == null || cachedPacing.targetObject != pacing)
             {
-                cachedRun?.Dispose();
-                cachedRun = new SerializedObject(run);
+                cachedPacing?.Dispose();
+                cachedPacing = new SerializedObject(pacing);
             }
             else
-                cachedRun.Update();
-            return cachedRun.FindProperty("sectors").GetArrayElementAtIndex(index);
+                cachedPacing.Update();
+            return cachedPacing.FindProperty(nameof(SectorPacing.block));
         }
-
-        private static SectorRun GameRun() =>
-            AssetDatabase.LoadAssetAtPath<GameHost>(PreviewHostBootstrap.GameHostPath).sessionProfile.run;
 
         private static Rect Take(ref Rect rect, float height)
         {

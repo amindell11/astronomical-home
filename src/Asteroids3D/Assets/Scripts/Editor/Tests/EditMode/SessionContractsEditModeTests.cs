@@ -8,47 +8,45 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using Substrate.Sectors.Elements.Phases;
+using System.Collections.Generic;
+using Tests.EditMode.Sectors;
+using Object = UnityEngine.Object;
 
 namespace Tests.EditMode
 {
     [Category("Bootstrap")]
     public class SessionContractsEditModeTests
     {
-        private const string RunPath = "Assets/Settings/Game/SurvivalTrialRun.asset";
-        private const string ArenaPath = "Assets/Prefabs/Sectors/ArenaSector.prefab";
-        private const string LocalePath = "Assets/Prefabs/Locales/IllustratedBlue.prefab";
-        private const string OtherLocalePath = "Assets/Prefabs/Locales/CoralSunset.prefab";
 
-        private GameObject owner;
-        private SectorRun run;
+        private readonly List<Object> trash = new();
 
         [TearDown]
         public void TearDown()
         {
-            if (owner) Object.DestroyImmediate(owner);
-            if (run) Object.DestroyImmediate(run);
+            foreach (var item in trash)
+                if (item) Object.DestroyImmediate(item);
+            trash.Clear();
         }
 
-        private void Construct(SectorEntry second, bool presentation) =>
-            Construct(presentation, System.Array.Empty<LocaleSky>(), NamedRow(), second);
-
         // A throw at construction precedes the session scene, so edit mode can host it.
-        private void Construct(bool presentation, LocaleSky[] pool, params SectorEntry[] rows)
+        private void Construct(bool presentation, params RunSector[] sectors)
         {
-            owner = new GameObject("Session owner");
-            run = SectorRun.Create(pool, rows);
+            var owner = new GameObject("Session owner");
+            trash.Add(owner);
+            var run = SectorRun.Create(sectors);
+            run.name = "TestRun";
+            trash.Add(run);
             _ = new Session(new SessionProfile { run = run, presentation = presentation }, owner,
                 owner.AddComponent<UnitService>(), owner.AddComponent<ObjectiveService>());
         }
 
-        private static SectorEntry NamedRow() => TrialRow().WithLocale(Locale(LocalePath));
-
-        private static SectorEntry RandomRow() => TrialRow().WithLocale(null, drawn: true);
-
-        // A copy, so a test that blanks a value never edits the run asset.
-        private static SectorEntry TrialRow() => AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors[0].WithLocale(null);
-
-        private static LocaleSky Locale(string path) => AssetDatabase.LoadAssetAtPath<LocaleSky>(path);
+        // A copy of the shipped first run sector flying its own copy of the first pacing, so a test never edits an asset.
+        private RunSector Scratch(System.Action<PacingBlock> edit = null)
+        {
+            var block = ScratchDeals.Shipped(0).Pacing.ToBlock();
+            edit?.Invoke(block);
+            return ScratchDeals.RunSector(trash, "ScratchSector", first: ScratchDeals.Pacing(trash, block));
+        }
 
         [Test]
         public void ISector_DeclaresItsLifecycleMembers()
@@ -59,74 +57,62 @@ namespace Tests.EditMode
 
         [TestCase(true)]
         [TestCase(false)]
-        public void Session_RefusesARunRowWithNoSector(bool presentation)
+        public void Session_RefusesARunWithAnEmptyEntry(bool presentation)
         {
-            var row = new SectorEntry { locale = AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath) };
-            Assert.That(() => Construct(row, presentation),
-                Throws.ArgumentException.With.Message.Contains("Row 1 of sector run").And.Message.Contains("no sector"));
+            Assert.That(() => Construct(presentation, Scratch(), null),
+                Throws.InvalidOperationException.With.Message.Contains("Run 'TestRun'").And.Message.Contains("empty entry at 2"));
         }
 
         [Test]
-        public void Session_RefusesAPresentedRunRowWithNoLocale()
+        public void Session_RefusesARunSectorWithNoLocales()
         {
-            var row = TrialRow();
-            Assert.That(() => Construct(row, presentation: true),
-                Throws.ArgumentException.With.Message.Contains("Row 1 of sector run").And.Message.Contains("no locale"));
+            var sector = Scratch();
+            sector.Set(new LocaleSky[0], sector.PacingAt(0), sector.PacingAt(1), sector.PacingAt(2));
+            Assert.That(() => Construct(true, sector),
+                Throws.InvalidOperationException.With.Message.Contains("ScratchSector").And.Message.Contains("lists no locales"));
         }
 
-        [TestCase("faction", "the row's faction")]
         [TestCase("elite", "EliteEncounter")]
         [TestCase("phases", "WaveDirector")]
         [TestCase("field", "asteroid field")]
-        public void Session_RefusesARowMissingAValueItsLayoutReads(string value, string reader)
+        public void Session_RefusesAPacingMissingAValueItsLayoutReads(string value, string reader)
         {
-            var row = TrialRow();
-            switch (value)
+            var sector = Scratch(block =>
             {
-                case "faction": row.faction = null; break;
-                case "elite": row.elite = null; break;
-                case "phases": row.phases = System.Array.Empty<SectorPhase>(); break;
-                case "field": row.field = null; break;
-            }
-            Assert.That(() => Construct(row, presentation: false),
-                Throws.ArgumentException.With.Message.Contains("Row 1 of sector run").And.Message.Contains(reader));
+                switch (value)
+                {
+                    case "elite": block.elite = null; break;
+                    case "phases": block.phases = System.Array.Empty<SectorPhase>(); break;
+                    case "field": block.field = null; break;
+                }
+            });
+            Assert.That(() => Construct(false, sector),
+                Throws.InvalidOperationException.With.Message.Contains("'ScratchSector' at position 1").And.Message.Contains(reader));
         }
 
         [Test]
         public void Session_RefusesAPhaseWhoseMinionRangeRunsBackwards()
         {
-            var row = TrialRow();
-            var phases = (SectorPhase[])row.phases.Clone();
-            phases[0].sendsWaves = true;
-            phases[0].fewestMinions = 3;
-            phases[0].mostMinions = 1;
-            row.phases = phases;
-            Assert.That(() => Construct(row, presentation: false),
-                Throws.ArgumentException.With.Message.Contains("Row 1 of sector run").And.Message.Contains("phase 0"));
+            var sector = Scratch(block =>
+            {
+                var phases = (SectorPhase[])block.phases.Clone();
+                phases[0].sendsWaves = true;
+                phases[0].fewestMinions = 3;
+                phases[0].mostMinions = 1;
+                block.phases = phases;
+            });
+            Assert.That(() => Construct(false, sector),
+                Throws.InvalidOperationException.With.Message.Contains("'ScratchSector' at position 1").And.Message.Contains("phase 0"));
         }
 
         [Test]
-        public void Session_RefusesAFieldPresetOnARow_WhoseLayoutsFieldNamesItsOwn()
+        public void Session_RefusesAFieldPresetInThePacing_WhoseLayoutsFieldNamesItsOwn()
         {
-            var row = new SectorEntry { prefab = AssetDatabase.LoadAssetAtPath<Sector>(ArenaPath), field = TrialRow().field };
-            Assert.That(() => Construct(row, presentation: false),
-                Throws.ArgumentException.With.Message.Contains("Row 1 of sector run").And.Message.Contains("names its own preset"));
-        }
-
-        [Test]
-        public void Session_RefusesAPresentedLocalePoolWithAnEmptyEntry()
-        {
-            var pool = new[] { Locale(OtherLocalePath), null };
-            Assert.That(() => Construct(true, pool, NamedRow(), RandomRow()),
-                Throws.ArgumentException.With.Message.Contains("an empty entry in its locale pool"));
-        }
-
-        [Test]
-        public void Session_RefusesAPoolThatCannotGiveEachRandomRowItsOwnLocale_LeavingOutNamedRowLocales()
-        {
-            var pool = new[] { Locale(LocalePath), Locale(OtherLocalePath) };
-            Assert.That(() => Construct(true, pool, NamedRow(), RandomRow(), RandomRow()),
-                Throws.ArgumentException.With.Message.Contains("its 2 Random rows").And.Message.Contains("has 1 left"));
+            var sector = Scratch();
+            var field = sector.Layout.GetComponentInChildren<Asteroids.Fields.AsteroidField>(true);
+            field.settings = sector.PacingAt(0).block.field;
+            Assert.That(() => Construct(false, sector),
+                Throws.InvalidOperationException.With.Message.Contains("'ScratchSector' at position 1").And.Message.Contains("names its own preset"));
         }
 
         [Test]

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.04.00">
+	<object class="ParameterPreset" id="{c8c42797-7d86-48bd-83b2-9609aa72d5c9}">
+		<property name="name">
+			<value>CollisionEnergy</value>
+		</property>
+		<relationship name="folder">
+			<destination>{ba6fc2da-c10e-42c1-9b47-a8debcc6fe5e}</destination>
+		</relationship>
+		<relationship name="parameter">
+			<destination>{546ce481-1a43-4dcb-bc6f-5dc6b3477c07}</destination>
+		</relationship>
+	</object>
+	<object class="GameParameter" id="{546ce481-1a43-4dcb-bc6f-5dc6b3477c07}" />
+</objects>

@@ -78,7 +78,7 @@ public sealed class MyProbe : CaptureScenario
 readiness. Images and matching telemetry are acquired automatically at the end of
 each rendered frame. The runner finishes on success and disposes on failure.
 Override `Request` for output identity/dimensions, `View` for diagnostic framing and
-gizmo scope, `Profile` for the gizmo set, and `SectorEntry` to load a sector hero-less.
+gizmo scope, `Profile` for the gizmo set, and `Dealt` to load a dealt sector hero-less.
 
 For an existing preview, override `NeedsSession` to false and record its prepared
 view directly: `Capture.Prepare(request)`, `yield return recording.Ready`,

@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Asteroids.Fields.Core;
+using Asteroids.Spawning;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Elements.Scenery;
 using Substrate.Sectors.Elements.Stations;
@@ -13,11 +14,17 @@ namespace Substrate.Sectors.Elements
     /// <summary>
     /// The sector builds its field under an inactive holder before the field's Awake.
     /// The field reads its clearings at Start, after modules place stations and the fixed jump gate.
-    /// Presented fields also draw the faction's scenery using their layout seed.
+    /// Presented fields also draw the sector's scenery using their layout seed.
     /// </summary>
-    public class AsteroidFieldSpawner : SectorSpawner, ISectorRowReader
+    public class AsteroidFieldSpawner : SectorSpawner, IDealtSectorReader
     {
         [SerializeField] private Asteroids.Fields.AsteroidField field;
+        [Tooltip("The rocks this sector spawns, and the rocks they break into: their meshes, prefab, size, speed and spin ranges. " +
+                 "Unset → the field's own stock rocks.")]
+        [SerializeField] private AsteroidSpawnSettings rocks;
+        [Tooltip("Background rocks and wrecks drawn below the flight plane in this sector, seeded by its asteroid field. " +
+                 "Unset → no scenery. Visual only: never an obstacle or target.")]
+        [SerializeField] private SectorScenery scenery;
         [Tooltip("The sector's repair stations, read for their points and clear radius; unset for none.")]
         [SerializeField] private RepairStation repairs;
         [Tooltip("The sector's mod stations, read for their points and clear radius; unset for none.")]
@@ -25,22 +32,22 @@ namespace Substrate.Sectors.Elements
         [Tooltip("The sector's armories, read for their points and clear radius; unset for none.")]
         [SerializeField] private Armory armories;
 
-        private SceneryParallax scenery;
+        private SceneryParallax parallax;
 
-        public void CheckRow(SectorEntry row)
+        public void CheckDealt(DealtSector dealt)
         {
             var ownPreset = field && field.settings;
-            if (ownPreset == (bool)row.field)
+            if (ownPreset == (bool)dealt.Pacing.Field)
                 throw new InvalidOperationException(ownPreset
-                    ? $"The asteroid field on '{name}' names its own preset, and the row names another."
-                    : $"The asteroid field on '{name}' takes the row's preset, and the row names none.");
+                    ? $"The asteroid field on '{name}' names its own preset, and the sector's pacing names another."
+                    : $"The asteroid field on '{name}' takes the sector's preset, and its pacing names none.");
         }
 
         protected override IEnumerator Produce(SectorBuildContext ctx)
         {
             if (!field) field = GetComponent<Asteroids.Fields.AsteroidField>();
-            if (field && ctx.Row.field) field.settings = ctx.Row.field;
-            if (field && ctx.Row.faction && ctx.Row.faction.rocks) field.SetRocks(ctx.Row.faction.rocks);
+            if (field && ctx.Dealt.Pacing.Field) field.settings = ctx.Dealt.Pacing.Field;
+            if (field && rocks) field.SetRocks(rocks);
             if (field) field.SetPresentation(ctx.PresentationEnabled);
             if (field is Asteroids.Fields.UpdatingAsteroidField updating)
             {
@@ -57,8 +64,8 @@ namespace Substrate.Sectors.Elements
 
         private void RaiseScenery(SectorBuildContext ctx, Asteroids.Fields.UpdatingAsteroidField updating)
         {
-            if (!ctx.PresentationEnabled || !ctx.Row.faction || !ctx.Row.faction.scenery) return;
-            scenery = SceneryParallax.Raise(ctx.Row.faction.scenery, updating.seed, ctx.Row.locale, transform,
+            if (!ctx.PresentationEnabled || !scenery) return;
+            parallax = SceneryParallax.Raise(scenery, updating.seed, ctx.Dealt.Locale, transform,
                 updating.transform.position);
         }
 
@@ -85,9 +92,17 @@ namespace Substrate.Sectors.Elements
         protected override IEnumerator OnTeardown(SectorBuildContext ctx)
         {
             if (field) field.DespawnAll();
-            if (scenery) Destroy(scenery.gameObject);
-            scenery = null;
+            if (parallax) Destroy(parallax.gameObject);
+            parallax = null;
             yield break;
         }
+
+#if UNITY_EDITOR
+        internal void SetLook(AsteroidSpawnSettings rocks, SectorScenery scenery)
+        {
+            this.rocks = rocks;
+            this.scenery = scenery;
+        }
+#endif
     }
 }

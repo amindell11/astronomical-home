@@ -82,15 +82,15 @@ namespace Tests.PlayMode.Sectors
             var sectorGO = Track(new GameObject("HuntedSector"));
             hunt.transform.SetParent(sectorGO.transform, false);
             var director = Child(sectorGO, "WaveDirector").AddComponent<WaveDirector>();
-            var row = HuntRow(new SectorPhase { seconds = 30f });
-            row.faction = _faction;
-            director.Configure(row.phases, openingLullSeconds: 5f, hunt: hunt,
+            var pacing = HuntPacing(new SectorPhase { seconds = 30f });
+            director.Configure(pacing.phases, openingLullSeconds: 5f, hunt: hunt,
                 faction: sectorGO.AddComponent<SectorFaction>());
             var spine = sectorGO.AddComponent<PhaseSpineModule>();
             spine.Bind(director, NewZone(sectorGO, "Zone"), NewZone(sectorGO, "Beacon"), hunt: hunt);
             var sector = sectorGO.AddComponent<Sector>();
             sector.SetManifest(null, new SectorSpawner[] { director, hunt }, new SectorModule[] { spine });
-            sector.Initialize(_unitService, _objectives, true, default, hero, row, SectorIndex);
+            sector.Initialize(_unitService, _objectives, true, default, hero,
+                TestAssets.ScratchDealt(item => Track(item), _faction, sector, pacing, SectorIndex));
 
             yield return sector.Setup();
             yield return null;
@@ -621,16 +621,16 @@ namespace Tests.PlayMode.Sectors
             var sectorGO = Track(new GameObject("OpeningSector"));
             hunt.transform.SetParent(sectorGO.transform, false);
             var director = Child(sectorGO, "WaveDirector").AddComponent<WaveDirector>();
-            var row = HuntRow(new SectorPhase { seconds = 30f });
-            row.faction = _faction;
-            row.openingLayout = true;
-            director.Configure(row.phases, openingLullSeconds: 5f, hunt: hunt,
+            var pacing = HuntPacing(new SectorPhase { seconds = 30f });
+            pacing.openingLayout = true;
+            director.Configure(pacing.phases, openingLullSeconds: 5f, hunt: hunt,
                 faction: sectorGO.AddComponent<SectorFaction>());
             var spine = sectorGO.AddComponent<PhaseSpineModule>();
             spine.Bind(director, NewZone(sectorGO, "Zone"), NewZone(sectorGO, "Beacon"), hunt: hunt);
             var sector = sectorGO.AddComponent<Sector>();
             sector.SetManifest(null, new SectorSpawner[] { director, hunt }, new SectorModule[] { spine });
-            sector.Initialize(_unitService, _objectives, true, default, hero, row, SectorIndex);
+            sector.Initialize(_unitService, _objectives, true, default, hero,
+                TestAssets.ScratchDealt(item => Track(item), _faction, sector, pacing, SectorIndex));
 
             yield return sector.Setup();
             yield return WaitSeconds(() => false, .3f);
@@ -730,17 +730,19 @@ namespace Tests.PlayMode.Sectors
             return hunt;
         }
 
-        private SectorEntry HuntRow(SectorPhase phase = default) => new()
+        private PacingBlock HuntPacing(SectorPhase phase = default) => new()
         {
             phases = new[] { phase },
             patrols = _patrols,
             searchSeconds = _searchSeconds
         };
 
-        private IEnumerator Build(SectorHunt hunt, Ship hero, IObstacleField field = null) =>
-            hunt.Build(new SectorBuildContext(_unitService, _objectives, true,
-                Track(new GameObject("Sector")).AddComponent<Sector>(), default, field: field, hero: hero,
-                sectorIndex: SectorIndex, row: HuntRow()));
+        private IEnumerator Build(SectorHunt hunt, Ship hero, IObstacleField field = null)
+        {
+            var sector = Track(new GameObject("Sector")).AddComponent<Sector>();
+            return hunt.Build(new SectorBuildContext(_unitService, _objectives, true, sector, default, field: field,
+                hero: hero, dealt: TestAssets.Dealt("shoal", SectorIndex).Restaged(sector, HuntPacing())));
+        }
 
         private static Ship Patrol(SectorHunt hunt)
         {

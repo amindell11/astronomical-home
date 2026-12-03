@@ -15,7 +15,7 @@ using Substrate.Sessions;
 
 namespace Tests.EditMode.Sectors
 {
-    /// <summary>The hunt's search clock with injected time, and the wave director holding its opening lull through the gap after it: with no patrol seeing, the clock sounds the alarm itself, and phase one opens when the gap ends, keeping index 0, then the table runs as authored. A guided-opening hunt runs no clock and sounds when the first pick closes. A patrol's route passes beside the start on its own side. The trial rows ask for no patrol, then two, flying the minion rank, and the fixtures opt out.</summary>
+    /// <summary>The hunt's search clock with injected time, and the wave director holding its opening lull through the gap after it: with no patrol seeing, the clock sounds the alarm itself, and phase one opens when the gap ends, keeping index 0, then the table runs as authored. A guided-opening hunt runs no clock and sounds when the first pick closes. A patrol's route passes beside the start on its own side. The trial positions ask for no patrol, then two, flying the minion rank, and the fixtures opt out.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class SectorHuntEditModeTests
@@ -46,8 +46,9 @@ namespace Tests.EditMode.Sectors
             hunt = Track(new GameObject("Hunt")).AddComponent<SectorHunt>();
             hunt.Configure(feel, null, 0f);
             var hero = Track(new GameObject("Hero")).AddComponent<Ship>();
-            Drive(hunt.Build(new SectorBuildContext(null, null, true, null, default, hero: hero, sectorIndex: 2,
-                row: new SectorEntry { searchSeconds = SearchSeconds, openingLayout = openingLayout })));
+            var dealt = ScratchDeals.Shipped(2).Restaged(ScratchDeals.BareLayout(created),
+                new PacingBlock { searchSeconds = SearchSeconds, openingLayout = openingLayout });
+            Drive(hunt.Build(new SectorBuildContext(null, null, true, null, default, hero: hero, dealt: dealt)));
             hunt.AlarmRaised += (sector, reason, caller) => alarms.Add((sector, reason, caller));
 
             director = Track(new GameObject("WaveDirector")).AddComponent<WaveDirector>();
@@ -177,20 +178,20 @@ namespace Tests.EditMode.Sectors
         [TestCase(0, 0)]
         [TestCase(1, 2)]
         [TestCase(2, 2)]
-        public void TrialRow_HoldsForItsHunt_OfItsPatrolCount_FlyingItsFactionsMinion(int index, int patrols)
+        public void TrialPosition_HoldsForItsHunt_OfItsPatrolCount_FlyingItsFactionsMinion(int index, int patrols)
         {
-            var row = AssetDatabase.LoadAssetAtPath<SectorRun>("Assets/Settings/Game/SurvivalTrialRun.asset").Sectors[index];
-            var prefab = row.prefab;
+            var dealt = AssetDatabase.LoadAssetAtPath<SectorRun>("Assets/Settings/Game/SurvivalTrialRun.asset").InOrder()[index];
+            var prefab = dealt.Layout;
             var hunt = prefab.Spawners.OfType<SectorHunt>().Single();
             using var serialized = new SerializedObject(hunt);
-            Assert.AreEqual(patrols, row.patrols, "The row sets its sector's patrol count.");
+            Assert.AreEqual(patrols, dealt.Pacing.Patrols, "The position's pacing sets its sector's patrol count.");
             Assert.IsTrue(serialized.FindProperty("feel").objectReferenceValue, "The hunt reads its feel.");
             Assert.AreSame(prefab.Module<SectorFaction>(), serialized.FindProperty("faction").objectReferenceValue,
                 "Patrols fly the sector's faction.");
-            Assert.IsTrue(row.faction.Minion.ship, "A patrol flies its faction's minion chassis.");
-            Assert.AreEqual(row.faction.Minion.ship != row.faction.Rival.ship ? 1f : 0.75f, row.faction.Minion.scale.Size, 1e-4f,
+            Assert.IsTrue(dealt.Faction.Minion.ship, "A patrol flies its faction's minion chassis.");
+            Assert.AreEqual(dealt.Faction.Minion.ship != dealt.Faction.Rival.ship ? 1f : 0.75f, dealt.Faction.Minion.scale.Size, 1e-4f,
                 "A minion on its own chassis takes its size from the mesh.");
-            Assert.AreEqual(SectorTempersEditModeTests.MinionHull(row.faction.name), row.faction.Minion.scale.Hull, 1e-4f);
+            Assert.AreEqual(SectorTempersEditModeTests.MinionHull(dealt.Faction.name), dealt.Faction.Minion.scale.Hull, 1e-4f);
             Assert.IsNull(serialized.FindProperty("patrolPilot"), "The hunt names no patrol pilot of its own.");
             Assert.IsTrue(serialized.FindProperty("sightWedge").objectReferenceValue, "Patrols draw their sight wedge.");
             Assert.AreSame(hunt, Field(prefab.Spawners.OfType<WaveDirector>().Single(), "hunt"));
@@ -208,7 +209,7 @@ namespace Tests.EditMode.Sectors
             Assert.IsNull(Field(prefab.Spawners.OfType<WaveDirector>().Single(), "hunt"));
             Assert.IsNull(Field(prefab.GetComponent<PhaseSpineModule>(), "hunt"));
             Assert.IsFalse(prefab.GetComponentInChildren<SectorHunt>(true).gameObject.activeSelf);
-            Assert.AreEqual(0, PreviewHostBootstrap.FixtureRow(sector).patrols, "Its row asks for no patrols.");
+            Assert.AreEqual(0, PreviewHostBootstrap.FixtureSector(sector).Pacing.Patrols, "Its pacing asks for no patrols.");
         }
 
         private static Object Field(Object owner, string field)
