@@ -68,7 +68,7 @@ namespace Substrate.Sectors.Elements.Scenery
             {
                 if (!wreck.sprite) throw new InvalidOperationException($"Scenery '{name}' lists a wreck without a sprite.");
                 pieces.Add(new SceneryPiece(wreck.sprite, wreck.position, wreck.depth, wreck.size / LongestSide(wreck.sprite),
-                    wreck.roll, Color.Lerp(near, far, wreck.depth)));
+                    wreck.roll, wreck.useSpriteColours ? Color.white : Color.Lerp(near, far, wreck.depth)));
             }
             return pieces.ToArray();
         }
@@ -124,6 +124,9 @@ namespace Substrate.Sectors.Elements.Scenery
 
         [Tooltip("Rotation of the silhouette about the camera axis, in degrees.")]
         public float roll;
+
+        [Tooltip("Draw the sprite in its own colours, bypassing scenery tint and haze.")]
+        public bool useSpriteColours;
     }
 
     [Serializable]

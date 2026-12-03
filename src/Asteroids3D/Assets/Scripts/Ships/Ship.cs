@@ -146,6 +146,7 @@ namespace Ships
         public LockChannel Lock { get; } = new LockChannel();
         public ShakeChannel Shake { get; } = new ShakeChannel();
         public WordChannel Words { get; } = new WordChannel();
+        public CollisionChannel Collisions { get; } = new CollisionChannel();
         public StatusEffects Status { get; } = new StatusEffects();
 
         /// <summary>The held passive mods, which ship-level consumers read.</summary>
@@ -354,6 +355,24 @@ namespace Ships
             var closing = relative.sqrMagnitude > 1e-6f ? Mathf.Abs(Vector3.Dot(relative.normalized, contact.normal)) : 0f;
             Keystone.OnContact(new KeystoneContact(Id, Rigidbody.mass, Rigidbody.linearVelocity,
                 collision.collider, collision.rigidbody, contact.point, closing, relative.magnitude));
+
+            var ram = Keystone as Ships.Keystones.Kits.RamDash;
+            if (ram && ram.RamLive) return;
+            if (!global::Damage.DamageableColliders.TryGet(collision.collider, out var struck)
+                || struck is not Asteroids.AsteroidDamage) return;
+
+            var energy = 0.5f * collision.impulse.magnitude * relative.magnitude;
+            if (energy <= 0f)
+            {
+                var closingSpeed = relative.magnitude * closing;
+                var otherMass = collision.rigidbody && !collision.rigidbody.isKinematic
+                    ? collision.rigidbody.mass : float.PositiveInfinity;
+                var reducedMass = float.IsPositiveInfinity(otherMass)
+                    ? Rigidbody.mass : Rigidbody.mass * otherMass / (Rigidbody.mass + otherMass);
+                energy = 0.5f * reducedMass * closingSpeed * closingSpeed;
+            }
+
+            Collisions.Raise(new ShipCollision(contact.point, energy));
         }
 
         private void FixedUpdate()

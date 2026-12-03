@@ -35,6 +35,8 @@ the matching doc when its branch fires:
 - Answering "why is it like this" / "was X tried" → the `design-lookup` agent (searches issues + PR bodies, returns cited answers, never the record).
 - Changing a script's outputs, or calling one script from another →
   `doc/agents/script-contracts.md` (interface, machine channel, verdicts).
+- Delegating work, spawning a subagent or consult → the `model-routing` skill
+  (which model does what, cache-preserving hand-offs).
 
 ## Fix ladder
 
@@ -88,7 +90,7 @@ Skills live under `.claude/skills/` — the canonical home; a second tool that n
 
 `.claude/skills/agent-worktree-pr-loop/SKILL.md` is the single authority for the coding-task loop — the default for any coding task, whether or not the request mentions worktrees, slots, or PRs. Invariants:
 - Scope is confirmed with the user before building.
-- Build and test in a pooled worktree. The primary tree is the owner's: an agent's only writes there are syncing main (`./scripts/agent_worktree_pool.sh sync-primary`) and sound work (`doc/agents/audio-pipeline.md` → Where sound work happens). Outputs go to the session scratchpad or a slot, and each deliverable lands on a GitHub issue, an `evidence/*` or research branch, or a PR before the session ends. Worktrees come from the pool, never from `.claude/worktrees/` inside the primary tree: no `isolation: "worktree"` / EnterWorktree, and `start_session` passes `use_worktree: false`. Hooks in `.claude/settings.json` refuse destructive commands aimed there and session starts that would make an app worktree, and `.githooks/post-merge` lists primary-tree strays after each sync or pull there.
+- Build and test in a pooled worktree. The primary tree is the owner's: an agent's only write there is syncing main (`./scripts/agent_worktree_pool.sh sync-primary`); sound work ships from a slot like everything else (`doc/agents/audio-pipeline.md` → Where sound work happens). Outputs go to the session scratchpad or a slot, and each deliverable lands on a GitHub issue, an `evidence/*` or research branch, or a PR before the session ends. Worktrees come from the pool, never from `.claude/worktrees/` inside the primary tree: no `isolation: "worktree"` / EnterWorktree, and `start_session` passes `use_worktree: false`. Hooks in `.claude/settings.json` refuse destructive commands aimed there and session starts that would make an app worktree, and `.githooks/post-merge` lists primary-tree strays after each sync or pull there.
 - A build worker writes the implementation (skill → Step 2).
 - The arc's brief lives on its issue before the work builds; the PR description carries the why and the rejected alternatives (`doc/agents/design-docs.md` → Where design lives).
 - PR when green.

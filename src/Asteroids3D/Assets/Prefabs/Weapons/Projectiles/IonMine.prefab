@@ -99,11 +99,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   detonateEvent:
     Guid:
-      Data1: 2080964515
-      Data2: 1308868412
-      Data3: -469746515
-      Data4: -1554198125
-    Path: event:/Weapons/Grenade/Detonate
+      Data1: -1153395327
+      Data2: 1284435469
+      Data3: -17659989
+      Data4: 2100758656
+    Path: event:/Weapons/IonMine/Detonate
 --- !u!114 &6806750050847684618
 MonoBehaviour:
   m_ObjectHideFlags: 0

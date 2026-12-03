@@ -37,6 +37,7 @@
 {d7054efc-5471-4623-b1dd-7148e5ec52a1} event:/Hangar/LaunchDenied
 {d3a8a113-8730-46a9-a81e-dc21da46ffe9} event:/Hangar/StepButton
 {ba5c4b18-d151-4f71-bd3b-1226138a8257} event:/Music/Game
+{8aa7c246-7c46-44c9-b1ed-c03fe5676ee9} event:/Ships/Collision
 {19c92f81-7f0e-467b-b37f-6e2d0da8accb} event:/Ships/CollisionDeath
 {7c0c63f8-f749-4942-9fe7-e92086f2a826} event:/Ships/Death
 {c720fa5a-068b-4d37-92fc-04a6e34bf8f4} event:/Ships/Engine
@@ -48,7 +49,9 @@
 {34ac3a79-8993-4f84-bd40-5fa1dc8142de} event:/Ships/Keystones/Ram
 {e1fd6e55-4cfa-43f5-a773-07fdbad7b0a1} event:/Ships/Keystones/RamBrake
 {a33010a0-b7d5-4ffd-83bc-d5ec3fa2a0a9} event:/Ships/Keystones/Stealth
+{b9ae18d8-ceca-464d-854a-473f75f1d80f} event:/Ships/RamHit
 {1feb766a-ca1f-4ee1-a0a5-9591cf3ff89e} event:/Ships/ShieldHit
+{52392f36-6110-41a2-b6ee-8612158901e7} event:/Ships/Thruster
 {a8b0c9c5-b3bd-4a48-a73d-2f5557d2ba81} event:/UI/Back
 {75698a5c-a1e4-45e6-969e-e52fd96548b9} event:/UI/Confirm
 {c6fa2091-43e2-438e-8a60-87c4c3bec7f6} event:/UI/PauseClose
@@ -60,6 +63,7 @@
 {62593044-5f9e-4bae-8319-e2a92c98f95f} event:/Weapons/Grenade/Fire
 {36d3c07c-945e-4f72-bac2-90de87423721} event:/Weapons/Grenade/Flight
 {84c1855c-cd8a-4eb0-9cde-b786c796b922} event:/Weapons/Grenade/Thruster
+{bb409581-ee0d-4c8e-ab87-f2fe8008377d} event:/Weapons/IonMine/Detonate
 {85adae07-467f-4762-912e-f9fb33647da8} event:/Weapons/Laser/Fire
 {5da4e649-247b-48f4-8ff8-a70c18d6b4a3} event:/Weapons/Laser/Impact
 {90af8251-d067-411a-9b10-388135b95bdd} event:/Weapons/Missile/Detonate
@@ -74,6 +78,7 @@
 {5c304193-3486-492b-8b92-7e43899173b0} event:/World/Asteroid/Break
 {0c54d10f-3890-4d61-936f-88298f332ddc} event:/World/Asteroid/Hit
 {9b0393d6-205e-4eb0-a426-7add98b47136} parameter:/Charge
+{546ce481-1a43-4dcb-bc6f-5dc6b3477c07} parameter:/CollisionEnergy
 {878837e5-efe6-4a31-81cb-5b0627af7732} parameter:/Distance
 {b4818c81-c170-4f81-9b3a-9c884898f964} parameter:/FirstShot
 {c2edb1a4-3877-4fa1-8ca9-8abc546ff7ab} parameter:/Heat

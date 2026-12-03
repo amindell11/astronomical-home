@@ -95,6 +95,14 @@ namespace Tests.EditMode.Sectors.Scenery
         }
 
         [Test]
+        public void WreckWithSpriteColours_KeepsItsColourAndOpacity()
+        {
+            var scenery = Dressed();
+            scenery.wrecks[^1].useSpriteColours = true;
+            Assert.AreEqual(Color.white, scenery.Lay(3, null)[^1].Colour);
+        }
+
+        [Test]
         public void Projection_FollowsTheDepthShareOfCameraTravel()
         {
             var rest = new Vector2(3f, -2f);

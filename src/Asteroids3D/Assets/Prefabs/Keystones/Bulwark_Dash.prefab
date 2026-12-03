@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 6559629893559198941}
   - component: {fileID: 8417305566120938471}
   - component: {fileID: 7088764214754663719}
+  - component: {fileID: 2838165734903459389}
   m_Layer: 0
   m_Name: Bulwark_Dash
   m_TagString: Untagged
@@ -51,6 +52,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   cooldown: 7
+  firstEngageHold: 0
   icon: {fileID: 21300000, guid: 254b6793c5a1b6043928d465e6e72ca9, type: 3}
   impulse: 19500
   brake: 0.4
@@ -178,3 +180,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ram: {fileID: 5512903418735166201}
   profile: {fileID: 11400000, guid: 1a0514bd93c3d2744a19ea28a02e7924, type: 2}
+--- !u!114 &2838165734903459389
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7781260934417810432}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b559bde3b788e9440ac2069ce2836a70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ram: {fileID: 5512903418735166201}
+  ramHitEvent:
+    Guid:
+      Data1: -1179772712
+      Data2: 1179504330
+      Data3: 1061636741
+      Data4: 265875829
+    Path: event:/Ships/RamHit
+  minEnergy: 10000
+  maxEnergy: 220000
