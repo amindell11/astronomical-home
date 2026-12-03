@@ -222,7 +222,7 @@ namespace Tests.PlayMode.Bootstrap
 
             Card().Choose(0);
             yield return WaitFor(() => ClockLines().Any(), "closing the pick raises the clock line");
-            Assert.IsFalse(Card());
+            Assert.Greater(Time.timeScale, 0f, "the pick has given the clock back");
             Assert.AreEqual(HuntHold.None, hunt.Holding, "the clock line comes as the search clock starts");
         }
 
