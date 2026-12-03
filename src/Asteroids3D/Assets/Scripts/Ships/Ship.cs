@@ -356,7 +356,8 @@ namespace Ships
             Keystone.OnContact(new KeystoneContact(Id, Rigidbody.mass, Rigidbody.linearVelocity,
                 collision.collider, collision.rigidbody, contact.point, closing, relative.magnitude));
 
-            if (Keystone is Ships.Keystones.Kits.RamDash ram && ram.RamLive) return;
+            var ram = Keystone as Ships.Keystones.Kits.RamDash;
+            if (ram && ram.RamLive) return;
             if (!global::Damage.DamageableColliders.TryGet(collision.collider, out var struck)
                 || struck is not Asteroids.AsteroidDamage) return;
 
