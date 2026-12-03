@@ -23,7 +23,7 @@ using Substrate.Sessions;
 
 namespace Tests.PlayMode.Sectors
 {
-    /// <summary>The shipped mod station prefab on scratch pacing: finds, claims, arrival events, teardown, the wave director's windows, spacing from repair stations, and the guided opening's lead station.</summary>
+    /// <summary>The shipped mod station prefab with scratch counts: finds, claims, arrival events, teardown, the wave director's windows, spacing from repair stations, and the lead station a leading mod station places.</summary>
     [TestFixture]
     [Category("Sectors")]
     [Category("RequiresLfsPng")]
@@ -41,7 +41,6 @@ namespace Tests.PlayMode.Sectors
         private ObjectiveService _objectives;
         private Sector _sector;
         private float alarmAt;
-        private PacingBlock _row;
 
         [SetUp]
         public override void SetUp()
@@ -49,7 +48,6 @@ namespace Tests.PlayMode.Sectors
             base.SetUp();
             _objectives = Track(new GameObject("Objectives")).AddComponent<ObjectiveService>();
             _sector = Track(new GameObject("Sector")).AddComponent<Sector>();
-            _row = new PacingBlock();
         }
 
         [TearDown]
@@ -247,22 +245,25 @@ namespace Tests.PlayMode.Sectors
 
         [UnityTest]
         [Timeout(60000)]
-        public IEnumerator AtSetup_TheOpeningLayout_PutsTheFirstModStationAtTheLeadPoint_AndSpacesEveryOtherStationFromIt(
-            [Values(true, false)] bool openingLayout)
+        public IEnumerator AtSetup_ALeadingModStation_PutsItsFirstStationAtTheLeadPoint_AndSpacesEveryOtherStationFromIt_WhateverTheHuntHolds(
+            [Values(true, false)] bool leadsAhead, [Values(true, false)] bool holdsForModPick)
         {
             Random.InitState(1871);
-            _row.openingLayout = openingLayout;
             var hero = SpawnHero();
+            var hunt = NewHunt(hero, holdsForModPick);
             var lead = GamePlane.PlanePointToWorld(new OpeningLayout(_sector.StartPoint).Station);
             var repairs = NewRepairStations(count: 3, distance: OpeningLayout.LeadDistance);
-            var module = NewModStation(count: 3, spacing: Spacing, repairs: repairs, distance: OpeningLayout.LeadDistance);
+            var module = NewModStation(count: 3, spacing: Spacing, repairs: repairs, distance: OpeningLayout.LeadDistance,
+                leadsAhead: leadsAhead);
+            _sector.SetManifest(null, null, new SectorModule[] { repairs, module });
             Drive(repairs.Setup(Context(hero)));
             Drive(module.Setup(Context(hero)));
 
-            Assert.AreEqual(openingLayout, PlaneDistance(module.Stations[0].Position, lead) < .01f,
-                "Only a row that asks for the opening puts the first mod station at the lead point.");
+            Assert.AreEqual(holdsForModPick, hunt.WaitsForPick, "The hunt's own setting alone decides whether it waits.");
+            Assert.AreEqual(leadsAhead, PlaneDistance(module.Stations[0].Position, lead) < .01f,
+                "Only a leading mod station puts its first station at the lead point, whatever the hunt holds.");
             var others = repairs.Stations.Concat(module.Stations.Skip(1)).Select(station => station.Position);
-            if (openingLayout)
+            if (leadsAhead)
                 foreach (var point in others)
                     Assert.GreaterOrEqual(PlaneDistance(point, lead), Spacing,
                         "Every other station, the earlier-placed repair stations too, keeps its spacing from the lead point.");
@@ -272,13 +273,12 @@ namespace Tests.PlayMode.Sectors
         private Ship SpawnHero() =>
             Track(ShipTestFactory.CreateKinematicPrimitiveShipAt(Vector2.zero).gameObject).GetComponent<Ship>();
 
-        private SectorHunt NewHunt(Ship hero)
+        private SectorHunt NewHunt(Ship hero, bool holdsForModPick = false)
         {
             var feel = Track(ScriptableObject.CreateInstance<HuntFeelProfile>());
-            _row.searchSeconds = 1000f;
             feel.alarmGraceSeconds = AlarmGrace;
             var hunt = Track(new GameObject("Hunt")).AddComponent<SectorHunt>();
-            hunt.Configure(feel, null, 0f);
+            hunt.Configure(feel, null, 0f, searchSeconds: 1000f, holdsForModPick: holdsForModPick);
             Drive(hunt.Build(Context(hero)));
             return hunt;
         }
@@ -340,12 +340,11 @@ namespace Tests.PlayMode.Sectors
         }
 
         private ModStation NewModStation(SectorHunt hunt = null, int count = 1, float spacing = 0f,
-            RepairStation repairs = null, float distance = Distance)
+            RepairStation repairs = null, float distance = Distance, bool leadsAhead = false)
         {
-            _row.modStations = count;
             var prefab = AssetDatabase.LoadAssetAtPath<ModStation>(ModStationPath);
             var module = Track(Object.Instantiate(prefab.gameObject)).GetComponent<ModStation>();
-            module.Configure(distance, hunt, spacing, repairs);
+            module.Configure(distance, hunt, spacing, repairs, count, leadsAhead);
             module.Arrived += kind => _beats.Add($"arrived {kind}");
             module.FindClaimed += kind => _beats.Add($"claimed {kind}");
             return module;
@@ -354,17 +353,16 @@ namespace Tests.PlayMode.Sectors
         private RepairStation NewRepairStations(int count, float distance = Distance)
         {
             var feel = Track(ScriptableObject.CreateInstance<RepairStationFeelProfile>());
-            _row.repairStations = count;
             var prefab = AssetDatabase.LoadAssetAtPath<RepairStation>(RepairStationPath);
             var repairs = Track(Object.Instantiate(prefab.gameObject)).GetComponent<RepairStation>();
-            repairs.Configure(feel, distance, spacing: Spacing);
+            repairs.Configure(feel, distance, spacing: Spacing, repairStations: count);
             return repairs;
         }
 
         // Dealt onto a bare layout: the sector's scratch director wires no elite profile, so its own deal check would refuse.
         private SectorBuildContext Context(Ship hero)
         {
-            var dealt = TestAssets.Dealt("shoal", SectorIndex).Restaged(Track(new GameObject("Layout")).AddComponent<Sector>(), _row);
+            var dealt = TestAssets.Dealt("shoal", SectorIndex).Restaged(Track(new GameObject("Layout")).AddComponent<Sector>());
             _sector.SetIdentity(dealt.Faction, dealt.Layout.StationDress);
             return new SectorBuildContext(null, _objectives, true, _sector, default, hero: hero, dealt: dealt);
         }

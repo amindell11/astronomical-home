@@ -9,11 +9,11 @@ using Ships;
 using Ships.Command;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
-using Substrate.Sectors.Elements.Elites;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Factions;
 using Substrate.Sessions;
 using Tests.EditMode.Sectors;
+using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -34,82 +34,70 @@ namespace Tests.EditMode.Preview
         }
 
         [Test]
-        public void List_HoldsTheRunSectors_ThenTheirPacingAssets_ThenTheFixtures()
+        public void List_HoldsTheRunSectors_ThenTheFixtures()
         {
             var run = ScratchDeals.ShippedRun();
             var fixtures = new[]
             {
-                new PreviewFixture { layout = Layout("Boss"), pacing = run.Sectors[2].PacingAt(2) },
-                new PreviewFixture { layout = Layout("Arena"), pacing = run.Sectors[0].PacingAt(0) },
+                new PreviewFixture { layout = Layout("Boss") },
+                new PreviewFixture { layout = Layout("Arena") },
             };
             var pages = new SectorPages(run, fixtures, Array.Empty<Sector>());
             Assert.That(pages.List.Select(page => page.Name).ToArray(), Is.EqualTo(new[]
             {
-                "ShoalSector", "VeilSector", "BastionSector", "Pacing1", "Pacing2", "Pacing3", "Boss", "Arena",
+                "ShoalSector", "BastionSector", "VeilSector", "Boss", "Arena",
             }));
             Assert.That(pages.List.Select(page => page.Kind).Distinct(), Is.EqualTo(new[]
             {
-                SectorPages.PageKind.RunSector, SectorPages.PageKind.Pacing, SectorPages.PageKind.Fixture,
+                SectorPages.PageKind.RunSector, SectorPages.PageKind.Fixture,
             }));
         }
 
         [Test]
-        public void UsedBy_AllRunSectors_AndAValueOnlySomeUse()
+        public void UsedBy_NamesTheSectorsAndFixturesThatReferenceAValue()
         {
             var run = ScratchDeals.ShippedRun();
             var shoal = run.Sectors[0];
             var boss = Layout("Boss");
-            boss.SetIdentity(shoal.Layout.Faction);
+            boss.SetIdentity(shoal.Faction);
             var arena = Layout("Arena");
-            arena.SetIdentity(run.Sectors[1].Layout.Faction);
+            arena.SetIdentity(run.Sectors[1].Faction);
             var fixtures = new[]
             {
-                new PreviewFixture { layout = boss, pacing = shoal.PacingAt(0), locale = shoal.Locales[0] },
-                new PreviewFixture { layout = arena, pacing = run.Sectors[1].PacingAt(0), locale = shoal.Locales[0] },
+                new PreviewFixture { layout = boss, locale = shoal.Locales[0] },
+                new PreviewFixture { layout = arena, locale = shoal.Locales[0] },
             };
             var pages = new SectorPages(run, fixtures, Array.Empty<Sector>());
 
-            var pacing = pages.Uses(pages.List[0]).Single(value => value.Target == shoal.PacingAt(0));
-            Assert.AreEqual("all sectors", pacing.UsedBy);
-
-            var faction = pages.Uses(pages.List[0]).Single(value => value.Target == shoal.Layout.Faction);
+            var faction = pages.Uses(pages.List[0]).Single(value => value.Target == shoal.Faction);
             Assert.AreEqual("ShoalSector, Boss", faction.UsedBy);
         }
 
         [Test]
-        public void PacingUsers_NamesEachRunSectorAtEachPosition()
+        public void Checks_ABadPart_ReturnsTheMessageItsStagingThrows_OnTheSectorsPage()
         {
-            var run = ScratchDeals.ShippedRun();
-            var pages = new SectorPages(run, Array.Empty<PreviewFixture>(), Array.Empty<Sector>());
-            var second = pages.List.Single(page => page.Name == "Pacing2");
-
-            Assert.AreEqual("Used by ShoalSector, VeilSector, BastionSector at position 2.", pages.PacingUsers(second));
-        }
-
-        [Test]
-        public void Checks_ABadPacing_ReturnsTheMessageItsDealThrows_OnTheRunSectorAndPacingPages()
-        {
-            var pacing = ScratchDeals.Pacing(trash, new PacingBlock
+            var sector = ScratchDeals.RunSector(trash, "BadSector");
+            using (var director = new SerializedObject(sector.Spawners.OfType<WaveDirector>().Single()))
             {
-                phases = new[] { new SectorPhase { sendsWaves = true, fewestMinions = 2, mostMinions = 0 } },
-            }, "Backwards");
-            var sector = ScratchDeals.RunSector(trash, "BadSector", first: pacing);
+                var phase = director.FindProperty("phases").GetArrayElementAtIndex(0);
+                phase.FindPropertyRelative(nameof(SectorPhase.fewestMinions)).intValue = 2;
+                phase.FindPropertyRelative(nameof(SectorPhase.mostMinions)).intValue = 0;
+                director.ApplyModifiedPropertiesWithoutUndo();
+            }
             var run = Track(SectorRun.Create(sector));
-            var thrown = Assert.Throws<InvalidOperationException>(() =>
-                SectorRun.Stage(sector.Layout, 0, sector.Locales[0], pacing.block));
+            var thrown = Assert.Throws<InvalidOperationException>(() => SectorRun.Stage(sector, 0, sector.Locales[0]));
             StringAssert.Contains(thrown.Message, Assert.Throws<InvalidOperationException>(() => run.InOrder()).Message,
                 "the headless deal refuses the run with the same reason");
             var pages = new SectorPages(run, Array.Empty<PreviewFixture>(), Array.Empty<Sector>());
 
-            var expected = new[] { $"At position 1: {thrown.Message}" };
-            Assert.That(pages.Checks(pages.List.Single(page => page.Name == "BadSector")), Is.EqualTo(expected));
-            Assert.That(pages.Checks(pages.List.Single(page => page.Name == "Backwards")), Is.EqualTo(expected));
+            Assert.That(pages.Checks(pages.List.Single(page => page.Name == "BadSector")),
+                Is.EqualTo(new[] { $"At position 1: {thrown.Message}" }));
         }
 
         [TestCase("more", "a run holds at most 3")]
-        [TestCase("twice", "lists run sector 'SectorA' twice")]
-        [TestCase("shared locale", "a locale belongs to one run sector")]
-        public void Checks_AMalformedRun_ShowsTheRunsOwnFailure_OnEveryRunSectorAndPacingPage(string fault, string reason)
+        [TestCase("twice", "lists sector 'SectorA' twice")]
+        [TestCase("shared locale", "a locale belongs to one sector")]
+        public void Checks_AMalformedRun_ShowsTheRunsOwnFailure_OnEverySectorPage(string fault, string reason)
         {
             var a = ScratchDeals.RunSector(trash, "SectorA");
             var run = Track(fault switch
@@ -124,13 +112,46 @@ namespace Tests.EditMode.Preview
 
             var pages = new SectorPages(run, Array.Empty<PreviewFixture>(), Array.Empty<Sector>());
 
-            Assert.That(pages.List.Where(page => page.Kind == SectorPages.PageKind.Pacing), Is.Not.Empty);
             foreach (var page in pages.List)
             {
                 Assert.That(pages.Checks(page), Is.EqualTo(new[] { failure }), page.Name);
                 Assert.DoesNotThrow(() => pages.Uses(page), page.Name);
-                if (page.Kind == SectorPages.PageKind.Pacing)
-                    Assert.DoesNotThrow(() => pages.PacingUsers(page), page.Name);
+            }
+        }
+
+        [TestCase("ShoalSector", "rivalCap", "TrialSector")]
+        [TestCase("ShoalSector", "patrols", "TrialSector")]
+        [TestCase("ShoalSector", "leadsAhead", "ShoalSector")]
+        [TestCase("ShoalSector", "holdsForModPick", "ShoalSector")]
+        [TestCase("BastionSector", "holdsForModPick", "TrialSector")]
+        [TestCase("BastionSector", "rivalCap", "TrialSector")]
+        [TestCase("BastionSector", "patrols", "BastionSector")]
+        [TestCase("BastionSector", "phases", "BastionSector")]
+        [TestCase("VeilSector", "rivalCap", "VeilSector")]
+        [TestCase("VeilSector", "modStations", "TrialSector")]
+        public void Encounter_NamesTheVariantThatOverridesAValue_ElseTrialSector(string sector, string field, string authoredIn)
+        {
+            var layout = ScratchDeals.ShippedRun().Sectors.Single(candidate => candidate.name == sector);
+
+            var found = SectorPages.Encounter(layout).Single(candidate => candidate.Field == field);
+
+            Assert.AreEqual(authoredIn, found.AuthoredIn);
+        }
+
+        [Test]
+        public void Encounter_ListsEveryPartsFields_ByNamesThePartsSerialize()
+        {
+            var fields = SectorPages.Encounter(ScratchDeals.ShippedRun().Sectors[0]);
+
+            Assert.That(fields.Select(field => field.Field), Is.EqualTo(new[]
+            {
+                "phases", "rivalCap", "minionCap", "eliteProfile", "patrols", "searchSeconds", "holdsForModPick",
+                "repairStations", "modStations", "leadsAhead", "armories", "preset",
+            }));
+            foreach (var field in fields)
+            {
+                using var serialized = new SerializedObject(field.Target);
+                Assert.IsNotNull(serialized.FindProperty(field.Field), $"{field.Target.GetType().Name}.{field.Field}");
             }
         }
 

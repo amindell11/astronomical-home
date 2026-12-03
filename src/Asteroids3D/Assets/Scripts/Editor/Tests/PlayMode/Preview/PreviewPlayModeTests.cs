@@ -18,10 +18,8 @@ using Ships.Keystones.Kits;
 using Ships.Loadout;
 using Ships.Registry;
 using Ships.Visuals.Breakup;
-using Asteroids.Fields;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
-using Substrate.Sectors.Elements.Elites;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sectors.Factions;
@@ -577,11 +575,11 @@ namespace Tests.PlayMode.Preview
             Assert.That(picked.ActiveSector.name, Does.StartWith(second.name));
             Assert.That(LocaleInstances.Shown(), Is.EqualTo("CoralSunset"));
             var hunt = picked.ActiveSector.GetComponentInChildren<SectorHunt>();
-            var patrols = second.PacingAt(0).block.patrols;
-            Assert.That(patrols, Is.Not.EqualTo(second.PacingAt(1).block.patrols),
-                "test premise: the first and second positions ask for different patrol counts");
+            var patrols = Patrols(second);
+            Assert.That(patrols, Is.Not.EqualTo(Patrols(shipped.sessionProfile.run.Sectors[0])),
+                "test premise: the picked sector asks for a different patrol count from the run's first");
             yield return AsyncAssert.WaitUntil(() => hunt.Spawned.Count > 0, 10f, "the hunt spawns its patrols");
-            Assert.That(hunt.Spawned.Count, Is.EqualTo(patrols), "a sector flown alone flies its first position's patrol count");
+            Assert.That(hunt.Spawned.Count, Is.EqualTo(patrols), "a sector flown alone at position 0 flies its own patrol count");
 
             host.combatSector = PreviewHost.WholeRun;
             host.combatLocale = TestAssets.Load<LocaleSky>("Assets/Prefabs/Locales/BlueCrescent.prefab");
@@ -678,8 +676,7 @@ namespace Tests.PlayMode.Preview
             var sector = sectorObject.AddComponent<Sector>();
             sector.SetManifest(null, null, System.Array.Empty<SectorModule>());
             // One run sector with one locale: the playtest deals it and the Replays fly it in written order.
-            var runSector = TestAssets.ScratchRunSector(
-                item => ((GameObject)item).transform.SetParent(template.transform, false), sector,
+            var runSector = TestAssets.ScratchRunSector(sector,
                 locale: TestAssets.Load<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab"), lookOf: "shoal");
             var profile = new SessionProfile { run = SectorRun.Create(runSector) };
             var game = new GameObject("Playtest game host");
@@ -707,6 +704,12 @@ namespace Tests.PlayMode.Preview
             root.SetActive(true);
         }
 
+        private static int Patrols(Sector sector)
+        {
+            using var serialized = new SerializedObject(sector.GetComponentInChildren<SectorHunt>(true));
+            return serialized.FindProperty("patrols").intValue;
+        }
+
         // The rig's own canopy prefab references a test copy, so live edits never touch the shipped profile.
         private PlayerRig RigWithTestCanopy()
         {
@@ -726,11 +729,7 @@ namespace Tests.PlayMode.Preview
             return rigTemplate;
         }
 
-        // Phases as text: each dealt sector holds its own copy, so only their values can match.
-        private static (Sector layout, LocaleSky locale, int position, Faction faction, EliteProfile elite,
-            string phases, int patrols, AsteroidFieldSettings field) Shape(DealtSector dealt) =>
-            (dealt.Layout, dealt.Locale, dealt.Position, dealt.Faction, dealt.Pacing.Elite,
-                string.Join("|", dealt.Pacing.Phases.Select(phase => JsonUtility.ToJson(phase))), dealt.Pacing.Patrols,
-                dealt.Pacing.Field);
+        private static (Sector layout, LocaleSky locale, int position, Faction faction) Shape(DealtSector dealt) =>
+            (dealt.Layout, dealt.Locale, dealt.Position, dealt.Faction);
     }
 }

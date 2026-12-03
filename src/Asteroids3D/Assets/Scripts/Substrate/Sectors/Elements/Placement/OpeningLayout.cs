@@ -1,10 +1,12 @@
+using Substrate.Sectors.Elements.Stations;
 using UnityEngine;
 
 namespace Substrate.Sectors.Elements.Placement
 {
     /// <summary>
     /// The guided opening's lead point, derived from the sector's start point and the hero's start heading: the
-    /// lead station straight ahead. The stations derive it here at setup, so every kind agrees whatever its order.
+    /// lead station straight ahead. The sector's mod station owns the choice to lead; every station kind derives
+    /// the point here at setup, so all kinds agree whatever their order.
     /// </summary>
     public readonly struct OpeningLayout
     {
@@ -19,8 +21,11 @@ namespace Substrate.Sectors.Elements.Placement
 
         public Vector2 Station => Start + Heading * LeadDistance;
 
-        /// <summary>The opening of a sector whose dealt pacing asks for it; null otherwise.</summary>
-        public static OpeningLayout? Of(in SectorBuildContext ctx) =>
-            ctx.Dealt.Pacing.OpeningLayout ? new OpeningLayout(ctx.Sector.StartPoint) : null;
+        /// <summary>The opening of a sector whose mod station leads ahead; null otherwise.</summary>
+        public static OpeningLayout? Of(in SectorBuildContext ctx)
+        {
+            var mods = ctx.Sector.Module<ModStation>();
+            return mods && mods.LeadsOpening ? new OpeningLayout(ctx.Sector.StartPoint) : null;
+        }
     }
 }

@@ -40,7 +40,37 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6237982632273487808, guid: 793c8fede242d4d439915920f7e05e86,
         type: 3}
+      propertyPath: eliteProfile
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 6237982632273487808, guid: 793c8fede242d4d439915920f7e05e86,
+        type: 3}
+      propertyPath: phases.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6237982632273487808, guid: 793c8fede242d4d439915920f7e05e86,
+        type: 3}
       propertyPath: openingLullSeconds
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6237982632273487808, guid: 793c8fede242d4d439915920f7e05e86,
+        type: 3}
+      propertyPath: phases.Array.data[0].seconds
+      value: 1.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 6237982632273487808, guid: 793c8fede242d4d439915920f7e05e86,
+        type: 3}
+      propertyPath: phases.Array.data[0].sendsWaves
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6237982632273487808, guid: 793c8fede242d4d439915920f7e05e86,
+        type: 3}
+      propertyPath: phases.Array.data[0].mostMinions
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6237982632273487808, guid: 793c8fede242d4d439915920f7e05e86,
+        type: 3}
+      propertyPath: phases.Array.data[0].fewestMinions
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6890180681031909767, guid: 793c8fede242d4d439915920f7e05e86,
@@ -93,8 +123,7 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents:
-    - {fileID: 4182503079189142368, guid: 793c8fede242d4d439915920f7e05e86, type: 3}
+    m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []

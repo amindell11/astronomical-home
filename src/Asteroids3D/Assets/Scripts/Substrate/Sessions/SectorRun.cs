@@ -12,112 +12,100 @@ namespace Substrate.Sessions
     {
         internal const int MostSectors = 3;
 
-        [Tooltip("The run sectors a run deals, at most three. A presented run shuffles them into positions and draws " +
-                 "each one's sky; a headless run flies them in this order with each one's first sky.")]
-        [SerializeField] private RunSector[] sectors = Array.Empty<RunSector>();
+        [Tooltip("The sector prefabs a run flies, at most three, in the order it flies them. Each needs a faction and " +
+                 "its own locales; a presented run draws each one's locale from its list, a headless run shows its first.")]
+        [SerializeField] private Sector[] sectors = Array.Empty<Sector>();
 
-        public IReadOnlyList<RunSector> Sectors => sectors;
+        public IReadOnlyList<Sector> Sectors => sectors;
 
-        public static SectorRun Create(params RunSector[] sectors)
+        public static SectorRun Create(params Sector[] sectors)
         {
             var run = CreateInstance<SectorRun>();
             run.sectors = sectors ?? throw new ArgumentNullException(nameof(sectors));
             return run;
         }
 
-        /// <param name="firstFactionId">When non-empty, the sector flying this faction lands first.</param>
+        /// <param name="firstFactionId">When non-empty, the sector flying this faction lands first and the rest keep their order.</param>
         public IReadOnlyList<DealtSector> Deal(System.Random random, string firstFactionId = null)
         {
             if (random == null) throw new ArgumentNullException(nameof(random));
             Check();
-            var order = sectors.ToArray();
-            for (var i = order.Length - 1; i > 0; i--)
-            {
-                var pick = random.Next(i + 1);
-                (order[i], order[pick]) = (order[pick], order[i]);
-            }
+            var order = sectors.ToList();
             if (!string.IsNullOrEmpty(firstFactionId))
             {
-                var index = Array.FindIndex(order,
-                    sector => string.Equals(sector.Layout.Faction.id, firstFactionId, StringComparison.OrdinalIgnoreCase));
+                var index = order.FindIndex(sector =>
+                    string.Equals(sector.Faction.id, firstFactionId, StringComparison.OrdinalIgnoreCase));
                 if (index < 0)
                     throw new ArgumentException(
-                        $"No run sector in '{name}' flies faction '{firstFactionId}'. This run has: " +
-                        $"{string.Join(", ", sectors.Select(sector => sector.Layout.Faction.id))}.", nameof(firstFactionId));
-                (order[index], order[0]) = (order[0], order[index]);
+                        $"No sector in '{name}' flies faction '{firstFactionId}'. This run has: " +
+                        $"{string.Join(", ", sectors.Select(sector => sector.Faction.id))}.", nameof(firstFactionId));
+                var first = order[index];
+                order.RemoveAt(index);
+                order.Insert(0, first);
             }
-            var dealt = new DealtSector[order.Length];
-            for (var i = 0; i < order.Length; i++)
-                dealt[i] = Visit(order[i], i, order[i].Locales[random.Next(order[i].Locales.Count)]);
-            return dealt;
+            return order.Select((sector, position) =>
+                Stage(sector, position, sector.Locales[random.Next(sector.Locales.Count)])).ToArray();
         }
 
-        /// <summary>The headless deal: written order, each run sector with its first locale.</summary>
+        /// <summary>The headless deal: written order, each sector with its first locale.</summary>
         public IReadOnlyList<DealtSector> InOrder()
         {
             Check();
-            return sectors.Select((sector, position) => Visit(sector, position, sector.Locales[0])).ToArray();
+            return sectors.Select((sector, position) => Stage(sector, position, sector.Locales[0])).ToArray();
         }
 
-        /// <summary>A visit no deal makes: a preview's picks and fixtures, on any layout with any locale and pacing.</summary>
-        internal static DealtSector Stage(Sector layout, int position, LocaleSky locale, PacingBlock pacing) =>
-            new(layout, position, locale, pacing);
+        /// <summary>A visit no deal makes: a preview's picks and fixtures, on any layout with any locale.</summary>
+        internal static DealtSector Stage(Sector layout, int position, LocaleSky locale) => new(layout, position, locale);
 
-        /// <summary>The visit a deal makes: <paramref name="sector"/> at <paramref name="position"/>, flying that position's pacing.</summary>
-        internal static DealtSector Visit(RunSector sector, int position, LocaleSky locale) =>
-            new(sector.Layout, position, locale, sector.PacingAt(position).block);
-
+        /// <summary>The run's listing rules, then each sector staged at its written position, so every part's check runs.</summary>
         public void Check()
         {
             CheckListing();
-            foreach (var sector in sectors)
+            for (var position = 0; position < sectors.Length; position++)
             {
+                var sector = sectors[position];
                 try
                 {
-                    sector.Check();
+                    _ = Stage(sector, position, sector.Locales[0]);
                 }
                 catch (InvalidOperationException invalid)
                 {
-                    throw new InvalidOperationException($"Run '{name}': {invalid.Message}", invalid);
+                    throw new InvalidOperationException(
+                        $"Run '{name}': '{sector.name}' at position {position + 1}: {invalid.Message}", invalid);
                 }
             }
-            foreach (var sector in sectors)
-                for (var position = 0; position < sectors.Length; position++)
-                {
-                    try
-                    {
-                        _ = Visit(sector, position, sector.Locales[0]);
-                    }
-                    catch (InvalidOperationException invalid)
-                    {
-                        throw new InvalidOperationException(
-                            $"Run '{name}': '{sector.name}' at position {position + 1}: {invalid.Message}", invalid);
-                    }
-                }
         }
 
-        /// <summary>The run's own rules, before any run sector's: how many it lists, none empty or twice, and no shared locale.</summary>
+        /// <summary>The run's own rules, before any part's: how many sectors it lists, none empty or twice, each with a faction and its own locales, and no shared locale.</summary>
         internal void CheckListing()
         {
             if (sectors.Length > MostSectors)
-                throw new InvalidOperationException($"Run '{name}' lists {sectors.Length} run sectors; a run holds at most {MostSectors}.");
-            var listed = new HashSet<RunSector>();
-            var localeOwners = new Dictionary<LocaleSky, RunSector>();
+                throw new InvalidOperationException($"Run '{name}' lists {sectors.Length} sectors; a run holds at most {MostSectors}.");
+            var listed = new HashSet<Sector>();
+            var localeOwners = new Dictionary<LocaleSky, Sector>();
             for (var i = 0; i < sectors.Length; i++)
             {
                 var sector = sectors[i];
                 if (!sector)
                     throw new InvalidOperationException($"Run '{name}' has an empty entry at {i + 1}.");
                 if (!listed.Add(sector))
-                    throw new InvalidOperationException($"Run '{name}' lists run sector '{sector.name}' twice.");
-                // A sector's own empty or repeated locales are its own check's to report.
+                    throw new InvalidOperationException($"Run '{name}' lists sector '{sector.name}' twice.");
+                if (!sector.Faction)
+                    throw new InvalidOperationException($"Run '{name}' lists sector '{sector.name}', which has no faction.");
+                if (sector.Locales.Count == 0)
+                    throw new InvalidOperationException($"Run '{name}' lists sector '{sector.name}', which lists no locales.");
+                var own = new HashSet<LocaleSky>();
                 foreach (var locale in sector.Locales)
                 {
-                    if (!locale) continue;
-                    if (localeOwners.TryGetValue(locale, out var owner) && owner != sector)
+                    if (!locale)
+                        throw new InvalidOperationException($"Run '{name}' lists sector '{sector.name}', which has an empty locale entry.");
+                    if (!own.Add(locale))
+                        throw new InvalidOperationException(
+                            $"Run '{name}' lists sector '{sector.name}', which lists locale '{locale.name}' twice.");
+                    if (localeOwners.TryGetValue(locale, out var owner))
                         throw new InvalidOperationException(
                             $"Run '{name}' deals locale '{locale.name}' to both '{owner.name}' and '{sector.name}'; " +
-                            "a locale belongs to one run sector.");
+                            "a locale belongs to one sector.");
                     localeOwners[locale] = sector;
                 }
             }

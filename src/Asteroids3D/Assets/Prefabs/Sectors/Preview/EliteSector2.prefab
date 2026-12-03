@@ -13,11 +13,22 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3635023726063533247, guid: 9154e1e3c6f2b624d8158bbb7c66480a,
+        type: 3}
+      propertyPath: patrols
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 3883346308250790370, guid: 9154e1e3c6f2b624d8158bbb7c66480a,
         type: 3}
       propertyPath: m_Name
       value: EliteSector2
       objectReference: {fileID: 0}
+    - target: {fileID: 4530423785922998499, guid: 9154e1e3c6f2b624d8158bbb7c66480a,
+        type: 3}
+      propertyPath: preset
+      value: 
+      objectReference: {fileID: 11400000, guid: ec31aa679f82416fb7b89fe199eb3ccb,
+        type: 2}
     - target: {fileID: 4921938405126211693, guid: 9154e1e3c6f2b624d8158bbb7c66480a,
         type: 3}
       propertyPath: hunt
@@ -80,16 +91,56 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6501934050302762443, guid: 9154e1e3c6f2b624d8158bbb7c66480a,
         type: 3}
+      propertyPath: rivalCap
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6501934050302762443, guid: 9154e1e3c6f2b624d8158bbb7c66480a,
+        type: 3}
+      propertyPath: minionCap
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 6501934050302762443, guid: 9154e1e3c6f2b624d8158bbb7c66480a,
+        type: 3}
       propertyPath: lullSeconds
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6501934050302762443, guid: 9154e1e3c6f2b624d8158bbb7c66480a,
+        type: 3}
+      propertyPath: eliteProfile
+      value: 
+      objectReference: {fileID: 11400000, guid: 21315f95bf1e425ba68af48ed9c9bee1,
+        type: 2}
+    - target: {fileID: 6501934050302762443, guid: 9154e1e3c6f2b624d8158bbb7c66480a,
+        type: 3}
+      propertyPath: phases.Array.size
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6501934050302762443, guid: 9154e1e3c6f2b624d8158bbb7c66480a,
         type: 3}
       propertyPath: openingLullSeconds
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents:
-    - {fileID: 5409012602272035018, guid: 9154e1e3c6f2b624d8158bbb7c66480a, type: 3}
+    - target: {fileID: 6501934050302762443, guid: 9154e1e3c6f2b624d8158bbb7c66480a,
+        type: 3}
+      propertyPath: phases.Array.data[0].seconds
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 6501934050302762443, guid: 9154e1e3c6f2b624d8158bbb7c66480a,
+        type: 3}
+      propertyPath: phases.Array.data[0].sendsWaves
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6501934050302762443, guid: 9154e1e3c6f2b624d8158bbb7c66480a,
+        type: 3}
+      propertyPath: phases.Array.data[0].mostMinions
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6501934050302762443, guid: 9154e1e3c6f2b624d8158bbb7c66480a,
+        type: 3}
+      propertyPath: phases.Array.data[0].fewestMinions
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []

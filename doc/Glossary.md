@@ -572,7 +572,7 @@ Format: **term** — definition. *(authority)*
   rival cap turns the beat into a reinforcement for a live rival, so minions never
   arrive without a rival; a full minion cap sends the rival alone. Nothing is held
   or owed: a trimmed or dropped beat is not made up later.
-  *(PacingBlock.rivalCap, PacingBlock.minionCap, WaveDirector.RivalRoom, WaveDirector.MinionRoom)*
+  *(`WaveDirector.rivalCap`, `WaveDirector.minionCap`, WaveDirector.RivalRoom, WaveDirector.MinionRoom)*
 - **earned lull** — the rest of a sector phase once its last wave has arrived and
   nothing is alive, patrols included. A dropped wave counts as arrived. It moves
   no phase boundary. *(WaveDirector.EarnedLull)*
@@ -586,7 +586,7 @@ Format: **term** — definition. *(authority)*
   then reaching the extraction zone (`PhaseSpineModule`). A run chains three,
   each faster-paced: extracting moves the run on, extracting from the last wins
   it, and the game host's player-death path ends it. All three are variants of one
-  layout, and the variants and pacing assets hold what differs. *(TrialSector prefab, `SurvivalTrialRun`)*
+  layout, and each variant overrides what differs. *(TrialSector prefab, `SurvivalTrialRun`)*
 - **hunt** — a combat sector's opening, before its first sector phase. Patrols
   fly a route and hold fire until the alarm. A patrol sees the player inside a
   close radius in every direction, or inside a longer radius and a forward cone,
@@ -596,21 +596,20 @@ Format: **term** — definition. *(authority)*
   and chases. Once it loses the player it searches along the player's last heading
   and then around that point. It keeps searching until the meter drains, then
   returns to the nearest point on its route. Other patrols stay on their routes.
-  The alarm sounds when the meter fills or the search clock runs out (its length is the dealt sector's pacing), or in
-  the guided opening when the first mod pick closes. Killing a
+  The alarm sounds when the meter fills or the search clock runs out (its length is the hunt's own), or, in
+  a hunt that holds for the mod pick, when the first mod pick closes. Killing a
   patrol leaves the meter to drain. A gap of seconds follows the alarm; the hunt's
   *release* ends it. The wave director holds its opening lull until the release,
   so phase numbering is unchanged, and stations stay lit through the gap.
-  *(SectorHunt, HuntFeelProfile, `PacingBlock.searchSeconds`)*
-- **guided opening** — sector 1, on every run. The first position's pacing sets `openingLayout`, which puts one
-  mod station straight ahead of the start, with no patrol and no search clock. The
-  waves start when the first mod pick closes, taken or skipped, so a player who never
-  docks never starts them. With Tutorial prompts on, the companion is the one voice
-  on the flight there (the destination, a wrong-way nudge, the alarm as the waves
-  start), and key chips show one at a time, separate from the lines. The first
-  sector-1 clear turns Tutorial prompts off. Turning them on from off forgets the
-  learned lessons, so the opening plays once more.
-  *(`PacingBlock.openingLayout`, SectorHunt, FirstSectorTutorial, TutorialSetting)*
+  *(SectorHunt, HuntFeelProfile, `SectorHunt.searchSeconds`)*
+- **guided opening** — Shoal, on every run. Two settings make it, each on its own part. Shoal's mod station
+  leads ahead: its first station sits straight ahead of the start, and every other station spaces from that point.
+  Shoal's hunt holds for the mod pick: no patrol, no search clock, and the waves start when the first mod pick
+  closes, taken or skipped, so a player who never docks never starts them. With Tutorial prompts on, the companion
+  is the one voice on the flight there (the destination, a wrong-way nudge, the alarm as the waves start), and key
+  chips show one at a time, separate from the lines. The first sector-1 clear turns Tutorial prompts off. Turning
+  them on from off forgets the learned lessons, so the opening plays once more.
+  *(`ModStation.leadsAhead`, `SectorHunt.holdsForModPick`, FirstSectorTutorial, TutorialSetting)*
 - **sight-limited** — a sector ship sees the player within its scout's sight
   range when no rock is between them, and loses the player after the scout's
   lose-sight seconds out of sight, or at once when the player conceals. It circles
@@ -628,17 +627,19 @@ Format: **term** — definition. *(authority)*
   The mesh carries the rank's size (ruled on #868, 2026-11-21). The **minion**
   flies without a shield, never fires its keystone, and aims worse than the other
   ranks (ruled on #1589). Hunt patrols and elite escorts fly it. The **rival**
-  leads every wave. The **elite** is the third rank. A presented run deals its run
-  sectors to positions in a fresh order. Pacing, elite weapons, mods and escalation
-  stay with the position; the elite's chassis stats stay with its faction (#1958).
+  leads every wave. The **elite** is the third rank. A run flies its run sectors
+  in written order: Shoal, then Bastion, then Veil. Each sector's waves, elite
+  weapons, mods and escalation stay with it, so the last one ends at the boss
+  (owner, 2026-12-03, replacing the 2026-11-23 shuffle); the elite's chassis stats
+  stay with its faction (#1958).
   Locale palettes are a sparse override: a locale the faction doesn't list gets each chassis's own
   paint, which is valid, never a load error.
   *(Faction.Rival, Faction.Minion, Faction.EliteShip, FactionRank, SectorFaction, `Sector.Faction`)*
 - **elite** — a sector's end-of-sector enemy: its faction's elite chassis, with
   a heavy weapon pair and stacked run mods. A lull follows the
   last phase, and the elite is summoned when that lull ends. Extraction opens
-  on its death. The third position's elite profile escalates at hull
-  thresholds (escorts, heavier fire). Past its grace, every elite draws
+  on its death. Veil's elite is the boss: its wave director's elite profile
+  escalates at hull thresholds (escorts, heavier fire). Past its grace, every elite draws
   reinforcements on the last sector phase's beat.
   An escalation step stacks weapon mods only, so the dynamics the AI captured at
   spawn stay true. Not an *encounter*: no activation rule arms it; the wave
@@ -665,13 +666,13 @@ Format: **term** — definition. *(authority)*
   lights keep their find colour in every dress.
   *(StationDress, StationPalette, StationModel, `Sector.StationDress`)*
 - **repair station** — a fly-in zone each combat sector places, as many as its
-  pacing names, each on its own clear point away from the start, marked as a
+  repair station part names, each on its own clear point away from the start, marked as a
   *find*. While the player sits in it, it repairs hull from a supply of about
   one hull, then goes dark. The hunt's release darkens it, and its supply stays
   for the whole sector. It relights in each lull, scheduled or earned, and stays
   lit for a grace window into the next phase. Hull carries into the next sector.
   The first *station* kind. *(RepairStation, RepairStationFeelProfile,
-  `PacingBlock.repairStations`)*
+  `RepairStation.repairStations`)*
 - **beacon cache** — what a lull beacon's claim grants:
   one roll among the authored mod bonuses that fit the hero (damage, fire
   rate, shield regen), all weighted alike. A bonus joins
@@ -691,12 +692,12 @@ Format: **term** — definition. *(authority)*
   A missed station reopens at the same spot in each later lull, earned or
   scheduled. The closing lull offers every unclaimed station before the elite.
   Headless and harness runs claim a station without opening the pick.
-  *(ModStation, `PacingBlock.modStations`)*
+  *(ModStation, `ModStation.modStations`)*
 - **armory** — the third *station* kind: a *find* whose count per sector its
-  pacing names, spaced from the repair and mod stations. Each fly-in opens
+  armory part names, spaced from the repair and mod stations. Each fly-in opens
   the *weapon pick*. Taking a weapon spends it; a skip leaves it live to come
   back to. The hunt's release darkens it like any find, and its swap is lost.
-  Headless and harness runs get no pick. *(Armory, `PacingBlock.armories`)*
+  Headless and harness runs get no pick. *(Armory, `Armory.armories`)*
 - **find** — a sector object the player goes looking for and uses once:
   repair stations, mod stations and armories. A live find registers
   with the objective service. In range the minimap shows the find's own
@@ -723,54 +724,50 @@ Format: **term** — definition. *(authority)*
   active scene or the boot scene's lighting. The boot scene carries none: every
   run sector lists the locales it draws from, and the session shows its idle locale
   between sectors.
-- **sector run** — the run sectors one run deals, at most three, in the order a
-  headless run flies them. Authored as one asset, so a pacing change never edits
-  a prefab. The deal takes a `System.Random` because the sim reads
+- **sector run** — the run sectors one run flies, at most three, in written
+  order. A presented run draws each one's locale from its own list; a headless
+  run shows each one's first. The deal takes a `System.Random` because the sim reads
   `UnityEngine.Random`. The host hands each dealt sector's locale to the load and the
-  jump backdrop that show it, and the session keeps no deal. Dealing a run, a session
-  at construction and the host at startup all refuse a run whose run sectors share a
-  locale, or one where dealing any run sector to any position misses a value its
-  layout reads. Tests and the headless
-  lane build theirs with `SectorRun.Create` from the shipped run sectors.
+  jump backdrop that show it, and the session keeps no deal. The run's own validation,
+  dealing it, a session at construction and the host at startup all refuse a listed
+  sector with no faction, no locales, an empty or repeated locale, or a locale another
+  listed sector has, and one whose part check fails at its written position. Tests and
+  the headless lane build theirs with `SectorRun.Create` from the shipped run sectors.
   *(SectorRun, IDealtSectorReader, `SessionProfile.run`,
   `Settings/Game/SurvivalTrialRun.asset`, `Settings/Game/Preview/PreviewFixtures.asset`)*
-- **run sector** — a sector prefab carrying a `RunSector`: the locales it may show
-  and the pacing asset it flies at each run position. The prefab is the sector: its
-  root holds its faction and station dress, its asteroid field spawner its rocks and
-  scenery, and its spine its fixed jump gate (ruled on #1681, 2026-12-02). Shoal,
-  Veil and Bastion are prefab variants of the trial layout. A preview layout that
-  needs a faction's look is a variant of that faction's run sector with the
-  `RunSector` removed; tuning and RL layouts carry none. No two
-  run sectors in one run may list the same locale, so a locale never repeats within a
-  run and the deal needs no draw bookkeeping (ruled on #1681, 2026-12-02).
-  *(RunSector, `Prefabs/Sectors/Run/`)*
-- **dealt sector** — one visit to a sector prefab: the prefab, its run position, its
-  locale and its pacing. It never carries what the prefab authors; its faction is the
-  prefab's. It is the only sector identity a session hands its parts, and it is
-  read-only: its pacing is a copy no part can write back. Only `SectorRun`
-  constructs one, by convention inside the one game assembly; the compiler does not
-  enforce it. The host deals afresh for each run: a presented run
-  shuffles the run sectors and draws each one's locale from its own list, and a
-  headless run flies the written order with each one's first locale. A preview's
-  staged deal runs in place of that each run: Combat redeals and holds only its
+- **run sector** — a `Sector` prefab listed in `SectorRun`, with a faction and its own
+  locales. Its parts own its encounter settings: the wave director its phases, caps
+  and elite profile, the hunt its patrols and search seconds, each station part its
+  count, and the asteroid field spawner its field preset. Moving a sector in the run
+  moves its settings with it (ruled 2026-12-03). Its root holds its faction, locales
+  and station dress, its asteroid field spawner its rocks and scenery, and its spine
+  its fixed jump gate. Shoal, Bastion and Veil are prefab variants of TrialSector, which
+  holds the shared defaults; each overrides only what differs. A preview layout that
+  needs a faction's look is a variant of that faction's run sector, overriding the
+  values its fixture needs; tuning and RL layouts list no locales. No two run sectors
+  in one run may list the same locale, so a locale never repeats within a run and the
+  deal needs no draw bookkeeping (ruled on #1681, 2026-12-02).
+  *(`Sector.Locales`, `Prefabs/Sectors/Run/`)*
+- **dealt sector** — one visit to a sector prefab: the prefab, its position in the
+  deal and its locale. Everything else, its faction and encounter settings included,
+  is the prefab's. It is the only sector identity a session hands its parts. Only
+  `SectorRun` constructs one, by convention inside the one game assembly; the compiler
+  does not enforce it. The host deals afresh for each run in the run's written order,
+  drawing each locale on a presented run and taking each first locale on a headless
+  one. A preview's staged deal runs in place of that each run: Combat holds only its
   Sector and Locale picks, and a fixture flies the same visit every run.
-  *(DealtSector, DealtPacing,
-  `SectorRun.Deal`, `SectorRun.InOrder`, `SectorRun.Stage`, `GameHost.stagedDeal`)*
-- **pacing asset** — one run position's pacing: waves, caps, hunt, station
-  counts, elite strength and field preset. Density stays with the position. All
-  three run sectors share Pacing1, Pacing2 and Pacing3 today; a sector with its
-  own waves swaps in its own asset for a position with no model change (ruled on
-  #1681, 2026-12-02). *(SectorPacing, PacingBlock, `Settings/Game/Pacing/`)*
-- **Sectors window** — one page per run sector of the game run, per pacing
-  asset those run sectors fly, and per preview fixture. A run sector's page edits its
-  root values (faction, station dress, locales, pacing) and opens the prefab for its
-  parts. The window moves no data. "used by" is found from asset references.
-  *(SectorsWindow, SectorPages)*
+  *(DealtSector, `SectorRun.Deal`, `SectorRun.InOrder`, `SectorRun.Stage`, `GameHost.stagedDeal`)*
+- **Sectors window** — one page per run sector of the game run and per preview
+  fixture. A run sector's page edits its root values (faction, locales, station
+  dress), lists each part's encounter fields read-only beside the prefab that sets
+  each value (TrialSector, or the variant overriding it), and opens the prefab to
+  change them. A fixture's page shows its layout and locale. The window moves no
+  data. "used by" is found from asset references. *(SectorsWindow, SectorPages)*
 - **field preset** — a named asteroid field settings asset (sparse, medium,
-  dense) a pacing asset picks, so density follows the run position. A layout's
-  field either names its own preset or takes the pacing's, so a deal fails for
-  a pacing naming one for a field with its own, or none for a field without.
-  *(`PacingBlock.field`, `Settings/Asteroids/SparseField.asset`)*
+  dense) a sector's asteroid field spawner names. A layout's field either names
+  its own preset or takes the spawner's, so a deal fails for a spawner naming one
+  for a field with its own, or none for a field without.
+  *(`AsteroidFieldSpawner.preset`, `Settings/Asteroids/SparseField.asset`)*
 - **idle locale** — the locale a presentation session shows while no sector is
   loaded (the hangar's backdrop). A sector naming the same locale keeps its
   instance across the hand-off. *(`SessionProfile.idleLocale`)*
@@ -1353,7 +1350,7 @@ Format: **term** — definition. *(authority)*
   the weapon prefab, so an inspector edit to the prefab or to a module asset shows
   up and an edit to a live weapon instance does not. *(StatHash.OfLoadout, StatAttribute)*
 - **stat fingerprint** — a short hash of every balance number a run can draw from:
-  what the hangar offers, the lull mod pool, each run sector's wave director in run order (its pacing and minion counts, and
+  what the hangar offers, the lull mod pool, each run sector in flight order (its parts' encounter settings, and
   the parts its enemies draw from) and the kill refills. Runs played against the
   same numbers share a fingerprint, so results are grouped by it. A number no run
   can reach does not move it, and neither does list order or listing a part twice,
@@ -1460,16 +1457,14 @@ Format: **term** — definition. *(authority)*
 - **preview Playtest** — the panel section and kind of preview entry that runs
   the shipped game host prefab for the owner to fly, with preview run records
   and at most a staged deal, whose entry positions are their indexes. A picked
-  sector flies its prefab alone, paced as its first position, and a fixture
+  sector flies its prefab alone at position 1 with its own settings, and a fixture
   flies the dealt sector its fixture link resolves to. Bare "Playtest" is legal in preview context;
   elsewhere "playtest" is the owner playing the game.
   *(PreviewEntry.Combat, PreviewEntry.CrowdedJumpGate, PreviewEntry.Boss)*
 - **fixture link** — a preview fixture's pick of the sector prefab it flies and the
-  pacing asset it starts from. The pacing asset picks values only: the fixture lands
-  at the position its playtest or replay deals it, so a staged one-fixture playtest
-  flies sector 1 whatever asset it names. An unticked field reads the pacing asset at
-  each compose; a ticked one keeps the fixture's own value. Its locale is its own and
-  may be any locale. *(`PreviewFixture`)*
+  locale it shows. The values a fixture needs are overrides on that preview prefab.
+  The fixture lands at the position its playtest or replay deals it. Its locale may
+  be any locale. *(`PreviewFixture`)*
 - **preview subject** — a presentation module with a chosen context (a fixture
   built from constants, or any context a scenario builds), hosted by the preview
   host. *(IPreviewSubject, RecapPreviewSubject, RecapFixtures)*

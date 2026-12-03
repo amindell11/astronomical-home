@@ -22,7 +22,7 @@ using Random = UnityEngine.Random;
 
 namespace Tests.PlayMode.Sectors
 {
-    /// <summary>The shipped armory prefab: a dealt sector at position 0 places the one armory its pacing asks for; every fly-in counts a claim, only a take spends the armory and darkens it, the hunt's release darkens an untaken one, and it picks its point spaced from the repair and mod stations.</summary>
+    /// <summary>The shipped armory prefab: a dealt sector at position 0 places the one armory it names; every fly-in counts a claim, only a take spends the armory and darkens it, the hunt's release darkens an untaken one, and it picks its point spaced from the repair and mod stations.</summary>
     [TestFixture]
     [Category("Sectors")]
     [Category("RequiresLfsPng")]
@@ -60,12 +60,12 @@ namespace Tests.PlayMode.Sectors
         }
 
         [Test]
-        public void ADealtSectorAtPositionZero_PlacesTheOneArmoryItsPacingAsksFor()
+        public void ADealtSectorAtPositionZero_PlacesTheOneArmoryItsArmoryNames()
         {
             var hero = SpawnHero();
             var armory = NewArmory();
-            Drive(armory.Setup(Context(hero, 0, new PacingBlock { armories = 1 })));
-            Assert.AreEqual(1, armory.Stations.Count, "Position 0 places the pacing's one armory.");
+            Drive(armory.Setup(Context(hero, 0)));
+            Assert.AreEqual(1, armory.Stations.Count, "Position 0 places the armory's own one armory.");
         }
 
         [UnityTest]
@@ -171,7 +171,7 @@ namespace Tests.PlayMode.Sectors
             var feel = Track(ScriptableObject.CreateInstance<HuntFeelProfile>());
             feel.alarmGraceSeconds = AlarmGrace;
             var hunt = Track(new GameObject("Hunt")).AddComponent<SectorHunt>();
-            hunt.Configure(feel, null, 0f);
+            hunt.Configure(feel, null, 0f, searchSeconds: 1000f);
             Drive(hunt.Build(Context(hero, 1)));
             return hunt;
         }
@@ -180,7 +180,7 @@ namespace Tests.PlayMode.Sectors
         {
             var prefab = AssetDatabase.LoadAssetAtPath<Armory>(ArmoryPath);
             var armory = Track(Object.Instantiate(prefab.gameObject)).GetComponent<Armory>();
-            armory.Configure(Distance, hunt, spacing, spacedFrom);
+            armory.Configure(Distance, hunt, spacing, 1, spacedFrom);
             armory.Arrived += kind => _beats.Add($"arrived {kind}");
             armory.FindClaimed += kind => _beats.Add($"claimed {kind}");
             return armory;
@@ -191,7 +191,7 @@ namespace Tests.PlayMode.Sectors
             var feel = Track(ScriptableObject.CreateInstance<RepairStationFeelProfile>());
             var prefab = AssetDatabase.LoadAssetAtPath<RepairStation>(RepairStationPath);
             var repairs = Track(Object.Instantiate(prefab.gameObject)).GetComponent<RepairStation>();
-            repairs.Configure(feel, Distance, spacing: Spacing);
+            repairs.Configure(feel, Distance, spacing: Spacing, repairStations: 2);
             return repairs;
         }
 
@@ -199,19 +199,13 @@ namespace Tests.PlayMode.Sectors
         {
             var prefab = AssetDatabase.LoadAssetAtPath<ModStation>(ModStationPath);
             var mods = Track(Object.Instantiate(prefab.gameObject)).GetComponent<ModStation>();
-            mods.Configure(Distance, spacing: Spacing, repairs: repairs);
+            mods.Configure(Distance, spacing: Spacing, repairs: repairs, modStations: 2);
             return mods;
         }
 
-        private SectorBuildContext Context(Ship hero, int sectorIndex = 0, PacingBlock pacing = null) =>
+        private SectorBuildContext Context(Ship hero, int sectorIndex = 0) =>
             new(null, _objectives, true, _sector, default, hero: hero,
-                dealt: TestAssets.Dealt("shoal", sectorIndex).Restaged(_sector, pacing ?? new PacingBlock
-                {
-                    armories = 1,
-                    searchSeconds = 1000f,
-                    repairStations = 2,
-                    modStations = 2,
-                }));
+                dealt: TestAssets.Dealt("shoal", sectorIndex).Restaged(_sector));
 
         // Exactly the live armories are finds, in the armory colour, with the armory's own icon.
         private void AssertFinds(Armory armory, params FindStation.Station[] live)

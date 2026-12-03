@@ -9,6 +9,7 @@ using Objectives;
 using Substrate;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
+using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sectors.Elements.Placement;
 using Substrate.Sectors.Elements.Stations;
 using Substrate.Sectors.Factions;
@@ -77,7 +78,7 @@ namespace Tests.PlayMode.Sectors
             sector.SetManifest(null, new SectorSpawner[] { spawner }, new SectorModule[] { repairs, mods }, field);
             sector.Initialize(Track(new GameObject("Units")).AddComponent<UnitService>(),
                 Track(new GameObject("Objectives")).AddComponent<ObjectiveService>(), false, default, null,
-                TestAssets.Dealt("shoal", 0).Restaged(sector, new PacingBlock { repairStations = 2, modStations = 2 }));
+                TestAssets.Dealt("shoal", 0).Restaged(sector));
             yield return sector.Setup();
             holder.SetActive(true);
             yield return null;
@@ -98,16 +99,20 @@ namespace Tests.PlayMode.Sectors
             var holder = Track(new GameObject("Shoal sector"));
             holder.SetActive(false);
             var dealt = TestAssets.Dealt("shoal", 0);
-            var pacing = dealt.Pacing.ToBlock();
-            pacing.field = TestAssets.Load<AsteroidFieldSettings>("Assets/Settings/Asteroids/DenseField.asset");
             var sector = Object.Instantiate(dealt.Layout, holder.transform);
+            using (var serialized = new SerializedObject(sector.GetComponentInChildren<AsteroidFieldSpawner>(true)))
+            {
+                serialized.FindProperty("preset").objectReferenceValue =
+                    TestAssets.Load<AsteroidFieldSettings>("Assets/Settings/Asteroids/DenseField.asset");
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
             sector.transform.SetPositionAndRotation(new Vector3(130f, 40f, 0f), Quaternion.Euler(0f, 0f, 90f));
             var units = Track(new GameObject("Units")).AddComponent<UnitService>();
             ShipServices.Compose(units, units.transform, false);
             var objectives = Track(new GameObject("Objectives")).AddComponent<ObjectiveService>();
             var hero = ShipTestFactory.CreateKinematicPrimitiveShipAt(sector.StartPoint);
             Track(hero.gameObject);
-            sector.Initialize(units, objectives, false, default, hero, dealt.Restaged(sector, pacing));
+            sector.Initialize(units, objectives, false, default, hero, dealt.Restaged(sector));
             yield return sector.Setup();
             holder.SetActive(true);
             yield return null;
@@ -121,13 +126,22 @@ namespace Tests.PlayMode.Sectors
 
         [UnityTest]
         [Timeout(120000)]
-        public IEnumerator ShoalOpening_KeepsTheLeadAndBreakerYard_WhileEitherRepairBerthCanOpen()
+        public IEnumerator ShoalOpening_KeepsTheLeadAndBreakerYard_WhileEitherRepairBerthCanOpen(
+            [Values(true, false)] bool repairsSetUpFirst)
         {
             var dealt = TestAssets.Dealt("shoal", 0);
-            Assert.AreEqual(1, dealt.Pacing.RepairStations, "Shoal's first position places one repair station.");
-            var sector = ShoalAt(dealt);
+            var sector = ShoalAt(dealt, copy =>
+            {
+                var stations = copy.Modules.OfType<FindStation>().ToArray();
+                var ordered = stations.OrderBy(station => station.Kind == StationKind.Repair == repairsSetUpFirst ? 0 : 1);
+                copy.SetManifest(null, null, ordered.Concat(copy.Modules.Except(stations)).ToArray());
+            });
+            Assert.AreEqual(1, Field<RepairStation>(sector, "repairStations").intValue, "Shoal places one repair station.");
+            Assert.IsTrue(sector.GetComponentInChildren<SectorHunt>(true).WaitsForPick, "Shoal's hunt holds for the mod pick.");
             var repairs = sector.Modules.OfType<RepairStation>().Single();
             var mods = sector.Modules.OfType<ModStation>().Single();
+            Assert.AreEqual(repairsSetUpFirst, sector.Modules.ToList().IndexOf(repairs) < sector.Modules.ToList().IndexOf(mods),
+                "test premise: the station kinds set up in the order asked");
             var lead = GamePlane.PlanePointToWorld(new OpeningLayout(sector.StartPoint).Station);
             var yard = GamePlane.PlanePointToWorld(sector.StartPoint + BreakerYard);
             var drawn = new HashSet<Vector3>();
@@ -137,6 +151,7 @@ namespace Tests.PlayMode.Sectors
                 yield return sector.Setup();
                 CollectionAssert.AreEqual(new[] { lead, yard }, mods.Stations.Select(station => station.Position));
                 Assert.AreEqual(1, repairs.Stations.Count);
+                Assert.AreNotEqual(lead, repairs.Stations[0].Position, "The repair station never takes the lead point.");
                 drawn.Add(repairs.Stations[0].Position);
                 yield return sector.Teardown();
             }
@@ -151,9 +166,12 @@ namespace Tests.PlayMode.Sectors
         {
             Random.InitState(1830);
             var dealt = TestAssets.Dealt("shoal", 1);
-            Assert.AreEqual(2, dealt.Pacing.RepairStations, "Shoal's second position places two repair stations.");
-            Assert.AreEqual(2, dealt.Pacing.ModStations, "Shoal's second position places two mod stations.");
-            var sector = ShoalAt(dealt);
+            var sector = ShoalAt(dealt, copy =>
+            {
+                Set<RepairStation>(copy, "repairStations", property => property.intValue = 2);
+                Set<ModStation>(copy, "leadsAhead", property => property.boolValue = false);
+            });
+            Assert.AreEqual(2, Field<ModStation>(sector, "modStations").intValue, "Shoal places two mod stations.");
             yield return sector.Setup();
             sector.transform.parent.gameObject.SetActive(true);
             yield return null;
@@ -174,11 +192,13 @@ namespace Tests.PlayMode.Sectors
             yield return sector.Teardown();
         }
 
-        private Sector ShoalAt(DealtSector dealt)
+        // A copy of Shoal; tune sets a scratch value on the copy's parts before it is dealt.
+        private Sector ShoalAt(DealtSector dealt, System.Action<Sector> tune = null)
         {
             var holder = Track(new GameObject("Shoal sector"));
             holder.SetActive(false);
             var sector = Object.Instantiate(dealt.Layout, holder.transform);
+            tune?.Invoke(sector);
             sector.transform.position = ShoalOrigin;
             Assert.AreNotEqual(Vector2.zero, sector.StartPoint, "The sites are offsets from a start off the origin.");
             var units = Track(new GameObject("Units")).AddComponent<UnitService>();
@@ -186,8 +206,18 @@ namespace Tests.PlayMode.Sectors
             var objectives = Track(new GameObject("Objectives")).AddComponent<ObjectiveService>();
             var hero = ShipTestFactory.CreateKinematicPrimitiveShipAt(sector.StartPoint);
             Track(hero.gameObject);
-            sector.Initialize(units, objectives, false, default, hero, dealt.Restaged(sector, dealt.Pacing.ToBlock()));
+            sector.Initialize(units, objectives, false, default, hero, dealt.Restaged(sector));
             return sector;
+        }
+
+        private static SerializedProperty Field<T>(Sector sector, string name) where T : Component =>
+            new SerializedObject(sector.GetComponentInChildren<T>(true)).FindProperty(name);
+
+        private static void Set<T>(Sector sector, string name, System.Action<SerializedProperty> write) where T : Component
+        {
+            using var serialized = new SerializedObject(sector.GetComponentInChildren<T>(true));
+            write(serialized.FindProperty(name));
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static float AssertClear(UpdatingAsteroidField field, Vector3 station, float radius)
@@ -215,7 +245,7 @@ namespace Tests.PlayMode.Sectors
         {
             var feel = Track(ScriptableObject.CreateInstance<RepairStationFeelProfile>());
             var repairs = Object.Instantiate(AssetDatabase.LoadAssetAtPath<RepairStation>(RepairStationPath), parent);
-            repairs.Configure(feel, Distance, spacing: Spacing);
+            repairs.Configure(feel, Distance, spacing: Spacing, repairStations: 2);
             SetClearRadius(repairs, RepairClearRadius);
             return repairs;
         }
@@ -223,7 +253,7 @@ namespace Tests.PlayMode.Sectors
         private ModStation NewModStations(Transform parent, RepairStation repairs)
         {
             var mods = Object.Instantiate(AssetDatabase.LoadAssetAtPath<ModStation>(ModStationPath), parent);
-            mods.Configure(Distance, spacing: Spacing, repairs: repairs);
+            mods.Configure(Distance, spacing: Spacing, repairs: repairs, modStations: 2);
             SetClearRadius(mods, ModClearRadius);
             return mods;
         }

@@ -31,22 +31,25 @@ namespace Substrate.Sectors.Elements
         [SerializeField] private ModStation mods;
         [Tooltip("The sector's armories, read for their points and clear radius; unset for none.")]
         [SerializeField] private Armory armories;
+        [Tooltip("The asteroid field preset (sparse, medium, dense) for a field that names none of its own. " +
+                 "Set exactly when the field has no preset; a denser preset gives more cover and more collisions.")]
+        [SerializeField] private Asteroids.Fields.AsteroidFieldSettings preset;
 
         private SceneryParallax parallax;
 
         public void CheckDealt(DealtSector dealt)
         {
             var ownPreset = field && field.settings;
-            if (ownPreset == (bool)dealt.Pacing.Field)
+            if (ownPreset == (bool)preset)
                 throw new InvalidOperationException(ownPreset
-                    ? $"The asteroid field on '{name}' names its own preset, and the sector's pacing names another."
-                    : $"The asteroid field on '{name}' takes the sector's preset, and its pacing names none.");
+                    ? $"The asteroid field on '{name}' names its own preset, and its spawner names another."
+                    : $"The asteroid field on '{name}' takes its spawner's preset, and the spawner names none.");
         }
 
         protected override IEnumerator Produce(SectorBuildContext ctx)
         {
             if (!field) field = GetComponent<Asteroids.Fields.AsteroidField>();
-            if (field && ctx.Dealt.Pacing.Field) field.settings = ctx.Dealt.Pacing.Field;
+            if (field && preset) field.settings = preset;
             if (field && rocks) field.SetRocks(rocks);
             if (field) field.SetPresentation(ctx.PresentationEnabled);
             if (field is Asteroids.Fields.UpdatingAsteroidField updating)

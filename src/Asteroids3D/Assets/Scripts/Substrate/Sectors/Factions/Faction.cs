@@ -13,8 +13,8 @@ namespace Substrate.Sectors.Factions
 {
     /// <summary>
     /// One faction's facts, and the one place sector content reads them from. Each rank (minion, rival,
-    /// elite) flies its own chassis in its own hull paint. The elite profile stays with the dealt
-    /// position, not the faction. A sector prefab names its faction on its root; sector
+    /// elite) flies its own chassis in its own hull paint. The elite profile stays with the sector's
+    /// wave director, not the faction. A sector prefab names its faction on its root; sector
     /// parts read it through <see cref="SectorFaction"/>.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1320
     /// </summary>

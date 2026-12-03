@@ -54,13 +54,24 @@ namespace Tests.EditMode.Sectors
         }
 
         [Test]
-        public void TheTrialRun_OpensSectorOneWithNoSearchClockAndOneRepair_AndPlacesTwoModStationsInEach()
+        public void TheTrialRun_OpensShoalWithNoSearchClockAndOneRepair_AndPlacesTwoModStationsInEach()
         {
-            var deal = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).InOrder();
-            CollectionAssert.AreEqual(new[] { true, false, false }, deal.Select(dealt => dealt.Pacing.OpeningLayout).ToArray());
-            CollectionAssert.AreEqual(new[] { 0f, 45f, 45f }, deal.Select(dealt => dealt.Pacing.SearchSeconds).ToArray());
-            CollectionAssert.AreEqual(new[] { 2, 2, 2 }, deal.Select(dealt => dealt.Pacing.ModStations).ToArray());
-            CollectionAssert.AreEqual(new[] { 1, 2, 2 }, deal.Select(dealt => dealt.Pacing.RepairStations).ToArray());
+            var sectors = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors;
+            Assert.That(sectors.Select(sector => sector.name),
+                Is.EqualTo(new[] { "ShoalSector", "BastionSector", "VeilSector" }), "test premise: the written order");
+            CollectionAssert.AreEqual(new[] { true, false, false },
+                sectors.Select(sector => Field<ModStation>(sector, "leadsAhead").boolValue).ToArray());
+            CollectionAssert.AreEqual(new[] { true, false, false },
+                sectors.Select(sector => Field<SectorHunt>(sector, "holdsForModPick").boolValue).ToArray());
+            CollectionAssert.AreEqual(new[] { 0f, 45f, 45f },
+                sectors.Select(sector => Field<SectorHunt>(sector, "searchSeconds").floatValue).ToArray());
+            CollectionAssert.AreEqual(new[] { 2, 2, 2 },
+                sectors.Select(sector => Field<ModStation>(sector, "modStations").intValue).ToArray());
+            CollectionAssert.AreEqual(new[] { 1, 2, 2 },
+                sectors.Select(sector => Field<RepairStation>(sector, "repairStations").intValue).ToArray());
         }
+
+        private static SerializedProperty Field<T>(Sector sector, string name) where T : Component =>
+            new SerializedObject(sector.GetComponentsInChildren<T>(true).Single()).FindProperty(name);
     }
 }

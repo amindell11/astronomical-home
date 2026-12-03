@@ -15,155 +15,26 @@ MonoBehaviour:
   fixtures:
   - layout: {fileID: 2067367492379894691, guid: 92566eec174b4f07b6f14179c6b20e93,
       type: 3}
-    pacing: {fileID: 11400000, guid: d5e21e8a38c852c4eb2e3a482e7ec8d4, type: 2}
-    own: 10
-    values:
-      elite: {fileID: 0}
-      phases: []
-      rivalCap: 1
-      minionCap: 4
-      patrols: 0
-      searchSeconds: 0
-      repairStations: 0
-      modStations: 0
-      armories: 0
-      field: {fileID: 0}
     locale: {fileID: 836507228316825353, guid: efda15947979b3345b239b9741b2c488, type: 3}
   - layout: {fileID: 1720196980969966049, guid: f723c6016bd24885ac1e93945c2abb22,
       type: 3}
-    pacing: {fileID: 11400000, guid: d5e21e8a38c852c4eb2e3a482e7ec8d4, type: 2}
-    own: 14
-    values:
-      elite: {fileID: 0}
-      phases:
-      - seconds: 1.5
-        sendsWaves: 0
-        fewestMinions: 0
-        mostMinions: 0
-        waveEvery: 20
-      rivalCap: 1
-      minionCap: 4
-      patrols: 0
-      searchSeconds: 0
-      repairStations: 0
-      modStations: 0
-      armories: 0
-      field: {fileID: 0}
     locale: {fileID: 836507228316825353, guid: efda15947979b3345b239b9741b2c488, type: 3}
   - layout: {fileID: 8852416351276394369, guid: 2f9d8deb03b03e34b9dbd850cb4838ec,
       type: 3}
-    pacing: {fileID: 11400000, guid: afa0b97a757c4ee47bf822cbb1ed2c85, type: 2}
-    own: 12
-    values:
-      elite: {fileID: 0}
-      phases:
-      - seconds: 0.5
-        sendsWaves: 0
-        fewestMinions: 0
-        mostMinions: 0
-        waveEvery: 20
-      rivalCap: 1
-      minionCap: 4
-      patrols: 0
-      searchSeconds: 0
-      repairStations: 0
-      modStations: 0
-      armories: 0
-      field: {fileID: 0}
     locale: {fileID: 836507228316825353, guid: efda15947979b3345b239b9741b2c488, type: 3}
   - layout: {fileID: 1346189158320966789, guid: a7c3e91b4d2f48a0b6e15c9d37f0842a,
       type: 3}
-    pacing: {fileID: 11400000, guid: d5e21e8a38c852c4eb2e3a482e7ec8d4, type: 2}
-    own: 12
-    values:
-      elite: {fileID: 0}
-      phases:
-      - seconds: 0.5
-        sendsWaves: 0
-        fewestMinions: 0
-        mostMinions: 0
-        waveEvery: 20
-      rivalCap: 1
-      minionCap: 4
-      patrols: 0
-      searchSeconds: 0
-      repairStations: 0
-      modStations: 0
-      armories: 0
-      field: {fileID: 0}
     locale: {fileID: 836507228316825353, guid: efda15947979b3345b239b9741b2c488, type: 3}
   - layout: {fileID: 5238351309543183180, guid: e2b84f6c1a9053d7b4e8c0f29a6d1735,
       type: 3}
-    pacing: {fileID: 11400000, guid: 9c4d93fe4b4f2c54eac395df9540b32e, type: 2}
-    own: 12
-    values:
-      elite: {fileID: 0}
-      phases:
-      - seconds: 0.5
-        sendsWaves: 0
-        fewestMinions: 0
-        mostMinions: 0
-        waveEvery: 20
-      rivalCap: 1
-      minionCap: 4
-      patrols: 0
-      searchSeconds: 0
-      repairStations: 0
-      modStations: 0
-      armories: 0
-      field: {fileID: 0}
     locale: {fileID: 836507228316825353, guid: efda15947979b3345b239b9741b2c488, type: 3}
   - layout: {fileID: 5118994164757538795, guid: b3d3522379e400e44a8538125a81b289,
       type: 3}
-    pacing: {fileID: 11400000, guid: d5e21e8a38c852c4eb2e3a482e7ec8d4, type: 2}
-    own: 2014
-    values:
-      elite: {fileID: 0}
-      phases: []
-      rivalCap: 1
-      minionCap: 4
-      patrols: 0
-      searchSeconds: 0
-      repairStations: 0
-      modStations: 0
-      armories: 0
-      field: {fileID: 0}
     locale: {fileID: 836507228316825353, guid: efda15947979b3345b239b9741b2c488, type: 3}
   - layout: {fileID: 3455886813209594610, guid: abcb4c3e297233a41bdfaed93bb9015b,
       type: 3}
-    pacing: {fileID: 11400000, guid: d5e21e8a38c852c4eb2e3a482e7ec8d4, type: 2}
-    own: 2014
-    values:
-      elite: {fileID: 0}
-      phases: []
-      rivalCap: 1
-      minionCap: 4
-      patrols: 0
-      searchSeconds: 0
-      repairStations: 0
-      modStations: 0
-      armories: 0
-      field: {fileID: 0}
     locale: {fileID: 1719099133570245750, guid: 299ed7319f205e940ad8b61b4d851b30,
       type: 3}
   - layout: {fileID: 6460485593186124586, guid: 6070e8d7339d411c9e8584227c25613e,
       type: 3}
-    pacing: {fileID: 11400000, guid: d5e21e8a38c852c4eb2e3a482e7ec8d4, type: 2}
-    own: 1036
-    values:
-      elite: {fileID: 0}
-      phases:
-      - seconds: 60
-        sendsWaves: 1
-        fewestMinions: 2
-        mostMinions: 2
-        waveEvery: 5
-      rivalCap: 1
-      minionCap: 5
-      patrols: 0
-      searchSeconds: 0
-      repairStations: 0
-      modStations: 0
-      armories: 0
-      field: {fileID: 0}
     locale: {fileID: 836507228316825353, guid: efda15947979b3345b239b9741b2c488, type: 3}

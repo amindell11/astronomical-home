@@ -62,6 +62,21 @@ namespace Substrate.Sectors.Elements
         [Tooltip("Seconds into the elite's fight before the last phase's beat starts sending it minions, up to the minion cap.")]
         [Stat, SerializeField, Min(0f)] private float eliteGraceSeconds = 30f;
 
+        [Header("Encounter")]
+        [Tooltip("This sector's phases, in the order it flies them: how long each lasts, whether it sends waves, " +
+                 "how many minions fly with each wave's rival, and the seconds between waves. More or longer phases " +
+                 "make the sector longer before its elite.")]
+        [Stat(Ordered = true), SerializeField] private SectorPhase[] phases = Array.Empty<SectorPhase>();
+        [Tooltip("Most rivals alive that this sector's waves fill to, at least 1. A wave comes only while there is " +
+                 "room for its rival; with none, its minions reinforce a live rival instead. Raise it for crowded fights.")]
+        [Stat, SerializeField, Min(1)] private int rivalCap = 1;
+        [Tooltip("Most minions alive, hunt patrols included, that this sector's waves fill to. A wave's minions " +
+                 "arrive trimmed to the room left; 0 sends rivals alone.")]
+        [Stat, SerializeField, Min(0)] private int minionCap = 4;
+        [Tooltip("How strong the elite this sector ends at is; it flies the sector's faction under that faction's " +
+                 "elite name. None when no elite is wired above.")]
+        [SerializeField] private EliteProfile eliteProfile;
+
         [Header("Placement")]
         [Tooltip("Plane distance from the hero; author it past the camera's widest view so ships arrive off screen.")]
         [SerializeField] private float spawnRadius = 55f;
@@ -80,9 +95,6 @@ namespace Substrate.Sectors.Elements
         private readonly List<Action> jumpHandlers = new();
         private readonly List<Ship> leaders = new();
         private readonly List<int> places = new();
-        private SectorPhase[] phases = Array.Empty<SectorPhase>();
-        private int rivalCap;
-        private int minionCap;
         private IUnitService units;
         private IObstacleField field;
         private Ship hero;
@@ -129,29 +141,25 @@ namespace Substrate.Sectors.Elements
 
         public int PhaseCount => phases.Length;
 
-        /// <summary>A phase whose minion range runs backwards, or a rank missing its kit or pilot, fails when the sector is dealt.</summary>
+        /// <summary>No phases, a cap out of range, a phase whose minion range runs backwards, a wired elite without a valid profile, or a rank missing its kit or pilot, fails when the sector is dealt.</summary>
         public void CheckDealt(DealtSector dealt)
         {
-            var pacing = dealt.Pacing;
-            if (pacing.Phases.Count == 0)
-                throw new InvalidOperationException(
-                    $"WaveDirector on '{name}' reads the sector's phases, and its pacing has none.");
-            if (pacing.RivalCap < 1)
-                throw new InvalidOperationException(
-                    $"WaveDirector on '{name}' reads the sector's rival cap, and its pacing asks for {pacing.RivalCap}.");
-            if (pacing.MinionCap < 0)
-                throw new InvalidOperationException(
-                    $"WaveDirector on '{name}' reads the sector's minion cap, and its pacing asks for {pacing.MinionCap}.");
-            for (var i = 0; i < pacing.Phases.Count; i++)
+            if (phases.Length == 0)
+                throw new InvalidOperationException($"WaveDirector on '{name}' has no phases.");
+            if (rivalCap < 1)
+                throw new InvalidOperationException($"WaveDirector on '{name}' asks for a rival cap of {rivalCap}.");
+            if (minionCap < 0)
+                throw new InvalidOperationException($"WaveDirector on '{name}' asks for a minion cap of {minionCap}.");
+            for (var i = 0; i < phases.Length; i++)
             {
-                var phase = pacing.Phases[i];
+                var phase = phases[i];
                 if (!phase.sendsWaves) continue;
                 if (phase.fewestMinions < 0 || phase.fewestMinions > phase.mostMinions)
                     throw new InvalidOperationException(
                         $"WaveDirector on '{name}' phase {i} asks for {phase.fewestMinions}..{phase.mostMinions} minions.");
             }
 
-            if (elite) elite.CheckDealt(dealt);
+            if (elite) elite.CheckProfile(eliteProfile);
             if (!faction)
                 throw new InvalidOperationException($"WaveDirector on '{name}' needs its faction.");
             if (!dealt.Faction)
@@ -168,7 +176,7 @@ namespace Substrate.Sectors.Elements
             var minionTemper = TemperOf(ctx.Dealt.Faction.Minion.pilot);
             minionsRegroup = minionTemper && minionTemper.regroupsWithoutLeader;
             regrouping = 0;
-            if (elite) elite.Begin(ctx);
+            if (elite) elite.Begin(ctx, eliteProfile);
             products.Clear();
             jumped.Clear();
             jumpHandlers.Clear();
@@ -176,9 +184,6 @@ namespace Substrate.Sectors.Elements
             places.Clear();
             rivals.Clear();
             Spawned = products;
-            phases = ctx.Dealt.Pacing.Phases.ToArray();
-            rivalCap = ctx.Dealt.Pacing.RivalCap;
-            minionCap = ctx.Dealt.Pacing.MinionCap;
 
             if (!ctx.Hero)
             {
@@ -577,10 +582,11 @@ namespace Substrate.Sectors.Elements
         internal void Configure(SectorPhase[] phases, float lullSeconds = 5f, float spawnRadius = 55f,
             SectorFaction faction = null, float openingLullSeconds = 0f, SectorHunt hunt = null,
             EliteEncounter elite = null, float groupSpread = 8f, int rivalCap = 1, int minionCap = 4,
-            float eliteGraceSeconds = 30f)
+            float eliteGraceSeconds = 30f, EliteProfile eliteProfile = null)
         {
             this.hunt = hunt;
             this.elite = elite;
+            this.eliteProfile = eliteProfile;
             this.eliteGraceSeconds = eliteGraceSeconds;
             this.faction = faction;
             this.phases = phases;

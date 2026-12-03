@@ -28,8 +28,8 @@ namespace Substrate.Sectors.Elements.Hunt
     /// concealed, and drains while none does. A hero hit adds its share. Seeing the hero, or a hero hit, pulls
     /// that patrol off its route to chase. Losing the hero, it follows the last heading and circles there until
     /// the meter empties, then takes the nearest waypoint of its own route. The alarm sounds when the meter
-    /// fills or the search clock runs out, and every live patrol wakes and hunts the hero by sight. A sector
-    /// laid out for the guided opening runs no search clock: its alarm waits for <see cref="PickClosed"/>, the
+    /// fills or the search clock runs out, and every live patrol wakes and hunts the hero by sight. A hunt
+    /// that holds for the mod pick runs no search clock: its alarm waits for <see cref="PickClosed"/>, the
     /// host's word that the first mod pick closed. The marker pulses while a patrol sees the hero. The sight
     /// wedge, on the minimap and in the play view, is faint on the route, red while it sees, and amber while it
     /// chases or searches blind. The wave director holds its opening lull until <see cref="Released"/> and counts
@@ -47,6 +47,17 @@ namespace Substrate.Sectors.Elements.Hunt
         [SerializeField] private Material sightWedge;
         [SerializeField] private int team = 1;
 
+        [Header("Encounter")]
+        [Tooltip("Patrols this sector's opening hunt spawns, each flying the faction's minion rank on its own route. " +
+                 "0 opens on the search clock alone; more patrols make sneaking past harder.")]
+        [Stat, SerializeField, Min(0)] private int patrols;
+        [Tooltip("Seconds the hunt lasts with no patrol calling the player in; then the alarm sounds anyway. " +
+                 "Longer gives more time to find stations before the waves.")]
+        [Stat, SerializeField, Min(0f)] private float searchSeconds;
+        [Tooltip("The hunt waits for the mod picker to close before the alarm, and runs no search clock, so a player " +
+                 "who never docks never starts the waves. Pair it with zero patrols.")]
+        [SerializeField] private bool holdsForModPick;
+
         [Header("Placement")]
         [Tooltip("Plane distances from the hero's start that patrols spawn between; author them past the sight radius.")]
         [SerializeField, Min(0f)] private float spawnDistanceMin = 100f;
@@ -59,14 +70,12 @@ namespace Substrate.Sectors.Elements.Hunt
         [SerializeField, Min(1)] private int placementAttempts = 8;
 
         private readonly List<Ship> products = new();
-        private readonly List<Patrol> patrols = new();
+        private readonly List<Patrol> livePatrols = new();
         private IUnitService units;
         private IObstacleField field;
         private Ship hero;
         private Sector sector;
         private int sectorIndex;
-        private int patrolCount;
-        private float searchSeconds;
         private bool started;
         private bool hasTicked;
         private float startTime;
@@ -84,13 +93,13 @@ namespace Substrate.Sectors.Elements.Hunt
 
         public bool Alarmed { get; private set; }
 
-        /// <summary>A guided-opening hunt: no search clock, and the alarm waits for <see cref="PickClosed"/>.</summary>
-        public bool WaitsForPick { get; private set; }
+        /// <summary>A hunt that holds for the mod pick: no search clock, and the alarm waits for <see cref="PickClosed"/>.</summary>
+        public bool WaitsForPick => holdsForModPick;
 
         /// <summary>True once <see cref="GraceSecondsLeft"/> has run out after the alarm. The first wave waits for it.</summary>
         public bool Released { get; private set; }
 
-        public int LivePatrols => patrols.Count;
+        public int LivePatrols => livePatrols.Count;
 
         public float SearchSecondsLeft { get; private set; }
 
@@ -103,16 +112,14 @@ namespace Substrate.Sectors.Elements.Hunt
         protected override IEnumerator Produce(SectorBuildContext ctx)
         {
             products.Clear();
-            patrols.Clear();
+            livePatrols.Clear();
             Spawned = products;
             if (!feel)
                 throw new InvalidOperationException($"SectorHunt on '{name}' needs its feel profile.");
-            patrolCount = ctx.Dealt.Pacing.Patrols;
-            searchSeconds = ctx.Dealt.Pacing.SearchSeconds;
-            if (patrolCount > 0 && (!faction || !ctx.Sector))
+            if (patrols > 0 && (!faction || !ctx.Sector))
                 throw new InvalidOperationException(
                     $"SectorHunt on '{name}' needs a faction and sector when it spawns patrols.");
-            if (patrolCount > 0 && !sightWedge)
+            if (patrols > 0 && !sightWedge)
                 throw new InvalidOperationException(
                     $"SectorHunt on '{name}' needs its sight wedge when it spawns patrols.");
 
@@ -120,7 +127,6 @@ namespace Substrate.Sectors.Elements.Hunt
             field = ctx.Field;
             hero = ctx.Hero;
             sector = ctx.Sector;
-            WaitsForPick = ctx.Dealt.Pacing.OpeningLayout;
             sectorIndex = ctx.Dealt.Position;
             started = false;
             hasTicked = false;
@@ -134,22 +140,22 @@ namespace Substrate.Sectors.Elements.Hunt
 
         public void CheckDealt(DealtSector dealt)
         {
-            if (dealt.Pacing.Patrols < 0)
-                throw new InvalidOperationException($"SectorHunt on '{name}' spawns the sector's patrols, and its pacing asks for {dealt.Pacing.Patrols}.");
-            if (dealt.Pacing.SearchSeconds < 0)
-                throw new InvalidOperationException($"SectorHunt on '{name}' runs the sector's search clock, and its pacing asks for {dealt.Pacing.SearchSeconds} s.");
+            if (patrols < 0)
+                throw new InvalidOperationException($"SectorHunt on '{name}' asks for {patrols} patrols.");
+            if (searchSeconds < 0)
+                throw new InvalidOperationException($"SectorHunt on '{name}' asks for a {searchSeconds} s search clock.");
         }
 
         protected override IEnumerator OnTeardown(SectorBuildContext ctx)
         {
-            foreach (var patrol in patrols)
+            foreach (var patrol in livePatrols)
             {
                 patrol.Ship.JumpRequested -= patrol.OnJumpRequested;
                 patrol.Ship.Damage.OnDamaged -= patrol.OnDamaged;
                 patrol.Release();
                 DestroyWedge(patrol);
             }
-            patrols.Clear();
+            livePatrols.Clear();
             hero = null;
             sector = null;
             var teardown = base.OnTeardown(ctx);
@@ -195,7 +201,7 @@ namespace Substrate.Sectors.Elements.Hunt
             }
 
             var seen = false;
-            foreach (var patrol in patrols)
+            foreach (var patrol in livePatrols)
             {
                 Watch(patrol);
                 if (patrol.Seeing) seen = true;
@@ -213,16 +219,16 @@ namespace Substrate.Sectors.Elements.Hunt
             if (SpottedFill >= 1f)
             {
                 Ship caller = null;
-                foreach (var patrol in patrols)
+                foreach (var patrol in livePatrols)
                     if (patrol.Seeing) { caller = patrol.Ship; break; }
                 Sound(HuntAlarmReason.Patrol, caller, now);
                 return;
             }
 
             if (SpottedFill <= 0f)
-                foreach (var patrol in patrols) patrol.ReturnToRoute();
+                foreach (var patrol in livePatrols) patrol.ReturnToRoute();
 
-            foreach (var patrol in patrols) patrol.Fly(feel, hero);
+            foreach (var patrol in livePatrols) patrol.Fly(feel, hero);
 
             if (WaitsForPick) return;
 
@@ -271,7 +277,7 @@ namespace Substrate.Sectors.Elements.Hunt
             alarmAt = now;
             GraceSecondsLeft = feel.alarmGraceSeconds;
             Released = GraceSecondsLeft <= 0f;
-            foreach (var patrol in patrols)
+            foreach (var patrol in livePatrols)
             {
                 patrol.Release();
                 patrol.Scout.Unaware = false;
@@ -284,7 +290,7 @@ namespace Substrate.Sectors.Elements.Hunt
         private void SpawnPatrols()
         {
             var center = GamePlane.WorldPointToPlane(hero.transform.position);
-            for (var i = 0; i < patrolCount; i++)
+            for (var i = 0; i < patrols; i++)
             {
                 var angle = UnityEngine.Random.Range(0f, 2f * Mathf.PI);
                 var heading = GamePlane.PlaneDirToWorld(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)));
@@ -310,7 +316,7 @@ namespace Substrate.Sectors.Elements.Hunt
                 ship.Damage.OnDamaged += patrol.OnDamaged;
                 patrol.OnJumpRequested = () => patrol.Jumped = true;
                 ship.JumpRequested += patrol.OnJumpRequested;
-                patrols.Add(patrol);
+                livePatrols.Add(patrol);
                 products.Add(ship);
             }
         }
@@ -334,12 +340,12 @@ namespace Substrate.Sectors.Elements.Hunt
 
         private void DespawnDead()
         {
-            for (var i = patrols.Count - 1; i >= 0; i--)
+            for (var i = livePatrols.Count - 1; i >= 0; i--)
             {
-                var patrol = patrols[i];
+                var patrol = livePatrols[i];
                 if (patrol.Live) continue;
                 var ship = patrol.Ship;
-                patrols.RemoveAt(i);
+                livePatrols.RemoveAt(i);
                 products.Remove(ship);
                 if (!ship) continue;
                 ship.JumpRequested -= patrol.OnJumpRequested;
@@ -523,9 +529,12 @@ namespace Substrate.Sectors.Elements.Hunt
 
 #if UNITY_EDITOR
         internal void Configure(HuntFeelProfile feel, SectorFaction faction, float spawnDistance,
-            Material sightWedge = null)
+            Material sightWedge = null, int patrols = 0, float searchSeconds = 0f, bool holdsForModPick = false)
         {
             this.feel = feel;
+            this.patrols = patrols;
+            this.searchSeconds = searchSeconds;
+            this.holdsForModPick = holdsForModPick;
             this.faction = faction;
             spawnDistanceMin = spawnDistanceMax = spawnDistance;
             this.sightWedge = sightWedge;

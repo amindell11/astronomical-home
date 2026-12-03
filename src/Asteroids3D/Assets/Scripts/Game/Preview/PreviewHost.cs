@@ -33,7 +33,7 @@ namespace Game.Preview
     /// A Replay entry owns a session and a presentation subject driven by a transport; a Playtest entry
     /// owns an instance of the game's GameHost prefab, overriding only its run records, its title (off) and, for some
     /// entries, its deal: the crowded jump gate, the elite entries and the crowded fight
-    /// fly their fixtures, resolved against the game run at each compose, and Combat flies its Sector and Locale
+    /// fly their fixtures, each a preview prefab with its own encounter settings, and Combat flies its Sector and Locale
     /// picks, read again at each restart, and deals everything it leaves unpicked afresh for each run, as the game does.
     /// Replays fly the game run in written order, then the two HUD fixtures. Replay takes its rig, observer, jump shader and feel profiles
     /// from the same prefab, so both kinds of entry run on the feel assets the game ships. A switch
@@ -204,21 +204,22 @@ namespace Game.Preview
 
         private SectorRun GameRun() => gameHostPrefab.sessionProfile.run;
 
-        // Null deals as the game does; a Sector pick flies alone with its first-position pacing.
+        // Null deals as the game does; a Sector pick flies alone at position 0 with its own settings.
         internal Func<System.Random, IReadOnlyList<DealtSector>> CombatDeal()
         {
             var locale = combatLocale;
             if (combatSector == WholeRun && !locale) return null;
             var run = GameRun();
             if (combatSector == WholeRun)
-                return random => run.Deal(random)
-                    .Select(dealt => SectorRun.Stage(dealt.Layout, dealt.Position, locale, dealt.Pacing.ToBlock()))
-                    .ToArray();
+            {
+                var inOrder = run.InOrder().Select(dealt => SectorRun.Stage(dealt.Layout, dealt.Position, locale)).ToArray();
+                return _ => inOrder;
+            }
+            run.Check();
             var picked = run.Sectors[combatSector];
-            picked.Check();
             return random => new[]
             {
-                SectorRun.Visit(picked, 0, locale ? locale : picked.Locales[random.Next(picked.Locales.Count)])
+                SectorRun.Stage(picked, 0, locale ? locale : picked.Locales[random.Next(picked.Locales.Count)])
             };
         }
 

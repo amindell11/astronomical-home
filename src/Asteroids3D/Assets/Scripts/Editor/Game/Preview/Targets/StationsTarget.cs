@@ -12,7 +12,7 @@ namespace Game.Preview.Targets
         public override IReadOnlyList<PreviewEntry> Entries { get; } = new[] { PreviewEntry.Combat };
 
         public override IEnumerable<ScriptableObject> Profiles(GameHost game) => game.sessionProfile.run.Sectors
-            .SelectMany(sector => sector.Layout.GetComponentsInChildren<StationMotion>(true))
+            .SelectMany(sector => sector.GetComponentsInChildren<StationMotion>(true))
             .Select(Feel)
             .Distinct();
 

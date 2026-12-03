@@ -183,10 +183,7 @@ namespace Tests.PlayMode.Bootstrap
         private DealtSector TrialSectorDealtWithOneArmory()
         {
             var dealt = TestAssets.Dealt(0);
-            var pacing = dealt.Pacing.ToBlock();
-            pacing.armories = 1;
-            return SectorRun.Stage(TrialSectorWithOneArmory(), dealt.Position, AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath),
-                pacing);
+            return SectorRun.Stage(TrialSectorWithOneArmory(), dealt.Position, AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath));
         }
 
         private Sector TrialSectorWithOneArmory()
@@ -194,6 +191,7 @@ namespace Tests.PlayMode.Bootstrap
             var sector = Object.Instantiate(AssetDatabase.LoadAssetAtPath<Sector>(SectorPrefabPath), TemplateRoot());
             using var serialized = new SerializedObject(sector.Modules.OfType<Armory>().Single());
             serialized.FindProperty("hunt").objectReferenceValue = null;
+            serialized.FindProperty("armories").intValue = 1;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return sector;
         }

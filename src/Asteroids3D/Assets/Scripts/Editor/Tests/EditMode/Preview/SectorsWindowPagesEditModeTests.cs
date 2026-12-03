@@ -5,13 +5,14 @@ using Game.Preview.Fixtures;
 using Game.Preview.Sectors;
 using NUnit.Framework;
 using Substrate.Sectors;
+using Substrate.Sectors.Factions;
 using Substrate.Sessions;
 using UnityEditor;
 using UnityEngine;
 
 namespace Tests.EditMode.Preview
 {
-    /// <summary>Every Sectors window page over the shipped run, pacing and fixtures binds properties that exist, by the names the window looks up, and answers its checks and uses without throwing; an edit rebuilds the pages only at the next pass.</summary>
+    /// <summary>Every Sectors window page over the shipped run and fixtures binds properties that exist, by the names the window looks up, and answers its checks, uses and encounter fields without throwing; an edit rebuilds the pages only at the next pass.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class SectorsWindowPagesEditModeTests
@@ -23,7 +24,6 @@ namespace Tests.EditMode.Preview
             Assert.IsNotNull(pages, "the game host has a sector run");
             var fixtures = AssetDatabase.LoadAssetAtPath<PreviewFixtures>(PreviewHostBootstrap.FixturesPath);
             Assert.That(pages.List.Count(page => page.Kind == SectorPages.PageKind.RunSector), Is.EqualTo(3));
-            Assert.That(pages.List.Count(page => page.Kind == SectorPages.PageKind.Pacing), Is.EqualTo(3));
             Assert.That(pages.List.Count(page => page.Kind == SectorPages.PageKind.Fixture), Is.EqualTo(fixtures.Entries.Count));
 
             var host = AssetDatabase.LoadAssetAtPath<GameHost>(PreviewHostBootstrap.GameHostPath);
@@ -35,36 +35,28 @@ namespace Tests.EditMode.Preview
 
             foreach (var page in pages.List)
             {
-                Assert.That(pages.Checks(page), Is.Empty, $"{page.Name}: the shipped data deals cleanly");
+                Assert.That(pages.Checks(page), Is.Empty, $"{page.Name}: the shipped data stages cleanly");
                 Assert.DoesNotThrow(() => pages.Uses(page), page.Name);
-                switch (page.Kind)
+                if (page.Kind == SectorPages.PageKind.RunSector)
                 {
-                    case SectorPages.PageKind.RunSector:
-                        using (var sector = new SerializedObject(pages.RunSectorOf(page)))
-                            foreach (var name in RunSector.PacingFields.Append(RunSector.LocalesField))
-                                Assert.IsNotNull(sector.FindProperty(name), $"{page.Name}.{name}");
-                        using (var root = new SerializedObject(pages.RunSectorOf(page).Layout))
-                            foreach (var name in new[] { Sector.FactionField, Sector.StationDressField })
-                                Assert.IsNotNull(root.FindProperty(name), $"{page.Name}.{name}");
-                        break;
-                    case SectorPages.PageKind.Pacing:
-                        StringAssert.StartsWith("Used by ", pages.PacingUsers(page));
-                        using (var pacing = new SerializedObject(pages.PacingOf(page)))
-                        {
-                            var block = pacing.FindProperty(nameof(SectorPacing.block));
-                            Assert.IsNotNull(block, page.Name);
-                            foreach (var field in typeof(PacingBlock).GetFields())
-                                Assert.IsNotNull(block.FindPropertyRelative(field.Name), $"{page.Name}.{field.Name}");
-                        }
-                        break;
-                    default:
-                        var fixture = fixtureList.GetArrayElementAtIndex(page.Index);
-                        foreach (var field in typeof(PreviewFixture).GetFields())
-                            Assert.IsNotNull(fixture.FindPropertyRelative(field.Name), $"{page.Name}.{field.Name}");
-                        Assert.That(EditorGUI.GetPropertyHeight(fixture, GUIContent.none, true), Is.GreaterThan(0f),
-                            $"{page.Name} draws through its fixture drawer");
-                        break;
+                    var sector = pages.RunSectorOf(page);
+                    using (var root = new SerializedObject(sector))
+                        foreach (var name in new[] { Sector.FactionField, Sector.LocalesField, Sector.StationDressField })
+                            Assert.IsNotNull(root.FindProperty(name), $"{page.Name}.{name}");
+                    var encounter = SectorPages.Encounter(sector);
+                    Assert.That(encounter, Has.Count.EqualTo(12), $"{page.Name} carries every encounter part");
+                    foreach (var field in encounter)
+                    {
+                        using var part = new SerializedObject(field.Target);
+                        Assert.IsNotNull(part.FindProperty(field.Field), $"{page.Name}: {field.Target.GetType().Name}.{field.Field}");
+                        Assert.That(field.AuthoredIn, Is.EqualTo("TrialSector").Or.EqualTo(page.Name), $"{page.Name}.{field.Field}");
+                    }
+                    continue;
                 }
+                var fixture = fixtureList.GetArrayElementAtIndex(page.Index);
+                foreach (var field in typeof(PreviewFixture).GetFields())
+                    Assert.IsNotNull(fixture.FindPropertyRelative(field.Name), $"{page.Name}.{field.Name}");
+                Assert.That(EditorGUI.GetPropertyHeight(fixture, GUIContent.none, true), Is.GreaterThan(0f), page.Name);
             }
         }
 
@@ -72,19 +64,19 @@ namespace Tests.EditMode.Preview
         public void EditingATopStripField_RebuildsThePagesAtTheNextPass_NotMidDraw()
         {
             var window = ScriptableObject.CreateInstance<SectorsWindow>();
-            RunSector sector = null;
-            SectorPacing shipped = null;
+            Sector sector = null;
+            Faction shipped = null;
             try
             {
                 window.Refresh();
                 var before = window.Pages;
                 sector = before.RunSectorOf(window.PageAt(SectorPages.PageKind.RunSector, 0));
-                shipped = sector.PacingAt(0);
-                var third = sector.PacingAt(2);
-                Assert.That(FirstPacing(before), Is.SameAs(shipped), "test premise: the first pacing page is position 1's");
+                shipped = sector.Faction;
+                var other = before.RunSectorOf(window.PageAt(SectorPages.PageKind.RunSector, 1)).Faction;
+                Assert.AreNotSame(shipped, other, "test premise: the first two sectors fly different factions");
                 var serialized = window.EditorFor(sector);
                 serialized.Update();
-                serialized.FindProperty(RunSector.PacingFields[0]).objectReferenceValue = third;
+                serialized.FindProperty(Sector.FactionField).objectReferenceValue = other;
 
                 Assert.DoesNotThrow(() => window.Apply(serialized), "the strip applies its column's edit");
                 Assert.That(window.Pages, Is.SameAs(before), "the pass that drew the edit keeps its pages");
@@ -93,21 +85,19 @@ namespace Tests.EditMode.Preview
                 window.Refresh();
                 var after = window.Pages;
                 Assert.That(after, Is.Not.SameAs(before), "the next pass rebuilds the pages");
-                Assert.That(FirstPacing(after), Is.SameAs(third), "the rebuilt pages lead with the pacing the edit put in");
+                Assert.That(after.Uses(window.PageAt(SectorPages.PageKind.RunSector, 0)).Select(value => value.Target),
+                    Has.Member(other), "the rebuilt pages show the faction the edit put in");
             }
             finally
             {
                 if (sector)
                 {
                     using var restore = new SerializedObject(sector);
-                    restore.FindProperty(RunSector.PacingFields[0]).objectReferenceValue = shipped;
+                    restore.FindProperty(Sector.FactionField).objectReferenceValue = shipped;
                     restore.ApplyModifiedPropertiesWithoutUndo();
                 }
                 Object.DestroyImmediate(window);
             }
         }
-
-        private static SectorPacing FirstPacing(SectorPages pages) =>
-            pages.PacingOf(pages.List.First(page => page.Kind == SectorPages.PageKind.Pacing));
     }
 }

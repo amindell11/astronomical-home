@@ -20,12 +20,12 @@ namespace Substrate.Sectors.Elements.Elites
     /// it (Begin, Summon, End), so it is neither a spawner nor a module in the sector's manifest. As the
     /// elite's hull falls through its profile's escalation steps, it calls escorts and stacks heavier
     /// fire. Its ships come from the sector's faction: the elite flies that faction's elite chassis and
-    /// pilot in its hull paint, escorts the minion rank with this encounter's escort pilot. Its profile is the dealt sector's
-    /// elite, read at <see cref="Begin"/>.
+    /// pilot in its hull paint, escorts the minion rank with this encounter's escort pilot. Its profile is its wave
+    /// director's, handed to <see cref="Begin"/>.
     /// <see cref="Announced"/> and <see cref="Beaten"/> carry data only, with no display strings.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1318
     /// </summary>
-    public sealed class EliteEncounter : MonoBehaviour, IEliteStatus, IDealtSectorReader
+    public sealed class EliteEncounter : MonoBehaviour, IEliteStatus
     {
         private const float EscortDistanceInEliteRadii = 3f;
 
@@ -70,13 +70,14 @@ namespace Substrate.Sectors.Elements.Elites
         public float HullPct => Present ? elite.HealthPct : 0f;
         public float ShieldPct => Present ? elite.ShieldPct : 0f;
 
-        public void CheckDealt(DealtSector dealt)
+        /// <summary>Throws, naming the fault, when <paramref name="profile"/> cannot drive this encounter.</summary>
+        internal void CheckProfile(EliteProfile profile)
         {
-            if (!dealt.Pacing.Elite)
-                throw new InvalidOperationException($"EliteEncounter on '{name}' reads the sector's elite, and its pacing names none.");
+            if (!profile)
+                throw new InvalidOperationException($"EliteEncounter on '{name}' needs its wave director's elite profile, and it names none.");
             try
             {
-                dealt.Pacing.Elite.Validate();
+                profile.Validate();
             }
             catch (InvalidOperationException invalid)
             {
@@ -84,9 +85,9 @@ namespace Substrate.Sectors.Elements.Elites
             }
         }
 
-        public void Begin(SectorBuildContext ctx)
+        public void Begin(SectorBuildContext ctx, EliteProfile profile)
         {
-            profile = ctx.Dealt.Pacing.Elite;
+            this.profile = profile;
             if (!faction || !escortPilot)
                 throw new InvalidOperationException(
                     $"EliteEncounter on '{name}' needs a sector faction and an escort pilot wired.");

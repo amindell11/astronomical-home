@@ -210,7 +210,7 @@ namespace Tests.PlayMode.Bootstrap
             TutorialSetting.Set(tutorialOn);
             yield return BootToTheTrialSector(presentation: true, guided: true);
             var hunt = hostGo.GetComponent<GameHost>().ActiveSector.Module<PhaseSpineModule>().Hunt;
-            Assert.IsTrue(hunt.WaitsForPick, "test premise: the trial's first position's pacing lays out the guided opening");
+            Assert.IsTrue(hunt.WaitsForPick, "test premise: Shoal's hunt holds for the mod pick");
             var comm = rig.Overlay.CommLine;
             var alarmLines = 0;
             var alarmedAtLine = false;
@@ -245,8 +245,6 @@ namespace Tests.PlayMode.Bootstrap
         private IEnumerator BootToTheTrialSector(bool presentation, bool guided = false)
         {
             var dealt = TestAssets.Dealt(0);
-            var pacing = dealt.Pacing.ToBlock();
-            pacing.modStations = 2;
             hostGo = new GameObject("TestHost");
             hostGo.SetActive(false);
             var host = hostGo.AddComponent<GameHost>();
@@ -255,7 +253,7 @@ namespace Tests.PlayMode.Bootstrap
             host.sessionProfile = new SessionProfile { run = TestAssets.TrialRun(), presentation = presentation };
             host.stagedDeal = TestAssets.StagedEveryRun(new[]
             {
-                SectorRun.Stage(dealt.Layout, dealt.Position, AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath), pacing)
+                SectorRun.Stage(dealt.Layout, dealt.Position, AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath))
             });
             host.playerRig = guided ? AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath) : HudlessRig();
             host.teachFirstSector = guided;

@@ -52,6 +52,25 @@ MonoBehaviour:
   hunt: {fileID: 7436810692243587915}
   elite: {fileID: 4201520510818603066}
   eliteGraceSeconds: 30
+  phases:
+  - seconds: 40
+    sendsWaves: 1
+    fewestMinions: 1
+    mostMinions: 2
+    waveEvery: 20
+  - seconds: 30
+    sendsWaves: 1
+    fewestMinions: 2
+    mostMinions: 3
+    waveEvery: 16
+  - seconds: 20
+    sendsWaves: 1
+    fewestMinions: 3
+    mostMinions: 4
+    waveEvery: 14
+  rivalCap: 1
+  minionCap: 3
+  eliteProfile: {fileID: 11400000, guid: 6eb906335616460983af1abe9f7c5ea2, type: 2}
   spawnRadius: 55
   groupSpread: 8
   clearanceRadius: 6
@@ -360,6 +379,9 @@ MonoBehaviour:
   faction: {fileID: 4667602915908898981}
   sightWedge: {fileID: 2100000, guid: 002bf586feb8a3c4f92ea111d6eb48a7, type: 2}
   team: 1
+  patrols: 0
+  searchSeconds: 0
+  holdsForModPick: 0
   spawnDistanceMin: 100
   spawnDistanceMax: 150
   clearanceRadius: 10
@@ -438,6 +460,13 @@ MonoBehaviour:
   - {fileID: 9041246990621863037}
   obstacleField: {fileID: 393807887964278560}
   startPointMarker: {fileID: 6035797466321995783}
+  faction: {fileID: 0}
+  stationDress:
+    palettes: []
+    repair: {fileID: 0}
+    mod: {fileID: 0}
+    armory: {fileID: 0}
+  locales: []
 --- !u!114 &1227466035045939097
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -453,6 +482,7 @@ MonoBehaviour:
   director: {fileID: 1116166669378757183}
   hunt: {fileID: 7436810692243587915}
   extractionZone: {fileID: 1390678639999065524}
+  jumpGate: {fileID: 0}
   zoneDistance: 150
   zoneClearance: 35
   placementAttempts: 8
@@ -605,6 +635,11 @@ PrefabInstance:
       propertyPath: director
       value: 
       objectReference: {fileID: 1116166669378757183}
+    - target: {fileID: 7893528099763759301, guid: a681f7ceb406f8a4fb3649e34c08c76e,
+        type: 3}
+      propertyPath: repairStations
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 8122136947576484882, guid: a681f7ceb406f8a4fb3649e34c08c76e,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -804,6 +839,11 @@ PrefabInstance:
       objectReference: {fileID: 7436810692243587915}
     - target: {fileID: 4771814285665531652, guid: bb9c514b575148c2b3b50d0f2f73110e,
         type: 3}
+      propertyPath: modStations
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 4771814285665531652, guid: bb9c514b575148c2b3b50d0f2f73110e,
+        type: 3}
       propertyPath: spacedFrom.Array.size
       value: 1
       objectReference: {fileID: 0}
@@ -897,6 +937,11 @@ PrefabInstance:
       propertyPath: mods
       value: 
       objectReference: {fileID: 2422736579073048381}
+    - target: {fileID: 6137243209126494, guid: a4a07ada72adcc44ba51f616ad29384b, type: 3}
+      propertyPath: preset
+      value: 
+      objectReference: {fileID: 11400000, guid: 65c274c56b444d04a85ecd6e8e524e72,
+        type: 2}
     - target: {fileID: 6137243209126494, guid: a4a07ada72adcc44ba51f616ad29384b, type: 3}
       propertyPath: repairs
       value: 

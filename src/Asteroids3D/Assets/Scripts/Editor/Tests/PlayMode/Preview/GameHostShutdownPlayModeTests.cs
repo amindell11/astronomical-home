@@ -151,7 +151,7 @@ namespace Tests.PlayMode.Preview
             };
             var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab");
             host.stagedDeal = TestAssets.StagedEveryRun(landingOutOfPlace
-                ? new[] { SectorRun.Stage(sector, 1, locale, new PacingBlock()) }
+                ? new[] { SectorRun.Stage(sector, 1, locale) }
                 : TestAssets.PlainDeal(locale, sector));
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>("Assets/Prefabs/Cameras/Main Camera.prefab");
             if (withPlayer)

@@ -12,10 +12,11 @@ using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Stations.Visual;
 using Substrate.Sectors.Activation;
 using Substrate.Sectors.Factions;
+using Substrate.Services.Locales;
 
 namespace Substrate.Sectors
 {
-    /// <summary>The single concrete play-sector: owns manifest content + modules, its faction and its station dress; the hero is session-lifetime and injected by the host through <see cref="Initialize"/>, with the dealt sector whose position, locale and pacing the parts read. Combat/Arena/Testbench are prefabs differing only in manifest.</summary>
+    /// <summary>The single concrete play-sector: owns manifest content + modules, its faction, its locales and its station dress, while its parts own its encounter settings; the hero is session-lifetime and injected by the host through <see cref="Initialize"/>, with the dealt sector whose position and locale the parts read. Combat/Arena/Testbench are prefabs differing only in manifest.</summary>
     public class Sector : MonoBehaviour, ISector
     {
         public event Action<SectorResult> OnSectorComplete;
@@ -42,6 +43,11 @@ namespace Substrate.Sectors
 
         [Tooltip("How the find stations in this sector are dressed: a dressed model for each kind and the palettes they roll.")]
         [SerializeField] private StationDress stationDress;
+
+        [Tooltip("The locales this sector may show when a run lists it: a presented run draws one each time it deals the " +
+                 "sector, a headless run shows the first. No two sectors in one run may list the same locale; a sector no run " +
+                 "lists leaves it empty.")]
+        [SerializeField] private LocaleSky[] locales = Array.Empty<LocaleSky>();
 
         protected IUnitService Units { get; private set; }
         protected IObjectiveService Objectives { get; private set; }
@@ -72,6 +78,8 @@ namespace Substrate.Sectors
         public Faction Faction => faction;
 
         public StationDress StationDress => stationDress;
+
+        public IReadOnlyList<LocaleSky> Locales => locales;
 
         /// <summary>The baked obstacle field AI ships spawned into this sector sense; null for a sector without rocks.</summary>
         public AI.Scanning.IObstacleField ObstacleField => obstacleField ? obstacleField : null;
@@ -190,12 +198,14 @@ namespace Substrate.Sectors
 
         internal const string FactionField = nameof(faction);
         internal const string StationDressField = nameof(stationDress);
+        internal const string LocalesField = nameof(locales);
 
-        /// <summary>Test seam: the faction and station dress an authored root holds.</summary>
-        internal void SetIdentity(Faction faction, StationDress stationDress = default)
+        /// <summary>Test seam: the faction, station dress and, when given, locales an authored root holds.</summary>
+        internal void SetIdentity(Faction faction, StationDress stationDress = default, LocaleSky[] locales = null)
         {
             this.faction = faction;
             this.stationDress = stationDress;
+            if (locales != null) this.locales = locales;
         }
 #endif
     }
