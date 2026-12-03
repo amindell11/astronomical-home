@@ -22,7 +22,7 @@ namespace UI.Hangar.Displays.Range
             speed = projectile.LaserSpeed;
             reach = projectile.MaxDistance;
             boltLength = look.BoltLength(weapon.FirePattern);
-            slug = weapon is Rippers;
+            slug = (weapon as Rippers) != null;
             Compress = look.DeadCompress(weapon.FirePattern);
         }
 
@@ -81,7 +81,8 @@ namespace UI.Hangar.Displays.Range
 
         public override void DrawReadout(RangeReadouts readouts, float t)
         {
-            if (Weapon is Rippers rippers)
+            var rippers = Weapon as Rippers;
+            if (rippers)
             {
                 readouts.Pips("ROUNDS", rippers.Rounds.MaxAmmo, HoldReplay.At(schedule.Ammo, t), 0f, 2f, 4f);
                 return;
@@ -95,7 +96,7 @@ namespace UI.Hangar.Displays.Range
         public override string Caution(float t)
         {
             if (t < schedule.LockT) return null;
-            return Weapon is Rippers ? "RELOADING" : "OVERHEAT";
+            return slug ? "RELOADING" : "OVERHEAT";
         }
     }
 }

@@ -9,17 +9,18 @@ namespace UI.Hangar.Displays.Range
     {
         public static RangeScene For(WeaponComponent weapon, RangeLook look, RangeLane lane)
         {
-            if (weapon is Lasers || weapon is Rippers)
+            if (!weapon) throw new ArgumentNullException(nameof(weapon));
+            if ((weapon as Lasers) || (weapon as Rippers))
                 return new BoltScene(weapon, look, lane);
-            if (weapon is Scatterguns)
+            if (weapon as Scatterguns)
                 return new ScattergunScene(weapon, look, lane);
-            if (weapon is Railguns)
+            if (weapon as Railguns)
                 return new RailgunScene(weapon, look, lane);
-            if (weapon is Missiles)
+            if (weapon as Missiles)
                 return new MissilesScene(weapon, look, lane);
-            if (weapon is Grenades)
+            if (weapon as Grenades)
                 return new GrenadeScene(weapon, look, lane);
-            if (weapon is IonMines)
+            if (weapon as IonMines)
                 return new IonMineScene(weapon, look, lane);
             throw new InvalidOperationException($"{weapon.name} has no range scene.");
         }

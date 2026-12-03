@@ -61,7 +61,10 @@ namespace UI.Hangar.Displays.Range
             var hasRounds = false;
             var maxAmmo = 0;
             var reloadTime = 0f;
-            if (weapon is Lasers lasers)
+            var lasers = weapon as Lasers;
+            var rippers = weapon as Rippers;
+            var scatterguns = weapon as Scatterguns;
+            if (lasers)
             {
                 cooldown = lasers.CooldownCondition;
                 var gauge = lasers.Heat;
@@ -74,7 +77,7 @@ namespace UI.Hangar.Displays.Range
                 coolDelay = gauge.CoolDownDelay;
                 penalty = gauge.OverheatPenaltyTime;
             }
-            else if (weapon is Rippers rippers)
+            else if (rippers)
             {
                 cooldown = rippers.CooldownCondition;
                 var rounds = rippers.Rounds;
@@ -84,7 +87,7 @@ namespace UI.Hangar.Displays.Range
                 maxAmmo = rounds.MaxAmmo;
                 reloadTime = rounds.ReloadTime;
             }
-            else if (weapon is Scatterguns scatterguns)
+            else if (scatterguns)
             {
                 cooldown = scatterguns.CooldownCondition;
                 var rounds = scatterguns.Rounds;
@@ -113,7 +116,7 @@ namespace UI.Hangar.Displays.Range
             if (schedule.shots.Count == 0)
                 throw new InvalidOperationException($"{weapon.name} did not finish a held-trigger replay.");
 
-            var mark = weapon is Scatterguns
+            var mark = scatterguns
                 ? look.ScattergunBoltLength
                 : look.BoltLength(weapon.FirePattern);
             var flight = (projectile.MaxDistance + mark) / speed;

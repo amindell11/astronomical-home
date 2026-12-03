@@ -55,7 +55,8 @@ namespace UI.Hangar.Displays.Range
             : base(weapon, look, lane)
         {
             var gun = (Scatterguns)weapon;
-            if (gun.projectilePrefab is not Pellet pellet)
+            var pellet = gun.projectilePrefab as Pellet;
+            if (!pellet)
                 throw new InvalidOperationException($"{gun.name} fires no pellet.");
             var hull = look.Minion;
             if (hull.Mass <= 0f)
