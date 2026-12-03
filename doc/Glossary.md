@@ -624,22 +624,20 @@ Format: **term** — definition. *(authority)*
   *(Senses.LimitToSight, Scout.sightRange, Scout.loseSightAfter)*
 - **faction** — the side a sector's enemies belong to; each sector prefab
   names one on its root, and its wave director and hunt field only that faction's ships. It
-  flies three ranks, each its own chassis in its own hull paint; the mesh carries
-  the rank's size (ruled on #868, 2026-11-21). The **minion** has 70% hull,
-  never fires its keystone, and aims worse than the other ranks (ruled on #1589,
-  2026-11-17). Hunt patrols and elite escorts fly it. The **rival** leads every
-  wave. The **elite** is the third rank. The ranks are ruled on #1589. A
-  presented run deals its run sectors, each with its faction, to positions in a
-  fresh order at its start, so any faction can come first or last; pacing and
-  elite strength stay with the position, and the third position always ends at
-  the boss (arye, 2026-11-23, replacing #1320's fixed mapping). Locale palettes
-  are a sparse override: a locale the faction doesn't list gets each chassis's own
+  flies three ranks, each with its own chassis, engine, shield slot and hull paint.
+  The mesh carries the rank's size (ruled on #868, 2026-11-21). The **minion**
+  flies without a shield, never fires its keystone, and aims worse than the other
+  ranks (ruled on #1589). Hunt patrols and elite escorts fly it. The **rival**
+  leads every wave. The **elite** is the third rank. A presented run deals its run
+  sectors to positions in a fresh order. Pacing, elite weapons, mods and escalation
+  stay with the position; the elite's chassis stats stay with its faction (#1958).
+  Locale palettes are a sparse override: a locale the faction doesn't list gets each chassis's own
   paint, which is valid, never a load error.
   *(Faction.Rival, Faction.Minion, Faction.EliteShip, FactionRank, SectorFaction, `Sector.Faction`)*
 - **elite** — a sector's end-of-sector enemy: its faction's elite chassis, with
   a heavy weapon pair and stacked run mods. A lull follows the
   last phase, and the elite is summoned when that lull ends. Extraction opens
-  on its death. Sector 3's elite is the boss, which escalates at hull
+  on its death. The third position's elite profile escalates at hull
   thresholds (escorts, heavier fire). Past its grace, every elite draws
   reinforcements on the last sector phase's beat.
   An escalation step stacks weapon mods only, so the dynamics the AI captured at

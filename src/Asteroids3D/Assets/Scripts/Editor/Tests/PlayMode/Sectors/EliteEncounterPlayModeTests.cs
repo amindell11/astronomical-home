@@ -7,7 +7,6 @@ using Game.Preview;
 using NUnit.Framework;
 using Objectives;
 using Ships;
-using Ships.Loadout;
 using Substrate;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
@@ -25,12 +24,10 @@ using Substrate.Sessions;
 
 namespace Tests.PlayMode.Sectors
 {
-    /// <summary>A phased sector that ends at its elite: the phases' end summons a scaled elite on its faction's elite chassis and announces it with the sector's index and faction id, its hull falling past the first escalation step calls that step's escorts on the minion rank at the minion's scale with this encounter's escort pilot, its death extracts, and teardown clears it and its escorts. For the elite's grace the wave director sends no ships and those already out fly on; past it, each beat sends minions to follow the elite, up to the minion cap, until the elite dies. A sector with no elite keeps refilling. A spawn log watching the encounter marks the elite's life and raises the player's kill of it.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class EliteEncounterPlayModeTests : PlayModeWorldFixture
     {
-        private const float Size = 2f;
         private const float Grace = 30f;
 
         private UnitService _unitService;
@@ -75,7 +72,6 @@ namespace Tests.PlayMode.Sectors
 
         private const string EscortPilotPath = "Assets/Prefabs/Pilots/AggressorPilot.prefab";
 
-        // The elite and the escorts fly Crimson; escorts at minion scale.
         private (Sector sector, PhaseSpineModule spine, EliteEncounter encounter, ExtractionZone zone) EliteSector(
             Ship hero, EliteProfile profile, string factionId, int sectorIndex, int waveShips = 0,
             bool withElite = true, float waveEvery = 30f)
@@ -99,7 +95,6 @@ namespace Tests.PlayMode.Sectors
                 ship = crimson,
                 kit = vanguard.Weapons.PrimaryMountPrefab,
                 pilot = pilot,
-                scale = new ShipScale(0.75f, 1f, 1f, 1f, 0.7f),
             };
             faction.elite = new FactionElite { ship = crimson, pilot = pilot, displayName = "Test elite" };
 
@@ -144,7 +139,7 @@ namespace Tests.PlayMode.Sectors
 
         [UnityTest]
         [Timeout(600000)]
-        public IEnumerator PhasesRunOut_SummonAScaledElite_ThatEscalates_AndWhoseDeathExtracts()
+        public IEnumerator PhasesRunOut_SummonsAnElite_ThatEscalates_AndWhoseDeathExtracts()
         {
             var hero = Track(ShipTestFactory.CreateKinematicPrimitiveShipAt(Vector2.zero).gameObject).GetComponent<Ship>();
             var crimson = TestAssets.LoadCrimsonPrefab();
@@ -152,8 +147,7 @@ namespace Tests.PlayMode.Sectors
 
             var profile = Track(ScriptableObject.CreateInstance<EliteProfile>());
             profile.name = "TestElite";
-            profile.Configure(new ShipScale(Size, 4f, 4f, 8f, 3f),
-                crimson.Weapons.PrimaryMountPrefab, crimson.Weapons.SecondaryMountPrefab, escalation: new[]
+            profile.Configure(crimson.Weapons.PrimaryMountPrefab, crimson.Weapons.SecondaryMountPrefab, escalation: new[]
                 {
                     new EscalationStep { hull = 2f / 3f, escorts = 2 },
                     new EscalationStep { hull = 1f / 3f, escorts = 1 },
@@ -182,14 +176,14 @@ namespace Tests.PlayMode.Sectors
 
             var reference = _unitService.SpawnShip(crimson, null, 0, GamePlane.PlanePointToWorld(new Vector2(-500f, -500f)),
                 elite.transform.rotation, null);
-            Assert.That(Vector3.Distance(crimson.transform.localScale * Size, elite.transform.localScale), Is.LessThan(1e-4f),
-                "The elite's root is the template's scaled by its size.");
-            Assert.AreEqual(Size * reference.ShipRadius, elite.ShipRadius, .01f * Size * reference.ShipRadius,
-                "The clearance radius follows the size.");
-            var inertiaScale = 4f * Size * Size;
-            Assert.That(Vector3.Distance(reference.Rigidbody.inertiaTensor * inertiaScale, elite.Rigidbody.inertiaTensor),
-                Is.LessThan(1e-3f * inertiaScale * reference.Rigidbody.inertiaTensor.magnitude),
-                "The inertia follows the mass and the size squared.");
+            Assert.That(Vector3.Distance(crimson.transform.localScale, elite.transform.localScale), Is.LessThan(1e-4f),
+                "The elite's root is the template's authored scale.");
+            Assert.AreEqual(reference.ShipRadius, elite.ShipRadius, 0.01f,
+                "The clearance radius is the template's.");
+            var inertia = reference.Rigidbody.inertiaTensor;
+            Assert.That(Vector3.Distance(inertia, elite.Rigidbody.inertiaTensor),
+                Is.LessThan(1e-3f * Mathf.Max(1f, inertia.magnitude)),
+                "The inertia is the template's.");
 
             Ship[] Escorts() => _unitService.ActiveRegistry.ActiveShips
                 .Where(ship => ship && ship != elite && ship != reference).ToArray();
@@ -204,11 +198,11 @@ namespace Tests.PlayMode.Sectors
             Assert.IsTrue(escorts.All(ship => ship.Flight.name.StartsWith(escortPilot.name)),
                 "Escorts fly this encounter's escort pilot.");
             Assert.IsTrue(escorts.All(ship =>
-                Mathf.Abs(ship.transform.localScale.x - reference.transform.localScale.x * 0.75f) < 1e-3f),
-                "Escorts spawn at the minion's size.");
+                Vector3.Distance(ship.transform.localScale, crimson.transform.localScale) < 1e-3f),
+                "Escorts spawn at the minion chassis's authored size.");
             Assert.IsTrue(escorts.All(ship =>
-                Mathf.Abs(ship.Damage.maxHealth - reference.Damage.maxHealth * 0.7f) < 1e-2f),
-                "Escorts spawn at the minion's hull.");
+                Mathf.Abs(ship.Damage.maxHealth - crimson.maxHealth) < 1e-2f),
+                "Escorts spawn at the minion chassis's authored hull.");
 
             StagedMoments.Kill(elite);
             Assert.AreEqual(1, beaten.Count, "The elite's death is announced once.");
@@ -232,7 +226,7 @@ namespace Tests.PlayMode.Sectors
             var crimson = TestAssets.LoadCrimsonPrefab();
             var profile = Track(ScriptableObject.CreateInstance<EliteProfile>());
             profile.name = "TestElite";
-            profile.Configure(new ShipScale(1.5f, 1f, 1f, 1f, 1f), crimson.Weapons.PrimaryMountPrefab);
+            profile.Configure(crimson.Weapons.PrimaryMountPrefab);
             var (sector, _, encounter, _) = EliteSector(hero, profile, "veil", sectorIndex: 1);
 
             var log = new SpawnLog();
@@ -368,7 +362,7 @@ namespace Tests.PlayMode.Sectors
             var crimson = TestAssets.LoadCrimsonPrefab();
             var profile = Track(ScriptableObject.CreateInstance<EliteProfile>());
             profile.name = "TestElite";
-            profile.Configure(new ShipScale(1.5f, 1f, 1f, 1f, 1f), crimson.Weapons.PrimaryMountPrefab);
+            profile.Configure(crimson.Weapons.PrimaryMountPrefab);
             return profile;
         }
     }

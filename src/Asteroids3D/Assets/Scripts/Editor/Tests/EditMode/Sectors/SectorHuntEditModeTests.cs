@@ -189,9 +189,9 @@ namespace Tests.EditMode.Sectors
             Assert.AreSame(prefab.Module<SectorFaction>(), serialized.FindProperty("faction").objectReferenceValue,
                 "Patrols fly the sector's faction.");
             Assert.IsTrue(dealt.Faction.Minion.ship, "A patrol flies its faction's minion chassis.");
-            Assert.AreEqual(dealt.Faction.Minion.ship != dealt.Faction.Rival.ship ? 1f : 0.75f, dealt.Faction.Minion.scale.Size, 1e-4f,
-                "A minion on its own chassis takes its size from the mesh.");
-            Assert.AreEqual(SectorTempersEditModeTests.MinionHull(dealt.Faction.name), dealt.Faction.Minion.scale.Hull, 1e-4f);
+            Assert.AreNotSame(dealt.Faction.Rival.ship, dealt.Faction.Minion.ship,
+                "A patrol flies the minion's own chassis.");
+            Assert.IsFalse(dealt.Faction.Minion.ship.Shield, "A minion flies with no shield.");
             Assert.IsNull(serialized.FindProperty("patrolPilot"), "The hunt names no patrol pilot of its own.");
             Assert.IsTrue(serialized.FindProperty("sightWedge").objectReferenceValue, "Patrols draw their sight wedge.");
             Assert.AreSame(hunt, Field(prefab.Spawners.OfType<WaveDirector>().Single(), "hunt"));

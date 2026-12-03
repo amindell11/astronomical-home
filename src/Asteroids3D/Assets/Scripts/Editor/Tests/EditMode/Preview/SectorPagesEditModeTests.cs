@@ -7,7 +7,6 @@ using NUnit.Framework;
 using Combat.Weapons;
 using Ships;
 using Ships.Command;
-using Ships.Loadout;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Elites;
@@ -163,7 +162,7 @@ namespace Tests.EditMode.Preview
             faction.signature = new FactionShip { ship = ship, kit = kit, pilot = rival };
             faction.minion = new FactionMinion
             {
-                ship = ship, kit = kit, pilot = minion, scale = new ShipScale(0.75f, 1f, 1f, 1f, 0.7f),
+                ship = ship, kit = kit, pilot = minion,
             };
             faction.elite = new FactionElite { ship = ship };
             return faction;

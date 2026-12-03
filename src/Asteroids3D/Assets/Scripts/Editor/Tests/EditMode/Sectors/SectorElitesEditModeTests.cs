@@ -21,10 +21,10 @@ namespace Tests.EditMode.Sectors
         private const string HangarOfferPath = "Assets/Settings/Ships/PlayerLoadout.asset";
         private const string RunPath = "Assets/Settings/Game/SurvivalTrialRun.asset";
 
-        [TestCase(0, "shoal", 1f, false)]
-        [TestCase(1, "veil", 1f, false)]
-        [TestCase(2, "bastion", 1f, true)]
-        public void TrialPosition_EndsAtAnEliteOfItsOwnFaction(int index, string factionId, float size, bool escalates)
+        [TestCase(0, "shoal", false)]
+        [TestCase(1, "veil", false)]
+        [TestCase(2, "bastion", true)]
+        public void TrialPosition_EndsAtAnEliteOfItsOwnFaction(int index, string factionId, bool escalates)
         {
             var dealt = Load<SectorRun>(RunPath).InOrder()[index];
             var prefab = dealt.Layout;
@@ -38,7 +38,6 @@ namespace Tests.EditMode.Sectors
             var profile = dealt.Pacing.Elite;
             Assert.IsNotNull(profile);
             Assert.DoesNotThrow(profile.Validate);
-            Assert.AreEqual(size, profile.Scale.Size);
             Assert.AreEqual(escalates, profile.Escalation.Length > 0);
         }
 

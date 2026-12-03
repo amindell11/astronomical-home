@@ -114,7 +114,6 @@ namespace Tests.PlayMode
                 ship = template,
                 kit = kit,
                 pilot = minionPilot,
-                scale = new ShipScale(0.75f, 1f, 1f, 1f, 0.7f),
             };
             faction.elite = new FactionElite { ship = template };
             var sectorFaction = sectorGO.AddComponent<SectorFaction>();
@@ -234,7 +233,7 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Wave_SendsOneRivalAtTheCentre_AndMinionsAtMinionScale()
+        public IEnumerator Wave_SendsOneRivalAtTheCentre_AndMinionsOnTheAuthoredChassis()
         {
             var template = NewTemplate();
             var player = _unitService.SpawnShip(template, null, 0, GamePlane.PlanePointToWorld(Vector2.zero),
@@ -253,13 +252,12 @@ namespace Tests.PlayMode
                 "The rival takes the arc's centre slot.");
             Assert.That(director.Spawned[0].Flight.name, Does.StartWith(minionPilot.name));
             Assert.That(director.Spawned[2].Flight.name, Does.StartWith(minionPilot.name));
-            var rival = director.Spawned[1];
             foreach (var minion in new[] { director.Spawned[0], director.Spawned[2] })
             {
-                Assert.AreEqual(rival.transform.localScale.x * 0.75f, minion.transform.localScale.x, 1e-3f,
-                    "A minion is 0.75 of the rival's root scale.");
-                Assert.AreEqual(rival.Damage.maxHealth * 0.7f, minion.Damage.maxHealth, 1e-2f,
-                    "A minion has 0.7 of the rival's hull.");
+                Assert.AreEqual(template.transform.localScale.x, minion.transform.localScale.x, 1e-3f,
+                    "A minion keeps its chassis's authored root scale.");
+                Assert.AreEqual(template.maxHealth, minion.Damage.maxHealth, 1e-2f,
+                    "A minion keeps its chassis's authored hull.");
             }
 
             foreach (var ship in director.Spawned)

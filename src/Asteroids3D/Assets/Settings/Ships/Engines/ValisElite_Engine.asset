@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f6e8aa7f30404320a5996027a2198c28, type: 3}
+  m_Name: ValisElite_Engine
+  m_EditorClassIdentifier: 
+  displayName: Valis Engine
+  maxSpeed: 32
+  maxYawRate: 220
+  forwardForce: 9750
+  reverseForce: 1725
+  yawTorque: 30000
+  angularDrag: 3
+  bankTorque: 41250
+  bankDamping: 4125
+  minStrafeForce: 3900
+  maxStrafeForce: 4875
+  linearDrag: 0.3

@@ -7,7 +7,6 @@ using Loot;
 using NUnit.Framework;
 using Objectives;
 using Ships;
-using Ships.Loadout;
 using Ships.Mods;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
@@ -282,7 +281,6 @@ namespace Tests.PlayMode.Sectors
                 ship = ship,
                 kit = kit,
                 pilot = pilot,
-                scale = new ShipScale(0.75f, 1f, 1f, 1f, 0.7f),
             };
             faction.elite = new FactionElite { ship = ship };
             return faction;
