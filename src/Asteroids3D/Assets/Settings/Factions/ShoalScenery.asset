@@ -83,62 +83,134 @@ MonoBehaviour:
     count: 6
     depth: 0.35
     size: {x: 1.4, y: 5.8}
+  - center: {x: 16, y: 11}
+    radius: 6.4
+    count: 5
+    depth: 0.59
+    size: {x: 0.7, y: 2.4}
+  - center: {x: 35, y: -13}
+    radius: 10
+    count: 7
+    depth: 0.47
+    size: {x: 0.8, y: 3.8}
+  - center: {x: 49, y: 20}
+    radius: 8
+    count: 6
+    depth: 0.56
+    size: {x: 0.65, y: 3.3}
+  - center: {x: 24, y: -21}
+    radius: 6
+    count: 6
+    depth: 0.77
+    size: {x: 0.7, y: 2.4}
+  - center: {x: 67, y: -36}
+    radius: 8.5
+    count: 7
+    depth: 0.46
+    size: {x: 0.9, y: 4.2}
+  - center: {x: 83, y: -4}
+    radius: 8
+    count: 8
+    depth: 0.46
+    size: {x: 0.7, y: 3.6}
+  - center: {x: 60, y: 9}
+    radius: 9
+    count: 7
+    depth: 0.68
+    size: {x: 1, y: 4.2}
+  - center: {x: 115, y: 15}
+    radius: 10
+    count: 6
+    depth: 0.48
+    size: {x: 1, y: 4.5}
   wrecks:
   - sprite: {fileID: 21300000, guid: 9095c8c5f81983b41b506822621a2218, type: 3}
     position: {x: 22.5, y: 6}
     depth: 0.72
     size: 14
     roll: -16
+    useSpriteColours: 0
   - sprite: {fileID: 21300000, guid: c7ab352e5e69fde44a8717e6d2e1873a, type: 3}
     position: {x: -17.5, y: -24.3}
     depth: 0.55
     size: 12.8
     roll: 31
+    useSpriteColours: 0
   - sprite: {fileID: 21300000, guid: eba60ee5198040e486df896f5aab70d8, type: 3}
-    position: {x: 83.400000, y: -27.300000}
+    position: {x: 83.4, y: -27.3}
     depth: 0.15
     size: 154.75
     roll: 0
     useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: a57fdd3abcac4973b4e1b3c6ecf5b4f8, type: 3}
-    position: {x: 103.337500, y: -49.893750}
+    position: {x: 103.3375, y: -49.89375}
     depth: 0.15
     size: 15.125
     roll: 0
     useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: 9439f7c0169745f88fc16182e5b44767, type: 3}
-    position: {x: 39.821875, y: -20.456250}
+    position: {x: 39.821877, y: -20.45625}
     depth: 0.15
-    size: 8.0
+    size: 8
     roll: 0
     useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: 5002c1c4d2874d89b5e4c093f9202aa6, type: 3}
-    position: {x: 88.196875, y: -44.534375}
+    position: {x: 88.19688, y: -44.534374}
     depth: 0.15
     size: 6.875
     roll: 0
     useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: 1bb8588420ce44f691a1e661bd9b8c67, type: 3}
-    position: {x: 112.321875, y: -6.393750}
+    position: {x: 112.32188, y: -6.39375}
     depth: 0.15
     size: 6.75
     roll: 0
     useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: 778354988b80404bbcfe35bce3e1f01b, type: 3}
-    position: {x: 50.150000, y: -56.081250}
+    position: {x: 50.15, y: -56.08125}
     depth: 0.15
     size: 14.875
     roll: 0
     useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: 242a29413576437bbc7df53c7a0991ba, type: 3}
-    position: {x: 90.821875, y: -15.596875}
+    position: {x: 90.82188, y: -15.596875}
     depth: 0.15
     size: 13.25
     roll: 0
     useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: de406b13509449bb913368bd19dd25d2, type: 3}
-    position: {x: 75.571875, y: -16.362500}
+    position: {x: 75.57188, y: -16.3625}
     depth: 0.15
     size: 4.625
     roll: 0
     useSpriteColours: 1
+  - sprite: {fileID: 21300000, guid: 778354988b80404bbcfe35bce3e1f01b, type: 3}
+    position: {x: 34, y: -9}
+    depth: 0.52
+    size: 2.8
+    roll: 16
+    useSpriteColours: 0
+  - sprite: {fileID: 21300000, guid: 5002c1c4d2874d89b5e4c093f9202aa6, type: 3}
+    position: {x: 50, y: 16}
+    depth: 0.54
+    size: 2.1
+    roll: -23
+    useSpriteColours: 0
+  - sprite: {fileID: 21300000, guid: de406b13509449bb913368bd19dd25d2, type: 3}
+    position: {x: 67, y: -39}
+    depth: 0.48
+    size: 3.3
+    roll: 12
+    useSpriteColours: 0
+  - sprite: {fileID: 21300000, guid: 9439f7c0169745f88fc16182e5b44767, type: 3}
+    position: {x: 79, y: -4}
+    depth: 0.46
+    size: 3.7
+    roll: -34
+    useSpriteColours: 0
+  - sprite: {fileID: 21300000, guid: 1bb8588420ce44f691a1e661bd9b8c67, type: 3}
+    position: {x: 110, y: 16}
+    depth: 0.5
+    size: 2.6
+    roll: 27
+    useSpriteColours: 0

@@ -27,20 +27,20 @@ Material:
     m_Floats:
     - _CloudCoverage: 0.61
     - _CloudDirection: -26
-    - _CloudGlow: 0.22
+    - _CloudGlow: 0.105
     - _CloudGlowSpread: 0.12
     - _CloudOpacity: 0.94
     - _CloudStretch: 2.6
     - _NebulaParallax: 0.018
     - _NebulaScale: 0.3
     - _NebulaSpeed: 0.003
-    - _NebulaStrength: 0.68
+    - _NebulaStrength: 0.47
     - _Seed: 53
     m_Colors:
     - _CloudGlowCool: {r: 1.4, g: 0.5, b: 0.14, a: 1}
     - _CloudGlowWarm: {r: 1.15, g: 0.55, b: 0.5, a: 1}
     - _CloudShadow: {r: 0.28, g: 0.07, b: 0.05, a: 1}
-    - _NebulaCool: {r: 0.85, g: 0.22, b: 0.09, a: 1}
-    - _NebulaWarm: {r: 0.75, g: 0.21, b: 0.24, a: 1}
+    - _NebulaCool: {r: 0.69, g: 0.122, b: 0.09, a: 1}
+    - _NebulaWarm: {r: 0.66, g: 0.135, b: 0.195, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

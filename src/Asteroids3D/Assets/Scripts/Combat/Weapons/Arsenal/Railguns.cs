@@ -1,3 +1,4 @@
+using Asteroids;
 using Balance;
 using System;
 using System.Collections.Generic;
@@ -157,13 +158,22 @@ namespace Combat.Weapons.Arsenal
             int count;
             while ((count = Physics.SphereCastNonAlloc(origin, beamRadius, direction, beamHits, range, hitMask)) == beamHits.Length)
                 beamHits = new RaycastHit[beamHits.Length * 2];
+            // Deep strike cannot reach past opaque landmarks.
+            var barrier = float.PositiveInfinity;
+            for (var i = 0; i < count; i++)
+                if (DamageableColliders.TryGet(beamHits[i].collider, out var target) && target is FixedCover)
+                    barrier = Mathf.Min(barrier, beamHits[i].distance);
+            for (var i = count - 1; i >= 0; i--)
+                if (beamHits[i].distance > barrier)
+                    beamHits[i] = beamHits[--count];
             Array.Sort(beamHits, 0, count, Behaviours.Holds(deepStrike) ? farthestFirst : nearestFirst);
             return count;
         }
 
         // A collider already overlapping the sphere at the origin reports distance 0 and a zero point.
         private static Vector3 StrikePoint(in RaycastHit hit, Vector3 origin) =>
-            hit.distance > 0f ? hit.point : hit.collider.ClosestPoint(origin);
+            hit.distance > 0f ? hit.point :
+            hit.collider is MeshCollider { convex: false } ? origin : hit.collider.ClosestPoint(origin);
 
         private static Vector3 OnBeamLine(Vector3 origin, Vector3 direction, Vector3 point) =>
             origin + direction * Mathf.Max(0f, Vector3.Dot(point - origin, direction));

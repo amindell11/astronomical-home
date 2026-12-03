@@ -98,6 +98,26 @@ namespace Tests.EditMode
             }
         }
 
+        [Test]
+        public void SharedLaw_AppliesMultiplierBeforePlayerCap()
+        {
+            var law = new CollisionDamageLaw(5f, 3f, 2f, 40f);
+            var player = new Struck(new GameObject("[Player]") { tag = TagNames.Player });
+            var enemy = new Struck(new GameObject("[Enemy]"));
+            try
+            {
+                Assert.That(law.DamageTo(player, 4f), Is.Zero);
+                Assert.That(law.DamageTo(enemy, 10f), Is.EqualTo(30f));
+                Assert.That(law.DamageTo(player, 10f, 2f), Is.EqualTo(40f));
+                Assert.That(law.DamageTo(enemy, 10f, 2f), Is.EqualTo(60f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(player.gameObject);
+                Object.DestroyImmediate(enemy.gameObject);
+            }
+        }
+
         private sealed class Struck : IDamageable
         {
             public Struck(GameObject gameObject) => this.gameObject = gameObject;

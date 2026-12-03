@@ -88,6 +88,15 @@ namespace Substrate.Sectors
         public Vector2 StartPoint =>
             GamePlane.WorldPointToPlane((startPointMarker ? startPointMarker.transform : transform).position);
 
+        private void Awake()
+        {
+            var cover = GetComponentsInChildren<Asteroids.FixedCover>(true);
+            if (cover.Length == 0) return;
+            if (!obstacleField)
+                throw new InvalidOperationException($"{name}: fixed cover requires the sector's obstacle field.");
+            obstacleField.SetFixedCover(cover);
+        }
+
         public void Initialize(IUnitService units, IObjectiveService objectives, bool presentationEnabled,
             SessionFrame frame, Ship hero, DealtSector dealt)
         {

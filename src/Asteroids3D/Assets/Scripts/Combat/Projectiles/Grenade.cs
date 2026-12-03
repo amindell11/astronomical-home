@@ -202,7 +202,7 @@ namespace Combat.Projectiles
                 Stick(hull);
                 return;
             }
-            if (!Armed) return;
+            if (!Armed && other is not Asteroids.FixedCover) return;
             RaiseHit(other);
             Detonate();
         }

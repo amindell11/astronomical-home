@@ -76,7 +76,7 @@ namespace Ships.Visuals
 
         private void OnDeath(ShipId victim, DamageInfo hit)
         {
-            var prefab = hit.Kind == DamageKind.Collision && collisionExplosionPrefab
+            var prefab = (hit.Kind is DamageKind.Collision or DamageKind.FixedCoverCollision) && collisionExplosionPrefab
                 ? collisionExplosionPrefab : explosionPrefab;
             if (!prefab) return;
             var pooled = prefab == collisionExplosionPrefab ? pooledCollisionExplosion : pooledExplosion;

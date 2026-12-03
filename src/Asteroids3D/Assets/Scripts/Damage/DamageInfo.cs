@@ -12,6 +12,7 @@ namespace Damage
         Missile,
         ConcussionWave,
         Collision,
+        FixedCoverCollision,
     }
 
     /// <summary>

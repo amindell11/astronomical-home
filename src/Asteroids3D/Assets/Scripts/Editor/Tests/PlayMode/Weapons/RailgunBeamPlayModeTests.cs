@@ -113,6 +113,28 @@ namespace Tests.PlayMode.Weapons
             Assert.AreEqual(1, fired, "one held step reaches full charge and fires");
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void FixedCoverStopsTheBeam_EvenWithDeepStrike(bool deepStrike)
+        {
+            if (deepStrike)
+                railgun.Behaviours.Set(new[] { TestAssets.Load<WeaponBehaviourMod>(DeepStrikePath) });
+            var origin = railgun.FireOrigin;
+            var coverHost = new GameObject("Cover") { layer = LayerIds.Asteroid };
+            spawned.Add(coverHost);
+            coverHost.transform.position = origin + Aim * 5f;
+            coverHost.AddComponent<Rigidbody>().isKinematic = true;
+            coverHost.AddComponent<BoxCollider>();
+            var cover = coverHost.AddComponent<Asteroids.FixedCover>();
+            var behind = CreateSoak(origin + Aim * 10f);
+
+            Fire();
+
+            Assert.That(struck, Does.Contain(cover));
+            Assert.That(behind.Hits, Is.Empty);
+            Assert.That(Vector3.Dot(beamEnd - origin, Aim), Is.LessThan(6f));
+        }
+
         private static float Amount(Soak soak) => soak.Hits[0].Amount;
 
         private static float VisualProperty(LineRenderer line, string name)

@@ -54,7 +54,7 @@ namespace Combat.Projectiles
         {
             // The rock it banked off still touches it on the step it turns.
             if (collider == bankedOff) return;
-            if (banks && collider.gameObject.layer == LayerIds.Asteroid)
+            if (banks && other is not Asteroids.FixedCover && collider.gameObject.layer == LayerIds.Asteroid)
             {
                 Bank(other, collider);
                 return;
