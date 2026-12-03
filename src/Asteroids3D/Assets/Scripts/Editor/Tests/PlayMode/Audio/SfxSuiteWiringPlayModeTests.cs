@@ -49,14 +49,15 @@ namespace Tests.PlayMode.Audio
         }
 
         [UnityTest]
-        public IEnumerator DirectionalThrusters_PlayOneInstancePerActiveSocket_AndStopWhenReleased()
+        public IEnumerator DirectionalThrusters_CreateOneInstancePerActiveSocket_AndStopWhenReleased()
         {
             var description = Fresh(ThrusterEvent);
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(BulwarkPath);
             host = Object.Instantiate(prefab.GetComponentInChildren<ShipVisualRig>(true).gameObject);
             var applied = default(AppliedThrust);
             var view = new ShipView(host.transform, null, null, null, false, thrust: () => applied);
-            host.GetComponentInChildren<ThrusterVisuals>(true).Bind(view);
+            var thrusters = host.GetComponentInChildren<ThrusterVisuals>(true);
+            thrusters.Bind(view);
             host.GetComponentInChildren<ThrusterAudio>(true).Bind(view);
             yield return null;
             yield return Flush();
@@ -70,8 +71,14 @@ namespace Tests.PlayMode.Audio
             var firing = Instances(description);
             Debug.Log($"[FMOD] {ThrusterEvent} right-strafe instances={firing.Length}");
             Assert.AreEqual(2, firing.Length, "right strafe fires both left-side RCS sockets");
-            foreach (var inst in firing)
-                AssertPlaying(inst, "each active thruster socket sounds");
+            var sockets = Enumerable.Range(0, thrusters.RcsCount).Where(thrusters.IsRcsLit)
+                .Select(i => thrusters.RcsSocket(i).position).ToArray();
+            Assert.AreEqual(2, sockets.Length, "right strafe lights two sockets");
+            foreach (var socket in sockets)
+                Assert.That(firing.Count(inst => Vector3.Distance(Position(inst), socket) < 0.01f), Is.EqualTo(1),
+                    "each lit socket owns a spatially placed instance");
+            Assert.That(firing.Count(inst => State(inst) is PLAYBACK_STATE.PLAYING or PLAYBACK_STATE.STARTING),
+                Is.EqualTo(1), "the authored trigger cooldown suppresses the simultaneous second start");
 
             applied = default;
             yield return new WaitForSecondsRealtime(0.25f);
@@ -79,7 +86,8 @@ namespace Tests.PlayMode.Audio
 
             var states = Instances(description).Select(State).ToArray();
             Debug.Log($"[FMOD] {ThrusterEvent} after release: {string.Join(",", states)}");
-            Assert.That(states, Has.None.EqualTo(PLAYBACK_STATE.PLAYING), "releasing thrust fades out the thrusters");
+            Assert.That(states.Count(state => state is PLAYBACK_STATE.PLAYING or PLAYBACK_STATE.STARTING),
+                Is.Zero, "releasing thrust fades out the thrusters");
         }
 
         [UnityTest]
