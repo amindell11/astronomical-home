@@ -13,7 +13,6 @@ using Objectives;
 using Objectives.Presentation;
 using Ships;
 using Loot;
-using Ships.Loadout;
 using Ships.Mods;
 using Ships.Visuals;
 using Substrate;
@@ -98,10 +97,10 @@ namespace Tests.PlayMode.Sectors
             var patrol = Patrol(hunt);
             var reference = _unitService.SpawnShip(TestAssets.LoadCrimsonPrefab(), null, 0,
                 GamePlane.PlanePointToWorld(new Vector2(900f, 900f)), GamePlane.Rotation, null);
-            Assert.AreEqual(reference.transform.localScale.x * 0.75f, patrol.transform.localScale.x, 1e-3f,
-                "A patrol spawns at the minion's size.");
-            Assert.AreEqual(reference.Damage.maxHealth * 0.7f, patrol.Damage.maxHealth, 1e-2f,
-                "A patrol spawns at the minion's hull.");
+            Assert.AreEqual(reference.transform.localScale.x, patrol.transform.localScale.x, 1e-3f,
+                "A patrol spawns at the minion chassis's authored size.");
+            Assert.AreEqual(reference.Damage.maxHealth, patrol.Damage.maxHealth, 1e-2f,
+                "A patrol spawns at the minion chassis's authored hull.");
             _unitService.DespawnShip(reference);
             var wedge = patrol.GetComponentInChildren<PatrolSightWedge>();
             Assert.AreEqual(SpawnDistance, PlaneDistance(patrol, hero), 2f, "The patrol spawns its distance from the start.");
@@ -713,7 +712,6 @@ namespace Tests.PlayMode.Sectors
                 ship = ship,
                 kit = kit,
                 pilot = pilot,
-                scale = new ShipScale(0.75f, 1f, 1f, 1f, 0.7f),
             };
             faction.elite = new FactionElite { ship = ship };
             _faction = faction;

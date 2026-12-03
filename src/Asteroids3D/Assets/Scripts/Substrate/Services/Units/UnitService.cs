@@ -56,7 +56,6 @@ namespace Substrate.Services.Units
             Quaternion rotation,
             IObstacleField field,
             ShipLoadout loadout = null,
-            ShipScale scale = null,
             LullModStack mods = null)
         {
             if (!template)
@@ -73,8 +72,7 @@ namespace Substrate.Services.Units
                     if (mods != null)
                         spawned.BindMods(mods);
                     WireShipDependencies(spawned, field);
-                },
-                scale: scale);
+                });
 
             ship.transform.SetParent(UnitsRoot, true);
             ActiveRegistry.ActiveShips.Add(ship);
