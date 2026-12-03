@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using Balance;
 using Movement;
 using UnityEngine;
@@ -24,6 +25,13 @@ namespace Ships.Movement
         internal ResolvedShipStats settings;
         private FlightInput currentCommand;
         private float speedCap;
+        private const int CapProbePeriod = 250;
+        private const float CapProbeBand = 0.02f;
+        private Ship capProbeShip;
+        private int capProbeSamples;
+        private int capProbeSpeedNear;
+        private int capProbeYawNear;
+        private bool capProbeHasStep;
         public Kinematics Kinematics => getKinematics();
         private Func<Kinematics> getKinematics;
         /// <summary>The piloting command applied on the most recent step (read by visuals/audio).</summary>
@@ -38,6 +46,14 @@ namespace Ships.Movement
         {
             rb = GetComponent<Rigidbody>();
             PlaneConstraints.ConstrainBodyToPlane(rb);
+            capProbeShip = GetComponent<Ship>();
+        }
+
+        private void OnEnable() => capProbeHasStep = false;
+
+        private void OnDisable()
+        {
+            if (capProbeSamples > 0) LogCapProbe();
         }
 
         private void Start()
@@ -86,6 +102,7 @@ namespace Ships.Movement
 
         private void FixedUpdate()
         {
+            SampleCapProbe();
             if (weapons && weapons.EnginesCut)
                 currentCommand = new FlightInput { yawTorque = currentCommand.yawTorque, abilityTarget = currentCommand.abilityTarget };
             if (!status.CanThrust)
@@ -120,6 +137,42 @@ namespace Ships.Movement
             ConstrainRotation();
         }
 
+        // First live tick has no completed step under the held caps.
+        private void SampleCapProbe()
+        {
+            if (!capProbeShip || getKinematics == null || settings == null || !rb || rb.isKinematic)
+                return;
+            if (!capProbeHasStep)
+            {
+                capProbeHasStep = true;
+                return;
+            }
+
+            var kin = Kinematics;
+            capProbeSamples++;
+            if (NearCap(kin.Speed, rb.maxLinearVelocity)) capProbeSpeedNear++;
+            if (NearCap(Mathf.Abs(kin.yawRate) * Mathf.Deg2Rad, rb.maxAngularVelocity)) capProbeYawNear++;
+            if (capProbeSamples % CapProbePeriod == 0) LogCapProbe();
+        }
+
+        private static bool NearCap(float value, float cap)
+        {
+            if (cap <= 1e-4f) return false;
+            var limit = cap * CapProbeBand;
+            var delta = value - cap;
+            return delta >= -limit && delta <= limit;
+        }
+
+        private void LogCapProbe() =>
+            Debug.Log(string.Format(
+                CultureInfo.InvariantCulture,
+                "CAP_PROBE ship={0} team={1} instance={2} samples={3} speedNear={4} yawNear={5}",
+                capProbeShip.name,
+                capProbeShip.teamNumber,
+                capProbeShip.GetInstanceID(),
+                capProbeSamples,
+                capProbeSpeedNear,
+                capProbeYawNear));
 
         // The respawn teleport, keeping velocity: sync the transform for same-step queries, then write the body with interpolation off so it doesn't smear the jump.
         private void Jump(Vector2 displacement)
