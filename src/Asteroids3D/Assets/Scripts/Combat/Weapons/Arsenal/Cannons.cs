@@ -16,10 +16,11 @@ namespace Combat.Weapons.Arsenal
         [Stat, SerializeField, Range(0f, 180f)] private float fireAngleTolerance = 4f;
 
         [Header("Recoil")]
-        [Tooltip("Impulse (N·s) that pushes the shooter back along the barrel on each shot.")]
+        [Tooltip("Impulse (N·s) that pushes the shooter back along the barrel on each shot. 0 disables the kick; raising it shoves the hull harder, roughly recoil / hull mass in m/s per shot.")]
         [Stat, SerializeField, Min(0f)] private float recoil = 1500f;
 
         [Header("Conditions")]
+        [Tooltip("Cooldown condition that spaces shots; its seconds-between-shots sets the fire rate. Unwired, Awake takes the one on this object.")]
         [Stat, SerializeField] private Cooldown cooldown;
 
         public override FirePattern FirePattern => FirePattern.Single;
@@ -27,10 +28,7 @@ namespace Combat.Weapons.Arsenal
         public override float FireRange => fireDistance;
         protected override WeaponCondition[] AuthoredConditions => new WeaponCondition[] { cooldown };
         public float Damage => projectilePrefab.Damage;
-        public float Range => projectilePrefab.MaxDistance;
         public float Recoil => recoil;
-        public float? ShotsPerSecond =>
-            cooldown && cooldown.SecondsBetweenShots > 0f ? 1f / cooldown.SecondsBetweenShots : (float?)null;
 
         protected override void Awake()
         {
