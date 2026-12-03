@@ -6,6 +6,7 @@ using Ships.Loadout;
 using UI.Comms;
 using UI.Hangar.Audio;
 using UI.Hangar.Displays;
+using UI.Hangar.Displays.Range;
 using UI.Hangar.Hologram;
 using UI.Hangar.Selection;
 using UnityEngine;
@@ -18,9 +19,10 @@ namespace UI.Hangar.Hardware
     /// <summary>
     /// The hangar: its console world, the composite image, and the choices on its screens.
     /// The left screen shows the ship. The bottom right glass is one weapon panel for the knob's
-    /// slot; the top right glass is empty. The hologram projector is its part at the lens. An
-    /// accepted Launch locks the keys and the pointer, presses the button and powers the screens
-    /// down before the caller is handed the pending loadout, once. Each frame the console applies
+    /// slot; the top right glass plays that panel's weapon down a range lane. The hologram projector
+    /// is its part at the lens. An accepted Launch locks the keys and the pointer, presses the button
+    /// and powers the screens down before the caller is handed the pending loadout, once. Each frame
+    /// the console applies
     /// its light profile and hands its painted parts the light of its screens, hologram, Launch and
     /// overheads, which their shader sums per pixel. The six status lamps beside the screens carry
     /// no meaning; each blinks on Perlin noise in its own colour. The windshield checklist names
@@ -78,6 +80,9 @@ namespace UI.Hangar.Hardware
         [SerializeField]
         [Tooltip("Weapon panel on the bottom glass. Follows the knob when it is on a weapon slot, and keeps the last of those while the knob is on the ship.")]
         private HangarWeaponDisplayView weaponView;
+        [SerializeField]
+        [Tooltip("The top glass. It plays the weapon the bottom panel is showing, down a range lane 60 units wide, and is empty while that slot has no weapon.")]
+        private HangarRangeView rangeView;
         [SerializeField] private HangarDisplayProfile displayProfile;
         [SerializeField] private HangarLightProfile lightProfile;
         [SerializeField] private MeshRenderer[] paintedParts;
@@ -142,12 +147,12 @@ namespace UI.Hangar.Hardware
             if (!hardwareCamera || !mainScreenGlass || !primaryScreenGlass || !ordnanceScreenGlass ||
                 !selectorKnob || !knob || !previousButton || !nextButton || !launchButton ||
                 !launchLegend || !projectorLens || !compositeImage || !checklist || !commFont || !projector ||
-                !mainDisplay || !primaryDisplay || !ordnanceDisplay || !mainView || !weaponView ||
+                !mainDisplay || !primaryDisplay || !ordnanceDisplay || !mainView || !weaponView || !rangeView ||
                 !displayProfile || !lightProfile || paintedParts == null || paintedParts.Length == 0 ||
                 !launchSurface || lampGlows == null || !Wired(launchLamps, launchLampGlows) ||
                 !Wired(statusLamps, statusLampGlows) || overheadGlows == null || !lensGlow.card)
                 throw new InvalidOperationException(
-                    "HangarConsole needs its camera, three screen glasses, controls, knob, launch legend, displays, weapon panel, display profile, light profile, projector lens, composite image, checklist, comm font, projector, painted parts, launch surface, lamp glows, launch lamps, launch lamp glows, status lamps, status lamp glows, overhead glows and lens glow.");
+                    "HangarConsole needs its camera, three screen glasses, controls, knob, launch legend, displays, weapon panel, range view, display profile, light profile, projector lens, composite image, checklist, comm font, projector, painted parts, launch surface, lamp glows, launch lamps, launch lamp glows, status lamps, status lamp glows, overhead glows and lens glow.");
             commLine = CommLine.Create(checklist.transform, commFont, commMaterial, CommLineBottom);
             raycaster = GetComponent<HangarConsoleRaycaster>();
             if (!raycaster)
@@ -184,6 +189,7 @@ namespace UI.Hangar.Hardware
             selection.ShipChanged += OnShipChanged;
             mainView.Bind(selection);
             weaponView.Bind(selection);
+            rangeView.Bind(selection);
             mainView.ArrowPressed += step => (step < 0 ? previousButton : nextButton).Press();
             weaponView.ArrowPressed += step => (step < 0 ? previousButton : nextButton).Press();
             previousButton.Pressed += () => selection.Step(-1);

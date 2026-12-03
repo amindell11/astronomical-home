@@ -1,3 +1,4 @@
+using UI.Hangar.Displays.Range;
 using UI.Projection;
 using UI.Screens.Windows;
 using UnityEditor;
@@ -49,12 +50,16 @@ namespace UI.Hangar.Displays
             return view;
         }
 
-        public static HangarDisplay BuildWeaponBlank(Transform parent, string name, Vector3 localPosition,
-            Vector2Int resolution, Rect content, Object feature)
+        public static HangarRangeView BuildRange(Transform parent, string name, Vector3 localPosition,
+            Vector2Int resolution, Rect content, Object feature, RangeLook look)
         {
+            if (!look) throw new System.InvalidOperationException("The range glass needs its look.");
             var display = Rig(parent, name, localPosition, resolution, feature, out var canvas);
-            Fit(canvas, resolution, content, WeaponWidth(resolution, content), WeaponDesignHeight);
-            return display;
+            var view = display.gameObject.AddComponent<HangarRangeView>();
+            var width = WeaponWidth(resolution, content);
+            LayoutRange(Fit(canvas, resolution, content, width, WeaponDesignHeight), width, look,
+                new SerializedObject(view));
+            return view;
         }
 
         private static int WeaponWidth(Vector2Int resolution, Rect content) =>
@@ -231,6 +236,64 @@ namespace UI.Hangar.Displays
             view.FindProperty("keystoneName").objectReferenceValue = keystoneName;
             view.FindProperty("keystoneDescription").objectReferenceValue = keystoneDescription;
             view.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void LayoutRange(RectTransform layout, float width, RangeLook look, SerializedObject view)
+        {
+            var labels = Font(LabelFontPath);
+            var titles = Font(TitleFontPath);
+            var content = Box(layout, "Content", new Rect(0f, 0f, width, WeaponDesignHeight));
+            var group = content.gameObject.AddComponent<CanvasGroup>();
+            group.interactable = false;
+            group.blocksRaycasts = false;
+
+            var maskHeight = look.FloorY - 7f - look.LaneTop;
+            var mask = Box(content, "LaneMask", new Rect(0f, look.LaneTop, width, maskHeight));
+            mask.gameObject.AddComponent<RectMask2D>();
+            var laneInk = InkLayer(mask, "Lane", new Rect(0f, -look.LaneTop, width, WeaponDesignHeight));
+            var frameInk = InkLayer(content, "Frame", new Rect(0f, 0f, width, WeaponDesignHeight));
+
+            var ppu = (width - look.LaneX0 - look.RightMargin) / 60f;
+            var floor = look.FloorY;
+            Band(content, "Close", "CLOSE", look.LaneX0 + look.BandClose * ppu * .5f, floor, labels);
+            Band(content, "Mid", "MID", look.LaneX0 + (look.BandClose + look.BandMid) * ppu * .5f, floor, labels);
+            Band(content, "Long", "LONG", look.LaneX0 + (look.BandMid + 60f) * ppu * .5f, floor, labels);
+            Text(content, "Range", labels, 21, TextAnchor.LowerLeft, Ink,
+                new Rect(look.Pad - 4f, floor + 12f, 160f, 22f)).text = "RANGE";
+
+            var reach = Text(content, "Reach", titles, 19, TextAnchor.MiddleRight, Ink,
+                new Rect(0f, floor - 12f, 80f, 24f));
+            var readout = Text(content, "Readout", labels, 22, TextAnchor.LowerRight, Label,
+                new Rect(width - 360f, 11f, 360f, 22f));
+            var caution = Text(content, "CautionWord", labels, 25, TextAnchor.LowerLeft, Ink,
+                new Rect(look.Pad + 33f, 14f, 420f, 21f));
+            reach.horizontalOverflow = readout.horizontalOverflow = caution.horizontalOverflow =
+                HorizontalWrapMode.Overflow;
+
+            view.FindProperty("look").objectReferenceValue = look;
+            view.FindProperty("laneInk").objectReferenceValue = laneInk;
+            view.FindProperty("frameInk").objectReferenceValue = frameInk;
+            view.FindProperty("reachLabel").objectReferenceValue = reach;
+            view.FindProperty("readoutName").objectReferenceValue = readout;
+            view.FindProperty("cautionWord").objectReferenceValue = caution;
+            view.FindProperty("content").objectReferenceValue = group;
+            view.FindProperty("designWidth").floatValue = width;
+            view.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void Band(RectTransform parent, string name, string word, float center, float floor, Font font)
+        {
+            const float width = 140f;
+            Text(parent, name, font, 21, TextAnchor.LowerCenter, Label,
+                new Rect(center - width * .5f, floor + 12f, width, 22f)).text = word;
+        }
+
+        private static RangeInk InkLayer(RectTransform parent, string name, Rect rect)
+        {
+            var ink = Box(parent, name, rect).gameObject.AddComponent<RangeInk>();
+            ink.color = Color.white;
+            ink.raycastTarget = false;
+            return ink;
         }
 
         private static void LayoutWeaponDetails(RectTransform layout, float width, SerializedObject view)

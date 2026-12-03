@@ -82,14 +82,13 @@ namespace UI.Hangar.Displays
         private CanvasGroup content;
 
         private HangarSelection selection;
-        private HangarSlot shown = HangarSlot.Weapon;
 
         public event Action<int> ArrowPressed;
 
         internal string Title => title.text;
         internal string Description => description.text;
         internal string Catch => catchLine.text;
-        internal HangarSlot Shown => shown;
+        internal HangarSlot Shown => selection.ShownWeaponSlot;
         internal bool Dimmed => content.alpha < 1f;
         internal Button Arrow(int step) => step < 0 ? previous : next;
 
@@ -141,9 +140,7 @@ namespace UI.Hangar.Displays
 
         private void Refresh()
         {
-            if (selection.Selected == HangarSlot.Weapon || selection.Selected == HangarSlot.Ordnance)
-                shown = selection.Selected;
-
+            var shown = selection.ShownWeaponSlot;
             primaryTabWeapon.text = selection.Label(HangarSlot.Weapon).ToUpperInvariant();
             ordnanceTabWeapon.text = selection.Label(HangarSlot.Ordnance).ToUpperInvariant();
             primaryBracket.SetActive(selection.Selected == HangarSlot.Weapon);
@@ -153,7 +150,7 @@ namespace UI.Hangar.Displays
             ordnanceTabSlot.color = shown == HangarSlot.Ordnance ? Label : LeaderInk;
             ordnanceTabWeapon.color = shown == HangarSlot.Ordnance ? Ink : LeaderInk;
 
-            var pick = shown == HangarSlot.Ordnance ? selection.Ordnance : selection.Weapon;
+            var pick = selection.ShownWeapon;
             var sprite = pick ? pick.HudIcon : null;
             icon.sprite = sprite;
             icon.enabled = sprite;

@@ -11,7 +11,8 @@ namespace UI.Hangar.Selection
     /// <summary>
     /// The hangar's picks, written into the pending loadout. A ship that is neither the starter nor
     /// earned can still be shown, and launch is refused while it is selected. Changing the ship
-    /// reseeds both weapons from that ship's mounts.
+    /// reseeds both weapons from that ship's mounts. The shown weapon slot is the last weapon or
+    /// ordnance slot selected, and it stays while the ship slot is selected.
     /// </summary>
     public sealed class HangarSelection
     {
@@ -43,6 +44,11 @@ namespace UI.Hangar.Selection
 
         public HangarSlot Selected { get; private set; }
 
+        public HangarSlot ShownWeaponSlot { get; private set; } = HangarSlot.Weapon;
+
+        public WeaponComponent ShownWeapon =>
+            ShownWeaponSlot == HangarSlot.Ordnance ? Ordnance : Weapon;
+
         public IReadOnlyList<Ship> Ships => (IReadOnlyList<Ship>)ships ?? Array.Empty<Ship>();
         public Ship Ship => loadout.Ship;
         public WeaponComponent Weapon => loadout.PrimaryWeapon;
@@ -59,6 +65,8 @@ namespace UI.Hangar.Selection
         {
             if (slot == Selected) return;
             Selected = slot;
+            if (slot == HangarSlot.Weapon || slot == HangarSlot.Ordnance)
+                ShownWeaponSlot = slot;
             Changed?.Invoke();
         }
 

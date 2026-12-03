@@ -2,6 +2,7 @@ using System.Linq;
 using NUnit.Framework;
 using UI.Hangar.Audio;
 using UI.Hangar.Displays;
+using UI.Hangar.Displays.Range;
 using UI.Hangar.Hardware;
 using UnityEditor;
 using UnityEngine;
@@ -117,7 +118,7 @@ namespace Tests.EditMode.Hangar
             foreach (var name in new[]
                      {
                          "mainDisplay", "primaryDisplay", "ordnanceDisplay",
-                         "mainView", "weaponView", "displayProfile", "lightProfile",
+                         "mainView", "weaponView", "rangeView", "displayProfile", "lightProfile",
                          "launchSurface",
                          "selectorKnob", "knob", "previousButton", "nextButton", "launchButton", "launchLegend"
                      })
@@ -187,9 +188,11 @@ namespace Tests.EditMode.Hangar
             Assert.AreEqual(1, weapons.Length, "one weapon panel, on the bottom glass");
             Assert.AreSame(weapons[0], console.OrdnanceDisplay.GetComponent<HangarWeaponDisplayView>());
             Assert.IsNull(console.PrimaryDisplay.GetComponent<HangarWeaponDisplayView>());
-            var blank = console.PrimaryDisplay.Canvas.transform.Find("Content/Layout");
-            Assert.IsTrue(blank, "the top weapon glass keeps an empty layout");
-            Assert.AreEqual(0, blank.childCount);
+            var range = console.PrimaryDisplay.GetComponent<HangarRangeView>();
+            Assert.IsTrue(range, "the top glass plays the shown weapon");
+            var picture = console.PrimaryDisplay.Canvas.transform.Find("Content/Layout/Content");
+            Assert.IsTrue(picture && picture.Find("LaneMask") && picture.Find("Frame"),
+                "the range glass has its range-lane mask and frame");
             foreach (var step in new[] { -1, 1 })
             {
                 var arrow = weapons[0].Arrow(step);

@@ -31,6 +31,10 @@ namespace Combat.Weapons.Conditions
         public float SecondsBetweenShots => mods.Apply(
             WeaponModField.FireRate,
             spinUpTime > 0f ? Mathf.Lerp(coldFireRate, fireRate, Spin) : fireRate);
+        internal float FireRate => mods.Apply(WeaponModField.FireRate, fireRate);
+        internal float SpinUpTime => spinUpTime;
+        internal float ColdFireRate => mods.Apply(WeaponModField.FireRate, coldFireRate);
+        internal float SpinDownTime => spinDownTime;
         public float CooldownRemaining => Mathf.Max(0, nextFireTime - clock);
         public float CooldownPercentage => SecondsBetweenShots > 0 ? CooldownRemaining / SecondsBetweenShots : 0f;
         public bool StartsNewCadence { get; private set; }

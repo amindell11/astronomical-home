@@ -2,11 +2,13 @@
 using System.Collections;
 using System.Collections.Generic;
 using Combat.Weapons;
+using Combat.Weapons.Arsenal;
 using NUnit.Framework;
 using Ships;
 using Ships.Loadout;
 using UI.Comms;
 using UI.Hangar.Displays;
+using UI.Hangar.Displays.Range;
 using UI.Hangar.Hardware;
 using UI.Hangar.Selection;
 using UnityEditor;
@@ -86,6 +88,32 @@ namespace Tests.PlayMode.Hangar
             Assert.AreEqual(HangarSlot.Ordnance, weapons.Shown, "the panel keeps the last weapon slot");
             Assert.IsTrue(main.Arrow(-1).gameObject.activeSelf);
             Assert.IsFalse(weapons.Arrow(1).gameObject.activeSelf);
+        }
+
+        [UnityTest]
+        public IEnumerator RangeView_PlaysTheAuthoredPrimary_AndRebuildsWhenItChanges()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<Game.GameHost>("Assets/Prefabs/Game/GameHost.prefab").hangarOffer;
+            var starter = catalog.starter;
+            var mounts = starter.Weapons;
+            console = Object.Instantiate(AssetDatabase.LoadAssetAtPath<HangarConsole>(ConsolePath));
+            launches = 0;
+            console.Show(catalog, new ShipLoadout(starter, mounts.PrimaryMountPrefab, mounts.SecondaryMountPrefab),
+                _ => true, tutorial: false, greet: null, () => launches++);
+            yield return null;
+
+            var range = console.GetComponentInChildren<HangarRangeView>();
+            Assert.IsTrue(range, "the console binds its range view");
+            Assert.IsInstanceOf<Lasers>(console.Selection.ShownWeapon, "the starter's primary is the laser");
+            Assert.IsInstanceOf<BoltScene>(range.Scene);
+
+            console.Selection.Select(HangarSlot.Weapon);
+            var before = range.Scene;
+            console.Selection.Step(1);
+            Assert.AreNotSame(mounts.PrimaryMountPrefab, console.Selection.ShownWeapon,
+                "the catalog has a second primary");
+            Assert.IsNotNull(range.Scene);
+            Assert.AreNotSame(before, range.Scene, "a new weapon builds a new scene");
         }
 
         [UnityTest]

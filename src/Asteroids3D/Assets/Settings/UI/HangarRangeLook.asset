@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8b062265be85e74ea1edad095a7ad1f, type: 3}
+  m_Name: HangarRangeLook
+  m_EditorClassIdentifier: 
+  ink: {r: 0.84, g: 0.92, b: 1, a: 1}
+  blue: {r: 0.62, g: 0.8, b: 1, a: 1}
+  label: {r: 0.62, g: 0.7, b: 0.78, a: 1}
+  leader: {r: 0.45, g: 0.58, b: 0.68, a: 1}
+  caution: {r: 1, g: 0.42, b: 0.32, a: 1}
+  enemy: {r: 0.8862745, g: 0.19607843, b: 0.29803923, a: 1}
+  unlit: {r: 0.25882354, g: 0.30980393, b: 0.37254903, a: 1}
+  frameWeight: 2
+  inkWeight: 3.5
+  shipLength: 36
+  enemyLength: 27
+  friendLength: 22
+  plume: 9
+  jetGap: 4
+  gunSpread: 1.6
+  hitHalo: 5
+  hitHold: 0.9
+  blastHold: 0.4
+  bandClose: 20
+  bandMid: 40
+  idleSway: 5
+  idleYaw: 10
+  laneX0: 78
+  rightMargin: 18
+  laneY: 136
+  floorY: 232
+  laneTop: 42
+  pad: 22
+  boltLengthSingle: 2.8
+  boltLengthVolley: 2.2
+  boltLengthAlternating: 1.5
+  deadCompressSingle: 2
+  deadCompressVolley: 2
+  deadCompressAlternating: 1

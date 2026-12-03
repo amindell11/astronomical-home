@@ -1,0 +1,1121 @@
+{
+ "_about": {
+  "what": "Every game number the hangar range scenes use, with its source. Read from the agent-8 checkout at commit b9a066070.",
+  "root": "D:/amind/git/agent-8/src/Asteroids3D/Assets/ (all paths below are relative to it)",
+  "kind": "direct = a serialized field read off the prefab (or a script default where the prefab does not serialize it, flagged). derived = computed from direct numbers; the formula is in 'how'.",
+  "unsure": "true where the reading could be wrong or the number depends on something not read. The reason is in 'note'.",
+  "fixedTimestep": {
+   "value": 0.02,
+   "unit": "s",
+   "kind": "direct",
+   "source": "../ProjectSettings/TimeManager.asset : Fixed Timestep"
+  },
+  "laneScale": "60 game units = the lane's full usable width (brief). Not a game number.",
+  "offer": {
+   "source": "Settings/Ships/PlayerLoadout.asset : weapons (8 entries, resolved by prefab GUID)",
+   "assetOrder": [
+    "Lasers",
+    "Missiles",
+    "Rippers",
+    "Scattergun",
+    "Railgun",
+    "Grenades",
+    "TurboLasers",
+    "IonMines"
+   ],
+   "primary": [
+    "Lasers",
+    "Rippers",
+    "Scattergun",
+    "Railgun",
+    "TurboLasers"
+   ],
+   "ordnance": [
+    "Missiles",
+    "Grenades",
+    "IonMines"
+   ],
+   "note": "Slot comes from WeaponComponent.IsOrdnance (true on Missiles, Grenades, IonMines). The step order inside a slot is assumed to be the asset order; HangarSelection wraps (index + step) % count."
+  },
+  "variantsNotOnOffer": {
+   "EliteMissiles": {
+    "source": "Prefabs/Weapons/EliteMissiles.prefab (variant of Missiles)",
+    "overrides": {
+     "Rounds.maxAmmo": 1,
+     "Cooldown.fireRate": 4,
+     "LockOnSensor.lateBreakRecovery": 1.5
+    },
+    "usedBy": "Settings/Ships/Elites/ShoalElite.asset, Settings/Ships/ItemCatalog.asset",
+    "onOffer": false
+   },
+   "VeilRippers": {
+    "source": "Prefabs/Weapons/VeilRippers.prefab (variant of Rippers)",
+    "overrides": {
+     "Cooldown.fireRate": 0.08
+    },
+    "usedBy": "Settings/Factions/Veil.asset, Settings/Ships/ItemCatalog.asset",
+    "onOffer": false
+   }
+  },
+  "fifthPass": "railgun.hitMask, rockHealth, rockFragments, rockColliderRange and the new sceneTargets were added in the fifth pass, read at the same agent-8 commit (b9a066070)."
+ },
+ "lasers": {
+  "displayName": "LASERS",
+  "slot": "primary",
+  "onOffer": true,
+  "scene": "steady bolts, heat to overheat",
+  "class": "Scripts/Combat/Weapons/Arsenal/Lasers.cs",
+  "prefab": "Prefabs/Weapons/Lasers.prefab",
+  "hangarDescription": "Steady bolts that never run dry. Hold the trigger too long and the guns overheat.",
+  "hangarCatch": "Hold the trigger too long and they overheat.",
+  "hangarTags": [
+   "Heat"
+  ],
+  "numbers": {
+   "reach": {
+    "value": 50,
+    "unit": "units",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/Laser.prefab : maxDistance",
+    "note": "ProjectileBase.FixedUpdate disposes the bolt once DistanceTraveled > maxDistance."
+   },
+   "boltSpeed": {
+    "value": 50,
+    "unit": "units/s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/Laser.prefab : laserSpeed",
+    "note": "Laser.Launch adds the shooter's velocity along the aim. The scene ship is at rest."
+   },
+   "flightTime": {
+    "value": 1.0,
+    "unit": "s",
+    "kind": "derived",
+    "how": "maxDistance / laserSpeed"
+   },
+   "secondsBetweenShots": {
+    "value": 0.4,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Lasers.prefab : Cooldown.fireRate"
+   },
+   "fireRate": {
+    "value": 2.5,
+    "unit": "shots/s",
+    "kind": "derived",
+    "how": "1 / fireRate"
+   },
+   "spinUp": {
+    "value": 0,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Lasers.prefab : Cooldown.spinUpTime",
+    "note": "0 disables spin-up."
+   },
+   "firePattern": {
+    "value": "single",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Lasers.prefab : dualFire = 0 (Lasers.FirePattern)"
+   },
+   "maxHeat": {
+    "value": 100,
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Lasers.prefab : Heat.maxHeat"
+   },
+   "heatPerShot": {
+    "value": 15,
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Lasers.prefab : Heat.heatPerShot"
+   },
+   "coolingRate": {
+    "value": 30,
+    "unit": "heat/s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Lasers.prefab : Heat.coolingRate"
+   },
+   "coolDownDelay": {
+    "value": 0.2,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Lasers.prefab : Heat.coolDownDelay"
+   },
+   "overheatPenaltyTime": {
+    "value": 0,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Lasers.prefab : Heat.overheatPenaltyTime"
+   },
+   "shotsToOverheat": {
+    "value": 11,
+    "unit": "shots",
+    "kind": "derived",
+    "how": "Heat.ShotsToOverheat: net heat per shot = 15 - 30 * (0.4 - 0.2) = 9; 1 + ceil((100 - 15) / 9) = 11. A fixed-step replay of Cooldown + Heat agrees."
+   },
+   "timeToOverheat": {
+    "value": 4.0,
+    "unit": "s",
+    "kind": "derived",
+    "how": "(shotsToOverheat - 1) * 0.4, trigger held from cold"
+   },
+   "overheatLockout": {
+    "value": 3.33,
+    "unit": "s",
+    "kind": "derived",
+    "how": "maxHeat / coolingRate + overheatPenaltyTime. Heat.Tick: an overheated weapon fires again only at zero heat.",
+    "note": "Heat cools in Update (frame time), so the real figure moves by a frame or so."
+   },
+   "damagePerBolt": {
+    "value": 20,
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/Laser.prefab : damage",
+    "note": "Not drawn. Issue #1924 drops the damage number."
+   }
+  }
+ },
+ "turbolasers": {
+  "displayName": "TURBOLASERS",
+  "slot": "primary",
+  "onOffer": true,
+  "scene": "twin bolts, spin-up, fast overheat",
+  "class": "Scripts/Combat/Weapons/Arsenal/Lasers.cs",
+  "prefab": "Prefabs/Weapons/TurboLasers.prefab (variant of Lasers.prefab; unlisted fields inherit)",
+  "hangarDescription": "Twin-linked lasers. Two bolts leave the guns on every shot.",
+  "hangarCatch": "Spins up before full rate, and runs hot fast.",
+  "hangarTags": [
+   "Heat",
+   "Twin"
+  ],
+  "numbers": {
+   "reach": {
+    "value": 45,
+    "unit": "units",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/TurboLaser.prefab : maxDistance (override on Laser.prefab)"
+   },
+   "boltSpeed": {
+    "value": 65,
+    "unit": "units/s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/TurboLaser.prefab : laserSpeed (override)"
+   },
+   "flightTime": {
+    "value": 0.69,
+    "unit": "s",
+    "kind": "derived",
+    "how": "45 / 65"
+   },
+   "firePattern": {
+    "value": "volley: left and right sockets together, two bolts per shot",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/TurboLasers.prefab : dualFire = 1 (Lasers.FirePattern => Volley)"
+   },
+   "secondsBetweenShotsFullSpin": {
+    "value": 0.075,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/TurboLasers.prefab : Cooldown.fireRate (override)"
+   },
+   "secondsBetweenShotsCold": {
+    "value": 0.2,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Lasers.prefab : Cooldown.coldFireRate (inherited)"
+   },
+   "fireRateFullSpin": {
+    "value": 13.3,
+    "unit": "shots/s",
+    "kind": "derived",
+    "how": "1 / 0.075; each shot is two bolts"
+   },
+   "fireRateCold": {
+    "value": 5,
+    "unit": "shots/s",
+    "kind": "derived",
+    "how": "1 / 0.2"
+   },
+   "spinUp": {
+    "value": 1.5,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/TurboLasers.prefab : Cooldown.spinUpTime (override)"
+   },
+   "spinDown": {
+    "value": 0.4,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Lasers.prefab : Cooldown.spinDownTime (inherited)"
+   },
+   "maxHeat": {
+    "value": 100,
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Lasers.prefab : Heat.maxHeat (inherited)"
+   },
+   "heatPerShot": {
+    "value": 8,
+    "kind": "direct",
+    "source": "Prefabs/Weapons/TurboLasers.prefab : Heat.heatPerShot (override)",
+    "note": "Per shot, not per bolt: WeaponBase.Fire spends the conditions once for the pair."
+   },
+   "coolingRate": {
+    "value": 35,
+    "unit": "heat/s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/TurboLasers.prefab : Heat.coolingRate (override)"
+   },
+   "coolDownDelay": {
+    "value": 0.1,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/TurboLasers.prefab : Heat.coolDownDelay (override)"
+   },
+   "overheatPenaltyTime": {
+    "value": 0,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Lasers.prefab : Heat.overheatPenaltyTime (inherited)"
+   },
+   "shotsToOverheatFromCold": {
+    "value": 15,
+    "unit": "shots (30 bolts)",
+    "kind": "derived",
+    "how": "fixed-step (0.02 s) replay of Cooldown.Tick/ProcessFire and Heat.Tick/ProcessFire with the trigger held from cold",
+    "unsure": true,
+    "note": "Heat cools on frame time and the cadence on fixed time, so a real run can land one shot either side."
+   },
+   "timeToOverheatFromCold": {
+    "value": 1.7,
+    "unit": "s",
+    "kind": "derived",
+    "how": "same replay. Shot times: 0, 0.20, 0.38, 0.56, 0.70, 0.84, 0.98, 1.10, 1.20, 1.30, 1.40, 1.48, 1.56, 1.62, 1.70",
+    "unsure": true,
+    "note": "It overheats 0.2 s after reaching full spin. Held from cold, the gun gets about three shots at full rate."
+   },
+   "shotsToOverheatAtFullSpin": {
+    "value": 13,
+    "unit": "shots",
+    "kind": "derived",
+    "how": "ceil(100 / 8); at 0.075 s between shots the 0.1 s cooling delay never elapses, so nothing cools",
+    "note": "About 0.9 s of fire once spun up. Matches the 'about 1 s' in issue #1924."
+   },
+   "overheatLockout": {
+    "value": 2.86,
+    "unit": "s",
+    "kind": "derived",
+    "how": "100 / 35"
+   },
+   "damagePerBolt": {
+    "value": 7,
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/TurboLaser.prefab : damage (override)",
+    "note": "Not drawn."
+   }
+  }
+ },
+ "railgun": {
+  "displayName": "RAILGUN",
+  "slot": "primary",
+  "onOffer": true,
+  "scene": "charge, instant beam, recovery; engines cut while charging",
+  "class": "Scripts/Combat/Weapons/Arsenal/Railguns.cs",
+  "prefab": "Prefabs/Weapons/Railgun.prefab",
+  "hangarDescription": "Hold to charge, release for an instant beam. Engines cut while it charges.",
+  "hangarCatch": "Engines cut while it charges.",
+  "hangarTags": [
+   "Charge",
+   "Hitscan"
+  ],
+  "numbers": {
+   "reach": {
+    "value": 60,
+    "unit": "units",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Railgun.prefab : Railguns.range"
+   },
+   "beamRadius": {
+    "value": 0.5,
+    "unit": "units",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Railgun.prefab : Railguns.beamRadius"
+   },
+   "travel": {
+    "value": "instant (hitscan)",
+    "kind": "direct",
+    "source": "Railguns.FireBeam: one Physics.SphereCast, no projectile"
+   },
+   "chargeTime": {
+    "value": 1.0,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Railgun.prefab : ChargeTime.chargeTime"
+   },
+   "minChargeToFire": {
+    "value": 1.0,
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Railgun.prefab : ChargeTime.minChargeToFire",
+    "note": "Full charge only. ChargeTime.HandleTrigger fires the moment charge reaches 1 with the trigger still held, and an early release drops the charge. The hangar text says 'release for an instant beam', which this setting does not do."
+   },
+   "recovery": {
+    "value": 1.7,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Railgun.prefab : Cooldown.fireRate",
+    "note": "Railguns.HandleTrigger: no charge builds until the cooldown ends."
+   },
+   "cycle": {
+    "value": 2.7,
+    "unit": "s",
+    "kind": "derived",
+    "how": "chargeTime + recovery, trigger held"
+   },
+   "fireRate": {
+    "value": 0.37,
+    "unit": "shots/s",
+    "kind": "derived",
+    "how": "1 / cycle"
+   },
+   "enginesCut": {
+    "value": "while charge > 0, so for the 1.0 s charge",
+    "kind": "direct",
+    "source": "Railguns.CutsEngines => charge.ChargePct > 0"
+   },
+   "pierces": {
+    "value": "through each target it kills; a survivor stops it",
+    "kind": "direct",
+    "source": "Railguns.FireBeam",
+    "note": "Staged since the fifth pass with a rock first: a field rock and two enemies on the firing line, see sceneTargets.",
+    "how": "Railguns.FireBeam, lines 182-204: remaining = damageable.TakeDamage(remaining); if (remaining > 0) continue; else the beam ends there. TakeDamage returns the overkill on a kill and 0 on a survivor, so a kill that uses exactly all the damage also ends the beam."
+   },
+   "beamFadeTime": {
+    "value": 0.34,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Railgun.prefab : RailBeamVisual.fadeTime"
+   },
+   "beamFlashTime": {
+    "value": 0.06,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Railgun.prefab : RailBeamVisual.flashTime"
+   },
+   "aimOpacityAtFull": {
+    "value": 0.68,
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Railgun.prefab : RailBeamVisual.aimOpacityAtFull"
+   },
+   "aimOpacityPower": {
+    "value": 2.2,
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Railgun.prefab : RailBeamVisual.aimOpacityPower"
+   },
+   "streakSpacing": {
+    "value": 8.5,
+    "unit": "units",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Railgun.prefab : RailBeamVisual.streakSpacing"
+   },
+   "streakLength": {
+    "value": 3,
+    "unit": "units",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Railgun.prefab : RailBeamVisual.streakLength"
+   },
+   "streakSpeedAtStart": {
+    "value": 10.8,
+    "unit": "units/s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Railgun.prefab : RailBeamVisual.streakSpeedAtStart"
+   },
+   "streakSpeedAtFull": {
+    "value": 46.8,
+    "unit": "units/s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Railgun.prefab : RailBeamVisual.streakSpeedAtFull",
+    "note": "RailBeamVisual.LateUpdate lerps the streak speed by charge squared."
+   },
+   "damage": {
+    "value": 75,
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Railgun.prefab : Railguns.damage",
+    "note": "Not drawn as a number. It drives which staged targets die and where the beam ends."
+   },
+   "sceneTargets": {
+    "value": "rock: 24 health at 12 u. near: ValisMinion, 36 hull, no shield, at 24 u. far: ValisMinion (default) or ValisRival, 80 hull + 50 shield, at 44 u.",
+    "kind": "derived",
+    "how": "Rock: the middle field rock, for example the 31.3-volume mesh at mass factor 1.5 = 23.5 health. 24 health is 48 u^3, a ball 2.25 u in radius, 26 px at the lane's 11.5 px per unit; the page draws it at that size. ValisMinion.prefab maxHealth 80 x Settings/Factions/Shoal.asset minion scale (hull 0.45, shield 0) = 36. ValisRival.prefab maxHealth 80 with ShipBase's Default_Shield maxShield 50, no tier scale.",
+    "result": "75 -> the rock takes 24 and breaks into 4, 51 passes on -> the near minion takes 36 and dies, 15 passes on -> the far minion takes 15 of its 36 and survives, and the beam ends on it at 44 u. A far ValisRival's shield soaks the 15 instead; same ending.",
+    "unsure": true,
+    "note": "Assumes ShotDamageFactor 1 (no damage mods) and no run-time scaling of enemy hulls beyond the faction tier scale. With no rock, as the third and fourth passes staged it, both minions died and 3 damage ran unspent to 60 u. The fragment count is the middle roll of the game's rule (rand = 0.5); the game rolls 2 to 5."
+   },
+   "hitMask": {
+    "value": "Ship (layer 7) and Asteroid (layer 8)",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Railgun.prefab : Railguns.hitMask is -1, which Railguns.Awake replaces with LayerIds.Mask(LayerIds.Ship, LayerIds.Asteroid); layer names from ProjectSettings/TagManager.asset",
+    "note": "The beam strikes rocks. There is no asteroid branch in FireBeam: a rock is one more damageable, sorted nearest-first with the ships."
+   },
+   "rockHealth": {
+    "value": "0.5 per unit of volume; field rocks run from about 1 to 152",
+    "kind": "derived",
+    "source": "Scripts/Asteroids/AsteroidDamage.cs : MaxHealth = volume x healthPerUnitVolume; healthPerUnitVolume 0.5 on FragmentingDrawnAsteroid.prefab and VeilDrawnAsteroid.prefab (the script default is 10). Settings/Asteroids/SpawnSettings.asset : density 170, massScaleRange 0.5 to 2.5, ten meshes of volume 4.21 to 121.81.",
+    "how": "health = 0.5 x mesh volume x mass factor. Smallest 4.21 x 0.5 x 0.5 = 1.05. Largest 121.81 x 2.5 x 0.5 = 152.3. Mean 43.0 x 1.5 x 0.5 = 32. Seven of the ten meshes top out under 40.",
+    "result": "A 75-damage beam kills every rock under 75 health: all of seven meshes, and the three large ones below a mass factor of 1.89, 1.75 and 1.23. With mesh and mass factor picked evenly, about 87% of fresh field rocks break to one shot, and the middle rock has 20 to 25 health.",
+    "unsure": true,
+    "note": "The 87% and the middle value assume an even pick of mesh and mass factor; overlap rejection in the field layout may thin out the large rocks. Veil sectors use VeilSpawnSettings.asset (seven slate meshes, 7.0 to 115.14 volume): 1.75 to 144 health, about 86% break. No damage multiplier applies to rocks: DamageKind.Railgun is read only for logs, recaps and audio."
+   },
+   "rockFragments": {
+    "value": "2 to 5 smaller rocks sharing 43% of the mass, drifting apart at about 1.5 u/s",
+    "kind": "direct",
+    "source": "Settings/Asteroids/FragSettings.asset : massLossFactor 0.43, minMass 90, minFragments 2, maxFragments 5, highCountBias 0.52, minSeparationSpeed 1.5, baseSeparationSpeed 0.65, outwardBias 0.76, bulletBias 1, randomBias 0.3. Scripts/Asteroids/Fragnetics/Calculator.cs for the rule.",
+    "how": "mass = health x 340 (volume x density 170, health = 0.5 x volume). Fragments share 0.43 x mass, at least 90 each: feasibleMax = min(5, floor(0.43 x mass / 90)), none if that is under 2 (health under about 1.23). Count = 2 + floor(rand^0.52 x (feasibleMax - 1)). Heading = normalise(0.76 outward + 1 shot direction + 0.3 random). Speed = max(0.65 x momentum per mass, 1.5) x 0.8 to 1.2; the beam's impact momentum is 0.05 x 120 = 6, so the 1.5 floor always applies.",
+    "note": "The fragments are real rocks with 43% of the parent's health between them. They appear at once but the beam's hit list is already built, so the shot that broke the rock does not strike them."
+   },
+   "rockColliderRange": {
+    "value": 75,
+    "unit": "units",
+    "kind": "direct",
+    "source": "Scripts/Asteroids/AsteroidController.cs : detailedColliderEnableDistance, on the rock prefabs",
+    "unsure": true,
+    "note": "A rock's collider is off beyond 75 u of the spawner's anchor, and a rock with no collider is invisible to the beam. The beam's 60 u sits inside that. What the anchor follows was not read."
+   }
+  }
+ },
+ "scattergun": {
+  "displayName": "SCATTERGUN",
+  "slot": "primary",
+  "onOffer": true,
+  "scene": "cone of pellets, six shells then a reload; each landed pellet's impulse shoves the target until it is out of reach",
+  "class": "Scripts/Combat/Weapons/Arsenal/Scatterguns.cs",
+  "prefab": "Prefabs/Weapons/Scattergun.prefab",
+  "hangarDescription": "A cone of pellets. Brutal up close, and it shoves the target back.",
+  "hangarCatch": "Nothing past short range.",
+  "hangarTags": [
+   "Magazine",
+   "Knockback"
+  ],
+  "numbers": {
+   "reach": {
+    "value": 18,
+    "unit": "units",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/ScatterPellet.prefab : maxDistance"
+   },
+   "pelletSpeed": {
+    "value": 60,
+    "unit": "units/s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/ScatterPellet.prefab : laserSpeed"
+   },
+   "flightTime": {
+    "value": 0.3,
+    "unit": "s",
+    "kind": "derived",
+    "how": "18 / 60"
+   },
+   "pellets": {
+    "value": 8,
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Scattergun.prefab : pellets"
+   },
+   "coneAngle": {
+    "value": 20,
+    "unit": "degrees, full width",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Scattergun.prefab : spreadDegrees",
+    "note": "Scatterguns.Fire spaces the pellets evenly from -10 to +10 degrees. No random spread."
+   },
+   "coneWidthAtReach": {
+    "value": 6.35,
+    "unit": "units",
+    "kind": "derived",
+    "how": "2 * 18 * tan(10 degrees)"
+   },
+   "secondsBetweenShots": {
+    "value": 0.5,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Scattergun.prefab : Cooldown.fireRate"
+   },
+   "fireRate": {
+    "value": 2,
+    "unit": "pulls/s",
+    "kind": "derived",
+    "how": "1 / 0.5"
+   },
+   "magazine": {
+    "value": 6,
+    "unit": "shells",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Scattergun.prefab : Rounds.maxAmmo"
+   },
+   "reload": {
+    "value": 2,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Scattergun.prefab : Rounds.reloadTime"
+   },
+   "refill": {
+    "value": "Magazine: all six return together, 2 s after the last shell",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Scattergun.prefab : Rounds.refill = 0"
+   },
+   "timeToEmpty": {
+    "value": 2.5,
+    "unit": "s",
+    "kind": "derived",
+    "how": "(6 - 1) * 0.5"
+   },
+   "cycle": {
+    "value": 4.5,
+    "unit": "s",
+    "kind": "derived",
+    "how": "timeToEmpty + reload"
+   },
+   "knockbackPerPellet": {
+    "value": 500,
+    "unit": "N*s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/ScatterPellet.prefab : knockback",
+    "note": "Pellet.OnHit applies it to the hull at the contact point, along the pellet's flight. The Stopping power mod adds stoppingShove (150 N*s x pellets landed so far in the pull); the scene stages the gun without it."
+   },
+   "damagePerPellet": {
+    "value": 4,
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/ScatterPellet.prefab : damage",
+    "note": "Not drawn."
+   },
+   "sceneShove": {
+    "value": "0.77 u/s per landed pellet, then a coast under 0.3 drag",
+    "kind": "derived",
+    "how": "500 N*s / 650 (ValisMinion.prefab Ship.mass x Shoal.asset minion mass scale 1) = 0.769 u/s. Drag is Valis_Engine.asset linearDrag 0.3, which MovementController.ApplySettings writes to Rigidbody.linearDamping. Each pellet adds its speed along its own flight line; the page keeps the part along the firing line (cos of its yaw).",
+    "result": "Target nose starts at 6 u. Pellets landed per pull: 8, 6, 4, 0, 0, 0. Target at each pull: 6.0, 9.1, 14.4, 20.2, 24.6, 28.4 u. It is at 37.8 u when the loop ends.",
+    "unsure": true,
+    "note": "Assumes the hull does not thrust back, does not turn, and is not capped (Valis_Engine maxSpeed 32; the target peaks near 11 u/s). A live enemy would fight the shove with 6500 N of forward thrust, so the long coast overstates it. The earlier look values are still on the page as scattergun.shove = steps."
+   }
+  }
+ },
+ "rippers": {
+  "displayName": "RIPPERS",
+  "slot": "primary",
+  "onOffer": true,
+  "scene": "stream of slugs from alternating sides, magazine then a reload",
+  "class": "Scripts/Combat/Weapons/Arsenal/Rippers.cs",
+  "prefab": "Prefabs/Weapons/Rippers.prefab",
+  "hangarDescription": "Fast slugs from a magazine. Empty it and you wait out the reload.",
+  "hangarCatch": "Empty the magazine and you wait out the reload.",
+  "hangarTags": [
+   "Magazine"
+  ],
+  "numbers": {
+   "reach": {
+    "value": 30,
+    "unit": "units",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/RipperSlug.prefab : maxDistance"
+   },
+   "slugSpeed": {
+    "value": 60,
+    "unit": "units/s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/RipperSlug.prefab : laserSpeed"
+   },
+   "flightTime": {
+    "value": 0.5,
+    "unit": "s",
+    "kind": "derived",
+    "how": "30 / 60"
+   },
+   "firePattern": {
+    "value": "alternating: one slug per shot, left then right",
+    "kind": "direct",
+    "source": "Rippers.FirePattern => Alternating"
+   },
+   "secondsBetweenShots": {
+    "value": 0.05,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Rippers.prefab : Cooldown.fireRate"
+   },
+   "fireRate": {
+    "value": 20,
+    "unit": "shots/s",
+    "kind": "derived",
+    "how": "1 / 0.05"
+   },
+   "magazine": {
+    "value": 48,
+    "unit": "rounds",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Rippers.prefab : Rounds.maxAmmo"
+   },
+   "reload": {
+    "value": 1.5,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Rippers.prefab : Rounds.reloadTime"
+   },
+   "refill": {
+    "value": "Magazine: all 48 return together",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Rippers.prefab : Rounds.refill = 0"
+   },
+   "timeToEmpty": {
+    "value": 2.35,
+    "unit": "s",
+    "kind": "derived",
+    "how": "(48 - 1) * 0.05",
+    "note": "The page's fixed-step replay lands the last shot at 2.34 s: a 0.05 s cadence on a 0.02 s step fires on the nearest step."
+   },
+   "cycle": {
+    "value": 3.85,
+    "unit": "s",
+    "kind": "derived",
+    "how": "timeToEmpty + reload"
+   },
+   "damagePerSlug": {
+    "value": 6,
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/RipperSlug.prefab : damage",
+    "note": "Not drawn."
+   }
+  }
+ },
+ "missiles": {
+  "displayName": "MISSILES",
+  "slot": "ordnance",
+  "onOffer": true,
+  "scene": "the game's lock reticle closing on the target, launch, homing arc; a direct hit skips the shield",
+  "class": "Scripts/Combat/Weapons/Arsenal/Missiles.cs",
+  "prefab": "Prefabs/Weapons/Missiles.prefab",
+  "hangarDescription": "Locks on and homes. A direct hit skips shields, and the blast catches whatever is close.",
+  "hangarCatch": "A direct hit skips shields.",
+  "hangarTags": [
+   "Homing",
+   "Splash"
+  ],
+  "numbers": {
+   "reach": {
+    "value": 73.1,
+    "unit": "units",
+    "kind": "derived",
+    "how": "Missile.Reach: ramp = (25 - 1) / 20 = 1.2 s; 1 * 1.2 + 0.5 * 20 * 1.2^2 + 25 * (3.5 - 1.2) = 73.1; min with maxDistance 1000",
+    "note": "Longer than the 60-unit lane. The reach bar runs off the right edge with an arrow and the number."
+   },
+   "lockRange": {
+    "value": 73.1,
+    "unit": "units",
+    "kind": "derived",
+    "how": "LockOnSensor.MaxLockDistance => weapon.projectilePrefab.Reach"
+   },
+   "initialSpeed": {
+    "value": 1,
+    "unit": "units/s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/MissileProjectile.prefab : initialSpeed",
+    "note": "Missile.Launch adds the shooter's forward velocity. The scene ship is at rest."
+   },
+   "acceleration": {
+    "value": 20,
+    "unit": "units/s^2",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/MissileProjectile.prefab : acceleration"
+   },
+   "topSpeed": {
+    "value": 25,
+    "unit": "units/s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/MissileProjectile.prefab : homingSpeed"
+   },
+   "turnRate": {
+    "value": 60,
+    "unit": "degrees/s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/MissileProjectile.prefab : homingTurnRate"
+   },
+   "lifetime": {
+    "value": 3.5,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/MissileProjectile.prefab : maxLifetime"
+   },
+   "seekerCone": {
+    "value": 110,
+    "unit": "degrees, full width",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/MissileProjectile.prefab : seekerConeAngle",
+    "note": "Not drawn."
+   },
+   "navigationGain": {
+    "value": 4,
+    "kind": "direct",
+    "source": "Missile.GetDesiredDirection : const navGain",
+    "note": "The page flies its missiles with the same proportional-navigation step as the game."
+   },
+   "lockCone": {
+    "value": 30,
+    "unit": "degrees, full width",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Missiles.prefab : LockOnSensor.lockOnConeAngle"
+   },
+   "lockTime": {
+    "value": 0.85,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Missiles.prefab : LockOnSensor.lockOnTime"
+   },
+   "lockExpiry": {
+    "value": 3,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Missiles.prefab : LockOnSensor.lockExpiry",
+    "note": "Not drawn: the staged launch comes 0.2 s after the lock."
+   },
+   "secondsBetweenLaunches": {
+    "value": 1,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Missiles.prefab : Cooldown.fireRate",
+    "note": "LockOnSensor.CanLock needs weapon.CanFire, so the next lock starts only after this cooldown. Launch to launch is at least 1.85 s."
+   },
+   "magazine": {
+    "value": 2,
+    "unit": "missiles",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Missiles.prefab : Rounds.maxAmmo"
+   },
+   "reload": {
+    "value": 10,
+    "unit": "s per missile",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Missiles.prefab : Rounds.reloadTime"
+   },
+   "refill": {
+    "value": "Sequential: one missile returns every 10 s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Missiles.prefab : Rounds.refill = 2"
+   },
+   "blastRadius": {
+    "value": 1,
+    "unit": "units",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/MissileProjectile.prefab : explosionRadius",
+    "note": "Small against the text 'the blast catches whatever is close'. The script default is 3; the prefab says 1."
+   },
+   "directHitSkipsShield": {
+    "value": true,
+    "kind": "direct",
+    "source": "Missile.DirectHitBypassesShield => true"
+   },
+   "damage": {
+    "value": 35,
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/MissileProjectile.prefab : damage",
+    "note": "Not drawn."
+   },
+   "splashDamage": {
+    "value": 15,
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/MissileProjectile.prefab : splashDamage",
+    "note": "Not drawn."
+   },
+   "lockGrace": {
+    "value": 1,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Missiles.prefab : LockOnSensor.lockGrace",
+    "note": "Player sensors only. For this long after the lock completes it holds with the target outside the cone, range or sightline, and the reticle stays up in its locked pose. Not drawn: the staged target never leaves the cone."
+   },
+   "lockReticle": {
+    "value": "four red corner brackets; scale 1 -> 0.4 over the lock; on completion 0.4 -> 0.48 -> 0.4 and red -> white -> red in 0.133 s; then held at 0.4 until the launch",
+    "kind": "direct",
+    "source": "Visuals/Ui/LockOnReticle/lockOnReticle.svg (brackets at 40..216 of 256, arms 30, stroke 4, #FF0000); lockOnReticle.controller (LockingBT blends reticleIdle scale 1 and reticleLockedPose scale 0.4 on lockProgress); reticleFlash.anim (keys at 0, 1/15, 2/15 s, flat tangents); Prefabs/UI/UILockOnIndicator.prefab (5-unit world canvas, Image colour 1,0,0); Scripts/UI/Weapons/LockOnIndicator.cs; Scripts/Combat/Targeting/TargetLock.cs",
+    "unsure": true,
+    "note": "When it shows: TargetLock raises Progress only while the target is acquired (inside the 30 degree cone, in range, in sight). If that breaks during the lock, Released hides the reticle at once. After Acquired it stays up through the 1 s grace, and hides on launch (ConsumeLock), on expiry at 3 s, or when acquisition is lost after the grace. The page keeps the scale ratios and timing and sets the absolute size itself: in game the brackets are 1.72 u from centre open and 0.69 u closed. Unsure: the controller's transitions (LockComplete with an exit time of 0.59 into the flash, exit time 0 out of it) may delay or cut the flash in play; the page draws the clip as authored."
+   }
+  }
+ },
+ "grenades": {
+  "displayName": "CONCUSSION",
+  "slot": "ordnance",
+  "onOffer": true,
+  "scene": "lobbed charge that brakes onto its point, wide blast that shoves the enemy straight out from its centre",
+  "class": "Scripts/Combat/Weapons/Arsenal/Grenades.cs",
+  "prefab": "Prefabs/Weapons/Grenades.prefab",
+  "hangarDescription": "A lobbed charge with a wide blast. It hurts friend and foe alike.",
+  "hangarCatch": "Hurts friend and foe alike.",
+  "hangarTags": [
+   "Blast",
+   "Friendly fire"
+  ],
+  "numbers": {
+   "reach": {
+    "value": 25,
+    "unit": "units",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/GrenadeCharge.prefab : maxDistance",
+    "note": "Grenade.Launch flies to the aim point, clamped to this."
+   },
+   "blastRadius": {
+    "value": 10,
+    "unit": "units",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/ConcussionWave.prefab : maxRadius"
+   },
+   "reachWithBlast": {
+    "value": 35,
+    "unit": "units",
+    "kind": "derived",
+    "how": "maxDistance + maxRadius"
+   },
+   "launchSpeed": {
+    "value": 40,
+    "unit": "units/s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/GrenadeCharge.prefab : launchSpeed"
+   },
+   "brakingThrust": {
+    "value": 64,
+    "unit": "units/s^2",
+    "kind": "direct",
+    "source": "Scripts/Combat/Projectiles/Grenade.cs : brakingThrust (script default)",
+    "unsure": true,
+    "note": "GrenadeCharge.prefab has no brakingThrust line, so Unity falls back to the field initializer. If the prefab was meant to set it, the value is stale."
+   },
+   "burnDistance": {
+    "value": 12.5,
+    "unit": "units",
+    "kind": "derived",
+    "how": "Grenade.BurnDistance: launchSpeed^2 / (2 * brakingThrust)"
+   },
+   "flightTimeAtMaxRange": {
+    "value": 0.94,
+    "unit": "s",
+    "kind": "derived",
+    "how": "Grenade.FlightTime(25): (25 + 12.5) / 40"
+   },
+   "armingTime": {
+    "value": 0.6,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/GrenadeCharge.prefab : armingTime"
+   },
+   "proximityRadius": {
+    "value": 4,
+    "unit": "units",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/GrenadeCharge.prefab : proximityRadius",
+    "note": "The scene keeps both ships more than 4 units from the aim point, so the charge goes off on arrival."
+   },
+   "blastExpandSpeed": {
+    "value": 15,
+    "unit": "units/s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/ConcussionWave.prefab : expandSpeed"
+   },
+   "blastDuration": {
+    "value": 0.67,
+    "unit": "s",
+    "kind": "derived",
+    "how": "maxRadius / expandSpeed"
+   },
+   "damageFalloffPower": {
+    "value": 0.7,
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/ConcussionWave.prefab : damageFalloffPower",
+    "note": "The ring's brightness follows ConcussionWave.Falloff: (1 - r / maxRadius) ^ 0.7."
+   },
+   "friendlyFire": {
+    "value": "the wave hits everything except other shooters' live ordnance, its own shooter included",
+    "kind": "direct",
+    "source": "ConcussionWave.Sweep"
+   },
+   "secondsBetweenLaunches": {
+    "value": 1,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Grenades.prefab : Cooldown.fireRate"
+   },
+   "magazine": {
+    "value": 3,
+    "unit": "charges",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Grenades.prefab : Rounds.maxAmmo"
+   },
+   "reload": {
+    "value": 10,
+    "unit": "s per charge",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Grenades.prefab : Rounds.reloadTime"
+   },
+   "refill": {
+    "value": "Sequential: one charge returns every 10 s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Grenades.prefab : Rounds.refill = 2"
+   },
+   "blastImpulse": {
+    "value": 8000,
+    "unit": "N*s at the centre",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/ConcussionWave.prefab : impulse, impulseFalloffPower 1",
+    "note": "ConcussionWave.Sweep applies impulse x (1 - radius / maxRadius) once, where the front first meets the hull, along the line out from the centre. Applied off-centre, so the hull also spins; the page does not draw the spin."
+   },
+   "maxDamage": {
+    "value": 35,
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/ConcussionWave.prefab : maxDamage",
+    "note": "Not drawn."
+   },
+   "scenePush": {
+    "value": "2940 N*s on the staged enemy: 4.52 u/s, 15.1 u of slide in all",
+    "kind": "derived",
+    "how": "Enemy centre at (+6, +2) u from the blast centre, 6.32 u out. Falloff 1 - 6.32 / 10 = 0.368. 8000 x 0.368 = 2940 N*s. / 650 mass (ValisMinion) = 4.52 u/s. / 0.3 drag (Valis_Engine linearDrag) = 15.1 u total coast, as x(s) = v0 / drag x (1 - e^(-drag s)).",
+    "result": "Compressed timing shows 2.1 s of it before the loop restarts: 7.1 u. Real timing shows 8.9 s: 14.0 u, still inside the lane.",
+    "unsure": true,
+    "note": "Assumes the hull does not thrust back. The game measures the falloff at the wave radius when the front first overlaps the hull's collider, which is nearer than the hull's centre, so the real push is a little larger; the collider's extent was not read. Damage there: 35 x 0.368^0.7 = 17.4, under the minion's 36 hull, so it survives to slide. Since the fifth pass grenades.push picks between this (impulse, the default) and look, the comment helper's set distance: 4 u in 0.3 s, easing out, not from the prefab."
+   }
+  }
+ },
+ "ionmines": {
+  "displayName": "ION MINE",
+  "slot": "ordnance",
+  "onOffer": true,
+  "scene": "mine dropped behind, a pursuer trips it, the blast stalls the pursuer while its guns keep firing",
+  "class": "Scripts/Combat/Weapons/Arsenal/IonMines.cs",
+  "prefab": "Prefabs/Weapons/IonMines.prefab",
+  "hangarDescription": "A mine dropped behind you. Its blast stalls enemy engines and keystones, but their guns stay live.",
+  "hangarCatch": "No damage. Their guns stay live.",
+  "hangarTags": [
+   "Stall",
+   "No damage"
+  ],
+  "numbers": {
+   "reach": {
+    "value": 0,
+    "unit": "units",
+    "kind": "direct",
+    "source": "IonMines.DropsBehindShip => true; IonMine.Launch",
+    "note": "No forward reach. The mine leaves the hull's rear and settles dropGap behind it."
+   },
+   "dropGap": {
+    "value": 1.5,
+    "unit": "units",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/IonMine.prefab : dropGap"
+   },
+   "armingTime": {
+    "value": 0.5,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/IonMine.prefab : armingTime"
+   },
+   "slideSpeedAtDrop": {
+    "value": 6,
+    "unit": "units/s",
+    "kind": "derived",
+    "how": "IonMine.Launch: 2 * dropGap / armingTime, braking to rest as it arms. The mine does not inherit the ship's velocity."
+   },
+   "fuseTime": {
+    "value": 4,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/IonMine.prefab : fuseTime"
+   },
+   "proximityRadius": {
+    "value": 4,
+    "unit": "units",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/IonMine.prefab : proximityRadius"
+   },
+   "blastRadius": {
+    "value": 12,
+    "unit": "units",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/IonBlast.prefab : maxRadius"
+   },
+   "blastExpandSpeed": {
+    "value": 20,
+    "unit": "units/s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/IonBlast.prefab : expandSpeed"
+   },
+   "blastDuration": {
+    "value": 0.6,
+    "unit": "s",
+    "kind": "derived",
+    "how": "maxRadius / expandSpeed"
+   },
+   "stallSeconds": {
+    "value": 2.5,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/IonBlast.prefab : stallSeconds",
+    "note": "A repeat stall inside 6 s lasts half as long (repeatWindow, repeatScale). Not drawn."
+   },
+   "damage": {
+    "value": 0,
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Projectiles/IonMine.prefab : damage; IonMine.TakeDamage / OnHit do nothing"
+   },
+   "oneLiveMine": {
+    "value": true,
+    "kind": "direct",
+    "source": "IonMines.CanFire => !live && base.CanFire()"
+   },
+   "secondsBetweenDrops": {
+    "value": 1,
+    "unit": "s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/IonMines.prefab : Cooldown.fireRate"
+   },
+   "magazine": {
+    "value": 3,
+    "unit": "mines",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/IonMines.prefab : Rounds.maxAmmo"
+   },
+   "reload": {
+    "value": 10,
+    "unit": "s per mine",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/IonMines.prefab : Rounds.reloadTime"
+   },
+   "refill": {
+    "value": "Sequential: one mine returns every 10 s",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/IonMines.prefab : Rounds.refill = 2"
+   },
+   "layRange": {
+    "value": 25,
+    "unit": "units",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/IonMines.prefab : layRange",
+    "note": "AI only: an AI carrier drops with its target this close. Not drawn."
+   },
+   "sceneShipSpeed": {
+    "value": 25,
+    "unit": "units/s",
+    "kind": "direct",
+    "source": "Settings/Ships/Engines/Default_Engine.asset : maxSpeed",
+    "unsure": true,
+    "note": "Staging value for the chase. Which engine the starter ship carries was not checked."
+   },
+   "scenePursuerDrag": {
+    "value": 0.3,
+    "unit": "1/s",
+    "kind": "direct",
+    "source": "Settings/Ships/Engines/Default_Engine.asset : linearDrag",
+    "unsure": true,
+    "note": "The stalled pursuer coasts under this drag in the scene. What Stalled does to a ship's velocity was not read; only that it stalls engines and keystones."
+   },
+   "scenePursuerFire": {
+    "value": "Lasers numbers: 0.4 s between shots, 50 units/s, 50 units",
+    "kind": "direct",
+    "source": "Prefabs/Weapons/Lasers.prefab, Prefabs/Weapons/Projectiles/Laser.prefab",
+    "note": "Staging: the pursuer fires until the blast reaches it, stops for the stall under the proposed stallsGuns, and starts again after."
+   },
+   "stallsGuns": {
+    "value": "proposed: true. In game today: false",
+    "kind": "proposal",
+    "source": "Owner comment on the live page: 'change it so guns dont live'. Not in any prefab.",
+    "note": "The page stages the proposal: no pursuer fire during the 2.5 s stall, NO DAMAGE as the caution word, and the scene's description and catch line reworded. hangarDescription and hangarCatch above are still the game's own text. GAME.mines.blast.stallsGuns in the page switches it back."
+   }
+  }
+ }
+}

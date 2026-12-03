@@ -38,6 +38,32 @@ namespace Tests.EditMode.Hangar
         }
 
         [Test]
+        public void ShownWeaponSlot_FollowsTheLastWeaponSlot_AndStaysWhileTheShipIsSelected()
+        {
+            var selection = WeaponOffer(out _, out _);
+            var weapons = OfKind(offer.weapons, ordnance: false);
+            var ordnance = OfKind(offer.weapons, ordnance: true);
+
+            Assert.AreEqual(HangarSlot.Weapon, selection.ShownWeaponSlot, "the panel opens on the weapon slot");
+            Assert.IsNull(selection.ShownWeapon);
+
+            selection.Select(HangarSlot.Weapon);
+            selection.Step(1);
+            Assert.AreEqual(HangarSlot.Weapon, selection.ShownWeaponSlot);
+            Assert.AreSame(weapons[0], selection.ShownWeapon);
+
+            selection.Select(HangarSlot.Ordnance);
+            selection.Step(1);
+            Assert.AreEqual(HangarSlot.Ordnance, selection.ShownWeaponSlot);
+            Assert.AreSame(ordnance[0], selection.ShownWeapon);
+
+            selection.Select(HangarSlot.Ship);
+            Assert.AreEqual(HangarSlot.Ship, selection.Selected);
+            Assert.AreEqual(HangarSlot.Ordnance, selection.ShownWeaponSlot, "the ship slot leaves the shown weapon");
+            Assert.AreSame(ordnance[0], selection.ShownWeapon);
+        }
+
+        [Test]
         public void OfferWithShipsButNoStarter_Throws()
         {
             offer = ScriptableObject.CreateInstance<ItemSubset>();

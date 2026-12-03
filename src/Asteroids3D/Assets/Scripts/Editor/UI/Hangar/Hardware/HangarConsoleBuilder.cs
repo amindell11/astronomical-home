@@ -7,6 +7,7 @@ using UnityEngine;
 using UI.Audio;
 using UI.Hangar.Audio;
 using UI.Hangar.Displays;
+using UI.Hangar.Displays.Range;
 using UI.Hangar.Hologram;
 using UI.Projection;
 using UI.Screens;
@@ -158,9 +159,10 @@ namespace UI.Hangar.Hardware
                 var feature = CanopyFeature();
                 var mainView = HangarDisplayBuilder.BuildMain(root.transform, new Vector3(0f, -300f, 0f),
                     Resolution(manifest, "MainScreenGlass"), new Rect(0f, 0f, 1f, 1f), feature);
-                var primaryDisplay = HangarDisplayBuilder.BuildWeaponBlank(root.transform, "PrimaryDisplay",
+                var rangeView = HangarDisplayBuilder.BuildRange(root.transform, "PrimaryDisplay",
                     new Vector3(400f, -300f, 0f), Resolution(manifest, "PrimaryScreenGlass"),
-                    new Rect(0f, 0f, 1f, 1f), feature);
+                    new Rect(0f, 0f, 1f, 1f), feature, RangeLook());
+                var primaryDisplay = rangeView.GetComponent<HangarDisplay>();
                 var weaponView = HangarDisplayBuilder.BuildWeaponDetails(root.transform,
                     new Vector3(600f, -300f, 0f), Resolution(manifest, "OrdnanceScreenGlass"),
                     new Rect(0f, 0f, 1f, 1f), feature);
@@ -232,6 +234,7 @@ namespace UI.Hangar.Hardware
                 data.FindProperty("ordnanceDisplay").objectReferenceValue = weaponView.GetComponent<HangarDisplay>();
                 data.FindProperty("mainView").objectReferenceValue = mainView;
                 data.FindProperty("weaponView").objectReferenceValue = weaponView;
+                data.FindProperty("rangeView").objectReferenceValue = rangeView;
                 data.FindProperty("displayProfile").objectReferenceValue = DisplayProfile();
                 data.FindProperty("lightProfile").objectReferenceValue = LightProfile();
                 var painted = parts.Values.Where(renderer => renderer.sharedMaterial == paint).ToArray();
@@ -425,6 +428,16 @@ namespace UI.Hangar.Hardware
             material.SetFloat("_UseEmissionAlpha", 0f);
             EditorUtility.SetDirty(material);
             return material;
+        }
+
+        private static RangeLook RangeLook()
+        {
+            const string path = "Assets/Settings/UI/HangarRangeLook.asset";
+            var look = AssetDatabase.LoadAssetAtPath<RangeLook>(path);
+            if (look) return look;
+            look = ScriptableObject.CreateInstance<RangeLook>();
+            AssetDatabase.CreateAsset(look, path);
+            return look;
         }
 
         private static HangarDisplayProfile DisplayProfile()
