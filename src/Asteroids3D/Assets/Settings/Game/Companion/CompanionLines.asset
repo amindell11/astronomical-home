@@ -164,5 +164,5 @@ MonoBehaviour:
     oncePerRun: 0
   - moment: opening.alarm
     speaker: 
-    mustSay: 0
+    mustSay: 1
     oncePerRun: 0

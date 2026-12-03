@@ -604,7 +604,7 @@ Format: **term** — definition. *(authority)*
 - **guided opening** — sector 1 while Tutorial prompts is on. One voice, the companion,
   and one verb for the first minute: fly to the mod station. The hunt holds its
   patrols, then lets them fly with sight off once the player has closed part of
-  the gap, and the search clock starts at the first dock. Key chips are one at a
+  the gap, and the search clock starts when the first dock's pick closes. Key chips are one at a
   time and separate from the lines. The first dock retires the hold and the safe
   flyby. The first sector-1 clear turns Tutorial prompts off and retires the rest.
   Turning Tutorial prompts on from off forgets the learned lessons, so the opening
