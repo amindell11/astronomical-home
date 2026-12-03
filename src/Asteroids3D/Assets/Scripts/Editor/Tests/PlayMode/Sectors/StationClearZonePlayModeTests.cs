@@ -9,6 +9,7 @@ using Objectives;
 using Substrate;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
+using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sectors.Elements.Placement;
 using Substrate.Sectors.Elements.Stations;
 using Substrate.Sectors.Factions;
@@ -125,13 +126,21 @@ namespace Tests.PlayMode.Sectors
 
         [UnityTest]
         [Timeout(120000)]
-        public IEnumerator ShoalOpening_KeepsTheLeadAndBreakerYard_WhileEitherRepairBerthCanOpen()
+        public IEnumerator ShoalOpening_KeepsTheLeadAndBreakerYard_WhileEitherRepairBerthCanOpen(
+            [Values(true, false)] bool repairsSetUpFirst)
         {
             var dealt = TestAssets.Dealt("shoal", 0);
-            var sector = ShoalAt(dealt);
+            var sector = ShoalAt(dealt, copy =>
+            {
+                var stations = copy.Modules.OfType<FindStation>().OrderBy(station => station is RepairStation == repairsSetUpFirst ? 0 : 1);
+                copy.SetManifest(null, null, stations.Concat(copy.Modules.Where(module => module is not FindStation)).ToArray());
+            });
             Assert.AreEqual(1, Field<RepairStation>(sector, "repairStations").intValue, "Shoal places one repair station.");
+            Assert.IsTrue(sector.GetComponentInChildren<SectorHunt>(true).WaitsForPick, "Shoal's hunt holds for the mod pick.");
             var repairs = sector.Modules.OfType<RepairStation>().Single();
             var mods = sector.Modules.OfType<ModStation>().Single();
+            Assert.AreEqual(repairsSetUpFirst, sector.Modules.ToList().IndexOf(repairs) < sector.Modules.ToList().IndexOf(mods),
+                "test premise: the station kinds set up in the order asked");
             var lead = GamePlane.PlanePointToWorld(new OpeningLayout(sector.StartPoint).Station);
             var yard = GamePlane.PlanePointToWorld(sector.StartPoint + BreakerYard);
             var drawn = new HashSet<Vector3>();
@@ -141,6 +150,7 @@ namespace Tests.PlayMode.Sectors
                 yield return sector.Setup();
                 CollectionAssert.AreEqual(new[] { lead, yard }, mods.Stations.Select(station => station.Position));
                 Assert.AreEqual(1, repairs.Stations.Count);
+                Assert.AreNotEqual(lead, repairs.Stations[0].Position, "The repair station never takes the lead point.");
                 drawn.Add(repairs.Stations[0].Position);
                 yield return sector.Teardown();
             }

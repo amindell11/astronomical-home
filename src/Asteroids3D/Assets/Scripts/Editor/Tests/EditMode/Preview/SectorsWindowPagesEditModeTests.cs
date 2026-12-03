@@ -44,7 +44,7 @@ namespace Tests.EditMode.Preview
                         foreach (var name in new[] { Sector.FactionField, Sector.LocalesField, Sector.StationDressField })
                             Assert.IsNotNull(root.FindProperty(name), $"{page.Name}.{name}");
                     var encounter = SectorPages.Encounter(sector);
-                    Assert.That(encounter, Has.Count.EqualTo(10), $"{page.Name} carries every encounter part");
+                    Assert.That(encounter, Has.Count.EqualTo(12), $"{page.Name} carries every encounter part");
                     foreach (var field in encounter)
                     {
                         using var part = new SerializedObject(field.Target);

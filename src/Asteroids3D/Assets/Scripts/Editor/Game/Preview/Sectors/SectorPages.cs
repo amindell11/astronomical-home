@@ -32,9 +32,9 @@ namespace Game.Preview.Sectors
         private static readonly (Type part, string[] fields)[] EncounterParts =
         {
             (typeof(WaveDirector), new[] { "phases", "rivalCap", "minionCap", "eliteProfile" }),
-            (typeof(SectorHunt), new[] { "patrols", "searchSeconds" }),
+            (typeof(SectorHunt), new[] { "patrols", "searchSeconds", "holdsForModPick" }),
             (typeof(RepairStation), new[] { "repairStations" }),
-            (typeof(ModStation), new[] { "modStations" }),
+            (typeof(ModStation), new[] { "modStations", "leadsAhead" }),
             (typeof(Armory), new[] { "armories" }),
             (typeof(AsteroidFieldSpawner), new[] { "preset" }),
         };

@@ -121,6 +121,9 @@ namespace Tests.EditMode.Preview
 
         [TestCase("ShoalSector", "rivalCap", "TrialSector")]
         [TestCase("ShoalSector", "patrols", "TrialSector")]
+        [TestCase("ShoalSector", "leadsAhead", "ShoalSector")]
+        [TestCase("ShoalSector", "holdsForModPick", "ShoalSector")]
+        [TestCase("BastionSector", "holdsForModPick", "TrialSector")]
         [TestCase("BastionSector", "rivalCap", "TrialSector")]
         [TestCase("BastionSector", "patrols", "BastionSector")]
         [TestCase("BastionSector", "phases", "BastionSector")]
@@ -142,8 +145,8 @@ namespace Tests.EditMode.Preview
 
             Assert.That(fields.Select(field => field.Field), Is.EqualTo(new[]
             {
-                "phases", "rivalCap", "minionCap", "eliteProfile", "patrols", "searchSeconds", "repairStations",
-                "modStations", "armories", "preset",
+                "phases", "rivalCap", "minionCap", "eliteProfile", "patrols", "searchSeconds", "holdsForModPick",
+                "repairStations", "modStations", "leadsAhead", "armories", "preset",
             }));
             foreach (var field in fields)
             {
