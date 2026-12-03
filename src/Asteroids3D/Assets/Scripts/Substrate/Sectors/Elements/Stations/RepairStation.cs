@@ -30,6 +30,9 @@ namespace Substrate.Sectors.Elements.Stations
         [Stat, SerializeField] private RepairStationFeelProfile feel;
         [Tooltip("The sector's wave director, read for its lulls; unset, stations stay dark after the hunt's release.")]
         [SerializeField] private WaveDirector director;
+        [Tooltip("Repair stations this sector places, each with its own supply. 0 places none, so the hull " +
+                 "recovers only from kill refills and patches; each one more is another refuge between waves.")]
+        [Stat, SerializeField, Min(0)] private int repairStations;
 
         private readonly Dictionary<Station, Cradle> cradles = new();
         private int stationCount;

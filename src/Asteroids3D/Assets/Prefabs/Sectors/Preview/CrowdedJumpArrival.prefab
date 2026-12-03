@@ -56,6 +56,7 @@ MonoBehaviour:
     repair: {fileID: 0}
     mod: {fileID: 0}
     armory: {fileID: 0}
+  locales: []
 --- !u!1 &917789464100607321
 GameObject:
   m_ObjectHideFlags: 0

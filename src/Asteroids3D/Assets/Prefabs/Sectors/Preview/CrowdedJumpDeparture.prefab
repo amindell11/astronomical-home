@@ -424,6 +424,7 @@ MonoBehaviour:
     repair: {fileID: 0}
     mod: {fileID: 0}
     armory: {fileID: 0}
+  locales: []
 --- !u!114 &1685441664089994332
 MonoBehaviour:
   m_ObjectHideFlags: 0

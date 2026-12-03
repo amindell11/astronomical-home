@@ -31,6 +31,9 @@ namespace Substrate.Sectors.Elements
         [SerializeField] private ModStation mods;
         [Tooltip("The sector's armories, read for their points and clear radius; unset for none.")]
         [SerializeField] private Armory armories;
+        [Tooltip("The asteroid field preset (sparse, medium, dense) for a field that names none of its own. " +
+                 "Set exactly when the field has no preset; a denser preset gives more cover and more collisions.")]
+        [SerializeField] private Asteroids.Fields.AsteroidFieldSettings preset;
 
         private SceneryParallax parallax;
 

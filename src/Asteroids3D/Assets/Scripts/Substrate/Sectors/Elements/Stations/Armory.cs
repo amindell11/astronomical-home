@@ -2,7 +2,9 @@ using System;
 using System.Collections;
 using Ships;
 using Substrate.Sectors.Elements.Hunt;
+using Balance;
 using Substrate.Sessions;
+using UnityEngine;
 
 namespace Substrate.Sectors.Elements.Stations
 {
@@ -13,6 +15,10 @@ namespace Substrate.Sectors.Elements.Stations
     /// </summary>
     public class Armory : FindStation, IDealtSectorReader
     {
+        [Tooltip("Armories this sector places; each fly-in opens the weapon pick. 0 places none, so the " +
+                 "loadout cannot change in this sector.")]
+        [Stat, SerializeField, Min(0)] private int armories;
+
         private Station claimed;
         private int armoryCount;
 

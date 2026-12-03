@@ -47,6 +47,17 @@ namespace Substrate.Sectors.Elements.Hunt
         [SerializeField] private Material sightWedge;
         [SerializeField] private int team = 1;
 
+        [Header("Encounter")]
+        [Tooltip("Patrols this sector's opening hunt spawns, each flying the faction's minion rank on its own route. " +
+                 "0 opens on the search clock alone; more patrols make sneaking past harder.")]
+        [Stat, SerializeField, Min(0)] private int patrols;
+        [Tooltip("Seconds the hunt lasts with no patrol calling the player in; then the alarm sounds anyway. " +
+                 "Longer gives more time to find stations before the waves.")]
+        [Stat, SerializeField, Min(0f)] private float searchSeconds;
+        [Tooltip("The hunt waits for the mod picker to close before the alarm, and runs no search clock, so a player " +
+                 "who never docks never starts the waves. Pair it with zero patrols.")]
+        [SerializeField] private bool holdsForModPick;
+
         [Header("Placement")]
         [Tooltip("Plane distances from the hero's start that patrols spawn between; author them past the sight radius.")]
         [SerializeField, Min(0f)] private float spawnDistanceMin = 100f;
@@ -59,14 +70,13 @@ namespace Substrate.Sectors.Elements.Hunt
         [SerializeField, Min(1)] private int placementAttempts = 8;
 
         private readonly List<Ship> products = new();
-        private readonly List<Patrol> patrols = new();
+        private readonly List<Patrol> livePatrols = new();
         private IUnitService units;
         private IObstacleField field;
         private Ship hero;
         private Sector sector;
         private int sectorIndex;
         private int patrolCount;
-        private float searchSeconds;
         private bool started;
         private bool hasTicked;
         private float startTime;
@@ -90,7 +100,7 @@ namespace Substrate.Sectors.Elements.Hunt
         /// <summary>True once <see cref="GraceSecondsLeft"/> has run out after the alarm. The first wave waits for it.</summary>
         public bool Released { get; private set; }
 
-        public int LivePatrols => patrols.Count;
+        public int LivePatrols => livePatrols.Count;
 
         public float SearchSecondsLeft { get; private set; }
 
@@ -103,7 +113,7 @@ namespace Substrate.Sectors.Elements.Hunt
         protected override IEnumerator Produce(SectorBuildContext ctx)
         {
             products.Clear();
-            patrols.Clear();
+            livePatrols.Clear();
             Spawned = products;
             if (!feel)
                 throw new InvalidOperationException($"SectorHunt on '{name}' needs its feel profile.");
@@ -142,14 +152,14 @@ namespace Substrate.Sectors.Elements.Hunt
 
         protected override IEnumerator OnTeardown(SectorBuildContext ctx)
         {
-            foreach (var patrol in patrols)
+            foreach (var patrol in livePatrols)
             {
                 patrol.Ship.JumpRequested -= patrol.OnJumpRequested;
                 patrol.Ship.Damage.OnDamaged -= patrol.OnDamaged;
                 patrol.Release();
                 DestroyWedge(patrol);
             }
-            patrols.Clear();
+            livePatrols.Clear();
             hero = null;
             sector = null;
             var teardown = base.OnTeardown(ctx);
@@ -195,7 +205,7 @@ namespace Substrate.Sectors.Elements.Hunt
             }
 
             var seen = false;
-            foreach (var patrol in patrols)
+            foreach (var patrol in livePatrols)
             {
                 Watch(patrol);
                 if (patrol.Seeing) seen = true;
@@ -213,16 +223,16 @@ namespace Substrate.Sectors.Elements.Hunt
             if (SpottedFill >= 1f)
             {
                 Ship caller = null;
-                foreach (var patrol in patrols)
+                foreach (var patrol in livePatrols)
                     if (patrol.Seeing) { caller = patrol.Ship; break; }
                 Sound(HuntAlarmReason.Patrol, caller, now);
                 return;
             }
 
             if (SpottedFill <= 0f)
-                foreach (var patrol in patrols) patrol.ReturnToRoute();
+                foreach (var patrol in livePatrols) patrol.ReturnToRoute();
 
-            foreach (var patrol in patrols) patrol.Fly(feel, hero);
+            foreach (var patrol in livePatrols) patrol.Fly(feel, hero);
 
             if (WaitsForPick) return;
 
@@ -271,7 +281,7 @@ namespace Substrate.Sectors.Elements.Hunt
             alarmAt = now;
             GraceSecondsLeft = feel.alarmGraceSeconds;
             Released = GraceSecondsLeft <= 0f;
-            foreach (var patrol in patrols)
+            foreach (var patrol in livePatrols)
             {
                 patrol.Release();
                 patrol.Scout.Unaware = false;
@@ -310,7 +320,7 @@ namespace Substrate.Sectors.Elements.Hunt
                 ship.Damage.OnDamaged += patrol.OnDamaged;
                 patrol.OnJumpRequested = () => patrol.Jumped = true;
                 ship.JumpRequested += patrol.OnJumpRequested;
-                patrols.Add(patrol);
+                livePatrols.Add(patrol);
                 products.Add(ship);
             }
         }
@@ -334,12 +344,12 @@ namespace Substrate.Sectors.Elements.Hunt
 
         private void DespawnDead()
         {
-            for (var i = patrols.Count - 1; i >= 0; i--)
+            for (var i = livePatrols.Count - 1; i >= 0; i--)
             {
-                var patrol = patrols[i];
+                var patrol = livePatrols[i];
                 if (patrol.Live) continue;
                 var ship = patrol.Ship;
-                patrols.RemoveAt(i);
+                livePatrols.RemoveAt(i);
                 products.Remove(ship);
                 if (!ship) continue;
                 ship.JumpRequested -= patrol.OnJumpRequested;

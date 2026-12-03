@@ -62,6 +62,21 @@ namespace Substrate.Sectors.Elements
         [Tooltip("Seconds into the elite's fight before the last phase's beat starts sending it minions, up to the minion cap.")]
         [Stat, SerializeField, Min(0f)] private float eliteGraceSeconds = 30f;
 
+        [Header("Encounter")]
+        [Tooltip("This sector's phases, in the order it flies them: how long each lasts, whether it sends waves, " +
+                 "how many minions fly with each wave's rival, and the seconds between waves. More or longer phases " +
+                 "make the sector longer before its elite.")]
+        [Stat(Ordered = true), SerializeField] private SectorPhase[] phases = Array.Empty<SectorPhase>();
+        [Tooltip("Most rivals alive that this sector's waves fill to, at least 1. A wave comes only while there is " +
+                 "room for its rival; with none, its minions reinforce a live rival instead. Raise it for crowded fights.")]
+        [Stat, SerializeField, Min(1)] private int rivalCap = 1;
+        [Tooltip("Most minions alive, hunt patrols included, that this sector's waves fill to. A wave's minions " +
+                 "arrive trimmed to the room left; 0 sends rivals alone.")]
+        [Stat, SerializeField, Min(0)] private int minionCap = 4;
+        [Tooltip("How strong the elite this sector ends at is; it flies the sector's faction under that faction's " +
+                 "elite name. None when no elite is wired above.")]
+        [SerializeField] private EliteProfile eliteProfile;
+
         [Header("Placement")]
         [Tooltip("Plane distance from the hero; author it past the camera's widest view so ships arrive off screen.")]
         [SerializeField] private float spawnRadius = 55f;
@@ -80,9 +95,6 @@ namespace Substrate.Sectors.Elements
         private readonly List<Action> jumpHandlers = new();
         private readonly List<Ship> leaders = new();
         private readonly List<int> places = new();
-        private SectorPhase[] phases = Array.Empty<SectorPhase>();
-        private int rivalCap;
-        private int minionCap;
         private IUnitService units;
         private IObstacleField field;
         private Ship hero;

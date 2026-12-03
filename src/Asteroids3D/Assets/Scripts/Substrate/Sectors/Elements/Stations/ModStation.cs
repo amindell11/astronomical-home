@@ -3,7 +3,9 @@ using System.Collections;
 using System.Linq;
 using Ships;
 using Substrate.Sectors.Elements.Hunt;
+using Balance;
 using Substrate.Sessions;
+using UnityEngine;
 
 namespace Substrate.Sectors.Elements.Stations
 {
@@ -15,6 +17,13 @@ namespace Substrate.Sectors.Elements.Stations
     /// </summary>
     public class ModStation : FindStation, IDealtSectorReader
     {
+        [Tooltip("Mod stations this sector places, each claimed once for one lull pick. 0 places none; " +
+                 "each one more is one more mod the run can take in this sector.")]
+        [Stat, SerializeField, Min(0)] private int modStations;
+        [Tooltip("Places this sector's first mod station 80 units straight ahead of the arrival point, before any " +
+                 "authored site, and every other station spaces from that point.")]
+        [SerializeField] private bool leadsAhead;
+
         private int stationCount;
         private WaveDirector director;
 
