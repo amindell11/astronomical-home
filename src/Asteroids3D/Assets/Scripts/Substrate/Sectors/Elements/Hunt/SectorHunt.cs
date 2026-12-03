@@ -72,10 +72,17 @@ namespace Substrate.Sectors.Elements.Hunt
                  "route, on the side away from the rock, 0 to 90. Zero sweeps square across the route so frame zero " +
                  "starts clear of the patrol; raise it to pull the patrol back toward the start.")]
         [SerializeField, Range(0f, 90f)] private float openingSwingDegrees = 0f;
-        [Tooltip("Seconds from the hunt's start until the guided opening's first patrol, at its route speed, " +
-                 "reaches the crossing; it waits route speed times this from it. At 5.8 it starts off-screen to the " +
-                 "right with its cone clear of frame zero and enters view alongside the cover rock once the player thrusts. Lower it to cross sooner.")]
+        [Tooltip("Seconds the guided opening's first patrol, at its route speed, takes from the far end of its loop " +
+                 "to the crossing. The loop turns back route speed times this out from the crossing, on the side away " +
+                 "from the rock, and the first leg ends as far past it. Lower it to tighten the loop, so the patrol " +
+                 "comes back past the lead station sooner on each lap.")]
         [SerializeField, Min(0f)] private float openingCrossingSeconds = 5.8f;
+        [Tooltip("Seconds from the patrols' release at the flyby until the guided opening's first patrol, at its " +
+                 "route speed, reaches the crossing; it waits route speed times this from it, on its first leg. " +
+                 "Keep it near half a second: from much farther out, it is still flying toward the crossing with the " +
+                 "lead station in its cone when a player who flew straight there docks and sight comes back. " +
+                 "Raise it to cross later.")]
+        [SerializeField, Min(0f)] private float openingWaitSeconds = .5f;
 
         private readonly List<Ship> products = new();
         private readonly List<Patrol> patrols = new();
@@ -339,7 +346,7 @@ namespace Substrate.Sectors.Elements.Hunt
                 {
                     var approach = feel.routeSpeed * openingCrossingSeconds;
                     route = PatrolRoute.Opening(layout, sectorCenter, openingCrossingAhead, openingSwingDegrees,
-                        approach, approach + feel.arrivalRadius, out var spawn);
+                        feel.routeSpeed * openingWaitSeconds, approach, approach + feel.arrivalRadius, out var spawn);
                     position = GamePlane.PlanePointToWorld(spawn);
                     heading = GamePlane.PlaneDirToWorld((route[0] - spawn).normalized);
                 }

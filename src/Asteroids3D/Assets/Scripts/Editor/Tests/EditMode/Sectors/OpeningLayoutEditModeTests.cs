@@ -4,6 +4,7 @@ using Asteroids.Fields.Core;
 using Asteroids.Spawning;
 using Cameras;
 using NUnit.Framework;
+using Objectives;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sectors.Elements.Placement;
@@ -12,7 +13,7 @@ using UnityEngine;
 
 namespace Tests.EditMode.Sectors
 {
-    /// <summary>The guided opening's geometry: the lead point straight ahead of the start, the cover rock beside the route's midpoint and kept through every clearing, and the first patrol's first leg crossing the route from the far side, waiting outside the rest view and out of sight of the start, on the shipped hunt.</summary>
+    /// <summary>The guided opening's geometry: the lead point straight ahead of the start, the cover rock beside the route's midpoint and kept through every clearing, and the first patrol's first leg crossing the route from the far side, waiting outside the rest view and out of sight of the start, and nowhere on that leg seeing a player docked at the lead station, on the shipped hunt.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class OpeningLayoutEditModeTests
@@ -77,17 +78,8 @@ namespace Tests.EditMode.Sectors
         [Test]
         public void OpeningPatrol_FirstLegCrossesTheRoute_FromTheFarSide_OutsideTheRestView_OutOfSightOfTheStart()
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<Sector>("Assets/Prefabs/Sectors/TrialSector.prefab");
-            var hunt = prefab.Spawners.OfType<SectorHunt>().Single();
-            using var serialized = new SerializedObject(hunt);
-            var feel = (HuntFeelProfile)serialized.FindProperty("feel").objectReferenceValue;
-            var ahead = serialized.FindProperty("openingCrossingAhead").floatValue;
-            var swing = serialized.FindProperty("openingSwingDegrees").floatValue;
-            var approach = feel.routeSpeed * serialized.FindProperty("openingCrossingSeconds").floatValue;
             var opening = new OpeningLayout(Start);
-
-            var route = PatrolRoute.Opening(opening, Vector2.zero, ahead, swing, approach,
-                approach + feel.arrivalRadius, out var spawn);
+            var route = ShippedOpeningRoute(opening, out var spawn, out var feel, out var ahead);
             var heading = (route[0] - spawn).normalized;
 
             Assert.Less(Vector2.Dot(spawn - Start, opening.CoverSide), 0f, "The patrol waits on the side away from the rock.");
@@ -97,15 +89,58 @@ namespace Tests.EditMode.Sectors
             Assert.AreEqual(Vector2.Dot(opening.Cover - Start, opening.Heading) + ahead,
                 Vector2.Dot(crossing - Start, opening.Heading), 1e-3f, "It crosses just past the rock's level.");
 
-            var toStart = Start - spawn;
-            var seesStart = toStart.magnitude <= feel.closeSightRadius || toStart.magnitude <= feel.sightRadius
-                && Vector2.Angle(heading, toStart) <= feel.coneDegrees * .5f;
-            Assert.IsFalse(seesStart, "Waiting, nose on its leg, it cannot see the start.");
+            Assert.IsFalse(Sees(feel, spawn, heading, Start), "Waiting, nose on its leg, it cannot see the start.");
 
             var camera = AssetDatabase.LoadAssetAtPath<FlightCameraProfile>("Assets/Settings/Cameras/FlightCamera.asset");
             var fromStart = spawn - Start;
             var outsideRest = Mathf.Abs(fromStart.x) > camera.zoom * 16f / 9f || Mathf.Abs(fromStart.y) > camera.zoom;
             Assert.IsTrue(outsideRest, "Frame zero starts clear of the patrol so it glides in after the player thrusts.");
+        }
+
+        [Test]
+        public void OpeningPatrol_NowhereOnItsFirstLeg_SeesAPlayerDockedAtTheLeadStation()
+        {
+            var opening = new OpeningLayout(Start);
+            var route = ShippedOpeningRoute(opening, out var spawn, out var feel, out _);
+            var station = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Objectives/Mod Station.prefab");
+            var zone = station.GetComponentInChildren<ExtractionZone>(true).GetComponent<SphereCollider>();
+            var reach = zone.radius * zone.transform.lossyScale.x;
+            var heading = (route[0] - spawn).normalized;
+            var leg = Vector2.Distance(spawn, route[0]);
+
+            // Released at the flyby, it is somewhere on this leg when a straight flight docks and sight comes back.
+            for (var along = 0f; along <= leg; along += .5f)
+            {
+                var patrol = spawn + heading * along;
+                for (var into = 0f; into <= 2f * reach; into += .5f)
+                {
+                    var docked = opening.Station + opening.Heading * (into - reach);
+                    Assert.IsFalse(Sees(feel, patrol, heading, docked),
+                        $"At {patrol} on its first leg it sees a player docked at {docked}.");
+                }
+            }
+        }
+
+        private static Vector2[] ShippedOpeningRoute(OpeningLayout opening, out Vector2 spawn, out HuntFeelProfile feel,
+            out float ahead)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<Sector>("Assets/Prefabs/Sectors/TrialSector.prefab");
+            var hunt = prefab.Spawners.OfType<SectorHunt>().Single();
+            using var serialized = new SerializedObject(hunt);
+            feel = (HuntFeelProfile)serialized.FindProperty("feel").objectReferenceValue;
+            ahead = serialized.FindProperty("openingCrossingAhead").floatValue;
+            var swing = serialized.FindProperty("openingSwingDegrees").floatValue;
+            var wait = feel.routeSpeed * serialized.FindProperty("openingWaitSeconds").floatValue;
+            var approach = feel.routeSpeed * serialized.FindProperty("openingCrossingSeconds").floatValue;
+            return PatrolRoute.Opening(opening, Vector2.zero, ahead, swing, wait, approach,
+                approach + feel.arrivalRadius, out spawn);
+        }
+
+        private static bool Sees(HuntFeelProfile feel, Vector2 from, Vector2 nose, Vector2 to)
+        {
+            var offset = to - from;
+            return offset.magnitude <= feel.closeSightRadius || offset.magnitude <= feel.sightRadius
+                && Vector2.Angle(nose, offset) <= feel.coneDegrees * .5f;
         }
 
         private static bool Crosses(Vector2 a, Vector2 b, Vector2 c, Vector2 d, out Vector2 at)
