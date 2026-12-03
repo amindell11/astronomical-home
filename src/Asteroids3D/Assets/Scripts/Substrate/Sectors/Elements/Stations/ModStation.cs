@@ -54,7 +54,7 @@ namespace Substrate.Sectors.Elements.Stations
             if (dealt.Pacing.ModStations < 0)
                 throw new InvalidOperationException(
                     $"ModStation on '{name}' places the sector's mod stations, and its pacing asks for {dealt.Pacing.ModStations}.");
-            CheckDress(dealt, dealt.Pacing.ModStations);
+            CheckPlacement(dealt, dealt.Pacing.ModStations);
         }
 
         protected override void Visit(Station station, Ship hero, float deltaTime)

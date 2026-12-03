@@ -64,10 +64,60 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 5126268243605585042, guid: c86abd06da9e66441a70ae5b93832b1a,
         type: 3}
+    - target: {fileID: 2422736579073048381, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: authoredOffsets.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2422736579073048381, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: authoredOffsets.Array.data[0].x
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 2422736579073048381, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: authoredOffsets.Array.data[0].y
+      value: -61
+      objectReference: {fileID: 0}
+    - target: {fileID: 2422736579073048381, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: authoredOffsets.Array.data[1].x
+      value: 154
+      objectReference: {fileID: 0}
+    - target: {fileID: 2422736579073048381, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: authoredOffsets.Array.data[1].y
+      value: 6
+      objectReference: {fileID: 0}
     - target: {fileID: 6963272944453637654, guid: 35f72eeaa8adb4c43832be646409d034,
         type: 3}
       propertyPath: m_Name
       value: ShoalSector
+      objectReference: {fileID: 0}
+    - target: {fileID: 7190434448910481471, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: authoredOffsets.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7190434448910481471, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: authoredOffsets.Array.data[0].x
+      value: 59
+      objectReference: {fileID: 0}
+    - target: {fileID: 7190434448910481471, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: authoredOffsets.Array.data[0].y
+      value: -63
+      objectReference: {fileID: 0}
+    - target: {fileID: 7190434448910481471, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: authoredOffsets.Array.data[1].x
+      value: 222
+      objectReference: {fileID: 0}
+    - target: {fileID: 7190434448910481471, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: authoredOffsets.Array.data[1].y
+      value: -55
       objectReference: {fileID: 0}
     - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
         type: 3}

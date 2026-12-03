@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Asteroids.Fields;
 using Asteroids.Fields.Core;
 using NUnit.Framework;
@@ -34,6 +35,9 @@ namespace Tests.PlayMode.Sectors
         private const float Spacing = 40f;
         private const float RepairClearRadius = 18f;
         private const float ModClearRadius = 26f;
+        private static readonly Vector3 ShoalOrigin = new(130f, 40f, 0f);
+        private static readonly Vector2[] ShoalRepairSites = { new(59f, -63f), new(222f, -55f) };
+        private static readonly Vector2[] ShoalModSites = { new(3f, -61f), new(154f, 6f) };
 
         private readonly List<Object> _created = new();
 
@@ -111,6 +115,73 @@ namespace Tests.PlayMode.Sectors
             var nearest = AssertClear(field, gate.transform.position, 35f);
             Assert.Less(nearest, 70f, "The gate still has nearby rock cover.");
             yield return sector.Teardown();
+        }
+
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator ShoalsLoneRepairStation_DrawsEachAuthoredSite_AcrossSeeds()
+        {
+            var dealt = TestAssets.Dealt("shoal", 0);
+            Assert.AreEqual(1, dealt.Pacing.RepairStations, "Shoal's first position places one repair station.");
+            var sector = ShoalAt(dealt);
+            var repairs = sector.Modules.OfType<RepairStation>().Single();
+            var drawn = new HashSet<Vector3>();
+            for (var seed = 0; seed < 32 && drawn.Count < ShoalRepairSites.Length; seed++)
+            {
+                Random.InitState(seed);
+                yield return sector.Setup();
+                Assert.AreEqual(1, repairs.Stations.Count);
+                drawn.Add(repairs.Stations[0].Position);
+                yield return sector.Teardown();
+            }
+            CollectionAssert.AreEquivalent(
+                ShoalRepairSites.Select(site => GamePlane.PlanePointToWorld(sector.StartPoint + site)),
+                drawn, "The lone station stands at an authored site, and either can be drawn.");
+        }
+
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator ShoalsTwoRepairAndTwoModStations_StandAtTheirAuthoredSites_InTheFieldsClearings()
+        {
+            Random.InitState(1830);
+            var dealt = TestAssets.Dealt("shoal", 1);
+            Assert.AreEqual(2, dealt.Pacing.RepairStations, "Shoal's second position places two repair stations.");
+            Assert.AreEqual(2, dealt.Pacing.ModStations, "Shoal's second position places two mod stations.");
+            var sector = ShoalAt(dealt);
+            yield return sector.Setup();
+            sector.transform.parent.gameObject.SetActive(true);
+            yield return null;
+
+            var repairs = sector.Modules.OfType<RepairStation>().Single();
+            var mods = sector.Modules.OfType<ModStation>().Single();
+            CollectionAssert.AreEquivalent(
+                ShoalRepairSites.Select(site => GamePlane.PlanePointToWorld(sector.StartPoint + site)),
+                repairs.Stations.Select(station => station.Position));
+            CollectionAssert.AreEquivalent(
+                ShoalModSites.Select(site => GamePlane.PlanePointToWorld(sector.StartPoint + site)),
+                mods.Stations.Select(station => station.Position));
+            var field = (UpdatingAsteroidField)sector.ObstacleField;
+            foreach (var station in repairs.Stations)
+                AssertClear(field, station.Position, repairs.ClearRadius);
+            foreach (var station in mods.Stations)
+                AssertClear(field, station.Position, mods.ClearRadius);
+            yield return sector.Teardown();
+        }
+
+        private Sector ShoalAt(DealtSector dealt)
+        {
+            var holder = Track(new GameObject("Shoal sector"));
+            holder.SetActive(false);
+            var sector = Object.Instantiate(dealt.Layout, holder.transform);
+            sector.transform.position = ShoalOrigin;
+            Assert.AreNotEqual(Vector2.zero, sector.StartPoint, "The sites are offsets from a start off the origin.");
+            var units = Track(new GameObject("Units")).AddComponent<UnitService>();
+            ShipServices.Compose(units, units.transform, false);
+            var objectives = Track(new GameObject("Objectives")).AddComponent<ObjectiveService>();
+            var hero = ShipTestFactory.CreateKinematicPrimitiveShipAt(sector.StartPoint);
+            Track(hero.gameObject);
+            sector.Initialize(units, objectives, false, default, hero, dealt.Restaged(sector, dealt.Pacing.ToBlock()));
+            return sector;
         }
 
         private static float AssertClear(UpdatingAsteroidField field, Vector3 station, float radius)
