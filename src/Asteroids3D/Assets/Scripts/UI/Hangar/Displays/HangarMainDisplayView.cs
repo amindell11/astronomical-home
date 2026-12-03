@@ -51,11 +51,11 @@ namespace UI.Hangar.Displays
         private Button shipButton;
 
         [SerializeField]
-        [Tooltip("Steps to the previous ship. Shown only while the ship slot is selected, at the right end of the title row.")]
+        [Tooltip("Steps to the previous ship. Shown only while the ship slot is selected, at the left end of the title row.")]
         private Button previousArrow;
 
         [SerializeField]
-        [Tooltip("Steps to the next ship. Shown only while the ship slot is selected, at the right end of the title row.")]
+        [Tooltip("Steps to the next ship. Shown only while the ship slot is selected, at the left end of the title row.")]
         private Button nextArrow;
 
         [SerializeField]
