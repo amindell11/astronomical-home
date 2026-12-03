@@ -84,6 +84,16 @@ namespace UI.Hangar.Displays.Range
                 maxAmmo = rounds.MaxAmmo;
                 reloadTime = rounds.ReloadTime;
             }
+            else if (weapon is Scatterguns scatterguns)
+            {
+                cooldown = scatterguns.CooldownCondition;
+                var rounds = scatterguns.Rounds;
+                if (!cooldown || !rounds)
+                    throw new InvalidOperationException($"{weapon.name} needs its cooldown and rounds.");
+                hasRounds = true;
+                maxAmmo = rounds.MaxAmmo;
+                reloadTime = rounds.ReloadTime;
+            }
             else
                 throw new InvalidOperationException($"{weapon.name} is not a bolt weapon.");
 
@@ -103,7 +113,10 @@ namespace UI.Hangar.Displays.Range
             if (schedule.shots.Count == 0)
                 throw new InvalidOperationException($"{weapon.name} did not finish a held-trigger replay.");
 
-            var flight = (projectile.MaxDistance + look.BoltLength(weapon.FirePattern)) / speed;
+            var mark = weapon is Scatterguns
+                ? look.ScattergunBoltLength
+                : look.BoltLength(weapon.FirePattern);
+            var flight = (projectile.MaxDistance + mark) / speed;
             var last = schedule.shots[schedule.shots.Count - 1].Time;
             schedule.SimLength = schedule.EndT;
             schedule.Dead0 = Mathf.Min(schedule.SimLength, Mathf.Max(schedule.LockT, last + flight) + .25f);

@@ -9,6 +9,10 @@ namespace UI.Hangar.Displays.Range
         {
             if (weapon is Lasers || weapon is Rippers)
                 return new BoltScene(weapon, look, lane);
+            if (weapon is Scatterguns)
+                return new ScattergunScene(weapon, look, lane);
+            if (weapon is Railguns)
+                return new RailgunScene(weapon, look, lane);
             return new PlainScene(weapon, look, lane);
         }
     }

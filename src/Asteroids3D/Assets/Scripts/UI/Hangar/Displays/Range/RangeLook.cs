@@ -1,5 +1,9 @@
 using System;
+using Asteroids;
+using Asteroids.Fragnetics;
+using Asteroids.Spawning;
 using Combat.Weapons;
+using Substrate.Sectors.Factions;
 using UnityEngine;
 
 namespace UI.Hangar.Displays.Range
@@ -143,6 +147,70 @@ namespace UI.Hangar.Displays.Range
         [Tooltip("How many times faster dead time runs for alternating guns, once the range lane is clear. 1 to 16. Raising it shortens the reload wait.")]
         private float deadCompressAlternating = 1f;
 
+        [SerializeField]
+        [Tooltip("Faction whose minion the range stages as the enemy. Hull, mass, drag and shield come from that minion. Another faction stages a different ship.")]
+        private Faction stagingFaction;
+
+        [SerializeField]
+        [Tooltip("Rock the railgun breaks. Its health per unit of volume is how the staged health maps onto a real rock. Another prefab changes that ratio.")]
+        private AsteroidDamage rockDamage;
+
+        [SerializeField]
+        [Tooltip("Spawn settings of the staged rock. Density, with the rock's volume, is the mass its pieces share. A denser setting makes heavier pieces.")]
+        private AsteroidSpawnSettings rockSpawn;
+
+        [SerializeField]
+        [Tooltip("How a broken rock splits: how many pieces, what share of the mass they keep, and how fast they drift. Editing it changes the break on the glass.")]
+        private AsteroidFragSettings rockFrag;
+
+        [SerializeField]
+        [Tooltip("Stroke width of the railgun beam, in design pixels. 2 to 16. Raising it draws a heavier beam.")]
+        private float beamWidth = 7f;
+
+        [SerializeField]
+        [Tooltip("How far ahead the nearer enemy sits, in game units. 6 to 58. Raising it moves that ship down the range lane.")]
+        private float targetNear = 24f;
+
+        [SerializeField]
+        [Tooltip("How far ahead the farther enemy sits, in game units. 6 to 58. Raising it moves that ship down the range lane.")]
+        private float targetFar = 44f;
+
+        [SerializeField]
+        [Tooltip("How far ahead the rock sits, in game units. 4 to 40. Raising it moves the rock down the range lane, so the beam meets it later.")]
+        private float rockAt = 12f;
+
+        [SerializeField]
+        [Tooltip("Health of the staged rock. 1 to 152. Raising it soaks more of the beam; at the beam's damage or above, the rock lives and stops the beam.")]
+        private float rockHull = 24f;
+
+        [SerializeField]
+        [Tooltip("Radius of the staged rock, in design pixels. 6 to 40. Raising it draws the rock larger.")]
+        private float rockSize = 26f;
+
+        [SerializeField]
+        [Tooltip("Seconds a killed ship's pieces take to fly apart and disappear. 0.2 to 1.5. Raising it keeps the break on screen longer.")]
+        private float breakTime = .6f;
+
+        [SerializeField]
+        [Tooltip("How many times faster dead time runs for the railgun, once the beam and the break have played. 1 to 16. Raising it shortens the recovery wait.")]
+        private float deadCompressRailgun = 1f;
+
+        [SerializeField]
+        [Tooltip("Length of a scattergun pellet, in game units. 0.4 to 8. Raising it stretches each mark.")]
+        private float boltLengthScattergun = 1.3f;
+
+        [SerializeField]
+        [Tooltip("Where the scattergun target's nose starts, in game units. 3 to 17. Raising it sets the target further down the range lane.")]
+        private float targetStart = 6f;
+
+        [SerializeField]
+        [Tooltip("Half-width of the scattergun target, in game units. 0.5 to 2.5. A pellet whose line passes inside it lands. Raising it lets wider pellets count.")]
+        private float targetRadius = 1.15f;
+
+        [SerializeField]
+        [Tooltip("How many times faster dead time runs for the scattergun, once the range lane is clear. 1 to 16. Raising it shortens the reload wait.")]
+        private float deadCompressScattergun = 1f;
+
         public Color Ink => ink;
         public Color Blue => blue;
         public Color Label => label;
@@ -171,6 +239,65 @@ namespace UI.Hangar.Displays.Range
         public float FloorY => floorY;
         public float LaneTop => laneTop;
         public float Pad => pad;
+        public float BeamWidth => beamWidth;
+        public float TargetNear => targetNear;
+        public float TargetFar => targetFar;
+        public float RockAt => rockAt;
+        public float RockHull => rockHull;
+        public float RockSize => rockSize;
+        public float BreakTime => breakTime;
+        public float RailgunDeadCompress => deadCompressRailgun;
+        public float ScattergunBoltLength => boltLengthScattergun;
+        public float TargetStart => targetStart;
+        public float TargetRadius => targetRadius;
+        public float ScattergunDeadCompress => deadCompressScattergun;
+
+        internal StagedHull Minion
+        {
+            get
+            {
+                if (!stagingFaction)
+                    throw new InvalidOperationException($"{name} has no staging faction.");
+                var rank = stagingFaction.Minion;
+                var ship = rank.ship;
+                if (!ship.Engine)
+                    throw new InvalidOperationException($"{ship.name} has no engine.");
+                var scale = rank.scale;
+                var shield = ship.Shield ? ship.Shield.maxShield * scale.Shield : 0f;
+                return new StagedHull(ship.maxHealth * scale.Hull, ship.mass * scale.Mass, ship.Engine.linearDrag,
+                    shield);
+            }
+        }
+
+        public AsteroidDamage RockDamage
+        {
+            get
+            {
+                if (!rockDamage)
+                    throw new InvalidOperationException($"{name} has no staged rock.");
+                return rockDamage;
+            }
+        }
+
+        public AsteroidSpawnSettings RockSpawn
+        {
+            get
+            {
+                if (!rockSpawn)
+                    throw new InvalidOperationException($"{name} has no rock spawn settings.");
+                return rockSpawn;
+            }
+        }
+
+        public AsteroidFragSettings RockFrag
+        {
+            get
+            {
+                if (!rockFrag)
+                    throw new InvalidOperationException($"{name} has no rock fragment settings.");
+                return rockFrag;
+            }
+        }
 
         public float BoltLength(FirePattern pattern) => pattern switch
         {
@@ -187,5 +314,21 @@ namespace UI.Hangar.Displays.Range
             FirePattern.Alternating => deadCompressAlternating,
             _ => throw new ArgumentOutOfRangeException(nameof(pattern), pattern, null)
         };
+    }
+
+    internal readonly struct StagedHull
+    {
+        public StagedHull(float hull, float mass, float drag, float shield)
+        {
+            Hull = hull;
+            Mass = mass;
+            Drag = drag;
+            Shield = shield;
+        }
+
+        public float Hull { get; }
+        public float Mass { get; }
+        public float Drag { get; }
+        public float Shield { get; }
     }
 }

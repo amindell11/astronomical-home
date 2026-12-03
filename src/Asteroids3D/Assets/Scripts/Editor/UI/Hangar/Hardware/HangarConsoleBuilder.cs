@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Asteroids;
+using Asteroids.Fragnetics;
+using Asteroids.Spawning;
 using UnityEditor;
 using UnityEngine;
 using UI.Audio;
@@ -11,6 +14,7 @@ using UI.Hangar.Displays.Range;
 using UI.Hangar.Hologram;
 using UI.Projection;
 using UI.Screens;
+using Substrate.Sectors.Factions;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -23,6 +27,11 @@ namespace UI.Hangar.Hardware
         public const string PrefabPath = "Assets/Prefabs/UI/HangarConsole.prefab";
         private const string ProjectorPath = "Assets/Prefabs/UI/HangarProjector.prefab";
         private const float PixelsPerUnit = 200f;
+        internal const string RangeFactionPath = "Assets/Settings/Factions/Shoal.asset";
+        internal const string RangeRockPath =
+            "Assets/Visuals/Vfx/LayeredExplosion/Prefabs/FragmentingDrawnAsteroid.prefab";
+        internal const string RangeSpawnPath = "Assets/Settings/Asteroids/SpawnSettings.asset";
+        internal const string RangeFragPath = "Assets/Settings/Asteroids/FragSettings.asset";
         private const string LabelFontPath = "Assets/Visuals/Ui/Fonts/Rajdhani-Medium.ttf";
         private const string TitleFontPath = "Assets/Visuals/Ui/Fonts/Orbitron-Medium.ttf";
         private const string CanopyTextMaterialGuid = "9b40b60b37593de4bb769186332c3e17";
@@ -434,10 +443,41 @@ namespace UI.Hangar.Hardware
         {
             const string path = "Assets/Settings/UI/HangarRangeLook.asset";
             var look = AssetDatabase.LoadAssetAtPath<RangeLook>(path);
-            if (look) return look;
-            look = ScriptableObject.CreateInstance<RangeLook>();
-            AssetDatabase.CreateAsset(look, path);
+            if (!look)
+            {
+                look = ScriptableObject.CreateInstance<RangeLook>();
+                AssetDatabase.CreateAsset(look, path);
+            }
+
+            AssignStaging(look);
             return look;
+        }
+
+        private static void AssignStaging(RangeLook look)
+        {
+            var data = new SerializedObject(look);
+            data.FindProperty("stagingFaction").objectReferenceValue = Require<Faction>(RangeFactionPath);
+            data.FindProperty("rockDamage").objectReferenceValue = RequireRock();
+            data.FindProperty("rockSpawn").objectReferenceValue = Require<AsteroidSpawnSettings>(RangeSpawnPath);
+            data.FindProperty("rockFrag").objectReferenceValue = Require<AsteroidFragSettings>(RangeFragPath);
+            data.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static AsteroidDamage RequireRock()
+        {
+            var prefab = Require<GameObject>(RangeRockPath);
+            var damage = prefab.GetComponent<AsteroidDamage>();
+            if (!damage)
+                throw new InvalidOperationException($"{RangeRockPath} has no {nameof(AsteroidDamage)}.");
+            return damage;
+        }
+
+        private static T Require<T>(string path) where T : Object
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (!asset)
+                throw new InvalidOperationException($"Hangar range look needs {path}.");
+            return asset;
         }
 
         private static HangarDisplayProfile DisplayProfile()

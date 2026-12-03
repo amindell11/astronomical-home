@@ -36,6 +36,8 @@ namespace Combat.Weapons.Arsenal
         [SerializeField, Min(0f)] private float impactMass = 0.05f;
         [Tooltip("Layers the beam can hit. -1 = Ship | Asteroid.")]
         [SerializeField] private LayerMask hitMask = -1;
+        [Tooltip("Line drawn when this gun fires. The range glass keeps that beam up for the visual's fade, in seconds. A longer fade holds the beam on the glass longer.")]
+        [SerializeField] private RailBeamVisual beamVisual;
 
         [Header("Deep Strike")]
         [SerializeField] private WeaponBehaviourMod deepStrike;
@@ -90,6 +92,9 @@ namespace Combat.Weapons.Arsenal
             base.Awake();
             if (!charge) charge = GetComponent<ChargeTime>();
             if (!cooldown) cooldown = GetComponent<Cooldown>();
+            if (!beamVisual) beamVisual = GetComponent<RailBeamVisual>();
+            if (!beamVisual)
+                throw new InvalidOperationException($"{name} needs its beam visual.");
             if (hitMask == -1)
                 hitMask = LayerIds.Mask(LayerIds.Ship, LayerIds.Asteroid);
         }
@@ -128,6 +133,16 @@ namespace Combat.Weapons.Arsenal
         internal float StartAngle => startAngle;
         internal ChargeTime ChargeCondition => charge;
         internal Cooldown CooldownCondition => cooldown;
+
+        internal float BeamFadeTime
+        {
+            get
+            {
+                if (!beamVisual)
+                    throw new InvalidOperationException($"{name} needs its beam visual.");
+                return beamVisual.FadeTime;
+            }
+        }
 
         private static RaycastHit[] beamHits = new RaycastHit[32];
         private static readonly IComparer<RaycastHit> nearestFirst =

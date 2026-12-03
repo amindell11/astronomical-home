@@ -22,6 +22,7 @@ namespace Asteroids
 
         public float Health { get; private set; }
         public float MaxHealth { get; private set; }
+        internal float HealthPerUnitVolume => healthPerUnitVolume;
         public event Action<Vector3> OnHit;
         public event Action Thrown;
 
