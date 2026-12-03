@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: BulwarkRival_Engine
   m_EditorClassIdentifier: 
   displayName: Bulwark Engine
-  maxSpeed: 21
-  maxYawRate: 140
-  forwardForce: 8100
-  reverseForce: 1800
-  yawTorque: 18000
+  maxSpeed: 20
+  maxYawRate: 125
+  forwardForce: 10000
+  reverseForce: 1875
+  yawTorque: 16741.07
   angularDrag: 3
-  bankTorque: 28000
-  bankDamping: 2800
-  minStrafeForce: 3900
-  maxStrafeForce: 4800
+  bankTorque: 29166.666
+  bankDamping: 2916.6665
+  minStrafeForce: 3046.875
+  maxStrafeForce: 3750
   linearDrag: 0.3

@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: Nightshade_Engine
   m_EditorClassIdentifier: 
   displayName: Nightshade Engine
-  maxSpeed: 26
-  maxYawRate: 210
-  forwardForce: 5700
-  reverseForce: 1300
-  yawTorque: 13000
+  maxSpeed: 25
+  maxYawRate: 225
+  forwardForce: 7700
+  reverseForce: 2660
+  yawTorque: 13928.571
   angularDrag: 3
   bankTorque: 17500
   bankDamping: 1750
-  minStrafeForce: 3000
-  maxStrafeForce: 3700
+  minStrafeForce: 3405.4055
+  maxStrafeForce: 4200
   linearDrag: 0.3
