@@ -115,15 +115,12 @@ namespace Combat.Projectiles
                 return;
             }
 
-            if (!wasArmed)
-            {
-                if (Armed)
-                    rb.linearVelocity = Vector3.zero;
-                else
-                    rb.AddForce(-slideHeading * launchSpeed / armingTime, ForceMode.Acceleration);
-            }
+            if (!wasArmed && Armed) rb.linearVelocity = Vector3.zero;
 
             base.FixedUpdate();
+
+            if (!Armed && launchSpeed > 0f)
+                rb.AddForce(-slideHeading * launchSpeed / armingTime, ForceMode.Acceleration);
         }
 
         private bool EnemyInProximity()
@@ -136,8 +133,13 @@ namespace Combat.Projectiles
             return false;
         }
 
-        // Contact neither detonates nor damages; proximity covers it.
-        protected override void OnHit(IDamageable other) { }
+        // Cover settles the mine early without arming or detonating it.
+        protected override void OnHit(IDamageable other)
+        {
+            if (other is not Asteroids.FixedCover) return;
+            rb.linearVelocity = Vector3.zero;
+            launchSpeed = 0f;
+        }
 
         private void Detonate()
         {

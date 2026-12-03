@@ -10,7 +10,7 @@ namespace Tests.EditMode.Rendering.Locales
     [Category("Sectors")]
     public sealed class LocaleVarietyEditModeTests
     {
-        private static readonly string[] NewLocales = { "CoralSunset", "CyanAurora", "VerdantGiant", "BlueCrescent" };
+        private static readonly string[] NewLocales = { "CyanAurora", "VerdantGiant", "BlueCrescent", "CoralSunset" };
 
         [TestCase("CoralSunset", "coral-sunset", false)]
         [TestCase("CyanAurora", "cyan-aurora", false)]
@@ -69,6 +69,8 @@ namespace Tests.EditMode.Rendering.Locales
                 previousReflection = colors;
                 var lights = locale.GetComponentsInChildren<Light>(true).OrderBy(light => light.name).ToArray();
                 Assert.That(lights, Has.Length.EqualTo(2));
+                var sun = (Light)lighting.FindPropertyRelative("sun").objectReferenceValue;
+                Assert.That(lights, Does.Contain(sun));
                 foreach (var light in lights)
                 {
                     Assert.That(light.color, Is.EqualTo(Color.white));
@@ -78,7 +80,14 @@ namespace Tests.EditMode.Rendering.Locales
                     for (var i = 0; i < lights.Length; i++)
                     {
                         Assert.That(lights[i].intensity, Is.EqualTo(previousLights[i].intensity));
-                        Assert.That(lights[i].transform.rotation, Is.EqualTo(previousLights[i].transform.rotation));
+                        Assert.That(lights[i].name, Is.EqualTo(previousLights[i].name));
+                        if (name == "CoralSunset" && lights[i] == sun)
+                        {
+                            var coralSunDirection = new Vector3(-.42f, .50f, -.76f).normalized;
+                            Assert.That(Vector3.Distance(-sun.transform.forward, coralSunDirection), Is.LessThan(.0001f));
+                        }
+                        else
+                            Assert.That(lights[i].transform.rotation, Is.EqualTo(previousLights[i].transform.rotation));
                     }
                 previousLights = lights;
             }

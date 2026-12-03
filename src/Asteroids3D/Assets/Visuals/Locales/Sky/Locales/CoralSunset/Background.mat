@@ -29,6 +29,6 @@ Material:
     - _TextureStrength: 0.05
     - _ViewHeightInTiles: 0.4
     m_Colors:
-    - _BaseColor: {r: 0.26, g: 0.06, b: 0.025, a: 1}
+    - _BaseColor: {r: 0.225, g: 0.042, b: 0.041, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using Asteroids.Fields.Core;
 using Asteroids.Spawning;
+using Damage;
+using UnityEngine.SceneManagement;
+using Utils;
 using UnityEngine;
 using Substrate;
 
@@ -28,6 +31,21 @@ namespace Asteroids.Fields
         private Vector2? startPointPlane;
         private float densityScale = 1f;
         private float lethalityScale = 1f;
+        private FixedCover[] fixedCover = Array.Empty<FixedCover>();
+
+        private CollisionDamageLaw CollisionLaw => new(settings.graceDeltaV, settings.damagePerDeltaV,
+            lethalityScale, settings.playerRockHitCap);
+
+        internal void SetFixedCover(FixedCover[] cover)
+        {
+            fixedCover = cover;
+            if (settings) ApplyFixedCoverLaw(CollisionLaw);
+        }
+
+        private void ApplyFixedCoverLaw(CollisionDamageLaw law)
+        {
+            foreach (var piece in fixedCover) piece.Initialize(law);
+        }
         private Func<ExclusionVolume[]> hostExclusionsPlane;
         internal ChunkStreamer streamer;
         internal Vector2 fieldOriginPlane;
@@ -162,9 +180,9 @@ namespace Asteroids.Fields
             streamer = new ChunkStreamer(settings.chunkSize, loadRadius, unloadRadius);
 
             AsteroidSpawner.PreSizePool(Mathf.CeilToInt(settings.WorstCaseLoadedCount() * densityScale));
-            AsteroidSpawner.SetCollisionDamageLaw(
-                new CollisionDamageLaw(settings.graceDeltaV, settings.damagePerDeltaV, lethalityScale,
-                    settings.playerRockHitCap));
+            var law = CollisionLaw;
+            AsteroidSpawner.SetCollisionDamageLaw(law);
+            ApplyFixedCoverLaw(law);
             AsteroidSpawner.OnFragmentSpawned -= HandleFragmentSpawned;
             AsteroidSpawner.OnFragmentSpawned += HandleFragmentSpawned;
             appliedSettingsVersion = settings.Version;
@@ -460,12 +478,27 @@ namespace Asteroids.Fields
         /// </summary>
         public int QueryObstacles(Vector2 centerPlane, float halfExtent, AI.Scanning.DetectedObstacle[] buffer)
         {
-            if (!initialized || buffer == null || buffer.Length == 0) return 0;
+            if (buffer == null || buffer.Length == 0) return 0;
+            queryScratch.Clear();
+            foreach (var piece in fixedCover)
+            {
+                if (!piece || !piece.isActiveAndEnabled) continue;
+                foreach (var collider in piece.SolidColliders)
+                {
+                    if (!collider.enabled || !collider.gameObject.activeInHierarchy) continue;
+                    var bounds = collider.bounds;
+                    var p = GamePlane.WorldPointToPlane(bounds.center);
+                    var radius = GamePlane.WorldDirToPlane(bounds.extents).magnitude;
+                    var reach = halfExtent + radius;
+                    if (Mathf.Abs(p.x - centerPlane.x) > reach || Mathf.Abs(p.y - centerPlane.y) > reach) continue;
+                    queryScratch.Add(new AI.Scanning.DetectedObstacle(bounds.center, radius, collider));
+                }
+            }
+            if (!initialized) return AI.Scanning.ObstacleSelection.KeepNearest(queryScratch, centerPlane, buffer);
             var relCenter = centerPlane - fieldOriginPlane;
             var sweep = halfExtent + maxTrackedRadius;
             var cellMin = Model.Layout.CellOf(relCenter - new Vector2(sweep, sweep));
             var cellMax = Model.Layout.CellOf(relCenter + new Vector2(sweep, sweep));
-            queryScratch.Clear();
             for (var cx = cellMin.x; cx <= cellMax.x; cx++)
             for (var cy = cellMin.y; cy <= cellMax.y; cy++)
             {
@@ -485,6 +518,7 @@ namespace Asteroids.Fields
 
         public bool AnyObstacleWithin(Vector2 centerPlane, float radius)
         {
+            if (AnyFixedCoverWithin(centerPlane, radius)) return true;
             if (!initialized) return false;
             // Rocks drift off the home chunk, so this scans the live set.
             foreach (var ast in homeChunkOf.Keys)
@@ -495,6 +529,43 @@ namespace Asteroids.Fields
                 if (delta.sqrMagnitude < reach * reach) return true;
             }
             return AnyUnspawnedSpecWithin(centerPlane - fieldOriginPlane, radius);
+        }
+
+        private bool AnyFixedCoverWithin(Vector2 centerPlane, float radius)
+        {
+            if (fixedCover.Length == 0) return false;
+            var center = GamePlane.PlanePointToWorld(centerPlane);
+            var physics = gameObject.scene.GetPhysicsScene();
+            var hits = PhysicsBuffers.GetColliderBuffer();
+            int count;
+            while ((count = physics.OverlapSphere(center, radius, hits, LayerIds.Mask(LayerIds.Asteroid),
+                       QueryTriggerInteraction.Ignore)) == hits.Length)
+                hits = PhysicsBuffers.GetColliderBuffer(hits.Length * 2);
+            for (var i = 0; i < count; i++)
+                if (DamageableColliders.TryGet(hits[i], out var owner) && owner is FixedCover cover &&
+                    Array.IndexOf(fixedCover, cover) >= 0)
+                    return true;
+
+            // A sphere wholly inside a concave shell touches no triangles.
+            foreach (var piece in fixedCover)
+            {
+                if (!piece || !piece.isActiveAndEnabled) continue;
+                foreach (var collider in piece.SolidColliders)
+                {
+                    var mesh = collider as MeshCollider;
+                    if (!mesh || mesh.convex ||
+                        !mesh.enabled || !mesh.gameObject.activeInHierarchy || !mesh.bounds.Contains(center)) continue;
+                    var bounds = mesh.bounds;
+                    var normal = GamePlane.Normal;
+                    var depth = Mathf.Abs(Vector3.Dot(bounds.center - center, normal)) +
+                                Mathf.Abs(Vector3.Dot(bounds.extents, normal)) + 1f;
+                    // Authored cover extrudes a plane silhouette, with holes open on both sides.
+                    if (mesh.Raycast(new Ray(center + normal * depth, -normal), out _, depth) &&
+                        mesh.Raycast(new Ray(center - normal * depth, normal), out _, depth))
+                        return true;
+                }
+            }
+            return false;
         }
 
         // Spawned rocks are left to the live scan; a spawned rock's spec position goes stale once it drifts.
