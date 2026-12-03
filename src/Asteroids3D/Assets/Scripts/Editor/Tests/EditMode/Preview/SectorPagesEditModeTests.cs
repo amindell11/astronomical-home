@@ -40,7 +40,7 @@ namespace Tests.EditMode.Preview
             var run = ScratchDeals.ShippedRun();
             var fixtures = new[]
             {
-                new PreviewFixture { layout = Layout("Boss"), source = run.Sectors[2], position = 2 },
+                new PreviewFixture { layout = Layout("Boss"), source = run.Sectors[2], pacingTier = 2 },
                 new PreviewFixture { layout = Layout("Arena"), source = run.Sectors[0] },
             };
             var pages = new SectorPages(run, fixtures, Array.Empty<Sector>());

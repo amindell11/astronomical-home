@@ -164,9 +164,9 @@ namespace Game.Preview
         private IReadOnlyList<DealtSector> ReplaySectors()
         {
             var gameRun = GameRun();
-            return sessionProfile.run.InOrder()
-                .Append(hudQuietSector.Resolve(gameRun))
-                .Append(hudExtractionSector.Resolve(gameRun)).ToArray();
+            var run = sessionProfile.run.InOrder();
+            return run.Append(hudQuietSector.Resolve(gameRun, run.Count))
+                .Append(hudExtractionSector.Resolve(gameRun, run.Count + 1)).ToArray();
         }
 
         // GameHost reads its configuration in Awake, so the overrides land while the copy is staged inactive.
@@ -179,10 +179,11 @@ namespace Game.Preview
             if (composed == PreviewEntry.Combat)
                 playtest.stagedDeal = CombatDeal();
             if (composed == PreviewEntry.CrowdedJumpGate)
-                playtest.stagedDeal = crowdedJumpSectors.Select(fixture => fixture.Resolve(GameRun())).ToArray();
+                playtest.stagedDeal = crowdedJumpSectors.Select((fixture, position) => fixture.Resolve(GameRun(), position))
+                    .ToArray();
             var fixture = PlaytestFixture(composed);
             if (fixture != null)
-                playtest.stagedDeal = new[] { fixture.Resolve(GameRun()) };
+                playtest.stagedDeal = new[] { fixture.Resolve(GameRun(), 0) };
             playtest.runRecordPath = Path.Combine(ResultsRoot.Folder("preview"),
                 Guid.NewGuid().ToString("N"), RunRecordStore.FileName);
             playtest.transform.SetParent(null, false);
@@ -199,14 +200,14 @@ namespace Game.Preview
 
         private SectorRun GameRun() => gameHostPrefab.sessionProfile.run;
 
-        // Null leaves the playtest dealing its run as the game does; a Sector pick flies that run sector at its written position.
+        // Null leaves the playtest dealing its run as the game does; a Sector pick flies that run sector alone, paced as its written position.
         internal IReadOnlyList<DealtSector> CombatDeal()
         {
             if (combatSector == WholeRun && !combatLocale) return null;
             var run = GameRun();
             var dealt = combatSector == WholeRun
                 ? run.Deal(new System.Random())
-                : new[] { run.DealtAt(run.Sectors[combatSector], combatSector) };
+                : new[] { run.DealtAt(run.Sectors[combatSector], combatSector, 0) };
             return combatLocale ? dealt.Select(sector => sector.With(sky: combatLocale)).ToArray() : dealt;
         }
 

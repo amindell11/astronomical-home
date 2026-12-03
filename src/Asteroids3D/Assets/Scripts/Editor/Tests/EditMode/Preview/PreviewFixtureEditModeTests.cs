@@ -78,11 +78,11 @@ namespace Tests.EditMode.Preview
         {
             var fixture = Linked(Own());
 
-            var resolved = fixture.Resolve(run);
+            var resolved = fixture.Resolve(run, 0);
             AssertPacing(resolved, eliteA, second.block.phases, 2, fieldA);
             Assert.AreSame(source.Faction, resolved.Faction);
             Assert.AreSame(localeA, resolved.Sky, "an unticked sky is the source's first");
-            Assert.AreEqual(1, resolved.Position);
+            Assert.AreEqual(0, resolved.Position, "it lands where the caller's deal puts it, not at its pacing tier");
             Assert.AreSame(layout, resolved.Layout);
 
             second.block.elite = eliteB;
@@ -90,8 +90,19 @@ namespace Tests.EditMode.Preview
             second.block.patrols = 7;
             second.block.field = fieldB;
 
-            resolved = fixture.Resolve(run);
+            resolved = fixture.Resolve(run, 0);
             AssertPacing(resolved, eliteB, second.block.phases, 7, fieldB);
+        }
+
+        [TestCase(0)]
+        [TestCase(2)]
+        public void Position_IsTheCallersLanding_WhileThePacingTierOnlyPicksTheValues(int landing)
+        {
+            var resolved = Linked(Own()).Resolve(run, landing);
+
+            Assert.AreEqual(landing, resolved.Position);
+            Assert.AreEqual(second.block.patrols, resolved.Pacing.patrols, "the second tier's pacing, wherever it lands");
+            Assert.AreSame(second.block.elite, resolved.Pacing.elite);
         }
 
         [Test]
@@ -102,7 +113,7 @@ namespace Tests.EditMode.Preview
                 PreviewFixtureOwn.Field | PreviewFixtureOwn.Armories | PreviewFixtureOwn.WaveCap |
                 PreviewFixtureOwn.SearchSeconds | PreviewFixtureOwn.RepairStations | PreviewFixtureOwn.ModStations);
 
-            var resolved = fixture.Resolve(run);
+            var resolved = fixture.Resolve(run, 0);
             AssertPacing(resolved, eliteB, values.phases, 9, fieldB);
             Assert.AreEqual(9, resolved.Pacing.armories);
             Assert.AreEqual(7, resolved.Pacing.rivalCap);
@@ -112,7 +123,7 @@ namespace Tests.EditMode.Preview
             Assert.AreEqual(3, resolved.Pacing.modStations);
 
             fixture.own = PreviewFixtureOwn.Patrols;
-            resolved = fixture.Resolve(run);
+            resolved = fixture.Resolve(run, 0);
             Assert.AreEqual(9, resolved.Pacing.patrols);
             AssertPacing(resolved, eliteA, second.block.phases, 9, fieldA);
             Assert.AreEqual(3, resolved.Pacing.armories);
@@ -129,10 +140,10 @@ namespace Tests.EditMode.Preview
             var fixture = Linked(Own(), PreviewFixtureOwn.Sky);
             fixture.sky = localeB;
 
-            Assert.AreSame(localeB, fixture.Resolve(run).Sky);
+            Assert.AreSame(localeB, fixture.Resolve(run, 0).Sky);
 
             fixture.own = PreviewFixtureOwn.None;
-            Assert.AreSame(localeA, fixture.Resolve(run).Sky);
+            Assert.AreSame(localeA, fixture.Resolve(run, 0).Sky);
         }
 
         [Test]
@@ -141,7 +152,7 @@ namespace Tests.EditMode.Preview
             var fixture = Linked(Own(), PreviewFixtureOwn.Patrols);
             var phases = second.block.phases;
 
-            var resolved = fixture.Resolve(run);
+            var resolved = fixture.Resolve(run, 0);
             resolved.Pacing.patrols = 99;
             resolved.Pacing.elite = eliteB;
             resolved.Pacing.phases = Array.Empty<SectorPhase>();
@@ -156,7 +167,7 @@ namespace Tests.EditMode.Preview
         public void ANullSource_ThrowsNamingTheLayout()
         {
             var fixture = new PreviewFixture { layout = layout, values = new PacingBlock() };
-            var ex = Assert.Throws<InvalidOperationException>(() => fixture.Resolve(run));
+            var ex = Assert.Throws<InvalidOperationException>(() => fixture.Resolve(run, 0));
             Assert.That(ex.Message, Does.Contain("VeinLayout").And.Contain("no run sector"));
         }
 
@@ -165,12 +176,12 @@ namespace Tests.EditMode.Preview
         {
             var foreign = ScratchDeals.RunSector(trash, "ForeignSector", sourceLayout, skies: new[] { localeB });
             var fixture = new PreviewFixture { layout = layout, source = foreign, values = new PacingBlock() };
-            var ex = Assert.Throws<InvalidOperationException>(() => fixture.Resolve(run));
+            var ex = Assert.Throws<InvalidOperationException>(() => fixture.Resolve(run, 0));
             Assert.That(ex.Message, Does.Contain("VeinLayout").And.Contain("ForeignSector"));
         }
 
         private PreviewFixture Linked(PacingBlock values, PreviewFixtureOwn own = PreviewFixtureOwn.None) =>
-            new() { layout = layout, source = source, position = 1, own = own, values = values };
+            new() { layout = layout, source = source, pacingTier = 1, own = own, values = values };
 
         private PacingBlock Own() => new()
         {

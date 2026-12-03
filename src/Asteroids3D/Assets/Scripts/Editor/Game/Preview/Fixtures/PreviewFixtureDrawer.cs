@@ -8,7 +8,7 @@ namespace Game.Preview.Fixtures
     internal sealed class PreviewFixtureDrawer : PropertyDrawer
     {
         private const float ToggleWidth = 16f;
-        private static readonly string[] Positions = { "1st", "2nd", "3rd" };
+        private static readonly string[] Tiers = { "1st position's", "2nd position's", "3rd position's" };
 
         private static readonly (PreviewFixtureOwn flag, string label, string[] names)[] Fields =
         {
@@ -49,16 +49,16 @@ namespace Game.Preview.Fixtures
             var own = property.FindPropertyRelative(nameof(PreviewFixture.own));
             var values = property.FindPropertyRelative(nameof(PreviewFixture.values));
             var source = property.FindPropertyRelative(nameof(PreviewFixture.source));
-            var slot = property.FindPropertyRelative(nameof(PreviewFixture.position));
+            var tier = property.FindPropertyRelative(nameof(PreviewFixture.pacingTier));
             try
             {
                 EditorGUI.PropertyField(Take(ref rect, Line), property.FindPropertyRelative(nameof(PreviewFixture.layout)));
                 rect.y += Gap;
                 EditorGUI.PropertyField(Take(ref rect, Line), source);
                 rect.y += Gap;
-                var picked = EditorGUI.Popup(Take(ref rect, Line), new GUIContent("Position", slot.tooltip),
-                    Mathf.Clamp(slot.intValue, 0, Positions.Length - 1), System.Array.ConvertAll(Positions, text => new GUIContent(text)));
-                if (picked != slot.intValue) slot.intValue = picked;
+                var picked = EditorGUI.Popup(Take(ref rect, Line), new GUIContent("Pacing tier", tier.tooltip),
+                    Mathf.Clamp(tier.intValue, 0, Tiers.Length - 1), System.Array.ConvertAll(Tiers, text => new GUIContent(text)));
+                if (picked != tier.intValue) tier.intValue = picked;
                 var linked = SourcePacing(property);
                 var pacingName = linked == null ? null : linked.serializedObject.targetObject.name;
                 var flags = (PreviewFixtureOwn)own.intValue;
@@ -143,13 +143,13 @@ namespace Game.Preview.Fixtures
             EditorGUI.EndDisabledGroup();
         }
 
-        // The pacing block the fixture's run sector flies at its position; null when either is unset.
+        // The pacing block of the fixture's run sector at its pacing tier; null when either is unset.
         private static SerializedProperty SourcePacing(SerializedProperty property)
         {
             var source = property.FindPropertyRelative(nameof(PreviewFixture.source)).objectReferenceValue as RunSector;
-            var position = property.FindPropertyRelative(nameof(PreviewFixture.position)).intValue;
-            if (!source || position < 0 || position >= Positions.Length) return null;
-            var pacing = source.PacingAt(position);
+            var tier = property.FindPropertyRelative(nameof(PreviewFixture.pacingTier)).intValue;
+            if (!source || tier < 0 || tier >= Tiers.Length) return null;
+            var pacing = source.PacingAt(tier);
             if (!pacing) return null;
             if (cachedPacing == null || cachedPacing.targetObject != pacing)
             {

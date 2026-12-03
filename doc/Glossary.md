@@ -1440,14 +1440,17 @@ Format: **term** — definition. *(authority)*
   EnemyDeathSubject)*
 - **preview Playtest** — the panel section and kind of preview entry that runs
   the shipped game host prefab for the owner to fly, with preview run records
-  and at most a staged deal. A picked sector flies its run sector at its written
-  position, and a fixture flies the dealt sector its fixture link resolves to. Bare "Playtest" is legal in preview context;
+  and at most a staged deal, whose entry positions are their indexes. A picked
+  sector flies its run sector alone, paced as its written position, and a fixture
+  flies the dealt sector its fixture link resolves to. Bare "Playtest" is legal in preview context;
   elsewhere "playtest" is the owner playing the game.
   *(PreviewEntry.Combat, PreviewEntry.CrowdedJumpGate, PreviewEntry.Boss)*
 - **fixture link** — a preview fixture's pick of one run sector of the game run
-  and one run position. An unticked field reads that run sector's pacing at the
-  position at each compose; a ticked one keeps the fixture's own value, and a
-  ticked sky may be any sky. *(`PreviewFixture`)*
+  and one pacing tier (which position's pacing asset it starts from). The tier
+  picks values only: the fixture lands at the position its playtest or replay deals
+  it, so a staged one-fixture playtest flies sector 1 whatever its tier. An
+  unticked field reads the tier's pacing at each compose; a ticked one keeps the
+  fixture's own value, and a ticked sky may be any sky. *(`PreviewFixture`)*
 - **preview subject** — a presentation module with a chosen context (a fixture
   built from constants, or any context a scenario builds), hosted by the preview
   host. *(IPreviewSubject, RecapPreviewSubject, RecapFixtures)*

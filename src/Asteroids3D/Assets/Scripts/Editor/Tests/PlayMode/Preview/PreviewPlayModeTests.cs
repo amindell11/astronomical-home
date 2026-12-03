@@ -456,7 +456,7 @@ namespace Tests.PlayMode.Preview
             Assert.That(combat == null, Is.True);
             Assert.That(crowded.sessionProfile.run, Is.SameAs(shipped.sessionProfile.run));
             Assert.That(crowded.stagedDeal.Select(Shape),
-                Is.EqualTo(host.crowdedJumpSectors.Select(fixture => Shape(fixture.Resolve(shipped.sessionProfile.run)))));
+                Is.EqualTo(host.crowdedJumpSectors.Select((fixture, position) => Shape(fixture.Resolve(shipped.sessionProfile.run, position)))));
             Assert.That(crowded.sessionProfile.idleLocale, Is.SameAs(shipped.sessionProfile.idleLocale));
             Assert.That(crowded.ActiveSector.name, Does.StartWith("CrowdedJumpDeparture"));
             Assert.That(Object.FindObjectsByType<GameHost>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
@@ -475,7 +475,7 @@ namespace Tests.PlayMode.Preview
             host.gameHostPrefab = TestAssets.Load<GameHost>("Assets/Prefabs/Game/GameHost.prefab");
             host.sessionProfile = new SessionProfile();
             var entry = TestAssets.Fixture(fixture.Name);
-            var row = entry.Resolve(host.gameHostPrefab.sessionProfile.run);
+            var row = entry.Resolve(host.gameHostPrefab.sessionProfile.run, 0);
             switch (fixture.Entry)
             {
                 case PreviewEntry.Boss:
@@ -499,6 +499,8 @@ namespace Tests.PlayMode.Preview
             yield return AsyncAssert.WaitUntil(
                 () => objectives.SpineStep == PhaseSpineModule.StepElite && spine.Elite.Present, 15f,
                 "the fixture summons its elite at once");
+            var gameRig = game.GetComponentInChildren<PlayerRig>();
+            Assert.IsTrue(gameRig.Spawns.EliteMet(0), "the elite is met in sector 1, the only sector the playtest flies");
         }
 
         private static System.Collections.IEnumerable EliteFixtures()
@@ -537,7 +539,7 @@ namespace Tests.PlayMode.Preview
             var fight = host.Playtest;
             yield return LaunchFromHangar(fight);
             var gameRun = host.gameHostPrefab.sessionProfile.run;
-            Assert.That(fight.stagedDeal.Select(Shape), Is.EqualTo(new[] { Shape(host.crowdedFightSector.Resolve(gameRun)) }));
+            Assert.That(fight.stagedDeal.Select(Shape), Is.EqualTo(new[] { Shape(host.crowdedFightSector.Resolve(gameRun, 0)) }));
             Assert.That(fight.ActiveSector.name, Does.StartWith("CrowdedFightSector"));
             var ships = fight.GetComponent<UnitService>().ActiveRegistry.ActiveShips;
             yield return AsyncAssert.WaitUntil(

@@ -17,7 +17,7 @@ MonoBehaviour:
       type: 3}
     source: {fileID: 4182503079189142368, guid: 793c8fede242d4d439915920f7e05e86,
       type: 3}
-    position: 0
+    pacingTier: 0
     own: 42
     values:
       elite: {fileID: 0}
@@ -35,7 +35,7 @@ MonoBehaviour:
       type: 3}
     source: {fileID: 4182503079189142368, guid: 793c8fede242d4d439915920f7e05e86,
       type: 3}
-    position: 0
+    pacingTier: 0
     own: 46
     values:
       elite: {fileID: 0}
@@ -58,7 +58,7 @@ MonoBehaviour:
       type: 3}
     source: {fileID: 4248070518756693078, guid: 42258507a20c3c54ba922f425549ab6c,
       type: 3}
-    position: 2
+    pacingTier: 2
     own: 44
     values:
       elite: {fileID: 0}
@@ -81,7 +81,7 @@ MonoBehaviour:
       type: 3}
     source: {fileID: 4182503079189142368, guid: 793c8fede242d4d439915920f7e05e86,
       type: 3}
-    position: 0
+    pacingTier: 0
     own: 44
     values:
       elite: {fileID: 0}
@@ -104,7 +104,7 @@ MonoBehaviour:
       type: 3}
     source: {fileID: 5409012602272035018, guid: 9154e1e3c6f2b624d8158bbb7c66480a,
       type: 3}
-    position: 1
+    pacingTier: 1
     own: 44
     values:
       elite: {fileID: 0}
@@ -127,7 +127,7 @@ MonoBehaviour:
       type: 3}
     source: {fileID: 4182503079189142368, guid: 793c8fede242d4d439915920f7e05e86,
       type: 3}
-    position: 0
+    pacingTier: 0
     own: 2046
     values:
       elite: {fileID: 0}
@@ -145,7 +145,7 @@ MonoBehaviour:
       type: 3}
     source: {fileID: 4182503079189142368, guid: 793c8fede242d4d439915920f7e05e86,
       type: 3}
-    position: 0
+    pacingTier: 0
     own: 2046
     values:
       elite: {fileID: 0}
@@ -162,7 +162,7 @@ MonoBehaviour:
   - layout: {fileID: 19402951431243477, guid: 6070e8d7339d411c9e8584227c25613e, type: 3}
     source: {fileID: 4182503079189142368, guid: 793c8fede242d4d439915920f7e05e86,
       type: 3}
-    position: 0
+    pacingTier: 0
     own: 1068
     values:
       elite: {fileID: 0}

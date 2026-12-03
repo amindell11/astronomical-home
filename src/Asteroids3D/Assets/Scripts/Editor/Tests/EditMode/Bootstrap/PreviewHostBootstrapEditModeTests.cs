@@ -43,7 +43,7 @@ namespace Tests.EditMode.Bootstrap
             Assert.That(host.sessionProfile.run, Is.SameAs(run), "Replay flies the game's own sector run");
             Assert.That(host.crowdedJumpSectors.Select(fixture => fixture.layout.name),
                 Is.EqualTo(new[] { "CrowdedJumpDeparture", "CrowdedJumpArrival" }));
-            Assert.That(host.crowdedJumpSectors.Select(fixture => fixture.Resolve(run).Sky.name),
+            Assert.That(host.crowdedJumpSectors.Select((fixture, position) => fixture.Resolve(run, position).Sky.name),
                 Is.EqualTo(new[] { "IllustratedBlue", "CopperTurquoise" }));
             const PreviewFixtureOwn everything = PreviewFixtureOwn.Elite | PreviewFixtureOwn.Waves | PreviewFixtureOwn.WaveCap |
                 PreviewFixtureOwn.Patrols | PreviewFixtureOwn.SearchSeconds | PreviewFixtureOwn.RepairStations |
@@ -62,9 +62,9 @@ namespace Tests.EditMode.Bootstrap
                 .Append(host.crowdedFightSector).ToArray();
             Assert.That(flown, Is.EquivalentTo(fixtures), "each host field is that layout's fixture entry");
             Assert.That(fixtures.Where(fixture => fixture.layout.name != "CrowdedJumpArrival")
-                    .Select(fixture => fixture.Resolve(run).Sky.name),
+                    .Select(fixture => fixture.Resolve(run, 0).Sky.name),
                 Is.All.EqualTo("IllustratedBlue"), "every fixture but the jump's arrival shows Illustrated Blue");
-            Assert.That(host.bossSector.Resolve(run).Pacing.elite.name, Is.EqualTo("BastionBoss"),
+            Assert.That(host.bossSector.Resolve(run, 0).Pacing.elite.name, Is.EqualTo("BastionBoss"),
                 "the boss fixture ends at the third position's elite");
         }
 
@@ -97,11 +97,15 @@ namespace Tests.EditMode.Bootstrap
                 var source = run.Sectors.Single(candidate => candidate.name == dealt.Name);
                 Assert.AreSame(picked ? picked : source.Skies[0], dealt.Sky, dealt.Name);
                 Assert.AreSame(source.Faction, dealt.Faction, dealt.Name);
-                Assert.AreSame(source.PacingAt(dealt.Position).block.elite, dealt.Pacing.elite, dealt.Name);
-                Assert.AreEqual(source.PacingAt(dealt.Position).block.patrols, dealt.Pacing.patrols, dealt.Name);
+                var tier = sector == PreviewHost.WholeRun ? dealt.Position : sector;
+                Assert.AreSame(source.PacingAt(tier).block.elite, dealt.Pacing.elite, dealt.Name);
+                Assert.AreEqual(source.PacingAt(tier).block.patrols, dealt.Pacing.patrols, dealt.Name);
             }
+            Assert.That(combat.Select(dealt => dealt.Position), Is.EqualTo(Enumerable.Range(0, combat.Count)),
+                "each dealt sector lands at its index in the deal");
             if (sector != PreviewHost.WholeRun)
-                Assert.AreEqual(sector, combat.Single().Position, "a picked sector flies its written position's pacing");
+                Assert.AreEqual(run.Sectors[sector].PacingAt(sector).block.patrols, combat.Single().Pacing.patrols,
+                    "a picked sector flies its written position's pacing");
             Assert.That(run.Sectors.Select(source => source.Skies.ToArray()), Is.EqualTo(shippedSkies),
                 "a pick never writes to the run asset");
         }

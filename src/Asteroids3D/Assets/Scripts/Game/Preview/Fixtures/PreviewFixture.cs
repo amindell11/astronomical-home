@@ -3,6 +3,7 @@ using Substrate.Sectors;
 using Substrate.Services.Locales;
 using Substrate.Sessions;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Game.Preview.Fixtures
 {
@@ -27,9 +28,10 @@ namespace Game.Preview.Fixtures
     }
 
     /// <summary>
-    /// A preview layout flown as one run sector of the game run at one position. <see cref="Resolve"/>
-    /// deals <see cref="source"/> to <see cref="position"/>, then swaps in <see cref="layout"/>, each ticked
-    /// pacing field from <see cref="values"/>, and <see cref="sky"/> when Sky is ticked.
+    /// A preview layout flown as one run sector of the game run with one pacing tier's values.
+    /// <see cref="Resolve"/> deals <see cref="source"/> to the position the caller's deal lands it at, starting
+    /// from <see cref="pacingTier"/>'s pacing, then swaps in <see cref="layout"/>, each ticked pacing field from
+    /// <see cref="values"/>, and <see cref="sky"/> when Sky is ticked.
     /// </summary>
     [Serializable]
     public sealed class PreviewFixture
@@ -40,8 +42,9 @@ namespace Game.Preview.Fixtures
         [Tooltip("The game run's run sector this fixture flies as: its faction, world look and pacing.")]
         public RunSector source;
 
-        [Tooltip("The run position the run sector is dealt to, from 0 (first) to 2 (third); picks its pacing asset.")]
-        [Min(0)] public int position;
+        [Tooltip("Which of the run sector's pacing assets the fixture starts from: 0 its first-position pacing, " +
+                 "1 its second, 2 its third. It picks values only; the fixture still flies where its playtest or replay deals it.")]
+        [FormerlySerializedAs("position"), Min(0)] public int pacingTier;
 
         [Tooltip("Which fields keep this fixture's own value instead of the run sector's.")]
         public PreviewFixtureOwn own;
@@ -52,7 +55,8 @@ namespace Game.Preview.Fixtures
         [Tooltip("The sky shown when Sky is ticked in Own; any sky, even one outside the run sector's list.")]
         public LocaleSky sky;
 
-        public DealtSector Resolve(SectorRun run)
+        /// <summary>The dealt sector this fixture flies at <paramref name="position"/> of the deal it joins.</summary>
+        public DealtSector Resolve(SectorRun run, int position)
         {
             if (!run) throw new ArgumentNullException(nameof(run));
             if (!source)
@@ -60,7 +64,7 @@ namespace Game.Preview.Fixtures
             DealtSector dealt;
             try
             {
-                dealt = run.DealtAt(source, position);
+                dealt = run.DealtAt(source, pacingTier, position);
             }
             catch (ArgumentException foreign)
             {

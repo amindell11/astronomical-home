@@ -254,7 +254,7 @@ namespace Game.Preview.Sectors
             try
             {
                 sector.Check();
-                _ = run.DealtAt(sector, position);
+                _ = run.DealtAt(sector, position, position);
                 return null;
             }
             catch (InvalidOperationException ex)
@@ -271,7 +271,7 @@ namespace Game.Preview.Sectors
             if (fixture == null) return true;
             try
             {
-                dealt = fixture.Resolve(run);
+                dealt = fixture.Resolve(run, 0);
                 return true;
             }
             catch (InvalidOperationException ex)
@@ -318,7 +318,7 @@ namespace Game.Preview.Sectors
             DealtSector dealt;
             try
             {
-                dealt = fixture.Resolve(run);
+                dealt = fixture.Resolve(run, 0);
             }
             catch (InvalidOperationException)
             {

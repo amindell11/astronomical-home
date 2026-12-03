@@ -84,7 +84,7 @@ namespace Game.Preview
         }
 
         internal static DealtSector FixtureRow(string layout) =>
-            Fixture(layout).Resolve(AssetDatabase.LoadAssetAtPath<GameHost>(GameHostPath).sessionProfile.run);
+            Fixture(layout).Resolve(AssetDatabase.LoadAssetAtPath<GameHost>(GameHostPath).sessionProfile.run, 0);
 
         private static PreviewFixture Fixture(string layout)
         {

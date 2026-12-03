@@ -57,14 +57,17 @@ namespace Substrate.Sessions
         public IReadOnlyList<DealtSector> InOrder() =>
             sectors.Select((sector, position) => new DealtSector(sector, position, sector.Skies[0])).ToArray();
 
-        /// <summary><paramref name="source"/> dealt to <paramref name="position"/> with its first sky; throws when it is not in this run.</summary>
-        internal DealtSector DealtAt(RunSector source, int position)
+        /// <summary>
+        /// <paramref name="source"/> landing at <paramref name="position"/> of the deal being flown, with its first sky and
+        /// the pacing of <paramref name="pacingTier"/>; throws when it is not in this run.
+        /// </summary>
+        internal DealtSector DealtAt(RunSector source, int pacingTier, int position)
         {
             if (!sectors.Contains(source))
                 throw new ArgumentException($"Run '{name}' does not hold run sector '{(source ? source.name : "none")}'.",
                     nameof(source));
             source.Check();
-            return new DealtSector(source, position, source.Skies[0]);
+            return new DealtSector(source, position, source.Skies[0], pacingTier);
         }
 
         public void Check()

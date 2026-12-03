@@ -12,8 +12,10 @@ namespace Substrate.Sessions
 {
     /// <summary>
     /// One run sector dealt to one run position with one sky: the only sector identity a session loads
-    /// and its modules read. Its pacing is a copy of the position's pacing asset, so nothing a sector
-    /// reads leads back to the authored run sector. Every instance has passed its layout's readers.
+    /// and its modules read. <see cref="Position"/> is where it lands in the deal being flown; its pacing is
+    /// a copy of one pacing tier's asset, the same position in a real deal and a preview's pick otherwise,
+    /// so nothing a sector reads leads back to the authored run sector. Every instance has passed its
+    /// layout's readers.
     /// </summary>
     public sealed class DealtSector
     {
@@ -30,7 +32,9 @@ namespace Substrate.Sessions
         /// <summary>The run sector's prefab name, for messages and records.</summary>
         public string Name { get; }
 
-        internal DealtSector(RunSector source, int position, LocaleSky sky)
+        internal DealtSector(RunSector source, int position, LocaleSky sky) : this(source, position, sky, position) { }
+
+        internal DealtSector(RunSector source, int position, LocaleSky sky, int pacingTier)
         {
             if (!source) throw new ArgumentNullException(nameof(source));
             if (!sky) throw new ArgumentNullException(nameof(sky));
@@ -44,7 +48,7 @@ namespace Substrate.Sessions
             Scenery = source.Scenery;
             StationDress = source.StationDress;
             JumpGate = source.JumpGate;
-            Pacing = source.PacingAt(position).block.Copy();
+            Pacing = source.PacingAt(pacingTier).block.Copy();
             Name = source.name;
             Layout.CheckDealt(this);
         }

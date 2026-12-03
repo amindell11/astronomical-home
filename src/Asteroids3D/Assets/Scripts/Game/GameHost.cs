@@ -374,6 +374,11 @@ namespace Game
                     ? sessionProfile.run.Deal(new System.Random(),
                         LaunchArgs.FirstFaction(System.Environment.GetCommandLineArgs()))
                     : sessionProfile.run.InOrder());
+                for (var i = 0; i < deal.Count; i++)
+                    if (deal[i].Position != i)
+                        throw new InvalidOperationException(
+                            $"Dealt sector '{deal[i].Name}' is entry {i} of the deal but says position {deal[i].Position}; " +
+                            "every entry's position is its index.");
                 if (voice) voice.Initialize(moments, deal.Select(sector => sector.Faction).ToList());
                 while (true)
                 {
