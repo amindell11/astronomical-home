@@ -13,7 +13,7 @@ namespace Substrate.Sectors.Elements.Stations
     /// lull after phase two, all in the closing lull. A closed window keeps the claim.
     /// The rulings: https://github.com/amindell11/astronomical-home/issues/1872
     /// </summary>
-    public class ModStation : FindStation, ISectorRowReader
+    public class ModStation : FindStation, IDealtSectorReader
     {
         private int stationCount;
         private WaveDirector director;
@@ -33,7 +33,7 @@ namespace Substrate.Sectors.Elements.Stations
 
         public override IEnumerator Setup(SectorBuildContext ctx)
         {
-            stationCount = ctx.Row.modStations;
+            stationCount = ctx.Dealt.Pacing.ModStations;
             Claims = 0;
             director = ctx.Sector.Spawners.OfType<WaveDirector>().FirstOrDefault();
             return base.Setup(ctx);
@@ -49,12 +49,12 @@ namespace Substrate.Sectors.Elements.Stations
             return index == 0 || phase.Index >= (director.EarnedLull ? 1 : 2);
         }
 
-        public void CheckRow(SectorEntry row)
+        public void CheckDealt(DealtSector dealt)
         {
-            if (row.modStations < 0)
+            if (dealt.Pacing.ModStations < 0)
                 throw new InvalidOperationException(
-                    $"ModStation on '{name}' places the row's mod stations, and the row asks for {row.modStations}.");
-            CheckDress(row, row.modStations);
+                    $"ModStation on '{name}' places the sector's mod stations, and its pacing asks for {dealt.Pacing.ModStations}.");
+            CheckDress(dealt, dealt.Pacing.ModStations);
         }
 
         protected override void Visit(Station station, Ship hero, float deltaTime)

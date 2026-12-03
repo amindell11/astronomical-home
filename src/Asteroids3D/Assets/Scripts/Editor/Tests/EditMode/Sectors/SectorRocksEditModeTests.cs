@@ -3,6 +3,7 @@ using Asteroids;
 using Asteroids.Spawning;
 using Asteroids.Visual;
 using NUnit.Framework;
+using Substrate.Sectors.Elements;
 using Substrate.Sessions;
 using UnityEditor;
 
@@ -16,14 +17,14 @@ namespace Tests.EditMode.Sectors
         private const string StockRocksPath = "Assets/Settings/Asteroids/SpawnSettings.asset";
 
         [Test]
-        public void ShippedFactions_OnlyVeilNamesItsOwnRocks()
+        public void ShippedRunSectors_OnlyVeilNamesItsOwnRocks()
         {
-            var factions = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors.Select(row => row.faction).ToArray();
+            var sectors = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors;
             var stock = AssetDatabase.LoadAssetAtPath<AsteroidSpawnSettings>(StockRocksPath);
-            foreach (var faction in factions.Where(f => f.id != "veil"))
-                Assert.That(faction.rocks, Is.Null, $"{faction.id} keeps the stock rocks.");
+            foreach (var sector in sectors.Where(s => s.Layout.Faction.id != "veil"))
+                Assert.That(RocksOf(sector), Is.Null, $"{sector.name} keeps the stock rocks.");
 
-            var veil = factions.Single(f => f.id == "veil").rocks;
+            var veil = (AsteroidSpawnSettings)RocksOf(sectors.Single(s => s.Layout.Faction.id == "veil"));
             Assert.That(veil, Is.Not.Null, "Veil names its own rocks.");
             Assert.That(veil.asteroidPrefab, Is.Not.SameAs(stock.asteroidPrefab));
             using var appearance = new SerializedObject(veil.asteroidPrefab.GetComponent<DrawnAsteroidAppearance>());
@@ -35,6 +36,12 @@ namespace Tests.EditMode.Sectors
                     $"Veil shape {i} supplies its smoothed contour mesh.");
 
             Assert.DoesNotThrow(AsteroidGeometryBuildGate.Validate);
+        }
+
+        private static UnityEngine.Object RocksOf(RunSector sector)
+        {
+            using var spawner = new SerializedObject(sector.Layout.GetComponentInChildren<AsteroidFieldSpawner>(true));
+            return spawner.FindProperty("rocks").objectReferenceValue;
         }
     }
 }

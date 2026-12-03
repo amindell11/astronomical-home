@@ -114,9 +114,8 @@ namespace Tests.PlayMode.Sectors
             eliteGO.transform.SetParent(sectorGO.transform, false);
             var encounter = eliteGO.AddComponent<EliteEncounter>();
             encounter.Configure(sectorFaction, escortPilot);
-            var row = new SectorEntry
+            var pacing = new PacingBlock
             {
-                faction = faction,
                 elite = profile,
                 phases = new[]
                 {
@@ -130,7 +129,7 @@ namespace Tests.PlayMode.Sectors
                     },
                 },
             };
-            director.Configure(row.phases, lullSeconds: 0f, faction: sectorFaction,
+            director.Configure(pacing.phases, lullSeconds: 0f, faction: sectorFaction,
                 elite: withElite ? encounter : null, eliteGraceSeconds: Grace);
 
             var zone = NewZone(sectorGO.transform, "Zone");
@@ -138,7 +137,8 @@ namespace Tests.PlayMode.Sectors
             spine.Bind(director, zone, NewZone(sectorGO.transform, "Beacon"));
 
             sector.SetManifest(null, new SectorSpawner[] { director }, new SectorModule[] { sectorFaction, spine });
-            sector.Initialize(_unitService, _objectives, true, default, hero, row, sectorIndex);
+            sector.Initialize(_unitService, _objectives, true, default, hero,
+                TestAssets.ScratchDealt(item => Track(item), faction, sector, pacing, sectorIndex));
             return (sector, spine, encounter, zone);
         }
 

@@ -9,6 +9,7 @@ using Substrate.Sectors;
 using Substrate.Services.Locales;
 using Substrate.Sessions;
 using Substrate.Services.Units;
+using Tests.PlayMode.Common;
 using Tests.PlayMode.Common.Locales;
 using UI.Hangar;
 using UI.Hangar.Hardware;
@@ -68,13 +69,10 @@ namespace Tests.PlayMode.Hangar
             var host = hostGo.AddComponent<GameHost>();
             host.sessionProfile = new SessionProfile
             {
-                run = SectorRun.Create(new SectorEntry
-                {
-                    prefab = AssetDatabase.LoadAssetAtPath<Sector>(SectorPrefabPath),
-                    locale = AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath)
-                }),
+                run = TestAssets.TrialRun(),
                 presentation = true
             };
+            host.stagedDeal = TestAssets.StagedEveryRun(TestAssets.PlainDeal(AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath), AssetDatabase.LoadAssetAtPath<Sector>(SectorPrefabPath)));
             host.playerRig = AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath);
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             host.hangarCameraPrefab = AssetDatabase.LoadAssetAtPath<DriftCam>(HangarCameraPrefabPath);

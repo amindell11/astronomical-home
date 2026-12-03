@@ -36,7 +36,7 @@ namespace Substrate.Sectors.Elements.Hunt
     /// sighting. The events are plain C#, for listeners outside the sector.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1319
     /// </summary>
-    public class SectorHunt : SectorSpawner, ISectorRowReader
+    public class SectorHunt : SectorSpawner, IDealtSectorReader
     {
         [Tooltip("Sight cone and spotted-meter timing.")]
         [Stat, SerializeField] private HuntFeelProfile feel;
@@ -106,8 +106,8 @@ namespace Substrate.Sectors.Elements.Hunt
             Spawned = products;
             if (!feel)
                 throw new InvalidOperationException($"SectorHunt on '{name}' needs its feel profile.");
-            patrolCount = ctx.Row.patrols;
-            searchSeconds = ctx.Row.searchSeconds;
+            patrolCount = ctx.Dealt.Pacing.Patrols;
+            searchSeconds = ctx.Dealt.Pacing.SearchSeconds;
             if (patrolCount > 0 && (!faction || !ctx.Sector))
                 throw new InvalidOperationException(
                     $"SectorHunt on '{name}' needs a faction and sector when it spawns patrols.");
@@ -119,7 +119,7 @@ namespace Substrate.Sectors.Elements.Hunt
             field = ctx.Field;
             hero = ctx.Hero;
             sector = ctx.Sector;
-            sectorIndex = ctx.SectorIndex;
+            sectorIndex = ctx.Dealt.Position;
             started = false;
             hasTicked = false;
             Alarmed = false;
@@ -131,12 +131,12 @@ namespace Substrate.Sectors.Elements.Hunt
             yield break;
         }
 
-        public void CheckRow(SectorEntry row)
+        public void CheckDealt(DealtSector dealt)
         {
-            if (row.patrols < 0)
-                throw new InvalidOperationException($"SectorHunt on '{name}' spawns the row's patrols, and the row asks for {row.patrols}.");
-            if (row.searchSeconds < 0)
-                throw new InvalidOperationException($"SectorHunt on '{name}' runs the row's search clock, and the row asks for {row.searchSeconds} s.");
+            if (dealt.Pacing.Patrols < 0)
+                throw new InvalidOperationException($"SectorHunt on '{name}' spawns the sector's patrols, and its pacing asks for {dealt.Pacing.Patrols}.");
+            if (dealt.Pacing.SearchSeconds < 0)
+                throw new InvalidOperationException($"SectorHunt on '{name}' runs the sector's search clock, and its pacing asks for {dealt.Pacing.SearchSeconds} s.");
         }
 
         protected override IEnumerator OnTeardown(SectorBuildContext ctx)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Text.RegularExpressions;
 using Cameras;
 using Game;
 using Game.Runs;
@@ -105,7 +106,33 @@ namespace Tests.PlayMode.Preview
             Assert.That(Time.timeScale, Is.EqualTo(1f));
         }
 
-        private void BuildHost(bool withPlayer, bool suspendSetup)
+        [UnityTest]
+        public IEnumerator ADealEntryOutOfPlace_FaultsTheRun_NamingTheEntry()
+        {
+            const string expected = "'Shutdown test sector' is entry 0 of the deal but says position 1";
+            var logged = string.Empty;
+            void Capture(string message, string stack, LogType type)
+            {
+                if (type == LogType.Exception && message.Contains(expected)) logged = message;
+            }
+            LogAssert.Expect(LogType.Exception, new Regex(Regex.Escape(expected)));
+            Application.logMessageReceived += Capture;
+            try
+            {
+                BuildHost(withPlayer: false, suspendSetup: false, landingOutOfPlace: true);
+                yield return AsyncAssert.WaitUntil(() => logged.Length > 0, 10f, "the run faults on the misplaced entry");
+            }
+            finally
+            {
+                Application.logMessageReceived -= Capture;
+            }
+            Assert.That(host.ActiveSector, Is.Null, "no sector loads from a misplaced deal");
+            // The faulted host rethrows from Shutdown, so it is destroyed here instead of in the teardown.
+            Object.Destroy(host.gameObject);
+            host = null;
+        }
+
+        private void BuildHost(bool withPlayer, bool suspendSetup, bool landingOutOfPlace = false)
         {
             recordPath = Path.Combine(Path.GetTempPath(), "preview-shutdown-" + Guid.NewGuid().ToString("N") + ".jsonl");
             template = new GameObject("Shutdown test sector");
@@ -120,12 +147,12 @@ namespace Tests.PlayMode.Preview
             host.sessionProfile = new SessionProfile
             {
                 presentation = false,
-                run = SectorRun.Create(new SectorEntry
-                {
-                    prefab = sector,
-                    locale = AssetDatabase.LoadAssetAtPath<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab")
-                })
+                run = TestAssets.TrialRun()
             };
+            var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab");
+            host.stagedDeal = TestAssets.StagedEveryRun(landingOutOfPlace
+                ? new[] { SectorRun.Stage(sector, 1, locale, new PacingBlock()) }
+                : TestAssets.PlainDeal(locale, sector));
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>("Assets/Prefabs/Cameras/Main Camera.prefab");
             if (withPlayer)
                 host.playerRig = AssetDatabase.LoadAssetAtPath<PlayerRig>("Assets/Prefabs/MiscObjects/PlayerRig.prefab");

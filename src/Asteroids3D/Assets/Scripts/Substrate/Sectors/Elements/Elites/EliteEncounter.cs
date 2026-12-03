@@ -20,12 +20,12 @@ namespace Substrate.Sectors.Elements.Elites
     /// it (Begin, Summon, End), so it is neither a spawner nor a module in the sector's manifest. As the
     /// elite's hull falls through its profile's escalation steps, it calls escorts and stacks heavier
     /// fire. Its ships come from the sector's faction: the elite flies that faction's elite chassis and
-    /// pilot in its hull paint, escorts the minion rank with this encounter's escort pilot. Its profile is the run row's
+    /// pilot in its hull paint, escorts the minion rank with this encounter's escort pilot. Its profile is the dealt sector's
     /// elite, read at <see cref="Begin"/>.
     /// <see cref="Announced"/> and <see cref="Beaten"/> carry data only, with no display strings.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1318
     /// </summary>
-    public sealed class EliteEncounter : MonoBehaviour, IEliteStatus, ISectorRowReader
+    public sealed class EliteEncounter : MonoBehaviour, IEliteStatus, IDealtSectorReader
     {
         private const float EscortDistanceInEliteRadii = 3f;
 
@@ -70,32 +70,32 @@ namespace Substrate.Sectors.Elements.Elites
         public float HullPct => Present ? elite.HealthPct : 0f;
         public float ShieldPct => Present ? elite.ShieldPct : 0f;
 
-        public void CheckRow(SectorEntry row)
+        public void CheckDealt(DealtSector dealt)
         {
-            if (!row.elite)
-                throw new InvalidOperationException($"EliteEncounter on '{name}' reads the row's elite, and the row names none.");
-        }
-
-        public void Begin(SectorBuildContext ctx)
-        {
-            profile = ctx.Row.elite;
-            if (!profile || !faction || !escortPilot)
-                throw new InvalidOperationException(
-                    $"EliteEncounter on '{name}' needs the row's elite, a sector faction, and an escort pilot wired.");
+            if (!dealt.Pacing.Elite)
+                throw new InvalidOperationException($"EliteEncounter on '{name}' reads the sector's elite, and its pacing names none.");
             try
             {
-                profile.Validate();
+                dealt.Pacing.Elite.Validate();
             }
             catch (InvalidOperationException invalid)
             {
                 throw new InvalidOperationException($"EliteEncounter on '{name}': {invalid.Message}", invalid);
             }
+        }
+
+        public void Begin(SectorBuildContext ctx)
+        {
+            profile = ctx.Dealt.Pacing.Elite;
+            if (!faction || !escortPilot)
+                throw new InvalidOperationException(
+                    $"EliteEncounter on '{name}' needs a sector faction and an escort pilot wired.");
 
             ResetState();
             units = ctx.Units;
             field = ctx.Field;
             hero = ctx.Hero;
-            sectorIndex = ctx.SectorIndex;
+            sectorIndex = ctx.Dealt.Position;
         }
 
         public void Summon()

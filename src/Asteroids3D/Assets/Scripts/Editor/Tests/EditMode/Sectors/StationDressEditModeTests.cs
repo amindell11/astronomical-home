@@ -13,16 +13,14 @@ using Object = UnityEngine.Object;
 
 namespace Tests.EditMode.Sectors
 {
-    /// <summary>A placed point rolls one palette of its faction's dress and the roll reaches every palette, a row fails when its faction cannot dress the stations it places, every trial row passes its layout's row check, and each faction's dressed model matches the plain one's wiring and paints from the palette it wears.</summary>
+    /// <summary>A placed point rolls one palette of its sector's dress and the roll reaches every palette, a dealt sector fails when its dress cannot dress the stations it places, every trial run sector deals cleanly to every position, and each run sector's dressed model matches the plain one's wiring and paints from the palette it wears.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class StationDressEditModeTests
     {
         private const string FeelPath = "Assets/Settings/Game/StationMotionFeel.asset";
         private const string RunPath = "Assets/Settings/Game/SurvivalTrialRun.asset";
-        private const string ShoalPath = "Assets/Settings/Factions/Shoal.asset";
-        private const string VeilPath = "Assets/Settings/Factions/Veil.asset";
-        private const string BastionPath = "Assets/Settings/Factions/Bastion.asset";
+        private const string BastionPath = "Assets/Prefabs/Sectors/Run/BastionSector.prefab";
 
         [Test]
         public void ThePaletteRoll_IsTheSameForTheSamePosition()
@@ -46,55 +44,50 @@ namespace Tests.EditMode.Sectors
             CollectionAssert.AreEquivalent(new[] { "a", "b", "c" }, names,
                 "The positions reach every palette.");
 
-            var bastion = AssetDatabase.LoadAssetAtPath<Faction>(BastionPath);
+            var bastion = AssetDatabase.LoadAssetAtPath<RunSector>(BastionPath);
             Assert.IsTrue(bastion, BastionPath);
-            Assert.AreEqual(2, bastion.stationDress.palettes.Length, "Bastion has two palettes.");
+            Assert.AreEqual(2, bastion.Layout.StationDress.palettes.Length, "Bastion has two palettes.");
             var reached = new HashSet<string>();
             foreach (var position in Positions())
-                reached.Add(bastion.stationDress.PaletteAt(position).name);
-            foreach (var palette in bastion.stationDress.palettes)
+                reached.Add(bastion.Layout.StationDress.PaletteAt(position).name);
+            foreach (var palette in bastion.Layout.StationDress.palettes)
                 Assert.IsTrue(reached.Contains(palette.name), $"The positions reach Bastion's '{palette.name}'.");
         }
 
         [TestCase("Assets/Prefabs/Objectives/Repair Station.prefab")]
         [TestCase("Assets/Prefabs/Objectives/Mod Station.prefab")]
         [TestCase("Assets/Prefabs/Objectives/Armory.prefab")]
-        public void ARowWhoseFactionDressesNoStations_FailsItsRowCheck(string path)
+        public void ADealtSectorWhoseDressDressesNoStations_FailsItsCheck(string path)
         {
-            AssertUndressedRowFails(path, null);
+            AssertUndressedRowFails(path, 0);
         }
 
         [TestCase("Assets/Prefabs/Objectives/Repair Station.prefab")]
         [TestCase("Assets/Prefabs/Objectives/Mod Station.prefab")]
         [TestCase("Assets/Prefabs/Objectives/Armory.prefab")]
-        public void ARowWhoseFactionLacksTheKindsModel_FailsItsRowCheck(string path)
+        public void ADealtSectorWhoseDressLacksTheKindsModel_FailsItsCheck(string path)
         {
-            AssertUndressedRowFails(path, faction =>
-                faction.stationDress.palettes = new[] { new StationPalette { name = "only" } });
+            AssertUndressedRowFails(path, 1);
         }
 
         [Test]
-        public void EachTrialRow_PassesItsLayoutsRowCheck()
+        public void EachTrialRunSector_DealsCleanlyToEveryPosition()
         {
             var run = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath);
             Assert.IsTrue(run, RunPath);
-            foreach (var row in run.Sectors)
-                Assert.DoesNotThrow(() => row.prefab.CheckRow(row),
-                    row.faction ? row.faction.name : "a row with no faction");
+            Assert.DoesNotThrow(run.Check);
         }
 
         [Test]
-        public void EachFactionsDressedModel_IsWiredLikeThePlainOne()
+        public void EachRunSectorsDressedModel_IsWiredLikeThePlainOne()
         {
             var feel = AssetDatabase.LoadAssetAtPath<StationMotionFeelProfile>(FeelPath);
-            foreach (var factionPath in new[] { ShoalPath, VeilPath, BastionPath })
+            foreach (var sector in AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors)
             {
-                var faction = AssetDatabase.LoadAssetAtPath<Faction>(factionPath);
-                Assert.IsTrue(faction, factionPath);
                 foreach (StationKind kind in Enum.GetValues(typeof(StationKind)))
                 {
-                    var where = $"{faction.name} {kind}";
-                    var dressed = faction.stationDress.ModelFor(kind);
+                    var where = $"{sector.name} {kind}";
+                    var dressed = sector.Layout.StationDress.ModelFor(kind);
                     Assert.IsTrue(dressed, where);
                     var plain = PlainModel(kind);
                     Assert.IsTrue(plain, where);
@@ -134,9 +127,9 @@ namespace Tests.EditMode.Sectors
         [Test]
         public void WearingAPalette_PaintsEveryRoleAndWindow()
         {
-            var bastion = AssetDatabase.LoadAssetAtPath<Faction>(BastionPath);
+            var bastion = AssetDatabase.LoadAssetAtPath<RunSector>(BastionPath);
             Assert.IsTrue(bastion, BastionPath);
-            var prefab = bastion.stationDress.ModelFor(StationKind.Repair);
+            var prefab = bastion.Layout.StationDress.ModelFor(StationKind.Repair);
             Assert.IsTrue(prefab, "Bastion dresses a repair dock.");
             var windowLight = new Color(1.5f, 0.5f, 0.25f);
             var instance = Object.Instantiate(prefab);
@@ -178,40 +171,54 @@ namespace Tests.EditMode.Sectors
             }
         }
 
-        private static void AssertUndressedRowFails(string path, Action<Faction> dress)
+        // A copy of the shipped first run sector whose dress keeps that many palettes and no dressed models.
+        private static void AssertUndressedRowFails(string path, int palettes)
         {
             var module = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<FindStation>();
-            var reader = (ISectorRowReader)module;
-            var faction = ScriptableObject.CreateInstance<Faction>();
+            var reader = (IDealtSectorReader)module;
+            var trash = new List<Object>();
             try
             {
-                dress?.Invoke(faction);
-                Assert.Throws<InvalidOperationException>(() => reader.CheckRow(RowPlacingOne(module, faction)), path);
+                var sector = ScratchDeals.RunSector(trash, "UndressedSector", true,
+                    first: ScratchDeals.Pacing(trash, PacingPlacingOne(module)));
+                using (var serialized = new SerializedObject(sector.Layout))
+                {
+                    var dress = serialized.FindProperty(Sector.StationDressField);
+                    dress.FindPropertyRelative(nameof(StationDress.palettes)).arraySize = palettes;
+                    foreach (var model in new[] { nameof(StationDress.repair), nameof(StationDress.mod), nameof(StationDress.armory) })
+                        dress.FindPropertyRelative(model).objectReferenceValue = null;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+                var run = SectorRun.Create(sector);
+                trash.Add(run);
+                var dealt = run.InOrder()[0];
+                Assert.Throws<InvalidOperationException>(() => reader.CheckDealt(dealt), path);
             }
             finally
             {
-                Object.DestroyImmediate(faction);
+                foreach (var item in trash)
+                    if (item) Object.DestroyImmediate(item);
             }
         }
 
-        private static SectorEntry RowPlacingOne(FindStation module, Faction faction)
+        private static PacingBlock PacingPlacingOne(FindStation module)
         {
-            var row = new SectorEntry { faction = faction };
+            var pacing = new PacingBlock();
             switch (module.Kind)
             {
                 case StationKind.Repair:
-                    row.repairStations = 1;
+                    pacing.repairStations = 1;
                     break;
                 case StationKind.Mod:
-                    row.modStations = 1;
+                    pacing.modStations = 1;
                     break;
                 case StationKind.Armory:
-                    row.armories = 1;
+                    pacing.armories = 1;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(module), module.Kind, "No station count for this kind.");
             }
-            return row;
+            return pacing;
         }
 
         private static StationDress ThreePalettes() => new()

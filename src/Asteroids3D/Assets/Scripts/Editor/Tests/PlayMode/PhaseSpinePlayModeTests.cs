@@ -88,6 +88,13 @@ namespace Tests.PlayMode
             return zoneGO.AddComponent<ExtractionZone>();
         }
 
+        private static FixedJumpGate ShoalJumpGate()
+        {
+            using var spine = new SerializedObject(
+                TestAssets.RunSector("shoal").Layout.GetComponentInChildren<PhaseSpineModule>(true));
+            return (FixedJumpGate)spine.FindProperty("jumpGate").objectReferenceValue;
+        }
+
         private static IEnumerator WaitSeconds(Func<bool> done, float seconds)
         {
             var deadline = Time.time + seconds;
@@ -107,14 +114,13 @@ namespace Tests.PlayMode
             var directorGO = new GameObject("WaveDirector");
             directorGO.transform.SetParent(sectorGO.transform, false);
             var director = directorGO.AddComponent<WaveDirector>();
-            var row = new SectorEntry
+            var pacing = new PacingBlock
             {
                 phases = new[] { new SectorPhase { seconds = 1f } }
             };
             var faction = TrackAsset(ScriptableObject.CreateInstance<Faction>());
             Arm(faction);
-            row.faction = faction;
-            director.Configure(row.phases, lullSeconds: 0f, faction: sectorGO.AddComponent<SectorFaction>());
+            director.Configure(pacing.phases, lullSeconds: 0f, faction: sectorGO.AddComponent<SectorFaction>());
 
             var zone = NewZone(sectorGO.transform, "Zone");
 
@@ -122,7 +128,8 @@ namespace Tests.PlayMode
             spine.Bind(director, zone, NewZone(sectorGO.transform, "Beacon"));
 
             sector.SetManifest(null, new SectorSpawner[] { director }, new SectorModule[] { spine });
-            sector.Initialize(_unitService, _objectives, true, default, player, row);
+            sector.Initialize(_unitService, _objectives, true, default, player,
+                TestAssets.ScratchDealt(item => TrackAsset(item), faction, sector, pacing));
             SectorResult? got = null;
             ((ISector)sector).OnSectorComplete += r => got = r;
 
@@ -169,7 +176,7 @@ namespace Tests.PlayMode
             directorGO.transform.SetParent(sectorGO.transform, false);
             var director = directorGO.AddComponent<WaveDirector>();
             // One-second phases sit inside the default lead, so the beacon opens with the sector.
-            var row = new SectorEntry
+            var pacing = new PacingBlock
             {
                 phases = new[]
                 {
@@ -179,15 +186,15 @@ namespace Tests.PlayMode
             };
             var faction = TrackAsset(ScriptableObject.CreateInstance<Faction>());
             Arm(faction);
-            row.faction = faction;
-            director.Configure(row.phases, lullSeconds: 5f, faction: sectorGO.AddComponent<SectorFaction>());
+            director.Configure(pacing.phases, lullSeconds: 5f, faction: sectorGO.AddComponent<SectorFaction>());
 
             var beacon = NewZone(sectorGO.transform, "Beacon");
             var spine = sectorGO.AddComponent<PhaseSpineModule>();
             spine.Bind(director, NewZone(sectorGO.transform, "Zone"), beacon);
 
             sector.SetManifest(null, new SectorSpawner[] { director }, new SectorModule[] { spine });
-            sector.Initialize(_unitService, _objectives, true, default, player, row);
+            sector.Initialize(_unitService, _objectives, true, default, player,
+                TestAssets.ScratchDealt(item => TrackAsset(item), faction, sector, pacing));
 
             yield return sector.Setup();
             yield return WaitSeconds(() => _objectives.SpineTarget == beacon.transform, 5f);
@@ -225,7 +232,6 @@ namespace Tests.PlayMode
             var pilot = TestAssets.LoadTestPilotMpc();
             var faction = TrackAsset(ScriptableObject.CreateInstance<Faction>());
             faction.id = "shoal";
-            faction.fixedJumpGate = AssetDatabase.LoadAssetAtPath<Faction>("Assets/Settings/Factions/Shoal.asset").fixedJumpGate;
             faction.signature = new FactionShip { ship = crimson, kit = crimson.Weapons.PrimaryMountPrefab, pilot = pilot };
             faction.minion = new FactionMinion
             {
@@ -245,27 +251,29 @@ namespace Tests.PlayMode
             var director = directorGO.AddComponent<WaveDirector>();
             var elite = directorGO.AddComponent<EliteEncounter>();
             elite.Configure(sectorFaction, pilot);
-            var row = new SectorEntry
+            var pacing = new PacingBlock
             {
-                faction = faction,
                 elite = profile,
                 phases = new[] { new SectorPhase { seconds = 1f } }
             };
-            director.Configure(row.phases, lullSeconds: 1f, faction: sectorFaction, elite: elite);
+            director.Configure(pacing.phases, lullSeconds: 1f, faction: sectorFaction, elite: elite);
 
             var beacon = NewZone(sectorGO.transform, "Beacon");
             var spine = sectorGO.AddComponent<PhaseSpineModule>();
-            spine.Bind(director, NewZone(sectorGO.transform, "Zone"), beacon, leadSeconds: 0f, graceSeconds: 2f);
+            var shoalGate = ShoalJumpGate();
+            spine.Bind(director, NewZone(sectorGO.transform, "Zone"), beacon, leadSeconds: 0f, graceSeconds: 2f,
+                jumpGate: shoalGate);
 
             sector.SetManifest(null, new SectorSpawner[] { director }, new SectorModule[] { sectorFaction, spine });
-            sector.Initialize(_unitService, _objectives, true, default, player, row);
+            sector.Initialize(_unitService, _objectives, true, default, player,
+                TestAssets.ScratchDealt(item => TrackAsset(item), faction, sector, pacing));
 
             SectorResult? result = null;
             ((ISector)sector).OnSectorComplete += value => result = value;
             yield return sector.Setup();
             var landmark = sector.GetComponentInChildren<FixedJumpGate>();
             Assert.IsNotNull(landmark);
-            var position = sector.transform.TransformPoint(faction.fixedJumpGate.transform.localPosition);
+            var position = sector.transform.TransformPoint(shoalGate.transform.localPosition);
             Assert.AreEqual(position, landmark.transform.position);
             var visuals = new SerializedObject(landmark);
             var dormant = (GameObject)visuals.FindProperty("dormant").objectReferenceValue;

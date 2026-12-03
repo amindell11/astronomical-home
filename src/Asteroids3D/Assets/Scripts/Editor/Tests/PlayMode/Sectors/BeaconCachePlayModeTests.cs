@@ -194,14 +194,14 @@ namespace Tests.PlayMode.Sectors
             directorGO.transform.SetParent(sectorGO.transform, false);
             var director = directorGO.AddComponent<WaveDirector>();
             // One-second phases sit inside the beacon's lead, so each lull's beacon opens as the last lull ends.
-            var row = new SectorEntry
+            var faction = Arm(Track(ScriptableObject.CreateInstance<Faction>()));
+            var pacing = new PacingBlock
             {
-                faction = Arm(Track(ScriptableObject.CreateInstance<Faction>())),
                 phases = Enumerable.Range(0, phases)
                     .Select(_ => new SectorPhase { seconds = 1f })
                     .ToArray()
             };
-            director.Configure(row.phases, lullSeconds: 1f, faction: sectorGO.AddComponent<SectorFaction>());
+            director.Configure(pacing.phases, lullSeconds: 1f, faction: sectorGO.AddComponent<SectorFaction>());
 
             var beacon = NewZone(sectorGO.transform, "Beacon");
             var spine = sectorGO.AddComponent<PhaseSpineModule>();
@@ -210,7 +210,8 @@ namespace Tests.PlayMode.Sectors
             cache.Configure(feel, spine);
 
             sector.SetManifest(null, new SectorSpawner[] { director }, new SectorModule[] { spine, cache });
-            sector.Initialize(_unitService, _objectives, presentation, default, hero, row);
+            sector.Initialize(_unitService, _objectives, presentation, default, hero,
+                TestAssets.ScratchDealt(item => Track(item), faction, sector, pacing));
             return new World { Sector = sector, Spine = spine, Beacon = beacon };
         }
 

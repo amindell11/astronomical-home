@@ -146,7 +146,7 @@ namespace Tests.EditMode
         public void OfSetting_IgnoresListOrder()
         {
             var offer = HangarOffer();
-            var baseline = StatHash.OfSetting(offer, null, new[] { ScratchRow(PhaseWaveEvery) }, MinionKillHeal, RivalKillHeal);
+            var baseline = StatHash.OfSetting(offer, null, new[] { ScratchSector(PhaseWaveEvery) }, MinionKillHeal, RivalKillHeal);
 
             var reordered = Object.Instantiate(offer);
             scratch.Add(reordered);
@@ -154,7 +154,7 @@ namespace Tests.EditMode
             Array.Reverse(reordered.weapons);
 
             Assert.AreEqual(baseline,
-                StatHash.OfSetting(reordered, null, new[] { ScratchRow(PhaseWaveEvery) }, MinionKillHeal, RivalKillHeal));
+                StatHash.OfSetting(reordered, null, new[] { ScratchSector(PhaseWaveEvery) }, MinionKillHeal, RivalKillHeal));
         }
 
         [Test]
@@ -163,10 +163,8 @@ namespace Tests.EditMode
             var offer = HangarOffer();
             var first = ScratchPilot("FirstPilot");
             var second = ScratchPilot("SecondPilot");
-            var paired = ScratchRow(PhaseWaveEvery);
-            paired.faction = ScratchFaction(offer.ships[0], first, second);
-            var swapped = ScratchRow(PhaseWaveEvery);
-            swapped.faction = ScratchFaction(offer.ships[0], second, first);
+            var paired = ScratchSector(PhaseWaveEvery, faction: ScratchFaction(offer.ships[0], first, second));
+            var swapped = ScratchSector(PhaseWaveEvery, faction: ScratchFaction(offer.ships[0], second, first));
 
             Assert.AreNotEqual(StatHash.OfSetting(offer, null, new[] { paired }, MinionKillHeal, RivalKillHeal),
                 StatHash.OfSetting(offer, null, new[] { swapped }, MinionKillHeal, RivalKillHeal),
@@ -177,14 +175,14 @@ namespace Tests.EditMode
         public void OfSetting_MovesWhenAPhasesMinionRangeChanges()
         {
             var offer = HangarOffer();
-            var baseline = StatHash.OfSetting(offer, null, new[] { ScratchRow(PhaseWaveEvery, fewest: 1, most: 3) },
+            var baseline = StatHash.OfSetting(offer, null, new[] { ScratchSector(PhaseWaveEvery, fewest: 1, most: 3) },
                 MinionKillHeal, RivalKillHeal);
 
             Assert.AreNotEqual(baseline,
-                StatHash.OfSetting(offer, null, new[] { ScratchRow(PhaseWaveEvery, fewest: 2, most: 3) }, MinionKillHeal, RivalKillHeal),
+                StatHash.OfSetting(offer, null, new[] { ScratchSector(PhaseWaveEvery, fewest: 2, most: 3) }, MinionKillHeal, RivalKillHeal),
                 "How few minions fly with the rival must move the fingerprint.");
             Assert.AreNotEqual(baseline,
-                StatHash.OfSetting(offer, null, new[] { ScratchRow(PhaseWaveEvery, fewest: 1, most: 4) }, MinionKillHeal, RivalKillHeal),
+                StatHash.OfSetting(offer, null, new[] { ScratchSector(PhaseWaveEvery, fewest: 1, most: 4) }, MinionKillHeal, RivalKillHeal),
                 "How many minions fly with the rival must move the fingerprint.");
         }
 
@@ -192,18 +190,18 @@ namespace Tests.EditMode
         public void OfSetting_MovesWithEverySectorsPacingAndKillRefills()
         {
             var offer = HangarOffer();
-            var sector = ScratchRow(PhaseWaveEvery);
+            var sector = ScratchSector(PhaseWaveEvery);
             var baseline = StatHash.OfSetting(offer, null, new[] { sector }, MinionKillHeal, RivalKillHeal);
 
             Assert.AreNotEqual(baseline,
-                StatHash.OfSetting(offer, null, new[] { ScratchRow(PhaseWaveEvery + 1f) }, MinionKillHeal, RivalKillHeal),
-                "A pacing number on the row must move the fingerprint.");
-            var capped = ScratchRow(PhaseWaveEvery);
-            capped.minionCap = sector.minionCap + 1;
+                StatHash.OfSetting(offer, null, new[] { ScratchSector(PhaseWaveEvery + 1f) }, MinionKillHeal, RivalKillHeal),
+                "A pacing number on the sector must move the fingerprint.");
+            var capped = ScratchSector(PhaseWaveEvery);
+            Pacing(capped).minionCap = Pacing(sector).minionCap + 1;
             Assert.AreNotEqual(baseline, StatHash.OfSetting(offer, null, new[] { capped }, MinionKillHeal, RivalKillHeal),
                 "The minion cap must move the fingerprint.");
-            var rivalCapped = ScratchRow(PhaseWaveEvery);
-            rivalCapped.rivalCap = sector.rivalCap + 1;
+            var rivalCapped = ScratchSector(PhaseWaveEvery);
+            Pacing(rivalCapped).rivalCap = Pacing(sector).rivalCap + 1;
             Assert.AreNotEqual(baseline, StatHash.OfSetting(offer, null, new[] { rivalCapped }, MinionKillHeal, RivalKillHeal),
                 "The rival cap must move the fingerprint.");
             Assert.AreNotEqual(baseline,
@@ -213,7 +211,7 @@ namespace Tests.EditMode
                 StatHash.OfSetting(offer, null, new[] { sector }, MinionKillHeal, RivalKillHeal + 1f),
                 "The rival kill refill must move the fingerprint.");
             Assert.AreNotEqual(baseline,
-                StatHash.OfSetting(offer, null, new[] { sector, ScratchRow(PhaseWaveEvery + 1f) }, MinionKillHeal, RivalKillHeal),
+                StatHash.OfSetting(offer, null, new[] { sector, ScratchSector(PhaseWaveEvery + 1f) }, MinionKillHeal, RivalKillHeal),
                 "A later sector's pacing must move the fingerprint.");
         }
 
@@ -221,22 +219,22 @@ namespace Tests.EditMode
         public void OfSetting_MovesWhenALullModsFitListChanges()
         {
             var offer = HangarOffer();
-            var rows = new[] { ScratchRow(PhaseWaveEvery) };
+            var sectors = new[] { ScratchSector(PhaseWaveEvery) };
             var pool = AssetDatabase.LoadAssetAtPath<LullModPool>(LullModsPath);
             Assert.IsNotNull(pool, $"Lull mod pool missing at {LullModsPath}");
             var mod = pool.mods.OfType<WeaponBehaviourMod>().First();
-            var baseline = StatHash.OfSetting(offer, pool, rows, MinionKillHeal, RivalKillHeal);
+            var baseline = StatHash.OfSetting(offer, pool, sectors, MinionKillHeal, RivalKillHeal);
 
             var copy = Object.Instantiate(pool);
             scratch.Add(copy);
             var scratchMod = Object.Instantiate(mod);
             scratch.Add(scratchMod);
             copy.mods[Array.IndexOf(copy.mods, mod)] = scratchMod;
-            Assert.AreEqual(baseline, StatHash.OfSetting(offer, copy, rows, MinionKillHeal, RivalKillHeal),
+            Assert.AreEqual(baseline, StatHash.OfSetting(offer, copy, sectors, MinionKillHeal, RivalKillHeal),
                 "A copy with the same name and numbers is the same pool.");
 
             SetSerialized(scratchMod, "fits", property => property.arraySize = 0);
-            Assert.AreNotEqual(baseline, StatHash.OfSetting(offer, copy, rows, MinionKillHeal, RivalKillHeal),
+            Assert.AreNotEqual(baseline, StatHash.OfSetting(offer, copy, sectors, MinionKillHeal, RivalKillHeal),
                 "A lull mod's fit list must move the fingerprint.");
         }
 
@@ -265,8 +263,8 @@ namespace Tests.EditMode
         public void OfSetting_MovesWhenRunSectorsReorderOrRepeat()
         {
             var offer = HangarOffer();
-            var easy = ScratchRow(PhaseWaveEvery);
-            var hard = ScratchRow(PhaseWaveEvery - 2f);
+            var easy = ScratchSector(PhaseWaveEvery);
+            var hard = ScratchSector(PhaseWaveEvery - 2f);
 
             var baseline = StatHash.OfSetting(offer, null, new[] { easy, hard }, MinionKillHeal, RivalKillHeal);
 
@@ -277,21 +275,50 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void OfSetting_CoversTheTrialRowsPacingRosterPatrolsAndFaction_AndItsLayoutsDirector()
+        public void OfSetting_AStagedDeal_HashesWhatFlew_NotTheRunSectorsOtherTiers()
+        {
+            var offer = HangarOffer();
+            var shipped = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors;
+            var sector = Scratch(shipped[0]);
+            var tiers = Enumerable.Range(0, 3).Select(tier =>
+            {
+                var pacing = Object.Instantiate(shipped[0].PacingAt(tier));
+                scratch.Add(pacing);
+                return pacing;
+            }).ToArray();
+            sector.Layout.SetIdentity(shipped[0].Layout.Faction, sector.Layout.StationDress);
+            sector.Set(shipped[0].Locales.ToArray(), tiers[0], tiers[1], tiers[2]);
+            string Flown() => StatHash.OfSetting(offer, null, new[] { SectorRun.Stage(sector.Layout, 0, sector.Locales[0], sector.PacingAt(0).block) }, MinionKillHeal, RivalKillHeal);
+
+            var baseline = Flown();
+            tiers[2].block.patrols += 5;
+            Assert.AreEqual(baseline, Flown(), "a one-sector deal never reaches the third tier, so it stays out");
+            tiers[0].block.patrols += 5;
+            var paced = Flown();
+            Assert.AreNotEqual(baseline, paced, "the flown tier's pacing is in the fingerprint");
+            sector.Layout.SetIdentity(shipped[1].Layout.Faction, sector.Layout.StationDress);
+            sector.Set(shipped[0].Locales.ToArray(), tiers[0], tiers[1], tiers[2]);
+            Assert.AreNotEqual(paced, Flown(), "the flown faction is in the fingerprint");
+        }
+
+        [Test]
+        public void OfSetting_CoversTheRunSectorsPacingPatrolsAndFaction_AndItsLayoutsDirector()
         {
             var run = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath);
             Assert.IsNotNull(run, $"Sector run missing at {RunPath}");
-            var row = run.Sectors[0];
-            var director = row.prefab.Spawners.OfType<WaveDirector>().Single();
+            var sector = run.Sectors[0];
+            var director = sector.Layout.Spawners.OfType<WaveDirector>().Single();
+            var first = sector.PacingAt(0);
 
-            var lines = StatHash.SettingLines(HangarOffer(), null, new[] { row }, MinionKillHeal, RivalKillHeal);
+            var lines = StatHash.SettingLines(HangarOffer(), null, new[] { sector }, MinionKillHeal, RivalKillHeal);
 
-            var phase = lines.Single(line => line.StartsWith("sector[0]/row/SectorEntry.phases[0]={"));
-            Assert.That(phase, Does.Contain("sendsWaves="));
-            Assert.That(phase, Does.Contain("fewestMinions="));
-            Assert.That(lines, Has.Member($"sector[0]/row/SectorEntry.patrols={row.patrols}"));
-            Assert.That(lines, Has.Member($"sector[0]/row/SectorEntry.rivalCap={row.rivalCap}"));
-            Assert.That(lines, Has.Member($"sector[0]/row/SectorEntry.minionCap={row.minionCap}"));
+            Assert.That(lines, Has.Member($"sector[0]/{sector.name}/RunSector.first={first.name}"));
+            var pacing = lines.Single(line => line.StartsWith($"sector[0]/{first.name}/SectorPacing.block={{"));
+            Assert.That(pacing, Does.Contain("sendsWaves="));
+            Assert.That(pacing, Does.Contain("fewestMinions="));
+            Assert.That(pacing, Does.Contain($"patrols={first.block.patrols}"));
+            Assert.That(pacing, Does.Contain($"rivalCap={first.block.rivalCap}"));
+            Assert.That(pacing, Does.Contain($"minionCap={first.block.minionCap}"));
             Assert.That(lines, Has.Some.StartsWith($"sector[0]/{director.name}/WaveDirector.lullSeconds="));
             Assert.That(lines, Has.Some.StartsWith(
                 "sector[0]/RepairStationFeel/RepairStationFeelProfile.lullGraceSeconds="));
@@ -363,21 +390,27 @@ namespace Tests.EditMode
 
         private string PhasedSetting(ItemSubset offer, params SectorPhase[] phases)
         {
-            var row = ScratchRow(6f);
-            row.phases = phases;
-            return StatHash.OfSetting(offer, null, new[] { row }, MinionKillHeal, RivalKillHeal);
+            var sector = ScratchSector(6f);
+            Pacing(sector).phases = phases;
+            return StatHash.OfSetting(offer, null, new[] { sector }, MinionKillHeal, RivalKillHeal);
         }
 
-        private SectorEntry ScratchRow(float waveEvery, int fewest = 1, int most = 2)
+        private static PacingBlock Pacing(RunSector sector) => sector.PacingAt(0).block;
+
+        // A copy of the shipped first run sector flying its own pacing asset at every position.
+        private RunSector ScratchSector(float waveEvery, int fewest = 1, int most = 2, Faction faction = null)
         {
-            var sector = new GameObject("ScratchSector").AddComponent<Sector>();
+            var shipped = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors[0];
+            var sector = Object.Instantiate(shipped);
+            sector.name = "ScratchSector";
             scratch.Add(sector.gameObject);
-            var director = new GameObject("WaveDirector").AddComponent<WaveDirector>();
-            director.transform.SetParent(sector.transform);
-            sector.SetManifest(null, new SectorSpawner[] { director }, null);
-            return new SectorEntry
+            var pacing = ScriptableObject.CreateInstance<SectorPacing>();
+            pacing.name = "ScratchPacing";
+            scratch.Add(pacing);
+            sector.Layout.SetIdentity(faction ? faction : shipped.Layout.Faction, sector.Layout.StationDress);
+            sector.Set(shipped.Locales.ToArray(), pacing, pacing, pacing);
+            pacing.block = new PacingBlock
             {
-                prefab = sector,
                 phases = new[]
                 {
                     new SectorPhase
@@ -390,6 +423,7 @@ namespace Tests.EditMode
                     },
                 },
             };
+            return sector;
         }
 
         private static void SetSerialized(Object target, string property, Action<SerializedProperty> edit)

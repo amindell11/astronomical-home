@@ -13,10 +13,11 @@ using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 using Substrate.Sessions;
+using Tests.EditMode.Sectors;
 
 namespace Tests.EditMode
 {
-    /// <summary>Wave director pacing over a sector phase table with injected time: a phase opens with a wave, and another comes on its wave-every beat. Minions that fit under the minion cap arrive whole, ones that only partly fit are trimmed to the room left, a rival comes only under the rival cap, a reinforcing minion takes the free place nearest its leader, and a beat with no room is dropped so the next waits for the beat. A lull, the opening one too, sends nothing, a finished table with an elite sends nothing, and the done table keeps the last phase's waves. A closing lull before the elite sends nothing. A lull window covers a following lull, its grace, and an earned lull, and stays shut for the opening lull and the first phase's first seconds. An earned lull, once the phase's last wave is out and nothing is alive, moves no phase boundary. The threat read lists a chassis every rank shares once and the rival's and minion's kits, off a prefab asset too. A bad row fails CheckRow.</summary>
+    /// <summary>Wave director pacing over a sector phase table with injected time: a phase opens with a wave, and another comes on its wave-every beat. Minions that fit under the minion cap arrive whole, ones that only partly fit are trimmed to the room left, a rival comes only under the rival cap, a reinforcing minion takes the free place nearest its leader, and a beat with no room is dropped so the next waits for the beat. A lull, the opening one too, sends nothing, a finished table with an elite sends nothing, and the done table keeps the last phase's waves. A closing lull before the elite sends nothing. A lull window covers a following lull, its grace, and an earned lull, and stays shut for the opening lull and the first phase's first seconds. An earned lull, once the phase's last wave is out and nothing is alive, moves no phase boundary. The threat read lists a chassis every rank shares once and the rival's and minion's kits, off a prefab asset too. A bad dealt sector fails CheckDealt.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class WaveDirectorEditModeTests
@@ -30,6 +31,7 @@ namespace Tests.EditMode
 
         private GameObject _go;
         private WaveDirector _director;
+        private readonly List<Object> _trash = new();
 
         [SetUp]
         public void SetUp()
@@ -58,6 +60,9 @@ namespace Tests.EditMode
         public void TearDown()
         {
             if (_go) Object.DestroyImmediate(_go);
+            foreach (var item in _trash)
+                if (item) Object.DestroyImmediate(item);
+            _trash.Clear();
         }
 
         [Test]
@@ -435,60 +440,59 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void CheckRow_RefusesAMinionRangeThatRunsBackwards()
+        public void CheckDealt_RefusesAMinionRangeThatRunsBackwards()
         {
-            var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckRow(Row(new SectorPhase
-            {
-                sendsWaves = true, fewestMinions = 3, mostMinions = 1,
-            })));
+            var dealt = Dealt(Pacing(new SectorPhase { sendsWaves = true, fewestMinions = 3, mostMinions = 1 }));
+            var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckDealt(dealt));
             StringAssert.Contains("WaveDirector", ex.Message);
             StringAssert.Contains("phase 0", ex.Message);
         }
 
         [Test]
-        public void CheckRow_RefusesARivalCapOfZero()
+        public void CheckDealt_RefusesARivalCapOfZero()
         {
-            var row = Row(new SectorPhase());
-            row.rivalCap = 0;
-            var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckRow(row));
+            var pacing = Pacing(new SectorPhase());
+            pacing.rivalCap = 0;
+            var dealt = Dealt(pacing);
+            var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckDealt(dealt));
             StringAssert.Contains("rival cap", ex.Message);
             StringAssert.Contains("0", ex.Message);
         }
 
         [Test]
-        public void CheckRow_RefusesANegativeMinionCap()
+        public void CheckDealt_RefusesANegativeMinionCap()
         {
-            var row = Row(new SectorPhase());
-            row.minionCap = -1;
-            var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckRow(row));
+            var pacing = Pacing(new SectorPhase());
+            pacing.minionCap = -1;
+            var dealt = Dealt(pacing);
+            var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckDealt(dealt));
             StringAssert.Contains("minion cap", ex.Message);
             StringAssert.Contains("-1", ex.Message);
         }
 
         [Test]
-        public void CheckRow_RefusesAnUnsetFaction()
+        public void CheckDealt_RefusesAnUnwiredSectorFaction()
         {
-            var ex = Assert.Throws<System.InvalidOperationException>(() =>
-                _director.CheckRow(Row(new SectorPhase())));
+            var dealt = Dealt(Pacing(new SectorPhase()));
+            var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckDealt(dealt));
             StringAssert.Contains(_director.name, ex.Message);
         }
 
         [Test]
-        public void CheckRow_AllowsAPhaseThatSendsNoWaves()
+        public void CheckDealt_AllowsAPhaseThatSendsNoWaves()
         {
             var faction = CompleteFaction("Shoal");
             var sectorFaction = _go.AddComponent<SectorFaction>();
             _director.Configure(_phases, Lull, faction: sectorFaction);
-            var row = Row(new SectorPhase { sendsWaves = false });
-            row.faction = faction;
+            var dealt = ScratchDeals.Dealt(_trash, faction, Pacing(new SectorPhase { sendsWaves = false }));
 
-            Assert.DoesNotThrow(() => _director.CheckRow(row));
+            Assert.DoesNotThrow(() => _director.CheckDealt(dealt));
 
             Object.DestroyImmediate(faction);
         }
 
         [Test]
-        public void CheckRow_RefusesAMinionWithNoPilot()
+        public void CheckDealt_RefusesAMinionWithNoPilot()
         {
             var faction = ScriptableObject.CreateInstance<Faction>();
             faction.name = "Veil";
@@ -499,10 +503,10 @@ namespace Tests.EditMode
             faction.minion = new FactionMinion { ship = ship, kit = kit, scale = new ShipScale(0.75f, 1f, 1f, 1f, 0.7f) };
             var sectorFaction = _go.AddComponent<SectorFaction>();
             _director.Configure(_phases, Lull, faction: sectorFaction);
-            var row = Row(new SectorPhase { sendsWaves = true, fewestMinions = 0, mostMinions = 1 });
-            row.faction = faction;
+            var dealt = ScratchDeals.Dealt(_trash, faction,
+                Pacing(new SectorPhase { sendsWaves = true, fewestMinions = 0, mostMinions = 1 }));
 
-            var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckRow(row));
+            var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckDealt(dealt));
 
             StringAssert.Contains("Veil", ex.Message);
             StringAssert.Contains("minion pilot", ex.Message);
@@ -527,10 +531,10 @@ namespace Tests.EditMode
             };
             faction.elite = new FactionElite { ship = valis };
             var sectorFaction = _go.AddComponent<SectorFaction>();
-            var row = new SectorEntry { faction = faction, phases = new[] { new SectorPhase { sendsWaves = true } } };
+            var dealt = ScratchDeals.Dealt(_trash, faction, Pacing(new SectorPhase { sendsWaves = true }));
             _director.Configure(_phases, Lull, faction: sectorFaction);
 
-            var threat = _director.Threat(row);
+            var threat = _director.Threat(dealt);
 
             CollectionAssert.AreEqual(new[] { valis }, threat.Ships, "a chassis every rank flies is listed once");
             CollectionAssert.AreEqual(new WeaponComponent[] { rippers, lasers }, threat.Weapons,
@@ -543,10 +547,10 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void Threat_ReadsOffTheRowAndItsSectorPrefabAsset_BeforeItLoads()
+        public void Threat_ReadsOffTheDealtSectorAndItsSectorPrefabAsset_BeforeItLoads()
         {
-            var row = AssetDatabase.LoadAssetAtPath<SectorRun>("Assets/Settings/Game/SurvivalTrialRun.asset").Sectors[1];
-            var threat = row.prefab.Module<PhaseSpineModule>().Threat(row);
+            var dealt = ScratchDeals.Shipped(1);
+            var threat = dealt.Layout.Module<PhaseSpineModule>().Threat(dealt);
 
             Assert.IsNotEmpty(threat.Ships);
             Assert.IsNotEmpty(threat.Weapons);
@@ -579,7 +583,9 @@ namespace Tests.EditMode
             return faction;
         }
 
-        private static SectorEntry Row(SectorPhase phase) => new() { phases = new[] { phase } };
+        private static PacingBlock Pacing(SectorPhase phase) => new() { phases = new[] { phase } };
+
+        private DealtSector Dealt(PacingBlock pacing) => ScratchDeals.Dealt(_trash, pacing);
 
         private static float Degrees(Vector2 center, Vector2 slot)
         {

@@ -15,7 +15,7 @@ namespace Substrate.Sectors.Elements.Stations
     /// A sector's stations of one kind: the authored body plus copies of it, as many as the kind asks for. At
     /// setup each picks its own point away from the sector's start, spaced from the others and from other
     /// kinds' stations, which pick first; the asteroid field reads those points and leaves a clearing of the clear
-    /// radius. Each station wears the sector faction's dressed model for its kind and a palette rolled from its
+    /// radius. Each station wears its sector's dressed model for its kind and a palette rolled from its
     /// placed point. A station shows on the first tick its kind offers it, marked as a find, until it closes:
     /// when its supply is spent, or when the kind stops offering it, by default at the sector's hunt release.
     /// Closing spends the supply unless the kind keeps it and opens again. A sector with no hunt keeps them
@@ -76,28 +76,23 @@ namespace Substrate.Sectors.Elements.Stations
         /// <summary>Every shown station each tick, dark ones too, after any closing or reopening.</summary>
         protected virtual void Watch(Station station, float deltaTime) { }
 
-        protected void CheckDress(SectorEntry row, int count)
+        protected void CheckDress(DealtSector dealt, int count)
         {
             if (count > 0)
-                _ = DressOf(row);
+                _ = DressOf(dealt.Layout);
         }
 
-        private StationDress DressOf(SectorEntry row)
+        private StationDress DressOf(Sector sector)
         {
-            var faction = row.faction;
-            if (!faction)
-                throw new InvalidOperationException(
-                    $"{GetType().Name} on '{name}' places stations, and the row names no faction.");
-
-            var dress = faction.stationDress;
+            var dress = sector.StationDress;
             if (dress.palettes == null || dress.palettes.Length == 0)
                 throw new InvalidOperationException(
-                    $"{GetType().Name} on '{name}' places stations, and faction '{faction.name}' has no station palettes.");
+                    $"{GetType().Name} on '{name}' places stations, and sector '{sector.name}' has no station palettes.");
 
             var model = dress.ModelFor(Kind);
             if (!model)
                 throw new InvalidOperationException(
-                    $"{GetType().Name} on '{name}' places {Kind} stations, and faction '{faction.name}' has no dressed model for them.");
+                    $"{GetType().Name} on '{name}' places {Kind} stations, and sector '{sector.name}' has no dressed model for them.");
             return dress;
         }
 
@@ -128,7 +123,7 @@ namespace Substrate.Sectors.Elements.Stations
             StationDress dress = default;
             if (StationsPerSector > 0)
             {
-                dress = DressOf(ctx.Row);
+                dress = DressOf(ctx.Sector);
                 body.SwapModel(dress.ModelFor(Kind));
             }
             var taken = new List<Vector3>();

@@ -11,7 +11,7 @@ namespace Substrate.Sectors
     {
         event Action<SectorResult> OnSectorComplete;
         void Initialize(IUnitService units, IObjectiveService objectives, bool presentationEnabled,
-            SessionFrame frame, Ship hero, SectorEntry row, int sectorIndex = 0);
+            SessionFrame frame, Ship hero, DealtSector dealt);
         IEnumerator Setup();
         IEnumerator Teardown();
     }

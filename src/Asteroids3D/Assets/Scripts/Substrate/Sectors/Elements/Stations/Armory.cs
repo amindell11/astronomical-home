@@ -7,11 +7,11 @@ using Substrate.Sessions;
 namespace Substrate.Sectors.Elements.Stations
 {
     /// <summary>
-    /// A sector's armories, as many as the run row names: each fly-in counts one claim in <see cref="Claims"/>,
+    /// A sector's armories, as many as the dealt sector's pacing names: each fly-in counts one claim in <see cref="Claims"/>,
     /// which the host reads to open the weapon pick. Only a taken weapon spends the station, through
     /// <see cref="Take"/>; a skip leaves it live, so flying back in claims again.
     /// </summary>
-    public class Armory : FindStation, ISectorRowReader
+    public class Armory : FindStation, IDealtSectorReader
     {
         private Station claimed;
         private int armoryCount;
@@ -27,18 +27,18 @@ namespace Substrate.Sectors.Elements.Stations
 
         public override IEnumerator Setup(SectorBuildContext ctx)
         {
-            armoryCount = ctx.Row.armories;
+            armoryCount = ctx.Dealt.Pacing.Armories;
             Claims = 0;
             claimed = null;
             return base.Setup(ctx);
         }
 
-        public void CheckRow(SectorEntry row)
+        public void CheckDealt(DealtSector dealt)
         {
-            if (row.armories < 0)
+            if (dealt.Pacing.Armories < 0)
                 throw new InvalidOperationException(
-                    $"Armory on '{name}' places the row's armories, and the row asks for {row.armories}.");
-            CheckDress(row, row.armories);
+                    $"Armory on '{name}' places the sector's armories, and its pacing asks for {dealt.Pacing.Armories}.");
+            CheckDress(dealt, dealt.Pacing.Armories);
         }
 
         /// <summary>The weapon pick for the latest claim was taken: that armory is spent.</summary>

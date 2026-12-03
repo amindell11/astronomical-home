@@ -106,7 +106,8 @@ namespace Tests.PlayMode.Audio
             sectorGo.SetActive(false);
             var sector = sectorGo.AddComponent<Sector>();
             sector.SetManifest(null, null, new SectorModule[] { spine });
-            var ctx = new SectorBuildContext(null, objectives, true, sector, default, bus: new SectorEventBus());
+            var ctx = new SectorBuildContext(null, objectives, true, sector, default, bus: new SectorEventBus(),
+                dealt: TestAssets.PlainDeal(sector)[0]);
 
             var music = NewMusic(objectives);
             yield return spine.Setup(ctx);
@@ -311,10 +312,10 @@ namespace Tests.PlayMode.Audio
             host = hostGo.AddComponent<GameHost>();
             host.sessionProfile = new SessionProfile
             {
-                run = SectorRun.Create(Array.ConvertAll(templates,
-                    t => new SectorEntry { prefab = t.GetComponent<Sector>(), locale = locale })),
+                run = TestAssets.TrialRun(),
                 presentation = presentation
             };
+            host.stagedDeal = TestAssets.StagedEveryRun(TestAssets.PlainDeal(locale, Array.ConvertAll(templates, t => t.GetComponent<Sector>())));
             host.playerRig = AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath);
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             host.musicPrefab = AssetDatabase.LoadAssetAtPath<GameMusic>(MusicPrefabPath);

@@ -10,7 +10,7 @@ namespace Tests.EditMode.Rendering.Locales
 {
     /// <summary>
     /// The boot scene carries no sky, so every look the player sees comes from a locale prefab: each
-    /// row of an authored sector run names one or draws one from its pool of them, and the host names the
+    /// run sector of an authored sector run lists the locales it draws from, and the host names the
     /// idle locale shown between sectors.
     /// Runs built at runtime (headless and RL sessions, which never show locales) are exempt.
     /// </summary>
@@ -21,15 +21,16 @@ namespace Tests.EditMode.Rendering.Locales
             .Select(AssetDatabase.GUIDToAssetPath).ToArray();
 
         [TestCaseSource(nameof(SectorRunPaths))]
-        public void AuthoredSectorRun_NamesALocalePrefabOnEveryNamedRowAndPoolEntry(string runPath)
+        public void AuthoredSectorRun_ListsOnlyLocalePrefabsAsEachRunSectorsLocales(string runPath)
         {
             var run = AssetDatabase.LoadAssetAtPath<SectorRun>(runPath);
             Assert.That(run.Sectors, Is.Not.Empty, $"{runPath}: an authored run flies at least one sector.");
-            for (var i = 0; i < run.Sectors.Count; i++)
-                if (!run.Sectors[i].random)
-                    AssertLocalePrefab(run.Sectors[i].locale, $"{runPath} row {i}");
-            for (var i = 0; i < run.LocalePool.Count; i++)
-                AssertLocalePrefab(run.LocalePool[i], $"{runPath} pool entry {i}");
+            foreach (var sector in run.Sectors)
+            {
+                Assert.That(sector.Locales, Is.Not.Empty, $"{runPath} {sector.name}: a run sector lists a locale.");
+                for (var i = 0; i < sector.Locales.Count; i++)
+                    AssertLocalePrefab(sector.Locales[i], $"{runPath} {sector.name} locale {i}");
+            }
         }
 
         [Test]

@@ -185,16 +185,17 @@ namespace Tests.PlayMode.Bootstrap
 
         private IEnumerator BootToTheTrialSector(bool presentation)
         {
-            var row = TestAssets.TrialRow(0).WithLocale(AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath));
-            row.modStations = 2;
+            var dealt = TestAssets.Dealt(0);
+            var pacing = dealt.Pacing.ToBlock();
+            pacing.modStations = 2;
             hostGo = new GameObject("TestHost");
             hostGo.SetActive(false);
             var host = hostGo.AddComponent<GameHost>();
-            host.sessionProfile = new SessionProfile
+            host.sessionProfile = new SessionProfile { run = TestAssets.TrialRun(), presentation = presentation };
+            host.stagedDeal = TestAssets.StagedEveryRun(new[]
             {
-                run = SectorRun.Create(row),
-                presentation = presentation
-            };
+                SectorRun.Stage(dealt.Layout, dealt.Position, AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath), pacing)
+            });
             host.playerRig = HudlessRig();
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             host.recapFeel = AssetDatabase.LoadAssetAtPath<RecapFeelProfile>(RecapFeelPath);

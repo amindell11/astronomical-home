@@ -22,7 +22,7 @@ using Substrate.Sessions;
 
 namespace Tests.PlayMode.Sectors
 {
-    /// <summary>The shipped mod station prefab on a scratch row: finds, claims, arrival events, teardown, the wave director's windows, and spacing from repair stations.</summary>
+    /// <summary>The shipped mod station prefab on scratch pacing: finds, claims, arrival events, teardown, the wave director's windows, and spacing from repair stations.</summary>
     [TestFixture]
     [Category("Sectors")]
     [Category("RequiresLfsPng")]
@@ -40,7 +40,7 @@ namespace Tests.PlayMode.Sectors
         private ObjectiveService _objectives;
         private Sector _sector;
         private float alarmAt;
-        private SectorEntry _row;
+        private PacingBlock _row;
 
         [SetUp]
         public override void SetUp()
@@ -48,10 +48,7 @@ namespace Tests.PlayMode.Sectors
             base.SetUp();
             _objectives = Track(new GameObject("Objectives")).AddComponent<ObjectiveService>();
             _sector = Track(new GameObject("Sector")).AddComponent<Sector>();
-            _row = new SectorEntry
-            {
-                faction = AssetDatabase.LoadAssetAtPath<Faction>("Assets/Settings/Factions/Shoal.asset")
-            };
+            _row = new PacingBlock();
         }
 
         [TearDown]
@@ -339,8 +336,13 @@ namespace Tests.PlayMode.Sectors
             return repairs;
         }
 
-        private SectorBuildContext Context(Ship hero) =>
-            new(null, _objectives, true, _sector, default, hero: hero, sectorIndex: SectorIndex, row: _row);
+        // Dealt onto a bare layout: the sector's scratch director wires no elite profile, so its own deal check would refuse.
+        private SectorBuildContext Context(Ship hero)
+        {
+            var dealt = TestAssets.Dealt("shoal", SectorIndex).Restaged(Track(new GameObject("Layout")).AddComponent<Sector>(), _row);
+            _sector.SetIdentity(dealt.Faction, dealt.Layout.StationDress);
+            return new SectorBuildContext(null, _objectives, true, _sector, default, hero: hero, dealt: dealt);
+        }
 
         // Exactly the offered stations are lit and marked; the rest are dark or not yet revealed.
         private void AssertWindow(ModStation module, params ModStation.Station[] live)

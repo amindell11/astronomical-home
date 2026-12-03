@@ -30,10 +30,12 @@ namespace Game.Preview
         public Transform Ui { get; }
         public Transform Root { get; }
         public Action<bool> FreezeSimulation { get; }
+        /// <summary>The sectors a replay loads, by the index subjects name them with.</summary>
+        public IReadOnlyList<DealtSector> Sectors { get; }
         public int LoadedSector { get; set; }
 
         public PreviewWorld(Session session, PlayerRig rig, ObserverCam observer, Transform ui, Transform root,
-            Action<bool> freezeSimulation, int loadedSector)
+            Action<bool> freezeSimulation, IReadOnlyList<DealtSector> sectors, int loadedSector)
         {
             Session = session;
             Rig = rig;
@@ -41,6 +43,7 @@ namespace Game.Preview
             Ui = ui;
             Root = root;
             FreezeSimulation = freezeSimulation;
+            Sectors = sectors;
             LoadedSector = loadedSector;
         }
     }

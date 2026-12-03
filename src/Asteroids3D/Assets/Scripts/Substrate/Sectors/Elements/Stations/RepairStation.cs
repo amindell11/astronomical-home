@@ -20,7 +20,7 @@ namespace Substrate.Sectors.Elements.Stations
     /// end and fly-ins to a dark cradle through <see cref="CrewCalled"/>; a call's listener reports when its
     /// line showed, and only a shown dry line earns the cradle's one grumble for the sector.
     /// </summary>
-    public class RepairStation : FindStation, ISectorRowReader
+    public class RepairStation : FindStation, IDealtSectorReader
     {
         private const float FullSlack = 1e-4f;
         // Seconds after reading the dry line a parked hero gets to fly off.
@@ -59,7 +59,7 @@ namespace Substrate.Sectors.Elements.Stations
         {
             if (!feel)
                 throw new InvalidOperationException($"RepairStation on '{name}' needs its feel profile.");
-            stationCount = ctx.Row.repairStations;
+            stationCount = ctx.Dealt.Pacing.RepairStations;
             cradles.Clear();
             return base.Setup(ctx);
         }
@@ -70,12 +70,12 @@ namespace Substrate.Sectors.Elements.Stations
             return base.Teardown(ctx);
         }
 
-        public void CheckRow(SectorEntry row)
+        public void CheckDealt(DealtSector dealt)
         {
-            if (row.repairStations < 0)
+            if (dealt.Pacing.RepairStations < 0)
                 throw new InvalidOperationException(
-                    $"RepairStation on '{name}' places the row's repair stations, and the row asks for {row.repairStations}.");
-            CheckDress(row, row.repairStations);
+                    $"RepairStation on '{name}' places the sector's repair stations, and its pacing asks for {dealt.Pacing.RepairStations}.");
+            CheckDress(dealt, dealt.Pacing.RepairStations);
         }
 
         protected override void Watch(Station station, float deltaTime)
