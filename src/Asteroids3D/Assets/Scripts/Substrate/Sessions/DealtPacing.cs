@@ -42,7 +42,7 @@ namespace Substrate.Sessions
         public int Armories { get; }
         public AsteroidFieldSettings Field { get; }
 
-        /// <summary>A new authored block holding these values, for a preview to edit before it restages a copy.</summary>
+        /// <summary>A new authored block holding these values; editing it leaves this copy as it is.</summary>
         public PacingBlock ToBlock() => new()
         {
             elite = Elite,

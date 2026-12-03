@@ -10,24 +10,13 @@ namespace Substrate.Sessions
     [CreateAssetMenu(fileName = "SectorRun", menuName = "Game/Sector Run")]
     public sealed class SectorRun : ScriptableObject
     {
-        private const int MostSectors = 3;
-
-        private static DealKey dealKey;
+        internal const int MostSectors = 3;
 
         [Tooltip("The run sectors a run deals, at most three. A presented run shuffles them into positions and draws " +
                  "each one's sky; a headless run flies them in this order with each one's first sky.")]
         [SerializeField] private RunSector[] sectors = Array.Empty<RunSector>();
 
         public IReadOnlyList<RunSector> Sectors => sectors;
-
-        private static DealKey Key
-        {
-            get
-            {
-                if (dealKey == null) DealKey.Issue();
-                return dealKey;
-            }
-        }
 
         public static SectorRun Create(params RunSector[] sectors)
         {
@@ -72,24 +61,17 @@ namespace Substrate.Sessions
 
         /// <summary>A visit no deal makes: a preview's picks and fixtures, on any layout with any locale and pacing.</summary>
         internal static DealtSector Stage(Sector layout, int position, LocaleSky locale, PacingBlock pacing) =>
-            new(Key, layout, position, locale, pacing);
+            new(layout, position, locale, pacing);
 
-        private static DealtSector Visit(RunSector sector, int position, LocaleSky locale) =>
-            new(Key, sector.Layout, position, locale, sector.PacingAt(position).block);
+        /// <summary>The visit a deal makes: <paramref name="sector"/> at <paramref name="position"/>, flying that position's pacing.</summary>
+        internal static DealtSector Visit(RunSector sector, int position, LocaleSky locale) =>
+            new(sector.Layout, position, locale, sector.PacingAt(position).block);
 
         public void Check()
         {
-            if (sectors.Length > MostSectors)
-                throw new InvalidOperationException($"Run '{name}' lists {sectors.Length} run sectors; a run holds at most {MostSectors}.");
-            var listed = new HashSet<RunSector>();
-            var localeOwners = new Dictionary<LocaleSky, RunSector>();
-            for (var i = 0; i < sectors.Length; i++)
+            CheckListing();
+            foreach (var sector in sectors)
             {
-                var sector = sectors[i];
-                if (!sector)
-                    throw new InvalidOperationException($"Run '{name}' has an empty entry at {i + 1}.");
-                if (!listed.Add(sector))
-                    throw new InvalidOperationException($"Run '{name}' lists run sector '{sector.name}' twice.");
                 try
                 {
                     sector.Check();
@@ -97,14 +79,6 @@ namespace Substrate.Sessions
                 catch (InvalidOperationException invalid)
                 {
                     throw new InvalidOperationException($"Run '{name}': {invalid.Message}", invalid);
-                }
-                foreach (var locale in sector.Locales)
-                {
-                    if (localeOwners.TryGetValue(locale, out var owner))
-                        throw new InvalidOperationException(
-                            $"Run '{name}' deals locale '{locale.name}' to both '{owner.name}' and '{sector.name}'; " +
-                            "a locale belongs to one run sector.");
-                    localeOwners.Add(locale, sector);
                 }
             }
             foreach (var sector in sectors)
@@ -122,19 +96,34 @@ namespace Substrate.Sessions
                 }
         }
 
-        private void OnValidate() => Check();
-
-        /// <summary>
-        /// What a <see cref="DealtSector"/> constructor demands. Its constructor is private and its one instance sits
-        /// in a private field of <see cref="SectorRun"/>, so only a deal or a visit staged here constructs one.
-        /// </summary>
-        public sealed class DealKey
+        /// <summary>The run's own rules, before any run sector's: how many it lists, none empty or twice, and no shared locale.</summary>
+        internal void CheckListing()
         {
-            private DealKey() { }
-
-            // Only a type nested in SectorRun can write SectorRun's private field.
-            internal static void Issue() => dealKey ??= new DealKey();
+            if (sectors.Length > MostSectors)
+                throw new InvalidOperationException($"Run '{name}' lists {sectors.Length} run sectors; a run holds at most {MostSectors}.");
+            var listed = new HashSet<RunSector>();
+            var localeOwners = new Dictionary<LocaleSky, RunSector>();
+            for (var i = 0; i < sectors.Length; i++)
+            {
+                var sector = sectors[i];
+                if (!sector)
+                    throw new InvalidOperationException($"Run '{name}' has an empty entry at {i + 1}.");
+                if (!listed.Add(sector))
+                    throw new InvalidOperationException($"Run '{name}' lists run sector '{sector.name}' twice.");
+                // A sector's own empty or repeated locales are its own check's to report.
+                foreach (var locale in sector.Locales)
+                {
+                    if (!locale) continue;
+                    if (localeOwners.TryGetValue(locale, out var owner) && owner != sector)
+                        throw new InvalidOperationException(
+                            $"Run '{name}' deals locale '{locale.name}' to both '{owner.name}' and '{sector.name}'; " +
+                            "a locale belongs to one run sector.");
+                    localeOwners[locale] = sector;
+                }
+            }
         }
+
+        private void OnValidate() => Check();
 
 #if UNITY_EDITOR
         internal const string SectorsField = nameof(sectors);

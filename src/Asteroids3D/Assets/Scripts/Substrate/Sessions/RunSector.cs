@@ -11,8 +11,8 @@ namespace Substrate.Sessions
     /// Marks a sector prefab as one a run deals: the locales it may show and the pacing asset it flies at each
     /// run position. The place itself, its faction and look included, lives on the prefab's own parts.
     /// <see cref="SectorRun.Deal"/> turns it into a <see cref="DealtSector"/> for one position and one locale,
-    /// and a session hands its sector modules only that dealt copy. Nothing yet stops other code in this
-    /// assembly from reading this component.
+    /// and a session hands its sector modules only that dealt copy. That is a convention: other code in this
+    /// assembly can read this component.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1681
     /// </summary>
     [RequireComponent(typeof(Sector))]

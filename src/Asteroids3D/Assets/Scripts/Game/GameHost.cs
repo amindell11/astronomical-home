@@ -174,8 +174,8 @@ namespace Game
         internal string runExportFolder;
         internal Action<string> revealExportedRun;
         internal ShipUnlocks unlocks;
-        // Preview seam: a prepared deal flown in place of each run's own.
-        internal IReadOnlyList<DealtSector> stagedDeal;
+        // Preview seam: deals each run in place of the run's own deal, from that run's random.
+        internal Func<System.Random, IReadOnlyList<DealtSector>> stagedDeal;
 
         private RunRecordStore runRecords;
         private DamageInfo lastKillingBlow;
@@ -371,10 +371,10 @@ namespace Game
                 var hull = 1f;
                 var index = 0;
                 var transferred = false;
-                deal = stagedDeal ?? (presentation
-                    ? sessionProfile.run.Deal(new System.Random(),
-                        LaunchArgs.FirstFaction(System.Environment.GetCommandLineArgs()))
-                    : sessionProfile.run.InOrder());
+                var random = new System.Random();
+                deal = stagedDeal != null ? stagedDeal(random) : presentation
+                    ? sessionProfile.run.Deal(random, LaunchArgs.FirstFaction(System.Environment.GetCommandLineArgs()))
+                    : sessionProfile.run.InOrder();
                 for (var i = 0; i < deal.Count; i++)
                     if (deal[i].Position != i)
                         throw new InvalidOperationException(
@@ -1028,7 +1028,7 @@ namespace Game
 
         // A staged deal hashes what the preview flew; a dealt run hashes its run sectors, which no shuffle moves.
         private string SettingHash() => stagedDeal != null
-            ? StatHash.OfSetting(hangarOffer, lullMods, stagedDeal, minionKillHeal, rivalKillHeal)
+            ? StatHash.OfSetting(hangarOffer, lullMods, deal, minionKillHeal, rivalKillHeal)
             : StatHash.OfSetting(hangarOffer, lullMods, sessionProfile.run.Sectors, minionKillHeal, rivalKillHeal);
 
         // An unreadable build identity leaves the run unrecorded, like a failed write.

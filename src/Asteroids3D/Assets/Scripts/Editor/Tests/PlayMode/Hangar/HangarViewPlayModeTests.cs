@@ -72,7 +72,7 @@ namespace Tests.PlayMode.Hangar
                 run = TestAssets.TrialRun(),
                 presentation = true
             };
-            host.stagedDeal = TestAssets.PlainDeal(AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath), AssetDatabase.LoadAssetAtPath<Sector>(SectorPrefabPath));
+            host.stagedDeal = TestAssets.StagedEveryRun(TestAssets.PlainDeal(AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath), AssetDatabase.LoadAssetAtPath<Sector>(SectorPrefabPath)));
             host.playerRig = AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath);
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             host.hangarCameraPrefab = AssetDatabase.LoadAssetAtPath<DriftCam>(HangarCameraPrefabPath);

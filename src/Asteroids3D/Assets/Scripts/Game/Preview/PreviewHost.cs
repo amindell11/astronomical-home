@@ -34,7 +34,7 @@ namespace Game.Preview
     /// owns an instance of the game's GameHost prefab, overriding only its run records, its title (off) and, for some
     /// entries, its deal: the crowded jump gate, the elite entries and the crowded fight
     /// fly their fixtures, resolved against the game run at each compose, and Combat flies its Sector and Locale
-    /// picks, read again at each restart; with neither pick, Combat deals the game run as the game does.
+    /// picks, read again at each restart, and deals everything it leaves unpicked afresh for each run, as the game does.
     /// Replays fly the game run in written order, then the two HUD fixtures. Replay takes its rig, observer, jump shader and feel profiles
     /// from the same prefab, so both kinds of entry run on the feel assets the game ships. A switch
     /// between Replay entries swaps only the subject; any other switch or restart awaits the previous
@@ -178,10 +178,16 @@ namespace Game.Preview
             if (composed == PreviewEntry.Combat)
                 playtest.stagedDeal = CombatDeal();
             if (composed == PreviewEntry.CrowdedJumpGate)
-                playtest.stagedDeal = crowdedJumpSectors.Select((fixture, position) => fixture.Resolve(position)).ToArray();
+            {
+                var crowded = crowdedJumpSectors.Select((fixture, position) => fixture.Resolve(position)).ToArray();
+                playtest.stagedDeal = _ => crowded;
+            }
             var fixture = PlaytestFixture(composed);
             if (fixture != null)
-                playtest.stagedDeal = new[] { fixture.Resolve(0) };
+            {
+                var dealt = new[] { fixture.Resolve(0) };
+                playtest.stagedDeal = _ => dealt;
+            }
             playtest.runRecordPath = Path.Combine(ResultsRoot.Folder("preview"),
                 Guid.NewGuid().ToString("N"), RunRecordStore.FileName);
             playtest.transform.SetParent(null, false);
@@ -199,19 +205,20 @@ namespace Game.Preview
         private SectorRun GameRun() => gameHostPrefab.sessionProfile.run;
 
         // Null deals as the game does; a Sector pick flies alone with its first-position pacing.
-        internal IReadOnlyList<DealtSector> CombatDeal()
+        internal Func<System.Random, IReadOnlyList<DealtSector>> CombatDeal()
         {
-            if (combatSector == WholeRun && !combatLocale) return null;
+            var locale = combatLocale;
+            if (combatSector == WholeRun && !locale) return null;
             var run = GameRun();
             if (combatSector == WholeRun)
-                return run.Deal(new System.Random())
-                    .Select(dealt => SectorRun.Stage(dealt.Layout, dealt.Position, combatLocale, dealt.Pacing.ToBlock()))
+                return random => run.Deal(random)
+                    .Select(dealt => SectorRun.Stage(dealt.Layout, dealt.Position, locale, dealt.Pacing.ToBlock()))
                     .ToArray();
             var picked = run.Sectors[combatSector];
             picked.Check();
-            return new[]
+            return random => new[]
             {
-                SectorRun.Stage(picked.Layout, 0, combatLocale ? combatLocale : picked.Locales[0], picked.PacingAt(0).block)
+                SectorRun.Visit(picked, 0, locale ? locale : picked.Locales[random.Next(picked.Locales.Count)])
             };
         }
 

@@ -88,14 +88,15 @@ namespace Tests.EditMode.Bootstrap
             var picked = locale == null ? null : AssetDatabase.LoadAssetAtPath<LocaleSky>($"Assets/Prefabs/Locales/{locale}.prefab");
             host = PreviewHostBootstrap.BuildHost(PreviewEntry.Combat, sector, picked);
 
-            var combat = host.CombatDeal();
+            var combat = host.CombatDeal()(new System.Random(0));
 
             var flown = sector == PreviewHost.WholeRun ? run.Sectors.ToArray() : new[] { run.Sectors[sector] };
             Assert.That(combat.Select(dealt => dealt.Name), Is.EquivalentTo(flown.Select(source => source.name)));
             foreach (var dealt in combat)
             {
                 var source = run.Sectors.Single(candidate => candidate.name == dealt.Name);
-                Assert.AreSame(picked ? picked : source.Locales[0], dealt.Locale, dealt.Name);
+                if (picked) Assert.AreSame(picked, dealt.Locale, dealt.Name);
+                else Assert.That(source.Locales, Has.Member(dealt.Locale), dealt.Name);
                 Assert.AreSame(source.Layout.Faction, dealt.Faction, dealt.Name);
                 var tier = sector == PreviewHost.WholeRun ? dealt.Position : 0;
                 Assert.AreSame(source.PacingAt(tier).block.elite, dealt.Pacing.Elite, dealt.Name);
@@ -112,6 +113,51 @@ namespace Tests.EditMode.Bootstrap
             }
             Assert.That(run.Sectors.Select(source => source.Locales.ToArray()), Is.EqualTo(shippedLocales),
                 "a pick never writes to the run asset");
+        }
+
+        [Test]
+        public void CombatDeal_SectorPickWithNoLocale_DrawsEachRunsLocaleFromThatSectorsList()
+        {
+            var run = AssetDatabase.LoadAssetAtPath<GameHost>(PreviewHostBootstrap.GameHostPath).sessionProfile.run;
+            host = PreviewHostBootstrap.BuildHost(PreviewEntry.Combat, 1);
+            var deal = host.CombatDeal();
+            var random = new System.Random(0);
+
+            var runs = Enumerable.Range(0, 20).Select(_ => deal(random).Single()).ToArray();
+
+            Assert.That(run.Sectors[1].Locales.Count, Is.GreaterThan(1), "test premise: the picked sector lists several locales");
+            Assert.That(runs.Select(dealt => dealt.Name), Is.All.EqualTo(run.Sectors[1].name), "the Sector pick stays fixed");
+            Assert.That(runs.Select(dealt => dealt.Locale).Distinct(), Is.EquivalentTo(run.Sectors[1].Locales),
+                "successive runs draw every locale the sector lists, not only its first");
+        }
+
+        [Test]
+        public void CombatDeal_LocalePickOverTheWholeRun_ReshufflesTheOrderEachRun_AndKeepsTheLocale()
+        {
+            var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>("Assets/Prefabs/Locales/CoralSunset.prefab");
+            host = PreviewHostBootstrap.BuildHost(PreviewEntry.Combat, PreviewHost.WholeRun, locale);
+            var deal = host.CombatDeal();
+            var random = new System.Random(0);
+
+            var runs = Enumerable.Range(0, 20).Select(_ => deal(random)).ToArray();
+
+            Assert.That(runs.SelectMany(dealt => dealt).Select(dealt => dealt.Locale), Is.All.SameAs(locale),
+                "the Locale pick stays fixed");
+            Assert.That(runs.Select(dealt => dealt[0].Name).Distinct().Count(), Is.GreaterThan(1),
+                "successive runs shuffle the order afresh");
+        }
+
+        [Test]
+        public void CombatDeal_SectorAndLocalePicks_FlyTheSameVisitEveryRun()
+        {
+            var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>("Assets/Prefabs/Locales/CoralSunset.prefab");
+            host = PreviewHostBootstrap.BuildHost(PreviewEntry.Combat, 1, locale);
+            var deal = host.CombatDeal();
+            var random = new System.Random(0);
+
+            var runs = Enumerable.Range(0, 5).Select(_ => deal(random).Single()).ToArray();
+
+            Assert.That(runs.Select(dealt => (dealt.Name, dealt.Locale)).Distinct().Count(), Is.EqualTo(1));
         }
 
         [Test]

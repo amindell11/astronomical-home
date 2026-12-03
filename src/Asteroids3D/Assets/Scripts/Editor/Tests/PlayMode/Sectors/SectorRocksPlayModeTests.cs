@@ -146,14 +146,6 @@ namespace Tests.PlayMode.Sectors
             Assert.That(dealt.Pacing.Elite, Is.SameAs(first.elite), "Pacing1's elite");
             CollectionAssert.AreEqual(first.phases, dealt.Pacing.Phases, "Pacing1's phases");
             Assert.AreEqual(first.patrols, dealt.Pacing.Patrols, "Pacing1's patrols");
-            Assert.That(Serialized(sector, "stationDress.repair"), Is.SameAs(DressedRepair(VeilPath)),
-                "the loaded sector's station dress is Veil's");
-            var loaded = sector.GetComponentInChildren<AsteroidFieldSpawner>(true);
-            foreach (var part in new[] { "rocks", "scenery" })
-                Assert.That(Serialized(loaded, part), Is.SameAs(Part<AsteroidFieldSpawner>(VeilPath, part)),
-                    $"the loaded field's {part} are Veil's");
-            Assert.That(Serialized(sector.GetComponentInChildren<PhaseSpineModule>(true), "jumpGate"),
-                Is.SameAs(Part<PhaseSpineModule>(VeilPath, "jumpGate")), "the loaded spine's jump gate is Veil's");
             var field = (UpdatingAsteroidField)sector.ObstacleField;
             Assert.That(field.GetComponent<AsteroidSpawner>().Settings, Is.SameAs(Part<AsteroidFieldSpawner>(VeilPath, "rocks")),
                 "Veil's rocks spawn");

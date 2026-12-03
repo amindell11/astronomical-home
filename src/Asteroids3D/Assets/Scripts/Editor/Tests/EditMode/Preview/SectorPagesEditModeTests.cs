@@ -107,6 +107,34 @@ namespace Tests.EditMode.Preview
             Assert.That(pages.Checks(pages.List.Single(page => page.Name == "Backwards")), Is.EqualTo(expected));
         }
 
+        [TestCase("more", "a run holds at most 3")]
+        [TestCase("twice", "lists run sector 'SectorA' twice")]
+        [TestCase("shared locale", "a locale belongs to one run sector")]
+        public void Checks_AMalformedRun_ShowsTheRunsOwnFailure_OnEveryRunSectorAndPacingPage(string fault, string reason)
+        {
+            var a = ScratchDeals.RunSector(trash, "SectorA");
+            var run = Track(fault switch
+            {
+                "more" => SectorRun.Create(a, ScratchDeals.RunSector(trash, "SectorB"), ScratchDeals.RunSector(trash, "SectorC"),
+                    ScratchDeals.RunSector(trash, "SectorD")),
+                "twice" => SectorRun.Create(a, a),
+                _ => SectorRun.Create(a, ScratchDeals.RunSector(trash, "SectorB")),
+            });
+            var failure = Assert.Throws<InvalidOperationException>(() => run.Check()).Message;
+            StringAssert.Contains(reason, failure);
+
+            var pages = new SectorPages(run, Array.Empty<PreviewFixture>(), Array.Empty<Sector>());
+
+            Assert.That(pages.List.Where(page => page.Kind == SectorPages.PageKind.Pacing), Is.Not.Empty);
+            foreach (var page in pages.List)
+            {
+                Assert.That(pages.Checks(page), Is.EqualTo(new[] { failure }), page.Name);
+                Assert.DoesNotThrow(() => pages.Uses(page), page.Name);
+                if (page.Kind == SectorPages.PageKind.Pacing)
+                    Assert.DoesNotThrow(() => pages.PacingUsers(page), page.Name);
+            }
+        }
+
         [Test]
         public void RankPilots_ListsTheRivalThenTheMinion()
         {

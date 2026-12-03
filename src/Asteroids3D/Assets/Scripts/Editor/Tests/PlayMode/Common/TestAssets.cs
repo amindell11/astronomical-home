@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using AI;
 using Capture;
 using Capture.Recording;
@@ -81,6 +83,9 @@ public static class TestAssets
     /// <summary>Each of <paramref name="layouts"/> staged at its index with empty pacing under Bastion's first locale.</summary>
     public static DealtSector[] PlainDeal(params Sector[] layouts) => PlainDeal(RunSector("bastion").Locales[0], layouts);
 
+    /// <summary>A staged deal for <see cref="GameHost.stagedDeal"/> that flies <paramref name="deal"/> in every run.</summary>
+    public static Func<System.Random, IReadOnlyList<DealtSector>> StagedEveryRun(params DealtSector[] deal) => _ => deal;
+
     /// <summary>
     /// <paramref name="dealt"/>'s position and locale staged on the scratch <paramref name="layout"/> with
     /// <paramref name="pacing"/>, the layout first given the dealt prefab's faction and station dress.
@@ -108,16 +113,9 @@ public static class TestAssets
         if (!layout.TryGetComponent<RunSector>(out var sector))
         {
             // The editor checks a component as it is added, before Set authors it; deals recheck.
-            var ignoring = LogAssert.ignoreFailingMessages;
-            LogAssert.ignoreFailingMessages = true;
-            try
-            {
-                sector = layout.gameObject.AddComponent<RunSector>();
-            }
-            finally
-            {
-                LogAssert.ignoreFailingMessages = ignoring;
-            }
+            LogAssert.Expect(LogType.Exception,
+                new Regex($"Run sector '{Regex.Escape(layout.name)}' lists no locales\\."));
+            sector = layout.gameObject.AddComponent<RunSector>();
         }
         SectorPacing first = source.PacingAt(0), second = source.PacingAt(1), third = source.PacingAt(2);
         if (pacing != null)

@@ -124,6 +124,25 @@ namespace Tests.PlayMode.Bootstrap
         }
 
         [UnityTest]
+        public IEnumerator Death_StartsTheNextRunOnAFreshStagedDeal()
+        {
+            PlayerRig rig = null;
+            yield return BootToTheFirstSector(built => rig = built);
+            var staged = host.stagedDeal;
+            var deals = 0;
+            host.stagedDeal = random =>
+            {
+                deals++;
+                return staged(random);
+            };
+
+            TestDamage.Kill(rig.Player);
+
+            yield return WaitFor(() => deals == 1 && rig.Player.gameObject.activeSelf && InSector("SectorA"),
+                "the run after the death deals again and starts in its first sector");
+        }
+
+        [UnityTest]
         public IEnumerator EachSectorEntry_ReachesTheStream_AndALowCarriedHullIsNoNewCloseCall()
         {
             PlayerRig rig = null;
@@ -513,7 +532,7 @@ namespace Tests.PlayMode.Bootstrap
             PlayerRig rig = null;
             yield return BootToTheFirstSector(built => rig = built, presentation: true, productionJump: true,
                 idleLocale: idle);
-            Assert.AreNotSame(idle, host.stagedDeal[0].Locale,
+            Assert.AreNotSame(idle, host.stagedDeal(new System.Random(0))[0].Locale,
                 "test premise: the sector's locale differs from the idle locale");
             for (var frame = 0; frame < 30; frame++) yield return null;
             Assert.IsTrue(GameObject.Find("Ship lock overlay"), "the ship lock layer outlives the idle locale");
@@ -665,9 +684,9 @@ namespace Tests.PlayMode.Bootstrap
                 presentation = presentation
             };
             if (locales == null)
-                host.stagedDeal = productionJump
+                host.stagedDeal = TestAssets.StagedEveryRun(productionJump
                     ? new[] { 0, 1 }.Select(position => TestAssets.Dealt(position).Under(locale)).ToArray()
-                    : TestAssets.PlainDeal(locale, Array.ConvertAll(templates, t => t.GetComponent<Sector>()));
+                    : TestAssets.PlainDeal(locale, Array.ConvertAll(templates, t => t.GetComponent<Sector>())));
             host.playerRig = AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath);
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             host.recapFeel = AssetDatabase.LoadAssetAtPath<RecapFeelProfile>(RecapFeelPath);

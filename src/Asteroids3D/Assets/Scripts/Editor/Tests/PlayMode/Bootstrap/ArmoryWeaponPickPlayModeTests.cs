@@ -158,7 +158,7 @@ namespace Tests.PlayMode.Bootstrap
             hostGo.SetActive(false);
             var host = hostGo.AddComponent<GameHost>();
             host.sessionProfile = new SessionProfile { run = TestAssets.TrialRun(), presentation = presentation };
-            host.stagedDeal = new[] { TrialSectorDealtWithOneArmory() };
+            host.stagedDeal = TestAssets.StagedEveryRun(new[] { TrialSectorDealtWithOneArmory() });
             host.playerRig = HudlessRig();
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             host.recapFeel = AssetDatabase.LoadAssetAtPath<RecapFeelProfile>(RecapFeelPath);

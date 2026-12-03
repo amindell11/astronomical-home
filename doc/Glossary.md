@@ -739,11 +739,13 @@ Format: **term** — definition. *(authority)*
 - **dealt sector** — one visit to a sector prefab: the prefab, its run position, its
   locale and its pacing. It never carries what the prefab authors; its faction is the
   prefab's. It is the only sector identity a session hands its parts, and it is
-  read-only: its pacing is a copy no part can write back, and only `SectorRun`
-  constructs one. The host deals once per run: a presented run
+  read-only: its pacing is a copy no part can write back. Only `SectorRun`
+  constructs one, by convention inside the one game assembly; the compiler does not
+  enforce it. The host deals afresh for each run: a presented run
   shuffles the run sectors and draws each one's locale from its own list, and a
-  headless run flies the written order with each one's first locale. Previews stage
-  their own visits (a fixture, a picked sector) through the same constructor.
+  headless run flies the written order with each one's first locale. A preview's
+  staged deal runs in place of that each run: Combat redeals and holds only its
+  Sector and Locale picks, and a fixture flies the same visit every run.
   *(DealtSector, DealtPacing,
   `SectorRun.Deal`, `SectorRun.InOrder`, `SectorRun.Stage`, `GameHost.stagedDeal`)*
 - **pacing asset** — one run position's pacing: waves, caps, hunt, station

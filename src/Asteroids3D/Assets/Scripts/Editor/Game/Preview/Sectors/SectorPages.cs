@@ -56,6 +56,9 @@ namespace Game.Preview.Sectors
 
         public IReadOnlyList<Page> List => pages;
 
+        // A malformed run may list more run sectors than a run sector has positions.
+        private int Positions => Math.Min(run.Sectors.Count, SectorRun.MostSectors);
+
         public RunSector RunSectorOf(Page page) => run.Sectors[page.Index];
 
         public SectorPacing PacingOf(Page page) => pacings[page.Index];
@@ -65,7 +68,7 @@ namespace Game.Preview.Sectors
         {
             var pacing = PacingOf(page);
             var byPosition = new List<string>();
-            for (var position = 0; position < run.Sectors.Count; position++)
+            for (var position = 0; position < Positions; position++)
             {
                 var users = run.Sectors.Where(sector => sector && sector.PacingAt(position) == pacing)
                     .Select(ObjectName).ToArray();
@@ -85,6 +88,17 @@ namespace Game.Preview.Sectors
 
         public IReadOnlyList<string> Checks(Page page)
         {
+            if (page.Kind != PageKind.Fixture)
+            {
+                try
+                {
+                    run.CheckListing();
+                }
+                catch (InvalidOperationException ex)
+                {
+                    return new[] { ex.Message };
+                }
+            }
             switch (page.Kind)
             {
                 case PageKind.RunSector:
@@ -126,7 +140,7 @@ namespace Game.Preview.Sectors
                     if (!sector) break;
                     layout = sector.Layout;
                     AddAsset(list, seen, layout.Faction);
-                    for (var position = 0; position < run.Sectors.Count; position++)
+                    for (var position = 0; position < Positions; position++)
                         AddAsset(list, seen, sector.PacingAt(position));
                     break;
                 case PageKind.Pacing:
@@ -243,7 +257,7 @@ namespace Game.Preview.Sectors
         // Every (run sector, position) pair a deal of this run can make.
         private IEnumerable<(RunSector sector, int position)> Dealable()
         {
-            for (var position = 0; position < run.Sectors.Count; position++)
+            for (var position = 0; position < Positions; position++)
                 foreach (var sector in run.Sectors)
                     if (sector)
                         yield return (sector, position);
@@ -254,7 +268,7 @@ namespace Game.Preview.Sectors
             try
             {
                 sector.Check();
-                _ = SectorRun.Stage(sector.Layout, position, sector.Locales[0], sector.PacingAt(position).block);
+                _ = SectorRun.Visit(sector, position, sector.Locales[0]);
                 return null;
             }
             catch (InvalidOperationException ex)
@@ -300,7 +314,7 @@ namespace Game.Preview.Sectors
         {
             if (!sector || !asset) return false;
             if (sector == asset || sector.Layout.Faction == asset) return true;
-            for (var position = 0; position < run.Sectors.Count; position++)
+            for (var position = 0; position < Positions; position++)
             {
                 var pacing = sector.PacingAt(position);
                 if (pacing && (pacing == asset || PacingUses(pacing.block, asset))) return true;

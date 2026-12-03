@@ -191,7 +191,7 @@ namespace Tests.PlayMode.Bootstrap
                 run = TestAssets.TrialRun(),
                 presentation = false
             };
-            host.stagedDeal = TestAssets.PlainDeal(AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath), sectorPrefab);
+            host.stagedDeal = TestAssets.StagedEveryRun(TestAssets.PlainDeal(AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath), sectorPrefab));
             host.playerRig = AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath);
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             host.runRecordPath = recordPath;

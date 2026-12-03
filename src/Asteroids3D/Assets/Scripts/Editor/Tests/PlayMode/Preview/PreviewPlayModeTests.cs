@@ -396,9 +396,10 @@ namespace Tests.PlayMode.Preview
         [UnityTest]
         public IEnumerator ComposeFault_FaultsTheHost_AndEntrySwitchRestartAndShutdownRefuseInsteadOfWaiting()
         {
-            LogAssert.Expect(LogType.Exception, new Regex("requires a feel profile and jump feature"));
             var bootLighting = LightingSnapshot.Capture();
             BuildPreview(PreviewEntry.SectorJump, jumpFeature: false);
+            // After the build, whose scratch run sector queues its own expected log first.
+            LogAssert.Expect(LogType.Exception, new Regex("requires a feel profile and jump feature"));
             host.Select(PreviewEntry.Combat);
             yield return AsyncAssert.WaitUntil(() => host.Fault != null, 45f, "the subject's compose faults the host");
             yield return null;
@@ -455,7 +456,7 @@ namespace Tests.PlayMode.Preview
             yield return LaunchFromHangar(crowded);
             Assert.That(combat == null, Is.True);
             Assert.That(crowded.sessionProfile.run, Is.SameAs(shipped.sessionProfile.run));
-            Assert.That(crowded.stagedDeal.Select(Shape),
+            Assert.That(crowded.stagedDeal(new System.Random(0)).Select(Shape),
                 Is.EqualTo(host.crowdedJumpSectors.Select((fixture, position) => Shape(fixture.Resolve(position)))));
             Assert.That(crowded.sessionProfile.idleLocale, Is.SameAs(shipped.sessionProfile.idleLocale));
             Assert.That(crowded.ActiveSector.name, Does.StartWith("CrowdedJumpDeparture"));
@@ -492,7 +493,9 @@ namespace Tests.PlayMode.Preview
 
             var game = host.Playtest;
             yield return LaunchFromHangar(game);
-            Assert.That(game.stagedDeal.Select(Shape), Is.EqualTo(new[] { Shape(dealt) }));
+            Assert.That(game.stagedDeal(new System.Random(0)).Select(Shape), Is.EqualTo(new[] { Shape(dealt) }));
+            Assert.That(game.stagedDeal(new System.Random(1)), Is.SameAs(game.stagedDeal(new System.Random(0))),
+                "a fixture flies the same visit every run");
             Assert.That(game.ActiveSector.name, Does.StartWith(fixture.Name));
             var spine = game.ActiveSector.Module<PhaseSpineModule>();
             var objectives = game.GetComponent<ObjectiveService>();
@@ -538,7 +541,7 @@ namespace Tests.PlayMode.Preview
 
             var fight = host.Playtest;
             yield return LaunchFromHangar(fight);
-            Assert.That(fight.stagedDeal.Select(Shape), Is.EqualTo(new[] { Shape(host.crowdedFightSector.Resolve(0)) }));
+            Assert.That(fight.stagedDeal(new System.Random(0)).Select(Shape), Is.EqualTo(new[] { Shape(host.crowdedFightSector.Resolve(0)) }));
             Assert.That(fight.ActiveSector.name, Does.StartWith("CrowdedFightSector"));
             var ships = fight.GetComponent<UnitService>().ActiveRegistry.ActiveShips;
             yield return AsyncAssert.WaitUntil(
@@ -569,7 +572,7 @@ namespace Tests.PlayMode.Preview
             var picked = host.Playtest;
             yield return LaunchFromHangar(picked);
             var second = shipped.sessionProfile.run.Sectors[1];
-            Assert.That(picked.stagedDeal.Select(dealt => dealt.Name), Is.EqualTo(new[] { second.name }),
+            Assert.That(picked.stagedDeal(new System.Random(0)).Select(dealt => dealt.Name), Is.EqualTo(new[] { second.name }),
                 "the Sector pick flies alone");
             Assert.That(picked.ActiveSector.name, Does.StartWith(second.name));
             Assert.That(LocaleInstances.Shown(), Is.EqualTo("CoralSunset"));
@@ -587,7 +590,7 @@ namespace Tests.PlayMode.Preview
                 "Restart Playtest builds the changed pick");
             var whole = host.Playtest;
             yield return LaunchFromHangar(whole);
-            Assert.That(whole.stagedDeal.Select(dealt => dealt.Name),
+            Assert.That(whole.stagedDeal(new System.Random(0)).Select(dealt => dealt.Name),
                 Is.EquivalentTo(shipped.sessionProfile.run.Sectors.Select(sector => sector.name)), "Whole run flies every run sector");
             Assert.That(LocaleInstances.Shown(), Is.EqualTo("BlueCrescent"));
         }
