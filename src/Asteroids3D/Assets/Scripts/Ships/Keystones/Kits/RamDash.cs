@@ -110,6 +110,9 @@ namespace Ships.Keystones.Kits
 
         public event Action<Vector3> Contacted;
 
+        /// <summary>Raised on every resolved ram hit with the contact point and physical impact energy.</summary>
+        public event Action<ShipCollision> Impacted;
+
         /// <summary>With Battering ram held, the contact point of each rock the live ram shatters.</summary>
         public event Action<Vector3> BatteredThrough;
         public bool Braking => brakeStepsLeft != -1;
@@ -165,6 +168,12 @@ namespace Ships.Keystones.Kits
             ShortenCooldown(hitCooldown);
             RecordHit(contact.Point);
             Contacted?.Invoke(contact.Point);
+            var otherMass = contact.OtherBody && !contact.OtherBody.isKinematic
+                ? contact.OtherBody.mass : float.PositiveInfinity;
+            var reducedMass = float.IsPositiveInfinity(otherMass)
+                ? contact.SelfMass : contact.SelfMass * otherMass / (contact.SelfMass + otherMass);
+            var closingSpeed = contact.RelativeSpeed * Mathf.Max(contact.ClosingFraction, 0.25f);
+            Impacted?.Invoke(new ShipCollision(contact.Point, 0.5f * reducedMass * closingSpeed * closingSpeed));
 
             if (!DamageableColliders.TryGet(contact.Other, out var target)) return;
             var aim = Aim(in contact);

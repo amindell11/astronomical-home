@@ -45,9 +45,12 @@ namespace Ships.Presentation
         /// <summary>The timed effects on the ship, which tint its hull. Null reads as none.</summary>
         public readonly StatusEffects Status;
 
+        /// <summary>Physical collision channel for collision presentation and audio. Null reads as none.</summary>
+        public readonly CollisionChannel Collisions;
+
         public ShipView(Transform root, IDamageEvents damage, Func<FlightInput> command, LockChannel @lock, bool isPlayer,
             Rigidbody body = null, Func<bool> keystoneLive = null, Func<AppliedThrust> thrust = null,
-            StatusEffects status = null)
+            StatusEffects status = null, CollisionChannel collisions = null)
         {
             Root = root;
             Damage = damage;
@@ -58,6 +61,7 @@ namespace Ships.Presentation
             KeystoneLive = keystoneLive;
             Thrust = thrust;
             Status = status;
+            Collisions = collisions;
         }
     }
 }

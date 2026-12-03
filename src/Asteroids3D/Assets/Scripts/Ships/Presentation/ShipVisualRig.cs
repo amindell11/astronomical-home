@@ -104,7 +104,8 @@ namespace Ships.Presentation
                 ship.Body,
                 () => ship.Keystone.Active,
                 () => ship.Movement.Applied,
-                ship.Status));
+                ship.Status,
+                ship.Collisions));
         }
 
         public void Bind(in ShipView view)
