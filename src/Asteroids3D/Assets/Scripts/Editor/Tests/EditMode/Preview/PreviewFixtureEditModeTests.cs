@@ -11,6 +11,7 @@ using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Factions;
 using Substrate.Services.Locales;
 using Substrate.Sessions;
+using Tests.EditMode.Sectors;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -23,43 +24,45 @@ namespace Tests.EditMode.Preview
     {
         private readonly List<Object> trash = new();
         private Sector layout;
-        private Sector rowLayout;
-        private Faction factionA;
-        private Faction factionB;
+        private Sector sourceLayout;
         private EliteProfile eliteA;
         private EliteProfile eliteB;
         private AsteroidFieldSettings fieldA;
         private AsteroidFieldSettings fieldB;
         private LocaleSky localeA;
         private LocaleSky localeB;
-        private SectorEntry row;
+        private SectorPacing second;
+        private RunSector source;
         private SectorRun run;
 
         [SetUp]
         public void SetUp()
         {
-            layout = Layout("VeinLayout");
-            rowLayout = Layout("RowLayout");
-            factionA = Track(ScriptableObject.CreateInstance<Faction>());
-            factionB = Track(ScriptableObject.CreateInstance<Faction>());
+            layout = ScratchDeals.BareLayout(trash, "VeinLayout");
+            sourceLayout = ScratchDeals.BareLayout(trash, "SourceLayout");
             eliteA = Track(ScriptableObject.CreateInstance<EliteProfile>());
             eliteB = Track(ScriptableObject.CreateInstance<EliteProfile>());
             fieldA = Track(ScriptableObject.CreateInstance<AsteroidFieldSettings>());
             fieldB = Track(ScriptableObject.CreateInstance<AsteroidFieldSettings>());
             localeA = Locale("LocaleA");
             localeB = Locale("LocaleB");
-            row = new SectorEntry
+            second = ScratchDeals.Pacing(trash, new PacingBlock
             {
-                prefab = rowLayout,
-                locale = localeA,
-                random = true,
-                faction = factionA,
                 elite = eliteA,
                 phases = new[] { new SectorPhase { seconds = 4 } },
+                rivalCap = 2,
+                minionCap = 3,
                 patrols = 2,
-                field = fieldA
-            };
-            run = Track(SectorRun.Create(row));
+                searchSeconds = 30f,
+                repairStations = 1,
+                modStations = 1,
+                armories = 3,
+                field = fieldA,
+            }, "Second");
+            source = ScratchDeals.RunSector(trash, "SourceSector", sourceLayout, skies: new[] { localeA },
+                first: ScratchDeals.Pacing(trash, new PacingBlock(), "First"), second: second,
+                third: ScratchDeals.Pacing(trash, new PacingBlock(), "Third"));
+            run = Track(SectorRun.Create(source));
         }
 
         [TearDown]
@@ -71,286 +74,126 @@ namespace Tests.EditMode.Preview
         }
 
         [Test]
-        public void UntickedField_FollowsTheLinkedRow()
+        public void UntickedFields_FollowTheSourcesPacingAtItsPosition()
         {
-            var fixture = Linked(new SectorEntry
-            {
-                faction = factionB,
-                elite = eliteB,
-                phases = new[] { new SectorPhase { seconds = 1 } },
-                patrols = 9,
-                field = fieldB,
-                locale = localeB,
-                random = false
-            });
+            var fixture = Linked(Own());
 
             var resolved = fixture.Resolve(run);
-            AssertSameRow(resolved, factionA, eliteA, row.phases, 2, fieldA, localeA, true);
+            AssertPacing(resolved, eliteA, second.block.phases, 2, fieldA);
+            Assert.AreSame(source.Faction, resolved.Faction);
+            Assert.AreSame(localeA, resolved.Sky, "an unticked sky is the source's first");
+            Assert.AreEqual(1, resolved.Position);
+            Assert.AreSame(layout, resolved.Layout);
 
-            row.faction = factionB;
-            row.elite = eliteB;
-            row.phases = new[] { new SectorPhase { seconds = 8 } };
-            row.patrols = 7;
-            row.field = fieldB;
-            row.locale = localeB;
-            row.random = false;
+            second.block.elite = eliteB;
+            second.block.phases = new[] { new SectorPhase { seconds = 8 } };
+            second.block.patrols = 7;
+            second.block.field = fieldB;
 
             resolved = fixture.Resolve(run);
-            AssertSameRow(resolved, factionB, eliteB, row.phases, 7, fieldB, localeB, false);
-            Assert.AreSame(rowLayout, row.prefab);
+            AssertPacing(resolved, eliteB, second.block.phases, 7, fieldB);
         }
 
         [Test]
-        public void TickedField_KeepsItsOwnValue()
+        public void TickedFields_KeepTheirOwnValue_AndUntickedOnesTheSources()
         {
-            var ownPhases = new[] { new SectorPhase { seconds = 5 } };
-            var fixture = Linked(new SectorEntry
-            {
-                faction = factionB,
-                elite = eliteB,
-                phases = ownPhases,
-                patrols = 9,
-                field = fieldB,
-                locale = localeB,
-                random = false
-            }, PreviewFixtureOwn.Patrols | PreviewFixtureOwn.Locale | PreviewFixtureOwn.Waves);
-
-            var resolved = fixture.Resolve(run);
-            Assert.AreEqual(9, resolved.patrols);
-            Assert.AreSame(localeB, resolved.locale);
-            Assert.IsFalse(resolved.random);
-            Assert.AreSame(ownPhases, resolved.phases);
-            Assert.AreSame(factionA, resolved.faction);
-            Assert.AreSame(eliteA, resolved.elite);
-            Assert.AreSame(fieldA, resolved.field);
-
-            row.patrols = 1;
-            row.locale = localeA;
-            row.random = true;
-            row.phases = new[] { new SectorPhase { seconds = 11 } };
-            row.faction = factionB;
-            row.elite = eliteB;
-            row.field = fieldB;
-
-            resolved = fixture.Resolve(run);
-            Assert.AreEqual(9, resolved.patrols);
-            Assert.AreSame(localeB, resolved.locale);
-            Assert.IsFalse(resolved.random);
-            Assert.AreSame(ownPhases, resolved.phases);
-            Assert.AreSame(factionB, resolved.faction);
-            Assert.AreSame(eliteB, resolved.elite);
-            Assert.AreSame(fieldB, resolved.field);
-            Assert.AreSame(layout, resolved.prefab);
-        }
-
-        [Test]
-        public void UntickedArmories_FollowsTheLinkedRow()
-        {
-            row.armories = 3;
-            var fixture = Linked(new SectorEntry { armories = 9 });
-
-            var resolved = fixture.Resolve(run);
-            Assert.AreEqual(3, resolved.armories);
-
-            row.armories = 1;
-            resolved = fixture.Resolve(run);
-            Assert.AreEqual(1, resolved.armories);
-
-            fixture = Linked(new SectorEntry { armories = 9 }, PreviewFixtureOwn.Armories);
-            row.armories = 4;
-            resolved = fixture.Resolve(run);
-            Assert.AreEqual(9, resolved.armories);
-        }
-
-        [Test]
-        public void Caps_FollowTheLinkedRowUntilTicked()
-        {
-            row.rivalCap = 2;
-            row.minionCap = 3;
-            var fixture = Linked(new SectorEntry { rivalCap = 7, minionCap = 9 });
-
-            var resolved = fixture.Resolve(run);
-            Assert.AreEqual(2, resolved.rivalCap);
-            Assert.AreEqual(3, resolved.minionCap);
-
-            row.minionCap = 1;
-            resolved = fixture.Resolve(run);
-            Assert.AreEqual(1, resolved.minionCap);
-
-            fixture = Linked(new SectorEntry { rivalCap = 7, minionCap = 9 }, PreviewFixtureOwn.WaveCap);
-            row.rivalCap = 1;
-            row.minionCap = 4;
-            resolved = fixture.Resolve(run);
-            Assert.AreEqual(7, resolved.rivalCap);
-            Assert.AreEqual(9, resolved.minionCap);
-        }
-
-        [Test]
-        public void UntickedSearchRepairsAndMods_FollowTheLinkedRow()
-        {
-            row.searchSeconds = 30f;
-            row.repairStations = 0;
-            row.modStations = 1;
-            var fixture = Linked(new SectorEntry { searchSeconds = 12f, repairStations = 4, modStations = 3 });
-
-            var resolved = fixture.Resolve(run);
-            Assert.AreEqual(30f, resolved.searchSeconds);
-            Assert.AreEqual(0, resolved.repairStations);
-            Assert.AreEqual(1, resolved.modStations);
-
-            row.searchSeconds = 45f;
-            row.repairStations = 2;
-            row.modStations = 2;
-            resolved = fixture.Resolve(run);
-            Assert.AreEqual(45f, resolved.searchSeconds);
-            Assert.AreEqual(2, resolved.repairStations);
-            Assert.AreEqual(2, resolved.modStations);
-
-            fixture = Linked(new SectorEntry { searchSeconds = 12f, repairStations = 4, modStations = 3 },
+            var values = Own();
+            var fixture = Linked(values, PreviewFixtureOwn.Patrols | PreviewFixtureOwn.Waves | PreviewFixtureOwn.Elite |
+                PreviewFixtureOwn.Field | PreviewFixtureOwn.Armories | PreviewFixtureOwn.WaveCap |
                 PreviewFixtureOwn.SearchSeconds | PreviewFixtureOwn.RepairStations | PreviewFixtureOwn.ModStations);
-            row.searchSeconds = 60f;
-            row.repairStations = 5;
-            row.modStations = 6;
-            resolved = fixture.Resolve(run);
-            Assert.AreEqual(12f, resolved.searchSeconds);
-            Assert.AreEqual(4, resolved.repairStations);
-            Assert.AreEqual(3, resolved.modStations);
-        }
-
-        [Test]
-        public void UnlinkedFixture_ReadsNoRow()
-        {
-            var phases = new[] { new SectorPhase { seconds = 6 } };
-            var fixture = new PreviewFixture
-            {
-                layout = layout,
-                values = new SectorEntry
-                {
-                    prefab = rowLayout,
-                    faction = factionB,
-                    elite = eliteB,
-                    phases = phases,
-                    patrols = 4,
-                    field = fieldB,
-                    locale = localeB,
-                    random = false
-                }
-            };
-
-            row.faction = factionA;
-            row.patrols = 1;
-            row.locale = localeA;
-            row.random = true;
 
             var resolved = fixture.Resolve(run);
-            Assert.AreSame(layout, resolved.prefab);
-            Assert.AreSame(factionB, resolved.faction);
-            Assert.AreSame(eliteB, resolved.elite);
-            Assert.AreSame(phases, resolved.phases);
-            Assert.AreEqual(4, resolved.patrols);
-            Assert.AreSame(fieldB, resolved.field);
-            Assert.AreSame(localeB, resolved.locale);
-            Assert.IsFalse(resolved.random);
+            AssertPacing(resolved, eliteB, values.phases, 9, fieldB);
+            Assert.AreEqual(9, resolved.Pacing.armories);
+            Assert.AreEqual(7, resolved.Pacing.rivalCap);
+            Assert.AreEqual(9, resolved.Pacing.minionCap);
+            Assert.AreEqual(12f, resolved.Pacing.searchSeconds);
+            Assert.AreEqual(4, resolved.Pacing.repairStations);
+            Assert.AreEqual(3, resolved.Pacing.modStations);
 
-            row.faction = factionA;
-            row.patrols = 8;
+            fixture.own = PreviewFixtureOwn.Patrols;
             resolved = fixture.Resolve(run);
-            Assert.AreSame(factionB, resolved.faction);
-            Assert.AreEqual(4, resolved.patrols);
+            Assert.AreEqual(9, resolved.Pacing.patrols);
+            AssertPacing(resolved, eliteA, second.block.phases, 9, fieldA);
+            Assert.AreEqual(3, resolved.Pacing.armories);
+            Assert.AreEqual(2, resolved.Pacing.rivalCap);
+            Assert.AreEqual(3, resolved.Pacing.minionCap);
+            Assert.AreEqual(30f, resolved.Pacing.searchSeconds);
+            Assert.AreEqual(1, resolved.Pacing.repairStations);
+            Assert.AreEqual(1, resolved.Pacing.modStations);
         }
 
         [Test]
-        public void Resolve_DoesNotMutateTheRunRow()
+        public void TickedSky_ShowsTheFixturesSky_EvenOneOutsideTheSourcesList()
         {
-            var fixture = Linked(new SectorEntry
-            {
-                faction = factionB,
-                elite = eliteB,
-                phases = new[] { new SectorPhase { seconds = 1 } },
-                patrols = 9,
-                field = fieldB,
-                locale = localeB,
-                random = false
-            });
-            var phases = row.phases;
+            var fixture = Linked(Own(), PreviewFixtureOwn.Sky);
+            fixture.sky = localeB;
+
+            Assert.AreSame(localeB, fixture.Resolve(run).Sky);
+
+            fixture.own = PreviewFixtureOwn.None;
+            Assert.AreSame(localeA, fixture.Resolve(run).Sky);
+        }
+
+        [Test]
+        public void Resolve_DoesNotMutateTheSourcesPacing()
+        {
+            var fixture = Linked(Own(), PreviewFixtureOwn.Patrols);
+            var phases = second.block.phases;
 
             var resolved = fixture.Resolve(run);
+            resolved.Pacing.patrols = 99;
+            resolved.Pacing.elite = eliteB;
+            resolved.Pacing.phases = Array.Empty<SectorPhase>();
 
-            Assert.AreNotSame(row, resolved);
-            resolved.prefab = layout;
-            resolved.locale = localeB;
-            resolved.random = false;
-            resolved.faction = factionB;
-            resolved.elite = eliteB;
-            resolved.phases = Array.Empty<SectorPhase>();
-            resolved.patrols = 99;
-            resolved.field = fieldB;
-
-            Assert.AreSame(rowLayout, row.prefab);
-            Assert.AreSame(localeA, row.locale);
-            Assert.IsTrue(row.random);
-            Assert.AreSame(factionA, row.faction);
-            Assert.AreSame(eliteA, row.elite);
-            Assert.AreSame(phases, row.phases);
-            Assert.AreEqual(2, row.patrols);
-            Assert.AreSame(fieldA, row.field);
+            Assert.AreEqual(2, second.block.patrols);
+            Assert.AreSame(eliteA, second.block.elite);
+            Assert.AreSame(phases, second.block.phases);
+            Assert.AreNotSame(second.block, resolved.Pacing);
         }
 
         [Test]
-        public void LinkOutsideTheRun_NamesTheLayoutAndTheIndex()
+        public void ANullSource_ThrowsNamingTheLayout()
         {
-            var fixture = new PreviewFixture { layout = layout, link = 2, values = new SectorEntry() };
+            var fixture = new PreviewFixture { layout = layout, values = new PacingBlock() };
             var ex = Assert.Throws<InvalidOperationException>(() => fixture.Resolve(run));
-            Assert.That(ex.Message, Does.Contain("VeinLayout").And.Contain("Sector 2"));
-            Assert.AreSame(rowLayout, row.prefab);
-            Assert.AreEqual(2, row.patrols);
+            Assert.That(ex.Message, Does.Contain("VeinLayout").And.Contain("no run sector"));
         }
 
         [Test]
-        public void OneRowFixtureRun_CarriesTheGameRunsLocalePool()
+        public void ASourceOutsideTheRun_ThrowsNamingTheLayoutAndTheSource()
         {
-            var game = AssetDatabase.LoadAssetAtPath<GameHost>(PreviewHostBootstrap.GameHostPath);
-            var root = Track(new GameObject("One row fixture run"));
-            root.SetActive(false);
-            var host = root.AddComponent<PreviewHost>();
-            host.gameHostPrefab = game;
-            var fixture = new PreviewFixture
-            {
-                layout = layout,
-                link = PreviewFixture.Unlinked,
-                values = new SectorEntry()
-            };
-
-            var flown = Track(host.OneRowFixtureRun(fixture));
-
-            Assert.That(flown, Is.Not.SameAs(game.sessionProfile.run));
-            Assert.That(flown.LocalePool, Is.EqualTo(game.sessionProfile.run.LocalePool));
-            Assert.That(flown.LocalePool, Is.Not.SameAs(game.sessionProfile.run.LocalePool));
-            Assert.That(flown.Sectors.Count, Is.EqualTo(1));
-            Assert.That(flown.Sectors[0].prefab, Is.SameAs(layout));
+            var foreign = ScratchDeals.RunSector(trash, "ForeignSector", sourceLayout, skies: new[] { localeB });
+            var fixture = new PreviewFixture { layout = layout, source = foreign, values = new PacingBlock() };
+            var ex = Assert.Throws<InvalidOperationException>(() => fixture.Resolve(run));
+            Assert.That(ex.Message, Does.Contain("VeinLayout").And.Contain("ForeignSector"));
         }
 
-        private PreviewFixture Linked(SectorEntry values, PreviewFixtureOwn own = PreviewFixtureOwn.None) =>
-            new() { layout = layout, link = 1, own = own, values = values };
+        private PreviewFixture Linked(PacingBlock values, PreviewFixtureOwn own = PreviewFixtureOwn.None) =>
+            new() { layout = layout, source = source, position = 1, own = own, values = values };
 
-        private void AssertSameRow(SectorEntry resolved, Faction faction, EliteProfile elite, SectorPhase[] phases,
-            int patrols, AsteroidFieldSettings field, LocaleSky locale, bool random)
+        private PacingBlock Own() => new()
         {
-            Assert.AreSame(layout, resolved.prefab);
-            Assert.AreSame(faction, resolved.faction);
-            Assert.AreSame(elite, resolved.elite);
-            Assert.AreSame(phases, resolved.phases);
-            Assert.AreEqual(patrols, resolved.patrols);
-            Assert.AreSame(field, resolved.field);
-            Assert.AreSame(locale, resolved.locale);
-            Assert.AreEqual(random, resolved.random);
-        }
+            elite = eliteB,
+            phases = new[] { new SectorPhase { seconds = 1 } },
+            rivalCap = 7,
+            minionCap = 9,
+            patrols = 9,
+            searchSeconds = 12f,
+            repairStations = 4,
+            modStations = 3,
+            armories = 9,
+            field = fieldB,
+        };
 
-        private Sector Layout(string name)
+        private void AssertPacing(DealtSector resolved, EliteProfile elite, SectorPhase[] phases, int patrols,
+            AsteroidFieldSettings field)
         {
-            var root = Track(new GameObject(name));
-            root.SetActive(false);
-            return root.AddComponent<Sector>();
+            Assert.AreSame(layout, resolved.Layout);
+            Assert.AreSame(elite, resolved.Pacing.elite);
+            Assert.AreSame(phases, resolved.Pacing.phases);
+            Assert.AreEqual(patrols, resolved.Pacing.patrols);
+            Assert.AreSame(field, resolved.Pacing.field);
         }
 
         private LocaleSky Locale(string name)

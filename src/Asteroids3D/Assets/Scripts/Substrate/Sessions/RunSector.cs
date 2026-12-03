@@ -115,17 +115,16 @@ namespace Substrate.Sessions
         internal const string JumpGateField = nameof(jumpGate);
         internal static readonly string[] PacingFields = { nameof(first), nameof(second), nameof(third) };
 
-        internal static RunSector Create(GameObject holder, Faction faction, LocaleSky[] skies, SectorPacing first,
-            SectorPacing second, SectorPacing third)
+        /// <summary>Test seam: replaces the dealt identity without validating it, so a test can author a bad one.</summary>
+        internal void Set(Sector layout, Faction faction, LocaleSky[] skies, SectorPacing first, SectorPacing second,
+            SectorPacing third)
         {
-            var sector = holder.GetComponent<RunSector>() ? holder.GetComponent<RunSector>() : holder.AddComponent<RunSector>();
-            sector.layout = holder.GetComponent<Sector>();
-            sector.faction = faction;
-            sector.skies = skies;
-            sector.first = first;
-            sector.second = second;
-            sector.third = third;
-            return sector;
+            this.layout = layout;
+            this.faction = faction;
+            this.skies = skies;
+            this.first = first;
+            this.second = second;
+            this.third = third;
         }
 #endif
     }

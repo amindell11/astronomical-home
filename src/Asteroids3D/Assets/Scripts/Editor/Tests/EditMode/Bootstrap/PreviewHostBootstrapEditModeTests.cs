@@ -43,10 +43,13 @@ namespace Tests.EditMode.Bootstrap
             Assert.That(host.sessionProfile.run, Is.SameAs(run), "Replay flies the game's own sector run");
             Assert.That(host.crowdedJumpSectors.Select(fixture => fixture.layout.name),
                 Is.EqualTo(new[] { "CrowdedJumpDeparture", "CrowdedJumpArrival" }));
-            Assert.That(host.crowdedJumpSectors.Select(fixture => fixture.Resolve(run).locale.name),
+            Assert.That(host.crowdedJumpSectors.Select(fixture => fixture.Resolve(run).Sky.name),
                 Is.EqualTo(new[] { "IllustratedBlue", "CopperTurquoise" }));
-            Assert.That(host.crowdedJumpSectors.Select(fixture => fixture.link), Is.All.EqualTo(PreviewFixture.Unlinked),
-                "the crowded jump's fixtures are unlinked");
+            const PreviewFixtureOwn everything = PreviewFixtureOwn.Elite | PreviewFixtureOwn.Waves | PreviewFixtureOwn.WaveCap |
+                PreviewFixtureOwn.Patrols | PreviewFixtureOwn.SearchSeconds | PreviewFixtureOwn.RepairStations |
+                PreviewFixtureOwn.ModStations | PreviewFixtureOwn.Armories | PreviewFixtureOwn.Field | PreviewFixtureOwn.Sky;
+            Assert.That(host.crowdedJumpSectors.Select(fixture => fixture.own), Is.All.EqualTo(everything),
+                "the crowded jump's fixtures keep every value of their own");
             var hud = new[] { host.hudQuietSector, host.hudExtractionSector };
             Assert.That(hud.Select(fixture => fixture.layout.name),
                 Is.EqualTo(new[] { "HudQuietSector", "HudExtractionSector" }));
@@ -59,50 +62,49 @@ namespace Tests.EditMode.Bootstrap
                 .Append(host.crowdedFightSector).ToArray();
             Assert.That(flown, Is.EquivalentTo(fixtures), "each host field is that layout's fixture entry");
             Assert.That(fixtures.Where(fixture => fixture.layout.name != "CrowdedJumpArrival")
-                    .Select(fixture => fixture.Resolve(run).locale),
-                Is.All.SameAs(run.LocalePool[0]), "every fixture but the jump's arrival shows the run pool's first locale");
-            Assert.That(host.bossSector.Resolve(run).elite.name, Is.EqualTo("BastionBoss"),
-                "the boss fixture ends at sector 3's elite");
+                    .Select(fixture => fixture.Resolve(run).Sky.name),
+                Is.All.EqualTo("IllustratedBlue"), "every fixture but the jump's arrival shows Illustrated Blue");
+            Assert.That(host.bossSector.Resolve(run).Pacing.elite.name, Is.EqualTo("BastionBoss"),
+                "the boss fixture ends at the third position's elite");
         }
 
         [Test]
-        public void CombatRun_WithNoPick_IsTheGameHostsOwnRun()
+        public void CombatDeal_WithNoPick_LeavesTheGameHostDealing()
         {
             host = PreviewHostBootstrap.BuildHost(PreviewEntry.Combat);
 
             Assert.That(host.combatSector, Is.EqualTo(PreviewHost.WholeRun));
             Assert.IsFalse(host.combatLocale);
-            Assert.That(host.CombatRun(), Is.SameAs(host.gameHostPrefab.sessionProfile.run));
+            Assert.IsNull(host.CombatDeal());
         }
 
         [TestCase(1, "CoralSunset")]
         [TestCase(PreviewHost.WholeRun, "CoralSunset")]
         [TestCase(1, null)]
-        public void CombatRun_FliesTheSectorPickAlone_InTheLocalePick_AndLeavesTheRunAsset(int sector, string locale)
+        public void CombatDeal_FliesTheSectorPickAlone_InTheLocalePick_AndLeavesTheRunAsset(int sector, string locale)
         {
             var run = AssetDatabase.LoadAssetAtPath<GameHost>(PreviewHostBootstrap.GameHostPath).sessionProfile.run;
-            var shipped = run.Sectors.Select(row => (row.prefab, row.locale, row.random)).ToArray();
-            var values = run.Sectors.Select(Values).ToArray();
+            var shippedSkies = run.Sectors.Select(source => source.Skies.ToArray()).ToArray();
             var picked = locale == null ? null : AssetDatabase.LoadAssetAtPath<LocaleSky>($"Assets/Prefabs/Locales/{locale}.prefab");
             host = PreviewHostBootstrap.BuildHost(PreviewEntry.Combat, sector, picked);
 
-            var combat = host.CombatRun();
+            var combat = host.CombatDeal();
 
-            var flown = sector == PreviewHost.WholeRun ? shipped : new[] { shipped[sector] };
-            Assert.That(combat, Is.Not.SameAs(run));
-            Assert.That(combat.Sectors.Select(row => row.prefab), Is.EqualTo(flown.Select(row => row.prefab)));
-            Assert.That(combat.Sectors.Select(row => row.locale), Is.EqualTo(flown.Select(row => picked ? picked : row.locale)));
-            Assert.That(combat.Sectors.Select(row => row.random), Is.EqualTo(flown.Select(row => !picked && row.random)));
-            Assert.That(combat.Sectors.Select(Values),
-                Is.EqualTo(sector == PreviewHost.WholeRun ? values : new[] { values[sector] }),
-                "each flown row carries its faction, elite, phases, patrols and field");
-            Assert.That(combat.LocalePool, Is.EqualTo(run.LocalePool));
-            Assert.That(run.Sectors.Select(row => (row.prefab, row.locale, row.random)), Is.EqualTo(shipped), "a pick never writes to the run asset");
-            Object.DestroyImmediate(combat);
+            var flown = sector == PreviewHost.WholeRun ? run.Sectors.ToArray() : new[] { run.Sectors[sector] };
+            Assert.That(combat.Select(dealt => dealt.Name), Is.EquivalentTo(flown.Select(source => source.name)));
+            foreach (var dealt in combat)
+            {
+                var source = run.Sectors.Single(candidate => candidate.name == dealt.Name);
+                Assert.AreSame(picked ? picked : source.Skies[0], dealt.Sky, dealt.Name);
+                Assert.AreSame(source.Faction, dealt.Faction, dealt.Name);
+                Assert.AreSame(source.PacingAt(dealt.Position).block.elite, dealt.Pacing.elite, dealt.Name);
+                Assert.AreEqual(source.PacingAt(dealt.Position).block.patrols, dealt.Pacing.patrols, dealt.Name);
+            }
+            if (sector != PreviewHost.WholeRun)
+                Assert.AreEqual(sector, combat.Single().Position, "a picked sector flies its written position's pacing");
+            Assert.That(run.Sectors.Select(source => source.Skies.ToArray()), Is.EqualTo(shippedSkies),
+                "a pick never writes to the run asset");
         }
-
-        private static (Faction, EliteProfile, SectorPhase[], int, AsteroidFieldSettings)
-            Values(SectorEntry row) => (row.faction, row.elite, row.phases, row.patrols, row.field);
 
         [Test]
         public void Locales_ListsEveryLocalePrefabInTheLocalesFolder_ByName()

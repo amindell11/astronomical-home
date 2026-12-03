@@ -13,7 +13,7 @@ using Substrate.Sessions;
 
 namespace Tests.EditMode.Sectors
 {
-    /// <summary>The shipped run and hangar offer, read as assets: each trial row ends at an elite flown from its own faction and owned by its layout's wave director, only the last row's elite escalating, the HUD fixtures at none, and the hangar offers Vanguard as its starter and Crimson locked, since no trial row's elite flies it.</summary>
+    /// <summary>The shipped run and hangar offer, read as assets: each trial run sector, dealt in written order, ends at an elite flown from its own faction and owned by its layout's wave director, only the third position's elite escalating, the HUD fixtures at none, and the hangar offers Vanguard as its starter and Crimson locked, since no trial faction's elite flies it.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class SectorElitesEditModeTests
@@ -24,18 +24,18 @@ namespace Tests.EditMode.Sectors
         [TestCase(0, "shoal", 1f, false)]
         [TestCase(1, "veil", 1f, false)]
         [TestCase(2, "bastion", 1f, true)]
-        public void TrialRow_EndsAtAnEliteOfItsOwnFaction(int index, string factionId, float size, bool escalates)
+        public void TrialPosition_EndsAtAnEliteOfItsOwnFaction(int index, string factionId, float size, bool escalates)
         {
-            var row = Load<SectorRun>(RunPath).Sectors[index];
-            var prefab = row.prefab;
+            var row = Load<SectorRun>(RunPath).InOrder()[index];
+            var prefab = row.Layout;
             var encounter = (EliteEncounter)Field(prefab.Spawners.OfType<WaveDirector>().Single(), "elite");
             Assert.IsNotNull(encounter, $"row {index}'s wave director owns an elite");
 
             var faction = (SectorFaction)Field(encounter, "faction");
             Assert.AreSame(prefab.Module<SectorFaction>(), faction, "the elite flies the sector's own faction");
-            Assert.AreEqual(factionId, row.faction.id);
+            Assert.AreEqual(factionId, row.Faction.id);
 
-            var profile = row.elite;
+            var profile = row.Pacing.elite;
             Assert.IsNotNull(profile);
             Assert.DoesNotThrow(profile.Validate);
             Assert.AreEqual(size, profile.Scale.Size);
@@ -48,7 +48,7 @@ namespace Tests.EditMode.Sectors
         {
             var prefab = Load<Sector>($"Assets/Prefabs/Sectors/Preview/{sector}.prefab");
             Assert.IsNull(Field(prefab.Spawners.OfType<WaveDirector>().Single(), "elite"));
-            Assert.IsNull(PreviewHostBootstrap.FixtureRow(sector).elite, "and its row names none");
+            Assert.IsNull(PreviewHostBootstrap.FixtureRow(sector).Pacing.elite, "and its pacing names none");
         }
 
         [Test]
@@ -59,8 +59,8 @@ namespace Tests.EditMode.Sectors
             Assert.AreSame(Load<Ship>("Assets/Prefabs/Ships/Vanguard.prefab"), offer.starter);
             CollectionAssert.Contains(offer.ships, offer.starter, "the starter is an offered ship");
             CollectionAssert.Contains(offer.ships, crimson, "Crimson is offered, shown locked");
-            foreach (var (row, i) in Load<SectorRun>(RunPath).Sectors.Select((row, i) => (row, i)))
-                Assert.AreNotSame(crimson, row.faction.Unlocks, $"row {i}'s elite would unlock Crimson");
+            foreach (var sector in Load<SectorRun>(RunPath).Sectors)
+                Assert.AreNotSame(crimson, sector.Faction.Unlocks, $"{sector.name}'s elite would unlock Crimson");
         }
 
         private static T Load<T>(string path) where T : Object

@@ -44,8 +44,9 @@ namespace Tests.EditMode.Sectors
             hunt = Track(new GameObject("Hunt")).AddComponent<SectorHunt>();
             hunt.Configure(feel, null, 0f);
             var hero = Track(new GameObject("Hero")).AddComponent<Ship>();
-            Drive(hunt.Build(new SectorBuildContext(null, null, true, null, default, hero: hero, sectorIndex: 2,
-                row: new SectorEntry { searchSeconds = SearchSeconds })));
+            var dealt = ScratchDeals.Shipped(2).With(ScratchDeals.BareLayout(created),
+                new PacingBlock { searchSeconds = SearchSeconds });
+            Drive(hunt.Build(new SectorBuildContext(null, null, true, null, default, hero: hero, dealt: dealt)));
             hunt.AlarmRaised += (sector, reason, caller) => alarms.Add((sector, reason, caller));
 
             director = Track(new GameObject("WaveDirector")).AddComponent<WaveDirector>();
@@ -172,20 +173,20 @@ namespace Tests.EditMode.Sectors
         [TestCase(0, 1)]
         [TestCase(1, 2)]
         [TestCase(2, 2)]
-        public void TrialRow_HoldsForItsHunt_OfItsPatrolCount_FlyingItsFactionsMinion(int index, int patrols)
+        public void TrialPosition_HoldsForItsHunt_OfItsPatrolCount_FlyingItsFactionsMinion(int index, int patrols)
         {
-            var row = AssetDatabase.LoadAssetAtPath<SectorRun>("Assets/Settings/Game/SurvivalTrialRun.asset").Sectors[index];
-            var prefab = row.prefab;
+            var row = AssetDatabase.LoadAssetAtPath<SectorRun>("Assets/Settings/Game/SurvivalTrialRun.asset").InOrder()[index];
+            var prefab = row.Layout;
             var hunt = prefab.Spawners.OfType<SectorHunt>().Single();
             using var serialized = new SerializedObject(hunt);
-            Assert.AreEqual(patrols, row.patrols, "The row sets its sector's patrol count.");
+            Assert.AreEqual(patrols, row.Pacing.patrols, "The position's pacing sets its sector's patrol count.");
             Assert.IsTrue(serialized.FindProperty("feel").objectReferenceValue, "The hunt reads its feel.");
             Assert.AreSame(prefab.Module<SectorFaction>(), serialized.FindProperty("faction").objectReferenceValue,
                 "Patrols fly the sector's faction.");
-            Assert.IsTrue(row.faction.Minion.ship, "A patrol flies its faction's minion chassis.");
-            Assert.AreEqual(row.faction.Minion.ship != row.faction.Rival.ship ? 1f : 0.75f, row.faction.Minion.scale.Size, 1e-4f,
+            Assert.IsTrue(row.Faction.Minion.ship, "A patrol flies its faction's minion chassis.");
+            Assert.AreEqual(row.Faction.Minion.ship != row.Faction.Rival.ship ? 1f : 0.75f, row.Faction.Minion.scale.Size, 1e-4f,
                 "A minion on its own chassis takes its size from the mesh.");
-            Assert.AreEqual(SectorTempersEditModeTests.MinionHull(row.faction.name), row.faction.Minion.scale.Hull, 1e-4f);
+            Assert.AreEqual(SectorTempersEditModeTests.MinionHull(row.Faction.name), row.Faction.Minion.scale.Hull, 1e-4f);
             Assert.IsNull(serialized.FindProperty("patrolPilot"), "The hunt names no patrol pilot of its own.");
             Assert.IsTrue(serialized.FindProperty("sightWedge").objectReferenceValue, "Patrols draw their sight wedge.");
             Assert.AreSame(hunt, Field(prefab.Spawners.OfType<WaveDirector>().Single(), "hunt"));
@@ -203,7 +204,7 @@ namespace Tests.EditMode.Sectors
             Assert.IsNull(Field(prefab.Spawners.OfType<WaveDirector>().Single(), "hunt"));
             Assert.IsNull(Field(prefab.GetComponent<PhaseSpineModule>(), "hunt"));
             Assert.IsFalse(prefab.GetComponentInChildren<SectorHunt>(true).gameObject.activeSelf);
-            Assert.AreEqual(0, PreviewHostBootstrap.FixtureRow(sector).patrols, "Its row asks for no patrols.");
+            Assert.AreEqual(0, PreviewHostBootstrap.FixtureRow(sector).Pacing.patrols, "Its pacing asks for no patrols.");
         }
 
         private static Object Field(Object owner, string field)

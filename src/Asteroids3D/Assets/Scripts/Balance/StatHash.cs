@@ -20,7 +20,7 @@ namespace Balance
     /// becomes one <c>asset/Type.field=value</c> line and every reference one line naming what it
     /// points at; the sorted, de-duplicated lines are the text both hashes are taken over, so neither
     /// depends on list order. A list nested in an entry sorts the same way and keeps repeats, so a
-    /// repeat moves the hash and the order does not. Nothing about values is cached: an inspector
+    /// repeat moves the hash and the order does not, unless its field is marked Ordered. Nothing about values is cached: an inspector
     /// edit gives a new hash.
     /// Why marks, and what each hash covers: https://github.com/amindell11/astronomical-home/issues/772#issuecomment-5905846586
     /// </summary>
@@ -99,11 +99,11 @@ namespace Balance
                 return;
             }
 
-            var text = Text(key, value, lines, visited);
+            var text = Text(key, value, lines, visited, false);
             if (text != null) lines.Add($"{key}={text}");
         }
 
-        private static string Text(string key, object value, ISet<string> lines, ISet<Object> visited)
+        private static string Text(string key, object value, ISet<string> lines, ISet<Object> visited, bool ordered)
         {
             switch (value)
             {
@@ -116,8 +116,8 @@ namespace Balance
                 case IList items:
                     var entries = new List<string>(items.Count);
                     foreach (var item in items)
-                        entries.Add(Text(key, item, lines, visited) ?? "");
-                    entries.Sort(StringComparer.Ordinal);
+                        entries.Add(Text(key, item, lines, visited, false) ?? "");
+                    if (!ordered) entries.Sort(StringComparer.Ordinal);
                     return "[" + string.Join(",", entries) + "]";
             }
 
@@ -132,7 +132,7 @@ namespace Balance
             // One line per entry keeps its fields paired, whatever order the list is in.
             var parts = new List<string>(fields.Length);
             foreach (var field in fields)
-                parts.Add($"{field.Name}={Text(key, field.GetValue(value), lines, visited)}");
+                parts.Add($"{field.Name}={Text(key, field.GetValue(value), lines, visited, field.GetCustomAttribute<StatAttribute>().Ordered)}");
             parts.Sort(StringComparer.Ordinal);
             return "{" + string.Join(",", parts) + "}";
         }

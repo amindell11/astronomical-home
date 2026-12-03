@@ -36,14 +36,8 @@ public static class TestAssets
 
     public static PlayerFlight LoadPlayerPilot() => Load<PlayerFlight>(PlayerPilotPath);
 
-    // Unlinked copy of the resolved row, so a shorter test run still composes Replay.
-    public static PreviewFixture HudFixture(string name)
-    {
-        var row = FixtureRow(name);
-        return new PreviewFixture { layout = row.prefab, link = PreviewFixture.Unlinked, values = row };
-    }
-
-    public static SectorEntry FixtureRow(string layout) =>
+    /// <summary>The shipped game run's preview fixture for <paramref name="layout"/>, dealt the way the preview flies it.</summary>
+    public static DealtSector FixtureDealt(string layout) =>
         Fixture(layout).Resolve(Load<GameHost>(GameHostPath).sessionProfile.run);
 
     public static PreviewFixture Fixture(string layout)
@@ -54,8 +48,10 @@ public static class TestAssets
         return fixtures.Fixture(layout);
     }
 
-    /// <summary>The shipped run's row at <paramref name="index"/>, the way a test flies the trial layout.</summary>
-    public static SectorEntry TrialRow(int index) => Load<SectorRun>(TrialRunPath).Sectors[index];
+    public static SectorRun TrialRun() => Load<SectorRun>(TrialRunPath);
+
+    /// <summary>The shipped run's run sector at <paramref name="position"/>, dealt there in written order with its first sky.</summary>
+    public static DealtSector Dealt(int position) => TrialRun().InOrder()[position];
 
     public static T Load<T>(string assetPath) where T : UnityEngine.Object
     {

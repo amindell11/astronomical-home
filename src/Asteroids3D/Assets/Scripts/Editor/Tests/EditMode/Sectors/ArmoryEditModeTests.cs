@@ -53,8 +53,8 @@ namespace Tests.EditMode.Sectors
         [Test]
         public void TheTrialRun_PlacesNoneInSectorOne_AndOneInSectorsTwoAndThree()
         {
-            var rows = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors;
-            CollectionAssert.AreEqual(new[] { 0, 1, 1 }, rows.Select(row => row.armories).ToArray());
+            var rows = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).InOrder();
+            CollectionAssert.AreEqual(new[] { 0, 1, 1 }, rows.Select(row => row.Pacing.armories).ToArray());
         }
     }
 }
