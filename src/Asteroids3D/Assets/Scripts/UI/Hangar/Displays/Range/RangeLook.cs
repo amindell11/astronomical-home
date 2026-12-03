@@ -388,14 +388,11 @@ namespace UI.Hangar.Displays.Range
             {
                 if (!stagingFaction)
                     throw new InvalidOperationException($"{name} has no staging faction.");
-                var rank = stagingFaction.Minion;
-                var ship = rank.ship;
+                var ship = stagingFaction.Minion.ship;
                 if (!ship.Engine)
                     throw new InvalidOperationException($"{ship.name} has no engine.");
-                var scale = rank.scale;
-                var shield = ship.Shield ? ship.Shield.maxShield * scale.Shield : 0f;
-                return new StagedHull(ship.maxHealth * scale.Hull, ship.mass * scale.Mass, ship.Engine.linearDrag,
-                    shield);
+                var shield = ship.Shield ? ship.Shield.maxShield : 0f;
+                return new StagedHull(ship.maxHealth, ship.mass, ship.Engine.linearDrag, shield);
             }
         }
 
