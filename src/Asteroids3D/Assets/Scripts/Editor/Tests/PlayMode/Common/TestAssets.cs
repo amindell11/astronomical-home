@@ -12,6 +12,7 @@ using Substrate.Sectors.Factions;
 using Substrate.Services.Locales;
 using Substrate.Sessions;
 using UnityEngine;
+using UnityEngine.TestTools;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -91,6 +92,10 @@ public static class TestAssets
     public static DealtSector[] PlainDeal(LocaleSky locale, params Sector[] layouts) =>
         layouts.Select((layout, position) => Dealt("bastion", position).With(layout, new PacingBlock(), locale)).ToArray();
 
+    /// <summary>Bastion dealt to each position in turn and restaged on <paramref name="layouts"/> with empty pacing, keeping its first locale.</summary>
+    public static DealtSector[] PlainDeal(params Sector[] layouts) =>
+        layouts.Select((layout, position) => Dealt("bastion", position).Restaged(layout, new PacingBlock())).ToArray();
+
     /// <summary>The preview copy of <paramref name="dealt"/> on <paramref name="layout"/> with <paramref name="pacing"/>, keeping its locale.</summary>
     public static DealtSector Restaged(this DealtSector dealt, Sector layout, PacingBlock pacing) =>
         dealt.With(layout, pacing, dealt.Locale);
@@ -110,7 +115,19 @@ public static class TestAssets
     {
         var source = RunSector(lookOf);
         if (!layout.TryGetComponent<RunSector>(out var sector))
-            sector = layout.gameObject.AddComponent<RunSector>();
+        {
+            // The editor checks a component as it is added, before Set authors it; deals recheck.
+            var ignoring = LogAssert.ignoreFailingMessages;
+            LogAssert.ignoreFailingMessages = true;
+            try
+            {
+                sector = layout.gameObject.AddComponent<RunSector>();
+            }
+            finally
+            {
+                LogAssert.ignoreFailingMessages = ignoring;
+            }
+        }
         sector.CopyLook(source);
         SectorPacing first = source.PacingAt(0), second = source.PacingAt(1), third = source.PacingAt(2);
         if (pacing != null)

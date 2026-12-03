@@ -107,7 +107,7 @@ namespace Tests.PlayMode.Audio
             var sector = sectorGo.AddComponent<Sector>();
             sector.SetManifest(null, null, new SectorModule[] { spine });
             var ctx = new SectorBuildContext(null, objectives, true, sector, default, bus: new SectorEventBus(),
-                dealt: TestAssets.PlainDeal(null, sector)[0]);
+                dealt: TestAssets.PlainDeal(sector)[0]);
 
             var music = NewMusic(objectives);
             yield return spine.Setup(ctx);
