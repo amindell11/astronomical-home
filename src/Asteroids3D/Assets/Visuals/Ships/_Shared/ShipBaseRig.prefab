@@ -46,6 +46,7 @@ GameObject:
   - component: {fileID: 7485980348268028267}
   - component: {fileID: 5959759570422215558}
   - component: {fileID: 2718093645109822731}
+  - component: {fileID: 3305858797593230540}
   m_Layer: 7
   m_Name: ShipBaseRig
   m_TagString: Ship
@@ -191,6 +192,28 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dim: {r: 0, g: 0, b: 0, a: 1}
   strength: 0.5
+--- !u!114 &3305858797593230540
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 579888702181409527}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c824f3c21c822ae42bc0fb59a98b24c5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  collisionEvent:
+    Guid:
+      Data1: -1968717242
+      Data2: 1154055238
+      Data3: 1069608369
+      Data4: -378640411
+    Path: event:/Ships/Collision
+  minEnergy: 1500
+  maxEnergy: 200000
+  cooldownSeconds: 0.08
 --- !u!1 &925614821042537757
 GameObject:
   m_ObjectHideFlags: 0
