@@ -17,7 +17,6 @@ using Object = UnityEngine.Object;
 
 namespace Tests.EditMode.Factions
 {
-    /// <summary>The shipped run's three rows, read as assets: each names its own faction in run order, its waves fly each rank's chassis on the rival's and minion's kits, and each phase that sends waves draws its minions from an ordered range. Rival and minion resolve their own chassis with that rank's kit, pilot and hull, and each throws naming the faction when its kit or pilot is missing. Each shipped livery is empty or paints every hull slot of its chassis. Each faction's locale palettes name a set every rank holds and that paints every region its chassis wears; Shoal paints Blue Crescent in rust and Coral Sunset in shoal, and a palette a rank lacks, or a set missing a region, throws naming faction, locale, palette and ship.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class FactionSectorsEditModeTests

@@ -24,7 +24,6 @@ using Substrate.Sessions;
 
 namespace Tests.PlayMode.Sectors
 {
-    /// <summary>A phased sector that ends at its elite: the phases' end summons an elite on its faction's elite chassis at that chassis's authored size and announces it with the sector's index and faction id, its hull falling past the first escalation step calls that step's escorts on the minion rank at that chassis's authored size and hull with this encounter's escort pilot, its death extracts, and teardown clears it and its escorts. For the elite's grace the wave director sends no ships and those already out fly on; past it, each beat sends minions to follow the elite, up to the minion cap, until the elite dies. A sector with no elite keeps refilling. A spawn log watching the encounter marks the elite's life and raises the player's kill of it.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class EliteEncounterPlayModeTests : PlayModeWorldFixture
@@ -73,7 +72,6 @@ namespace Tests.PlayMode.Sectors
 
         private const string EscortPilotPath = "Assets/Prefabs/Pilots/AggressorPilot.prefab";
 
-        // The elite and the escorts fly Crimson.
         private (Sector sector, PhaseSpineModule spine, EliteEncounter encounter, ExtractionZone zone) EliteSector(
             Ship hero, EliteProfile profile, string factionId, int sectorIndex, int waveShips = 0,
             bool withElite = true, float waveEvery = 30f)

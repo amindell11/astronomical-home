@@ -39,11 +39,7 @@ namespace Ships.Loadout
         public float shieldRegenDelay = 4f;
         public float shieldRegenRate = 10f;
 
-        /// <summary>
-        /// Build a resolved stat block by copying each field from its owner. A missing chassis or engine
-        /// leaves that owner's fields at their defaults. A missing shield is no shield: capacity, delay and
-        /// rate are zero.
-        /// </summary>
+        /// <summary>Missing shield yields zero shield stats; missing chassis and engine leave defaults.</summary>
         public static ResolvedShipStats Resolve(Ship ship, EngineModule engine, ShieldModule shield)
         {
             var r = new ResolvedShipStats();
@@ -87,7 +83,6 @@ namespace Ships.Loadout
             return r;
         }
 
-        /// <summary>The same copy with a run's ship mods applied once per field group.</summary>
         public static ResolvedShipStats Resolve(Ship ship, EngineModule engine, ShieldModule shield, ShipMods mods)
         {
             var r = Resolve(ship, engine, shield);

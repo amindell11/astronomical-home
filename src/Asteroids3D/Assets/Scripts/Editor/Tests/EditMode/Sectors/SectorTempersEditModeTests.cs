@@ -9,13 +9,6 @@ using UnityEngine;
 
 namespace Tests.EditMode.Sectors
 {
-    /// <summary>
-    /// Each shipped faction's rival and minion fly pilots whose tempers are set, and the two ranks fly
-    /// different pilots. The minion flies its own chassis with no shield, and its pilot never
-    /// fires the keystone. Both tempers of a faction share one wounded response: Veil never, Shoal jump
-    /// out, Bastion last stand. Only Veil's minion regroups when its leader dies. No sector prefab names a
-    /// patrol pilot of its own.
-    /// </summary>
     [TestFixture]
     [Category("Sectors")]
     public class SectorTempersEditModeTests

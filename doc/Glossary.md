@@ -621,8 +621,7 @@ Format: **term** — definition. *(authority)*
   leads every wave. The **elite** is the third rank. A presented run deals its run
   sectors to positions in a fresh order. Pacing, elite weapons, mods and escalation
   stay with the position; the elite's chassis stats stay with its faction (#1958).
-  Locale palettes
-  are a sparse override: a locale the faction doesn't list gets each chassis's own
+  Locale palettes are a sparse override: a locale the faction doesn't list gets each chassis's own
   paint, which is valid, never a load error.
   *(Faction.Rival, Faction.Minion, Faction.EliteShip, FactionRank, SectorFaction, `Sector.Faction`)*
 - **elite** — a sector's end-of-sector enemy: its faction's elite chassis, with
