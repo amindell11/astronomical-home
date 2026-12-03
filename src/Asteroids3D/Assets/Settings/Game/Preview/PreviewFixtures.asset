@@ -33,6 +33,10 @@ MonoBehaviour:
       modStations: 0
       armories: 0
       field: {fileID: 0}
+    source: {fileID: 4182503079189142368, guid: 793c8fede242d4d439915920f7e05e86,
+      type: 3}
+    position: 0
+    sky: {fileID: 836507228316825353, guid: efda15947979b3345b239b9741b2c488, type: 3}
   - layout: {fileID: 5635113095588088862, guid: f723c6016bd24885ac1e93945c2abb22,
       type: 3}
     link: 1
@@ -58,6 +62,10 @@ MonoBehaviour:
       modStations: 0
       armories: 0
       field: {fileID: 0}
+    source: {fileID: 4182503079189142368, guid: 793c8fede242d4d439915920f7e05e86,
+      type: 3}
+    position: 0
+    sky: {fileID: 836507228316825353, guid: efda15947979b3345b239b9741b2c488, type: 3}
   - layout: {fileID: 1519815187641978970, guid: 2f9d8deb03b03e34b9dbd850cb4838ec,
       type: 3}
     link: 3
@@ -83,6 +91,10 @@ MonoBehaviour:
       modStations: 0
       armories: 0
       field: {fileID: 0}
+    source: {fileID: 4248070518756693078, guid: 42258507a20c3c54ba922f425549ab6c,
+      type: 3}
+    position: 2
+    sky: {fileID: 836507228316825353, guid: efda15947979b3345b239b9741b2c488, type: 3}
   - layout: {fileID: 5422950104811178362, guid: a7c3e91b4d2f48a0b6e15c9d37f0842a,
       type: 3}
     link: 1
@@ -108,6 +120,10 @@ MonoBehaviour:
       modStations: 0
       armories: 0
       field: {fileID: 0}
+    source: {fileID: 4182503079189142368, guid: 793c8fede242d4d439915920f7e05e86,
+      type: 3}
+    position: 0
+    sky: {fileID: 836507228316825353, guid: efda15947979b3345b239b9741b2c488, type: 3}
   - layout: {fileID: 2158550228056517816, guid: e2b84f6c1a9053d7b4e8c0f29a6d1735,
       type: 3}
     link: 2
@@ -133,10 +149,14 @@ MonoBehaviour:
       modStations: 0
       armories: 0
       field: {fileID: 0}
+    source: {fileID: 5409012602272035018, guid: 9154e1e3c6f2b624d8158bbb7c66480a,
+      type: 3}
+    position: 1
+    sky: {fileID: 836507228316825353, guid: efda15947979b3345b239b9741b2c488, type: 3}
   - layout: {fileID: 5118994164757538795, guid: b3d3522379e400e44a8538125a81b289,
       type: 3}
     link: 0
-    own: 0
+    own: 2046
     values:
       prefab: {fileID: 0}
       locale: {fileID: 836507228316825353, guid: efda15947979b3345b239b9741b2c488,
@@ -153,10 +173,14 @@ MonoBehaviour:
       modStations: 0
       armories: 0
       field: {fileID: 0}
+    source: {fileID: 4182503079189142368, guid: 793c8fede242d4d439915920f7e05e86,
+      type: 3}
+    position: 0
+    sky: {fileID: 836507228316825353, guid: efda15947979b3345b239b9741b2c488, type: 3}
   - layout: {fileID: 3455886813209594610, guid: abcb4c3e297233a41bdfaed93bb9015b,
       type: 3}
     link: 0
-    own: 0
+    own: 2046
     values:
       prefab: {fileID: 0}
       locale: {fileID: 1719099133570245750, guid: 299ed7319f205e940ad8b61b4d851b30,
@@ -173,6 +197,10 @@ MonoBehaviour:
       modStations: 0
       armories: 0
       field: {fileID: 0}
+    source: {fileID: 4182503079189142368, guid: 793c8fede242d4d439915920f7e05e86,
+      type: 3}
+    position: 0
+    sky: {fileID: 1719099133570245750, guid: 299ed7319f205e940ad8b61b4d851b30, type: 3}
   - layout: {fileID: 19402951431243477, guid: 6070e8d7339d411c9e8584227c25613e, type: 3}
     link: 1
     own: 1068
@@ -197,3 +225,7 @@ MonoBehaviour:
       modStations: 0
       armories: 0
       field: {fileID: 0}
+    source: {fileID: 4182503079189142368, guid: 793c8fede242d4d439915920f7e05e86,
+      type: 3}
+    position: 0
+    sky: {fileID: 836507228316825353, guid: efda15947979b3345b239b9741b2c488, type: 3}

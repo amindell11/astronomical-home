@@ -1,5 +1,6 @@
 using System;
 using Substrate.Sectors;
+using Substrate.Services.Locales;
 using Substrate.Sessions;
 using UnityEngine;
 
@@ -44,6 +45,12 @@ namespace Game.Preview.Fixtures
         public PreviewFixtureOwn own;
 
         public SectorEntry values = new();
+
+        public RunSector source;
+
+        public int position;
+
+        public LocaleSky sky;
 
         public SectorEntry Resolve(SectorRun run)
         {

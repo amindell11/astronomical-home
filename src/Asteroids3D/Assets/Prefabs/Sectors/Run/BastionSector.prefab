@@ -1,0 +1,140 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &8056216360647440347
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 464567137062519928, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 464567137062519928, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 464567137062519928, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 464567137062519928, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 464567137062519928, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 464567137062519928, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 464567137062519928, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 464567137062519928, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 464567137062519928, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 464567137062519928, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6963272944453637654, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_Name
+      value: BastionSector
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6963272944453637654, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4248070518756693078}
+  m_SourcePrefab: {fileID: 100100000, guid: 35f72eeaa8adb4c43832be646409d034, type: 3}
+--- !u!1 &1112369047010009549 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6963272944453637654, guid: 35f72eeaa8adb4c43832be646409d034,
+    type: 3}
+  m_PrefabInstance: {fileID: 8056216360647440347}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &4248070518756693078
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1112369047010009549}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b039f23e108c3e544b0b907e56a63b78, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  layout: {fileID: 1291139664851215192}
+  faction: {fileID: 11400000, guid: 899c66c060c147a0bc54fc07a43d283b, type: 2}
+  skies:
+  - {fileID: 836507228316825353, guid: efda15947979b3345b239b9741b2c488, type: 3}
+  - {fileID: 5133432934505610864, guid: 935b6bfe642839647a70b11027d391dd, type: 3}
+  rocks: {fileID: 0}
+  scenery: {fileID: 0}
+  stationDress:
+    palettes:
+    - name: Red hull
+      bone: {r: 0.47843137, g: 0.15294118, b: 0.20392157, a: 1}
+      canvas: {r: 0.3372549, g: 0.101960786, b: 0.14901961, a: 1}
+      slate: {r: 0.14117648, g: 0.12156863, b: 0.13333334, a: 1}
+      ochre: {r: 0.92156863, g: 0.79607844, b: 0.61960787, a: 1}
+      brick: {r: 0.2901961, g: 0.08235294, b: 0.1254902, a: 1}
+      blue: {r: 0.72156864, g: 0.627451, b: 0.49411765, a: 1}
+      windowLight: {r: 0.84734046, g: 0.98378104, b: 1.4252734, a: 1}
+      brush: 0.7
+    - name: Bone hull
+      bone: {r: 0.92156863, g: 0.8117647, b: 0.6431373, a: 1}
+      canvas: {r: 0.7490196, g: 0.64705884, b: 0.4862745, a: 1}
+      slate: {r: 0.14117648, g: 0.12156863, b: 0.13333334, a: 1}
+      ochre: {r: 0.5411765, g: 0.16470589, b: 0.21960784, a: 1}
+      brick: {r: 0.41568628, g: 0.11764706, b: 0.16470589, a: 1}
+      blue: {r: 0.3372549, g: 0.101960786, b: 0.14901961, a: 1}
+      windowLight: {r: 0.84734046, g: 0.98378104, b: 1.4252734, a: 1}
+      brush: 0.7
+    repair: {fileID: 3993653764660167851, guid: e25daf221ab919140ab368562de6f1f4,
+      type: 3}
+    mod: {fileID: 5442110553210621147, guid: 3baa9c1b5bcc458458690bf9dd7086cb, type: 3}
+    armory: {fileID: 3003334734685471968, guid: 484543bf79f04064083d213f16103570,
+      type: 3}
+  jumpGate: {fileID: 0}
+  first: {fileID: 11400000, guid: d5e21e8a38c852c4eb2e3a482e7ec8d4, type: 2}
+  second: {fileID: 11400000, guid: 9c4d93fe4b4f2c54eac395df9540b32e, type: 2}
+  third: {fileID: 11400000, guid: afa0b97a757c4ee47bf822cbb1ed2c85, type: 2}
+--- !u!114 &1291139664851215192 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+    type: 3}
+  m_PrefabInstance: {fileID: 8056216360647440347}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1112369047010009549}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 39b192030cca4c3c91b5f8ca080420cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 

@@ -1,0 +1,131 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &6144855193606668276
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 464567137062519928, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 464567137062519928, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 464567137062519928, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 464567137062519928, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 464567137062519928, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 464567137062519928, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 464567137062519928, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 464567137062519928, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 464567137062519928, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 464567137062519928, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6963272944453637654, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: m_Name
+      value: VeilSector
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6963272944453637654, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5409012602272035018}
+  m_SourcePrefab: {fileID: 100100000, guid: 35f72eeaa8adb4c43832be646409d034, type: 3}
+--- !u!114 &3125651568362826615 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
+    type: 3}
+  m_PrefabInstance: {fileID: 6144855193606668276}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3883346308250790370}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 39b192030cca4c3c91b5f8ca080420cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!1 &3883346308250790370 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6963272944453637654, guid: 35f72eeaa8adb4c43832be646409d034,
+    type: 3}
+  m_PrefabInstance: {fileID: 6144855193606668276}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &5409012602272035018
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3883346308250790370}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b039f23e108c3e544b0b907e56a63b78, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  layout: {fileID: 3125651568362826615}
+  faction: {fileID: 11400000, guid: d2f3d0db478d4212936af9c856faf5c8, type: 2}
+  skies:
+  - {fileID: 7011407172503594401, guid: 3b311131e47bcc6429e901ef2388479f, type: 3}
+  - {fileID: 3981041967102220573, guid: e7f33ca8e76360a4cb6f94f585cd87f6, type: 3}
+  rocks: {fileID: 11400000, guid: f5cbe40cd110936438ac1a88a5e363c0, type: 2}
+  scenery: {fileID: 0}
+  stationDress:
+    palettes:
+    - name: Veil
+      bone: {r: 0.32156864, g: 0.34509805, b: 0.39215687, a: 1}
+      canvas: {r: 0.22745098, g: 0.24705882, b: 0.2901961, a: 1}
+      slate: {r: 0.06666667, g: 0.07058824, b: 0.08627451, a: 1}
+      ochre: {r: 0.16862746, g: 0.18431373, b: 0.21568628, a: 1}
+      brick: {r: 0.6039216, g: 0.6392157, b: 0.7019608, a: 1}
+      blue: {r: 0.23921569, g: 0.28235295, b: 0.4, a: 1}
+      windowLight: {r: 0.6646597, g: 0.43611455, b: 1.4182411, a: 1}
+      brush: 0.45
+    repair: {fileID: 4149148802334895221, guid: 43ba6d616cae06a4fac3941c53da5719,
+      type: 3}
+    mod: {fileID: 4897386095779373250, guid: eb4cb143e570cbf4f9e7a915d90401b7, type: 3}
+    armory: {fileID: 2229004285683764813, guid: 47f4a8407e7478d4c851e91c7be94d83,
+      type: 3}
+  jumpGate: {fileID: 0}
+  first: {fileID: 11400000, guid: d5e21e8a38c852c4eb2e3a482e7ec8d4, type: 2}
+  second: {fileID: 11400000, guid: 9c4d93fe4b4f2c54eac395df9540b32e, type: 2}
+  third: {fileID: 11400000, guid: afa0b97a757c4ee47bf822cbb1ed2c85, type: 2}
