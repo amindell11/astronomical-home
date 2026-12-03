@@ -2,7 +2,6 @@ using System;
 using Combat.Weapons;
 using Combat.Weapons.Mods;
 using Loot;
-using Ships.Loadout;
 using Ships.Weapons;
 using UnityEngine;
 
@@ -11,8 +10,6 @@ namespace Substrate.Sectors.Elements.Elites
     [CreateAssetMenu(fileName = "EliteProfile", menuName = "Sectors/Elite Profile")]
     public sealed class EliteProfile : ScriptableObject
     {
-        [Tooltip("Size of the elite's hull and the stat retune that size needs.")]
-        [SerializeField] private ShipScale scale = new();
         [Tooltip("Heavy weapon for the weapon slot, in place of its chassis' authored one; never an ordnance. Required.")]
         [SerializeField] private WeaponComponent primary;
         [Tooltip("Ordnance for the ordnance slot; regular enemies never carry one. Empty leaves the slot unarmed.")]
@@ -22,7 +19,6 @@ namespace Substrate.Sectors.Elements.Elites
         [Tooltip("Steps fired as the elite's hull falls, in descending hull order. Empty = no escalation.")]
         [SerializeField] private EscalationStep[] escalation = Array.Empty<EscalationStep>();
 
-        public ShipScale Scale => scale;
         public WeaponComponent Primary => primary;
         public WeaponComponent Secondary => secondary;
         public LullMod[] Mods => mods;
@@ -51,10 +47,9 @@ namespace Substrate.Sectors.Elements.Elites
         }
 
 #if UNITY_EDITOR
-        internal void Configure(ShipScale scale, WeaponComponent primary,
+        internal void Configure(WeaponComponent primary,
             WeaponComponent secondary = null, LullMod[] mods = null, EscalationStep[] escalation = null)
         {
-            this.scale = scale;
             this.primary = primary;
             this.secondary = secondary;
             this.mods = mods ?? Array.Empty<LullMod>();

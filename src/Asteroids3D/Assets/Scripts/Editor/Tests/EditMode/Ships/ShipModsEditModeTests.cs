@@ -99,7 +99,7 @@ namespace Tests.EditMode.Ships
             stack.Add(WeaponMod("Hot rounds", WeaponModField.Damage, 0.25f));
 
             var authored = ship.ResolveStats();
-            var modded = ResolvedShipStats.Resolve(ship, ship.Engine, ship.Shield, stack.ForShip(), ShipScale.One);
+            var modded = ResolvedShipStats.Resolve(ship, ship.Engine, ship.Shield, stack.ForShip());
 
             Assert.AreEqual(authored.maxYawRate * 1.25f, modded.maxYawRate, 1e-3f);
             Assert.AreEqual(authored.yawTorque * 1.25f, modded.yawTorque, 1e-3f);
@@ -114,6 +114,28 @@ namespace Tests.EditMode.Ships
             Assert.AreEqual(authored.linearDrag, modded.linearDrag, 1e-4f);
             Assert.AreEqual(authored.shieldRegenDelay, modded.shieldRegenDelay, 1e-4f);
             Assert.AreEqual(authored.maxHealth, ship.ResolveStats().maxHealth, 1e-4f, "the hangar read stays unmodded");
+        }
+
+        [Test]
+        public void Resolve_WithNoShieldModule_LeavesShieldFieldsAtZero_UnmoddedAndModded()
+        {
+            var bare = BareShip();
+            var unmodded = bare.ResolveStats();
+            Assert.AreEqual(0f, unmodded.maxShield, 1e-4f);
+            Assert.AreEqual(0f, unmodded.shieldRegenDelay, 1e-4f);
+            Assert.AreEqual(0f, unmodded.shieldRegenRate, 1e-4f);
+
+            var stack = new LullModStack();
+            stack.Add(Mod("Hull plating", ShipModField.Hull, 0.5f));
+            stack.Add(Mod("Shield capacitor", ShipModField.ShieldCapacity, 0.5f));
+            stack.Add(Mod("Fast regen", ShipModField.ShieldRegen, 0.5f));
+            stack.Add(Mod("Fast recharge", ShipModField.ShieldRecharge, 0.5f));
+            var modded = ResolvedShipStats.Resolve(bare, bare.Engine, bare.Shield, stack.ForShip());
+
+            Assert.AreEqual(unmodded.maxHealth * 1.5f, modded.maxHealth, 1e-3f, "the hull mod still applies");
+            Assert.AreEqual(0f, modded.maxShield, 1e-4f);
+            Assert.AreEqual(0f, modded.shieldRegenDelay, 1e-4f);
+            Assert.AreEqual(0f, modded.shieldRegenRate, 1e-4f);
         }
 
         [Test]

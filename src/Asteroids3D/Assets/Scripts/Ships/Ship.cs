@@ -181,7 +181,6 @@ namespace Ships
         private readonly HashSet<Rigidbody> struckBodies = new();
         private IProjectileService projectiles;
         private LullModStack mods;
-        private ShipScale scale = ShipScale.One;
 
         protected virtual void Awake()
         {
@@ -225,7 +224,7 @@ namespace Ships
         private void Resolve()
         {
             var radius = Stats?.shipRadius ?? 1f;
-            Stats = ResolvedShipStats.Resolve(this, engine, shield, mods?.ForShip() ?? ShipMods.None, scale);
+            Stats = ResolvedShipStats.Resolve(this, engine, shield, mods?.ForShip() ?? ShipMods.None);
             Stats.shipRadius = radius;
             turret.Scale(Stats);
         }
@@ -305,8 +304,8 @@ namespace Ships
             subShield = null;
         }
 
-        /// <summary>The registry may be null only for a ship that never arms a flight (unarmed or flight-less); arming demands it. A null <paramref name="scale"/> flies the ship as authored.</summary>
-        public virtual void Initialize(int team, int decisionSeed, IProjectileService projectiles, ShipScale scale = null)
+        /// <summary>The registry may be null only for a ship that never arms a flight (unarmed or flight-less); arming demands it.</summary>
+        public virtual void Initialize(int team, int decisionSeed, IProjectileService projectiles)
         {
             if (isInitialized) return;
             if (!keystone)
@@ -314,8 +313,6 @@ namespace Ships
             teamNumber = team;
             DecisionSeed = decisionSeed;
             this.projectiles = projectiles;
-            this.scale = scale ?? ShipScale.One;
-            transform.localScale *= this.scale.Size;
             Resolve();
             Movement.Initialize(Stats, ()=>KinematicsPoller.Kinematics, Keystone, Weapons, Status);
             Damage.Initialize(Keystone);
@@ -333,7 +330,6 @@ namespace Ships
             KinematicsPoller.Poll();
 
             if (Rigidbody && Rigidbody.automaticInertiaTensor) Rigidbody.ResetInertiaTensor();
-            else if (Rigidbody) Rigidbody.inertiaTensor *= this.scale.Mass * this.scale.Size * this.scale.Size;
 
             Stats.shipRadius = DeriveShipRadius();
             Keystone.Initialize(new KeystoneHost(this, Rigidbody, Stats.shipRadius, Lock, this, projectiles));

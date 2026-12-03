@@ -4,7 +4,6 @@ using Combat.Weapons;
 using NUnit.Framework;
 using Ships;
 using Ships.Command;
-using Ships.Loadout;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Elites;
 using Substrate.Sectors.Elements.Phases;
@@ -500,7 +499,7 @@ namespace Tests.EditMode
             var kit = _go.AddComponent<PoolWeapon>();
             var pilot = new GameObject("Rival").AddComponent<StubFlight>();
             faction.signature = new FactionShip { ship = ship, kit = kit, pilot = pilot };
-            faction.minion = new FactionMinion { ship = ship, kit = kit, scale = new ShipScale(0.75f, 1f, 1f, 1f, 0.7f) };
+            faction.minion = new FactionMinion { ship = ship, kit = kit };
             var sectorFaction = _go.AddComponent<SectorFaction>();
             _director.Configure(_phases, Lull, faction: sectorFaction);
             var dealt = ScratchDeals.Dealt(_trash, faction,
@@ -527,7 +526,7 @@ namespace Tests.EditMode
             faction.signature = new FactionShip { ship = valis, kit = rippers, pilot = rivalPilot };
             faction.minion = new FactionMinion
             {
-                ship = valis, kit = lasers, pilot = minionPilot, scale = new ShipScale(0.75f, 1f, 1f, 1f, 0.7f),
+                ship = valis, kit = lasers, pilot = minionPilot,
             };
             faction.elite = new FactionElite { ship = valis };
             var sectorFaction = _go.AddComponent<SectorFaction>();
@@ -577,7 +576,7 @@ namespace Tests.EditMode
             faction.signature = new FactionShip { ship = ship, kit = kit, pilot = pilot };
             faction.minion = new FactionMinion
             {
-                ship = ship, kit = kit, pilot = pilot, scale = new ShipScale(0.75f, 1f, 1f, 1f, 0.7f),
+                ship = ship, kit = kit, pilot = pilot,
             };
             faction.elite = new FactionElite { ship = ship };
             return faction;

@@ -4,8 +4,8 @@ using System.Linq;
 using Combat.Weapons;
 using NUnit.Framework;
 using Ships;
-using Ships.Command;
 using Ships.Loadout;
+using Ships.Command;
 using Ships.Presentation;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Factions;
@@ -17,7 +17,7 @@ using Object = UnityEngine.Object;
 
 namespace Tests.EditMode.Factions
 {
-    /// <summary>The shipped run's three rows, read as assets: each names its own faction in run order, its waves fly each rank's chassis on the rival's and minion's kits, and each phase that sends waves draws its minions from an ordered range. Rival and minion resolve their own chassis with that rank's kit, pilot, scale and hull, and each throws naming the faction when its kit or pilot is missing. Each shipped livery is empty or paints every hull slot of its chassis. Each faction's locale palettes name a set every rank holds and that paints every region its chassis wears; Shoal paints Blue Crescent in rust and Coral Sunset in shoal, and a palette a rank lacks, or a set missing a region, throws naming faction, locale, palette and ship.</summary>
+    /// <summary>The shipped run's three rows, read as assets: each names its own faction in run order, its waves fly each rank's chassis on the rival's and minion's kits, and each phase that sends waves draws its minions from an ordered range. Rival and minion resolve their own chassis with that rank's kit, pilot and hull, and each throws naming the faction when its kit or pilot is missing. Each shipped livery is empty or paints every hull slot of its chassis. Each faction's locale palettes name a set every rank holds and that paints every region its chassis wears; Shoal paints Blue Crescent in rust and Coral Sunset in shoal, and a palette a rank lacks, or a set missing a region, throws naming faction, locale, palette and ship.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class FactionSectorsEditModeTests
@@ -35,30 +35,27 @@ namespace Tests.EditMode.Factions
         }
 
         [Test]
-        public void RivalAndMinion_ResolveTheirChassis_WithEachRanksKitPilotScaleAndHull()
+        public void RivalAndMinion_ResolveTheirChassis_WithEachRanksKitPilotAndHull()
         {
             var ship = Hull("Valis");
             var rivalKit = Kit();
             var minionKit = Kit();
             var rivalPilot = Pilot("RivalPilot");
             var minionPilot = Pilot("MinionPilot");
-            var scale = new ShipScale(0.75f, 1f, 1f, 1f, 0.7f);
             var rivalHull = new Material[1];
             var minionHull = new Material[1];
-            var faction = FactionOf(ship, rivalKit, rivalPilot, minionKit, minionPilot, scale, rivalHull, minionHull);
+            var faction = FactionOf(ship, rivalKit, rivalPilot, minionKit, minionPilot, rivalHull, minionHull);
 
             var rival = faction.Rival;
             Assert.AreSame(ship, rival.ship);
             Assert.AreSame(rivalKit, rival.kit);
             Assert.AreSame(rivalPilot, rival.pilot);
-            Assert.AreSame(ShipScale.One, rival.scale);
             Assert.AreSame(rivalHull, rival.hull);
 
             var minion = faction.Minion;
             Assert.AreSame(ship, minion.ship);
             Assert.AreSame(minionKit, minion.kit);
             Assert.AreSame(minionPilot, minion.pilot);
-            Assert.AreSame(scale, minion.scale);
             Assert.AreSame(minionHull, minion.hull);
         }
 
@@ -85,17 +82,16 @@ namespace Tests.EditMode.Factions
         public void Minion_ThrowsNamingTheFaction_WhenItsKitOrPilotIsMissing()
         {
             var ship = Hull("Valis");
-            var scale = new ShipScale(0.75f, 1f, 1f, 1f, 0.7f);
             var faction = Track(ScriptableObject.CreateInstance<Faction>());
             faction.name = "Veil";
             faction.signature = new FactionShip { ship = ship };
-            faction.minion = new FactionMinion { ship = ship, pilot = Pilot("MinionPilot"), scale = scale };
+            faction.minion = new FactionMinion { ship = ship, pilot = Pilot("MinionPilot") };
 
             var missingKit = Assert.Throws<InvalidOperationException>(() => _ = faction.Minion);
             StringAssert.Contains("Veil", missingKit.Message);
             StringAssert.Contains("minion kit", missingKit.Message);
 
-            faction.minion = new FactionMinion { ship = ship, kit = Kit(), scale = scale };
+            faction.minion = new FactionMinion { ship = ship, kit = Kit() };
             var missingPilot = Assert.Throws<InvalidOperationException>(() => _ = faction.Minion);
             StringAssert.Contains("Veil", missingPilot.Message);
             StringAssert.Contains("minion pilot", missingPilot.Message);
@@ -267,14 +263,14 @@ namespace Tests.EditMode.Factions
         }
 
         private Faction FactionOf(Ship ship, WeaponComponent rivalKit, Flight rivalPilot,
-            WeaponComponent minionKit, Flight minionPilot, ShipScale scale, Material[] rivalHull,
+            WeaponComponent minionKit, Flight minionPilot, Material[] rivalHull,
             Material[] minionHull)
         {
             var faction = Track(ScriptableObject.CreateInstance<Faction>());
             faction.signature = new FactionShip { ship = ship, kit = rivalKit, pilot = rivalPilot, hull = rivalHull };
             faction.minion = new FactionMinion
             {
-                ship = ship, kit = minionKit, pilot = minionPilot, scale = scale, hull = minionHull,
+                ship = ship, kit = minionKit, pilot = minionPilot, hull = minionHull,
             };
             faction.elite = new FactionElite { ship = ship };
             return faction;

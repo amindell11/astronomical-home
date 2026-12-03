@@ -15,7 +15,7 @@ using UnityEngine;
 namespace Substrate.Sectors.Elements.Elites
 {
     /// <summary>
-    /// A sector's elite: one scaled, upgraded ship summoned once the sector's phases run out, whose
+    /// A sector's elite: one upgraded ship summoned once the sector's phases run out, whose
     /// death opens extraction. The sector's wave director (<see cref="WaveDirector"/>) owns it and drives
     /// it (Begin, Summon, End), so it is neither a spawner nor a module in the sector's manifest. As the
     /// elite's hull falls through its profile's escalation steps, it calls escorts and stacks heavier
@@ -40,8 +40,8 @@ namespace Substrate.Sectors.Elements.Elites
         [Header("Placement")]
         [Tooltip("Plane distance from the hero the elite arrives at.")]
         [SerializeField] private float spawnRadius = 55f;
-        [Tooltip("A candidate point with an asteroid within this radius, times the elite's size, is passed over. " +
-                 "Escorts use it unscaled.")]
+        [Tooltip("World-unit radius around a candidate spawn that must be clear of asteroids. The elite and its " +
+                 "escorts share it. Raising it rejects more crowded points.")]
         [SerializeField] private float clearanceRadius = 6f;
         [Tooltip("Random angles tried for a clear point; the last one tried is used when none is clear.")]
         [SerializeField, Min(1)] private int placementAttempts = 8;
@@ -107,12 +107,12 @@ namespace Substrate.Sectors.Elements.Elites
             Summoned = true;
 
             var center = GamePlane.WorldPointToPlane(hero.transform.position);
-            var position = ClearPoint(center, spawnRadius, clearanceRadius * profile.Scale.Size);
+            var position = ClearPoint(center, spawnRadius, clearanceRadius);
             stack = new LullModStack();
             foreach (var mod in profile.Mods) stack.Add(mod);
             var ship = faction.Faction.EliteShip;
             elite = units.SpawnShip(ship, faction.Faction.ElitePilot, team, position, FacingHero(position), field,
-                new ShipLoadout(ship, profile.Primary, profile.Secondary), profile.Scale, stack);
+                new ShipLoadout(ship, profile.Primary, profile.Secondary), stack);
             faction.Faction.DressElite(elite, faction.Locale);
             elite.Damage.OnDeath += OnEliteDeath;
             moment = new EliteMoment(sectorIndex, faction.Faction.id, elite.Id);
@@ -160,7 +160,7 @@ namespace Substrate.Sectors.Elements.Elites
             {
                 var position = ClearPoint(center, distance, clearanceRadius);
                 var escort = units.SpawnShip(minion.ship, escortPilot, team, position, FacingHero(position), field,
-                    minion.Loadout, minion.scale);
+                    minion.Loadout);
                 faction.Faction.Dress(escort, minion, faction.Locale);
                 escorts.Add(escort);
             }

@@ -40,7 +40,7 @@ namespace Substrate.Sectors.Elements.Hunt
     {
         [Tooltip("Sight cone and spotted-meter timing.")]
         [Stat, SerializeField] private HuntFeelProfile feel;
-        [Tooltip("The sector's faction. Every patrol flies its minion rank, on that rank's kit, pilot and scale, in the faction skin.")]
+        [Tooltip("The sector's faction. Every patrol flies its minion rank, on that rank's kit and pilot, in the faction skin.")]
         [Stat, SerializeField] private SectorFaction faction;
         [Tooltip("Material for each patrol's sight wedge on the minimap. Tinted per patrol, one instance each.")]
         [SerializeField] private Material sightWedge;
@@ -300,7 +300,7 @@ namespace Substrate.Sectors.Elements.Hunt
                 var position = ClearPoint.Around(center, spawnDistanceMin, spawnDistanceMax, clearanceRadius,
                     field, placementAttempts);
                 var ship = units.SpawnShip(minion.ship, minion.pilot, team, position,
-                    GamePlane.PlanePose(GamePlane.Normal, heading), field, minion.Loadout, minion.scale);
+                    GamePlane.PlanePose(GamePlane.Normal, heading), field, minion.Loadout);
                 faction.Faction.Dress(ship, minion, faction.Locale);
                 var route = PatrolRoute.Waypoints(center, GamePlane.WorldPointToPlane(sector.transform.position),
                     GamePlane.WorldPointToPlane(position), feel.routeStartPass);

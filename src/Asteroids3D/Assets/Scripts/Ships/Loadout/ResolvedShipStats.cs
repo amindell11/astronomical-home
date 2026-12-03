@@ -8,8 +8,8 @@ namespace Ships.Loadout
     /// The flattened, runtime-facing view of a ship's stats, produced at spawn by copying each field
     /// from its single owner (the ship's own chassis / engine / shield). This is a PLAIN C# type — not
     /// a ScriptableObject — and is what all runtime consumers (movement, damage, forces, dynamics) read.
-    /// Disjoint ownership means the resolver just copies each field from the source that owns it; the
-    /// scalings are a run's ship mods and the ship's spawn scale, applied once on top of the copy.
+    /// Disjoint ownership means the resolver just copies each field from the source that owns it; a
+    /// run's ship mods apply once on top of the copy.
     /// </summary>
     public sealed class ResolvedShipStats
     {
@@ -40,8 +40,9 @@ namespace Ships.Loadout
         public float shieldRegenRate = 10f;
 
         /// <summary>
-        /// Build a resolved stat block by copying each field from its owner. Any null source leaves
-        /// that owner's fields at their defaults.
+        /// Build a resolved stat block by copying each field from its owner. A missing chassis or engine
+        /// leaves that owner's fields at their defaults. A missing shield is no shield: capacity, delay and
+        /// rate are zero.
         /// </summary>
         public static ResolvedShipStats Resolve(Ship ship, EngineModule engine, ShieldModule shield)
         {
@@ -76,13 +77,18 @@ namespace Ships.Loadout
                 r.shieldRegenDelay = shield.shieldRegenDelay;
                 r.shieldRegenRate = shield.shieldRegenRate;
             }
+            else
+            {
+                r.maxShield = 0f;
+                r.shieldRegenDelay = 0f;
+                r.shieldRegenRate = 0f;
+            }
 
             return r;
         }
 
-        /// <summary>The same copy with a run's ship mods applied once per field group, then the ship's scale.</summary>
-        public static ResolvedShipStats Resolve(Ship ship, EngineModule engine, ShieldModule shield, ShipMods mods,
-            ShipScale scale)
+        /// <summary>The same copy with a run's ship mods applied once per field group.</summary>
+        public static ResolvedShipStats Resolve(Ship ship, EngineModule engine, ShieldModule shield, ShipMods mods)
         {
             var r = Resolve(ship, engine, shield);
             r.maxHealth = mods.Apply(ShipModField.Hull, r.maxHealth);
@@ -96,7 +102,6 @@ namespace Ships.Loadout
             r.maxShield = mods.Apply(ShipModField.ShieldCapacity, r.maxShield);
             r.shieldRegenRate = mods.Apply(ShipModField.ShieldRegen, r.shieldRegenRate);
             r.shieldRegenDelay = mods.Apply(ShipModField.ShieldRecharge, r.shieldRegenDelay);
-            scale.Apply(r);
             return r;
         }
 

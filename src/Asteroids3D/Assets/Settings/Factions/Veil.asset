@@ -27,13 +27,6 @@ MonoBehaviour:
     pilot: {fileID: 5985986810003856104, guid: 84c0f94b772df0748bcf796dafb39502, type: 3}
     hull: []
     palettes: {fileID: 0}
-    scale:
-      size: 1
-      mass: 1
-      thrust: 1
-      torque: 1
-      hull: 0.45
-      shield: 0
   elite:
     ship: {fileID: 3274392229469629848, guid: e4493db6babe94445b8480a6df2b9201, type: 3}
     pilot: {fileID: 6527632380461117599, guid: 91e2de3cc29ed6647a38e1f24d06015d, type: 3}

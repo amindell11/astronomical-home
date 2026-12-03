@@ -555,14 +555,13 @@ PrefabInstance:
         type: 3}
       propertyPath: engine
       value: 
-      objectReference: {fileID: 11400000, guid: d3531f882afd41e9b6d41310e4d056a9,
+      objectReference: {fileID: 11400000, guid: 7f0c3827f2866bb4182e96e4b8f38f72,
         type: 2}
     - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}
       propertyPath: shield
       value: 
-      objectReference: {fileID: 11400000, guid: 1899585b4124451e90d1c53e17324d7b,
-        type: 2}
+      objectReference: {fileID: 0}
     - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}
       propertyPath: keystone
@@ -572,7 +571,7 @@ PrefabInstance:
     - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}
       propertyPath: maxHealth
-      value: 160
+      value: 38.399998
       objectReference: {fileID: 0}
     - target: {fileID: 7501917339619365639, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}

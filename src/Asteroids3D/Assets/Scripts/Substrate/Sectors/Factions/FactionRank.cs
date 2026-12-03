@@ -12,19 +12,17 @@ namespace Substrate.Sectors.Factions
         public readonly Ship ship;
         public readonly WeaponComponent kit;
         public readonly Flight pilot;
-        public readonly ShipScale scale;
         public readonly Material[] hull;
         public readonly ShipPalettes palettes;
 
         public ShipLoadout Loadout => new(ship, kit, null);
 
-        public FactionRank(Ship ship, WeaponComponent kit, Flight pilot, ShipScale scale, Material[] hull,
+        public FactionRank(Ship ship, WeaponComponent kit, Flight pilot, Material[] hull,
             ShipPalettes palettes = null)
         {
             this.ship = ship;
             this.kit = kit;
             this.pilot = pilot;
-            this.scale = scale;
             this.hull = hull;
             this.palettes = palettes;
         }

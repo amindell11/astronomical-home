@@ -5,7 +5,6 @@ using System.Linq;
 using Damage;
 using NUnit.Framework;
 using Ships;
-using Ships.Loadout;
 using Ships.Presentation;
 using Ships.Registry;
 using Ships.Visuals;
@@ -278,7 +277,7 @@ namespace Tests.PlayMode.Factions
             if (elite)
                 faction.DressElite(ship, null);
             else
-                faction.Dress(ship, new FactionRank(faction.signature.ship, null, null, ShipScale.One, faction.signature.hull), null);
+                faction.Dress(ship, new FactionRank(faction.signature.ship, null, null, faction.signature.hull), null);
         }
 
         private static Material[] HullSlots(Ship ship) =>

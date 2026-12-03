@@ -4,7 +4,6 @@ using Balance;
 using Combat.Weapons;
 using Ships;
 using Ships.Command;
-using Ships.Loadout;
 using Ships.Presentation;
 using Substrate.Services.Locales;
 using UnityEngine;
@@ -14,8 +13,8 @@ namespace Substrate.Sectors.Factions
 {
     /// <summary>
     /// One faction's facts, and the one place sector content reads them from. Each rank (minion, rival,
-    /// elite) flies its own chassis in its own hull paint; the elite's strength lives with the elite
-    /// profile, which stays with the sector's pacing. A sector prefab names its faction on its root; sector
+    /// elite) flies its own chassis in its own hull paint. The elite profile stays with the dealt
+    /// position, not the faction. A sector prefab names its faction on its root; sector
     /// parts read it through <see cref="SectorFaction"/>.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1320
     /// </summary>
@@ -99,7 +98,7 @@ namespace Substrate.Sectors.Factions
                 Require(signature.ship, "signature ship");
                 Require(signature.kit, "rival kit");
                 Require(signature.pilot, "rival pilot");
-                return new FactionRank(signature.ship, signature.kit, signature.pilot, ShipScale.One, signature.hull,
+                return new FactionRank(signature.ship, signature.kit, signature.pilot, signature.hull,
                     signature.palettes);
             }
         }
@@ -111,9 +110,7 @@ namespace Substrate.Sectors.Factions
                 Require(minion.ship, "minion ship");
                 Require(minion.kit, "minion kit");
                 Require(minion.pilot, "minion pilot");
-                if (minion.scale == null)
-                    throw new InvalidOperationException($"Faction '{name}' sets no minion scale.");
-                return new FactionRank(minion.ship, minion.kit, minion.pilot, minion.scale, minion.hull, minion.palettes);
+                return new FactionRank(minion.ship, minion.kit, minion.pilot, minion.hull, minion.palettes);
             }
         }
 
@@ -217,9 +214,6 @@ namespace Substrate.Sectors.Factions
 
         [Tooltip("This chassis's hull palettes, which the locale palettes pick from. Unset → no palette; no locale palette may then be listed.")]
         public ShipPalettes palettes;
-
-        [Tooltip("Size and hull factors on the minion chassis.")]
-        public ShipScale scale;
     }
 
     [Serializable]

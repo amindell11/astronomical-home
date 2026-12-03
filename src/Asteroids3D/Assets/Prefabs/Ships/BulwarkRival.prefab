@@ -555,13 +555,13 @@ PrefabInstance:
         type: 3}
       propertyPath: engine
       value: 
-      objectReference: {fileID: 11400000, guid: d3531f882afd41e9b6d41310e4d056a9,
+      objectReference: {fileID: 11400000, guid: 91de546e7da74c44f94c3b5c5fb2610a,
         type: 2}
     - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}
       propertyPath: shield
       value: 
-      objectReference: {fileID: 11400000, guid: 1899585b4124451e90d1c53e17324d7b,
+      objectReference: {fileID: 11400000, guid: 1936f7c4516d40245b3a8d3f70a2caf5,
         type: 2}
     - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}

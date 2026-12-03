@@ -7,7 +7,6 @@ using UnityEditor;
 using Objectives;
 using Objectives.Presentation;
 using Ships;
-using Ships.Loadout;
 using Substrate;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
@@ -238,12 +237,11 @@ namespace Tests.PlayMode
                 ship = crimson,
                 kit = crimson.Weapons.PrimaryMountPrefab,
                 pilot = pilot,
-                scale = new ShipScale(0.75f, 1f, 1f, 1f, 0.7f),
             };
             faction.elite = new FactionElite { ship = crimson, pilot = pilot };
             var profile = TrackAsset(ScriptableObject.CreateInstance<EliteProfile>());
             profile.name = "TestElite";
-            profile.Configure(new ShipScale(1.5f, 1f, 1f, 1f, 1f), crimson.Weapons.PrimaryMountPrefab);
+            profile.Configure(crimson.Weapons.PrimaryMountPrefab);
 
             var sectorFaction = sectorGO.AddComponent<SectorFaction>();
             var directorGO = new GameObject("WaveDirector");
@@ -323,7 +321,6 @@ namespace Tests.PlayMode
                 ship = ship,
                 kit = kit,
                 pilot = pilot,
-                scale = new ShipScale(0.75f, 1f, 1f, 1f, 0.7f),
             };
             faction.elite = new FactionElite { ship = ship };
         }

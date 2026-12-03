@@ -39,14 +39,14 @@ namespace Substrate.Sectors.Elements
     /// done, and ends it at teardown. Nothing arrives for the elite's grace; after it, while the elite
     /// lives, each beat of the last phase reinforces the elite instead of a rival.
     /// The opening lull is held for the hunt. Ships arrive facing the hero,
-    /// each on its rank's kit, pilot, scale and the faction skin. Dead products and products that ask to
+    /// each on its rank's kit, pilot and the faction skin. Dead products and products that ask to
     /// jump despawn on the tick, which idles while the hero is inactive. Nothing spawns in Build, since
     /// the asteroid field lays out at its Start. The base class's "produce exactly once" is about the
     /// activation token, not lifetime.
     /// </summary>
     public class WaveDirector : SectorSpawner, IDealtSectorReader, IWaveSignal
     {
-        [Tooltip("The sector's faction. Each wave is its rival leading minions, on that rank's kit, pilot and scale.")]
+        [Tooltip("The sector's faction. Each wave is its rival leading minions, on that rank's kit and pilot.")]
         [SerializeField] private SectorFaction faction;
         [SerializeField] private int team = 1;
 
@@ -129,7 +129,7 @@ namespace Substrate.Sectors.Elements
 
         public int PhaseCount => phases.Length;
 
-        /// <summary>A phase whose minion range runs backwards, or a rank missing its kit, pilot or scale, fails when the sector is dealt.</summary>
+        /// <summary>A phase whose minion range runs backwards, or a rank missing its kit or pilot, fails when the sector is dealt.</summary>
         public void CheckDealt(DealtSector dealt)
         {
             var pacing = dealt.Pacing;
@@ -547,7 +547,7 @@ namespace Substrate.Sectors.Elements
             var outward = (planePoint - center).normalized;
             var facingHero = GamePlane.PlanePose(GamePlane.Normal, GamePlane.PlaneDirToWorld(-outward));
             var ship = units.SpawnShip(rank.ship, rank.pilot, team, GamePlane.PlanePointToWorld(planePoint),
-                facingHero, field, rank.Loadout, rank.scale);
+                facingHero, field, rank.Loadout);
             // Counted before dressing, so a dressing throw cannot leave a live ship outside the caps.
             Track(ship);
             if (asRival) rivals.Add(ship);
