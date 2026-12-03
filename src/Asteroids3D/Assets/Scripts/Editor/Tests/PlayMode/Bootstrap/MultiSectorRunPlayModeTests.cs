@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -61,6 +62,7 @@ namespace Tests.PlayMode.Bootstrap
 
         private readonly PlayModeInputTestFixture input = new();
         private GameObject hostGo;
+        private readonly List<UnityEngine.Object> scratchAssets = new();
         private GameHost host;
         private GameObject[] templates;
         private string dir;
@@ -80,6 +82,9 @@ namespace Tests.PlayMode.Bootstrap
         {
             if (hostGo) hostGo.GetComponent<UnitService>().Clear();
             DestroyTestObject(hostGo);
+            foreach (var asset in scratchAssets)
+                if (asset) UnityEngine.Object.Destroy(asset);
+            scratchAssets.Clear();
             if (templates != null)
                 foreach (var template in templates) DestroyTestObject(template);
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
@@ -544,6 +549,13 @@ namespace Tests.PlayMode.Bootstrap
             Assert.IsTrue(zone.IsPlayerInZone);
         }
 
+        // Scratch run sector holders live under the host; their pacing assets die with the test.
+        private void Adopt(UnityEngine.Object item)
+        {
+            if (item is GameObject holder) holder.transform.SetParent(hostGo.transform, false);
+            else scratchAssets.Add(item);
+        }
+
         private bool InSector(string templateName) =>
             host.ActiveSector && host.ActiveSector.name.StartsWith(templateName, StringComparison.Ordinal);
 
@@ -646,7 +658,7 @@ namespace Tests.PlayMode.Bootstrap
                 run = skies == null
                     ? TestAssets.TrialRun()
                     : SectorRun.Create(templates.Select((t, i) => TestAssets.ScratchRunSector(
-                        item => ((GameObject)item).transform.SetParent(hostGo.transform, false), t.GetComponent<Sector>(),
+                        item => Adopt(item), t.GetComponent<Sector>(),
                         pacing: new PacingBlock(), sky: skies[i])).ToArray()),
                 idleLocale = idleLocale,
                 presentation = presentation

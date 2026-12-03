@@ -39,6 +39,17 @@ public static class TestAssets
 
     public static PlayerFlight LoadPlayerPilot() => Load<PlayerFlight>(PlayerPilotPath);
 
+    /// <summary>A copy of the shipped fixture for <paramref name="layout"/> that sources <paramref name="source"/> instead.</summary>
+    public static PreviewFixture Fixture(string layout, RunSector source)
+    {
+        var shipped = Fixture(layout);
+        return new PreviewFixture
+        {
+            layout = shipped.layout, source = source, pacingTier = shipped.pacingTier, own = shipped.own,
+            values = shipped.values, sky = shipped.sky,
+        };
+    }
+
     public static PreviewFixture Fixture(string layout)
     {
         var fixtures = Load<PreviewFixtures>(PreviewFixturesPath);

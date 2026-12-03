@@ -675,13 +675,12 @@ namespace Tests.PlayMode.Preview
             sectorObject.transform.SetParent(template.transform, false);
             var sector = sectorObject.AddComponent<Sector>();
             sector.SetManifest(null, null, System.Array.Empty<SectorModule>());
-            // One run sector with one sky: the playtest deals it and the Replays fly it in written order.
-            var profile = new SessionProfile
-            {
-                run = SectorRun.Create(TestAssets.ScratchRunSector(
-                    item => ((GameObject)item).transform.SetParent(template.transform, false), sector,
-                    sky: TestAssets.Load<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab")))
-            };
+            // One run sector with one sky: the playtest deals it, the Replays fly it in written order, and the HUD
+            // fixtures source it, since they resolve against this test run.
+            var runSector = TestAssets.ScratchRunSector(
+                item => ((GameObject)item).transform.SetParent(template.transform, false), sector,
+                sky: TestAssets.Load<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab"), lookOf: "shoal");
+            var profile = new SessionProfile { run = SectorRun.Create(runSector) };
             var game = new GameObject("Playtest game host");
             game.transform.SetParent(template.transform, false);
             var gameHost = game.AddComponent<GameHost>();
@@ -701,8 +700,8 @@ namespace Tests.PlayMode.Preview
             host.gameHostPrefab = gameHost;
             host.sessionProfile = profile;
             host.jumpDestination = TestAssets.Load<LocaleSky>("Assets/Prefabs/Locales/CopperTurquoise.prefab");
-            host.hudQuietSector = TestAssets.Fixture("HudQuietSector");
-            host.hudExtractionSector = TestAssets.Fixture("HudExtractionSector");
+            host.hudQuietSector = TestAssets.Fixture("HudQuietSector", runSector);
+            host.hudExtractionSector = TestAssets.Fixture("HudExtractionSector", runSector);
             host.playerInvulnerable = playerInvulnerable;
             root.SetActive(true);
         }
