@@ -164,7 +164,7 @@ namespace UI.Hangar.Displays.Range
         private float Where(float time)
         {
             var leg = Leg(time);
-            return leg.Nose + Coast(leg.Speed, drag, time - leg.Time);
+            return leg.Nose + StagedHull.Coast(leg.Speed, drag, time - leg.Time);
         }
 
         private CoastLeg Leg(float time)
@@ -173,12 +173,6 @@ namespace UI.Hangar.Displays.Range
             for (var i = 1; i < legs.Count; i++)
                 if (time >= legs[i].Time) leg = legs[i];
             return leg;
-        }
-
-        private static float Coast(float speed, float drag, float seconds)
-        {
-            if (seconds <= 0f) return 0f;
-            return drag > 1e-4f ? speed / drag * (1f - Mathf.Exp(-drag * seconds)) : speed * seconds;
         }
 
         private static float[] Yaws(int pellets, float spreadDegrees)

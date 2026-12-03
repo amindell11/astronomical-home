@@ -1,10 +1,11 @@
 using Asteroids;
+using Combat.Weapons;
+using Combat.Weapons.Arsenal;
 using NUnit.Framework;
 using UI.Hangar.Displays.Range;
 using UI.Hangar.Hardware;
 using UnityEditor;
 using UnityEngine;
-using Combat.Weapons;
 
 namespace Tests.EditMode.Hangar
 {
@@ -27,6 +28,9 @@ namespace Tests.EditMode.Hangar
                 LoadAsset<Object>(HangarConsoleBuilder.RangeSpawnPath);
             data.FindProperty("rockFrag").objectReferenceValue =
                 LoadAsset<Object>(HangarConsoleBuilder.RangeFragPath);
+            data.FindProperty("chaseEngine").objectReferenceValue =
+                LoadAsset<Object>(HangarConsoleBuilder.RangeChasePath);
+            data.FindProperty("pursuerGun").objectReferenceValue = Pursuer();
             data.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -41,6 +45,14 @@ namespace Tests.EditMode.Hangar
             var weapon = AssetDatabase.LoadAssetAtPath<WeaponComponent>(path);
             Assert.IsTrue(weapon, path);
             return weapon;
+        }
+
+        private static Lasers Pursuer()
+        {
+            var prefab = LoadAsset<GameObject>(HangarConsoleBuilder.RangePursuerPath);
+            var gun = prefab.GetComponent<Lasers>();
+            Assert.IsTrue(gun, HangarConsoleBuilder.RangePursuerPath);
+            return gun;
         }
 
         private static AsteroidDamage Rock()

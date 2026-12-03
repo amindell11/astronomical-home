@@ -49,6 +49,7 @@ namespace Combat.Targeting
         public float LockProgress => targetLock?.LockProgress ?? 0f;
         public bool IsLocked => targetLock?.IsLocked ?? false;
         public float LockedFor => targetLock?.LockedFor ?? 0f;
+        internal float LockOnTime => lockOnTime;
         public float GraceLeft => State == LockState.Locked && selfShip && selfShip.Flight && selfShip.Flight.IsPlayer
             ? Mathf.Max(0f, lockGrace - targetLock.LockedFor)
             : 0f;

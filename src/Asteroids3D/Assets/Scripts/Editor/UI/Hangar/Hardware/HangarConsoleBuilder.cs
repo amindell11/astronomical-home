@@ -5,6 +5,8 @@ using System.Linq;
 using Asteroids;
 using Asteroids.Fragnetics;
 using Asteroids.Spawning;
+using Combat.Weapons.Arsenal;
+using Ships.Loadout;
 using UnityEditor;
 using UnityEngine;
 using UI.Audio;
@@ -32,6 +34,8 @@ namespace UI.Hangar.Hardware
             "Assets/Visuals/Vfx/LayeredExplosion/Prefabs/FragmentingDrawnAsteroid.prefab";
         internal const string RangeSpawnPath = "Assets/Settings/Asteroids/SpawnSettings.asset";
         internal const string RangeFragPath = "Assets/Settings/Asteroids/FragSettings.asset";
+        internal const string RangeChasePath = "Assets/Settings/Ships/Engines/Default_Engine.asset";
+        internal const string RangePursuerPath = "Assets/Prefabs/Weapons/Lasers.prefab";
         private const string LabelFontPath = "Assets/Visuals/Ui/Fonts/Rajdhani-Medium.ttf";
         private const string TitleFontPath = "Assets/Visuals/Ui/Fonts/Orbitron-Medium.ttf";
         private const string CanopyTextMaterialGuid = "9b40b60b37593de4bb769186332c3e17";
@@ -460,7 +464,18 @@ namespace UI.Hangar.Hardware
             data.FindProperty("rockDamage").objectReferenceValue = RequireRock();
             data.FindProperty("rockSpawn").objectReferenceValue = Require<AsteroidSpawnSettings>(RangeSpawnPath);
             data.FindProperty("rockFrag").objectReferenceValue = Require<AsteroidFragSettings>(RangeFragPath);
+            data.FindProperty("chaseEngine").objectReferenceValue = Require<EngineModule>(RangeChasePath);
+            data.FindProperty("pursuerGun").objectReferenceValue = RequirePursuer();
             data.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static Lasers RequirePursuer()
+        {
+            var prefab = Require<GameObject>(RangePursuerPath);
+            var gun = prefab.GetComponent<Lasers>();
+            if (!gun)
+                throw new InvalidOperationException($"{RangePursuerPath} has no {nameof(Lasers)}.");
+            return gun;
         }
 
         private static AsteroidDamage RequireRock()

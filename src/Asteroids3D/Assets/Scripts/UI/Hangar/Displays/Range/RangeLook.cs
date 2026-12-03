@@ -3,6 +3,8 @@ using Asteroids;
 using Asteroids.Fragnetics;
 using Asteroids.Spawning;
 using Combat.Weapons;
+using Combat.Weapons.Arsenal;
+using Ships.Loadout;
 using Substrate.Sectors.Factions;
 using UnityEngine;
 
@@ -164,6 +166,14 @@ namespace UI.Hangar.Displays.Range
         private AsteroidFragSettings rockFrag;
 
         [SerializeField]
+        [Tooltip("Engine the ion-mine picture uses for the chase. Both ships fly at its top speed, in units per second, and a stalled pursuer coasts under its drag. Another engine changes how fast the lane scrolls and how far the stall carries the pursuer.")]
+        private EngineModule chaseEngine;
+
+        [SerializeField]
+        [Tooltip("Gun the pursuing ship fires in the ion-mine picture. Its fire rate, bolt speed and reach are the bolts on the lane. Another gun changes that fire.")]
+        private Lasers pursuerGun;
+
+        [SerializeField]
         [Tooltip("Stroke width of the railgun beam, in design pixels. 2 to 16. Raising it draws a heavier beam.")]
         private float beamWidth = 7f;
 
@@ -211,6 +221,86 @@ namespace UI.Hangar.Displays.Range
         [Tooltip("How many times faster dead time runs for the scattergun, once the range lane is clear. 1 to 16. Raising it shortens the reload wait.")]
         private float deadCompressScattergun = 1f;
 
+        [SerializeField]
+        [Tooltip("Radius of the target's shield ring, in design pixels. 16 to 48. Raising it draws a larger ring. A missile hit lights the hull and leaves this ring as it is.")]
+        private float shieldRadius = 30f;
+
+        [SerializeField]
+        [Tooltip("Half-width of the lock reticle when it appears, in design pixels. 30 to 60. It closes over the lock. Raising it opens the brackets wider of the target.")]
+        private float reticleHalf = 44f;
+
+        [SerializeField]
+        [Tooltip("Scale of the lock reticle once the lock completes, as a fraction of its open size. 0.2 to 1. Raising it leaves the closed brackets larger.")]
+        private float reticleLockedScale = .4f;
+
+        [SerializeField]
+        [Tooltip("Scale the lock reticle pops to when the lock completes, as a fraction of its open size. 0.2 to 1. Raising it makes that flash larger.")]
+        private float reticleFlashScale = .48f;
+
+        [SerializeField]
+        [Tooltip("Seconds the lock reticle flashes white after the lock completes. 0 to 0.5. Raising it holds the white flash longer.")]
+        private float reticleFlashTime = 2f / 15f;
+
+        [SerializeField]
+        [Tooltip("Length of each lock-bracket arm, as a fraction of the reticle's half-width. 0.1 to 0.6. Raising it lengthens the corners.")]
+        private float reticleArm = 30f / 88f;
+
+        [SerializeField]
+        [Tooltip("How far ahead the missile target sits, in game units. 20 to 58. Raising it sets the target further down the range lane.")]
+        private float missileTarget = 42f;
+
+        [SerializeField]
+        [Tooltip("How far the missile target weaves to either side, in game units. 0 to 8. Zero flies the dart straight. Raising it swings the target further off the line.")]
+        private float missileWeave = 5f;
+
+        [SerializeField]
+        [Tooltip("The missile target's top sideways speed, in units per second. 0.5 to 15. Raising it makes the weave quicker.")]
+        private float missileDrift = 8f;
+
+        [SerializeField]
+        [Tooltip("Seconds a finished missile lock holds before the launch. 0 to 1. Raising it delays the dart.")]
+        private float missilePressDelay = .2f;
+
+        [SerializeField]
+        [Tooltip("How far past the blast centre the concussion target sits, in game units. 0 to 12. Raising it sets the target further down the range lane, still inside the blast.")]
+        private float grenadeEnemyAhead = 6f;
+
+        [SerializeField]
+        [Tooltip("How far off the firing line the concussion target sits, in game units. -8 to 8. Raising it lifts the target off the line. The blast shoves it straight out from the centre.")]
+        private float grenadeEnemySide = 2f;
+
+        [SerializeField]
+        [Tooltip("Where on the floor scale the ion mine is dropped, in game units. 0 to 30. Raising it drops the mine further down the range lane.")]
+        private float mineDropAt = 12f;
+
+        [SerializeField]
+        [Tooltip("How far the pursuer ends up off its line by the end of the stall, in game units. 0 to 6. Raising it carries the swerve further off the line.")]
+        private float mineSwerve = 3f;
+
+        [SerializeField]
+        [Tooltip("How far the pursuer's nose turns off its line as it swerves, in degrees. 0 to 60. Raising it yaws the ship further. Stalled, it holds that heading.")]
+        private float mineSwerveYaw = 24f;
+
+        [SerializeField]
+        [Tooltip("Seconds before the blast reaches the pursuer that it starts to swerve. 0 to 1. Raising it begins the turn earlier.")]
+        private float mineSwerveLead = .35f;
+
+        [SerializeField]
+        [Tooltip("Seconds a ring bursts out around the mine as it leaves the tail. 0 to 0.8. Zero skips the flash. Raising it holds the flash longer.")]
+        private float mineDropFlash = .3f;
+
+        [SerializeField]
+        [Tooltip("Brightness of the stalled pursuer, as a fraction of its full red. 0.15 to 1. Raising it keeps the stalled ship brighter.")]
+        private float mineStallDim = .45f;
+
+        [SerializeField]
+        [Tooltip("How far behind the pursuer follows, in game units. 10 to 40. Raising it sets the chase further back, so the mine takes longer to meet it.")]
+        private float minePursuerGap = 22f;
+
+        [SerializeField]
+        [Tooltip("How many times faster dead time runs for missiles, concussion charges and ion mines, once the picture has played. 1 to 16. Raising it shortens the reload wait. One is real time.")]
+        private float ordnanceDeadCompress = 8f;
+
         public Color Ink => ink;
         public Color Blue => blue;
         public Color Label => label;
@@ -251,6 +341,46 @@ namespace UI.Hangar.Displays.Range
         public float TargetStart => targetStart;
         public float TargetRadius => targetRadius;
         public float ScattergunDeadCompress => deadCompressScattergun;
+        public float ShieldRadius => shieldRadius;
+        public float ReticleHalf => reticleHalf;
+        public float ReticleLockedScale => reticleLockedScale;
+        public float ReticleFlashScale => reticleFlashScale;
+        public float ReticleFlashTime => reticleFlashTime;
+        public float ReticleArm => reticleArm;
+        public float MissileTarget => missileTarget;
+        public float MissileWeave => missileWeave;
+        public float MissileDrift => missileDrift;
+        public float MissilePressDelay => missilePressDelay;
+        public float GrenadeEnemyAhead => grenadeEnemyAhead;
+        public float GrenadeEnemySide => grenadeEnemySide;
+        public float MineDropAt => mineDropAt;
+        public float MineSwerve => mineSwerve;
+        public float MineSwerveYaw => mineSwerveYaw;
+        public float MineSwerveLead => mineSwerveLead;
+        public float MineDropFlash => mineDropFlash;
+        public float MineStallDim => mineStallDim;
+        public float MinePursuerGap => minePursuerGap;
+        public float OrdnanceDeadCompress => ordnanceDeadCompress;
+
+        public EngineModule ChaseEngine
+        {
+            get
+            {
+                if (!chaseEngine)
+                    throw new InvalidOperationException($"{name} has no chase engine.");
+                return chaseEngine;
+            }
+        }
+
+        public Lasers PursuerGun
+        {
+            get
+            {
+                if (!pursuerGun)
+                    throw new InvalidOperationException($"{name} has no pursuer gun.");
+                return pursuerGun;
+            }
+        }
 
         internal StagedHull Minion
         {
@@ -330,5 +460,11 @@ namespace UI.Hangar.Displays.Range
         public float Mass { get; }
         public float Drag { get; }
         public float Shield { get; }
+
+        public static float Coast(float speed, float drag, float seconds)
+        {
+            if (seconds <= 0f) return 0f;
+            return drag > 1e-4f ? speed / drag * (1f - Mathf.Exp(-drag * seconds)) : speed * seconds;
+        }
     }
 }

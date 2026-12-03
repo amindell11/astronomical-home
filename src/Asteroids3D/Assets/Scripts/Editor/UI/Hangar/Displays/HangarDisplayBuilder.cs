@@ -328,13 +328,21 @@ namespace UI.Hangar.Displays
             icon.raycastTarget = false;
             icon.enabled = false;
 
-            var title = Text(content, "Title", titles, 38, TextAnchor.MiddleLeft, Ink, new Rect(254f, 60f, 380f, 56f));
+            const float arrowWidth = 48f;
+            const float arrowHeight = 56f;
+            const float arrowGap = 8f;
+            const float titleRowX = 254f;
+            const float titleRowY = 60f;
+            var previous = Arrow(layout, "Previous", new Rect(titleRowX, titleRowY, arrowWidth, arrowHeight), -1, false);
+            var next = Arrow(layout, "Next",
+                new Rect(titleRowX + arrowWidth + arrowGap, titleRowY, arrowWidth, arrowHeight), 1, false);
+            var nameX = titleRowX + 2f * (arrowWidth + arrowGap);
+            var title = Text(content, "Title", titles, 38, TextAnchor.MiddleLeft, Ink,
+                new Rect(nameX, titleRowY, Mathf.Max(0f, width - 26f - nameX), arrowHeight));
             title.resizeTextForBestFit = true;
             title.resizeTextMinSize = 28;
             title.resizeTextMaxSize = 38;
             title.verticalOverflow = VerticalWrapMode.Truncate;
-            var previous = Arrow(layout, "Previous", new Rect(width - 26f - 48f - 56f, 60f, 48f, 56f), -1, false);
-            var next = Arrow(layout, "Next", new Rect(width - 26f - 48f, 60f, 48f, 56f), 1, false);
             var description = Text(content, "Description", labels, 25, TextAnchor.UpperLeft, Description,
                 new Rect(256f, 116f, width - 256f - 26f, 112f));
             description.lineSpacing = 1f;

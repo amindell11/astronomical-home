@@ -6,6 +6,7 @@ using UI.Hangar.Displays.Range;
 using UI.Hangar.Hardware;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Tests.EditMode.Hangar
 {
@@ -204,6 +205,37 @@ namespace Tests.EditMode.Hangar
                 var data = new SerializedObject(display);
                 Assert.That(data.FindProperty("lightRange").floatValue, Is.GreaterThan(0f), display.name);
                 Assert.That(data.FindProperty("lightDistance").floatValue, Is.GreaterThan(0f), display.name);
+            }
+        }
+
+        [Test]
+        public void WeaponTitleArrows_SitAtTheLeftOfTheName()
+        {
+            var host = new GameObject("weapon-title");
+            try
+            {
+                var view = HangarDisplayBuilder.BuildWeaponDetails(host.transform, Vector3.zero,
+                    new Vector2Int(786, 296), new Rect(0f, 0f, 1f, 1f), null);
+                var previous = view.Arrow(-1).GetComponent<RectTransform>();
+                var next = view.Arrow(1).GetComponent<RectTransform>();
+                var layout = view.transform.Find("Canvas/Content/Layout");
+                var title = layout.Find("Content/Title").GetComponent<Text>();
+                var icon = layout.Find("Content/IconBox").GetComponent<RectTransform>();
+                var description = layout.Find("Content/Description").GetComponent<RectTransform>();
+
+                Assert.That(icon.anchoredPosition.x + icon.sizeDelta.x, Is.LessThan(previous.anchoredPosition.x));
+                Assert.That(previous.anchoredPosition.x, Is.EqualTo(254f).Within(.1f));
+                Assert.That(next.anchoredPosition.x, Is.EqualTo(310f).Within(.1f));
+                Assert.That(previous.anchoredPosition.y, Is.EqualTo(-60f).Within(.1f));
+                Assert.AreEqual(new Vector2(48f, 56f), previous.sizeDelta);
+                Assert.AreEqual(previous.sizeDelta, next.sizeDelta);
+                Assert.That(next.anchoredPosition.x + next.sizeDelta.x, Is.LessThan(title.rectTransform.anchoredPosition.x));
+                Assert.IsTrue(title.resizeTextForBestFit);
+                Assert.That(description.anchoredPosition.x, Is.EqualTo(256f).Within(.1f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
             }
         }
 

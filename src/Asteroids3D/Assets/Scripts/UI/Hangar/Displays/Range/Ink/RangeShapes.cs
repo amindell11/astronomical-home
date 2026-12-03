@@ -36,6 +36,7 @@ namespace UI.Hangar.Displays.Range
         private static readonly Vector2[] Hull = new Vector2[4];
         private static readonly Vector2[] JetPoints = new Vector2[3];
         private static readonly Vector2[] Triangle = new Vector2[3];
+        private static readonly Vector2[] Spark = new Vector2[4];
         private static readonly List<Vector2> Shape = new();
         private static readonly List<Vector2> ClipMid = new();
         private static readonly List<Vector2> Clipped = new();
@@ -150,17 +151,60 @@ namespace UI.Hangar.Displays.Range
 
         public static void Enemy(RangeInk ink, Vector2 nose, float length, float face, Color color, bool hit,
             float hitHalo, float frameWeight, Color halo, float idleSeed, float idleSway, float idleYaw,
-            float shownLength, float tau)
+            float shownLength, float tau, float yaw = 0f, float idleScale = 1f, float plume = 0f,
+            float jetGap = 0f, Color jetColor = default)
         {
             var drift = Idle(idleSeed, idleSway, idleYaw, shownLength, tau);
-            nose.x += drift.X;
-            nose.y += drift.Y;
-            var angle = face * drift.Angle;
+            nose.x += drift.X * idleScale;
+            nose.y += drift.Y * idleScale;
+            var angle = yaw + face * drift.Angle * idleScale;
+            if (plume > 0f)
+                Jets(ink, nose, length, face, angle, plume, jetGap, tau, jetColor);
             Place(nose, length, face, 1f, angle, Hull);
             ink.FillPolygon(Hull, color);
             if (!hit || length <= 0f) return;
             Place(nose, length, face, 1f + 2f * hitHalo / length, angle, Hull);
             ink.StrokePolyline(Hull, frameWeight + .5f, halo, true);
+        }
+
+        public static void Brackets(RangeInk ink, Vector2 center, float half, float arm, float width, Color color)
+        {
+            if (half <= 0f || arm <= 0f || width <= 0f) return;
+            Span(ink, center, -1f, -1f, half, arm, width, color);
+            Span(ink, center, 1f, -1f, half, arm, width, color);
+            Span(ink, center, 1f, 1f, half, arm, width, color);
+            Span(ink, center, -1f, 1f, half, arm, width, color);
+        }
+
+        public static void Dart(RangeInk ink, Vector2 tip, Vector2 heading, float length, float halfWidth, Color color)
+        {
+            var span = heading.magnitude;
+            if (span <= 1e-4f || length <= 0f) return;
+            var dir = heading / span;
+            var side = new Vector2(dir.y, -dir.x);
+            var back = tip - dir * length;
+            Triangle[0] = tip;
+            Triangle[1] = back - side * halfWidth;
+            Triangle[2] = back + side * halfWidth;
+            ink.FillPolygon(Triangle, color);
+        }
+
+        public static void Sparks(RangeInk ink, Vector2 nose, float length, float tau, Color color)
+        {
+            if (length <= 0f) return;
+            var center = nose.x - length * .5f;
+            for (var i = 0; i < 2; i++)
+            {
+                var n = Mathf.FloorToInt(tau * 12f) + i * 5;
+                var angle = Hash(n) * 6.28f;
+                var x = center + Mathf.Cos(angle) * length * .7f;
+                var y = nose.y + Mathf.Sin(angle) * length * .55f;
+                Spark[0] = new Vector2(x - 6f, y + 3f);
+                Spark[1] = new Vector2(x - 1f, y - 5f);
+                Spark[2] = new Vector2(x + 1f, y + 3f);
+                Spark[3] = new Vector2(x + 6f, y - 4f);
+                ink.StrokePolyline(Spark, 2.5f, color, false);
+            }
         }
 
         public static void Rock(RangeInk ink, Vector2 center, float radius, bool hit, float seed, float turn,
@@ -222,6 +266,39 @@ namespace UI.Hangar.Displays.Range
         {
             var x = Math.Sin(index * 127.1 + 311.7) * 43758.5453;
             return (float)(x - Math.Floor(x));
+        }
+
+        private static void Jets(RangeInk ink, Vector2 nose, float length, float face, float angle, float plume,
+            float jetGap, float tau, Color color)
+        {
+            var flicker = .84f + .1f * Mathf.Sin(tau * 43f + length) + .06f * Mathf.Sin(tau * 71f);
+            var pivot = new Vector2(nose.x - face * length * .5f, nose.y);
+            var origin = new Vector2(nose.x + face * length * KiteMount.x - face * jetGap,
+                nose.y + length * KiteMount.y);
+            var jetLength = plume * 2.1f * flicker;
+            var halfWidth = length * .13f;
+            var a = new Vector2(origin.x, origin.y - halfWidth);
+            var b = new Vector2(origin.x - face * jetLength, origin.y);
+            var c = new Vector2(origin.x, origin.y + halfWidth);
+            if (angle != 0f)
+            {
+                a = Rotate(a, pivot, angle);
+                b = Rotate(b, pivot, angle);
+                c = Rotate(c, pivot, angle);
+            }
+
+            JetPoints[0] = a;
+            JetPoints[1] = b;
+            JetPoints[2] = c;
+            ink.FillPolygon(JetPoints, color);
+        }
+
+        private static void Span(RangeInk ink, Vector2 center, float sx, float sy, float half, float arm,
+            float width, Color color)
+        {
+            var corner = center + new Vector2(sx * half, sy * half);
+            ink.Stroke(center + new Vector2(sx * half, sy * (half - arm)), corner, width, color);
+            ink.Stroke(corner, center + new Vector2(sx * (half - arm), sy * half), width, color);
         }
 
         private static void Place(Vector2 nose, float length, float face, float scale, float angle, Vector2[] dest)
