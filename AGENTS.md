@@ -35,6 +35,8 @@ the matching doc when its branch fires:
 - Answering "why is it like this" / "was X tried" → the `design-lookup` agent (searches issues + PR bodies, returns cited answers, never the record).
 - Changing a script's outputs, or calling one script from another →
   `doc/agents/script-contracts.md` (interface, machine channel, verdicts).
+- Delegating work, spawning a subagent or consult → the `model-routing` skill
+  (which model does what, cache-preserving hand-offs).
 
 ## Fix ladder
 
