@@ -7,8 +7,8 @@
 #    sync-primary takes; tracked edits that differ, which it replays only when the merge is clean;
 #    and untracked files that differ, which it refuses.
 # 2. Clean primary = no untracked files outside SOUND and no ignored files outside ALLOW below.
-#    Untracked SOUND paths are sound work in progress (doc/agents/audio-pipeline.md → Where sound
-#    work happens), counted but not listed. Tracked modifications are never listed as strays.
+#    Untracked SOUND paths are the owner's unshipped Studio design (doc/agents/audio-pipeline.md →
+#    Where sound work happens), counted but not listed. Tracked modifications are never listed as strays.
 # The primary tree is resolved from --git-common-dir, so the checks read the same tree from a
 # slot, an app worktree or the primary itself. They never stage, pull or stash there.
 #
@@ -32,11 +32,7 @@ ALLOW=(
   'results/' 'src/Asteroids3D/.idea/' 'src/Asteroids3D/Build/'
   'src/Asteroids3D/Assets/ML-Agents/' 'src/Asteroids3D/Assets/ML-Agents.meta'
 )
-SOUND=(
-  'audio/*' 'src/Asteroids3D/Assets/Audio/*'
-  'src/Asteroids3D/Assets/Scripts/Audio/*' 'src/Asteroids3D/Assets/Scripts/*/Audio/*'
-  'src/Asteroids3D/Assets/Scripts/*/Audio.meta'
-)
+SOUND=('audio/*')
 MAX_LISTED=40
 FETCH_SECONDS=20
 
@@ -132,12 +128,12 @@ report_strays() {
   done < <(git -C "$primary" status --porcelain=v1 -z --ignored --untracked-files=normal)
 
   if ((sound)); then
-    echo "Sound work in progress, not strays: $(plural "$sound" "untracked path") under audio/, src/Asteroids3D/Assets/Audio/ or a Scripts Audio/ folder"
-    echo "(doc/agents/audio-pipeline.md → Where sound work happens). They wait for the ship; leave them."
+    echo "The owner's sound design, not strays: $(plural "$sound" "untracked path") under audio/"
+    echo "(doc/agents/audio-pipeline.md → Where sound work happens). An agent ships them from a slot; leave them here."
   fi
   if ((${#dirty[@]})); then
     echo "Primary tree $primary is not clean: these untracked (??) or ignored (!!) paths are outside the allowlist."
-    echo "Triage these now. Agents write there only to fast-forward main and for sound work (AGENTS.md, Default workflow):"
+    echo "Triage these now. Agents write there only to fast-forward main (AGENTS.md, Default workflow):"
     echo "move each item to its home (a slot, an issue, an evidence/* or research branch, a PR), or ask the owner."
     echo "Never delete one without the owner's yes; it may be the only copy."
     list "${dirty[@]}"

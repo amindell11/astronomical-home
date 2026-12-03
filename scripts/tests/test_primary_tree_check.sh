@@ -5,8 +5,8 @@ set -euo pipefail
 # Hermetic regression for the session-start check's pull report and sound-work split. A bare repo
 # stands in for origin and a clone for the primary tree, with an app worktree under its
 # .claude/worktrees/ that the check runs from and never moves. The primary's blocked pull lists its
-# collisions in git's own terms, checked against a real merge, and untracked sound paths are
-# counted apart from strays. The post-merge hook prints the stray report after a pull in the
+# collisions in git's own terms, checked against a real merge, and the owner's untracked audio/
+# design is counted apart from strays, while audio C# left in the primary is a stray. The post-merge hook prints the stray report after a pull in the
 # primary and stays quiet in the app worktree.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -72,14 +72,14 @@ out="$(check "$W/fresh")"
   fail "collisions not split into equal and different: $out"
 [[ "$out" != *"  staged.txt"* && "$out" != *"  other.txt"* ]] || fail "a path git lets through was listed: $out"
 out="$(check "$W/fresh" strays)"
-[[ "$out" == *"Sound work in progress, not strays: 6 untracked paths"* ]] || fail "sound count: $out"
-for stray in '?? notes/' '!! .claude/worktrees/'; do
+[[ "$out" == *"The owner's sound design, not strays: 2 untracked paths"* ]] || fail "sound count: $out"
+for stray in '?? notes/' '!! .claude/worktrees/' '?? src/Asteroids3D/Assets/Audio/x.wav'   '?? src/Asteroids3D/Assets/Scripts/Ships/Audio/EngineAudio2.cs' '?? src/Asteroids3D/Assets/Scripts/Weapons/Audio'; do
   [[ "$out" == *"  $stray"* ]] || fail "stray $stray missing: $out"
 done
-[[ "$out" != *"  ?? audio/"* && "$out" != *"  ?? src/"* && "$out" != *.cache* && "$out" != *.asd* && "$out" != *results/* ]] ||
+[[ "$out" != *"  ?? audio/"* && "$out" != *.cache* && "$out" != *.asd* && "$out" != *results/* ]] ||
   fail "sound path, byproduct or allowlisted dir listed as a stray: $out"
-[[ "$out" == *"Agents write there only to fast-forward main and for sound work"* ]] || fail "stray wording: $out"
-[[ "$(tail -n1 <<< "$out")" == "PRIMARY_TREE_DIRTY=2" ]] || fail "trailer: $out"
+[[ "$out" == *"Agents write there only to fast-forward main ("* ]] || fail "stray wording: $out"
+[[ "$(tail -n1 <<< "$out")" == "PRIMARY_TREE_DIRTY=6" ]] || fail "trailer: $out"
 
 # --- the hook's prediction matches git, and it never moved the primary ---
 [[ "$(head_of "$P")" == "$base_head" ]] || fail "the check moved the primary's main"
@@ -113,7 +113,7 @@ g -C "$P" fetch -q origin
 out="$(g -C "$W/fresh" merge --ff-only origin/main 2>&1)"
 [[ "$out" != *PRIMARY_TREE_DIRTY* ]] || fail "a merge in the app worktree listed strays: $out"
 out="$(g -C "$P" -c pull.rebase=true -c rebase.autostash=true pull -q 2>&1)"
-[[ "$out" == *"Triage these now"*"PRIMARY_TREE_DIRTY=2"* ]] || fail "a pull in the primary listed no strays: $out"
+[[ "$out" == *"Triage these now"*"PRIMARY_TREE_DIRTY=6"* ]] || fail "a pull in the primary listed no strays: $out"
 git -C "$P" config --unset core.hooksPath
 
 # --- a diverged main, then an unreachable origin ---
@@ -125,4 +125,4 @@ g -C "$P" remote set-url origin "$TMP/missing.git"
 out="$(check "$W/fresh" 2> /dev/null)"
 [[ "$out" == *"Could not fetch origin main"* ]] || fail "unreachable origin: $out"
 
-echo "PASS: primary-tree check pull report, sound-work split and post-merge stray report"
+echo "PASS: primary-tree check pull report, owner sound-design split and post-merge stray report"
