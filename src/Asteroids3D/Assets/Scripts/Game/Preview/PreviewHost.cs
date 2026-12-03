@@ -32,9 +32,10 @@ namespace Game.Preview
     /// <summary>
     /// A Replay entry owns a session and a presentation subject driven by a transport; a Playtest entry
     /// owns an instance of the game's GameHost prefab, overriding only its run records, its title (off) and, for some
-    /// entries, its sectors: the crowded jump gate, the elite entries and the crowded fight
+    /// entries, its deal: the crowded jump gate, the elite entries and the crowded fight
     /// fly their fixtures, resolved against the game run at each compose, and Combat flies its Sector and Locale
-    /// picks, read again at each restart. Replay takes its rig, observer, jump shader and feel profiles
+    /// picks, read again at each restart; with neither pick, Combat deals the game run as the game does.
+    /// Replays fly the game run in written order, then the two HUD fixtures. Replay takes its rig, observer, jump shader and feel profiles
     /// from the same prefab, so both kinds of entry run on the feel assets the game ships. A switch
     /// between Replay entries swaps only the subject; any other switch or restart awaits the previous
     /// entry's teardown before composing the next. Only Replay entries touch this host's clock: a
@@ -138,7 +139,8 @@ namespace Game.Preview
         {
             viewport = NewRoot("Viewport");
             ui = NewRoot("UI");
-            session = new Session(ReplayProfile(), gameObject, unitService, objectiveService);
+            session = new Session(sessionProfile, gameObject, unitService, objectiveService);
+            var replaySectors = ReplaySectors();
             var eventSystem = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             eventSystem.transform.SetParent(ui, false);
             yield return session.Compose();
@@ -151,30 +153,21 @@ namespace Game.Preview
             rig = Instantiate(gameHostPrefab.playerRig, transform);
             yield return rig.Build(session.Units, session.Objectives, true, observer, ui, session.Frame, null);
             rig.ApplyLoadout();
-            yield return session.LoadSector(0, rig.Player);
-            world = new PreviewWorld(session, rig, observer, ui, transform, SetSimulationFrozen, loadedSector: 0);
+            yield return session.LoadSector(replaySectors[0], rig.Player);
+            world = new PreviewWorld(session, rig, observer, ui, transform, SetSimulationFrozen, replaySectors,
+                loadedSector: 0);
 
             yield return ComposeSubject(composed, 0);
             Transport.Restart();
         }
 
-        private SessionProfile ReplayProfile()
+        private IReadOnlyList<DealtSector> ReplaySectors()
         {
             var gameRun = GameRun();
-            return new SessionProfile
-            {
-                run = SectorRun.Create(sessionProfile.run.Sectors.Select(row => Named(sessionProfile.run, row))
-                    .Append(Named(gameRun, hudQuietSector.Resolve(gameRun)))
-                    .Append(Named(gameRun, hudExtractionSector.Resolve(gameRun))).ToArray()),
-                idleLocale = sessionProfile.idleLocale,
-                presentation = sessionProfile.presentation,
-                offset = sessionProfile.offset
-            };
+            return sessionProfile.run.InOrder()
+                .Append(hudQuietSector.Resolve(gameRun))
+                .Append(hudExtractionSector.Resolve(gameRun)).ToArray();
         }
-
-        // Replays draw nothing, so a Random row shows its pool's first locale there.
-        private static SectorEntry Named(SectorRun run, SectorEntry row) =>
-            row.random ? row.WithLocale(run.LocalePool[0]) : row;
 
         // GameHost reads its configuration in Awake, so the overrides land while the copy is staged inactive.
         private void BuildPlaytest(PreviewEntry composed)
@@ -184,13 +177,12 @@ namespace Game.Preview
             playtest = Instantiate(gameHostPrefab, staging.transform);
             playtest.openOnTitle = false;
             if (composed == PreviewEntry.Combat)
-                playtest.sessionProfile.run = CombatRun();
+                playtest.stagedDeal = CombatDeal();
             if (composed == PreviewEntry.CrowdedJumpGate)
-                playtest.sessionProfile.run = SectorRun.Create(
-                    crowdedJumpSectors.Select(fixture => fixture.Resolve(GameRun())).ToArray());
+                playtest.stagedDeal = crowdedJumpSectors.Select(fixture => fixture.Resolve(GameRun())).ToArray();
             var fixture = PlaytestFixture(composed);
             if (fixture != null)
-                playtest.sessionProfile.run = OneRowFixtureRun(fixture);
+                playtest.stagedDeal = new[] { fixture.Resolve(GameRun()) };
             playtest.runRecordPath = Path.Combine(ResultsRoot.Folder("preview"),
                 Guid.NewGuid().ToString("N"), RunRecordStore.FileName);
             playtest.transform.SetParent(null, false);
@@ -205,22 +197,17 @@ namespace Game.Preview
             if (ship.Flight as PlayerFlight) ship.Damage.AlwaysInvulnerable = true;
         }
 
-        internal SectorRun OneRowFixtureRun(PreviewFixture fixture)
-        {
-            var gameRun = GameRun();
-            return SectorRun.Create(gameRun.LocalePool.ToArray(), fixture.Resolve(gameRun));
-        }
-
         private SectorRun GameRun() => gameHostPrefab.sessionProfile.run;
 
-        // New rows, so a Locale pick never writes to the run asset.
-        internal SectorRun CombatRun()
+        // Null leaves the playtest dealing its run as the game does; a Sector pick flies that run sector at its written position.
+        internal IReadOnlyList<DealtSector> CombatDeal()
         {
-            var run = gameHostPrefab.sessionProfile.run;
-            if (combatSector == WholeRun && !combatLocale) return run;
-            IEnumerable<SectorEntry> rows = combatSector == WholeRun ? run.Sectors : new[] { run.Sectors[combatSector] };
-            return SectorRun.Create(run.LocalePool.ToArray(), rows.Select(row =>
-                row.WithLocale(combatLocale ? combatLocale : row.locale, !combatLocale && row.random)).ToArray());
+            if (combatSector == WholeRun && !combatLocale) return null;
+            var run = GameRun();
+            var dealt = combatSector == WholeRun
+                ? run.Deal(new System.Random())
+                : new[] { run.DealtAt(run.Sectors[combatSector], combatSector) };
+            return combatLocale ? dealt.Select(sector => sector.With(sky: combatLocale)).ToArray() : dealt;
         }
 
         public void Select(PreviewEntry selected)

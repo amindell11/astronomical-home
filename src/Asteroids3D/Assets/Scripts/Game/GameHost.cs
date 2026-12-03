@@ -174,6 +174,8 @@ namespace Game
         internal string runExportFolder;
         internal Action<string> revealExportedRun;
         internal ShipUnlocks unlocks;
+        // Preview seam: a prepared deal flown in place of each run's own.
+        internal IReadOnlyList<DealtSector> stagedDeal;
 
         private RunRecordStore runRecords;
         private DamageInfo lastKillingBlow;
@@ -191,8 +193,7 @@ namespace Game
         private int clearedSectors;
         private RunCourse course;
         private string runLoadoutHash;
-        private LocaleSky[] runLocales;
-        private Faction[] runFactions;
+        private IReadOnlyList<DealtSector> deal;
         private bool shutdownComplete;
         private int activeSectorIndex;
         private string activeSectorFaction = string.Empty;
@@ -232,11 +233,8 @@ namespace Game
             buildIdentity ??= BuildIdentity.Source();
             runRecords = new RunRecordStore(runRecordPath);
             var unlockedByElite = new Dictionary<string, string>();
-            foreach (var row in sessionProfile.run.Sectors)
-            {
-                var faction = row.faction;
-                if (faction) unlockedByElite.TryAdd(faction.EliteShip.name, faction.Unlocks.name);
-            }
+            foreach (var sector in sessionProfile.run.Sectors)
+                unlockedByElite.TryAdd(sector.Faction.EliteShip.name, sector.Faction.Unlocks.name);
             unlocks = new ShipUnlocks(runRecords.Path, unlockedByElite);
 
             DontDestroyOnLoad(gameObject);
@@ -372,12 +370,11 @@ namespace Game
                 var hull = 1f;
                 var index = 0;
                 var transferred = false;
-                var draw = new System.Random();
-                runLocales = presentation ? sessionProfile.run.DrawLocales(draw) : null;
-                runFactions = presentation ? sessionProfile.run.DealFactions(draw) : null;
-                if (runFactions != null)
-                    SectorRun.PutFirst(runFactions, LaunchArgs.FirstFaction(System.Environment.GetCommandLineArgs()));
-                if (voice) voice.Initialize(moments, runFactions);
+                deal = stagedDeal ?? (presentation
+                    ? sessionProfile.run.Deal(new System.Random(),
+                        LaunchArgs.FirstFaction(System.Environment.GetCommandLineArgs()))
+                    : sessionProfile.run.InOrder());
+                if (voice) voice.Initialize(moments, deal.Select(sector => sector.Faction).ToList());
                 while (true)
                 {
                     if (!transferred)
@@ -386,8 +383,8 @@ namespace Game
                         sectorEnded = false;
                         activeSectorIndex = index;
                         if (rigInstance) rigInstance.BeginSector(index + 1);
-                        yield return session.LoadSector(index, rigInstance ? rigInstance.Player : null, OnSectorComplete,
-                            runLocales?[index], runFactions?[index]);
+                        yield return session.LoadSector(deal[index], rigInstance ? rigInstance.Player : null,
+                            OnSectorComplete);
                     }
                     transferred = false;
                     if (shutdownRequested) yield break;
@@ -501,7 +498,7 @@ namespace Game
                     if (shutdownRequested) yield break;
                     CloseOpenSector();
 
-                    if (playerDied || quitRun || index == sessionProfile.run.Sectors.Count - 1) break;
+                    if (playerDied || quitRun || index == deal.Count - 1) break;
 
                     // The unload despawns this sector's ships, and the next load resets the player's hull.
                     if (rigInstance)
@@ -512,8 +509,7 @@ namespace Game
                     }
                     if (jump)
                     {
-                        yield return RunJump(ExtractionContext(index, sectorStartTime), index + 1, runLocales[index + 1],
-                            runFactions[index + 1], hull);
+                        yield return RunJump(ExtractionContext(index, sectorStartTime), index + 1, deal[index + 1], hull);
                         transferred = true;
                     }
                     else
@@ -534,7 +530,7 @@ namespace Game
                     if (!playerDied) EndRun();
                     runOpen = false;
                     var board = AppendRunRecord(runLoadoutHash, index,
-                        quitRun || !playerDied ? (DamageInfo?)null : lastKillingBlow, runLocales, quitRun,
+                        quitRun || !playerDied ? (DamageInfo?)null : lastKillingBlow, RunLocales(), quitRun,
                         out var record);
                     if (!quitRun)
                     {
@@ -572,13 +568,13 @@ namespace Game
             if (result.Success && activeSectorIndex == 0 && teachFirstSector && sessionProfile.presentation && rigInstance)
                 TutorialSetting.NoteFirstSectorCleared();
             if (!result.Success || !jumpFeel || !sessionProfile.presentation || !rigInstance ||
-                activeSectorIndex == sessionProfile.run.Sectors.Count - 1) return;
+                activeSectorIndex == deal.Count - 1) return;
             jump = SectorJumpFlight.Begin(transform, rigInstance, session.Units, observer, jumpFeel,
                 jumpFeature, result.DepartureHeading.Value);
         }
 
-        private IEnumerator RunJump(RecapOutcomeContext context, int destination, LocaleSky destinationLocale,
-            Faction destinationFaction, float hull)
+        private IEnumerator RunJump(RecapOutcomeContext context, int destination, DealtSector destinationSector,
+            float hull)
         {
             LocaleBackdropPair backdrop = null;
             var arrived = false;
@@ -586,7 +582,7 @@ namespace Game
             IDisposable stop = null;
             try
             {
-                backdrop = session.PrepareTravelBackdrop(destinationLocale, transform);
+                backdrop = session.PrepareTravelBackdrop(destinationSector.Sky, transform);
                 if (!shutdownRequested)
                 {
                     jump.BindBackdrop(ui, backdrop);
@@ -617,8 +613,7 @@ namespace Game
                     activeSectorIndex = destination;
                     rigInstance.BeginSector(destination + 1);
                     rigInstance.EnterSector(null);
-                    yield return session.TransferSector(destination, rigInstance.Player, OnSectorComplete,
-                        destinationLocale, destinationFaction);
+                    yield return session.TransferSector(destinationSector, rigInstance.Player, OnSectorComplete);
                     var spine = session.ActiveSector.Module<PhaseSpineModule>();
                     rigInstance.EnterSector(spine);
                     rigInstance.Player.Damage.Health.SetFraction(hull);
@@ -1000,7 +995,7 @@ namespace Game
             var endedIn = course.Sectors.Count > 0
                 ? course.Sectors[course.Sectors.Count - 1].sector - 1
                 : activeSectorIndex;
-            AppendRunRecord(runLoadoutHash, endedIn, null, runLocales, true, out _);
+            AppendRunRecord(runLoadoutHash, endedIn, null, RunLocales(), true, out _);
         }
 
         private void OpenSector(int index)
@@ -1020,6 +1015,10 @@ namespace Game
                 damage.Health.Pct, damage.Shield.Pct, rigInstance.Spawns.EliteMet(activeSectorIndex),
                 rigInstance.Spawns.EliteBeaten(activeSectorIndex), rigInstance.Recovery.Close());
         }
+
+        // Headless runs record no locales.
+        private LocaleSky[] RunLocales() =>
+            sessionProfile.presentation ? deal.Select(sector => sector.Sky).ToArray() : null;
 
         // An unreadable build identity leaves the run unrecorded, like a failed write.
         private Scoreboard AppendRunRecord(string playerLoadoutStatHash, int endedIn, DamageInfo? killingBlow,
@@ -1151,7 +1150,7 @@ namespace Game
         private RecapOutcomeContext OutcomeContext(Scoreboard board, int index)
         {
             var kills = rigInstance.Spawns.KilledShips();
-            var count = sessionProfile.run.Sectors.Count;
+            var count = deal.Count;
             return playerDied
                 ? RecapOutcomeContext.Defeat(kills, index, count, board, deathPosition)
                 : RecapOutcomeContext.Victory(kills, index + 1, count, board);

@@ -9,8 +9,12 @@ namespace Game.Preview.Targets
         public override string Name => "Asteroids";
         public override IReadOnlyList<PreviewEntry> Entries { get; } = new[] { PreviewEntry.Combat };
 
-        public override IEnumerable<ScriptableObject> Profiles(GameHost game) => game.sessionProfile.run.Sectors
-            .Select(row => row.field)
-            .Distinct();
+        public override IEnumerable<ScriptableObject> Profiles(GameHost game)
+        {
+            var sectors = game.sessionProfile.run.Sectors;
+            return sectors
+                .SelectMany(sector => Enumerable.Range(0, sectors.Count).Select(position => sector.PacingAt(position).block.field))
+                .Distinct();
+        }
     }
 }

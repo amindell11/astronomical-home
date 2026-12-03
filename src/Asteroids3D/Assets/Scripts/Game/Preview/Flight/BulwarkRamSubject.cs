@@ -50,7 +50,7 @@ namespace Game.Preview.Flight
         {
             this.world = world;
             if (world.LoadedSector != sector)
-                yield return StagedMoments.ReloadSector(world.Session, world.Rig, sector);
+                yield return StagedMoments.ReloadSector(world.Session, world.Rig, world.Sectors[sector]);
             world.LoadedSector = sector;
 
             var origin = world.Rig.Player.transform.position + GamePlane.Right * 40f;

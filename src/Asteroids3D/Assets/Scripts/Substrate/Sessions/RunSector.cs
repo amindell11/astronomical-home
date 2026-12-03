@@ -107,6 +107,14 @@ namespace Substrate.Sessions
         private void OnValidate() => Check();
 
 #if UNITY_EDITOR
+        internal const string FactionField = nameof(faction);
+        internal const string SkiesField = nameof(skies);
+        internal const string RocksField = nameof(rocks);
+        internal const string SceneryField = nameof(scenery);
+        internal const string StationDressField = nameof(stationDress);
+        internal const string JumpGateField = nameof(jumpGate);
+        internal static readonly string[] PacingFields = { nameof(first), nameof(second), nameof(third) };
+
         internal static RunSector Create(GameObject holder, Faction faction, LocaleSky[] skies, SectorPacing first,
             SectorPacing second, SectorPacing third)
         {

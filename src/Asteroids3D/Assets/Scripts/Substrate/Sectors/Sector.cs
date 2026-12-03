@@ -13,7 +13,7 @@ using Substrate.Sectors.Activation;
 
 namespace Substrate.Sectors
 {
-    /// <summary>The single concrete play-sector: owns manifest content + modules; the hero is session-lifetime and injected by the host through <see cref="Initialize"/>, with the run row whose values the parts read. Combat/Arena/Testbench are prefabs differing only in manifest.</summary>
+    /// <summary>The single concrete play-sector: owns manifest content + modules; the hero is session-lifetime and injected by the host through <see cref="Initialize"/>, with the dealt sector whose values the parts read. Combat/Arena/Testbench are prefabs differing only in manifest.</summary>
     public class Sector : MonoBehaviour, ISector
     {
         public event Action<SectorResult> OnSectorComplete;
@@ -68,30 +68,30 @@ namespace Substrate.Sectors
             GamePlane.WorldPointToPlane((startPointMarker ? startPointMarker.transform : transform).position);
 
         public void Initialize(IUnitService units, IObjectiveService objectives, bool presentationEnabled,
-            SessionFrame frame, Ship hero, SectorEntry row, int sectorIndex = 0)
+            SessionFrame frame, Ship hero, DealtSector dealt)
         {
             Units = units ?? throw new ArgumentNullException(nameof(units));
             Objectives = objectives ?? throw new ArgumentNullException(nameof(objectives));
-            if (row == null) throw new ArgumentNullException(nameof(row));
+            if (dealt == null) throw new ArgumentNullException(nameof(dealt));
             PresentationEnabled = presentationEnabled;
             Context = new SectorBuildContext(Units, Objectives, PresentationEnabled, this, frame, ObstacleField, hero,
-                sectorIndex: sectorIndex, row: row);
+                dealt: dealt);
         }
 
-        /// <summary>Throws when <paramref name="row"/> lacks a value a part of this layout reads; a prefab asset answers too.</summary>
-        public void CheckRow(SectorEntry row)
+        /// <summary>Throws when <paramref name="dealt"/> lacks a value a part of this layout reads; a prefab asset answers too.</summary>
+        public void CheckDealt(DealtSector dealt)
         {
-            foreach (var reader in spawners.Where(spawner => spawner).OfType<ISectorRowReader>())
-                reader.CheckRow(row);
-            foreach (var reader in modules.Where(module => module).OfType<ISectorRowReader>())
-                reader.CheckRow(row);
+            foreach (var reader in spawners.Where(spawner => spawner).OfType<IDealtSectorReader>())
+                reader.CheckDealt(dealt);
+            foreach (var reader in modules.Where(module => module).OfType<IDealtSectorReader>())
+                reader.CheckDealt(dealt);
         }
 
         public IEnumerator Setup()
         {
             // Fresh bus each cycle so a restart never sees stale latched tokens (episode-reset requirement).
             Context = new SectorBuildContext(Units, Objectives, PresentationEnabled, this, Context.Frame,
-                Context.Field, Context.Hero, new SectorEventBus(), Context.SectorIndex, Context.Row);
+                Context.Field, Context.Hero, new SectorEventBus(), Context.Dealt);
 
             foreach (var t in adopted)
                 AdoptShip(t);

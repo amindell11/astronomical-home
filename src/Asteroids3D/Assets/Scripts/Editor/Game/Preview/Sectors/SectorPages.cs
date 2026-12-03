@@ -17,16 +17,17 @@ namespace Game.Preview.Sectors
 {
     /// <summary>
     /// The Sectors window's pages, checks, shared values and rank lines,
-    /// over a sector run, its preview fixtures and the sector layouts. It writes
-    /// nothing. <see cref="Sector.CheckRow"/> supplies a page's failure message,
-    /// and a shared value's users are the run sectors, fixtures and other layouts
-    /// that reference the asset.
+    /// over a sector run, the pacing assets its run sectors fly, its preview fixtures
+    /// and the sector layouts. It writes nothing. Dealing a run sector to a position
+    /// supplies a page's failure messages, and a shared value's users are the run
+    /// sectors, fixtures and other layouts that reference the asset.
     /// </summary>
     internal sealed class SectorPages
     {
         private const int NamesShown = 3;
 
         private readonly SectorRun run;
+        private readonly List<SectorPacing> pacings = new();
         private readonly IReadOnlyList<PreviewFixture> fixtures;
         private readonly IReadOnlyList<Sector> layouts;
         private readonly List<Page> pages = new();
@@ -41,12 +42,37 @@ namespace Game.Preview.Sectors
             this.fixtures = fixtures;
             this.layouts = layouts;
             for (var i = 0; i < run.Sectors.Count; i++)
-                pages.Add(new Page($"Sector {i + 1}", false, i));
+                pages.Add(new Page(ObjectName(run.Sectors[i]), PageKind.RunSector, i));
+            foreach (var (sector, position) in Dealable())
+            {
+                var pacing = sector.PacingAt(position);
+                if (!pacing || pacings.Contains(pacing)) continue;
+                pages.Add(new Page(ObjectName(pacing), PageKind.Pacing, pacings.Count));
+                pacings.Add(pacing);
+            }
             for (var i = 0; i < this.fixtures.Count; i++)
-                pages.Add(new Page(FixtureName(this.fixtures[i]), true, i));
+                pages.Add(new Page(FixtureName(this.fixtures[i]), PageKind.Fixture, i));
         }
 
         public IReadOnlyList<Page> List => pages;
+
+        public RunSector RunSectorOf(Page page) => run.Sectors[page.Index];
+
+        public SectorPacing PacingOf(Page page) => pacings[page.Index];
+
+        /// <summary>Which run sectors fly the page's pacing asset, and at which positions.</summary>
+        public string PacingUsers(Page page)
+        {
+            var pacing = PacingOf(page);
+            var byPosition = new List<string>();
+            for (var position = 0; position < run.Sectors.Count; position++)
+            {
+                var users = run.Sectors.Where(sector => sector && sector.PacingAt(position) == pacing)
+                    .Select(ObjectName).ToArray();
+                if (users.Length > 0) byPosition.Add($"{string.Join(", ", users)} at position {position + 1}");
+            }
+            return byPosition.Count == 0 ? "Used by no run sector." : $"Used by {string.Join("; ", byPosition)}.";
+        }
 
         public static SectorPages Load()
         {
@@ -59,29 +85,68 @@ namespace Game.Preview.Sectors
 
         public IReadOnlyList<string> Checks(Page page)
         {
-            if (!TryResolve(page, out var layout, out var row, out var failure)) return new[] { failure };
-            if (!layout || row == null) return Array.Empty<string>();
-            try
+            switch (page.Kind)
             {
-                layout.CheckRow(row);
-                return Array.Empty<string>();
-            }
-            catch (InvalidOperationException ex)
-            {
-                return new[] { ex.Message };
+                case PageKind.RunSector:
+                {
+                    var sector = RunSectorOf(page);
+                    if (!sector) return new[] { $"Run sector {page.Index + 1} is empty." };
+                    try
+                    {
+                        sector.Check();
+                    }
+                    catch (InvalidOperationException ex)
+                    {
+                        return new[] { ex.Message };
+                    }
+                    return Enumerable.Range(0, run.Sectors.Count).Select(position => DealFailure(sector, position))
+                        .Where(message => message != null).ToArray();
+                }
+                case PageKind.Pacing:
+                {
+                    var pacing = PacingOf(page);
+                    return Dealable().Where(pair => pair.sector.PacingAt(pair.position) == pacing)
+                        .Select(pair => DealFailure(pair.sector, pair.position))
+                        .Where(message => message != null).ToArray();
+                }
+                default:
+                    return TryResolveFixture(page, out _, out var failure) ? Array.Empty<string>() : new[] { failure };
             }
         }
 
         public IReadOnlyList<SharedValue> Uses(Page page)
         {
-            TryResolve(page, out var layout, out var row, out _);
             var list = new List<SharedValue>();
             var seen = new HashSet<int>();
-            if (row != null)
+            Sector layout = null;
+            switch (page.Kind)
             {
-                AddAsset(list, seen, row.faction);
-                AddAsset(list, seen, row.elite);
-                AddAsset(list, seen, row.field);
+                case PageKind.RunSector:
+                    var sector = RunSectorOf(page);
+                    if (!sector) break;
+                    layout = sector.Layout;
+                    AddAsset(list, seen, sector.Faction);
+                    for (var position = 0; position < run.Sectors.Count; position++)
+                        AddAsset(list, seen, sector.PacingAt(position));
+                    break;
+                case PageKind.Pacing:
+                    var block = PacingOf(page).block;
+                    if (block == null) break;
+                    AddAsset(list, seen, block.elite);
+                    AddAsset(list, seen, block.field);
+                    break;
+                default:
+                    if (!TryResolveFixture(page, out var dealt, out _))
+                    {
+                        layout = fixtures[page.Index]?.layout;
+                        break;
+                    }
+                    if (dealt == null) break;
+                    layout = dealt.Layout;
+                    AddAsset(list, seen, dealt.Faction);
+                    AddAsset(list, seen, dealt.Pacing.elite);
+                    AddAsset(list, seen, dealt.Pacing.field);
+                    break;
             }
             if (layout)
             {
@@ -175,23 +240,38 @@ namespace Game.Preview.Sectors
             return found.ToArray();
         }
 
-        private bool TryResolve(Page page, out Sector layout, out SectorEntry row, out string failure)
+        // Every (run sector, position) pair a deal of this run can make.
+        private IEnumerable<(RunSector sector, int position)> Dealable()
         {
-            failure = null;
-            layout = null;
-            row = null;
-            if (!page.Fixture)
-            {
-                row = run.Sectors[page.Index];
-                layout = row == null ? null : row.prefab;
-                return true;
-            }
-            var fixture = fixtures[page.Index];
-            if (fixture == null) return true;
-            layout = fixture.layout;
+            for (var position = 0; position < run.Sectors.Count; position++)
+                foreach (var sector in run.Sectors)
+                    if (sector)
+                        yield return (sector, position);
+        }
+
+        private string DealFailure(RunSector sector, int position)
+        {
             try
             {
-                row = fixture.Resolve(run);
+                sector.Check();
+                _ = run.DealtAt(sector, position);
+                return null;
+            }
+            catch (InvalidOperationException ex)
+            {
+                return $"At position {position + 1}: {ex.Message}";
+            }
+        }
+
+        private bool TryResolveFixture(Page page, out DealtSector dealt, out string failure)
+        {
+            failure = null;
+            dealt = null;
+            var fixture = fixtures[page.Index];
+            if (fixture == null) return true;
+            try
+            {
+                dealt = fixture.Resolve(run);
                 return true;
             }
             catch (InvalidOperationException ex)
@@ -204,8 +284,8 @@ namespace Game.Preview.Sectors
         private string Label(Object asset)
         {
             var names = new List<string>();
-            for (var i = 0; i < run.Sectors.Count; i++)
-                if (SectorUses(run.Sectors[i], asset)) names.Add($"Sector {i + 1}");
+            foreach (var sector in run.Sectors)
+                if (SectorUses(sector, asset)) names.Add(ObjectName(sector));
             if (run.Sectors.Count > 0 && names.Count == run.Sectors.Count) return "all sectors";
             foreach (var fixture in fixtures)
                 if (FixtureUses(fixture, asset)) AddName(names, FixtureName(fixture));
@@ -216,28 +296,35 @@ namespace Game.Preview.Sectors
             return string.Join(", ", names.GetRange(0, NamesShown)) + ", …";
         }
 
-        private bool SectorUses(SectorEntry row, Object asset)
+        private bool SectorUses(RunSector sector, Object asset)
         {
-            if (row == null || !asset) return false;
-            if (row.prefab == asset || row.faction == asset || row.elite == asset || row.field == asset)
-                return true;
-            return LayoutUses(row.prefab, asset);
+            if (!sector || !asset) return false;
+            if (sector == asset || sector.Faction == asset) return true;
+            for (var position = 0; position < run.Sectors.Count; position++)
+            {
+                var pacing = sector.PacingAt(position);
+                if (pacing && (pacing == asset || PacingUses(pacing.block, asset))) return true;
+            }
+            return LayoutUses(sector.Layout, asset);
         }
+
+        private static bool PacingUses(PacingBlock block, Object asset) =>
+            block != null && (block.elite == asset || block.field == asset);
 
         private bool FixtureUses(PreviewFixture fixture, Object asset)
         {
             if (fixture == null || !asset) return false;
             if (fixture.layout == asset) return true;
-            SectorEntry row;
+            DealtSector dealt;
             try
             {
-                row = fixture.Resolve(run);
+                dealt = fixture.Resolve(run);
             }
             catch (InvalidOperationException)
             {
-                row = null;
+                dealt = null;
             }
-            if (row != null && (row.faction == asset || row.elite == asset || row.field == asset))
+            if (dealt != null && (dealt.Faction == asset || PacingUses(dealt.Pacing, asset)))
                 return true;
             return LayoutUses(fixture.layout, asset);
         }
@@ -328,17 +415,19 @@ namespace Game.Preview.Sectors
                 .OrderBy(sector => sector.name, StringComparer.Ordinal)
                 .ToArray();
 
+        internal enum PageKind { RunSector, Pacing, Fixture }
+
         internal readonly struct Page
         {
-            public Page(string name, bool fixture, int index)
+            public Page(string name, PageKind kind, int index)
             {
                 Name = name;
-                Fixture = fixture;
+                Kind = kind;
                 Index = index;
             }
 
             public string Name { get; }
-            public bool Fixture { get; }
+            public PageKind Kind { get; }
             public int Index { get; }
         }
 

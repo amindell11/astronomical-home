@@ -17,9 +17,9 @@ namespace Game.Preview.Targets
         public override IEnumerable<ScriptableObject> Profiles(GameHost game) => game.sessionProfile.run.Sectors
             .SelectMany(sector => new Object[]
             {
-                sector.prefab.GetComponentInChildren<SectorHunt>(true),
-                sector.prefab.GetComponentInChildren<RepairStation>(true),
-                sector.prefab.GetComponentInChildren<BeaconCache>(true)
+                sector.Layout.GetComponentInChildren<SectorHunt>(true),
+                sector.Layout.GetComponentInChildren<RepairStation>(true),
+                sector.Layout.GetComponentInChildren<BeaconCache>(true)
             })
             .Where(owner => owner)
             .Select(Feel)

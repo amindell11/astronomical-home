@@ -1,8 +1,6 @@
 using System;
 using System.Collections;
-using System.Linq;
 using Substrate.Sectors;
-using Substrate.Sectors.Factions;
 using Substrate.Services;
 using Ships;
 using UnityEngine;
@@ -16,10 +14,10 @@ namespace Substrate.Sessions
 {
     /// <summary>
     /// One game session, orchestrating its own lifecycle over the substrate it is handed: it composes
-    /// its services once, loads and unloads the profile's sectors any number of times, and
+    /// its services once, loads and unloads the dealt sectors it is handed any number of times, and
     /// tears everything down. It owns no player and no policy — a host (<c>GameHost</c> for the
-    /// interactive game) paces these steps, owns the clock, hangar, death and restart, and hands the
-    /// player it built to each load. The RL harness composes the same per-ship services
+    /// interactive game) deals the run, paces these steps, owns the clock, hangar, death and restart, and
+    /// hands the player it built to each load. The RL harness composes the same per-ship services
     /// through <see cref="ShipServices"/> and never drives a session. Presentation is read from the
     /// profile once, at construction. The session creates its own scene, builds its arena there and
     /// keeps it active until teardown, so an object created without a parent dies with the session;
@@ -72,7 +70,7 @@ namespace Substrate.Sessions
             this.units = units ? units : throw new ArgumentNullException(nameof(units));
             this.objectives = objectives ? objectives : throw new ArgumentNullException(nameof(objectives));
             presentation = profile.presentation;
-            RequireRows(profile);
+            if (profile.run) profile.run.Check();
             Frame = new SessionFrame(profile.offset);
 
             var previous = SceneManager.GetActiveScene();
@@ -106,34 +104,22 @@ namespace Substrate.Sessions
         }
 
         /// <summary>
-        /// Load the profile's sector at <paramref name="index"/>, inject the host's hero into it, subscribe
+        /// Load <paramref name="dealt"/>'s layout, inject the host's hero into it, subscribe
         /// <paramref name="onSectorComplete"/> for the life of this load, and reset the hero to the
         /// sector's declared start. The hero is the main character the sector lays out around — the
-        /// player today, possibly an AI; the sector side still names it the player. A Random row shows
-        /// <paramref name="drawnLocale"/>, the locale its run drew; a named row shows its own; the sector reads
-        /// the shown locale as its row's. A
-        /// <paramref name="dealtFaction"/> replaces the row's faction. Every argument is optional: a
-        /// headless session loads its first sector with none.
+        /// player today, possibly an AI; the sector side still names it the player. With presentation the
+        /// dealt sky shows. The hero and the callback are optional: a headless session loads with neither.
         /// </summary>
-        public IEnumerator LoadSector(int index = 0, Ship hero = null, Action<SectorResult> onSectorComplete = null,
-            LocaleSky drawnLocale = null, Faction dealtFaction = null)
+        public IEnumerator LoadSector(DealtSector dealt, Ship hero = null, Action<SectorResult> onSectorComplete = null)
         {
             Require(Phase.Composed, nameof(LoadSector));
-            var sectors = profile.run ? profile.run.Sectors : Array.Empty<SectorEntry>();
-            if (index < 0 || index >= sectors.Count)
-                throw new InvalidOperationException($"No sector entry {index} in the session profile's run.");
-            var entry = dealtFaction ? sectors[index].WithFaction(dealtFaction) : sectors[index];
+            if (dealt == null) throw new ArgumentNullException(nameof(dealt));
 
-            // Show the sector's locale before content builds; skipped headless, where a row may leave it unassigned.
+            // Show the sector's sky before content builds.
             if (presentation)
             {
-                var shown = entry.random ? drawnLocale : entry.locale;
-                if (!shown)
-                    throw new InvalidOperationException(
-                        $"Row {index} is Random; a presented load shows the locale its run drew, and none was passed.");
-                locale.Show(shown);
-                ActiveLocale = shown;
-                entry = entry.WithLocale(shown, entry.random);
+                locale.Show(dealt.Sky);
+                ActiveLocale = dealt.Sky;
             }
 
             // Inactive holder under the sector root: authored children Awake only after adoption wires them.
@@ -141,12 +127,12 @@ namespace Substrate.Sessions
             holder.SetActive(false);
             holder.transform.SetParent(sectorRoot, false);
 
-            var sector = UnityEngine.Object.Instantiate(entry.prefab, holder.transform);
+            var sector = UnityEngine.Object.Instantiate(dealt.Layout, holder.transform);
             ActiveSector = sector;
             // Loaded from here: a sector completing inside its own Setup must already be unloadable.
             phase = Phase.Loaded;
             // Inject the host's session-lifetime references — the sector reads them, never builds or owns them.
-            sector.Initialize(Units, Objectives, presentation, Frame, hero, entry, index);
+            sector.Initialize(Units, Objectives, presentation, Frame, hero, dealt);
 
             this.onSectorComplete = onSectorComplete;
             if (onSectorComplete != null)
@@ -173,12 +159,11 @@ namespace Substrate.Sessions
                 locale.ShowIdle();
         }
 
-        public IEnumerator TransferSector(int index, Ship hero, Action<SectorResult> onComplete,
-            LocaleSky drawnLocale = null, Faction dealtFaction = null)
+        public IEnumerator TransferSector(DealtSector dealt, Ship hero, Action<SectorResult> onComplete)
         {
             Require(Phase.Loaded, nameof(TransferSector));
             yield return UnloadContent();
-            yield return LoadSector(index, hero, onComplete, drawnLocale, dealtFaction);
+            yield return LoadSector(dealt, hero, onComplete);
         }
 
         private IEnumerator UnloadContent()
@@ -219,40 +204,6 @@ namespace Substrate.Sessions
             var child = new GameObject(name).transform;
             child.SetParent(root, false);
             return child;
-        }
-
-        private static void RequireRows(SessionProfile profile)
-        {
-            var run = profile.run;
-            if (!run) return;
-            for (var i = 0; i < run.Sectors.Count; i++)
-            {
-                var row = run.Sectors[i];
-                if (row == null || !row.prefab)
-                    throw new ArgumentException($"Row {i} of sector run '{run.name}' has no sector.", nameof(profile));
-                try
-                {
-                    row.prefab.CheckRow(row);
-                }
-                catch (InvalidOperationException missing)
-                {
-                    throw new ArgumentException($"Row {i} of sector run '{run.name}': {missing.Message}", nameof(profile),
-                        missing);
-                }
-                if (profile.presentation && !row.random && !row.locale)
-                    throw new ArgumentException(
-                        $"Row {i} of sector run '{run.name}' has no locale; a presented session shows one.", nameof(profile));
-            }
-            if (!profile.presentation) return;
-            if (run.LocalePool.Any(pooled => !pooled))
-                throw new ArgumentException($"Sector run '{run.name}' has an empty entry in its locale pool.",
-                    nameof(profile));
-            var randomRows = run.Sectors.Count(row => row.random);
-            var drawable = run.DrawableLocales().Count;
-            if (drawable < randomRows)
-                throw new ArgumentException(
-                    $"Sector run '{run.name}' can't give its {randomRows} Random rows a locale each without repeats: " +
-                    $"its pool has {drawable} left after the locales named rows use.", nameof(profile));
         }
 
         private void Require(Phase expected, string operation)

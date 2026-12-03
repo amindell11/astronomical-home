@@ -13,9 +13,9 @@ namespace Substrate.Sectors.Elements
     /// <summary>
     /// The sector builds its field under an inactive holder before the field's Awake.
     /// The field reads its clearings at Start, after modules place stations and the fixed jump gate.
-    /// Presented fields also draw the faction's scenery using their layout seed.
+    /// Presented fields also draw the dealt sector's scenery using their layout seed.
     /// </summary>
-    public class AsteroidFieldSpawner : SectorSpawner, ISectorRowReader
+    public class AsteroidFieldSpawner : SectorSpawner, IDealtSectorReader
     {
         [SerializeField] private Asteroids.Fields.AsteroidField field;
         [Tooltip("The sector's repair stations, read for their points and clear radius; unset for none.")]
@@ -27,20 +27,20 @@ namespace Substrate.Sectors.Elements
 
         private SceneryParallax scenery;
 
-        public void CheckRow(SectorEntry row)
+        public void CheckDealt(DealtSector dealt)
         {
             var ownPreset = field && field.settings;
-            if (ownPreset == (bool)row.field)
+            if (ownPreset == (bool)dealt.Pacing.field)
                 throw new InvalidOperationException(ownPreset
-                    ? $"The asteroid field on '{name}' names its own preset, and the row names another."
-                    : $"The asteroid field on '{name}' takes the row's preset, and the row names none.");
+                    ? $"The asteroid field on '{name}' names its own preset, and the sector's pacing names another."
+                    : $"The asteroid field on '{name}' takes the sector's preset, and its pacing names none.");
         }
 
         protected override IEnumerator Produce(SectorBuildContext ctx)
         {
             if (!field) field = GetComponent<Asteroids.Fields.AsteroidField>();
-            if (field && ctx.Row.field) field.settings = ctx.Row.field;
-            if (field && ctx.Row.faction && ctx.Row.faction.rocks) field.SetRocks(ctx.Row.faction.rocks);
+            if (field && ctx.Dealt.Pacing.field) field.settings = ctx.Dealt.Pacing.field;
+            if (field && ctx.Dealt.Rocks) field.SetRocks(ctx.Dealt.Rocks);
             if (field) field.SetPresentation(ctx.PresentationEnabled);
             if (field is Asteroids.Fields.UpdatingAsteroidField updating)
             {
@@ -57,8 +57,8 @@ namespace Substrate.Sectors.Elements
 
         private void RaiseScenery(SectorBuildContext ctx, Asteroids.Fields.UpdatingAsteroidField updating)
         {
-            if (!ctx.PresentationEnabled || !ctx.Row.faction || !ctx.Row.faction.scenery) return;
-            scenery = SceneryParallax.Raise(ctx.Row.faction.scenery, updating.seed, ctx.Row.locale, transform,
+            if (!ctx.PresentationEnabled || !ctx.Dealt.Scenery) return;
+            scenery = SceneryParallax.Raise(ctx.Dealt.Scenery, updating.seed, ctx.Dealt.Sky, transform,
                 updating.transform.position);
         }
 

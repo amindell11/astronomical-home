@@ -39,10 +39,10 @@ namespace Balance
         /// <summary>The loadout stat hash; the same on a spawned instance and on its prefab asset.</summary>
         public static string OfLoadout(Ship ship) => Of(ship);
 
-        /// <summary>The stat fingerprint: the hangar's offer, the lull mod pool, each run row and its layout in order, and the kill refills.</summary>
-        public static string OfSetting(ItemSubset hangarOffer, LullModPool lullMods, IEnumerable<SectorEntry> rows,
+        /// <summary>The stat fingerprint: the hangar's offer, the lull mod pool, each run sector with its layout and pacing in order, and the kill refills.</summary>
+        public static string OfSetting(ItemSubset hangarOffer, LullModPool lullMods, IEnumerable<RunSector> sectors,
             float minionKillHeal, float rivalKillHeal) =>
-            Digest(SettingLines(hangarOffer, lullMods, rows, minionKillHeal, rivalKillHeal));
+            Digest(SettingLines(hangarOffer, lullMods, sectors, minionKillHeal, rivalKillHeal));
 
         internal static SortedSet<string> Lines(Object item)
         {
@@ -52,7 +52,7 @@ namespace Balance
         }
 
         internal static SortedSet<string> SettingLines(ItemSubset hangarOffer, LullModPool lullMods,
-            IEnumerable<SectorEntry> rows, float minionKillHeal, float rivalKillHeal)
+            IEnumerable<RunSector> sectors, float minionKillHeal, float rivalKillHeal)
         {
             var lines = NewLines();
             Visit(hangarOffer, lines, new HashSet<Object>());
@@ -60,14 +60,12 @@ namespace Balance
 
             // Keyed by position, so the run's order and its repeats are part of the setting.
             var index = 0;
-            foreach (var row in rows)
+            foreach (var sector in sectors)
             {
                 var sectorLines = NewLines();
                 var visited = new HashSet<Object>();
-                Visit(row.prefab, sectorLines, visited);
-                foreach (var field in StatFields(typeof(SectorEntry)))
-                    Read($"row/{nameof(SectorEntry)}.{field.Name}", field.GetValue(row), sectorLines, visited,
-                        field.GetCustomAttribute<StatAttribute>().Ordered);
+                Visit(sector.Layout, sectorLines, visited);
+                Visit(sector, sectorLines, visited);
                 foreach (var line in sectorLines)
                     lines.Add($"sector[{index}]/{line}");
                 index++;

@@ -8,7 +8,7 @@ namespace Game
 {
     /// <summary>
     /// Edit-mode entry the live CLI lane calls to get a presentation-off game: a <see cref="GameHost"/>
-    /// in a new empty scene, given the rig and camera InitScene serializes and the shipped run's first row, then play.
+    /// in a new empty scene, given the rig and camera InitScene serializes and the shipped run's first run sector, then play.
     /// The splash, hangar screen and hangar offer stay unset: a presentation-off host shows neither screen.
     /// </summary>
     public static class PresentationOffBootstrap

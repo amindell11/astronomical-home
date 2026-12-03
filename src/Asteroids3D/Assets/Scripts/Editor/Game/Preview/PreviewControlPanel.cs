@@ -185,7 +185,7 @@ namespace Game.Preview
         {
             locales ??= PreviewHostBootstrap.Locales();
             using var indent = new EditorGUI.IndentLevelScope();
-            var sectors = run.Sectors.Select((row, index) => $"Sector {index + 1} · {row.prefab.name}");
+            var sectors = run.Sectors.Select((sector, index) => $"{index + 1} · {sector.name}");
             combatSector = EditorGUILayout.Popup("Sector", combatSector + 1, sectors.Prepend("Whole run").ToArray()) - 1;
             var locale = EditorGUILayout.Popup("Locale", Array.IndexOf(locales, combatLocale) + 1,
                 locales.Select(sky => sky.name).Prepend("As the run says").ToArray());

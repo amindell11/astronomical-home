@@ -11,7 +11,7 @@ namespace Substrate.Sessions
     [System.Serializable]
     public class SessionProfile
     {
-        [Tooltip("The sector run to load: its sectors in order, each with its locale.")]
+        [Tooltip("The run sectors a host deals from.")]
         public SectorRun run;
 
         [Tooltip("Locale shown while no sector is loaded; a sector naming the same locale keeps its instance. " +

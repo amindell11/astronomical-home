@@ -23,7 +23,7 @@ namespace Substrate.Sectors.Elements
 {
     /// <summary>
     /// Sends a rival leading minions on each sector phase's wave-every beat while live rivals sit under the
-    /// row's rival cap. With the rival cap full, the beat's minions reinforce the live rival with the fewest
+    /// sector's rival cap. With the rival cap full, the beat's minions reinforce the live rival with the fewest
     /// followers instead, nearest first on a tie, at its free places, so minions never arrive without a
     /// rival. Minions are trimmed to the minion cap, which counts the hunt's live patrols. The rival takes
     /// the arc's centre slot, or arrives concealed ahead of the hero when its temper ambushes and that point
@@ -43,7 +43,7 @@ namespace Substrate.Sectors.Elements
     /// the asteroid field lays out at its Start. The base class's "produce exactly once" is about the
     /// activation token, not lifetime.
     /// </summary>
-    public class WaveDirector : SectorSpawner, ISectorRowReader, IWaveSignal
+    public class WaveDirector : SectorSpawner, IDealtSectorReader, IWaveSignal
     {
         [Tooltip("The sector's faction. Each wave is its rival leading minions, on that rank's kit, pilot and scale.")]
         [SerializeField] private SectorFaction faction;
@@ -129,42 +129,41 @@ namespace Substrate.Sectors.Elements
         public int PhaseCount => phases.Length;
 
         /// <summary>A phase whose minion range runs backwards, or a rank missing its kit, pilot or scale, fails at session start.</summary>
-        public void CheckRow(SectorEntry row)
+        public void CheckDealt(DealtSector dealt)
         {
-            if (row.phases.Length == 0)
+            var pacing = dealt.Pacing;
+            if (pacing.phases.Length == 0)
                 throw new InvalidOperationException(
-                    $"WaveDirector on '{name}' reads the row's phases, and the row has none.");
-            if (row.rivalCap < 1)
+                    $"WaveDirector on '{name}' reads the sector's phases, and its pacing has none.");
+            if (pacing.rivalCap < 1)
                 throw new InvalidOperationException(
-                    $"WaveDirector on '{name}' reads the row's rival cap, and the row asks for {row.rivalCap}.");
-            if (row.minionCap < 0)
+                    $"WaveDirector on '{name}' reads the sector's rival cap, and its pacing asks for {pacing.rivalCap}.");
+            if (pacing.minionCap < 0)
                 throw new InvalidOperationException(
-                    $"WaveDirector on '{name}' reads the row's minion cap, and the row asks for {row.minionCap}.");
-            for (var i = 0; i < row.phases.Length; i++)
+                    $"WaveDirector on '{name}' reads the sector's minion cap, and its pacing asks for {pacing.minionCap}.");
+            for (var i = 0; i < pacing.phases.Length; i++)
             {
-                var phase = row.phases[i];
+                var phase = pacing.phases[i];
                 if (!phase.sendsWaves) continue;
                 if (phase.fewestMinions < 0 || phase.fewestMinions > phase.mostMinions)
                     throw new InvalidOperationException(
                         $"WaveDirector on '{name}' phase {i} asks for {phase.fewestMinions}..{phase.mostMinions} minions.");
             }
 
-            if (elite) elite.CheckRow(row);
+            if (elite) elite.CheckDealt(dealt);
             if (!faction)
                 throw new InvalidOperationException($"WaveDirector on '{name}' needs its faction.");
-            if (!row.faction)
-                throw new InvalidOperationException($"WaveDirector on '{name}' flies the row's faction, and the row names none.");
-            _ = row.faction.Rival;
-            _ = row.faction.Minion;
+            _ = dealt.Faction.Rival;
+            _ = dealt.Faction.Minion;
         }
 
         protected override IEnumerator Produce(SectorBuildContext ctx)
         {
-            CheckRow(ctx.Row);
-            sectorIndex = ctx.SectorIndex;
-            var rivalTemper = TemperOf(ctx.Row.faction.Rival.pilot);
+            CheckDealt(ctx.Dealt);
+            sectorIndex = ctx.Dealt.Position;
+            var rivalTemper = TemperOf(ctx.Dealt.Faction.Rival.pilot);
             rivalAmbushes = rivalTemper && rivalTemper.ambushes;
-            var minionTemper = TemperOf(ctx.Row.faction.Minion.pilot);
+            var minionTemper = TemperOf(ctx.Dealt.Faction.Minion.pilot);
             minionsRegroup = minionTemper && minionTemper.regroupsWithoutLeader;
             regrouping = 0;
             if (elite) elite.Begin(ctx);
@@ -175,9 +174,9 @@ namespace Substrate.Sectors.Elements
             places.Clear();
             rivals.Clear();
             Spawned = products;
-            phases = ctx.Row.phases;
-            rivalCap = ctx.Row.rivalCap;
-            minionCap = ctx.Row.minionCap;
+            phases = ctx.Dealt.Pacing.phases;
+            rivalCap = ctx.Dealt.Pacing.rivalCap;
+            minionCap = ctx.Dealt.Pacing.minionCap;
 
             if (!ctx.Hero)
             {
@@ -378,17 +377,18 @@ namespace Substrate.Sectors.Elements
                 ? UnityEngine.Random.Range(phase.fewestMinions, phase.mostMinions + 1)
                 : null;
 
-        /// <summary>Reads only serialized data and the row, so a prefab asset answers too.</summary>
-        public SectorThreat Threat(SectorEntry row)
+        /// <summary>Reads only the dealt sector's faction, so a prefab asset answers too.</summary>
+        public SectorThreat Threat(DealtSector dealt)
         {
+            var faction = dealt.Faction;
             var ships = new List<Ship>();
-            AddDistinct(ships, row.faction.Rival.ship);
-            AddDistinct(ships, row.faction.Minion.ship);
-            AddDistinct(ships, row.faction.EliteShip);
+            AddDistinct(ships, faction.Rival.ship);
+            AddDistinct(ships, faction.Minion.ship);
+            AddDistinct(ships, faction.EliteShip);
 
             var weapons = new List<WeaponComponent>();
-            AddDistinct(weapons, row.faction.Rival.kit);
-            AddDistinct(weapons, row.faction.Minion.kit);
+            AddDistinct(weapons, faction.Rival.kit);
+            AddDistinct(weapons, faction.Minion.kit);
             return new SectorThreat(ships, weapons);
         }
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Asteroids.Fields;
 using Game.Preview.Fixtures;
 using Substrate.Sectors.Elements.Elites;
@@ -12,6 +13,8 @@ namespace Game.Preview.Sectors
 {
     internal sealed class SectorsWindow : EditorWindow
     {
+        private enum Tab { Sectors, Pacing, Fixtures }
+
         private const float LabelWidth = 72f;
         private const float PartLabelWidth = 170f;
         private const float ObjectFieldWidth = 260f;
@@ -21,12 +24,14 @@ namespace Game.Preview.Sectors
         private const float Gap = 4f;
         private const float FixtureTabWidth = 180f;
         private const float FixtureWidth = PartLabelWidth + ObjectFieldWidth + 24f;
+        private const float TabButtonWidth = 88f;
         private const int PreviewLimit = 32;
 
         private readonly Dictionary<int, SerializedObject> editors = new();
         [SerializeField] private int sectorIndex;
+        [SerializeField] private int pacingIndex;
         [SerializeField] private int fixtureIndex;
-        [SerializeField] private bool fixturesTab;
+        [SerializeField] private Tab tab;
         private string openUse;
         private GUIStyle lineButton;
         private SectorPages pages;
@@ -80,10 +85,12 @@ namespace Game.Preview.Sectors
             }
             runObject.Update();
             fixturesObject?.Update();
-            var sectors = runObject.FindProperty("sectors");
-            // The run inspector can add or remove rows under an open window.
-            var count = sectors.arraySize + (fixturesObject?.FindProperty("fixtures").arraySize ?? 0);
-            if (pages != null && pages.List.Count != count)
+            var sectors = runObject.FindProperty(SectorRun.SectorsField);
+            // The run inspector can add or remove run sectors under an open window.
+            var sectorCount = sectors.arraySize;
+            var fixtureCount = fixturesObject?.FindProperty(PreviewFixtures.FixturesField).arraySize ?? 0;
+            if (pages != null && (Count(SectorPages.PageKind.RunSector) != sectorCount ||
+                                  Count(SectorPages.PageKind.Fixture) != fixtureCount))
             {
                 pages = null;
                 openUse = null;
@@ -94,44 +101,47 @@ namespace Game.Preview.Sectors
                 EditorGUILayout.HelpBox("The run has no sectors.", MessageType.Info);
                 return;
             }
-            var sectorCount = sectors.arraySize;
-            var fixtureCount = pages.List.Count - sectorCount;
-            ClampSelection(sectorCount, fixtureCount);
-            DrawStrip(sectors, sectorCount);
+            var pacingCount = Count(SectorPages.PageKind.Pacing);
+            ClampSelection(sectorCount, pacingCount, fixtureCount);
+            DrawStrip(sectorCount);
             GUILayout.Space(6);
             pageScroll = EditorGUILayout.BeginScrollView(pageScroll);
             using (new EditorGUILayout.VerticalScope(GUILayout.MaxWidth(PageWidth)))
             {
-                if (fixturesTab)
+                switch (tab)
                 {
-                    DrawFixturePicker(sectorCount, fixtureCount);
-                    if (fixtureCount > 0)
-                        DrawPage(pages.List[sectorCount + fixtureIndex]);
+                    case Tab.Pacing:
+                        DrawPicker(SectorPages.PageKind.Pacing, ref pacingIndex, "No pacing assets.");
+                        if (pacingCount > 0) DrawPage(PageAt(SectorPages.PageKind.Pacing, pacingIndex));
+                        break;
+                    case Tab.Fixtures:
+                        DrawPicker(SectorPages.PageKind.Fixture, ref fixtureIndex, "No fixtures.");
+                        if (fixtureCount > 0) DrawPage(PageAt(SectorPages.PageKind.Fixture, fixtureIndex));
+                        break;
+                    default:
+                        DrawPage(PageAt(SectorPages.PageKind.RunSector, sectorIndex));
+                        break;
                 }
-                else
-                    DrawPage(pages.List[sectorIndex]);
             }
             EditorGUILayout.EndScrollView();
             runObject.ApplyModifiedProperties();
-            fixturesObject?.ApplyModifiedProperties();
+            if (fixturesObject != null && fixturesObject.ApplyModifiedProperties()) pages = null;
         }
 
-        private void ClampSelection(int sectorCount, int fixtureCount)
+        private int Count(SectorPages.PageKind kind) => pages.List.Count(page => page.Kind == kind);
+
+        private SectorPages.Page PageAt(SectorPages.PageKind kind, int index) =>
+            pages.List.Where(page => page.Kind == kind).ElementAt(index);
+
+        private void ClampSelection(int sectorCount, int pacingCount, int fixtureCount)
         {
-            if (sectorCount <= 0)
-            {
-                sectorIndex = 0;
-                fixturesTab = fixtureCount > 0;
-            }
-            else
-                sectorIndex = Mathf.Clamp(sectorIndex, 0, sectorCount - 1);
-            if (fixtureCount <= 0)
-                fixtureIndex = 0;
-            else
-                fixtureIndex = Mathf.Clamp(fixtureIndex, 0, fixtureCount - 1);
+            if (sectorCount <= 0 && tab == Tab.Sectors) tab = fixtureCount > 0 ? Tab.Fixtures : Tab.Pacing;
+            sectorIndex = Mathf.Clamp(sectorIndex, 0, Mathf.Max(0, sectorCount - 1));
+            pacingIndex = Mathf.Clamp(pacingIndex, 0, Mathf.Max(0, pacingCount - 1));
+            fixtureIndex = Mathf.Clamp(fixtureIndex, 0, Mathf.Max(0, fixtureCount - 1));
         }
 
-        private void DrawStrip(SerializedProperty sectors, int sectorCount)
+        private void DrawStrip(int sectorCount)
         {
             var line = EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
             stripScroll = EditorGUILayout.BeginScrollView(stripScroll, GUILayout.Height(line * 7f + 24f));
@@ -140,36 +150,46 @@ namespace Game.Preview.Sectors
                 for (var i = 0; i < sectorCount; i++)
                 {
                     if (i > 0) GUILayout.Space(Gap);
-                    DrawStripColumn(sectors.GetArrayElementAtIndex(i), i);
+                    DrawStripColumn(PageAt(SectorPages.PageKind.RunSector, i), i);
                 }
                 GUILayout.Space(Gap);
-                DrawFixturesTab();
+                using (new EditorGUILayout.VerticalScope(GUILayout.Width(TabButtonWidth)))
+                {
+                    DrawTabButton(Tab.Pacing, "Pacing");
+                    DrawTabButton(Tab.Fixtures, "Fixtures");
+                }
             }
             EditorGUILayout.EndScrollView();
         }
 
-        private void DrawStripColumn(SerializedProperty row, int index)
+        private void DrawStripColumn(SectorPages.Page page, int index)
         {
-            var picked = !fixturesTab && sectorIndex == index;
+            var picked = tab == Tab.Sectors && sectorIndex == index;
+            var sector = pages.RunSectorOf(page);
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox,
                        GUILayout.Width(ColumnWidth), GUILayout.ExpandWidth(false)))
             {
-                EditorGUILayout.LabelField($"Sector {index + 1}", EditorStyles.boldLabel);
-                var labelWidth = EditorGUIUtility.labelWidth;
-                EditorGUIUtility.labelWidth = LabelWidth;
-                try
+                EditorGUILayout.LabelField(page.Name, EditorStyles.boldLabel);
+                if (sector)
                 {
-                    DrawStripField(row, nameof(SectorEntry.faction), "Faction", ObjectFieldWidth);
-                    DrawStripField(row, nameof(SectorEntry.elite), "Elite", ObjectFieldWidth);
-                    DrawStripField(row, nameof(SectorEntry.patrols), "Patrols", NumberFieldWidth);
-                    DrawStripField(row, nameof(SectorEntry.rivalCap), "Rival cap", NumberFieldWidth);
-                    DrawStripField(row, nameof(SectorEntry.minionCap), "Minion cap", NumberFieldWidth);
-                    DrawStripField(row, nameof(SectorEntry.armories), "Armories", NumberFieldWidth);
-                    DrawStripField(row, nameof(SectorEntry.field), "Field", ObjectFieldWidth);
-                }
-                finally
-                {
-                    EditorGUIUtility.labelWidth = labelWidth;
+                    var serialized = EditorFor(sector);
+                    serialized.Update();
+                    var labelWidth = EditorGUIUtility.labelWidth;
+                    EditorGUIUtility.labelWidth = LabelWidth;
+                    try
+                    {
+                        DrawStripField(serialized, RunSector.FactionField, "Faction");
+                        DrawStripField(serialized, RunSector.PacingFields[0], "1st");
+                        DrawStripField(serialized, RunSector.PacingFields[1], "2nd");
+                        DrawStripField(serialized, RunSector.PacingFields[2], "3rd");
+                        DrawStripField(serialized, RunSector.RocksField, "Rocks");
+                        DrawStripField(serialized, RunSector.SceneryField, "Scenery");
+                    }
+                    finally
+                    {
+                        EditorGUIUtility.labelWidth = labelWidth;
+                    }
+                    if (serialized.ApplyModifiedProperties()) pages = null;
                 }
             }
             var rect = GUILayoutUtility.GetLastRect();
@@ -183,28 +203,28 @@ namespace Game.Preview.Sectors
             if (click.type != EventType.MouseDown || click.button != 0 || !rect.Contains(click.mousePosition))
                 return;
             sectorIndex = index;
-            fixturesTab = false;
+            tab = Tab.Sectors;
             GUIUtility.keyboardControl = 0;
             click.Use();
         }
 
-        private static void DrawStripField(SerializedProperty parent, string name, string label, float fieldWidth)
+        private static void DrawStripField(SerializedObject serialized, string name, string label)
         {
-            var property = parent.FindPropertyRelative(name);
+            var property = serialized.FindProperty(name);
             EditorGUILayout.PropertyField(property, new GUIContent(label, property.tooltip),
-                GUILayout.Width(LabelWidth + fieldWidth), GUILayout.ExpandWidth(false));
+                GUILayout.Width(LabelWidth + ObjectFieldWidth), GUILayout.ExpandWidth(false));
         }
 
-        private void DrawFixturesTab()
+        private void DrawTabButton(Tab shown, string label)
         {
             var tint = GUI.backgroundColor;
-            if (fixturesTab) GUI.backgroundColor = new Color(0.55f, 0.78f, 1f);
+            if (tab == shown) GUI.backgroundColor = new Color(0.55f, 0.78f, 1f);
             try
             {
                 var height = EditorGUIUtility.singleLineHeight + 6f;
-                if (GUILayout.Button("Fixtures", EditorStyles.toolbarButton,
-                        GUILayout.Width(88), GUILayout.Height(height), GUILayout.ExpandWidth(false)))
-                    fixturesTab = true;
+                if (GUILayout.Button(label, EditorStyles.toolbarButton,
+                        GUILayout.Width(TabButtonWidth), GUILayout.Height(height), GUILayout.ExpandWidth(false)))
+                    tab = shown;
             }
             finally
             {
@@ -212,17 +232,16 @@ namespace Game.Preview.Sectors
             }
         }
 
-        private void DrawFixturePicker(int sectorCount, int fixtureCount)
+        private void DrawPicker(SectorPages.PageKind kind, ref int index, string empty)
         {
-            if (fixtureCount <= 0)
+            var names = pages.List.Where(page => page.Kind == kind).Select(page => page.Name).ToArray();
+            if (names.Length == 0)
             {
-                EditorGUILayout.HelpBox("No fixtures.", MessageType.Info);
+                EditorGUILayout.HelpBox(empty, MessageType.Info);
                 return;
             }
-            var names = new string[fixtureCount];
-            for (var i = 0; i < fixtureCount; i++) names[i] = pages.List[sectorCount + i].Name;
-            var columns = Mathf.Clamp(Mathf.FloorToInt(PageWidth / FixtureTabWidth), 1, fixtureCount);
-            fixtureIndex = GUILayout.SelectionGrid(fixtureIndex, names, columns, EditorStyles.toolbarButton,
+            var columns = Mathf.Clamp(Mathf.FloorToInt(PageWidth / FixtureTabWidth), 1, names.Length);
+            index = GUILayout.SelectionGrid(index, names, columns, EditorStyles.toolbarButton,
                 GUILayout.MaxWidth(PageWidth));
             GUILayout.Space(6);
         }
@@ -230,13 +249,17 @@ namespace Game.Preview.Sectors
         private void DrawPage(SectorPages.Page page)
         {
             DrawFailures(page);
-            if (page.Fixture)
-                DrawFixture(page);
-            else
+            switch (page.Kind)
             {
-                var row = runObject.FindProperty("sectors").GetArrayElementAtIndex(page.Index);
-                DrawLocaleLine(row, page.Index);
-                DrawWaves(row);
+                case SectorPages.PageKind.Fixture:
+                    DrawFixture(page);
+                    break;
+                case SectorPages.PageKind.Pacing:
+                    DrawPacing(page);
+                    break;
+                default:
+                    DrawRunSector(page);
+                    break;
             }
             DrawUses(page);
         }
@@ -247,39 +270,66 @@ namespace Game.Preview.Sectors
                 EditorGUILayout.HelpBox(message, MessageType.Error);
         }
 
-        private static void DrawLocaleLine(SerializedProperty row, int sector)
+        private void DrawRunSector(SectorPages.Page page)
         {
-            var random = row.FindPropertyRelative(nameof(SectorEntry.random));
+            var sector = pages.RunSectorOf(page);
+            if (!sector) return;
+            var serialized = EditorFor(sector);
+            serialized.Update();
             var labelWidth = EditorGUIUtility.labelWidth;
             EditorGUIUtility.labelWidth = LabelWidth;
             try
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (!random.boolValue)
-                        EditorGUILayout.PropertyField(row.FindPropertyRelative(nameof(SectorEntry.locale)),
-                            GUILayout.Width(LabelWidth + ObjectFieldWidth), GUILayout.ExpandWidth(false));
-                    random.boolValue = EditorGUILayout.ToggleLeft("Random", random.boolValue,
-                        GUILayout.Width(84), GUILayout.ExpandWidth(false));
-                    GUILayout.Space(8);
+                    GUILayout.FlexibleSpace();
                     using (new EditorGUI.DisabledScope(!PreviewControlPanel.CanFlyCombat()))
                         if (GUILayout.Button("Fly this sector", GUILayout.Width(124), GUILayout.ExpandWidth(false)))
-                            PreviewControlPanel.FlyCombat(sector);
+                            PreviewControlPanel.FlyCombat(page.Index);
                 }
+                if (sector.Faction)
+                    EditorGUILayout.LabelField(SectorPages.RankPilots(sector.Faction), EditorStyles.miniLabel);
+                DrawFixed(serialized.FindProperty(RunSector.SkiesField));
+                DrawFixed(serialized.FindProperty(RunSector.JumpGateField));
+                DrawFixed(serialized.FindProperty(RunSector.StationDressField));
             }
             finally
             {
                 EditorGUIUtility.labelWidth = labelWidth;
             }
+            if (serialized.ApplyModifiedProperties()) pages = null;
         }
 
-        private void DrawWaves(SerializedProperty row)
+        private void DrawPacing(SectorPages.Page page)
+        {
+            var pacing = pages.PacingOf(page);
+            EditorGUILayout.LabelField(pages.PacingUsers(page), EditorStyles.wordWrappedMiniLabel);
+            var serialized = EditorFor(pacing);
+            serialized.Update();
+            var block = serialized.FindProperty(nameof(SectorPacing.block));
+            var labelWidth = EditorGUIUtility.labelWidth;
+            EditorGUIUtility.labelWidth = PartLabelWidth;
+            try
+            {
+                foreach (var name in new[]
+                         {
+                             nameof(PacingBlock.elite), nameof(PacingBlock.field), nameof(PacingBlock.rivalCap),
+                             nameof(PacingBlock.minionCap), nameof(PacingBlock.patrols), nameof(PacingBlock.searchSeconds),
+                             nameof(PacingBlock.repairStations), nameof(PacingBlock.modStations), nameof(PacingBlock.armories),
+                         })
+                    DrawFixed(block.FindPropertyRelative(name));
+            }
+            finally
+            {
+                EditorGUIUtility.labelWidth = labelWidth;
+            }
+            DrawWaves(block.FindPropertyRelative(nameof(PacingBlock.phases)));
+            if (serialized.ApplyModifiedProperties()) pages = null;
+        }
+
+        private static void DrawWaves(SerializedProperty phases)
         {
             Heading("Waves");
-            var faction = row.FindPropertyRelative(nameof(SectorEntry.faction)).objectReferenceValue as Faction;
-            if (faction)
-                EditorGUILayout.LabelField(SectorPages.RankPilots(faction), EditorStyles.miniLabel);
-            var phases = row.FindPropertyRelative(nameof(SectorEntry.phases));
             for (var i = 0; i < phases.arraySize; i++)
             {
                 if (i > 0) GUILayout.Space(8);
@@ -335,7 +385,7 @@ namespace Game.Preview.Sectors
             for (var i = 0; i < uses.Count; i++)
             {
                 var value = uses[i];
-                var key = $"{(page.Fixture ? "f" : "s")}{page.Index}:{i}:{value.Title}";
+                var key = $"{page.Kind}{page.Index}:{i}:{value.Title}";
                 var open = openUse == key;
                 if (GUILayout.Button(UseLine(value, open), LineButton, GUILayout.Height(EditorGUIUtility.singleLineHeight)))
                     openUse = open ? null : key;
@@ -359,6 +409,7 @@ namespace Game.Preview.Sectors
         private static string Kind(Object target)
         {
             if (target as Faction) return "faction";
+            if (target as SectorPacing) return "pacing";
             if (target as EliteProfile) return "elite";
             if (target as AsteroidFieldSettings) return "field";
             if (target.GetType().Name.Contains("Feel")) return "feel";
@@ -395,7 +446,7 @@ namespace Game.Preview.Sectors
         private void DrawFixture(SectorPages.Page page)
         {
             if (fixturesObject == null) return;
-            var fixtures = fixturesObject.FindProperty("fixtures");
+            var fixtures = fixturesObject.FindProperty(PreviewFixtures.FixturesField);
             if (fixtures == null || page.Index >= fixtures.arraySize) return;
             EditorGUILayout.PropertyField(fixtures.GetArrayElementAtIndex(page.Index), GUIContent.none, true,
                 GUILayout.Width(FixtureWidth));

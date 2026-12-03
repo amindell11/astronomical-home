@@ -19,7 +19,7 @@ namespace Substrate.Sectors.Elements.Phases
 {
     /// <summary>
     /// The wave director, hunt and elite supply the sector objective and its HUD countdown.
-    /// Extraction opens after the phases and any elite fight. A faction's fixed jump gate arms
+    /// Extraction opens after the phases and any elite fight. A dealt sector's fixed jump gate arms
     /// where it stood from arrival. Other sectors place the exit near the hero when it opens.
     /// A jump request inside commits extraction. Flying into a lull beacon claims it instead.
     /// Each unclaimed beacon stays through the lull and its grace into the next phase or elite fight.
@@ -85,8 +85,8 @@ namespace Substrate.Sectors.Elements.Phases
         /// <summary>True from a lull beacon's claim until the next opens.</summary>
         public bool BeaconClaimed { get; private set; }
 
-        /// <summary>What this sector's director can send from <paramref name="row"/>, readable off the sector prefab before it loads.</summary>
-        public SectorThreat Threat(SectorEntry row) => director.Threat(row);
+        /// <summary>What this sector's director can send as <paramref name="dealt"/>, readable off the sector prefab before it loads.</summary>
+        public SectorThreat Threat(DealtSector dealt) => director.Threat(dealt);
 
         public override IEnumerator Setup(SectorBuildContext ctx)
         {
@@ -104,10 +104,9 @@ namespace Substrate.Sectors.Elements.Phases
             beaconOpen = false;
             BeaconClaimed = false;
             var zone = extractionZone;
-            var faction = ctx.Row?.faction;
-            if (faction && faction.fixedJumpGate)
+            if (ctx.Dealt.JumpGate)
             {
-                fixedGate = faction.fixedJumpGate.Place(ctx.Sector.transform);
+                fixedGate = ctx.Dealt.JumpGate.Place(ctx.Sector.transform);
                 zone = fixedGate;
             }
             zone.BindPlayer(hero ? hero.Body : null);
