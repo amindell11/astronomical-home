@@ -367,9 +367,6 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 256
   placementAttempts: 8
-  openingCrossingAhead: 11
-  openingSwingDegrees: 0
-  openingCrossingSeconds: 5.8
 --- !u!1 &6963272944453637654
 GameObject:
   m_ObjectHideFlags: 0

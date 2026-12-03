@@ -146,19 +146,7 @@ MonoBehaviour:
     speaker: 
     mustSay: 1
     oncePerRun: 0
-  - moment: opening.cone
-    speaker: 
-    mustSay: 1
-    oncePerRun: 0
-  - moment: opening.clock
-    speaker: 
-    mustSay: 1
-    oncePerRun: 0
   - moment: opening.wrong-way
-    speaker: 
-    mustSay: 0
-    oncePerRun: 0
-  - moment: opening.early-fight
     speaker: 
     mustSay: 0
     oncePerRun: 0

@@ -87,7 +87,7 @@ MonoBehaviour:
     closeSize: 7
   teachFirstSector: 1
   tutorialFeel:
-    flybyProgress: 0.3
+    strafeProgress: 0.3
     wrongWayMargin: 25
 --- !u!114 &7632041640955592545
 MonoBehaviour:

@@ -37,8 +37,8 @@ MonoBehaviour:
       waveEvery: 14
     rivalCap: 1
     minionCap: 3
-    patrols: 1
-    searchSeconds: 30
+    patrols: 0
+    searchSeconds: 0
     repairStations: 1
     modStations: 2
     armories: 0
