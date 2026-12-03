@@ -695,7 +695,7 @@ namespace Tests.PlayMode.Sectors
 
         private SectorBuildContext Context(Ship hero) =>
             new(null, _objectives, true, _sector, default, hero: hero,
-                dealt: TestAssets.Dealt("shoal", SectorIndex).With(_sector, _row));
+                dealt: TestAssets.Dealt("shoal", SectorIndex).Restaged(_sector, _row));
 
         // Exactly the live stations are finds, in the kind's colour, with the module's icon and find-layer markers.
         private void AssertFinds(RepairStation module, params RepairStation.Station[] live)

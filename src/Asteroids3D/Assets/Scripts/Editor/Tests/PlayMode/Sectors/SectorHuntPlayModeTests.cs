@@ -673,7 +673,7 @@ namespace Tests.PlayMode.Sectors
         {
             var sector = Track(new GameObject("Sector")).AddComponent<Sector>();
             return hunt.Build(new SectorBuildContext(_unitService, _objectives, true, sector, default, field: field,
-                hero: hero, dealt: TestAssets.Dealt("shoal", SectorIndex).With(sector, HuntPacing())));
+                hero: hero, dealt: TestAssets.Dealt("shoal", SectorIndex).Restaged(sector, HuntPacing())));
         }
 
         private static Ship Patrol(SectorHunt hunt)

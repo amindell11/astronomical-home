@@ -35,7 +35,7 @@ namespace Tests.EditMode.Sectors
             Assert.AreSame(prefab.Module<SectorFaction>(), faction, "the elite flies the sector's own faction");
             Assert.AreEqual(factionId, dealt.Faction.id);
 
-            var profile = dealt.Pacing.elite;
+            var profile = dealt.Pacing.Elite;
             Assert.IsNotNull(profile);
             Assert.DoesNotThrow(profile.Validate);
             Assert.AreEqual(size, profile.Scale.Size);
@@ -48,7 +48,7 @@ namespace Tests.EditMode.Sectors
         {
             var prefab = Load<Sector>($"Assets/Prefabs/Sectors/Preview/{sector}.prefab");
             Assert.IsNull(Field(prefab.Spawners.OfType<WaveDirector>().Single(), "elite"));
-            Assert.IsNull(PreviewHostBootstrap.FixtureSector(sector).Pacing.elite, "and its pacing names none");
+            Assert.IsNull(PreviewHostBootstrap.FixtureSector(sector).Pacing.Elite, "and its pacing names none");
         }
 
         [Test]

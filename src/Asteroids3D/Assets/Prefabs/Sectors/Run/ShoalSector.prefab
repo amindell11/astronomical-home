@@ -104,7 +104,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   layout: {fileID: 2867329773796790652}
   faction: {fileID: 11400000, guid: b8e87030f2d54df6bf6f209b2666c769, type: 2}
-  skies:
+  locales:
   - {fileID: 3833049007285589542, guid: dd295c666e4830b4787548eadd27d24c, type: 3}
   - {fileID: 1719099133570245750, guid: 299ed7319f205e940ad8b61b4d851b30, type: 3}
   rocks: {fileID: 0}

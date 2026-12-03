@@ -35,6 +35,7 @@ namespace Game.Preview.Sectors
         private string openUse;
         private GUIStyle lineButton;
         private SectorPages pages;
+        private bool stale;
         private SerializedObject runObject;
         private SerializedObject fixturesObject;
         private Vector2 stripScroll;
@@ -72,7 +73,7 @@ namespace Game.Preview.Sectors
 
         private void OnUndo()
         {
-            pages = null;
+            stale = true;
             Repaint();
         }
 
@@ -83,19 +84,9 @@ namespace Game.Preview.Sectors
                 EditorGUILayout.HelpBox("The game host has no sector run.", MessageType.Info);
                 return;
             }
-            runObject.Update();
-            fixturesObject?.Update();
-            var sectors = runObject.FindProperty(SectorRun.SectorsField);
-            // The run inspector can add or remove run sectors under an open window.
-            var sectorCount = sectors.arraySize;
+            Refresh();
+            var sectorCount = runObject.FindProperty(SectorRun.SectorsField).arraySize;
             var fixtureCount = fixturesObject?.FindProperty(PreviewFixtures.FixturesField).arraySize ?? 0;
-            if (pages != null && (Count(SectorPages.PageKind.RunSector) != sectorCount ||
-                                  Count(SectorPages.PageKind.Fixture) != fixtureCount))
-            {
-                pages = null;
-                openUse = null;
-            }
-            pages ??= SectorPages.Load();
             if (pages == null || pages.List.Count == 0)
             {
                 EditorGUILayout.HelpBox("The run has no sectors.", MessageType.Info);
@@ -125,12 +116,38 @@ namespace Game.Preview.Sectors
             }
             EditorGUILayout.EndScrollView();
             runObject.ApplyModifiedProperties();
-            if (fixturesObject != null && fixturesObject.ApplyModifiedProperties()) pages = null;
+            if (fixturesObject != null) Apply(fixturesObject);
+        }
+
+        // Pages rebuild only here, at the start of a pass: one dropped mid-draw breaks the rest of that pass.
+        internal void Refresh()
+        {
+            runObject.Update();
+            fixturesObject?.Update();
+            // The run inspector can add or remove run sectors under an open window.
+            var sectorCount = runObject.FindProperty(SectorRun.SectorsField).arraySize;
+            var fixtureCount = fixturesObject?.FindProperty(PreviewFixtures.FixturesField).arraySize ?? 0;
+            if (pages != null && (Count(SectorPages.PageKind.RunSector) != sectorCount ||
+                                  Count(SectorPages.PageKind.Fixture) != fixtureCount))
+            {
+                stale = true;
+                openUse = null;
+            }
+            if (stale) pages = null;
+            stale = false;
+            pages ??= SectorPages.Load();
+        }
+
+        internal SectorPages Pages => pages;
+
+        internal void Apply(SerializedObject serialized)
+        {
+            if (serialized.ApplyModifiedProperties()) stale = true;
         }
 
         private int Count(SectorPages.PageKind kind) => pages.List.Count(page => page.Kind == kind);
 
-        private SectorPages.Page PageAt(SectorPages.PageKind kind, int index) =>
+        internal SectorPages.Page PageAt(SectorPages.PageKind kind, int index) =>
             pages.List.Where(page => page.Kind == kind).ElementAt(index);
 
         private void ClampSelection(int sectorCount, int pacingCount, int fixtureCount)
@@ -189,7 +206,7 @@ namespace Game.Preview.Sectors
                     {
                         EditorGUIUtility.labelWidth = labelWidth;
                     }
-                    if (serialized.ApplyModifiedProperties()) pages = null;
+                    Apply(serialized);
                 }
             }
             var rect = GUILayoutUtility.GetLastRect();
@@ -289,7 +306,7 @@ namespace Game.Preview.Sectors
                 }
                 if (sector.Faction)
                     EditorGUILayout.LabelField(SectorPages.RankPilots(sector.Faction), EditorStyles.miniLabel);
-                DrawFixed(serialized.FindProperty(RunSector.SkiesField));
+                DrawFixed(serialized.FindProperty(RunSector.LocalesField));
                 DrawFixed(serialized.FindProperty(RunSector.JumpGateField));
                 DrawFixed(serialized.FindProperty(RunSector.StationDressField));
             }
@@ -297,7 +314,7 @@ namespace Game.Preview.Sectors
             {
                 EditorGUIUtility.labelWidth = labelWidth;
             }
-            if (serialized.ApplyModifiedProperties()) pages = null;
+            Apply(serialized);
         }
 
         private void DrawPacing(SectorPages.Page page)
@@ -324,7 +341,7 @@ namespace Game.Preview.Sectors
                 EditorGUIUtility.labelWidth = labelWidth;
             }
             DrawWaves(block.FindPropertyRelative(nameof(PacingBlock.phases)));
-            if (serialized.ApplyModifiedProperties()) pages = null;
+            Apply(serialized);
         }
 
         private static void DrawWaves(SerializedProperty phases)
@@ -490,7 +507,7 @@ namespace Game.Preview.Sectors
         private static bool IsNumber(SerializedProperty property) =>
             property.propertyType is SerializedPropertyType.Integer or SerializedPropertyType.Float;
 
-        private SerializedObject EditorFor(Object target)
+        internal SerializedObject EditorFor(Object target)
         {
             var id = target.GetInstanceID();
             if (!editors.TryGetValue(id, out var serialized) || serialized.targetObject != target)

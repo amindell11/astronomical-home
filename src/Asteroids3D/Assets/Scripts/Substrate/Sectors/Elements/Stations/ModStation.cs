@@ -33,7 +33,7 @@ namespace Substrate.Sectors.Elements.Stations
 
         public override IEnumerator Setup(SectorBuildContext ctx)
         {
-            stationCount = ctx.Dealt.Pacing.modStations;
+            stationCount = ctx.Dealt.Pacing.ModStations;
             Claims = 0;
             director = ctx.Sector.Spawners.OfType<WaveDirector>().FirstOrDefault();
             return base.Setup(ctx);
@@ -51,10 +51,10 @@ namespace Substrate.Sectors.Elements.Stations
 
         public void CheckDealt(DealtSector dealt)
         {
-            if (dealt.Pacing.modStations < 0)
+            if (dealt.Pacing.ModStations < 0)
                 throw new InvalidOperationException(
-                    $"ModStation on '{name}' places the sector's mod stations, and its pacing asks for {dealt.Pacing.modStations}.");
-            CheckDress(dealt, dealt.Pacing.modStations);
+                    $"ModStation on '{name}' places the sector's mod stations, and its pacing asks for {dealt.Pacing.ModStations}.");
+            CheckDress(dealt, dealt.Pacing.ModStations);
         }
 
         protected override void Visit(Station station, Ship hero, float deltaTime)

@@ -137,7 +137,7 @@ namespace Tests.EditMode.Factions
         {
             foreach (var (dealt, i) in TrialDeal().Select((dealt, i) => (dealt, i)))
             {
-                var sending = dealt.Pacing.phases.Where(phase => phase.sendsWaves).ToArray();
+                var sending = dealt.Pacing.Phases.Where(phase => phase.sendsWaves).ToArray();
                 Assert.IsNotEmpty(sending, $"position {i} sends waves");
                 foreach (var phase in sending)
                     Assert.That(phase.fewestMinions, Is.InRange(0, phase.mostMinions), $"position {i}");

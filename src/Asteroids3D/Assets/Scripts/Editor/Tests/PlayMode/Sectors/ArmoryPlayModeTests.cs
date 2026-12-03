@@ -205,7 +205,7 @@ namespace Tests.PlayMode.Sectors
 
         private SectorBuildContext Context(Ship hero, int sectorIndex = 0, PacingBlock pacing = null) =>
             new(null, _objectives, true, _sector, default, hero: hero,
-                dealt: TestAssets.Dealt("shoal", sectorIndex).With(_sector, pacing ?? new PacingBlock
+                dealt: TestAssets.Dealt("shoal", sectorIndex).Restaged(_sector, pacing ?? new PacingBlock
                 {
                     armories = 1,
                     searchSeconds = 1000f,

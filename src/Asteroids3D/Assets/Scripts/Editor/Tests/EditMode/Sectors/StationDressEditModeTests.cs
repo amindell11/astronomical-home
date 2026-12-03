@@ -179,7 +179,7 @@ namespace Tests.EditMode.Sectors
             var trash = new List<Object>();
             try
             {
-                var sector = ScratchDeals.RunSector(trash, "UndressedSector", ScratchDeals.BareLayout(trash),
+                var sector = ScratchDeals.RunSector(trash, "UndressedSector", true,
                     first: ScratchDeals.Pacing(trash, PacingPlacingOne(module)));
                 using (var serialized = new SerializedObject(sector))
                 {

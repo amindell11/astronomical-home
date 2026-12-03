@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -44,6 +45,11 @@ namespace Balance
             float minionKillHeal, float rivalKillHeal) =>
             Digest(SettingLines(hangarOffer, lullMods, sectors, minionKillHeal, rivalKillHeal));
 
+        /// <summary>The stat fingerprint of a staged deal: each dealt sector's layout, faction and pacing in deal order, and the rest as <see cref="OfSetting(ItemSubset, LullModPool, IEnumerable{RunSector}, float, float)"/>.</summary>
+        public static string OfSetting(ItemSubset hangarOffer, LullModPool lullMods, IEnumerable<DealtSector> flown,
+            float minionKillHeal, float rivalKillHeal) =>
+            Digest(SettingLines(hangarOffer, lullMods, flown.Select(FlownLines), minionKillHeal, rivalKillHeal));
+
         internal static SortedSet<string> Lines(Object item)
         {
             var lines = NewLines();
@@ -52,7 +58,11 @@ namespace Balance
         }
 
         internal static SortedSet<string> SettingLines(ItemSubset hangarOffer, LullModPool lullMods,
-            IEnumerable<RunSector> sectors, float minionKillHeal, float rivalKillHeal)
+            IEnumerable<RunSector> sectors, float minionKillHeal, float rivalKillHeal) =>
+            SettingLines(hangarOffer, lullMods, sectors.Select(RunSectorLines), minionKillHeal, rivalKillHeal);
+
+        private static SortedSet<string> SettingLines(ItemSubset hangarOffer, LullModPool lullMods,
+            IEnumerable<SortedSet<string>> sectors, float minionKillHeal, float rivalKillHeal)
         {
             var lines = NewLines();
             Visit(hangarOffer, lines, new HashSet<Object>());
@@ -60,18 +70,33 @@ namespace Balance
 
             // Keyed by position, so the run's order and its repeats are part of the setting.
             var index = 0;
-            foreach (var sector in sectors)
+            foreach (var sectorLines in sectors)
             {
-                var sectorLines = NewLines();
-                var visited = new HashSet<Object>();
-                Visit(sector.Layout, sectorLines, visited);
-                Visit(sector, sectorLines, visited);
                 foreach (var line in sectorLines)
                     lines.Add($"sector[{index}]/{line}");
                 index++;
             }
             lines.Add($"setting/minionKillHeal={Format(minionKillHeal)}");
             lines.Add($"setting/rivalKillHeal={Format(rivalKillHeal)}");
+            return lines;
+        }
+
+        private static SortedSet<string> RunSectorLines(RunSector sector)
+        {
+            var lines = NewLines();
+            var visited = new HashSet<Object>();
+            Visit(sector.Layout, lines, visited);
+            Visit(sector, lines, visited);
+            return lines;
+        }
+
+        private static SortedSet<string> FlownLines(DealtSector dealt)
+        {
+            var lines = NewLines();
+            var visited = new HashSet<Object>();
+            Visit(dealt.Layout, lines, visited);
+            Read($"{dealt.Name}/{nameof(DealtSector)}.{nameof(DealtSector.Faction)}", dealt.Faction, lines, visited);
+            Read($"{dealt.Name}/{nameof(DealtSector)}.{nameof(DealtSector.Pacing)}", dealt.Pacing.ToBlock(), lines, visited);
             return lines;
         }
 

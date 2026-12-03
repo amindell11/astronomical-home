@@ -30,7 +30,7 @@ namespace Substrate.Sectors.Elements
         public void CheckDealt(DealtSector dealt)
         {
             var ownPreset = field && field.settings;
-            if (ownPreset == (bool)dealt.Pacing.field)
+            if (ownPreset == (bool)dealt.Pacing.Field)
                 throw new InvalidOperationException(ownPreset
                     ? $"The asteroid field on '{name}' names its own preset, and the sector's pacing names another."
                     : $"The asteroid field on '{name}' takes the sector's preset, and its pacing names none.");
@@ -39,7 +39,7 @@ namespace Substrate.Sectors.Elements
         protected override IEnumerator Produce(SectorBuildContext ctx)
         {
             if (!field) field = GetComponent<Asteroids.Fields.AsteroidField>();
-            if (field && ctx.Dealt.Pacing.field) field.settings = ctx.Dealt.Pacing.field;
+            if (field && ctx.Dealt.Pacing.Field) field.settings = ctx.Dealt.Pacing.Field;
             if (field && ctx.Dealt.Rocks) field.SetRocks(ctx.Dealt.Rocks);
             if (field) field.SetPresentation(ctx.PresentationEnabled);
             if (field is Asteroids.Fields.UpdatingAsteroidField updating)
@@ -58,7 +58,7 @@ namespace Substrate.Sectors.Elements
         private void RaiseScenery(SectorBuildContext ctx, Asteroids.Fields.UpdatingAsteroidField updating)
         {
             if (!ctx.PresentationEnabled || !ctx.Dealt.Scenery) return;
-            scenery = SceneryParallax.Raise(ctx.Dealt.Scenery, updating.seed, ctx.Dealt.Sky, transform,
+            scenery = SceneryParallax.Raise(ctx.Dealt.Scenery, updating.seed, ctx.Dealt.Locale, transform,
                 updating.transform.position);
         }
 

@@ -208,7 +208,9 @@ namespace Game.Preview
             var dealt = combatSector == WholeRun
                 ? run.Deal(new System.Random())
                 : new[] { run.DealtAt(run.Sectors[combatSector], combatSector, 0) };
-            return combatLocale ? dealt.Select(sector => sector.With(sky: combatLocale)).ToArray() : dealt;
+            return combatLocale
+                ? dealt.Select(sector => sector.With(sector.Layout, sector.Pacing.ToBlock(), combatLocale)).ToArray()
+                : dealt;
         }
 
         public void Select(PreviewEntry selected)

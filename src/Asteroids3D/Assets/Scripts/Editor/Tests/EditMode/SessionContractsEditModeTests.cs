@@ -17,7 +17,6 @@ namespace Tests.EditMode
     [Category("Bootstrap")]
     public class SessionContractsEditModeTests
     {
-        private const string ArenaPath = "Assets/Prefabs/Sectors/ArenaSector.prefab";
 
         private readonly List<Object> trash = new();
 
@@ -42,11 +41,11 @@ namespace Tests.EditMode
         }
 
         // A copy of the shipped first run sector flying its own copy of the first pacing, so a test never edits an asset.
-        private RunSector Scratch(System.Action<PacingBlock> edit = null, Sector layout = null)
+        private RunSector Scratch(System.Action<PacingBlock> edit = null)
         {
-            var block = ScratchDeals.ShippedRun().Sectors[0].PacingAt(0).block.Copy();
+            var block = ScratchDeals.Shipped(0).Pacing.ToBlock();
             edit?.Invoke(block);
-            return ScratchDeals.RunSector(trash, "ScratchSector", layout, first: ScratchDeals.Pacing(trash, block));
+            return ScratchDeals.RunSector(trash, "ScratchSector", first: ScratchDeals.Pacing(trash, block));
         }
 
         [Test]
@@ -65,12 +64,12 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void Session_RefusesARunSectorWithNoSkies()
+        public void Session_RefusesARunSectorWithNoLocales()
         {
             var sector = Scratch();
             sector.Set(sector.Layout, sector.Faction, new LocaleSky[0], sector.PacingAt(0), sector.PacingAt(1), sector.PacingAt(2));
             Assert.That(() => Construct(true, sector),
-                Throws.InvalidOperationException.With.Message.Contains("ScratchSector").And.Message.Contains("lists no skies"));
+                Throws.InvalidOperationException.With.Message.Contains("ScratchSector").And.Message.Contains("lists no locales"));
         }
 
         [TestCase("elite", "EliteEncounter")]
@@ -109,7 +108,9 @@ namespace Tests.EditMode
         [Test]
         public void Session_RefusesAFieldPresetInThePacing_WhoseLayoutsFieldNamesItsOwn()
         {
-            var sector = Scratch(layout: AssetDatabase.LoadAssetAtPath<Sector>(ArenaPath));
+            var sector = Scratch();
+            var field = sector.Layout.GetComponentInChildren<Asteroids.Fields.AsteroidField>(true);
+            field.settings = sector.PacingAt(0).block.field;
             Assert.That(() => Construct(false, sector),
                 Throws.InvalidOperationException.With.Message.Contains("'ScratchSector' at position 1").And.Message.Contains("names its own preset"));
         }

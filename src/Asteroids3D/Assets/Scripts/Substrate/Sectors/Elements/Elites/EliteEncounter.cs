@@ -72,24 +72,24 @@ namespace Substrate.Sectors.Elements.Elites
 
         public void CheckDealt(DealtSector dealt)
         {
-            if (!dealt.Pacing.elite)
+            if (!dealt.Pacing.Elite)
                 throw new InvalidOperationException($"EliteEncounter on '{name}' reads the sector's elite, and its pacing names none.");
-        }
-
-        public void Begin(SectorBuildContext ctx)
-        {
-            profile = ctx.Dealt.Pacing.elite;
-            if (!profile || !faction || !escortPilot)
-                throw new InvalidOperationException(
-                    $"EliteEncounter on '{name}' needs the sector's elite, a sector faction, and an escort pilot wired.");
             try
             {
-                profile.Validate();
+                dealt.Pacing.Elite.Validate();
             }
             catch (InvalidOperationException invalid)
             {
                 throw new InvalidOperationException($"EliteEncounter on '{name}': {invalid.Message}", invalid);
             }
+        }
+
+        public void Begin(SectorBuildContext ctx)
+        {
+            profile = ctx.Dealt.Pacing.Elite;
+            if (!faction || !escortPilot)
+                throw new InvalidOperationException(
+                    $"EliteEncounter on '{name}' needs a sector faction and an escort pilot wired.");
 
             ResetState();
             units = ctx.Units;

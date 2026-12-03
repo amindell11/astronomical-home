@@ -106,8 +106,8 @@ namespace Substrate.Sectors.Elements.Hunt
             Spawned = products;
             if (!feel)
                 throw new InvalidOperationException($"SectorHunt on '{name}' needs its feel profile.");
-            patrolCount = ctx.Dealt.Pacing.patrols;
-            searchSeconds = ctx.Dealt.Pacing.searchSeconds;
+            patrolCount = ctx.Dealt.Pacing.Patrols;
+            searchSeconds = ctx.Dealt.Pacing.SearchSeconds;
             if (patrolCount > 0 && (!faction || !ctx.Sector))
                 throw new InvalidOperationException(
                     $"SectorHunt on '{name}' needs a faction and sector when it spawns patrols.");
@@ -133,10 +133,10 @@ namespace Substrate.Sectors.Elements.Hunt
 
         public void CheckDealt(DealtSector dealt)
         {
-            if (dealt.Pacing.patrols < 0)
-                throw new InvalidOperationException($"SectorHunt on '{name}' spawns the sector's patrols, and its pacing asks for {dealt.Pacing.patrols}.");
-            if (dealt.Pacing.searchSeconds < 0)
-                throw new InvalidOperationException($"SectorHunt on '{name}' runs the sector's search clock, and its pacing asks for {dealt.Pacing.searchSeconds} s.");
+            if (dealt.Pacing.Patrols < 0)
+                throw new InvalidOperationException($"SectorHunt on '{name}' spawns the sector's patrols, and its pacing asks for {dealt.Pacing.Patrols}.");
+            if (dealt.Pacing.SearchSeconds < 0)
+                throw new InvalidOperationException($"SectorHunt on '{name}' runs the sector's search clock, and its pacing asks for {dealt.Pacing.SearchSeconds} s.");
         }
 
         protected override IEnumerator OnTeardown(SectorBuildContext ctx)

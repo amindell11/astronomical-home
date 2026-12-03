@@ -13,10 +13,10 @@ using UnityEngine;
 namespace Substrate.Sessions
 {
     /// <summary>
-    /// The authored source a run deals from: a sector prefab's faction, the skies it may show, its world
+    /// The authored source a run deals from: a sector prefab's faction, the locales it may show, its world
     /// look, and the pacing asset it flies at each run position. <see cref="SectorRun.Deal"/> turns it into
-    /// a <see cref="DealtSector"/> for one position and one sky; sector modules read only that dealt copy
-    /// and never see this component.
+    /// a <see cref="DealtSector"/> for one position and one locale, and a session hands its sector modules
+    /// only that dealt copy. Nothing yet stops other code in this assembly from reading this component.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1681
     /// </summary>
     [RequireComponent(typeof(Sector))]
@@ -32,7 +32,7 @@ namespace Substrate.Sessions
 
         [Tooltip("The skies this sector may show; a presented run draws one each time it deals the sector. " +
                  "No two run sectors in one run may list the same sky.")]
-        [SerializeField] private LocaleSky[] skies = Array.Empty<LocaleSky>();
+        [SerializeField] private LocaleSky[] locales = Array.Empty<LocaleSky>();
 
         [Tooltip("The rocks this sector spawns, and the rocks they break into: their meshes, prefab, size, speed and spin ranges. " +
                  "Unset → the field's own stock rocks.")]
@@ -60,7 +60,7 @@ namespace Substrate.Sessions
 
         public Sector Layout => layout;
         public Faction Faction => faction;
-        public IReadOnlyList<LocaleSky> Skies => skies;
+        public IReadOnlyList<LocaleSky> Locales => locales;
         public AsteroidSpawnSettings Rocks => rocks;
         public SectorScenery Scenery => scenery;
         public StationDress StationDress => stationDress;
@@ -79,17 +79,20 @@ namespace Substrate.Sessions
         {
             if (!layout)
                 throw new InvalidOperationException($"Run sector '{name}' has no layout.");
+            if (layout.gameObject != gameObject)
+                throw new InvalidOperationException(
+                    $"Run sector '{name}' deals layout '{layout.name}', which is not the Sector on its own prefab.");
             if (!faction)
                 throw new InvalidOperationException($"Run sector '{name}' has no faction.");
-            if (skies.Length == 0)
-                throw new InvalidOperationException($"Run sector '{name}' lists no skies.");
+            if (locales.Length == 0)
+                throw new InvalidOperationException($"Run sector '{name}' lists no locales.");
             var listed = new HashSet<LocaleSky>();
-            foreach (var sky in skies)
+            foreach (var locale in locales)
             {
-                if (!sky)
-                    throw new InvalidOperationException($"Run sector '{name}' has an empty sky entry.");
-                if (!listed.Add(sky))
-                    throw new InvalidOperationException($"Run sector '{name}' lists sky '{sky.name}' twice.");
+                if (!locale)
+                    throw new InvalidOperationException($"Run sector '{name}' has an empty locale entry.");
+                if (!listed.Add(locale))
+                    throw new InvalidOperationException($"Run sector '{name}' lists locale '{locale.name}' twice.");
             }
             for (var position = 0; position < 3; position++)
             {
@@ -108,23 +111,32 @@ namespace Substrate.Sessions
 
 #if UNITY_EDITOR
         internal const string FactionField = nameof(faction);
-        internal const string SkiesField = nameof(skies);
+        internal const string LocalesField = nameof(locales);
         internal const string RocksField = nameof(rocks);
         internal const string SceneryField = nameof(scenery);
         internal const string StationDressField = nameof(stationDress);
         internal const string JumpGateField = nameof(jumpGate);
         internal static readonly string[] PacingFields = { nameof(first), nameof(second), nameof(third) };
 
-        /// <summary>Test seam: replaces the dealt identity without validating it, so a test can author a bad one.</summary>
-        internal void Set(Sector layout, Faction faction, LocaleSky[] skies, SectorPacing first, SectorPacing second,
+        /// <summary>Test seam: replaces the authored identity without validating it, so a test can author a bad one.</summary>
+        internal void Set(Sector layout, Faction faction, LocaleSky[] locales, SectorPacing first, SectorPacing second,
             SectorPacing third)
         {
             this.layout = layout;
             this.faction = faction;
-            this.skies = skies;
+            this.locales = locales;
             this.first = first;
             this.second = second;
             this.third = third;
+        }
+
+        /// <summary>Test seam: takes <paramref name="from"/>'s rocks, scenery, station dress and jump gate.</summary>
+        internal void CopyLook(RunSector from)
+        {
+            rocks = from.rocks;
+            scenery = from.scenery;
+            stationDress = from.stationDress;
+            jumpGate = from.jumpGate;
         }
 #endif
     }

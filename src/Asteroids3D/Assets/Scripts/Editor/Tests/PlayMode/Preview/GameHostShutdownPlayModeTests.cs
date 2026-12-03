@@ -149,10 +149,10 @@ namespace Tests.PlayMode.Preview
                 presentation = false,
                 run = TestAssets.TrialRun()
             };
-            var sky = AssetDatabase.LoadAssetAtPath<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab");
+            var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab");
             host.stagedDeal = landingOutOfPlace
-                ? new[] { TestAssets.Dealt("bastion", 1).With(sector, new PacingBlock(), sky) }
-                : TestAssets.PlainDeal(sky, sector);
+                ? new[] { TestAssets.Dealt("bastion", 1).With(sector, new PacingBlock(), locale) }
+                : TestAssets.PlainDeal(locale, sector);
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>("Assets/Prefabs/Cameras/Main Camera.prefab");
             if (withPlayer)
                 host.playerRig = AssetDatabase.LoadAssetAtPath<PlayerRig>("Assets/Prefabs/MiscObjects/PlayerRig.prefab");

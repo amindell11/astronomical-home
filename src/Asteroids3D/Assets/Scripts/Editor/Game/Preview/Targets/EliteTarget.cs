@@ -23,7 +23,7 @@ namespace Game.Preview.Targets
 
         private EliteProfile Profile()
         {
-            var profile = PreviewHostBootstrap.FixtureSector(fixture).Pacing.elite;
+            var profile = PreviewHostBootstrap.FixtureSector(fixture).Pacing.Elite;
             if (!profile)
                 throw new InvalidOperationException($"The {fixture} fixture must name an elite.");
             return profile;

@@ -339,7 +339,7 @@ namespace Tests.PlayMode.Sectors
         // Dealt onto a bare layout: the sector's scratch director wires no elite profile, so its own deal check would refuse.
         private SectorBuildContext Context(Ship hero) =>
             new(null, _objectives, true, _sector, default, hero: hero,
-                dealt: TestAssets.Dealt("shoal", SectorIndex).With(Track(new GameObject("Layout")).AddComponent<Sector>(), _row));
+                dealt: TestAssets.Dealt("shoal", SectorIndex).Restaged(Track(new GameObject("Layout")).AddComponent<Sector>(), _row));
 
         // Exactly the offered stations are lit and marked; the rest are dark or not yet revealed.
         private void AssertWindow(ModStation module, params ModStation.Station[] live)

@@ -11,6 +11,7 @@ using Ships.Registry;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Factions;
+using Substrate.Services.Locales;
 using Substrate.Services.Objectives;
 using Substrate.Services.Units;
 using Substrate.Sessions;
@@ -29,6 +30,10 @@ namespace Tests.PlayMode.Sectors
         private const string FieldPrefabPath = "Assets/Prefabs/Asteroid/AsteroidController.prefab";
         private const string SpawnSettingsPath = "Assets/Settings/Asteroids/SpawnSettings.asset";
         private const string Pacing1Path = "Assets/Settings/Game/Pacing/Pacing1.asset";
+        private const string VeilFactionPath = "Assets/Settings/Factions/Veil.asset";
+        private const string SparseFieldPath = "Assets/Settings/Asteroids/SparseField.asset";
+        private static readonly string[] VeilLocalePaths =
+            { "Assets/Prefabs/Locales/CyanAurora.prefab", "Assets/Prefabs/Locales/VerdantGiant.prefab" };
         private const uint BreakSeed = 713;
 
         private readonly List<Object> created = new();
@@ -94,7 +99,7 @@ namespace Tests.PlayMode.Sectors
             sector.SetManifest(null, new SectorSpawner[] { field.GetComponent<AsteroidFieldSpawner>() }, null, field);
             sector.Initialize(Track(new GameObject("Units")).AddComponent<UnitService>(),
                 Track(new GameObject("Objectives")).AddComponent<ObjectiveService>(), false, default, null,
-                dealt.With(sector, new PacingBlock()));
+                dealt.Restaged(sector, new PacingBlock()));
             return sector;
         }
 
@@ -138,6 +143,13 @@ namespace Tests.PlayMode.Sectors
             Assert.AreEqual(veil.StationDress.ModelFor(Substrate.Sectors.Elements.Stations.StationKind.Repair).name, model.name,
                 "Veil dresses the repair dock");
             Assert.AreNotEqual(shoal.StationDress.ModelFor(Substrate.Sectors.Elements.Stations.StationKind.Repair).name, model.name);
+
+            var live = sector.Module<SectorFaction>();
+            Assert.That(live.Faction, Is.SameAs(AssetDatabase.LoadAssetAtPath<Faction>(VeilFactionPath)), "the sector flies Veil");
+            Assert.That(VeilLocalePaths.Select(AssetDatabase.LoadAssetAtPath<LocaleSky>), Has.Member(live.Locale),
+                "the sector shows one of Veil's locales");
+            Assert.That(field.settings, Is.SameAs(AssetDatabase.LoadAssetAtPath<AsteroidFieldSettings>(SparseFieldPath)),
+                "the first position's field preset");
         }
 
         private static void Break(AsteroidSpawner spawner, AsteroidSpawnSettings rocks)

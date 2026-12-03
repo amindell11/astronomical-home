@@ -188,7 +188,7 @@ namespace Tests.EditMode.Sectors.Scenery
         // A copy of the shipped first run sector on a bare layout, naming no field preset.
         private SectorBuildContext Context(bool presented, SectorScenery scenery)
         {
-            var sector = ScratchDeals.RunSector(made, "SceneryRunSector", ScratchDeals.BareLayout(made),
+            var sector = ScratchDeals.RunSector(made, "SceneryRunSector", true,
                 first: ScratchDeals.Pacing(made, new PacingBlock()));
             using (var serialized = new SerializedObject(sector))
             {

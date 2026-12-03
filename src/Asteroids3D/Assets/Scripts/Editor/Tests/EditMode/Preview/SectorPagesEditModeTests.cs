@@ -92,7 +92,9 @@ namespace Tests.EditMode.Preview
             }, "Backwards");
             var sector = ScratchDeals.RunSector(trash, "BadSector", first: pacing);
             var run = Track(SectorRun.Create(sector));
-            var thrown = Assert.Throws<InvalidOperationException>(() => run.InOrder());
+            var thrown = Assert.Throws<InvalidOperationException>(() => run.DealtAt(sector, 0, 0));
+            StringAssert.Contains(thrown.Message, Assert.Throws<InvalidOperationException>(() => run.InOrder()).Message,
+                "the headless deal refuses the run with the same reason");
             var pages = new SectorPages(run, Array.Empty<PreviewFixture>(), Array.Empty<Sector>());
 
             var expected = new[] { $"At position 1: {thrown.Message}" };

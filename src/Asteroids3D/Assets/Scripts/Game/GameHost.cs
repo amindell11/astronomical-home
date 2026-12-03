@@ -232,6 +232,7 @@ namespace Game
 
             buildIdentity ??= BuildIdentity.Source();
             runRecords = new RunRecordStore(runRecordPath);
+            sessionProfile.run.Check();
             var unlockedByElite = new Dictionary<string, string>();
             foreach (var sector in sessionProfile.run.Sectors)
                 unlockedByElite.TryAdd(sector.Faction.EliteShip.name, sector.Faction.Unlocks.name);
@@ -587,7 +588,7 @@ namespace Game
             IDisposable stop = null;
             try
             {
-                backdrop = session.PrepareTravelBackdrop(destinationSector.Sky, transform);
+                backdrop = session.PrepareTravelBackdrop(destinationSector.Locale, transform);
                 if (!shutdownRequested)
                 {
                     jump.BindBackdrop(ui, backdrop);
@@ -1023,7 +1024,12 @@ namespace Game
 
         // Headless runs record no locales.
         private LocaleSky[] RunLocales() =>
-            sessionProfile.presentation ? deal.Select(sector => sector.Sky).ToArray() : null;
+            sessionProfile.presentation ? deal.Select(sector => sector.Locale).ToArray() : null;
+
+        // A staged deal hashes what the preview flew; a dealt run hashes its run sectors, which no shuffle moves.
+        private string SettingHash() => stagedDeal != null
+            ? StatHash.OfSetting(hangarOffer, lullMods, stagedDeal, minionKillHeal, rivalKillHeal)
+            : StatHash.OfSetting(hangarOffer, lullMods, sessionProfile.run.Sectors, minionKillHeal, rivalKillHeal);
 
         // An unreadable build identity leaves the run unrecorded, like a failed write.
         private Scoreboard AppendRunRecord(string playerLoadoutStatHash, int endedIn, DamageInfo? killingBlow,
@@ -1039,7 +1045,7 @@ namespace Game
             var sectorsCleared = abandoned ? clearedSectors : killingBlow.HasValue ? endedIn : endedIn + 1;
             var endedUtc = DateTime.UtcNow;
             var record = RunRecord.Compose(endedUtc, sectorsCleared, endedIn, locales, identity,
-                StatHash.OfSetting(hangarOffer, lullMods, sessionProfile.run.Sectors, minionKillHeal, rivalKillHeal), rigInstance.Loadout,
+                SettingHash(), rigInstance.Loadout,
                 playerLoadoutStatHash, rigInstance.Tally, rigInstance.Ledger, rigInstance.Spawns, killingBlow,
                 course, MountedLoadout(rigInstance.Player), rigInstance.Mods.PickedNames(), ReadEndPhase(),
                 Application.isEditor ? RunRecord.OriginEditor : RunRecord.OriginBuild, DealtRows(rigInstance.Dealt),

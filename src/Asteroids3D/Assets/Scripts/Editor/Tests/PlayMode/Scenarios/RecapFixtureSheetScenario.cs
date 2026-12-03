@@ -87,8 +87,7 @@ namespace Tests.PlayMode.Scenarios
             {
                 run = SectorRun.Create(TestAssets.ScratchRunSector(
                     item => ((GameObject)item).transform.SetParent(hostGo.transform, false),
-                    TestAssets.RunSector("shoal").Layout, sky: AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath),
-                    lookOf: "shoal")),
+                    AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath), "shoal")),
                 presentation = true
             };
             host.gameHostPrefab = AssetDatabase.LoadAssetAtPath<GameHost>(GameHostPath);

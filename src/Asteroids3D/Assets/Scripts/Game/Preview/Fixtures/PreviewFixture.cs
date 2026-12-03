@@ -18,7 +18,7 @@ namespace Game.Preview.Fixtures
         Waves = 1 << 2,
         Patrols = 1 << 3,
         Field = 1 << 4,
-        Sky = 1 << 5,
+        Locale = 1 << 5,
         Armories = 1 << 6,
         SearchSeconds = 1 << 7,
         RepairStations = 1 << 8,
@@ -27,10 +27,8 @@ namespace Game.Preview.Fixtures
     }
 
     /// <summary>
-    /// A preview layout flown as one run sector of the game run with one pacing tier's values.
-    /// <see cref="Resolve"/> deals <see cref="source"/> to the position the caller's deal lands it at, starting
-    /// from <see cref="pacingTier"/>'s pacing, then swaps in <see cref="layout"/>, each ticked pacing field from
-    /// <see cref="values"/>, and <see cref="sky"/> when Sky is ticked.
+    /// A preview layout flown as one run sector of the game run with one pacing tier's values. Each ticked
+    /// field of <see cref="own"/> replaces the tier's value with the fixture's own.
     /// </summary>
     [Serializable]
     public sealed class PreviewFixture
@@ -43,7 +41,7 @@ namespace Game.Preview.Fixtures
 
         [Tooltip("Which of the run sector's pacing assets the fixture starts from: 0 its first-position pacing, " +
                  "1 its second, 2 its third. It picks values only; the fixture still flies where its playtest or replay deals it.")]
-        [Min(0)] public int pacingTier;
+        [Range(0, 2)] public int pacingTier;
 
         [Tooltip("Which fields keep this fixture's own value instead of the run sector's.")]
         public PreviewFixtureOwn own;
@@ -52,14 +50,18 @@ namespace Game.Preview.Fixtures
         public PacingBlock values = new();
 
         [Tooltip("The sky shown when Sky is ticked in Own; any sky, even one outside the run sector's list.")]
-        public LocaleSky sky;
+        public LocaleSky locale;
 
-        /// <summary>The dealt sector this fixture flies at <paramref name="position"/> of the deal it joins.</summary>
         public DealtSector Resolve(SectorRun run, int position)
         {
             if (!run) throw new ArgumentNullException(nameof(run));
+            if (!layout)
+                throw new InvalidOperationException($"A fixture of run sector '{SourceName}' names no layout.");
             if (!source)
-                throw new InvalidOperationException($"The {LayoutName} fixture names no run sector.");
+                throw new InvalidOperationException($"The {layout.name} fixture names no run sector.");
+            var ownsLocale = (own & PreviewFixtureOwn.Locale) != 0;
+            if (ownsLocale && !locale)
+                throw new InvalidOperationException($"The {layout.name} fixture ticks its locale and names none.");
             DealtSector dealt;
             try
             {
@@ -67,9 +69,9 @@ namespace Game.Preview.Fixtures
             }
             catch (ArgumentException foreign)
             {
-                throw new InvalidOperationException($"The {LayoutName} fixture: {foreign.Message}", foreign);
+                throw new InvalidOperationException($"The {layout.name} fixture: {foreign.Message}", foreign);
             }
-            var pacing = dealt.Pacing.Copy();
+            var pacing = dealt.Pacing.ToBlock();
             if ((own & PreviewFixtureOwn.Elite) != 0) pacing.elite = values.elite;
             if ((own & PreviewFixtureOwn.Waves) != 0) pacing.phases = values.phases;
             if ((own & PreviewFixtureOwn.WaveCap) != 0)
@@ -83,9 +85,9 @@ namespace Game.Preview.Fixtures
             if ((own & PreviewFixtureOwn.RepairStations) != 0) pacing.repairStations = values.repairStations;
             if ((own & PreviewFixtureOwn.ModStations) != 0) pacing.modStations = values.modStations;
             if ((own & PreviewFixtureOwn.Field) != 0) pacing.field = values.field;
-            return dealt.With(layout, pacing, (own & PreviewFixtureOwn.Sky) != 0 ? sky : null);
+            return dealt.With(layout, pacing, ownsLocale ? locale : dealt.Locale);
         }
 
-        private string LayoutName => layout ? layout.name : "unnamed";
+        private string SourceName => source ? source.name : "none";
     }
 }

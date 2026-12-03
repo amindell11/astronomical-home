@@ -54,7 +54,7 @@ namespace Tests.EditMode.Sectors
         public void TheTrialRun_PlacesNoneInSectorOne_AndOneInSectorsTwoAndThree()
         {
             var deal = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).InOrder();
-            CollectionAssert.AreEqual(new[] { 0, 1, 1 }, deal.Select(dealt => dealt.Pacing.armories).ToArray());
+            CollectionAssert.AreEqual(new[] { 0, 1, 1 }, deal.Select(dealt => dealt.Pacing.Armories).ToArray());
         }
     }
 }

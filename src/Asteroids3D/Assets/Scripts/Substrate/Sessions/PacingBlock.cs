@@ -40,7 +40,5 @@ namespace Substrate.Sessions
 
         [Tooltip("Asteroid field preset, for a layout whose field names none of its own.")]
         public AsteroidFieldSettings field;
-
-        public PacingBlock Copy() => (PacingBlock)MemberwiseClone();
     }
 }

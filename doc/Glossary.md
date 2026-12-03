@@ -623,7 +623,7 @@ Format: **term** — definition. *(authority)*
   fresh order at its start, so any faction can come first or last; pacing and
   elite strength stay with the position, and the third position always ends at
   the boss (arye, 2026-11-23, replacing #1320's fixed mapping). Locale palettes
-  are a sparse override: a sky the faction doesn't list gets each chassis's own
+  are a sparse override: a locale the faction doesn't list gets each chassis's own
   paint, which is valid, never a load error.
   *(Faction.Rival, Faction.Minion, Faction.EliteShip, FactionRank, SectorFaction)*
 - **elite** — a sector's end-of-sector enemy: its faction's elite chassis, with
@@ -713,31 +713,35 @@ Format: **term** — definition. *(authority)*
   instantiates it under the session's `Locale` root and writes those values to
   the *session scene*'s `RenderSettings`, so showing a locale never changes the
   active scene or the boot scene's lighting. The boot scene carries none: every
-  run sector lists the skies it draws from, and the session shows its idle locale
+  run sector lists the locales it draws from, and the session shows its idle locale
   between sectors.
 - **sector run** — the run sectors one run deals, at most three, in the order a
   headless run flies them. Authored as one asset, so a pacing change never edits
   a prefab. The deal takes a `System.Random` because the sim reads
-  `UnityEngine.Random`. The host hands each dealt sector's sky to the load and the
-  jump backdrop that show it, and the session keeps no deal. A session refuses, at
-  construction, a run whose run sectors share a sky, or one where dealing any run
-  sector to any position misses a value its layout reads. Tests and the headless
+  `UnityEngine.Random`. The host hands each dealt sector's locale to the load and the
+  jump backdrop that show it, and the session keeps no deal. Dealing a run, a session
+  at construction and the host at startup all refuse a run whose run sectors share a
+  locale, or one where dealing any run sector to any position misses a value its
+  layout reads. Tests and the headless
   lane build theirs with `SectorRun.Create` from the shipped run sectors.
   *(SectorRun, IDealtSectorReader, `SessionProfile.run`,
   `Settings/Game/SurvivalTrialRun.asset`, `Settings/Game/Preview/PreviewFixtures.asset`)*
-- **run sector** — a sector prefab carrying a `RunSector`: its faction, the skies
+- **run sector** — a sector prefab carrying a `RunSector`: its faction, the locales
   it may show, its world look (rocks, scenery, station dress, jump gate) and the
-  pacing asset it flies at each run position. Shoal, Veil and Bastion are prefab
+  pacing asset it flies at each run position. Its layout is the `Sector` on its own
+  prefab. Shoal, Veil and Bastion are prefab
   variants of the trial layout; preview, tuning and RL layouts carry none. No two
-  run sectors in one run may list the same sky, so a sky never repeats within a
+  run sectors in one run may list the same locale, so a locale never repeats within a
   run and the deal needs no draw bookkeeping (ruled on #1681, 2026-12-02).
   *(RunSector, `Prefabs/Sectors/Run/`)*
-- **dealt sector** — one run sector dealt to one run position with one sky. It is
-  the only sector identity a session loads and its parts read, so a part can't
-  read a value the deal didn't pick. The host deals once per run: a presented run
-  shuffles the run sectors and draws each one's sky from its own list, and a
-  headless run flies the written order with each one's first sky. Previews
-  override fields on a dealt copy, any sky included. *(DealtSector,
+- **dealt sector** — one run sector dealt to one run position with one locale. It is
+  the only sector identity a session hands its parts, and it is read-only: its pacing
+  is a copy no part can write back, and only `SectorRun` constructs one. The host
+  deals once per run: a presented run
+  shuffles the run sectors and draws each one's locale from its own list, and a
+  headless run flies the written order with each one's first locale. Previews
+  restage a dealt copy with a final layout, pacing and locale, any locale included.
+  *(DealtSector, DealtPacing,
   `SectorRun.Deal`, `SectorRun.InOrder`, `GameHost.stagedDeal`)*
 - **pacing asset** — one run position's pacing: waves, caps, hunt, station
   counts, elite strength and field preset. Density stays with the position. All
@@ -1450,7 +1454,7 @@ Format: **term** — definition. *(authority)*
   picks values only: the fixture lands at the position its playtest or replay deals
   it, so a staged one-fixture playtest flies sector 1 whatever its tier. An
   unticked field reads the tier's pacing at each compose; a ticked one keeps the
-  fixture's own value, and a ticked sky may be any sky. *(`PreviewFixture`)*
+  fixture's own value, and a ticked locale may be any locale. *(`PreviewFixture`)*
 - **preview subject** — a presentation module with a chosen context (a fixture
   built from constants, or any context a scenario builds), hosted by the preview
   host. *(IPreviewSubject, RecapPreviewSubject, RecapFixtures)*

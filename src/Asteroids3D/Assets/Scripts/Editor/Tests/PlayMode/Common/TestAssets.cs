@@ -46,7 +46,7 @@ public static class TestAssets
         return new PreviewFixture
         {
             layout = shipped.layout, source = source, pacingTier = shipped.pacingTier, own = shipped.own,
-            values = shipped.values, sky = shipped.sky,
+            values = shipped.values, locale = shipped.locale,
         };
     }
 
@@ -60,13 +60,13 @@ public static class TestAssets
 
     public static SectorRun TrialRun() => Load<SectorRun>(TrialRunPath);
 
-    /// <summary>The shipped run's run sector at <paramref name="position"/>, dealt there in written order with its first sky.</summary>
+    /// <summary>The shipped run's run sector at <paramref name="position"/>, dealt there in written order with its first locale.</summary>
     public static DealtSector Dealt(int position) => TrialRun().InOrder()[position];
 
     public static RunSector RunSector(string factionId) =>
         TrialRun().Sectors.Single(sector => sector.Faction.id == factionId);
 
-    /// <summary>The shipped run sector flying <paramref name="factionId"/>, dealt to <paramref name="position"/> with its first sky.</summary>
+    /// <summary>The shipped run sector flying <paramref name="factionId"/>, dealt to <paramref name="position"/> with its first locale.</summary>
     public static DealtSector Dealt(string factionId, int position)
     {
         var sectors = TrialRun().Sectors.ToList();
@@ -86,25 +86,32 @@ public static class TestAssets
 
     /// <summary>
     /// Bastion, the shipped run sector with no rocks, scenery or jump gate of its own, dealt to each position in turn
-    /// on <paramref name="layouts"/> with empty pacing, showing <paramref name="sky"/> (null keeps its first sky).
+    /// and restaged on <paramref name="layouts"/> with empty pacing under <paramref name="locale"/>.
     /// </summary>
-    public static DealtSector[] PlainDeal(LocaleSky sky, params Sector[] layouts) =>
-        layouts.Select((layout, position) => Dealt("bastion", position).With(layout, new PacingBlock(), sky)).ToArray();
+    public static DealtSector[] PlainDeal(LocaleSky locale, params Sector[] layouts) =>
+        layouts.Select((layout, position) => Dealt("bastion", position).With(layout, new PacingBlock(), locale)).ToArray();
+
+    /// <summary>The preview copy of <paramref name="dealt"/> on <paramref name="layout"/> with <paramref name="pacing"/>, keeping its locale.</summary>
+    public static DealtSector Restaged(this DealtSector dealt, Sector layout, PacingBlock pacing) =>
+        dealt.With(layout, pacing, dealt.Locale);
+
+    /// <summary>The preview copy of <paramref name="dealt"/> under <paramref name="locale"/>, keeping its layout and pacing.</summary>
+    public static DealtSector Under(this DealtSector dealt, LocaleSky locale) =>
+        dealt.With(dealt.Layout, dealt.Pacing.ToBlock(), locale);
 
     /// <summary>
-    /// A copy of the shipped run sector flying <paramref name="lookOf"/> (Bastion, by default: no rocks, scenery or jump
-    /// gate of its own) on <paramref name="layout"/>, keeping its world look and skies but flying <paramref name="faction"/>
-    /// (null keeps its own) and <paramref name="pacing"/> at every position (null keeps its own), under
-    /// <paramref name="sky"/> alone (null keeps its skies). The copy sits under an inactive holder, so none of its parts wake.
+    /// A run sector on <paramref name="layout"/>'s own GameObject, in <paramref name="lookOf"/>'s world look and locales
+    /// (Bastion, by default: no rocks, scenery or jump gate of its own), flying <paramref name="faction"/> (null:
+    /// lookOf's) and <paramref name="pacing"/> at every position (null: lookOf's pacing assets), and showing
+    /// <paramref name="locale"/> alone when one is given.
     /// </summary>
     public static RunSector ScratchRunSector(Action<UnityEngine.Object> track, Sector layout, Faction faction = null,
-        PacingBlock pacing = null, LocaleSky sky = null, string lookOf = "bastion")
+        PacingBlock pacing = null, LocaleSky locale = null, string lookOf = "bastion")
     {
-        var holder = new GameObject("Scratch run sector");
-        holder.SetActive(false);
-        track(holder);
         var source = RunSector(lookOf);
-        var copy = UnityEngine.Object.Instantiate(source, holder.transform);
+        if (!layout.TryGetComponent<RunSector>(out var sector))
+            sector = layout.gameObject.AddComponent<RunSector>();
+        sector.CopyLook(source);
         SectorPacing first = source.PacingAt(0), second = source.PacingAt(1), third = source.PacingAt(2);
         if (pacing != null)
         {
@@ -113,7 +120,23 @@ public static class TestAssets
             track(asset);
             first = second = third = asset;
         }
-        copy.Set(layout, faction ? faction : source.Faction, sky ? new[] { sky } : source.Skies.ToArray(), first, second, third);
+        sector.Set(layout, faction ? faction : source.Faction, locale ? new[] { locale } : source.Locales.ToArray(),
+            first, second, third);
+        return sector;
+    }
+
+    /// <summary>
+    /// A copy of the shipped run sector flying <paramref name="lookOf"/>, on its own copied layout, showing
+    /// <paramref name="locale"/> alone. The copy sits under an inactive holder, so none of its parts wake.
+    /// </summary>
+    public static RunSector ScratchRunSector(Action<UnityEngine.Object> track, LocaleSky locale, string lookOf)
+    {
+        var holder = new GameObject("Scratch run sector");
+        holder.SetActive(false);
+        track(holder);
+        var source = RunSector(lookOf);
+        var copy = UnityEngine.Object.Instantiate(source, holder.transform);
+        copy.Set(copy.Layout, source.Faction, new[] { locale }, source.PacingAt(0), source.PacingAt(1), source.PacingAt(2));
         return copy;
     }
 

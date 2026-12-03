@@ -78,11 +78,14 @@ namespace Game.Preview.Fixtures
                         ticked ? field.label : $"{field.label} from {pacingName}", !ticked);
                 }
                 rect.y += Gap;
-                var skyLine = Take(ref rect, Line);
-                if (Toggle(ref skyLine, own, ref flags, PreviewFixtureOwn.Sky))
-                    EditorGUI.PropertyField(skyLine, property.FindPropertyRelative(nameof(PreviewFixture.sky)));
+                var localeLine = Take(ref rect, Line);
+                if (Toggle(ref localeLine, own, ref flags, PreviewFixtureOwn.Locale))
+                {
+                    var locale = property.FindPropertyRelative(nameof(PreviewFixture.locale));
+                    EditorGUI.PropertyField(localeLine, locale, new GUIContent("Sky", locale.tooltip));
+                }
                 else
-                    Disabled(skyLine, "Sky: the run sector's first");
+                    Disabled(localeLine, "Sky: the run sector's first");
             }
             finally
             {

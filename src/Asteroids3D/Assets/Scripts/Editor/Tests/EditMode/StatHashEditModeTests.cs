@@ -275,6 +275,33 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void OfSetting_AStagedDeal_HashesWhatFlew_NotTheRunSectorsOtherTiers()
+        {
+            var offer = HangarOffer();
+            var shipped = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors;
+            var sector = Scratch(shipped[0]);
+            var tiers = Enumerable.Range(0, 3).Select(tier =>
+            {
+                var pacing = Object.Instantiate(shipped[0].PacingAt(tier));
+                scratch.Add(pacing);
+                return pacing;
+            }).ToArray();
+            sector.Set(sector.Layout, shipped[0].Faction, shipped[0].Locales.ToArray(), tiers[0], tiers[1], tiers[2]);
+            var run = SectorRun.Create(sector);
+            scratch.Add(run);
+            string Flown() => StatHash.OfSetting(offer, null, new[] { run.DealtAt(sector, 0, 0) }, MinionKillHeal, RivalKillHeal);
+
+            var baseline = Flown();
+            tiers[2].block.patrols += 5;
+            Assert.AreEqual(baseline, Flown(), "a one-sector deal never reaches the third tier, so it stays out");
+            tiers[0].block.patrols += 5;
+            var paced = Flown();
+            Assert.AreNotEqual(baseline, paced, "the flown tier's pacing is in the fingerprint");
+            sector.Set(sector.Layout, shipped[1].Faction, shipped[0].Locales.ToArray(), tiers[0], tiers[1], tiers[2]);
+            Assert.AreNotEqual(paced, Flown(), "the flown faction is in the fingerprint");
+        }
+
+        [Test]
         public void OfSetting_CoversTheRunSectorsPacingPatrolsAndFaction_AndItsLayoutsDirector()
         {
             var run = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath);
@@ -380,7 +407,7 @@ namespace Tests.EditMode
             var pacing = ScriptableObject.CreateInstance<SectorPacing>();
             pacing.name = "ScratchPacing";
             scratch.Add(pacing);
-            sector.Set(sector.Layout, faction ? faction : shipped.Faction, shipped.Skies.ToArray(), pacing, pacing, pacing);
+            sector.Set(sector.Layout, faction ? faction : shipped.Faction, shipped.Locales.ToArray(), pacing, pacing, pacing);
             pacing.block = new PacingBlock
             {
                 phases = new[]

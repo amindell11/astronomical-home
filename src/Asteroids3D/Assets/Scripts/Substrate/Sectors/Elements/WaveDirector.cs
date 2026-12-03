@@ -2,6 +2,7 @@ using Balance;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using AI;
 using AI.Pilots;
 using AI.Scanning;
@@ -128,22 +129,22 @@ namespace Substrate.Sectors.Elements
 
         public int PhaseCount => phases.Length;
 
-        /// <summary>A phase whose minion range runs backwards, or a rank missing its kit, pilot or scale, fails at session start.</summary>
+        /// <summary>A phase whose minion range runs backwards, or a rank missing its kit, pilot or scale, fails when the sector is dealt.</summary>
         public void CheckDealt(DealtSector dealt)
         {
             var pacing = dealt.Pacing;
-            if (pacing.phases.Length == 0)
+            if (pacing.Phases.Count == 0)
                 throw new InvalidOperationException(
                     $"WaveDirector on '{name}' reads the sector's phases, and its pacing has none.");
-            if (pacing.rivalCap < 1)
+            if (pacing.RivalCap < 1)
                 throw new InvalidOperationException(
-                    $"WaveDirector on '{name}' reads the sector's rival cap, and its pacing asks for {pacing.rivalCap}.");
-            if (pacing.minionCap < 0)
+                    $"WaveDirector on '{name}' reads the sector's rival cap, and its pacing asks for {pacing.RivalCap}.");
+            if (pacing.MinionCap < 0)
                 throw new InvalidOperationException(
-                    $"WaveDirector on '{name}' reads the sector's minion cap, and its pacing asks for {pacing.minionCap}.");
-            for (var i = 0; i < pacing.phases.Length; i++)
+                    $"WaveDirector on '{name}' reads the sector's minion cap, and its pacing asks for {pacing.MinionCap}.");
+            for (var i = 0; i < pacing.Phases.Count; i++)
             {
-                var phase = pacing.phases[i];
+                var phase = pacing.Phases[i];
                 if (!phase.sendsWaves) continue;
                 if (phase.fewestMinions < 0 || phase.fewestMinions > phase.mostMinions)
                     throw new InvalidOperationException(
@@ -159,7 +160,6 @@ namespace Substrate.Sectors.Elements
 
         protected override IEnumerator Produce(SectorBuildContext ctx)
         {
-            CheckDealt(ctx.Dealt);
             sectorIndex = ctx.Dealt.Position;
             var rivalTemper = TemperOf(ctx.Dealt.Faction.Rival.pilot);
             rivalAmbushes = rivalTemper && rivalTemper.ambushes;
@@ -174,9 +174,9 @@ namespace Substrate.Sectors.Elements
             places.Clear();
             rivals.Clear();
             Spawned = products;
-            phases = ctx.Dealt.Pacing.phases;
-            rivalCap = ctx.Dealt.Pacing.rivalCap;
-            minionCap = ctx.Dealt.Pacing.minionCap;
+            phases = ctx.Dealt.Pacing.Phases.ToArray();
+            rivalCap = ctx.Dealt.Pacing.RivalCap;
+            minionCap = ctx.Dealt.Pacing.MinionCap;
 
             if (!ctx.Hero)
             {

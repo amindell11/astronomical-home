@@ -108,18 +108,18 @@ namespace Substrate.Sessions
         /// <paramref name="onSectorComplete"/> for the life of this load, and reset the hero to the
         /// sector's declared start. The hero is the main character the sector lays out around — the
         /// player today, possibly an AI; the sector side still names it the player. With presentation the
-        /// dealt sky shows. The hero and the callback are optional: a headless session loads with neither.
+        /// dealt locale shows. The hero and the callback are optional: a headless session loads with neither.
         /// </summary>
         public IEnumerator LoadSector(DealtSector dealt, Ship hero = null, Action<SectorResult> onSectorComplete = null)
         {
             Require(Phase.Composed, nameof(LoadSector));
             if (dealt == null) throw new ArgumentNullException(nameof(dealt));
 
-            // Show the sector's sky before content builds.
+            // Show the sector's locale before content builds.
             if (presentation)
             {
-                locale.Show(dealt.Sky);
-                ActiveLocale = dealt.Sky;
+                locale.Show(dealt.Locale);
+                ActiveLocale = dealt.Locale;
             }
 
             // Inactive holder under the sector root: authored children Awake only after adoption wires them.

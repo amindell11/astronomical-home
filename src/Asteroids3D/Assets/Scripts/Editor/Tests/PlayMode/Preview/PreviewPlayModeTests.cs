@@ -675,11 +675,11 @@ namespace Tests.PlayMode.Preview
             sectorObject.transform.SetParent(template.transform, false);
             var sector = sectorObject.AddComponent<Sector>();
             sector.SetManifest(null, null, System.Array.Empty<SectorModule>());
-            // One run sector with one sky: the playtest deals it, the Replays fly it in written order, and the HUD
+            // One run sector with one locale: the playtest deals it, the Replays fly it in written order, and the HUD
             // fixtures source it, since they resolve against this test run.
             var runSector = TestAssets.ScratchRunSector(
                 item => ((GameObject)item).transform.SetParent(template.transform, false), sector,
-                sky: TestAssets.Load<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab"), lookOf: "shoal");
+                locale: TestAssets.Load<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab"), lookOf: "shoal");
             var profile = new SessionProfile { run = SectorRun.Create(runSector) };
             var game = new GameObject("Playtest game host");
             game.transform.SetParent(template.transform, false);
@@ -725,9 +725,11 @@ namespace Tests.PlayMode.Preview
             return rigTemplate;
         }
 
-        private static (Sector layout, LocaleSky sky, int position, Faction faction, EliteProfile elite,
-            SectorPhase[] phases, int patrols, AsteroidFieldSettings field) Shape(DealtSector dealt) =>
-            (dealt.Layout, dealt.Sky, dealt.Position, dealt.Faction, dealt.Pacing.elite, dealt.Pacing.phases,
-                dealt.Pacing.patrols, dealt.Pacing.field);
+        // Phases as text: each dealt sector holds its own copy, so only their values can match.
+        private static (Sector layout, LocaleSky locale, int position, Faction faction, EliteProfile elite,
+            string phases, int patrols, AsteroidFieldSettings field) Shape(DealtSector dealt) =>
+            (dealt.Layout, dealt.Locale, dealt.Position, dealt.Faction, dealt.Pacing.Elite,
+                string.Join("|", dealt.Pacing.Phases.Select(phase => JsonUtility.ToJson(phase))), dealt.Pacing.Patrols,
+                dealt.Pacing.Field);
     }
 }

@@ -183,7 +183,7 @@ namespace Tests.PlayMode.Bootstrap
         private DealtSector TrialSectorDealtWithOneArmory()
         {
             var dealt = TestAssets.Dealt(0);
-            var pacing = dealt.Pacing.Copy();
+            var pacing = dealt.Pacing.ToBlock();
             pacing.armories = 1;
             return dealt.With(TrialSectorWithOneArmory(), pacing, AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath));
         }

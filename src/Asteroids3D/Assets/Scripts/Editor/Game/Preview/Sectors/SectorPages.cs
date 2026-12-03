@@ -144,8 +144,8 @@ namespace Game.Preview.Sectors
                     if (dealt == null) break;
                     layout = dealt.Layout;
                     AddAsset(list, seen, dealt.Faction);
-                    AddAsset(list, seen, dealt.Pacing.elite);
-                    AddAsset(list, seen, dealt.Pacing.field);
+                    AddAsset(list, seen, dealt.Pacing.Elite);
+                    AddAsset(list, seen, dealt.Pacing.Field);
                     break;
             }
             if (layout)
@@ -324,7 +324,7 @@ namespace Game.Preview.Sectors
             {
                 dealt = null;
             }
-            if (dealt != null && (dealt.Faction == asset || PacingUses(dealt.Pacing, asset)))
+            if (dealt != null && (dealt.Faction == asset || dealt.Pacing.Elite == asset || dealt.Pacing.Field == asset))
                 return true;
             return LayoutUses(fixture.layout, asset);
         }

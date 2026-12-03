@@ -171,7 +171,7 @@ namespace Tests.PlayMode.Prompts
             // A bare layout beside the hunt, so dealing to it checks nothing.
             var layout = hunt.gameObject.AddComponent<Sector>();
             yield return hunt.Build(new SectorBuildContext(null, null, true, null, default, hero: rig.Player,
-                dealt: TestAssets.Dealt(0).With(layout, new PacingBlock { searchSeconds = SearchSeconds })));
+                dealt: TestAssets.Dealt(0).Restaged(layout, new PacingBlock { searchSeconds = SearchSeconds })));
             hunt.Hold();
         }
 

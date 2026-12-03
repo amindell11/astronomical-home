@@ -100,7 +100,7 @@ namespace Tests.PlayMode.Scenarios
             {
                 run = SectorRun.Create(TestAssets.ScratchRunSector(
                     item => ((GameObject)item).transform.SetParent(hostGo.transform, false), template.GetComponent<Sector>(),
-                    sky: AssetDatabase.LoadAssetAtPath<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab"))),
+                    locale: AssetDatabase.LoadAssetAtPath<LocaleSky>("Assets/Prefabs/Locales/IllustratedBlue.prefab"))),
                 presentation = true
             };
             host.gameHostPrefab = AssetDatabase.LoadAssetAtPath<GameHost>(GameHostPath);

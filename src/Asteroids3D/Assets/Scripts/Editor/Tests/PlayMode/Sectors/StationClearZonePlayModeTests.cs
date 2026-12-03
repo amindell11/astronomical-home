@@ -71,7 +71,7 @@ namespace Tests.PlayMode.Sectors
             sector.SetManifest(null, new SectorSpawner[] { spawner }, new SectorModule[] { repairs, mods }, field);
             sector.Initialize(Track(new GameObject("Units")).AddComponent<UnitService>(),
                 Track(new GameObject("Objectives")).AddComponent<ObjectiveService>(), false, default, null,
-                TestAssets.Dealt("shoal", 0).With(sector, new PacingBlock { repairStations = 2, modStations = 2 }));
+                TestAssets.Dealt("shoal", 0).Restaged(sector, new PacingBlock { repairStations = 2, modStations = 2 }));
             yield return sector.Setup();
             holder.SetActive(true);
             yield return null;
@@ -92,7 +92,7 @@ namespace Tests.PlayMode.Sectors
             var holder = Track(new GameObject("Shoal sector"));
             holder.SetActive(false);
             var dealt = TestAssets.Dealt("shoal", 0);
-            var pacing = dealt.Pacing.Copy();
+            var pacing = dealt.Pacing.ToBlock();
             pacing.field = TestAssets.Load<AsteroidFieldSettings>("Assets/Settings/Asteroids/DenseField.asset");
             var sector = Object.Instantiate(dealt.Layout, holder.transform);
             sector.transform.SetPositionAndRotation(new Vector3(130f, 40f, 0f), Quaternion.Euler(0f, 0f, 90f));
@@ -101,7 +101,7 @@ namespace Tests.PlayMode.Sectors
             var objectives = Track(new GameObject("Objectives")).AddComponent<ObjectiveService>();
             var hero = ShipTestFactory.CreateKinematicPrimitiveShipAt(sector.StartPoint);
             Track(hero.gameObject);
-            sector.Initialize(units, objectives, false, default, hero, dealt.With(sector, pacing));
+            sector.Initialize(units, objectives, false, default, hero, dealt.Restaged(sector, pacing));
             yield return sector.Setup();
             holder.SetActive(true);
             yield return null;

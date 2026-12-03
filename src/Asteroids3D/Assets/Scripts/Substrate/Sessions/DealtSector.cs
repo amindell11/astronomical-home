@@ -11,65 +11,88 @@ using Substrate.Services.Locales;
 namespace Substrate.Sessions
 {
     /// <summary>
-    /// One run sector dealt to one run position with one sky: the only sector identity a session loads
-    /// and its modules read. <see cref="Position"/> is where it lands in the deal being flown; its pacing is
-    /// a copy of one pacing tier's asset, the same position in a real deal and a preview's pick otherwise,
-    /// so nothing a sector reads leads back to the authored run sector. Every instance has passed its
-    /// layout's readers.
+    /// One run sector dealt to one run position with one locale: the only sector identity a session loads
+    /// and hands its modules. <see cref="Position"/> is where it lands in the deal being flown; its pacing is
+    /// a read-only copy of one pacing tier's asset, the same position in a real deal and a preview's pick
+    /// otherwise. Only <see cref="SectorRun"/> constructs one, and each has passed its layout's readers.
     /// </summary>
     public sealed class DealtSector
     {
+        private readonly StationDress stationDress;
+
         public Sector Layout { get; }
         public int Position { get; }
         public Faction Faction { get; }
-        public LocaleSky Sky { get; }
+        public LocaleSky Locale { get; }
         public AsteroidSpawnSettings Rocks { get; }
         public SectorScenery Scenery { get; }
-        public StationDress StationDress { get; }
         public FixedJumpGate JumpGate { get; }
-        public PacingBlock Pacing { get; }
+        public DealtPacing Pacing { get; }
 
         /// <summary>The run sector's prefab name, for messages and records.</summary>
         public string Name { get; }
 
-        internal DealtSector(RunSector source, int position, LocaleSky sky) : this(source, position, sky, position) { }
+        /// <summary>A fresh copy on each read, so no reader can repaint another's stations or the run sector's.</summary>
+        public StationDress StationDress => Copy(stationDress);
 
-        internal DealtSector(RunSector source, int position, LocaleSky sky, int pacingTier)
+        internal DealtSector(SectorRun.DealKey key, RunSector source, int position, LocaleSky locale, int pacingTier)
+            : this(key, source, position, locale, source ? source.PacingAt(pacingTier).block : null)
         {
-            if (!source) throw new ArgumentNullException(nameof(source));
-            if (!sky) throw new ArgumentNullException(nameof(sky));
-            if (!source.Skies.Contains(sky))
-                throw new ArgumentException($"Run sector '{source.name}' does not list sky '{sky.name}'.", nameof(sky));
-            Layout = source.Layout;
-            Position = position;
-            Faction = source.Faction;
-            Sky = sky;
-            Rocks = source.Rocks;
-            Scenery = source.Scenery;
-            StationDress = source.StationDress;
-            JumpGate = source.JumpGate;
-            Pacing = source.PacingAt(pacingTier).block.Copy();
-            Name = source.name;
+            if (!source.Locales.Contains(locale))
+                throw new ArgumentException($"Run sector '{source.name}' does not list locale '{locale.name}'.",
+                    nameof(locale));
             Layout.CheckDealt(this);
         }
 
-        private DealtSector(DealtSector from, Sector layout, PacingBlock pacing, LocaleSky sky)
+        internal DealtSector(SectorRun.DealKey key, DealtSector from, Sector layout, PacingBlock pacing,
+            LocaleSky locale)
         {
+            if (key == null) throw new ArgumentNullException(nameof(key));
+            if (from == null) throw new ArgumentNullException(nameof(from));
+            if (!layout) throw new ArgumentNullException(nameof(layout));
+            if (pacing == null) throw new ArgumentNullException(nameof(pacing));
+            if (!locale) throw new ArgumentNullException(nameof(locale));
             Layout = layout;
             Position = from.Position;
             Faction = from.Faction;
-            Sky = sky;
+            Locale = locale;
             Rocks = from.Rocks;
             Scenery = from.Scenery;
-            StationDress = from.StationDress;
+            stationDress = Copy(from.stationDress);
             JumpGate = from.JumpGate;
-            Pacing = pacing;
+            Pacing = new DealtPacing(pacing);
             Name = from.Name;
             Layout.CheckDealt(this);
         }
 
-        /// <summary>A checked copy with each non-null argument replacing its value; any sky is allowed.</summary>
-        public DealtSector With(Sector layout = null, PacingBlock pacing = null, LocaleSky sky = null) =>
-            new(this, layout ? layout : Layout, (pacing ?? Pacing).Copy(), sky ? sky : Sky);
+        private DealtSector(SectorRun.DealKey key, RunSector source, int position, LocaleSky locale, PacingBlock pacing)
+        {
+            if (key == null) throw new ArgumentNullException(nameof(key));
+            if (!source) throw new ArgumentNullException(nameof(source));
+            if (!locale) throw new ArgumentNullException(nameof(locale));
+            Layout = source.Layout;
+            Position = position;
+            Faction = source.Faction;
+            Locale = locale;
+            Rocks = source.Rocks;
+            Scenery = source.Scenery;
+            stationDress = Copy(source.StationDress);
+            JumpGate = source.JumpGate;
+            Pacing = new DealtPacing(pacing);
+            Name = source.name;
+        }
+
+        /// <summary>
+        /// The preview copy: this sector at its position, faction and world look, on <paramref name="layout"/> with
+        /// <paramref name="pacing"/> under <paramref name="locale"/>, any locale allowed. Each value is final; none may be null.
+        /// </summary>
+        internal DealtSector With(Sector layout, PacingBlock pacing, LocaleSky locale) =>
+            SectorRun.Restage(this, layout, pacing, locale);
+
+        private static StationDress Copy(StationDress dress)
+        {
+            dress.palettes = dress.palettes?.ToArray();
+            return dress;
+        }
     }
 }

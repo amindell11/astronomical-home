@@ -27,7 +27,7 @@ namespace Substrate.Sectors.Elements.Stations
 
         public override IEnumerator Setup(SectorBuildContext ctx)
         {
-            armoryCount = ctx.Dealt.Pacing.armories;
+            armoryCount = ctx.Dealt.Pacing.Armories;
             Claims = 0;
             claimed = null;
             return base.Setup(ctx);
@@ -35,10 +35,10 @@ namespace Substrate.Sectors.Elements.Stations
 
         public void CheckDealt(DealtSector dealt)
         {
-            if (dealt.Pacing.armories < 0)
+            if (dealt.Pacing.Armories < 0)
                 throw new InvalidOperationException(
-                    $"Armory on '{name}' places the sector's armories, and its pacing asks for {dealt.Pacing.armories}.");
-            CheckDress(dealt, dealt.Pacing.armories);
+                    $"Armory on '{name}' places the sector's armories, and its pacing asks for {dealt.Pacing.Armories}.");
+            CheckDress(dealt, dealt.Pacing.Armories);
         }
 
         /// <summary>The weapon pick for the latest claim was taken: that armory is spent.</summary>

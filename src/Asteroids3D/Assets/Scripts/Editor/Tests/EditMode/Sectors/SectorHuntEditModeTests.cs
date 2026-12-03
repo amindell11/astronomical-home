@@ -44,7 +44,7 @@ namespace Tests.EditMode.Sectors
             hunt = Track(new GameObject("Hunt")).AddComponent<SectorHunt>();
             hunt.Configure(feel, null, 0f);
             var hero = Track(new GameObject("Hero")).AddComponent<Ship>();
-            var dealt = ScratchDeals.Shipped(2).With(ScratchDeals.BareLayout(created),
+            var dealt = ScratchDeals.Shipped(2).Restaged(ScratchDeals.BareLayout(created),
                 new PacingBlock { searchSeconds = SearchSeconds });
             Drive(hunt.Build(new SectorBuildContext(null, null, true, null, default, hero: hero, dealt: dealt)));
             hunt.AlarmRaised += (sector, reason, caller) => alarms.Add((sector, reason, caller));
@@ -179,7 +179,7 @@ namespace Tests.EditMode.Sectors
             var prefab = dealt.Layout;
             var hunt = prefab.Spawners.OfType<SectorHunt>().Single();
             using var serialized = new SerializedObject(hunt);
-            Assert.AreEqual(patrols, dealt.Pacing.patrols, "The position's pacing sets its sector's patrol count.");
+            Assert.AreEqual(patrols, dealt.Pacing.Patrols, "The position's pacing sets its sector's patrol count.");
             Assert.IsTrue(serialized.FindProperty("feel").objectReferenceValue, "The hunt reads its feel.");
             Assert.AreSame(prefab.Module<SectorFaction>(), serialized.FindProperty("faction").objectReferenceValue,
                 "Patrols fly the sector's faction.");
@@ -204,7 +204,7 @@ namespace Tests.EditMode.Sectors
             Assert.IsNull(Field(prefab.Spawners.OfType<WaveDirector>().Single(), "hunt"));
             Assert.IsNull(Field(prefab.GetComponent<PhaseSpineModule>(), "hunt"));
             Assert.IsFalse(prefab.GetComponentInChildren<SectorHunt>(true).gameObject.activeSelf);
-            Assert.AreEqual(0, PreviewHostBootstrap.FixtureSector(sector).Pacing.patrols, "Its pacing asks for no patrols.");
+            Assert.AreEqual(0, PreviewHostBootstrap.FixtureSector(sector).Pacing.Patrols, "Its pacing asks for no patrols.");
         }
 
         private static Object Field(Object owner, string field)

@@ -59,7 +59,7 @@ namespace Substrate.Sectors.Elements.Stations
         {
             if (!feel)
                 throw new InvalidOperationException($"RepairStation on '{name}' needs its feel profile.");
-            stationCount = ctx.Dealt.Pacing.repairStations;
+            stationCount = ctx.Dealt.Pacing.RepairStations;
             cradles.Clear();
             return base.Setup(ctx);
         }
@@ -72,10 +72,10 @@ namespace Substrate.Sectors.Elements.Stations
 
         public void CheckDealt(DealtSector dealt)
         {
-            if (dealt.Pacing.repairStations < 0)
+            if (dealt.Pacing.RepairStations < 0)
                 throw new InvalidOperationException(
-                    $"RepairStation on '{name}' places the sector's repair stations, and its pacing asks for {dealt.Pacing.repairStations}.");
-            CheckDress(dealt, dealt.Pacing.repairStations);
+                    $"RepairStation on '{name}' places the sector's repair stations, and its pacing asks for {dealt.Pacing.RepairStations}.");
+            CheckDress(dealt, dealt.Pacing.RepairStations);
         }
 
         protected override void Watch(Station station, float deltaTime)
