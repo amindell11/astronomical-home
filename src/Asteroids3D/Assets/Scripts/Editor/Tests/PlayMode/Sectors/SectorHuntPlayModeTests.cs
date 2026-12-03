@@ -624,7 +624,7 @@ namespace Tests.PlayMode.Sectors
             var row = HuntRow(new SectorPhase { seconds = 30f });
             row.faction = _faction;
             row.openingLayout = true;
-            director.Configure(row.phases, openingLullSeconds: 0f, hunt: hunt,
+            director.Configure(row.phases, openingLullSeconds: 5f, hunt: hunt,
                 faction: sectorGO.AddComponent<SectorFaction>());
             var spine = sectorGO.AddComponent<PhaseSpineModule>();
             spine.Bind(director, NewZone(sectorGO, "Zone"), NewZone(sectorGO, "Beacon"), hunt: hunt);
