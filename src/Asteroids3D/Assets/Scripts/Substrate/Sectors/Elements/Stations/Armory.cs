@@ -1,8 +1,8 @@
 using System;
 using System.Collections;
+using Balance;
 using Ships;
 using Substrate.Sectors.Elements.Hunt;
-using Balance;
 using Substrate.Sessions;
 using UnityEngine;
 

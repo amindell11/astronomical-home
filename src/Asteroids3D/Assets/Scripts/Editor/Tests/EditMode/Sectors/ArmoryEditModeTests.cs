@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Tests.EditMode.Sectors
 {
-    /// <summary>The trial sector, which every survival trial row flies, carries one armory module, set up after its repair and mod stations, reading the sector's own hunt and spaced from both, with its own find icon and a find-layer minimap marker among the parts that go dark. The trial run's sectors, in written order, place no armory, then one, then one.</summary>
+    /// <summary>The trial sector, which every survival trial run sector is a variant of, carries one armory module, set up after its repair and mod stations, reading the sector's own hunt and spaced from both, with its own find icon and a find-layer minimap marker among the parts that go dark. The trial run's sectors, in written order, place no armory, then one, then one.</summary>
     [TestFixture]
     [Category("Sectors")]
     [Category("RequiresLfsPng")]

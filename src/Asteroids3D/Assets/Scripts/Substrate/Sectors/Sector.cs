@@ -44,8 +44,8 @@ namespace Substrate.Sectors
         [Tooltip("How the find stations in this sector are dressed: a dressed model for each kind and the palettes they roll.")]
         [SerializeField] private StationDress stationDress;
 
-        [Tooltip("The skies this sector may show when a run lists it: a presented run draws one each time it deals the " +
-                 "sector, a headless run shows the first. No two sectors in one run may list the same sky; a sector no run " +
+        [Tooltip("The locales this sector may show when a run lists it: a presented run draws one each time it deals the " +
+                 "sector, a headless run shows the first. No two sectors in one run may list the same locale; a sector no run " +
                  "lists leaves it empty.")]
         [SerializeField] private LocaleSky[] locales = Array.Empty<LocaleSky>();
 

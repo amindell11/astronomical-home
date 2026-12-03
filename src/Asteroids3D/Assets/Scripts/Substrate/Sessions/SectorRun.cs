@@ -13,7 +13,7 @@ namespace Substrate.Sessions
         internal const int MostSectors = 3;
 
         [Tooltip("The sector prefabs a run flies, at most three, in the order it flies them. Each needs a faction and " +
-                 "its own locales; a presented run draws each one's sky from its list, a headless run shows its first.")]
+                 "its own locales; a presented run draws each one's locale from its list, a headless run shows its first.")]
         [SerializeField] private Sector[] sectors = Array.Empty<Sector>();
 
         public IReadOnlyList<Sector> Sectors => sectors;

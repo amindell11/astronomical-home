@@ -14,7 +14,7 @@ namespace Game.Preview.Fixtures
                  "A fixture that needs other waves, caps or station counts flies a preview prefab overriding them.")]
         public Sector layout;
 
-        [Tooltip("The sky this fixture shows; any sky, even one no run sector lists.")]
+        [Tooltip("The locale this fixture shows; any locale, even one no run lists.")]
         public LocaleSky locale;
 
         public DealtSector Resolve(int position)
