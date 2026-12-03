@@ -127,7 +127,7 @@ namespace Tests.EditMode.Hangar
             Assert.IsTrue(scene.FiresDuringStall);
             Assert.AreEqual("GUNS STILL LIVE", scene.Caution(scene.StallStart + .05f));
             Assert.IsNull(scene.Caution(scene.StallStart - .05f));
-            Assert.IsNull(scene.Caution(scene.StallStart + scene.StallLength));
+            Assert.IsNull(scene.Caution(scene.StallEnd));
             AssertRack(scene.AmmoAt, scene.DropTime, weapon.Rounds);
         }
 

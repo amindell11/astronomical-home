@@ -122,7 +122,7 @@ namespace UI.Hangar.Displays.Range
         private float laneTop = 42f;
 
         [SerializeField]
-        [Tooltip("Design-pixel margin for the caution mark and the RANGE label. Raising it insets them further from the glass edge.")]
+        [Tooltip("Design-pixel margin for the readout and the RANGE label. Raising it insets them further from the glass edge.")]
         private float pad = 22f;
 
         [SerializeField]

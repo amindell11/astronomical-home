@@ -254,7 +254,8 @@ namespace UI.Hangar.Displays
             var laneInk = InkLayer(mask, "Lane", new Rect(0f, -look.LaneTop, width, WeaponDesignHeight));
             var frameInk = InkLayer(content, "Frame", new Rect(0f, 0f, width, WeaponDesignHeight));
 
-            var ppu = (width - look.LaneX0 - look.RightMargin) / 60f;
+            var lane = new RangeLane(look, width);
+            var ppu = lane.Ppu;
             var floor = look.FloorY;
             Band(content, "Close", "CLOSE", look.LaneX0 + look.BandClose * ppu * .5f, floor, labels);
             Band(content, "Mid", "MID", look.LaneX0 + (look.BandClose + look.BandMid) * ppu * .5f, floor, labels);
@@ -267,7 +268,7 @@ namespace UI.Hangar.Displays
             var readout = Text(content, "Readout", labels, 22, TextAnchor.LowerRight, Label,
                 new Rect(width - 360f, 11f, 360f, 22f));
             var caution = Text(content, "CautionWord", labels, 25, TextAnchor.LowerLeft, Ink,
-                new Rect(look.Pad + 33f, 14f, 420f, 21f));
+                new Rect(lane.CautionX + 33f, 14f, 420f, 21f));
             reach.horizontalOverflow = readout.horizontalOverflow = caution.horizontalOverflow =
                 HorizontalWrapMode.Overflow;
 

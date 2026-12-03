@@ -121,13 +121,13 @@ namespace UI.Hangar.Displays.Range.Ordnance
             StallStart = Detonation + meet;
             var stallFor = blast.StallSeconds;
             StallLength = stalled ? stallFor : 0f;
-            var stallEnd = StallStart + stallFor;
+            StallEnd = StallStart + stallFor;
             lagMax = Lag(stallFor);
             Compress = look.OrdnanceDeadCompress;
             SimLength = DropTime + rounds.ReloadTime + Tail;
-            Dead0 = Mathf.Min(SimLength, stallEnd + Clear);
+            Dead0 = Mathf.Min(SimLength, StallEnd + Clear);
             shots = new[] { DropTime };
-            for (var time = FirstBolt; time < stallEnd + AfterStall; time += BoltInterval)
+            for (var time = FirstBolt; time < StallEnd + AfterStall; time += BoltInterval)
                 bolts.Add(Fired(time));
         }
 
@@ -143,13 +143,14 @@ namespace UI.Hangar.Displays.Range.Ordnance
         internal float Detonation { get; }
         internal float StallStart { get; }
         internal float StallLength { get; }
+        internal float StallEnd { get; }
 
         internal bool FiresDuringStall
         {
             get
             {
                 if (!stalled) return false;
-                var end = StallStart + StallLength;
+                var end = StallEnd;
                 for (var i = 0; i < bolts.Count; i++)
                     if (bolts[i].Time >= StallStart && bolts[i].Time < end) return true;
                 return false;
@@ -197,7 +198,7 @@ namespace UI.Hangar.Displays.Range.Ordnance
             }
 
             var steer = Swerve(t);
-            var stalledNow = stalled && t >= StallStart && t < StallStart + StallLength;
+            var stalledNow = stalled && t >= StallStart && t < StallEnd;
             var nose = new Vector2(lane.X(Aft(t, PursuerBehind(t))), lane.Y(steer.Off));
             var color = stalledNow ? Dim(Look.Enemy, Look.MineStallDim) : Look.Enemy;
             var shown = ShownLength(Compress);
@@ -218,7 +219,7 @@ namespace UI.Hangar.Displays.Range.Ordnance
         }
 
         public override string Caution(float t) =>
-            stalled && t >= StallStart && t < StallStart + StallLength ? "GUNS STILL LIVE" : null;
+            stalled && t >= StallStart && t < StallEnd ? "GUNS STILL LIVE" : null;
 
         private float Trip()
         {
@@ -257,7 +258,7 @@ namespace UI.Hangar.Displays.Range.Ordnance
         private float PursuerBehind(float time)
         {
             if (!stalled || time < StallStart) return gap;
-            var end = StallStart + StallLength;
+            var end = StallEnd;
             if (time < end) return gap + Lag(time - StallStart);
             var span = SimLength - .4f - end;
             var back = span <= 1e-4f ? 1f : Mathf.Clamp01((time - end) / span);
@@ -266,7 +267,7 @@ namespace UI.Hangar.Displays.Range.Ordnance
 
         private float PursuerSpeed(float time)
         {
-            var end = StallStart + StallLength;
+            var end = StallEnd;
             if (stalled && time >= StallStart && time < end)
                 return speed * Mathf.Exp(-drag * (time - StallStart));
             return speed;
@@ -293,7 +294,7 @@ namespace UI.Hangar.Displays.Range.Ordnance
                 return new Steer(lead * shaped, yaw * shaped * (3f - 2f * span));
             }
 
-            var end = StallStart + StallLength;
+            var end = StallEnd;
             if (time < end)
             {
                 var stallFor = end - StallStart;
@@ -315,7 +316,7 @@ namespace UI.Hangar.Displays.Range.Ordnance
             if (!stalled || time < start) return 1f;
             if (time < StallStart)
                 return 1f - (time - start) / Mathf.Max(Look.MineSwerveLead, 1e-3f);
-            return Mathf.Clamp01((time - (StallStart + StallLength) - .8f) / .6f);
+            return Mathf.Clamp01((time - StallEnd - .8f) / .6f);
         }
 
         private void DrawMine(RangeInk ink, float time, float y)

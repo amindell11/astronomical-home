@@ -51,6 +51,9 @@ MonoBehaviour:
     type: 3}
   rockSpawn: {fileID: 11400000, guid: 31325b171e42d6d4980a0132e0d6ba36, type: 2}
   rockFrag: {fileID: 11400000, guid: 8baace25097f38847916b17e62b62f43, type: 2}
+  chaseEngine: {fileID: 11400000, guid: 9a0a0db8a855481cbdd5d1ad3cd8e04f, type: 2}
+  pursuerGun: {fileID: -8301958025146036882, guid: a17b4473baa216a4eba58800a76acfc3,
+    type: 3}
   beamWidth: 7
   targetNear: 24
   targetFar: 44
@@ -63,3 +66,23 @@ MonoBehaviour:
   targetStart: 6
   targetRadius: 1.15
   deadCompressScattergun: 1
+  shieldRadius: 30
+  reticleHalf: 44
+  reticleLockedScale: 0.4
+  reticleFlashScale: 0.48
+  reticleFlashTime: 0.13333334
+  reticleArm: 0.3409091
+  missileTarget: 42
+  missileWeave: 5
+  missileDrift: 8
+  missilePressDelay: 0.2
+  grenadeEnemyAhead: 6
+  grenadeEnemySide: 2
+  mineDropAt: 12
+  mineSwerve: 3
+  mineSwerveYaw: 24
+  mineSwerveLead: 0.35
+  mineDropFlash: 0.3
+  mineStallDim: 0.45
+  minePursuerGap: 22
+  ordnanceDeadCompress: 8

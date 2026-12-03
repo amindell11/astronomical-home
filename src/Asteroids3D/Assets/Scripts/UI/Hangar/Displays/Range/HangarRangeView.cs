@@ -130,7 +130,7 @@ namespace UI.Hangar.Displays.Range
             else
             {
                 cautionWord.text = word;
-                RangeShapes.CautionTriangle(frameInk, new Vector2(look.Pad, 14f), look.Caution);
+                RangeShapes.CautionTriangle(frameInk, new Vector2(lane.CautionX, 14f), look.Caution);
             }
         }
 
