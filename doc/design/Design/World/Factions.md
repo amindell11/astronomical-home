@@ -52,7 +52,16 @@ Militaristic and honorable, but more like Mandalorians than an organized army. S
 
 ## The companion
 
-A good robot. Remembers the factions and general information, not his own past. Makes comments about the sector you're in, the ships you're facing, or the ship that killed you. He knows the Veil's robots are evil and have immoral views about how to deal with humans.
+A good robot, likely one of the last free ones: the Shoal dismantled robots for salvage, the Bastion destroyed and banned them, the Veil assimilated the rest. Humans let it happen out of fear of robots and what the Veil became. He remembers factions and general information, not his own past, and wants that past badly — to be known for who he was, and not to carry memory alone.
+
+- Earlier life: a sleeper-ship watchkeeper (the David/Walter role shape, but mechanical) — awake while crews slept and vanished. Waking and orienting people, emergency work, maintenance, keeping the log. Rugged by design, then hardened by surviving his ships, crews, and the other robots. The creator later set him to watch the clones. Whether the creator built, found, or repurposed him is open.
+- He chooses this pilot and hides it as having no choice ("riding along either way"). Asked to step aside, he volunteers first. The clones are one continuing charge and distinct people; only he keeps their differences, and he softens a death when he retells it.
+- Two layers: his inherited job applies the pressure — perform, improve, find the creator, be great. The person he became teaches the other half — little things, the journey. Scared for the pilot, he grades him; safe with him, he notices things with him. He teaches letting go of the "why was I made" question while still hungry for his own answer.
+- Symbiosis means two separate persons choosing each other, never merger. The creator designed the conditions, not the relationship. Lean: the creator had Veil roots and the pair is his failed symbiosis experiment; the robot claims the failure. The Veil's hook for him is recognition and shared memory, not their creed — its price is treating distinct clones as replaceable instances, so he refuses.
+- Being chosen back floors him. Coach protest and a joke cover it, and each clone's choice counts separately.
+- M1: no reveals. Everything above shows only as reactions in ordinary lines. No pilot voice needed yet — the player's flying with him, and never switching him off, is the choice.
+
+Look (for image-gen): face and body on comms when he talks, unmistakably a mechanical robot; not obviously a person until he speaks or reacts. Pale, warm, matte waker face, preserved original and carefully kept — unexpectedly gentle and calming, made to be the first face a woken sleeper sees. Lens eyes carry the expression through gaze and stills, not animation; a static speaker grille sits where a mouth would be; nothing on the face moves. The body around it is dark and accumulated: armor, dings, replaced parts. Asymmetric silhouette — one side close to the original watchkeeper, the other heavier with survivor repairs. Not a soldier, not a domestic android, not a sleek Veil machine.
 
 ## The wider world
 
