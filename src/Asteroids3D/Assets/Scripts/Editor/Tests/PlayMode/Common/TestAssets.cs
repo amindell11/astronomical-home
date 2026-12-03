@@ -31,7 +31,6 @@ public static class TestAssets
     private const string PlayerPilotPath = "Assets/Prefabs/Pilots/PlayerPilot.prefab";
     private const string ObserverCamPrefabPath = "Assets/Prefabs/Cameras/Main Camera.prefab";
     private const string TrialRunPath = "Assets/Settings/Game/SurvivalTrialRun.asset";
-    private const string GameHostPath = "Assets/Prefabs/Game/GameHost.prefab";
     private const string PreviewFixturesPath = "Assets/Settings/Game/Preview/PreviewFixtures.asset";
 
     public static Ship LoadCrimsonPrefab() => Load<Ship>(CrimsonPrefabPath);

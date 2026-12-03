@@ -12,6 +12,9 @@ using Substrate.Sectors.Activation;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Services.Objectives;
+using Substrate.Sectors;
+using Substrate.Sessions;
+using Tests.EditMode.Sectors;
 using UnityEngine;
 
 namespace Tests.EditMode
@@ -66,7 +69,10 @@ namespace Tests.EditMode
             var module = NewGO("Spine").AddComponent<PhaseSpineModule>();
             module.Bind(director, zone, beacon, lead, grace);
 
-            var ctx = new SectorBuildContext(null, svc, true, null, default, null, hero, bus: new SectorEventBus());
+            // Bastion places no fixed jump gate, so the spine keeps its own extraction zone.
+            var layout = NewGO("Layout").AddComponent<Sector>();
+            var dealt = ScratchDeals.Shipped(2).With(layout, new PacingBlock());
+            var ctx = new SectorBuildContext(null, svc, true, null, default, null, hero, bus: new SectorEventBus(), dealt: dealt);
             return (module, director, zone, beacon, svc, ctx);
         }
 

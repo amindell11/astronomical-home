@@ -572,7 +572,7 @@ Format: **term** — definition. *(authority)*
   rival cap turns the beat into a reinforcement for a live rival, so minions never
   arrive without a rival; a full minion cap sends the rival alone. Nothing is held
   or owed: a trimmed or dropped beat is not made up later.
-  *(SectorEntry.rivalCap, SectorEntry.minionCap, WaveDirector.RivalRoom, WaveDirector.MinionRoom)*
+  *(PacingBlock.rivalCap, PacingBlock.minionCap, WaveDirector.RivalRoom, WaveDirector.MinionRoom)*
 - **earned lull** — the rest of a sector phase once its last wave has arrived and
   nothing is alive, patrols included. A dropped wave counts as arrived. It moves
   no phase boundary. *(WaveDirector.EarnedLull)*
@@ -586,7 +586,7 @@ Format: **term** — definition. *(authority)*
   then reaching the extraction zone (`PhaseSpineModule`). A run chains three,
   each faster-paced: extracting moves the run on, extracting from the last wins
   it, and the game host's player-death path ends it. All three fly one layout,
-  and their rows hold what differs. *(TrialSector prefab, `SurvivalTrialRun`)*
+  and the run sectors and pacing assets hold what differs. *(TrialSector prefab, `SurvivalTrialRun`)*
 - **hunt** — a combat sector's opening, before its first sector phase. Patrols
   fly a route and hold fire until the alarm. A patrol sees the player inside a
   close radius in every direction, or inside a longer radius and a forward cone,
@@ -596,11 +596,11 @@ Format: **term** — definition. *(authority)*
   and chases. Once it loses the player it searches along the player's last heading
   and then around that point. It keeps searching until the meter drains, then
   returns to the nearest point on its route. Other patrols stay on their routes.
-  The alarm sounds when the meter fills or the search clock runs out (its length is the run row's). Killing a
+  The alarm sounds when the meter fills or the search clock runs out (its length is the dealt sector's pacing). Killing a
   patrol leaves the meter to drain. A gap of seconds follows the alarm; the hunt's
   *release* ends it. The wave director holds its opening lull until the release,
   so phase numbering is unchanged, and stations stay lit through the gap.
-  *(SectorHunt, HuntFeelProfile, `SectorEntry.searchSeconds`)*
+  *(SectorHunt, HuntFeelProfile, `PacingBlock.searchSeconds`)*
 - **sight-limited** — a sector ship sees the player within its scout's sight
   range when no rock is between them, and loses the player after the scout's
   lose-sight seconds out of sight, or at once when the player conceals. It circles
@@ -612,17 +612,19 @@ Format: **term** — definition. *(authority)*
   EliteEncounter never ask, so their ships keep an enemy at any range. Ruled
   on #1589.
   *(Senses.LimitToSight, Scout.sightRange, Scout.loseSightAfter)*
-- **faction** — the side a sector's enemies belong to; each survival trial
+- **faction** — the side a sector's enemies belong to; each run sector
   names one, and its wave director and hunt field only that faction's ships. It
   flies three ranks, each its own chassis in its own hull paint; the mesh carries
   the rank's size (ruled on #868, 2026-11-21). The **minion** has 70% hull,
   never fires its keystone, and aims worse than the other ranks (ruled on #1589,
   2026-11-17). Hunt patrols and elite escorts fly it. The **rival** leads every
   wave. The **elite** is the third rank. The ranks are ruled on #1589. A
-  presented run deals the factions to its sectors in a fresh order at its
-  start, so any faction can come first or last; a sector's pacing and elite
-  strength stay with its place in the run, and sector 3 always ends at the boss
-  (arye, 2026-11-23, replacing #1320's fixed mapping).
+  presented run deals its run sectors, each with its faction, to positions in a
+  fresh order at its start, so any faction can come first or last; pacing and
+  elite strength stay with the position, and the third position always ends at
+  the boss (arye, 2026-11-23, replacing #1320's fixed mapping). Locale palettes
+  are a sparse override: a sky the faction doesn't list gets each chassis's own
+  paint, which is valid, never a load error.
   *(Faction.Rival, Faction.Minion, Faction.EliteShip, FactionRank, SectorFaction)*
 - **elite** — a sector's end-of-sector enemy: its faction's elite chassis, with
   a heavy weapon pair and stacked run mods. A lull follows the
@@ -645,23 +647,23 @@ Format: **term** — definition. *(authority)*
   supply and relight. A kind adds only its effect, which draws on each station's
   supply; a station goes dark when its supply runs out.
   *(FindStation, FindStationBody, StationKind)*
-- **station dress** — how the sector's faction dresses its *stations*: one
-  dressed model per kind, with the faction's parts and hatching baked in, and
+- **station dress** — how a run sector dresses its *stations*: one
+  dressed model per kind, with its faction's parts and hatching baked in, and
   palettes that each station rolls from its placed position, never from
   `UnityEngine.Random`. The hatch strength lives in the model's Ink mask, so a
   palette has no hatch field. Its window light is an emission calibrated against
   the game's grading, not the target colour. No station is undressed in play: a
-  row that places stations its faction can't dress fails the row check. Service
+  deal that places stations its dress can't dress fails its check. Service
   lights keep their find colour in every dress.
-  *(StationDress, StationPalette, StationModel, `Faction.stationDress`)*
+  *(StationDress, StationPalette, StationModel, `RunSector.StationDress`)*
 - **repair station** — a fly-in zone each combat sector places, as many as its
-  run row names, each on its own clear point away from the start, marked as a
+  pacing names, each on its own clear point away from the start, marked as a
   *find*. While the player sits in it, it repairs hull from a supply of about
   one hull, then goes dark. The hunt's release darkens it, and its supply stays
   for the whole sector. It relights in each lull, scheduled or earned, and stays
   lit for a grace window into the next phase. Hull carries into the next sector.
   The first *station* kind. *(RepairStation, RepairStationFeelProfile,
-  `SectorEntry.repairStations`)*
+  `PacingBlock.repairStations`)*
 - **beacon cache** — what a lull beacon's claim grants:
   one roll among the authored mod bonuses that fit the hero (damage, fire
   rate, shield regen), all weighted alike. A bonus joins
@@ -681,12 +683,12 @@ Format: **term** — definition. *(authority)*
   A missed station reopens at the same spot in each later lull, earned or
   scheduled. The closing lull offers every unclaimed station before the elite.
   Headless and harness runs claim a station without opening the pick.
-  *(ModStation, `SectorEntry.modStations`)*
-- **armory** — the third *station* kind: a *find* whose count per sector its run
-  row names, spaced from the repair and mod stations. Each fly-in opens
+  *(ModStation, `PacingBlock.modStations`)*
+- **armory** — the third *station* kind: a *find* whose count per sector its
+  pacing names, spaced from the repair and mod stations. Each fly-in opens
   the *weapon pick*. Taking a weapon spends it; a skip leaves it live to come
   back to. The hunt's release darkens it like any find, and its swap is lost.
-  Headless and harness runs get no pick. *(Armory, `SectorEntry.armories`)*
+  Headless and harness runs get no pick. *(Armory, `PacingBlock.armories`)*
 - **find** — a sector object the player goes looking for and uses once:
   repair stations, mod stations and armories. A live find registers
   with the objective service. In range the minimap shows the find's own
@@ -711,34 +713,45 @@ Format: **term** — definition. *(authority)*
   instantiates it under the session's `Locale` root and writes those values to
   the *session scene*'s `RenderSettings`, so showing a locale never changes the
   active scene or the boot scene's lighting. The boot scene carries none: every
-  authored sector names one or draws one, and the session shows its idle locale
+  run sector lists the skies it draws from, and the session shows its idle locale
   between sectors.
-- **sector run** — the ordered sectors one run flies, one row each: the sector
-  prefab (the layout), the locale it shows or Random, and the values the
-  layout's parts read: faction, elite, sector phases with their minion counts,
-  patrol count and field preset. The parts take these values from the row and keep no copy.
-  Authored as one asset edited as a table, so a locale or pacing change never
-  edits a prefab; tests and the headless lane build theirs with
-  `SectorRun.Create`, from the shipped run's rows when they fly the trial
-  layout. A preview fixture names one of these rows. See *fixture link*.
-  Random rows draw from the run's locale pool at each run's start, never
-  repeating within the run and leaving out the locales named rows use. The
-  draw takes a `System.Random` because the sim reads `UnityEngine.Random`, and
-  a headless run draws nothing.
-  The host hands each drawn locale to the load and the jump backdrop that show
-  it; the session keeps no draw. A session refuses, at construction, a row
-  missing a value its layout reads, and a presentation session also refuses a
-  named row with no locale and a pool that can't serve its Random rows.
-  *(`SectorRun.DrawLocales`, `ISectorRowReader`, `SessionProfile.run`,
+- **sector run** — the run sectors one run deals, at most three, in the order a
+  headless run flies them. Authored as one asset, so a pacing change never edits
+  a prefab. The deal takes a `System.Random` because the sim reads
+  `UnityEngine.Random`. The host hands each dealt sector's sky to the load and the
+  jump backdrop that show it, and the session keeps no deal. A session refuses, at
+  construction, a run whose run sectors share a sky, or one where dealing any run
+  sector to any position misses a value its layout reads. Tests and the headless
+  lane build theirs with `SectorRun.Create` from the shipped run sectors.
+  *(SectorRun, IDealtSectorReader, `SessionProfile.run`,
   `Settings/Game/SurvivalTrialRun.asset`, `Settings/Game/Preview/PreviewFixtures.asset`)*
-- **Sectors window** — one page per game-run sector and per preview fixture.
-  The window moves no data. "used by" is found from asset references.
+- **run sector** — a sector prefab carrying a `RunSector`: its faction, the skies
+  it may show, its world look (rocks, scenery, station dress, jump gate) and the
+  pacing asset it flies at each run position. Shoal, Veil and Bastion are prefab
+  variants of the trial layout; preview, tuning and RL layouts carry none. No two
+  run sectors in one run may list the same sky, so a sky never repeats within a
+  run and the deal needs no draw bookkeeping (ruled on #1681, 2026-12-02).
+  *(RunSector, `Prefabs/Sectors/Run/`)*
+- **dealt sector** — one run sector dealt to one run position with one sky. It is
+  the only sector identity a session loads and its parts read, so a part can't
+  read a value the deal didn't pick. The host deals once per run: a presented run
+  shuffles the run sectors and draws each one's sky from its own list, and a
+  headless run flies the written order with each one's first sky. Previews
+  override fields on a dealt copy, any sky included. *(DealtSector,
+  `SectorRun.Deal`, `SectorRun.InOrder`, `GameHost.stagedDeal`)*
+- **pacing asset** — one run position's pacing: waves, caps, hunt, station
+  counts, elite strength and field preset. Density stays with the position. All
+  three run sectors share Pacing1, Pacing2 and Pacing3 today; a sector with its
+  own waves swaps in its own asset for a position with no model change (ruled on
+  #1681, 2026-12-02). *(SectorPacing, PacingBlock, `Settings/Game/Pacing/`)*
+- **Sectors window** — one page per run sector of the game run, per pacing
+  asset those run sectors fly, and per preview fixture. The window moves no data. "used by" is found from asset references.
   *(SectorsWindow, SectorPages)*
 - **field preset** — a named asteroid field settings asset (sparse, medium,
-  dense) a run row picks, as it picks a faction. A layout's field either names
-  its own preset or takes the row's, so the session refuses a row naming one for
-  a field with its own, or none for a field without. *(`SectorEntry.field`,
-  `Settings/Asteroids/SparseField.asset`)*
+  dense) a pacing asset picks, so density follows the run position. A layout's
+  field either names its own preset or takes the pacing's, so a deal fails for
+  a pacing naming one for a field with its own, or none for a field without.
+  *(`PacingBlock.field`, `Settings/Asteroids/SparseField.asset`)*
 - **idle locale** — the locale a presentation session shows while no sector is
   loaded (the hangar's backdrop). A sector naming the same locale keeps its
   instance across the hand-off. *(`SessionProfile.idleLocale`)*
@@ -1427,13 +1440,14 @@ Format: **term** — definition. *(authority)*
   EnemyDeathSubject)*
 - **preview Playtest** — the panel section and kind of preview entry that runs
   the shipped game host prefab for the owner to fly, with preview run records
-  and at most swapped rows. A picked sector flies its whole run row, and a
-  fixture flies the row its fixture link resolves to. Bare "Playtest" is legal in preview context;
+  and at most a staged deal. A picked sector flies its run sector at its written
+  position, and a fixture flies the dealt sector its fixture link resolves to. Bare "Playtest" is legal in preview context;
   elsewhere "playtest" is the owner playing the game.
   *(PreviewEntry.Combat, PreviewEntry.CrowdedJumpGate, PreviewEntry.Boss)*
-- **fixture link** — a preview fixture's pick of one row of the game's run, by
-  position. Reordering the run's rows moves every link with the positions, and
-  an unticked field reads its linked row at each compose. *(`PreviewFixture`)*
+- **fixture link** — a preview fixture's pick of one run sector of the game run
+  and one run position. An unticked field reads that run sector's pacing at the
+  position at each compose; a ticked one keeps the fixture's own value, and a
+  ticked sky may be any sky. *(`PreviewFixture`)*
 - **preview subject** — a presentation module with a chosen context (a fixture
   built from constants, or any context a scenario builds), hosted by the preview
   host. *(IPreviewSubject, RecapPreviewSubject, RecapFixtures)*
