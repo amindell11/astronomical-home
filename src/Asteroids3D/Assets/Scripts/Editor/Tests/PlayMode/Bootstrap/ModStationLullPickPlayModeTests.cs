@@ -21,9 +21,11 @@ using Substrate.Services.Locales;
 using Substrate.Services.Units;
 using Substrate.Sessions;
 using Tests.PlayMode.Common;
+using UI.Audio;
 using UI.Recap;
 using UI.Screens;
 using UnityEditor;
+using UnityEditorInternal;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
@@ -45,6 +47,7 @@ namespace Tests.PlayMode.Bootstrap
         private const string ObserverCamPrefabPath = "Assets/Prefabs/Cameras/Main Camera.prefab";
         private const string LocalePath = "Assets/Prefabs/Locales/IllustratedBlue.prefab";
         private const string RecapFeelPath = "Assets/Settings/UI/RecapFeel.asset";
+        private const string GameHostPrefabPath = "Assets/Prefabs/Game/GameHost.prefab";
         private const string LullModsPath = "Assets/Settings/Weapons/Mods/LullMods.asset";
         private const float StepTimeoutSec = 30f;
         private const int SettleFrames = 10;
@@ -233,6 +236,8 @@ namespace Tests.PlayMode.Bootstrap
             hostGo = new GameObject("TestHost");
             hostGo.SetActive(false);
             var host = hostGo.AddComponent<GameHost>();
+            ComponentUtility.CopyComponent(AssetDatabase.LoadAssetAtPath<UIScreenAudio>(GameHostPrefabPath));
+            ComponentUtility.PasteComponentAsNew(hostGo);
             host.sessionProfile = new SessionProfile
             {
                 run = SectorRun.Create(row),
