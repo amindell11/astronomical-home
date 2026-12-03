@@ -50,6 +50,12 @@ MonoBehaviour:
   modules: []
   obstacleField: {fileID: 0}
   startPointMarker: {fileID: 6593258253523601817}
+  faction: {fileID: 11400000, guid: b8e87030f2d54df6bf6f209b2666c769, type: 2}
+  stationDress:
+    palettes: []
+    repair: {fileID: 0}
+    mod: {fileID: 0}
+    armory: {fileID: 0}
 --- !u!1 &917789464100607321
 GameObject:
   m_ObjectHideFlags: 0

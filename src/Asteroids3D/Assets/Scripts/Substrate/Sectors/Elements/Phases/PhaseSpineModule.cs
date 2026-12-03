@@ -19,8 +19,8 @@ namespace Substrate.Sectors.Elements.Phases
 {
     /// <summary>
     /// The wave director, hunt and elite supply the sector objective and its HUD countdown.
-    /// Extraction opens after the phases and any elite fight. A faction's fixed jump gate arms
-    /// where it stood from arrival. Other sectors place the exit near the hero when it opens.
+    /// Extraction opens after the phases and any elite fight. A set fixed jump gate arms where it
+    /// stands from arrival. Other sectors place the exit near the hero when it opens.
     /// A jump request inside commits extraction. Flying into a lull beacon claims it instead.
     /// Each unclaimed beacon stays through the lull and its grace into the next phase or elite fight.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1051
@@ -36,6 +36,9 @@ namespace Substrate.Sectors.Elements.Phases
         [Tooltip("The sector's opening hunt, read for the HUD's countdown until the hunt releases; unset for none.")]
         [SerializeField] private SectorHunt hunt;
         [SerializeField] private ExtractionZone extractionZone;
+        [Tooltip("Optional jump gate placed at its prefab pose under the sector on arrival. " +
+                 "It arms in place and launches along local +Y. Empty uses the sector's usual extraction zone.")]
+        [SerializeField] private FixedJumpGate jumpGate;
 
         [Header("Zone placement")]
         [Tooltip("Plane distance from the hero the zone appears at when extraction opens.")]
@@ -85,8 +88,8 @@ namespace Substrate.Sectors.Elements.Phases
         /// <summary>True from a lull beacon's claim until the next opens.</summary>
         public bool BeaconClaimed { get; private set; }
 
-        /// <summary>What this sector's director can send from <paramref name="row"/>, readable off the sector prefab before it loads.</summary>
-        public SectorThreat Threat(SectorEntry row) => director.Threat(row);
+        /// <summary>What this sector's director can send as <paramref name="dealt"/>, readable off the sector prefab before it loads.</summary>
+        public SectorThreat Threat(DealtSector dealt) => director.Threat(dealt);
 
         public override IEnumerator Setup(SectorBuildContext ctx)
         {
@@ -104,10 +107,9 @@ namespace Substrate.Sectors.Elements.Phases
             beaconOpen = false;
             BeaconClaimed = false;
             var zone = extractionZone;
-            var faction = ctx.Row?.faction;
-            if (faction && faction.fixedJumpGate)
+            if (jumpGate)
             {
-                fixedGate = faction.fixedJumpGate.Place(ctx.Sector.transform);
+                fixedGate = jumpGate.Place(ctx.Sector.transform);
                 zone = fixedGate;
             }
             zone.BindPlayer(hero ? hero.Body : null);
@@ -239,8 +241,13 @@ namespace Substrate.Sectors.Elements.Phases
             if (hunt && mark.InOpeningLull)
             {
                 if (!hunt.Alarmed)
+                {
+                    var reading = hunt.WaitsForPick && hunt.SpottedFill <= 0f
+                        ? HuntReading.Held
+                        : hunt.SpottedFill > 0f ? HuntReading.Spotted : HuntReading.Searching;
                     return new SectorPhaseProgress(-1, director.PhaseCount, hunt.SearchSecondsLeft, false,
-                        hunt.SpottedFill > 0f ? HuntReading.Spotted : HuntReading.Searching, hunt.SpottedFill);
+                        reading, hunt.SpottedFill);
+                }
                 if (!hunt.Released)
                     return new SectorPhaseProgress(-1, director.PhaseCount, hunt.GraceSecondsLeft, false,
                         HuntReading.Coming);
@@ -362,9 +369,10 @@ namespace Substrate.Sectors.Elements.Phases
 #if UNITY_EDITOR
         internal void Bind(WaveDirector director, ExtractionZone zone, ExtractionZone beacon,
             float? leadSeconds = null, float? graceSeconds = null, SectorHunt hunt = null,
-            float? warningSeconds = null)
+            float? warningSeconds = null, FixedJumpGate jumpGate = null)
         {
             this.director = director;
+            this.jumpGate = jumpGate;
             this.hunt = hunt;
             extractionZone = zone;
             beaconZone = beacon;

@@ -339,7 +339,6 @@ namespace Tests.PlayMode
             created.Add(arena.Root);
             arena.Session = TestSession.Create(arena.Root, new SessionProfile
             {
-                run = SectorRun.Create(new SectorEntry { prefab = sectorPrefab, locale = locale }),
                 presentation = false,
                 offset = arena.Offset
             });
@@ -347,7 +346,7 @@ namespace Tests.PlayMode
             yield return arena.Session.Compose();
 
             arena.Session.Units.OnShipSpawned += arena.ShipsInSpawnOrder.Add;
-            yield return arena.Session.LoadSector();
+            yield return arena.Session.LoadSector(TestAssets.PlainDeal(locale, sectorPrefab)[0]);
         }
 
         // The asteroid field fills in its own Start, one frame after LoadSector returns.

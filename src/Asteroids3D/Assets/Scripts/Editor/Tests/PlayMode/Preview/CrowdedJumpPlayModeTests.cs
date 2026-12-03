@@ -534,11 +534,7 @@ namespace Tests.PlayMode.Preview
             feel.worldBlendDuration = .1f;
             feel.hudFadeOut = .1f;
             feel.hudFadeIn = .2f;
-            var profile = new SessionProfile
-            {
-                run = SectorRun.Create(Entry("CrowdedJumpDeparture", "IllustratedBlue"),
-                    Entry("CrowdedJumpArrival", "CopperTurquoise"))
-            };
+            var profile = new SessionProfile { run = TestAssets.TrialRun() };
             var template = new GameObject("Crowded jump game host template");
             template.SetActive(false);
             extras.Add(template);
@@ -557,14 +553,12 @@ namespace Tests.PlayMode.Preview
             host.entry = PreviewEntry.CrowdedJumpGate;
             host.gameHostPrefab = gameHost;
             host.sessionProfile = profile;
-            host.crowdedJumpSectors = profile.run.Sectors.Select(row => new PreviewFixture
+            host.crowdedJumpSectors = new[]
             {
-                layout = row.prefab,
-                link = PreviewFixture.Unlinked,
-                values = row
-            }).ToArray();
-            host.hudQuietSector = TestAssets.HudFixture("HudQuietSector");
-            host.hudExtractionSector = TestAssets.HudFixture("HudExtractionSector");
+                TestAssets.Fixture("CrowdedJumpDeparture"), TestAssets.Fixture("CrowdedJumpArrival"),
+            };
+            host.hudQuietSector = TestAssets.Fixture("HudQuietSector");
+            host.hudExtractionSector = TestAssets.Fixture("HudExtractionSector");
             host.jumpDestination = TestAssets.Load<LocaleSky>("Assets/Prefabs/Locales/CopperTurquoise.prefab");
             host.playerInvulnerable = playerInvulnerable;
             root.SetActive(true);
@@ -576,17 +570,6 @@ namespace Tests.PlayMode.Preview
             using var serialized = new UnityEditor.SerializedObject(feel);
             serialized.FindProperty("arrivalSpeedFraction").floatValue = fraction;
             serialized.ApplyModifiedProperties();
-        }
-
-        private static SectorEntry Entry(string name, string locale)
-        {
-            var entry = new SectorEntry
-            {
-                prefab = TestAssets.Load<Sector>($"Assets/Prefabs/Sectors/Preview/{name}.prefab"),
-                locale = TestAssets.Load<LocaleSky>($"Assets/Prefabs/Locales/{locale}.prefab")
-            };
-            Assert.That(entry.prefab && entry.locale, Is.True, "Crowded jump fixture assets must exist before PlayMode");
-            return entry;
         }
     }
 }

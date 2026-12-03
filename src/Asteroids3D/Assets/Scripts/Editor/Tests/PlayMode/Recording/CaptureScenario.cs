@@ -20,7 +20,7 @@ public abstract class CaptureScenario : IDisposable
 {
     private const string CombatPilotPath = "Assets/Prefabs/Pilots/AggressorPilot.prefab";
 
-    /// <summary>The headless session the runner composed — real services and UnitService, with <see cref="SectorEntry"/>'s sector loaded when one is named.</summary>
+    /// <summary>The headless session the runner composed — real services and UnitService, with <see cref="Dealt"/>'s sector loaded when one is named.</summary>
     public Session Session { get; internal set; }
 
     public virtual bool NeedsSession => true;
@@ -32,7 +32,7 @@ public abstract class CaptureScenario : IDisposable
     internal CaptureResult Result { get; set; }
 
     /// <summary>The sector the runner loads, with no hero, before Run. Null films in an empty session.</summary>
-    public virtual SectorEntry SectorEntry => null;
+    public virtual DealtSector Dealt => null;
 
     /// <summary>Which native gizmo types the footage carries. None films the game alone, with presentation visuals.</summary>
     public virtual GizmoCaptureProfile Profile => GizmoCaptureProfile.Everything;

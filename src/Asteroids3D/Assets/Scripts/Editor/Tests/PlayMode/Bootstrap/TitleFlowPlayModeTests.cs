@@ -152,13 +152,10 @@ namespace Tests.PlayMode.Bootstrap
             ComponentUtility.PasteComponentAsNew(hostGo);
             host.sessionProfile = new SessionProfile
             {
-                run = SectorRun.Create(new SectorEntry
-                {
-                    prefab = AssetDatabase.LoadAssetAtPath<Sector>(SectorPrefabPath),
-                    locale = AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath)
-                }),
+                run = TestAssets.TrialRun(),
                 presentation = true
             };
+            host.stagedDeal = TestAssets.StagedEveryRun(TestAssets.PlainDeal(AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath), AssetDatabase.LoadAssetAtPath<Sector>(SectorPrefabPath)));
             host.playerRig = AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath);
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             host.hangarCameraPrefab = AssetDatabase.LoadAssetAtPath<DriftCam>(HangarCameraPrefabPath);
@@ -181,10 +178,10 @@ namespace Tests.PlayMode.Bootstrap
             host = hostGo.AddComponent<GameHost>();
             host.sessionProfile = new SessionProfile
             {
-                run = SectorRun.Create(Array.ConvertAll(templates,
-                    t => new SectorEntry { prefab = t.GetComponent<Sector>(), locale = locale })),
+                run = TestAssets.TrialRun(),
                 presentation = false
             };
+            host.stagedDeal = TestAssets.StagedEveryRun(TestAssets.PlainDeal(locale, Array.ConvertAll(templates, t => t.GetComponent<Sector>())));
             host.playerRig = AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath);
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             host.openOnTitle = true;

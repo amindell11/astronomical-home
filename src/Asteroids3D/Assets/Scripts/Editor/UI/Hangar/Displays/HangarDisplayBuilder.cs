@@ -185,7 +185,7 @@ namespace UI.Hangar.Displays
             var headingGroup = heading.gameObject.AddComponent<CanvasGroup>();
             headingGroup.interactable = false;
             headingGroup.blocksRaycasts = false;
-            var title = Text(heading, "Title", titles, 56, TextAnchor.MiddleLeft, Ink, new Rect(36f, 14f, 520f, 76f));
+            var title = Text(heading, "Title", titles, 56, TextAnchor.MiddleLeft, Ink, new Rect(140f, 14f, 470f, 76f));
             title.resizeTextForBestFit = true;
             title.resizeTextMinSize = 40;
             title.resizeTextMaxSize = 56;
@@ -195,8 +195,9 @@ namespace UI.Hangar.Displays
             description.supportRichText = false;
             description.lineSpacing = 1f;
 
-            var previousArrow = Arrow(layout, "ShipPrevious", new Rect(597f, 24f, 48f, 56f), -1, false);
-            var nextArrow = Arrow(layout, "ShipNext", new Rect(653f, 24f, 48f, 56f), 1, false);
+            // The glass's top-right corner is cut away, so the arrows lead the title row.
+            var previousArrow = Arrow(layout, "ShipPrevious", new Rect(22f, 24f, 48f, 56f), -1, false);
+            var nextArrow = Arrow(layout, "ShipNext", new Rect(78f, 24f, 48f, 56f), 1, false);
 
             var shipObject = Box(layout, "Ship", new Rect(190f, 172f, 357f, 300f)).gameObject;
             var shipFace = shipObject.AddComponent<Image>();

@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -61,6 +62,7 @@ namespace Tests.PlayMode.Bootstrap
 
         private readonly PlayModeInputTestFixture input = new();
         private GameObject hostGo;
+        private readonly List<UnityEngine.Object> scratchAssets = new();
         private GameHost host;
         private GameObject[] templates;
         private string dir;
@@ -80,6 +82,9 @@ namespace Tests.PlayMode.Bootstrap
         {
             if (hostGo) hostGo.GetComponent<UnitService>().Clear();
             DestroyTestObject(hostGo);
+            foreach (var asset in scratchAssets)
+                if (asset) UnityEngine.Object.Destroy(asset);
+            scratchAssets.Clear();
             if (templates != null)
                 foreach (var template in templates) DestroyTestObject(template);
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
@@ -116,6 +121,25 @@ namespace Tests.PlayMode.Bootstrap
 
             yield return WaitFor(() => InSector("SectorA"), "the next run starts at the first sector");
             Assert.AreEqual(1f, rig.Player.Damage.Health.Pct, 1e-3f, "a new run starts at full hull");
+        }
+
+        [UnityTest]
+        public IEnumerator Death_StartsTheNextRunOnAFreshStagedDeal()
+        {
+            PlayerRig rig = null;
+            yield return BootToTheFirstSector(built => rig = built);
+            var staged = host.stagedDeal;
+            var deals = 0;
+            host.stagedDeal = random =>
+            {
+                deals++;
+                return staged(random);
+            };
+
+            TestDamage.Kill(rig.Player);
+
+            yield return WaitFor(() => deals == 1 && rig.Player.gameObject.activeSelf && InSector("SectorA"),
+                "the run after the death deals again and starts in its first sector");
         }
 
         [UnityTest]
@@ -420,13 +444,13 @@ namespace Tests.PlayMode.Bootstrap
 
         [UnityTest]
         [Category("RequiresGraphics")]
-        public IEnumerator RandomRows_ShowDistinctPoolLocales_TheJumpBlendsToTheNext_AndTheRecordNotesBoth()
+        public IEnumerator DealtSectors_ShowTheirOwnLocales_TheJumpBlendsToTheNext_AndTheRecordNotesBoth()
         {
             var pool = new[] { LocalePath, "Assets/Prefabs/Locales/CopperTurquoise.prefab" }
                 .Select(path => AssetDatabase.LoadAssetAtPath<LocaleSky>(path)).ToArray();
-            yield return BootToTheFirstSector(_ => { }, presentation: true, jumpTravel: true, localePool: pool);
+            yield return BootToTheFirstSector(_ => { }, presentation: true, jumpTravel: true, locales: pool);
             var first = LocaleInstances.Shown();
-            Assert.That(pool.Select(locale => locale.name), Has.Member(first), "the first sector draws from the pool");
+            Assert.That(pool.Select(locale => locale.name), Has.Member(first), "the first sector shows its own locale");
             var second = pool.Single(locale => locale.name != first).name;
 
             host.ActiveSector.GetComponent<ExtractOnCueModule>().Extract();
@@ -508,7 +532,7 @@ namespace Tests.PlayMode.Bootstrap
             PlayerRig rig = null;
             yield return BootToTheFirstSector(built => rig = built, presentation: true, productionJump: true,
                 idleLocale: idle);
-            Assert.AreNotSame(idle, host.sessionProfile.run.Sectors[0].locale,
+            Assert.AreNotSame(idle, host.stagedDeal(new System.Random(0))[0].Locale,
                 "test premise: the sector's locale differs from the idle locale");
             for (var frame = 0; frame < 30; frame++) yield return null;
             Assert.IsTrue(GameObject.Find("Ship lock overlay"), "the ship lock layer outlives the idle locale");
@@ -542,6 +566,14 @@ namespace Tests.PlayMode.Bootstrap
             yield return new WaitForFixedUpdate();
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(zone.IsPlayerInZone);
+        }
+
+        // Scratch run sector holders live under the host; their pacing assets die with the test.
+        private void Adopt(UnityEngine.Object item)
+        {
+            var holder = item as GameObject;
+            if (holder) holder.transform.SetParent(hostGo.transform, false);
+            else scratchAssets.Add(item);
         }
 
         private bool InSector(string templateName) =>
@@ -623,7 +655,7 @@ namespace Tests.PlayMode.Bootstrap
 
         private IEnumerator BootToTheFirstSector(Action<PlayerRig> onBuilt, bool presentation = false,
             bool productionJump = false, bool jumpTravel = false, ItemSubset hangarOffer = null,
-            LocaleSky idleLocale = null, LocaleSky[] localePool = null, bool playtest = false)
+            LocaleSky idleLocale = null, LocaleSky[] locales = null, bool playtest = false)
         {
             var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath);
             hostGo = new GameObject("TestHost");
@@ -640,19 +672,21 @@ namespace Tests.PlayMode.Bootstrap
                 ComponentUtility.CopyComponent(prefabAudio);
                 ComponentUtility.PasteComponentAsNew(hostGo);
             }
+            // Given locales, each template is its own run sector showing one of them, and the host deals the run.
             host.sessionProfile = new SessionProfile
             {
-                run = SectorRun.Create(localePool ?? Array.Empty<LocaleSky>(), productionJump
-                    ? new[] { 0, 1 }.Select(row => TestAssets.TrialRow(row).WithLocale(locale)).ToArray()
-                    : Array.ConvertAll(templates, t => new SectorEntry
-                    {
-                        prefab = t.GetComponent<Sector>(),
-                        locale = localePool == null ? locale : null,
-                        random = localePool != null
-                    })),
+                run = locales == null
+                    ? TestAssets.TrialRun()
+                    : SectorRun.Create(templates.Select((t, i) => TestAssets.ScratchRunSector(
+                        item => Adopt(item), t.GetComponent<Sector>(),
+                        pacing: new PacingBlock(), locale: locales[i])).ToArray()),
                 idleLocale = idleLocale,
                 presentation = presentation
             };
+            if (locales == null)
+                host.stagedDeal = TestAssets.StagedEveryRun(productionJump
+                    ? new[] { 0, 1 }.Select(position => TestAssets.Dealt(position).Under(locale)).ToArray()
+                    : TestAssets.PlainDeal(locale, Array.ConvertAll(templates, t => t.GetComponent<Sector>())));
             host.playerRig = AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath);
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             host.recapFeel = AssetDatabase.LoadAssetAtPath<RecapFeelProfile>(RecapFeelPath);
@@ -683,7 +717,8 @@ namespace Tests.PlayMode.Bootstrap
             yield return WaitFor(() =>
             {
                 rig = hostGo.GetComponentInChildren<PlayerRig>();
-                return rig && rig.Tally.SecondsSurvived > 0f && InSector(productionJump ? "TrialSector" : "SectorA");
+                return rig && rig.Tally.SecondsSurvived > 0f &&
+                       (productionJump ? InSector("ShoalSector") : InSector("SectorA") || locales != null && InSector("SectorB"));
             }, "the host started a run in the first sector");
             onBuilt(rig);
         }

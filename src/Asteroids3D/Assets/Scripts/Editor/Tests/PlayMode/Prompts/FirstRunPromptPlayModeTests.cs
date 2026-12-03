@@ -52,175 +52,173 @@ namespace Tests.PlayMode.Prompts
         }
 
         [UnityTest]
-        public IEnumerator Show_TeachesTheKeystoneAndBothWeapons()
+        public IEnumerator EachHint_ShowsOneChip_AtTheBottom()
         {
-            Show(() => false);
+            ShowChip(KeyHint.Thrust, () => false);
             yield return null;
+            AssertChip("W/S", "THRUST");
 
-            Assert.AreEqual(3, Lines(hud).Length, "one line for the keystone and one per equipped weapon");
-            Assert.AreEqual("BLINK", Line("SPACE").GetComponent<KeyPrompt>().Action);
-            Assert.AreEqual("FIRE LASERS", Line("LMB").GetComponent<KeyPrompt>().Action);
-            Assert.AreEqual("FIRE MISSILES", Line("RMB").GetComponent<KeyPrompt>().Action);
-            foreach (var line in Lines(hud))
-                Assert.AreEqual(1f, Alpha(line), "every line shows until used");
-            Assert.Greater(Y(Line("LMB")), Y(Line("RMB")), "the primary line sits above the secondary line");
-            Assert.Greater(Y(Line("RMB")), Y(Line("SPACE")), "the secondary line sits above the keystone line");
+            Clear();
+            ShowChip(KeyHint.Aim, () => false);
+            yield return null;
+            AssertChip("MOUSE", "AIM");
+
+            Clear();
+            ShowChip(KeyHint.Strafe, () => false);
+            yield return null;
+            AssertChip("A/D", "STRAFE");
+
+            Clear();
+            ShowChip(KeyHint.Keystone, () => false);
+            yield return null;
+            AssertChip("SPACE", "BLINK");
+
+            Clear();
+            ShowChip(KeyHint.Primary, () => false);
+            yield return null;
+            AssertChip("LMB", "FIRE LASERS");
+
+            Clear();
+            ShowChip(KeyHint.Secondary, () => false);
+            yield return null;
+            AssertChip("RMB", "FIRE MISSILES");
         }
 
         [UnityTest]
-        public IEnumerator PressingSpace_FadesOnlyTheKeystoneLine()
+        public IEnumerator PressingW_FadesTheThrustChip()
         {
-            Show(() => false);
+            ShowChip(KeyHint.Thrust, () => false);
+            yield return null;
+            input.Press(keyboard.wKey);
+            yield return AsyncAssert.WaitUntil(() => Lines(hud).Length == 0, Timeout, "W fades the thrust chip");
+        }
+
+        [UnityTest]
+        public IEnumerator PressingD_FadesTheStrafeChip()
+        {
+            ShowChip(KeyHint.Strafe, () => false);
+            yield return null;
+            input.Press(keyboard.dKey);
+            yield return AsyncAssert.WaitUntil(() => Lines(hud).Length == 0, Timeout, "D fades the strafe chip");
+        }
+
+        [UnityTest]
+        public IEnumerator MovingTheMouse_FadesTheAimChip()
+        {
+            input.Set(mouse.position, new Vector2(400f, 300f));
+            yield return null;
+            ShowChip(KeyHint.Aim, () => false);
             yield return null;
 
+            input.Set(mouse.position, new Vector2(410f, 305f));
+            yield return null;
+            Assert.AreEqual(1, Lines(hud).Length, "a nudge of the mouse is not yet aiming");
+
+            input.Set(mouse.position, new Vector2(500f, 300f));
+            yield return AsyncAssert.WaitUntil(() => Lines(hud).Length == 0, Timeout, "moving the mouse fades the aim chip");
+        }
+
+        [UnityTest]
+        public IEnumerator PressingSpace_FadesTheKeystoneChip()
+        {
+            ShowChip(KeyHint.Keystone, () => false);
+            yield return null;
             input.Press(keyboard.spaceKey);
-            yield return AsyncAssert.WaitUntil(() => !Line("SPACE"), Timeout, "Space fades the keystone line and it goes");
-            Assert.IsTrue(Line("LMB") && Line("RMB"), "the weapon lines stay until their own inputs");
+            yield return AsyncAssert.WaitUntil(() => Lines(hud).Length == 0, Timeout, "Space fades the keystone chip");
         }
 
         [UnityTest]
-        public IEnumerator LeftClick_FadesOnlyThePrimaryLine()
+        public IEnumerator LeftClick_FadesThePrimaryChip_AndRightClickTheSecondary()
         {
-            Show(() => false);
+            ShowChip(KeyHint.Primary, () => false);
             yield return null;
+            input.Press(mouse.leftButton);
+            yield return AsyncAssert.WaitUntil(() => Lines(hud).Length == 0, Timeout, "a left click fades the primary chip");
+
+            ShowChip(KeyHint.Secondary, () => false);
+            yield return null;
+            input.Press(mouse.rightButton);
+            yield return AsyncAssert.WaitUntil(() => Lines(hud).Length == 0, Timeout, "a right click fades the secondary chip");
+        }
+
+        [UnityTest]
+        public IEnumerator UsedProbe_SeesTheInput_BeforeAChipIsShown()
+        {
+            var primary = FirstRunPrompt.UsedProbe(KeyHint.Primary, reader);
+            var thrust = FirstRunPrompt.UsedProbe(KeyHint.Thrust, reader);
+            Assert.IsFalse(primary());
+            Assert.IsFalse(thrust());
 
             input.Press(mouse.leftButton);
-            yield return AsyncAssert.WaitUntil(() => !Line("LMB"), Timeout, "a left click fades the primary line and it goes");
-            Assert.IsTrue(Line("SPACE") && Line("RMB"), "the other lines stay until their own inputs");
-        }
-
-        [UnityTest]
-        public IEnumerator RightClick_FadesOnlyTheSecondaryLine()
-        {
-            Show(() => false);
+            input.Press(keyboard.wKey);
             yield return null;
-
-            input.Press(mouse.rightButton);
-            yield return AsyncAssert.WaitUntil(() => !Line("RMB"), Timeout, "a right click fades the secondary line and it goes");
-            Assert.IsTrue(Line("SPACE") && Line("LMB"), "the other lines stay until their own inputs");
+            Assert.IsTrue(primary(), "firing is used even with no chip showing");
+            Assert.IsTrue(thrust());
         }
 
         [UnityTest]
-        public IEnumerator UnarmedShip_ShowsOnlyTheKeystoneLine()
-        {
-            Show(() => false, weapons: new FakeWeapons());
-            yield return null;
-
-            Assert.AreEqual(1, Lines(hud).Length, "a ship with no weapons gets no fire lines");
-            Assert.IsTrue(Line("SPACE"), "the keystone line still shows");
-        }
-
-        [UnityTest]
-        public IEnumerator Dismissal_FadesEveryLine()
+        public IEnumerator Dismissal_FadesTheChip()
         {
             var dismissed = false;
-            Show(() => dismissed);
+            ShowChip(KeyHint.Thrust, () => dismissed);
             yield return null;
-            Assert.AreEqual(3, Lines(hud).Length, "test premise: the lines show until dismissed");
+            Assert.AreEqual(1, Lines(hud).Length);
 
             dismissed = true;
-            yield return AsyncAssert.WaitUntil(() => Lines(hud).Length == 0, Timeout, "dismissal fades every line and they go");
+            yield return AsyncAssert.WaitUntil(() => Lines(hud).Length == 0, Timeout, "dismissal fades the chip");
         }
 
         [UnityTest]
-        public IEnumerator WaitingLines_StayHidden_ThenShow()
+        public IEnumerator WaitingChip_StaysHidden_ThenShows()
         {
             var waiting = true;
-            Show(() => false, () => waiting);
-            foreach (var line in Lines(hud))
-                Assert.AreEqual(0f, Alpha(line), "a line that waits starts hidden");
+            ShowChip(KeyHint.Strafe, () => false, () => waiting);
+            Assert.AreEqual(0f, Alpha(Lines(hud)[0]), "a chip that waits starts hidden");
             yield return null;
-            yield return null;
-            foreach (var line in Lines(hud))
-                Assert.AreEqual(0f, Alpha(line), "a line stays hidden while it waits");
+            Assert.AreEqual(0f, Alpha(Lines(hud)[0]), "a chip stays hidden while it waits");
 
             waiting = false;
             yield return null;
-            foreach (var line in Lines(hud))
-                Assert.AreEqual(1f, Alpha(line), "the lines show once they stop waiting");
+            Assert.AreEqual(1f, Alpha(Lines(hud)[0]), "the chip shows once it stops waiting");
         }
 
         [UnityTest]
         public IEnumerator DismissedWhileWaiting_GoesUnseen()
         {
             var dismissed = false;
-            Show(() => dismissed, () => true);
+            ShowChip(KeyHint.Keystone, () => dismissed, () => true);
             yield return null;
-            foreach (var line in Lines(hud))
-                Assert.AreEqual(0f, Alpha(line), "test premise: the lines wait hidden");
+            Assert.AreEqual(0f, Alpha(Lines(hud)[0]));
 
             dismissed = true;
             yield return null;
             yield return null;
-            Assert.IsEmpty(Lines(hud), "lines dismissed while they wait go without ever showing");
+            Assert.IsEmpty(Lines(hud), "a chip dismissed while it waits goes without showing");
         }
 
-        [UnityTest]
-        public IEnumerator ShowMovement_TeachesThrustStrafeAndAim()
-        {
-            ShowMovement(() => false);
-            yield return null;
-
-            Assert.AreEqual(3, Lines(hud).Length, "one line each for thrust, strafe and aim");
-            Assert.AreEqual("THRUST", Line("W/S").GetComponent<KeyPrompt>().Action);
-            Assert.AreEqual("STRAFE", Line("A/D").GetComponent<KeyPrompt>().Action);
-            Assert.AreEqual("AIM", Line("MOUSE").GetComponent<KeyPrompt>().Action);
-            Assert.Greater(Y(Line("W/S")), Y(Line("A/D")), "thrust sits above strafe");
-            Assert.Greater(Y(Line("A/D")), Y(Line("MOUSE")), "strafe sits above aim");
-        }
-
-        [UnityTest]
-        public IEnumerator PressingW_FadesOnlyTheThrustLine()
-        {
-            ShowMovement(() => false);
-            yield return null;
-
-            input.Press(keyboard.wKey);
-            yield return AsyncAssert.WaitUntil(() => !Line("W/S"), Timeout, "W fades the thrust line and it goes");
-            Assert.IsTrue(Line("A/D") && Line("MOUSE"), "the other lines stay until their own inputs");
-        }
-
-        [UnityTest]
-        public IEnumerator PressingD_FadesOnlyTheStrafeLine()
-        {
-            ShowMovement(() => false);
-            yield return null;
-
-            input.Press(keyboard.dKey);
-            yield return AsyncAssert.WaitUntil(() => !Line("A/D"), Timeout, "D fades the strafe line and it goes");
-            Assert.IsTrue(Line("W/S") && Line("MOUSE"), "the other lines stay until their own inputs");
-        }
-
-        [UnityTest]
-        public IEnumerator MovingTheMouse_FadesOnlyTheAimLine()
-        {
-            input.Set(mouse.position, new Vector2(400f, 300f));
-            yield return null;
-            ShowMovement(() => false);
-            yield return null;
-
-            input.Set(mouse.position, new Vector2(410f, 305f));
-            yield return null;
-            yield return null;
-            Assert.IsTrue(Line("MOUSE"), "a nudge of the mouse is not yet aiming");
-
-            input.Set(mouse.position, new Vector2(500f, 300f));
-            yield return AsyncAssert.WaitUntil(() => !Line("MOUSE"), Timeout, "moving the mouse fades the aim line and it goes");
-            Assert.IsTrue(Line("W/S") && Line("A/D"), "the other lines stay until their own inputs");
-        }
-
-        private void ShowMovement(Func<bool> dismissed) =>
-            FirstRunPrompt.ShowMovement(hud.transform, TestAssets.Load<Font>(KeyFontPath),
-                TestAssets.Load<Font>(WordFontPath), null, reader, dismissed, () => false);
-
-        private void Show(Func<bool> dismissed, Func<bool> waiting = null, IWeaponReadouts weapons = null) =>
+        private void ShowChip(KeyHint hint, Func<bool> dismissed, Func<bool> waiting = null) =>
             FirstRunPrompt.Show(hud.transform, TestAssets.Load<Font>(KeyFontPath), TestAssets.Load<Font>(WordFontPath),
-                null, reader, "Blink", weapons ?? new FakeWeapons(WeaponSlot.Primary, WeaponSlot.Secondary), dismissed,
+                null, hint, "Blink", new FakeWeapons(WeaponSlot.Primary, WeaponSlot.Secondary), reader, dismissed,
                 waiting ?? (() => false));
+
+        private void AssertChip(string key, string action)
+        {
+            Assert.AreEqual(1, Lines(hud).Length, "one chip at a time");
+            var line = Line(key);
+            Assert.IsTrue(line, key);
+            Assert.AreEqual(action, line.GetComponent<KeyPrompt>().Action);
+            Assert.AreEqual(90f, Y(line), .01f);
+            Assert.AreEqual(1f, Alpha(line));
+        }
+
+        private void Clear()
+        {
+            foreach (var line in Lines(hud))
+                UnityEngine.Object.Destroy(line.gameObject);
+        }
 
         private FirstRunPrompt Line(string key) =>
             Lines(hud).FirstOrDefault(line => line.GetComponent<KeyPrompt>().Key == key);
-
         private static FirstRunPrompt[] Lines(GameObject root) => root.GetComponentsInChildren<FirstRunPrompt>(true);
 
         private static float Alpha(FirstRunPrompt line) => line.GetComponent<CanvasGroup>().alpha;
@@ -244,3 +242,4 @@ namespace Tests.PlayMode.Prompts
     }
 }
 #endif
+

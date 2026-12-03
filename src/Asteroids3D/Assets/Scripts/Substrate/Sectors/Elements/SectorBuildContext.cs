@@ -9,7 +9,7 @@ namespace Substrate.Sectors.Elements
 {
     /// <summary>
     /// Build/teardown context for spawners and modules — no static lookups. The frame, the sector's
-    /// obstacle field, the hero and the run row are injected at runtime from the host through the
+    /// obstacle field, the hero and the dealt sector are injected at runtime from the host through the
     /// session (the field and hero null for headless/RL), the dependencies that cannot be dragged as
     /// serialized references.
     /// </summary>
@@ -25,14 +25,12 @@ namespace Substrate.Sectors.Elements
         public readonly IObstacleField Field;
         public readonly Ship Hero;
         public readonly SectorEventBus Bus;
-        /// <summary>This sector's position in the session profile's run, from 0.</summary>
-        public readonly int SectorIndex;
-        /// <summary>The run row the sector loaded from, whose values its parts read at setup.</summary>
-        public readonly SectorEntry Row;
+        /// <summary>The dealt sector this sector loaded as, whose values its parts read at setup; its position counts from 0.</summary>
+        public readonly DealtSector Dealt;
 
         public SectorBuildContext(IUnitService units, IObjectiveService objectives, bool presentationEnabled,
             Sector sector, SessionFrame frame, IObstacleField field = null,
-            Ship hero = null, SectorEventBus bus = null, int sectorIndex = 0, SectorEntry row = null)
+            Ship hero = null, SectorEventBus bus = null, DealtSector dealt = null)
         {
             Units = units;
             Objectives = objectives;
@@ -42,8 +40,7 @@ namespace Substrate.Sectors.Elements
             Field = field;
             Hero = hero;
             Bus = bus;
-            SectorIndex = sectorIndex;
-            Row = row;
+            Dealt = dealt;
         }
     }
 }

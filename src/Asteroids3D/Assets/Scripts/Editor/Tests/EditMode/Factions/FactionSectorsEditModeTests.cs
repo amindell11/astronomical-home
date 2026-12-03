@@ -102,9 +102,9 @@ namespace Tests.EditMode.Factions
         }
 
         [Test]
-        public void EachTrialRow_NamesADifferentFaction_InRunOrder()
+        public void EachRunSector_NamesADifferentFaction_InRunOrder()
         {
-            var ids = Rows().Select(row => FactionOf(row).id).ToArray();
+            var ids = TrialDeal().Select(dealt => FactionOf(dealt).id).ToArray();
 
             CollectionAssert.AreEqual(new[] { "shoal", "veil", "bastion" }, ids);
         }
@@ -112,35 +112,35 @@ namespace Tests.EditMode.Factions
         [Test]
         public void EachTrialFaction_NamesItsElite()
         {
-            foreach (var row in Rows())
-                Assert.IsNotEmpty(FactionOf(row).EliteName, FactionOf(row).name);
+            foreach (var dealt in TrialDeal())
+                Assert.IsNotEmpty(FactionOf(dealt).EliteName, FactionOf(dealt).name);
         }
 
         [Test]
         public void EachTrialRoster_FliesEachRanksChassis_OnTheRivalsAndMinionsKits()
         {
-            foreach (var (row, i) in Rows().Select((row, i) => (row, i)))
+            foreach (var (dealt, i) in TrialDeal().Select((dealt, i) => (dealt, i)))
             {
-                var faction = FactionOf(row);
-                var threat = row.prefab.Module<PhaseSpineModule>().Threat(row);
+                var faction = FactionOf(dealt);
+                var threat = dealt.Layout.Module<PhaseSpineModule>().Threat(dealt);
 
                 CollectionAssert.AreEquivalent(
                     new[] { faction.Rival.ship, faction.Minion.ship, faction.EliteShip }.Distinct().ToArray(),
-                    threat.Ships, $"row {i}");
+                    threat.Ships, $"position {i}");
                 CollectionAssert.AreEquivalent(new[] { faction.Rival.kit, faction.Minion.kit }.Distinct(),
-                    threat.Weapons, $"row {i}");
+                    threat.Weapons, $"position {i}");
             }
         }
 
         [Test]
-        public void EachTrialRow_SendsWaves_OnAnOrderedMinionRange()
+        public void EachTrialPosition_SendsWaves_OnAnOrderedMinionRange()
         {
-            foreach (var (row, i) in Rows().Select((row, i) => (row, i)))
+            foreach (var (dealt, i) in TrialDeal().Select((dealt, i) => (dealt, i)))
             {
-                var sending = row.phases.Where(phase => phase.sendsWaves).ToArray();
-                Assert.IsNotEmpty(sending, $"row {i} sends waves");
+                var sending = dealt.Pacing.Phases.Where(phase => phase.sendsWaves).ToArray();
+                Assert.IsNotEmpty(sending, $"position {i} sends waves");
                 foreach (var phase in sending)
-                    Assert.That(phase.fewestMinions, Is.InRange(0, phase.mostMinions), $"row {i}");
+                    Assert.That(phase.fewestMinions, Is.InRange(0, phase.mostMinions), $"position {i}");
             }
         }
 
@@ -185,12 +185,13 @@ namespace Tests.EditMode.Factions
         }
 
         [Test]
-        public void Shoal_PaintsBlueCrescentInRust_AndCoralSunsetInShoal()
+        public void Shoal_PaintsCoralSunsetInShoal_AndCopperTurquoiseInRust()
         {
             var palettes = LoadFaction("Shoal").localePalettes.ToDictionary(entry => entry.locale, entry => entry.palette);
 
-            Assert.AreEqual("shoal-rust", palettes[LoadLocale("BlueCrescent")]);
+            Assert.AreEqual(2, palettes.Count);
             Assert.AreEqual("shoal", palettes[LoadLocale("CoralSunset")]);
+            Assert.AreEqual("shoal-rust", palettes[LoadLocale("CopperTurquoise")]);
         }
 
         [Test]
@@ -257,11 +258,12 @@ namespace Tests.EditMode.Factions
             Assert.AreEqual(slots, hull.Length, $"{rank}: '{chassis.name}' has {slots} hull material slots");
         }
 
-        private static SectorEntry[] Rows()
+        // The shipped run dealt in written order, as a headless run flies it.
+        private static DealtSector[] TrialDeal()
         {
             var run = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath);
             Assert.IsNotNull(run, $"Sector run missing at {RunPath}");
-            return run.Sectors.ToArray();
+            return run.InOrder().ToArray();
         }
 
         private Faction FactionOf(Ship ship, WeaponComponent rivalKit, Flight rivalPilot,
@@ -316,11 +318,10 @@ namespace Tests.EditMode.Factions
                 Substrate.Services.Projectiles.IProjectileService projectiles) => null;
         }
 
-        private static Faction FactionOf(SectorEntry row)
+        private static Faction FactionOf(DealtSector dealt)
         {
-            Assert.IsNotNull(row.prefab.Module<SectorFaction>(), $"{row.prefab.name} carries no SectorFaction module.");
-            Assert.IsNotNull(row.faction, "the row names no faction.");
-            return row.faction;
+            Assert.IsNotNull(dealt.Layout.Module<SectorFaction>(), $"{dealt.Layout.name} carries no SectorFaction module.");
+            return dealt.Faction;
         }
     }
 }

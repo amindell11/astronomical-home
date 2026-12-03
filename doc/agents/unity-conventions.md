@@ -16,6 +16,8 @@
   rejected for the hangar weapon stats (#99), which `HangarDescriptions.Damage` reads
   off assets (e.g. `Grenades.BlastDamage`, through the projectile's wave). Serialize the ref and wire it in the
   prefab; `Awake` is backfill-if-unwired only.
+  Exception, the same-root identity lookup: `RunSector.Layout` is `GetComponent<Sector>()`
+  on the prefab asset, because a serialized self-reference can point at another prefab.
 - **Settings-driven behavior reads the `.asset`, not the C# default** — tuned
   values live in the ScriptableObject (e.g. `MpcSettings.asset`); code defaults
   are stale fallbacks and have produced wrong analyses.

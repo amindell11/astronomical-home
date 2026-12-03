@@ -65,7 +65,7 @@ namespace Tests.PlayMode
             var idle = Shown();
             Assert.AreEqual(locale.name, idle.name, "Compose shows the idle locale.");
 
-            yield return session.LoadSector();
+            yield return session.LoadSector(dealt);
             Assert.AreSame(idle, Shown(), "A sector naming the idle locale must keep its instance.");
 
             yield return session.UnloadSector();
@@ -94,7 +94,7 @@ namespace Tests.PlayMode
             var idleReflection = RenderSettings.customReflectionTexture;
             AssertLitByShownLocale("after compose");
 
-            yield return session.LoadSector();
+            yield return session.LoadSector(dealt);
             Assert.AreEqual(locale.name, Shown().name);
             Assert.AreNotEqual(idleAmbient, RenderSettings.ambientLight,
                 "test premise: the sector's ambient differs from the idle locale's, so a stale probe would show");
@@ -109,7 +109,7 @@ namespace Tests.PlayMode
                 "Unloading the sector destroys its locale.");
             AssertLitByShownLocale("after the unload");
 
-            yield return session.LoadSector();
+            yield return session.LoadSector(dealt);
             AssertLitByShownLocale("after re-entry");
 
             yield return session.Teardown();
@@ -130,7 +130,7 @@ namespace Tests.PlayMode
             try
             {
                 Assert.AreEqual(sessionScene, bare.scene, "An object created without a parent lands in the session scene.");
-                yield return session.LoadSector();
+                yield return session.LoadSector(dealt);
                 yield return null;
                 Assert.IsTrue(bare, "An object created without a parent must outlive the idle locale's hand-off.");
                 Assert.AreEqual(sessionScene, SceneManager.GetActiveScene(), "Showing a locale never changes the active scene.");
@@ -151,7 +151,7 @@ namespace Tests.PlayMode
             var locale = LoadLocale();
             var session = CreateSession(locale, locale);
             yield return session.Compose();
-            yield return session.LoadSector();
+            yield return session.LoadSector(dealt);
             Assert.AreNotEqual(boot, sessionScene, "test premise: the session scene is active");
 
             Object.DestroyImmediate(root);
@@ -167,16 +167,14 @@ namespace Tests.PlayMode
             return locale;
         }
 
+        private DealtSector dealt;
+
         private Session CreateSession(LocaleSky locale, LocaleSky idleLocale)
         {
             root = new GameObject("SessionRoot");
+            dealt = TestAssets.PlainDeal(locale, AssetDatabase.LoadAssetAtPath<Sector>(SectorPrefabPath))[0];
             var session = TestSession.Create(root, new SessionProfile
             {
-                run = SectorRun.Create(new SectorEntry
-                {
-                    prefab = AssetDatabase.LoadAssetAtPath<Sector>(SectorPrefabPath),
-                    locale = locale
-                }),
                 idleLocale = idleLocale,
                 presentation = true
             });

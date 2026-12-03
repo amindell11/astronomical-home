@@ -14,6 +14,7 @@ using Substrate.Sectors.Elements.Elites;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Factions;
 using Substrate.Sessions;
+using Tests.EditMode.Sectors;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -34,65 +35,104 @@ namespace Tests.EditMode.Preview
         }
 
         [Test]
-        public void List_HoldsTheRunsSectorsThenTheFixtures()
+        public void List_HoldsTheRunSectors_ThenTheirPacingAssets_ThenTheFixtures()
         {
-            var run = Track(SectorRun.Create(new SectorEntry(), new SectorEntry(), new SectorEntry()));
+            var run = ScratchDeals.ShippedRun();
             var fixtures = new[]
             {
-                new PreviewFixture { layout = Layout("Boss"), values = new SectorEntry() },
-                new PreviewFixture { layout = Layout("Arena"), values = new SectorEntry() },
+                new PreviewFixture { layout = Layout("Boss"), pacing = run.Sectors[2].PacingAt(2) },
+                new PreviewFixture { layout = Layout("Arena"), pacing = run.Sectors[0].PacingAt(0) },
             };
             var pages = new SectorPages(run, fixtures, Array.Empty<Sector>());
-            Assert.That(pages.List.Select(page => page.Name).ToArray(),
-                Is.EqualTo(new[] { "Sector 1", "Sector 2", "Sector 3", "Boss", "Arena" }));
+            Assert.That(pages.List.Select(page => page.Name).ToArray(), Is.EqualTo(new[]
+            {
+                "ShoalSector", "VeilSector", "BastionSector", "Pacing1", "Pacing2", "Pacing3", "Boss", "Arena",
+            }));
+            Assert.That(pages.List.Select(page => page.Kind).Distinct(), Is.EqualTo(new[]
+            {
+                SectorPages.PageKind.RunSector, SectorPages.PageKind.Pacing, SectorPages.PageKind.Fixture,
+            }));
         }
 
         [Test]
-        public void UsedBy_AllGameRunSectors_AndAValueOnlySomeUse()
+        public void UsedBy_AllRunSectors_AndAValueOnlySomeUse()
         {
-            var other = Track(ScriptableObject.CreateInstance<Faction>());
-            var partial = Track(ScriptableObject.CreateInstance<Faction>());
-            var elite = Track(ScriptableObject.CreateInstance<EliteProfile>());
-            var run = Track(SectorRun.Create(
-                Row(other, elite), Row(other, elite), Row(partial, elite)));
+            var run = ScratchDeals.ShippedRun();
+            var shoal = run.Sectors[0];
+            var boss = Layout("Boss");
+            boss.SetIdentity(shoal.Layout.Faction);
+            var arena = Layout("Arena");
+            arena.SetIdentity(run.Sectors[1].Layout.Faction);
             var fixtures = new[]
             {
-                new PreviewFixture { layout = Layout("Boss"), values = new SectorEntry { faction = partial } },
-                new PreviewFixture { layout = Layout("Arena"), values = new SectorEntry { faction = partial } },
-                new PreviewFixture { layout = Layout("Crowd"), values = new SectorEntry { elite = elite } },
+                new PreviewFixture { layout = boss, pacing = shoal.PacingAt(0), locale = shoal.Locales[0] },
+                new PreviewFixture { layout = arena, pacing = run.Sectors[1].PacingAt(0), locale = shoal.Locales[0] },
             };
             var pages = new SectorPages(run, fixtures, Array.Empty<Sector>());
 
-            var shared = pages.Uses(pages.List[0]).Single(value => value.Target == elite);
-            Assert.AreEqual("all sectors", shared.UsedBy);
+            var pacing = pages.Uses(pages.List[0]).Single(value => value.Target == shoal.PacingAt(0));
+            Assert.AreEqual("all sectors", pacing.UsedBy);
 
-            var some = pages.Uses(pages.List[2]).Single(value => value.Target == partial);
-            Assert.AreEqual("Sector 3, Boss, Arena", some.UsedBy);
+            var faction = pages.Uses(pages.List[0]).Single(value => value.Target == shoal.Layout.Faction);
+            Assert.AreEqual("ShoalSector, Boss", faction.UsedBy);
         }
 
         [Test]
-        public void Checks_BadRow_ReturnsTheMessageCheckRowThrows()
+        public void PacingUsers_NamesEachRunSectorAtEachPosition()
         {
-            var root = Track(new GameObject("Sector"));
-            root.SetActive(false);
-            var sector = root.AddComponent<Sector>();
-            var directorObject = new GameObject("WaveDirector");
-            directorObject.transform.SetParent(root.transform, false);
-            var director = directorObject.AddComponent<WaveDirector>();
-            sector.SetManifest(null, new SectorSpawner[] { director }, null);
-            var row = new SectorEntry
+            var run = ScratchDeals.ShippedRun();
+            var pages = new SectorPages(run, Array.Empty<PreviewFixture>(), Array.Empty<Sector>());
+            var second = pages.List.Single(page => page.Name == "Pacing2");
+
+            Assert.AreEqual("Used by ShoalSector, VeilSector, BastionSector at position 2.", pages.PacingUsers(second));
+        }
+
+        [Test]
+        public void Checks_ABadPacing_ReturnsTheMessageItsDealThrows_OnTheRunSectorAndPacingPages()
+        {
+            var pacing = ScratchDeals.Pacing(trash, new PacingBlock
             {
-                prefab = sector,
-                phases = new[]
-                {
-                    new SectorPhase { sendsWaves = true, fewestMinions = 2, mostMinions = 0 },
-                },
-            };
-            var run = Track(SectorRun.Create(row));
-            var thrown = Assert.Throws<InvalidOperationException>(() => sector.CheckRow(row));
+                phases = new[] { new SectorPhase { sendsWaves = true, fewestMinions = 2, mostMinions = 0 } },
+            }, "Backwards");
+            var sector = ScratchDeals.RunSector(trash, "BadSector", first: pacing);
+            var run = Track(SectorRun.Create(sector));
+            var thrown = Assert.Throws<InvalidOperationException>(() =>
+                SectorRun.Stage(sector.Layout, 0, sector.Locales[0], pacing.block));
+            StringAssert.Contains(thrown.Message, Assert.Throws<InvalidOperationException>(() => run.InOrder()).Message,
+                "the headless deal refuses the run with the same reason");
             var pages = new SectorPages(run, Array.Empty<PreviewFixture>(), Array.Empty<Sector>());
 
-            Assert.That(pages.Checks(pages.List[0]), Is.EqualTo(new[] { thrown.Message }));
+            var expected = new[] { $"At position 1: {thrown.Message}" };
+            Assert.That(pages.Checks(pages.List.Single(page => page.Name == "BadSector")), Is.EqualTo(expected));
+            Assert.That(pages.Checks(pages.List.Single(page => page.Name == "Backwards")), Is.EqualTo(expected));
+        }
+
+        [TestCase("more", "a run holds at most 3")]
+        [TestCase("twice", "lists run sector 'SectorA' twice")]
+        [TestCase("shared locale", "a locale belongs to one run sector")]
+        public void Checks_AMalformedRun_ShowsTheRunsOwnFailure_OnEveryRunSectorAndPacingPage(string fault, string reason)
+        {
+            var a = ScratchDeals.RunSector(trash, "SectorA");
+            var run = Track(fault switch
+            {
+                "more" => SectorRun.Create(a, ScratchDeals.RunSector(trash, "SectorB"), ScratchDeals.RunSector(trash, "SectorC"),
+                    ScratchDeals.RunSector(trash, "SectorD")),
+                "twice" => SectorRun.Create(a, a),
+                _ => SectorRun.Create(a, ScratchDeals.RunSector(trash, "SectorB")),
+            });
+            var failure = Assert.Throws<InvalidOperationException>(() => run.Check()).Message;
+            StringAssert.Contains(reason, failure);
+
+            var pages = new SectorPages(run, Array.Empty<PreviewFixture>(), Array.Empty<Sector>());
+
+            Assert.That(pages.List.Where(page => page.Kind == SectorPages.PageKind.Pacing), Is.Not.Empty);
+            foreach (var page in pages.List)
+            {
+                Assert.That(pages.Checks(page), Is.EqualTo(new[] { failure }), page.Name);
+                Assert.DoesNotThrow(() => pages.Uses(page), page.Name);
+                if (page.Kind == SectorPages.PageKind.Pacing)
+                    Assert.DoesNotThrow(() => pages.PacingUsers(page), page.Name);
+            }
         }
 
         [Test]
@@ -135,8 +175,6 @@ namespace Tests.EditMode.Preview
             host.SetActive(false);
             return host.AddComponent<StubWeapon>();
         }
-
-        private static SectorEntry Row(Faction faction, EliteProfile elite) => new() { faction = faction, elite = elite };
 
         private Ship Hull(string name)
         {

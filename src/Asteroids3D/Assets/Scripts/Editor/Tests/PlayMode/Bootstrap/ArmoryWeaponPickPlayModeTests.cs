@@ -42,7 +42,7 @@ namespace Tests.PlayMode.Bootstrap
     {
         private const string RigPrefabPath = "Assets/Prefabs/MiscObjects/PlayerRig.prefab";
         private const string ObserverCamPrefabPath = "Assets/Prefabs/Cameras/Main Camera.prefab";
-        private const string SectorPrefabPath = "Assets/Prefabs/Sectors/TrialSector.prefab";
+        private const string SectorPrefabPath = "Assets/Prefabs/Sectors/Run/ShoalSector.prefab";
         private const string LocalePath = "Assets/Prefabs/Locales/IllustratedBlue.prefab";
         private const string RecapFeelPath = "Assets/Settings/UI/RecapFeel.asset";
         private const string PoolPath = "Assets/Settings/Ships/PlayerLoadout.asset";
@@ -157,11 +157,8 @@ namespace Tests.PlayMode.Bootstrap
             hostGo = new GameObject("TestHost");
             hostGo.SetActive(false);
             var host = hostGo.AddComponent<GameHost>();
-            host.sessionProfile = new SessionProfile
-            {
-                run = SectorRun.Create(TrialRowWithOneArmory()),
-                presentation = presentation
-            };
+            host.sessionProfile = new SessionProfile { run = TestAssets.TrialRun(), presentation = presentation };
+            host.stagedDeal = TestAssets.StagedEveryRun(new[] { TrialSectorDealtWithOneArmory() });
             host.playerRig = HudlessRig();
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             host.recapFeel = AssetDatabase.LoadAssetAtPath<RecapFeelProfile>(RecapFeelPath);
@@ -183,12 +180,13 @@ namespace Tests.PlayMode.Bootstrap
         }
 
         // The first sector places no armory as shipped, and the hunt's alarm would darken it mid-test.
-        private SectorEntry TrialRowWithOneArmory()
+        private DealtSector TrialSectorDealtWithOneArmory()
         {
-            var row = TestAssets.TrialRow(0).WithLocale(AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath));
-            row.armories = 1;
-            row.prefab = TrialSectorWithOneArmory();
-            return row;
+            var dealt = TestAssets.Dealt(0);
+            var pacing = dealt.Pacing.ToBlock();
+            pacing.armories = 1;
+            return SectorRun.Stage(TrialSectorWithOneArmory(), dealt.Position, AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath),
+                pacing);
         }
 
         private Sector TrialSectorWithOneArmory()

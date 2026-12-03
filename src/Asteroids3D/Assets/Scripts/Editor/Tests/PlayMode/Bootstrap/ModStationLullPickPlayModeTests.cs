@@ -9,6 +9,7 @@ using Cameras;
 using Game;
 using Game.Moments;
 using Game.Moments.Finds;
+using Game.Player;
 using Game.Runs;
 using Loot;
 using NUnit.Framework;
@@ -19,9 +20,11 @@ using Substrate.Services.Locales;
 using Substrate.Services.Units;
 using Substrate.Sessions;
 using Tests.PlayMode.Common;
+using UI.Audio;
 using UI.Recap;
 using UI.Screens;
 using UnityEditor;
+using UnityEditorInternal;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
@@ -32,7 +35,8 @@ namespace Tests.PlayMode.Bootstrap
     /// A real host on the trial sector: each mod station claim opens the lull pick once with time stopped and
     /// a taken pick raises mod-pick, a lull beacon claim opens none and raises one cache-claimed with its
     /// bonus key, and a headless host claims stations with no pick. The rig is built without its HUD, so
-    /// the presenting host needs no graphics device.
+    /// the presenting host needs no graphics device, except in the guided opening, whose alarm waits out the
+    /// first dock's pick, tutorial on or off, and whose alarm line comes as the pick closes.
     /// </summary>
     [Category("Bootstrap")]
     [Category("RequiresLfsPng")]
@@ -42,6 +46,7 @@ namespace Tests.PlayMode.Bootstrap
         private const string ObserverCamPrefabPath = "Assets/Prefabs/Cameras/Main Camera.prefab";
         private const string LocalePath = "Assets/Prefabs/Locales/IllustratedBlue.prefab";
         private const string RecapFeelPath = "Assets/Settings/UI/RecapFeel.asset";
+        private const string GameHostPrefabPath = "Assets/Prefabs/Game/GameHost.prefab";
         private const string LullModsPath = "Assets/Settings/Weapons/Mods/LullMods.asset";
         private const float StepTimeoutSec = 30f;
         private const int SettleFrames = 10;
@@ -49,7 +54,10 @@ namespace Tests.PlayMode.Bootstrap
         private static readonly FieldInfo MomentsField =
             typeof(GameHost).GetField("moments", BindingFlags.Instance | BindingFlags.NonPublic);
         private static readonly string[] BonusKeys = { "damage", "fire-rate", "shield", BeaconCache.HullKey };
+        private static readonly string[] TutorialKeys =
+            { "tutorial.prompts", "tutorial.retired", TutorialSetting.LearnedKey };
 
+        private readonly int?[] savedTutorial = new int?[TutorialKeys.Length];
         private GameObject hostGo;
         private GameObject rigTemplateRoot;
         private PlayerRig rig;
@@ -59,6 +67,11 @@ namespace Tests.PlayMode.Bootstrap
         {
             base.SetUp();
             dir = Path.Combine(Path.GetTempPath(), "mod-station-host-" + Guid.NewGuid().ToString("N"));
+            for (var i = 0; i < TutorialKeys.Length; i++)
+            {
+                savedTutorial[i] = PlayerPrefs.HasKey(TutorialKeys[i]) ? PlayerPrefs.GetInt(TutorialKeys[i]) : null;
+                PlayerPrefs.DeleteKey(TutorialKeys[i]);
+            }
         }
 
         public override void TearDown()
@@ -68,6 +81,12 @@ namespace Tests.PlayMode.Bootstrap
             DestroyTestObject(rigTemplateRoot);
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
             Time.timeScale = 1f;
+            for (var i = 0; i < TutorialKeys.Length; i++)
+            {
+                if (savedTutorial[i].HasValue) PlayerPrefs.SetInt(TutorialKeys[i], savedTutorial[i].Value);
+                else PlayerPrefs.DeleteKey(TutorialKeys[i]);
+            }
+            PlayerPrefs.Save();
             base.TearDown();
         }
 
@@ -183,19 +202,63 @@ namespace Tests.PlayMode.Bootstrap
             CollectionAssert.AreEqual(new[] { taken }, record.mods);
         }
 
-        private IEnumerator BootToTheTrialSector(bool presentation)
+        [UnityTest]
+        [Timeout(180000)]
+        [Category("RequiresGraphics")]
+        public IEnumerator OpeningSector_SoundsTheAlarmWhenTheFirstPickCloses([Values(true, false)] bool tutorialOn)
         {
-            var row = TestAssets.TrialRow(0).WithLocale(AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath));
-            row.modStations = 2;
+            TutorialSetting.Set(tutorialOn);
+            yield return BootToTheTrialSector(presentation: true, guided: true);
+            var hunt = hostGo.GetComponent<GameHost>().ActiveSector.Module<PhaseSpineModule>().Hunt;
+            Assert.IsTrue(hunt.WaitsForPick, "test premise: the trial's first position's pacing lays out the guided opening");
+            var comm = rig.Overlay.CommLine;
+            var alarmLines = 0;
+            var alarmedAtLine = false;
+            var commPausedAtLine = true;
+            ((RunMomentStream)MomentsField.GetValue(hostGo.GetComponent<GameHost>())).Raised += moment =>
+            {
+                if (moment is not OpeningLine { Slot: "opening.alarm" }) return;
+                alarmLines++;
+                alarmedAtLine = hunt.Alarmed;
+                commPausedAtLine = comm.Paused;
+            };
+            var stations = StationsPlaced();
+            yield return WaitFor(() => stations.Stations.Count > 0 && stations.Stations[0].Body.activeSelf,
+                "the lead station is placed");
+
+            yield return FlyInto(stations.Stations[0]);
+            yield return WaitFor(() => Card(), "the dock opens the pick");
+            yield return Settle();
+            Assert.IsFalse(hunt.Alarmed, "the alarm waits out the pick");
+            Assert.AreEqual(0, alarmLines);
+
+            Card().Choose(tutorialOn ? 0 : LullPickScreen.Skip);
+            yield return WaitFor(() => hunt.Alarmed, "closing the pick, taken or skipped, sounds the alarm");
+            Assert.Greater(Time.timeScale, 0f, "the pick has given the clock back");
+            yield return Settle();
+            Assert.AreEqual(tutorialOn ? 1 : 0, alarmLines, "the alarm line is the tutorial's alone");
+            if (!tutorialOn) yield break;
+            Assert.IsTrue(alarmedAtLine, "the alarm line comes with the alarm");
+            Assert.IsFalse(commPausedAtLine, "the alarm line comes after the pick screen gives the comm line back");
+        }
+
+        private IEnumerator BootToTheTrialSector(bool presentation, bool guided = false)
+        {
+            var dealt = TestAssets.Dealt(0);
+            var pacing = dealt.Pacing.ToBlock();
+            pacing.modStations = 2;
             hostGo = new GameObject("TestHost");
             hostGo.SetActive(false);
             var host = hostGo.AddComponent<GameHost>();
-            host.sessionProfile = new SessionProfile
+            ComponentUtility.CopyComponent(AssetDatabase.LoadAssetAtPath<UIScreenAudio>(GameHostPrefabPath));
+            ComponentUtility.PasteComponentAsNew(hostGo);
+            host.sessionProfile = new SessionProfile { run = TestAssets.TrialRun(), presentation = presentation };
+            host.stagedDeal = TestAssets.StagedEveryRun(new[]
             {
-                run = SectorRun.Create(row),
-                presentation = presentation
-            };
-            host.playerRig = HudlessRig();
+                SectorRun.Stage(dealt.Layout, dealt.Position, AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath), pacing)
+            });
+            host.playerRig = guided ? AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath) : HudlessRig();
+            host.teachFirstSector = guided;
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             host.recapFeel = AssetDatabase.LoadAssetAtPath<RecapFeelProfile>(RecapFeelPath);
             host.lullMods = AssetDatabase.LoadAssetAtPath<LullModPool>(LullModsPath);

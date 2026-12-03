@@ -418,6 +418,12 @@ MonoBehaviour:
   - {fileID: 1685441664089994332}
   obstacleField: {fileID: 0}
   startPointMarker: {fileID: 8022027013390552990}
+  faction: {fileID: 11400000, guid: b8e87030f2d54df6bf6f209b2666c769, type: 2}
+  stationDress:
+    palettes: []
+    repair: {fileID: 0}
+    mod: {fileID: 0}
+    armory: {fileID: 0}
 --- !u!114 &1685441664089994332
 MonoBehaviour:
   m_ObjectHideFlags: 0

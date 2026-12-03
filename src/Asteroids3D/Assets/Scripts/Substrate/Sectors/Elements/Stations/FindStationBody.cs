@@ -14,7 +14,7 @@ namespace Substrate.Sectors.Elements.Stations
         [Tooltip("The minimap marker under the lit part, tinted with its kind's find colour.")]
         [SerializeField] private Renderer marker;
 
-        [Tooltip("The station's model, outside the lit parts; setup swaps it for the sector faction's dressed one.")]
+        [Tooltip("The station's model, outside the lit parts; setup swaps it for its sector's dressed one.")]
         [SerializeField] private StationModel model;
 
         public ExtractionZone Zone => zone;
@@ -24,6 +24,15 @@ namespace Substrate.Sectors.Elements.Stations
         public Renderer Marker => marker;
 
         public StationModel Model => model;
+
+#if UNITY_EDITOR
+        internal void Wire(ExtractionZone zone, GameObject lit, Renderer marker)
+        {
+            this.zone = zone;
+            this.lit = lit;
+            this.marker = marker;
+        }
+#endif
 
         internal void SwapModel(StationModel dressed)
         {

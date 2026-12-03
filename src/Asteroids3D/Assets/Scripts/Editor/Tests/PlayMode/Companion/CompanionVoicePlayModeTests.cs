@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -23,6 +24,7 @@ namespace Tests.PlayMode.Companion
     public class CompanionVoicePlayModeTests : PlayModeWorldFixture
     {
         private const string FontPath = "Assets/Visuals/Ui/Fonts/Rajdhani-Medium.ttf";
+        private const string ShippedSheetPath = "Assets/Settings/Game/Companion/CompanionLines.asset";
 
         private GameObject hud;
         private CompanionFeelProfile feel;
@@ -127,17 +129,43 @@ namespace Tests.PlayMode.Companion
         [UnityTest]
         public IEnumerator EmptyLineSlotWithDebugLabels_SpeaksItsIdAndFactsThroughTheBudget()
         {
-            BuildVoice(true, (RunStarted.FirstLaunchSlot, true, Array.Empty<string>()),
-                (PlayerDied.DeathSlot, false, Array.Empty<string>()));
-
-            moments.Raise(FirstRun());
-            Assert.IsTrue(display.Speaking, "the debug label shows like a line");
-            Assert.AreEqual("Companion: [run-start.first-launch] clone 1", display.Line);
-
+            BuildVoice(true, (PlayerDied.DeathSlot, true, Array.Empty<string>()),
+                (SectorEntered.SectorSlot, false, Array.Empty<string>()));
             moments.Raise(new PlayerDied(2, DamageKind.Missile, ""));
+            Assert.IsTrue(display.Speaking, "the debug label shows like a line");
+            var label = display.Line;
+            StringAssert.Contains("[death] sector 2", label);
+
+            moments.Raise(new SectorEntered(2, "veil"));
             yield return null;
-            Assert.AreEqual("Companion: [run-start.first-launch] clone 1", display.Line,
+            Assert.AreEqual(label, display.Line,
                 "a plain slot's label waits out the nag budget like a plain line");
+        }
+
+        [UnityTest]
+        public IEnumerator EmptyRunStart_LeavesTheFirstSectorLineFreeToSpeak()
+        {
+            BuildVoice(true, (RunStarted.FirstLaunchSlot, true, Array.Empty<string>()),
+                (SectorEntered.SectorSlot, false, new[] { "Veil territory." }));
+            moments.Raise(FirstRun());
+            Assert.IsFalse(display.Speaking);
+            moments.Raise(new SectorEntered(1, "veil"));
+            yield return null;
+            StringAssert.EndsWith("Veil territory.", display.Line);
+        }
+
+        [UnityTest]
+        public IEnumerator PausingTheCommLine_PreservesItsReadingTime()
+        {
+            display.Show(new CommMessage("Companion", Color.white, "Veil territory."), .2f, .1f);
+            display.SetPaused(true);
+            var paused = display.PlaybackTime;
+            yield return new WaitForSecondsRealtime(.4f);
+            Assert.AreEqual(paused, display.PlaybackTime);
+            Assert.IsFalse(display.Speaking);
+            display.SetPaused(false);
+            Assert.IsTrue(display.Speaking);
+            StringAssert.EndsWith("Veil territory.", display.Line);
         }
 
         [UnityTest]
@@ -166,6 +194,26 @@ namespace Tests.PlayMode.Companion
             for (var i = 0; i < 5; i++)
                 yield return null;
             Assert.AreEqual("Companion: clone 1", display.Line, "the dropped line never shows");
+        }
+
+        [UnityTest]
+        public IEnumerator OpeningAlarm_RightBehindTheDestinationLine_Shows()
+        {
+            var shipped = AssetDatabase.LoadAssetAtPath<CompanionLineSheet>(ShippedSheetPath);
+            voice = CompanionVoice.Create(hud.transform, shipped, feel, display, () => true, false);
+            moments = new RunMomentStream();
+            voice.Initialize(moments, new[] { faction }, guidedOpening: true);
+            var alarm = shipped.LoadLines().Pick(OpeningLine.SlotFor(OpeningCue.Alarm),
+                new Dictionary<string, string>(), _ => 0, false, _ => false)[0].Text;
+            var heard = false;
+
+            moments.Raise(new OpeningLine(OpeningCue.Destination, () => true, () => { }));
+            Assert.IsTrue(display.Speaking, "test premise: the destination line is up");
+            moments.Raise(new OpeningLine(OpeningCue.Alarm, () => true, () => heard = true));
+            yield return null;
+
+            StringAssert.EndsWith(alarm, display.Line, "the alarm line cuts in while the destination line still holds");
+            Assert.IsTrue(heard);
         }
 
         [UnityTest]

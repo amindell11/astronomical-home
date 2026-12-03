@@ -41,7 +41,7 @@ namespace Tests.PlayMode.Sectors
         private ObjectiveService _objectives;
         private Sector _sector;
         private float alarmAt;
-        private SectorEntry _row;
+        private PacingBlock _row;
         private Ship _hero;
         private SectorHunt _hunt;
         private WaveDirector _director;
@@ -53,10 +53,7 @@ namespace Tests.PlayMode.Sectors
             base.SetUp();
             _objectives = Track(new GameObject("Objectives")).AddComponent<ObjectiveService>();
             _sector = Track(new GameObject("Sector")).AddComponent<Sector>();
-            _row = new SectorEntry
-            {
-                faction = AssetDatabase.LoadAssetAtPath<Faction>("Assets/Settings/Factions/Shoal.asset")
-            };
+            _row = new PacingBlock();
         }
 
         [TearDown]
@@ -81,7 +78,7 @@ namespace Tests.PlayMode.Sectors
             var models = station.Body.GetComponentsInChildren<StationModel>(true);
             Assert.AreEqual(1, models.Length, "The station body holds the sector faction's dressed model.");
             Assert.AreEqual(
-                AssetDatabase.LoadAssetAtPath<Faction>("Assets/Settings/Factions/Shoal.asset").stationDress
+                TestAssets.RunSector("shoal").Layout.StationDress
                     .ModelFor(StationKind.Repair).name,
                 models[0].name, "Setup replaced the plain model with the sector faction's dressed repair dock.");
             Assert.IsFalse(station.Body.activeSelf, "The station hides until its first tick places it.");
@@ -697,7 +694,8 @@ namespace Tests.PlayMode.Sectors
         }
 
         private SectorBuildContext Context(Ship hero) =>
-            new(null, _objectives, true, _sector, default, hero: hero, sectorIndex: SectorIndex, row: _row);
+            new(null, _objectives, true, _sector, default, hero: hero,
+                dealt: TestAssets.Dealt("shoal", SectorIndex).Restaged(_sector, _row));
 
         // Exactly the live stations are finds, in the kind's colour, with the module's icon and find-layer markers.
         private void AssertFinds(RepairStation module, params RepairStation.Station[] live)

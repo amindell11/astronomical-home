@@ -15,7 +15,7 @@ using Substrate.Sessions;
 
 namespace Tests.EditMode.Sectors
 {
-    /// <summary>The hunt's search clock with injected time, and the wave director holding its opening lull through the gap after it: with no patrol seeing, the clock sounds the alarm itself, and phase one opens when the gap ends, keeping index 0, then the table runs as authored. A patrol's route passes beside the start on its own side. The trial rows ask for a hunt of one patrol, then two, flying the minion rank, and the fixtures opt out.</summary>
+    /// <summary>The hunt's search clock with injected time, and the wave director holding its opening lull through the gap after it: with no patrol seeing, the clock sounds the alarm itself, and phase one opens when the gap ends, keeping index 0, then the table runs as authored. A guided-opening hunt runs no clock and sounds when the first pick closes. A patrol's route passes beside the start on its own side. The trial positions ask for no patrol, then two, flying the minion rank, and the fixtures opt out.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class SectorHuntEditModeTests
@@ -37,15 +37,18 @@ namespace Tests.EditMode.Sectors
         };
 
         [SetUp]
-        public void SetUp()
+        public void SetUp() => Build(openingLayout: false);
+
+        private void Build(bool openingLayout)
         {
             var feel = Track(ScriptableObject.CreateInstance<HuntFeelProfile>());
             feel.alarmGraceSeconds = AlarmGrace;
             hunt = Track(new GameObject("Hunt")).AddComponent<SectorHunt>();
             hunt.Configure(feel, null, 0f);
             var hero = Track(new GameObject("Hero")).AddComponent<Ship>();
-            Drive(hunt.Build(new SectorBuildContext(null, null, true, null, default, hero: hero, sectorIndex: 2,
-                row: new SectorEntry { searchSeconds = SearchSeconds })));
+            var dealt = ScratchDeals.Shipped(2).Restaged(ScratchDeals.BareLayout(created),
+                new PacingBlock { searchSeconds = SearchSeconds, openingLayout = openingLayout });
+            Drive(hunt.Build(new SectorBuildContext(null, null, true, null, default, hero: hero, dealt: dealt)));
             hunt.AlarmRaised += (sector, reason, caller) => alarms.Add((sector, reason, caller));
 
             director = Track(new GameObject("WaveDirector")).AddComponent<WaveDirector>();
@@ -89,31 +92,34 @@ namespace Tests.EditMode.Sectors
         }
 
         [Test]
-        public void HeldHunt_KeepsItsClockFull_ThenRunsTheFullClockFromTheResume()
+        public void OpeningHunt_RunsNoClock_AndSoundsWhenThePickCloses()
         {
+            Build(openingLayout: true);
+            Assert.IsTrue(hunt.WaitsForPick);
             Tick(0f);
-            hunt.Hold();
             Tick(SearchSeconds * 3f);
-            Assert.IsFalse(hunt.Alarmed, "A held hunt never sounds its alarm.");
-            Assert.AreEqual(SearchSeconds, hunt.SearchSecondsLeft, 1e-3f, "The search clock waits full.");
-            Assert.IsTrue(director.Phase.InOpeningLull, "No wave opens while the hunt is held.");
+            Assert.IsFalse(hunt.Alarmed, "With no clock, a player who never docks never starts the waves.");
+            Assert.IsTrue(director.Phase.InOpeningLull, "No wave opens before the pick.");
 
-            hunt.Resume();
-            Tick(SearchSeconds * 3f + 1f);
-            Assert.AreEqual(SearchSeconds - 1f, hunt.SearchSecondsLeft, 1e-3f, "The clock starts at the resume.");
-            Tick(SearchSeconds * 4f - .1f);
-            Assert.IsFalse(hunt.Alarmed);
-            Tick(SearchSeconds * 4f);
-            Assert.IsTrue(hunt.Alarmed, "The resumed hunt sounds after its full clock.");
+            hunt.PickClosed();
+            Assert.IsTrue(hunt.Alarmed);
+            Assert.AreEqual(new[] { (2, HuntAlarmReason.PickClosed, (Ship)null) }, alarms);
+            Tick(SearchSeconds * 3f + AlarmGrace);
+            Assert.IsTrue(hunt.Released, "The gap runs from the pick.");
+
+            hunt.PickClosed();
+            Assert.AreEqual(1, alarms.Count, "A later pick sounds nothing more.");
         }
 
         [Test]
-        public void Hold_AfterTheAlarm_Throws()
+        public void PickClosed_OutsideTheOpening_LeavesTheClockToSound()
         {
             Tick(0f);
+            hunt.PickClosed();
+            Assert.IsFalse(hunt.WaitsForPick);
+            Assert.IsFalse(hunt.Alarmed, "A pick in a later sector sounds nothing.");
             Tick(SearchSeconds);
-            Assert.IsTrue(hunt.Alarmed, "test premise: the clock sounded the alarm");
-            Assert.Throws<System.InvalidOperationException>(() => hunt.Hold());
+            Assert.AreEqual(new[] { (2, HuntAlarmReason.SearchClock, (Ship)null) }, alarms);
         }
 
         [Test]
@@ -169,23 +175,23 @@ namespace Tests.EditMode.Sectors
             Assert.AreEqual(50f, Vector2.Distance(east[0], west[0]), 1e-4f, "Patrols on opposite bearings pass on opposite sides.");
         }
 
-        [TestCase(0, 1)]
+        [TestCase(0, 0)]
         [TestCase(1, 2)]
         [TestCase(2, 2)]
-        public void TrialRow_HoldsForItsHunt_OfItsPatrolCount_FlyingItsFactionsMinion(int index, int patrols)
+        public void TrialPosition_HoldsForItsHunt_OfItsPatrolCount_FlyingItsFactionsMinion(int index, int patrols)
         {
-            var row = AssetDatabase.LoadAssetAtPath<SectorRun>("Assets/Settings/Game/SurvivalTrialRun.asset").Sectors[index];
-            var prefab = row.prefab;
+            var dealt = AssetDatabase.LoadAssetAtPath<SectorRun>("Assets/Settings/Game/SurvivalTrialRun.asset").InOrder()[index];
+            var prefab = dealt.Layout;
             var hunt = prefab.Spawners.OfType<SectorHunt>().Single();
             using var serialized = new SerializedObject(hunt);
-            Assert.AreEqual(patrols, row.patrols, "The row sets its sector's patrol count.");
+            Assert.AreEqual(patrols, dealt.Pacing.Patrols, "The position's pacing sets its sector's patrol count.");
             Assert.IsTrue(serialized.FindProperty("feel").objectReferenceValue, "The hunt reads its feel.");
             Assert.AreSame(prefab.Module<SectorFaction>(), serialized.FindProperty("faction").objectReferenceValue,
                 "Patrols fly the sector's faction.");
-            Assert.IsTrue(row.faction.Minion.ship, "A patrol flies its faction's minion chassis.");
-            Assert.AreEqual(row.faction.Minion.ship != row.faction.Rival.ship ? 1f : 0.75f, row.faction.Minion.scale.Size, 1e-4f,
+            Assert.IsTrue(dealt.Faction.Minion.ship, "A patrol flies its faction's minion chassis.");
+            Assert.AreEqual(dealt.Faction.Minion.ship != dealt.Faction.Rival.ship ? 1f : 0.75f, dealt.Faction.Minion.scale.Size, 1e-4f,
                 "A minion on its own chassis takes its size from the mesh.");
-            Assert.AreEqual(SectorTempersEditModeTests.MinionHull(row.faction.name), row.faction.Minion.scale.Hull, 1e-4f);
+            Assert.AreEqual(SectorTempersEditModeTests.MinionHull(dealt.Faction.name), dealt.Faction.Minion.scale.Hull, 1e-4f);
             Assert.IsNull(serialized.FindProperty("patrolPilot"), "The hunt names no patrol pilot of its own.");
             Assert.IsTrue(serialized.FindProperty("sightWedge").objectReferenceValue, "Patrols draw their sight wedge.");
             Assert.AreSame(hunt, Field(prefab.Spawners.OfType<WaveDirector>().Single(), "hunt"));
@@ -203,7 +209,7 @@ namespace Tests.EditMode.Sectors
             Assert.IsNull(Field(prefab.Spawners.OfType<WaveDirector>().Single(), "hunt"));
             Assert.IsNull(Field(prefab.GetComponent<PhaseSpineModule>(), "hunt"));
             Assert.IsFalse(prefab.GetComponentInChildren<SectorHunt>(true).gameObject.activeSelf);
-            Assert.AreEqual(0, PreviewHostBootstrap.FixtureRow(sector).patrols, "Its row asks for no patrols.");
+            Assert.AreEqual(0, PreviewHostBootstrap.FixtureSector(sector).Pacing.Patrols, "Its pacing asks for no patrols.");
         }
 
         private static Object Field(Object owner, string field)

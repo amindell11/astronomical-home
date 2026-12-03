@@ -54,12 +54,13 @@ namespace Tests.EditMode.Sectors
         }
 
         [Test]
-        public void TheTrialRun_SearchesThirtySecondsWithOneRepair_InSectorOne_AndPlacesTwoModStationsInEach()
+        public void TheTrialRun_OpensSectorOneWithNoSearchClockAndOneRepair_AndPlacesTwoModStationsInEach()
         {
-            var rows = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors;
-            CollectionAssert.AreEqual(new[] { 30f, 45f, 45f }, rows.Select(row => row.searchSeconds).ToArray());
-            CollectionAssert.AreEqual(new[] { 2, 2, 2 }, rows.Select(row => row.modStations).ToArray());
-            CollectionAssert.AreEqual(new[] { 1, 2, 2 }, rows.Select(row => row.repairStations).ToArray());
+            var deal = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).InOrder();
+            CollectionAssert.AreEqual(new[] { true, false, false }, deal.Select(dealt => dealt.Pacing.OpeningLayout).ToArray());
+            CollectionAssert.AreEqual(new[] { 0f, 45f, 45f }, deal.Select(dealt => dealt.Pacing.SearchSeconds).ToArray());
+            CollectionAssert.AreEqual(new[] { 2, 2, 2 }, deal.Select(dealt => dealt.Pacing.ModStations).ToArray());
+            CollectionAssert.AreEqual(new[] { 1, 2, 2 }, deal.Select(dealt => dealt.Pacing.RepairStations).ToArray());
         }
     }
 }

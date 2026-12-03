@@ -1,60 +1,66 @@
 using System;
-using System.Collections.Generic;
 using Game.Player;
 using Ships.Command;
 using UnityEngine;
 
 namespace UI.Prompts
 {
+    public enum KeyHint { Thrust, Aim, Strafe, Keystone, Primary, Secondary }
+
     public sealed class FirstRunPrompt : MonoBehaviour
     {
         private const float FadeSeconds = .3f;
-        private const float BottomY = 124f;
-        private const float LineStep = 24f;
+        private const float BottomY = 90f;
         private const float AimTravelPixels = 60f;
 
         private CanvasGroup group;
         private Func<bool> used;
         private Func<bool> dismissed;
         private Func<bool> waiting;
-        private float fadeAt = float.PositiveInfinity;
+        private bool fading;
+        private float fadeElapsed;
 
-        // The keystone line sits lowest; weapon lines stack above it, the primary on top.
-        public static IReadOnlyList<FirstRunPrompt> Show(Transform parent, Font keyFont, Font wordFont,
-            Material textMaterial, IFlightInput input, string keystone, IWeaponReadouts weapons, Func<bool> dismissed,
+        public static FirstRunPrompt Show(Transform parent, Font keyFont, Font wordFont, Material textMaterial,
+            KeyHint hint, string keystone, IWeaponReadouts weapons, IFlightInput input, Func<bool> dismissed,
             Func<bool> waiting)
         {
             Check(input, dismissed, waiting);
-            var lines = new List<FirstRunPrompt>();
-            var y = BottomY;
-            lines.Add(Create(parent, keyFont, wordFont, textMaterial, "SPACE", keystone, y, () => input.BoostDown,
-                dismissed, waiting));
-            if (weapons == null) return lines;
-            for (var i = weapons.Slots.Count - 1; i >= 0; i--)
-            {
-                var slot = weapons.Slots[i];
-                y += LineStep;
-                lines.Add(Create(parent, keyFont, wordFont, textMaterial, Key(slot), $"FIRE {weapons.DisplayName(slot)}",
-                    y, Used(input, slot), dismissed, waiting));
-            }
-            return lines;
+            var (key, action, verb) = Label(hint, keystone, weapons);
+            return Create(parent, keyFont, wordFont, textMaterial, key, action, BottomY,
+                UsedProbe(hint, input), dismissed, waiting, verb);
         }
 
-        // Aim sits lowest, thrust on top, in the order a pilot reaches for them.
-        public static IReadOnlyList<FirstRunPrompt> ShowMovement(Transform parent, Font keyFont, Font wordFont,
-            Material textMaterial, IFlightInput input, Func<bool> dismissed, Func<bool> waiting)
+        public static Func<bool> UsedProbe(KeyHint hint, IFlightInput input)
         {
-            Check(input, dismissed, waiting);
-            return new[]
+            if (input == null) throw new ArgumentNullException(nameof(input));
+            return hint switch
             {
-                Create(parent, keyFont, wordFont, textMaterial, "W/S", "THRUST", BottomY + 2f * LineStep,
-                    () => input.Thrust != 0f, dismissed, waiting),
-                Create(parent, keyFont, wordFont, textMaterial, "A/D", "STRAFE", BottomY + LineStep,
-                    () => input.Strafe != 0f, dismissed, waiting),
-                Create(parent, keyFont, wordFont, textMaterial, "MOUSE", "AIM", BottomY, Aimed(input), dismissed,
-                    waiting, "MOVE"),
+                KeyHint.Thrust => () => input.Thrust != 0f,
+                KeyHint.Aim => Aimed(input),
+                KeyHint.Strafe => () => input.Strafe != 0f,
+                KeyHint.Keystone => () => input.BoostDown,
+                KeyHint.Primary => () => input.PrimaryFire,
+                KeyHint.Secondary => () => input.SecondaryFire,
+                _ => throw new ArgumentOutOfRangeException(nameof(hint), hint, $"No used probe for hint '{hint}'."),
             };
         }
+
+        private static (string key, string action, string verb) Label(KeyHint hint, string keystone,
+            IWeaponReadouts weapons) => hint switch
+        {
+            KeyHint.Thrust => ("W/S", "THRUST", "PRESS"),
+            KeyHint.Aim => ("MOUSE", "AIM", "MOVE"),
+            KeyHint.Strafe => ("A/D", "STRAFE", "PRESS"),
+            KeyHint.Keystone => ("SPACE", (keystone ?? "").ToUpperInvariant(), "PRESS"),
+            KeyHint.Primary => ("LMB", Fire(weapons, WeaponSlot.Primary), "PRESS"),
+            KeyHint.Secondary => ("RMB", Fire(weapons, WeaponSlot.Secondary), "PRESS"),
+            _ => throw new ArgumentOutOfRangeException(nameof(hint), hint, $"No chip for hint '{hint}'."),
+        };
+
+        private static string Fire(IWeaponReadouts weapons, WeaponSlot slot) =>
+            weapons == null
+                ? throw new ArgumentNullException(nameof(weapons))
+                : $"FIRE {weapons.DisplayName(slot)}".ToUpperInvariant();
 
         private static void Check(IFlightInput input, Func<bool> dismissed, Func<bool> waiting)
         {
@@ -75,20 +81,6 @@ namespace UI.Prompts
                 return (at - from.Value).sqrMagnitude >= AimTravelPixels * AimTravelPixels;
             };
         }
-
-        private static string Key(WeaponSlot slot) => slot switch
-        {
-            WeaponSlot.Primary => "LMB",
-            WeaponSlot.Secondary => "RMB",
-            _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null),
-        };
-
-        private static Func<bool> Used(IFlightInput input, WeaponSlot slot) => slot switch
-        {
-            WeaponSlot.Primary => () => input.PrimaryFire,
-            WeaponSlot.Secondary => () => input.SecondaryFire,
-            _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null),
-        };
 
         private static FirstRunPrompt Create(Transform parent, Font keyFont, Font wordFont, Material textMaterial,
             string key, string action, float bottomY, Func<bool> used, Func<bool> dismissed, Func<bool> waiting,
@@ -112,8 +104,8 @@ namespace UI.Prompts
 
         private void Update()
         {
-            var now = Time.unscaledTime;
-            if (float.IsPositiveInfinity(fadeAt))
+            if (Time.timeScale == 0f) return;
+            if (!fading)
             {
                 var done = used() || dismissed();
                 if (waiting())
@@ -122,10 +114,16 @@ namespace UI.Prompts
                     if (done) Destroy(gameObject);
                     return;
                 }
-                if (done) fadeAt = now;
+                if (done) fading = true;
             }
-            group.alpha = 1f - Mathf.Clamp01((now - fadeAt) / FadeSeconds);
-            if (group.alpha == 0f) Destroy(gameObject);
+            if (fading)
+            {
+                fadeElapsed += Time.deltaTime;
+                group.alpha = 1f - Mathf.Clamp01(fadeElapsed / FadeSeconds);
+                if (group.alpha == 0f) Destroy(gameObject);
+                return;
+            }
+            group.alpha = 1f;
         }
     }
 }

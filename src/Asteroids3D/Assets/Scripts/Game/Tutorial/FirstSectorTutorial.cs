@@ -1,8 +1,10 @@
 using System;
-using System.Collections.Generic;
-using Substrate.Sectors.Elements.Stations;
+using Game.Moments;
+using Game.Moments.Encounters;
+using Game.Player;
+using Substrate;
 using Substrate.Sectors.Elements.Hunt;
-using Ships;
+using Substrate.Sectors.Elements.Stations;
 using UI;
 using UI.Prompts;
 using UnityEngine;
@@ -10,108 +12,163 @@ using UnityEngine;
 namespace Game.Tutorial
 {
     /// <summary>
-    /// The guided first sector, one step at a time: movement prompts, then the weapon and keystone prompts, then the
-    /// hunt intro (the stations, then a patrol), then the waves card at the first alarm. Each prompt step ends when the
-    /// player has used every key it shows, or when its lines have been up for the feel's step time, which pauses while
-    /// the companion speaks. The host holds the hunt from the start, runs the intro's camera move when <see cref="IntroDue"/>, and
-    /// resumes the hunt after it. The design and rulings: https://github.com/amindell11/astronomical-home/issues/1761
+    /// The guided first sector, owned and ticked by the host. Nothing shows until the first tick.
+    /// Beats advance on input, distance to the lead station, a finished companion line, a dock, or the
+    /// hunt's alarm. It only reads the hunt. Learned lessons arrive from outside; this type never
+    /// touches player prefs.
     /// </summary>
     internal sealed class FirstSectorTutorial
     {
-        public static string StationsText(IReadOnlyList<StationKind> kinds)
+        private static readonly KeyHint[] HintOrder =
         {
-            if (kinds == null || kinds.Count == 0)
-                throw new ArgumentException("The stations card needs at least one kind.", nameof(kinds));
-            var parts = new List<string>();
-            foreach (var kind in kinds) parts.Add(Does(kind));
-            var list = parts.Count == 1
-                ? parts[0]
-                : string.Join(", ", parts.GetRange(0, parts.Count - 1)) + " AND " + parts[parts.Count - 1];
-            return $"FLY INTO A MARKED STATION.\n{list}.";
-        }
-
-        public const string IntroText = "ENEMIES ARE PATROLLING AND CAN SENSE YOU, SO STAY ON THE LOOKOUT.";
-        public const string WavesText = "WAVES OF ENEMIES ARE COMING. SURVIVE THEM AND REACH EXTRACTION.";
-
-        private enum Step { Movement, Weapons, Intro, Hunting, Done }
+            KeyHint.Thrust, KeyHint.Aim, KeyHint.Strafe, KeyHint.Keystone, KeyHint.Primary, KeyHint.Secondary,
+        };
 
         private readonly Overlay overlay;
         private readonly SectorHunt hunt;
-        private readonly float wavesCardSeconds;
-        private readonly float promptStepSeconds;
-        private IReadOnlyList<FirstRunPrompt> lines;
-        private Step step;
+        private readonly ModStation station;
+        private readonly FindStation.Station lead;
+        private readonly Transform player;
+        private readonly RunMomentStream moments;
+        private readonly TutorialFeel feel;
+        private readonly Action<TutorialLessons> learn;
+        private TutorialLessons learned;
+        private TutorialLessons raised;
+        private FirstRunPrompt chip;
+        private bool subscribed;
+        private bool started;
+        private bool strafeDue;
+        private bool strayed;
+        private bool docked;
+        private bool combat;
+        private bool alarmed;
         private bool ended;
-        private float stepShownSeconds;
-        private bool stepTimedOut;
+        private float startDist;
 
-        public FirstSectorTutorial(Overlay overlay, SectorHunt hunt, float wavesCardSeconds, float promptStepSeconds)
+        public FirstSectorTutorial(Overlay overlay, SectorHunt hunt, ModStation station, Transform player,
+            RunMomentStream moments, TutorialFeel feel, TutorialLessons learned, Action<TutorialLessons> learn)
         {
+            if (!overlay) throw new ArgumentNullException(nameof(overlay));
+            if (!hunt) throw new ArgumentNullException(nameof(hunt));
+            if (!station || station.Stations.Count == 0)
+                throw new InvalidOperationException(
+                    "A guided first sector needs its lead mod station.");
+            if (!player) throw new ArgumentNullException(nameof(player));
+            if (moments == null) throw new ArgumentNullException(nameof(moments));
+            if (feel == null) throw new ArgumentNullException(nameof(feel));
+            if (learn == null) throw new ArgumentNullException(nameof(learn));
+
             this.overlay = overlay;
             this.hunt = hunt;
-            this.wavesCardSeconds = wavesCardSeconds;
-            this.promptStepSeconds = promptStepSeconds;
-            lines = overlay.ShowMovementPrompts(() => ended || stepTimedOut);
-        }
-
-        public bool IntroDue => step == Step.Intro;
-
-        public Ship Patrol
-        {
-            get
-            {
-                foreach (var ship in hunt.Spawned)
-                    if (ship && ship.gameObject.activeInHierarchy) return ship;
-                return null;
-            }
+            this.station = station;
+            lead = station.Stations[0];
+            this.player = player;
+            this.moments = moments;
+            this.feel = feel;
+            this.learned = learned;
+            this.learn = learn;
+            moments.Raised += OnMoment;
+            subscribed = true;
         }
 
         public void Tick()
         {
-            if (!stepTimedOut && (step == Step.Movement || step == Step.Weapons))
+            if (ended) return;
+            if (!started)
             {
-                if (!overlay.PromptsWaiting)
-                    stepShownSeconds += Time.unscaledDeltaTime;
-                if (stepShownSeconds >= promptStepSeconds)
-                    stepTimedOut = true;
+                started = true;
+                startDist = Distance();
+                Raise(OpeningCue.Destination, TutorialLessons.DestinationLine, () => !hunt.Alarmed);
             }
 
-            switch (step)
+            foreach (var hint in HintOrder)
+                if (overlay.Used(hint)) Learn(Bit(hint));
+
+            var dist = Distance();
+            if (!strafeDue && (startDist <= .01f || 1f - dist / startDist >= feel.strafeProgress))
+                strafeDue = true;
+
+            if (!strayed && !docked && !hunt.Alarmed && dist > startDist + feel.wrongWayMargin)
             {
-                case Step.Movement when Gone(lines):
-                    stepShownSeconds = 0f;
-                    stepTimedOut = false;
-                    lines = overlay.ShowFirstRunPrompts(() => ended || stepTimedOut);
-                    step = Step.Weapons;
-                    break;
-                case Step.Weapons when Gone(lines):
-                    step = Step.Intro;
-                    break;
-                case Step.Hunting when hunt.Alarmed:
-                    var until = Time.unscaledTime + wavesCardSeconds;
-                    overlay.ShowTutorialCard(WavesText, TutorialCard.Spot.UnderBanner, () => ended || Time.unscaledTime >= until);
-                    step = Step.Done;
-                    break;
+                strayed = true;
+                Raise(OpeningCue.WrongWay, TutorialLessons.WrongWayLine, () => !docked && !hunt.Alarmed);
+            }
+
+            if (!docked && station.Claims > 0) docked = true;
+
+            if (!alarmed && hunt.Alarmed)
+            {
+                alarmed = true;
+                Raise(OpeningCue.Alarm, TutorialLessons.AlarmLine, () => true);
+            }
+
+            if (chip) return;
+            foreach (var hint in HintOrder)
+            {
+                var bit = Bit(hint);
+                if (!Due(hint) || learned.HasFlag(bit) || !overlay.Offers(hint)) continue;
+                chip = overlay.ShowHint(hint, () => ended || learned.HasFlag(bit));
+                return;
             }
         }
 
-        public void IntroDone() => step = Step.Hunting;
-
-        public void End() => ended = true;
-
-        private static string Does(StationKind kind) => kind switch
+        public void End()
         {
-            StationKind.Repair => "REPAIR FIXES YOUR HULL",
-            StationKind.Mod => "MOD ADDS AN UPGRADE",
-            StationKind.Armory => "ARMORY SWAPS YOUR WEAPON",
-            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "A station kind with no tutorial line."),
+            ended = true;
+            if (chip) UnityEngine.Object.Destroy(chip.gameObject);
+            Unsubscribe();
+        }
+
+        private void OnMoment(IRunMoment moment)
+        {
+            if (moment is RivalIntroduced or CombatStarted) combat = true;
+        }
+
+        private void Raise(OpeningCue cue, TutorialLessons bit, Func<bool> stillDue)
+        {
+            if (learned.HasFlag(bit) || raised.HasFlag(bit)) return;
+            raised |= bit;
+            moments.Raise(new OpeningLine(cue, stillDue, () => Learn(bit)));
+        }
+
+        private void Learn(TutorialLessons bit)
+        {
+            if (learned.HasFlag(bit)) return;
+            learned |= bit;
+            learn(bit);
+        }
+
+        private bool Due(KeyHint hint) => hint switch
+        {
+            KeyHint.Thrust => true,
+            KeyHint.Aim => learned.HasFlag(TutorialLessons.ThrustHint),
+            KeyHint.Strafe => strafeDue,
+            KeyHint.Keystone => docked,
+            KeyHint.Primary => combat,
+            KeyHint.Secondary => combat && learned.HasFlag(TutorialLessons.PrimaryHint),
+            _ => throw new ArgumentOutOfRangeException(nameof(hint), hint, $"No due rule for hint '{hint}'."),
         };
 
-        private static bool Gone(IReadOnlyList<FirstRunPrompt> shown)
+        private static TutorialLessons Bit(KeyHint hint) => hint switch
         {
-            foreach (var line in shown)
-                if (line) return false;
-            return true;
+            KeyHint.Thrust => TutorialLessons.ThrustHint,
+            KeyHint.Aim => TutorialLessons.AimHint,
+            KeyHint.Strafe => TutorialLessons.StrafeHint,
+            KeyHint.Keystone => TutorialLessons.KeystoneHint,
+            KeyHint.Primary => TutorialLessons.PrimaryHint,
+            KeyHint.Secondary => TutorialLessons.SecondaryHint,
+            _ => throw new ArgumentOutOfRangeException(nameof(hint), hint, $"No lesson for hint '{hint}'."),
+        };
+
+        private float Distance() => Vector2.Distance(
+            GamePlane.WorldPointToPlane(player.position),
+            GamePlane.WorldPointToPlane(lead.Position));
+
+        private void Unsubscribe()
+        {
+            if (!subscribed) return;
+            moments.Raised -= OnMoment;
+            subscribed = false;
         }
     }
 }

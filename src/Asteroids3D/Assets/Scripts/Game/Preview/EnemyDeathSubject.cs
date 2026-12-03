@@ -50,7 +50,7 @@ namespace Game.Preview
         {
             this.world = world;
             if (world.LoadedSector != sector)
-                yield return StagedMoments.ReloadSector(world.Session, world.Rig, sector);
+                yield return StagedMoments.ReloadSector(world.Session, world.Rig, world.Sectors[sector]);
             else
                 world.Session.Units.RespawnShip(world.Rig.Player.Id, world.Session.ActiveSector.StartPoint, 0f);
             world.LoadedSector = sector;

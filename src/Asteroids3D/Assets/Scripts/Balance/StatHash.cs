@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -20,7 +21,7 @@ namespace Balance
     /// becomes one <c>asset/Type.field=value</c> line and every reference one line naming what it
     /// points at; the sorted, de-duplicated lines are the text both hashes are taken over, so neither
     /// depends on list order. A list nested in an entry sorts the same way and keeps repeats, so a
-    /// repeat moves the hash and the order does not. Nothing about values is cached: an inspector
+    /// repeat moves the hash and the order does not, unless its field is marked Ordered. Nothing about values is cached: an inspector
     /// edit gives a new hash.
     /// Why marks, and what each hash covers: https://github.com/amindell11/astronomical-home/issues/772#issuecomment-5905846586
     /// </summary>
@@ -39,10 +40,15 @@ namespace Balance
         /// <summary>The loadout stat hash; the same on a spawned instance and on its prefab asset.</summary>
         public static string OfLoadout(Ship ship) => Of(ship);
 
-        /// <summary>The stat fingerprint: the hangar's offer, the lull mod pool, each run row and its layout in order, and the kill refills.</summary>
-        public static string OfSetting(ItemSubset hangarOffer, LullModPool lullMods, IEnumerable<SectorEntry> rows,
+        /// <summary>The stat fingerprint: the hangar's offer, the lull mod pool, each run sector with its layout and pacing in order, and the kill refills.</summary>
+        public static string OfSetting(ItemSubset hangarOffer, LullModPool lullMods, IEnumerable<RunSector> sectors,
             float minionKillHeal, float rivalKillHeal) =>
-            Digest(SettingLines(hangarOffer, lullMods, rows, minionKillHeal, rivalKillHeal));
+            Digest(SettingLines(hangarOffer, lullMods, sectors, minionKillHeal, rivalKillHeal));
+
+        /// <summary>The stat fingerprint of a staged deal: each dealt sector's layout, its faction included, and pacing in deal order, and the rest as <see cref="OfSetting(ItemSubset, LullModPool, IEnumerable{RunSector}, float, float)"/>.</summary>
+        public static string OfSetting(ItemSubset hangarOffer, LullModPool lullMods, IEnumerable<DealtSector> flown,
+            float minionKillHeal, float rivalKillHeal) =>
+            Digest(SettingLines(hangarOffer, lullMods, flown.Select(FlownLines), minionKillHeal, rivalKillHeal));
 
         internal static SortedSet<string> Lines(Object item)
         {
@@ -52,7 +58,11 @@ namespace Balance
         }
 
         internal static SortedSet<string> SettingLines(ItemSubset hangarOffer, LullModPool lullMods,
-            IEnumerable<SectorEntry> rows, float minionKillHeal, float rivalKillHeal)
+            IEnumerable<RunSector> sectors, float minionKillHeal, float rivalKillHeal) =>
+            SettingLines(hangarOffer, lullMods, sectors.Select(RunSectorLines), minionKillHeal, rivalKillHeal);
+
+        private static SortedSet<string> SettingLines(ItemSubset hangarOffer, LullModPool lullMods,
+            IEnumerable<SortedSet<string>> sectors, float minionKillHeal, float rivalKillHeal)
         {
             var lines = NewLines();
             Visit(hangarOffer, lines, new HashSet<Object>());
@@ -60,20 +70,32 @@ namespace Balance
 
             // Keyed by position, so the run's order and its repeats are part of the setting.
             var index = 0;
-            foreach (var row in rows)
+            foreach (var sectorLines in sectors)
             {
-                var sectorLines = NewLines();
-                var visited = new HashSet<Object>();
-                Visit(row.prefab, sectorLines, visited);
-                foreach (var field in StatFields(typeof(SectorEntry)))
-                    Read($"row/{nameof(SectorEntry)}.{field.Name}", field.GetValue(row), sectorLines, visited,
-                        field.GetCustomAttribute<StatAttribute>().Ordered);
                 foreach (var line in sectorLines)
                     lines.Add($"sector[{index}]/{line}");
                 index++;
             }
             lines.Add($"setting/minionKillHeal={Format(minionKillHeal)}");
             lines.Add($"setting/rivalKillHeal={Format(rivalKillHeal)}");
+            return lines;
+        }
+
+        private static SortedSet<string> RunSectorLines(RunSector sector)
+        {
+            var lines = NewLines();
+            var visited = new HashSet<Object>();
+            Visit(sector.Layout, lines, visited);
+            Visit(sector, lines, visited);
+            return lines;
+        }
+
+        private static SortedSet<string> FlownLines(DealtSector dealt)
+        {
+            var lines = NewLines();
+            var visited = new HashSet<Object>();
+            Visit(dealt.Layout, lines, visited);
+            Read($"{dealt.Name}/{nameof(DealtSector)}.{nameof(DealtSector.Pacing)}", dealt.Pacing.ToBlock(), lines, visited);
             return lines;
         }
 
@@ -101,11 +123,11 @@ namespace Balance
                 return;
             }
 
-            var text = Text(key, value, lines, visited);
+            var text = Text(key, value, lines, visited, false);
             if (text != null) lines.Add($"{key}={text}");
         }
 
-        private static string Text(string key, object value, ISet<string> lines, ISet<Object> visited)
+        private static string Text(string key, object value, ISet<string> lines, ISet<Object> visited, bool ordered)
         {
             switch (value)
             {
@@ -118,8 +140,8 @@ namespace Balance
                 case IList items:
                     var entries = new List<string>(items.Count);
                     foreach (var item in items)
-                        entries.Add(Text(key, item, lines, visited) ?? "");
-                    entries.Sort(StringComparer.Ordinal);
+                        entries.Add(Text(key, item, lines, visited, false) ?? "");
+                    if (!ordered) entries.Sort(StringComparer.Ordinal);
                     return "[" + string.Join(",", entries) + "]";
             }
 
@@ -134,7 +156,7 @@ namespace Balance
             // One line per entry keeps its fields paired, whatever order the list is in.
             var parts = new List<string>(fields.Length);
             foreach (var field in fields)
-                parts.Add($"{field.Name}={Text(key, field.GetValue(value), lines, visited)}");
+                parts.Add($"{field.Name}={Text(key, field.GetValue(value), lines, visited, field.GetCustomAttribute<StatAttribute>().Ordered)}");
             parts.Sort(StringComparer.Ordinal);
             return "{" + string.Join(",", parts) + "}";
         }
