@@ -150,6 +150,7 @@ namespace UI
         public void Initialize(in HudBinding binding)
         {
             flightInput = binding.Input;
+            Array.Clear(hintUsed, 0, hintUsed.Length);
             keystoneName = binding.KeystoneName;
             weapons = binding.Weapons;
 

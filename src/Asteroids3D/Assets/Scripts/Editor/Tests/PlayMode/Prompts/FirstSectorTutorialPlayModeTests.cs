@@ -125,6 +125,28 @@ namespace Tests.PlayMode.Prompts
         }
 
         [UnityTest]
+        public IEnumerator ShipSwap_UsesTheNewPlayersFlightInput()
+        {
+            yield return BuildRig();
+            var overlay = rig.Overlay;
+            var oldInput = rig.FlightInput;
+            Assert.IsFalse(overlay.Used(KeyHint.Thrust));
+
+            rig.Loadout.Ship = TestAssets.Load<Ship>("Assets/Prefabs/Ships/Vanguard.prefab");
+            rig.ApplyLoadout();
+            yield return null;
+
+            Assert.AreSame(overlay, rig.Overlay);
+            Assert.AreNotSame(oldInput, rig.FlightInput);
+            rig.Player.gameObject.SetActive(true);
+            rig.SetInputEnabled(true);
+            input.Press(keyboard.wKey);
+            yield return AsyncAssert.WaitUntil(() => rig.FlightInput.Thrust != 0f, Timeout,
+                "the rebuilt player reads thrust");
+            Assert.IsTrue(overlay.Used(KeyHint.Thrust), "the overlay reads the rebuilt player's input");
+        }
+
+        [UnityTest]
         public IEnumerator FiringEarly_LearnsTheWeaponHints()
         {
             yield return BuildRig();
