@@ -163,6 +163,19 @@ namespace AI.Navigation
                 return spec;
             }
 
+            var cannon = mount as Cannons;
+            if (cannon)
+            {
+                var spec = DefaultWeaponSpec(breaks, cannon.CanFire());
+                spec.needsLos = 1;
+                spec.damage = cannon.BaseDamage;
+                spec.projectileSpeed = cannon.ProjectileSpeed;
+                spec.maxRange = cannon.FireRange;
+                spec.halfConeRad = cannon.FireAngleTolerance * Mathf.Deg2Rad;
+                PopulateRounds(ref spec, null, cannon.CooldownCondition, cannon.RecoveryScale, 0.5f, 2.5f);
+                return spec;
+            }
+
             var rail = mount as Railguns;
             if (rail)
             {
