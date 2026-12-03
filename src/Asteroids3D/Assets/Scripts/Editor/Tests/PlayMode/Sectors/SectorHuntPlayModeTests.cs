@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using AI;
 using AI.Pilots;
 using AI.Scanning;
@@ -113,6 +114,30 @@ namespace Tests.PlayMode.Sectors
             Assert.IsEmpty(_objectives.Finds, "A patrol is no find, so it gets no minimap edge pointer.");
             Assert.IsTrue(wedge, "Each patrol carries a sight wedge.");
             Assert.AreEqual(LayerIds.MinimapEnemy, wedge.gameObject.layer);
+            var worldWedge = wedge.GetComponentsInChildren<MeshRenderer>()
+                .Single(renderer => renderer.gameObject != wedge.gameObject);
+            Assert.AreEqual(0, worldWedge.gameObject.layer, "The wedge also draws in the play view.");
+            var worldMesh = worldWedge.GetComponent<MeshFilter>().sharedMesh;
+            Assert.AreNotSame(wedge.GetComponent<MeshFilter>().sharedMesh, worldMesh,
+                "The play view builds its own asteroid-clipped wedge mesh.");
+            Assert.Greater(worldMesh.vertexCount, 0, "The play view wedge has live geometry.");
+            var faintTint = worldWedge.sharedMaterial.GetColor("_Color");
+            Assert.Less(faintTint.a, .4f, "On its route the play view's wedge stays pale.");
+
+            // An asteroid directly ahead of the patrol clips the play-view sight cone along its nose ray.
+            var blocker = Track(GameObject.CreatePrimitive(PrimitiveType.Sphere));
+            blocker.layer = 8;
+            blocker.transform.position = patrol.transform.position + patrol.transform.up * 8f;
+            blocker.transform.localScale = Vector3.one * 3f;
+            Physics.SyncTransforms();
+            wedge.UpdateWorldMesh();
+            var noseReach = worldMesh.vertices
+                .Where(v => v.y > 0.5f && Mathf.Abs(v.x) < 0.35f)
+                .Max(v => v.y);
+            Assert.Less(noseReach, 10f, "An asteroid in the cone clips the play-view sight wedge behind it.");
+            Object.DestroyImmediate(blocker);
+            Physics.SyncTransforms();
+            wedge.UpdateWorldMesh();
 
             ShipTestFactory.MoveKinematicShip(hero, patrol.transform.position + GamePlane.Right * 10f);
             yield return null;
@@ -126,6 +151,9 @@ namespace Tests.PlayMode.Sectors
             Assert.AreEqual(hunt.SpottedFill, Progress().SpottedFill, 1e-4f);
             Assert.IsTrue(Scout(patrol).Unaware, "A seen patrol still holds fire.");
             Assert.IsTrue(Marker(patrol).Pulsing, "The patrol's marker pulses while it sees the hero.");
+            var seeingTint = worldWedge.sharedMaterial.GetColor("_Color");
+            Assert.That(seeingTint.a, Is.GreaterThan(faintTint.a), "Seeing, the play view's wedge turns stronger than its route veil.");
+            Assert.That(seeingTint.g, Is.LessThan(.2f), "It turns red.");
 
             yield return WaitSeconds(() => hunt.Alarmed, 3f);
             Assert.AreEqual(1f, hunt.SpottedFill, 1e-3f, "The alarm waits until the meter is full.");
@@ -145,6 +173,7 @@ namespace Tests.PlayMode.Sectors
             Assert.IsFalse(director.Phase.InLull, "Phase one opens when the gap ends.");
             Assert.AreEqual(0, director.Phase.Index, "The hunt adds no sector phase.");
             Assert.IsFalse(wedge, "The alarm retires the sight wedge.");
+            Assert.IsFalse(worldWedge, "The play view's wedge goes with it.");
             Assert.AreEqual(HuntReading.None, Progress().Hunt);
 
             yield return sector.Teardown();
@@ -581,6 +610,45 @@ namespace Tests.PlayMode.Sectors
             Assert.Less(stall, 2.1f, "It does not stall against the asteroid.");
             Assert.IsTrue(Scout(patrol).Unaware, "It holds fire through the search.");
             Assert.IsFalse(hunt.Alarmed);
+        }
+
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator OpeningHunt_ShowsNoCountdown_ThenThePickClosingBringsTheWaves()
+        {
+            var hero = SpawnHero();
+            var hunt = NewHunt(sightRadius: 20f, searchSeconds: 0f, patrols: 0, alarmGraceSeconds: .5f);
+            var sectorGO = Track(new GameObject("OpeningSector"));
+            hunt.transform.SetParent(sectorGO.transform, false);
+            var director = Child(sectorGO, "WaveDirector").AddComponent<WaveDirector>();
+            var pacing = HuntPacing(new SectorPhase { seconds = 30f });
+            pacing.openingLayout = true;
+            director.Configure(pacing.phases, openingLullSeconds: 5f, hunt: hunt,
+                faction: sectorGO.AddComponent<SectorFaction>());
+            var spine = sectorGO.AddComponent<PhaseSpineModule>();
+            spine.Bind(director, NewZone(sectorGO, "Zone"), NewZone(sectorGO, "Beacon"), hunt: hunt);
+            var sector = sectorGO.AddComponent<Sector>();
+            sector.SetManifest(null, new SectorSpawner[] { director, hunt }, new SectorModule[] { spine });
+            sector.Initialize(_unitService, _objectives, true, default, hero,
+                TestAssets.ScratchDealt(item => Track(item), _faction, sector, pacing, SectorIndex));
+
+            yield return sector.Setup();
+            yield return WaitSeconds(() => false, .3f);
+            Assert.IsEmpty(hunt.Spawned, "Sector 1 flies no patrol.");
+            Assert.IsFalse(hunt.Alarmed, "With no search clock, nothing sounds before the pick.");
+            Assert.IsTrue(director.Phase.InOpeningLull, "No wave opens before the pick.");
+            Assert.AreEqual(HuntReading.Held, Progress().Hunt, "The band shows no countdown before the pick.");
+
+            hunt.PickClosed();
+            yield return null;
+            Assert.AreEqual(new[] { $"alarm {SectorIndex} {HuntAlarmReason.PickClosed} none" }, _beats);
+            Assert.AreEqual(HuntReading.Coming, Progress().Hunt, "The alarm shows the waves incoming.");
+
+            yield return WaitSeconds(() => hunt.Released && !director.Phase.InLull, 3f);
+            Assert.IsTrue(hunt.Released);
+            Assert.IsFalse(director.Phase.InLull, "Phase one opens when the gap ends.");
+
+            yield return sector.Teardown();
         }
 
         private Ship SpawnHero()

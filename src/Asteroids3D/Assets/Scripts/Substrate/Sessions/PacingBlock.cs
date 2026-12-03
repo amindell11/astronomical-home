@@ -40,5 +40,11 @@ namespace Substrate.Sessions
 
         [Tooltip("Asteroid field preset, for a layout whose field names none of its own.")]
         public AsteroidFieldSettings field;
+
+        [Tooltip("Run the sector as the guided opening on every run, tutorial prompts on or off: one mod station " +
+                 "straight ahead of the start, no search clock, and the waves held until the first mod pick closes, " +
+                 "so a player who never docks never starts them. Pair it with zero patrols. Meant for the run's " +
+                 "first position only.")]
+        public bool openingLayout;
     }
 }

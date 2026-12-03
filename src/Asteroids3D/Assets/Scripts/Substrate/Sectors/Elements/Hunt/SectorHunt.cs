@@ -17,7 +17,7 @@ using Utils;
 
 namespace Substrate.Sectors.Elements.Hunt
 {
-    public enum HuntAlarmReason { Patrol, SearchClock }
+    public enum HuntAlarmReason { Patrol, SearchClock, PickClosed }
 
     public enum PatrolMode { Route, Chase, Search }
 
@@ -28,11 +28,12 @@ namespace Substrate.Sectors.Elements.Hunt
     /// concealed, and drains while none does. A hero hit adds its share. Seeing the hero, or a hero hit, pulls
     /// that patrol off its route to chase. Losing the hero, it follows the last heading and circles there until
     /// the meter empties, then takes the nearest waypoint of its own route. The alarm sounds when the meter
-    /// fills or the search clock runs out, and every live patrol wakes and hunts the hero by sight. The marker
-    /// pulses while a patrol sees the hero. The sight wedge is faint on the route, red while it sees, and amber while it chases or searches
-    /// blind. The wave director holds its opening lull until <see cref="Released"/> and counts
-    /// <see cref="LivePatrols"/> as enemies alive. A held hunt keeps its patrols waiting and its clock full until it
-    /// resumes, so the guided first sector can teach before anything hunts. A patrol's sight stamps the hero's
+    /// fills or the search clock runs out, and every live patrol wakes and hunts the hero by sight. A sector
+    /// laid out for the guided opening runs no search clock: its alarm waits for <see cref="PickClosed"/>, the
+    /// host's word that the first mod pick closed. The marker pulses while a patrol sees the hero. The sight
+    /// wedge, on the minimap and in the play view, is faint on the route, red while it sees, and amber while it
+    /// chases or searches blind. The wave director holds its opening lull until <see cref="Released"/> and counts
+    /// <see cref="LivePatrols"/> as enemies alive. A patrol's sight stamps the hero's
     /// sighting. The events are plain C#, for listeners outside the sector.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1319
     /// </summary>
@@ -83,8 +84,8 @@ namespace Substrate.Sectors.Elements.Hunt
 
         public bool Alarmed { get; private set; }
 
-        /// <summary>True between <see cref="Hold"/> and <see cref="Resume"/>: patrols wait, nothing sees, the search clock waits full.</summary>
-        public bool Held { get; private set; }
+        /// <summary>A guided-opening hunt: no search clock, and the alarm waits for <see cref="PickClosed"/>.</summary>
+        public bool WaitsForPick { get; private set; }
 
         /// <summary>True once <see cref="GraceSecondsLeft"/> has run out after the alarm. The first wave waits for it.</summary>
         public bool Released { get; private set; }
@@ -119,11 +120,11 @@ namespace Substrate.Sectors.Elements.Hunt
             field = ctx.Field;
             hero = ctx.Hero;
             sector = ctx.Sector;
+            WaitsForPick = ctx.Dealt.Pacing.OpeningLayout;
             sectorIndex = ctx.Dealt.Position;
             started = false;
             hasTicked = false;
             Alarmed = false;
-            Held = false;
             Released = false;
             SpottedFill = 0f;
             SearchSecondsLeft = searchSeconds;
@@ -158,14 +159,10 @@ namespace Substrate.Sectors.Elements.Hunt
             field = null;
         }
 
-        public void Hold()
+        public void PickClosed()
         {
-            if (Alarmed) throw new InvalidOperationException($"SectorHunt on '{name}' cannot hold a hunt whose alarm has sounded.");
-            Held = true;
-            SpottedFill = 0f;
+            if (WaitsForPick && !Alarmed) Sound(HuntAlarmReason.PickClosed, null, lastNow);
         }
-
-        public void Resume() => Held = false;
 
         private void Update()
         {
@@ -187,13 +184,6 @@ namespace Substrate.Sectors.Elements.Hunt
             lastNow = now;
 
             DespawnDead();
-            if (Held)
-            {
-                foreach (var patrol in patrols) patrol.Wait();
-                startTime = now;
-                SearchSecondsLeft = searchSeconds;
-                return;
-            }
             if (Alarmed)
             {
                 if (!Released)
@@ -233,6 +223,8 @@ namespace Substrate.Sectors.Elements.Hunt
                 foreach (var patrol in patrols) patrol.ReturnToRoute();
 
             foreach (var patrol in patrols) patrol.Fly(feel, hero);
+
+            if (WaitsForPick) return;
 
             SearchSecondsLeft = Mathf.Max(0f, searchSeconds - (now - startTime));
             if (SearchSecondsLeft <= 0f) Sound(HuntAlarmReason.SearchClock, null, now);
@@ -309,7 +301,7 @@ namespace Substrate.Sectors.Elements.Hunt
                 patrol.Wedge = SpawnWedge(ship);
                 patrol.OnDamaged = hit =>
                 {
-                    if (Alarmed || Held || !hero || hit.Info.AttackerId != hero.Id) return;
+                    if (Alarmed || !hero || hit.Info.AttackerId != hero.Id) return;
                     SpottedFill = Mathf.Min(1f, SpottedFill + feel.hitFill);
                     if (!patrol.Seeing)
                         patrol.ChaseBlind(GamePlane.WorldPointToPlane(hero.transform.position), PlanarVelocity(hero));
@@ -328,7 +320,7 @@ namespace Substrate.Sectors.Elements.Hunt
             var wedgeObject = new GameObject("Patrol sight");
             wedgeObject.transform.SetParent(ship.transform, false);
             var wedge = wedgeObject.AddComponent<PatrolSightWedge>();
-            wedge.Build(feel, sightWedge);
+            wedge.Build(feel, sightWedge, asteroidMask);
             return wedge;
         }
 
@@ -514,9 +506,6 @@ namespace Substrate.Sectors.Elements.Hunt
             }
 
             private Vector2 Here() => GamePlane.WorldPointToPlane(Ship.transform.position);
-
-            // Steering at zero speed brakes the ship where it is, guns cold; clearing it would hand it back to its brain.
-            public void Wait() => Pilot.SteerTo(Here(), 0f);
 
             private void FlyRoute(float speed, float arrivalRadius)
             {

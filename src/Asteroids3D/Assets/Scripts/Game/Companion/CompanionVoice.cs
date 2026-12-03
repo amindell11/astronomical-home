@@ -17,8 +17,9 @@ namespace Game.Companion
     /// speaks it in that speaker's colour (the moment's faction colour for an enemy), and offered to the
     /// nag budget. A line the budget lets through shows on the comm line, and a moment that must know its
     /// opener showed is told how long it holds. Built once per session; each run
-    /// hands it the moment stream. With debug labels on, a moment with no matching line speaks a bracketed
-    /// label of its id and facts instead of staying silent, prefixed the same way. Outside a run, where the
+    /// hands it the moment stream. While the host marks a guided opening, run-start and the first
+    /// sector's entry stay quiet so the tutorial's own lines can lead.
+    /// With debug labels on, other empty slots speak a bracketed label of their id and facts. Outside a run, where the
     /// comm line is hidden, <see cref="SpeakNow"/> puts a moment's opening line straight on another comm line.
     /// </summary>
     public sealed class CompanionVoice : MonoBehaviour
@@ -29,6 +30,7 @@ namespace Game.Companion
         private CommLine display;
         private Func<bool> canSpeak;
         private bool debugLabels;
+        private bool guidedOpening;
         private NagBudget budget;
         private RunMomentStream moments;
         private Dictionary<string, Color> factionColors;
@@ -56,7 +58,7 @@ namespace Game.Companion
             return voice;
         }
 
-        public void Initialize(RunMomentStream moments, IReadOnlyList<Faction> factions)
+        public void Initialize(RunMomentStream moments, IReadOnlyList<Faction> factions, bool guidedOpening = false)
         {
             if (moments == null) throw new ArgumentNullException(nameof(moments));
             if (factions == null) throw new ArgumentNullException(nameof(factions));
@@ -70,10 +72,19 @@ namespace Game.Companion
             heard.Clear();
             if (this.moments != null) this.moments.Raised -= OnRaised;
             this.moments = moments;
+            this.guidedOpening = guidedOpening;
             moments.Raised += OnRaised;
         }
 
         private void OnRaised(IRunMoment moment)
+        {
+            if (guidedOpening && IsOpening(moment)) return;
+            Speak(moment);
+        }
+
+        private static bool IsOpening(IRunMoment moment) => moment is RunStarted or SectorEntered { Sector: 1 };
+
+        private void Speak(IRunMoment moment)
         {
             if (moment is CombatStarted { LaterWave: true } &&
                 UnityEngine.Random.value >= feel.LaterWaveLineChance)
@@ -85,10 +96,10 @@ namespace Game.Companion
                 slot.OncePerRun ? (Func<string, bool>)heard.Contains : (_ => false));
             if (picked.Count == 0)
             {
-                if (!debugLabels) return;
+                if (!debugLabels || IsOpening(moment)) return;
                 var speaker = slot.SpokenBy;
                 budget.Offer(new CommMessage(speaker, SpeakerColor(speaker, slot, moment), DebugLabel(moment)),
-                    slot.MustSay, Time.unscaledTime, null, moment as IHeardMoment);
+                    slot.MustSay, display.PlaybackTime, null, moment as IHeardMoment);
                 TrySpeak();
                 return;
             }
@@ -99,7 +110,7 @@ namespace Game.Companion
 
             var first = Spoken(picked[0], slot, moment);
             var second = picked.Count > 1 ? Spoken(picked[1], slot, moment) : (CommMessage?)null;
-            budget.Offer(first, slot.MustSay, Time.unscaledTime, second, moment as IHeardMoment);
+            budget.Offer(first, slot.MustSay, display.PlaybackTime, second, moment as IHeardMoment);
             TrySpeak();
         }
 
@@ -141,7 +152,7 @@ namespace Game.Companion
 
         private void TrySpeak()
         {
-            if (!budget.TryTake(Time.unscaledTime, canSpeak(), out var line, out var shown)) return;
+            if (display.Paused || !budget.TryTake(display.PlaybackTime, canSpeak(), out var line, out var shown)) return;
             var hold = feel.HoldFor(line.Plain);
             display.Show(line, hold, feel.FadeSeconds);
             shown?.Heard(hold);

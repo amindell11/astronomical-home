@@ -37,7 +37,6 @@ using UI;
 using UI.Audio;
 using UI.Comms;
 using UI.Hangar.Hardware;
-using UI.Prompts;
 using UI.Recap;
 using UI.Screens;
 using UnityEngine;
@@ -164,8 +163,8 @@ namespace Game
         [SerializeField] internal CloseUpFeel closeUpFeel = new CloseUpFeel();
 
         [Header("Guided first sector")]
-        [Tooltip("Teach the controls and the hunt in sector 1, holding the hunt until the player has done every " +
-                 "step, while the player's Tutorial prompts setting is on. Presentation only.")]
+        [Tooltip("Teach sector 1 while the player's Tutorial prompts setting is on: one key chip at a time and " +
+                 "the companion's opening lines on the flight to the lead mod station. Presentation only.")]
         [SerializeField] internal bool teachFirstSector;
         [SerializeField] internal TutorialFeel tutorialFeel = new TutorialFeel();
 
@@ -380,12 +379,12 @@ namespace Game
                         throw new InvalidOperationException(
                             $"Dealt sector '{deal[i].Name}' is entry {i} of the deal but says position {deal[i].Position}; " +
                             "every entry's position is its index.");
-                if (voice) voice.Initialize(moments, deal.Select(sector => sector.Faction).ToList());
                 while (true)
                 {
+                    var launch = index == 0 && splash && splash.CoveringLaunch;
                     if (!transferred)
                     {
-                        SetSplashVisible(true);
+                        if (!launch) SetSplashVisible(true);
                         sectorEnded = false;
                         activeSectorIndex = index;
                         if (rigInstance) rigInstance.BeginSector(index + 1);
@@ -394,23 +393,31 @@ namespace Game
                     }
                     transferred = false;
                     if (shutdownRequested) yield break;
+                    var spine = session.ActiveSector.Module<PhaseSpineModule>();
+                    var guided = Teaches(index, presentation, spine);
+                    var openingLessons = TutorialSetting.Learned;
                     if (index == 0)
+                    {
+                        if (voice) voice.Initialize(moments, deal.Select(sector => sector.Faction).ToList(),
+                            guided && !openingLessons.HasFlag(TutorialLessons.DestinationLine));
                         runLoadoutHash = rigInstance ? BeginRun() : null;
+                        if (rigInstance)
+                            moments.Raise(new RunStarted(PastRuns.Read(runRecords.Path)));
+                    }
                     else if (rigInstance)
                         rigInstance.Player.Damage.Health.SetFraction(hull);
                     var factionModule = session.ActiveSector.Module<SectorFaction>();
                     var faction = factionModule ? factionModule.Faction.id : string.Empty;
                     activeSectorFaction = faction;
                     moments.Raise(new SectorEntered(index + 1, faction));
-                    SetSplashVisible(false);
+                    if (!launch) SetSplashVisible(false);
                     if (music) music.EnterSector(session.ActiveSector, session.ActiveLocale);
-                    var spine = session.ActiveSector.Module<PhaseSpineModule>();
                     if (rigInstance) rigInstance.EnterSector(spine);
-                    var tutorial = Teaches(index, presentation, spine)
-                        ? new FirstSectorTutorial(rigInstance.Overlay, spine.Hunt, tutorialFeel.wavesCardSeconds,
-                            tutorialFeel.promptStepSeconds)
-                        : null;
-                    if (tutorial != null) spine.Hunt.Hold();
+                    FirstSectorTutorial tutorial = null;
+                    if (guided)
+                        tutorial = new FirstSectorTutorial(rigInstance.Overlay, spine.Hunt,
+                            session.ActiveSector.Module<ModStation>(), rigInstance.Player.transform, moments,
+                            tutorialFeel, openingLessons, TutorialSetting.Learn);
                     var sectorStartTime = Time.time;
                     OpenSector(index);
                     var modStations = presentation && lullMods && rigInstance
@@ -448,15 +455,18 @@ namespace Game
                     closeUpRival = null;
 
                     pauseRequested = false;
+                    if (launch) yield return RevealFlightHud();
                     while (!playerDied && !sectorEnded && !shutdownRequested && !quitRun)
                     {
-                        if (pauseRequested) yield return RunPause();
+                        if (pauseRequested)
+                            yield return tutorial != null ? PauseOpening(rigInstance.Overlay.CommLine) : RunPause();
                         else
                         {
                             if (modStations && modStations.Claims > picksOpened)
                             {
                                 picksOpened++;
                                 yield return RunLullPick(index + 1);
+                                if (spine && spine.Hunt) spine.Hunt.PickClosed();
                             }
                             if (armory && armory.Claims > armoryPicks)
                             {
@@ -468,18 +478,6 @@ namespace Game
                                 cachesClaimed++;
                                 moments.Raise(new CacheClaimed(index + 1, caches.LastBonus));
                             }
-                            if (tutorial != null)
-                            {
-                                tutorial.Tick();
-                                if (tutorial.IntroDue)
-                                {
-                                    yield return RunTutorialStations(findStations);
-                                    if (!pauseRequested) yield return RunTutorialPatrol(tutorial.Patrol);
-                                    tutorial.IntroDone();
-                                    spine.Hunt.Resume();
-                                    if (pauseRequested) continue;
-                                }
-                            }
                             if (closeUpRival)
                             {
                                 var rival = closeUpRival;
@@ -488,6 +486,7 @@ namespace Game
                                 // A pause cuts the close-up short and must survive the drop below.
                                 if (pauseRequested) continue;
                             }
+                            tutorial?.Tick();
                         }
 
                         // Drops presses that arrived while a pick, pause or other screen blocked.
@@ -826,6 +825,12 @@ namespace Game
 
             var stop = clock.Hold();
             rigInstance.SetInputEnabled(false);
+            var overlay = rigInstance.Overlay;
+            if (overlay)
+            {
+                overlay.SetVisible(false);
+                overlay.CommLine.SetPaused(true);
+            }
             var screen = WeaponPickScreen.Create(ui, offers, primary, secondary, rigInstance.Mods,
                 rigInstance.Screens);
             try
@@ -853,6 +858,11 @@ namespace Game
             finally
             {
                 Destroy(screen.gameObject);
+                if (overlay)
+                {
+                    overlay.SetVisible(true);
+                    overlay.CommLine.SetPaused(false);
+                }
                 rigInstance.SetInputEnabled(true);
                 stop.Dispose();
             }
@@ -868,6 +878,12 @@ namespace Game
 
             var stop = clock.Hold();
             rigInstance.SetInputEnabled(false);
+            var overlay = rigInstance.Overlay;
+            if (overlay)
+            {
+                overlay.SetVisible(false);
+                overlay.CommLine.SetPaused(true);
+            }
             var screen = LullPickScreen.Create(ui, offers, mod => mod.Landing(player),
                 mod => mod.LandingIcon(player), rigInstance.Screens);
             try
@@ -890,6 +906,11 @@ namespace Game
             finally
             {
                 Destroy(screen.gameObject);
+                if (overlay)
+                {
+                    overlay.SetVisible(true);
+                    overlay.CommLine.SetPaused(false);
+                }
                 rigInstance.SetInputEnabled(true);
                 stop.Dispose();
             }
@@ -978,7 +999,6 @@ namespace Game
             clearedSectors = 0;
             runOpen = true;
             rigInstance.SetAssist(AssistSetting.On);
-            moments.Raise(new RunStarted(PastRuns.Read(runRecords.Path)));
             return StatHash.OfLoadout(rigInstance.Player);
         }
 
@@ -1150,6 +1170,16 @@ namespace Game
 
             yield return new WaitUntil(() => launched || shutdownRequested);
 
+            if (splash && !shutdownRequested)
+            {
+                const float fadeSeconds = .3f;
+                for (var t = 0f; t < fadeSeconds && !shutdownRequested; t += Time.unscaledDeltaTime)
+                {
+                    splash.SetBlackout(Mathf.SmoothStep(0f, 1f, t / fadeSeconds));
+                    yield return null;
+                }
+                splash.SetBlackout(1f);
+            }
             if (!shutdownRequested) rig.ApplyLoadout();
             Destroy(console.gameObject);
         }
@@ -1203,98 +1233,24 @@ namespace Game
             sectorIndex == 0 && teachFirstSector && presentation && TutorialSetting.On && rigInstance &&
             rigInstance.Overlay && spine && spine.Hunt;
 
-        private IEnumerator RunTutorialStations(FindStation[] finds)
+        private IEnumerator RevealFlightHud()
         {
-            var labels = new List<(string text, Color tint, Vector3 at)>();
-            var kinds = new List<StationKind>();
-            foreach (var find in finds)
+            var hud = rigInstance.Overlay;
+            for (var t = 0f; t < 1f && !shutdownRequested; t += Time.unscaledDeltaTime)
             {
-                if (!find) continue;
-                for (var i = 0; i < find.Stations.Count; i++)
-                {
-                    if (!find.Offered(i)) continue;
-                    var station = find.Stations[i];
-                    labels.Add((find.Kind.ToString().ToUpperInvariant(), FindColours.Of(find.Kind), station.Position));
-                    if (!kinds.Contains(find.Kind)) kinds.Add(find.Kind);
-                }
+                splash.SetBlackout(1f - Mathf.SmoothStep(0f, 1f, t / .4f));
+                if (hud) hud.PowerOn(Mathf.InverseLerp(.22f, 1f, t));
+                yield return null;
             }
-            if (labels.Count == 0) yield break;
-
-            var min = GamePlane.WorldPointToPlane(rigInstance.Player.transform.position);
-            var max = min;
-            foreach (var label in labels)
-            {
-                var at = GamePlane.WorldPointToPlane(label.at);
-                min = Vector2.Min(min, at);
-                max = Vector2.Max(max, at);
-            }
-            // Fit the stations inside the clear band of the screen, then shift the camera so the band sits on them.
-            var aspect = observer.Cam.aspect;
-            var band = tutorialFeel.stationsBand;
-            var half = (max - min) / 2f + Vector2.one * tutorialFeel.stationsMargin;
-            var size = Mathf.Max(half.y / band.height, half.x / (band.width * aspect));
-            var center = (min + max) / 2f - new Vector2((band.center.x - .5f) * 2f * size * aspect,
-                (band.center.y - .5f) * 2f * size);
-            yield return RunTutorialShot(FirstSectorTutorial.StationsText(kinds), tutorialFeel.stationsZoom, () => center,
-                size, labels);
+            splash.SetVisible(false);
+            if (hud) hud.SetOpacity(1f);
         }
 
-        private IEnumerator RunTutorialPatrol(Ship patrol)
+        private IEnumerator PauseOpening(CommLine comm)
         {
-            var feel = tutorialFeel.introPan;
-            var lift = new Vector2(0f, (.5f - tutorialFeel.patrolScreenHeight) * 2f * feel.closeSize);
-            Func<Vector2?> target = () => patrol && patrol.gameObject.activeInHierarchy
-                ? GamePlane.WorldPointToPlane(patrol.transform.position) + lift
-                : (Vector2?)null;
-            yield return RunTutorialShot(FirstSectorTutorial.IntroText, feel, patrol ? target : null, feel.closeSize,
-                Array.Empty<(string, Color, Vector3)>());
-        }
-
-        // Fire skips only after the delay and a release, so held fire never skips.
-        // Its own action, because the frozen ship's flight input is disabled.
-        private IEnumerator RunTutorialShot(string text, CloseUpFeel feel, Func<Vector2?> target, float size,
-            IReadOnlyList<(string text, Color tint, Vector3 at)> labels)
-        {
-            var fire = new InputAction("TutorialSkip", InputActionType.Button, "<Mouse>/leftButton");
-            fire.Enable();
-            var shownAt = Time.unscaledTime;
-            var released = false;
-            var skipped = false;
-            var showing = true;
-            bool Skippable() => Time.unscaledTime - shownAt >= tutorialFeel.introSkipDelaySeconds;
-            bool Cancelled()
-            {
-                if (Skippable() && !skipped)
-                {
-                    if (!fire.IsPressed()) released = true;
-                    else if (released)
-                    {
-                        skipped = true;
-                        screenAudio.PlayCrtConfirm();
-                    }
-                }
-                return skipped || playerDied || sectorEnded || shutdownRequested || quitRun || pauseRequested;
-            }
-
-            rigInstance.Overlay.ShowTutorialCard(text, TutorialCard.Spot.High, () => !showing, Skippable);
-            foreach (var label in labels)
-                rigInstance.Overlay.ShowWorldLabel(label.text, label.tint, label.at, () => !showing);
-            rigInstance.SetInputEnabled(false);
-            try
-            {
-                if (target != null)
-                    yield return CloseUp.Run(feel, observer, rigInstance.Player.transform, target, size,
-                        clock.Slow(1f), Cancelled);
-                else
-                    for (var t = 0f; t < feel.holdSeconds && !Cancelled(); t += Time.unscaledDeltaTime)
-                        yield return null;
-            }
-            finally
-            {
-                showing = false;
-                fire.Dispose();
-                rigInstance.SetInputEnabled(true);
-            }
+            comm.SetPaused(true);
+            try { yield return RunPause(); }
+            finally { comm.SetPaused(false); }
         }
 
         private IEnumerator RunCloseUp(Ship rival)

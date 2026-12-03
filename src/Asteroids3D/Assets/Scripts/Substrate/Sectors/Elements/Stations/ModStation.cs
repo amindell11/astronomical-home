@@ -27,6 +27,8 @@ namespace Substrate.Sectors.Elements.Stations
 
         protected override float Supply => 1f;
 
+        protected override bool LeadsOpening => true;
+
         protected override bool Offers(int index) => director && HuntLive ? InWindow(index) : Open;
 
         protected override void CloseStation(Station station) => station.Close();
@@ -64,6 +66,8 @@ namespace Substrate.Sectors.Elements.Stations
         }
 
 #if UNITY_EDITOR
+        internal void NoteClaim() => Claims++;
+
         internal void Configure(float distance, SectorHunt hunt = null, float spacing = 0f,
             RepairStation repairs = null)
         {

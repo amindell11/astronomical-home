@@ -200,8 +200,8 @@ Format: **term** — definition. *(authority)*
   A session's own long task compacts instead (re-ruled 2026-10-19; AGENTS.md →
   Session hygiene).
 - **build worker** — the agent that writes a PR's implementation from the
-  session's build brief: Grok through `scripts/grok_worker.py` by default, an
-  Opus subagent as the fallback.
+  session's build brief. The PR loop routes Grok and its fallback according
+  to the current agent harness.
   *(agent-worktree-pr-loop → Step 2; #1252)*
 - **chief of staff** — the session that owns one issue with child issues, such
   as a roadmap over its arcs or an arc over its slices. Short form: **chief**.
@@ -596,11 +596,21 @@ Format: **term** — definition. *(authority)*
   and chases. Once it loses the player it searches along the player's last heading
   and then around that point. It keeps searching until the meter drains, then
   returns to the nearest point on its route. Other patrols stay on their routes.
-  The alarm sounds when the meter fills or the search clock runs out (its length is the dealt sector's pacing). Killing a
+  The alarm sounds when the meter fills or the search clock runs out (its length is the dealt sector's pacing), or in
+  the guided opening when the first mod pick closes. Killing a
   patrol leaves the meter to drain. A gap of seconds follows the alarm; the hunt's
   *release* ends it. The wave director holds its opening lull until the release,
   so phase numbering is unchanged, and stations stay lit through the gap.
   *(SectorHunt, HuntFeelProfile, `PacingBlock.searchSeconds`)*
+- **guided opening** — sector 1, on every run. The first position's pacing sets `openingLayout`, which puts one
+  mod station straight ahead of the start, with no patrol and no search clock. The
+  waves start when the first mod pick closes, taken or skipped, so a player who never
+  docks never starts them. With Tutorial prompts on, the companion is the one voice
+  on the flight there (the destination, a wrong-way nudge, the alarm as the waves
+  start), and key chips show one at a time, separate from the lines. The first
+  sector-1 clear turns Tutorial prompts off. Turning them on from off forgets the
+  learned lessons, so the opening plays once more.
+  *(`PacingBlock.openingLayout`, SectorHunt, FirstSectorTutorial, TutorialSetting)*
 - **sight-limited** — a sector ship sees the player within its scout's sight
   range when no rock is between them, and loses the player after the scout's
   lose-sight seconds out of sight, or at once when the player conceals. It circles

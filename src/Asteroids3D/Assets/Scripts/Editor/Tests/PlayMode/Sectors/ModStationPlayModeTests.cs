@@ -10,6 +10,7 @@ using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Elites;
 using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sectors.Elements.Phases;
+using Substrate.Sectors.Elements.Placement;
 using Substrate.Sectors.Elements.Stations;
 using Substrate.Sectors.Factions;
 using Substrate.Services.Objectives;
@@ -22,7 +23,7 @@ using Substrate.Sessions;
 
 namespace Tests.PlayMode.Sectors
 {
-    /// <summary>The shipped mod station prefab on scratch pacing: finds, claims, arrival events, teardown, the wave director's windows, and spacing from repair stations.</summary>
+    /// <summary>The shipped mod station prefab on scratch pacing: finds, claims, arrival events, teardown, the wave director's windows, spacing from repair stations, and the guided opening's lead station.</summary>
     [TestFixture]
     [Category("Sectors")]
     [Category("RequiresLfsPng")]
@@ -244,6 +245,30 @@ namespace Tests.PlayMode.Sectors
             Assert.AreEqual(4, _objectives.Finds.Count, "Both repair stations and both mod stations are finds.");
         }
 
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator AtSetup_TheOpeningLayout_PutsTheFirstModStationAtTheLeadPoint_AndSpacesEveryOtherStationFromIt(
+            [Values(true, false)] bool openingLayout)
+        {
+            Random.InitState(1871);
+            _row.openingLayout = openingLayout;
+            var hero = SpawnHero();
+            var lead = GamePlane.PlanePointToWorld(new OpeningLayout(_sector.StartPoint).Station);
+            var repairs = NewRepairStations(count: 3, distance: OpeningLayout.LeadDistance);
+            var module = NewModStation(count: 3, spacing: Spacing, repairs: repairs, distance: OpeningLayout.LeadDistance);
+            Drive(repairs.Setup(Context(hero)));
+            Drive(module.Setup(Context(hero)));
+
+            Assert.AreEqual(openingLayout, PlaneDistance(module.Stations[0].Position, lead) < .01f,
+                "Only a row that asks for the opening puts the first mod station at the lead point.");
+            var others = repairs.Stations.Concat(module.Stations.Skip(1)).Select(station => station.Position);
+            if (openingLayout)
+                foreach (var point in others)
+                    Assert.GreaterOrEqual(PlaneDistance(point, lead), Spacing,
+                        "Every other station, the earlier-placed repair stations too, keeps its spacing from the lead point.");
+            yield break;
+        }
+
         private Ship SpawnHero() =>
             Track(ShipTestFactory.CreateKinematicPrimitiveShipAt(Vector2.zero).gameObject).GetComponent<Ship>();
 
@@ -315,24 +340,24 @@ namespace Tests.PlayMode.Sectors
         }
 
         private ModStation NewModStation(SectorHunt hunt = null, int count = 1, float spacing = 0f,
-            RepairStation repairs = null)
+            RepairStation repairs = null, float distance = Distance)
         {
             _row.modStations = count;
             var prefab = AssetDatabase.LoadAssetAtPath<ModStation>(ModStationPath);
             var module = Track(Object.Instantiate(prefab.gameObject)).GetComponent<ModStation>();
-            module.Configure(Distance, hunt, spacing, repairs);
+            module.Configure(distance, hunt, spacing, repairs);
             module.Arrived += kind => _beats.Add($"arrived {kind}");
             module.FindClaimed += kind => _beats.Add($"claimed {kind}");
             return module;
         }
 
-        private RepairStation NewRepairStations(int count)
+        private RepairStation NewRepairStations(int count, float distance = Distance)
         {
             var feel = Track(ScriptableObject.CreateInstance<RepairStationFeelProfile>());
             _row.repairStations = count;
             var prefab = AssetDatabase.LoadAssetAtPath<RepairStation>(RepairStationPath);
             var repairs = Track(Object.Instantiate(prefab.gameObject)).GetComponent<RepairStation>();
-            repairs.Configure(feel, Distance, spacing: Spacing);
+            repairs.Configure(feel, distance, spacing: Spacing);
             return repairs;
         }
 
