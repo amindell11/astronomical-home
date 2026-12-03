@@ -32,9 +32,10 @@ MonoBehaviour:
       waveEvery: 14
     rivalCap: 1
     minionCap: 3
-    patrols: 1
-    searchSeconds: 30
+    patrols: 0
+    searchSeconds: 0
     repairStations: 1
     modStations: 2
     armories: 0
     field: {fileID: 11400000, guid: 65c274c56b444d04a85ecd6e8e524e72, type: 2}
+    openingLayout: 1

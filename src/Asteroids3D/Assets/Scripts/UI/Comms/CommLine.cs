@@ -17,9 +17,13 @@ namespace UI.Comms
         private float shownAt = float.NegativeInfinity;
         private float holdSeconds;
         private float fadeSeconds;
+        private float? pausedAt;
+        private float pausedSeconds;
 
         public event Action Shown;
 
+        public float PlaybackTime => (pausedAt ?? Time.unscaledTime) - pausedSeconds;
+        public bool Paused => pausedAt.HasValue;
         public bool Speaking => group.alpha > 0f;
         public string Line => shown?.Plain ?? string.Empty;
         public Color SpeakerColor => shown?.SpeakerColor ?? Color.clear;
@@ -69,9 +73,21 @@ namespace UI.Comms
                 "</color>: " + message.Text;
             this.holdSeconds = holdSeconds;
             this.fadeSeconds = fadeSeconds;
-            shownAt = Time.unscaledTime;
+            shownAt = PlaybackTime;
             group.alpha = 1f;
             Shown?.Invoke();
+        }
+
+        public void SetPaused(bool paused)
+        {
+            if (Paused == paused) return;
+            if (paused) pausedAt = Time.unscaledTime;
+            else
+            {
+                pausedSeconds += Time.unscaledTime - pausedAt.Value;
+                pausedAt = null;
+            }
+            Update();
         }
 
         public void Clear()
@@ -82,7 +98,7 @@ namespace UI.Comms
             group.alpha = 0f;
         }
 
-        private void Update() => group.alpha =
-            1f - Mathf.Clamp01((Time.unscaledTime - shownAt - holdSeconds) / Mathf.Max(fadeSeconds, Mathf.Epsilon));
+        private void Update() => group.alpha = Paused ? 0f :
+            1f - Mathf.Clamp01((PlaybackTime - shownAt - holdSeconds) / Mathf.Max(fadeSeconds, Mathf.Epsilon));
     }
 }

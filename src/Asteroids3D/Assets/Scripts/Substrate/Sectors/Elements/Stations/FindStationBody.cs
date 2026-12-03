@@ -25,6 +25,15 @@ namespace Substrate.Sectors.Elements.Stations
 
         public StationModel Model => model;
 
+#if UNITY_EDITOR
+        internal void Wire(ExtractionZone zone, GameObject lit, Renderer marker)
+        {
+            this.zone = zone;
+            this.lit = lit;
+            this.marker = marker;
+        }
+#endif
+
         internal void SwapModel(StationModel dressed)
         {
             var current = model.transform;

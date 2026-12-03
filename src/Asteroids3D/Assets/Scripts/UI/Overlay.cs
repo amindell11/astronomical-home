@@ -119,13 +119,20 @@ namespace UI
         }
 
         public void SetOpacity(float opacity, float? shipOpacity = null)
+            => SetOpacity(opacity, shipOpacity ?? opacity, true);
+
+        public void PowerOn(float progress) => SetOpacity(
+            Mathf.SmoothStep(0f, 1f, (progress - .32f) / .42f),
+            Mathf.SmoothStep(0f, 1f, progress / .32f), progress >= .76f);
+
+        private void SetOpacity(float opacity, float shipOpacity, bool weaponsPowered)
         {
             visibility.alpha = opacity;
             if (chargeMarkers) chargeMarkers.SetVisible(opacity > 0f);
             if (rockRings) rockRings.gameObject.SetActive(visible && opacity > 0f);
             crosshair.gameObject.SetActive(visible && opacity > 0f);
-            weaponResources.gameObject.SetActive(visible && opacity > 0f);
-            if (shipStatus) shipStatus.SetOpacity(shipOpacity ?? opacity);
+            weaponResources.gameObject.SetActive(visible && opacity > 0f && weaponsPowered);
+            if (shipStatus) shipStatus.SetOpacity(shipOpacity);
         }
 
         public void ShowHullGain(float amount, Vector3 worldPoint) =>
@@ -143,6 +150,7 @@ namespace UI
         public void Initialize(in HudBinding binding)
         {
             flightInput = binding.Input;
+            Array.Clear(hintUsed, 0, hintUsed.Length);
             keystoneName = binding.KeystoneName;
             weapons = binding.Weapons;
 
@@ -224,19 +232,33 @@ namespace UI
 
         public bool PromptsWaiting => CommLine.Speaking;
 
-        public IReadOnlyList<FirstRunPrompt> ShowMovementPrompts(Func<bool> dismissed) =>
-            FirstRunPrompt.ShowMovement(transform, readoutFont, labelFont, textMaterial, flightInput, dismissed,
-                () => PromptsWaiting);
+        private readonly Func<bool>[] hintUsed = new Func<bool>[6];
 
-        public IReadOnlyList<FirstRunPrompt> ShowFirstRunPrompts(Func<bool> dismissed) =>
-            FirstRunPrompt.Show(transform, readoutFont, labelFont, textMaterial, flightInput, keystoneName, weapons,
-                dismissed, () => PromptsWaiting);
+        public FirstRunPrompt ShowHint(KeyHint hint, Func<bool> dismissed) =>
+            FirstRunPrompt.Show(transform, readoutFont, labelFont, textMaterial, hint, keystoneName, weapons,
+                flightInput, dismissed, () => PromptsWaiting);
 
-        public WorldLabel ShowWorldLabel(string text, Color tint, Vector3 worldPoint, Func<bool> ended) =>
-            WorldLabel.Show(canvases[0], gameplayCamera, labelFont, textMaterial, text, tint, worldPoint, ended);
+        public bool Offers(KeyHint hint) => hint switch
+        {
+            KeyHint.Primary => HasSlot(WeaponSlot.Primary),
+            KeyHint.Secondary => HasSlot(WeaponSlot.Secondary),
+            _ => true,
+        };
 
-        public TutorialCard ShowTutorialCard(string text, TutorialCard.Spot spot, Func<bool> ended,
-            Func<bool> skippable = null) =>
-            TutorialCard.Show(transform, readoutFont, labelFont, textMaterial, text, spot, ended, skippable);
+        public bool Used(KeyHint hint)
+        {
+            if (flightInput == null)
+                throw new InvalidOperationException($"Overlay on '{name}' has no flight input to read.");
+            var index = (int)hint;
+            return (hintUsed[index] ??= FirstRunPrompt.UsedProbe(hint, flightInput))();
+        }
+
+        private bool HasSlot(WeaponSlot slot)
+        {
+            if (weapons == null) return false;
+            for (var i = 0; i < weapons.Slots.Count; i++)
+                if (weapons.Slots[i] == slot) return true;
+            return false;
+        }
     }
 }

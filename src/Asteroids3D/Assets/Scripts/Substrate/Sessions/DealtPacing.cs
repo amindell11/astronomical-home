@@ -29,6 +29,7 @@ namespace Substrate.Sessions
             ModStations = block.modStations;
             Armories = block.armories;
             Field = block.field;
+            OpeningLayout = block.openingLayout;
         }
 
         public EliteProfile Elite { get; }
@@ -41,6 +42,7 @@ namespace Substrate.Sessions
         public int ModStations { get; }
         public int Armories { get; }
         public AsteroidFieldSettings Field { get; }
+        public bool OpeningLayout { get; }
 
         /// <summary>A new authored block holding these values; editing it leaves this copy as it is.</summary>
         public PacingBlock ToBlock() => new()
@@ -55,6 +57,7 @@ namespace Substrate.Sessions
             modStations = ModStations,
             armories = Armories,
             field = Field,
+            openingLayout = OpeningLayout,
         };
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -17,6 +18,7 @@ using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Elements.Stations;
 using UnityEditor;
+using UnityEngine;
 
 namespace Tests.EditMode.Companion
 {
@@ -222,6 +224,7 @@ namespace Tests.EditMode.Companion
             Assert.IsFalse(clock.Patrol.HasValue);
             Assert.AreEqual(string.Empty, clock.Facts["faction"]);
             Assert.AreEqual("search-clock", clock.Facts["reason"]);
+            Assert.AreEqual("pick-closed", new AlarmRaised(1, "", HuntAlarmReason.PickClosed, null).Facts["reason"]);
         }
 
         [Test]
@@ -538,8 +541,44 @@ namespace Tests.EditMode.Companion
                          PatrolSilenced.SilencedSlot, CombatStarted.StartedSlot, EliteAnnounced.AnnouncedSlot,
                          EliteBeaten.BeatenSlot, ShipEarned.EarnedSlot,
                      }.Concat(((RepairCallReason[])Enum.GetValues(typeof(RepairCallReason)))
-                         .Select(RepairCrewCalled.SlotFor)))
+                         .Select(RepairCrewCalled.SlotFor))
+                     .Concat(((OpeningCue[])Enum.GetValues(typeof(OpeningCue))).Select(OpeningLine.SlotFor)))
                 Assert.DoesNotThrow(() => sheet.Find(moment), $"{moment} has a line slot");
+        }
+
+        [Test]
+        public void OpeningLine_MapsEachCue_AndHearingItRunsTheCallback()
+        {
+            var heard = false;
+            var due = true;
+            var moment = new OpeningLine(OpeningCue.Destination, () => due, () => heard = true);
+
+            Assert.AreEqual("opening.destination", moment.Slot);
+            Assert.IsEmpty(moment.Facts);
+            Assert.IsTrue(moment.StillDue);
+            moment.Heard(2f);
+            Assert.IsTrue(heard, "hearing the line runs its callback");
+            due = false;
+            Assert.IsFalse(moment.StillDue, "a passed beat drops the line");
+            Assert.Throws<ArgumentOutOfRangeException>(() => OpeningLine.SlotFor((OpeningCue)99));
+        }
+
+        [Test]
+        public void ShippedSheet_OpeningSlotsMatchTheCues_AndEachLoadsALine()
+        {
+            var sheet = AssetDatabase.LoadAssetAtPath<CompanionLineSheet>(SheetPath);
+            var lines = sheet.LoadLines();
+
+            foreach (OpeningCue cue in Enum.GetValues(typeof(OpeningCue)))
+            {
+                var slot = sheet.Find(OpeningLine.SlotFor(cue));
+                var scripted = cue is OpeningCue.Destination or OpeningCue.Alarm;
+                Assert.AreEqual(scripted, slot.MustSay, OpeningLine.SlotFor(cue));
+                Assert.IsFalse(slot.OncePerRun, OpeningLine.SlotFor(cue));
+                Assert.AreEqual(LineTable.CompanionSpeaker, slot.SpokenBy);
+                Assert.IsNotEmpty(lines.Pick(slot.Moment, new Dictionary<string, string>(), _ => 0, false, _ => false),
+                    "each opening slot has an In game line");
+            }
         }
 
         [Test]
