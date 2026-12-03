@@ -490,6 +490,7 @@ GameObject:
   - component: {fileID: 6789276593053200670}
   - component: {fileID: 6096710645051560555}
   - component: {fileID: 6939788962704231255}
+  - component: {fileID: 2802441289759926078}
   m_Layer: 0
   m_Name: Thruster
   m_TagString: Untagged
@@ -564,6 +565,25 @@ MonoBehaviour:
       Data3: -1509622638
       Data4: -185054237
     Path: event:/Ships/Engine
+--- !u!114 &2802441289759926078
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3849108126043262516}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0fd75760de73e8747bc029b86c6b7b59, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  thrusterEvent:
+    Guid:
+      Data1: 1379479350
+      Data2: 1101160720
+      Data3: 310832822
+      Data4: -419329771
+    Path: event:/Ships/Thruster
 --- !u!1 &4213010662780825967
 GameObject:
   m_ObjectHideFlags: 0

@@ -18,8 +18,9 @@
       <worktree>/build/game-build.log  Unity log.
       <worktree>/build/game-build.json Config for the RunBatch child, UTF-8 without BOM, with
                                        projectPath, buildDir, logPath, buildLabel when
-                                       -BuildLabel was passed, and playtest: true when
-                                       -Playtest was passed. The child is build_game_player_batch.ps1.
+                                       -BuildLabel was passed, playtest: true when
+                                       -Playtest was passed, and liveUpdate: true when
+                                       -LiveUpdate was passed. The child is build_game_player_batch.ps1.
 
     MACHINE CHANNEL
       Success writes exactly one compressed JSON line on stdout:
@@ -51,6 +52,10 @@
     Stamps playtest into the build identity, forwarded to Unity as -gamePlaytest. A playtest
     build asks for a feedback note after a victory or a death and saves it beside the run records.
 
+.PARAMETER LiveUpdate
+    Builds a Unity development player, forwarded to Unity as -gameLiveUpdate. FMOD Live Update
+    is on in development players, so FMOD Studio can connect to the running game on port 9264.
+
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File <worktree>/scripts/build_game_player.ps1
 
@@ -62,12 +67,16 @@
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File <worktree>/scripts/build_game_player.ps1 -Playtest
+
+.EXAMPLE
+    powershell -NoProfile -ExecutionPolicy Bypass -File <worktree>/scripts/build_game_player.ps1 -LiveUpdate
 #>
 param(
     [int]$WaitSeconds = 300,
     [switch]$AllowLowMemory,
     [string]$BuildLabel,
-    [switch]$Playtest
+    [switch]$Playtest,
+    [switch]$LiveUpdate
 )
 
 Set-StrictMode -Version Latest
@@ -94,6 +103,9 @@ if ($PSBoundParameters.ContainsKey("BuildLabel")) {
 }
 if ($Playtest) {
     $config.Add("playtest", $true)
+}
+if ($LiveUpdate) {
+    $config.Add("liveUpdate", $true)
 }
 [System.IO.File]::WriteAllText($configPath, ($config | ConvertTo-Json), (New-Object System.Text.UTF8Encoding($false)))
 

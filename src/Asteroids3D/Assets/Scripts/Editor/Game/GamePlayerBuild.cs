@@ -41,11 +41,11 @@ namespace Game
                 scenes = EditorBuildSettingsScene.GetActiveSceneList(EditorBuildSettings.scenes),
                 locationPathName = Path.Combine(outDir, PlayerSettings.productName + ".exe"),
                 target = BuildTarget.StandaloneWindows64,
-                options = BuildOptions.None,
+                options = Array.IndexOf(args, "-gameLiveUpdate") >= 0 ? BuildOptions.Development : BuildOptions.None,
             };
 
             var summary = BuildPipeline.BuildPlayer(options).summary;
-            Debug.Log($"[GamePlayerBuild] result={summary.result} out={options.locationPathName} size={summary.totalSize} errors={summary.totalErrors} warnings={summary.totalWarnings}");
+            Debug.Log($"[GamePlayerBuild] result={summary.result} options={options.options} out={options.locationPathName} size={summary.totalSize} errors={summary.totalErrors} warnings={summary.totalWarnings}");
             if (summary.result != BuildResult.Succeeded)
                 throw new Exception($"Game player build failed: result={summary.result} errors={summary.totalErrors}");
         }
