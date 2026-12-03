@@ -1046,10 +1046,9 @@ namespace Game
         private LocaleSky[] RunLocales() =>
             sessionProfile.presentation ? deal.Select(sector => sector.Locale).ToArray() : null;
 
-        // A staged deal hashes what the preview flew; a dealt run hashes its listed sectors in written order.
-        private string SettingHash() => stagedDeal != null
-            ? StatHash.OfSetting(hangarOffer, lullMods, deal, minionKillHeal, rivalKillHeal)
-            : StatHash.OfSetting(hangarOffer, lullMods, sessionProfile.run.Sectors, minionKillHeal, rivalKillHeal);
+        internal string SettingHash(IReadOnlyList<DealtSector> visits) => stagedDeal != null
+            ? StatHash.OfSetting(hangarOffer, lullMods, visits, minionKillHeal, rivalKillHeal)
+            : StatHash.OfSetting(hangarOffer, lullMods, visits.Select(visit => visit.Layout), minionKillHeal, rivalKillHeal);
 
         // An unreadable build identity leaves the run unrecorded, like a failed write.
         private Scoreboard AppendRunRecord(string playerLoadoutStatHash, int endedIn, DamageInfo? killingBlow,
@@ -1065,7 +1064,7 @@ namespace Game
             var sectorsCleared = abandoned ? clearedSectors : killingBlow.HasValue ? endedIn : endedIn + 1;
             var endedUtc = DateTime.UtcNow;
             var record = RunRecord.Compose(endedUtc, sectorsCleared, endedIn, locales, identity,
-                SettingHash(), rigInstance.Loadout,
+                SettingHash(deal), rigInstance.Loadout,
                 playerLoadoutStatHash, rigInstance.Tally, rigInstance.Ledger, rigInstance.Spawns, killingBlow,
                 course, MountedLoadout(rigInstance.Player), rigInstance.Mods.PickedNames(), ReadEndPhase(),
                 Application.isEditor ? RunRecord.OriginEditor : RunRecord.OriginBuild, DealtRows(rigInstance.Dealt),

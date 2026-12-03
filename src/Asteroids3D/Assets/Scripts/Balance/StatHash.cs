@@ -41,7 +41,7 @@ namespace Balance
         /// <summary>The loadout stat hash; the same on a spawned instance and on its prefab asset.</summary>
         public static string OfLoadout(Ship ship) => Of(ship);
 
-        /// <summary>The stat fingerprint: the hangar's offer, the lull mod pool, each listed sector prefab with its parts' encounter settings in written order, and the kill refills.</summary>
+        /// <summary>The stat fingerprint covers the hangar offer, lull mod pool, sector prefabs in flight order and kill refills.</summary>
         public static string OfSetting(ItemSubset hangarOffer, LullModPool lullMods, IEnumerable<Sector> sectors,
             float minionKillHeal, float rivalKillHeal) =>
             Digest(SettingLines(hangarOffer, lullMods, sectors, minionKillHeal, rivalKillHeal));

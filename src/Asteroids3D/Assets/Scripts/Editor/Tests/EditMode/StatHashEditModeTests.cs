@@ -6,6 +6,8 @@ using Balance;
 using Combat.Weapons;
 using Combat.Weapons.Conditions;
 using Combat.Weapons.Mods;
+using Game;
+using Game.Preview;
 using Loot;
 using NUnit.Framework;
 using Ships;
@@ -257,6 +259,18 @@ namespace Tests.EditMode
                 "Phase order is pacing, so a reordered table must move the fingerprint.");
             Assert.AreNotEqual(baseline, PhasedSetting(offer, early, early, late),
                 "A repeated phase lengthens the sector, so it must move the fingerprint.");
+        }
+
+        [Test]
+        public void SettingHash_FirstFactionOverrideUsesTheOrderFlown()
+        {
+            var host = AssetDatabase.LoadAssetAtPath<GameHost>(PreviewHostBootstrap.GameHostPath);
+            var run = host.sessionProfile.run;
+            var random = new System.Random(7);
+            var stock = host.SettingHash(run.InOrder());
+
+            Assert.AreEqual(stock, host.SettingHash(run.Deal(random)));
+            Assert.AreNotEqual(stock, host.SettingHash(run.Deal(random, "veil")));
         }
 
         [Test]
