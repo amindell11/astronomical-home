@@ -104,7 +104,7 @@ namespace Tests.EditMode.Factions
         [Test]
         public void EachRunSector_NamesADifferentFaction_InRunOrder()
         {
-            var ids = Rows().Select(row => FactionOf(row).id).ToArray();
+            var ids = TrialDeal().Select(dealt => FactionOf(dealt).id).ToArray();
 
             CollectionAssert.AreEqual(new[] { "shoal", "veil", "bastion" }, ids);
         }
@@ -112,35 +112,35 @@ namespace Tests.EditMode.Factions
         [Test]
         public void EachTrialFaction_NamesItsElite()
         {
-            foreach (var row in Rows())
-                Assert.IsNotEmpty(FactionOf(row).EliteName, FactionOf(row).name);
+            foreach (var dealt in TrialDeal())
+                Assert.IsNotEmpty(FactionOf(dealt).EliteName, FactionOf(dealt).name);
         }
 
         [Test]
         public void EachTrialRoster_FliesEachRanksChassis_OnTheRivalsAndMinionsKits()
         {
-            foreach (var (row, i) in Rows().Select((row, i) => (row, i)))
+            foreach (var (dealt, i) in TrialDeal().Select((dealt, i) => (dealt, i)))
             {
-                var faction = FactionOf(row);
-                var threat = row.Layout.Module<PhaseSpineModule>().Threat(row);
+                var faction = FactionOf(dealt);
+                var threat = dealt.Layout.Module<PhaseSpineModule>().Threat(dealt);
 
                 CollectionAssert.AreEquivalent(
                     new[] { faction.Rival.ship, faction.Minion.ship, faction.EliteShip }.Distinct().ToArray(),
-                    threat.Ships, $"row {i}");
+                    threat.Ships, $"position {i}");
                 CollectionAssert.AreEquivalent(new[] { faction.Rival.kit, faction.Minion.kit }.Distinct(),
-                    threat.Weapons, $"row {i}");
+                    threat.Weapons, $"position {i}");
             }
         }
 
         [Test]
         public void EachTrialPosition_SendsWaves_OnAnOrderedMinionRange()
         {
-            foreach (var (row, i) in Rows().Select((row, i) => (row, i)))
+            foreach (var (dealt, i) in TrialDeal().Select((dealt, i) => (dealt, i)))
             {
-                var sending = row.Pacing.phases.Where(phase => phase.sendsWaves).ToArray();
-                Assert.IsNotEmpty(sending, $"row {i} sends waves");
+                var sending = dealt.Pacing.phases.Where(phase => phase.sendsWaves).ToArray();
+                Assert.IsNotEmpty(sending, $"position {i} sends waves");
                 foreach (var phase in sending)
-                    Assert.That(phase.fewestMinions, Is.InRange(0, phase.mostMinions), $"row {i}");
+                    Assert.That(phase.fewestMinions, Is.InRange(0, phase.mostMinions), $"position {i}");
             }
         }
 
@@ -259,7 +259,7 @@ namespace Tests.EditMode.Factions
         }
 
         // The shipped run dealt in written order, as a headless run flies it.
-        private static DealtSector[] Rows()
+        private static DealtSector[] TrialDeal()
         {
             var run = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath);
             Assert.IsNotNull(run, $"Sector run missing at {RunPath}");

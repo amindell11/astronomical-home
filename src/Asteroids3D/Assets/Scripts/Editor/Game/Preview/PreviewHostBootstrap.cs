@@ -83,7 +83,7 @@ namespace Game.Preview
             if (host && !host.gameObject.activeSelf) Activate(host, FeelSnapshot.instance);
         }
 
-        internal static DealtSector FixtureRow(string layout) =>
+        internal static DealtSector FixtureSector(string layout) =>
             Fixture(layout).Resolve(AssetDatabase.LoadAssetAtPath<GameHost>(GameHostPath).sessionProfile.run, 0);
 
         private static PreviewFixture Fixture(string layout)

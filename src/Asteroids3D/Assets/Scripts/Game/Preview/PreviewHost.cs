@@ -200,7 +200,7 @@ namespace Game.Preview
 
         private SectorRun GameRun() => gameHostPrefab.sessionProfile.run;
 
-        // Null leaves the playtest dealing its run as the game does; a Sector pick flies that run sector alone, paced as its written position.
+        // Null deals as the game does; a Sector pick flies alone at its written position's pacing.
         internal IReadOnlyList<DealtSector> CombatDeal()
         {
             if (combatSector == WholeRun && !combatLocale) return null;

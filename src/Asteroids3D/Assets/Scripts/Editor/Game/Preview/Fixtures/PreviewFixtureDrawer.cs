@@ -8,6 +8,8 @@ namespace Game.Preview.Fixtures
     internal sealed class PreviewFixtureDrawer : PropertyDrawer
     {
         private const float ToggleWidth = 16f;
+        private const string OwnTooltip = "Ticked: the fixture flies its own value, edited on this line. " +
+                                          "Unticked: it flies the run sector's value, from its pacing tier's asset or its first sky.";
         private static readonly string[] Tiers = { "1st position's", "2nd position's", "3rd position's" };
 
         private static readonly (PreviewFixtureOwn flag, string label, string[] names)[] Fields =
@@ -93,6 +95,7 @@ namespace Game.Preview.Fixtures
         {
             var toggle = new Rect(line.x, line.y, ToggleWidth, Line);
             var ticked = (flags & flag) != 0;
+            GUI.Label(toggle, new GUIContent(string.Empty, OwnTooltip));
             var next = EditorGUI.Toggle(toggle, ticked);
             if (next != ticked)
             {

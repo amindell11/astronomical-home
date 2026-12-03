@@ -442,7 +442,7 @@ namespace Tests.EditMode
         [Test]
         public void CheckDealt_RefusesAMinionRangeThatRunsBackwards()
         {
-            var dealt = Dealt(Row(new SectorPhase { sendsWaves = true, fewestMinions = 3, mostMinions = 1 }));
+            var dealt = Dealt(Pacing(new SectorPhase { sendsWaves = true, fewestMinions = 3, mostMinions = 1 }));
             var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckDealt(dealt));
             StringAssert.Contains("WaveDirector", ex.Message);
             StringAssert.Contains("phase 0", ex.Message);
@@ -451,9 +451,9 @@ namespace Tests.EditMode
         [Test]
         public void CheckDealt_RefusesARivalCapOfZero()
         {
-            var row = Row(new SectorPhase());
-            row.rivalCap = 0;
-            var dealt = Dealt(row);
+            var pacing = Pacing(new SectorPhase());
+            pacing.rivalCap = 0;
+            var dealt = Dealt(pacing);
             var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckDealt(dealt));
             StringAssert.Contains("rival cap", ex.Message);
             StringAssert.Contains("0", ex.Message);
@@ -462,9 +462,9 @@ namespace Tests.EditMode
         [Test]
         public void CheckDealt_RefusesANegativeMinionCap()
         {
-            var row = Row(new SectorPhase());
-            row.minionCap = -1;
-            var dealt = Dealt(row);
+            var pacing = Pacing(new SectorPhase());
+            pacing.minionCap = -1;
+            var dealt = Dealt(pacing);
             var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckDealt(dealt));
             StringAssert.Contains("minion cap", ex.Message);
             StringAssert.Contains("-1", ex.Message);
@@ -473,7 +473,7 @@ namespace Tests.EditMode
         [Test]
         public void CheckDealt_RefusesAnUnwiredSectorFaction()
         {
-            var dealt = Dealt(Row(new SectorPhase()));
+            var dealt = Dealt(Pacing(new SectorPhase()));
             var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckDealt(dealt));
             StringAssert.Contains(_director.name, ex.Message);
         }
@@ -484,7 +484,7 @@ namespace Tests.EditMode
             var faction = CompleteFaction("Shoal");
             var sectorFaction = _go.AddComponent<SectorFaction>();
             _director.Configure(_phases, Lull, faction: sectorFaction);
-            var dealt = ScratchDeals.Dealt(_trash, faction, Row(new SectorPhase { sendsWaves = false }));
+            var dealt = ScratchDeals.Dealt(_trash, faction, Pacing(new SectorPhase { sendsWaves = false }));
 
             Assert.DoesNotThrow(() => _director.CheckDealt(dealt));
 
@@ -504,7 +504,7 @@ namespace Tests.EditMode
             var sectorFaction = _go.AddComponent<SectorFaction>();
             _director.Configure(_phases, Lull, faction: sectorFaction);
             var dealt = ScratchDeals.Dealt(_trash, faction,
-                Row(new SectorPhase { sendsWaves = true, fewestMinions = 0, mostMinions = 1 }));
+                Pacing(new SectorPhase { sendsWaves = true, fewestMinions = 0, mostMinions = 1 }));
 
             var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckDealt(dealt));
 
@@ -531,7 +531,7 @@ namespace Tests.EditMode
             };
             faction.elite = new FactionElite { ship = valis };
             var sectorFaction = _go.AddComponent<SectorFaction>();
-            var dealt = ScratchDeals.Dealt(_trash, faction, Row(new SectorPhase { sendsWaves = true }));
+            var dealt = ScratchDeals.Dealt(_trash, faction, Pacing(new SectorPhase { sendsWaves = true }));
             _director.Configure(_phases, Lull, faction: sectorFaction);
 
             var threat = _director.Threat(dealt);
@@ -583,7 +583,7 @@ namespace Tests.EditMode
             return faction;
         }
 
-        private static PacingBlock Row(SectorPhase phase) => new() { phases = new[] { phase } };
+        private static PacingBlock Pacing(SectorPhase phase) => new() { phases = new[] { phase } };
 
         private DealtSector Dealt(PacingBlock pacing) => ScratchDeals.Dealt(_trash, pacing);
 

@@ -3,7 +3,6 @@ using Substrate.Sectors;
 using Substrate.Services.Locales;
 using Substrate.Sessions;
 using UnityEngine;
-using UnityEngine.Serialization;
 
 namespace Game.Preview.Fixtures
 {
@@ -44,7 +43,7 @@ namespace Game.Preview.Fixtures
 
         [Tooltip("Which of the run sector's pacing assets the fixture starts from: 0 its first-position pacing, " +
                  "1 its second, 2 its third. It picks values only; the fixture still flies where its playtest or replay deals it.")]
-        [FormerlySerializedAs("position"), Min(0)] public int pacingTier;
+        [Min(0)] public int pacingTier;
 
         [Tooltip("Which fields keep this fixture's own value instead of the run sector's.")]
         public PreviewFixtureOwn own;

@@ -81,15 +81,15 @@ namespace Tests.PlayMode.Sectors
             var sectorGO = Track(new GameObject("HuntedSector"));
             hunt.transform.SetParent(sectorGO.transform, false);
             var director = Child(sectorGO, "WaveDirector").AddComponent<WaveDirector>();
-            var row = HuntRow(new SectorPhase { seconds = 30f });
-            director.Configure(row.phases, openingLullSeconds: 5f, hunt: hunt,
+            var pacing = HuntPacing(new SectorPhase { seconds = 30f });
+            director.Configure(pacing.phases, openingLullSeconds: 5f, hunt: hunt,
                 faction: sectorGO.AddComponent<SectorFaction>());
             var spine = sectorGO.AddComponent<PhaseSpineModule>();
             spine.Bind(director, NewZone(sectorGO, "Zone"), NewZone(sectorGO, "Beacon"), hunt: hunt);
             var sector = sectorGO.AddComponent<Sector>();
             sector.SetManifest(null, new SectorSpawner[] { director, hunt }, new SectorModule[] { spine });
             sector.Initialize(_unitService, _objectives, true, default, hero,
-                TestAssets.ScratchDealt(item => Track(item), _faction, sector, row, SectorIndex));
+                TestAssets.ScratchDealt(item => Track(item), _faction, sector, pacing, SectorIndex));
 
             yield return sector.Setup();
             yield return null;
@@ -662,7 +662,7 @@ namespace Tests.PlayMode.Sectors
             return hunt;
         }
 
-        private PacingBlock HuntRow(SectorPhase phase = default) => new()
+        private PacingBlock HuntPacing(SectorPhase phase = default) => new()
         {
             phases = new[] { phase },
             patrols = _patrols,
@@ -673,7 +673,7 @@ namespace Tests.PlayMode.Sectors
         {
             var sector = Track(new GameObject("Sector")).AddComponent<Sector>();
             return hunt.Build(new SectorBuildContext(_unitService, _objectives, true, sector, default, field: field,
-                hero: hero, dealt: TestAssets.Dealt("shoal", SectorIndex).With(sector, HuntRow())));
+                hero: hero, dealt: TestAssets.Dealt("shoal", SectorIndex).With(sector, HuntPacing())));
         }
 
         private static Ship Patrol(SectorHunt hunt)

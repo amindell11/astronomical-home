@@ -26,16 +26,16 @@ namespace Tests.EditMode.Sectors
         [TestCase(2, "bastion", 1f, true)]
         public void TrialPosition_EndsAtAnEliteOfItsOwnFaction(int index, string factionId, float size, bool escalates)
         {
-            var row = Load<SectorRun>(RunPath).InOrder()[index];
-            var prefab = row.Layout;
+            var dealt = Load<SectorRun>(RunPath).InOrder()[index];
+            var prefab = dealt.Layout;
             var encounter = (EliteEncounter)Field(prefab.Spawners.OfType<WaveDirector>().Single(), "elite");
-            Assert.IsNotNull(encounter, $"row {index}'s wave director owns an elite");
+            Assert.IsNotNull(encounter, $"position {index}'s wave director owns an elite");
 
             var faction = (SectorFaction)Field(encounter, "faction");
             Assert.AreSame(prefab.Module<SectorFaction>(), faction, "the elite flies the sector's own faction");
-            Assert.AreEqual(factionId, row.Faction.id);
+            Assert.AreEqual(factionId, dealt.Faction.id);
 
-            var profile = row.Pacing.elite;
+            var profile = dealt.Pacing.elite;
             Assert.IsNotNull(profile);
             Assert.DoesNotThrow(profile.Validate);
             Assert.AreEqual(size, profile.Scale.Size);
@@ -48,7 +48,7 @@ namespace Tests.EditMode.Sectors
         {
             var prefab = Load<Sector>($"Assets/Prefabs/Sectors/Preview/{sector}.prefab");
             Assert.IsNull(Field(prefab.Spawners.OfType<WaveDirector>().Single(), "elite"));
-            Assert.IsNull(PreviewHostBootstrap.FixtureRow(sector).Pacing.elite, "and its pacing names none");
+            Assert.IsNull(PreviewHostBootstrap.FixtureSector(sector).Pacing.elite, "and its pacing names none");
         }
 
         [Test]

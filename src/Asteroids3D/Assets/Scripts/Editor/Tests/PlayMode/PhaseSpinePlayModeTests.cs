@@ -107,13 +107,13 @@ namespace Tests.PlayMode
             var directorGO = new GameObject("WaveDirector");
             directorGO.transform.SetParent(sectorGO.transform, false);
             var director = directorGO.AddComponent<WaveDirector>();
-            var row = new PacingBlock
+            var pacing = new PacingBlock
             {
                 phases = new[] { new SectorPhase { seconds = 1f } }
             };
             var faction = TrackAsset(ScriptableObject.CreateInstance<Faction>());
             Arm(faction);
-            director.Configure(row.phases, lullSeconds: 0f, faction: sectorGO.AddComponent<SectorFaction>());
+            director.Configure(pacing.phases, lullSeconds: 0f, faction: sectorGO.AddComponent<SectorFaction>());
 
             var zone = NewZone(sectorGO.transform, "Zone");
 
@@ -122,7 +122,7 @@ namespace Tests.PlayMode
 
             sector.SetManifest(null, new SectorSpawner[] { director }, new SectorModule[] { spine });
             sector.Initialize(_unitService, _objectives, true, default, player,
-                TestAssets.ScratchDealt(item => TrackAsset(item), faction, sector, row));
+                TestAssets.ScratchDealt(item => TrackAsset(item), faction, sector, pacing));
             SectorResult? got = null;
             ((ISector)sector).OnSectorComplete += r => got = r;
 
@@ -169,7 +169,7 @@ namespace Tests.PlayMode
             directorGO.transform.SetParent(sectorGO.transform, false);
             var director = directorGO.AddComponent<WaveDirector>();
             // One-second phases sit inside the default lead, so the beacon opens with the sector.
-            var row = new PacingBlock
+            var pacing = new PacingBlock
             {
                 phases = new[]
                 {
@@ -179,7 +179,7 @@ namespace Tests.PlayMode
             };
             var faction = TrackAsset(ScriptableObject.CreateInstance<Faction>());
             Arm(faction);
-            director.Configure(row.phases, lullSeconds: 5f, faction: sectorGO.AddComponent<SectorFaction>());
+            director.Configure(pacing.phases, lullSeconds: 5f, faction: sectorGO.AddComponent<SectorFaction>());
 
             var beacon = NewZone(sectorGO.transform, "Beacon");
             var spine = sectorGO.AddComponent<PhaseSpineModule>();
@@ -187,7 +187,7 @@ namespace Tests.PlayMode
 
             sector.SetManifest(null, new SectorSpawner[] { director }, new SectorModule[] { spine });
             sector.Initialize(_unitService, _objectives, true, default, player,
-                TestAssets.ScratchDealt(item => TrackAsset(item), faction, sector, row));
+                TestAssets.ScratchDealt(item => TrackAsset(item), faction, sector, pacing));
 
             yield return sector.Setup();
             yield return WaitSeconds(() => _objectives.SpineTarget == beacon.transform, 5f);
@@ -244,12 +244,12 @@ namespace Tests.PlayMode
             var director = directorGO.AddComponent<WaveDirector>();
             var elite = directorGO.AddComponent<EliteEncounter>();
             elite.Configure(sectorFaction, pilot);
-            var row = new PacingBlock
+            var pacing = new PacingBlock
             {
                 elite = profile,
                 phases = new[] { new SectorPhase { seconds = 1f } }
             };
-            director.Configure(row.phases, lullSeconds: 1f, faction: sectorFaction, elite: elite);
+            director.Configure(pacing.phases, lullSeconds: 1f, faction: sectorFaction, elite: elite);
 
             var beacon = NewZone(sectorGO.transform, "Beacon");
             var spine = sectorGO.AddComponent<PhaseSpineModule>();
@@ -257,7 +257,7 @@ namespace Tests.PlayMode
 
             sector.SetManifest(null, new SectorSpawner[] { director }, new SectorModule[] { sectorFaction, spine });
             sector.Initialize(_unitService, _objectives, true, default, player,
-                TestAssets.ScratchDealt(item => TrackAsset(item), faction, sector, row, lookOf: "shoal"));
+                TestAssets.ScratchDealt(item => TrackAsset(item), faction, sector, pacing, lookOf: "shoal"));
 
             SectorResult? result = null;
             ((ISector)sector).OnSectorComplete += value => result = value;

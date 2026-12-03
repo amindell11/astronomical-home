@@ -175,18 +175,18 @@ namespace Tests.EditMode.Sectors
         [TestCase(2, 2)]
         public void TrialPosition_HoldsForItsHunt_OfItsPatrolCount_FlyingItsFactionsMinion(int index, int patrols)
         {
-            var row = AssetDatabase.LoadAssetAtPath<SectorRun>("Assets/Settings/Game/SurvivalTrialRun.asset").InOrder()[index];
-            var prefab = row.Layout;
+            var dealt = AssetDatabase.LoadAssetAtPath<SectorRun>("Assets/Settings/Game/SurvivalTrialRun.asset").InOrder()[index];
+            var prefab = dealt.Layout;
             var hunt = prefab.Spawners.OfType<SectorHunt>().Single();
             using var serialized = new SerializedObject(hunt);
-            Assert.AreEqual(patrols, row.Pacing.patrols, "The position's pacing sets its sector's patrol count.");
+            Assert.AreEqual(patrols, dealt.Pacing.patrols, "The position's pacing sets its sector's patrol count.");
             Assert.IsTrue(serialized.FindProperty("feel").objectReferenceValue, "The hunt reads its feel.");
             Assert.AreSame(prefab.Module<SectorFaction>(), serialized.FindProperty("faction").objectReferenceValue,
                 "Patrols fly the sector's faction.");
-            Assert.IsTrue(row.Faction.Minion.ship, "A patrol flies its faction's minion chassis.");
-            Assert.AreEqual(row.Faction.Minion.ship != row.Faction.Rival.ship ? 1f : 0.75f, row.Faction.Minion.scale.Size, 1e-4f,
+            Assert.IsTrue(dealt.Faction.Minion.ship, "A patrol flies its faction's minion chassis.");
+            Assert.AreEqual(dealt.Faction.Minion.ship != dealt.Faction.Rival.ship ? 1f : 0.75f, dealt.Faction.Minion.scale.Size, 1e-4f,
                 "A minion on its own chassis takes its size from the mesh.");
-            Assert.AreEqual(SectorTempersEditModeTests.MinionHull(row.Faction.name), row.Faction.Minion.scale.Hull, 1e-4f);
+            Assert.AreEqual(SectorTempersEditModeTests.MinionHull(dealt.Faction.name), dealt.Faction.Minion.scale.Hull, 1e-4f);
             Assert.IsNull(serialized.FindProperty("patrolPilot"), "The hunt names no patrol pilot of its own.");
             Assert.IsTrue(serialized.FindProperty("sightWedge").objectReferenceValue, "Patrols draw their sight wedge.");
             Assert.AreSame(hunt, Field(prefab.Spawners.OfType<WaveDirector>().Single(), "hunt"));
@@ -204,7 +204,7 @@ namespace Tests.EditMode.Sectors
             Assert.IsNull(Field(prefab.Spawners.OfType<WaveDirector>().Single(), "hunt"));
             Assert.IsNull(Field(prefab.GetComponent<PhaseSpineModule>(), "hunt"));
             Assert.IsFalse(prefab.GetComponentInChildren<SectorHunt>(true).gameObject.activeSelf);
-            Assert.AreEqual(0, PreviewHostBootstrap.FixtureRow(sector).Pacing.patrols, "Its pacing asks for no patrols.");
+            Assert.AreEqual(0, PreviewHostBootstrap.FixtureSector(sector).Pacing.patrols, "Its pacing asks for no patrols.");
         }
 
         private static Object Field(Object owner, string field)

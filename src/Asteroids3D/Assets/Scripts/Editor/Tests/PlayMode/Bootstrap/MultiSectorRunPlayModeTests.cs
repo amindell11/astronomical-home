@@ -552,7 +552,8 @@ namespace Tests.PlayMode.Bootstrap
         // Scratch run sector holders live under the host; their pacing assets die with the test.
         private void Adopt(UnityEngine.Object item)
         {
-            if (item is GameObject holder) holder.transform.SetParent(hostGo.transform, false);
+            var holder = item as GameObject;
+            if (holder) holder.transform.SetParent(hostGo.transform, false);
             else scratchAssets.Add(item);
         }
 

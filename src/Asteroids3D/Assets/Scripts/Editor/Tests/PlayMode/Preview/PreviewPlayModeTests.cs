@@ -475,7 +475,7 @@ namespace Tests.PlayMode.Preview
             host.gameHostPrefab = TestAssets.Load<GameHost>("Assets/Prefabs/Game/GameHost.prefab");
             host.sessionProfile = new SessionProfile();
             var entry = TestAssets.Fixture(fixture.Name);
-            var row = entry.Resolve(host.gameHostPrefab.sessionProfile.run, 0);
+            var dealt = entry.Resolve(host.gameHostPrefab.sessionProfile.run, 0);
             switch (fixture.Entry)
             {
                 case PreviewEntry.Boss:
@@ -492,7 +492,7 @@ namespace Tests.PlayMode.Preview
 
             var game = host.Playtest;
             yield return LaunchFromHangar(game);
-            Assert.That(game.stagedDeal.Select(Shape), Is.EqualTo(new[] { Shape(row) }));
+            Assert.That(game.stagedDeal.Select(Shape), Is.EqualTo(new[] { Shape(dealt) }));
             Assert.That(game.ActiveSector.name, Does.StartWith(fixture.Name));
             var spine = game.ActiveSector.Module<PhaseSpineModule>();
             var objectives = game.GetComponent<ObjectiveService>();
