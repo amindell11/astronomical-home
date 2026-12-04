@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using Combat.Weapons;
+using Combat.Weapons.Arsenal;
 using NUnit.Framework;
 using Ships;
 using Ships.Loadout;
@@ -286,6 +287,24 @@ namespace Tests.PlayMode.Hangar
             Press(console.OrdnancePreviousButton);
             Assert.AreSame(ordnance[0], console.Selection.Ordnance);
             Assert.AreEqual(HangarSlot.Ordnance, console.Selection.Selected);
+        }
+
+        [UnityTest]
+        public IEnumerator OrdnanceNext_SelectsTheHarpoonAndShowsItsImpactDamage()
+        {
+            var ordnance = Kind(ShowCatalog(onlyStarter: false), ordnance: true);
+            var index = System.Array.FindIndex(ordnance, pick => pick is Harpoons);
+            Assert.That(index, Is.GreaterThanOrEqualTo(0), "The hangar must offer the harpoon for the flight.");
+            yield return null;
+
+            for (var i = 0; i <= index; i++)
+                Press(console.OrdnanceNextButton);
+
+            var view = console.OrdnanceDisplay.GetComponent<HangarWeaponDisplayView>();
+            Assert.AreSame(ordnance[index], console.Selection.Ordnance);
+            Assert.AreEqual(ordnance[index].DisplayName, view.Title);
+            Assert.AreEqual("0", view.Damage);
+            Assert.AreEqual("impact damage", view.DamageCaption);
         }
 
         [UnityTest]
