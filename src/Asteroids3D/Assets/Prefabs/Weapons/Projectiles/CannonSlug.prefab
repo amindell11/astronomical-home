@@ -54,7 +54,7 @@ MonoBehaviour:
   maxDistance: 45
   mass: 0.01
   laserSpeed: 25
-  knockback: 3000
+  knockback: 6000
 --- !u!114 &1111111111111111111
 MonoBehaviour:
   m_ObjectHideFlags: 0

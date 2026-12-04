@@ -95,5 +95,5 @@ MonoBehaviour:
     type: 3}
   fireDistance: 40
   fireAngleTolerance: 4
-  recoil: 1500
+  recoil: 3000
   cooldown: {fileID: 8105349543242701031}
