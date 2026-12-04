@@ -235,7 +235,8 @@ namespace Game
             var unlockedByElite = new Dictionary<string, string>();
             foreach (var sector in sessionProfile.run.Sectors)
                 unlockedByElite.TryAdd(sector.Faction.EliteShip.name, sector.Faction.Unlocks.name);
-            unlocks = new ShipUnlocks(runRecords.Path, unlockedByElite);
+            unlocks = new ShipUnlocks(runRecords.Path, unlockedByElite,
+                LaunchArgs.UnlockAllShips(System.Environment.GetCommandLineArgs()));
 
             DontDestroyOnLoad(gameObject);
             StartCoroutine(CatchingRoutine.Run(Run(), exception =>

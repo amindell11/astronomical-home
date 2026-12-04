@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Game.Dev;
 using Game.Player.Recorders;
 using Game.Runs;
 using NUnit.Framework;
@@ -185,6 +186,19 @@ namespace Tests.EditMode.Runs
             EditorPrefs.SetBool(ShipUnlocks.UnlockAllPref, true);
 
             Assert.IsTrue(unlocks.Earned(ShipAsset("Valis")));
+        }
+
+        [TestCase(new[] { "game", "-batchmode" }, false)]
+        [TestCase(new[] { "game", "-unlock-all-ships", "-batchmode" }, true)]
+        [TestCase(new[] { "game", "-UNLOCK-ALL-SHIPS" }, true)]
+        public void UnlockAllShips_EarnsCrimsonWhenTheFlagIsPresent_AndLeavesTheFileMissing(string[] args, bool earned)
+        {
+            var unlocks = new ShipUnlocks(path, EmptyMap, LaunchArgs.UnlockAllShips(args));
+            unlocks.Read();
+
+            Assert.AreEqual(earned, unlocks.Earned(ShipAsset("Crimson")),
+                "Crimson, offered and earned by no elite, follows the launch flag");
+            Assert.IsFalse(File.Exists(path), "the flag writes no record");
         }
     }
 }
