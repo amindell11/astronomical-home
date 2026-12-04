@@ -215,7 +215,7 @@ namespace UI.Hangar.Displays.Range.Ordnance
         {
             var fill = AmmoAt(t);
             var rounds = ((IonMines)Weapon).Rounds;
-            readouts.Pips("MINES", rounds.MaxAmmo, fill.Count, fill.Progress, 22f, 30f);
+            readouts.Pips("MINES", rounds.MaxAmmo, fill.Count, fill.Progress, 28f, 34f);
         }
 
         public override string Caution(float t) =>

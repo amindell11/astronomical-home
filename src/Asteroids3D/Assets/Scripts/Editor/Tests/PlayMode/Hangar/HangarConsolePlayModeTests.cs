@@ -53,8 +53,8 @@ namespace Tests.PlayMode.Hangar
             Assert.AreEqual(ship.HangarDescription, main.Description);
             Assert.IsFalse(main.Locked);
             Assert.AreEqual(WeaponSlot.Primary, weapons.Shown);
-            Assert.IsTrue(weapons.Bracketed(WeaponSlot.Primary));
-            Assert.IsFalse(weapons.Bracketed(WeaponSlot.Secondary));
+            Assert.IsTrue(weapons.Lit(WeaponSlot.Primary));
+            Assert.IsFalse(weapons.Lit(WeaponSlot.Secondary));
             Assert.AreEqual("NONE", weapons.TabWeapon(WeaponSlot.Primary));
             Assert.AreEqual("NONE", weapons.TabWeapon(WeaponSlot.Secondary));
             Assert.AreEqual("", weapons.Title);
@@ -64,8 +64,8 @@ namespace Tests.PlayMode.Hangar
             Assert.IsFalse(console.KnobSettled, "a new slot sends the knob on its way");
             yield return Settled(() => console.KnobSettled);
             AssertDetent(WeaponSlot.Secondary);
-            Assert.IsFalse(weapons.Bracketed(WeaponSlot.Primary));
-            Assert.IsTrue(weapons.Bracketed(WeaponSlot.Secondary));
+            Assert.IsFalse(weapons.Lit(WeaponSlot.Primary));
+            Assert.IsTrue(weapons.Lit(WeaponSlot.Secondary));
             Assert.AreEqual(WeaponSlot.Secondary, weapons.Shown);
             Assert.AreEqual(ship.HangarDescription, main.Description, "the ship screen stays on the hull");
             Assert.IsNull(console.Selection.Weapon);
@@ -74,8 +74,8 @@ namespace Tests.PlayMode.Hangar
             weapons.Tab(WeaponSlot.Primary).onClick.Invoke();
             yield return Settled(() => console.KnobSettled);
             AssertDetent(WeaponSlot.Primary);
-            Assert.IsTrue(weapons.Bracketed(WeaponSlot.Primary));
-            Assert.IsFalse(weapons.Bracketed(WeaponSlot.Secondary));
+            Assert.IsTrue(weapons.Lit(WeaponSlot.Primary));
+            Assert.IsFalse(weapons.Lit(WeaponSlot.Secondary));
             Assert.AreEqual(ship.HangarDescription, main.Description);
         }
 
@@ -363,8 +363,8 @@ namespace Tests.PlayMode.Hangar
 
             Assert.That(catalog.ships.Length, Is.GreaterThan(1));
             Assert.AreEqual(WeaponSlot.Secondary, weapons.Shown);
-            Assert.IsFalse(weapons.Bracketed(WeaponSlot.Primary));
-            Assert.IsTrue(weapons.Bracketed(WeaponSlot.Secondary));
+            Assert.IsFalse(weapons.Lit(WeaponSlot.Primary));
+            Assert.IsTrue(weapons.Lit(WeaponSlot.Secondary));
             console.Selection.StepShip(1);
             Assert.AreEqual(WeaponSlot.Secondary, weapons.Shown);
             Assert.IsTrue(console.Selection.ShipLocked, "test premise: the other ship is locked");

@@ -14,37 +14,15 @@ namespace UI.Hangar.Displays
     public sealed class HangarWeaponDisplayView : MonoBehaviour
     {
         private const float LockedAlpha = .35f;
-        [SerializeField]
-        [Tooltip("Clear hit box over the primary tab. Clicking it selects the weapon slot.")]
-        private Button primaryTab;
+        private const float UnshownIconAlpha = .5f;
 
         [SerializeField]
-        [Tooltip("Clear hit box over the ordnance tab. Clicking it selects the ordnance slot.")]
-        private Button ordnanceTab;
+        [Tooltip("The primary slot's footer tab.")]
+        private SlotTab primaryTab;
 
         [SerializeField]
-        [Tooltip("The weapon slot's current pick, in capitals, on the primary tab. Reads NONE while that slot is empty.")]
-        private Text primaryTabWeapon;
-
-        [SerializeField]
-        [Tooltip("The ordnance slot's current pick, in capitals, on the ordnance tab. Reads NONE while that slot is empty.")]
-        private Text ordnanceTabWeapon;
-
-        [SerializeField]
-        [Tooltip("HUD icon of the equipped primary weapon. Hidden while that slot is empty or has no icon.")]
-        private Image primaryTabIcon;
-
-        [SerializeField]
-        [Tooltip("HUD icon of the equipped ordnance. Hidden while that slot is empty or has no icon.")]
-        private Image ordnanceTabIcon;
-
-        [SerializeField]
-        [Tooltip("Corner brackets around the primary tab. Shown only while primary is shown.")]
-        private GameObject primaryBracket;
-
-        [SerializeField]
-        [Tooltip("Corner brackets around the ordnance tab. Shown only while ordnance is shown.")]
-        private GameObject ordnanceBracket;
+        [Tooltip("The ordnance slot's footer tab.")]
+        private SlotTab ordnanceTab;
 
         [SerializeField]
         [Tooltip("The shown pick's hangar icon. Hidden when that pick has none, and while the shown slot is empty.")]
@@ -55,35 +33,30 @@ namespace UI.Hangar.Displays
         private Text title;
 
         [SerializeField]
+        [Tooltip("The shown slot and the pick's place among that slot's offered weapons, as in PRIMARY · 2 / 5. Only the slot shows while the pick is outside the offer.")]
+        private Text position;
+
+        [SerializeField]
         [Tooltip("The shown pick's hangar description. Cleared while the shown slot is empty.")]
         private Text description;
 
         [SerializeField]
-        [Tooltip("Copy, icon and tab brackets on the panel. Fades to 35% while the browsed ship is locked.")]
+        [Tooltip("Copy, icon, panel and tabs. Fades to 35% while the browsed ship is locked.")]
         private CanvasGroup content;
 
         private HangarSelection selection;
 
         internal string Title => title.text;
+        internal string Position => position.text;
         internal string Description => description.text;
         internal WeaponSlot Shown => selection.ShownWeaponSlot;
         internal bool Dimmed => content.alpha < 1f;
 
-        internal bool Bracketed(WeaponSlot slot) => slot switch
-        {
-            WeaponSlot.Primary => primaryBracket.activeSelf,
-            WeaponSlot.Secondary => ordnanceBracket.activeSelf,
-            _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null)
-        };
+        internal bool Lit(WeaponSlot slot) => For(slot).Lit;
+        internal string TabWeapon(WeaponSlot slot) => For(slot).Weapon;
+        internal Button Tab(WeaponSlot slot) => For(slot).Button;
 
-        internal string TabWeapon(WeaponSlot slot) => slot switch
-        {
-            WeaponSlot.Primary => primaryTabWeapon.text,
-            WeaponSlot.Secondary => ordnanceTabWeapon.text,
-            _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null)
-        };
-
-        internal Button Tab(WeaponSlot slot) => slot switch
+        private SlotTab For(WeaponSlot slot) => slot switch
         {
             WeaponSlot.Primary => primaryTab,
             WeaponSlot.Secondary => ordnanceTab,
@@ -92,18 +65,17 @@ namespace UI.Hangar.Displays
 
         private void Awake()
         {
-            if (!primaryTab || !ordnanceTab || !primaryTabWeapon || !ordnanceTabWeapon || !primaryTabIcon ||
-                !ordnanceTabIcon || !primaryBracket || !ordnanceBracket || !icon || !title || !description ||
-                !content)
+            if (primaryTab == null || !primaryTab.Wired || ordnanceTab == null || !ordnanceTab.Wired || !icon ||
+                !title || !position || !description || !content)
                 throw new InvalidOperationException(
-                    "HangarWeaponDisplayView needs its primary and ordnance tabs, their equipped icons, weapon names and brackets, its icon, title, description and content.");
+                    "HangarWeaponDisplayView needs both tabs fully wired, and its icon, title, position, description and content.");
         }
 
         public void Bind(HangarSelection selection)
         {
             this.selection = selection;
-            primaryTab.onClick.AddListener(() => selection.SelectWeapon(WeaponSlot.Primary));
-            ordnanceTab.onClick.AddListener(() => selection.SelectWeapon(WeaponSlot.Secondary));
+            primaryTab.Button.onClick.AddListener(() => selection.SelectWeapon(WeaponSlot.Primary));
+            ordnanceTab.Button.onClick.AddListener(() => selection.SelectWeapon(WeaponSlot.Secondary));
             selection.Changed += Refresh;
             Refresh();
         }
@@ -116,16 +88,17 @@ namespace UI.Hangar.Displays
         private void Refresh()
         {
             var shown = selection.ShownWeaponSlot;
-            primaryTabWeapon.text = selection.WeaponLabel(WeaponSlot.Primary).ToUpperInvariant();
-            ordnanceTabWeapon.text = selection.WeaponLabel(WeaponSlot.Secondary).ToUpperInvariant();
-            primaryBracket.SetActive(shown == WeaponSlot.Primary);
-            ordnanceBracket.SetActive(shown == WeaponSlot.Secondary);
-            SetIcon(primaryTabIcon, selection.Weapon);
-            SetIcon(ordnanceTabIcon, selection.Ordnance);
+            primaryTab.Show(shown == WeaponSlot.Primary, selection.Weapon,
+                selection.WeaponLabel(WeaponSlot.Primary));
+            ordnanceTab.Show(shown == WeaponSlot.Secondary, selection.Ordnance,
+                selection.WeaponLabel(WeaponSlot.Secondary));
 
             var pick = selection.ShownWeapon;
             SetIcon(icon, pick);
             title.text = pick ? pick.DisplayName.ToUpperInvariant() : "";
+            var slotName = shown == WeaponSlot.Primary ? "PRIMARY" : "ORDNANCE";
+            var (index, count) = selection.WeaponPosition(shown);
+            position.text = index < 0 ? slotName : $"{slotName} · {index + 1} / {count}";
             description.text = pick ? pick.HangarDescription : "";
             content.alpha = selection.ShipLocked ? LockedAlpha : 1f;
         }
@@ -134,6 +107,50 @@ namespace UI.Hangar.Displays
         {
             image.sprite = pick ? pick.HudIcon : null;
             image.enabled = image.sprite;
+        }
+
+        [Serializable]
+        private sealed class SlotTab
+        {
+            [SerializeField]
+            [Tooltip("Clear hit box over the tab. Clicking it shows this slot's weapon on the glass without equipping anything.")]
+            private Button button;
+
+            [SerializeField]
+            [Tooltip("The lit fill and its bright top bar. Shown only while this slot is the shown one.")]
+            private GameObject lit;
+
+            [SerializeField]
+            [Tooltip("The hairline outline. Shown only while the other slot is the shown one.")]
+            private GameObject outline;
+
+            [SerializeField]
+            [Tooltip("HUD icon of the equipped weapon, half faded while the other slot is shown. Hidden while the slot is empty or the weapon has no icon.")]
+            private Image icon;
+
+            [SerializeField]
+            [Tooltip("PRIMARY or ORDNANCE above the weapon name. Bright blue while this slot is shown, dim otherwise.")]
+            private Text slotLabel;
+
+            [SerializeField]
+            [Tooltip("The equipped weapon's name, in capitals. Reads NONE while the slot is empty. Full ink while this slot is shown, label grey otherwise.")]
+            private Text weapon;
+
+            public bool Wired => button && lit && outline && icon && slotLabel && weapon;
+            public Button Button => button;
+            public bool Lit => lit.activeSelf;
+            public string Weapon => weapon.text;
+
+            public void Show(bool shown, WeaponComponent pick, string label)
+            {
+                lit.SetActive(shown);
+                outline.SetActive(!shown);
+                weapon.text = label.ToUpperInvariant();
+                weapon.color = shown ? HangarPalette.Ink : HangarPalette.Label;
+                slotLabel.color = shown ? HangarPalette.Accent : HangarPalette.Dim;
+                SetIcon(icon, pick);
+                icon.color = new Color(icon.color.r, icon.color.g, icon.color.b, shown ? 1f : UnshownIconAlpha);
+            }
         }
     }
 }

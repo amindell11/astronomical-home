@@ -8,17 +8,22 @@ using UnityEngine.UI;
 namespace UI.Hangar.Displays
 {
     /// <summary>
-    /// The ship screen. The heading is the name and description. The body is a scanline silhouette,
-    /// six rank bars with leader lines into the hull, and the keystone. A locked ship shows a LOCKED
-    /// band and fades the body to 30% and the heading to 60%.
+    /// The ship screen. The heading is the name, its place among the offered ships, and the
+    /// description. The body is an inset panel holding a scanline silhouette and six rank bars with
+    /// leader lines into the hull, then the keystone block. A locked ship shows a LOCKED band and
+    /// fades the body to 30% and the heading to 60%.
     /// </summary>
     public sealed class HangarMainDisplayView : MonoBehaviour
     {
         public const string SilhouetteFolder = "Hangar/Ships";
 
         [SerializeField]
-        [Tooltip("Ship name across the top of the glass. Long names shrink from 56 down to 40 so they stay on one line.")]
+        [Tooltip("Ship name across the top of the glass. Long names shrink from 38 down to 30 so they stay on one line.")]
         private Text title;
+
+        [SerializeField]
+        [Tooltip("The browsed ship's place among the offered ships, as in SHIP · 3 / 6, beside the name. Only SHIP shows while the ship is outside the offer.")]
+        private Text position;
 
         [SerializeField]
         [Tooltip("Prose under the ship name, across the top of the glass.")]
@@ -29,7 +34,7 @@ namespace UI.Hangar.Displays
         private CanvasGroup heading;
 
         [SerializeField]
-        [Tooltip("Silhouette, rank bars, leader lines and keystone. Fades to 30% while the browsed ship is locked.")]
+        [Tooltip("Inset panel, silhouette, rank bars, leader lines and keystone block. Fades to 30% while the browsed ship is locked.")]
         private CanvasGroup body;
 
         [SerializeField]
@@ -61,6 +66,7 @@ namespace UI.Hangar.Displays
 
         internal HangarStatBar Bar(HangarStat stat) => bars[(int)stat];
         internal string Title => title.text;
+        internal string Position => position.text;
         internal string Description => description.text;
         internal string KeystoneName => keystoneName.text;
         internal bool Locked => lockBand.activeSelf;
@@ -69,11 +75,11 @@ namespace UI.Hangar.Displays
 
         private void Awake()
         {
-            if (!title || !description || !heading || !body || !lockBand || !silhouette || !keystoneIcon ||
+            if (!title || !position || !description || !heading || !body || !lockBand || !silhouette || !keystoneIcon ||
                 !keystoneName || !keystoneDescription ||
                 bars == null || bars.Length != HangarStats.Count || Array.Exists(bars, bar => !bar))
                 throw new InvalidOperationException(
-                    "HangarMainDisplayView needs its title, description, heading, body, lock band, silhouette, six bars, and the keystone's icon, name and description.");
+                    "HangarMainDisplayView needs its title, position, description, heading, body, lock band, silhouette, six bars, and the keystone's icon, name and description.");
         }
 
         public void Bind(HangarSelection selection)
@@ -95,6 +101,8 @@ namespace UI.Hangar.Displays
         {
             var ship = selection.Ship;
             title.text = ship ? ship.name.ToUpperInvariant() : "NONE";
+            var (index, count) = selection.ShipPosition;
+            position.text = index < 0 ? "SHIP" : $"SHIP · {index + 1} / {count}";
             description.text = ship ? ship.HangarDescription : "";
             var locked = selection.ShipLocked;
             lockBand.SetActive(locked);

@@ -47,9 +47,13 @@ namespace Tests.EditMode.Hangar
 
             Assert.AreEqual(WeaponSlot.Primary, selection.ShownWeaponSlot);
             Assert.IsNull(selection.ShownWeapon);
+            Assert.AreEqual((-1, weapons.Length), selection.WeaponPosition(WeaponSlot.Primary),
+                "an empty slot sits outside the offer");
 
             selection.StepWeapon(1);
             Assert.AreSame(weapons[0], selection.ShownWeapon);
+            Assert.AreEqual((0, weapons.Length), selection.WeaponPosition(WeaponSlot.Primary));
+            Assert.AreEqual((-1, ordnance.Length), selection.WeaponPosition(WeaponSlot.Secondary));
 
             selection.SelectWeapon(WeaponSlot.Secondary);
             Assert.IsNull(selection.ShownWeapon);
@@ -96,9 +100,11 @@ namespace Tests.EditMode.Hangar
         public void LockedShip_StepsInAndBlocksLaunch_UntilSteppedAway()
         {
             var selection = LockedOffer(_ => false, out var vanguard, out var valis, out _);
+            Assert.AreEqual((0, 2), selection.ShipPosition);
 
             selection.StepShip(1);
             Assert.AreSame(valis, selection.Ship);
+            Assert.AreEqual((1, 2), selection.ShipPosition);
             Assert.AreEqual($"{valis.name} (locked)", selection.ShipLabel);
             Assert.IsTrue(selection.ShipLocked);
             Assert.IsFalse(selection.CanLaunch, "a locked ship can't launch");

@@ -14,28 +14,28 @@ namespace UI.Hangar.Displays.Range
     public sealed class RangeLook : ScriptableObject
     {
         [SerializeField]
-        [Tooltip("Ink of shots and engine jets. Design colour, about (.84, .92, 1).")]
-        private Color ink = new(.84f, .92f, 1f, 1f);
+        [Tooltip("Ink of shots and engine jets. Design colour #D6EBFF.")]
+        private Color ink = new(214f / 255f, 235f / 255f, 1f, 1f);
 
         [SerializeField]
-        [Tooltip("Colour of the player's ship and active readout cells. Design colour, about (.62, .80, 1).")]
-        private Color blue = new(.62f, .80f, 1f, 1f);
+        [Tooltip("Colour of the player's ship and lit readout cells. Design colour #9ECCFF.")]
+        private Color blue = new(158f / 255f, 204f / 255f, 1f, 1f);
 
         [SerializeField]
-        [Tooltip("Colour of transitional readout cells. Design colour, about (.45, .58, .68).")]
-        private Color leader = new(.45f, .58f, .68f, 1f);
+        [Tooltip("Colour of refilling readout cells and the staged rock. Design colour #7F97AF.")]
+        private Color leader = new(127f / 255f, 151f / 255f, 175f / 255f, 1f);
 
         [SerializeField]
-        [Tooltip("Red of the caution triangle and a locked heat bar. Design colour, about (1, .42, .32).")]
-        private Color caution = new(1f, .42f, .32f, 1f);
+        [Tooltip("Red of the caution triangle and a locked heat bar. Design colour #FF6A53.")]
+        private Color caution = new(1f, 106f / 255f, 83f / 255f, 1f);
 
         [SerializeField]
         [Tooltip("Red of an enemy ship. Design colour, (226, 50, 76).")]
         private Color enemy = new(226f / 255f, 50f / 255f, 76f / 255f, 1f);
 
         [SerializeField]
-        [Tooltip("Colour of an empty readout cell. Design colour, (66, 79, 95).")]
-        private Color unlit = new(66f / 255f, 79f / 255f, 95f / 255f, 1f);
+        [Tooltip("Colour of an empty readout cell. Design colour #24364D.")]
+        private Color unlit = new(36f / 255f, 54f / 255f, 77f / 255f, 1f);
 
         [SerializeField]
         [Tooltip("Stroke width of ring and hit effects, in design pixels (1 to 4). Raising it makes these marks heavier.")]
@@ -102,16 +102,8 @@ namespace UI.Hangar.Displays.Range
         private float laneY = 136f;
 
         [SerializeField]
-        [Tooltip("Design-pixel y of the bottom of the range mask. Raising it reveals more of the demo below the firing line.")]
-        private float floorY = 232f;
-
-        [SerializeField]
-        [Tooltip("Design-pixel y where the range-lane mask starts, under the weapon description. Raising it crops more of the picture from the top.")]
-        private float laneTop = 42f;
-
-        [SerializeField]
-        [Tooltip("Design-pixel margin for the readout and caution. Raising it insets them further from the glass edge.")]
-        private float pad = 22f;
+        [Tooltip("Design-pixel inset of the readout from the inset panel's right edge, and of the caution triangle from its left edge. 8 to 40. Raising it pulls both further in.")]
+        private float pad = 16f;
 
         [SerializeField]
         [Tooltip("Length of a single-gun bolt, in game units. 0.4 to 8. Raising it stretches each mark.")]
@@ -214,7 +206,7 @@ namespace UI.Hangar.Displays.Range
         private float shieldRadius = 30f;
 
         [SerializeField]
-        [Tooltip("Half-width of the lock reticle when it appears, in design pixels. 30 to 60. It closes over the lock. Raising it opens the brackets wider of the target.")]
+        [Tooltip("Half-width of the lock reticle when it appears, in design pixels. 20 to 60. It closes over the lock. Raising it opens the brackets wider of the target.")]
         private float reticleHalf = 44f;
 
         [SerializeField]
@@ -311,8 +303,6 @@ namespace UI.Hangar.Displays.Range
         public float LaneX0 => laneX0;
         public float RightMargin => rightMargin;
         public float LaneY => laneY;
-        public float FloorY => floorY;
-        public float LaneTop => laneTop;
         public float Pad => pad;
         public float BeamWidth => beamWidth;
         public float TargetNear => targetNear;

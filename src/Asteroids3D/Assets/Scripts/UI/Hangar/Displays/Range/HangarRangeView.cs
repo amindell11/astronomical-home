@@ -7,7 +7,8 @@ using UnityEngine.UI;
 namespace UI.Hangar.Displays.Range
 {
     /// <summary>
-    /// The animated weapon demonstration and live readouts inside the right glass.
+    /// The animated weapon demonstration inside the weapon glass's inset panel, with the live
+    /// readout and caution word on the panel's top edge.
     /// </summary>
     public sealed class HangarRangeView : MonoBehaviour
     {
@@ -17,11 +18,11 @@ namespace UI.Hangar.Displays.Range
         private RangeLook look;
 
         [SerializeField]
-        [Tooltip("Ink under the range mask. The ship and its shots are drawn here, cropped above the readouts.")]
+        [Tooltip("Ink under the range mask. The ship and its shots are drawn here, cropped to the inset panel.")]
         private RangeInk laneInk;
 
         [SerializeField]
-        [Tooltip("Ink for live readouts and caution triangle, in the band below the demo.")]
+        [Tooltip("Ink for the live readout cells and caution triangle, laid over the inset panel. Its width sets where the readout ends.")]
         private RangeInk frameInk;
 
         [SerializeField]
@@ -55,7 +56,7 @@ namespace UI.Hangar.Displays.Range
                 designWidth <= 0f)
                 throw new InvalidOperationException(
                     "HangarRangeView needs its look, range-lane ink, frame ink, readout name, caution word, content and design width.");
-            readouts = new RangeReadouts(frameInk, look, designWidth);
+            readouts = new RangeReadouts(frameInk, look, frameInk.rectTransform.rect.width);
         }
 
         public void Bind(HangarSelection selection)
@@ -107,8 +108,8 @@ namespace UI.Hangar.Displays.Range
             {
                 var rect = readoutName.rectTransform;
                 rect.pivot = new Vector2(1f, 1f);
-                rect.sizeDelta = new Vector2(360f, 22f);
-                rect.anchoredPosition = new Vector2(readouts.NameRight, -11f);
+                rect.sizeDelta = new Vector2(360f, 23f);
+                rect.anchoredPosition = new Vector2(readouts.NameRight, -14f);
             }
 
             var word = scene.Caution(t);
@@ -117,7 +118,7 @@ namespace UI.Hangar.Displays.Range
             else
             {
                 cautionWord.text = word;
-                RangeShapes.CautionTriangle(frameInk, new Vector2(look.Pad, 14f), look.Caution);
+                RangeShapes.CautionTriangle(frameInk, new Vector2(look.Pad - 4f, 17f), look.Caution);
             }
         }
     }

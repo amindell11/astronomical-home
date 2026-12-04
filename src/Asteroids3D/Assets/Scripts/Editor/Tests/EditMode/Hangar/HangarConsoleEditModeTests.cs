@@ -177,7 +177,7 @@ namespace Tests.EditMode.Hangar
             Assert.AreSame(weapons[0], console.WeaponDisplay.GetComponent<HangarWeaponDisplayView>());
             Assert.IsTrue(console.WeaponDisplay.GetComponent<HangarRangeView>());
             var demo = console.WeaponDisplay.Canvas.transform.Find("Content/Layout/Demo");
-            Assert.IsTrue(demo.Find("LaneMask") && demo.Find("ReadoutBand/Frame"));
+            Assert.IsTrue(demo.Find("LaneMask") && demo.Find("Frame"));
             foreach (var name in new[] { "Reach", "Range", "Close", "Mid", "Long" })
                 Assert.IsNull(demo.Find(name), name);
             Assert.AreEqual(0, console.MainDisplay.Canvas.GetComponentsInChildren<Button>(true).Length,
@@ -196,15 +196,16 @@ namespace Tests.EditMode.Hangar
         public void WeaponGlassUsesTheApprovedFullFaceLayout()
         {
             var console = AssetDatabase.LoadAssetAtPath<HangarConsole>(PrefabPath);
-            Assert.AreEqual(new Vector2Int(850, 700), console.WeaponDisplay.Resolution);
+            Assert.AreEqual(new Vector2Int(850, 812), console.WeaponDisplay.Resolution);
             var layout = (RectTransform)console.WeaponDisplay.Canvas.transform.Find("Content/Layout");
-            Assert.AreEqual(new Vector2(786f, 647f), layout.sizeDelta);
-            Assert.That(layout.localScale.x, Is.EqualTo(850f / 786f).Within(.002f));
-            AssertBox(layout, "Content/Icon", 91f, 18f, 123f, 123f);
-            AssertBox(layout, "Content/Title", 235f, 45f, 515f, 62f);
-            AssertBox(layout, "PrimaryTab", 30f, 536f, 354f, 91f);
-            AssertBox(layout, "OrdnanceTab", 402f, 536f, 354f, 91f);
-            AssertBox(layout, "Demo/ReadoutBand", 0f, 475f, 786f, 49f);
+            Assert.AreEqual(new Vector2(737f, 704f), layout.sizeDelta);
+            Assert.That(layout.localScale.x, Is.EqualTo(850f / 737f).Within(.002f));
+            AssertBox(layout, "Content/Icon", 124f, 32f, 52f, 52f);
+            AssertBox(layout, "Content/Title", 190f, 35f, 345f, 48f);
+            AssertBox(layout, "Content/Panel", 40f, 184f, 657f, 300f);
+            AssertBox(layout, "PrimaryTab", 40f, 502f, 320f, 150f);
+            AssertBox(layout, "OrdnanceTab", 377f, 502f, 320f, 150f);
+            AssertBox(layout, "Demo/Frame", 40f, 184f, 657f, 300f);
             var primary = layout.Find("Content/PrimaryWeapon").GetComponent<Text>();
             var ordnance = layout.Find("Content/OrdnanceWeapon").GetComponent<Text>();
             Assert.AreEqual(primary.color, ordnance.color);

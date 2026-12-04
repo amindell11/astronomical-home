@@ -104,7 +104,20 @@ namespace UI.Hangar.Selection
             _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null)
         };
 
+        /// <summary>The pick's zero-based place among its offered options; -1 when it is outside the offer.</summary>
+        public (int Index, int Count) ShipPosition => Position(ships, loadout.Ship);
+
+        public (int Index, int Count) WeaponPosition(WeaponSlot slot) => slot switch
+        {
+            WeaponSlot.Primary => Position(weapons, loadout.PrimaryWeapon),
+            WeaponSlot.Secondary => Position(ordnance, loadout.SecondaryWeapon),
+            _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null)
+        };
+
         private bool Selectable(Ship ship) => ship == starter || earned(ship);
+
+        private static (int Index, int Count) Position<T>(List<T> options, T current) where T : UnityEngine.Object =>
+            options == null ? (-1, 0) : (IndexOf(options, current), options.Count);
 
         private void Reseed(Ship ship)
         {

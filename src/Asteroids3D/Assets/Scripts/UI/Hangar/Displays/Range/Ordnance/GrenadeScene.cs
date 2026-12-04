@@ -128,7 +128,7 @@ namespace UI.Hangar.Displays.Range.Ordnance
         {
             var fill = AmmoAt(t);
             var rounds = ((Grenades)Weapon).Rounds;
-            readouts.Pips("CHARGES", rounds.MaxAmmo, fill.Count, fill.Progress, 22f, 30f);
+            readouts.Pips("CHARGES", rounds.MaxAmmo, fill.Count, fill.Progress, 28f, 34f);
         }
 
         public override string Caution(float t) => null;
