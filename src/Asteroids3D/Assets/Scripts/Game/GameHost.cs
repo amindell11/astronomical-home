@@ -547,7 +547,8 @@ namespace Game
                             if (parked) StandDown(true);
                             yield return RunRecap(OutcomeContext(board, index));
                             if (!shutdownRequested && record is { buildIdentity: { playtest: true } } run)
-                                yield return AskFeedback(run, victory: !playerDied);
+                                yield return AskFeedback(RunFeedbackScreen.Create(ui, rigInstance.Screens, victory: !playerDied),
+                                    note => RunFeedback.Of(run, DateTime.UtcNow, note));
                             if (parked) StandDown(false);
                         }
                     }
@@ -732,23 +733,32 @@ namespace Game
             screenAudio.PlayPauseOpen();
             try
             {
-                // The screen under settings goes, so its Escape can't fire too; it is rebuilt after.
-                while (true)
+                var identityRead = buildIdentity(out var identity, out var failure);
+                if (!identityRead)
+                    Debug.LogError($"Pause feedback unavailable, build identity unreadable: {failure}", this);
+
+                while (!shutdownRequested)
                 {
-                    var screen = PauseScreen.Create(ui, titleLabelFont);
+                    var screen = PauseScreen.Create(ui, titleLabelFont, identityRead && identity.playtest);
+                    PauseScreen.Option? choice;
                     try
                     {
                         while (!screen.Choice.HasValue && !shutdownRequested) yield return null;
-                        if (screen.Choice.HasValue)
+                        choice = screen.Choice;
+                        if (choice.HasValue)
                         {
-                            if (screen.Choice == PauseScreen.Option.Resume) screenAudio.PlayPauseClose();
+                            if (choice == PauseScreen.Option.Resume) screenAudio.PlayPauseClose();
                             else screenAudio.PlayConfirm();
                         }
-                        quitRun = screen.Choice == PauseScreen.Option.QuitRun;
-                        if (screen.Choice != PauseScreen.Option.Settings) yield break;
                     }
                     finally { Destroy(screen.gameObject); }
-                    yield return RunSettings();
+
+                    quitRun = choice == PauseScreen.Option.QuitRun;
+                    if (choice == PauseScreen.Option.Settings) yield return RunSettings();
+                    else if (choice == PauseScreen.Option.LeaveFeedback)
+                        yield return AskFeedback(RunFeedbackScreen.CreateForPause(ui, rigInstance.Screens),
+                            note => RunFeedback.DuringRun(activeSectorIndex, identity, DateTime.UtcNow, note));
+                    else yield break;
                 }
             }
             finally
@@ -1266,9 +1276,8 @@ namespace Game
             }
         }
 
-        private IEnumerator AskFeedback(RunRecord run, bool victory)
+        private IEnumerator AskFeedback(RunFeedbackScreen screen, Func<string, RunFeedback> compose)
         {
-            var screen = RunFeedbackScreen.Create(ui, rigInstance.Screens, victory);
             try
             {
                 while (screen.Note == null && !shutdownRequested) yield return null;
@@ -1278,7 +1287,7 @@ namespace Game
                     else screenAudio.PlayCrtBack();
                 }
                 if (!string.IsNullOrEmpty(screen.Note))
-                    runRecords.AppendFeedback(RunFeedback.Of(run, DateTime.UtcNow, screen.Note));
+                    runRecords.AppendFeedback(compose(screen.Note));
             }
             finally { Destroy(screen.gameObject); }
         }
