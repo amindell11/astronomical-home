@@ -10,9 +10,7 @@ namespace UI.Hangar.Displays
     /// <summary>
     /// The ship screen. The heading is the name and description. The body is a scanline silhouette,
     /// six rank bars with leader lines into the hull, and the keystone. A locked ship shows a LOCKED
-    /// band and fades the body to 30% and the heading to 60%. The clear button on the hull selects the
-    /// ship slot; while that slot is selected the arrows show and ask for a step through
-    /// <see cref="ArrowPressed"/>.
+    /// band and fades the body to 30% and the heading to 60%.
     /// </summary>
     public sealed class HangarMainDisplayView : MonoBehaviour
     {
@@ -47,18 +45,6 @@ namespace UI.Hangar.Displays
         private HangarStatBar[] bars;
 
         [SerializeField]
-        [Tooltip("Clear button over the silhouette. Selecting it makes the ship the active slot.")]
-        private Button shipButton;
-
-        [SerializeField]
-        [Tooltip("Steps to the previous ship. Shown only while the ship slot is selected, at the left end of the title row.")]
-        private Button previousArrow;
-
-        [SerializeField]
-        [Tooltip("Steps to the next ship. Shown only while the ship slot is selected, at the left end of the title row.")]
-        private Button nextArrow;
-
-        [SerializeField]
         [Tooltip("Icon of the browsed ship's keystone, inside the chamfered square. Hidden when the ship has none.")]
         private Image keystoneIcon;
 
@@ -73,10 +59,6 @@ namespace UI.Hangar.Displays
         private readonly Dictionary<Ship, Texture2D> silhouettes = new();
         private HangarSelection selection;
 
-        public event Action<int> ArrowPressed;
-
-        internal Button ShipButton => shipButton;
-        internal Button Arrow(int step) => step < 0 ? previousArrow : nextArrow;
         internal HangarStatBar Bar(HangarStat stat) => bars[(int)stat];
         internal string Title => title.text;
         internal string Description => description.text;
@@ -88,10 +70,10 @@ namespace UI.Hangar.Displays
         private void Awake()
         {
             if (!title || !description || !heading || !body || !lockBand || !silhouette || !keystoneIcon ||
-                !keystoneName || !keystoneDescription || !shipButton || !previousArrow || !nextArrow ||
+                !keystoneName || !keystoneDescription ||
                 bars == null || bars.Length != HangarStats.Count || Array.Exists(bars, bar => !bar))
                 throw new InvalidOperationException(
-                    "HangarMainDisplayView needs its title, description, heading, body, lock band, silhouette, six bars, the ship button, both arrows, and the keystone's icon, name and description.");
+                    "HangarMainDisplayView needs its title, description, heading, body, lock band, silhouette, six bars, and the keystone's icon, name and description.");
         }
 
         public void Bind(HangarSelection selection)
@@ -100,9 +82,6 @@ namespace UI.Hangar.Displays
             foreach (var ship in selection.Ships) silhouettes[ship] = Silhouette(ship);
             if (selection.Ship && !silhouettes.ContainsKey(selection.Ship))
                 silhouettes[selection.Ship] = Silhouette(selection.Ship);
-            shipButton.onClick.AddListener(() => selection.Select(HangarSlot.Ship));
-            previousArrow.onClick.AddListener(() => ArrowPressed?.Invoke(-1));
-            nextArrow.onClick.AddListener(() => ArrowPressed?.Invoke(1));
             selection.Changed += Refresh;
             Refresh();
         }
@@ -138,9 +117,6 @@ namespace UI.Hangar.Displays
             keystoneIcon.sprite = keystone ? keystone.Icon : null;
             keystoneName.text = keystone ? keystone.DisplayName.ToUpperInvariant() : "";
             keystoneDescription.text = ship ? ship.HangarKeystoneDescription : "";
-            var shipSelected = selection.Selected == HangarSlot.Ship;
-            previousArrow.gameObject.SetActive(shipSelected);
-            nextArrow.gameObject.SetActive(shipSelected);
         }
 
         private IReadOnlyList<Ship> ShipsForRank(Ship ship)

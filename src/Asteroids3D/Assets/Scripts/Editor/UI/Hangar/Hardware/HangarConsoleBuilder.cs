@@ -94,14 +94,12 @@ namespace UI.Hangar.Hardware
                 var paint = Material("ConsolePaint", "ConsolePaint", "ConsoleEmission");
                 paint.SetColor("_Starlight", new Color(.18f, .20f, .24f).gamma);
                 var main = Glass("MainScreenGlass");
-                var primary = Glass("PrimaryScreenGlass");
-                var ordnance = Glass("OrdnanceScreenGlass");
+                var weapon = Glass("WeaponScreenGlass");
                 var parts = model.GetComponentsInChildren<MeshRenderer>().ToDictionary(renderer => renderer.name);
                 var glassMaterials = new Dictionary<string, Material>
                 {
                     { "MainScreenGlass", main },
-                    { "PrimaryScreenGlass", primary },
-                    { "OrdnanceScreenGlass", ordnance },
+                    { "WeaponScreenGlass", weapon },
                 };
                 foreach (var renderer in parts.Values)
                 {
@@ -119,8 +117,7 @@ namespace UI.Hangar.Hardware
                 var legend = SelfLit("LaunchLegend", new Color(.82f, .90f, 1f));
                 foreach (var control in new[]
                          {
-                             "Launch", "Previous", "Next", "PrimaryPrevious", "PrimaryNext", "OrdnancePrevious",
-                             "OrdnanceNext"
+                             "Launch", "Previous", "Next", "WeaponPrevious", "WeaponNext"
                          })
                 {
                     parts[control + "Legend"].sharedMaterial = legend;
@@ -172,28 +169,23 @@ namespace UI.Hangar.Hardware
                 var feature = CanopyFeature();
                 var mainView = HangarDisplayBuilder.BuildMain(root.transform, new Vector3(0f, -300f, 0f),
                     Resolution(manifest, "MainScreenGlass"), new Rect(0f, 0f, 1f, 1f), feature);
-                var rangeView = HangarDisplayBuilder.BuildRange(root.transform, "PrimaryDisplay",
-                    new Vector3(400f, -300f, 0f), Resolution(manifest, "PrimaryScreenGlass"),
+                var weaponView = HangarDisplayBuilder.BuildWeapon(root.transform,
+                    new Vector3(400f, -300f, 0f), Resolution(manifest, "WeaponScreenGlass"),
                     new Rect(0f, 0f, 1f, 1f), feature, RangeLook());
-                var primaryDisplay = rangeView.GetComponent<HangarDisplay>();
-                var weaponView = HangarDisplayBuilder.BuildWeaponDetails(root.transform,
-                    new Vector3(600f, -300f, 0f), Resolution(manifest, "OrdnanceScreenGlass"),
-                    new Rect(0f, 0f, 1f, 1f), feature);
+                var rangeView = weaponView.GetComponent<HangarRangeView>();
+                var weaponDisplay = weaponView.GetComponent<HangarDisplay>();
                 PlaceLight(mainView.GetComponent<HangarDisplay>(), 1.4f, 8f);
-                PlaceLight(primaryDisplay, .5f, 4f);
-                PlaceLight(weaponView.GetComponent<HangarDisplay>(), .5f, 4f);
+                PlaceLight(weaponDisplay, .5f, 4f);
                 var knobAxis = AuthoredUp(parts["SelectorKnob"]);
                 var knob = Control(parts["SelectorKnob"], knobAxis, .2f, camera);
                 var turn = parts["SelectorKnob"].gameObject.AddComponent<HangarKnob>();
                 var previous = Control(parts["PreviousButton"], AuthoredUp(parts["PreviousButton"]), .28f, camera);
                 var next = Control(parts["NextButton"], AuthoredUp(parts["NextButton"]), .28f, camera);
                 var launch = Control(parts["LaunchButton"], AuthoredUp(parts["LaunchButton"]), .35f, camera);
-                foreach (var name in new[]
-                         {
-                             "PrimaryPreviousButton", "PrimaryNextButton", "OrdnancePreviousButton",
-                             "OrdnanceNextButton"
-                         })
-                    parts[name].gameObject.SetActive(false);
+                var weaponPrevious = Control(parts["WeaponPreviousButton"],
+                    AuthoredUp(parts["WeaponPreviousButton"]), .28f, camera);
+                var weaponNext = Control(parts["WeaponNextButton"],
+                    AuthoredUp(parts["WeaponNextButton"]), .28f, camera);
                 root.AddComponent<HangarConsoleRaycaster>();
                 ConfigureAudio(root);
 
@@ -226,7 +218,7 @@ namespace UI.Hangar.Hardware
                 data.FindProperty("referenceVerticalFov").floatValue = authored.verticalFieldOfView;
                 foreach (var name in new[]
                          {
-                             "MainScreenGlass", "PrimaryScreenGlass", "OrdnanceScreenGlass",
+                             "MainScreenGlass", "WeaponScreenGlass",
                              "ProjectorLens"
                          })
                     data.FindProperty(char.ToLowerInvariant(name[0]) + name.Substring(1)).objectReferenceValue = parts[name];
@@ -234,6 +226,8 @@ namespace UI.Hangar.Hardware
                 data.FindProperty("knob").objectReferenceValue = turn;
                 data.FindProperty("previousButton").objectReferenceValue = previous;
                 data.FindProperty("nextButton").objectReferenceValue = next;
+                data.FindProperty("weaponPreviousButton").objectReferenceValue = weaponPrevious;
+                data.FindProperty("weaponNextButton").objectReferenceValue = weaponNext;
                 data.FindProperty("launchButton").objectReferenceValue = launch;
                 data.FindProperty("launchLegend").objectReferenceValue = parts["LaunchLegend"];
                 data.FindProperty("compositeImage").objectReferenceValue = image;
@@ -243,8 +237,7 @@ namespace UI.Hangar.Hardware
                     AssetDatabase.GUIDToAssetPath(CanopyTextMaterialGuid));
                 data.FindProperty("projector").objectReferenceValue = projectorObject.GetComponent<HangarHologramProjector>();
                 data.FindProperty("mainDisplay").objectReferenceValue = mainView.GetComponent<HangarDisplay>();
-                data.FindProperty("primaryDisplay").objectReferenceValue = primaryDisplay;
-                data.FindProperty("ordnanceDisplay").objectReferenceValue = weaponView.GetComponent<HangarDisplay>();
+                data.FindProperty("weaponDisplay").objectReferenceValue = weaponDisplay;
                 data.FindProperty("mainView").objectReferenceValue = mainView;
                 data.FindProperty("weaponView").objectReferenceValue = weaponView;
                 data.FindProperty("rangeView").objectReferenceValue = rangeView;
@@ -341,7 +334,7 @@ namespace UI.Hangar.Hardware
             ruleImage.color = new Color(1f, 1f, 1f, .42f);
             ruleImage.raycastTarget = false;
             ChecklistLine(go.transform, "Steps", "SELECT HULL AND WEAPONS LOADOUT", labels, 9, Color.white, 61f, 14f);
-            ChecklistLine(go.transform, "Keys", "W / S or the knob: next screen    A / D or \u2039 \u203a: change", labels, 8,
+            ChecklistLine(go.transform, "Keys", "A / D or \u2039 \u203a: ship    Q / E: weapon    Z / C or knob: slot", labels, 8,
                 new Color(1f, 1f, 1f, .58f), 74f, 12f);
             go.SetActive(false);
             return group;

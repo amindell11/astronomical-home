@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Ships;
+using Ships.Command;
 using Ships.Loadout;
 using UI.Comms;
 using UI.Hangar.Audio;
@@ -18,9 +19,8 @@ namespace UI.Hangar.Hardware
 {
     /// <summary>
     /// The hangar: its console world, the composite image, and the choices on its screens.
-    /// The left screen shows the ship. The bottom right glass is one weapon panel for the knob's
-    /// slot; the top right glass plays that panel's weapon down a range lane. The hologram projector
-    /// is its part at the lens. An accepted Launch locks the keys and the pointer, presses the button
+    /// The left screen shows the ship; the right screen shows and animates the selected weapon.
+    /// The hologram projector is its part at the lens. An accepted Launch locks the keys and the pointer, presses the button
     /// and powers the screens down before the caller is handed the pending loadout, once. Each frame
     /// the console applies
     /// its light profile and hands its painted parts the light of its screens, hologram, Launch and
@@ -59,12 +59,16 @@ namespace UI.Hangar.Hardware
         [SerializeField] private Camera hardwareCamera;
         [SerializeField] private float referenceVerticalFov = 34.11393f;
         [SerializeField] private MeshRenderer mainScreenGlass;
-        [SerializeField] private MeshRenderer primaryScreenGlass;
-        [SerializeField] private MeshRenderer ordnanceScreenGlass;
+        [SerializeField, Tooltip("The single right-hand glass that displays weapon details, the demo and equipped slots.")]
+        private MeshRenderer weaponScreenGlass;
         [SerializeField] private HangarControl selectorKnob;
         [SerializeField] private HangarKnob knob;
         [SerializeField] private HangarControl previousButton;
         [SerializeField] private HangarControl nextButton;
+        [SerializeField, Tooltip("Physical left arrow by the weapon glass; cycles back through the viewed slot.")]
+        private HangarControl weaponPreviousButton;
+        [SerializeField, Tooltip("Physical right arrow by the weapon glass; cycles forward through the viewed slot.")]
+        private HangarControl weaponNextButton;
         [SerializeField] private HangarControl launchButton;
         [SerializeField] private MeshRenderer launchLegend;
         [SerializeField] private MeshRenderer projectorLens;
@@ -74,14 +78,14 @@ namespace UI.Hangar.Hardware
         [SerializeField] private Material commMaterial;
         [SerializeField] private HangarHologramProjector projector;
         [SerializeField] private HangarDisplay mainDisplay;
-        [SerializeField] private HangarDisplay primaryDisplay;
-        [SerializeField] private HangarDisplay ordnanceDisplay;
+        [SerializeField, Tooltip("Render-to-texture rig for the right weapon glass, shared by its details and animation.")]
+        private HangarDisplay weaponDisplay;
         [SerializeField] private HangarMainDisplayView mainView;
         [SerializeField]
-        [Tooltip("Weapon panel on the bottom glass. Follows the knob when it is on a weapon slot, and keeps the last of those while the knob is on the ship.")]
+        [Tooltip("Weapon details and equipped-slot tabs on the right glass. The selection always follows the physical knob.")]
         private HangarWeaponDisplayView weaponView;
         [SerializeField]
-        [Tooltip("The top glass. It plays the weapon the bottom panel is showing, down a range lane 60 units wide, and is empty while that slot has no weapon.")]
+        [Tooltip("Animated demonstration on the right glass. Plays the shown weapon down a 60-unit range lane and clears when the slot is empty.")]
         private HangarRangeView rangeView;
         [SerializeField] private HangarDisplayProfile displayProfile;
         [SerializeField] private HangarLightProfile lightProfile;
@@ -97,7 +101,8 @@ namespace UI.Hangar.Hardware
         [SerializeField, FormerlySerializedAs("downlightGlows")] private HangarGlow[] overheadGlows;
         [SerializeField] private HangarGlow lensGlow;
         [SerializeField] private Vector3 knobAxis;
-        [SerializeField] private float knobDetentDegrees = 40f;
+        [SerializeField, Tooltip("Angle in degrees from the selector rest to either detent; positive toward ORDNANCE, negative toward PRIMARY. Keep at 40 to match the physical labels.")]
+        private float knobDetentDegrees = 40f;
 
         private RenderTexture texture;
         private CommLine commLine;
@@ -112,7 +117,7 @@ namespace UI.Hangar.Hardware
         private HangarConsoleRaycaster raycaster;
         private HangarAudio hangarAudio;
         private HangarSelection selection;
-        private HangarSlot lastSlot;
+        private WeaponSlot lastSlot;
         private int lastStepSoundFrame = -1;
         private Action onLaunch;
         private bool launching;
@@ -120,19 +125,19 @@ namespace UI.Hangar.Hardware
 
         public Camera HardwareCamera => hardwareCamera;
         public MeshRenderer MainScreenGlass => mainScreenGlass;
-        public MeshRenderer PrimaryScreenGlass => primaryScreenGlass;
-        public MeshRenderer OrdnanceScreenGlass => ordnanceScreenGlass;
+        public MeshRenderer WeaponScreenGlass => weaponScreenGlass;
         public Transform SelectorKnob => selectorKnob.transform;
         public Transform PreviousButton => previousButton.transform;
         public Transform NextButton => nextButton.transform;
+        public Transform WeaponPreviousButton => weaponPreviousButton.transform;
+        public Transform WeaponNextButton => weaponNextButton.transform;
         public Transform LaunchButton => launchButton.transform;
         public MeshRenderer ProjectorLens => projectorLens;
         public HangarHologramProjector Projector => projector;
         public Texture Texture => texture;
         internal RawImage CompositeImage => compositeImage;
         internal HangarDisplay MainDisplay => mainDisplay;
-        internal HangarDisplay PrimaryDisplay => primaryDisplay;
-        internal HangarDisplay OrdnanceDisplay => ordnanceDisplay;
+        internal HangarDisplay WeaponDisplay => weaponDisplay;
         internal HangarSelection Selection => selection;
         internal Vector3 KnobAxis => knobAxis;
         internal float KnobDetentDegrees => knobDetentDegrees;
@@ -144,15 +149,16 @@ namespace UI.Hangar.Hardware
 
         private void Awake()
         {
-            if (!hardwareCamera || !mainScreenGlass || !primaryScreenGlass || !ordnanceScreenGlass ||
-                !selectorKnob || !knob || !previousButton || !nextButton || !launchButton ||
+            if (!hardwareCamera || !mainScreenGlass || !weaponScreenGlass ||
+                !selectorKnob || !knob || !previousButton || !nextButton || !weaponPreviousButton ||
+                !weaponNextButton || !launchButton ||
                 !launchLegend || !projectorLens || !compositeImage || !checklist || !commFont || !projector ||
-                !mainDisplay || !primaryDisplay || !ordnanceDisplay || !mainView || !weaponView || !rangeView ||
+                !mainDisplay || !weaponDisplay || !mainView || !weaponView || !rangeView ||
                 !displayProfile || !lightProfile || paintedParts == null || paintedParts.Length == 0 ||
                 !launchSurface || lampGlows == null || !Wired(launchLamps, launchLampGlows) ||
                 !Wired(statusLamps, statusLampGlows) || overheadGlows == null || !lensGlow.card)
                 throw new InvalidOperationException(
-                    "HangarConsole needs its camera, three screen glasses, controls, knob, launch legend, displays, weapon panel, range view, display profile, light profile, projector lens, composite image, checklist, comm font, projector, painted parts, launch surface, lamp glows, launch lamps, launch lamp glows, status lamps, status lamp glows, overhead glows and lens glow.");
+                    "HangarConsole needs its camera, two screen glasses, controls, knob, launch legend, displays, weapon panel, range view, display profile, light profile, projector lens, composite image, checklist, comm font, projector, painted parts, launch surface, lamp glows, launch lamps, launch lamp glows, status lamps, status lamp glows, overhead glows and lens glow.");
             commLine = CommLine.Create(checklist.transform, commFont, commMaterial, CommLineBottom);
             raycaster = GetComponent<HangarConsoleRaycaster>();
             if (!raycaster)
@@ -168,9 +174,7 @@ namespace UI.Hangar.Hardware
             LightLegend(true);
             mainDisplay.Initialize(hardwareCamera, mainScreenGlass, () => displayProfile.MainDisplay,
                 () => lightProfile.MainScreenSpill, () => lightProfile.DisplayBacking);
-            primaryDisplay.Initialize(hardwareCamera, primaryScreenGlass, () => displayProfile.WeaponDisplay,
-                () => lightProfile.WeaponScreenSpill, () => lightProfile.DisplayBacking);
-            ordnanceDisplay.Initialize(hardwareCamera, ordnanceScreenGlass, () => displayProfile.WeaponDisplay,
+            weaponDisplay.Initialize(hardwareCamera, weaponScreenGlass, () => displayProfile.WeaponDisplay,
                 () => lightProfile.WeaponScreenSpill, () => lightProfile.DisplayBacking);
         }
 
@@ -182,7 +186,7 @@ namespace UI.Hangar.Hardware
             onLaunch = launch;
             checklist.gameObject.SetActive(tutorial);
             selection = new HangarSelection(offer, loadout, earned);
-            lastSlot = selection.Selected;
+            lastSlot = selection.ShownWeaponSlot;
             commLine.Shown += hangarAudio.PlayCommMessage;
             projector.Open(offer ? offer.ships : Array.Empty<Ship>(), loadout.Ship);
             selection.ShipChanged += projector.Select;
@@ -190,18 +194,17 @@ namespace UI.Hangar.Hardware
             mainView.Bind(selection);
             weaponView.Bind(selection);
             rangeView.Bind(selection);
-            mainView.ArrowPressed += step => (step < 0 ? previousButton : nextButton).Press();
-            weaponView.ArrowPressed += step => (step < 0 ? previousButton : nextButton).Press();
-            previousButton.Pressed += () => selection.Step(-1);
-            nextButton.Pressed += () => selection.Step(1);
-            selectorKnob.Pressed += () => selection.Turn(1);
+            previousButton.Pressed += () => selection.StepShip(-1);
+            nextButton.Pressed += () => selection.StepShip(1);
+            weaponPreviousButton.Pressed += () => selection.StepWeapon(-1);
+            weaponNextButton.Pressed += () => selection.StepWeapon(1);
+            selectorKnob.Pressed += selection.ToggleWeaponSlot;
             launchButton.Pressed += Launch;
             selection.Changed += ApplyKnob;
             selection.Changed += ApplyLaunch;
             selection.OptionChanged += mainDisplay.Glitch;
-            selection.OptionChanged += primaryDisplay.Glitch;
-            selection.OptionChanged += ordnanceDisplay.Glitch;
-            selection.OptionChanged += OnOptionChanged;
+            selection.OptionChanged += weaponDisplay.Glitch;
+            selection.WeaponChanged += PlayStepSound;
             EnableKeys();
             knob.Snap(Detent());
             ApplyLaunch();
@@ -226,8 +229,7 @@ namespace UI.Hangar.Hardware
             launchButton.Move();
             hangarAudio.Launch();
             mainDisplay.PowerDown();
-            primaryDisplay.PowerDown();
-            ordnanceDisplay.PowerDown();
+            weaponDisplay.PowerDown();
             StartCoroutine(HandOff());
         }
 
@@ -290,8 +292,7 @@ namespace UI.Hangar.Hardware
         {
             var count = 0;
             count = AddLight(count, mainDisplay.Light);
-            count = AddLight(count, primaryDisplay.Light);
-            count = AddLight(count, ordnanceDisplay.Light);
+            count = AddLight(count, weaponDisplay.Light);
             count = AddLight(count, new HangarLight(
                 projectorLens.transform.position + hologramLightOffset,
                 lightProfile.HologramSpillColor.linear * (lightProfile.HologramSpill * projector.Level),
@@ -404,18 +405,11 @@ namespace UI.Hangar.Hardware
 
         private void OnShipChanged(Ship _, int __) => hangarAudio.PlayHoloSwap();
 
-        private void OnOptionChanged()
-        {
-            if (selection.Selected != HangarSlot.Ship) PlayStepSound();
-        }
-
         private void ApplyKnob()
         {
-            if (selection.Selected != lastSlot)
-            {
-                lastSlot = selection.Selected;
-                PlayStepSound();
-            }
+            if (selection.ShownWeaponSlot == lastSlot) return;
+            lastSlot = selection.ShownWeaponSlot;
+            PlayStepSound();
             knob.Turn(Detent());
         }
 
@@ -426,7 +420,7 @@ namespace UI.Hangar.Hardware
             hangarAudio.PlayStepButton();
         }
 
-        private float Detent() => ((int)selection.Selected - 1) * knobDetentDegrees;
+        private float Detent() => selection.ShownWeaponSlot == WeaponSlot.Primary ? -knobDetentDegrees : knobDetentDegrees;
 
         private void ApplyLaunch() => LightLegend(selection.CanLaunch);
 
@@ -438,20 +432,12 @@ namespace UI.Hangar.Hardware
 
         private void EnableKeys()
         {
-            Key("StepBack", "<Keyboard>/leftArrow", "<Keyboard>/a", () => StepKey(-1).Press());
-            Key("StepForward", "<Keyboard>/rightArrow", "<Keyboard>/d", () => StepKey(1).Press());
-            Key("TurnBack", "<Keyboard>/upArrow", "<Keyboard>/w", () => selection.Turn(-1));
-            Key("TurnForward", "<Keyboard>/downArrow", "<Keyboard>/s", selectorKnob.Press);
-            // Scroll is a signed axis; a button binding ignores the negative half.
-            var wheel = new InputAction("TurnWheel", InputActionType.Value, "<Mouse>/scroll/y");
-            wheel.performed += context =>
-            {
-                var y = context.ReadValue<float>();
-                if (y > 0f) selection.Turn(-1);
-                else if (y < 0f) selection.Turn(1);
-            };
-            wheel.Enable();
-            actions.Add(wheel);
+            Key("PreviousShip", "<Keyboard>/leftArrow", previousButton.Press, "<Keyboard>/a");
+            Key("NextShip", "<Keyboard>/rightArrow", nextButton.Press, "<Keyboard>/d");
+            Key("PreviousWeapon", "<Keyboard>/q", weaponPreviousButton.Press);
+            Key("NextWeapon", "<Keyboard>/e", weaponNextButton.Press);
+            Key("ShowPrimary", "<Keyboard>/z", () => selection.SelectWeapon(WeaponSlot.Primary));
+            Key("ShowOrdnance", "<Keyboard>/c", () => selection.SelectWeapon(WeaponSlot.Secondary));
             var launch = new InputAction("Launch", InputActionType.Button, "<Keyboard>/enter");
             launch.AddBinding("<Keyboard>/numpadEnter");
             launch.AddBinding("<Keyboard>/space");
@@ -460,12 +446,10 @@ namespace UI.Hangar.Hardware
             actions.Add(launch);
         }
 
-        private HangarControl StepKey(int step) => step < 0 ? previousButton : nextButton;
-
-        private void Key(string name, string binding, string extra, Action act)
+        private void Key(string name, string binding, Action act, string extra = null)
         {
             var action = new InputAction(name, InputActionType.Button, binding);
-            action.AddBinding(extra);
+            if (extra != null) action.AddBinding(extra);
             action.performed += _ => act();
             action.Enable();
             actions.Add(action);

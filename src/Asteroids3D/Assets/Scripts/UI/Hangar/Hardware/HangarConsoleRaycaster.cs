@@ -41,10 +41,11 @@ namespace UI.Hangar.Hardware
                 Control(console.SelectorKnob),
                 Control(console.PreviousButton),
                 Control(console.NextButton),
+                Control(console.WeaponPreviousButton),
+                Control(console.WeaponNextButton),
                 Control(console.LaunchButton),
                 Glass(console.MainScreenGlass, console.MainDisplay, 0),
-                Glass(console.PrimaryScreenGlass, console.PrimaryDisplay, 1),
-                Glass(console.OrdnanceScreenGlass, console.OrdnanceDisplay, 2)
+                Glass(console.WeaponScreenGlass, console.WeaponDisplay, 1)
             };
         }
 

@@ -5,12 +5,12 @@ using Combat.Weapons;
 using Combat.Weapons.Arsenal;
 using NUnit.Framework;
 using Ships;
+using Ships.Command;
 using Ships.Loadout;
 using UI.Comms;
 using UI.Hangar.Displays;
 using UI.Hangar.Displays.Range;
 using UI.Hangar.Hardware;
-using UI.Hangar.Selection;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -41,53 +41,42 @@ namespace Tests.PlayMode.Hangar
         }
 
         [UnityTest]
-        public IEnumerator Show_FillsTheDisplays_AndTheKnobEasesToTheSelectedSlotsDetent()
+        public IEnumerator Show_FillsTheDisplays_AndTheKnobEasesBetweenTwoDetents()
         {
             var ship = Open(_ => true, out _);
             yield return null;
 
             var main = console.GetComponentInChildren<HangarMainDisplayView>();
-            var weapons = console.OrdnanceDisplay.GetComponent<HangarWeaponDisplayView>();
-            Assert.IsNull(console.PrimaryDisplay.GetComponent<HangarWeaponDisplayView>());
+            var weapons = console.WeaponDisplay.GetComponent<HangarWeaponDisplayView>();
+            Assert.IsTrue(console.WeaponDisplay.GetComponent<HangarRangeView>());
             Assert.AreEqual(ship.name.ToUpperInvariant(), main.Title);
             Assert.AreEqual(ship.HangarDescription, main.Description);
             Assert.IsFalse(main.Locked);
-            Assert.IsTrue(main.Arrow(-1).gameObject.activeSelf, "the ship slot opens with its arrows");
-            Assert.AreEqual(HangarSlot.Weapon, weapons.Shown, "the panel opens on the weapon slot");
-            Assert.IsFalse(weapons.Bracketed(HangarSlot.Weapon));
-            Assert.IsFalse(weapons.Bracketed(HangarSlot.Ordnance));
-            Assert.IsFalse(weapons.Arrow(1).gameObject.activeSelf, "weapon arrows wait for a weapon slot");
-            Assert.AreEqual("NONE", weapons.TabWeapon(HangarSlot.Weapon));
-            Assert.AreEqual("NONE", weapons.TabWeapon(HangarSlot.Ordnance));
+            Assert.AreEqual(WeaponSlot.Primary, weapons.Shown);
+            Assert.IsTrue(weapons.Bracketed(WeaponSlot.Primary));
+            Assert.IsFalse(weapons.Bracketed(WeaponSlot.Secondary));
+            Assert.AreEqual("NONE", weapons.TabWeapon(WeaponSlot.Primary));
+            Assert.AreEqual("NONE", weapons.TabWeapon(WeaponSlot.Secondary));
             Assert.AreEqual("", weapons.Title);
-            AssertDetent(HangarSlot.Ship);
+            AssertDetent(WeaponSlot.Primary);
 
-            console.Selection.Select(HangarSlot.Weapon);
+            Press(console.SelectorKnob);
             Assert.IsFalse(console.KnobSettled, "a new slot sends the knob on its way");
             yield return Settled(() => console.KnobSettled);
-            AssertDetent(HangarSlot.Weapon);
-            Assert.IsTrue(weapons.Bracketed(HangarSlot.Weapon));
-            Assert.IsFalse(weapons.Bracketed(HangarSlot.Ordnance));
-            Assert.AreEqual(HangarSlot.Weapon, weapons.Shown);
-            Assert.IsTrue(weapons.Arrow(1).gameObject.activeSelf);
-            Assert.IsFalse(main.Arrow(-1).gameObject.activeSelf);
+            AssertDetent(WeaponSlot.Secondary);
+            Assert.IsFalse(weapons.Bracketed(WeaponSlot.Primary));
+            Assert.IsTrue(weapons.Bracketed(WeaponSlot.Secondary));
+            Assert.AreEqual(WeaponSlot.Secondary, weapons.Shown);
             Assert.AreEqual(ship.HangarDescription, main.Description, "the ship screen stays on the hull");
+            Assert.IsNull(console.Selection.Weapon);
+            Assert.IsNull(console.Selection.Ordnance);
 
-            console.Selection.Select(HangarSlot.Ordnance);
+            weapons.Tab(WeaponSlot.Primary).onClick.Invoke();
             yield return Settled(() => console.KnobSettled);
-            AssertDetent(HangarSlot.Ordnance);
-            Assert.IsTrue(weapons.Bracketed(HangarSlot.Ordnance));
-            Assert.IsFalse(weapons.Bracketed(HangarSlot.Weapon));
-            Assert.AreEqual(HangarSlot.Ordnance, weapons.Shown);
-            Assert.IsFalse(main.Arrow(-1).gameObject.activeSelf);
-            Assert.AreEqual(ship.HangarDescription, main.Description, "the ship screen stays on the hull");
-
-            console.Selection.Select(HangarSlot.Ship);
-            Assert.IsFalse(weapons.Bracketed(HangarSlot.Weapon));
-            Assert.IsFalse(weapons.Bracketed(HangarSlot.Ordnance));
-            Assert.AreEqual(HangarSlot.Ordnance, weapons.Shown, "the panel keeps the last weapon slot");
-            Assert.IsTrue(main.Arrow(-1).gameObject.activeSelf);
-            Assert.IsFalse(weapons.Arrow(1).gameObject.activeSelf);
+            AssertDetent(WeaponSlot.Primary);
+            Assert.IsTrue(weapons.Bracketed(WeaponSlot.Primary));
+            Assert.IsFalse(weapons.Bracketed(WeaponSlot.Secondary));
+            Assert.AreEqual(ship.HangarDescription, main.Description);
         }
 
         [UnityTest]
@@ -107,9 +96,8 @@ namespace Tests.PlayMode.Hangar
             Assert.IsInstanceOf<Lasers>(console.Selection.ShownWeapon, "the starter's primary is the laser");
             Assert.IsInstanceOf<BoltScene>(range.Scene);
 
-            console.Selection.Select(HangarSlot.Weapon);
             var before = range.Scene;
-            console.Selection.Step(1);
+            console.Selection.StepWeapon(1);
             Assert.AreNotSame(mounts.PrimaryMountPrefab, console.Selection.ShownWeapon,
                 "the catalog has a second primary");
             Assert.IsNotNull(range.Scene);
@@ -133,7 +121,7 @@ namespace Tests.PlayMode.Hangar
                 Assert.That(rank, Is.InRange(1, HangarStats.Ranks), stat.ToString());
             }
 
-            console.Selection.Step(1);
+            console.Selection.StepShip(1);
             Assert.AreSame(valis, console.Selection.Ship, "test premise: the offer has a second ship");
             var hull = main.Bar(HangarStat.Hull);
             var movedBeforeSettling = false;
@@ -189,8 +177,7 @@ namespace Tests.PlayMode.Hangar
             Assert.IsTrue(console.InputLocked, "an accepted launch locks the keys and the pointer");
             Assert.IsFalse(console.GetComponent<HangarConsoleRaycaster>().enabled, "the pointer no longer reaches the console");
             Assert.IsTrue(console.LaunchButton.GetComponent<HangarControl>().Moving, "the launch button plays its press");
-            Assert.IsTrue(console.MainDisplay.PoweringDown && console.PrimaryDisplay.PoweringDown
-                && console.OrdnanceDisplay.PoweringDown, "the screens power down");
+            Assert.IsTrue(console.MainDisplay.PoweringDown && console.WeaponDisplay.PoweringDown, "the screens power down");
             Assert.AreEqual(0, launches, "the hand-off waits for the power-down");
             console.Launch();
 
@@ -204,8 +191,7 @@ namespace Tests.PlayMode.Hangar
             Assert.AreEqual(1, launches, "the callback fires once the power-down is over");
             Assert.That(Time.unscaledTime - start, Is.GreaterThanOrEqualTo(HangarDisplay.PowerDownSeconds * .8f), "not before the screens are dark");
             Assert.That(console.MainDisplay.Level, Is.LessThan(.01f), "the main screen ends dark");
-            Assert.That(console.PrimaryDisplay.Level, Is.LessThan(.01f), "the primary screen ends dark");
-            Assert.That(console.OrdnanceDisplay.Level, Is.LessThan(.01f), "the ordnance screen ends dark");
+            Assert.That(console.WeaponDisplay.Level, Is.LessThan(.01f), "the weapon screen ends dark");
             console.Launch();
             yield return new WaitForSecondsRealtime(HangarDisplay.PowerDownSeconds + .2f);
             Assert.AreEqual(1, launches, "later launches do nothing");
@@ -285,60 +271,63 @@ namespace Tests.PlayMode.Hangar
         {
             Open(ship => ship.name == "Vanguard", out _);
             yield return null;
-            console.Selection.Step(1);
+            console.Selection.StepShip(1);
             Assert.IsTrue(console.Selection.ShipLocked, "test premise: the second ship is locked");
 
             console.Launch();
             Assert.IsFalse(console.InputLocked, "a refused launch leaves the console live");
             Assert.IsFalse(console.MainDisplay.PoweringDown);
-            Assert.IsFalse(console.PrimaryDisplay.PoweringDown);
-            Assert.IsFalse(console.OrdnanceDisplay.PoweringDown);
+            Assert.IsFalse(console.WeaponDisplay.PoweringDown);
             yield return new WaitForSecondsRealtime(HangarDisplay.PowerDownSeconds + .2f);
             Assert.AreEqual(0, launches);
             Assert.That(console.MainDisplay.Level, Is.GreaterThan(.8f), "the screen stays lit");
-            Assert.That(console.PrimaryDisplay.Level, Is.GreaterThan(.8f), "the primary screen stays lit");
-            Assert.That(console.OrdnanceDisplay.Level, Is.GreaterThan(.8f), "the ordnance screen stays lit");
+            Assert.That(console.WeaponDisplay.Level, Is.GreaterThan(.8f), "the weapon screen stays lit");
         }
 
         [UnityTest]
-        public IEnumerator CentreButtons_StepTheKnobsSlot()
+        public IEnumerator PhysicalButtons_StepShipAndShownWeaponIndependently()
         {
             var catalog = ShowCatalog(onlyStarter: false);
             yield return null;
             var primaries = Kind(catalog, ordnance: false);
             var ordnance = Kind(catalog, ordnance: true);
-            Assert.That(primaries.Length, Is.GreaterThan(1), "test premise: the weapon offer has a step");
-            Assert.That(ordnance.Length, Is.GreaterThan(1), "test premise: the ordnance offer has a step");
+            Assert.That(primaries.Length, Is.GreaterThan(1));
+            Assert.That(ordnance.Length, Is.GreaterThan(1));
 
             var ship = console.Selection.Ship;
-            console.Selection.Select(HangarSlot.Weapon);
-            Press(console.NextButton);
-            Assert.AreEqual(HangarSlot.Weapon, console.Selection.Selected);
-            Assert.AreSame(primaries[0], console.Selection.Weapon, "on the weapon slot the centre button steps the weapon");
+            Press(console.WeaponNextButton);
+            Assert.AreSame(primaries[0], console.Selection.Weapon);
+            Assert.IsNull(console.Selection.Ordnance);
             Assert.AreSame(ship, console.Selection.Ship);
-            Press(console.NextButton);
+            Press(console.WeaponNextButton);
             Assert.AreSame(primaries[1], console.Selection.Weapon);
-            Press(console.PreviousButton);
+            Press(console.WeaponPreviousButton);
             Assert.AreSame(primaries[0], console.Selection.Weapon);
-            Assert.AreEqual(HangarSlot.Weapon, console.Selection.Selected);
 
-            console.Selection.Select(HangarSlot.Ordnance);
-            Press(console.NextButton);
-            Assert.AreEqual(HangarSlot.Ordnance, console.Selection.Selected);
-            Assert.AreSame(ordnance[0], console.Selection.Ordnance, "on the ordnance slot the centre button steps the ordnance");
-            Assert.AreSame(primaries[0], console.Selection.Weapon);
-            Press(console.NextButton);
-            Assert.AreSame(ordnance[1], console.Selection.Ordnance);
-            Press(console.PreviousButton);
+            Press(console.SelectorKnob);
+            Assert.AreEqual(WeaponSlot.Secondary, console.Selection.ShownWeaponSlot);
+            Press(console.WeaponNextButton);
             Assert.AreSame(ordnance[0], console.Selection.Ordnance);
-            Assert.AreEqual(HangarSlot.Ordnance, console.Selection.Selected);
+            Assert.AreSame(primaries[0], console.Selection.Weapon);
+            Press(console.WeaponNextButton);
+            Assert.AreSame(ordnance[1], console.Selection.Ordnance);
+            Press(console.WeaponPreviousButton);
+            Assert.AreSame(ordnance[0], console.Selection.Ordnance);
+            Assert.AreSame(primaries[0], console.Selection.Weapon);
+            Assert.AreSame(ship, console.Selection.Ship);
 
-            console.Selection.Select(HangarSlot.Ship);
+            yield return Settled(() => console.KnobSettled);
+            AssertDetent(WeaponSlot.Secondary);
             Press(console.NextButton);
-            Assert.AreNotSame(ship, console.Selection.Ship, "on the ship slot the centre button steps the ship");
-            Assert.AreEqual(HangarSlot.Ship, console.Selection.Selected);
+            Assert.AreNotSame(ship, console.Selection.Ship);
+            var mounts = console.Selection.Ship.Weapons;
+            Assert.AreSame(mounts.PrimaryMountPrefab, console.Selection.Weapon);
+            Assert.AreSame(mounts.SecondaryMountPrefab, console.Selection.Ordnance);
+            Assert.AreEqual(WeaponSlot.Secondary, console.Selection.ShownWeaponSlot);
+            AssertDetent(WeaponSlot.Secondary);
             Press(console.PreviousButton);
             Assert.AreSame(ship, console.Selection.Ship);
+            AssertDetent(WeaponSlot.Secondary);
         }
 
         [UnityTest]
@@ -347,36 +336,42 @@ namespace Tests.PlayMode.Hangar
             var catalog = ShowCatalog(onlyStarter: true);
             yield return null;
             var main = console.GetComponentInChildren<HangarMainDisplayView>();
-            var weapons = console.OrdnanceDisplay.GetComponent<HangarWeaponDisplayView>();
+            var weapons = console.WeaponDisplay.GetComponent<HangarWeaponDisplayView>();
             Assert.IsFalse(weapons.Dimmed, "the starter leaves the weapon panel lit");
 
-            var primaries = Kind(catalog, ordnance: false);
-            Assert.That(primaries.Length, Is.GreaterThan(0), "test premise: the offer holds weapons");
-            console.Selection.Select(HangarSlot.Weapon);
-            for (var i = 0; i < primaries.Length; i++)
+            var prose = weapons.transform.Find("Canvas/Content/Layout/Content/Description").GetComponent<Text>();
+            foreach (var slot in new[] { WeaponSlot.Primary, WeaponSlot.Secondary })
             {
-                console.Selection.Step(1);
-                var weapon = primaries[i];
-                Assert.AreSame(weapon, console.Selection.Weapon, weapon.name);
-                Assert.AreEqual(weapon.DisplayName.ToUpperInvariant(), weapons.Title, weapon.name);
-                Assert.AreEqual(weapon.HangarDescription, weapons.Description, weapon.name);
-                Assert.AreEqual(weapon.HangarCatch ?? "", weapons.Catch, weapon.name);
-                Assert.AreEqual(weapon.DisplayName.ToUpperInvariant(), weapons.TabWeapon(HangarSlot.Weapon), weapon.name);
-                var caution = weapons.transform.Find("Canvas/Content/Layout/Content/Caution").gameObject;
-                Assert.AreEqual(!string.IsNullOrEmpty(weapon.HangarCatch), caution.activeSelf, weapon.name);
+                var offered = Kind(catalog, ordnance: slot == WeaponSlot.Secondary);
+                Assert.That(offered.Length, Is.GreaterThan(0));
+                console.Selection.SelectWeapon(slot);
+                for (var i = 0; i < offered.Length; i++)
+                {
+                    console.Selection.StepWeapon(1);
+                    var weapon = offered[i];
+                    Assert.AreSame(weapon, console.Selection.ShownWeapon, weapon.name);
+                    Assert.AreEqual(weapon.DisplayName.ToUpperInvariant(), weapons.Title, weapon.name);
+                    Assert.AreEqual(weapon.HangarDescription, weapons.Description, weapon.name);
+                    Assert.AreEqual(weapon.DisplayName.ToUpperInvariant(), weapons.TabWeapon(slot), weapon.name);
+                    var tabIcon = weapons.transform.Find("Canvas/Content/Layout/Content/" +
+                        (slot == WeaponSlot.Primary ? "PrimaryIcon" : "OrdnanceIcon")).GetComponent<Image>();
+                    Assert.AreSame(weapon.HudIcon, tabIcon.sprite, weapon.name);
+                    Canvas.ForceUpdateCanvases();
+                    Assert.That(prose.preferredHeight, Is.LessThanOrEqualTo(prose.rectTransform.rect.height), weapon.name);
+                }
             }
 
-            Assert.That(catalog.ships.Length, Is.GreaterThan(1), "test premise: a second ship exists to lock");
-            console.Selection.Select(HangarSlot.Ship);
-            Assert.AreEqual(HangarSlot.Weapon, weapons.Shown, "the panel keeps the weapon slot");
-            Assert.IsFalse(weapons.Bracketed(HangarSlot.Weapon));
-            Assert.IsFalse(weapons.Bracketed(HangarSlot.Ordnance));
-            console.Selection.Step(1);
+            Assert.That(catalog.ships.Length, Is.GreaterThan(1));
+            Assert.AreEqual(WeaponSlot.Secondary, weapons.Shown);
+            Assert.IsFalse(weapons.Bracketed(WeaponSlot.Primary));
+            Assert.IsTrue(weapons.Bracketed(WeaponSlot.Secondary));
+            console.Selection.StepShip(1);
+            Assert.AreEqual(WeaponSlot.Secondary, weapons.Shown);
             Assert.IsTrue(console.Selection.ShipLocked, "test premise: the other ship is locked");
             Assert.AreEqual(console.Selection.Ship.HangarDescription, main.Description);
             Assert.That(Prose(main).color.a, Is.EqualTo(1f).Within(1e-4f), "a locked hull's prose stays full strength");
             Assert.IsTrue(weapons.Dimmed, "a locked ship dims the weapon panel");
-            console.Selection.Step(-1);
+            console.Selection.StepShip(-1);
             Assert.IsFalse(console.Selection.ShipLocked);
             Assert.IsFalse(weapons.Dimmed, "the starter leaves the weapon panel lit");
         }
@@ -420,7 +415,7 @@ namespace Tests.PlayMode.Hangar
                 Canvas.ForceUpdateCanvases();
                 Assert.That(prose.preferredHeight, Is.LessThanOrEqualTo(prose.rectTransform.rect.height), ship.name);
                 Assert.That(ability.preferredHeight, Is.LessThanOrEqualTo(ability.rectTransform.rect.height), ship.name);
-                if (i + 1 < catalog.ships.Length) console.Selection.Step(1);
+                if (i + 1 < catalog.ships.Length) console.Selection.StepShip(1);
             }
         }
 
@@ -522,9 +517,9 @@ namespace Tests.PlayMode.Hangar
             Assert.IsTrue(done(), $"settled within {SettleTimeout} s");
         }
 
-        private void AssertDetent(HangarSlot slot)
+        private void AssertDetent(WeaponSlot slot)
         {
-            var expected = knobRest * Quaternion.AngleAxis(((int)slot - 1) * console.KnobDetentDegrees, console.KnobAxis);
+            var expected = knobRest * Quaternion.AngleAxis((slot == WeaponSlot.Primary ? -1f : 1f) * console.KnobDetentDegrees, console.KnobAxis);
             Assert.That(Quaternion.Angle(console.SelectorKnob.localRotation, expected), Is.LessThan(.05f), slot.ToString());
             Assert.IsTrue(console.KnobSettled, slot.ToString());
         }

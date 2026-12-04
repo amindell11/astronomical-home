@@ -438,8 +438,7 @@ for hand, label in ((-1, 'Left'), (1, 'Right')):
     cutter = world_loft(label + ' internal shell cavity', cavity, well)
     subtract(pod, cutter)
     specifications = [('SHIP', (4.25, 4.06), .67, hand, '07 | Main rectangular display', 'MainScreenGlass')] if hand < 0 else [
-                      ('PRIMARY', (4.25, 1.60), 1.90, hand, '30 | Primary blank glass', 'PrimaryScreenGlass'),
-                      ('ORDNANCE', (4.25, 1.60), 0, None, '30 | Ordnance blank glass', 'OrdnanceScreenGlass')]
+                      ('WEAPON', (4.25, 3.50), .95, hand, '30 | Weapon blank glass', 'WeaponScreenGlass')]
     for label_screen, size, v, clip, objname, role in specifications:
         sb = shifted(basis, -hand * .20, v)
         outline = screen_outline(*size, clip)
@@ -507,6 +506,12 @@ knob_basis = (selector_basis[0], knob_rotation.col[0], knob_rotation.col[1], kno
 outline = [(math.cos(i * math.pi / 6) * .34, math.sin(i * math.pi / 6) * .34) for i in range(12)]
 knob = control('SelectorKnob', '08 | Selector faceted grip', knob_basis, outline, .20, -.04)
 knob['local_actuation_axis'] = '+Z turn axis'
+pointer_basis = (knob_basis[0], selector_basis[1], selector_basis[2], selector_basis[3])
+pointer_outline = [(-.022, .075), (.022, .075), (.022, .245), (0, .294), (-.022, .245)]
+pointer = local_mesh('08 | Selector pointer', pointer_outline, .202, .195, pointer_basis, legendmat, parts_collection)
+subtract(knob, pointer, True)
+legend_ink_collection.objects.link(pointer)
+
 collar_outline = [(math.cos(i * math.pi / 6) * .44, math.sin(i * math.pi / 6) * .44) for i in range(12)]
 collar = local_mesh('Deck | selector recessed collar', collar_outline, -.015, -.085, knob_basis, well)
 knob_outline = [(math.cos(i * math.pi / 6) * .34, math.sin(i * math.pi / 6) * .34) for i in range(12)]
@@ -538,20 +543,14 @@ text_obj.name = '19 | Launch legend'
 subtract(launch, text_obj, True)
 register(text_obj, 'LaunchLegend', True)
 
-right_basis = D['pod_bases']['Right'][0]
-for screen_name, centre in [('Primary', 1.35), ('Ordnance', 0)]:
-    for action, dv in [('Previous', .28), ('Next', -.28)]:
-        basis = shifted(right_basis, -2.65, centre + dv, .02)
-        role = screen_name + action
-        obj = control(role + 'Button', '30 | ' + screen_name + ' ' + action + ' key', basis,
-                      chamfer(.43, .40, .06), .10, 0)
-        outline = chevron if action == 'Previous' else [(-x, y) for x, y in chevron]
-        legend(role + 'Legend', '30 | ' + screen_name + ' ' + action + ' ivory inlay', obj, outline, .10)
-        well_obj, mouth, floor = panel('Deck | ' + role + ' well', shifted(basis, d=-.015), .53, .50, .02, .15, -.04)
-        BODY.append(well_obj)
-        WELL_CUTS.append((shifted(basis, d=-.015), mouth, floor, role))
+for action, x, direction in [('Previous', -.55, 1), ('Next', .55, -1)]:
+    basis = shifted(switch_bases[1], x=x, y=-.06)
+    obj = control('Weapon' + action + 'Button', '30 | Weapon ' + action + ' key', basis,
+                  chamfer(1.00, .55, .095), .060, -.059)
+    outline = [(direction * x * 1.5, y * 1.45) for x, y in chevron]
+    legend('Weapon' + action + 'Legend', '30 | Weapon ' + action + ' ivory inlay', obj, outline, .060)
 
-for bank_index, basis in enumerate(switch_bases):
+for bank_index, basis in enumerate(switch_bases[:1]):
     for i in range(4):
         obj = local_mesh('Deck | decorative switch ' + str(bank_index * 4 + i + 1), chamfer(.34, .49, .055),
                          .015, -.09, shifted(basis, x=(i - 1.5) * .52), keymat)
@@ -675,13 +674,7 @@ for i, obj in enumerate(BODY[1:], 1):
     combine(body, obj)
 for basis, mouth, floor, name in WELL_CUTS:
     cut_outline = [(x * 1.003, y * 1.003) for x, y in mouth]
-    if name in {'PrimaryPrevious', 'PrimaryNext', 'OrdnancePrevious', 'OrdnanceNext'}:
-        lower = offset_outline(cut_outline, -.012)
-        cutter = world_loft(name + ' final well cut', [
-            [point(basis, x, y, z) for x, y in loop]
-            for loop, z in [(lower, floor), (cut_outline, .055), (cut_outline, .40)]], well)
-    else:
-        cutter = local_mesh(name + ' final well cut', cut_outline, .40, floor, basis, well)
+    cutter = local_mesh(name + ' final well cut', cut_outline, .40, floor, basis, well)
     subtract(body, cutter)
 for obj in AFTER_WELLS:
     combine(body, obj)
@@ -724,10 +717,9 @@ for name, section, mat in [
     combine(body, extension)
 repair(body, True)
 DEPARTURES.extend([
-    'The ship display and both weapon displays sit at -0.20 in shallow recesses behind the -0.10 pod faces.',
+    'The ship display and the weapon display sit at -0.20 in shallow recesses behind the -0.10 pod faces.',
     'Mirrored upper inner housing chamfers follow the screen slope; the rear shell follows the same outline without the old notch.',
     'Hidden band undersides, pod cavity walls, flush pod bases and deep control surrounds close the open massing.',
-    'Weapon keys retain their exact visible tops; their surrounding wells provide real depth.',
     'Pedestal dark riser strips omitted as surface detail reserved for slice 2.',
     'Thin inlaid key chevrons and launch lettering added as required moving legends.',
     'Camera uses old console AUTO sensor, 36 x 24 mm and 33 mm lens: vertical FOV 34.113931 degrees.',
@@ -836,12 +828,43 @@ def lamp(name, basis, width, height, mat, depth=0, socket=True, socket_padding=.
     return obj
 
 
+def control_label(text, basis, size):
+    font = bpy.data.curves.new(text, 'FONT')
+    font.body = text
+    font.align_x = 'CENTER'
+    font.align_y = 'CENTER'
+    font.size = size
+    font.offset = .002
+    font.extrude = .0015
+    font.resolution_u = 3
+    obj = bpy.data.objects.new('Deck | ' + text + ' legend', font)
+    body_collection.objects.link(obj)
+    font.materials.append(legendmat)
+    obj.matrix_world = Matrix((basis[1], basis[2], basis[3])).transposed().to_4x4()
+    obj.matrix_world.translation = basis[0]
+    bpy.ops.object.select_all(action='DESELECT')
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.convert(target='MESH')
+    repair(obj, True)
+    obj['export_role'] = 'ConsoleBody'
+
+
+for text, hand in [('PRI', -1), ('ORD', 1)]:
+    control_label(text, shifted(selector_basis, x=hand * .59, y=.40, d=-.122), .16)
+rim = shifted(switch_bases[1], y=.505, d=.031)
+slope = Matrix.Rotation(-math.atan2(.055, .18), 3, rim[1])
+control_label('CHANGE WEAPON', (rim[0], rim[1], slope @ rim[2], slope @ rim[3]), .16)
+
 for record in SCREEN_RECORDS:
     basis = (Vector(record['origin']) - Vector(record['normal']) * GLASS_DEPTH,
              Vector(record['u']), Vector(record['v']), Vector(record['normal']))
-    finish_ring(record['label'] + ' thin stepped recess edge', basis,
-                offset_outline(record['mouth'], .017), offset_outline(record['mouth'], .004),
-                POD_FACE_DEPTH + .006, POD_FACE_DEPTH - .009, shoulder)
+    outer = offset_outline(record['mouth'], .017)
+    if record['role'] == 'MainScreenGlass':
+        outer = [(x, y - .055 if y < -1.75 else y) for x, y in outer]
+    finish_ring(record['label'] + ' thin stepped recess edge', basis, outer,
+                offset_outline(record['mouth'], .004), POD_FACE_DEPTH + .006,
+                POD_FACE_DEPTH - .009, shoulder)
 
 for hand, label in ((-1, 'Left'), (1, 'Right')):
     pb, _, rearward = D['pod_bases'][label]
@@ -909,7 +932,7 @@ for hand, label in ((-1, 'Left'), (1, 'Right')):
     PARTS['LaunchLamp' + label] = launch_lamp
     launch_lamp['export_role'] = 'LaunchLamp' + label
 
-for bank_index, basis in enumerate(switch_bases):
+for bank_index, basis in enumerate(switch_bases[:1]):
     for index in range(3):
         finish_solid('switch bank separator ' + str(bank_index) + ' ' + str(index),
                      shifted(basis, x=(index - 1) * .52), .048, .46,
@@ -1030,8 +1053,6 @@ for hand, label in ((-1, 'Left'), (1, 'Right')):
                                    offset_outline(screen['mouth'], .035), .5, -.2, sb)
                 subtract(skin, cutter)
             exclusions = [(hand * 2.55, .80, .53, 2.77)]
-            if hand > 0:
-                exclusions.append((-2.65, .675, .64, 2.67))
             for x, y, width, height in exclusions:
                 cutter = local_mesh('Construction | retained pod hardware',
                                    chamfer(width, height, .04), .3, -.3, shifted(pb, x=x, y=y))

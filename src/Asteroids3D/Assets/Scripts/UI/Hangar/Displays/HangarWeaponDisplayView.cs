@@ -1,4 +1,6 @@
 using System;
+using Combat.Weapons;
+using Ships.Command;
 using UI.Hangar.Selection;
 using UnityEngine;
 using UnityEngine.UI;
@@ -6,17 +8,12 @@ using UnityEngine.UI;
 namespace UI.Hangar.Displays
 {
     /// <summary>
-    /// One combined panel on the bottom glass. It shows the knob's weapon slot, keeping the
-    /// last one while the knob is on the ship, and its tabs select a slot. Stepping is requested
-    /// through <see cref="ArrowPressed"/>.
+    /// The weapon glass's heading, description and equipped mount tabs. The tabs and the
+    /// physical selector choose which slot is shown without changing either mount.
     /// </summary>
     public sealed class HangarWeaponDisplayView : MonoBehaviour
     {
         private const float LockedAlpha = .35f;
-        private static readonly Color Ink = new(.84f, .92f, 1f, 1f);
-        private static readonly Color Label = new(.62f, .70f, .78f, 1f);
-        private static readonly Color LeaderInk = new(.45f, .58f, .68f, 1f);
-
         [SerializeField]
         [Tooltip("Clear hit box over the primary tab. Clicking it selects the weapon slot.")]
         private Button primaryTab;
@@ -34,19 +31,19 @@ namespace UI.Hangar.Displays
         private Text ordnanceTabWeapon;
 
         [SerializeField]
-        [Tooltip("The PRIMARY label. Lit while the panel is showing the weapon slot, and dimmed while it is showing ordnance.")]
-        private Text primaryTabSlot;
+        [Tooltip("HUD icon of the equipped primary weapon. Hidden while that slot is empty or has no icon.")]
+        private Image primaryTabIcon;
 
         [SerializeField]
-        [Tooltip("The ORDNANCE label. Lit while the panel is showing the ordnance slot, and dimmed while it is showing the weapon.")]
-        private Text ordnanceTabSlot;
+        [Tooltip("HUD icon of the equipped ordnance. Hidden while that slot is empty or has no icon.")]
+        private Image ordnanceTabIcon;
 
         [SerializeField]
-        [Tooltip("Corner brackets around the primary tab. Shown only while the knob is on the weapon slot.")]
+        [Tooltip("Corner brackets around the primary tab. Shown only while primary is shown.")]
         private GameObject primaryBracket;
 
         [SerializeField]
-        [Tooltip("Corner brackets around the ordnance tab. Shown only while the knob is on the ordnance slot.")]
+        [Tooltip("Corner brackets around the ordnance tab. Shown only while ordnance is shown.")]
         private GameObject ordnanceBracket;
 
         [SerializeField]
@@ -62,73 +59,51 @@ namespace UI.Hangar.Displays
         private Text description;
 
         [SerializeField]
-        [Tooltip("The shown pick's catch line, under the description. Cleared while the pick has none.")]
-        private Text catchLine;
-
-        [SerializeField]
-        [Tooltip("Red triangle beside the catch line. Shown only while the catch line has text.")]
-        private GameObject caution;
-
-        [SerializeField]
-        [Tooltip("Steps back through the knob's slot. Shown only while the knob is on the weapon or the ordnance.")]
-        private Button previous;
-
-        [SerializeField]
-        [Tooltip("Steps forward through the knob's slot. Shown only while the knob is on the weapon or the ordnance.")]
-        private Button next;
-
-        [SerializeField]
         [Tooltip("Copy, icon and tab brackets on the panel. Fades to 35% while the browsed ship is locked.")]
         private CanvasGroup content;
 
         private HangarSelection selection;
 
-        public event Action<int> ArrowPressed;
-
         internal string Title => title.text;
         internal string Description => description.text;
-        internal string Catch => catchLine.text;
-        internal HangarSlot Shown => selection.ShownWeaponSlot;
+        internal WeaponSlot Shown => selection.ShownWeaponSlot;
         internal bool Dimmed => content.alpha < 1f;
-        internal Button Arrow(int step) => step < 0 ? previous : next;
 
-        internal bool Bracketed(HangarSlot slot) => slot switch
+        internal bool Bracketed(WeaponSlot slot) => slot switch
         {
-            HangarSlot.Weapon => primaryBracket.activeSelf,
-            HangarSlot.Ordnance => ordnanceBracket.activeSelf,
+            WeaponSlot.Primary => primaryBracket.activeSelf,
+            WeaponSlot.Secondary => ordnanceBracket.activeSelf,
             _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null)
         };
 
-        internal string TabWeapon(HangarSlot slot) => slot switch
+        internal string TabWeapon(WeaponSlot slot) => slot switch
         {
-            HangarSlot.Weapon => primaryTabWeapon.text,
-            HangarSlot.Ordnance => ordnanceTabWeapon.text,
+            WeaponSlot.Primary => primaryTabWeapon.text,
+            WeaponSlot.Secondary => ordnanceTabWeapon.text,
             _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null)
         };
 
-        internal Button Tab(HangarSlot slot) => slot switch
+        internal Button Tab(WeaponSlot slot) => slot switch
         {
-            HangarSlot.Weapon => primaryTab,
-            HangarSlot.Ordnance => ordnanceTab,
+            WeaponSlot.Primary => primaryTab,
+            WeaponSlot.Secondary => ordnanceTab,
             _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null)
         };
 
         private void Awake()
         {
-            if (!primaryTab || !ordnanceTab || !primaryTabWeapon || !ordnanceTabWeapon || !primaryTabSlot ||
-                !ordnanceTabSlot || !primaryBracket || !ordnanceBracket || !icon || !title || !description ||
-                !catchLine || !caution || !previous || !next || !content)
+            if (!primaryTab || !ordnanceTab || !primaryTabWeapon || !ordnanceTabWeapon || !primaryTabIcon ||
+                !ordnanceTabIcon || !primaryBracket || !ordnanceBracket || !icon || !title || !description ||
+                !content)
                 throw new InvalidOperationException(
-                    "HangarWeaponDisplayView needs its primary and ordnance tabs, their slot labels, weapon names and brackets, its icon, title, description, catch line, caution mark, both arrows and content.");
+                    "HangarWeaponDisplayView needs its primary and ordnance tabs, their equipped icons, weapon names and brackets, its icon, title, description and content.");
         }
 
         public void Bind(HangarSelection selection)
         {
             this.selection = selection;
-            primaryTab.onClick.AddListener(() => selection.Select(HangarSlot.Weapon));
-            ordnanceTab.onClick.AddListener(() => selection.Select(HangarSlot.Ordnance));
-            previous.onClick.AddListener(() => ArrowPressed?.Invoke(-1));
-            next.onClick.AddListener(() => ArrowPressed?.Invoke(1));
+            primaryTab.onClick.AddListener(() => selection.SelectWeapon(WeaponSlot.Primary));
+            ordnanceTab.onClick.AddListener(() => selection.SelectWeapon(WeaponSlot.Secondary));
             selection.Changed += Refresh;
             Refresh();
         }
@@ -141,28 +116,24 @@ namespace UI.Hangar.Displays
         private void Refresh()
         {
             var shown = selection.ShownWeaponSlot;
-            primaryTabWeapon.text = selection.Label(HangarSlot.Weapon).ToUpperInvariant();
-            ordnanceTabWeapon.text = selection.Label(HangarSlot.Ordnance).ToUpperInvariant();
-            primaryBracket.SetActive(selection.Selected == HangarSlot.Weapon);
-            ordnanceBracket.SetActive(selection.Selected == HangarSlot.Ordnance);
-            primaryTabSlot.color = shown == HangarSlot.Weapon ? Label : LeaderInk;
-            primaryTabWeapon.color = shown == HangarSlot.Weapon ? Ink : LeaderInk;
-            ordnanceTabSlot.color = shown == HangarSlot.Ordnance ? Label : LeaderInk;
-            ordnanceTabWeapon.color = shown == HangarSlot.Ordnance ? Ink : LeaderInk;
+            primaryTabWeapon.text = selection.WeaponLabel(WeaponSlot.Primary).ToUpperInvariant();
+            ordnanceTabWeapon.text = selection.WeaponLabel(WeaponSlot.Secondary).ToUpperInvariant();
+            primaryBracket.SetActive(shown == WeaponSlot.Primary);
+            ordnanceBracket.SetActive(shown == WeaponSlot.Secondary);
+            SetIcon(primaryTabIcon, selection.Weapon);
+            SetIcon(ordnanceTabIcon, selection.Ordnance);
 
             var pick = selection.ShownWeapon;
-            var sprite = pick ? pick.HudIcon : null;
-            icon.sprite = sprite;
-            icon.enabled = sprite;
+            SetIcon(icon, pick);
             title.text = pick ? pick.DisplayName.ToUpperInvariant() : "";
             description.text = pick ? pick.HangarDescription : "";
-            var line = pick ? pick.HangarCatch : "";
-            catchLine.text = line;
-            caution.SetActive(!string.IsNullOrEmpty(line));
             content.alpha = selection.ShipLocked ? LockedAlpha : 1f;
-            var stepping = selection.Selected == HangarSlot.Weapon || selection.Selected == HangarSlot.Ordnance;
-            previous.gameObject.SetActive(stepping);
-            next.gameObject.SetActive(stepping);
+        }
+
+        private static void SetIcon(Image image, WeaponComponent pick)
+        {
+            image.sprite = pick ? pick.HudIcon : null;
+            image.enabled = image.sprite;
         }
     }
 }

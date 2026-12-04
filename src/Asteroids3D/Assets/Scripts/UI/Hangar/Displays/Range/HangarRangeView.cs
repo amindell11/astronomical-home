@@ -7,33 +7,22 @@ using UnityEngine.UI;
 namespace UI.Hangar.Displays.Range
 {
     /// <summary>
-    /// The top glass. It plays the weapon the bottom panel is showing, and keeps playing it while
-    /// the knob is on the ship.
+    /// The animated weapon demonstration and live readouts inside the right glass.
     /// </summary>
     public sealed class HangarRangeView : MonoBehaviour
     {
         private const float LockedAlpha = .35f;
-        private const float Tick = 10f;
-        private const float BarWeight = 5f;
-        private const float EndTick = 10f;
-        private const float EndWeight = 3f;
-        private static readonly Color Navy = new(.012f, .022f, .06f, 1f);
-
         [SerializeField]
         [Tooltip("Colours, strokes and range-lane geometry for this glass. Tuned on the range look asset.")]
         private RangeLook look;
 
         [SerializeField]
-        [Tooltip("Ink under the mask, from under the readout to just above the floor. The ship and its shots are drawn here, and the mask crops them.")]
+        [Tooltip("Ink under the range mask. The ship and its shots are drawn here, cropped above the readouts.")]
         private RangeInk laneInk;
 
         [SerializeField]
-        [Tooltip("Ink for the floor, the reach bar, the readout and the caution triangle. Drawn over the range lane.")]
+        [Tooltip("Ink for live readouts and caution triangle, in the band below the demo.")]
         private RangeInk frameInk;
-
-        [SerializeField]
-        [Tooltip("The reach number, sitting in the reach bar. Cleared when the weapon has no reach.")]
-        private Text reachLabel;
 
         [SerializeField]
         [Tooltip("The readout's name, to the left of its cells. HEAT, ROUNDS, CHARGE or the weapon's rack.")]
@@ -62,10 +51,10 @@ namespace UI.Hangar.Displays.Range
 
         private void Awake()
         {
-            if (!look || !laneInk || !frameInk || !reachLabel || !readoutName || !cautionWord || !content ||
+            if (!look || !laneInk || !frameInk || !readoutName || !cautionWord || !content ||
                 designWidth <= 0f)
                 throw new InvalidOperationException(
-                    "HangarRangeView needs its look, range-lane ink, frame ink, reach label, readout name, caution word, content and design width.");
+                    "HangarRangeView needs its look, range-lane ink, frame ink, readout name, caution word, content and design width.");
             readouts = new RangeReadouts(frameInk, look, designWidth);
         }
 
@@ -100,7 +89,6 @@ namespace UI.Hangar.Displays.Range
             frameInk.Clear();
             if (scene == null)
             {
-                DrawFloor(RangeReach.None);
                 readoutName.text = "";
                 cautionWord.text = "";
                 return;
@@ -111,7 +99,6 @@ namespace UI.Hangar.Displays.Range
             tau += Time.unscaledDeltaTime;
             if (shownLength > 0f && tau >= shownLength) tau %= shownLength;
             var t = scene.ToSim(tau, compress);
-            DrawFloor(scene.Reach());
             scene.DrawLane(laneInk, t, tau);
             readouts.ClearLabel();
             scene.DrawReadout(readouts, t);
@@ -130,55 +117,8 @@ namespace UI.Hangar.Displays.Range
             else
             {
                 cautionWord.text = word;
-                RangeShapes.CautionTriangle(frameInk, new Vector2(lane.CautionX, 14f), look.Caution);
+                RangeShapes.CautionTriangle(frameInk, new Vector2(look.Pad, 14f), look.Caution);
             }
-        }
-
-        private void DrawFloor(RangeReach reach)
-        {
-            var y = lane.FloorY;
-            var start = lane.X(0f);
-            frameInk.Stroke(new Vector2(start, y), new Vector2(lane.X(RangeLane.Units), y), look.FrameWeight,
-                look.Leader);
-            TickAt(0f, y);
-            TickAt(look.BandClose, y);
-            TickAt(look.BandMid, y);
-            TickAt(RangeLane.Units, y);
-            if (!reach.Drawn || reach.To <= 0f)
-            {
-                reachLabel.text = "";
-                return;
-            }
-
-            var over = reach.To > RangeLane.Units;
-            var end = lane.X(Mathf.Min(reach.To, RangeLane.Units));
-            frameInk.Stroke(new Vector2(start, y), new Vector2(over ? end - 10f : end, y), BarWeight, look.Blue);
-            if (over)
-            {
-                frameInk.FillPolygon(new[]
-                {
-                    new Vector2(end + 4f, y),
-                    new Vector2(end - 12f, y - 9f),
-                    new Vector2(end - 12f, y + 9f),
-                }, look.Blue);
-            }
-            else
-                frameInk.Stroke(new Vector2(end, y - EndTick), new Vector2(end, y + EndTick), EndWeight, look.Blue);
-
-            reachLabel.text = reach.Label;
-            var width = reachLabel.preferredWidth;
-            var labelX = end - (over ? 18f : 9f);
-            frameInk.FillRect(labelX - width - 6f, y - 12f, width + 12f, 24f, Navy);
-            var rect = reachLabel.rectTransform;
-            rect.pivot = new Vector2(1f, .5f);
-            rect.sizeDelta = new Vector2(Mathf.Max(width, 1f), 24f);
-            rect.anchoredPosition = new Vector2(labelX, -y);
-        }
-
-        private void TickAt(float units, float y)
-        {
-            var x = lane.X(units);
-            frameInk.Stroke(new Vector2(x, y), new Vector2(x, y + Tick), look.FrameWeight, look.Leader);
         }
     }
 }

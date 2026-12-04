@@ -14,19 +14,15 @@ namespace UI.Hangar.Displays.Range
     public sealed class RangeLook : ScriptableObject
     {
         [SerializeField]
-        [Tooltip("Ink of shots, engine jets and the reach number. Design colour, about (.84, .92, 1).")]
+        [Tooltip("Ink of shots and engine jets. Design colour, about (.84, .92, 1).")]
         private Color ink = new(.84f, .92f, 1f, 1f);
 
         [SerializeField]
-        [Tooltip("Colour of the player's ship and the reach bar. Design colour, about (.62, .80, 1).")]
+        [Tooltip("Colour of the player's ship and active readout cells. Design colour, about (.62, .80, 1).")]
         private Color blue = new(.62f, .80f, 1f, 1f);
 
         [SerializeField]
-        [Tooltip("Colour of the readout's name. Design colour, about (.62, .70, .78).")]
-        private Color label = new(.62f, .70f, .78f, 1f);
-
-        [SerializeField]
-        [Tooltip("Colour of the floor line and its ticks. Design colour, about (.45, .58, .68).")]
+        [Tooltip("Colour of transitional readout cells. Design colour, about (.45, .58, .68).")]
         private Color leader = new(.45f, .58f, .68f, 1f);
 
         [SerializeField]
@@ -42,23 +38,23 @@ namespace UI.Hangar.Displays.Range
         private Color unlit = new(66f / 255f, 79f / 255f, 95f / 255f, 1f);
 
         [SerializeField]
-        [Tooltip("Stroke width of the floor and its ticks, in design pixels. 1 to 4. Raising it makes the ruler heavier.")]
+        [Tooltip("Stroke width of ring and hit effects, in design pixels (1 to 4). Raising it makes these marks heavier.")]
         private float frameWeight = 2f;
 
         [SerializeField]
-        [Tooltip("Width a shaped shot is built from, in design pixels. 1.5 to 6. Raising it makes bolts thicker.")]
+        [Tooltip("Width a shaped shot is built from, in design pixels. 1.5 to 9. Raising it makes bolts thicker.")]
         private float inkWeight = 3.5f;
 
         [SerializeField]
-        [Tooltip("Length of the player's ship icon, in design pixels. 24 to 56. Raising it draws the ship larger than true scale.")]
+        [Tooltip("Length of the player's ship icon, in design pixels. 24 to 96. Raising it draws the ship larger than true scale.")]
         private float shipLength = 36f;
 
         [SerializeField]
-        [Tooltip("Length of an enemy ship icon, in design pixels. 16 to 44. Raising it draws enemies larger.")]
+        [Tooltip("Length of an enemy ship icon, in design pixels. 16 to 80. Raising it draws enemies larger.")]
         private float enemyLength = 27f;
 
         [SerializeField]
-        [Tooltip("Length of a friendly ship icon, in design pixels. 12 to 40. Raising it draws friends larger.")]
+        [Tooltip("Length of a friendly ship icon, in design pixels. 12 to 56. Raising it draws friends larger.")]
         private float friendLength = 22f;
 
         [SerializeField]
@@ -86,14 +82,6 @@ namespace UI.Hangar.Displays.Range
         private float blastHold = .4f;
 
         [SerializeField]
-        [Tooltip("Game units where CLOSE ends and MID begins. 10 to 30. Raising it pushes the close band further down the range lane.")]
-        private float bandClose = 20f;
-
-        [SerializeField]
-        [Tooltip("Game units where MID ends and LONG begins. 30 to 50. Raising it pushes the long band further down the range lane.")]
-        private float bandMid = 40f;
-
-        [SerializeField]
         [Tooltip("How far an enemy holding station drifts up and down, in design pixels. 0 to 14. Zero holds it still.")]
         private float idleSway = 5f;
 
@@ -110,19 +98,19 @@ namespace UI.Hangar.Displays.Range
         private float rightMargin = 18f;
 
         [SerializeField]
-        [Tooltip("Design-pixel y of the firing line, from the top of the glass. Raising it drops the line toward the floor.")]
+        [Tooltip("Design-pixel y of the firing line, from the top of the glass. Raising it moves the demo downward.")]
         private float laneY = 136f;
 
         [SerializeField]
-        [Tooltip("Design-pixel y of the floor line, from the top of the glass. Raising it drops the ruler.")]
+        [Tooltip("Design-pixel y of the bottom of the range mask. Raising it reveals more of the demo below the firing line.")]
         private float floorY = 232f;
 
         [SerializeField]
-        [Tooltip("Design-pixel y where the range-lane mask starts, under the readout. Raising it crops more of the picture from the top.")]
+        [Tooltip("Design-pixel y where the range-lane mask starts, under the weapon description. Raising it crops more of the picture from the top.")]
         private float laneTop = 42f;
 
         [SerializeField]
-        [Tooltip("Design-pixel margin for the readout and the RANGE label. Raising it insets them further from the glass edge.")]
+        [Tooltip("Design-pixel margin for the readout and caution. Raising it insets them further from the glass edge.")]
         private float pad = 22f;
 
         [SerializeField]
@@ -270,7 +258,7 @@ namespace UI.Hangar.Displays.Range
         private float grenadeEnemySide = 2f;
 
         [SerializeField]
-        [Tooltip("Where on the floor scale the ion mine is dropped, in game units. 0 to 30. Raising it drops the mine further down the range lane.")]
+        [Tooltip("Where in the range lane the ion mine is dropped, in game units. 0 to 30. Raising it drops the mine further down the range lane.")]
         private float mineDropAt = 12f;
 
         [SerializeField]
@@ -303,7 +291,6 @@ namespace UI.Hangar.Displays.Range
 
         public Color Ink => ink;
         public Color Blue => blue;
-        public Color Label => label;
         public Color Leader => leader;
         public Color Caution => caution;
         public Color Enemy => enemy;
@@ -319,8 +306,6 @@ namespace UI.Hangar.Displays.Range
         public float HitHalo => hitHalo;
         public float HitHold => hitHold;
         public float BlastHold => blastHold;
-        public float BandClose => bandClose;
-        public float BandMid => bandMid;
         public float IdleSway => idleSway;
         public float IdleYaw => idleYaw;
         public float LaneX0 => laneX0;

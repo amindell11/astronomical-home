@@ -2,9 +2,9 @@
 using System.Collections;
 using NUnit.Framework;
 using Ships;
+using Ships.Command;
 using Ships.Loadout;
 using UI.Hangar.Hardware;
-using UI.Hangar.Selection;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -32,7 +32,7 @@ namespace Tests.PlayMode.Hangar
         }
 
         [UnityTest]
-        public IEnumerator RightDownAndEnter_StepTurnAndLaunch()
+        public IEnumerator ShipWeaponAndSlotKeysAreIndependent_AndLaunchDisablesThem()
         {
             var keyboard = InputSystem.AddDevice<Keyboard>();
             var valis = AssetDatabase.LoadAssetAtPath<Ship>(ValisPath);
@@ -51,32 +51,74 @@ namespace Tests.PlayMode.Hangar
             Press(keyboard.rightArrowKey);
             InputSystem.Update();
             yield return null;
-            Assert.AreSame(nightshade, console.Selection.Ship, "Right steps the selected ship");
+            Assert.AreSame(nightshade, console.Selection.Ship);
             Release(keyboard.rightArrowKey);
             InputSystem.Update();
-            yield return null;
 
-            Press(keyboard.downArrowKey);
+            var primary = console.Selection.Weapon;
+            var ordnance = console.Selection.Ordnance;
+            Press(keyboard.cKey);
             InputSystem.Update();
-            yield return null;
-            Assert.AreEqual(HangarSlot.Weapon, console.Selection.Selected, "Down moves to the next slot");
-            var mounted = console.Selection.Weapon;
+            Assert.AreEqual(WeaponSlot.Secondary, console.Selection.ShownWeaponSlot);
+            Assert.AreSame(primary, console.Selection.Weapon);
+            Assert.AreSame(ordnance, console.Selection.Ordnance);
+            Release(keyboard.cKey);
+            InputSystem.Update();
 
-            Press(keyboard.rightArrowKey);
+            Press(keyboard.eKey);
             InputSystem.Update();
-            yield return null;
-            Assert.AreEqual(HangarSlot.Weapon, console.Selection.Selected, "Right steps the weapon slot it is on");
-            Assert.AreNotSame(mounted, console.Selection.Weapon, "Right steps the weapon");
-            Assert.AreSame(nightshade, console.Selection.Ship, "Right on the weapon slot leaves the ship");
+            Assert.AreNotSame(ordnance, console.Selection.Ordnance);
+            Assert.AreSame(primary, console.Selection.Weapon);
+            Assert.AreSame(nightshade, console.Selection.Ship);
+            Release(keyboard.eKey);
+            InputSystem.Update();
+
+            Press(keyboard.aKey);
+            InputSystem.Update();
+            Assert.AreSame(valis, console.Selection.Ship);
+            Assert.AreEqual(WeaponSlot.Secondary, console.Selection.ShownWeaponSlot);
+            Release(keyboard.aKey);
+            InputSystem.Update();
+            Press(keyboard.dKey);
+            InputSystem.Update();
+            Assert.AreSame(nightshade, console.Selection.Ship);
+            Assert.AreEqual(WeaponSlot.Secondary, console.Selection.ShownWeaponSlot);
+            Release(keyboard.dKey);
+            InputSystem.Update();
+
+            Press(keyboard.zKey);
+            InputSystem.Update();
+            Assert.AreEqual(WeaponSlot.Primary, console.Selection.ShownWeaponSlot);
+            Release(keyboard.zKey);
+            InputSystem.Update();
+            primary = console.Selection.Weapon;
+            ordnance = console.Selection.Ordnance;
+            Press(keyboard.eKey);
+            InputSystem.Update();
+            Assert.AreNotSame(primary, console.Selection.Weapon);
+            Assert.AreSame(ordnance, console.Selection.Ordnance);
+            Release(keyboard.eKey);
+            InputSystem.Update();
+            Press(keyboard.qKey);
+            InputSystem.Update();
+            Assert.AreSame(primary, console.Selection.Weapon);
+            Assert.AreSame(ordnance, console.Selection.Ordnance);
+            Release(keyboard.qKey);
+            InputSystem.Update();
 
             Press(keyboard.enterKey);
             InputSystem.Update();
             yield return null;
             Assert.IsTrue(console.InputLocked, "Enter locks the keys");
             Press(keyboard.leftArrowKey);
+            Press(keyboard.eKey);
+            Press(keyboard.cKey);
             InputSystem.Update();
             yield return null;
-            Assert.AreSame(nightshade, console.Selection.Ship, "a key after Enter steps nothing");
+            Assert.AreSame(nightshade, console.Selection.Ship, "ship key after Enter steps nothing");
+            Assert.AreSame(primary, console.Selection.Weapon, "weapon key after Enter steps nothing");
+            Assert.AreSame(ordnance, console.Selection.Ordnance);
+            Assert.AreEqual(WeaponSlot.Primary, console.Selection.ShownWeaponSlot);
             var start = Time.unscaledTime;
             while (!launched && Time.unscaledTime - start < 3f) yield return null;
             Assert.IsTrue(launched, "Enter launches once the screens have powered down");

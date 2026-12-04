@@ -195,13 +195,12 @@ if not MASSING:
         scene.render.filepath = str(OUT / ('deck-mask-' + suffix + '.png'))
         bpy.ops.render.render(write_still=True)
     game_projection(scene, scene.camera, 1920, 1080)
-    roles = ['ConsoleBody','MainScreenGlass','PrimaryScreenGlass','OrdnanceScreenGlass',
+    roles = ['ConsoleBody','MainScreenGlass','WeaponScreenGlass',
              'SelectorKnob','PreviousButton','PreviousLegend','NextButton','NextLegend',
-             'LaunchButton','LaunchLegend','ProjectorLens','PrimaryPreviousButton','PrimaryPreviousLegend',
-             'PrimaryNextButton','PrimaryNextLegend','OrdnancePreviousButton','OrdnancePreviousLegend',
-             'OrdnanceNextButton','OrdnanceNextLegend']
-    colors = ['596574','3aa9ff','a17cfc','7347d1','60d4a1','ffb951','fff2bd','f29344','ffe0a6',
-              'ff701c','fff7d7','38e9f2','ff647c','ffdbe2','d85378','ffbed5','71d66e','deffd9','3dba6a','c1ffde']
+             'LaunchButton','LaunchLegend','ProjectorLens','WeaponPreviousButton','WeaponPreviousLegend',
+             'WeaponNextButton','WeaponNextLegend']
+    colors = ['596574','3aa9ff','a17cfc','60d4a1','ffb951','fff2bd','f29344','ffe0a6',
+              'ff701c','fff7d7','38e9f2','ff647c','ffdbe2','d85378','ffbed5']
     materials = {}
     for role,color in zip(roles,colors):
         material = bpy.data.materials.new('Parts evidence '+role)

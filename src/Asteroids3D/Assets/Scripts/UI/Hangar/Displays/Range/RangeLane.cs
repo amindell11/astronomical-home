@@ -19,13 +19,9 @@ namespace UI.Hangar.Displays.Range
 
         public float Width { get; }
         public float Ppu { get; }
-        // The top glass loses its first fifth along the upper edge.
-        public float CautionX => Width * .2f;
-
         public float X(float units) => look.LaneX0 + units * Ppu;
 
         public float Y(float units) => look.LaneY + units * Ppu;
 
-        public float FloorY => look.FloorY;
     }
 }

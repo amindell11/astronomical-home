@@ -153,18 +153,16 @@ part_names = {
     'StatusLamp6': ['Deck | Right status 3 amber lens'],
 }
 # Terminal parts are authored in their frame's space, so each pivots on its own centre.
-terminal_names = {}
-for screen in ('Primary', 'Ordnance'):
-    terminal_names[screen + 'ScreenGlass'] = '30 | ' + screen + ' blank glass'
-    for step in ('Previous', 'Next'):
-        terminal_names[screen + step + 'Button'] = '30 | ' + screen + ' ' + step + ' key'
-        terminal_names[screen + step + 'Legend'] = '30 | ' + screen + ' ' + step + ' ivory inlay'
+terminal_names = {'WeaponScreenGlass': '30 | Weapon blank glass'}
+for step in ('Previous', 'Next'):
+    terminal_names['Weapon' + step + 'Button'] = '30 | Weapon ' + step + ' key'
+    terminal_names['Weapon' + step + 'Legend'] = '30 | Weapon ' + step + ' ivory inlay'
 part_names.update({name: [source] for name, source in terminal_names.items()})
 moving_parts = ('SelectorKnob', 'PreviousButton', 'NextButton', 'LaunchButton') + tuple(
     name for name in terminal_names if name.endswith('Button'))
 legend_parts = ('PreviousLegend', 'NextLegend', 'LaunchLegend') + tuple(
     name for name in terminal_names if name.endswith('Legend'))
-glass_parts = ('MainScreenGlass', 'PrimaryScreenGlass', 'OrdnanceScreenGlass')
+glass_parts = ('MainScreenGlass', 'WeaponScreenGlass')
 pivot_names = {
     'SelectorKnob': '08 | Selector faceted grip', 'PreviousButton': '08 | Previous chunky keycap',
     'NextButton': '08 | Next chunky keycap', 'LaunchButton': '08 | Launch broad beveled button',
