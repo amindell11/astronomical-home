@@ -373,9 +373,11 @@ for hand, label, landing in zip((-1, 1), ('Left', 'Right'), D['STRUT_LANDING_POI
     BODY.append(world_loft('Deck | ' + label.lower() + ' strut shoulder', [bottom, base, cap], face,
                            [1, 2, 1, 2, 1, 2, 1, 2]))
 
+# The two fixed glass bottoms sit .56 apart in their pod frames.
+lower_edge_shift = {'Left': -.28, 'Right': .28}
 for hand, label in ((-1, 'Left'), (1, 'Right')):
     pb, _, rearward = D['pod_bases'][label]
-    upper = [point(pb, hand * u, D['POD_PROFILE_BOTTOM'] + .08, -.14) for u in (-2.45, 2.45)]
+    upper = [point(pb, hand * u, D['POD_PROFILE_BOTTOM'] + lower_edge_shift[label] + .08, -.14) for u in (-2.45, 2.45)]
     cap = upper + [p + rearward * .25 for p in reversed(upper)]
     bottom = [p - Vector((0, 0, 1)) for p in cap]
     BODY.append(world_loft('Deck | ' + label.lower() + ' pod base', [bottom, cap], face))
@@ -411,6 +413,7 @@ for hand, label in ((-1, 'Left'), (1, 'Right')):
     basis, _, rearward = D['pod_bases'][label]
     profile = [(x, y + .68) for x, y in chamfer(5.85, 4.40, .45)]
     profile = D['inner_top_clip'](profile, hand, (1.02, .72))
+    profile = [(x, y + lower_edge_shift[label] if y < 0 else y) for x, y in profile]
     # Banking must not turn the wider corner into a taller pod.
     top_drop = .33 * abs(basis[1].z) / basis[2].z
     profile = [(x, y - top_drop if y > 1.9 else y) for x, y in profile]
@@ -852,16 +855,19 @@ def control_label(text, basis, size):
 
 for text, hand in [('PRI', -1), ('ORD', 1)]:
     control_label(text, shifted(selector_basis, x=hand * .59, y=.40, d=-.122), .16)
-rim = shifted(switch_bases[1], y=.505, d=.031)
-slope = Matrix.Rotation(-math.atan2(.055, .18), 3, rim[1])
-control_label('CHANGE WEAPON', (rim[0], rim[1], slope @ rim[2], slope @ rim[3]), .16)
+for text, keys, y, width in (('CHANGE SHIP', ship_basis, -.49, 1.52),
+                             ('CHANGE WEAPON', switch_bases[1], -.48, 2.04)):
+    mount = shifted(keys, y=y, d=.095)
+    across = mount[1]
+    normal = across.cross(Vector((0, .27, 1))).normalized()
+    plaque = (mount[0], across, normal.cross(across), normal)
+    finish_solid(text + ' legend plate', plaque, width, .235, .012, -.16, inset, .038)
+    control_label(text, shifted(plaque, d=.016), .226)
 
 for record in SCREEN_RECORDS:
     basis = (Vector(record['origin']) - Vector(record['normal']) * GLASS_DEPTH,
              Vector(record['u']), Vector(record['v']), Vector(record['normal']))
     outer = offset_outline(record['mouth'], .017)
-    if record['role'] == 'MainScreenGlass':
-        outer = [(x, y - .055 if y < -1.75 else y) for x, y in outer]
     finish_ring(record['label'] + ' thin stepped recess edge', basis, outer,
                 offset_outline(record['mouth'], .004), POD_FACE_DEPTH + .006,
                 POD_FACE_DEPTH - .009, shoulder)
@@ -919,7 +925,8 @@ for hand, label, basis in ((-1, 'Left', ship_basis), (1, 'Right', selector_basis
     for x, y, width in ((-.52, -.62, .23), (-.21, -.65, .10), (.47, -.63, .17)):
         paint_mark(label + ' light control scuff', shifted(basis, x=x, y=y, d=.012),
                    width, .015, edgepaint)
-    stencil(label + ' ramp service code', shifted(basis, x=.05, y=-.51, d=-.122), .65)
+    if hand > 0:
+        stencil(label + ' ramp service code', shifted(basis, x=.05, y=-.51, d=-.122), .65)
 
 for hand, label in ((-1, 'Left'), (1, 'Right')):
     guard_basis = shifted(launch_basis, x=hand * 1.43, y=.11)
@@ -1083,7 +1090,7 @@ for hand, label in ((-1, 'Left'), (1, 'Right')):
     if hand < 0:
         stencil(label + ' lower frame code', shifted(pb, x=2.57, y=-.80, d=-.070), .65)
     else:
-        stencil(label + ' lower frame code', shifted(pb, x=.78, y=-1.25, d=-.070), 1.0)
+        stencil(label + ' lower frame code', shifted(pb, x=.78, y=-1.02, d=-.070), 1.0)
 
 
 for hand in (-1, 1):
