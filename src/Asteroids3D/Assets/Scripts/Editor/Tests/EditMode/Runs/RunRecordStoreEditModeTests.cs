@@ -167,6 +167,28 @@ namespace Tests.EditMode.Runs
         }
 
         [Test]
+        public void Export_WithFeedbackButNoRunRecords_BundlesOnlyFeedback()
+        {
+            var folder = Path.Combine(dir, "out");
+            Directory.CreateDirectory(folder);
+            var store = new RunRecordStore(Path.Combine(dir, "run-records.jsonl"));
+            var identity = new BuildIdentity { commit = "abc123def4567890", label = "friends-1", playtest = true };
+            Assert.IsTrue(store.AppendFeedback(RunFeedback.DuringRun(1, identity,
+                new DateTime(2026, 12, 3, 8, 1, 0), "too dark")));
+            var notes = File.ReadAllBytes(store.FeedbackPath);
+
+            var export = store.Export(folder, identity);
+
+            Assert.AreEqual(RunRecordExport.Kind.Saved, export.Outcome);
+            using var archive = OpenZip(export.WrittenPath);
+            Assert.AreEqual(1, archive.Entries.Count);
+            Assert.IsNull(archive.GetEntry(RunRecordStore.FileName));
+            CollectionAssert.AreEqual(notes, EntryBytes(archive, RunRecordStore.FeedbackFileName));
+            CollectionAssert.AreEqual(notes, File.ReadAllBytes(store.FeedbackPath));
+            Assert.IsFalse(File.Exists(store.Path));
+        }
+
+        [Test]
         public void Export_WithNoStoreFile_ReportsNothingYet_AndWritesNothing()
         {
             var folder = Path.Combine(dir, "out");

@@ -6,12 +6,12 @@ using UnityEngine.InputSystem;
 namespace UI.Screens
 {
     /// <summary>
-    /// The pause's uGUI: Resume, Settings and Quit run, clickable and keyed, answered through
-    /// <see cref="Choice"/>. The host stops the clock and acts on the answer.
+    /// The host holds the clock and controls playtest feedback availability; the screen takes
+    /// the player's choice.
     /// </summary>
     public sealed class PauseScreen : MonoBehaviour
     {
-        public enum Option { Resume, Settings, QuitRun }
+        public enum Option { Resume, Settings, QuitRun, LeaveFeedback }
 
         private readonly List<InputAction> actions = new();
         private Font font;
@@ -19,15 +19,15 @@ namespace UI.Screens
         /// <summary>Null until answered; the first answer stands.</summary>
         public Option? Choice { get; private set; }
 
-        public static PauseScreen Create(Transform parent, Font font)
+        public static PauseScreen Create(Transform parent, Font font, bool playtest = false)
         {
             var go = new GameObject("PauseScreen", typeof(RectTransform));
             go.transform.SetParent(parent, false);
             ScreenKit.Canvas(go);
             var screen = go.AddComponent<PauseScreen>();
             screen.font = font;
-            screen.Build();
-            screen.BindKeys();
+            screen.Build(playtest);
+            screen.BindKeys(playtest);
             return screen;
         }
 
@@ -39,14 +39,15 @@ namespace UI.Screens
             actions.Clear();
         }
 
-        private void Build()
+        private void Build(bool playtest)
         {
             ScreenKit.Dim(transform);
             ScreenKit.Label(ScreenKit.Centered(transform, "Title", 1000f, 72f, 110f), "PAUSED", 40,
                 ScreenKit.Paint, font, TextAnchor.MiddleCenter);
             BuildOption("Resume", "RESUME", "ESC", 20f, Option.Resume);
             BuildOption("Settings", "SETTINGS", "S", -30f, Option.Settings);
-            BuildOption("QuitRun", "QUIT RUN", "Q", -80f, Option.QuitRun);
+            if (playtest) BuildOption("LeaveFeedback", "LEAVE FEEDBACK", "F", -80f, Option.LeaveFeedback);
+            BuildOption("QuitRun", "QUIT RUN", "Q", playtest ? -130f : -80f, Option.QuitRun);
         }
 
         private void BuildOption(string name, string caption, string key, float y, Option option)
@@ -60,7 +61,7 @@ namespace UI.Screens
                 TextAnchor.MiddleRight);
         }
 
-        private void BindKeys()
+        private void BindKeys(bool playtest)
         {
             Listen(nameof(Option.Resume), "<Keyboard>/escape", () => Choose(Option.Resume),
                 "<Gamepad>/start", "<Gamepad>/buttonEast");
@@ -68,6 +69,9 @@ namespace UI.Screens
                 "<Gamepad>/buttonNorth");
             Listen(nameof(Option.QuitRun), "<Keyboard>/q", () => Choose(Option.QuitRun),
                 "<Gamepad>/buttonWest");
+            if (playtest)
+                Listen(nameof(Option.LeaveFeedback), "<Keyboard>/f", () => Choose(Option.LeaveFeedback),
+                    "<Gamepad>/buttonSouth");
         }
 
         private void Listen(string name, string binding, Action onPerformed, params string[] more)

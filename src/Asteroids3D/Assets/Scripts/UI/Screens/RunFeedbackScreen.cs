@@ -7,8 +7,8 @@ using UnityEngine.UI;
 namespace UI.Screens
 {
     /// <summary>
-    /// A playtest build's note box after a death or a victory: one window with a text field, saved
-    /// with Enter or skipped with Escape, answered through <see cref="Note"/>. The host writes the note.
+    /// The playtest note box used during pause and after a run. The player answers through
+    /// <see cref="Note"/>; the host writes it with the appropriate run context.
     /// </summary>
     public sealed class RunFeedbackScreen : MonoBehaviour
     {
@@ -33,14 +33,20 @@ namespace UI.Screens
 
         public bool Saved { get; private set; }
 
-        public static RunFeedbackScreen Create(Transform parent, ScreenCameras cameras, bool victory)
+        public static RunFeedbackScreen Create(Transform parent, ScreenCameras cameras, bool victory) =>
+            Create(parent, cameras, victory ? VictoryPrompt : DefeatPrompt);
+
+        public static RunFeedbackScreen CreateForPause(Transform parent, ScreenCameras cameras) =>
+            Create(parent, cameras, "HOW IS THE RUN FEELING? WHAT FEELS OFF?");
+
+        private static RunFeedbackScreen Create(Transform parent, ScreenCameras cameras, string prompt)
         {
             var go = new GameObject("RunFeedbackScreen", typeof(RectTransform));
             go.transform.SetParent(parent, false);
             var layers = ScreenLayers.Create(go, cameras);
             var screen = go.AddComponent<RunFeedbackScreen>();
             screen.layers = layers;
-            screen.Build(victory ? VictoryPrompt : DefeatPrompt);
+            screen.Build(prompt);
             screen.BindKeys();
             return screen;
         }
@@ -56,7 +62,7 @@ namespace UI.Screens
 
         private void Awake() => fonts = ScreenFonts.Load();
 
-        // Focus waits for the window to open, so the key that closed the recap is up before typing starts.
+        // Focus waits for the opening keystroke to clear.
         private void Update()
         {
             if (focused || window.Open < 1f) return;

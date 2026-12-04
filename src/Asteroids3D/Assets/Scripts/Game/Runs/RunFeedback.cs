@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Game.Runs
 {
     /// <summary>
-    /// A playtester's note on one run, as one JSON line beside the run records. <see cref="runEndedUtc"/>
-    /// is that run's <see cref="RunRecord.endedUtc"/>, which pairs the two lines.
+    /// A playtester's note, as one JSON line beside the run records. For completed runs,
+    /// <see cref="runEndedUtc"/> pairs the note with the record. Mid-run notes have no end time.
     /// </summary>
     [Serializable]
     public struct RunFeedback
@@ -28,6 +28,17 @@ namespace Game.Runs
             outcome = run.outcome,
             sector = run.sector,
             buildIdentity = run.buildIdentity,
+            note = note,
+        };
+
+        public static RunFeedback DuringRun(int sectorIndex, in BuildIdentity identity, DateTime writtenUtc, string note) => new()
+        {
+            schema = SchemaId,
+            runEndedUtc = string.Empty,
+            writtenUtc = writtenUtc.ToString(RunRecord.EndedUtcFormat, System.Globalization.CultureInfo.InvariantCulture),
+            outcome = "in-progress",
+            sector = $"Sector {sectorIndex + 1}",
+            buildIdentity = identity,
             note = note,
         };
 

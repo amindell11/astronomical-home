@@ -27,9 +27,8 @@ namespace Game.Runs
     /// meets a foreign line. It owns both paths: a reader is handed <see cref="Path"/> (logged on
     /// every append), never derives it. A failed write is logged and swallowed so the run loop goes
     /// on without that record — an exception here would stop the game host's coroutine on the death
-    /// frame. Export packs the records, and the notes when that file exists, into one zip in a chosen
-    /// folder and never rewrites either source; no records file yet is a normal state, reported apart
-    /// from a failed zip.
+    /// frame. Export packs whichever of the records and notes exist into one zip and never rewrites
+    /// either source. Neither file existing is a normal state, reported apart from a failed zip.
     /// </summary>
     public sealed class RunRecordStore
     {
@@ -75,7 +74,9 @@ namespace Game.Runs
 
         public RunRecordExport Export(string folder, in BuildIdentity identity)
         {
-            if (!File.Exists(Path))
+            var hasRuns = File.Exists(Path);
+            var hasFeedback = File.Exists(FeedbackPath);
+            if (!hasRuns && !hasFeedback)
                 return RunRecordExport.NothingYet();
 
             var token = string.IsNullOrEmpty(identity.label) ? identity.commit.Substring(0, 8) : identity.label;
@@ -86,8 +87,8 @@ namespace Game.Runs
             {
                 using var zip = new FileStream(destination, FileMode.Create, FileAccess.Write);
                 using var archive = new ZipArchive(zip, ZipArchiveMode.Create);
-                WriteEntry(archive, FileName, Path);
-                if (File.Exists(FeedbackPath))
+                if (hasRuns) WriteEntry(archive, FileName, Path);
+                if (hasFeedback)
                     WriteEntry(archive, FeedbackFileName, FeedbackPath);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)

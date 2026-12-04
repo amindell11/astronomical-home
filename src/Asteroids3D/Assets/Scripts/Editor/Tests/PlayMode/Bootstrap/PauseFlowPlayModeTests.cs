@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using Cameras;
@@ -23,6 +24,7 @@ using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
@@ -30,7 +32,8 @@ namespace Tests.PlayMode.Bootstrap
 {
     /// <summary>
     /// A presenting host over two sectors, opened from the title with a HUD-less rig: pause holds the
-    /// flight, quit run returns to the title with an abandoned record, and pause stays out of the recap.
+    /// flight, quit run returns to title with an abandoned record, playtest feedback saves before
+    /// the run ends, and pause stays out of the recap.
     /// </summary>
     [Category("Bootstrap")]
     public class PauseFlowPlayModeTests : PlayModeWorldFixture
@@ -97,6 +100,86 @@ namespace Tests.PlayMode.Bootstrap
             Assert.IsFalse(rig.Player.Flight.enabled);
             AssertWorldPaused(true);
 
+            var pause = hostGo.GetComponentInChildren<PauseScreen>();
+            Assert.IsNull(pause.transform.Find("LeaveFeedback"), "regular builds do not offer feedback");
+            TapKey(keyboard.fKey);
+            yield return null;
+            Assert.IsFalse(hostGo.GetComponentInChildren<RunFeedbackScreen>());
+            Assert.IsFalse(pause.Choice.HasValue);
+
+            pause.transform.Find("Resume").GetComponent<Button>().onClick.Invoke();
+            yield return WaitFor(() => !hostGo.GetComponentInChildren<PauseScreen>(), "resume closes pause");
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsTrue(rig.Player.Flight.enabled);
+            Assert.AreSame(sector, host.ActiveSector);
+            AssertWorldPaused(false);
+        }
+
+        [UnityTest]
+        public IEnumerator PlaytestPauseFeedback_SavesImmediately_AndReturnsToPause()
+        {
+            yield return BootToFlight(playtest: true);
+            var sector = host.ActiveSector;
+            var feedbackPath = new RunRecordStore(recordPath).FeedbackPath;
+
+            TapEscape();
+            yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "escape opens pause");
+            var pause = hostGo.GetComponentInChildren<PauseScreen>();
+            Assert.AreEqual("LEAVE FEEDBACK", pause.transform.Find("LeaveFeedback/Option").GetComponent<Text>().text);
+
+            TapKey(keyboard.fKey);
+            yield return WaitFor(FeedbackReplacesPause, "feedback replaces pause");
+            var feedback = hostGo.GetComponentInChildren<RunFeedbackScreen>();
+            Assert.AreEqual("HOW IS THE RUN FEELING? WHAT FEELS OFF?",
+                feedback.transform.Find("Panel/Feedback/Body/Prompt").GetComponent<Text>().text);
+            Assert.AreEqual(0f, Time.timeScale);
+            Assert.IsFalse(rig.Player.Flight.enabled);
+            AssertWorldPaused(true);
+
+            TapKey(keyboard.sKey);
+            TapKey(keyboard.qKey);
+            yield return null;
+            Assert.IsTrue(feedback && !hostGo.GetComponentInChildren<SettingsScreen>());
+
+            feedback.transform.Find("Panel/Feedback/Body/Field").GetComponent<InputField>().text = "  shields felt slow  ";
+            var beforeSave = DateTime.UtcNow.AddSeconds(-1);
+            feedback.transform.Find("Panel/Save").GetComponent<Button>().onClick.Invoke();
+            yield return WaitFor(PauseReplacesFeedback, "saving returns to pause");
+
+            Assert.IsFalse(File.Exists(recordPath), "the run is still in progress");
+            var notes = File.ReadAllLines(feedbackPath);
+            Assert.AreEqual(1, notes.Length);
+            var note = JsonUtility.FromJson<RunFeedback>(notes[0]);
+            Assert.AreEqual(RunFeedback.SchemaId, note.schema);
+            Assert.AreEqual("shields felt slow", note.note);
+            Assert.AreEqual("in-progress", note.outcome);
+            Assert.AreEqual(string.Empty, note.runEndedUtc);
+            Assert.AreEqual("Sector 1", note.sector);
+            Assert.AreEqual("test-commit", note.buildIdentity.commit);
+            Assert.IsTrue(note.buildIdentity.playtest);
+            var writtenAt = DateTime.ParseExact(note.writtenUtc, RunRecord.EndedUtcFormat, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
+            Assert.That(writtenAt, Is.InRange(beforeSave, DateTime.UtcNow));
+
+            OpenPauseFeedback();
+            yield return WaitFor(FeedbackReplacesPause, "feedback can be reopened");
+            feedback = hostGo.GetComponentInChildren<RunFeedbackScreen>();
+            feedback.transform.Find("Panel/Feedback/Body/Field").GetComponent<InputField>().text = "discard this";
+            TapEscape();
+            yield return WaitFor(PauseReplacesFeedback, "escape skips feedback and returns to pause");
+
+            OpenPauseFeedback();
+            yield return WaitFor(FeedbackReplacesPause, "feedback can be reopened again");
+            feedback = hostGo.GetComponentInChildren<RunFeedbackScreen>();
+            feedback.transform.Find("Panel/Feedback/Body/Field").GetComponent<InputField>().text = "   ";
+            feedback.transform.Find("Panel/Save").GetComponent<Button>().onClick.Invoke();
+            yield return WaitFor(PauseReplacesFeedback, "blank save returns to pause");
+            CollectionAssert.AreEqual(notes, File.ReadAllLines(feedbackPath), "skip and blank save add no notes");
+            Assert.AreEqual(0f, Time.timeScale);
+            Assert.IsFalse(rig.Player.Flight.enabled);
+            Assert.AreSame(sector, host.ActiveSector);
+            AssertWorldPaused(true);
+
             hostGo.GetComponentInChildren<PauseScreen>().transform.Find("Resume").GetComponent<Button>().onClick.Invoke();
             yield return WaitFor(() => !hostGo.GetComponentInChildren<PauseScreen>(), "resume closes pause");
             Assert.AreEqual(1f, Time.timeScale);
@@ -104,6 +187,15 @@ namespace Tests.PlayMode.Bootstrap
             Assert.AreSame(sector, host.ActiveSector);
             AssertWorldPaused(false);
         }
+
+        private void OpenPauseFeedback() =>
+            hostGo.GetComponentInChildren<PauseScreen>().transform.Find("LeaveFeedback").GetComponent<Button>().onClick.Invoke();
+
+        private bool FeedbackReplacesPause() =>
+            hostGo.GetComponentInChildren<RunFeedbackScreen>() && !hostGo.GetComponentInChildren<PauseScreen>();
+
+        private bool PauseReplacesFeedback() =>
+            hostGo.GetComponentInChildren<PauseScreen>() && !hostGo.GetComponentInChildren<RunFeedbackScreen>();
 
         [UnityTest]
         public IEnumerator QuitRun_LandsOnTheTitle_AndAppendsAnAbandonedRecord()
@@ -204,11 +296,13 @@ namespace Tests.PlayMode.Bootstrap
                 .GetValue(flight);
         }
 
-        private void TapEscape()
+        private void TapEscape() => TapKey(keyboard.escapeKey);
+
+        private void TapKey(KeyControl key)
         {
-            input.Press(keyboard.escapeKey);
+            input.Press(key);
             InputSystem.Update();
-            input.Release(keyboard.escapeKey);
+            input.Release(key);
             InputSystem.Update();
         }
 
@@ -223,7 +317,7 @@ namespace Tests.PlayMode.Bootstrap
 #endif
         }
 
-        private IEnumerator BootToFlight()
+        private IEnumerator BootToFlight(bool playtest = false)
         {
             var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath);
             hostGo = new GameObject("TestHost");
@@ -249,7 +343,7 @@ namespace Tests.PlayMode.Bootstrap
             host.titleLabelFont = TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Rajdhani-Medium.ttf");
             host.buildIdentity = (out BuildIdentity identity, out string failure) =>
             {
-                identity = new BuildIdentity { commit = "test-commit" };
+                identity = new BuildIdentity { commit = "test-commit", playtest = playtest };
                 failure = null;
                 return true;
             };
