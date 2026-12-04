@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Crimson Engine
   maxSpeed: 28
-  maxYawRate: 240
-  forwardForce: 4900
+  maxYawRate: 265
+  forwardForce: 5040
   reverseForce: 1150
-  yawTorque: 13000
+  yawTorque: 14354.167
   angularDrag: 3
   bankTorque: 14000
   bankDamping: 1400
-  minStrafeForce: 3000
-  maxStrafeForce: 3700
+  minStrafeForce: 3632.4324
+  maxStrafeForce: 4480
   linearDrag: 0.3

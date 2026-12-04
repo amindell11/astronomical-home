@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: ValisRival_Shield
   m_EditorClassIdentifier: 
   displayName: Standard Shield
-  maxShield: 50
+  maxShield: 40
   shieldRegenDelay: 4
   shieldRegenRate: 10

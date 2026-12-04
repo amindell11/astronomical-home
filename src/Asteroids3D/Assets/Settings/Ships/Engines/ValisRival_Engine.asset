@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: ValisRival_Engine
   m_EditorClassIdentifier: 
   displayName: Valis Engine
-  maxSpeed: 32
-  maxYawRate: 220
-  forwardForce: 6500
-  reverseForce: 1150
-  yawTorque: 12000
+  maxSpeed: 31
+  maxYawRate: 175
+  forwardForce: 6825
+  reverseForce: 1170
+  yawTorque: 9545.454
   angularDrag: 3
   bankTorque: 16500
   bankDamping: 1650
-  minStrafeForce: 2600
-  maxStrafeForce: 3250
+  minStrafeForce: 1976
+  maxStrafeForce: 2470
   linearDrag: 0.3
