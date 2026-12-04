@@ -9,7 +9,8 @@ namespace Game.Runs
     /// Which ships the player has earned: every faction ship a record shows the player killing as an
     /// elite earns that faction's unlocked ship. There is no save file; the store is the record. An
     /// abandoned record earns nothing. <see cref="Unlocked"/> fires at the kill itself, once per ship
-    /// ever. In the editor, <see cref="UnlockAllPref"/> earns every ship without touching the store.
+    /// ever. A process started with <c>-unlock-all-ships</c> earns every ship without writing the
+    /// store; in the editor, <see cref="UnlockAllPref"/> does the same.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1318
     /// </summary>
     public sealed class ShipUnlocks
@@ -18,14 +19,17 @@ namespace Game.Runs
 
         private readonly string recordsPath;
         private readonly IReadOnlyDictionary<string, string> unlockedByElite;
+        private readonly bool unlockAll;
         private readonly HashSet<string> earned = new();
 
         public event Action<ShipUnlocked> Unlocked;
 
-        public ShipUnlocks(string recordsPath, IReadOnlyDictionary<string, string> unlockedByElite)
+        public ShipUnlocks(string recordsPath, IReadOnlyDictionary<string, string> unlockedByElite,
+            bool unlockAll = false)
         {
             this.recordsPath = recordsPath;
             this.unlockedByElite = unlockedByElite;
+            this.unlockAll = unlockAll;
         }
 
         public void Read()
@@ -43,7 +47,7 @@ namespace Game.Runs
             }
         }
 
-        public bool Earned(Ship chassis) => UnlockAll || earned.Contains(chassis.name);
+        public bool Earned(Ship chassis) => unlockAll || EditorUnlockAll || earned.Contains(chassis.name);
 
         public void Claim(SpawnLog.EliteKill kill)
         {
@@ -58,9 +62,9 @@ namespace Game.Runs
             unlockedByElite.TryGetValue(eliteChassis, out var ship) ? ship : eliteChassis;
 
 #if UNITY_EDITOR
-        private static bool UnlockAll => UnityEditor.EditorPrefs.GetBool(UnlockAllPref, false);
+        private static bool EditorUnlockAll => UnityEditor.EditorPrefs.GetBool(UnlockAllPref, false);
 #else
-        private static bool UnlockAll => false;
+        private static bool EditorUnlockAll => false;
 #endif
     }
 

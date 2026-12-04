@@ -6,6 +6,8 @@ namespace Game.Dev
     {
         internal static string FirstFaction(string[] args) => Value(args, "-firstFaction");
 
+        internal static bool UnlockAllShips(string[] args) => Has(args, "-unlock-all-ships");
+
         internal static string Value(string[] args, string flag)
         {
             for (var i = 0; i < args.Length - 1; i++)
