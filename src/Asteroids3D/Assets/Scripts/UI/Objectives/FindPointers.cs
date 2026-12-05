@@ -16,12 +16,12 @@ namespace UI.Objectives
     /// A find shows its icon and arrow tab in the find's own colour; an enemy shows only an arrow tab
     /// in the minimap's enemy colour.
     /// A find with a known closing time wears a ring that drains as it runs out, also over the find
-    /// itself while it is on screen, where it sits on a dark disc.
+    /// itself while it is on screen, lifted above it.
     /// </summary>
     public sealed class FindPointers : MonoBehaviour
     {
         private const float IconSize = 22f;
-        private static readonly Color BackingColour = new(0.043f, 0.078f, 0.149f, 0.8f);
+        private const float OverFindLift = 80f; // HUD light adds to the scene, so the icon sits above a find's bright core.
 
         private readonly List<Pointer> pointers = new();
         private readonly List<Pointer> screenPointers = new();
@@ -140,12 +140,13 @@ namespace UI.Objectives
             if (screenShown == screenPointers.Count)
                 screenPointers.Add(Pointer.Create(screenHolder, screen: true));
             Vector2? aim = onScreen ? (Vector2?)null : direction.normalized;
+            if (aim == null)
+                centre += Vector2.up * OverFindLift;
             screenPointers[screenShown++].Show(sprite, colour, centre, aim, fill);
         }
 
         private sealed class Pointer
         {
-            private NavBacking backing;
             private Image icon;
             private NavTab arrow;
             private NavRing ring;
@@ -153,12 +154,6 @@ namespace UI.Objectives
             public static Pointer Create(Transform parent, bool screen)
             {
                 var name = screen ? "Screen pointer" : "Find pointer";
-                var backing = NavBacking.Create(parent, name + " backing");
-                if (screen)
-                    backing.rectTransform.anchorMin = backing.rectTransform.anchorMax = Vector2.zero;
-                backing.rectTransform.sizeDelta =
-                    Vector2.one * IconSize * 2f * (NavRing.Outer(NavTab.LullReach) + NavTab.Gap);
-                backing.color = BackingColour;
                 var icon = new GameObject(name, typeof(RectTransform)).AddComponent<Image>();
                 icon.gameObject.layer = parent.gameObject.layer;
                 icon.transform.SetParent(parent, false);
@@ -170,7 +165,7 @@ namespace UI.Objectives
                 if (screen)
                     arrow.rectTransform.anchorMin = arrow.rectTransform.anchorMax = Vector2.zero;
                 var ring = NavRing.Create(icon.rectTransform, NavTab.LullReach);
-                return new Pointer { backing = backing, icon = icon, arrow = arrow, ring = ring };
+                return new Pointer { icon = icon, arrow = arrow, ring = ring };
             }
 
             public void Show(Sprite sprite, Color colour, Vector2 centre, Vector2? direction, float? fill)
@@ -178,8 +173,6 @@ namespace UI.Objectives
                 icon.sprite = sprite;
                 icon.color = colour;
                 icon.rectTransform.anchoredPosition = centre;
-                backing.rectTransform.anchoredPosition = centre;
-                backing.enabled = sprite && fill.HasValue && direction == null;
                 if (direction is Vector2 aim)
                     arrow.Aim(centre, aim, IconSize, NavTab.FindReach, colour);
                 else
@@ -190,7 +183,7 @@ namespace UI.Objectives
                 icon.enabled = sprite;
             }
 
-            public void Hide() => icon.enabled = arrow.enabled = ring.enabled = backing.enabled = false;
+            public void Hide() => icon.enabled = arrow.enabled = ring.enabled = false;
         }
     }
 }

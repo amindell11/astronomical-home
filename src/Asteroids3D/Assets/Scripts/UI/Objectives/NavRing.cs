@@ -39,8 +39,6 @@ namespace UI.Objectives
             return ring;
         }
 
-        internal static float Outer(float reach) => reach + NavTab.Gap + Width;
-
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
