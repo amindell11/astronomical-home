@@ -6,13 +6,16 @@ namespace UI.PlayerState
 {
     /// <summary>
     /// Draws the keystone's cooldown as a radial fill, and as two half arcs, one per
-    /// charge, when the kit has two.
+    /// charge, when the kit has two, shading the part of each half that is not lit.
     /// </summary>
     [RequireComponent(typeof(Image))]
     public sealed class BoostGaugeUI : MonoBehaviour
     {
         [Tooltip("Share of the circle left open at the end of each half arc when the keystone has two charges.")]
         [SerializeField, Range(0f, .1f)] private float chargeGap = .02f;
+
+        [Tooltip("Tint drawn over the track where a charge is spent or still refilling, when the keystone has two charges.")]
+        [SerializeField] private Color spentShade = new Color(0.043f, 0.078f, 0.149f, 0.85f);
 
         [Header("Colors")]
         [Tooltip("Fill tint while the cooldown is running.")]
@@ -26,6 +29,8 @@ namespace UI.PlayerState
 
         private Image fill;
         private Image second;
+        private Image firstShade;
+        private Image secondShade;
         private IShipStatus status;
 
         private void Awake()
@@ -53,6 +58,8 @@ namespace UI.PlayerState
             {
                 fill.fillAmount = 0f;
                 if (second) second.enabled = false;
+                if (firstShade) firstShade.enabled = false;
+                if (secondShade) secondShade.enabled = false;
                 return;
             }
 
@@ -64,22 +71,32 @@ namespace UI.PlayerState
             if (status.KeystoneCharges < 2)
             {
                 if (second) second.enabled = false;
+                if (firstShade) firstShade.enabled = false;
+                if (secondShade) secondShade.enabled = false;
                 fill.fillAmount = ready;
                 return;
             }
 
-            if (!second) second = CreateSecond();
+            if (!second) second = CreateArc("Second charge", (int)Image.Origin360.Bottom, fill.fillClockwise);
+            if (!firstShade) firstShade = CreateArc("First charge shade", (int)Image.Origin360.Bottom, false);
+            if (!secondShade) secondShade = CreateArc("Second charge shade", (int)Image.Origin360.Top, false);
             second.enabled = true;
+            firstShade.enabled = true;
+            secondShade.enabled = true;
             second.color = colour;
+            firstShade.color = spentShade;
+            secondShade.color = spentShade;
             var half = .5f - chargeGap;
             var open = status.KeystoneFollowUpOpen;
             fill.fillAmount = open ? 0f : half * Mathf.Clamp01(ready * 2f);
             second.fillAmount = open ? half : half * Mathf.Clamp01(ready * 2f - 1f);
+            firstShade.fillAmount = .5f - fill.fillAmount;
+            secondShade.fillAmount = .5f - second.fillAmount;
         }
 
-        private Image CreateSecond()
+        private Image CreateArc(string name, int fillOrigin, bool clockwise)
         {
-            var go = new GameObject("Second charge", typeof(RectTransform));
+            var go = new GameObject(name, typeof(RectTransform));
             go.layer = fill.gameObject.layer;
             go.transform.SetParent(fill.transform, false);
             var rect = (RectTransform)go.transform;
@@ -91,10 +108,10 @@ namespace UI.PlayerState
             image.material = fill.material;
             image.type = fill.type;
             image.fillMethod = fill.fillMethod;
-            image.fillClockwise = fill.fillClockwise;
+            image.fillClockwise = clockwise;
             image.preserveAspect = fill.preserveAspect;
             image.raycastTarget = false;
-            image.fillOrigin = (int)Image.Origin360.Bottom;
+            image.fillOrigin = fillOrigin;
             return image;
         }
     }
