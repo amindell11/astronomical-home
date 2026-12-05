@@ -218,13 +218,11 @@ def subtract(target, cutter, retain=False):
         remove(cutter)
 
 
-def register(obj, role, legend=False):
+def register(obj, role, ink=ink_collection):
     PARTS[role] = obj
     obj['export_role'] = role
-    if legend:
-        legend_ink_collection.objects.link(obj)
-    else:
-        ink_collection.objects.link(obj)
+    if ink is not None:
+        ink.objects.link(obj)
     return obj
 
 
@@ -341,7 +339,7 @@ def grown_panel(name, x, size):
 
 
 ship_basis = grown_panel('Deck | ship keys raised ramp', -3.6, (1.85, 1.60))
-selector_basis = grown_panel('Deck | selector raised ramp', 3.6, (1.85, 1.60))
+weapon_basis = grown_panel('Deck | weapon keys raised ramp', 3.6, (1.85, 1.60))
 remove(under_band)
 remove(front_band)
 switch_bases = []
@@ -513,33 +511,20 @@ def legend(role, name, control_obj, outline, front, mat=legendmat):
              control_obj.matrix_world.to_3x3().col[2])
     obj = local_mesh(name, outline, front, front - .004, basis, mat, parts_collection)
     subtract(control_obj, obj, True)
-    register(obj, role, True)
+    register(obj, role, legend_ink_collection)
     return obj
 
 
 chevron = [(-.06, 0), (.035, .10), (.075, .065), (.015, 0), (.075, -.065), (.035, -.10)]
-for action, x in [('Previous', -.37), ('Next', .37)]:
-    basis = shifted(ship_basis, x=x)
-    obj = control(action + 'Button', '08 | ' + action + ' chunky keycap', basis, chamfer(.54, .49, .055), .015, -.07)
-    outline = chevron if action == 'Previous' else [(-x, y) for x, y in chevron]
-    legend(action + 'Legend', '08 | ' + action + ' inlaid chevron', obj, outline, .015)
-
-knob_rotation = selector_basis[3].to_track_quat('Z', 'Y').to_matrix()
-knob_basis = (selector_basis[0], knob_rotation.col[0], knob_rotation.col[1], knob_rotation.col[2])
-outline = [(math.cos(i * math.pi / 6) * .34, math.sin(i * math.pi / 6) * .34) for i in range(12)]
-knob = control('SelectorKnob', '08 | Selector faceted grip', knob_basis, outline, .20, -.04)
-knob['local_actuation_axis'] = '+Z turn axis'
-pointer_basis = (knob_basis[0], selector_basis[1], selector_basis[2], selector_basis[3])
-pointer_outline = [(-.022, .075), (.022, .075), (.022, .245), (0, .294), (-.022, .245)]
-pointer = local_mesh('08 | Selector pointer', pointer_outline, .202, .195, pointer_basis, legendmat, parts_collection)
-subtract(knob, pointer, True)
-legend_ink_collection.objects.link(pointer)
-
-collar_outline = [(math.cos(i * math.pi / 6) * .44, math.sin(i * math.pi / 6) * .44) for i in range(12)]
-collar = local_mesh('Deck | selector recessed collar', collar_outline, -.015, -.085, knob_basis, well)
-knob_outline = [(math.cos(i * math.pi / 6) * .34, math.sin(i * math.pi / 6) * .34) for i in range(12)]
-subtract(collar, local_mesh('Construction | selector travel bore', knob_outline, .30, -.15, knob_basis, well))
-AFTER_WELLS.append(collar)
+for prefix, ramp in (('', ship_basis), ('Weapon', weapon_basis)):
+    for action, x in [('Previous', -.37), ('Next', .37)]:
+        basis = shifted(ramp, x=x)
+        role = prefix + action
+        name = '08 | ' + action + ' chunky keycap' if not prefix else '30 | Weapon ' + action + ' key'
+        obj = control(role + 'Button', name, basis, chamfer(.54, .49, .055), .015, -.07)
+        outline = chevron if action == 'Previous' else [(-u, v) for u, v in chevron]
+        name = '08 | ' + action + ' inlaid chevron' if not prefix else '30 | Weapon ' + action + ' ivory inlay'
+        legend(role + 'Legend', name, obj, outline, .015)
 
 launch = control('LaunchButton', '08 | Launch broad beveled button', launch_basis, chamfer(2.08, .864, .136), .015, -.06, orange)
 letters = [
@@ -564,14 +549,13 @@ for letter in letter_objects[1:]:
     combine(text_obj, letter)
 text_obj.name = '19 | Launch legend'
 subtract(launch, text_obj, True)
-register(text_obj, 'LaunchLegend', True)
+register(text_obj, 'LaunchLegend', legend_ink_collection)
 
-for action, x, direction in [('Previous', -.55, 1), ('Next', .55, -1)]:
+slot_caps = []
+for slot, x in [('Primary', -.55), ('Secondary', .55)]:
     basis = shifted(switch_bases[1], x=x, y=-.06)
-    obj = control('Weapon' + action + 'Button', '30 | Weapon ' + action + ' key', basis,
-                  chamfer(1.00, .55, .095), .060, -.059)
-    outline = [(direction * x * 1.5, y * 1.45) for x, y in chevron]
-    legend('Weapon' + action + 'Legend', '30 | Weapon ' + action + ' ivory inlay', obj, outline, .060)
+    control(slot + 'Button', '30 | ' + slot + ' key', basis, chamfer(1.00, .55, .095), .060, -.059)
+    slot_caps.append((slot, basis))
 
 for bank_index, basis in enumerate(switch_bases[:1]):
     for i in range(4):
@@ -744,7 +728,7 @@ DEPARTURES.extend([
     'Pedestal dark riser strips omitted as surface detail reserved for slice 2.',
     'Thin inlaid key chevrons and launch lettering added as required moving legends.',
     'Camera uses old console AUTO sensor, 36 x 24 mm and 33 mm lens: vertical FOV 34.113931 degrees.',
-    'Ship, selector and launch well floors are -.125 in their local frames to clear existing press travel.',
+    'Ship, weapon arrow and launch well floors are -.125 in their local frames to clear existing press travel.',
     'Raised housing skirts terminate inside the band front return; eight decorative switches extend invisibly into their well floors.',
     'Well cutter mouths expand 0.3 percent to prevent coincident edges at the bevel boundary.'
 ])
@@ -849,16 +833,13 @@ def lamp(name, basis, width, height, mat, depth=0, socket=True, socket_padding=.
     return obj
 
 
-def control_label(text, basis, size, typeface=None):
+def control_label(text, basis, size, width):
     font = bpy.data.curves.new(text, 'FONT')
     font.body = text
     font.align_x = 'CENTER'
     font.align_y = 'CENTER'
     font.size = size
-    if typeface:
-        font.font = typeface
-    else:
-        font.offset = .002
+    font.font = orbitron
     font.extrude = .0015
     font.resolution_u = 3
     obj = bpy.data.objects.new('Deck | ' + text + ' legend', font)
@@ -871,20 +852,19 @@ def control_label(text, basis, size, typeface=None):
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.convert(target='MESH')
     repair(obj, True)
-    obj['export_role'] = 'ConsoleBody'
+    span = max(v.co.x for v in obj.data.vertices) - min(v.co.x for v in obj.data.vertices)
+    obj.data.transform(Matrix.Diagonal(Vector((min(1, width / span), 1, 1, 1))))
+    return obj
 
 
-for text, hand in [('PRI', -1), ('ORD', 1)]:
-    control_label(text, shifted(selector_basis, x=hand * .59, y=.40, d=-.122), .16)
 orbitron = bpy.data.fonts.load(str(ROOT.parents[2] / 'src/Asteroids3D/Assets/Visuals/Ui/Fonts/Orbitron-Medium.ttf'))
-for text, keys, y, width in (('CHANGE SHIP', ship_basis, -.49, 1.52),
-                             ('CHANGE WEAPON', switch_bases[1], -.6284, 2.04)):
-    mount = shifted(keys, y=y, d=.095)
-    across = mount[1]
-    normal = across.cross(Vector((0, .27, 1))).normalized()
-    plaque = (mount[0], across, normal.cross(across), normal)
-    finish_solid(text + ' legend plate', plaque, width, .235, .012, -.16, inset, .038)
-    control_label(text, shifted(plaque, d=.016), .226, orbitron)
+for text, ramp in [('CHANGE SHIP', ship_basis), ('CHANGE WEAPON', weapon_basis)]:
+    label = control_label(text, shifted(ramp, y=-.365, d=-.124), .218, 1.30)
+    label['export_role'] = 'ConsoleBody'
+
+for slot, basis in slot_caps:
+    label = control_label(slot.upper(), shifted(basis, d=.061), .218, .89)
+    register(label, slot + 'Legend', ink=None)
 
 for record in SCREEN_RECORDS:
     basis = (Vector(record['origin']) - Vector(record['normal']) * GLASS_DEPTH,
@@ -942,7 +922,7 @@ for index, start in enumerate((1, 3, 5), 1):
     for hand in (-1, 1):
         fastener('pedestal riser screw', shifted(basis, x=hand * (w0 + w1) * .19), .035, .008)
 
-for hand, label, basis in ((-1, 'Left', ship_basis), (1, 'Right', selector_basis)):
+for hand, label, basis in ((-1, 'Left', ship_basis), (1, 'Right', weapon_basis)):
     status_basis = shifted(basis, y=.59, d=-.07)
     finish_solid(label + ' status strip seat', status_basis, .92, .23, .010, -.060, inset)
     for index, (x, mat, colour) in enumerate(((-.27, lamp_green, 'green'),
@@ -957,8 +937,6 @@ for hand, label, basis in ((-1, 'Left', ship_basis), (1, 'Right', selector_basis
     for x, y, width in ((-.52, -.62, .23), (-.21, -.65, .10), (.47, -.63, .17)):
         paint_mark(label + ' light control scuff', shifted(basis, x=x, y=y, d=.012),
                    width, .015, edgepaint)
-    if hand > 0:
-        stencil(label + ' ramp service code', shifted(basis, x=.05, y=-.51, d=-.122), .65)
 
 for hand, label in ((-1, 'Left'), (1, 'Right')):
     guard_basis = shifted(launch_basis, x=hand * 1.43, y=.11)

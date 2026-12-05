@@ -56,7 +56,7 @@ for obj in hardware:
     centre = obj.matrix_world @ (sum((Vector(c) for c in obj.bound_box),Vector()) / 8)
     p = world_to_camera_view(scene,scene.camera,centre)
     report['parts'].append({'name':obj.name,'role':item['role'],'pixel':[p.x*1920,(1-p.y)*1080]})
-    if item['role'].endswith('Button') or item['role'] == 'SelectorKnob':
+    if item['role'].endswith('Button'):
         caps = [0.,0.,0.]
         for tri in mesh.loop_triangles:
             a,b,c = (mesh.vertices[i].co for i in tri.vertices)
@@ -136,9 +136,9 @@ if not MASSING:
     body=next(o for o in hardware if o.name=='Deck | joined closed structure')
     for obj in solids:
         role=obj.get('export_role','')
-        if not (role.endswith('Button') or role=='SelectorKnob'):
+        if not role.endswith('Button'):
             continue
-        share=.2 if role=='SelectorKnob' else (.35 if role=='LaunchButton' else .28)
+        share=.35 if role=='LaunchButton' else .28
         travel=(max(v.co.z for v in obj.data.vertices)-min(v.co.z for v in obj.data.vertices))*share
         report['press_travel'].append({'role':role,'travel':travel,'share':share})
         carried=[obj]+[o for o in solids if o.get('export_role','')==role.replace('Button','Legend') and o!=obj]
@@ -196,11 +196,11 @@ if not MASSING:
         bpy.ops.render.render(write_still=True)
     game_projection(scene, scene.camera, 1920, 1080)
     roles = ['ConsoleBody','MainScreenGlass','WeaponScreenGlass',
-             'SelectorKnob','PreviousButton','PreviousLegend','NextButton','NextLegend',
+             'PrimaryButton','PreviousButton','PreviousLegend','NextButton','NextLegend',
              'LaunchButton','LaunchLegend','ProjectorLens','WeaponPreviousButton','WeaponPreviousLegend',
-             'WeaponNextButton','WeaponNextLegend']
+             'WeaponNextButton','WeaponNextLegend','PrimaryLegend','SecondaryButton','SecondaryLegend']
     colors = ['596574','3aa9ff','a17cfc','60d4a1','ffb951','fff2bd','f29344','ffe0a6',
-              'ff701c','fff7d7','38e9f2','ff647c','ffdbe2','d85378','ffbed5']
+              'ff701c','fff7d7','38e9f2','ff647c','ffdbe2','d85378','ffbed5','b9f1da','579bda','c9e9ff']
     materials = {}
     for role,color in zip(roles,colors):
         material = bpy.data.materials.new('Parts evidence '+role)
@@ -215,7 +215,10 @@ if not MASSING:
     bpy.context.view_layer.material_override=None
     for obj in hardware:
         obj.data.materials.clear()
-        obj.data.materials.append(materials[obj.get('export_role','ConsoleBody')])
+        role = obj.get('export_role', 'ConsoleBody')
+        if role.startswith(('StatusLamp', 'LaunchLamp')):
+            role = 'ConsoleBody'
+        obj.data.materials.append(materials[role])
         for poly in obj.data.polygons:
             poly.material_index=0
     scene.view_settings.view_transform='Standard'

@@ -61,8 +61,10 @@ namespace UI.Hangar.Hardware
         [SerializeField] private MeshRenderer mainScreenGlass;
         [SerializeField, Tooltip("The single right-hand glass that displays weapon details, the demo and equipped slots.")]
         private MeshRenderer weaponScreenGlass;
-        [SerializeField] private HangarControl selectorKnob;
-        [SerializeField] private HangarKnob knob;
+        [SerializeField, Tooltip("Physical PRIMARY key; selects the primary weapon slot without changing its equipped weapon.")]
+        private HangarControl primaryButton;
+        [SerializeField, Tooltip("Physical SECONDARY key; selects the secondary weapon slot without changing its equipped weapon.")]
+        private HangarControl secondaryButton;
         [SerializeField] private HangarControl previousButton;
         [SerializeField] private HangarControl nextButton;
         [SerializeField, Tooltip("Physical left arrow by the weapon glass; cycles back through the viewed slot.")]
@@ -82,7 +84,7 @@ namespace UI.Hangar.Hardware
         private HangarDisplay weaponDisplay;
         [SerializeField] private HangarMainDisplayView mainView;
         [SerializeField]
-        [Tooltip("Weapon details and equipped-slot tabs on the right glass. The selection always follows the physical knob.")]
+        [Tooltip("Weapon details and equipped-slot tabs on the right glass. The selection follows the physical slot keys or the on-screen tabs.")]
         private HangarWeaponDisplayView weaponView;
         [SerializeField]
         [Tooltip("Animated demonstration on the right glass. Plays the shown weapon down a 60-unit range lane and clears when the slot is empty.")]
@@ -100,9 +102,6 @@ namespace UI.Hangar.Hardware
         [SerializeField] private HangarGlow[] statusLampGlows;
         [SerializeField, FormerlySerializedAs("downlightGlows")] private HangarGlow[] overheadGlows;
         [SerializeField] private HangarGlow lensGlow;
-        [SerializeField] private Vector3 knobAxis;
-        [SerializeField, Tooltip("Angle in degrees from the selector rest to either detent; positive toward ORDNANCE, negative toward PRIMARY. Keep at 40 to match the physical labels.")]
-        private float knobDetentDegrees = 40f;
 
         private RenderTexture texture;
         private CommLine commLine;
@@ -126,7 +125,8 @@ namespace UI.Hangar.Hardware
         public Camera HardwareCamera => hardwareCamera;
         public MeshRenderer MainScreenGlass => mainScreenGlass;
         public MeshRenderer WeaponScreenGlass => weaponScreenGlass;
-        public Transform SelectorKnob => selectorKnob.transform;
+        public Transform PrimaryButton => primaryButton.transform;
+        public Transform SecondaryButton => secondaryButton.transform;
         public Transform PreviousButton => previousButton.transform;
         public Transform NextButton => nextButton.transform;
         public Transform WeaponPreviousButton => weaponPreviousButton.transform;
@@ -139,9 +139,6 @@ namespace UI.Hangar.Hardware
         internal HangarDisplay MainDisplay => mainDisplay;
         internal HangarDisplay WeaponDisplay => weaponDisplay;
         internal HangarSelection Selection => selection;
-        internal Vector3 KnobAxis => knobAxis;
-        internal float KnobDetentDegrees => knobDetentDegrees;
-        internal bool KnobSettled => knob.Settled;
         internal bool InputLocked => launching;
         internal bool LaunchLegendLit => legendBlock.GetColor(ConstantEmissionId) == legendLit;
         internal bool ChecklistShown => checklist.gameObject.activeSelf;
@@ -150,7 +147,7 @@ namespace UI.Hangar.Hardware
         private void Awake()
         {
             if (!hardwareCamera || !mainScreenGlass || !weaponScreenGlass ||
-                !selectorKnob || !knob || !previousButton || !nextButton || !weaponPreviousButton ||
+                !primaryButton || !secondaryButton || !previousButton || !nextButton || !weaponPreviousButton ||
                 !weaponNextButton || !launchButton ||
                 !launchLegend || !projectorLens || !compositeImage || !checklist || !commFont || !projector ||
                 !mainDisplay || !weaponDisplay || !mainView || !weaponView || !rangeView ||
@@ -158,7 +155,7 @@ namespace UI.Hangar.Hardware
                 !launchSurface || lampGlows == null || !Wired(launchLamps, launchLampGlows) ||
                 !Wired(statusLamps, statusLampGlows) || overheadGlows == null || !lensGlow.card)
                 throw new InvalidOperationException(
-                    "HangarConsole needs its camera, two screen glasses, controls, knob, launch legend, displays, weapon panel, range view, display profile, light profile, projector lens, composite image, checklist, comm font, projector, painted parts, launch surface, lamp glows, launch lamps, launch lamp glows, status lamps, status lamp glows, overhead glows and lens glow.");
+                    "HangarConsole needs its camera, two screen glasses, controls, launch legend, displays, weapon panel, range view, display profile, light profile, projector lens, composite image, checklist, comm font, projector, painted parts, launch surface, lamp glows, launch lamps, launch lamp glows, status lamps, status lamp glows, overhead glows and lens glow.");
             commLine = CommLine.Create(checklist.transform, commFont, commMaterial, CommLineBottom);
             raycaster = GetComponent<HangarConsoleRaycaster>();
             if (!raycaster)
@@ -166,7 +163,6 @@ namespace UI.Hangar.Hardware
             hangarAudio = GetComponent<HangarAudio>();
             if (!hangarAudio)
                 throw new InvalidOperationException("HangarConsole needs its HangarAudio on the same object.");
-            knob.Initialize(knobAxis);
             legendBlock = new MaterialPropertyBlock();
             lightBlock = new MaterialPropertyBlock();
             legendLit = launchLegend.sharedMaterial.GetColor(ConstantEmissionId);
@@ -198,15 +194,15 @@ namespace UI.Hangar.Hardware
             nextButton.Pressed += () => selection.StepShip(1);
             weaponPreviousButton.Pressed += () => selection.StepWeapon(-1);
             weaponNextButton.Pressed += () => selection.StepWeapon(1);
-            selectorKnob.Pressed += selection.ToggleWeaponSlot;
+            primaryButton.Pressed += () => selection.SelectWeapon(WeaponSlot.Primary);
+            secondaryButton.Pressed += () => selection.SelectWeapon(WeaponSlot.Secondary);
             launchButton.Pressed += Launch;
-            selection.Changed += ApplyKnob;
+            selection.Changed += OnSelectionChanged;
             selection.Changed += ApplyLaunch;
             selection.OptionChanged += mainDisplay.Glitch;
             selection.OptionChanged += weaponDisplay.Glitch;
             selection.WeaponChanged += PlayStepSound;
             EnableKeys();
-            knob.Snap(Detent());
             ApplyLaunch();
             hangarAudio.Open();
             if (tutorial && greet != null) StartCoroutine(Greet(greet));
@@ -405,12 +401,11 @@ namespace UI.Hangar.Hardware
 
         private void OnShipChanged(Ship _, int __) => hangarAudio.PlayHoloSwap();
 
-        private void ApplyKnob()
+        private void OnSelectionChanged()
         {
             if (selection.ShownWeaponSlot == lastSlot) return;
             lastSlot = selection.ShownWeaponSlot;
             PlayStepSound();
-            knob.Turn(Detent());
         }
 
         private void PlayStepSound()
@@ -419,8 +414,6 @@ namespace UI.Hangar.Hardware
             lastStepSoundFrame = Time.frameCount;
             hangarAudio.PlayStepButton();
         }
-
-        private float Detent() => selection.ShownWeaponSlot == WeaponSlot.Primary ? -knobDetentDegrees : knobDetentDegrees;
 
         private void ApplyLaunch() => LightLegend(selection.CanLaunch);
 
@@ -436,8 +429,8 @@ namespace UI.Hangar.Hardware
             Key("NextShip", "<Keyboard>/rightArrow", nextButton.Press, "<Keyboard>/d");
             Key("PreviousWeapon", "<Keyboard>/q", weaponPreviousButton.Press);
             Key("NextWeapon", "<Keyboard>/e", weaponNextButton.Press);
-            Key("ShowPrimary", "<Keyboard>/z", () => selection.SelectWeapon(WeaponSlot.Primary));
-            Key("ShowOrdnance", "<Keyboard>/c", () => selection.SelectWeapon(WeaponSlot.Secondary));
+            Key("ShowPrimary", "<Keyboard>/z", primaryButton.Press);
+            Key("ShowOrdnance", "<Keyboard>/c", secondaryButton.Press);
             var launch = new InputAction("Launch", InputActionType.Button, "<Keyboard>/enter");
             launch.AddBinding("<Keyboard>/numpadEnter");
             launch.AddBinding("<Keyboard>/space");

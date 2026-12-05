@@ -3,42 +3,14 @@
     {
       "name": "Deck | joined closed structure",
       "role": "ConsoleBody",
-      "triangles": 20548,
-      "vertices": 10940,
+      "triangles": 20184,
+      "vertices": 10752,
       "closed": true,
       "manifold": true,
       "boundary_edges": 0,
       "nonmanifold_edges": 0,
       "loose_vertices": 0,
-      "volume": 4098.441445765653,
-      "planar_screen": false,
-      "zero_area_faces": 0
-    },
-    {
-      "name": "Deck | PRI legend",
-      "role": "ConsoleBody",
-      "triangles": 216,
-      "vertices": 110,
-      "closed": true,
-      "manifold": true,
-      "boundary_edges": 0,
-      "nonmanifold_edges": 0,
-      "loose_vertices": 0,
-      "volume": 3.546996784079855e-05,
-      "planar_screen": false,
-      "zero_area_faces": 0
-    },
-    {
-      "name": "Deck | ORD legend",
-      "role": "ConsoleBody",
-      "triangles": 292,
-      "vertices": 146,
-      "closed": true,
-      "manifold": true,
-      "boundary_edges": 0,
-      "nonmanifold_edges": 0,
-      "loose_vertices": 0,
-      "volume": 5.133393259410601e-05,
+      "volume": 4098.282087331678,
       "planar_screen": false,
       "zero_area_faces": 0
     },
@@ -52,7 +24,7 @@
       "boundary_edges": 0,
       "nonmanifold_edges": 0,
       "loose_vertices": 0,
-      "volume": 0.00022358831816251382,
+      "volume": 0.00019457613937862885,
       "planar_screen": false,
       "zero_area_faces": 0
     },
@@ -66,7 +38,35 @@
       "boundary_edges": 0,
       "nonmanifold_edges": 0,
       "loose_vertices": 0,
-      "volume": 0.0002977307701195213,
+      "volume": 0.00019622041516003272,
+      "planar_screen": false,
+      "zero_area_faces": 0
+    },
+    {
+      "name": "Deck | PRIMARY legend",
+      "role": "PrimaryLegend",
+      "triangles": 920,
+      "vertices": 466,
+      "closed": true,
+      "manifold": true,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_vertices": 0,
+      "volume": 0.00013785250871128715,
+      "planar_screen": false,
+      "zero_area_faces": 0
+    },
+    {
+      "name": "Deck | SECONDARY legend",
+      "role": "SecondaryLegend",
+      "triangles": 1548,
+      "vertices": 784,
+      "closed": true,
+      "manifold": true,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_vertices": 0,
+      "volume": 0.00013846344821826046,
       "planar_screen": false,
       "zero_area_faces": 0
     },
@@ -155,30 +155,58 @@
       "zero_area_faces": 0
     },
     {
-      "name": "08 | Selector faceted grip",
-      "role": "SelectorKnob",
-      "triangles": 74,
-      "vertices": 39,
+      "name": "30 | Weapon Previous key",
+      "role": "WeaponPreviousButton",
+      "triangles": 56,
+      "vertices": 30,
       "closed": true,
       "manifold": true,
       "boundary_edges": 0,
       "nonmanifold_edges": 0,
       "loose_vertices": 0,
-      "volume": 0.08318921337991166,
+      "volume": 0.021927951189869257,
       "planar_screen": false,
       "zero_area_faces": 0
     },
     {
-      "name": "08 | Selector pointer",
-      "role": "Body",
-      "triangles": 16,
-      "vertices": 10,
+      "name": "30 | Weapon Previous ivory inlay",
+      "role": "WeaponPreviousLegend",
+      "triangles": 20,
+      "vertices": 12,
       "closed": true,
       "manifold": true,
       "boundary_edges": 0,
       "nonmanifold_edges": 0,
       "loose_vertices": 0,
-      "volume": 5.9906120858072064e-05,
+      "volume": 4.879999816194167e-05,
+      "planar_screen": false,
+      "zero_area_faces": 0
+    },
+    {
+      "name": "30 | Weapon Next key",
+      "role": "WeaponNextButton",
+      "triangles": 56,
+      "vertices": 30,
+      "closed": true,
+      "manifold": true,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_vertices": 0,
+      "volume": 0.021927951189869257,
+      "planar_screen": false,
+      "zero_area_faces": 0
+    },
+    {
+      "name": "30 | Weapon Next ivory inlay",
+      "role": "WeaponNextLegend",
+      "triangles": 20,
+      "vertices": 12,
+      "closed": true,
+      "manifold": true,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_vertices": 0,
+      "volume": 4.879999816194168e-05,
       "planar_screen": false,
       "zero_area_faces": 0
     },
@@ -211,58 +239,30 @@
       "zero_area_faces": 0
     },
     {
-      "name": "30 | Weapon Previous key",
-      "role": "WeaponPreviousButton",
-      "triangles": 56,
-      "vertices": 30,
+      "name": "30 | Primary key",
+      "role": "PrimaryButton",
+      "triangles": 28,
+      "vertices": 16,
       "closed": true,
       "manifold": true,
       "boundary_edges": 0,
       "nonmanifold_edges": 0,
       "loose_vertices": 0,
-      "volume": 0.06319591103291447,
+      "volume": 0.06330205094933658,
       "planar_screen": false,
       "zero_area_faces": 0
     },
     {
-      "name": "30 | Weapon Previous ivory inlay",
-      "role": "WeaponPreviousLegend",
-      "triangles": 20,
-      "vertices": 12,
+      "name": "30 | Secondary key",
+      "role": "SecondaryButton",
+      "triangles": 28,
+      "vertices": 16,
       "closed": true,
       "manifold": true,
       "boundary_edges": 0,
       "nonmanifold_edges": 0,
       "loose_vertices": 0,
-      "volume": 0.00010613991634667086,
-      "planar_screen": false,
-      "zero_area_faces": 0
-    },
-    {
-      "name": "30 | Weapon Next key",
-      "role": "WeaponNextButton",
-      "triangles": 56,
-      "vertices": 30,
-      "closed": true,
-      "manifold": true,
-      "boundary_edges": 0,
-      "nonmanifold_edges": 0,
-      "loose_vertices": 0,
-      "volume": 0.06319591103291447,
-      "planar_screen": false,
-      "zero_area_faces": 0
-    },
-    {
-      "name": "30 | Weapon Next ivory inlay",
-      "role": "WeaponNextLegend",
-      "triangles": 20,
-      "vertices": 12,
-      "closed": true,
-      "manifold": true,
-      "boundary_edges": 0,
-      "nonmanifold_edges": 0,
-      "loose_vertices": 0,
-      "volume": 0.00010613991634667078,
+      "volume": 0.06330205094933658,
       "planar_screen": false,
       "zero_area_faces": 0
     },
@@ -477,7 +477,7 @@
       "zero_area_faces": 0
     }
   ],
-  "triangles": 27230,
+  "triangles": 28792,
   "lamps": [
     {
       "name": "Deck | Left status 1 green lens",
@@ -767,14 +767,17 @@
     "PreviousLegend": "08 | Previous inlaid chevron",
     "NextButton": "08 | Next chunky keycap",
     "NextLegend": "08 | Next inlaid chevron",
-    "SelectorKnob": "08 | Selector faceted grip",
-    "LaunchButton": "08 | Launch broad beveled button",
-    "LaunchLegend": "19 | Launch legend",
     "WeaponPreviousButton": "30 | Weapon Previous key",
     "WeaponPreviousLegend": "30 | Weapon Previous ivory inlay",
     "WeaponNextButton": "30 | Weapon Next key",
     "WeaponNextLegend": "30 | Weapon Next ivory inlay",
+    "LaunchButton": "08 | Launch broad beveled button",
+    "LaunchLegend": "19 | Launch legend",
+    "PrimaryButton": "30 | Primary key",
+    "SecondaryButton": "30 | Secondary key",
     "ProjectorLens": "09 | Projector lens",
+    "PrimaryLegend": "Deck | PRIMARY legend",
+    "SecondaryLegend": "Deck | SECONDARY legend",
     "StatusLamp1": "Deck | Left status 1 green lens",
     "StatusLamp2": "Deck | Left status 2 green lens",
     "StatusLamp3": "Deck | Left status 3 amber lens",
@@ -1040,30 +1043,56 @@
       "front": 0.015
     },
     {
-      "role": "SelectorKnob",
-      "name": "08 | Selector faceted grip",
+      "role": "WeaponPreviousButton",
+      "name": "30 | Weapon Previous key",
       "origin": [
-        3.659372091293335,
-        -2.3322854042053223,
-        1.4635363817214966
+        3.2953333854675293,
+        -2.3772284984588623,
+        1.5120748281478882
       ],
       "u": [
-        0.9686556458473206,
-        0.2484075129032135,
-        1.2085976663911424e-08
+        0.9838882088661194,
+        0.12146764248609543,
+        -0.13118509948253632
       ],
       "v": [
-        -0.17260131239891052,
-        0.673052191734314,
-        0.7191727757453918
+        0.006988069042563438,
+        0.7070721387863159,
+        0.7071067690849304
       ],
       "outward_axis": [
-        0.17864792048931122,
-        -0.6966307163238525,
-        0.6948312520980835
+        0.1786479353904724,
+        -0.6966307759284973,
+        0.6948311924934387
       ],
       "local_axis": "+Z",
-      "front": 0.2
+      "front": 0.015
+    },
+    {
+      "role": "WeaponNextButton",
+      "name": "30 | Weapon Next key",
+      "origin": [
+        4.023410797119141,
+        -2.2873423099517822,
+        1.414997935295105
+      ],
+      "u": [
+        0.9838882088661194,
+        0.12146764248609543,
+        -0.13118509948253632
+      ],
+      "v": [
+        0.006988069042563438,
+        0.7070721387863159,
+        0.7071067690849304
+      ],
+      "outward_axis": [
+        0.1786479353904724,
+        -0.6966307759284973,
+        0.6948311924934387
+      ],
+      "local_axis": "+Z",
+      "front": 0.015
     },
     {
       "role": "LaunchButton",
@@ -1092,8 +1121,8 @@
       "front": 0.015
     },
     {
-      "role": "WeaponPreviousButton",
-      "name": "30 | Weapon Previous key",
+      "role": "PrimaryButton",
+      "name": "30 | Primary key",
       "origin": [
         5.325531959533691,
         -1.9346626996994019,
@@ -1118,8 +1147,8 @@
       "front": 0.06
     },
     {
-      "role": "WeaponNextButton",
-      "name": "30 | Weapon Next key",
+      "role": "SecondaryButton",
+      "name": "30 | Secondary key",
       "origin": [
         6.407809257507324,
         -1.8010483980178833,
@@ -1352,7 +1381,7 @@
     "Hidden band undersides, pod cavity walls, flush pod bases and deep control surrounds close the open massing.",
     "Thin inlaid key chevrons and launch lettering added as required moving legends.",
     "Camera uses old console AUTO sensor, 36 x 24 mm and 33 mm lens: vertical FOV 34.113931 degrees.",
-    "Ship, selector and launch well floors are -.125 in their local frames to clear existing press travel.",
+    "Ship, weapon arrow and launch well floors are -.125 in their local frames to clear existing press travel.",
     "Raised housing skirts terminate inside the band front return; eight decorative switches extend invisibly into their well floors.",
     "Well cutter mouths expand 0.3 percent to prevent coincident edges at the bevel boundary.",
     "Header, pod shoulders, band and canopy side walls continue to X = +/-27 for wide cameras.",

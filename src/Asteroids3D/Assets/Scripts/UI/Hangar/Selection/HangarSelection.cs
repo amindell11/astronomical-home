@@ -63,9 +63,6 @@ namespace UI.Hangar.Selection
             Changed?.Invoke();
         }
 
-        public void ToggleWeaponSlot() =>
-            SelectWeapon(ShownWeaponSlot == WeaponSlot.Primary ? WeaponSlot.Secondary : WeaponSlot.Primary);
-
         public void StepShip(int step)
         {
             if (!Cycle(ships, loadout.Ship, step, out var ship)) return;

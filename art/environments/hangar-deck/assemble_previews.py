@@ -39,11 +39,12 @@ for role,color in colors.items():
 locations = {
     'ConsoleBody':(950,170),'MainScreenGlass':(235,380),
     'WeaponScreenGlass':(1665,365),
-    'SelectorKnob':(1240,655),'PreviousButton':(540,680),'PreviousLegend':(590,745),
+    'PrimaryButton':(1545,760),'PrimaryLegend':(1545,819),
+    'SecondaryButton':(1715,765),'SecondaryLegend':(1715,825),'PreviousButton':(540,680),'PreviousLegend':(590,745),
     'NextButton':(675,680),'NextLegend':(710,745),'LaunchButton':(850,760),
     'LaunchLegend':(1010,760),'ProjectorLens':(1005,630),
-    'WeaponPreviousButton':(1320,370),'WeaponPreviousLegend':(1370,440),
-    'WeaponNextButton':(1395,615),'WeaponNextLegend':(1485,650)}
+    'WeaponPreviousButton':(1230,680),'WeaponPreviousLegend':(1230,745),
+    'WeaponNextButton':(1395,680),'WeaponNextLegend':(1395,745)}
 for role,loc in locations.items():
     entries = [p for p in audit['parts'] if p['role'] == role]
     if role == 'ConsoleBody':

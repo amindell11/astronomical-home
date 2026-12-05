@@ -22,15 +22,15 @@ namespace Tests.EditMode.Hangar
             var parts = new[]
             {
                 console.MainScreenGlass.transform, console.WeaponScreenGlass.transform,
-                console.SelectorKnob, console.PreviousButton, console.NextButton,
+                console.PrimaryButton, console.SecondaryButton, console.PreviousButton, console.NextButton,
                 console.WeaponPreviousButton, console.WeaponNextButton, console.LaunchButton, console.ProjectorLens.transform
             };
             Assert.That(parts.Select(part => part.name), Is.EquivalentTo(new[]
             {
                 "MainScreenGlass", "WeaponScreenGlass",
-                "SelectorKnob", "PreviousButton", "NextButton", "WeaponPreviousButton", "WeaponNextButton", "LaunchButton", "ProjectorLens"
+                "PrimaryButton", "SecondaryButton", "PreviousButton", "NextButton", "WeaponPreviousButton", "WeaponNextButton", "LaunchButton", "ProjectorLens"
             }));
-            Assert.That(parts.Distinct().Count(), Is.EqualTo(9));
+            Assert.That(parts.Distinct().Count(), Is.EqualTo(10));
             foreach (var part in parts)
             {
                 Assert.That(Vector3.Distance(part.lossyScale, Vector3.one), Is.LessThan(.001f), part.name);
@@ -51,7 +51,7 @@ namespace Tests.EditMode.Hangar
                 instance.Resize(new Vector2Int(width, height));
                 var camera = instance.HardwareCamera;
                 camera.aspect = (float)width / height;
-                foreach (var control in new[] { instance.SelectorKnob, instance.PreviousButton,
+                foreach (var control in new[] { instance.PrimaryButton, instance.SecondaryButton, instance.PreviousButton,
                              instance.NextButton, instance.WeaponPreviousButton, instance.WeaponNextButton, instance.LaunchButton, instance.ProjectorLens.transform })
                 {
                     var point = camera.WorldToViewportPoint(control.position);
@@ -120,7 +120,7 @@ namespace Tests.EditMode.Hangar
                          "mainDisplay", "weaponDisplay",
                          "mainView", "weaponView", "rangeView", "displayProfile", "lightProfile",
                          "launchSurface",
-                         "selectorKnob", "knob", "previousButton", "nextButton", "weaponPreviousButton", "weaponNextButton", "launchButton", "launchLegend"
+                         "primaryButton", "secondaryButton", "previousButton", "nextButton", "weaponPreviousButton", "weaponNextButton", "launchButton", "launchLegend"
                      })
                 Assert.IsTrue(data.FindProperty(name).objectReferenceValue, name);
             Assert.IsTrue(console.GetComponent<HangarConsoleRaycaster>(), "the console raycasts its own pointers");
@@ -138,7 +138,7 @@ namespace Tests.EditMode.Hangar
                          ("commMessageEvent", "event:/HUD/CommMessage")
                      })
                 Assert.AreEqual(path, audioData.FindProperty(field).FindPropertyRelative("Path").stringValue, field);
-            Assert.That(console.GetComponentsInChildren<HangarControl>(true), Has.Length.EqualTo(6));
+            Assert.That(console.GetComponentsInChildren<HangarControl>(true), Has.Length.EqualTo(7));
             foreach (var control in new[] { console.WeaponPreviousButton, console.WeaponNextButton })
             {
                 Assert.IsTrue(control.gameObject.activeSelf, control.name);
@@ -150,13 +150,13 @@ namespace Tests.EditMode.Hangar
         }
 
         [Test]
-        public void ControlsPressAlongTheirAuthoredUp_AwayFromTheCamera_AndTheKnobTurnsAboutIt()
+        public void ControlsPressAlongTheirAuthoredUp_AwayFromTheCamera()
         {
             var console = AssetDatabase.LoadAssetAtPath<HangarConsole>(PrefabPath);
             var camera = console.HardwareCamera.transform;
             foreach (var part in new[]
                      {
-                         console.SelectorKnob, console.PreviousButton, console.NextButton,
+                         console.PrimaryButton, console.SecondaryButton, console.PreviousButton, console.NextButton,
                          console.WeaponPreviousButton, console.WeaponNextButton, console.LaunchButton
                      })
             {
@@ -164,8 +164,13 @@ namespace Tests.EditMode.Hangar
                 Assert.That(Vector3.Distance(axis, Vector3.down), Is.LessThan(.001f), part.name + " presses along its own down");
                 Assert.That(Vector3.Dot(part.TransformDirection(axis), camera.forward), Is.GreaterThan(0f), part.name + " presses away from the camera");
             }
-            Assert.That(Vector3.Distance(console.KnobAxis, Vector3.up), Is.LessThan(.001f));
-            Assert.That(console.KnobDetentDegrees, Is.EqualTo(40f));
+            foreach (var (button, legend) in new[]
+                     {
+                         (console.PrimaryButton, "PrimaryLegend"), (console.SecondaryButton, "SecondaryLegend"),
+                         (console.PreviousButton, "PreviousLegend"), (console.NextButton, "NextLegend"),
+                         (console.WeaponPreviousButton, "WeaponPreviousLegend"), (console.WeaponNextButton, "WeaponNextLegend")
+                     })
+                Assert.IsNotNull(button.Find(legend), legend + " moves with its keycap");
         }
 
         [Test]

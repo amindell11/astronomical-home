@@ -117,7 +117,7 @@ namespace UI.Hangar.Hardware
                 var legend = SelfLit("LaunchLegend", new Color(.82f, .90f, 1f));
                 foreach (var control in new[]
                          {
-                             "Launch", "Previous", "Next", "WeaponPrevious", "WeaponNext"
+                             "Launch", "Previous", "Next", "Primary", "Secondary", "WeaponPrevious", "WeaponNext"
                          })
                 {
                     parts[control + "Legend"].sharedMaterial = legend;
@@ -176,9 +176,8 @@ namespace UI.Hangar.Hardware
                 var weaponDisplay = weaponView.GetComponent<HangarDisplay>();
                 PlaceLight(mainView.GetComponent<HangarDisplay>(), 1.4f, 8f);
                 PlaceLight(weaponDisplay, .5f, 4f);
-                var knobAxis = AuthoredUp(parts["SelectorKnob"]);
-                var knob = Control(parts["SelectorKnob"], knobAxis, .2f, camera);
-                var turn = parts["SelectorKnob"].gameObject.AddComponent<HangarKnob>();
+                var primary = Control(parts["PrimaryButton"], AuthoredUp(parts["PrimaryButton"]), .28f, camera);
+                var secondary = Control(parts["SecondaryButton"], AuthoredUp(parts["SecondaryButton"]), .28f, camera);
                 var previous = Control(parts["PreviousButton"], AuthoredUp(parts["PreviousButton"]), .28f, camera);
                 var next = Control(parts["NextButton"], AuthoredUp(parts["NextButton"]), .28f, camera);
                 var launch = Control(parts["LaunchButton"], AuthoredUp(parts["LaunchButton"]), .35f, camera);
@@ -222,8 +221,8 @@ namespace UI.Hangar.Hardware
                              "ProjectorLens"
                          })
                     data.FindProperty(char.ToLowerInvariant(name[0]) + name.Substring(1)).objectReferenceValue = parts[name];
-                data.FindProperty("selectorKnob").objectReferenceValue = knob;
-                data.FindProperty("knob").objectReferenceValue = turn;
+                data.FindProperty("primaryButton").objectReferenceValue = primary;
+                data.FindProperty("secondaryButton").objectReferenceValue = secondary;
                 data.FindProperty("previousButton").objectReferenceValue = previous;
                 data.FindProperty("nextButton").objectReferenceValue = next;
                 data.FindProperty("weaponPreviousButton").objectReferenceValue = weaponPrevious;
@@ -258,8 +257,6 @@ namespace UI.Hangar.Hardware
                 AssignGlows(data.FindProperty("statusLampGlows"), statusLampGlows);
                 AssignGlows(data.FindProperty("overheadGlows"), overheadGlows);
                 AssignGlow(data.FindProperty("lensGlow"), lensGlow);
-                data.FindProperty("knobAxis").vector3Value = knobAxis;
-                data.FindProperty("knobDetentDegrees").floatValue = 40f;
                 data.ApplyModifiedPropertiesWithoutUndo();
                 root.SetActive(true);
                 foreach (var display in root.GetComponentsInChildren<HangarDisplay>(true))
@@ -334,7 +331,7 @@ namespace UI.Hangar.Hardware
             ruleImage.color = new Color(1f, 1f, 1f, .42f);
             ruleImage.raycastTarget = false;
             ChecklistLine(go.transform, "Steps", "SELECT HULL AND WEAPONS LOADOUT", labels, 9, Color.white, 61f, 14f);
-            ChecklistLine(go.transform, "Keys", "A / D or \u2039 \u203a: ship    Q / E: weapon    Z / C or knob: slot", labels, 8,
+            ChecklistLine(go.transform, "Keys", "A / D or \u2039 \u203a: ship    Q / E: weapon    Z / C: slot", labels, 8,
                 new Color(1f, 1f, 1f, .58f), 74f, 12f);
             go.SetActive(false);
             return group;
@@ -530,8 +527,7 @@ namespace UI.Hangar.Hardware
             return control;
         }
 
-        // The exporter frames each control on its Blender object, whose up is the control's axis:
-        // a keycap's top and the knob's caps face it, so the mesh proves the frame still holds.
+        // The keycap faces prove that the export preserved the control's local up axis.
         private static Vector3 AuthoredUp(MeshRenderer part)
         {
             var mesh = part.GetComponent<MeshFilter>().sharedMesh;

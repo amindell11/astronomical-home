@@ -273,16 +273,18 @@ namespace Tests.EditMode.Hangar
         }
 
         [Test]
-        public void ToggleWeaponSlot_Alternates_AndSelectingCurrentSlotIsQuiet()
+        public void SelectWeapon_SelectsOnlyTheRequestedSlot_AndSelectingCurrentSlotIsQuiet()
         {
             var selection = WeaponOffer(out _, out _);
             var changes = 0;
             selection.Changed += () => changes++;
             Assert.AreEqual(WeaponSlot.Primary, selection.ShownWeaponSlot);
 
-            selection.ToggleWeaponSlot();
+            selection.SelectWeapon(WeaponSlot.Secondary);
             Assert.AreEqual(WeaponSlot.Secondary, selection.ShownWeaponSlot);
-            selection.ToggleWeaponSlot();
+            selection.SelectWeapon(WeaponSlot.Secondary);
+            Assert.AreEqual(1, changes);
+            selection.SelectWeapon(WeaponSlot.Primary);
             Assert.AreEqual(WeaponSlot.Primary, selection.ShownWeaponSlot);
             selection.SelectWeapon(WeaponSlot.Primary);
             Assert.AreEqual(2, changes);
@@ -302,7 +304,7 @@ namespace Tests.EditMode.Hangar
                 shipEvents++;
             };
 
-            selection.ToggleWeaponSlot();
+            selection.SelectWeapon(WeaponSlot.Secondary);
             Assert.AreEqual(0, shipEvents, "moving between slots does not change the ship");
 
             selection.StepShip(1);

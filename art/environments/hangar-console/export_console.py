@@ -134,8 +134,6 @@ for obj in scene.objects:
 
 part_names = {
     'MainScreenGlass': ['07 | Main rectangular display'],
-    'SelectorKnob': [name for name in ('08 | Selector faceted grip', '08 | Selector pointer')
-                     if name == '08 | Selector faceted grip' or name in bpy.data.objects],
     'PreviousButton': ['08 | Previous chunky keycap'],
     'PreviousLegend': ['08 | Previous inlaid chevron'],
     'NextButton': ['08 | Next chunky keycap'],
@@ -157,14 +155,17 @@ terminal_names = {'WeaponScreenGlass': '30 | Weapon blank glass'}
 for step in ('Previous', 'Next'):
     terminal_names['Weapon' + step + 'Button'] = '30 | Weapon ' + step + ' key'
     terminal_names['Weapon' + step + 'Legend'] = '30 | Weapon ' + step + ' ivory inlay'
+for slot in ('Primary', 'Secondary'):
+    terminal_names[slot + 'Button'] = '30 | ' + slot + ' key'
+    terminal_names[slot + 'Legend'] = 'Deck | ' + slot.upper() + ' legend'
 part_names.update({name: [source] for name, source in terminal_names.items()})
-moving_parts = ('SelectorKnob', 'PreviousButton', 'NextButton', 'LaunchButton') + tuple(
+moving_parts = ('PreviousButton', 'NextButton', 'LaunchButton') + tuple(
     name for name in terminal_names if name.endswith('Button'))
 legend_parts = ('PreviousLegend', 'NextLegend', 'LaunchLegend') + tuple(
     name for name in terminal_names if name.endswith('Legend'))
 glass_parts = ('MainScreenGlass', 'WeaponScreenGlass')
 pivot_names = {
-    'SelectorKnob': '08 | Selector faceted grip', 'PreviousButton': '08 | Previous chunky keycap',
+    'PreviousButton': '08 | Previous chunky keycap',
     'NextButton': '08 | Next chunky keycap', 'LaunchButton': '08 | Launch broad beveled button',
 }
 

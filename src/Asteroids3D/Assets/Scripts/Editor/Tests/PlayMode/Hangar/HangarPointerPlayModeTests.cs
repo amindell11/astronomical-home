@@ -55,7 +55,7 @@ namespace Tests.PlayMode.Hangar
 
             foreach (var control in new[]
                      {
-                         console.SelectorKnob, console.PreviousButton, console.NextButton,
+                         console.PrimaryButton, console.SecondaryButton, console.PreviousButton, console.NextButton,
                          console.WeaponPreviousButton, console.WeaponNextButton, console.LaunchButton
                      })
             {
@@ -106,7 +106,7 @@ namespace Tests.PlayMode.Hangar
         }
 
         [UnityTest]
-        public IEnumerator ATabClick_AndTheKnob_SelectOnlyTheViewedWeaponSlot(
+        public IEnumerator TabAndPhysicalSlotClicks_SelectOnlyTheRequestedWeaponSlot(
             [ValueSource(nameof(Views))] Vector2Int pixels)
         {
             var offer = AssetDatabase.LoadAssetAtPath<Game.GameHost>("Assets/Prefabs/Game/GameHost.prefab").hangarOffer;
@@ -133,10 +133,21 @@ namespace Tests.PlayMode.Hangar
                 Assert.AreSame(starter, console.Selection.Ship);
             }
 
-            ClickControl(eventSystem, console.SelectorKnob);
-            Assert.AreEqual(WeaponSlot.Secondary, console.Selection.ShownWeaponSlot);
-            Assert.AreSame(primary, console.Selection.Weapon);
-            Assert.AreSame(ordnance, console.Selection.Ordnance);
+            foreach (var (button, slot) in new[]
+                     {
+                         (console.SecondaryButton, WeaponSlot.Secondary),
+                         (console.PrimaryButton, WeaponSlot.Primary)
+                     })
+            {
+                for (var i = 0; i < 2; i++)
+                {
+                    ClickControl(eventSystem, button);
+                    Assert.AreEqual(slot, console.Selection.ShownWeaponSlot, button.name);
+                    Assert.AreSame(primary, console.Selection.Weapon);
+                    Assert.AreSame(ordnance, console.Selection.Ordnance);
+                    Assert.AreSame(starter, console.Selection.Ship);
+                }
+            }
         }
 
         private void ClickControl(EventSystem eventSystem, Transform control)

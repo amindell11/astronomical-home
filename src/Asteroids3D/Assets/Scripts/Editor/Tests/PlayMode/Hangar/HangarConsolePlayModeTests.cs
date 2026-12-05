@@ -30,7 +30,6 @@ namespace Tests.PlayMode.Hangar
 
         private HangarConsole console;
         private ItemSubset offer;
-        private Quaternion knobRest;
         private int launches;
 
         [TearDown]
@@ -41,7 +40,7 @@ namespace Tests.PlayMode.Hangar
         }
 
         [UnityTest]
-        public IEnumerator Show_FillsTheDisplays_AndTheKnobEasesBetweenTwoDetents()
+        public IEnumerator Show_FillsTheDisplays_AndTheSlotKeysPressAndReturnToRest()
         {
             var ship = Open(_ => true, out _);
             yield return null;
@@ -58,12 +57,7 @@ namespace Tests.PlayMode.Hangar
             Assert.AreEqual("NONE", weapons.TabWeapon(WeaponSlot.Primary));
             Assert.AreEqual("NONE", weapons.TabWeapon(WeaponSlot.Secondary));
             Assert.AreEqual("", weapons.Title);
-            AssertDetent(WeaponSlot.Primary);
-
-            Press(console.SelectorKnob);
-            Assert.IsFalse(console.KnobSettled, "a new slot sends the knob on its way");
-            yield return Settled(() => console.KnobSettled);
-            AssertDetent(WeaponSlot.Secondary);
+            yield return PressSlotKey(console.SecondaryButton, WeaponSlot.Secondary);
             Assert.IsFalse(weapons.Lit(WeaponSlot.Primary));
             Assert.IsTrue(weapons.Lit(WeaponSlot.Secondary));
             Assert.AreEqual(WeaponSlot.Secondary, weapons.Shown);
@@ -71,9 +65,11 @@ namespace Tests.PlayMode.Hangar
             Assert.IsNull(console.Selection.Weapon);
             Assert.IsNull(console.Selection.Ordnance);
 
+            yield return PressSlotKey(console.PrimaryButton, WeaponSlot.Primary);
+            weapons.Tab(WeaponSlot.Secondary).onClick.Invoke();
+            Assert.AreEqual(WeaponSlot.Secondary, console.Selection.ShownWeaponSlot);
             weapons.Tab(WeaponSlot.Primary).onClick.Invoke();
-            yield return Settled(() => console.KnobSettled);
-            AssertDetent(WeaponSlot.Primary);
+            Assert.AreEqual(WeaponSlot.Primary, console.Selection.ShownWeaponSlot);
             Assert.IsTrue(weapons.Lit(WeaponSlot.Primary));
             Assert.IsFalse(weapons.Lit(WeaponSlot.Secondary));
             Assert.AreEqual(ship.HangarDescription, main.Description);
@@ -304,7 +300,7 @@ namespace Tests.PlayMode.Hangar
             Press(console.WeaponPreviousButton);
             Assert.AreSame(primaries[0], console.Selection.Weapon);
 
-            Press(console.SelectorKnob);
+            Press(console.SecondaryButton);
             Assert.AreEqual(WeaponSlot.Secondary, console.Selection.ShownWeaponSlot);
             Press(console.WeaponNextButton);
             Assert.AreSame(ordnance[0], console.Selection.Ordnance);
@@ -316,18 +312,16 @@ namespace Tests.PlayMode.Hangar
             Assert.AreSame(primaries[0], console.Selection.Weapon);
             Assert.AreSame(ship, console.Selection.Ship);
 
-            yield return Settled(() => console.KnobSettled);
-            AssertDetent(WeaponSlot.Secondary);
+            Assert.AreEqual(WeaponSlot.Secondary, console.Selection.ShownWeaponSlot);
             Press(console.NextButton);
             Assert.AreNotSame(ship, console.Selection.Ship);
             var mounts = console.Selection.Ship.Weapons;
             Assert.AreSame(mounts.PrimaryMountPrefab, console.Selection.Weapon);
             Assert.AreSame(mounts.SecondaryMountPrefab, console.Selection.Ordnance);
             Assert.AreEqual(WeaponSlot.Secondary, console.Selection.ShownWeaponSlot);
-            AssertDetent(WeaponSlot.Secondary);
             Press(console.PreviousButton);
             Assert.AreSame(ship, console.Selection.Ship);
-            AssertDetent(WeaponSlot.Secondary);
+            Assert.AreEqual(WeaponSlot.Secondary, console.Selection.ShownWeaponSlot);
         }
 
         [UnityTest]
@@ -464,7 +458,6 @@ namespace Tests.PlayMode.Hangar
             offer.starter = vanguard;
             offer.ships = new[] { vanguard, second };
             console = Object.Instantiate(AssetDatabase.LoadAssetAtPath<HangarConsole>(ConsolePath));
-            knobRest = console.SelectorKnob.localRotation;
             launches = 0;
             console.Show(offer, new ShipLoadout(vanguard, null, null), earned, tutorial, greet, () => launches++);
             return vanguard;
@@ -480,6 +473,21 @@ namespace Tests.PlayMode.Hangar
             console.Show(catalog, new ShipLoadout(catalog.starter, null, null), earned, tutorial: false, greet: null,
                 () => launches++);
             return catalog;
+        }
+
+        private IEnumerator PressSlotKey(Transform part, WeaponSlot slot)
+        {
+            var button = part.GetComponent<HangarControl>();
+            var rest = part.localPosition;
+            button.Press();
+            Assert.AreEqual(slot, console.Selection.ShownWeaponSlot);
+            Assert.IsTrue(button.Moving);
+            yield return Settled(() => Vector3.Distance(part.localPosition, rest) > button.Travel * .5f);
+            yield return Settled(() => !button.Moving);
+            Assert.That(Vector3.Distance(part.localPosition, rest), Is.LessThan(1e-4f));
+            button.Press();
+            Assert.AreEqual(slot, console.Selection.ShownWeaponSlot, "pressing again does not toggle");
+            yield return Settled(() => !button.Moving);
         }
 
         private static void Press(Transform part) => part.GetComponent<HangarControl>().Press();
@@ -517,12 +525,6 @@ namespace Tests.PlayMode.Hangar
             Assert.IsTrue(done(), $"settled within {SettleTimeout} s");
         }
 
-        private void AssertDetent(WeaponSlot slot)
-        {
-            var expected = knobRest * Quaternion.AngleAxis((slot == WeaponSlot.Primary ? -1f : 1f) * console.KnobDetentDegrees, console.KnobAxis);
-            Assert.That(Quaternion.Angle(console.SelectorKnob.localRotation, expected), Is.LessThan(.05f), slot.ToString());
-            Assert.IsTrue(console.KnobSettled, slot.ToString());
-        }
     }
 }
 #endif
