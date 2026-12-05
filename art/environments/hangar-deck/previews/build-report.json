@@ -3,42 +3,14 @@
     {
       "name": "Deck | joined closed structure",
       "role": "ConsoleBody",
-      "triangles": 20184,
-      "vertices": 10752,
+      "triangles": 20240,
+      "vertices": 10784,
       "closed": true,
       "manifold": true,
       "boundary_edges": 0,
       "nonmanifold_edges": 0,
       "loose_vertices": 0,
-      "volume": 4098.282087331678,
-      "planar_screen": false,
-      "zero_area_faces": 0
-    },
-    {
-      "name": "Deck | CHANGE SHIP legend",
-      "role": "ConsoleBody",
-      "triangles": 1416,
-      "vertices": 724,
-      "closed": true,
-      "manifold": true,
-      "boundary_edges": 0,
-      "nonmanifold_edges": 0,
-      "loose_vertices": 0,
-      "volume": 0.00019457613937862885,
-      "planar_screen": false,
-      "zero_area_faces": 0
-    },
-    {
-      "name": "Deck | CHANGE WEAPON legend",
-      "role": "ConsoleBody",
-      "triangles": 1508,
-      "vertices": 770,
-      "closed": true,
-      "manifold": true,
-      "boundary_edges": 0,
-      "nonmanifold_edges": 0,
-      "loose_vertices": 0,
-      "volume": 0.00019622041516003272,
+      "volume": 4098.289100534481,
       "planar_screen": false,
       "zero_area_faces": 0
     },
@@ -52,7 +24,7 @@
       "boundary_edges": 0,
       "nonmanifold_edges": 0,
       "loose_vertices": 0,
-      "volume": 0.00013785250871128715,
+      "volume": 7.155756564980553e-05,
       "planar_screen": false,
       "zero_area_faces": 0
     },
@@ -66,7 +38,7 @@
       "boundary_edges": 0,
       "nonmanifold_edges": 0,
       "loose_vertices": 0,
-      "volume": 0.0001437316854076836,
+      "volume": 7.922949375377918e-05,
       "planar_screen": false,
       "zero_area_faces": 0
     },
@@ -108,7 +80,7 @@
       "boundary_edges": 0,
       "nonmanifold_edges": 0,
       "loose_vertices": 0,
-      "volume": 0.021927951189869257,
+      "volume": 0.021951099188279068,
       "planar_screen": false,
       "zero_area_faces": 0
     },
@@ -122,7 +94,7 @@
       "boundary_edges": 0,
       "nonmanifold_edges": 0,
       "loose_vertices": 0,
-      "volume": 4.879999816194167e-05,
+      "volume": 2.5651999760888407e-05,
       "planar_screen": false,
       "zero_area_faces": 0
     },
@@ -136,7 +108,7 @@
       "boundary_edges": 0,
       "nonmanifold_edges": 0,
       "loose_vertices": 0,
-      "volume": 0.021927951189869257,
+      "volume": 0.021951099188279068,
       "planar_screen": false,
       "zero_area_faces": 0
     },
@@ -150,7 +122,7 @@
       "boundary_edges": 0,
       "nonmanifold_edges": 0,
       "loose_vertices": 0,
-      "volume": 4.879999816194168e-05,
+      "volume": 2.5651999760888404e-05,
       "planar_screen": false,
       "zero_area_faces": 0
     },
@@ -164,7 +136,7 @@
       "boundary_edges": 0,
       "nonmanifold_edges": 0,
       "loose_vertices": 0,
-      "volume": 0.021927951189869257,
+      "volume": 0.021951099188279068,
       "planar_screen": false,
       "zero_area_faces": 0
     },
@@ -178,7 +150,7 @@
       "boundary_edges": 0,
       "nonmanifold_edges": 0,
       "loose_vertices": 0,
-      "volume": 4.879999816194167e-05,
+      "volume": 2.5651999760888407e-05,
       "planar_screen": false,
       "zero_area_faces": 0
     },
@@ -192,7 +164,7 @@
       "boundary_edges": 0,
       "nonmanifold_edges": 0,
       "loose_vertices": 0,
-      "volume": 0.021927951189869257,
+      "volume": 0.021951099188279068,
       "planar_screen": false,
       "zero_area_faces": 0
     },
@@ -206,7 +178,7 @@
       "boundary_edges": 0,
       "nonmanifold_edges": 0,
       "loose_vertices": 0,
-      "volume": 4.879999816194168e-05,
+      "volume": 2.5651999760888404e-05,
       "planar_screen": false,
       "zero_area_faces": 0
     },
@@ -277,6 +249,34 @@
       "nonmanifold_edges": 0,
       "loose_vertices": 0,
       "volume": 0.013892140591462186,
+      "planar_screen": false,
+      "zero_area_faces": 0
+    },
+    {
+      "name": "Deck | Ship label emitter",
+      "role": "ShipLabelEmitter",
+      "triangles": 28,
+      "vertices": 16,
+      "closed": true,
+      "manifold": true,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_vertices": 0,
+      "volume": 7.314999917550012e-05,
+      "planar_screen": false,
+      "zero_area_faces": 0
+    },
+    {
+      "name": "Deck | Weapon label emitter",
+      "role": "WeaponLabelEmitter",
+      "triangles": 28,
+      "vertices": 16,
+      "closed": true,
+      "manifold": true,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_vertices": 0,
+      "volume": 7.314999917550012e-05,
       "planar_screen": false,
       "zero_area_faces": 0
     },
@@ -477,15 +477,15 @@
       "zero_area_faces": 0
     }
   ],
-  "triangles": 28376,
+  "triangles": 25564,
   "lamps": [
     {
       "name": "Deck | Left status 1 green lens",
       "anchor": "Left status 1 green lens",
       "position": [
-        -3.922534942626953,
-        -1.8565412759780884,
-        1.8196005821228027
+        -3.918412923812866,
+        -2.611506462097168,
+        1.089645504951477
       ],
       "size": [
         0.05999999865889549,
@@ -503,9 +503,9 @@
       "name": "Deck | Left status 2 green lens",
       "anchor": "Left status 2 green lens",
       "position": [
-        -3.6568851470947266,
-        -1.8893375396728516,
-        1.855020523071289
+        -3.6527631282806396,
+        -2.6443026065826416,
+        1.1250654458999634
       ],
       "size": [
         0.05999999865889549,
@@ -523,9 +523,9 @@
       "name": "Deck | Left status 3 amber lens",
       "anchor": "Left status 3 amber lens",
       "position": [
-        -3.3912353515625,
-        -1.9221338033676147,
-        1.8904404640197754
+        -3.387113332748413,
+        -2.6770987510681152,
+        1.1604853868484497
       ],
       "size": [
         0.05999999865889549,
@@ -543,9 +543,9 @@
       "name": "Deck | Right status 1 green lens",
       "anchor": "Right status 1 green lens",
       "position": [
-        3.3912353515625,
-        -1.9221338033676147,
-        1.8904404640197754
+        3.387113332748413,
+        -2.6770987510681152,
+        1.1604853868484497
       ],
       "size": [
         0.05999999865889549,
@@ -563,9 +563,9 @@
       "name": "Deck | Right status 2 green lens",
       "anchor": "Right status 2 green lens",
       "position": [
-        3.6568851470947266,
-        -1.8893375396728516,
-        1.855020523071289
+        3.6527631282806396,
+        -2.6443026065826416,
+        1.1250654458999634
       ],
       "size": [
         0.05999999865889549,
@@ -583,9 +583,9 @@
       "name": "Deck | Right status 3 amber lens",
       "anchor": "Right status 3 amber lens",
       "position": [
-        3.922534942626953,
-        -1.8565412759780884,
-        1.8196005821228027
+        3.918412923812866,
+        -2.611506462097168,
+        1.089645504951477
       ],
       "size": [
         0.05999999865889549,
@@ -776,6 +776,8 @@
     "PrimaryButton": "30 | Primary key",
     "SecondaryButton": "30 | Secondary key",
     "ProjectorLens": "09 | Projector lens",
+    "ShipLabelEmitter": "Deck | Ship label emitter",
+    "WeaponLabelEmitter": "Deck | Weapon label emitter",
     "PrimaryLegend": "Deck | PRIMARY legend",
     "SecondaryLegend": "Deck | ORDNANCE legend",
     "StatusLamp1": "Deck | Left status 1 green lens",

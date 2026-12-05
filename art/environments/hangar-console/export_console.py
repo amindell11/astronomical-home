@@ -141,6 +141,8 @@ part_names = {
     'LaunchButton': ['08 | Launch broad beveled button'],
     'LaunchLegend': ['19 | Launch legend'],
     'ProjectorLens': ['09 | Projector lens'],
+    'ShipLabelEmitter': ['Deck | Ship label emitter'],
+    'WeaponLabelEmitter': ['Deck | Weapon label emitter'],
     'LaunchLampLeft': ['Deck | Left Launch armed red lens'],
     'LaunchLampRight': ['Deck | Right Launch armed red lens'],
     'StatusLamp1': ['Deck | Left status 1 green lens'],

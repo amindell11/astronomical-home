@@ -143,6 +143,10 @@ namespace UI.Hangar.Hardware
                 camera.allowMSAA = true;
                 camera.useOcclusionCulling = false;
                 camera.enabled = true;
+                var emitter = SelfLit("LabelEmitter", HangarPalette.Ink * .48f);
+                parts["ShipLabelEmitter"].sharedMaterial = emitter;
+                parts["WeaponLabelEmitter"].sharedMaterial = emitter;
+                ProjectedLabels(root.transform, parts, camera);
                 var composite = new GameObject("Composite", typeof(RectTransform), typeof(Canvas));
                 composite.transform.SetParent(root.transform, false);
                 var canvas = composite.GetComponent<Canvas>();
@@ -287,6 +291,87 @@ namespace UI.Hangar.Hardware
             AssetDatabase.SaveAssets();
         }
 
+        private static void ProjectedLabels(Transform parent, Dictionary<string, MeshRenderer> parts, Camera camera)
+        {
+            var letters = ShaderMaterial("ProjectedLabel", "Hangar/ProjectedLabel");
+            var fan = ShaderMaterial("ProjectedLabelFan", "Hangar/ProjectedLabel");
+            fan.SetFloat("_Fan", 1f);
+            EditorUtility.SetDirty(fan);
+            var font = Require<Font>(TitleFontPath);
+            const int fontSize = 80;
+            font.RequestCharactersInTexture("CHANGE SHIPWON", fontSize);
+            if (!font.GetCharacterInfo('H', out var cap, fontSize))
+                throw new InvalidOperationException("The projected label font has no capital H.");
+
+            foreach (var (name, value, previous, next) in new[]
+                     {
+                         ("Ship", "CHANGE SHIP", "PreviousButton", "NextButton"),
+                         ("Weapon", "CHANGE WEAPON", "WeaponPreviousButton", "WeaponNextButton")
+                     })
+            {
+                var source = parts[name + "LabelEmitter"];
+                var slit = source.transform.position;
+                var across = Vector3.ProjectOnPlane(parts[next].transform.position - parts[previous].transform.position,
+                    camera.transform.forward).normalized;
+                if (Vector3.Dot(across, camera.transform.right) < 0f) across = -across;
+                var up = Vector3.Cross(camera.transform.forward, across);
+                var point = camera.WorldToViewportPoint(slit);
+                var location = camera.ViewportToWorldPoint(new Vector3(point.x, point.y + 22f / 1080f, point.z - .26f));
+
+                var width = 0f;
+                foreach (var character in value)
+                {
+                    if (!font.GetCharacterInfo(character, out var glyph, fontSize))
+                        throw new InvalidOperationException($"The projected label font has no glyph '{character}'.");
+                    width += glyph.advance;
+                }
+                var scale = Mathf.Min(.11f / (cap.maxY - cap.minY), 1.3f / width);
+                var canvas = new GameObject(name + "ProjectedLabel", typeof(RectTransform), typeof(Canvas));
+                var frame = (RectTransform)canvas.transform;
+                frame.SetParent(parent, false);
+                frame.position = location;
+                frame.rotation = Quaternion.LookRotation(camera.transform.forward, up);
+                frame.sizeDelta = new Vector2(width + 32f, fontSize * 2f);
+                frame.localScale = Vector3.one * scale;
+                var surface = canvas.GetComponent<Canvas>();
+                surface.renderMode = RenderMode.WorldSpace;
+                surface.worldCamera = camera;
+
+                var text = new GameObject("Glyphs", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
+                text.rectTransform.SetParent(frame, false);
+                text.rectTransform.anchorMin = Vector2.zero;
+                text.rectTransform.anchorMax = Vector2.one;
+                text.rectTransform.offsetMin = text.rectTransform.offsetMax = Vector2.zero;
+                text.font = font;
+                text.fontSize = fontSize;
+                text.alignment = TextAnchor.MiddleCenter;
+                text.alignByGeometry = true;
+                text.horizontalOverflow = HorizontalWrapMode.Overflow;
+                text.verticalOverflow = VerticalWrapMode.Overflow;
+                text.color = HangarPalette.Ink * new Color(1f, 1f, 1f, .76f);
+                text.material = letters;
+                text.raycastTarget = false;
+                text.text = value;
+                var glow = text.gameObject.AddComponent<Outline>();
+                glow.effectColor = HangarPalette.BlueWhite * new Color(1f, 1f, 1f, .07f);
+                glow.effectDistance = new Vector2(3f, 3f);
+
+                var foot = slit + (camera.transform.position - slit).normalized * .014f;
+                var head = location - up * .055f;
+                var direction = head - foot;
+                var planeRight = Vector3.ProjectOnPlane(across, direction).normalized;
+                var beam = new GameObject(name + "LabelFan");
+                beam.transform.SetParent(parent, false);
+                beam.transform.position = (foot + head) * .5f;
+                beam.transform.rotation = Quaternion.LookRotation(Vector3.Cross(planeRight, direction), direction);
+                beam.transform.localScale = new Vector3(width * scale, direction.magnitude, 1f);
+                beam.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+                var renderer = beam.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = fan;
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+            }
+        }
         private static void ConfigureAudio(GameObject root)
         {
             var audio = root.GetComponent<HangarAudio>();

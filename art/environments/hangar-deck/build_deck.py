@@ -515,7 +515,7 @@ def legend(role, name, control_obj, outline, front, mat=legendmat):
     return obj
 
 
-chevron = [(-.06, 0), (.035, .10), (.075, .065), (.015, 0), (.075, -.065), (.035, -.10)]
+chevron = [(-.053, 0), (.023, .079), (.048, .058), (-.004, 0), (.048, -.058), (.023, -.079)]
 for prefix, ramp in (('', ship_basis), ('Weapon', weapon_basis)):
     for action, x in [('Previous', -.37), ('Next', .37)]:
         basis = shifted(ramp, x=x)
@@ -858,12 +858,15 @@ def control_label(text, basis, size, width):
 
 
 orbitron = bpy.data.fonts.load(str(ROOT.parents[2] / 'src/Asteroids3D/Assets/Visuals/Ui/Fonts/Orbitron-Medium.ttf'))
-for text, ramp in [('CHANGE SHIP', ship_basis), ('CHANGE WEAPON', weapon_basis)]:
-    label = control_label(text, shifted(ramp, y=-.365, d=-.124), .218, 1.30)
-    label['export_role'] = 'ConsoleBody'
+for group, ramp in [('Ship', ship_basis), ('Weapon', weapon_basis)]:
+    socket = shifted(ramp, y=.37, d=-.035)
+    finish_solid(group + ' label projector slot', socket, .66, .060, -.005, -.094, inset, .01)
+    emitter = local_mesh('Deck | ' + group + ' label emitter', chamfer(.50, .021, .005),
+                         .002, -.005, socket, cold_accent, parts_collection)
+    register(emitter, group + 'LabelEmitter', ink=None)
 
 for slot, text, basis in slot_caps:
-    label = control_label(text, shifted(basis, d=.061), .218, .89)
+    label = control_label(text, shifted(basis, d=.061), .155, .69)
     register(label, slot + 'Legend', ink=None)
 
 for record in SCREEN_RECORDS:
@@ -923,7 +926,7 @@ for index, start in enumerate((1, 3, 5), 1):
         fastener('pedestal riser screw', shifted(basis, x=hand * (w0 + w1) * .19), .035, .008)
 
 for hand, label, basis in ((-1, 'Left', ship_basis), (1, 'Right', weapon_basis)):
-    status_basis = shifted(basis, y=.59, d=-.07)
+    status_basis = shifted(basis, y=-.46, d=-.052)
     finish_solid(label + ' status strip seat', status_basis, .92, .23, .010, -.060, inset)
     for index, (x, mat, colour) in enumerate(((-.27, lamp_green, 'green'),
                                              (0, lamp_green, 'green'), (.27, lamp_amber, 'amber')), 1):

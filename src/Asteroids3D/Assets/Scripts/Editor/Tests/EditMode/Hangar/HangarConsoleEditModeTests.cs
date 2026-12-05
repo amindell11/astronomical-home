@@ -173,6 +173,41 @@ namespace Tests.EditMode.Hangar
                 Assert.IsNotNull(button.Find(legend), legend + " moves with its keycap");
         }
 
+        [TestCase("Ship", "CHANGE SHIP")]
+        [TestCase("Weapon", "CHANGE WEAPON")]
+        public void ProjectedLabelsFollowTheirOwnEmittersAndKeyPairs(string name, string value)
+        {
+            var console = AssetDatabase.LoadAssetAtPath<HangarConsole>(PrefabPath);
+            var camera = console.HardwareCamera;
+            var parts = console.GetComponentsInChildren<MeshRenderer>(true);
+            var emitter = parts.Single(part => part.name == name + "LabelEmitter");
+            var fan = parts.Single(part => part.name == name + "LabelFan");
+            var label = console.transform.Find(name + "ProjectedLabel");
+            Assert.IsNotNull(label);
+            var text = label.GetComponentInChildren<Text>(true);
+            Assert.AreEqual(value, text.text);
+            Assert.AreEqual("Assets/Visuals/Ui/Fonts/Orbitron-Medium.ttf", AssetDatabase.GetAssetPath(text.font));
+            Assert.IsFalse(text.raycastTarget);
+            Assert.IsNull(label.GetComponent<GraphicRaycaster>());
+            Assert.That(label.GetComponent<Canvas>().renderMode, Is.EqualTo(RenderMode.WorldSpace));
+            Assert.That(label.gameObject.layer, Is.EqualTo(emitter.gameObject.layer));
+            Assert.That(fan.gameObject.layer, Is.EqualTo(emitter.gameObject.layer));
+
+            var source = camera.WorldToViewportPoint(emitter.transform.position);
+            var projected = camera.WorldToViewportPoint(label.position);
+            Assert.That(projected.x, Is.EqualTo(source.x).Within(.001f));
+            Assert.That(projected.y - source.y, Is.InRange(.017f, .025f));
+            Assert.That(projected.z, Is.LessThan(source.z));
+            Assert.That(Vector3.Angle(label.forward, camera.transform.forward), Is.LessThan(.01f));
+            var previous = name == "Ship" ? console.PreviousButton : console.WeaponPreviousButton;
+            var next = name == "Ship" ? console.NextButton : console.WeaponNextButton;
+            var between = (previous.position + next.position) * .5f;
+            var across = Vector3.ProjectOnPlane(next.position - previous.position, camera.transform.forward).normalized;
+            Assert.That(Mathf.Abs(Vector3.Dot(label.right, across)), Is.GreaterThan(.999f));
+            Assert.That(Mathf.Abs(Vector3.Dot(emitter.transform.position - between, across)), Is.LessThan(.1f));
+            var foot = fan.transform.TransformPoint(Vector3.down * .5f);
+            Assert.That(Vector3.Distance(foot, emitter.transform.position), Is.LessThan(.03f));
+        }
         [Test]
         public void WeaponPanelAndDemoShareOneGlass_AndEachDisplayPlacesALight()
         {

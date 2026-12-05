@@ -198,9 +198,9 @@ if not MASSING:
     roles = ['ConsoleBody','MainScreenGlass','WeaponScreenGlass',
              'PrimaryButton','PreviousButton','PreviousLegend','NextButton','NextLegend',
              'LaunchButton','LaunchLegend','ProjectorLens','WeaponPreviousButton','WeaponPreviousLegend',
-             'WeaponNextButton','WeaponNextLegend','PrimaryLegend','SecondaryButton','SecondaryLegend']
+             'WeaponNextButton','WeaponNextLegend','PrimaryLegend','SecondaryButton','SecondaryLegend','ShipLabelEmitter','WeaponLabelEmitter']
     colors = ['596574','3aa9ff','a17cfc','60d4a1','ffb951','fff2bd','f29344','ffe0a6',
-              'ff701c','fff7d7','38e9f2','ff647c','ffdbe2','d85378','ffbed5','b9f1da','579bda','c9e9ff']
+              'ff701c','fff7d7','38e9f2','ff647c','ffdbe2','d85378','ffbed5','b9f1da','579bda','c9e9ff','77d0ed','a5e9fc']
     materials = {}
     for role,color in zip(roles,colors):
         material = bpy.data.materials.new('Parts evidence '+role)
