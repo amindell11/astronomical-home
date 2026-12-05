@@ -1,7 +1,6 @@
 using System;
 using Ships.Movement;
 using Ships.Presentation;
-using Substrate;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -15,18 +14,21 @@ namespace Ships.Visuals
     /// applied thrust, its size and opacity grow with that share up to full, and it stays on
     /// for a minimum time. Each jet is a card the RCS jet shader draws from <see cref="RcsJetFeel"/>;
     /// the card's object −Y is the jet axis and its scale one drawing's size. A roll jet leans outward
-    /// and starts at the hull's skin, so only the hull's own depth hides it.
+    /// and starts where its axis leaves the visible hull, at a depth baked in the editor, so only the
+    /// hull's own depth hides it. A socket fitted to a wing bone rides it, following the wing's pose.
     /// </summary>
     public class ThrusterVisuals : MonoBehaviour, IShipVisual, IWearsLivery
     {
         private static readonly int FrameId = Shader.PropertyToID("_Frame");
         private static readonly int BaseId = Shader.PropertyToID("_Base");
         private static readonly int OpacityId = Shader.PropertyToID("_Opacity");
-        private const float SkinProbe = 3f;
         private static Mesh card;
 
         [Tooltip("Manoeuvring jet sockets. Each pushes the ship along its +Y; its jet points down its −Y.")]
         [SerializeField] private Transform[] rcsSockets = Array.Empty<Transform>();
+
+        [Tooltip("Per-socket fit, in socket order: a wing bone the jet rides, and a roll jet's baked start depth.")]
+        [SerializeField] private RcsNozzleFit[] rcsFits = Array.Empty<RcsNozzleFit>();
 
         [Tooltip("Look of every RCS jet: shape, bands, glow, flicker and firing times.")]
         [SerializeField] private RcsJetFeel rcsFeel;
@@ -59,7 +61,6 @@ namespace Ships.Visuals
         private bool[] lit;
         private bool[] rolls;
         private Vector3[] outward;
-        private float[] skin;
         private Transform[] cards;
         private MeshRenderer[] jets;
         private int[] drawing;
@@ -82,6 +83,8 @@ namespace Ships.Visuals
                 throw new InvalidOperationException($"ThrusterVisuals on '{name}' needs its RCS jet feel profile.");
             if (!rcsFeel.Material)
                 throw new InvalidOperationException($"ThrusterVisuals on '{name}' needs the RCS jet feel's material.");
+            if (rcsFits.Length != rcsSockets.Length)
+                throw new InvalidOperationException($"ThrusterVisuals on '{name}' needs one RCS fit per socket.");
 
             // A hull with one nozzle leaves the other exhaust inactive.
             mainFlames = GetComponentsInChildren<EngineFlame>();
@@ -100,7 +103,6 @@ namespace Ships.Visuals
             lit = new bool[count];
             rolls = new bool[count];
             outward = new Vector3[count];
-            skin = new float[count];
             cards = new Transform[count];
             jets = new MeshRenderer[count];
             drawing = new int[count];
@@ -131,6 +133,7 @@ namespace Ships.Visuals
         {
             thrust = view.Thrust;
             if (!view.Root) return;
+            Ride();
 
             for (var i = 0; i < rcsSockets.Length; i++)
             {
@@ -141,12 +144,11 @@ namespace Ships.Visuals
                 push[i] = u;
                 yawLever[i] = torque.z;
                 rollLever[i] = torque.y;
-                // A roll jet fires across the play plane, and leans away from the centreline.
-                rolls[i] = Mathf.Abs(u.z) > 0.7f;
+                // A roll jet leans away from the centreline.
+                rolls[i] = FiresAcrossThePlane(u);
                 var away = socket.InverseTransformDirection(view.Root.TransformDirection(new Vector3(Mathf.Sign(p.x), 0f, 0f)));
                 away.y = 0f;
                 outward[i] = away.normalized;
-                skin[i] = rolls[i] && view.Body ? SkinDepth(socket.position, -socket.up, view.Body) : 0f;
             }
         }
 
@@ -195,10 +197,26 @@ namespace Ships.Visuals
                 var width = drawingLength * Mathf.Sqrt(share) * (rolls[i] ? rcsFeel.RollWidthScale : 1f);
                 cards[i].localScale = new Vector3(width, drawingLength * share, width);
                 cards[i].localRotation = rolls[i] ? Lean(outward[i], rcsFeel.RollTilt) : Quaternion.identity;
-                if (rolls[i]) cards[i].position = rcsSockets[i].position - cards[i].up * skin[i];
+                if (rolls[i]) cards[i].position = rcsSockets[i].position - cards[i].up * rcsFits[i].startDepth;
                 Paint(i, Opacity(i));
             }
         }
+
+        // After Update, so a riding jet follows the wing pose this frame set.
+        private void LateUpdate() => Ride();
+
+        private void Ride()
+        {
+            for (var i = 0; i < rcsFits.Length; i++)
+            {
+                var bone = rcsFits[i].ridesOn;
+                if (bone)
+                    rcsSockets[i].SetPositionAndRotation(bone.TransformPoint(rcsFits[i].ridePosition), bone.rotation * rcsFits[i].rideRotation);
+            }
+        }
+
+        // A jet pushing across the play plane rolls the ship.
+        public static bool FiresAcrossThePlane(Vector3 pushInShip) => Mathf.Abs(pushInShip.z) > 0.7f;
 
         private float Opacity(int jet) => Mathf.Lerp(faintestOpacity, 1f, litStrength[jet]);
 
@@ -221,20 +239,6 @@ namespace Ships.Visuals
             block.SetVector(BaseId, jetColour);
             block.SetFloat(OpacityId, opacity);
             jets[jet].SetPropertyBlock(block);
-        }
-
-        private static readonly RaycastHit[] SkinHits = new RaycastHit[16];
-
-        // A roll socket sits inside the hull; its jet starts where its axis leaves the hull's hitbox.
-        private static float SkinDepth(Vector3 socket, Vector3 axis, Rigidbody body)
-        {
-            var depth = 0f;
-            var count = Physics.RaycastNonAlloc(socket + axis * SkinProbe, -axis, SkinHits, SkinProbe,
-                1 << LayerIds.Ship, QueryTriggerInteraction.Ignore);
-            for (var i = 0; i < count; i++)
-                if (SkinHits[i].rigidbody == body && SkinHits[i].collider.GetType() == typeof(MeshCollider))
-                    depth = Mathf.Max(depth, SkinProbe - SkinHits[i].distance);
-            return depth;
         }
 
         // The jet runs down the card's −Y; a roll jet tips that toward its outward side.

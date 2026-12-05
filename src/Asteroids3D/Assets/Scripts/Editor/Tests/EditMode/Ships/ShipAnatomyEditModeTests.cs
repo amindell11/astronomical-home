@@ -62,6 +62,7 @@ namespace Tests.EditMode.Ships
             (Rig, typeof(ShipVisualRig), "silhouette"),
             (TwinExhaust, typeof(GameObject), "m_IsActive"),
             (Rig + "/Thruster", typeof(ThrusterVisuals), "authoredFlame"),
+            (Rig + "/Thruster", typeof(ThrusterVisuals), "rcsFits"),
         };
 
         public static IEnumerable<TestCaseData> MigratedChassis()

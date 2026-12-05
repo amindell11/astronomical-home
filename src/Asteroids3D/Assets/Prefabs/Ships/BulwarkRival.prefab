@@ -491,6 +491,16 @@ PrefabInstance:
       propertyPath: m_LocalPosition.z
       value: 0.4310001
       objectReference: {fileID: 0}
+    - target: {fileID: 5644646095961832829, guid: 6c5c44eda9b86054ba44bc3f0f758310,
+        type: 3}
+      propertyPath: rcsFits.Array.data[6].startDepth
+      value: 0.40371895
+      objectReference: {fileID: 0}
+    - target: {fileID: 5644646095961832829, guid: 6c5c44eda9b86054ba44bc3f0f758310,
+        type: 3}
+      propertyPath: rcsFits.Array.data[8].startDepth
+      value: 0.4037187
+      objectReference: {fileID: 0}
     - target: {fileID: 6567524228965887451, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}
       propertyPath: m_LocalPosition.x
