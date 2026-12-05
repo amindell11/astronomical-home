@@ -57,16 +57,16 @@
       "zero_area_faces": 0
     },
     {
-      "name": "Deck | SECONDARY legend",
+      "name": "Deck | ORDNANCE legend",
       "role": "SecondaryLegend",
-      "triangles": 1548,
-      "vertices": 784,
+      "triangles": 1132,
+      "vertices": 574,
       "closed": true,
       "manifold": true,
       "boundary_edges": 0,
       "nonmanifold_edges": 0,
       "loose_vertices": 0,
-      "volume": 0.00013846344821826046,
+      "volume": 0.0001437316854076836,
       "planar_screen": false,
       "zero_area_faces": 0
     },
@@ -477,7 +477,7 @@
       "zero_area_faces": 0
     }
   ],
-  "triangles": 28792,
+  "triangles": 28376,
   "lamps": [
     {
       "name": "Deck | Left status 1 green lens",
@@ -777,7 +777,7 @@
     "SecondaryButton": "30 | Secondary key",
     "ProjectorLens": "09 | Projector lens",
     "PrimaryLegend": "Deck | PRIMARY legend",
-    "SecondaryLegend": "Deck | SECONDARY legend",
+    "SecondaryLegend": "Deck | ORDNANCE legend",
     "StatusLamp1": "Deck | Left status 1 green lens",
     "StatusLamp2": "Deck | Left status 2 green lens",
     "StatusLamp3": "Deck | Left status 3 amber lens",

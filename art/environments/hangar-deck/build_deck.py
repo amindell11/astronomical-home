@@ -552,10 +552,10 @@ subtract(launch, text_obj, True)
 register(text_obj, 'LaunchLegend', legend_ink_collection)
 
 slot_caps = []
-for slot, x in [('Primary', -.55), ('Secondary', .55)]:
+for slot, text, x in [('Primary', 'PRIMARY', -.55), ('Secondary', 'ORDNANCE', .55)]:
     basis = shifted(switch_bases[1], x=x, y=-.06)
     control(slot + 'Button', '30 | ' + slot + ' key', basis, chamfer(1.00, .55, .095), .060, -.059)
-    slot_caps.append((slot, basis))
+    slot_caps.append((slot, text, basis))
 
 for bank_index, basis in enumerate(switch_bases[:1]):
     for i in range(4):
@@ -862,8 +862,8 @@ for text, ramp in [('CHANGE SHIP', ship_basis), ('CHANGE WEAPON', weapon_basis)]
     label = control_label(text, shifted(ramp, y=-.365, d=-.124), .218, 1.30)
     label['export_role'] = 'ConsoleBody'
 
-for slot, basis in slot_caps:
-    label = control_label(slot.upper(), shifted(basis, d=.061), .218, .89)
+for slot, text, basis in slot_caps:
+    label = control_label(text, shifted(basis, d=.061), .218, .89)
     register(label, slot + 'Legend', ink=None)
 
 for record in SCREEN_RECORDS:

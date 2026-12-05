@@ -155,9 +155,9 @@ terminal_names = {'WeaponScreenGlass': '30 | Weapon blank glass'}
 for step in ('Previous', 'Next'):
     terminal_names['Weapon' + step + 'Button'] = '30 | Weapon ' + step + ' key'
     terminal_names['Weapon' + step + 'Legend'] = '30 | Weapon ' + step + ' ivory inlay'
-for slot in ('Primary', 'Secondary'):
+for slot, text in (('Primary', 'PRIMARY'), ('Secondary', 'ORDNANCE')):
     terminal_names[slot + 'Button'] = '30 | ' + slot + ' key'
-    terminal_names[slot + 'Legend'] = 'Deck | ' + slot.upper() + ' legend'
+    terminal_names[slot + 'Legend'] = 'Deck | ' + text + ' legend'
 part_names.update({name: [source] for name, source in terminal_names.items()})
 moving_parts = ('PreviousButton', 'NextButton', 'LaunchButton') + tuple(
     name for name in terminal_names if name.endswith('Button'))

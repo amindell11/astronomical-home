@@ -63,7 +63,7 @@ namespace UI.Hangar.Hardware
         private MeshRenderer weaponScreenGlass;
         [SerializeField, Tooltip("Physical PRIMARY key; selects the primary weapon slot without changing its equipped weapon.")]
         private HangarControl primaryButton;
-        [SerializeField, Tooltip("Physical SECONDARY key; selects the secondary weapon slot without changing its equipped weapon.")]
+        [SerializeField, Tooltip("Physical ORDNANCE key. Selects the ordnance slot without changing its equipped weapon.")]
         private HangarControl secondaryButton;
         [SerializeField] private HangarControl previousButton;
         [SerializeField] private HangarControl nextButton;
