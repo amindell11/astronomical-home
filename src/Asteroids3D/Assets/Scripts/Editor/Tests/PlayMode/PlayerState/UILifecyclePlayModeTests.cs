@@ -28,6 +28,8 @@ namespace Tests.PlayMode.PlayerState
             public float HealthPct => 1f;
             public float ShieldPct => 1f;
             public bool BoostAvailable { get; set; }
+            public bool KeystoneFollowUpOpen { get; set; }
+            public int KeystoneCharges { get; set; } = 1;
             public float BoostCooldownRemaining { get; set; }
             public float BoostCooldownPct { get; set; }
             public float MaxSpeed => 10f;
@@ -105,6 +107,49 @@ namespace Tests.PlayMode.PlayerState
 
             Assert.AreEqual(1f, image.fillAmount, 0.001f, "Fill should be full once boost is ready");
             Assert.AreNotEqual(coolingColor, image.color, "Gauge should recolor at the ready edge");
+        }
+
+        [UnityTest]
+        public IEnumerator BoostGaugeUI_TwoCharges_DrawsOneHalfArcPerCharge()
+        {
+            var status = new StubStatus { BoostAvailable = true, BoostCooldownPct = 0f, KeystoneCharges = 2 };
+
+            var go = CreateRoot("BoostGauge");
+            var image = go.AddComponent<Image>();
+            var gauge = go.AddComponent<BoostGaugeUI>();
+
+            gauge.Initialize(status);
+            var secondTransform = image.transform.Find("Second charge");
+            Assert.IsNotNull(secondTransform, "Two charges should add a second arc");
+            var second = secondTransform.GetComponent<Image>();
+            Assert.AreEqual(0.48f, image.fillAmount, 0.001f, "Each ready charge should fill one half");
+            Assert.IsTrue(second.enabled, "The second arc should show while both charges are ready");
+            Assert.AreEqual(0.48f, second.fillAmount, 0.001f, "Each ready charge should fill one half");
+            Assert.AreEqual((int)Image.Origin360.Bottom, second.fillOrigin, "The second arc should start at the bottom");
+
+            status.KeystoneFollowUpOpen = true;
+            yield return null;
+            Assert.AreEqual(0f, image.fillAmount, 0.001f, "The spent charge should be empty while the follow-up is open");
+            Assert.AreEqual(0.48f, second.fillAmount, 0.001f, "The remaining charge should stay full");
+
+            status.KeystoneFollowUpOpen = false;
+            status.BoostAvailable = false;
+            status.BoostCooldownPct = 0.75f;
+            yield return null;
+            Assert.AreEqual(0.24f, image.fillAmount, 0.001f, "The first half should refill first");
+            Assert.AreEqual(0f, second.fillAmount, 0.001f, "The second half should wait until the first is full");
+
+            status.BoostCooldownPct = 0.25f;
+            yield return null;
+            Assert.AreEqual(0.48f, image.fillAmount, 0.001f, "The first half should be full partway through the cooldown");
+            Assert.AreEqual(0.24f, second.fillAmount, 0.001f, "The second half should refill next");
+
+            status.KeystoneCharges = 1;
+            status.BoostAvailable = true;
+            status.BoostCooldownPct = 0f;
+            yield return null;
+            Assert.IsFalse(second.enabled, "One charge should hide the second arc");
+            Assert.AreEqual(1f, image.fillAmount, 0.001f, "One charge should fill the whole circle");
         }
     }
 }
