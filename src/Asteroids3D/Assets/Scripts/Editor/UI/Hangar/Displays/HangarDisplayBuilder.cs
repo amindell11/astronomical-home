@@ -216,15 +216,21 @@ namespace UI.Hangar.Displays
             group.interactable = false;
             group.blocksRaycasts = false;
 
-            var maskHeight = look.FloorY - look.LaneTop;
-            var mask = Box(content, "LaneMask",
-                new Rect(WeaponMargin, look.LaneTop, WeaponDesignWidth - 2f * WeaponMargin, maskHeight));
+            const float readoutHeight = 49f;
+            const float bracketInset = 8f;
+            var bracketed = new Rect(WeaponMargin, look.LaneTop, WeaponDesignWidth - 2f * WeaponMargin,
+                look.FloorY + readoutHeight - look.LaneTop);
+            CornerBrackets(content, "Brackets", bracketed, 28f, 4f, LeaderInk);
+
+            var maskRect = new Rect(bracketed.x + bracketInset, bracketed.y + bracketInset,
+                bracketed.width - 2f * bracketInset, look.FloorY - bracketed.y - bracketInset);
+            var mask = Box(content, "LaneMask", maskRect);
             mask.gameObject.AddComponent<RectMask2D>();
             var laneInk = InkLayer(mask, "Lane",
-                new Rect(-WeaponMargin, -look.LaneTop, WeaponDesignWidth, WeaponDesignHeight));
+                new Rect(-maskRect.x, -maskRect.y, WeaponDesignWidth, WeaponDesignHeight));
 
-            var band = Box(content, "ReadoutBand", new Rect(0f, look.FloorY, WeaponDesignWidth, 49f));
-            var frameInk = InkLayer(band, "Frame", new Rect(0f, 0f, WeaponDesignWidth, 49f));
+            var band = Box(content, "ReadoutBand", new Rect(0f, look.FloorY, WeaponDesignWidth, readoutHeight));
+            var frameInk = InkLayer(band, "Frame", new Rect(0f, 0f, WeaponDesignWidth, readoutHeight));
             var readout = Text(band, "Readout", labels, 27, TextAnchor.MiddleRight, Label,
                 new Rect(WeaponDesignWidth - 360f, 8f, 360f, 34f));
             var caution = Text(band, "CautionWord", labels, 27, TextAnchor.MiddleLeft, Locked,
@@ -358,6 +364,27 @@ namespace UI.Hangar.Displays
             Assign(data.FindProperty("segments"), segments);
             data.ApplyModifiedPropertiesWithoutUndo();
             return component;
+        }
+
+        private static void CornerBrackets(RectTransform parent, string name, Rect rect, float arm, float thickness,
+            Color color)
+        {
+            var root = Box(parent, name, rect);
+            foreach (var (cx, cy) in new[] { (0f, 0f), (1f, 0f), (0f, 1f), (1f, 1f) })
+            {
+                var x = cx * (rect.width - thickness);
+                var y = cy * (rect.height - thickness);
+                foreach (var armRect in new[]
+                         {
+                             new Rect(cx * (rect.width - arm), y, arm, thickness),
+                             new Rect(x, cy * (rect.height - arm), thickness, arm)
+                         })
+                {
+                    var image = Box(root, "Arm", armRect).gameObject.AddComponent<Image>();
+                    image.color = color;
+                    image.raycastTarget = false;
+                }
+            }
         }
 
         private static void Leader(RectTransform parent, string name, Vector2 from, Vector2 elbow, Vector2 hull)

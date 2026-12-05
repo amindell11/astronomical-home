@@ -102,15 +102,15 @@ namespace UI.Hangar.Displays.Range
         private float laneY = 136f;
 
         [SerializeField]
-        [Tooltip("Design-pixel y of the bottom of the range mask; the 49-pixel readout row sits directly under it. About 380 to 435, so the readouts end above the slot tabs at 484. Raising it reveals more of the demo below the firing line and moves the readouts down.")]
+        [Tooltip("Design-pixel y of the bottom of the range mask; the 49-pixel readout row sits directly under it, and the range brackets close around that row. About 380 to 435, so the readouts end above the slot tabs at 484. Raising it reveals more of the demo below the firing line and moves the readouts down.")]
         private float floorY = 232f;
 
         [SerializeField]
-        [Tooltip("Design-pixel y where the range-lane mask starts, under the weapon description. About 180 to 250; the description ends at 178. Raising it crops more of the picture from the top.")]
+        [Tooltip("Design-pixel y of the top of the range brackets, under the weapon description; the lane mask starts 8 below it. About 180 to 250; the description ends at 178. Raising it crops more of the picture from the top.")]
         private float laneTop = 42f;
 
         [SerializeField]
-        [Tooltip("Design-pixel margin of the readout cells from the glass's right edge and of the caution triangle from its left edge. 8 to 60; 40 lines them up with the ship screen's stat bars. Raising it pulls both further in.")]
+        [Tooltip("Design-pixel margin of the readout cells from the glass's right edge and of the caution triangle from its left edge. 8 to 80; 60 keeps them inside the range brackets. Raising it pulls both further in.")]
         private float pad = 22f;
 
         [SerializeField]

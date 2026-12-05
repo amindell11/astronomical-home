@@ -18,25 +18,25 @@ MonoBehaviour:
   caution: {r: 1, g: 0.42, b: 0.32, a: 1}
   enemy: {r: 0.8862745, g: 0.19607843, b: 0.29803923, a: 1}
   unlit: {r: 0.25882354, g: 0.30980393, b: 0.37254903, a: 1}
-  frameWeight: 3
-  inkWeight: 5.9
-  shipLength: 67
-  enemyLength: 52.5
-  friendLength: 35.5
-  plume: 12.7
-  jetGap: 5.1
+  frameWeight: 4
+  inkWeight: 8
+  shipLength: 90
+  enemyLength: 70.6
+  friendLength: 47.8
+  plume: 17.1
+  jetGap: 6.8
   gunSpread: 1.6
-  hitHalo: 6.8
+  hitHalo: 9.1
   hitHold: 0.9
   blastHold: 0.4
-  idleSway: 4.2
+  idleSway: 5.7
   idleYaw: 10
-  laneX0: 148
-  rightMargin: 61
-  laneY: 305
+  laneX0: 181
+  rightMargin: 44
+  laneY: 306
   floorY: 421
   laneTop: 184
-  pad: 40
+  pad: 60
   boltLengthSingle: 4
   boltLengthVolley: 3
   boltLengthAlternating: 2.5
@@ -51,20 +51,20 @@ MonoBehaviour:
   chaseEngine: {fileID: 11400000, guid: 9a0a0db8a855481cbdd5d1ad3cd8e04f, type: 2}
   pursuerGun: {fileID: -8301958025146036882, guid: a17b4473baa216a4eba58800a76acfc3,
     type: 3}
-  beamWidth: 10.2
+  beamWidth: 13.7
   targetNear: 24
   targetFar: 44
   rockAt: 12
   rockHull: 24
-  rockSize: 29.6
+  rockSize: 39.9
   breakTime: 0.6
   deadCompressRailgun: 1
   boltLengthScattergun: 2
   targetStart: 6
   targetRadius: 1.15
   deadCompressScattergun: 1
-  shieldRadius: 32.1
-  reticleHalf: 37.2
+  shieldRadius: 43.3
+  reticleHalf: 50.1
   reticleLockedScale: 0.4
   reticleFlashScale: 0.48
   reticleFlashTime: 0.13333334

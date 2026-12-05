@@ -212,13 +212,16 @@ namespace Tests.EditMode.Hangar
             AssertBox(layout, "OrdnanceTab", 377f, 484f, 324f, 186f);
             AssertBox(layout, "Content/PrimaryFrame", 36f, 484f, 324f, 186f);
             AssertBox(layout, "Content/OrdnanceFrame", 377f, 484f, 324f, 186f);
-            var mask = (RectTransform)layout.Find("Demo/LaneMask");
-            Assert.AreEqual(36f, mask.anchoredPosition.x, "the range lines up with the description");
-            Assert.AreEqual(665f, mask.sizeDelta.x);
-            Assert.That(-mask.anchoredPosition.y, Is.GreaterThanOrEqualTo(178f), "the range starts under the description");
+            var brackets = (RectTransform)layout.Find("Demo/Brackets");
+            Assert.AreEqual(36f, brackets.anchoredPosition.x, "the range brackets line up with the description");
+            Assert.AreEqual(665f, brackets.sizeDelta.x);
+            Assert.AreEqual(8, brackets.childCount, "four L-shaped corners, no full outline");
+            Assert.That(-brackets.anchoredPosition.y, Is.GreaterThanOrEqualTo(178f), "the range starts under the description");
+            Assert.That(-brackets.anchoredPosition.y + brackets.sizeDelta.y, Is.LessThanOrEqualTo(484f),
+                "the range ends above the tabs");
             var readouts = (RectTransform)layout.Find("Demo/ReadoutBand");
-            Assert.That(-readouts.anchoredPosition.y + readouts.sizeDelta.y, Is.LessThanOrEqualTo(484f),
-                "the readouts end above the tabs");
+            Assert.AreEqual(-brackets.anchoredPosition.y + brackets.sizeDelta.y,
+                -readouts.anchoredPosition.y + readouts.sizeDelta.y, "the readouts close the bracketed range");
             var primary = layout.Find("Content/PrimaryWeapon").GetComponent<Text>();
             var ordnance = layout.Find("Content/OrdnanceWeapon").GetComponent<Text>();
             Assert.AreEqual(primary.color, ordnance.color);
