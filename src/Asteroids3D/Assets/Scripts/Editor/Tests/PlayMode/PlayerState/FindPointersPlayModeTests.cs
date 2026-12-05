@@ -16,7 +16,7 @@ namespace Tests.PlayMode.PlayerState
     /// <summary>
     /// A find beyond the minimap's range points from the rim toward it with its icon; in range, or closed, it shows no pointer.
     /// A live unconcealed enemy beyond range points from the rim with only an arrowhead; in range, concealed, inactive or gone, it shows none.
-    /// Off the world camera's view, the same finds and enemies get a screen-edge pointer. In view, an enemy, the player, a concealed or destroyed ship, and a find with no closing time get none; a find with a known closing time keeps its icon and ring there, with no arrow.
+    /// Off the world camera's view, the same finds and enemies get a screen-edge pointer. In view, an enemy, the player, a concealed or destroyed ship, and a find with no closing time get none; a find with a known closing time keeps its icon and ring there on a dark disc, with no arrow.
     /// </summary>
     [Category("UI")]
     [Category("RequiresLfsPng")]
@@ -259,6 +259,10 @@ namespace Tests.PlayMode.PlayerState
             Assert.AreEqual(.5f, mapRing.Fill.Value, 1e-4f);
             Assert.IsTrue(screenRing.enabled, "The same find wears a ring on its screen pointer.");
             Assert.AreEqual(.5f, screenRing.Fill.Value, 1e-4f);
+            Assert.IsFalse(minimap.Find("Find pointers/Find pointer backing").GetComponent<NavBacking>().enabled,
+                "A far find's rim pointer wears no disc.");
+            Assert.IsFalse(canvas.transform.Find("Screen pointers/Screen pointer backing").GetComponent<NavBacking>().enabled,
+                "A far find's edge pointer wears no disc.");
         }
 
         [UnityTest]
@@ -273,6 +277,8 @@ namespace Tests.PlayMode.PlayerState
             var shown = VisibleScreenPointers();
             Assert.AreEqual(0, shown.arrows.Count, "An on-screen find with no closing time shows no screen pointer.");
             Assert.AreEqual(0, shown.icons.Count);
+            Assert.IsNull(canvas.transform.Find("Screen pointers/Screen pointer backing"),
+                "An on-screen find with no closing time shows no disc.");
 
             find.Fill = .5f;
             yield return null;
@@ -281,9 +287,16 @@ namespace Tests.PlayMode.PlayerState
             Assert.AreEqual(1, shown.icons.Count, "On screen the pointer keeps the find's icon.");
             var arrow = canvas.transform.Find("Screen pointers/Screen pointer arrow").GetComponent<NavTab>();
             var ring = canvas.transform.Find("Screen pointers/Screen pointer/Screen pointer ring").GetComponent<NavRing>();
+            var backing = canvas.transform.Find("Screen pointers/Screen pointer backing").GetComponent<NavBacking>();
             Assert.IsFalse(arrow.enabled);
             Assert.IsTrue(ring.enabled);
             Assert.AreEqual(.5f, ring.Fill.Value, 1e-4f);
+            Assert.IsTrue(backing.enabled, "Over the find the icon and ring sit on a dark disc.");
+            Assert.AreEqual(shown.icons[0].rectTransform.anchoredPosition, backing.rectTransform.anchoredPosition);
+            Assert.Less(backing.transform.GetSiblingIndex(), shown.icons[0].transform.GetSiblingIndex(),
+                "The disc is an earlier sibling than the icon.");
+            Assert.AreEqual(22 * 2 * (NavRing.Outer(NavTab.LullReach) + NavTab.Gap),
+                backing.rectTransform.sizeDelta.x, 1e-3f);
         }
 
         [UnityTest]
@@ -303,6 +316,10 @@ namespace Tests.PlayMode.PlayerState
             Assert.IsNull(mapRing.Fill);
             Assert.IsFalse(screenRing.enabled);
             Assert.IsNull(screenRing.Fill);
+            Assert.IsFalse(minimap.Find("Find pointers/Find pointer backing").GetComponent<NavBacking>().enabled,
+                "Without a closing time the rim pointer wears no disc.");
+            Assert.IsFalse(canvas.transform.Find("Screen pointers/Screen pointer backing").GetComponent<NavBacking>().enabled,
+                "Without a closing time the edge pointer wears no disc.");
         }
 
         private (List<NavTab> arrows, List<Image> icons) VisiblePointers() =>
