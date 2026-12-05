@@ -232,16 +232,20 @@ namespace UI
 
         public bool PromptsWaiting => CommLine.Speaking;
 
-        private readonly Func<bool>[] hintUsed = new Func<bool>[6];
+        private readonly Func<bool>[] hintUsed = new Func<bool>[Enum.GetValues(typeof(KeyHint)).Length];
+        private FirstRunPrompt hint;
+
+        public bool HintShowing => hint;
 
         public FirstRunPrompt ShowHint(KeyHint hint, Func<bool> dismissed) =>
-            FirstRunPrompt.Show(transform, readoutFont, labelFont, textMaterial, hint, keystoneName, weapons,
+            this.hint = FirstRunPrompt.Show(transform, readoutFont, labelFont, textMaterial, hint, keystoneName, weapons,
                 flightInput, dismissed, () => PromptsWaiting);
 
         public bool Offers(KeyHint hint) => hint switch
         {
             KeyHint.Primary => HasSlot(WeaponSlot.Primary),
             KeyHint.Secondary => HasSlot(WeaponSlot.Secondary),
+            KeyHint.Reload => MagazinePartlySpent(),
             _ => true,
         };
 
@@ -258,6 +262,17 @@ namespace UI
             if (weapons == null) return false;
             for (var i = 0; i < weapons.Slots.Count; i++)
                 if (weapons.Slots[i] == slot) return true;
+            return false;
+        }
+
+        private bool MagazinePartlySpent()
+        {
+            if (!HasSlot(WeaponSlot.Primary)) return false;
+            var readouts = weapons.Readouts(WeaponSlot.Primary);
+            for (var i = 0; i < readouts.Count; i++)
+                if (readouts[i] is IAmmoReadout ammo && ammo.Refill == Rounds.RefillMode.Magazine
+                    && !ammo.IsReloading && ammo.AmmoCount < ammo.MaxAmmo)
+                    return true;
             return false;
         }
     }

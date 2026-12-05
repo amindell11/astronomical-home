@@ -72,6 +72,7 @@ namespace Tests.EditMode.Tutorial
             Assert.AreEqual(64, (int)TutorialLessons.DestinationLine);
             Assert.AreEqual(512, (int)TutorialLessons.WrongWayLine);
             Assert.AreEqual(2048, (int)TutorialLessons.AlarmLine);
+            Assert.AreEqual(4096, (int)TutorialLessons.ReloadHint);
 
             TutorialSetting.Learn(TutorialLessons.ThrustHint);
             TutorialSetting.Learn(TutorialLessons.WrongWayLine);
