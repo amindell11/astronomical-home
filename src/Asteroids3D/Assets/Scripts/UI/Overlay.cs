@@ -245,7 +245,7 @@ namespace UI
         {
             KeyHint.Primary => HasSlot(WeaponSlot.Primary),
             KeyHint.Secondary => HasSlot(WeaponSlot.Secondary),
-            KeyHint.Reload => MagazinePartlySpent(),
+            KeyHint.Reload => MagazineLow(),
             _ => true,
         };
 
@@ -265,13 +265,14 @@ namespace UI
             return false;
         }
 
-        private bool MagazinePartlySpent()
+        // Under half a magazine left.
+        private bool MagazineLow()
         {
             if (!HasSlot(WeaponSlot.Primary)) return false;
             var readouts = weapons.Readouts(WeaponSlot.Primary);
             for (var i = 0; i < readouts.Count; i++)
                 if (readouts[i] is IAmmoReadout ammo && ammo.Refill == Rounds.RefillMode.Magazine
-                    && !ammo.IsReloading && ammo.AmmoCount < ammo.MaxAmmo)
+                    && !ammo.IsReloading && ammo.AmmoCount * 2 < ammo.MaxAmmo)
                     return true;
             return false;
         }

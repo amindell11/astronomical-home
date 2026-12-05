@@ -64,10 +64,10 @@ namespace Tests.PlayMode.Prompts
         }
 
         [UnityTest]
-        public IEnumerator PartlySpentMagazine_ShowsTheChip_AndAReloadPressLearnsIt()
+        public IEnumerator LowMagazine_ShowsTheChip_AndAReloadPressLearnsIt()
         {
             yield return BuildRig();
-            var ammo = new Magazine { AmmoCount = 2 };
+            var ammo = new Magazine { AmmoCount = 1 };
             var lesson = Open(ammo);
             Assert.IsEmpty(Chips());
 
@@ -89,22 +89,27 @@ namespace Tests.PlayMode.Prompts
         }
 
         [UnityTest]
-        public IEnumerator FullMagazine_ShowsNothing()
+        public IEnumerator TheChip_WaitsForUnderHalfAMagazine([Values(4, 3, 2)] int rounds)
         {
             yield return BuildRig();
-            var lesson = Open(new Magazine { AmmoCount = 4 });
+            var ammo = new Magazine { AmmoCount = rounds };
+            var lesson = Open(ammo);
             lesson.Tick();
             yield return null;
             lesson.Tick();
-            Assert.IsEmpty(Chips());
+            Assert.IsEmpty(Chips(), $"{rounds} of 4 rounds is not under half");
             Assert.IsEmpty(recorded);
+
+            ammo.AmmoCount = 1;
+            lesson.Tick();
+            AssertReloadChip();
         }
 
         [UnityTest]
         public IEnumerator ReloadingMagazine_HidesTheChip_WithoutLearning()
         {
             yield return BuildRig();
-            var ammo = new Magazine { AmmoCount = 2 };
+            var ammo = new Magazine { AmmoCount = 1 };
             var lesson = Open(ammo);
             lesson.Tick();
             AssertReloadChip();
@@ -116,7 +121,7 @@ namespace Tests.PlayMode.Prompts
             Assert.IsEmpty(recorded);
 
             ammo.IsReloading = false;
-            ammo.AmmoCount = 2;
+            ammo.AmmoCount = 1;
             lesson.Tick();
             AssertReloadChip();
             Assert.IsEmpty(recorded);
