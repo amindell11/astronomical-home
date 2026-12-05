@@ -42,7 +42,7 @@ namespace UI.Hangar.Displays
         {
             var lit = shown * segments.Length;
             for (var i = 0; i < segments.Length; i++)
-                segments[i].color = Color.Lerp(HangarPalette.Unlit, HangarPalette.Accent, Mathf.Clamp01(lit - i));
+                segments[i].color = Color.Lerp(HangarPalette.Unlit, HangarPalette.BlueWhite, Mathf.Clamp01(lit - i));
         }
     }
 }

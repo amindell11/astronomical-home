@@ -3,24 +3,18 @@ using UnityEngine;
 namespace UI.Hangar.Displays
 {
     /// <summary>
-    /// The console glasses' colours, one per role. Accent marks only what is selected or live;
-    /// Caution and Enemy are the only reds.
+    /// The console glasses' colours, one per role, shared by the ship screen and the weapon
+    /// terminal. BlueWhite marks only what is lit or selected; Locked is the only red, for a
+    /// locked ship and a weapon caution.
     /// </summary>
     internal static class HangarPalette
     {
-        public static readonly Color Ink = Hex(0xD6EBFF);
-        public static readonly Color Body = Hex(0xAFC0D3);
-        public static readonly Color Label = Hex(0x7F97AF);
-        public static readonly Color Dim = Hex(0x55697F);
-        public static readonly Color Accent = Hex(0x9ECCFF);
-        public static readonly Color Hair = Hex(0x1E3554);
-        public static readonly Color Panel = Hex(0x07132A);
-        public static readonly Color Selected = Hex(0x0C1F3F);
-        public static readonly Color Unlit = Hex(0x24364D);
-        public static readonly Color Caution = Hex(0xFF6A53);
-        public static readonly Color GlassDark = Hex(0x040A18);
-
-        private static Color Hex(int rgb) =>
-            new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+        public static readonly Color Ink = new(.84f, .92f, 1f, 1f);
+        public static readonly Color Label = new(.62f, .70f, .78f, 1f);
+        public static readonly Color Description = new(.88f, .92f, .97f, 1f);
+        public static readonly Color LeaderInk = new(.45f, .58f, .68f, 1f);
+        public static readonly Color BlueWhite = new(.62f, .80f, 1f, 1f);
+        public static readonly Color Unlit = new(.26f, .31f, .37f, 1f);
+        public static readonly Color Locked = new(1f, .42f, .32f, 1f);
     }
 }

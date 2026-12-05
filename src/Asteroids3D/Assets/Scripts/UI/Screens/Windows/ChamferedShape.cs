@@ -4,9 +4,9 @@ using UnityEngine.UI;
 namespace UI.Screens.Windows
 {
     /// <summary>
-    /// A rectangle with its corners, or just two opposite ones, cut at the house 40°, drawn
-    /// filled or as an outline of <see cref="Stroke"/> width. A window's frame, body and title bar
-    /// are three of these on one rectangle, so their cut corners line up.
+    /// A rectangle with its corners cut at the house 40°, drawn filled or as an outline of
+    /// <see cref="Stroke"/> width. A window's frame, body and title bar are three of these on one
+    /// rectangle, so their cut corners line up.
     /// </summary>
     [RequireComponent(typeof(CanvasRenderer))]
     internal sealed class ChamferedShape : MaskableGraphic
@@ -30,10 +30,6 @@ namespace UI.Screens.Windows
         [SerializeField]
         [Tooltip("Leaves the bottom edge square. Off, the bottom corners are cut like the top.")]
         private bool squareBottom;
-
-        [SerializeField]
-        [Tooltip("Cuts only the top-right and bottom-left corners and leaves the other two square. Off, every corner is cut.")]
-        private bool diagonal;
 
         public float Chamfer
         {
@@ -61,16 +57,6 @@ namespace UI.Screens.Windows
             set
             {
                 squareBottom = value;
-                SetVerticesDirty();
-            }
-        }
-
-        public bool Diagonal
-        {
-            get => diagonal;
-            set
-            {
-                diagonal = value;
                 SetVerticesDirty();
             }
         }
@@ -129,9 +115,6 @@ namespace UI.Screens.Windows
             points[5] = new Vector2(rect.xMin + bottomChamfer, rect.yMin);
             points[6] = new Vector2(rect.xMin + side, rect.yMin + bottomDrop);
             points[7] = new Vector2(rect.xMin + side, rect.yMax - drop);
-            if (!Diagonal) return;
-            points[7] = points[0] = new Vector2(rect.xMin, rect.yMax);
-            points[3] = points[4] = new Vector2(rect.xMax, rect.yMin);
         }
     }
 }

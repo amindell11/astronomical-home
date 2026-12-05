@@ -116,10 +116,10 @@ namespace UI.Hangar.Displays.Range
 
         public static void CautionTriangle(RangeInk ink, Vector2 origin, Color color)
         {
-            Triangle[0] = origin + new Vector2(10f, 0f);
-            Triangle[1] = origin + new Vector2(20f, 17f);
-            Triangle[2] = origin + new Vector2(0f, 17f);
-            ink.StrokePolyline(Triangle, 2.5f, color, true);
+            Triangle[0] = origin + new Vector2(12f, 2f);
+            Triangle[1] = origin + new Vector2(23f, 21f);
+            Triangle[2] = origin + new Vector2(1f, 21f);
+            ink.StrokePolyline(Triangle, 3f, color, true);
         }
 
         public static void Pellet(RangeInk ink, Vector2 tail, Vector2 head, float from, float to, float weight,

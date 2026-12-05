@@ -182,7 +182,7 @@ namespace Tests.EditMode.Hangar
             Assert.AreSame(weapons[0], console.WeaponDisplay.GetComponent<HangarWeaponDisplayView>());
             Assert.IsTrue(console.WeaponDisplay.GetComponent<HangarRangeView>());
             var demo = console.WeaponDisplay.Canvas.transform.Find("Content/Layout/Demo");
-            Assert.IsTrue(demo.Find("LaneMask") && demo.Find("Frame"));
+            Assert.IsTrue(demo.Find("LaneMask") && demo.Find("ReadoutBand/Frame"));
             foreach (var name in new[] { "Reach", "Range", "Close", "Mid", "Long" })
                 Assert.IsNull(demo.Find(name), name);
             Assert.AreEqual(0, console.MainDisplay.Canvas.GetComponentsInChildren<Button>(true).Length,
@@ -205,12 +205,20 @@ namespace Tests.EditMode.Hangar
             var layout = (RectTransform)console.WeaponDisplay.Canvas.transform.Find("Content/Layout");
             Assert.AreEqual(new Vector2(737f, 704f), layout.sizeDelta);
             Assert.That(layout.localScale.x, Is.EqualTo(850f / 737f).Within(.002f));
-            AssertBox(layout, "Content/Icon", 124f, 32f, 52f, 52f);
-            AssertBox(layout, "Content/Title", 190f, 35f, 345f, 48f);
-            AssertBox(layout, "Content/Panel", 40f, 184f, 657f, 300f);
-            AssertBox(layout, "PrimaryTab", 40f, 502f, 320f, 150f);
-            AssertBox(layout, "OrdnanceTab", 377f, 502f, 320f, 150f);
-            AssertBox(layout, "Demo/Frame", 40f, 184f, 657f, 300f);
+            AssertBox(layout, "Content/Icon", 132f, 25f, 54f, 54f);
+            AssertBox(layout, "Content/Title", 198f, 14f, 503f, 76f);
+            AssertBox(layout, "Content/Description", 36f, 98f, 665f, 80f);
+            AssertBox(layout, "PrimaryTab", 36f, 484f, 324f, 186f);
+            AssertBox(layout, "OrdnanceTab", 377f, 484f, 324f, 186f);
+            AssertBox(layout, "Content/PrimaryFrame", 36f, 484f, 324f, 186f);
+            AssertBox(layout, "Content/OrdnanceFrame", 377f, 484f, 324f, 186f);
+            var mask = (RectTransform)layout.Find("Demo/LaneMask");
+            Assert.AreEqual(36f, mask.anchoredPosition.x, "the range lines up with the description");
+            Assert.AreEqual(665f, mask.sizeDelta.x);
+            Assert.That(-mask.anchoredPosition.y, Is.GreaterThanOrEqualTo(178f), "the range starts under the description");
+            var readouts = (RectTransform)layout.Find("Demo/ReadoutBand");
+            Assert.That(-readouts.anchoredPosition.y + readouts.sizeDelta.y, Is.LessThanOrEqualTo(484f),
+                "the readouts end above the tabs");
             var primary = layout.Find("Content/PrimaryWeapon").GetComponent<Text>();
             var ordnance = layout.Find("Content/OrdnanceWeapon").GetComponent<Text>();
             Assert.AreEqual(primary.color, ordnance.color);

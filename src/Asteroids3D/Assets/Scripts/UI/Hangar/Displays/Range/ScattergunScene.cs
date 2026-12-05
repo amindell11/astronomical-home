@@ -157,7 +157,7 @@ namespace UI.Hangar.Displays.Range
         public override void DrawReadout(RangeReadouts readouts, float t)
         {
             var rounds = ((Scatterguns)Weapon).Rounds;
-            readouts.Pips("SHELLS", rounds.MaxAmmo, HoldReplay.At(schedule.Ammo, t), 0f, 28f, 34f);
+            readouts.Pips("SHELLS", rounds.MaxAmmo, HoldReplay.At(schedule.Ammo, t), 0f, 13f, 19f);
         }
 
         public override string Caution(float t) => null;
