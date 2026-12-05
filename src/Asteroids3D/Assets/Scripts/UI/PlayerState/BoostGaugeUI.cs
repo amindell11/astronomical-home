@@ -4,9 +4,16 @@ using UnityEngine.UI;
 
 namespace UI.PlayerState
 {
+    /// <summary>
+    /// Draws the keystone's cooldown as a radial fill, and as two half arcs, one per
+    /// charge, when the kit has two.
+    /// </summary>
     [RequireComponent(typeof(Image))]
     public sealed class BoostGaugeUI : MonoBehaviour
     {
+        [Tooltip("Share of the circle left open at the end of each half arc when the keystone has two charges.")]
+        [SerializeField, Range(0f, .1f)] private float chargeGap = .02f;
+
         [Header("Colors")]
         [Tooltip("Fill tint while the cooldown is running.")]
         [SerializeField] private Color coolingColor = new Color(0.25f, 0.45f, 0.6f, 0.6f);
@@ -18,6 +25,7 @@ namespace UI.PlayerState
         [SerializeField, Min(0.1f)] private float followUpPulseHz = 4f;
 
         private Image fill;
+        private Image second;
         private IShipStatus status;
 
         private void Awake()
@@ -44,13 +52,50 @@ namespace UI.PlayerState
             if (status == null)
             {
                 fill.fillAmount = 0f;
+                if (second) second.enabled = false;
                 return;
             }
 
-            fill.fillAmount = 1f - status.BoostCooldownPct;
-            fill.color = status.KeystoneFollowUpOpen
+            var ready = 1f - status.BoostCooldownPct;
+            var colour = status.KeystoneFollowUpOpen
                 ? Color.Lerp(coolingColor, readyColor, 0.5f + 0.5f * Mathf.Cos(Time.unscaledTime * followUpPulseHz * Mathf.PI * 2f))
                 : status.BoostAvailable ? readyColor : coolingColor;
+            fill.color = colour;
+            if (status.KeystoneCharges < 2)
+            {
+                if (second) second.enabled = false;
+                fill.fillAmount = ready;
+                return;
+            }
+
+            if (!second) second = CreateSecond();
+            second.enabled = true;
+            second.color = colour;
+            var half = .5f - chargeGap;
+            var open = status.KeystoneFollowUpOpen;
+            fill.fillAmount = open ? 0f : half * Mathf.Clamp01(ready * 2f);
+            second.fillAmount = open ? half : half * Mathf.Clamp01(ready * 2f - 1f);
+        }
+
+        private Image CreateSecond()
+        {
+            var go = new GameObject("Second charge", typeof(RectTransform));
+            go.layer = fill.gameObject.layer;
+            go.transform.SetParent(fill.transform, false);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.sizeDelta = Vector2.zero;
+            var image = go.AddComponent<Image>();
+            image.sprite = fill.sprite;
+            image.material = fill.material;
+            image.type = fill.type;
+            image.fillMethod = fill.fillMethod;
+            image.fillClockwise = fill.fillClockwise;
+            image.preserveAspect = fill.preserveAspect;
+            image.raycastTarget = false;
+            image.fillOrigin = (int)Image.Origin360.Bottom;
+            return image;
         }
     }
 }
