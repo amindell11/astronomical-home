@@ -2,15 +2,22 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Asteroids;
+using Asteroids.Fragnetics;
+using Asteroids.Spawning;
+using Combat.Weapons.Arsenal;
+using Ships.Loadout;
 using UnityEditor;
 using UnityEngine;
 using UI.Audio;
 using UI.Hangar.Audio;
 using UI.Hangar.Displays;
+using UI.Hangar.Displays.Range;
 using UI.Hangar.Hologram;
-using UI.Hangar.Selection;
+using UI.Hangar.Hardware.Optics;
 using UI.Projection;
 using UI.Screens;
+using Substrate.Sectors.Factions;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -23,6 +30,13 @@ namespace UI.Hangar.Hardware
         public const string PrefabPath = "Assets/Prefabs/UI/HangarConsole.prefab";
         private const string ProjectorPath = "Assets/Prefabs/UI/HangarProjector.prefab";
         private const float PixelsPerUnit = 200f;
+        internal const string RangeFactionPath = "Assets/Settings/Factions/Shoal.asset";
+        internal const string RangeRockPath =
+            "Assets/Visuals/Vfx/LayeredExplosion/Prefabs/FragmentingDrawnAsteroid.prefab";
+        internal const string RangeSpawnPath = "Assets/Settings/Asteroids/SpawnSettings.asset";
+        internal const string RangeFragPath = "Assets/Settings/Asteroids/FragSettings.asset";
+        internal const string RangeChasePath = "Assets/Settings/Ships/Engines/Default_Engine.asset";
+        internal const string RangePursuerPath = "Assets/Prefabs/Weapons/Lasers.prefab";
         private const string LabelFontPath = "Assets/Visuals/Ui/Fonts/Rajdhani-Medium.ttf";
         private const string TitleFontPath = "Assets/Visuals/Ui/Fonts/Orbitron-Medium.ttf";
         private const string CanopyTextMaterialGuid = "9b40b60b37593de4bb769186332c3e17";
@@ -81,14 +95,12 @@ namespace UI.Hangar.Hardware
                 var paint = Material("ConsolePaint", "ConsolePaint", "ConsoleEmission");
                 paint.SetColor("_Starlight", new Color(.18f, .20f, .24f).gamma);
                 var main = Glass("MainScreenGlass");
-                var primary = Glass("PrimaryScreenGlass");
-                var ordnance = Glass("OrdnanceScreenGlass");
+                var weapon = Glass("WeaponScreenGlass");
                 var parts = model.GetComponentsInChildren<MeshRenderer>().ToDictionary(renderer => renderer.name);
                 var glassMaterials = new Dictionary<string, Material>
                 {
                     { "MainScreenGlass", main },
-                    { "PrimaryScreenGlass", primary },
-                    { "OrdnanceScreenGlass", ordnance },
+                    { "WeaponScreenGlass", weapon },
                 };
                 foreach (var renderer in parts.Values)
                 {
@@ -106,8 +118,7 @@ namespace UI.Hangar.Hardware
                 var legend = SelfLit("LaunchLegend", new Color(.82f, .90f, 1f));
                 foreach (var control in new[]
                          {
-                             "Launch", "Previous", "Next", "PrimaryPrevious", "PrimaryNext", "OrdnancePrevious",
-                             "OrdnanceNext"
+                             "Launch", "Previous", "Next", "Primary", "Secondary", "WeaponPrevious", "WeaponNext"
                          })
                 {
                     parts[control + "Legend"].sharedMaterial = legend;
@@ -133,6 +144,10 @@ namespace UI.Hangar.Hardware
                 camera.allowMSAA = true;
                 camera.useOcclusionCulling = false;
                 camera.enabled = true;
+                var emitter = SelfLit("LabelEmitter", new Color(.40f, .73f, 1f));
+                parts["ShipLabelEmitter"].sharedMaterial = emitter;
+                parts["WeaponLabelEmitter"].sharedMaterial = emitter;
+                ProjectedLabels(root.transform, parts, camera);
                 var composite = new GameObject("Composite", typeof(RectTransform), typeof(Canvas));
                 composite.transform.SetParent(root.transform, false);
                 var canvas = composite.GetComponent<Canvas>();
@@ -159,25 +174,22 @@ namespace UI.Hangar.Hardware
                 var feature = CanopyFeature();
                 var mainView = HangarDisplayBuilder.BuildMain(root.transform, new Vector3(0f, -300f, 0f),
                     Resolution(manifest, "MainScreenGlass"), new Rect(0f, 0f, 1f, 1f), feature);
-                var primaryView = HangarDisplayBuilder.BuildWeapon(root.transform, "PrimaryDisplay",
-                    new Vector3(400f, -300f, 0f), Resolution(manifest, "PrimaryScreenGlass"),
-                    Content(manifest, "PrimaryScreenGlass"), feature, HangarSlot.Weapon, "PRIMARY");
-                var ordnanceView = HangarDisplayBuilder.BuildWeapon(root.transform, "OrdnanceDisplay",
-                    new Vector3(600f, -300f, 0f), Resolution(manifest, "OrdnanceScreenGlass"),
-                    Content(manifest, "OrdnanceScreenGlass"), feature, HangarSlot.Ordnance, "ORDNANCE");
+                var weaponView = HangarDisplayBuilder.BuildWeapon(root.transform,
+                    new Vector3(400f, -300f, 0f), Resolution(manifest, "WeaponScreenGlass"),
+                    new Rect(0f, 0f, 1f, 1f), feature, RangeLook());
+                var rangeView = weaponView.GetComponent<HangarRangeView>();
+                var weaponDisplay = weaponView.GetComponent<HangarDisplay>();
                 PlaceLight(mainView.GetComponent<HangarDisplay>(), 1.4f, 8f);
-                PlaceLight(primaryView.GetComponent<HangarDisplay>(), .5f, 4f);
-                PlaceLight(ordnanceView.GetComponent<HangarDisplay>(), .5f, 4f);
-                var knobAxis = AuthoredUp(parts["SelectorKnob"]);
-                var knob = Control(parts["SelectorKnob"], knobAxis, .2f, camera);
-                var turn = parts["SelectorKnob"].gameObject.AddComponent<HangarKnob>();
+                PlaceLight(weaponDisplay, .5f, 4f);
+                var primary = Control(parts["PrimaryButton"], AuthoredUp(parts["PrimaryButton"]), .28f, camera);
+                var secondary = Control(parts["SecondaryButton"], AuthoredUp(parts["SecondaryButton"]), .28f, camera);
                 var previous = Control(parts["PreviousButton"], AuthoredUp(parts["PreviousButton"]), .28f, camera);
                 var next = Control(parts["NextButton"], AuthoredUp(parts["NextButton"]), .28f, camera);
                 var launch = Control(parts["LaunchButton"], AuthoredUp(parts["LaunchButton"]), .35f, camera);
-                var primaryPrevious = Control(parts["PrimaryPreviousButton"], AuthoredUp(parts["PrimaryPreviousButton"]), .28f, camera);
-                var primaryNext = Control(parts["PrimaryNextButton"], AuthoredUp(parts["PrimaryNextButton"]), .28f, camera);
-                var ordnancePrevious = Control(parts["OrdnancePreviousButton"], AuthoredUp(parts["OrdnancePreviousButton"]), .28f, camera);
-                var ordnanceNext = Control(parts["OrdnanceNextButton"], AuthoredUp(parts["OrdnanceNextButton"]), .28f, camera);
+                var weaponPrevious = Control(parts["WeaponPreviousButton"],
+                    AuthoredUp(parts["WeaponPreviousButton"]), .28f, camera);
+                var weaponNext = Control(parts["WeaponNextButton"],
+                    AuthoredUp(parts["WeaponNextButton"]), .28f, camera);
                 root.AddComponent<HangarConsoleRaycaster>();
                 ConfigureAudio(root);
 
@@ -210,19 +222,17 @@ namespace UI.Hangar.Hardware
                 data.FindProperty("referenceVerticalFov").floatValue = authored.verticalFieldOfView;
                 foreach (var name in new[]
                          {
-                             "MainScreenGlass", "PrimaryScreenGlass", "OrdnanceScreenGlass",
+                             "MainScreenGlass", "WeaponScreenGlass",
                              "ProjectorLens"
                          })
                     data.FindProperty(char.ToLowerInvariant(name[0]) + name.Substring(1)).objectReferenceValue = parts[name];
-                data.FindProperty("selectorKnob").objectReferenceValue = knob;
-                data.FindProperty("knob").objectReferenceValue = turn;
+                data.FindProperty("primaryButton").objectReferenceValue = primary;
+                data.FindProperty("secondaryButton").objectReferenceValue = secondary;
                 data.FindProperty("previousButton").objectReferenceValue = previous;
                 data.FindProperty("nextButton").objectReferenceValue = next;
+                data.FindProperty("weaponPreviousButton").objectReferenceValue = weaponPrevious;
+                data.FindProperty("weaponNextButton").objectReferenceValue = weaponNext;
                 data.FindProperty("launchButton").objectReferenceValue = launch;
-                data.FindProperty("primaryPreviousButton").objectReferenceValue = primaryPrevious;
-                data.FindProperty("primaryNextButton").objectReferenceValue = primaryNext;
-                data.FindProperty("ordnancePreviousButton").objectReferenceValue = ordnancePrevious;
-                data.FindProperty("ordnanceNextButton").objectReferenceValue = ordnanceNext;
                 data.FindProperty("launchLegend").objectReferenceValue = parts["LaunchLegend"];
                 data.FindProperty("compositeImage").objectReferenceValue = image;
                 data.FindProperty("checklist").objectReferenceValue = checklist;
@@ -231,11 +241,10 @@ namespace UI.Hangar.Hardware
                     AssetDatabase.GUIDToAssetPath(CanopyTextMaterialGuid));
                 data.FindProperty("projector").objectReferenceValue = projectorObject.GetComponent<HangarHologramProjector>();
                 data.FindProperty("mainDisplay").objectReferenceValue = mainView.GetComponent<HangarDisplay>();
-                data.FindProperty("primaryDisplay").objectReferenceValue = primaryView.GetComponent<HangarDisplay>();
-                data.FindProperty("ordnanceDisplay").objectReferenceValue = ordnanceView.GetComponent<HangarDisplay>();
+                data.FindProperty("weaponDisplay").objectReferenceValue = weaponDisplay;
                 data.FindProperty("mainView").objectReferenceValue = mainView;
-                data.FindProperty("primaryView").objectReferenceValue = primaryView;
-                data.FindProperty("ordnanceView").objectReferenceValue = ordnanceView;
+                data.FindProperty("weaponView").objectReferenceValue = weaponView;
+                data.FindProperty("rangeView").objectReferenceValue = rangeView;
                 data.FindProperty("displayProfile").objectReferenceValue = DisplayProfile();
                 data.FindProperty("lightProfile").objectReferenceValue = LightProfile();
                 var painted = parts.Values.Where(renderer => renderer.sharedMaterial == paint).ToArray();
@@ -253,8 +262,6 @@ namespace UI.Hangar.Hardware
                 AssignGlows(data.FindProperty("statusLampGlows"), statusLampGlows);
                 AssignGlows(data.FindProperty("overheadGlows"), overheadGlows);
                 AssignGlow(data.FindProperty("lensGlow"), lensGlow);
-                data.FindProperty("knobAxis").vector3Value = knobAxis;
-                data.FindProperty("knobDetentDegrees").floatValue = 40f;
                 data.ApplyModifiedPropertiesWithoutUndo();
                 root.SetActive(true);
                 foreach (var display in root.GetComponentsInChildren<HangarDisplay>(true))
@@ -283,6 +290,100 @@ namespace UI.Hangar.Hardware
                 PrefabUtility.UnloadPrefabContents(root);
             }
             AssetDatabase.SaveAssets();
+        }
+
+        private static void ProjectedLabels(Transform parent, Dictionary<string, MeshRenderer> parts, Camera camera)
+        {
+            var letters = ShaderMaterial("ProjectedLabel", "Hangar/ProjectedLabel");
+            var fan = ShaderMaterial("ProjectedLabelFan", "Hangar/ProjectedLabel");
+            fan.SetFloat("_Fan", 1f);
+            EditorUtility.SetDirty(fan);
+            var halo = ShaderMaterial("ProjectedLabelEmitterHalo", "Hangar/ProjectedLabel");
+            halo.SetFloat("_Fan", 2f);
+            EditorUtility.SetDirty(halo);
+            var font = Require<Font>(TitleFontPath);
+            const int fontSize = 80;
+            font.RequestCharactersInTexture("CHANGE SHIPWON", fontSize);
+            if (!font.GetCharacterInfo('H', out var cap, fontSize))
+                throw new InvalidOperationException("The projected label font has no capital H.");
+
+            foreach (var (name, value, previous, next) in new[]
+                     {
+                         ("Ship", "CHANGE SHIP", "PreviousButton", "NextButton"),
+                         ("Weapon", "CHANGE WEAPON", "WeaponPreviousButton", "WeaponNextButton")
+                     })
+            {
+                var source = parts[name + "LabelEmitter"];
+                var slit = source.transform.position;
+                var across = Vector3.ProjectOnPlane(parts[next].transform.position - parts[previous].transform.position,
+                    camera.transform.forward).normalized;
+                if (Vector3.Dot(across, camera.transform.right) < 0f) across = -across;
+                var up = Vector3.Cross(camera.transform.forward, across);
+                var point = camera.WorldToViewportPoint(slit);
+                var location = camera.ViewportToWorldPoint(new Vector3(point.x, point.y + 22f / 1080f, point.z - .26f));
+
+                var width = 0f;
+                foreach (var character in value)
+                {
+                    if (!font.GetCharacterInfo(character, out var glyph, fontSize))
+                        throw new InvalidOperationException($"The projected label font has no glyph '{character}'.");
+                    width += glyph.advance;
+                }
+                var scale = Mathf.Min(.11f / (cap.maxY - cap.minY), 1.3f / width);
+                var canvas = new GameObject(name + "ProjectedLabel", typeof(RectTransform), typeof(Canvas));
+                var frame = (RectTransform)canvas.transform;
+                frame.SetParent(parent, false);
+                frame.position = location;
+                frame.rotation = Quaternion.LookRotation(camera.transform.forward, up);
+                frame.sizeDelta = new Vector2(width + 32f, fontSize * 2f);
+                frame.localScale = Vector3.one * scale;
+                var surface = canvas.GetComponent<Canvas>();
+                surface.renderMode = RenderMode.WorldSpace;
+                surface.worldCamera = camera;
+
+                var text = new GameObject("Glyphs", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
+                text.rectTransform.SetParent(frame, false);
+                text.rectTransform.anchorMin = Vector2.zero;
+                text.rectTransform.anchorMax = Vector2.one;
+                text.rectTransform.offsetMin = text.rectTransform.offsetMax = Vector2.zero;
+                text.font = font;
+                text.fontSize = fontSize;
+                text.alignment = TextAnchor.MiddleCenter;
+                text.alignByGeometry = true;
+                text.horizontalOverflow = HorizontalWrapMode.Overflow;
+                text.verticalOverflow = VerticalWrapMode.Overflow;
+                text.color = new Color(.78f, .92f, 1f, 1f);
+                text.material = letters;
+                text.raycastTarget = false;
+                text.text = value;
+                text.gameObject.AddComponent<ProjectedLabelGlow>();
+
+                var foot = slit + (camera.transform.position - slit).normalized * .014f;
+                var head = location - up * .055f;
+                var direction = head - foot;
+                var planeRight = Vector3.ProjectOnPlane(across, direction).normalized;
+                var beam = new GameObject(name + "LabelFan");
+                beam.transform.SetParent(parent, false);
+                beam.transform.position = (foot + head) * .5f;
+                beam.transform.rotation = Quaternion.LookRotation(Vector3.Cross(planeRight, direction), direction);
+                beam.transform.localScale = new Vector3(width * scale, direction.magnitude, 1f);
+                beam.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+                var renderer = beam.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = fan;
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+
+                var glow = new GameObject(name + "LabelEmitterHalo");
+                glow.transform.SetParent(parent, false);
+                glow.transform.position = foot + (camera.transform.position - foot).normalized * .015f;
+                glow.transform.rotation = frame.rotation;
+                glow.transform.localScale = new Vector3(.48f, .16f, 1f);
+                glow.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+                var glowRenderer = glow.AddComponent<MeshRenderer>();
+                glowRenderer.sharedMaterial = halo;
+                glowRenderer.shadowCastingMode = ShadowCastingMode.Off;
+                glowRenderer.receiveShadows = false;
+            }
         }
 
         private static void ConfigureAudio(GameObject root)
@@ -329,7 +430,7 @@ namespace UI.Hangar.Hardware
             ruleImage.color = new Color(1f, 1f, 1f, .42f);
             ruleImage.raycastTarget = false;
             ChecklistLine(go.transform, "Steps", "SELECT HULL AND WEAPONS LOADOUT", labels, 9, Color.white, 61f, 14f);
-            ChecklistLine(go.transform, "Keys", "W / S or the knob: next screen    A / D or \u2039 \u203a: change", labels, 8,
+            ChecklistLine(go.transform, "Keys", "A / D or \u2039 \u203a: ship    Q / E: weapon    Z / C: slot", labels, 8,
                 new Color(1f, 1f, 1f, .58f), 74f, 12f);
             go.SetActive(false);
             return group;
@@ -359,15 +460,6 @@ namespace UI.Hangar.Hardware
             var glass = ExportedGlass(manifest, glassName);
             return new Vector2Int(Mathf.RoundToInt(glass.width * PixelsPerUnit),
                 Mathf.RoundToInt(glass.height * PixelsPerUnit));
-        }
-
-        private static Rect Content(ExportManifest manifest, string glassName)
-        {
-            var content = ExportedGlass(manifest, glassName).content;
-            if (content == null || content.right <= content.left || content.top <= content.bottom)
-                throw new InvalidOperationException(
-                    $"The hangar console export names no content rectangle for '{glassName}'.");
-            return new Rect(content.left, content.bottom, content.right - content.left, content.top - content.bottom);
         }
 
         private static ExportScreenGlass ExportedGlass(ExportManifest manifest, string glassName)
@@ -440,6 +532,58 @@ namespace UI.Hangar.Hardware
             return material;
         }
 
+        private static RangeLook RangeLook()
+        {
+            const string path = "Assets/Settings/UI/HangarRangeLook.asset";
+            var look = AssetDatabase.LoadAssetAtPath<RangeLook>(path);
+            if (!look)
+            {
+                look = ScriptableObject.CreateInstance<RangeLook>();
+                AssetDatabase.CreateAsset(look, path);
+            }
+
+            AssignStaging(look);
+            return look;
+        }
+
+        private static void AssignStaging(RangeLook look)
+        {
+            var data = new SerializedObject(look);
+            data.FindProperty("stagingFaction").objectReferenceValue = Require<Faction>(RangeFactionPath);
+            data.FindProperty("rockDamage").objectReferenceValue = RequireRock();
+            data.FindProperty("rockSpawn").objectReferenceValue = Require<AsteroidSpawnSettings>(RangeSpawnPath);
+            data.FindProperty("rockFrag").objectReferenceValue = Require<AsteroidFragSettings>(RangeFragPath);
+            data.FindProperty("chaseEngine").objectReferenceValue = Require<EngineModule>(RangeChasePath);
+            data.FindProperty("pursuerGun").objectReferenceValue = RequirePursuer();
+            data.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static Lasers RequirePursuer()
+        {
+            var prefab = Require<GameObject>(RangePursuerPath);
+            var gun = prefab.GetComponent<Lasers>();
+            if (!gun)
+                throw new InvalidOperationException($"{RangePursuerPath} has no {nameof(Lasers)}.");
+            return gun;
+        }
+
+        private static AsteroidDamage RequireRock()
+        {
+            var prefab = Require<GameObject>(RangeRockPath);
+            var damage = prefab.GetComponent<AsteroidDamage>();
+            if (!damage)
+                throw new InvalidOperationException($"{RangeRockPath} has no {nameof(AsteroidDamage)}.");
+            return damage;
+        }
+
+        private static T Require<T>(string path) where T : Object
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (!asset)
+                throw new InvalidOperationException($"Hangar range look needs {path}.");
+            return asset;
+        }
+
         private static HangarDisplayProfile DisplayProfile()
         {
             const string path = "Assets/Settings/UI/HangarDisplayProfile.asset";
@@ -482,8 +626,7 @@ namespace UI.Hangar.Hardware
             return control;
         }
 
-        // The exporter frames each control on its Blender object, whose up is the control's axis:
-        // a keycap's top and the knob's caps face it, so the mesh proves the frame still holds.
+        // The keycap faces prove that the export preserved the control's local up axis.
         private static Vector3 AuthoredUp(MeshRenderer part)
         {
             var mesh = part.GetComponent<MeshFilter>().sharedMesh;

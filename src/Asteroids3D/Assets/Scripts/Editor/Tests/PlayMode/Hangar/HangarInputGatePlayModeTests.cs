@@ -10,11 +10,11 @@ using Game.Runs;
 using Substrate.Sessions;
 using NUnit.Framework;
 using Ships.Loadout;
+using Ships.Command;
 using Tests.PlayMode.Common;
 using UI.Hangar;
 using UI.Hangar.Displays;
 using UI.Hangar.Hardware;
-using UI.Hangar.Selection;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -84,15 +84,16 @@ namespace Tests.PlayMode.Hangar
             Canvas.ForceUpdateCanvases();
             var eventSystem = new GameObject("TestEventSystem").AddComponent<EventSystem>();
             eventSystemGo = eventSystem.gameObject;
-            var weapon = console.PrimaryDisplay.GetComponent<HangarWeaponDisplayView>().Select;
+            var weapons = console.WeaponDisplay.GetComponent<HangarWeaponDisplayView>();
+            var tab = weapons.Tab(WeaponSlot.Primary);
             var weaponHit = Click(eventSystem, ScreenPoint(console,
-                ButtonOnGlass(console, console.PrimaryDisplay, console.PrimaryScreenGlass, weapon)));
-            Assert.AreEqual(weapon.gameObject, weaponHit.gameObject, "the weapon screen is the top hit");
-            Assert.AreEqual(HangarSlot.Weapon, console.Selection.Selected, "clicking the screen selects it");
+                ButtonOnGlass(console, console.WeaponDisplay, console.WeaponScreenGlass, tab)));
+            Assert.AreEqual(tab.gameObject, weaponHit.gameObject, "the weapon tab is the top hit");
+            Assert.AreEqual(WeaponSlot.Primary, console.Selection.ShownWeaponSlot, "clicking the tab selects it");
 
             var before = console.Selection.Weapon;
-            var nextHit = Click(eventSystem, ScreenPoint(console, console.NextButton.GetComponent<Renderer>().bounds.center));
-            Assert.AreEqual(console.NextButton.gameObject, nextHit.gameObject, "the next arrow is the top hit");
+            var nextHit = Click(eventSystem, ScreenPoint(console, console.WeaponNextButton.GetComponent<Renderer>().bounds.center));
+            Assert.AreEqual(console.WeaponNextButton.gameObject, nextHit.gameObject, "the next arrow is the top hit");
             Assert.AreNotSame(before, console.Selection.Weapon, "the next arrow steps the selected slot");
 
             console.Launch();

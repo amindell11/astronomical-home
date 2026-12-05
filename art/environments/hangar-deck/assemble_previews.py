@@ -28,7 +28,7 @@ raw = Image.open(OUT/'deck-parts-raw.png').convert('RGBA')
 sheet = Image.new('RGB',(2500,1140),'#101a29')
 sheet.paste(raw,(0,60),raw)
 draw = ImageDraw.Draw(sheet)
-draw.text((24,12),'Exporter parts. The eight switches belong to ConsoleBody.',font=font,fill='white')
+draw.text((24,12),'Exporter parts. The four left switches belong to ConsoleBody.',font=font,fill='white')
 draw.text((1940,16),'Part name and index',font=font,fill='white')
 role_index = {role:i+1 for i,role in enumerate(colors)}
 for role,color in colors.items():
@@ -37,15 +37,15 @@ for role,color in colors.items():
     draw.rounded_rectangle((1940,y,1972,y+30),radius=4,fill='#'+color)
     draw.text((1984,y-2),f'{number:02d}  {role}',font=small,fill='white')
 locations = {
+    'ShipLabelEmitter':(575,817),'WeaponLabelEmitter':(1350,817),
     'ConsoleBody':(950,170),'MainScreenGlass':(235,380),
-    'PrimaryScreenGlass':(1665,365),'OrdnanceScreenGlass':(1650,475),
-    'SelectorKnob':(1240,655),'PreviousButton':(540,680),'PreviousLegend':(590,745),
+    'WeaponScreenGlass':(1665,365),
+    'PrimaryButton':(1545,760),'PrimaryLegend':(1545,819),
+    'SecondaryButton':(1715,765),'SecondaryLegend':(1715,825),'PreviousButton':(540,680),'PreviousLegend':(590,745),
     'NextButton':(675,680),'NextLegend':(710,745),'LaunchButton':(850,760),
     'LaunchLegend':(1010,760),'ProjectorLens':(1005,630),
-    'PrimaryPreviousButton':(1320,250),'PrimaryPreviousLegend':(1370,320),
-    'PrimaryNextButton':(1270,370),'PrimaryNextLegend':(1320,440),
-    'OrdnancePreviousButton':(1260,490),'OrdnancePreviousLegend':(1310,560),
-    'OrdnanceNextButton':(1395,615),'OrdnanceNextLegend':(1485,650)}
+    'WeaponPreviousButton':(1230,680),'WeaponPreviousLegend':(1230,745),
+    'WeaponNextButton':(1395,680),'WeaponNextLegend':(1395,745)}
 for role,loc in locations.items():
     entries = [p for p in audit['parts'] if p['role'] == role]
     if role == 'ConsoleBody':

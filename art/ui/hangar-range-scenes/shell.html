@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Range scenes</title>
+<style>
+/* The console's own fonts (Rajdhani-Medium for labels, Orbitron-Medium for titles), subset to Latin and inlined. */
+@font-face{font-family:'Rajdhani';font-weight:500;src:url(data:font/ttf;base64,@@RAJ@@) format('truetype')}
+@font-face{font-family:'Orbitron';font-weight:500;src:url(data:font/ttf;base64,@@ORB@@) format('truetype')}
+:root{
+  --page:#090b10; --panel:#10141b; --panel2:#151a23; --rule:#222a36; --text:#c8d0db; --dim:#7f8b9a;
+  --accent:#9eccff; --ink:#d6ebff; --red:#ff6a53; --navy:#03060f;
+  --mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,monospace;
+  --sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--text);font:14px/1.45 var(--sans)}
+body{padding:20px 16px 60px}
+h1{font:500 20px/1.2 'Orbitron',var(--sans);letter-spacing:.06em;margin:0;color:var(--ink)}
+h2{font:600 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0 0 10px}
+.sub{color:var(--dim);margin:4px 0 0;max-width:78ch}
+.sub a{color:var(--accent)}
+.wrap{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;
+  padding-bottom:14px;border-bottom:1px solid var(--rule)}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px}
+.col{display:grid;gap:20px;min-width:0}
+.stepper{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.tabs{display:flex;border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+.tabs button{border:0;border-radius:0;background:transparent;color:var(--dim);padding:7px 12px;font:600 11px/1 var(--sans);letter-spacing:.12em}
+.tabs button[aria-pressed=true]{background:var(--panel2);color:var(--ink)}
+button{font:500 13px/1 var(--sans);color:var(--text);background:var(--panel2);border:1px solid var(--rule);
+  border-radius:4px;padding:7px 11px;cursor:pointer}
+button:hover{border-color:#3a4658;color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.arrow{font:500 18px/1 'Orbitron',var(--sans);padding:5px 12px;color:var(--ink)}
+.wname{font:500 22px/1 'Orbitron',var(--sans);letter-spacing:.04em;color:var(--ink);min-width:230px}
+.pos{color:var(--dim);font:12px var(--mono)}
+.spacer{flex:1}
+.glassbox{overflow-x:auto;background:#000;border-radius:4px;padding:10px}
+canvas{display:block;background:var(--navy)}
+.cap{font:11px/1.3 var(--mono);color:var(--dim);margin-top:6px}
+.under{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;margin-top:14px;align-items:start}
+.seat{background:#000;border-radius:4px;padding:10px}
+.copy p{margin:0 0 6px;max-width:56ch}
+.catch{display:flex;gap:8px;align-items:baseline;color:var(--ink)}
+.catch i{color:var(--red);font-style:normal}
+table.facts{border-collapse:collapse;margin-top:10px;font:12px/1.5 var(--mono);width:100%}
+table.facts td{padding:1px 0;vertical-align:top;border-top:1px solid #1a202a}
+table.facts td:first-child{color:var(--dim);padding-right:14px;white-space:nowrap}
+table.facts td:last-child{font-variant-numeric:tabular-nums}
+.transport{display:flex;gap:10px;align-items:center;margin-top:10px}
+.transport input[type=range]{flex:1}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cell{background:#000;border:1px solid var(--rule);border-radius:4px;padding:6px;cursor:pointer;text-align:left;color:inherit;width:100%}
+.cell[aria-pressed=true]{border-color:var(--accent)}
+.cell canvas{width:100%;height:auto}
+.cell .cap{display:flex;justify-content:space-between;margin:6px 2px 0}
+.knobs{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.knob{padding:7px 0;border-top:1px solid #1a202a}
+.knob:first-of-type{border-top:0}
+.knob .top{display:grid;grid-template-columns:minmax(0,1fr) 68px;gap:8px;align-items:center}
+.knob code{font:12px var(--mono);color:var(--ink)}
+.knob .doc{font-size:11.5px;color:var(--dim);margin-top:1px}
+.knob input[type=range]{width:100%;margin:4px 0 0;accent-color:var(--accent)}
+.knob input[type=number],.knob select{width:100%;background:var(--page);color:var(--text);border:1px solid var(--rule);
+  border-radius:3px;padding:3px 5px;font:12px var(--mono)}
+.knob select{grid-column:1/-1}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px}
+textarea{width:100%;height:84px;background:var(--page);color:var(--text);border:1px solid var(--rule);border-radius:4px;
+  font:11px/1.4 var(--mono);padding:8px;resize:vertical}
+.err{color:var(--red);font:12px var(--mono);white-space:pre-wrap}
+@media (max-width:1100px){.wrap{grid-template-columns:minmax(0,1fr)}.knobs{position:static;max-height:none}}
+@media (max-width:640px){.grid{grid-template-columns:1fr}.under{grid-template-columns:1fr}}
+body.sheet{padding:0;background:#000}
+body.sheet .wrap{display:none}
+#sheet{display:none}
+body.sheet #sheet{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>RANGE SCENES</h1>
+      <p class="sub">Prototype for the hangar's top glass, fifth pass: each weapon firing, seen from above, on one shared scale,
+        drawn with the fewest marks that still show its range, shape, rhythm and catch.
+        Every ship is one flat icon: blue for the player and friends, red for enemies.
+        The lane is 60 game units wide in every scene. Timings and lengths come from the weapon prefabs.
+        <a href="v1/index.html">The first pass</a>, <a href="v2/index.html">the second</a> and <a href="v3/index.html">the third</a> are kept for comparison.</p>
+    </div>
+    <div class="pos" id="clock"></div>
+  </header>
+
+  <div class="col">
+    <section class="panel" aria-label="Selected scene">
+      <div class="stepper">
+        <div class="tabs" role="group" aria-label="Slot">
+          <button id="tabPrimary" aria-pressed="true">PRIMARY</button>
+          <button id="tabOrdnance" aria-pressed="false">ORDNANCE</button>
+        </div>
+        <button class="arrow" id="prev" aria-label="Previous weapon">&lt;</button>
+        <div class="wname" id="wname"></div>
+        <button class="arrow" id="next" aria-label="Next weapon">&gt;</button>
+        <span class="pos" id="wpos"></span>
+        <span class="spacer"></span>
+        <span class="pos">keys: ← → step · space pause</span>
+      </div>
+      <div class="glassbox"><canvas id="full"></canvas></div>
+      <div class="cap">Design size, 786 × 296</div>
+      <div class="transport">
+        <button id="pause">Pause</button>
+        <input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Loop position">
+        <span class="pos" id="tread"></span>
+      </div>
+      <div class="under">
+        <div>
+          <div class="seat"><canvas id="small"></canvas></div>
+          <div class="cap" id="smallcap"></div>
+        </div>
+        <div class="copy">
+          <h2>On the bottom glass</h2>
+          <p id="wdesc"></p>
+          <p class="catch"><i>△</i><span id="wcatch"></span></p>
+          <table class="facts" id="facts"></table>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="All scenes">
+      <h2>All eight</h2>
+      <div class="grid" id="grid"></div>
+    </section>
+  </div>
+
+  <aside class="panel knobs" aria-label="Knobs">
+    <h2>Settings <span id="kcount" style="letter-spacing:0;text-transform:none;font-weight:400"></span></h2>
+    <div class="btnrow" style="margin-top:0">
+      <button id="export">Export</button>
+      <button id="import">Import</button>
+      <button id="reset">Reset all</button>
+    </div>
+    <textarea id="json" spellcheck="false" aria-label="Settings JSON" placeholder="Export prints every knob here as one JSON block. Paste a block and press Import to load it."></textarea>
+    <div class="err" id="err"></div>
+    <h2 style="margin-top:16px" id="kscenehead">Scene knobs</h2>
+    <div id="kscene"></div>
+    <h2 style="margin-top:18px">Global knobs</h2>
+    <div id="kglobal"></div>
+  </aside>
+</div>
+<canvas id="sheet"></canvas>
+
+<script>
+@@SCRIPT@@</script>
+</body>
+</html>

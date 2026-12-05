@@ -112,6 +112,13 @@ namespace Combat.Projectiles
             }
         }
 
+        internal const float NavGain = 4f;
+        internal float InitialSpeed => initialSpeed;
+        internal float Acceleration => acceleration;
+        internal float HomingSpeed => homingSpeed;
+        internal float HomingTurnRate => homingTurnRate;
+        internal float MaxLifetime => maxLifetime;
+
         public event Action<Vector3> OnDetonated;
 
         protected override void Awake()
@@ -216,9 +223,8 @@ namespace Combat.Projectiles
             prevLosDir = losDir;
 
             // PN: lateral acceleration = N * speed * LOS_rate
-            const float navGain = 4f;
             var speed = kin.Speed > 0.1f ? kin.Speed : homingSpeed;
-            var accelCmd = navGain * speed * losRate;
+            var accelCmd = NavGain * speed * losRate;
 
             // Convert to desired direction: current heading + lateral correction
             var lateral = new Vector2(-kin.Forward.y, kin.Forward.x);

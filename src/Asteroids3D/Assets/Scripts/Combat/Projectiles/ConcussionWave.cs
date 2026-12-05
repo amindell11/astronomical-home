@@ -42,6 +42,9 @@ namespace Combat.Projectiles
         // This detonation's reach and centre damage under the shooter's weapon mods; a prefab asset reads them unscaled.
         public float MaxRadius => maxRadius * radiusScale;
         public float MaxDamage => maxDamage * damageScale;
+        internal float ExpandSpeed => expandSpeed;
+        internal float Impulse => impulse;
+        internal float ImpulseFalloffPower => impulseFalloffPower;
         public bool Pulls => pushScale < 0f;
 
         private void Awake()

@@ -81,6 +81,7 @@ MonoBehaviour:
   firePoint: {fileID: 0}
   displayName: 
   hangarDescription: Fast slugs from a magazine. Empty it and you wait out the reload.
+  hangarCatch: Empty the magazine and you wait out the reload.
   hangarTags:
   - Magazine
   hudIcon: {fileID: 21300000, guid: d1b87bf203c8e924a9c1373a73959eb0, type: 3}

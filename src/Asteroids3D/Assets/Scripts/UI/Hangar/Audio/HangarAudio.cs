@@ -18,7 +18,7 @@ namespace UI.Hangar.Audio
         [SerializeField] private EventReference launchButtonEvent;
         [Tooltip("One-shot played when pressing Launch while a locked ship is selected.")]
         [SerializeField] private EventReference launchDeniedEvent;
-        [Tooltip("One-shot played when stepping a weapon/ordnance option or turning the selector knob.")]
+        [Tooltip("One-shot played when stepping a weapon/ordnance option or changing the viewed weapon slot.")]
         [SerializeField] private EventReference stepButtonEvent;
         [Tooltip("One-shot radio pip played when a companion greeting appears on the hangar comm line.")]
         [SerializeField] private EventReference commMessageEvent;

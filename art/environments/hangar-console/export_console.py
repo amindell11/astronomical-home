@@ -134,8 +134,6 @@ for obj in scene.objects:
 
 part_names = {
     'MainScreenGlass': ['07 | Main rectangular display'],
-    'SelectorKnob': [name for name in ('08 | Selector faceted grip', '08 | Selector pointer')
-                     if name == '08 | Selector faceted grip' or name in bpy.data.objects],
     'PreviousButton': ['08 | Previous chunky keycap'],
     'PreviousLegend': ['08 | Previous inlaid chevron'],
     'NextButton': ['08 | Next chunky keycap'],
@@ -143,6 +141,8 @@ part_names = {
     'LaunchButton': ['08 | Launch broad beveled button'],
     'LaunchLegend': ['19 | Launch legend'],
     'ProjectorLens': ['09 | Projector lens'],
+    'ShipLabelEmitter': ['Deck | Ship label emitter'],
+    'WeaponLabelEmitter': ['Deck | Weapon label emitter'],
     'LaunchLampLeft': ['Deck | Left Launch armed red lens'],
     'LaunchLampRight': ['Deck | Right Launch armed red lens'],
     'StatusLamp1': ['Deck | Left status 1 green lens'],
@@ -153,20 +153,21 @@ part_names = {
     'StatusLamp6': ['Deck | Right status 3 amber lens'],
 }
 # Terminal parts are authored in their frame's space, so each pivots on its own centre.
-terminal_names = {}
-for screen in ('Primary', 'Ordnance'):
-    terminal_names[screen + 'ScreenGlass'] = '30 | ' + screen + ' blank glass'
-    for step in ('Previous', 'Next'):
-        terminal_names[screen + step + 'Button'] = '30 | ' + screen + ' ' + step + ' key'
-        terminal_names[screen + step + 'Legend'] = '30 | ' + screen + ' ' + step + ' ivory inlay'
+terminal_names = {'WeaponScreenGlass': '30 | Weapon blank glass'}
+for step in ('Previous', 'Next'):
+    terminal_names['Weapon' + step + 'Button'] = '30 | Weapon ' + step + ' key'
+    terminal_names['Weapon' + step + 'Legend'] = '30 | Weapon ' + step + ' ivory inlay'
+for slot, text in (('Primary', 'PRIMARY'), ('Secondary', 'ORDNANCE')):
+    terminal_names[slot + 'Button'] = '30 | ' + slot + ' key'
+    terminal_names[slot + 'Legend'] = 'Deck | ' + text + ' legend'
 part_names.update({name: [source] for name, source in terminal_names.items()})
-moving_parts = ('SelectorKnob', 'PreviousButton', 'NextButton', 'LaunchButton') + tuple(
+moving_parts = ('PreviousButton', 'NextButton', 'LaunchButton') + tuple(
     name for name in terminal_names if name.endswith('Button'))
 legend_parts = ('PreviousLegend', 'NextLegend', 'LaunchLegend') + tuple(
     name for name in terminal_names if name.endswith('Legend'))
-glass_parts = ('MainScreenGlass', 'PrimaryScreenGlass', 'OrdnanceScreenGlass')
+glass_parts = ('MainScreenGlass', 'WeaponScreenGlass')
 pivot_names = {
-    'SelectorKnob': '08 | Selector faceted grip', 'PreviousButton': '08 | Previous chunky keycap',
+    'PreviousButton': '08 | Previous chunky keycap',
     'NextButton': '08 | Next chunky keycap', 'LaunchButton': '08 | Launch broad beveled button',
 }
 

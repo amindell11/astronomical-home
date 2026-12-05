@@ -40,7 +40,7 @@ MonoBehaviour:
     flicker: 0.3
     warmth: 0.3
     wear: 0.18
-    glassDistortion: 0.15
+    glassDistortion: 0
     damageShudder: 3
     transitionGlitch: 0.2
     haloReach: 10

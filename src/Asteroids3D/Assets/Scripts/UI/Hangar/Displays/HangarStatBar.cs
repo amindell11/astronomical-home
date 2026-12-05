@@ -7,8 +7,6 @@ namespace UI.Hangar.Displays
     public sealed class HangarStatBar : MonoBehaviour
     {
         private const float EaseSeconds = .33f;
-        private static readonly Color Lit = new(.62f, .80f, 1f, 1f);
-        internal static readonly Color Unlit = new(.26f, .31f, .37f, 1f);
 
         [SerializeField]
         [Tooltip("Rank cells in fill order, outer cell first. Show lights rank divided by the cell count, easing over a third of a second.")]
@@ -44,7 +42,7 @@ namespace UI.Hangar.Displays
         {
             var lit = shown * segments.Length;
             for (var i = 0; i < segments.Length; i++)
-                segments[i].color = Color.Lerp(Unlit, Lit, Mathf.Clamp01(lit - i));
+                segments[i].color = Color.Lerp(HangarPalette.Unlit, HangarPalette.BlueWhite, Mathf.Clamp01(lit - i));
         }
     }
 }

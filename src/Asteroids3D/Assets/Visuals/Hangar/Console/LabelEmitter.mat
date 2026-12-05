@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: PrimaryScreenGlass
+  m_Name: LabelEmitter
   m_Shader: {fileID: 4800000, guid: 558d72aa4fa766c4b863ce875c654c80, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -37,8 +37,8 @@ Material:
     - _LightResponse: 0
     - _UseEmissionAlpha: 0
     m_Colors:
-    - _ConstantEmission: {r: 0, g: 0, b: 0, a: 1}
-    - _EmissionTint: {r: 0.9, g: 0.95, b: 1, a: 1}
+    - _ConstantEmission: {r: 0.4, g: 0.73, b: 1, a: 1}
+    - _EmissionTint: {r: 1, g: 1, b: 1, a: 1}
     - _Starlight: {r: 0, g: 0, b: 0, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

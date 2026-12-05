@@ -1,12 +1,11 @@
 #if UNITY_EDITOR
-using System;
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
 using Ships.Loadout;
+using Ships.Command;
 using UI.Hangar.Displays;
 using UI.Hangar.Hardware;
-using UI.Hangar.Selection;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -43,18 +42,21 @@ namespace Tests.PlayMode.Hangar
             RenderScreens();
             Canvas.ForceUpdateCanvases();
             var raycaster = console.GetComponent<HangarConsoleRaycaster>();
-            var main = console.GetComponentInChildren<HangarMainDisplayView>();
-            var primary = console.PrimaryDisplay.GetComponent<HangarWeaponDisplayView>();
-            var ordnance = console.OrdnanceDisplay.GetComponent<HangarWeaponDisplayView>();
-            Hits(raycaster, console.MainScreenGlass, console.MainDisplay, main.ShipButton, "Ship");
-            Hits(raycaster, console.PrimaryScreenGlass, console.PrimaryDisplay, primary.Select, "Weapon");
-            Hits(raycaster, console.OrdnanceScreenGlass, console.OrdnanceDisplay, ordnance.Select, "Ordnance");
+            var weapons = console.WeaponDisplay.GetComponent<HangarWeaponDisplayView>();
+            Hits(raycaster, console.WeaponScreenGlass, console.WeaponDisplay, weapons.Tab(WeaponSlot.Primary), "Primary");
+            Hits(raycaster, console.WeaponScreenGlass, console.WeaponDisplay, weapons.Tab(WeaponSlot.Secondary), "Ordnance");
+            foreach (var glass in new[] { console.MainScreenGlass, console.WeaponScreenGlass })
+            {
+                var surface = new MeshSurface(glass.GetComponent<MeshFilter>().sharedMesh);
+                var centre = console.HardwareCamera.WorldToViewportPoint(
+                    glass.transform.TransformPoint(surface.LocalPoint(new Vector2(.5f, .5f))));
+                Assert.IsNull(raycaster.HitAt(new Vector2(centre.x, centre.y)), glass.name + " has no central control");
+            }
 
             foreach (var control in new[]
                      {
-                         console.SelectorKnob, console.PreviousButton, console.NextButton, console.LaunchButton,
-                         console.PrimaryPreviousButton, console.PrimaryNextButton, console.OrdnancePreviousButton,
-                         console.OrdnanceNextButton
+                         console.PrimaryButton, console.SecondaryButton, console.PreviousButton, console.NextButton,
+                         console.WeaponPreviousButton, console.WeaponNextButton, console.LaunchButton
                      })
             {
                 var viewport = console.HardwareCamera.WorldToViewportPoint(control.GetComponent<Renderer>().bounds.center);
@@ -65,7 +67,7 @@ namespace Tests.PlayMode.Hangar
         }
 
         [UnityTest]
-        public IEnumerator AClickOnEitherScreenArrow_StepsTheSelectedSlotsOption(
+        public IEnumerator APhysicalArrowClick_StepsOnlyItsOwnPanel(
             [ValueSource(nameof(Views))] Vector2Int pixels)
         {
             var offer = AssetDatabase.LoadAssetAtPath<Game.GameHost>("Assets/Prefabs/Game/GameHost.prefab").hangarOffer;
@@ -76,77 +78,86 @@ namespace Tests.PlayMode.Hangar
             yield return null;
 
             console.Resize(pixels);
+            var ship = console.Selection.Ship;
+            foreach (var slot in new[] { WeaponSlot.Primary, WeaponSlot.Secondary })
+            {
+                console.Selection.SelectWeapon(slot);
+                foreach (var button in new[] { console.WeaponNextButton, console.WeaponPreviousButton })
+                {
+                    var before = console.Selection.ShownWeapon;
+                    var other = slot == WeaponSlot.Primary ? console.Selection.Ordnance : console.Selection.Weapon;
+                    ClickControl(eventSystem, button);
+                    Assert.AreNotSame(before, console.Selection.ShownWeapon, button.name);
+                    Assert.AreSame(other, slot == WeaponSlot.Primary ? console.Selection.Ordnance : console.Selection.Weapon);
+                    Assert.AreSame(ship, console.Selection.Ship);
+                    Assert.AreEqual(slot, console.Selection.ShownWeaponSlot);
+                }
+            }
+
+            ClickControl(eventSystem, console.NextButton);
+            Assert.AreNotSame(ship, console.Selection.Ship);
+            Assert.AreEqual(WeaponSlot.Secondary, console.Selection.ShownWeaponSlot);
+            var mounts = console.Selection.Ship.Weapons;
+            Assert.AreSame(mounts.PrimaryMountPrefab, console.Selection.Weapon);
+            Assert.AreSame(mounts.SecondaryMountPrefab, console.Selection.Ordnance);
+            ClickControl(eventSystem, console.PreviousButton);
+            Assert.AreSame(ship, console.Selection.Ship);
+            Assert.AreEqual(WeaponSlot.Secondary, console.Selection.ShownWeaponSlot);
+        }
+
+        [UnityTest]
+        public IEnumerator TabAndPhysicalSlotClicks_SelectOnlyTheRequestedWeaponSlot(
+            [ValueSource(nameof(Views))] Vector2Int pixels)
+        {
+            var offer = AssetDatabase.LoadAssetAtPath<Game.GameHost>("Assets/Prefabs/Game/GameHost.prefab").hangarOffer;
+            var starter = offer.starter;
+            var primary = starter.Weapons.PrimaryMountPrefab;
+            var ordnance = starter.Weapons.SecondaryMountPrefab;
+            console = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<HangarConsole>(PrefabPath));
+            console.Show(offer, new ShipLoadout(starter, primary, ordnance), _ => true, tutorial: false, greet: null, null);
+            var eventSystem = new GameObject("TestEventSystem").AddComponent<EventSystem>();
+            eventSystemObject = eventSystem.gameObject;
+            yield return null;
+
+            console.Resize(pixels);
             RenderScreens();
             Canvas.ForceUpdateCanvases();
-            var raycaster = console.GetComponent<HangarConsoleRaycaster>();
-            var main = console.GetComponentInChildren<HangarMainDisplayView>();
-            var primary = console.PrimaryDisplay.GetComponent<HangarWeaponDisplayView>();
-            var ordnanceView = console.OrdnanceDisplay.GetComponent<HangarWeaponDisplayView>();
-            foreach (HangarSlot slot in Enum.GetValues(typeof(HangarSlot)))
+            var weapons = console.WeaponDisplay.GetComponent<HangarWeaponDisplayView>();
+
+            foreach (var slot in new[] { WeaponSlot.Secondary, WeaponSlot.Primary })
             {
-                console.Selection.Select(slot);
-                yield return null;
-                console.Resize(pixels);
-                RenderScreens();
-                Canvas.ForceUpdateCanvases();
-                foreach (var step in new[] { 1, -1 })
+                Click(eventSystem, console.WeaponDisplay, console.WeaponScreenGlass, weapons.Tab(slot));
+                Assert.AreEqual(slot, console.Selection.ShownWeaponSlot);
+                Assert.AreSame(primary, console.Selection.Weapon);
+                Assert.AreSame(ordnance, console.Selection.Ordnance);
+                Assert.AreSame(starter, console.Selection.Ship);
+            }
+
+            foreach (var (button, slot) in new[]
+                     {
+                         (console.SecondaryButton, WeaponSlot.Secondary),
+                         (console.PrimaryButton, WeaponSlot.Primary)
+                     })
+            {
+                for (var i = 0; i < 2; i++)
                 {
-                    var arrow = ArrowOf(slot, step, main, primary, ordnanceView);
-                    Assert.IsTrue(arrow.gameObject.activeInHierarchy, $"{slot} {step} arrow shows with its slot");
-                    var before = Option(slot);
-                    var hit = raycaster.HitAt(Viewport(ScreenOf(slot), GlassOf(slot), arrow));
-                    Assert.AreEqual(arrow.gameObject, hit, $"{slot} {step}");
-                    var pointer = new PointerEventData(eventSystem) { button = PointerEventData.InputButton.Left };
-                    ExecuteEvents.Execute(hit, pointer, ExecuteEvents.pointerClickHandler);
-                    Assert.AreNotSame(before, Option(slot), $"{slot} {step} arrow steps the option");
+                    ClickControl(eventSystem, button);
+                    Assert.AreEqual(slot, console.Selection.ShownWeaponSlot, button.name);
+                    Assert.AreSame(primary, console.Selection.Weapon);
+                    Assert.AreSame(ordnance, console.Selection.Ordnance);
+                    Assert.AreSame(starter, console.Selection.Ship);
                 }
             }
         }
 
-        [UnityTest]
-        public IEnumerator AClickOnAWeaponScreensNextArrow_StepsThatPick_AndABodyClickOnlySelects(
-            [ValueSource(nameof(Views))] Vector2Int pixels)
+        private void ClickControl(EventSystem eventSystem, Transform control)
         {
-            var offer = AssetDatabase.LoadAssetAtPath<Game.GameHost>("Assets/Prefabs/Game/GameHost.prefab").hangarOffer;
-            console = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<HangarConsole>(PrefabPath));
-            console.Show(offer, new ShipLoadout(offer.starter, null, null), _ => true, tutorial: false, greet: null, null);
-            var eventSystem = new GameObject("TestEventSystem").AddComponent<EventSystem>();
-            eventSystemObject = eventSystem.gameObject;
-            yield return null;
-
-            console.Resize(pixels);
-            RenderScreens();
-            Canvas.ForceUpdateCanvases();
-            var primary = console.PrimaryDisplay.GetComponent<HangarWeaponDisplayView>();
-            var ordnanceView = console.OrdnanceDisplay.GetComponent<HangarWeaponDisplayView>();
-
-            var weaponBefore = console.Selection.Weapon;
-            Click(eventSystem, console.PrimaryDisplay, console.PrimaryScreenGlass, primary.Arrow(1));
-            Assert.AreEqual(HangarSlot.Weapon, console.Selection.Selected);
-            Assert.AreNotSame(weaponBefore, console.Selection.Weapon);
-
-            var ordnanceBefore = console.Selection.Ordnance;
-            Click(eventSystem, console.OrdnanceDisplay, console.OrdnanceScreenGlass, ordnanceView.Arrow(1));
-            Assert.AreEqual(HangarSlot.Ordnance, console.Selection.Selected);
-            Assert.AreNotSame(ordnanceBefore, console.Selection.Ordnance);
-
-            var weapon = console.Selection.Weapon;
-            Click(eventSystem, console.PrimaryDisplay, console.PrimaryScreenGlass, primary.Select);
-            Assert.AreEqual(HangarSlot.Weapon, console.Selection.Selected);
-            Assert.AreSame(weapon, console.Selection.Weapon);
-
-            var ordnance = console.Selection.Ordnance;
-            Click(eventSystem, console.OrdnanceDisplay, console.OrdnanceScreenGlass, ordnanceView.Select);
-            Assert.AreEqual(HangarSlot.Ordnance, console.Selection.Selected);
-            Assert.AreSame(ordnance, console.Selection.Ordnance);
+            var viewport = console.HardwareCamera.WorldToViewportPoint(control.GetComponent<Renderer>().bounds.center);
+            var hit = console.GetComponent<HangarConsoleRaycaster>().HitAt(new Vector2(viewport.x, viewport.y));
+            Assert.AreEqual(control.gameObject, hit, control.name);
+            var pointer = new PointerEventData(eventSystem) { button = PointerEventData.InputButton.Left };
+            ExecuteEvents.Execute(hit, pointer, ExecuteEvents.pointerClickHandler);
         }
-
-        private UnityEngine.Object Option(HangarSlot slot) => slot switch
-        {
-            HangarSlot.Ship => console.Selection.Ship,
-            HangarSlot.Weapon => console.Selection.Weapon,
-            _ => console.Selection.Ordnance
-        };
 
         private void Hits(HangarConsoleRaycaster raycaster, MeshRenderer glass, HangarDisplay display, Button button,
             string label)
@@ -176,34 +187,8 @@ namespace Tests.PlayMode.Hangar
         private void RenderScreens()
         {
             console.MainDisplay.DisplayCamera.Render();
-            console.PrimaryDisplay.DisplayCamera.Render();
-            console.OrdnanceDisplay.DisplayCamera.Render();
+            console.WeaponDisplay.DisplayCamera.Render();
         }
-
-        private HangarDisplay ScreenOf(HangarSlot slot) => slot switch
-        {
-            HangarSlot.Ship => console.MainDisplay,
-            HangarSlot.Weapon => console.PrimaryDisplay,
-            HangarSlot.Ordnance => console.OrdnanceDisplay,
-            _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null)
-        };
-
-        private MeshRenderer GlassOf(HangarSlot slot) => slot switch
-        {
-            HangarSlot.Ship => console.MainScreenGlass,
-            HangarSlot.Weapon => console.PrimaryScreenGlass,
-            HangarSlot.Ordnance => console.OrdnanceScreenGlass,
-            _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null)
-        };
-
-        private static Button ArrowOf(HangarSlot slot, int step, HangarMainDisplayView main,
-            HangarWeaponDisplayView primary, HangarWeaponDisplayView ordnance) => slot switch
-        {
-            HangarSlot.Ship => main.Arrow(step),
-            HangarSlot.Weapon => primary.Arrow(step),
-            HangarSlot.Ordnance => ordnance.Arrow(step),
-            _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null)
-        };
 
         private Vector2 Viewport(HangarDisplay display, MeshRenderer glass, Button button)
         {

@@ -109,7 +109,7 @@ shifted = D['shifted']
 horizontal_basis = D['horizontal_basis']
 BODY = []
 AFTER_WELLS = []
-POD_NATIVE = {}
+
 PARTS = {}
 SCREEN_RECORDS = []
 CONTROL_RECORDS = []
@@ -218,13 +218,11 @@ def subtract(target, cutter, retain=False):
         remove(cutter)
 
 
-def register(obj, role, legend=False):
+def register(obj, role, ink=ink_collection):
     PARTS[role] = obj
     obj['export_role'] = role
-    if legend:
-        legend_ink_collection.objects.link(obj)
-    else:
-        ink_collection.objects.link(obj)
+    if ink is not None:
+        ink.objects.link(obj)
     return obj
 
 
@@ -247,6 +245,14 @@ def copy_closed(obj):
     for poly, index in zip(data.polygons, indices):
         poly.material_index = index
     obj.data = data
+    if obj.name == 'Canopy | C stepped faceted brow':
+        # Mirror the triangles: the brow's nonplanar quads can split along different diagonals.
+        bm = bmesh.new()
+        bm.from_mesh(data)
+        bmesh.ops.symmetrize(bm, input=list(bm.verts) + list(bm.edges) + list(bm.faces),
+                             direction='-X')
+        bm.to_mesh(data)
+        bm.free()
     repair(obj)
     BODY.append(obj)
 
@@ -269,10 +275,9 @@ for obj in originals:
         obj.name = '19 | Distant space'
         obj['preview_only'] = True
         continue
-    if 'mirrored deep faceted housing' in obj.name:
+    if obj.name == 'Left | mirrored deep faceted housing':
         obj.data.calc_loop_triangles()
-        POD_NATIVE[obj.name.split(' | ')[0]] = (
-            [v.co.copy() for v in obj.data.vertices],
+        ship_shell_faces, ship_shell_materials = (
             [tuple(t.vertices) for t in obj.data.loop_triangles],
             [PALETTE.index(old_palette[obj.data.materials[obj.data.polygons[t.polygon_index].material_index]])
              for t in obj.data.loop_triangles])
@@ -334,7 +339,7 @@ def grown_panel(name, x, size):
 
 
 ship_basis = grown_panel('Deck | ship keys raised ramp', -3.6, (1.85, 1.60))
-selector_basis = grown_panel('Deck | selector raised ramp', 3.6, (1.85, 1.60))
+weapon_basis = grown_panel('Deck | weapon keys raised ramp', 3.6, (1.85, 1.60))
 remove(under_band)
 remove(front_band)
 switch_bases = []
@@ -373,9 +378,10 @@ for hand, label, landing in zip((-1, 1), ('Left', 'Right'), D['STRUT_LANDING_POI
     BODY.append(world_loft('Deck | ' + label.lower() + ' strut shoulder', [bottom, base, cap], face,
                            [1, 2, 1, 2, 1, 2, 1, 2]))
 
+POD_BOTTOM = D['POD_PROFILE_BOTTOM'] - .28
 for hand, label in ((-1, 'Left'), (1, 'Right')):
     pb, _, rearward = D['pod_bases'][label]
-    upper = [point(pb, hand * u, D['POD_PROFILE_BOTTOM'] + .08, -.14) for u in (-2.45, 2.45)]
+    upper = [point(pb, hand * u, POD_BOTTOM + .08, -.14) for u in (-2.45, 2.45)]
     cap = upper + [p + rearward * .25 for p in reversed(upper)]
     bottom = [p - Vector((0, 0, 1)) for p in cap]
     BODY.append(world_loft('Deck | ' + label.lower() + ' pod base', [bottom, cap], face))
@@ -405,46 +411,57 @@ POD_FACE_DEPTH = -.10
 GLASS_DEPTH = POD_FACE_DEPTH - .10
 SCREEN_EDGE_CLEARANCE = .008
 POD_RECORDS = []
-SCREEN_CUTS = []
+def mirror_mesh(left, name):
+    right = left.copy()
+    right.name = name
+    right.data = left.data.copy()
+    reflection = Matrix.Diagonal(Vector((-1, 1, 1, 1)))
+    right.data.transform(reflection @ left.matrix_world)
+    right.data.flip_normals()
+    right.matrix_world = Matrix.Identity(4)
+    body_collection.objects.link(right)
+    return right
+
+
 
 for hand, label in ((-1, 'Left'), (1, 'Right')):
     basis, _, rearward = D['pod_bases'][label]
     profile = [(x, y + .68) for x, y in chamfer(5.85, 4.40, .45)]
     profile = D['inner_top_clip'](profile, hand, (1.02, .72))
+    profile = [(x, y + POD_BOTTOM - D['POD_PROFILE_BOTTOM'] if y < 0 else y) for x, y in profile]
     # Banking must not turn the wider corner into a taller pod.
     top_drop = .33 * abs(basis[1].z) / basis[2].z
     profile = [(x, y - top_drop if y > 1.9 else y) for x, y in profile]
     front = [point(basis, x, y, POD_FACE_DEPTH) for x, y in profile]
-    middle = [point(basis, x + (math.copysign(.20, x) if hand * x > 0 else 0), y, POD_FACE_DEPTH) + rearward * .42
-              for x, y in profile]
-    rear = [p + rearward * .83 for p in middle]
-    native_vertices, native_triangles, native_indices = POD_NATIVE[label]
-    pod_matrix = Matrix((basis[1], basis[2], basis[3])).transposed().to_4x4()
-    pod_matrix.translation = basis[0]
-    inverse = pod_matrix.inverted()
-    updated_vertices = [(x, y, POD_FACE_DEPTH) for x, y in profile]
-    updated_vertices += [inverse @ p for p in middle + rear]
-    pod = mesh('Deck | ' + label.lower() + ' deep pod shell', updated_vertices,
-               native_triangles + [tuple(range(8))], face, ids=native_indices + [1])
-    pod.matrix_world = pod_matrix
-    repair(pod, True)
     POD_RECORDS.append({'label': label, 'profile': profile, 'face_depth': POD_FACE_DEPTH,
                         'origin': list(basis[0]), 'u': list(basis[1]), 'v': list(basis[2]),
                         'normal': list(basis[3]), 'front_world': [list(p) for p in front]})
-    # A sealed inner cavity gives the housing walls genuine thickness.
-    inside = [((x * .91), .68 + (y - .68) * .91) for x, y in profile]
-    cavity = [[point(basis, x, y, -.23) + rearward * distance for x, y in inside]
-              for distance in (.13, 1.04)]
-    cutter = world_loft(label + ' internal shell cavity', cavity, well)
-    subtract(pod, cutter)
-    specifications = [('SHIP', (4.25, 4.06), .67, hand, '07 | Main rectangular display', 'MainScreenGlass')] if hand < 0 else [
-                      ('PRIMARY', (4.25, 1.60), 1.90, hand, '30 | Primary blank glass', 'PrimaryScreenGlass'),
-                      ('ORDNANCE', (4.25, 1.60), 0, None, '30 | Ordnance blank glass', 'OrdnanceScreenGlass')]
-    for label_screen, size, v, clip, objname, role in specifications:
-        sb = shifted(basis, -hand * .20, v)
-        outline = screen_outline(*size, clip)
-        floor_outline = offset_outline(outline, SCREEN_EDGE_CLEARANCE)
-        mouth = offset_outline(outline, SCREEN_EDGE_CLEARANCE + .10)
+    label_screen, objname, role = (('SHIP', '07 | Main rectangular display', 'MainScreenGlass') if hand < 0
+                                  else ('WEAPON', '30 | Weapon blank glass', 'WeaponScreenGlass'))
+    size = (4.25, 4.06)
+    sb = shifted(basis, -hand * .20, .67)
+    outline = screen_outline(*size, hand)
+    floor_outline = offset_outline(outline, SCREEN_EDGE_CLEARANCE)
+    mouth = offset_outline(outline, SCREEN_EDGE_CLEARANCE + .10)
+    if hand < 0:
+        middle = [point(basis, x + (math.copysign(.20, x) if hand * x > 0 else 0), y, POD_FACE_DEPTH) + rearward * .42
+                  for x, y in profile]
+        rear = [p + rearward * .83 for p in middle]
+        pod_matrix = Matrix((basis[1], basis[2], basis[3])).transposed().to_4x4()
+        pod_matrix.translation = basis[0]
+        inverse = pod_matrix.inverted()
+        updated_vertices = [(x, y, POD_FACE_DEPTH) for x, y in profile]
+        updated_vertices += [inverse @ p for p in middle + rear]
+        pod = mesh('Deck | ' + label.lower() + ' deep pod shell', updated_vertices,
+                   ship_shell_faces + [tuple(range(8))], face, ids=ship_shell_materials + [1])
+        pod.matrix_world = pod_matrix
+        repair(pod, True)
+        # A sealed inner cavity gives the housing walls genuine thickness.
+        inside = [((x * .91), .68 + (y - .68) * .91) for x, y in profile]
+        cavity = [[point(basis, x, y, -.23) + rearward * distance for x, y in inside]
+                  for distance in (.13, 1.04)]
+        cutter = world_loft(label + ' internal shell cavity', cavity, well)
+        subtract(pod, cutter)
         cutter = world_loft(label_screen + ' display pocket', [
             [(x, y, z) for x, y in loop]
             for loop, z in [(floor_outline, GLASS_DEPTH - .015),
@@ -452,26 +469,29 @@ for hand, label in ((-1, 'Left'), (1, 'Right')):
                             (mouth, .20)]], well)
         cutter.matrix_world = pod_matrix.copy()
         cutter.matrix_world.translation = sb[0]
-        SCREEN_CUTS.append(cutter)
-        vertices = [(x, y, GLASS_DEPTH) for x, y in outline]
-        glass = mesh(objname, vertices, [tuple(range(8))], screenmat, parts_collection)
-        if glass.data.polygons[0].normal.z < 0:
-            bm = bmesh.new()
-            bm.from_mesh(glass.data)
-            bmesh.ops.reverse_faces(bm, faces=list(bm.faces))
-            bm.to_mesh(glass.data)
-            bm.free()
-        glass.matrix_world = Matrix((sb[1], sb[2], sb[3])).transposed().to_4x4()
-        glass.matrix_world.translation = sb[0]
-        glass['export_role'] = role
-        glass['planar_screen'] = True
-        PARTS[role] = glass
-        glass['true_width'], glass['true_height'] = size
-        SCREEN_RECORDS.append({'role': role, 'name': objname, 'label': label_screen, 'size': list(size),
-                               'outline': outline, 'origin': list(point(sb, d=GLASS_DEPTH)),
-                               'mouth': mouth, 'face_depth': POD_FACE_DEPTH,
-                               'glass_depth': GLASS_DEPTH, 'wall_angle_degrees': 45,
-                               'u': list(sb[1]), 'v': list(sb[2]), 'normal': list(sb[3])})
+        subtract(pod, cutter)
+        ship_pod = pod
+    else:
+        pod = mirror_mesh(ship_pod, 'Deck | right deep pod shell')
+    vertices = [(x, y, GLASS_DEPTH) for x, y in outline]
+    glass = mesh(objname, vertices, [tuple(range(8))], screenmat, parts_collection)
+    if glass.data.polygons[0].normal.z < 0:
+        bm = bmesh.new()
+        bm.from_mesh(glass.data)
+        bmesh.ops.reverse_faces(bm, faces=list(bm.faces))
+        bm.to_mesh(glass.data)
+        bm.free()
+    glass.matrix_world = Matrix((sb[1], sb[2], sb[3])).transposed().to_4x4()
+    glass.matrix_world.translation = sb[0]
+    glass['export_role'] = role
+    glass['planar_screen'] = True
+    PARTS[role] = glass
+    glass['true_width'], glass['true_height'] = size
+    SCREEN_RECORDS.append({'role': role, 'name': objname, 'label': label_screen, 'size': list(size),
+                           'outline': outline, 'origin': list(point(sb, d=GLASS_DEPTH)),
+                           'mouth': mouth, 'face_depth': POD_FACE_DEPTH,
+                           'glass_depth': GLASS_DEPTH, 'wall_angle_degrees': 45,
+                           'u': list(sb[1]), 'v': list(sb[2]), 'normal': list(sb[3])})
     BODY.append(pod)
 
 
@@ -491,27 +511,20 @@ def legend(role, name, control_obj, outline, front, mat=legendmat):
              control_obj.matrix_world.to_3x3().col[2])
     obj = local_mesh(name, outline, front, front - .004, basis, mat, parts_collection)
     subtract(control_obj, obj, True)
-    register(obj, role, True)
+    register(obj, role, legend_ink_collection)
     return obj
 
 
-chevron = [(-.06, 0), (.035, .10), (.075, .065), (.015, 0), (.075, -.065), (.035, -.10)]
-for action, x in [('Previous', -.37), ('Next', .37)]:
-    basis = shifted(ship_basis, x=x)
-    obj = control(action + 'Button', '08 | ' + action + ' chunky keycap', basis, chamfer(.54, .49, .055), .015, -.07)
-    outline = chevron if action == 'Previous' else [(-x, y) for x, y in chevron]
-    legend(action + 'Legend', '08 | ' + action + ' inlaid chevron', obj, outline, .015)
-
-knob_rotation = selector_basis[3].to_track_quat('Z', 'Y').to_matrix()
-knob_basis = (selector_basis[0], knob_rotation.col[0], knob_rotation.col[1], knob_rotation.col[2])
-outline = [(math.cos(i * math.pi / 6) * .34, math.sin(i * math.pi / 6) * .34) for i in range(12)]
-knob = control('SelectorKnob', '08 | Selector faceted grip', knob_basis, outline, .20, -.04)
-knob['local_actuation_axis'] = '+Z turn axis'
-collar_outline = [(math.cos(i * math.pi / 6) * .44, math.sin(i * math.pi / 6) * .44) for i in range(12)]
-collar = local_mesh('Deck | selector recessed collar', collar_outline, -.015, -.085, knob_basis, well)
-knob_outline = [(math.cos(i * math.pi / 6) * .34, math.sin(i * math.pi / 6) * .34) for i in range(12)]
-subtract(collar, local_mesh('Construction | selector travel bore', knob_outline, .30, -.15, knob_basis, well))
-AFTER_WELLS.append(collar)
+chevron = [(-.053, 0), (.023, .079), (.048, .058), (-.004, 0), (.048, -.058), (.023, -.079)]
+for prefix, ramp in (('', ship_basis), ('Weapon', weapon_basis)):
+    for action, x in [('Previous', -.37), ('Next', .37)]:
+        basis = shifted(ramp, x=x)
+        role = prefix + action
+        name = '08 | ' + action + ' chunky keycap' if not prefix else '30 | Weapon ' + action + ' key'
+        obj = control(role + 'Button', name, basis, chamfer(.54, .49, .055), .015, -.07)
+        outline = chevron if action == 'Previous' else [(-u, v) for u, v in chevron]
+        name = '08 | ' + action + ' inlaid chevron' if not prefix else '30 | Weapon ' + action + ' ivory inlay'
+        legend(role + 'Legend', name, obj, outline, .015)
 
 launch = control('LaunchButton', '08 | Launch broad beveled button', launch_basis, chamfer(2.08, .864, .136), .015, -.06, orange)
 letters = [
@@ -536,22 +549,15 @@ for letter in letter_objects[1:]:
     combine(text_obj, letter)
 text_obj.name = '19 | Launch legend'
 subtract(launch, text_obj, True)
-register(text_obj, 'LaunchLegend', True)
+register(text_obj, 'LaunchLegend', legend_ink_collection)
 
-right_basis = D['pod_bases']['Right'][0]
-for screen_name, centre in [('Primary', 1.35), ('Ordnance', 0)]:
-    for action, dv in [('Previous', .28), ('Next', -.28)]:
-        basis = shifted(right_basis, -2.65, centre + dv, .02)
-        role = screen_name + action
-        obj = control(role + 'Button', '30 | ' + screen_name + ' ' + action + ' key', basis,
-                      chamfer(.43, .40, .06), .10, 0)
-        outline = chevron if action == 'Previous' else [(-x, y) for x, y in chevron]
-        legend(role + 'Legend', '30 | ' + screen_name + ' ' + action + ' ivory inlay', obj, outline, .10)
-        well_obj, mouth, floor = panel('Deck | ' + role + ' well', shifted(basis, d=-.015), .53, .50, .02, .15, -.04)
-        BODY.append(well_obj)
-        WELL_CUTS.append((shifted(basis, d=-.015), mouth, floor, role))
+slot_caps = []
+for slot, text, x in [('Primary', 'PRIMARY', -.55), ('Secondary', 'ORDNANCE', .55)]:
+    basis = shifted(switch_bases[1], x=x, y=-.06)
+    control(slot + 'Button', '30 | ' + slot + ' key', basis, chamfer(1.00, .55, .095), .060, -.059)
+    slot_caps.append((slot, text, basis))
 
-for bank_index, basis in enumerate(switch_bases):
+for bank_index, basis in enumerate(switch_bases[:1]):
     for i in range(4):
         obj = local_mesh('Deck | decorative switch ' + str(bank_index * 4 + i + 1), chamfer(.34, .49, .055),
                          .015, -.09, shifted(basis, x=(i - 1.5) * .52), keymat)
@@ -675,13 +681,7 @@ for i, obj in enumerate(BODY[1:], 1):
     combine(body, obj)
 for basis, mouth, floor, name in WELL_CUTS:
     cut_outline = [(x * 1.003, y * 1.003) for x, y in mouth]
-    if name in {'PrimaryPrevious', 'PrimaryNext', 'OrdnancePrevious', 'OrdnanceNext'}:
-        lower = offset_outline(cut_outline, -.012)
-        cutter = world_loft(name + ' final well cut', [
-            [point(basis, x, y, z) for x, y in loop]
-            for loop, z in [(lower, floor), (cut_outline, .055), (cut_outline, .40)]], well)
-    else:
-        cutter = local_mesh(name + ' final well cut', cut_outline, .40, floor, basis, well)
+    cutter = local_mesh(name + ' final well cut', cut_outline, .40, floor, basis, well)
     subtract(body, cutter)
 for obj in AFTER_WELLS:
     combine(body, obj)
@@ -692,8 +692,6 @@ body['export_role'] = 'ConsoleBody'
 ink_collection.objects.link(body)
 
 
-for cutter in SCREEN_CUTS:
-    subtract(body, cutter)
 repair(body, True)
 bm = bmesh.new()
 bm.from_mesh(body.data)
@@ -724,14 +722,13 @@ for name, section, mat in [
     combine(body, extension)
 repair(body, True)
 DEPARTURES.extend([
-    'The ship display and both weapon displays sit at -0.20 in shallow recesses behind the -0.10 pod faces.',
+    'The ship display and the weapon display sit at -0.20 in shallow recesses behind the -0.10 pod faces.',
     'Mirrored upper inner housing chamfers follow the screen slope; the rear shell follows the same outline without the old notch.',
     'Hidden band undersides, pod cavity walls, flush pod bases and deep control surrounds close the open massing.',
-    'Weapon keys retain their exact visible tops; their surrounding wells provide real depth.',
     'Pedestal dark riser strips omitted as surface detail reserved for slice 2.',
     'Thin inlaid key chevrons and launch lettering added as required moving legends.',
     'Camera uses old console AUTO sensor, 36 x 24 mm and 33 mm lens: vertical FOV 34.113931 degrees.',
-    'Ship, selector and launch well floors are -.125 in their local frames to clear existing press travel.',
+    'Ship, weapon arrow and launch well floors are -.125 in their local frames to clear existing press travel.',
     'Raised housing skirts terminate inside the band front return; eight decorative switches extend invisibly into their well floors.',
     'Well cutter mouths expand 0.3 percent to prevent coincident edges at the bevel boundary.'
 ])
@@ -836,25 +833,69 @@ def lamp(name, basis, width, height, mat, depth=0, socket=True, socket_padding=.
     return obj
 
 
+def control_label(text, basis, size, width):
+    font = bpy.data.curves.new(text, 'FONT')
+    font.body = text
+    font.align_x = 'CENTER'
+    font.align_y = 'CENTER'
+    font.size = size
+    font.font = orbitron
+    font.extrude = .0015
+    font.resolution_u = 3
+    obj = bpy.data.objects.new('Deck | ' + text + ' legend', font)
+    body_collection.objects.link(obj)
+    font.materials.append(legendmat)
+    obj.matrix_world = Matrix((basis[1], basis[2], basis[3])).transposed().to_4x4()
+    obj.matrix_world.translation = basis[0]
+    bpy.ops.object.select_all(action='DESELECT')
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.convert(target='MESH')
+    repair(obj, True)
+    span = max(v.co.x for v in obj.data.vertices) - min(v.co.x for v in obj.data.vertices)
+    obj.data.transform(Matrix.Diagonal(Vector((min(1, width / span), 1, 1, 1))))
+    return obj
+
+
+orbitron = bpy.data.fonts.load(str(ROOT.parents[2] / 'src/Asteroids3D/Assets/Visuals/Ui/Fonts/Orbitron-Medium.ttf'))
+for group, ramp in [('Ship', ship_basis), ('Weapon', weapon_basis)]:
+    socket = shifted(ramp, y=.37, d=-.035)
+    finish_solid(group + ' label projector slot', socket, .66, .060, -.005, -.094, inset, .01)
+    emitter = local_mesh('Deck | ' + group + ' label emitter', chamfer(.50, .021, .005),
+                         .002, -.005, socket, cold_accent, parts_collection)
+    register(emitter, group + 'LabelEmitter', ink=None)
+
+for slot, text, basis in slot_caps:
+    label = control_label(text, shifted(basis, d=.061), .155, .69)
+    register(label, slot + 'Legend', ink=None)
+
 for record in SCREEN_RECORDS:
     basis = (Vector(record['origin']) - Vector(record['normal']) * GLASS_DEPTH,
              Vector(record['u']), Vector(record['v']), Vector(record['normal']))
-    finish_ring(record['label'] + ' thin stepped recess edge', basis,
-                offset_outline(record['mouth'], .017), offset_outline(record['mouth'], .004),
-                POD_FACE_DEPTH + .006, POD_FACE_DEPTH - .009, shoulder)
+    outer = offset_outline(record['mouth'], .017)
+    finish_ring(record['label'] + ' thin stepped recess edge', basis, outer,
+                offset_outline(record['mouth'], .004), POD_FACE_DEPTH + .006,
+                POD_FACE_DEPTH - .009, shoulder)
 
-for hand, label in ((-1, 'Left'), (1, 'Right')):
-    pb, _, rearward = D['pod_bases'][label]
-    outer_face = shifted(pb, x=hand * 2.55, y=.80, d=POD_FACE_DEPTH)
-    finish_solid(label + ' pod outer plate reveal', outer_face, .48, 2.70, .005, -.018, well)
-    finish_solid(label + ' pod outer service plate', outer_face, .40, 2.62, .013, .003, inset)
+def mirror_left_finish(build_left):
+    start = len(finish_solids)
+    build_left()
+    for left in finish_solids[start:]:
+        finish_solids.append(mirror_mesh(left, left.name.replace('Left', 'Right')))
+
+
+def finish_ship_strut_and_service_plate():
+    pb = D['pod_bases']['Left'][0]
+    outer_face = shifted(pb, x=-2.55, y=.80, d=POD_FACE_DEPTH)
+    finish_solid('Left pod outer plate reveal', outer_face, .48, 2.70, .005, -.018, well)
+    finish_solid('Left pod outer service plate', outer_face, .40, 2.62, .013, .003, inset)
     for y in (-1.12, 1.12):
-        fastener(label + ' outer plate captive screw', shifted(outer_face, y=y), .045, .021)
-    finish_solid(label + ' service latch', shifted(outer_face, y=-.58), .15, .20,
+        fastener('Left outer plate captive screw', shifted(outer_face, y=y), .045, .021)
+    finish_solid('Left service latch', shifted(outer_face, y=-.58), .15, .20,
                  .027, .012, shoulder, .025)
-    stencil(label + ' pod maintenance code', shifted(outer_face, y=.35, d=.013), .58)
-    lo = Vector(D['STRUT_LANDING_POINTS'][0 if hand < 0 else 1])
-    hi = Vector(D['STRUT_TOP_POINTS'][0 if hand < 0 else 1])
+    stencil('Left pod maintenance code', shifted(outer_face, y=.35, d=.013), .58)
+    lo = Vector(D['STRUT_LANDING_POINTS'][0])
+    hi = Vector(D['STRUT_TOP_POINTS'][0])
     along = (hi - lo).normalized()
     across = Vector((1, 0, 0))
     across = (across - along * across.dot(along)).normalized()
@@ -862,13 +903,16 @@ for hand, label in ((-1, 'Left'), (1, 'Right')):
     length = (hi - lo).length
     groove_length = length - 3.55
     strut_basis = (lo + along * (.75 + groove_length / 2) + normal * .15, across, along, normal)
-    finish_solid(label + ' strut centre channel', strut_basis, .055, groove_length,
+    finish_solid('Left strut centre channel', strut_basis, .055, groove_length,
                  .004, -.012, well, .024)
     for distance in (.48, length - .45):
         clamp_basis = (lo + along * distance + normal * .15, across, along, normal)
-        finish_solid(label + ' strut clamp', clamp_basis, .38, .18, .025, -.014, shoulder, .025)
-        finish_solid(label + ' strut clamp inset', shifted(clamp_basis, y=.01), .20, .055,
+        finish_solid('Left strut clamp', clamp_basis, .38, .18, .025, -.014, shoulder, .025)
+        finish_solid('Left strut clamp inset', shifted(clamp_basis, y=.01), .20, .055,
                      .030, .024, inset, .012)
+
+
+mirror_left_finish(finish_ship_strut_and_service_plate)
 
 for index, start in enumerate((1, 3, 5), 1):
     w0, h0, z0 = D['PEDESTAL_LOOPS'][start]
@@ -881,8 +925,8 @@ for index, start in enumerate((1, 3, 5), 1):
     for hand in (-1, 1):
         fastener('pedestal riser screw', shifted(basis, x=hand * (w0 + w1) * .19), .035, .008)
 
-for hand, label, basis in ((-1, 'Left', ship_basis), (1, 'Right', selector_basis)):
-    status_basis = shifted(basis, y=.59, d=-.07)
+for hand, label, basis in ((-1, 'Left', ship_basis), (1, 'Right', weapon_basis)):
+    status_basis = shifted(basis, y=-.46, d=-.052)
     finish_solid(label + ' status strip seat', status_basis, .92, .23, .010, -.060, inset)
     for index, (x, mat, colour) in enumerate(((-.27, lamp_green, 'green'),
                                              (0, lamp_green, 'green'), (.27, lamp_amber, 'amber')), 1):
@@ -896,7 +940,6 @@ for hand, label, basis in ((-1, 'Left', ship_basis), (1, 'Right', selector_basis
     for x, y, width in ((-.52, -.62, .23), (-.21, -.65, .10), (.47, -.63, .17)):
         paint_mark(label + ' light control scuff', shifted(basis, x=x, y=y, d=.012),
                    width, .015, edgepaint)
-    stencil(label + ' ramp service code', shifted(basis, x=.05, y=-.51, d=-.122), .65)
 
 for hand, label in ((-1, 'Left'), (1, 'Right')):
     guard_basis = shifted(launch_basis, x=hand * 1.43, y=.11)
@@ -909,7 +952,7 @@ for hand, label in ((-1, 'Left'), (1, 'Right')):
     PARTS['LaunchLamp' + label] = launch_lamp
     launch_lamp['export_role'] = 'LaunchLamp' + label
 
-for bank_index, basis in enumerate(switch_bases):
+for bank_index, basis in enumerate(switch_bases[:1]):
     for index in range(3):
         finish_solid('switch bank separator ' + str(bank_index) + ' ' + str(index),
                      shifted(basis, x=(index - 1) * .52), .048, .46,
@@ -1010,60 +1053,57 @@ def trunk_segment(name, a, b, normal, width=.13, depth=.07):
                      width + .065, .10, depth + .018, -.016, shoulder, .018)
 
 
-for hand, label in ((-1, 'Left'), (1, 'Right')):
-    pb, _, rearward = D['pod_bases'][label]
-    record = POD_RECORDS[0 if hand < 0 else 1]
+def finish_ship_housing():
+    pb, _, rearward = D['pod_bases']['Left']
+    record = POD_RECORDS[0]
     profile = offset_outline(record['profile'], -.035)
-    split_y = -.43 if hand < 0 else .95
+    split_y = -.43
     for row, (low, high) in enumerate(((-3, split_y - .022), (split_y + .022, 4))):
         for col, (left, right) in enumerate(((-4, -.022), (.022, 4))):
             outline = profile
             for axis, value, less in ((1, low, False), (1, high, True),
                                       (0, left, False), (0, right, True)):
                 outline = clip_plate(outline, axis, value, less)
-            skin = local_mesh('Finish 2 | ' + label + ' frame plate', outline,
+            skin = local_mesh('Finish 2 | Left frame plate', outline,
                               POD_FACE_DEPTH + .028, POD_FACE_DEPTH - .006, pb,
                               plate if (row + col) % 2 else shoulder)
-            for screen in SCREEN_RECORDS[:1] if hand < 0 else SCREEN_RECORDS[1:]:
-                sb = (Vector(screen['origin']), pb[1], pb[2], pb[3])
-                cutter = local_mesh('Construction | quiet screen border',
-                                   offset_outline(screen['mouth'], .035), .5, -.2, sb)
-                subtract(skin, cutter)
-            exclusions = [(hand * 2.55, .80, .53, 2.77)]
-            if hand > 0:
-                exclusions.append((-2.65, .675, .64, 2.67))
+            screen = SCREEN_RECORDS[0]
+            sb = (Vector(screen['origin']), pb[1], pb[2], pb[3])
+            cutter = local_mesh('Construction | quiet screen border',
+                                offset_outline(screen['mouth'], .035), .5, -.2, sb)
+            subtract(skin, cutter)
+            exclusions = [(-2.55, .80, .53, 2.77)]
             for x, y, width, height in exclusions:
                 cutter = local_mesh('Construction | retained pod hardware',
                                    chamfer(width, height, .04), .3, -.3, shifted(pb, x=x, y=y))
                 subtract(skin, cutter)
-            rubbed_paint(skin, pb, tuple(sorted((hand*2.845, hand*2.875))), (1.25, 1.65))
+            rubbed_paint(skin, pb, (-2.875, -2.845), (1.25, 1.65))
             finish_solids.append(skin)
 
     front = [Vector(p) for p in record['front_world']]
-    mid = [point(pb, x + (math.copysign(.20, x) if hand * x > 0 else 0), y, POD_FACE_DEPTH)
+    mid = [point(pb, x + (math.copysign(.20, x) if x < 0 else 0), y, POD_FACE_DEPTH)
            + rearward * .42 for x, y in record['profile']]
     rear = [p + rearward * .83 for p in mid]
-    for index in (4, 2 if hand > 0 else 6):
+    for index in (4, 6):
         j = (index + 1) % 8
         for start, end in ((.035, .49), (.51, .965)):
             a, b = mid[index].lerp(mid[j], start), mid[index].lerp(mid[j], end)
             c, d = rear[index].lerp(rear[j], end), rear[index].lerp(rear[j], start)
-            panel_obj, basis = surface_plate(label + ' cap and flank plate', [b, a, d, c],
+            _, basis = surface_plate('Left cap and flank plate', [b, a, d, c],
                                               plate if start < .1 else inset, .035)
             if index != 4 and start < .1:
-                vent_grille(label + ' flank cooling', shifted(basis, d=.031), 1.05, .49, 3)
+                vent_grille('Left flank cooling', shifted(basis, d=.031), 1.05, .49, 3)
 
-    x = hand * 2.31
-    trunk_segment(label + ' pod cable trunk', point(pb, x, -.90, -.055),
+    x = -2.31
+    trunk_segment('Left pod cable trunk', point(pb, x, -.90, -.055),
                   point(pb, x, 2.18, -.055), pb[3], .095, .045)
-    finish_solid(label + ' upper corner block', shifted(pb, x=hand*2.70, y=2.42, d=-.10),
+    finish_solid('Left upper corner block', shifted(pb, x=-2.70, y=2.42, d=-.10),
                  .24, .22, .039, -.005, inset, .035)
-    fastener(label + ' corner captive screw', shifted(pb, x=hand*2.70, y=2.42, d=-.059), .036)
-    if hand < 0:
-        stencil(label + ' lower frame code', shifted(pb, x=2.57, y=-.80, d=-.070), .65)
-    else:
-        stencil(label + ' lower frame code', shifted(pb, x=.78, y=-1.25, d=-.070), 1.0)
+    fastener('Left corner captive screw', shifted(pb, x=-2.70, y=2.42, d=-.059), .036)
+    stencil('Left lower frame code', shifted(pb, x=2.57, y=-.80, d=-.070), .65)
 
+
+mirror_left_finish(finish_ship_housing)
 
 for hand in (-1, 1):
     w0, h0, z0 = D['PEDESTAL_LOOPS'][1]
@@ -1077,33 +1117,38 @@ for hand in (-1, 1):
 
 header_basis = (Vector((0, 3.35, 0)), Vector((1, 0, 0)), Vector((0, 0, 1)), Vector((0, -1, 0)))
 header_underside_plates = []
-for i, ((x0, z0), (x1, z1)) in enumerate(zip(D['HEADER_STATIONS'], D['HEADER_STATIONS'][1:])):
-    if abs(z1-z0) > .1:
-        hv = D['hv']
-        surface_plate('header stepped cheek', [hv[i*5+4], hv[(i+1)*5+4], hv[(i+1)*5], hv[i*5]],
-                      shoulder, .05, .025)
-for hand in (-1, 1):
+def finish_ship_header():
+    for i, ((x0, z0), (x1, z1)) in enumerate(zip(D['HEADER_STATIONS'], D['HEADER_STATIONS'][1:])):
+        if x1 <= 0 and abs(z1-z0) > .1:
+            hv = D['hv']
+            surface_plate('Left header stepped cheek', [hv[i*5+4], hv[(i+1)*5+4], hv[(i+1)*5], hv[i*5]],
+                          shoulder, .05, .025)
     for inner, outer in ((.58, 3.2), (3.2, 5.95), (7.5, 10.04), (10.04, 12.34),
                          (12.42, 15.4), (15.4, 19.5), (19.5, 26.8)):
-        x0, x1 = sorted((hand * inner, hand * outer))
+        x0, x1 = (-outer, -inner)
         lower0 = D['brow_z'](x0) + (.32 if inner < 6 else .53) if abs(x0) < 12.4 else 8.94
         lower1 = D['brow_z'](x1) + (.32 if inner < 6 else .53) if abs(x1) < 12.4 else 8.94
         ceiling = 10.59
         outline = [(x0 + .023, lower0), (x1 - .023, lower1),
                    (x1 - .023, ceiling), (x0 + .023, ceiling)]
-        obj = local_mesh('Finish 2 | header broad face cassette', outline, .032, -.005,
+        obj = local_mesh('Finish 2 | Left header broad face cassette', outline, .032, -.005,
                          header_basis, plate if inner < 4 else inset)
         if inner < 6:
-            for x, y, width, height in ((hand * 3.05, 10.485, 3.84, .20),
-                                         (hand * 4.08, 10.345, .52, .18)):
+            for x, y, width, height in ((-3.05, 10.485, 3.84, .20),
+                                         (-4.08, 10.345, .52, .18)):
                 cutter = local_mesh('Construction | retained header trim', chamfer(width, height, .02),
                                    .2, -.2, shifted(header_basis, x=x, y=y))
                 subtract(obj, cutter)
         finish_solids.append(obj)
         if inner > 7:
-            service_hatch('header junction access', shifted(header_basis, x=(x0+x1)/2,
+            service_hatch('Left header junction access', shifted(header_basis, x=(x0+x1)/2,
                                                             y=(max(lower0, lower1)+ceiling)/2, d=.033),
                           min(1.35, outer-inner-.3), .55)
+
+
+mirror_left_finish(finish_ship_header)
+
+for hand in (-1, 1):
     for x0, x1 in ((.15, 2.0), (2.65, 4.65), (5.35, 6.0), (8.7, 9.9)):
         a, b = hand*x0, hand*x1
         corners = [Vector((a, 3.90, D['brow_z'](a))), Vector((b, 3.90, D['brow_z'](b))),
@@ -1170,7 +1215,7 @@ for hand, label in ((-1, 'Left'), (1, 'Right')):
     lamp(label + ' header gusset warm', shifted(header_basis, x=hand * 6.54, y=10.24, d=.025),
          .30, .075, corner_warm, socket_scale=.7)
 
-for hand, label in ((-1, 'Left'), (1, 'Right')):
+def finish_ship_side_panels():
     for x0, x1, y0, y1, z0, z1, top0, top1 in (
             (10.30, 11.3, -2.05, -3.0, 1.0, 1.0, .195, .30),
             (11.3, 14.5, -3.0, -4.4, 1.0, 1.0, .30, -.80),
@@ -1178,33 +1223,35 @@ for hand, label in ((-1, 'Left'), (1, 'Right')):
             (19.0, 26.8, -4.4, -4.4, 1.0, 1.0, -.80, -.80)):
         height0 = 4.3547619 if x0 < 11 else (4.25 if x0 < 12 else 3.55)
         height1 = 4.25 if x1 < 12 else 3.55
-        corners = [Vector((hand*x0, y0, z0)), Vector((hand*x1, y1, z1)),
-                   Vector((hand*x1, top1-.30, height1-.20)),
-                   Vector((hand*x0, top0-.30, height0-.20))]
-        if hand < 0:
-            corners.reverse()
+        corners = [Vector((-x0, y0, z0)), Vector((-x1, y1, z1)),
+                   Vector((-x1, top1-.30, height1-.20)),
+                   Vector((-x0, top0-.30, height0-.20))]
+        corners.reverse()
         for low, high in ((.025, .49), (.51, .975)):
             a, b, c, d = corners
-            _, basis = surface_plate(label + ' side console cover',
+            _, basis = surface_plate('Left side console cover',
                                      [a.lerp(d, low), b.lerp(c, low), b.lerp(c, high), a.lerp(d, high)],
                                      plate if low < .1 else inset, .035)
             if x0 < 11 and low > .1:
-                service_hatch(label + ' inner console access', shifted(basis, d=.031), .68, .58)
+                service_hatch('Left inner console access', shifted(basis, d=.031), .68, .58)
             elif x0 < 11:
                 for x in (-.30, .30):
-                    finish_solid(label + ' inner console grip foot', shifted(basis, x=x, d=.031),
+                    finish_solid('Left inner console grip foot', shifted(basis, x=x, d=.031),
                                  .14, .22, .05, -.008, shoulder)
-                finish_solid(label + ' inner console grip', shifted(basis, d=.031), .71, .11,
+                finish_solid('Left inner console grip', shifted(basis, d=.031), .71, .11,
                              .10, .065, inset, .025)
             elif x1-x0 > 2 and low > .1:
-                service_hatch(label + ' side console service', shifted(basis, x=-.48, d=.031), .95, .68)
-                vent_grille(label + ' side console exhaust', shifted(basis, x=.78, d=.031), .63, .60, 4)
+                service_hatch('Left side console service', shifted(basis, x=-.48, d=.031), .95, .68)
+                vent_grille('Left side console exhaust', shifted(basis, x=.78, d=.031), .63, .60, 4)
             elif x1-x0 > 2:
                 for x in (-.47, .47):
-                    finish_solid(label + ' side handhold foot', shifted(basis, x=x, d=.031),
+                    finish_solid('Left side handhold foot', shifted(basis, x=x, d=.031),
                                  .17, .24, .05, -.008, shoulder)
-                finish_solid(label + ' side handhold', shifted(basis, d=.031), 1.05, .12,
+                finish_solid('Left side handhold', shifted(basis, d=.031), 1.05, .12,
                              .12, .07, inset, .025)
+
+
+mirror_left_finish(finish_ship_side_panels)
 
 pedestal_light = material('Deck | pedestal white-cyan edge emission', (.55, .85, 1.0), .80)
 pedestal_light.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value = (0, 0, 0, 1)

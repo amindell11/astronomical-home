@@ -87,6 +87,7 @@ MonoBehaviour:
   displayName: Railgun
   hangarDescription: Hold to charge, release for an instant beam. Engines cut while
     it charges.
+  hangarCatch: Engines cut while it charges.
   hangarTags:
   - Charge
   - Hitscan
@@ -99,6 +100,7 @@ MonoBehaviour:
   hitMask:
     serializedVersion: 2
     m_Bits: 4294967295
+  beamVisual: {fileID: 1200000000000000002}
   deepStrike: {fileID: 11400000, guid: fa9836a677c44e44aae9310f36cd9d17, type: 2}
   holdRange: 30
   fireDistance: 45

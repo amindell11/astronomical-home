@@ -16,6 +16,8 @@ namespace Combat.Weapons
     {
         [Tooltip("Seconds the beam takes to fade out after a shot.")]
         [SerializeField, Min(0.01f)] private float fadeTime = 0.34f;
+
+        internal float FadeTime => fadeTime;
         [SerializeField, Min(0f)] private float flashTime = 0.06f;
 
         [Header("Aim Line")]

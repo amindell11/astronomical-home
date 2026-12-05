@@ -3,6 +3,7 @@ using Combat.Weapons;
 using Combat.Weapons.Arsenal;
 using NUnit.Framework;
 using Ships;
+using Ships.Command;
 using Ships.Loadout;
 using Ships.Weapons;
 using UI.Hangar.Displays;
@@ -38,6 +39,31 @@ namespace Tests.EditMode.Hangar
         }
 
         [Test]
+        public void ShownWeaponSlot_ChangesIndependentlyOfShipAndEquippedWeapons()
+        {
+            var selection = WeaponOffer(out var ship, out _);
+            var weapons = OfKind(offer.weapons, ordnance: false);
+            var ordnance = OfKind(offer.weapons, ordnance: true);
+
+            Assert.AreEqual(WeaponSlot.Primary, selection.ShownWeaponSlot);
+            Assert.IsNull(selection.ShownWeapon);
+
+            selection.StepWeapon(1);
+            Assert.AreSame(weapons[0], selection.ShownWeapon);
+
+            selection.SelectWeapon(WeaponSlot.Secondary);
+            Assert.IsNull(selection.ShownWeapon);
+            Assert.AreSame(weapons[0], selection.Weapon);
+            selection.StepWeapon(1);
+            Assert.AreSame(ordnance[0], selection.ShownWeapon);
+
+            selection.SelectWeapon(WeaponSlot.Primary);
+            Assert.AreSame(weapons[0], selection.ShownWeapon);
+            Assert.AreSame(ordnance[0], selection.Ordnance);
+            Assert.AreSame(ship, selection.Ship);
+        }
+
+        [Test]
         public void OfferWithShipsButNoStarter_Throws()
         {
             offer = ScriptableObject.CreateInstance<ItemSubset>();
@@ -60,7 +86,7 @@ namespace Tests.EditMode.Hangar
             Assert.AreSame(vanguard, selection.Ship, "a pending ship the player can't fly reseeds to the starter");
             Assert.AreSame(authored.PrimaryMountPrefab, selection.Weapon, "the starter's authored primary");
             Assert.AreSame(authored.SecondaryMountPrefab, selection.Ordnance, "the starter's authored secondary");
-            Assert.AreEqual(vanguard.name, selection.Label(HangarSlot.Ship));
+            Assert.AreEqual(vanguard.name, selection.ShipLabel);
             Assert.IsFalse(selection.ShipLocked);
             Assert.IsTrue(selection.CanLaunch, "the starter can launch");
             Assert.AreSame(vanguard, loadout.Ship);
@@ -71,15 +97,15 @@ namespace Tests.EditMode.Hangar
         {
             var selection = LockedOffer(_ => false, out var vanguard, out var valis, out _);
 
-            selection.Step(1);
+            selection.StepShip(1);
             Assert.AreSame(valis, selection.Ship);
-            Assert.AreEqual($"{valis.name} (locked)", selection.Label(HangarSlot.Ship));
+            Assert.AreEqual($"{valis.name} (locked)", selection.ShipLabel);
             Assert.IsTrue(selection.ShipLocked);
             Assert.IsFalse(selection.CanLaunch, "a locked ship can't launch");
 
-            selection.Step(-1);
+            selection.StepShip(-1);
             Assert.AreSame(vanguard, selection.Ship);
-            Assert.AreEqual(vanguard.name, selection.Label(HangarSlot.Ship));
+            Assert.AreEqual(vanguard.name, selection.ShipLabel);
             Assert.IsFalse(selection.ShipLocked);
             Assert.IsTrue(selection.CanLaunch, "stepping back to the starter allows launch");
         }
@@ -90,10 +116,10 @@ namespace Tests.EditMode.Hangar
             var valis = Load<Ship>(ValisPath);
             var selection = LockedOffer(ship => ship == valis, out _, out _, out _);
 
-            selection.Step(1);
+            selection.StepShip(1);
 
             Assert.AreSame(valis, selection.Ship);
-            Assert.AreEqual(valis.name, selection.Label(HangarSlot.Ship));
+            Assert.AreEqual(valis.name, selection.ShipLabel);
             Assert.IsFalse(selection.ShipLocked);
             Assert.IsTrue(selection.CanLaunch, "an earned ship can launch");
         }
@@ -108,7 +134,7 @@ namespace Tests.EditMode.Hangar
             loadout.PrimaryWeapon = offKit;
             loadout.SecondaryWeapon = offKit;
 
-            selection.Step(1);
+            selection.StepShip(1);
 
             Assert.AreSame(authored.PrimaryMountPrefab, selection.Weapon,
                 "ship step reseeds the primary mount to the ship's authored kit");
@@ -122,23 +148,23 @@ namespace Tests.EditMode.Hangar
             var selection = WeaponOffer(out _, out _);
             foreach (var (slot, kind) in new[]
                      {
-                         (HangarSlot.Weapon, OfKind(offer.weapons, ordnance: false)),
-                         (HangarSlot.Ordnance, OfKind(offer.weapons, ordnance: true))
+                         (WeaponSlot.Primary, OfKind(offer.weapons, ordnance: false)),
+                         (WeaponSlot.Secondary, OfKind(offer.weapons, ordnance: true))
                      })
             {
                 Assert.That(kind.Length, Is.GreaterThan(1), "test premise: the slot has a cycle to wrap");
-                selection.Select(slot);
+                selection.SelectWeapon(slot);
                 for (var i = 0; i < kind.Length; i++)
                 {
-                    selection.Step(1);
-                    Assert.AreEqual(kind[i].DisplayName, selection.Label(slot),
+                    selection.StepWeapon(1);
+                    Assert.AreEqual(kind[i].DisplayName, selection.WeaponLabel(slot),
                         $"{slot} step {i + 1} shows its kind's item {i} by its display name");
                 }
 
-                selection.Step(1);
-                Assert.AreEqual(kind[0].DisplayName, selection.Label(slot), $"{slot} wraps past its kind's last item");
-                selection.Step(-1);
-                Assert.AreEqual(kind[^1].DisplayName, selection.Label(slot), $"{slot} wraps back past its kind's first");
+                selection.StepWeapon(1);
+                Assert.AreEqual(kind[0].DisplayName, selection.WeaponLabel(slot), $"{slot} wraps past its kind's last item");
+                selection.StepWeapon(-1);
+                Assert.AreEqual(kind[^1].DisplayName, selection.WeaponLabel(slot), $"{slot} wraps back past its kind's first");
             }
         }
 
@@ -147,13 +173,13 @@ namespace Tests.EditMode.Hangar
         {
             var selection = WeaponOffer(out _, out var loadout);
             var weapons = OfKind(offer.weapons, ordnance: false);
-            selection.Select(HangarSlot.Weapon);
+            selection.SelectWeapon(WeaponSlot.Primary);
 
-            selection.Step(-1);
+            selection.StepWeapon(-1);
             Assert.AreSame(weapons[^1], loadout.PrimaryWeapon);
 
             loadout.PrimaryWeapon = null;
-            selection.Step(1);
+            selection.StepWeapon(1);
             Assert.AreSame(weapons[0], loadout.PrimaryWeapon);
         }
 
@@ -164,36 +190,32 @@ namespace Tests.EditMode.Hangar
             var weapons = OfKind(offer.weapons, ordnance: false);
             var ordnance = OfKind(offer.weapons, ordnance: true);
 
-            selection.Select(HangarSlot.Weapon);
-            selection.Step(1);
+            selection.SelectWeapon(WeaponSlot.Primary);
+            selection.StepWeapon(1);
             Assert.AreSame(weapons[0], loadout.PrimaryWeapon, "the weapon step sets the weapon slot");
             Assert.IsNull(loadout.SecondaryWeapon, "the weapon step leaves the ordnance slot alone");
 
-            selection.Select(HangarSlot.Ordnance);
-            selection.Step(1);
-            selection.Step(1);
+            selection.SelectWeapon(WeaponSlot.Secondary);
+            selection.StepWeapon(1);
+            selection.StepWeapon(1);
             Assert.AreSame(ordnance[1], loadout.SecondaryWeapon, "ordnance steps set the ordnance slot");
             Assert.AreSame(weapons[0], loadout.PrimaryWeapon, "ordnance steps leave the weapon slot alone");
         }
 
         [Test]
-        public void Step_FromTheShip_SelectsTheNamedSlotAndAdvancesOnlyIt()
+        public void ShipStep_ReseedsBothMountsWithoutChangingShownSlot()
         {
-            var selection = WeaponOffer(out _, out _);
-            var weapons = OfKind(offer.weapons, ordnance: false);
-            var ordnance = OfKind(offer.weapons, ordnance: true);
-            Assert.AreEqual(HangarSlot.Ship, selection.Selected);
+            var selection = LockedOffer(_ => false, out _, out var valis, out var loadout);
+            selection.SelectWeapon(WeaponSlot.Secondary);
+            loadout.PrimaryWeapon = Load<WeaponComponent>(WeaponPaths[0]);
+            loadout.SecondaryWeapon = Load<WeaponComponent>(WeaponPaths[1]);
+            selection.StepShip(1);
 
-            selection.Step(HangarSlot.Ordnance, 1);
-            Assert.AreEqual(HangarSlot.Ordnance, selection.Selected);
-            Assert.AreSame(ordnance[0], selection.Ordnance);
-            Assert.IsNull(selection.Weapon);
-
-            selection.Select(HangarSlot.Ship);
-            selection.Step(HangarSlot.Weapon, 1);
-            Assert.AreEqual(HangarSlot.Weapon, selection.Selected);
-            Assert.AreSame(weapons[0], selection.Weapon);
-            Assert.AreSame(ordnance[0], selection.Ordnance);
+            Assert.AreSame(valis, selection.Ship);
+            Assert.AreSame(valis.Weapons.PrimaryMountPrefab, selection.Weapon);
+            Assert.AreSame(valis.Weapons.SecondaryMountPrefab, selection.Ordnance);
+            Assert.AreEqual(WeaponSlot.Secondary, selection.ShownWeaponSlot);
+            Assert.AreSame(selection.Ordnance, selection.ShownWeapon);
         }
 
         [Test]
@@ -206,8 +228,8 @@ namespace Tests.EditMode.Hangar
             var ordnance = OfKind(offer.weapons, ordnance: true);
             Assert.IsNotEmpty(weapons, "test premise: the offer holds weapons");
             Assert.IsNotEmpty(ordnance, "test premise: the offer holds ordnance");
-            CollectionAssert.AreEqual(weapons, Cycle(selection, HangarSlot.Weapon, weapons.Length, () => loadout.PrimaryWeapon));
-            CollectionAssert.AreEqual(ordnance, Cycle(selection, HangarSlot.Ordnance, ordnance.Length, () => loadout.SecondaryWeapon));
+            CollectionAssert.AreEqual(weapons, Cycle(selection, WeaponSlot.Primary, weapons.Length, () => loadout.PrimaryWeapon));
+            CollectionAssert.AreEqual(ordnance, Cycle(selection, WeaponSlot.Secondary, ordnance.Length, () => loadout.SecondaryWeapon));
         }
 
         [Test]
@@ -219,10 +241,10 @@ namespace Tests.EditMode.Hangar
             offer.ships = new[] { ship };
             var loadout = new ShipLoadout(ship, null, null);
             var selection = new HangarSelection(offer, loadout, _ => true);
-            selection.Select(HangarSlot.Weapon);
+            selection.SelectWeapon(WeaponSlot.Primary);
 
-            selection.Step(1);
-            selection.Step(-1);
+            selection.StepWeapon(1);
+            selection.StepWeapon(-1);
 
             Assert.IsNull(selection.Weapon);
             Assert.IsNull(selection.Ordnance);
@@ -234,40 +256,36 @@ namespace Tests.EditMode.Hangar
             offer = Load<ItemSubset>(RealCatalogPath);
             var first = offer.ships[0];
             var selection = new HangarSelection(offer, new ShipLoadout(first, null, null), _ => true);
-            Assert.AreEqual(first.name, selection.Label(HangarSlot.Ship), "the ship slot opens on the loadout's ship");
+            Assert.AreEqual(first.name, selection.ShipLabel, "the ship slot opens on the loadout's ship");
 
             for (var i = 1; i <= offer.ships.Length; i++)
             {
-                selection.Step(1);
-                Assert.AreEqual(offer.ships[i % offer.ships.Length].name, selection.Label(HangarSlot.Ship),
+                selection.StepShip(1);
+                Assert.AreEqual(offer.ships[i % offer.ships.Length].name, selection.ShipLabel,
                     $"ship step {i} reaches offered ship {i % offer.ships.Length}");
             }
         }
 
         [Test]
-        public void Turn_WrapsTheSlots_AndSelectOfTheCurrentSlotIsQuiet()
+        public void SelectWeapon_SelectsOnlyTheRequestedSlot_AndSelectingCurrentSlotIsQuiet()
         {
             var selection = WeaponOffer(out _, out _);
             var changes = 0;
             selection.Changed += () => changes++;
-            Assert.AreEqual(HangarSlot.Ship, selection.Selected);
+            Assert.AreEqual(WeaponSlot.Primary, selection.ShownWeaponSlot);
 
-            selection.Turn(-1);
-            Assert.AreEqual(HangarSlot.Ordnance, selection.Selected);
-            selection.Turn(1);
-            Assert.AreEqual(HangarSlot.Ship, selection.Selected);
-            selection.Turn(1);
-            Assert.AreEqual(HangarSlot.Weapon, selection.Selected);
-            selection.Turn(1);
-            Assert.AreEqual(HangarSlot.Ordnance, selection.Selected);
-            selection.Turn(1);
-            Assert.AreEqual(HangarSlot.Ship, selection.Selected);
-            selection.Select(HangarSlot.Ship);
-            Assert.AreEqual(5, changes, "five turns are five changes; selecting the current slot again is not one");
+            selection.SelectWeapon(WeaponSlot.Secondary);
+            Assert.AreEqual(WeaponSlot.Secondary, selection.ShownWeaponSlot);
+            selection.SelectWeapon(WeaponSlot.Secondary);
+            Assert.AreEqual(1, changes);
+            selection.SelectWeapon(WeaponSlot.Primary);
+            Assert.AreEqual(WeaponSlot.Primary, selection.ShownWeaponSlot);
+            selection.SelectWeapon(WeaponSlot.Primary);
+            Assert.AreEqual(2, changes);
         }
 
         [Test]
-        public void ShipStep_RaisesTheDirection_AndATurnDoesNot()
+        public void ShipStep_RaisesTheDirection_AndAWeaponSlotChangeDoesNot()
         {
             var selection = LockedOffer(_ => false, out var vanguard, out var valis, out _);
             Ship reported = null;
@@ -280,14 +298,13 @@ namespace Tests.EditMode.Hangar
                 shipEvents++;
             };
 
-            selection.Turn(1);
+            selection.SelectWeapon(WeaponSlot.Secondary);
             Assert.AreEqual(0, shipEvents, "moving between slots does not change the ship");
 
-            selection.Select(HangarSlot.Ship);
-            selection.Step(1);
+            selection.StepShip(1);
             Assert.AreSame(valis, reported);
             Assert.AreEqual(1, reportedStep);
-            selection.Step(-1);
+            selection.StepShip(-1);
             Assert.AreSame(vanguard, reported);
             Assert.AreEqual(-1, reportedStep);
             Assert.AreEqual(2, shipEvents);
@@ -416,14 +433,14 @@ namespace Tests.EditMode.Hangar
             return new HangarSelection(offer, loadout, earned);
         }
 
-        private static WeaponComponent[] Cycle(HangarSelection selection, HangarSlot slot, int steps,
+        private static WeaponComponent[] Cycle(HangarSelection selection, WeaponSlot slot, int steps,
             System.Func<WeaponComponent> current)
         {
-            selection.Select(slot);
+            selection.SelectWeapon(slot);
             var seen = new WeaponComponent[steps + 1];
             for (var i = 0; i <= steps; i++)
             {
-                selection.Step(1);
+                selection.StepWeapon(1);
                 seen[i] = current();
             }
             Assert.AreSame(seen[0], seen[steps], $"{slot} wraps after its {steps} items");

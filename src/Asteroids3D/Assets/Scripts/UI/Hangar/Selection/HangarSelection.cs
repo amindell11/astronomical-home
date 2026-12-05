@@ -11,7 +11,7 @@ namespace UI.Hangar.Selection
     /// <summary>
     /// The hangar's picks, written into the pending loadout. A ship that is neither the starter nor
     /// earned can still be shown, and launch is refused while it is selected. Changing the ship
-    /// reseeds both weapons from that ship's mounts.
+    /// reseeds both weapons from that ship's mounts, independently of which weapon slot is shown.
     /// </summary>
     public sealed class HangarSelection
     {
@@ -41,7 +41,8 @@ namespace UI.Hangar.Selection
                 Reseed(offer.starter);
         }
 
-        public HangarSlot Selected { get; private set; }
+        public WeaponSlot ShownWeaponSlot { get; private set; } = WeaponSlot.Primary;
+        public WeaponComponent ShownWeapon => ShownWeaponSlot == WeaponSlot.Secondary ? Ordnance : Weapon;
 
         public IReadOnlyList<Ship> Ships => (IReadOnlyList<Ship>)ships ?? Array.Empty<Ship>();
         public Ship Ship => loadout.Ship;
@@ -52,69 +53,53 @@ namespace UI.Hangar.Selection
 
         public event Action Changed;
         public event Action<Ship, int> ShipChanged;
-        // A stepped ship, weapon or ordnance; a slot selection is not one.
         public event Action OptionChanged;
+        public event Action WeaponChanged;
 
-        public void Select(HangarSlot slot)
+        public void SelectWeapon(WeaponSlot slot)
         {
-            if (slot == Selected) return;
-            Selected = slot;
+            if (slot == ShownWeaponSlot) return;
+            ShownWeaponSlot = slot;
             Changed?.Invoke();
         }
 
-        public void Step(HangarSlot slot, int step)
+        public void StepShip(int step)
         {
-            Select(slot);
-            Step(step);
-        }
-
-        public void Turn(int step)
-        {
-            if (step == 0) return;
-            var index = ((int)Selected + step) % 3;
-            if (index < 0) index += 3;
-            Select((HangarSlot)index);
-        }
-
-        public void Step(int step)
-        {
-            switch (Selected)
-            {
-                case HangarSlot.Ship:
-                    if (!Cycle(ships, loadout.Ship, step, out var ship)) return;
-                    Reseed(ship);
-                    ShipChanged?.Invoke(ship, step);
-                    break;
-                case HangarSlot.Weapon:
-                    if (!Cycle(weapons, loadout.PrimaryWeapon, step, out var weapon)) return;
-                    loadout.PrimaryWeapon = weapon;
-                    break;
-                case HangarSlot.Ordnance:
-                    if (!Cycle(ordnance, loadout.SecondaryWeapon, step, out var picked)) return;
-                    loadout.SecondaryWeapon = picked;
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(Selected), Selected, null);
-            }
+            if (!Cycle(ships, loadout.Ship, step, out var ship)) return;
+            Reseed(ship);
+            ShipChanged?.Invoke(ship, step);
             OptionChanged?.Invoke();
             Changed?.Invoke();
         }
 
-        public string Label(HangarSlot slot)
+        public void StepWeapon(int step)
         {
-            switch (slot)
+            switch (ShownWeaponSlot)
             {
-                case HangarSlot.Ship:
-                    if (!Ship) return "None";
-                    return ShipLocked ? $"{Ship.name} (locked)" : Ship.name;
-                case HangarSlot.Weapon:
-                    return Weapon ? Weapon.DisplayName : "None";
-                case HangarSlot.Ordnance:
-                    return Ordnance ? Ordnance.DisplayName : "None";
+                case WeaponSlot.Primary:
+                    if (!Cycle(weapons, loadout.PrimaryWeapon, step, out var weapon)) return;
+                    loadout.PrimaryWeapon = weapon;
+                    break;
+                case WeaponSlot.Secondary:
+                    if (!Cycle(ordnance, loadout.SecondaryWeapon, step, out var picked)) return;
+                    loadout.SecondaryWeapon = picked;
+                    break;
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(slot), slot, null);
+                    throw new ArgumentOutOfRangeException(nameof(ShownWeaponSlot), ShownWeaponSlot, null);
             }
+            WeaponChanged?.Invoke();
+            OptionChanged?.Invoke();
+            Changed?.Invoke();
         }
+
+        public string ShipLabel => Ship ? (ShipLocked ? $"{Ship.name} (locked)" : Ship.name) : "None";
+
+        public string WeaponLabel(WeaponSlot slot) => slot switch
+        {
+            WeaponSlot.Primary => Weapon ? Weapon.DisplayName : "None",
+            WeaponSlot.Secondary => Ordnance ? Ordnance.DisplayName : "None",
+            _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null)
+        };
 
         private bool Selectable(Ship ship) => ship == starter || earned(ship);
 

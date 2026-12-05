@@ -38,17 +38,15 @@ namespace UI.Hangar.Hardware
             compositeCanvas = console.CompositeImage.canvas;
             targets = new[]
             {
-                Control(console.SelectorKnob),
+                Control(console.PrimaryButton),
+                Control(console.SecondaryButton),
                 Control(console.PreviousButton),
                 Control(console.NextButton),
+                Control(console.WeaponPreviousButton),
+                Control(console.WeaponNextButton),
                 Control(console.LaunchButton),
-                Control(console.PrimaryPreviousButton),
-                Control(console.PrimaryNextButton),
-                Control(console.OrdnancePreviousButton),
-                Control(console.OrdnanceNextButton),
                 Glass(console.MainScreenGlass, console.MainDisplay, 0),
-                Glass(console.PrimaryScreenGlass, console.PrimaryDisplay, 1),
-                Glass(console.OrdnanceScreenGlass, console.OrdnanceDisplay, 2)
+                Glass(console.WeaponScreenGlass, console.WeaponDisplay, 1)
             };
         }
 

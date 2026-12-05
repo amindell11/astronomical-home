@@ -60,7 +60,7 @@ namespace Tests.PlayMode.Hangar
             {
                 var outgoing = Active().Single().transform;
                 var start = outgoing.localPosition;
-                screen.view.Selection.Step(backwards ? -1 : 1);
+                screen.view.Selection.StepShip(backwards ? -1 : 1);
                 yield return new WaitForSeconds(OnPath);
                 var incoming = Active().Single(f => f.transform != outgoing);
                 var direction = backwards ? -1f : 1f;
@@ -129,7 +129,7 @@ namespace Tests.PlayMode.Hangar
             var index = 0;
             foreach (var step in Enumerable.Repeat(1, 15).Concat(Enumerable.Repeat(-1, 15)))
             {
-                screen.view.Selection.Step(step);
+                screen.view.Selection.StepShip(step);
                 index = (index + step + ships.Length) % ships.Length;
                 Assert.That(loadout.Ship, Is.SameAs(ships[index]), "the selection follows the press on its frame");
                 Assert.That(screen.view.GetComponentInChildren<HangarMainDisplayView>().Title,
