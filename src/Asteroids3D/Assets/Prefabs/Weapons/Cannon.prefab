@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8105349543242701031}
   - component: {fileID: 3036594076463291748}
   - component: {fileID: 1316601038583626476}
+  - component: {fileID: 1196602292674147829}
   m_Layer: 0
   m_Name: Cannon
   m_TagString: Untagged
@@ -97,3 +98,16 @@ MonoBehaviour:
   fireAngleTolerance: 4
   recoil: 3000
   cooldown: {fileID: 8105349543242701031}
+--- !u!114 &1196602292674147829
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 345203746417710078}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5688278ef6982974ca1f33256f9b1cdb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  profile: {fileID: 11400000, guid: d05866783efb4e4449bc1b433edafd62, type: 2}
