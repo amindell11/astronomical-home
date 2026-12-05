@@ -46,13 +46,20 @@ Shader "Hangar/ProjectedLabel"
             }
             half4 Frag(Varyings input) : SV_Target
             {
+                if (_Fan > 1.5)
+                {
+                    float2 p = input.uv * 2.0 - 1.0;
+                    float radial = dot(p, p);
+                    float glow = exp2(-4.0 * radial) * saturate(1.0 - radial);
+                    return half4(half3(0.18, 0.52, 1.0) * (glow * 0.36), 0.0);
+                }
                 if (_Fan > 0.5)
                 {
                     float width = lerp(0.28, 1.0, input.uv.y);
                     float across = abs(input.uv.x * 2.0 - 1.0) / width;
                     float side = 1.0 - smoothstep(0.1, 1.0, across);
                     float fade = (1.0 - smoothstep(0.03, 1.0, input.uv.y)) * smoothstep(0.0, 0.08, input.uv.y);
-                    return half4(half3(0.32, 0.60, 1.0) * (side * fade * 0.10), 0.0);
+                    return half4(half3(0.22, 0.58, 1.0) * (side * fade * 0.20), 0.0);
                 }
                 half coverage = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv).a * input.color.a;
                 return half4(input.color.rgb * coverage, 0.0);

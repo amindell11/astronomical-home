@@ -14,6 +14,7 @@ using UI.Hangar.Audio;
 using UI.Hangar.Displays;
 using UI.Hangar.Displays.Range;
 using UI.Hangar.Hologram;
+using UI.Hangar.Hardware.Optics;
 using UI.Projection;
 using UI.Screens;
 using Substrate.Sectors.Factions;
@@ -143,7 +144,7 @@ namespace UI.Hangar.Hardware
                 camera.allowMSAA = true;
                 camera.useOcclusionCulling = false;
                 camera.enabled = true;
-                var emitter = SelfLit("LabelEmitter", HangarPalette.Ink * .48f);
+                var emitter = SelfLit("LabelEmitter", new Color(.40f, .73f, 1f));
                 parts["ShipLabelEmitter"].sharedMaterial = emitter;
                 parts["WeaponLabelEmitter"].sharedMaterial = emitter;
                 ProjectedLabels(root.transform, parts, camera);
@@ -297,6 +298,9 @@ namespace UI.Hangar.Hardware
             var fan = ShaderMaterial("ProjectedLabelFan", "Hangar/ProjectedLabel");
             fan.SetFloat("_Fan", 1f);
             EditorUtility.SetDirty(fan);
+            var halo = ShaderMaterial("ProjectedLabelEmitterHalo", "Hangar/ProjectedLabel");
+            halo.SetFloat("_Fan", 2f);
+            EditorUtility.SetDirty(halo);
             var font = Require<Font>(TitleFontPath);
             const int fontSize = 80;
             font.RequestCharactersInTexture("CHANGE SHIPWON", fontSize);
@@ -348,13 +352,11 @@ namespace UI.Hangar.Hardware
                 text.alignByGeometry = true;
                 text.horizontalOverflow = HorizontalWrapMode.Overflow;
                 text.verticalOverflow = VerticalWrapMode.Overflow;
-                text.color = HangarPalette.Ink * new Color(1f, 1f, 1f, .76f);
+                text.color = new Color(.78f, .92f, 1f, 1f);
                 text.material = letters;
                 text.raycastTarget = false;
                 text.text = value;
-                var glow = text.gameObject.AddComponent<Outline>();
-                glow.effectColor = HangarPalette.BlueWhite * new Color(1f, 1f, 1f, .07f);
-                glow.effectDistance = new Vector2(3f, 3f);
+                text.gameObject.AddComponent<ProjectedLabelGlow>();
 
                 var foot = slit + (camera.transform.position - slit).normalized * .014f;
                 var head = location - up * .055f;
@@ -370,8 +372,20 @@ namespace UI.Hangar.Hardware
                 renderer.sharedMaterial = fan;
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
+
+                var glow = new GameObject(name + "LabelEmitterHalo");
+                glow.transform.SetParent(parent, false);
+                glow.transform.position = foot + (camera.transform.position - foot).normalized * .015f;
+                glow.transform.rotation = frame.rotation;
+                glow.transform.localScale = new Vector3(.48f, .16f, 1f);
+                glow.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+                var glowRenderer = glow.AddComponent<MeshRenderer>();
+                glowRenderer.sharedMaterial = halo;
+                glowRenderer.shadowCastingMode = ShadowCastingMode.Off;
+                glowRenderer.receiveShadows = false;
             }
         }
+
         private static void ConfigureAudio(GameObject root)
         {
             var audio = root.GetComponent<HangarAudio>();
