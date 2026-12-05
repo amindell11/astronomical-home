@@ -12,6 +12,9 @@ namespace Substrate.Services.Objectives
         public Sprite Icon { get; }
         public Color Colour { get; }
 
+        /// <summary>Share of the find's open time left, 1 down to 0; null while no closing time is known.</summary>
+        public float? Fill { get; set; }
+
         internal FindMarker(Transform target, Sprite icon, Color colour, Action<FindMarker> close)
         {
             Target = target;

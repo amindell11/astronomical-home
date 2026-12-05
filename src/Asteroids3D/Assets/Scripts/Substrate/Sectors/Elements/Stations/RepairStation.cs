@@ -48,6 +48,9 @@ namespace Substrate.Sectors.Elements.Stations
         protected override bool Open =>
             base.Open || (director && director.InLullWindow(feel.lullGraceSeconds));
 
+        protected override float OpenSecondsLeft(int index) => Mathf.Max(base.OpenSecondsLeft(index),
+            director ? director.LullWindowSecondsLeft(feel.lullGraceSeconds) : 0f);
+
         protected override void CloseStation(Station station)
         {
             station.Close();
