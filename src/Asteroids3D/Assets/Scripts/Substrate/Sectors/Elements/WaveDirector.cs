@@ -139,6 +139,20 @@ namespace Substrate.Sectors.Elements
             return Phase.Index > 0 && Phase.ElapsedSeconds < graceSeconds;
         }
 
+        /// <summary>Seconds until <see cref="InLullWindow"/> turns false as the schedule stands; 0 outside the window.</summary>
+        public float LullWindowSecondsLeft(float graceSeconds)
+        {
+            if (EarnedLull)
+            {
+                var graceFollows = ClosingLull || Phase.Index < phases.Length - 1;
+                return Phase.CountdownSeconds + (graceFollows ? graceSeconds : 0f);
+            }
+            if (Phase.InOpeningLull) return 0f;
+            if (Phase.InLull) return Phase.SecondsLeft + graceSeconds;
+            if (Phase.Done && !ClosingLull) return 0f;
+            return Phase.Done || Phase.Index > 0 ? Mathf.Max(0f, graceSeconds - Phase.ElapsedSeconds) : 0f;
+        }
+
         public int PhaseCount => phases.Length;
 
         /// <summary>No phases, a cap out of range, a phase whose minion range runs backwards, a wired elite without a valid profile, or a rank missing its kit or pilot, fails when the sector is dealt.</summary>

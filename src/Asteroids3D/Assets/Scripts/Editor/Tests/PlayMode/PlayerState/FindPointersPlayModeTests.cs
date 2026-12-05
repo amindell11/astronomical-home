@@ -16,7 +16,7 @@ namespace Tests.PlayMode.PlayerState
     /// <summary>
     /// A find beyond the minimap's range points from the rim toward it with its icon; in range, or closed, it shows no pointer.
     /// A live unconcealed enemy beyond range points from the rim with only an arrowhead; in range, concealed, inactive or gone, it shows none.
-    /// Off the world camera's view, the same finds and enemies get a screen-edge pointer; a target in view, the player, and a concealed or destroyed ship get none.
+    /// Off the world camera's view, the same finds and enemies get a screen-edge pointer. In view, an enemy, the player, a concealed or destroyed ship, and a find with no closing time get none; a find with a known closing time keeps its icon and ring there, with no arrow.
     /// </summary>
     [Category("UI")]
     [Category("RequiresLfsPng")]
@@ -241,6 +241,68 @@ namespace Tests.PlayMode.PlayerState
             shown = VisibleScreenPointers();
             Assert.AreEqual(0, shown.arrows.Count, "A find in view shows no screen pointer.");
             Assert.AreEqual(0, shown.icons.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator AFindBeyondTheMapAndScreen_WithAClosingTime_WearsThatFillOnItsRing()
+        {
+            var icon = TestAssets.Load<Sprite>(IconPath);
+            var target = Child("Station").transform;
+            target.position = new Vector3(0f, 300f, 100f);
+            var find = service.MarkFind(target, icon, Color.cyan);
+            find.Fill = .5f;
+            yield return null;
+
+            var mapRing = minimap.Find("Find pointers/Find pointer/Find pointer ring").GetComponent<NavRing>();
+            var screenRing = canvas.transform.Find("Screen pointers/Screen pointer/Screen pointer ring").GetComponent<NavRing>();
+            Assert.IsTrue(mapRing.enabled, "A find beyond the map wears a ring on its rim pointer.");
+            Assert.AreEqual(.5f, mapRing.Fill.Value, 1e-4f);
+            Assert.IsTrue(screenRing.enabled, "The same find wears a ring on its screen pointer.");
+            Assert.AreEqual(.5f, screenRing.Fill.Value, 1e-4f);
+        }
+
+        [UnityTest]
+        public IEnumerator AFindOnScreen_ShowsNoPointerWithoutAClosingTime_AndIconPlusRingWithoutAnArrowWithOne()
+        {
+            var icon = TestAssets.Load<Sprite>(IconPath);
+            var target = Child("Station").transform;
+            target.position = new Vector3(0f, 0f, 100f);
+            var find = service.MarkFind(target, icon, Color.cyan);
+            yield return null;
+
+            var shown = VisibleScreenPointers();
+            Assert.AreEqual(0, shown.arrows.Count, "An on-screen find with no closing time shows no screen pointer.");
+            Assert.AreEqual(0, shown.icons.Count);
+
+            find.Fill = .5f;
+            yield return null;
+            shown = VisibleScreenPointers();
+            Assert.AreEqual(0, shown.arrows.Count, "On screen the pointer has no arrow.");
+            Assert.AreEqual(1, shown.icons.Count, "On screen the pointer keeps the find's icon.");
+            var arrow = canvas.transform.Find("Screen pointers/Screen pointer arrow").GetComponent<NavTab>();
+            var ring = canvas.transform.Find("Screen pointers/Screen pointer/Screen pointer ring").GetComponent<NavRing>();
+            Assert.IsFalse(arrow.enabled);
+            Assert.IsTrue(ring.enabled);
+            Assert.AreEqual(.5f, ring.Fill.Value, 1e-4f);
+        }
+
+        [UnityTest]
+        public IEnumerator AFindWithNoClosingTime_KeepsItsRingDisabled()
+        {
+            var icon = TestAssets.Load<Sprite>(IconPath);
+            var target = Child("Station").transform;
+            target.position = new Vector3(0f, 300f, 100f);
+            service.MarkFind(target, icon, Color.cyan);
+            yield return null;
+
+            var mapIcon = minimap.Find("Find pointers/Find pointer").GetComponent<Image>();
+            var mapRing = mapIcon.transform.Find("Find pointer ring").GetComponent<NavRing>();
+            var screenRing = canvas.transform.Find("Screen pointers/Screen pointer/Screen pointer ring").GetComponent<NavRing>();
+            Assert.IsTrue(mapIcon.enabled, "The find still points from the rim.");
+            Assert.IsFalse(mapRing.enabled);
+            Assert.IsNull(mapRing.Fill);
+            Assert.IsFalse(screenRing.enabled);
+            Assert.IsNull(screenRing.Fill);
         }
 
         private (List<NavTab> arrows, List<Image> icons) VisiblePointers() =>

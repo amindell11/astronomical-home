@@ -15,6 +15,7 @@ namespace UI.Objectives
     /// the map's range, and to the screen edge when they leave the world camera's view.
     /// A find shows its icon and arrow tab in the find's own colour; an enemy shows only an arrow tab
     /// in the minimap's enemy colour.
+    /// A find with a known closing time wears a ring that drains as it runs out, also over the find itself while it is on screen.
     /// </summary>
     public sealed class FindPointers : MonoBehaviour
     {
@@ -87,12 +88,12 @@ namespace UI.Objectives
             shown = 0;
             screenShown = 0;
             for (var i = 0; i < finds.Count; i++)
-                PointAt(finds[i].Target.position, finds[i].Icon, finds[i].Colour, radius, mapBounds);
+                PointAt(finds[i].Target.position, finds[i].Icon, finds[i].Colour, radius, mapBounds, finds[i].Fill);
             foreach (var ship in ships)
             {
                 if (ship.CompareTag(TagNames.Player) || !ship.gameObject.activeInHierarchy || ship.Lock.IsConcealed)
                     continue;
-                PointAt(ship.transform.position, null, enemyColour, radius, mapBounds);
+                PointAt(ship.transform.position, null, enemyColour, radius, mapBounds, null);
             }
             for (var i = shown; i < pointers.Count; i++)
                 pointers[i].Hide();
@@ -100,13 +101,13 @@ namespace UI.Objectives
                 screenPointers[i].Hide();
         }
 
-        private void PointAt(Vector3 world, Sprite sprite, Color colour, float radius, Rect mapBounds)
+        private void PointAt(Vector3 world, Sprite sprite, Color colour, float radius, Rect mapBounds, float? fill)
         {
-            ShowBeyondRim(world, sprite, colour, radius);
-            ShowAtScreenEdge(world, sprite, colour, mapBounds);
+            ShowBeyondRim(world, sprite, colour, radius, fill);
+            ShowAtScreenEdge(world, sprite, colour, mapBounds, fill);
         }
 
-        private void ShowBeyondRim(Vector3 world, Sprite sprite, Color colour, float radius)
+        private void ShowBeyondRim(Vector3 world, Sprite sprite, Color colour, float radius, float? fill)
         {
             var point = minimapCamera.WorldToViewportPoint(world);
             var offset = new Vector2(point.x - .5f, point.y - .5f);
@@ -114,10 +115,10 @@ namespace UI.Objectives
             if (shown == pointers.Count) pointers.Add(Pointer.Create(transform, screen: false));
             var direction = offset.normalized;
             var centre = direction * (radius - 1f - NavTab.Extent(IconSize, NavTab.FindReach));
-            pointers[shown++].Show(sprite, colour, centre, direction);
+            pointers[shown++].Show(sprite, colour, centre, direction, fill);
         }
 
-        private void ShowAtScreenEdge(Vector3 world, Sprite sprite, Color colour, Rect mapBounds)
+        private void ShowAtScreenEdge(Vector3 world, Sprite sprite, Color colour, Rect mapBounds, float? fill)
         {
             var projected = worldCamera.WorldToScreenPoint(world);
             var viewport = worldCamera.pixelRect;
@@ -131,17 +132,20 @@ namespace UI.Objectives
                 point = viewport.center + direction.normalized * (viewport.width + viewport.height);
             }
 
-            if (!ObjectiveMarkers.PinToScreenEdge(point, viewport, hud, mapBounds, out var centre))
+            var onScreen = !ObjectiveMarkers.PinToScreenEdge(point, viewport, hud, mapBounds, out var centre);
+            if (onScreen && fill == null)
                 return;
             if (screenShown == screenPointers.Count)
                 screenPointers.Add(Pointer.Create(screenHolder, screen: true));
-            screenPointers[screenShown++].Show(sprite, colour, centre, direction.normalized);
+            Vector2? aim = onScreen ? (Vector2?)null : direction.normalized;
+            screenPointers[screenShown++].Show(sprite, colour, centre, aim, fill);
         }
 
         private sealed class Pointer
         {
             private Image icon;
             private NavTab arrow;
+            private NavRing ring;
 
             public static Pointer Create(Transform parent, bool screen)
             {
@@ -156,19 +160,26 @@ namespace UI.Objectives
                 var arrow = NavTab.Create(parent, name + " arrow");
                 if (screen)
                     arrow.rectTransform.anchorMin = arrow.rectTransform.anchorMax = Vector2.zero;
-                return new Pointer { icon = icon, arrow = arrow };
+                var ring = NavRing.Create(icon.rectTransform, NavTab.FindReach);
+                return new Pointer { icon = icon, arrow = arrow, ring = ring };
             }
 
-            public void Show(Sprite sprite, Color colour, Vector2 centre, Vector2 direction)
+            public void Show(Sprite sprite, Color colour, Vector2 centre, Vector2? direction, float? fill)
             {
                 icon.sprite = sprite;
                 icon.color = colour;
                 icon.rectTransform.anchoredPosition = centre;
-                arrow.Aim(centre, direction, IconSize, NavTab.FindReach, colour);
+                if (direction is Vector2 aim)
+                    arrow.Aim(centre, aim, IconSize, NavTab.FindReach, colour);
+                else
+                    arrow.enabled = false;
+                ring.Fill = fill;
+                ring.color = colour;
+                ring.enabled = sprite && fill.HasValue;
                 icon.enabled = sprite;
             }
 
-            public void Hide() => icon.enabled = arrow.enabled = false;
+            public void Hide() => icon.enabled = arrow.enabled = ring.enabled = false;
         }
     }
 }

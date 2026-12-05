@@ -39,6 +39,10 @@ namespace Substrate.Sectors.Elements.Stations
 
         protected override bool Offers(int index) => director && HuntLive ? InWindow(index) : Open;
 
+        protected override float OpenSecondsLeft(int index) => director && HuntLive
+            ? Mathf.Max(base.OpenSecondsLeft(index), director.LullWindowSecondsLeft(0f))
+            : base.OpenSecondsLeft(index);
+
         protected override void CloseStation(Station station) => station.Close();
 
         public override IEnumerator Setup(SectorBuildContext ctx)

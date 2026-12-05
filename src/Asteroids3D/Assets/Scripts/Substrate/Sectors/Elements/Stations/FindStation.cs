@@ -106,6 +106,10 @@ namespace Substrate.Sectors.Elements.Stations
 
         protected virtual bool Open => !(hunt && hunt.Released);
 
+        /// <summary>Seconds until the kind stops offering this station as things stand; infinite while no closing time is known.</summary>
+        protected virtual float OpenSecondsLeft(int index) =>
+            !hunt || !hunt.Alarmed ? float.PositiveInfinity : hunt.GraceSecondsLeft;
+
         protected bool HuntLive => hunt && hunt.isActiveAndEnabled;
 
         public bool Offered(int index) => !stations[index].Spent && Offers(index);
@@ -206,6 +210,7 @@ namespace Substrate.Sectors.Elements.Stations
 
                 Watch(station, deltaTime);
                 if (!offered) continue;
+                station.Drain(OpenSecondsLeft(i));
 
                 var entered = station.Zone.IsPlayerInZone && !station.Inside;
                 station.Inside = station.Zone.IsPlayerInZone;
@@ -284,6 +289,7 @@ namespace Substrate.Sectors.Elements.Stations
             internal bool Inside;
             internal bool Closed { get; private set; }
             private FindMarker find;
+            private float openSpan;
 
             internal Station(FindStationBody body)
             {
@@ -352,8 +358,22 @@ namespace Substrate.Sectors.Elements.Stations
                 Zone.Arm();
                 Lit.SetActive(true);
                 this.find = find;
+                openSpan = 0f;
                 Tint.SetColor(BaseColor, find.Colour);
                 Marker.SetPropertyBlock(Tint);
+            }
+
+            // The longest closing time seen this opening is the full ring.
+            internal void Drain(float secondsLeft)
+            {
+                if (float.IsPositiveInfinity(secondsLeft))
+                {
+                    openSpan = 0f;
+                    find.Fill = null;
+                    return;
+                }
+                openSpan = Mathf.Max(openSpan, secondsLeft);
+                find.Fill = openSpan > 0f ? secondsLeft / openSpan : 0f;
             }
 
             private void Extinguish()
