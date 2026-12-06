@@ -560,6 +560,14 @@ Format: **term** — definition. *(authority)*
   reinforcement to the elite instead, until the elite dies (ruled by the game
   lead on 2026-11-23, so a kited elite fight brings minions).
   *(WaveDirector.TryReinforce, WaveDirector.FreePlace, WaveDirector.eliteGraceSeconds)*
+- **wave recipe** — a faction's authored wave: one rival kit, an ordered list of minion kits, and an arrival role for each ship.
+  A wave takes the first minion entries it has room for and fills any extra places with the baseline minion; the director deals
+  recipes shuffled, never the same one twice in a row. A faction with none sends its rival and baseline minions as before.
+  *(`WaveRecipe`, `RecipeDeck`; #1833)*
+- **arrival role** — where a wave recipe places a ship on arrival, relative to the wave's bearing and the hero: front screen
+  (the spawn arc), flank (beyond the arc's ends, spaced wider), backline (a deeper arc behind the screen), or ambush ahead (the
+  rival only, ahead of the hero's nose, falling back to the backline when blocked). Placement only; the pilots fly the fight.
+  *(`ArrivalRole`, `WaveFormation`; #1833)*
 - **rival close-up** — on each sector's first wave, every run: time slows, the camera
   pans and zooms onto the rival, and the `rival-introduced` lines (a companion warning,
   the rival's hail as reply) speak in place of combat start. Every run, not once per
@@ -574,8 +582,10 @@ Format: **term** — definition. *(authority)*
   or owed: a trimmed or dropped beat is not made up later.
   *(`WaveDirector.rivalCap`, `WaveDirector.minionCap`, WaveDirector.RivalRoom, WaveDirector.MinionRoom)*
 - **earned lull** — the rest of a sector phase once its last wave has arrived and
-  nothing is alive, patrols included. A dropped wave counts as arrived. It moves
-  no phase boundary. *(WaveDirector.EarnedLull)*
+  nothing is alive, patrols included. A dropped wave counts as arrived. The
+  director retimes the next arrival within the authored recovery bounds. Ordinary
+  inter-wave recovery uses the same bounds without reopening stations.
+  *(WaveDirector.EarnedLull)*
 - **closing lull** — the scheduled lull after a sector's last phase, before its
   elite. A sector with no elite has none.
   *(SectorPhaseSchedule, SectorPhaseMark.Closing)*
@@ -848,6 +858,12 @@ Format: **term** — definition. *(authority)*
 - **edge arc** — the pulsing alert-ink arc and chevron on the screen edge pointing at an off-screen
   tracking missile, or at an off-screen enemy whose lock-on sensor is locking the
   player, until it comes on screen or leaves play. *(`ThreatEdgeArcs`)*
+- **menu mix** — the mix while a screen holds the run (pause, the lull pick, the
+  armory pick): world audio plays on through `snapshot:/Menu`'s low-pass, never
+  a bus pause, and a *conditional sustain*, a loop a live condition starts and
+  stops that the stopped clock would freeze (the RCS thrusters, the lock-on and
+  incoming-missile loops), releases until the screen closes and then follows
+  live state. *(`MenuMix`; #2014)*
 - **spent charge** — the charge-up fraction the last shot consumed, announced by
   `ChargeTime` before its charge-up zeroes, so the sound's release holds the
   shot's charge. *(`ChargeTime.SpentCharge`, `OnChargeSpent`)*
@@ -872,13 +888,20 @@ Format: **term** — definition. *(authority)*
   *(`WeaponComponent.HoldRange`; #1139)*
 - **weapon slot** — a ship's first mount: one weapon (Lasers, TurboLasers, Rippers, Scattergun or
   Railgun) or nothing, never an ordnance. Left mouse fires it, and its weapon is the one
-  whose lead, hold range and aim the AI reads. The code still calls it
+  whose lead, hold range and aim the AI reads; a ship with this slot empty is read by its
+  ordnance instead (`IWeaponContext.AimSlot`). The code still calls it
   `WeaponSlot.Primary`; the rename waits for after M1 (#1418).
   *(`WeaponsController.RequireKinds`; #1410)*
-- **ordnance slot** — a ship's second mount: one ordnance (Missiles, Concussion or Ion Mine) or
+- **ordnance slot** — a ship's second mount: one ordnance (Missiles, Concussion, Ion Mine or Harpoon) or
   nothing. An item's kind comes from its class, so nothing is authored and no prefab can
-  carry the wrong one. Regular enemies leave the slot empty. The code still calls it
+  carry the wrong one. A faction rank whose kit is an ordnance flies it here with an empty
+  weapon slot (an ordnance-only enemy). The code still calls it
   `WeaponSlot.Secondary`. *(`WeaponComponent.IsOrdnance`; #1410)*
+- **weapon badge** — the HUD icon of each weapon an enemy carries, pinned under the ship so
+  the player reads its threat before engaging. Only priority threats wear one: a ship with a
+  shield (rivals, elites) or an ordnance (specialist minions); shieldless gun minions, the
+  baseline fodder, stay bare. Muted at rest, bright while targeted, gone while the ship is
+  concealed or off screen. *(`WeaponBadge`; #1833)*
 - **ion mine** — the third ordnance: dropped at rest behind the carrier, it goes off
   on an enemy in proximity or at its fuse, and its blast stalls enemy ships without
   damage. Never affects the carrier or its allies.
@@ -893,6 +916,15 @@ Format: **term** — definition. *(authority)*
 - **dead ordnance** — a missile, concussion charge or ion mine that an enemy ion blast or Static
   field reached. Its engine and seeker are off. It drifts on its momentum, hits nothing, and
   fizzles out after a moment. *(`ProjectileBase.Kill`, `IonStallLedger.TryEnemyOrdnance`)*
+- **harpoon** — the cursor-aimed ordnance whose shot hooks a ship or asteroid with no direct damage.
+  Base Yank mode slings the shooter past a hooked asteroid or pulls a hooked ship with a brief engine
+  cut. The Anchor Pin behaviour mod chains two hooked bodies together on a winch tether with boosted
+  asteroid-collision damage. *(`Harpoons`, `Harpoon`)*
+- **tether** — the spring-damper rope connecting two hooked bodies in Anchor Pin or Whip mode. It pulls
+  only when taut, clamps tension, and ends on manual release, a time cap, target loss, or an overload
+  stretch. Not "line" (companion lines) or "lock" (missile lock). *(`Tether`, `TetherLaw`)*
+- **hooked** — a ship or asteroid with a harpoon hook or tether on it.
+- **hook point** — where on a hooked body a harpoon attaches, fixed in that body's frame.
 - **single fire** — a weapon fires every shot from the hull's centre socket, on its
   centreline at the nose. Every weapon that is not dual fire fires this way.
   *(`WeaponComponent.FirePattern`; #1410)*
@@ -1049,14 +1081,15 @@ Format: **term** — definition. *(authority)*
   - *ambush*: fire the keystone when it is ready, fly hidden with guns cold to a
     point ahead of the target's nose, and fire once the ship shows. It comes
     after the mine layer's rules.
-  - *mine run*: for a temper that lays mines, with an ion mine ready and the
-    keystone ready or already hiding it. Fire the keystone, then, alternating
+  - *mine run*: for any ship with an ion mine mounted, with the mine ready. A
+    ship whose temper doesn't ambush flies the pass below in the open; one that
+    does waits for its keystone to be ready or already hiding it. Fire the keystone, then, alternating
     per hiding, either pass over the target and drop the mine once the target
     is behind, or drop where the ship vanished and come back around to the
     target's tail. With the mine out and the ship shown, fly straight away
     from the target so a chaser crosses the mine, for the temper's mine hold
-    after the drop. Before it, the same temper flies an attack run on a
-    stalled target. Owner rulings on #1775.
+    after the drop. Before it, the same ship flies an attack run on a
+    stalled target. Owner rulings on #1775; any mine carrier since #1833.
 
   A ship picks by *ordered rules*, the first rule that fires winning: the
   tactic its *wounded response* names while it is wounded (break off, fall

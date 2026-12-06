@@ -167,6 +167,7 @@ namespace Ships
         public bool CanKeystone => Status.CanKeystone;
         public bool KeystoneTakesPress => Keystone && Keystone.TakesPress;
         public bool KeystoneFollowUpOpen => Keystone && Keystone.FollowUpOpen;
+        public int KeystoneCharges => Keystone ? Keystone.Charges : 1;
         public float BoostCooldownRemaining => Keystone ? Keystone.CooldownRemaining : 0f;
         public float BoostCooldownPct => Keystone ? Keystone.CooldownPct : 0f;
         public float MaxSpeed => Stats != null ? Stats.maxSpeed : 0f;

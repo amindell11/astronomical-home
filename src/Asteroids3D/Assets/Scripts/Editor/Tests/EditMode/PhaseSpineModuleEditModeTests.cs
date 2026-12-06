@@ -71,7 +71,7 @@ namespace Tests.EditMode
             // Bastion places no fixed jump gate, so the spine keeps its own extraction zone.
             var layout = NewGO("Layout").AddComponent<Sector>();
             var dealt = ScratchDeals.Shipped(1).Restaged(layout);
-            var ctx = new SectorBuildContext(null, svc, true, null, default, null, hero, bus: new SectorEventBus(), dealt: dealt);
+            var ctx = new SectorBuildContext(null, svc, true, layout, default, null, hero, bus: new SectorEventBus(), dealt: dealt);
             return (module, director, zone, beacon, svc, ctx);
         }
 
@@ -138,6 +138,44 @@ namespace Tests.EditMode
             Assert.AreEqual(150f, PlaneDistance(beacon.transform, hero.transform), 0.01f);
             Assert.IsFalse(module.BeaconClaimed);
             Assert.IsFalse(zone.gameObject.activeSelf, "The extraction zone stays hidden while a beacon is open.");
+        }
+
+        [Test]
+        public void FastClear_RetimesHudAndBeaconLeadAndGraceTogether()
+        {
+            var (module, director, _, beacon, svc, ctx) = Build(NewGO("Hero").AddComponent<Ship>());
+            var phase = new SectorPhase { seconds = 40f, waveEvery = 20f, sendsWaves = true };
+            director.Configure(new[] { phase, phase }, lullSeconds: 12f);
+            director.BeginSchedule(0f);
+            Run(module.Setup(ctx));
+            director.WaveDue(0f);
+            director.Arrived(0f);
+            director.Observe(0f, 1);
+            director.Advance(20f, 1);
+            director.WaveDue(20f);
+            director.Arrived(20f);
+            director.Observe(20f, 1);
+            module.Tick();
+            Assert.IsFalse(beacon.gameObject.activeSelf);
+
+            director.Advance(22f, 0);
+            director.Observe(22f, 0);
+            module.Tick();
+            var progress = svc.SpineTracker.PhaseProgress.Value;
+            Assert.AreEqual(PhaseCaption.Lull, progress.Caption);
+            Assert.AreEqual(16f, progress.CaptionSeconds, .001f);
+            Assert.AreEqual(56f, progress.SecondsLeft, .001f);
+            Assert.IsTrue(beacon.gameObject.activeSelf, "The shortened phase enters the beacon lead immediately.");
+
+            director.Advance(38f, 0);
+            module.Tick();
+            Assert.IsTrue(beacon.gameObject.activeSelf);
+            director.Advance(47.99f, 0);
+            module.Tick();
+            Assert.IsTrue(beacon.gameObject.activeSelf);
+            director.Advance(48f, 0);
+            module.Tick();
+            Assert.IsFalse(beacon.gameObject.activeSelf, "Grace starts at the retimed opening.");
         }
 
         [Test]

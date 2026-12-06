@@ -29,6 +29,9 @@ the matching doc when its branch fires:
   `doc/agents/issue-tracker.md`.
 - Companion, crew or enemy lines, "sync the lines" → `doc/agents/line-sheet.md`
   (the canonical CSV, its columns, the Claude Sheet sync).
+- Lore: factions, story, characters, sector stories, line or copy drafting,
+  briefing Muse Wonder → the `lore-writing` skill (canon to read first, the
+  owner interview, where confirmed answers get written).
 - Memory reads/writes → `doc/agents/memory.md` (feedback notes only; nothing repo-critical).
 - Machine/tooling facts (remote box, pool capacity, MCP setup) →
   `doc/agents/environment.md`.

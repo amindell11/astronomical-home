@@ -187,6 +187,7 @@ namespace Game
         private InputAction pauseKey;
         private bool pauseRequested;
         private bool quitRun;
+        private bool quitToMainMenu;
         private bool shutdownRequested;
         private bool runOpen;
         private int clearedSectors;
@@ -364,6 +365,12 @@ namespace Game
                     SetHangarViewVisible(false);
                 }
                 if (shutdownRequested) yield break;
+                if (quitToMainMenu)
+                {
+                    quitToMainMenu = false;
+                    yield return RunTitle();
+                    continue;
+                }
 
                 playerDied = false;
                 moments = new RunMomentStream();
@@ -731,11 +738,10 @@ namespace Game
             using var explorer = System.Diagnostics.Process.Start(start);
         }
 
-        private IEnumerator RunPause()
+        private IEnumerator RunPause(bool runActive = true)
         {
-            var stop = clock.Hold();
-            MixBuses.SetWorldPaused(true);
-            rigInstance.SetInputEnabled(false);
+            var stop = clock.HoldForScreen();
+            if (runActive) rigInstance.SetInputEnabled(false);
             screenAudio.PlayPauseOpen();
             try
             {
@@ -745,7 +751,7 @@ namespace Game
 
                 while (!shutdownRequested)
                 {
-                    var screen = PauseScreen.Create(ui, titleLabelFont, identityRead && identity.playtest);
+                    var screen = PauseScreen.Create(ui, titleLabelFont, identityRead && identity.playtest, runActive);
                     PauseScreen.Option? choice;
                     try
                     {
@@ -759,18 +765,24 @@ namespace Game
                     }
                     finally { Destroy(screen.gameObject); }
 
-                    quitRun = choice == PauseScreen.Option.QuitRun;
+                    if (runActive) quitRun = choice == PauseScreen.Option.QuitRun;
+                    else quitToMainMenu = choice == PauseScreen.Option.QuitToMainMenu;
                     if (choice == PauseScreen.Option.Settings) yield return RunSettings();
                     else if (choice == PauseScreen.Option.LeaveFeedback)
-                        yield return AskFeedback(RunFeedbackScreen.CreateForPause(ui, rigInstance.Screens),
-                            note => RunFeedback.DuringRun(activeSectorIndex, identity, DateTime.UtcNow, note));
+                        yield return runActive
+                            ? AskFeedback(RunFeedbackScreen.CreateForPause(ui, rigInstance.Screens),
+                                note => RunFeedback.DuringRun(activeSectorIndex, identity, DateTime.UtcNow, note))
+                            : AskFeedback(RunFeedbackScreen.CreateForHangar(ui),
+                                note => RunFeedback.InHangar(identity, DateTime.UtcNow, note));
                     else yield break;
+
+                    // Let the previous modal release its input actions before rebinding pause.
+                    yield return null;
                 }
             }
             finally
             {
-                rigInstance.SetInputEnabled(true);
-                MixBuses.SetWorldPaused(false);
+                if (runActive) rigInstance.SetInputEnabled(true);
                 stop.Dispose();
             }
         }
@@ -839,7 +851,7 @@ namespace Game
                 WeaponPickScreen.MaxOffers, n => UnityEngine.Random.Range(0, n));
             if (offers.Count == 0) yield break;
 
-            var stop = clock.Hold();
+            var stop = clock.HoldForScreen();
             rigInstance.SetInputEnabled(false);
             var overlay = rigInstance.Overlay;
             if (overlay)
@@ -892,7 +904,7 @@ namespace Game
                 n => UnityEngine.Random.Range(0, n));
             if (offers.Count == 0) yield break;
 
-            var stop = clock.Hold();
+            var stop = clock.HoldForScreen();
             rigInstance.SetInputEnabled(false);
             var overlay = rigInstance.Overlay;
             if (overlay)
@@ -1183,7 +1195,27 @@ namespace Game
             Action<CommLine> greet = voice ? onto => voice.SpeakNow(new HangarOpened(), onto) : null;
             console.Show(hangarOffer, rig.Loadout, unlocks.Earned, TutorialSetting.On, greet, () => launched = true);
 
-            yield return new WaitUntil(() => launched || shutdownRequested);
+            pauseRequested = false;
+            while (!launched && !shutdownRequested && !quitToMainMenu)
+            {
+                if (pauseRequested && !console.InputLocked)
+                {
+                    console.SetPaused(true, TutorialSetting.On);
+                    try { yield return RunPause(runActive: false); }
+                    finally
+                    {
+                        if (!quitToMainMenu) console.SetPaused(false, TutorialSetting.On);
+                    }
+                }
+                pauseRequested = false;
+                yield return null;
+            }
+
+            if (quitToMainMenu)
+            {
+                Destroy(console.gameObject);
+                yield break;
+            }
 
             if (splash && !shutdownRequested)
             {

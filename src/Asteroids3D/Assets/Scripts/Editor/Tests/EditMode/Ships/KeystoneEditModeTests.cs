@@ -461,6 +461,17 @@ namespace Tests.EditMode.Ships
         }
 
         [Test]
+        public void DoubleDash_ChargesAreOneWithoutTheMod_AndTwoWhileItIsHeld()
+        {
+            var guard = NewKit<GuardDash>();
+            Assert.That(guard.Charges, Is.EqualTo(1), "one press per cooldown");
+
+            guard.Behaviours.Set(new BehaviourMod[] { Key("DoubleDash") });
+
+            Assert.That(guard.Charges, Is.EqualTo(2), "Double dash buys a second press");
+        }
+
+        [Test]
         public void DoubleDash_AFreshPressFiresTheSecondDash_ThenTheCooldownStarts([Values] bool held)
         {
             var guard = NewKit<GuardDash>();

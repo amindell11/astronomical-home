@@ -23,7 +23,7 @@ MonoBehaviour:
     palettes: {fileID: 0}
   minion:
     ship: {fileID: 3274392229469629848, guid: 0c5b8f16f6c30244ea2467e60e74ba44, type: 3}
-    kit: {fileID: -8301958025146036882, guid: a17b4473baa216a4eba58800a76acfc3, type: 3}
+    kit: {fileID: 2428230153681985548, guid: 9925f56352cd53a43bb3767497e457c2, type: 3}
     pilot: {fileID: 5985986810003856104, guid: 84c0f94b772df0748bcf796dafb39502, type: 3}
     hull: []
     palettes: {fileID: 0}
@@ -33,6 +33,33 @@ MonoBehaviour:
     hull: []
     palettes: {fileID: 0}
     displayName: Veil Nightshade
+  waves:
+  - name: Kill Box
+    rival:
+      kit: {fileID: 6325872741174548397, guid: 105fa12223e24f249a2a9549fe772d19, type: 3}
+      role: 3
+    minions:
+    - kit: {fileID: 2428230153681985548, guid: 9925f56352cd53a43bb3767497e457c2, type: 3}
+      role: 1
+    - kit: {fileID: 9109591887338427273, guid: 1fffcb41f777a6144ac9ca22139b5a51, type: 3}
+      role: 0
+    - kit: {fileID: 2428230153681985548, guid: 9925f56352cd53a43bb3767497e457c2, type: 3}
+      role: 1
+    - kit: {fileID: 9109591887338427273, guid: 1fffcb41f777a6144ac9ca22139b5a51, type: 3}
+      role: 0
+  - name: Ambush
+    rival:
+      kit: {fileID: 1432079758992853230, guid: 2dd56855a044420b811fc73ba1ea2191, type: 3}
+      role: 3
+    minions:
+    - kit: {fileID: 2428230153681985548, guid: 9925f56352cd53a43bb3767497e457c2, type: 3}
+      role: 1
+    - kit: {fileID: 9109591887338427273, guid: 1fffcb41f777a6144ac9ca22139b5a51, type: 3}
+      role: 0
+    - kit: {fileID: 2428230153681985548, guid: 9925f56352cd53a43bb3767497e457c2, type: 3}
+      role: 1
+    - kit: {fileID: 2428230153681985548, guid: 9925f56352cd53a43bb3767497e457c2, type: 3}
+      role: 1
   unlocks: {fileID: 3274392229469629848, guid: f916ff84b95a82049bb516b94fb6d637, type: 3}
   flame: {fileID: 2100000, guid: dc73442ac6bb43f6a5846835e6252b1f, type: 2}
   eliteFlame: {fileID: 2100000, guid: 361c2fabb726455cb13b67b0c6af7406, type: 2}

@@ -89,3 +89,4 @@
 {a1563732-541d-45d4-911a-965ac4030c5e} parameter:/Strafe
 {9a8ff61d-d974-458e-b449-778fd063bdd1} parameter:/Thrust
 {7ac48dae-71f2-4f55-b9e7-93899b872b5e} snapshot:/LowHealth
+{0a0b398d-7d40-4f93-be25-168ee429b8b4} snapshot:/Menu

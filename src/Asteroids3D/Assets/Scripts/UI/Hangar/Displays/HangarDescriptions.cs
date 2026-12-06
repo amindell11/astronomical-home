@@ -26,6 +26,10 @@ namespace UI.Hangar.Displays
             if (scatterguns)
                 return ($"{scatterguns.Damage:0}", $"per pellet x{scatterguns.Pellets}");
 
+            var cannons = weapon as Cannons;
+            if (cannons)
+                return ($"{cannons.Damage:0}", "per slug");
+
             var missiles = weapon as Missiles;
             if (missiles)
                 return ($"{missiles.Damage:0}", $"+{missiles.SplashDamage:0} splash");
@@ -37,6 +41,9 @@ namespace UI.Hangar.Displays
             var ionMines = weapon as IonMines;
             if (ionMines)
                 return ($"{ionMines.StallSeconds:0.#}s", "stall, no damage");
+
+            if (weapon as Harpoons)
+                return ("0", "impact damage");
 
             throw new InvalidOperationException(
                 $"The hangar has no damage readout for {weapon.DisplayName} ({weapon.GetType().Name}).");

@@ -7,6 +7,7 @@ using Movement;
 using NUnit.Framework;
 using Ships.Registry;
 using Unity.Mathematics;
+using UnityEditor;
 using UnityEngine;
 using Utils;
 
@@ -14,7 +15,7 @@ namespace Tests.EditMode
 {
     /// <summary>
     /// Pins the unified hybrid control-tape ActuatorSpec MPC and smooth fire-control confidence:
-    /// cover peek-shoot-tuck, Railgun CutsEngines drift-charging, Stealth cloak ambush & reveal,
+    /// cover peek-shoot-tuck, Railgun CutsEngines drift-charging, a Veil clear-shot charge at step 0, Stealth cloak ambush & reveal,
     /// IonMine closed-loop pursuit lure, magazine last-round firing, TurboLaser cooldown hold,
     /// RamDash moving-target identity exemption & mid-brake replan continuity, and legacy invariance.
     /// </summary>
@@ -360,6 +361,37 @@ namespace Tests.EditMode
                 "blocked behind a rock at step 0, a CutsEngines railgun must not prematurely charge into cover");
             Assert.That(MaxAbsX(mpc.PredictedStates), Is.GreaterThan(5.5f),
                 "ship carrying a ready railgun behind cover should drift laterally past the rock rim for a clear beam");
+        }
+
+        [TestCase(75f, 1f, 1.7f)]
+        [TestCase(50f, 1.3f, 2.2f)]
+        [TestCase(60f, 1.3f, 2.2f)]
+        public void VeilSettings_ClearRailgunShot_ChargesAtStepZero(float damage, float chargeTime, float cadenceSeconds)
+        {
+            const string veilPath = "Assets/Settings/AI/MPC/MpcSettings_Veil.asset";
+            var veil = AssetDatabase.LoadAssetAtPath<MpcSettings>(veilPath);
+            Assert.IsTrue(veil, veilPath);
+
+            var rail = RailgunSpec();
+            rail.damage = damage;
+            rail.chargeTime = chargeTime;
+            rail.cadenceSeconds = cadenceSeconds;
+            rail.recoveryPerSec = 1f / cadenceSeconds;
+            var pack = new ActuatorPack { primary = rail, targetRadius = 1.5f };
+            var self = new Kinematics(new Vector2(0f, -veil.squadRingRadius), Vector2.zero, 0f, 0f, 0f);
+            var inputs = MakeInputs(self, Vector2.zero, Vector2.zero, math.PI, default, in pack);
+            // Aim servo holds the nose, so the charge is a hit whenever it starts.
+            inputs.aimReference = new AimReference(0f, 0f);
+
+            foreach (var seed in new uint[] { 1994u, 7u, 42u })
+            {
+                using var mpc = new Mpc(veil, DefaultShipDynamics(), seed);
+                var res = mpc.Plan(in inputs);
+                var step = mpc.Solver.LastWinningAction.primaryStep;
+                Assert.AreEqual(1, res.actuatorControlled, $"seed {seed}");
+                Assert.AreEqual(0, step, $"seed {seed} delayed the charge to primaryStep {step}");
+                Assert.AreEqual(1, res.engagePrimary, $"seed {seed} left engagePrimary at 0 (primaryStep {step})");
+            }
         }
 
         [Test]

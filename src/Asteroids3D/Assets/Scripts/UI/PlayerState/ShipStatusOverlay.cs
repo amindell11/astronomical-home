@@ -17,13 +17,15 @@ namespace UI.PlayerState
     /// <summary>
     /// Session-owned ship indicators and lock reticles share a recap fade independently of the main HUD.
     /// Each frame it picks the player's one target (the missile lock, else the enemy nearest the cursor)
-    /// and tells each indicator whether it is targeted. It pops the words raised on the player's ship,
-    /// and the hull gain, over the world. The player's own reticle is bound as the threat
+    /// and tells each indicator whether it is targeted. It also pins a weapon badge under each priority enemy.
+    /// It pops the words raised on the player's ship, and the hull gain, over the world.
+    /// The player's own reticle is bound as the threat
     /// reticle, rebound whenever the player ship changes, and the edge arcs warn of off-screen threats to it.
     /// </summary>
     public sealed class ShipStatusOverlay : MonoBehaviour
     {
         private readonly Dictionary<Ship, ShipStatusIndicator> indicators = new();
+        private readonly Dictionary<Ship, WeaponBadge> badges = new();
         private readonly Dictionary<Ship, (InstrumentAppear appearance, LockOnIndicator reticle)> reticles = new();
         private readonly Dictionary<Ship, Action<Word, Vector3>> words = new();
         private SubscribedSet<Ship> ships;
@@ -110,7 +112,10 @@ namespace UI.PlayerState
             if (player != threatened) BindThreatReticle(player);
             edgeArcs.Present(player);
             foreach (var (ship, indicator) in indicators)
+            {
                 indicator.Present(player, ship == target, profile);
+                badges[ship].Present(ship == target);
+            }
         }
 
         private void BindThreatReticle(Ship player)
@@ -137,6 +142,7 @@ namespace UI.PlayerState
         {
             indicators.Add(ship, ShipStatusIndicator.Create(canvas, worldCamera, ship, projection,
                 () => visibility.alpha > 0f));
+            badges.Add(ship, WeaponBadge.Create(canvas, worldCamera, ship, projection, () => visibility.alpha > 0f));
             LockOnIndicator reticle = null;
             var appearance = InstrumentAppear.Create(worldVisibility.transform, projection,
                 () => worldVisibility.alpha > 0f && reticle.Visible);
@@ -156,6 +162,8 @@ namespace UI.PlayerState
         {
             Destroy(indicators[ship].gameObject);
             indicators.Remove(ship);
+            Destroy(badges[ship].gameObject);
+            badges.Remove(ship);
             if (reticles.Remove(ship, out var reticle)) Destroy(reticle.appearance.gameObject);
             if (ship == threatened) threatened = null;
             ship.Words.Raised -= words[ship];

@@ -50,6 +50,7 @@ namespace Ships.Keystones.Kits
 
         public override bool Active => Guarding;
         public override bool FollowUpOpen => secondPending || secondArmed;
+        public override int Charges => Behaviours.Holds(doubleDash) ? 2 : 1;
 
         public override bool Blocks(in DamageInfo hit) => Guarding;
 

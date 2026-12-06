@@ -103,6 +103,9 @@ namespace Ships.Command
 
         /// <summary>Whether the keystone holds open a window for a follow-up press.</summary>
         bool KeystoneFollowUpOpen => false;
+
+        /// <summary>Presses one full keystone cooldown buys.</summary>
+        int KeystoneCharges => 1;
         float BoostCooldownRemaining { get; }
         /// <summary>Fraction of the boost cooldown still to run (0 = ready).</summary>
         float BoostCooldownPct { get; }
@@ -121,6 +124,9 @@ namespace Ships.Command
         /// <summary>The weapon slots this ship has equipped.</summary>
         IReadOnlyList<WeaponSlot> Slots { get; }
 
+        /// <summary>The slot an AI aims, ranges and holds by: the weapon slot, or the ordnance slot on an ordnance-only ship.</summary>
+        WeaponSlot AimSlot => Slots.Count == 1 && Slots[0] == WeaponSlot.Secondary ? WeaponSlot.Secondary : WeaponSlot.Primary;
+
         /// <summary>Muzzle speed of the slot's projectile (for AI intercept lead). 0 = hitscan/no lead.</summary>
         float ProjectileSpeed(WeaponSlot slot);
 
@@ -135,6 +141,9 @@ namespace Ships.Command
 
         /// <summary>Whether the weapons controller and ship status currently permit firing.</summary>
         bool CanFire => true;
+
+        /// <summary>True while a mounted weapon pauses flight-assist auto-braking on released movement axes.</summary>
+        bool AssistPaused => false;
 
         /// <summary>The mounted weapon component in the given slot, or null if empty.</summary>
         WeaponComponent Mount(WeaponSlot slot) => null;

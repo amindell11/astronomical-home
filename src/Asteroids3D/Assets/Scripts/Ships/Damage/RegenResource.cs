@@ -24,9 +24,11 @@ namespace Ships.Damage
         {
             var damageAbsorbed = base.ApplyDamage(amount);
             if (damageAbsorbed > 0)
-                lastDamageTime = clock;
+                RestartRegenDelay();
             return damageAbsorbed;
         }
+
+        internal void RestartRegenDelay() => lastDamageTime = clock;
 
         public override void Reset()
         {

@@ -17,13 +17,13 @@ MonoBehaviour:
   color: {r: 0.996, g: 0.525, b: 0.102, a: 1}
   signature:
     ship: {fileID: 1448741880885153620, guid: 06ae81facd0f7cc4a8a8ce8382ff5b01, type: 3}
-    kit: {fileID: -8301958025146036882, guid: a17b4473baa216a4eba58800a76acfc3, type: 3}
+    kit: {fileID: 6225152067271671210, guid: 4d3f1a681968ef24d99c68fdad756f07, type: 3}
     pilot: {fileID: 3234410074676049561, guid: 3549c19ca7708484591a4c6854b7f83a, type: 3}
     hull: []
     palettes: {fileID: 11400000, guid: bcc4fc96e91d4bd8881a3e1d9efa473c, type: 2}
   minion:
     ship: {fileID: 1448741880885153620, guid: 3a5643abf7f444a4f8ea9920728f754c, type: 3}
-    kit: {fileID: -8301958025146036882, guid: a17b4473baa216a4eba58800a76acfc3, type: 3}
+    kit: {fileID: 182220705784029489, guid: 05caa4fa1a7524a43be85d96fbfcef83, type: 3}
     pilot: {fileID: 5737641424197988005, guid: b5ae53d770a6de344858eb56eeeca029, type: 3}
     hull: []
     palettes: {fileID: 11400000, guid: 474b2b45167640529abd0ad40ab6e46c, type: 2}
@@ -33,6 +33,46 @@ MonoBehaviour:
     hull: []
     palettes: {fileID: 11400000, guid: c388e731d9e142649493e70ca2b15031, type: 2}
     displayName: Shoal Valis
+  waves:
+  - name: Rush Pack
+    rival:
+      kit: {fileID: 6225152067271671210, guid: 4d3f1a681968ef24d99c68fdad756f07, type: 3}
+      role: 2
+    minions:
+    - kit: {fileID: 182220705784029489, guid: 05caa4fa1a7524a43be85d96fbfcef83, type: 3}
+      role: 0
+    - kit: {fileID: 6048978991015410522, guid: d5fa0a0e9e0c37342b07a6af6a4bac9f, type: 3}
+      role: 1
+    - kit: {fileID: 182220705784029489, guid: 05caa4fa1a7524a43be85d96fbfcef83, type: 3}
+      role: 0
+    - kit: {fileID: 6048978991015410522, guid: d5fa0a0e9e0c37342b07a6af6a4bac9f, type: 3}
+      role: 1
+  - name: Flush
+    rival:
+      kit: {fileID: 6854669040396345664, guid: 8ca3a327f5ab9404eb012bbcfd7c9c3b, type: 3}
+      role: 2
+    minions:
+    - kit: {fileID: 182220705784029489, guid: 05caa4fa1a7524a43be85d96fbfcef83, type: 3}
+      role: 0
+    - kit: {fileID: 6048978991015410522, guid: d5fa0a0e9e0c37342b07a6af6a4bac9f, type: 3}
+      role: 1
+    - kit: {fileID: 182220705784029489, guid: 05caa4fa1a7524a43be85d96fbfcef83, type: 3}
+      role: 0
+    - kit: {fileID: 182220705784029489, guid: 05caa4fa1a7524a43be85d96fbfcef83, type: 3}
+      role: 0
+  - name: Wolf Pack
+    rival:
+      kit: {fileID: 1432079758992853230, guid: 2dd56855a044420b811fc73ba1ea2191, type: 3}
+      role: 1
+    minions:
+    - kit: {fileID: 182220705784029489, guid: 05caa4fa1a7524a43be85d96fbfcef83, type: 3}
+      role: 0
+    - kit: {fileID: 6048978991015410522, guid: d5fa0a0e9e0c37342b07a6af6a4bac9f, type: 3}
+      role: 1
+    - kit: {fileID: 182220705784029489, guid: 05caa4fa1a7524a43be85d96fbfcef83, type: 3}
+      role: 0
+    - kit: {fileID: 6048978991015410522, guid: d5fa0a0e9e0c37342b07a6af6a4bac9f, type: 3}
+      role: 1
   unlocks: {fileID: 1448741880885153620, guid: 2198c10e93bde5f42b7b9a44dbff3e6a, type: 3}
   flame: {fileID: 2100000, guid: 2eb3caeab93746ce83e028188297baec, type: 2}
   eliteFlame: {fileID: 2100000, guid: 361c2fabb726455cb13b67b0c6af7406, type: 2}

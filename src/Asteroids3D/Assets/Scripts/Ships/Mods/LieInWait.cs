@@ -9,7 +9,7 @@ using Utils;
 
 namespace Ships.Mods
 {
-    /// <summary>The Lie in wait passive on the ship that holds it: held still beside a heavy asteroid long enough, the ship conceals itself until it thrusts or fires.</summary>
+    /// <summary>The Lie in wait passive on the ship that holds it: held still beside a heavy asteroid long enough, the ship conceals itself until it thrusts, fires or loses qualifying cover.</summary>
     [Serializable]
     public sealed class LieInWait
     {
@@ -50,14 +50,14 @@ namespace Ships.Mods
         {
             var broke = fired || Mathf.Abs(command.thrust) >= DeliberateThrottle || Mathf.Abs(command.strafe) >= DeliberateThrottle;
             fired = false;
+            var canHide = !broke && (Hiding || velocity.magnitude <= stillSpeed) && BesideHeavyRock(position, radius, mass);
             if (Hiding)
             {
-                if (broke) Show(sight);
+                if (!canHide) Show(sight);
                 return;
             }
 
-            var waiting = !broke && velocity.magnitude <= stillSpeed && BesideHeavyRock(position, radius, mass);
-            stillFor = waiting ? stillFor + dt : 0f;
+            stillFor = canHide ? stillFor + dt : 0f;
             if (stillFor < holdSeconds) return;
             Hiding = true;
             sight.Conceal();

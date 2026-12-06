@@ -31,4 +31,4 @@ The file is plain CSV: a cell with a comma, a quote or a line break is wrapped i
 
 When the same row changed on both sides since the last sync, the session asks the owner which side wins. It never picks one quietly.
 
-Line-writing taste and the tone rules live in the owner's grades and grade notes and the `feedback_lore_line_taste` memory. They aren't repeated here.
+Line-writing taste and the tone rules live in the owner's grades and grade notes and in the `lore-writing` skill → Line and copy taste. They aren't repeated here.

@@ -59,6 +59,8 @@ namespace Combat.Weapons.Arsenal
         // Missiles are semi-auto: one launch per trigger press, not a held stream.
         public override bool AutoFire => false;
         public override float? HoldRange => holdRange;
+        public override float FireRange =>
+            targetingComputer ? Mathf.Max(targetingComputer.MaxLockDistance, fallbackRange) : fallbackRange;
 
         protected override void Awake()
         {

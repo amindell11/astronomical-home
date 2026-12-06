@@ -12,6 +12,9 @@ namespace UI.Hangar.Displays.Range
             if (!weapon) throw new ArgumentNullException(nameof(weapon));
             if ((weapon as Lasers) || (weapon as Rippers))
                 return new BoltScene(weapon, look, lane);
+            var cannon = weapon as Cannons;
+            if (cannon)
+                return new CannonScene(cannon, look, lane);
             if (weapon as Scatterguns)
                 return new ScattergunScene(weapon, look, lane);
             if (weapon as Railguns)
@@ -22,6 +25,8 @@ namespace UI.Hangar.Displays.Range
                 return new GrenadeScene(weapon, look, lane);
             if (weapon as IonMines)
                 return new IonMineScene(weapon, look, lane);
+            if (weapon as Harpoons)
+                return new HarpoonScene(weapon, look, lane);
             throw new InvalidOperationException($"{weapon.name} has no range scene.");
         }
     }

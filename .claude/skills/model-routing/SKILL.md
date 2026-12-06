@@ -17,7 +17,7 @@ those don't.
 | --- | --- | --- |
 | 3D: Blender models, blockouts, textures | **Astra** | — |
 | 2D design and art: UI, concepts, looks, layout | **Fable** | 3D only in a pinch, when Astra is out |
-| Copy: lines, names, flavour text, creative ideation | **Muse** | — |
+| Copy: lines, names, flavour text, creative ideation | **Muse** | Lore work: the brief names the `lore-writing` skill and the canon files |
 | Code review, bug hunts, correctness checks | **Sol** | Never visual work; weak on architecture and organisation, so pair a structural question with Opus |
 | Planning major builds and refactors; foreman over other workers | **Opus** | Plans and briefs; the build itself goes to a worker. Weak at 3D |
 | Trivial, well-scoped work: renames, scoped builds, housekeeping, mechanical sweeps | **Grok** | Follows a brief word for word, so the brief must already be right |
