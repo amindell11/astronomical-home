@@ -123,10 +123,10 @@ namespace UI.PlayerState
         private void AddIcon(WeaponComponent weapon)
         {
             if (!weapon) return;
-            var go = new GameObject(weapon.name, typeof(RectTransform), typeof(Image));
+            var go = new GameObject(weapon.name, typeof(RectTransform));
             go.layer = gameObject.layer;
             go.transform.SetParent(iconRoot, false);
-            var image = go.GetComponent<Image>();
+            var image = go.AddComponent<Image>();
             image.sprite = weapon.HudIcon;
             image.preserveAspect = true;
             image.raycastTarget = false;

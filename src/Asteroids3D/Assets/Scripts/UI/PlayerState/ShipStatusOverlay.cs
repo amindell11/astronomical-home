@@ -18,8 +18,8 @@ namespace UI.PlayerState
     /// Session-owned ship indicators and lock reticles share a recap fade independently of the main HUD.
     /// Each frame it picks the player's one target (the missile lock, else the enemy nearest the cursor)
     /// and tells each indicator whether it is targeted. It also pins a weapon badge under each priority enemy.
-    /// It pops the words raised on the player's ship,
-    /// and the hull gain, over the world. The player's own reticle is bound as the threat
+    /// It pops the words raised on the player's ship, and the hull gain, over the world.
+    /// The player's own reticle is bound as the threat
     /// reticle, rebound whenever the player ship changes, and the edge arcs warn of off-screen threats to it.
     /// </summary>
     public sealed class ShipStatusOverlay : MonoBehaviour
