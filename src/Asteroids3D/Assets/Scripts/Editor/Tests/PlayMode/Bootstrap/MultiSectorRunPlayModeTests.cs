@@ -698,7 +698,7 @@ namespace Tests.PlayMode.Bootstrap
             yield return null;
             input.Release(keyboard.eKey);
             Assert.AreNotSame(primary, console.Selection.Weapon, "keyboard cycles primary");
-            for (var i = 0; i < 10 && console.Selection.Weapon is not Cannons; i++)
+            for (var i = 0; i < 10 && !(console.Selection.Weapon as Cannons); i++)
                 yield return ClickControl(console, console.WeaponNextButton, mouse);
             Assert.IsInstanceOf<Cannons>(console.Selection.Weapon, "the selected primary is the Cannon");
             yield return ClickControl(console, console.LaunchButton, mouse);
