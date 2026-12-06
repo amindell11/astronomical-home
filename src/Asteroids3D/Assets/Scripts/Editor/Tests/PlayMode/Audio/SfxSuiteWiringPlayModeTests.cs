@@ -1,9 +1,13 @@
 #if UNITY_EDITOR && ASTRO_FMOD
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Combat.Projectiles;
 using Combat.Targeting;
 using FMOD.Studio;
+using FMODUnity;
+using Game;
+using Game.Audio;
 using Movement;
 using NUnit.Framework;
 using Ships.Audio;
@@ -46,6 +50,66 @@ namespace Tests.PlayMode.Audio
             if (host) Object.DestroyImmediate(host);
             if (extra) Object.DestroyImmediate(extra);
             base.TearDown();
+        }
+
+        [UnityTest]
+        public IEnumerator SustainedFlightEvents_PauseWithTheWorldBus()
+        {
+            var paths = new[] { ThrusterEvent, "event:/Ships/Engine", "event:/Weapons/Missile/Flight",
+                "event:/Weapons/Grenade/Flight", "event:/Weapons/Grenade/Thruster" };
+            extra = new GameObject("Listener");
+            extra.AddComponent<StudioListener>();
+            var missed = new List<string>();
+            var world = RuntimeManager.GetBus(MixBuses.World);
+            Assert.AreEqual(FMOD.RESULT.OK, world.lockChannelGroup());
+            try
+            {
+                RuntimeManager.StudioSystem.flushCommands();
+                var clock = new ClockStops();
+                foreach (var path in paths)
+                {
+                    var description = Fresh(path);
+                    var instance = RuntimeManager.CreateInstance(path);
+                    try
+                    {
+                        instance.set3DAttributes(Vector3.zero.To3DAttributes());
+                        if (path == "event:/Ships/Engine") instance.setParameterByName("Thrust", 1f);
+                        instance.start();
+                        yield return new WaitForSecondsRealtime(.7f);
+                        yield return Flush();
+                        Assert.That(State(instance), Is.EqualTo(PLAYBACK_STATE.PLAYING).Or.EqualTo(PLAYBACK_STATE.SUSTAINING), path);
+                        Assert.AreEqual(FMOD.RESULT.OK, instance.getChannelGroup(out var group), path);
+                        var underWorld = false;
+                        Assert.AreEqual(FMOD.RESULT.OK, world.getChannelGroup(out var worldGroup), path);
+                        while (group.hasHandle())
+                        {
+                            if (group.handle == worldGroup.handle)
+                            {
+                                underWorld = true;
+                                break;
+                            }
+                            if (group.getParentGroup(out var parent) != FMOD.RESULT.OK) break;
+                            group = parent;
+                        }
+                        var stop = clock.HoldForScreen();
+                        yield return new WaitForSecondsRealtime(path == "event:/Weapons/Grenade/Flight" ? 5f : .7f);
+                        yield return Flush();
+                        Debug.Log($"[FMOD] {path} routes through World={underWorld}");
+                        if (!underWorld) missed.Add(path);
+                        stop.Dispose();
+                        yield return new WaitForSecondsRealtime(.7f);
+                    }
+                    finally
+                    {
+                        clock.ReleaseAll();
+                        instance.stop(FMOD.Studio.STOP_MODE.IMMEDIATE);
+                        instance.release();
+                        description.releaseAllInstances();
+                    }
+                }
+            }
+            finally { world.unlockChannelGroup(); }
+            Assert.That(missed, Is.Empty, "sustained flight events must inherit the World bus pause");
         }
 
         [UnityTest]

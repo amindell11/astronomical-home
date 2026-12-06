@@ -10,6 +10,50 @@ namespace Tests.PlayMode.Bootstrap
         [TearDown]
         public void TearDown() => Time.timeScale = 1f;
 
+#if ASTRO_FMOD
+        [Test]
+        public void ScreenHolds_PauseWorldUntilTheLastScreenCloses()
+        {
+            var clock = new ClockStops();
+            try
+            {
+                var hitStop = clock.Hold();
+                AssertWorldPaused(false);
+                var pick = clock.HoldForScreen();
+                AssertWorldPaused(true);
+                var pause = clock.HoldForScreen();
+                pick.Dispose();
+                AssertWorldPaused(true);
+                pause.Dispose();
+                AssertWorldPaused(false);
+                Assert.AreEqual(0f, Time.timeScale, "the hit stop still holds the clock");
+                hitStop.Dispose();
+                var nextPick = clock.HoldForScreen();
+                AssertWorldPaused(true);
+                clock.ReleaseAll();
+                AssertWorldPaused(false);
+                nextPick.Dispose();
+                AssertWorldPaused(false);
+            }
+            finally { clock.ReleaseAll(); }
+        }
+
+        private static void AssertWorldPaused(bool expected)
+        {
+            FMODUnity.RuntimeManager.StudioSystem.flushCommands();
+            var world = FMODUnity.RuntimeManager.GetBus(Game.Audio.MixBuses.World);
+            Assert.AreEqual(FMOD.RESULT.OK, world.getPaused(out var paused));
+            Assert.AreEqual(expected, paused);
+            var reverb = FMODUnity.RuntimeManager.GetBus(Game.Audio.MixBuses.Reverb);
+            Assert.AreEqual(FMOD.RESULT.OK, reverb.getPaused(out var reverbPaused));
+            Assert.AreEqual(expected, reverbPaused, "the world-only return cannot sustain through pause");
+            FMODUnity.RuntimeManager.GetBus(Game.Audio.MixBuses.Ui).getPaused(out var uiPaused);
+            FMODUnity.RuntimeManager.GetBus(Game.Audio.MixBuses.Music).getPaused(out var musicPaused);
+            Assert.IsFalse(uiPaused, "menu audio stays live");
+            Assert.IsFalse(musicPaused, "music stays live");
+        }
+#endif
+
         [Test]
         public void ReleasingPause_KeepsTimeStoppedUntilThePickReleases()
         {

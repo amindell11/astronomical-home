@@ -123,6 +123,15 @@ namespace Tests.PlayMode.Bootstrap
             Assert.IsTrue(rig.Player.Flight.enabled);
             Assert.AreSame(sector, host.ActiveSector);
             AssertWorldPaused(false);
+
+            yield return null;
+            TapEscape();
+            yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "escape reopens pause");
+            AssertWorldPaused(true);
+            hostGo.GetComponentInChildren<PauseScreen>().transform.Find("Resume").GetComponent<Button>().onClick.Invoke();
+            yield return WaitFor(() => !hostGo.GetComponentInChildren<PauseScreen>(), "resume closes the second pause");
+            Assert.AreEqual(1f, Time.timeScale);
+            AssertWorldPaused(false);
         }
 
         [UnityTest]

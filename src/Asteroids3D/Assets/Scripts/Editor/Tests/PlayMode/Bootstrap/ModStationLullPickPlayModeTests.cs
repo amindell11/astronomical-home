@@ -90,6 +90,17 @@ namespace Tests.PlayMode.Bootstrap
             base.TearDown();
         }
 
+        private static void AssertWorldPaused(bool expected)
+        {
+#if ASTRO_FMOD
+            FMODUnity.RuntimeManager.StudioSystem.flushCommands();
+            Assert.AreEqual(FMOD.RESULT.OK, FMODUnity.RuntimeManager.GetBus(Game.Audio.MixBuses.World).getPaused(out var paused));
+            Assert.AreEqual(expected, paused, "world audio follows the pick's clock stop");
+#else
+            _ = expected;
+#endif
+        }
+
         [UnityTest]
         [Timeout(180000)]
         public IEnumerator EachModStationClaim_OpensTheLullPickOnce_AndABeaconClaimOpensNone()
@@ -104,8 +115,10 @@ namespace Tests.PlayMode.Bootstrap
             yield return FlyInto(stations.Stations[0]);
             yield return WaitFor(() => Card(), "the first claim opens the card");
             Assert.AreEqual(0f, Time.timeScale, "the card stops time");
+            AssertWorldPaused(true);
             Card().Choose(0);
             yield return WaitFor(() => !Card() && Time.timeScale > 0f, "the pick closes the card and time runs on");
+            AssertWorldPaused(false);
             Assert.AreEqual(1, Moments().OfType<ModPicked>().Count(), "a taken pick raises mod-pick");
 
             yield return Settle();
@@ -113,8 +126,10 @@ namespace Tests.PlayMode.Bootstrap
 
             yield return FlyInto(stations.Stations[1]);
             yield return WaitFor(() => Card(), "the second station's claim opens the card again");
+            AssertWorldPaused(true);
             Card().Choose(LullPickScreen.Skip);
             yield return WaitFor(() => !Card(), "the second card closes");
+            AssertWorldPaused(false);
             Assert.AreEqual(1, Moments().OfType<ModPicked>().Count(), "a skip raises no mod-pick");
 
             yield return FlyInto(stations.Stations[0]);
