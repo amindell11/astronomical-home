@@ -1,6 +1,7 @@
 using Combat.Weapons;
 using NUnit.Framework;
 using Ships.Command;
+using Ships.Loadout;
 using Ships.Weapons;
 using Substrate.Sectors.Elements.Elites;
 using Substrate.Sectors.Factions;
@@ -9,7 +10,7 @@ using Object = UnityEngine.Object;
 
 namespace Tests.EditMode.Weapons
 {
-    /// <summary>The slot rule on shipped assets: each catalog item's kind names its slot, every elite profile and faction kit fits the rule, the trial elites fly their ruled kits, and every shipped weapon carries a HUD icon for its badge.</summary>
+    /// <summary>The slot rule on shipped assets: each catalog item's kind names its slot, a faction rank mounts its kit in that slot, every elite profile and faction rank fits the rule, the trial elites fly their ruled kits, and every shipped weapon carries a HUD icon for its badge.</summary>
     [TestFixture]
     [Category("Weapons")]
     public class WeaponSlotRuleEditModeTests
@@ -35,11 +36,23 @@ namespace Tests.EditMode.Weapons
             Assert.That(factions.Length, Is.GreaterThanOrEqualTo(3), "test premise: the three trial factions");
             foreach (var faction in factions)
             {
-                Assert.DoesNotThrow(() => WeaponsController.RequireKinds(faction.name, faction.signature.kit, null),
-                    $"{faction.name}'s signature kit");
-                Assert.DoesNotThrow(() => WeaponsController.RequireKinds(faction.name, faction.minion.kit, null),
-                    $"{faction.name}'s minion kit");
+                Assert.DoesNotThrow(() => RequireKinds(faction.name, faction.Rival.Loadout), $"{faction.name}'s rival");
+                Assert.DoesNotThrow(() => RequireKinds(faction.name, faction.Minion.Loadout), $"{faction.name}'s minion");
             }
+        }
+
+        [TestCase("Lasers", WeaponSlot.Primary)]
+        [TestCase("IonMines", WeaponSlot.Secondary)]
+        [TestCase("Grenades", WeaponSlot.Secondary)]
+        [TestCase("Missiles", WeaponSlot.Secondary)]
+        public void AFactionRank_MountsItsKitInTheSlotItsKindNames_LeavingTheOtherEmpty(string item, WeaponSlot slot)
+        {
+            var kit = Weapon(item);
+            var loadout = new FactionRank(null, kit, null, null).Loadout;
+
+            Assert.AreSame(slot == WeaponSlot.Primary ? kit : null, loadout.PrimaryWeapon, "weapon slot");
+            Assert.AreSame(slot == WeaponSlot.Secondary ? kit : null, loadout.SecondaryWeapon, "ordnance slot");
+            Assert.DoesNotThrow(() => RequireKinds(item, loadout));
         }
 
         [TestCase("ShoalElite", "TurboLasers", "EliteMissiles")]
@@ -74,6 +87,9 @@ namespace Tests.EditMode.Weapons
 
             Assert.That(shipped, Is.GreaterThan(0), "test premise: weapons ship directly under Assets/Prefabs/Weapons");
         }
+
+        private static void RequireKinds(string owner, ShipLoadout loadout) =>
+            WeaponsController.RequireKinds(owner, loadout.PrimaryWeapon, loadout.SecondaryWeapon);
 
         private static WeaponComponent Weapon(string name)
         {

@@ -38,7 +38,7 @@ namespace AI.Tactics
         public bool regroupsWithoutLeader;
 
         [Header("Ambush")]
-        [Tooltip("Each time its keystone is ready it fires it, flies hidden with guns cold to a point ahead of the target's nose, and fires once it shows.")]
+        [Tooltip("Each time its keystone is ready it fires it, flies hidden with guns cold to a point ahead of the target's nose, and fires once it shows. With an ion mine mounted and ready, it spends that hiding on a mine run instead. Off, a mine carrier flies the same pass in the open, then away from its mine.")]
         public bool ambushes;
         [Tooltip("Units ahead of the target's nose the ship flies to while hidden.")]
         [Min(0f)] public float ambushAhead = 15f;
@@ -46,8 +46,6 @@ namespace AI.Tactics
         [Min(0f)] public float ambushHold = 4f;
 
         [Header("Mines")]
-        [Tooltip("With an ion mine in its ordnance slot, flies the mine run whenever a mine is ready and its keystone can hide it, and flies an attack run on a stalled target. Needs 'ambushes', since the run hides with the keystone.")]
-        public bool laysMines;
         [Tooltip("Units: drops the mine once the target is this close behind it.")]
         [Min(0f)] public float dropBehind = 6f;
         [Tooltip("Units past the target the ship aims for while hidden, so it passes over them.")]
@@ -89,8 +87,6 @@ namespace AI.Tactics
                 throw new InvalidOperationException($"{name}: a ship cannot make ambushing its home tactic");
             if (home == Tactic.MineRun)
                 throw new InvalidOperationException($"{name}: a ship cannot make its mine run its home tactic");
-            if (laysMines && !ambushes)
-                throw new InvalidOperationException($"{name}: a ship that lays mines must ambush, since its mine run hides with the keystone");
         }
     }
 }

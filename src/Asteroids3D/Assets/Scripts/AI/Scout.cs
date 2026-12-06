@@ -40,6 +40,7 @@ namespace AI
         /// <summary>Scans still feed avoidance, but no contacts are reported, so the pilot acquires no enemy.</summary>
         public bool Unaware { get; set; }
         public IShipRegistry Registry { get; private set; }
+        internal IWeaponContext Weapons => weapons;
         private Dynamics shipDynamics;
         private IWeaponContext weapons;
 

@@ -121,6 +121,9 @@ namespace Ships.Command
         /// <summary>The weapon slots this ship has equipped.</summary>
         IReadOnlyList<WeaponSlot> Slots { get; }
 
+        /// <summary>The slot an AI aims, ranges and holds by: the weapon slot, or the ordnance slot on an ordnance-only ship.</summary>
+        WeaponSlot AimSlot => Slots.Count == 1 && Slots[0] == WeaponSlot.Secondary ? WeaponSlot.Secondary : WeaponSlot.Primary;
+
         /// <summary>Muzzle speed of the slot's projectile (for AI intercept lead). 0 = hitscan/no lead.</summary>
         float ProjectileSpeed(WeaponSlot slot);
 

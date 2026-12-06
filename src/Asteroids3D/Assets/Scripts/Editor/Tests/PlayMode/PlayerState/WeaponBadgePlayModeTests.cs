@@ -62,7 +62,6 @@ namespace Tests.PlayMode.PlayerState
             ship.Reequip(null, grenades);
             yield return Settle();
             Assert.AreEqual(1, badge.Icons.Count, "An ordnance minion shows its one ordnance");
-            Assert.AreSame(grenades.HudIcon, badge.Icons[0].sprite, "The icon is the grenade");
             Assert.AreEqual(WeaponBadge.RestAlpha, badge.Alpha, .001f, "The ordnance badge shows, muted");
         }
 
@@ -79,18 +78,30 @@ namespace Tests.PlayMode.PlayerState
             yield return Settle();
 
             Assert.AreEqual(1, badge.Icons.Count, "A rival shows its one weapon");
-            Assert.AreSame(lasers.HudIcon, badge.Icons[0].sprite, "The icon is the rival's weapon");
             Assert.AreEqual(WeaponBadge.RestAlpha, badge.Alpha, .001f, "The rival's badge shows, muted");
 
             ship.Reequip(lasers, grenades);
             yield return Settle();
             Assert.AreEqual(2, badge.Icons.Count, "An elite kit shows the weapon and the ordnance");
-            Assert.AreSame(lasers.HudIcon, badge.Icons[0].sprite, "The weapon icon comes first");
-            Assert.AreSame(grenades.HudIcon, badge.Icons[1].sprite, "The ordnance icon comes second");
             var left = badge.Icons[0].rectTransform.anchoredPosition.x;
             var right = badge.Icons[1].rectTransform.anchoredPosition.x;
             Assert.Less(left, right, "The weapon icon sits left of the ordnance");
             Assert.That(left + right, Is.EqualTo(0f).Within(.001f), "The icons sit symmetric about the ship's centre");
+        }
+
+        [UnityTest, Category("RequiresLfsPng")]
+        public IEnumerator BadgeIcons_AreTheMountedWeaponsHudIcons()
+        {
+            Stage();
+            ship = Spawn("BulwarkRival");
+            var lasers = Weapon("Lasers");
+            var grenades = Weapon("Grenades");
+            ship.Reequip(lasers, grenades);
+            var badge = WeaponBadge.Create(canvas, camera, ship);
+            yield return Settle();
+
+            Assert.AreSame(lasers.HudIcon, badge.Icons[0].sprite, "The weapon icon is the laser");
+            Assert.AreSame(grenades.HudIcon, badge.Icons[1].sprite, "The ordnance icon is the grenade");
         }
 
         [UnityTest]

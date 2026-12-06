@@ -184,7 +184,7 @@ namespace Substrate.Sectors.Factions
     {
         [Stat] public Ship ship;
 
-        [Tooltip("The one primary this ship always flies. No secondary: AI aim leads for the primary only.")]
+        [Tooltip("The one weapon this ship always flies: a weapon fills its weapon slot, an ordnance its ordnance slot, leaving the other slot empty.")]
         [Stat] public WeaponComponent kit;
 
         [Tooltip("The pilot this hull flies for the faction; its temper is how the faction flies it.")]
@@ -203,7 +203,7 @@ namespace Substrate.Sectors.Factions
         [Tooltip("The minion's own chassis.")]
         [Stat] public Ship ship;
 
-        [Tooltip("The one primary this minion always flies. No secondary: AI aim leads for the primary only.")]
+        [Tooltip("The one weapon this minion always flies: a weapon fills its weapon slot, an ordnance its ordnance slot, leaving the other slot empty.")]
         [Stat] public WeaponComponent kit;
 
         [Tooltip("The minion's pilot. It never fires the ship's keystone.")]

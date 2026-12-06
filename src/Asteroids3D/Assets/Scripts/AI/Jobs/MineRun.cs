@@ -10,8 +10,9 @@ namespace AI.Jobs
     /// <summary>
     /// The mine run: hide with the keystone, then fly one of two plays, alternating per hiding. The pass
     /// flies over the target and drops the mine once the target falls behind; the vanish drop drops where
-    /// the ship vanished, then swings out beside the target and comes back to its tail. With the mine out
-    /// and the ship shown, it flies straight away from the target, so a chaser crosses the mine.
+    /// the ship vanished, then swings out beside the target and comes back to its tail. A ship that does not
+    /// hide flies the pass in the open. With the mine out and the ship shown, it flies straight away from
+    /// the target, so a chaser crosses the mine.
     /// The one job that keeps state between flights: which play the next hiding flies, and the current one's progress.
     /// </summary>
     internal sealed class MineRun
@@ -35,10 +36,14 @@ namespace AI.Jobs
             wasConcealed = concealed;
 
             if (!concealed)
-                return situation.mineLive
-                    ? BreakAway(target, self, them, speed, situation.inMyRange)
-                    : JobDecision.Planar(target, ArchetypeRoam.SeekVelocity(self.pos, them.pos, speed),
-                        engages: false, keystone: situation.kitReady ? KeystoneUse.Press : KeystoneUse.OnSight);
+            {
+                if (situation.mineLive)
+                    return BreakAway(target, self, them, speed, situation.inMyRange);
+                if (!temper.ambushes && situation.mineReady)
+                    return Pass(target, self, them, temper, speed);
+                return JobDecision.Planar(target, ArchetypeRoam.SeekVelocity(self.pos, them.pos, speed),
+                    engages: false, keystone: situation.kitReady ? KeystoneUse.Press : KeystoneUse.OnSight);
+            }
             if (vanishRun) return VanishDrop(target, self, them, temper.passBeyond, speed, situation.mineReady);
             return situation.mineReady
                 ? Pass(target, self, them, temper, speed)

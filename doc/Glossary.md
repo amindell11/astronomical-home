@@ -872,12 +872,14 @@ Format: **term** — definition. *(authority)*
   *(`WeaponComponent.HoldRange`; #1139)*
 - **weapon slot** — a ship's first mount: one weapon (Lasers, TurboLasers, Rippers, Scattergun or
   Railgun) or nothing, never an ordnance. Left mouse fires it, and its weapon is the one
-  whose lead, hold range and aim the AI reads. The code still calls it
+  whose lead, hold range and aim the AI reads; a ship with this slot empty is read by its
+  ordnance instead (`IWeaponContext.AimSlot`). The code still calls it
   `WeaponSlot.Primary`; the rename waits for after M1 (#1418).
   *(`WeaponsController.RequireKinds`; #1410)*
 - **ordnance slot** — a ship's second mount: one ordnance (Missiles, Concussion or Ion Mine) or
   nothing. An item's kind comes from its class, so nothing is authored and no prefab can
-  carry the wrong one. Regular enemies leave the slot empty. The code still calls it
+  carry the wrong one. A faction rank whose kit is an ordnance flies it here with an empty
+  weapon slot (an ordnance-only enemy). The code still calls it
   `WeaponSlot.Secondary`. *(`WeaponComponent.IsOrdnance`; #1410)*
 - **weapon badge** — the HUD icon of each weapon an enemy carries, pinned under the ship so
   the player reads its threat before engaging. Only priority threats wear one: a ship with a
@@ -1054,14 +1056,15 @@ Format: **term** — definition. *(authority)*
   - *ambush*: fire the keystone when it is ready, fly hidden with guns cold to a
     point ahead of the target's nose, and fire once the ship shows. It comes
     after the mine layer's rules.
-  - *mine run*: for a temper that lays mines, with an ion mine ready and the
-    keystone ready or already hiding it. Fire the keystone, then, alternating
+  - *mine run*: for any ship with an ion mine mounted, with the mine ready. A
+    ship whose temper doesn't ambush flies the pass below in the open; one that
+    does waits for its keystone to be ready or already hiding it. Fire the keystone, then, alternating
     per hiding, either pass over the target and drop the mine once the target
     is behind, or drop where the ship vanished and come back around to the
     target's tail. With the mine out and the ship shown, fly straight away
     from the target so a chaser crosses the mine, for the temper's mine hold
-    after the drop. Before it, the same temper flies an attack run on a
-    stalled target. Owner rulings on #1775.
+    after the drop. Before it, the same ship flies an attack run on a
+    stalled target. Owner rulings on #1775; any mine carrier since #1833.
 
   A ship picks by *ordered rules*, the first rule that fires winning: the
   tactic its *wounded response* names while it is wounded (break off, fall
