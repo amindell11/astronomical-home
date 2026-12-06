@@ -60,7 +60,7 @@ namespace Game
     /// Presentation is read once alongside the session's snapshot.
     /// Shutdown finishes the current setup operation, releases input waits, then tears down the owned world.
     /// A fault in the run's coroutine stack is logged, and Shutdown rethrows it instead of tearing down.
-    /// An optional jump profile enables protected travel with the extraction recap held in hyperspace, and the victory recap over that same hold.
+    /// An optional jump profile makes every gate a protected jump held in hyperspace under its recap: extraction mid-run, victory and feedback at the end.
     /// The hangar, recap and restart stand in for Home Base and player progress.
     /// https://github.com/amindell11/astronomical-home/issues/295#issuecomment-5787867584
     /// </summary>
