@@ -685,17 +685,21 @@ Format: **term** — definition. *(authority)*
   `RepairStation.repairStations`)*
 - **beacon cache** — what a lull beacon's claim grants:
   one roll among the authored mod bonuses that fit the hero (damage, fire
-  rate, shield regen), all weighted alike. A bonus joins
+  rate, shield regen), all weighted alike. A bonus claimed during a lull is
+  held until the lull ends (the next wave or the elite), and the HUD shows it
+  as `· NEXT WAVE` until then. One claimed in the post-lull grace starts at
+  once. A started bonus joins
   the run's mods for 20 s by default, adding to lull picks rather than
   multiplying them, and the HUD lists it with its seconds left. Each claim's
   bonus runs on its own clock, and sector teardown takes back any still
-  running. The *hull patch* is a further roll that ships with a weight of 0, so
+  running and drops any still held. The *hull patch* is a further roll that
+  ships with a weight of 0, so
   no claim rolls it and repair stations are the sector's hull repair. Weighted
   in, it restores 30% of a full hull at once, touches no mods, and wastes what
   passes full. A low-hull lean, off by default, multiplies the patch's weight
   while the hero's hull is below a threshold. No beacon, no
   cache: headless and harness sectors never grant one. *(BeaconCache,
-  BeaconCacheFeelProfile, IObjectiveService.ShowBoost)*
+  BeaconCacheFeelProfile, IObjectiveService.ShowBoost, IObjectiveService.HoldBoost)*
 - **mod station** gives one *lull pick* on the first fly-in. Taking a mod or
   skipping spends the station. The opening hunt offers the first station
   through the alarm grace. The lull after phase two reveals the others.

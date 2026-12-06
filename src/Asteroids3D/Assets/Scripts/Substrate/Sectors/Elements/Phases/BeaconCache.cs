@@ -13,8 +13,10 @@ namespace Substrate.Sectors.Elements.Phases
 {
     /// <summary>
     /// The lull beacon's cache: each claim of the spine's beacon rolls one of the feel's mod bonuses that fit
-    /// the hero, or the hull patch. A mod bonus joins the run's mods and shows on the HUD with its seconds
-    /// left; it runs out on its own clock, or at teardown, and is taken back off the run's mods. The hull
+    /// the hero, or the hull patch. A mod bonus claimed in a lull shows held on the HUD and waits for the lull's
+    /// end (the next wave or the elite); one claimed in the post-lull grace starts at once. Started, it joins
+    /// the run's mods and shows its seconds left; it runs out on its own clock, or at teardown, and is taken
+    /// back off the run's mods. Teardown drops a held bonus without touching the mods. The hull
     /// patch restores a fraction of hull at once and shows briefly, touching no mods. A sector whose beacons
     /// don't run (headless, no hero) never claims one, so never grants. The host reads <see cref="Claims"/>
     /// and <see cref="LastBonus"/> to tell the companion what each claim rolled.
@@ -31,6 +33,7 @@ namespace Substrate.Sectors.Elements.Phases
         [SerializeField] private PhaseSpineModule spine;
 
         private readonly List<Grant> grants = new();
+        private readonly List<Grant> held = new();
         private readonly List<SectorBoost> notices = new();
         private readonly List<LullMod> fitting = new();
         private Ship hero;
@@ -79,6 +82,8 @@ namespace Substrate.Sectors.Elements.Phases
             if (claimed && !wasClaimed) Roll(now);
             wasClaimed = claimed;
 
+            if (held.Count > 0 && !spine.Phase.InLull) StartHeld(now);
+
             for (var i = grants.Count - 1; i >= 0; i--)
             {
                 if (now < grants[i].Shown.EndsAt) continue;
@@ -100,6 +105,7 @@ namespace Substrate.Sectors.Elements.Phases
                 if (bonus.Fits(hero)) fitting.Add(bonus);
             var index = Pick(fitting.Count, feel.HullWeight(hero.Damage.Health.Pct), UnityEngine.Random.value);
             if (index < 0) PatchHull(now);
+            else if (spine.Phase.InLull) HoldMod(fitting[index]);
             else GrantMod(fitting[index], now);
             lastRolled = index < 0 ? null : fitting[index];
             Claims++;
@@ -132,12 +138,29 @@ namespace Substrate.Sectors.Elements.Phases
 
         private void GrantMod(LullMod bonus, float now)
         {
-            var mods = hero.Mods ?? throw new InvalidOperationException(
-                $"BeaconCache on '{name}' grants into the hero's run mods, and hero '{hero.name}' has none bound.");
+            var mods = HeroMods();
             mods.Add(bonus);
-            grants.Add(new Grant(mods, bonus,
-                objectives.ShowBoost($"{bonus.DisplayName} {bonus.Effect}", now + feel.cacheSeconds)));
+            grants.Add(new Grant(mods, bonus, objectives.ShowBoost(LabelOf(bonus), now + feel.cacheSeconds)));
         }
+
+        private void HoldMod(LullMod bonus) =>
+            held.Add(new Grant(HeroMods(), bonus, objectives.HoldBoost(LabelOf(bonus))));
+
+        private void StartHeld(float now)
+        {
+            foreach (var grant in held)
+            {
+                grant.Give();
+                grant.Shown.Start(now, now + feel.cacheSeconds);
+                grants.Add(grant);
+            }
+            held.Clear();
+        }
+
+        private LullModStack HeroMods() => hero.Mods ?? throw new InvalidOperationException(
+            $"BeaconCache on '{name}' grants into the hero's run mods, and hero '{hero.name}' has none bound.");
+
+        private static string LabelOf(LullMod bonus) => $"{bonus.DisplayName} {bonus.Effect}";
 
         private void PatchHull(float now)
         {
@@ -150,6 +173,8 @@ namespace Substrate.Sectors.Elements.Phases
         {
             foreach (var grant in grants) grant.TakeBack();
             grants.Clear();
+            foreach (var grant in held) grant.Shown.Close();
+            held.Clear();
             foreach (var notice in notices) notice.Close();
             notices.Clear();
         }
@@ -166,6 +191,8 @@ namespace Substrate.Sectors.Elements.Phases
                 this.bonus = bonus;
                 Shown = shown;
             }
+
+            public void Give() => mods.Add(bonus);
 
             public void TakeBack()
             {
