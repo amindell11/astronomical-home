@@ -25,6 +25,8 @@ namespace UI.PlayerState
         private int clockSeconds = -1;
         private Text caption;
         private PhaseCaption? shownCaption;
+        private Text objectiveLine;
+        private ObjectiveCallKind shownLine;
         private Text announcement;
         private KeyPrompt keyPrompt;
         private RectTransform display;
@@ -44,6 +46,7 @@ namespace UI.PlayerState
 
         public event Action ObjectiveBannerShown;
         public event Action HuntAlarmShown;
+        public event Action RepairObjectiveShown;
 
         public static ObjectiveStatusReadout Create(Transform parent, Font labelFont, Font headingFont, Font timerFont,
             Font keyFont, Material textMaterial, CanopyProjection projection = null, Func<bool> isVisible = null)
@@ -67,6 +70,8 @@ namespace UI.PlayerState
             var label = CreateText(display, "Label", labelFont, textMaterial, 18, 0f, new Vector2(420f, 28f));
             var clock = CreateText(display, "Phase clock", timerFont, textMaterial, 23, 0f, new Vector2(240f, 32f));
             var caption = CreateText(display, "Phase caption", labelFont, textMaterial, 5, -41f, new Vector2(420f, 24f));
+            var objectiveLine = CreateText(display, "Objective line", labelFont, textMaterial, 5, -51f, new Vector2(420f, 24f));
+            objectiveLine.enabled = false;
             var keyPrompt = KeyPrompt.Create(display, keyFont, labelFont, textMaterial, string.Empty, string.Empty);
             var keyPromptRect = (RectTransform)keyPrompt.transform;
             keyPromptRect.anchorMin = keyPromptRect.anchorMax = keyPromptRect.pivot = new Vector2(.5f, 1f);
@@ -87,6 +92,7 @@ namespace UI.PlayerState
             readout.label = label;
             readout.clock = clock;
             readout.caption = caption;
+            readout.objectiveLine = objectiveLine;
             readout.announcement = announcement;
             readout.spotBar = spotBar;
             readout.keyPrompt = keyPrompt;
@@ -135,6 +141,7 @@ namespace UI.PlayerState
             huntTracker = null;
             banner = Banner.None;
             spottedOpacity = 1f;
+            ShowLine(ObjectiveCallKind.None);
             enabled = true;
             Apply();
         }
@@ -197,6 +204,7 @@ namespace UI.PlayerState
             }
 
             clock.enabled = caption.enabled = false;
+            ShowLine(ObjectiveCallKind.None);
             display.anchoredPosition = new Vector2(0f, -40f);
             foreach (var segment in segments) segment.enabled = false;
             if (eliteDiamond) eliteDiamond.enabled = false;
@@ -206,6 +214,20 @@ namespace UI.PlayerState
             label.rectTransform.sizeDelta = new Vector2(420f, 28f);
             label.text = tracker?.CurrentStatusLine ?? string.Empty;
             ShowPrompt(prompt, label);
+        }
+
+        private void ShowLine(ObjectiveCallKind line)
+        {
+            if (line == shownLine) return;
+            shownLine = line;
+            objectiveLine.enabled = line != ObjectiveCallKind.None;
+            objectiveLine.text = line switch
+            {
+                ObjectiveCallKind.Repair => "HULL LOW · FLY TO REPAIR STATION",
+                ObjectiveCallKind.Upgrades => "COLLECT UPGRADES",
+                _ => string.Empty,
+            };
+            if (line == ObjectiveCallKind.Repair) RepairObjectiveShown?.Invoke();
         }
 
         private void Show(Banner shown, string text)
@@ -253,12 +275,13 @@ namespace UI.PlayerState
             display.anchoredPosition = new Vector2(0f, -20f);
             clock.enabled = !phase.ExtractionOpen && phase.Hunt != HuntReading.Held
                 && phase.Caption is not (PhaseCaption.ClearHostiles or PhaseCaption.Extraction);
-            label.enabled = phase.ExtractionOpen;
+            var guided = phase.Hunt == HuntReading.Held;
+            label.enabled = phase.ExtractionOpen || guided;
             label.font = labelFont;
             label.fontSize = 10;
             label.alignment = TextAnchor.UpperCenter;
             label.rectTransform.sizeDelta = new Vector2(420f, 28f);
-            label.text = "EXTRACTION OPEN";
+            label.text = guided ? "OBJECTIVE" : "EXTRACTION OPEN";
             var seconds = Mathf.CeilToInt(phase.SecondsLeft);
             if (seconds != clockSeconds)
             {
@@ -273,7 +296,7 @@ namespace UI.PlayerState
                     HuntReading.Searching => "SEARCHING",
                     HuntReading.Spotted => "SPOTTED",
                     HuntReading.Coming => "INCOMING",
-                    HuntReading.Held => string.Empty,
+                    HuntReading.Held => "FLY TO THE MOD STATION",
                     _ => string.Empty,
                 };
             }
@@ -292,6 +315,8 @@ namespace UI.PlayerState
             caption.fontSize = phase.ExtractionOpen ? 10 : 5;
             caption.rectTransform.anchoredPosition = new Vector2(0f, phase.ExtractionOpen ? -36f : -41f);
             ShowPrompt(phase.ExtractionOpen ? prompt : null, caption);
+            var call = ObjectiveCall.Of(objectives);
+            ShowLine(call is ObjectiveCallKind.Repair or ObjectiveCallKind.Upgrades ? call : ObjectiveCallKind.None);
 
             if (segments.Length != phase.Count)
             {

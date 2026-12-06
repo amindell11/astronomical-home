@@ -142,6 +142,10 @@ MonoBehaviour:
     speaker: Repair crew
     mustSay: 1
     oncePerRun: 0
+  - moment: repair-intro
+    speaker: 
+    mustSay: 1
+    oncePerRun: 0
   - moment: opening.destination
     speaker: 
     mustSay: 1

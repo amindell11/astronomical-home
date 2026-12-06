@@ -88,7 +88,15 @@ namespace UI.Objectives
             var colour = lull ? lullColour : exitColour;
             var reach = lull ? NavTab.LullReach : NavTab.ExitReach;
             screenBerth.sprite = minimapBerth.sprite = sprite;
-            screenBerth.color = minimapBerth.color = colour;
+            var beaconPulse = berth && lull && ObjectiveCall.Of(objectives) == ObjectiveCallKind.Upgrades;
+            var wave = beaconPulse ? Mathf.Sin(Time.time * pulseSpeed) : 0f;
+            screenBerth.color = minimapBerth.color =
+                beaconPulse ? Color.Lerp(colour, Color.white, wave * .5f + .5f) : colour;
+            var scale = 1f + pulseScale * wave;
+            screenBerth.rectTransform.localScale = minimapBerth.rectTransform.localScale = Vector3.one * scale;
+            // The ring and tab sit under the berth icon; only the icon beats.
+            screenRing.rectTransform.localScale = mapRing.rectTransform.localScale =
+                screenTab.rectTransform.localScale = mapTab.rectTransform.localScale = Vector3.one / scale;
             screenBerth.enabled = minimapBerth.enabled = berth;
             if (!berth)
                 screenTab.enabled = mapTab.enabled = false;

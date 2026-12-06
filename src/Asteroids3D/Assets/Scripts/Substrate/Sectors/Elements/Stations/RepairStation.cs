@@ -24,6 +24,7 @@ namespace Substrate.Sectors.Elements.Stations
     public class RepairStation : FindStation, IDealtSectorReader
     {
         private const float FullSlack = 1e-4f;
+        private const float HullLow = .5f;
         // Seconds after reading the dry line a parked hero gets to fly off.
         internal const float DepartSeconds = 3f;
 
@@ -124,6 +125,9 @@ namespace Substrate.Sectors.Elements.Stations
 
             if (cradle.Visit == VisitState.MustEnter) cradle.Visit = VisitState.Ready;
         }
+
+        protected override bool Wanted(Station station, Ship hero) =>
+            hero.Damage.Health.Pct < HullLow && CradleOf(station).Visit != VisitState.Used;
 
         protected override void Visit(Station station, Ship hero, float deltaTime)
         {
