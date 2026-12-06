@@ -16,6 +16,7 @@ using Game.Runs;
 using Game.Travel;
 using Objectives;
 using Ships.Loadout;
+using Ships.Command;
 using Substrate.Services.Objectives;
 using UI.Hangar.Hardware;
 using NUnit.Framework;
@@ -640,9 +641,93 @@ namespace Tests.PlayMode.Bootstrap
             Assert.IsTrue(rig.Overlay.GetComponent<Canvas>().enabled);
         }
 
+        [UnityTest]
+        [Category("RequiresGraphics")]
+        public IEnumerator Defeat_ReturnsToAResponsiveHangar_AndRelaunches()
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            PlayerRig rig = null;
+            var offer = AssetDatabase.LoadAssetAtPath<GameHost>(GameHostPrefabPath).hangarOffer;
+            yield return BootToTheFirstSector(built => rig = built, presentation: true, hangarOffer: offer,
+                checkHangar: console => ExerciseConsole(console, mouse, keyboard));
+            TestDamage.Kill(rig.Player);
+            yield return WaitFor(() => hostGo.GetComponentInChildren<RunRecapScreen>(), "defeat recap appears");
+            var recap = hostGo.GetComponentInChildren<RunRecapScreen>();
+            yield return WaitFor(() => recap.transform.Find("OutcomeIntro/ContinueHint").gameObject.activeInHierarchy,
+                "defeat banner awaits input");
+            input.Press(keyboard.enterKey);
+            yield return null;
+            input.Release(keyboard.enterKey);
+            var button = recap.transform.Find("Panels/Actions/Continue").GetComponent<Button>();
+            yield return WaitFor(button.IsInteractable, "defeat breakdown awaits Continue");
+            var rect = (RectTransform)button.transform;
+            yield return Click(mouse, RectTransformUtility.WorldToScreenPoint(
+                rect.GetComponentInParent<Canvas>().rootCanvas.worldCamera, rect.TransformPoint(rect.rect.center)));
+            yield return WaitFor(() => hostGo.GetComponentInChildren<HangarConsole>(), "the hangar returns after defeat");
+            Assert.IsFalse(recap);
+            var returned = hostGo.GetComponentInChildren<HangarConsole>();
+            Assert.IsInstanceOf<Cannons>(returned.Selection.Weapon, "the hangar opens on the prior primary");
+            yield return ExerciseConsole(returned, mouse, keyboard);
+            yield return WaitFor(() => !returned && rig.Player.gameObject.activeInHierarchy &&
+                rig.Tally.SecondsSurvived > 0f && InSector("SectorA"), "relaunch starts a fresh run");
+        }
+
+        private IEnumerator ExerciseConsole(HangarConsole console, Mouse mouse, Keyboard keyboard)
+        {
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            var ship = console.Selection.Ship;
+            yield return ClickControl(console, console.NextButton, mouse);
+            Assert.AreNotSame(ship, console.Selection.Ship, "mouse cycles the ship");
+            yield return ClickControl(console, console.PreviousButton, mouse);
+            Assert.AreSame(ship, console.Selection.Ship, "mouse returns to the starter");
+            yield return ClickControl(console, console.SecondaryButton, mouse);
+            Assert.AreEqual(WeaponSlot.Secondary, console.Selection.ShownWeaponSlot, "mouse selects ordnance");
+            var ordnance = console.Selection.Ordnance;
+            yield return ClickControl(console, console.WeaponNextButton, mouse);
+            Assert.AreNotSame(ordnance, console.Selection.Ordnance, "mouse cycles ordnance");
+            yield return ClickControl(console, console.WeaponPreviousButton, mouse);
+            Assert.AreSame(ordnance, console.Selection.Ordnance, "mouse returns to prior ordnance");
+            input.Press(keyboard.zKey);
+            yield return null;
+            input.Release(keyboard.zKey);
+            Assert.AreEqual(WeaponSlot.Primary, console.Selection.ShownWeaponSlot, "keyboard selects primary");
+            var primary = console.Selection.Weapon;
+            input.Press(keyboard.eKey);
+            yield return null;
+            input.Release(keyboard.eKey);
+            Assert.AreNotSame(primary, console.Selection.Weapon, "keyboard cycles primary");
+            for (var i = 0; i < 10 && console.Selection.Weapon is not Cannons; i++)
+                yield return ClickControl(console, console.WeaponNextButton, mouse);
+            Assert.IsInstanceOf<Cannons>(console.Selection.Weapon, "the selected primary is the Cannon");
+            yield return ClickControl(console, console.LaunchButton, mouse);
+            Assert.IsTrue(console.InputLocked, "mouse launches");
+        }
+
+        private IEnumerator ClickControl(HangarConsole console, Transform control, Mouse mouse)
+        {
+            var viewport = console.HardwareCamera.WorldToViewportPoint(control.GetComponent<Renderer>().bounds.center);
+            var rect = console.CompositeImage.rectTransform;
+            var local = new Vector2(Mathf.Lerp(rect.rect.xMin, rect.rect.xMax, viewport.x),
+                Mathf.Lerp(rect.rect.yMin, rect.rect.yMax, viewport.y));
+            yield return Click(mouse, RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(local)));
+        }
+
+        private IEnumerator Click(Mouse mouse, Vector2 point)
+        {
+            input.Set(mouse.position, point);
+            yield return null;
+            input.Press(mouse.leftButton);
+            yield return null;
+            input.Release(mouse.leftButton);
+            yield return null;
+        }
+
         private IEnumerator BootToTheFirstSector(Action<PlayerRig> onBuilt, bool presentation = false,
             bool productionJump = false, bool jumpTravel = false, ItemSubset hangarOffer = null,
-            LocaleSky idleLocale = null, LocaleSky[] locales = null, bool playtest = false)
+            LocaleSky idleLocale = null, LocaleSky[] locales = null, bool playtest = false,
+            Func<HangarConsole, IEnumerator> checkHangar = null)
         {
             var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath);
             hostGo = new GameObject("TestHost");
@@ -689,14 +774,25 @@ namespace Tests.PlayMode.Bootstrap
                 host.jumpFeel = AssetDatabase.LoadAssetAtPath<SectorJumpProfile>("Assets/Settings/Game/SectorJumpTuning.asset");
                 host.jumpFeature = AssetDatabase.LoadAssetAtPath<SectorJumpFeature>("Assets/Settings/Rendering/SectorJumpFeature.asset");
             }
-            if (productionJump)
+            if (productionJump || checkHangar != null)
                 host.hangarConsolePrefab = AssetDatabase.LoadAssetAtPath<HangarConsole>("Assets/Prefabs/UI/HangarConsole.prefab");
+            if (checkHangar != null)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameHost>(GameHostPrefabPath);
+                host.hangarCameraPrefab = prefab.hangarCameraPrefab;
+                var source = new SerializedObject(prefab).FindProperty("splashPrefab");
+                var target = new SerializedObject(host);
+                target.FindProperty("splashPrefab").objectReferenceValue = source.objectReferenceValue;
+                target.ApplyModifiedPropertiesWithoutUndo();
+            }
             hostGo.SetActive(true);
-            if (productionJump)
+            if (productionJump || checkHangar != null)
             {
                 yield return WaitFor(() => hostGo.GetComponentInChildren<HangarConsole>(), "the hangar opens");
                 Assert.IsNull(host.Jump);
-                hostGo.GetComponentInChildren<HangarConsole>().Launch();
+                var console = hostGo.GetComponentInChildren<HangarConsole>();
+                if (checkHangar != null) yield return checkHangar(console);
+                else console.Launch();
             }
 
             PlayerRig rig = null;
