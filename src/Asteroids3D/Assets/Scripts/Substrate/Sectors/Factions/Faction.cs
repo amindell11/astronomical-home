@@ -37,6 +37,9 @@ namespace Substrate.Sectors.Factions
 
         [Stat] public FactionElite elite;
 
+        [Tooltip("Wave recipes dealt in shuffled rotation. Empty sends the baseline kits in the front screen, with an ambushing rival ahead.")]
+        [Stat(Ordered = true)] public WaveRecipe[] waves = Array.Empty<WaveRecipe>();
+
         [Tooltip("The player ship killing this faction's elite unlocks.")]
         public Ship unlocks;
 
@@ -148,7 +151,37 @@ namespace Substrate.Sectors.Factions
                     $"{paints}; the {rank} ship '{ship.name}' wears region '{missing}', which that set does not paint.");
         }
 
-        private void OnValidate() => CheckPalettes();
+        public IReadOnlyList<WaveRecipe> Waves(bool rivalAmbushes) => waves.Length > 0
+            ? waves
+            : new[] { new WaveRecipe("Baseline", new WaveEntry(Rival.kit,
+                rivalAmbushes ? ArrivalRole.AmbushAhead : ArrivalRole.FrontScreen), Array.Empty<WaveEntry>()) };
+
+        public void CheckWaves()
+        {
+            foreach (var recipe in waves)
+            {
+                var context = $"Faction '{name}' wave recipe '{recipe.name}'";
+                if (string.IsNullOrWhiteSpace(recipe.name))
+                    throw new InvalidOperationException($"{context} has no name.");
+                if (!recipe.rival.kit)
+                    throw new InvalidOperationException($"{context} has no rival kit.");
+                if (recipe.minions == null || recipe.minions.Length == 0)
+                    throw new InvalidOperationException($"{context} has no minion entries.");
+                foreach (var entry in recipe.minions)
+                {
+                    if (!entry.kit)
+                        throw new InvalidOperationException($"{context} has a minion without a kit.");
+                    if (entry.role == ArrivalRole.AmbushAhead)
+                        throw new InvalidOperationException($"{context} has a minion arriving ahead.");
+                }
+            }
+        }
+
+        private void OnValidate()
+        {
+            CheckPalettes();
+            CheckWaves();
+        }
 
         private IReadOnlyList<Material> PaletteOf(ShipPalettes palettes, LocaleSky locale)
         {

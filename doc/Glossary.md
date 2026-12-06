@@ -560,6 +560,14 @@ Format: **term** — definition. *(authority)*
   reinforcement to the elite instead, until the elite dies (ruled by the game
   lead on 2026-11-23, so a kited elite fight brings minions).
   *(WaveDirector.TryReinforce, WaveDirector.FreePlace, WaveDirector.eliteGraceSeconds)*
+- **wave recipe** — a faction's authored wave: one rival kit, an ordered list of minion kits, and an arrival role for each ship.
+  A wave takes the first minion entries it has room for and fills any extra places with the baseline minion; the director deals
+  recipes shuffled, never the same one twice in a row. A faction with none sends its rival and baseline minions as before.
+  *(`WaveRecipe`, `RecipeDeck`; #1833)*
+- **arrival role** — where a wave recipe places a ship on arrival, relative to the wave's bearing and the hero: front screen
+  (the spawn arc), flank (beyond the arc's ends, spaced wider), backline (a deeper arc behind the screen), or ambush ahead (the
+  rival only, ahead of the hero's nose, falling back to the backline when blocked). Placement only; the pilots fly the fight.
+  *(`ArrivalRole`, `WaveFormation`; #1833)*
 - **rival close-up** — on each sector's first wave, every run: time slows, the camera
   pans and zooms onto the rival, and the `rival-introduced` lines (a companion warning,
   the rival's hail as reply) speak in place of combat start. Every run, not once per

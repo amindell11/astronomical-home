@@ -34,6 +34,67 @@ namespace Tests.EditMode.Factions
             trash.Clear();
         }
 
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
+        [TestCase(5)]
+        public void InvalidWaveRecipeFails(int invalid)
+        {
+            var faction = Track(ScriptableObject.CreateInstance<Faction>());
+            var kit = Kit();
+            var recipe = new WaveRecipe("Mixed", new WaveEntry(kit, ArrivalRole.FrontScreen),
+                new[] { new WaveEntry(kit, ArrivalRole.Flank) });
+            switch (invalid)
+            {
+                case 0: recipe.name = " "; break;
+                case 1: recipe.rival.kit = null; break;
+                case 2: recipe.minions = null; break;
+                case 3: recipe.minions = Array.Empty<WaveEntry>(); break;
+                case 4: recipe.minions[0].kit = null; break;
+                case 5: recipe.minions[0].role = ArrivalRole.AmbushAhead; break;
+            }
+            faction.waves = new[] { recipe };
+            Assert.Throws<InvalidOperationException>(faction.CheckWaves);
+        }
+
+        [Test]
+        public void ValidRecipeTrimsAndFillsWithBaseline()
+        {
+            var faction = Track(ScriptableObject.CreateInstance<Faction>());
+            var kit = Kit();
+            var baseline = Kit();
+            var recipe = new WaveRecipe("Mixed", new WaveEntry(kit, ArrivalRole.FrontScreen),
+                new[] { new WaveEntry(kit, ArrivalRole.Flank), new WaveEntry(kit, ArrivalRole.Backline) });
+            faction.waves = new[] { recipe };
+            Assert.DoesNotThrow(faction.CheckWaves);
+            CollectionAssert.AreEqual(recipe.minions.Take(1), WaveDirector.Roster(recipe, 1, baseline));
+            CollectionAssert.AreEqual(new[] { recipe.minions[0], recipe.minions[1],
+                new WaveEntry(baseline, ArrivalRole.FrontScreen) }, WaveDirector.Roster(recipe, 3, baseline));
+        }
+
+        [TestCase(false, ArrivalRole.FrontScreen)]
+        [TestCase(true, ArrivalRole.AmbushAhead)]
+        public void DefaultWaveUsesSignatureKit(bool ambushes, ArrivalRole role)
+        {
+            var faction = Track(ScriptableObject.CreateInstance<Faction>());
+            var kit = Kit();
+            faction.signature = new FactionShip { ship = Hull("Rival"), kit = kit, pilot = Pilot("Pilot") };
+            var recipe = faction.Waves(ambushes).Single();
+            Assert.AreSame(kit, recipe.rival.kit);
+            Assert.AreEqual(role, recipe.rival.role);
+            Assert.IsEmpty(recipe.minions);
+        }
+
+        [TestCase(ArrivalRole.AmbushAhead, false, ArrivalRole.Backline)]
+        [TestCase(ArrivalRole.AmbushAhead, true, ArrivalRole.AmbushAhead)]
+        [TestCase(ArrivalRole.Flank, false, ArrivalRole.Flank)]
+        [TestCase(ArrivalRole.FrontScreen, false, ArrivalRole.FrontScreen)]
+        [TestCase(ArrivalRole.Backline, false, ArrivalRole.Backline)]
+        public void RivalRoleResolvesBlockedAmbush(ArrivalRole role, bool clear, ArrivalRole expected) =>
+            Assert.AreEqual(expected, WaveDirector.RivalArrival(role, clear));
+
         [Test]
         public void RivalAndMinion_ResolveTheirChassis_WithEachRanksKitPilotAndHull()
         {

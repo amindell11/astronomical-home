@@ -20,6 +20,8 @@ namespace Substrate.Sectors.Factions
             ? new ShipLoadout(ship, null, kit)
             : new ShipLoadout(ship, kit, null);
 
+        public FactionRank Wielding(WeaponComponent kit) => new(ship, kit, pilot, hull, palettes);
+
         public FactionRank(Ship ship, WeaponComponent kit, Flight pilot, Material[] hull,
             ShipPalettes palettes = null)
         {
