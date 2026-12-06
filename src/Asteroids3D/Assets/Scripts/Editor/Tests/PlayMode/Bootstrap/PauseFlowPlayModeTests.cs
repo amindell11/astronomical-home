@@ -355,18 +355,19 @@ namespace Tests.PlayMode.Bootstrap
                 yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "Escape opens hangar pause");
                 var pause = hostGo.GetComponentInChildren<PauseScreen>();
                 Assert.IsNull(pause.transform.Find("QuitRun"));
+                Assert.IsNotNull(pause.transform.Find("QuitToMainMenu"));
                 Assert.IsNotNull(pause.transform.Find("LeaveFeedback"));
                 Assert.AreEqual(0f, Time.timeScale);
                 Assert.IsFalse(rig.Player.gameObject.activeSelf);
                 AssertWorldPaused(true);
 
-                TapKey(keyboard.qKey);
+                TapKey(keyboard.eKey);
                 TapKey(keyboard.zKey);
                 TapKey(keyboard.dKey);
                 TapKey(keyboard.enterKey);
                 yield return ClickHangarControl(console, console.NextButton, mouse);
                 yield return ClickHangarControl(console, console.LaunchButton, mouse);
-                Assert.IsFalse(pause.Choice.HasValue, "Q cannot quit a nonexistent run");
+                Assert.IsFalse(pause.Choice.HasValue, "hangar shortcuts cannot answer pause");
                 AssertSelection();
 
                 TapKey(keyboard.sKey);
@@ -441,6 +442,67 @@ namespace Tests.PlayMode.Bootstrap
                     Assert.IsFalse(console.InputLocked);
                     Assert.IsNull(host.ActiveSector);
                 }
+            }
+        }
+
+        [UnityTest]
+        [Category("RequiresGraphics")]
+        public IEnumerator HangarQuitToMainMenu_DoesNotRecordRun_AndPlayReopensHangar()
+        {
+            var gamepad = InputSystem.AddDevice<Gamepad>();
+            yield return BootToFlight(playtest: true, checkHangar: ExerciseQuit);
+            Assert.IsTrue(rig.Player.Flight.enabled);
+            Assert.IsFalse(File.Exists(recordPath));
+
+            IEnumerator ExerciseQuit(HangarConsole console)
+            {
+                yield return null;
+                TapKey(keyboard.cKey);
+                TapKey(keyboard.eKey);
+                var ship = console.Selection.Ship;
+                var primary = console.Selection.Weapon;
+                var ordnance = console.Selection.Ordnance;
+
+                for (var attempt = 0; attempt < 2; attempt++)
+                {
+                    TapEscape();
+                    yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "hangar pause opens");
+                    var pause = hostGo.GetComponentInChildren<PauseScreen>();
+                    Assert.AreEqual("QUIT TO MAIN MENU", pause.transform.Find("QuitToMainMenu/Option").GetComponent<Text>().text);
+                    Assert.IsNull(pause.transform.Find("QuitRun"));
+
+                    if (attempt == 0) TapKey(keyboard.qKey);
+                    else
+                    {
+                        input.Press(gamepad.buttonWest);
+                        InputSystem.Update();
+                        input.Release(gamepad.buttonWest);
+                        InputSystem.Update();
+                    }
+                    yield return WaitFor(() => hostGo.GetComponentInChildren<TitleScreen>() && !console && !pause,
+                        "quit destroys the hangar and pause and restores the title");
+                    Assert.IsNull(host.ActiveSector);
+                    Assert.IsFalse(File.Exists(recordPath));
+                    Assert.AreEqual(1f, Time.timeScale);
+                    AssertWorldPaused(false);
+                    var title = hostGo.GetComponentInChildren<TitleScreen>();
+                    Assert.IsFalse(title.Choice.HasValue);
+                    title.transform.Find("Play").GetComponent<Button>().onClick.Invoke();
+
+                    yield return WaitFor(() => hostGo.GetComponentInChildren<HangarConsole>() && !title, "Play reopens hangar");
+                    console = hostGo.GetComponentInChildren<HangarConsole>();
+                    Assert.IsFalse(console.InputLocked);
+                    Assert.IsFalse(hostGo.GetComponentInChildren<PauseScreen>());
+                    Assert.AreSame(ship, console.Selection.Ship);
+                    Assert.AreSame(primary, console.Selection.Weapon);
+                    Assert.AreSame(ordnance, console.Selection.Ordnance);
+                }
+
+                TapKey(keyboard.cKey);
+                TapKey(keyboard.qKey);
+                Assert.AreNotSame(ordnance, console.Selection.Ordnance, "selection keys work after returning");
+                TapKey(keyboard.enterKey);
+                Assert.IsTrue(console.InputLocked, "launch works after returning");
             }
         }
 

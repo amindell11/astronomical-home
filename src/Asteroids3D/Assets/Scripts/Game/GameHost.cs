@@ -187,6 +187,7 @@ namespace Game
         private InputAction pauseKey;
         private bool pauseRequested;
         private bool quitRun;
+        private bool quitToMainMenu;
         private bool shutdownRequested;
         private bool runOpen;
         private int clearedSectors;
@@ -364,6 +365,12 @@ namespace Game
                     SetHangarViewVisible(false);
                 }
                 if (shutdownRequested) yield break;
+                if (quitToMainMenu)
+                {
+                    quitToMainMenu = false;
+                    yield return RunTitle();
+                    continue;
+                }
 
                 playerDied = false;
                 moments = new RunMomentStream();
@@ -755,6 +762,7 @@ namespace Game
                     finally { Destroy(screen.gameObject); }
 
                     if (runActive) quitRun = choice == PauseScreen.Option.QuitRun;
+                    else quitToMainMenu = choice == PauseScreen.Option.QuitToMainMenu;
                     if (choice == PauseScreen.Option.Settings) yield return RunSettings();
                     else if (choice == PauseScreen.Option.LeaveFeedback)
                         yield return runActive
@@ -1185,16 +1193,25 @@ namespace Game
             console.Show(hangarOffer, rig.Loadout, unlocks.Earned, TutorialSetting.On, greet, () => launched = true);
 
             pauseRequested = false;
-            while (!launched && !shutdownRequested)
+            while (!launched && !shutdownRequested && !quitToMainMenu)
             {
                 if (pauseRequested && !console.InputLocked)
                 {
                     console.SetPaused(true, TutorialSetting.On);
                     try { yield return RunPause(runActive: false); }
-                    finally { console.SetPaused(false, TutorialSetting.On); }
+                    finally
+                    {
+                        if (!quitToMainMenu) console.SetPaused(false, TutorialSetting.On);
+                    }
                 }
                 pauseRequested = false;
                 yield return null;
+            }
+
+            if (quitToMainMenu)
+            {
+                Destroy(console.gameObject);
+                yield break;
             }
 
             if (splash && !shutdownRequested)

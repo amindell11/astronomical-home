@@ -50,10 +50,25 @@ namespace Tests.PlayMode.Screens
             Assert.AreEqual("RESUME", Text("Resume/Option"));
             Assert.AreEqual("SETTINGS", Text("Settings/Option"));
             Assert.AreEqual("QUIT RUN", Text("QuitRun/Option"));
+            Assert.IsNull(screen.transform.Find("QuitToMainMenu"));
             Assert.AreEqual("ESC", Text("Resume/Key"));
             Assert.AreEqual("S", Text("Settings/Key"));
             Assert.AreEqual("Q", Text("QuitRun/Key"));
             Assert.IsFalse(screen.Choice.HasValue, "unanswered until a choice");
+        }
+
+        [UnityTest]
+        public IEnumerator HangarPause_OffersMainMenuInsteadOfQuitRun()
+        {
+            screen = PauseScreen.Create(root.transform, TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Rajdhani-Medium.ttf"),
+                runActive: false);
+            yield return null;
+
+            Assert.IsNull(screen.transform.Find("QuitRun"));
+            Assert.AreEqual("QUIT TO MAIN MENU", Text("QuitToMainMenu/Option"));
+            Assert.AreEqual("Q", Text("QuitToMainMenu/Key"));
+            screen.transform.Find("QuitToMainMenu").GetComponent<Button>().onClick.Invoke();
+            Assert.AreEqual(PauseScreen.Option.QuitToMainMenu, screen.Choice);
         }
 
         [UnityTest]

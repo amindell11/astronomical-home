@@ -11,7 +11,7 @@ namespace UI.Screens
     /// </summary>
     public sealed class PauseScreen : MonoBehaviour
     {
-        public enum Option { Resume, Settings, QuitRun, LeaveFeedback }
+        public enum Option { Resume, Settings, QuitRun, LeaveFeedback, QuitToMainMenu }
 
         private readonly List<InputAction> actions = new();
         private Font font;
@@ -48,6 +48,7 @@ namespace UI.Screens
             BuildOption("Settings", "SETTINGS", "S", -30f, Option.Settings);
             if (playtest) BuildOption("LeaveFeedback", "LEAVE FEEDBACK", "F", -80f, Option.LeaveFeedback);
             if (runActive) BuildOption("QuitRun", "QUIT RUN", "Q", playtest ? -130f : -80f, Option.QuitRun);
+            else BuildOption("QuitToMainMenu", "QUIT TO MAIN MENU", "Q", playtest ? -130f : -80f, Option.QuitToMainMenu);
         }
 
         private void BuildOption(string name, string caption, string key, float y, Option option)
@@ -68,6 +69,8 @@ namespace UI.Screens
             Listen(nameof(Option.Settings), "<Keyboard>/s", () => Choose(Option.Settings),
                 "<Gamepad>/buttonNorth");
             if (runActive) Listen(nameof(Option.QuitRun), "<Keyboard>/q", () => Choose(Option.QuitRun),
+                "<Gamepad>/buttonWest");
+            else Listen(nameof(Option.QuitToMainMenu), "<Keyboard>/q", () => Choose(Option.QuitToMainMenu),
                 "<Gamepad>/buttonWest");
             if (playtest)
                 Listen(nameof(Option.LeaveFeedback), "<Keyboard>/f", () => Choose(Option.LeaveFeedback),
