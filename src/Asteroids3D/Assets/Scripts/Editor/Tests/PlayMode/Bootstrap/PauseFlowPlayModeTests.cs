@@ -59,11 +59,15 @@ namespace Tests.PlayMode.Bootstrap
         private LightingSnapshot bootLighting;
         private bool assistHad;
         private int assistStored;
+        private int? tutorialStored;
+        private int? learnedStored;
 
         public override void SetUp()
         {
             assistHad = PlayerPrefs.HasKey("flight.assist");
             if (assistHad) assistStored = PlayerPrefs.GetInt("flight.assist");
+            tutorialStored = PlayerPrefs.HasKey("tutorial.prompts") ? PlayerPrefs.GetInt("tutorial.prompts") : null;
+            learnedStored = PlayerPrefs.HasKey(TutorialSetting.LearnedKey) ? PlayerPrefs.GetInt(TutorialSetting.LearnedKey) : null;
             input.Setup();
             base.SetUp();
             bootLighting = LightingSnapshot.Capture();
@@ -76,6 +80,10 @@ namespace Tests.PlayMode.Bootstrap
         {
             if (assistHad) PlayerPrefs.SetInt("flight.assist", assistStored);
             else PlayerPrefs.DeleteKey("flight.assist");
+            if (tutorialStored.HasValue) PlayerPrefs.SetInt("tutorial.prompts", tutorialStored.Value);
+            else PlayerPrefs.DeleteKey("tutorial.prompts");
+            if (learnedStored.HasValue) PlayerPrefs.SetInt(TutorialSetting.LearnedKey, learnedStored.Value);
+            else PlayerPrefs.DeleteKey(TutorialSetting.LearnedKey);
             PlayerPrefs.Save();
             if (hostGo) hostGo.GetComponent<UnitService>().Clear();
             DestroyTestObject(hostGo);
@@ -335,6 +343,10 @@ namespace Tests.PlayMode.Bootstrap
                 yield return null;
                 TapKey(keyboard.cKey);
                 TapKey(keyboard.eKey);
+                var tutorial = TutorialSetting.On;
+                var checklist = Array.Find(console.GetComponentsInChildren<CanvasGroup>(true), group => group.name == "Checklist");
+                Assert.IsNotNull(checklist);
+                Assert.AreEqual(tutorial, checklist.gameObject.activeSelf);
                 var ship = console.Selection.Ship;
                 var primary = console.Selection.Weapon;
                 var ordnance = console.Selection.Ordnance;
@@ -364,6 +376,10 @@ namespace Tests.PlayMode.Bootstrap
                 TapKey(keyboard.enterKey);
                 yield return ClickHangarControl(console, console.LaunchButton, mouse);
                 AssertSelection();
+                var settings = hostGo.GetComponentInChildren<SettingsScreen>();
+                var tutorialRow = Array.Find(settings.GetComponentsInChildren<Text>(), label => label.text == "TUTORIAL PROMPTS").transform.parent;
+                tutorialRow.Find("Control").GetComponent<Button>().onClick.Invoke();
+                Assert.AreEqual(!tutorial, TutorialSetting.On);
                 TapEscape();
                 yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>() &&
                     !hostGo.GetComponentInChildren<SettingsScreen>(), "Back returns to pause");
@@ -396,6 +412,7 @@ namespace Tests.PlayMode.Bootstrap
                 yield return WaitFor(() => !hostGo.GetComponentInChildren<PauseScreen>(), "Escape resumes hangar");
                 AssertSelection();
                 Assert.AreEqual(1f, Time.timeScale);
+                Assert.AreEqual(!tutorial, checklist.gameObject.activeSelf, "resuming refreshes the tutorial checklist");
                 AssertWorldPaused(false);
 
                 input.Press(gamepad.startButton);

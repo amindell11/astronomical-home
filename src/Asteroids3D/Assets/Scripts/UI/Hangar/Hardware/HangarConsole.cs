@@ -228,9 +228,10 @@ namespace UI.Hangar.Hardware
             StartCoroutine(HandOff());
         }
 
-        public void SetPaused(bool paused)
+        public void SetPaused(bool paused, bool tutorial)
         {
             SetInputEnabled(!paused);
+            checklist.gameObject.SetActive(tutorial);
             checklist.alpha = paused ? 0f : 1f;
         }
 

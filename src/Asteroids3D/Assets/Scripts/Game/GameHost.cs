@@ -1189,9 +1189,9 @@ namespace Game
             {
                 if (pauseRequested && !console.InputLocked)
                 {
-                    console.SetPaused(true);
+                    console.SetPaused(true, TutorialSetting.On);
                     try { yield return RunPause(runActive: false); }
-                    finally { console.SetPaused(false); }
+                    finally { console.SetPaused(false, TutorialSetting.On); }
                 }
                 pauseRequested = false;
                 yield return null;
