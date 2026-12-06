@@ -11,6 +11,9 @@ namespace Combat.Weapons.Arsenal
         [Tooltip("Fire the hull's left and right sockets together on each shot instead of firing from the centre.")]
         [SerializeField] private bool dualFire;
 
+        [Tooltip("Maximum bonus damage at full heat, scaled by the heat fraction before each shot.")]
+        [Stat, SerializeField, Range(0f, 2f)] private float hotDamageBonus;
+
         [Header("AI Firing")]
         [Tooltip("Max distance at which an AI gunner will open fire.")]
         [Stat, SerializeField, Min(0f)] private float fireDistance = 20f;
@@ -40,6 +43,8 @@ namespace Combat.Weapons.Arsenal
         public Heat Heat => heat;
         protected override WeaponCondition[] AuthoredConditions => new WeaponCondition[] { heat, cooldown };
         public float Damage => projectilePrefab.Damage;
+        protected override float DamageMultiplierBeforeFire =>
+            hotDamageBonus == 0f ? 1f : 1f + hotDamageBonus * Mathf.Clamp01(heat.HeatPct);
         public float? ShotsPerSecond =>
             cooldown && cooldown.SecondsBetweenShots > 0f ? 1f / cooldown.SecondsBetweenShots : (float?)null;
         public int? ShotsToOverheat =>
