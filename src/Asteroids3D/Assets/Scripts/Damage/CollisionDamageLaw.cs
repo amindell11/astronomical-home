@@ -1,3 +1,4 @@
+using Ships.Damage;
 using Substrate;
 using UnityEngine;
 
@@ -24,7 +25,9 @@ namespace Damage
 
         public float DamageTo(IDamageable struck, float deltaV, float multiplier = 1f)
         {
-            var damage = Damage(deltaV) * multiplier;
+            var controller = struck as DamageController;
+            var slamScale = controller && controller.Ship ? controller.Ship.Status.SlamDamageScale : 1f;
+            var damage = Damage(deltaV) * multiplier * slamScale;
             return struck.gameObject.CompareTag(TagNames.Player) ? Mathf.Min(damage, PlayerHitCap) : damage;
         }
 
