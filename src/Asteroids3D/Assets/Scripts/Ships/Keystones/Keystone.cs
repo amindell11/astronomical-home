@@ -56,6 +56,9 @@ namespace Ships.Keystones
         /// <summary>Whether the kit is holding open a window for a follow-up press, which the keystone gauge shows.</summary>
         public virtual bool FollowUpOpen => false;
 
+        /// <summary>Presses one full cooldown buys, which the keystone gauge draws as that many arcs.</summary>
+        public virtual int Charges => 1;
+
         /// <summary>Times the kit has refunded its whole cooldown, which its tell shows.</summary>
         public int Refunds { get; private set; }
 

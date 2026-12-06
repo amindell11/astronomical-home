@@ -18,10 +18,11 @@ namespace AI.Tactics
     /// <summary>
     /// Situation in, tactic out, at each brain recompute. The wounded last stand, jump out, break off and
     /// fall back come before any other rule, then a mine layer's attack run on a stalled target and its
-    /// mine run, then ambush, and turn cautious reads a full nerve. A tactic holds while
-    /// the reason it was picked holds, a home tactic also while the rules still pick it, and always for the
-    /// minimum hold; once it ends, the ordered rules pick again. The mine run's live mine counts only for
-    /// the seconds since its drop that the brain hands in.
+    /// mine run, then ambush, and turn cautious reads a full nerve. A mine layer is any ship with an ion
+    /// mine mounted; one whose temper ambushes hides for the run, any other flies its pass in the open.
+    /// A tactic holds while the reason it was picked holds, a home tactic also while the rules still pick
+    /// it, and always for the minimum hold; once it ends, the ordered rules pick again. The mine run's live
+    /// mine counts only for the seconds since its drop that the brain hands in.
     /// https://github.com/amindell11/astronomical-home/issues/1349
     /// </summary>
     public static class TacticRules
@@ -40,9 +41,9 @@ namespace AI.Tactics
             if (wounded && settings.wounded == WoundedResponse.JumpOut) return Tactic.BreakOff;
             if (wounded && settings.wounded == WoundedResponse.BreakOff) return Tactic.BreakOff;
             if (wounded && settings.wounded == WoundedResponse.FallBack) return Tactic.FallBack;
-            if (settings.laysMines && situation.hasTarget && situation.targetStalled) return Tactic.AttackRun;
-            if (settings.laysMines && situation.hasTarget
-                && (situation.mineReady && (situation.selfConcealed || situation.kitReady)
+            if (situation.laysMines && situation.hasTarget && situation.targetStalled) return Tactic.AttackRun;
+            if (situation.laysMines && situation.hasTarget
+                && (situation.mineReady && (situation.selfConcealed || !settings.ambushes || situation.kitReady)
                     || BaitsWithMine(situation, settings, secondsSinceDrop)))
                 return Tactic.MineRun;
             if (settings.ambushes && situation.hasTarget && (situation.selfConcealed || situation.kitReady))
@@ -75,8 +76,8 @@ namespace AI.Tactics
                     && (situation.alliesInLane > 0 || situation.inTargetsCone),
                 // No reason of its own, so a non-home attack run ends with the minimum hold.
                 Tactic.AttackRun => false,
-                Tactic.MineRun => settings.laysMines && situation.hasTarget && !situation.targetStalled
-                    && (situation.selfConcealed || situation.mineReady && situation.kitReady
+                Tactic.MineRun => situation.laysMines && situation.hasTarget && !situation.targetStalled
+                    && (situation.selfConcealed || situation.mineReady && (!settings.ambushes || situation.kitReady)
                         || BaitsWithMine(situation, settings, secondsSinceDrop)),
                 _ => throw new ArgumentOutOfRangeException(nameof(tactic), tactic, null),
             };

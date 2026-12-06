@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: Cut AI tells from prose a person reads. Use when writing or editing a PR body, an issue body or comment, a chat reply to the user, or doc/Glossary.md.
+description: Cut AI tells from prose a person reads. Use when writing or editing a PR body, an issue body or comment, a chat reply to the user, doc/Glossary.md, or lore in doc/design/.
 metadata:
   project: astronomical-home
 ---
@@ -11,12 +11,12 @@ Write and edit text without AI patterns. Scan the draft for the patterns below, 
 
 ## Scope
 
-The rules apply to prose a person reads: PR bodies, issue bodies and comments, chat replies to the user, and `doc/Glossary.md`.
+The rules apply to prose a person reads: PR bodies, issue bodies and comments, chat replies to the user, `doc/Glossary.md`, and text an agent writes in the design vault `doc/design/`.
 
 Other text keeps its own rules:
 - agent-facing docs (skills, `AGENTS.md`, `doc/agents/`) follow the `writing-for-agents` skill;
 - code comments follow `AGENTS.md` → Comments;
-- the design vault `doc/design/` is the user's voice;
+- the owner's own text in `doc/design/` stays as written;
 - quoted text stays as quoted.
 
 ## Patterns to detect and fix

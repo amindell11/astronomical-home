@@ -17,13 +17,13 @@ MonoBehaviour:
   color: {r: 0.169, g: 0.824, b: 0.969, a: 1}
   signature:
     ship: {fileID: 8715764876294517832, guid: 7e0c7c7482e59fe469b81ac419784fa0, type: 3}
-    kit: {fileID: 918213022752191143, guid: b0f5486eb29ea024da3b9a9978de5236, type: 3}
+    kit: {fileID: 2045062469356440510, guid: 807be5a700aad7b4fa0265df466fdfef, type: 3}
     pilot: {fileID: 2192947864415885685, guid: 206554d511c77e94bb28a5ff32fbd6d4, type: 3}
     hull: []
     palettes: {fileID: 0}
   minion:
     ship: {fileID: 8715764876294517832, guid: 2337aeffb200b9847b977efe36c79ec7, type: 3}
-    kit: {fileID: -8301958025146036882, guid: a17b4473baa216a4eba58800a76acfc3, type: 3}
+    kit: {fileID: 4469456032073424833, guid: f8eeadada63e43c4d9ba43a42fe9e2f6, type: 3}
     pilot: {fileID: 3896597625443593707, guid: 0199e1b0cb12a294c9973652e150124d, type: 3}
     hull: []
     palettes: {fileID: 0}
@@ -33,6 +33,33 @@ MonoBehaviour:
     hull: []
     palettes: {fileID: 0}
     displayName: Bastion Bulwark
+  waves:
+  - name: Flush and Punish
+    rival:
+      kit: {fileID: 2045062469356440510, guid: 807be5a700aad7b4fa0265df466fdfef, type: 3}
+      role: 2
+    minions:
+    - kit: {fileID: 4469456032073424833, guid: f8eeadada63e43c4d9ba43a42fe9e2f6, type: 3}
+      role: 0
+    - kit: {fileID: 600780517253923111, guid: b2c69cdd77e5a4e46b58aef896c0cb57, type: 3}
+      role: 1
+    - kit: {fileID: 4469456032073424833, guid: f8eeadada63e43c4d9ba43a42fe9e2f6, type: 3}
+      role: 0
+    - kit: {fileID: 600780517253923111, guid: b2c69cdd77e5a4e46b58aef896c0cb57, type: 3}
+      role: 1
+  - name: The Anvil
+    rival:
+      kit: {fileID: 8815502258582578378, guid: 65adee66b634b7f419ec9186236a7abc, type: 3}
+      role: 0
+    minions:
+    - kit: {fileID: 4469456032073424833, guid: f8eeadada63e43c4d9ba43a42fe9e2f6, type: 3}
+      role: 0
+    - kit: {fileID: 600780517253923111, guid: b2c69cdd77e5a4e46b58aef896c0cb57, type: 3}
+      role: 1
+    - kit: {fileID: 4469456032073424833, guid: f8eeadada63e43c4d9ba43a42fe9e2f6, type: 3}
+      role: 0
+    - kit: {fileID: 4469456032073424833, guid: f8eeadada63e43c4d9ba43a42fe9e2f6, type: 3}
+      role: 0
   unlocks: {fileID: 8715764876294517832, guid: ec7aba0119c19c541967d84406ac90fd, type: 3}
   flame: {fileID: 2100000, guid: 8b59b8dceb3942a38da30f0cc1084eae, type: 2}
   eliteFlame: {fileID: 2100000, guid: 361c2fabb726455cb13b67b0c6af7406, type: 2}

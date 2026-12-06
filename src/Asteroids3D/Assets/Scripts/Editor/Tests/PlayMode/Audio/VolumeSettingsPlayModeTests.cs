@@ -29,6 +29,23 @@ namespace Tests.PlayMode.Audio
             VolumeSettings.Apply();
         }
 
+        [TestCase(VolumeSettings.Channel.Master, .5f)]
+        [TestCase(VolumeSettings.Channel.Music, 1f)]
+        [TestCase(VolumeSettings.Channel.Effects, 1f)]
+        public void Get_UsesDefaultOnlyWhenPreferenceIsAbsent(VolumeSettings.Channel channel, float expected)
+        {
+            var key = VolumeSettings.Key(channel);
+            PlayerPrefs.DeleteKey(key);
+            Assert.AreEqual(expected, VolumeSettings.Get(channel));
+            Assert.IsFalse(PlayerPrefs.HasKey(key));
+
+            foreach (var saved in new[] { 0f, .3f, 1f })
+            {
+                PlayerPrefs.SetFloat(key, saved);
+                Assert.AreEqual(saved, VolumeSettings.Get(channel));
+            }
+        }
+
         [Test]
         public void Set_PersistsAndClamps()
         {
@@ -37,9 +54,6 @@ namespace Tests.PlayMode.Audio
 
             Assert.AreEqual(.3f, PlayerPrefs.GetFloat(VolumeSettings.Key(VolumeSettings.Channel.Music)));
             Assert.AreEqual(.3f, VolumeSettings.Get(VolumeSettings.Channel.Music));
-
-            PlayerPrefs.DeleteKey(VolumeSettings.Key(VolumeSettings.Channel.Effects));
-            Assert.AreEqual(1f, VolumeSettings.Get(VolumeSettings.Channel.Effects), "an unset key reads full volume");
 
             VolumeSettings.Set(VolumeSettings.Channel.Master, 1.5f);
             Assert.AreEqual(1f, VolumeSettings.Get(VolumeSettings.Channel.Master));

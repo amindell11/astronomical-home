@@ -26,5 +26,10 @@ This is designed to make **flee/extract meaningful** (not “kill everything”)
 - Sectors are fully open and explorable continuous spaces.
 - The map is filled with [[Points of Interest]].
 - A map shows where certain encounters can be found (store, escort mission, etc.), but some encounters happen organically as you pass through an area.
+## The run for Dec 18
+- You are crossing hostile space. Each sector's elite guards its jump gate, and you stop along the way to get your ship ready for that fight (owner, 2026-12-01).
+- The run flies its sectors in a fixed order: Shoal, then Bastion, then Veil (owner, 2026-12-03, replacing an any-order wish from 2026-12-01). Details in `doc/Glossary.md`.
+- Each faction's sector lore is under its section in [[Factions]].
+
 ## Open questions
 - Early exit (before completing the sector objective): what carries forward (loot retention, story state, failure state)?

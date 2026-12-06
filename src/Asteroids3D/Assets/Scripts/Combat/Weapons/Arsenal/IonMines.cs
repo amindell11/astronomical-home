@@ -32,6 +32,7 @@ namespace Combat.Weapons.Arsenal
         public override bool AutoFire => false;
         public override bool IsOrdnance => true;
         internal override bool DropsBehindShip => true;
+        public override float FireRange => layRange;
         public Rounds Rounds => rounds;
         public bool Live => live;
         internal IonMine LiveMine => live;

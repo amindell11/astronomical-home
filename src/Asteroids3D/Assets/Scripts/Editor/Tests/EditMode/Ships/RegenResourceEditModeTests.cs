@@ -58,6 +58,17 @@ namespace Tests.EditMode.Ships
         }
 
         [Test]
+        public void UnabsorbedHit_DoesNotRestartDelay()
+        {
+            var resource = new RegenResource(100f, 10f, 1f);
+            resource.ApplyDamage(100f);
+            resource.Update(0.5f, false);
+            Assert.That(resource.ApplyDamage(10f), Is.Zero);
+            resource.Update(0.5f, false);
+            Assert.That(resource.IsRegenerating, Is.True);
+        }
+
+        [Test]
         public void Held_PastTheDelay_DoesNotRegenerate_UntilReleased()
         {
             var resource = new RegenResource(100f, 10f, 1f);

@@ -220,13 +220,30 @@ namespace UI.Hangar.Hardware
             }
             launching = true;
             launchPressedAt = Time.unscaledTime;
-            for (var i = 0; i < actions.Count; i++) actions[i].Disable();
-            raycaster.enabled = false;
+            SetInputEnabled(false);
             launchButton.Move();
             hangarAudio.Launch();
             mainDisplay.PowerDown();
             weaponDisplay.PowerDown();
             StartCoroutine(HandOff());
+        }
+
+        public void SetPaused(bool paused, bool tutorial)
+        {
+            SetInputEnabled(!paused);
+            checklist.gameObject.SetActive(tutorial);
+            checklist.alpha = paused ? 0f : 1f;
+        }
+
+        private void SetInputEnabled(bool enabled)
+        {
+            enabled &= !launching;
+            foreach (var action in actions)
+            {
+                if (enabled) action.Enable();
+                else action.Disable();
+            }
+            raycaster.enabled = enabled;
         }
 
         private IEnumerator Greet(Action<CommLine> greet)

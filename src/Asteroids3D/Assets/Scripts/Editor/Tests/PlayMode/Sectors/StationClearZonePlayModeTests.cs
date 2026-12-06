@@ -121,7 +121,34 @@ namespace Tests.PlayMode.Sectors
             var field = (UpdatingAsteroidField)sector.ObstacleField;
             var nearest = AssertClear(field, gate.transform.position, 35f);
             Assert.Less(nearest, 70f, "The gate still has nearby rock cover.");
+            foreach (var kind in sector.Modules.OfType<FindStation>())
+            foreach (var station in kind.Stations)
+                Assert.GreaterOrEqual(Vector3.Distance(station.Position, gate.transform.position), kind.ClearRadius + 35f,
+                    $"The fixed gate clears the {kind.Kind} station.");
             yield return sector.Teardown();
+        }
+
+        [UnityTest]
+        public IEnumerator ShoalsAuthoredStation_CannotTakeTheFixedGateSite_BeforeTheGateIsPlaced()
+        {
+            var dealt = TestAssets.Dealt("shoal", 1);
+            var sector = ShoalAt(dealt);
+            var gate = (FixedJumpGate)Field<Substrate.Sectors.Elements.Phases.PhaseSpineModule>(sector, "jumpGate")
+                .objectReferenceValue;
+            var position = GamePlane.WorldPointToPlane(sector.transform.TransformPoint(gate.transform.localPosition));
+            Set<RepairStation>(sector, "authoredOffsets", property =>
+            {
+                property.arraySize = 2;
+                property.GetArrayElementAtIndex(0).vector2Value = position - sector.StartPoint;
+            });
+            var ctx = new SectorBuildContext(null,
+                Track(new GameObject("Objective Service")).AddComponent<ObjectiveService>(), false, sector, default,
+                dealt: dealt.Restaged(sector));
+            var repair = sector.Module<RepairStation>();
+            var failure = Assert.Throws<System.InvalidOperationException>(() => repair.Setup(ctx).MoveNext());
+            StringAssert.Contains("overlaps the fixed jump gate", failure.Message);
+            Assert.IsEmpty(repair.Stations);
+            yield break;
         }
 
         [UnityTest]

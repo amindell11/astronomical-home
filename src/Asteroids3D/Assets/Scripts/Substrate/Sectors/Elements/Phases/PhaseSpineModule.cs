@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using AI.Scanning;
 using Asteroids.Fields.Core;
 using Objectives;
@@ -11,6 +12,7 @@ using Ships.Registry;
 using Substrate.Sectors.Elements.Elites;
 using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sectors.Elements.Placement;
+using Substrate.Sectors.Elements.Stations;
 using Substrate.Services.Objectives;
 using Substrate.Sessions;
 using UnityEngine;
@@ -64,6 +66,7 @@ namespace Substrate.Sectors.Elements.Phases
         private IObstacleField field;
         private ExtractionJumpState extraction;
         private FixedJumpGate fixedGate;
+        private FindStation[] stationKinds;
         private bool beaconsEnabled;
         private bool beaconOpen;
         // The last beacon's lull, kept after it closes so a claimed lull never reopens.
@@ -79,8 +82,12 @@ namespace Substrate.Sectors.Elements.Phases
 
         internal WaveDirector Director => director;
 
-        internal ExclusionVolume? FixedGateClearing => fixedGate
-            ? new ExclusionVolume { Center = GamePlane.WorldPointToPlane(fixedGate.transform.position), Radius = zoneClearance }
+        internal ExclusionVolume? FixedGateClearing(Sector sector) => jumpGate
+            ? new ExclusionVolume
+            {
+                Center = GamePlane.WorldPointToPlane(sector.transform.TransformPoint(jumpGate.transform.localPosition)),
+                Radius = zoneClearance
+            }
             : null;
 
         public bool IsRival(ShipId ship) => director.IsRival(ship);
@@ -99,6 +106,7 @@ namespace Substrate.Sectors.Elements.Phases
 
             hero = ctx.Hero;
             field = ctx.Field;
+            stationKinds = ctx.Sector.Modules.OfType<FindStation>().ToArray();
             extractionZone.gameObject.SetActive(false);
             beaconZone.BindPlayer(hero ? hero.Body : null);
             beaconZone.gameObject.SetActive(false);
@@ -158,6 +166,7 @@ namespace Substrate.Sectors.Elements.Phases
             spine = null;
             hero = null;
             field = null;
+            stationKinds = null;
             yield break;
         }
 
@@ -287,11 +296,19 @@ namespace Substrate.Sectors.Elements.Phases
         private void OpenExtraction(ExtractionZone zone)
         {
             if (zone == extractionZone && hero)
-                zone.transform.position = ClearPointAround(GamePlane.WorldPointToPlane(hero.transform.position), zoneDistance);
+                zone.transform.position = ClearPoint.Around(GamePlane.WorldPointToPlane(hero.transform.position),
+                    zoneDistance, zoneDistance, zoneClearance, field, placementAttempts, StationReservations());
             zone.gameObject.SetActive(true);
             zone.Arm();
             spine.Target = zone.transform;
         }
+
+        private ExclusionVolume[] StationReservations() =>
+            stationKinds.SelectMany(kind => kind.Stations.Select(station => new ExclusionVolume
+            {
+                Center = GamePlane.WorldPointToPlane(station.Position),
+                Radius = kind.ClearRadius + zoneClearance
+            })).ToArray();
 
         private Vector3 ClearPointAround(Vector2 center, float distance)
         {

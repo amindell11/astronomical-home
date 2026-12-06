@@ -53,6 +53,28 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void EngagementRing_WithAnEmptyWeaponSlot_BreathesOnTheOrdnancesReach()
+        {
+            var cfg = Cfg(radius: 28f);
+            var ordnanceOnly = new ActuatorPack
+            {
+                secondary = new ActuatorSpec
+                {
+                    active = 1,
+                    maxRange = 25f,
+                    resourceKind = ResourceKind.Magazine,
+                    ammoCount = 1,
+                },
+                targetRadius = 1.5f,
+            };
+            var empty = new ActuatorPack { targetRadius = 1.5f };
+            Assert.That(Cost.EffectiveSquadRingRadius(in cfg, in ordnanceOnly), Is.EqualTo(20f).Within(1e-4f),
+                "the ring closes to the ordnance's reach");
+            Assert.That(Cost.EffectiveSquadRingRadius(in cfg, in empty), Is.EqualTo(28f),
+                "no weapon at all keeps the default ring");
+        }
+
+        [Test]
         public void Spread_RepelsAMateOnTheSameBearing()
         {
             var cfg = Cfg(spread: 2f, spreadWidth: 0.5f);

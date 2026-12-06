@@ -26,6 +26,7 @@ namespace Tests.EditMode.Jobs
         public void SetUp()
         {
             temper = ScriptableObject.CreateInstance<Temper>();
+            temper.ambushes = true;
             self = new Kinematics(new Vector2(3f, -4f), new Vector2(1f, 2f), 0f, 0f, 0f);
             them = new Kinematics(new Vector2(40f, 0f), Vector2.zero, 0f, 0f, 0f);
         }
@@ -103,6 +104,18 @@ namespace Tests.EditMode.Jobs
                 0f, 0f, 0f);
             Assert.IsFalse(FlyMineRun(run, Mines(concealed: true, mineReady: true), farPast).engageSecondary,
                 "the target is behind but past the drop distance");
+        }
+
+        [Test]
+        public void MineRun_WithoutHiding_FliesThePassInTheOpen()
+        {
+            temper.ambushes = false;
+            var job = FlyMineRun(new MineRun(), Mines(mineReady: true));
+
+            var past = them.pos + (them.pos - self.pos).normalized * temper.passBeyond;
+            Assert.AreEqual(ArchetypeRoam.SeekVelocity(self.pos, past, Speed), job.nav.planarVelocity);
+            Assert.AreNotEqual(KeystoneUse.Press, job.keystone, "it never reaches for the keystone");
+            Assert.IsFalse(job.engagePrimary);
         }
 
         [Test]

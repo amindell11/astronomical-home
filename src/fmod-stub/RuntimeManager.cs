@@ -6,6 +6,8 @@ namespace FMODUnity
     {
         public static FMOD.Studio.EventInstance CreateInstance(EventReference eventReference) => default;
 
+        public static FMOD.Studio.EventInstance CreateInstance(string path) => default;
+
         public static void AttachInstanceToGameObject(FMOD.Studio.EventInstance instance, GameObject gameObject, bool nonRigidbodyVelocity = false) { }
 
         public static void AttachInstanceToGameObject(FMOD.Studio.EventInstance instance, GameObject gameObject, Rigidbody rigidBody) { }

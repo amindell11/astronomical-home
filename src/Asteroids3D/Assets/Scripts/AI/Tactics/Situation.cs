@@ -3,6 +3,7 @@ using AI.Context;
 using Combat.Weapons.Arsenal;
 using Movement;
 using Ships;
+using Ships.Command;
 using Ships.Status;
 using UnityEngine;
 
@@ -10,9 +11,9 @@ namespace AI.Tactics
 {
     /// <summary>
     /// What one ship reads about its fight before it picks a tactic, from its own sensors only: its
-    /// target, whether it sits in the target's guns, its own primary gun range, the allies in its firing
+    /// target, whether it sits in the target's guns, its own gun range (its ordnance's, with no weapon), the allies in its firing
     /// lane, the target's open side, its own shield, hull and hit clock, whether its own lock is concealed
-    /// and its keystone is ready, and, for a mine layer,
+    /// and its keystone is ready, and, for a ship with an ion mine mounted,
     /// whether its mine is ready or out and its target stalled. A pure read of <see cref="AIContext"/>: allies count
     /// by where they are, never by what another ship's brain is doing, and the hit clock on the context
     /// is the only state kept between reads.
@@ -36,6 +37,7 @@ namespace AI.Tactics
         public readonly float secondsSinceHit;
         public readonly bool selfConcealed;
         public readonly bool kitReady;
+        public readonly bool laysMines;
         public readonly bool mineReady;
         public readonly bool mineLive;
         public readonly bool targetStalled;
@@ -43,7 +45,7 @@ namespace AI.Tactics
         internal Situation(float shieldPct, float hullPct, float secondsSinceHit, bool hasTarget = false,
             float distance = 0f, float myRange = 0f, float targetRange = 0f,
             bool inTargetsCone = false, int alliesInLane = 0, Vector2 openSide = default,
-            bool selfConcealed = false, bool kitReady = false,
+            bool selfConcealed = false, bool kitReady = false, bool laysMines = false,
             bool mineReady = false, bool mineLive = false, bool targetStalled = false)
         {
             this.hasTarget = hasTarget;
@@ -60,6 +62,7 @@ namespace AI.Tactics
             this.secondsSinceHit = secondsSinceHit;
             this.selfConcealed = selfConcealed;
             this.kitReady = kitReady;
+            this.laysMines = laysMines;
             this.mineReady = mineReady;
             this.mineLive = mineLive;
             this.targetStalled = targetStalled;
@@ -70,13 +73,14 @@ namespace AI.Tactics
             var self = context.Self;
             var selfConcealed = settings.ambushes && Myself(context).Lock.IsConcealed;
             var kitReady = self.BoostAvailable;
-            var mines = settings.laysMines ? Myself(context).Weapons.Secondary as IonMines : null;
+            var mines = Mines(context);
+            var laysMines = (bool)mines;
             var mineReady = mines && mines.CanFire();
             var mineLive = mines && mines.Live;
             if (!context.Senses.HasTarget)
                 return new Situation(self.ShieldPct, self.HealthPct, context.SecondsSinceHit,
                     selfConcealed: selfConcealed, kitReady: kitReady,
-                    mineReady: mineReady, mineLive: mineLive);
+                    laysMines: laysMines, mineReady: mineReady, mineLive: mineLive);
 
             var me = self.Kinematics;
             var target = context.Senses.Target;
@@ -85,19 +89,19 @@ namespace AI.Tactics
             var distance = toTarget.magnitude;
             var line = toTarget.normalized;
             var halfCone = settings.exposureCone * 0.5f;
-            var myRange = PrimaryRange(Myself(context));
+            var myRange = GunRange(Myself(context));
 
             return new Situation(self.ShieldPct, self.HealthPct, context.SecondsSinceHit,
                 hasTarget: true,
                 distance: distance,
                 myRange: myRange,
-                targetRange: PrimaryRange(target),
+                targetRange: GunRange(target),
                 inTargetsCone: Vector2.Angle(them.Forward, -line) <= halfCone,
                 alliesInLane: AlliesInLane(context, me.pos, them.pos, settings.laneWidth),
                 openSide: OpenSide(context, them, distance, -line, halfCone, settings.laneWidth),
                 selfConcealed: selfConcealed, kitReady: kitReady,
-                mineReady: mineReady, mineLive: mineLive,
-                targetStalled: settings.laysMines && target.Status.Has(StatusEffect.Stalled));
+                laysMines: laysMines, mineReady: mineReady, mineLive: mineLive,
+                targetStalled: laysMines && target.Status.Has(StatusEffect.Stalled));
         }
 
         // A quarter turn each way at my distance; with both open, the tail-ward one wins.
@@ -144,7 +148,13 @@ namespace AI.Tactics
                 : throw new InvalidOperationException(
                     $"A ship reading its situation must be in its own scout's registry; {context.Self.Id} is not.");
 
-        private static float PrimaryRange(Ship ship) =>
-            ship.Weapons && ship.Weapons.Primary ? ship.Weapons.Primary.FireRange : 0f;
+        private static float GunRange(Ship ship)
+        {
+            if (!ship.Weapons) return 0f;
+            var gun = ship.Weapons.Primary ? ship.Weapons.Primary : ship.Weapons.Secondary;
+            return gun ? gun.FireRange : 0f;
+        }
+
+        private static IonMines Mines(AIContext context) => context.Scout.Weapons?.Mount(WeaponSlot.Secondary) as IonMines;
     }
 }

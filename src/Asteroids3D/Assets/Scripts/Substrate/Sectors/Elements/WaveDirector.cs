@@ -15,6 +15,7 @@ using Substrate.Sectors.Elements.Elites;
 using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Elements.Placement;
+using Substrate.Sectors.Elements.Waves;
 using Substrate.Sectors.Factions;
 using Substrate.Services.Units;
 using Substrate.Sessions;
@@ -26,10 +27,13 @@ namespace Substrate.Sectors.Elements
     /// Sends a rival leading minions on each sector phase's wave-every beat while live rivals sit under the
     /// sector's rival cap. With the rival cap full, the beat's minions reinforce the live rival with the fewest
     /// followers instead, nearest first on a tie, at its free places, so minions never arrive without a
-    /// rival. Minions are trimmed to the minion cap, which counts the hunt's live patrols. The rival takes
-    /// the arc's centre slot, or arrives concealed ahead of the hero when its temper ambushes and that point
-    /// is clear, and the minions take the slots either side, each following the rival at its place.
+    /// rival. Minions are trimmed to the minion cap, which counts the hunt's live patrols. Each wave deals the
+    /// faction's next wave recipe from a shuffled deck without back-to-back repeats; the recipe's minion entries
+    /// are trimmed to the drawn count and filled with baseline minions. The rival takes its recipe's arrival
+    /// role (an ambush with no clear point ahead falls back to the backline), with the other ships placed by
+    /// theirs. Minions follow the rival at their places.
     /// Every wave ship hunts the hero by sight. A beat with no room is dropped. A phase opens with one.
+    /// Clearing all live enemies bounds the wait to the next wave or elite, retiming the remaining schedule.
     /// A rival that dies with its minions still flying raises RivalFell. When the faction's minion temper
     /// regroups, each minion that jumps out is held and arrives with the next rival's wave, on top of its
     /// drawn minions and still under the minion cap; a reinforcement never brings one, and the held count
@@ -39,20 +43,24 @@ namespace Substrate.Sectors.Elements
     /// done, and ends it at teardown. Nothing arrives for the elite's grace; after it, while the elite
     /// lives, each beat of the last phase reinforces the elite instead of a rival.
     /// The opening lull is held for the hunt. Ships arrive facing the hero,
-    /// each on its rank's kit, pilot and the faction skin. Dead products and products that ask to
+    /// each on its recipe's kit (or baseline kit), rank pilot and faction skin. Dead products and products that ask to
     /// jump despawn on the tick, which idles while the hero is inactive. Nothing spawns in Build, since
     /// the asteroid field lays out at its Start. The base class's "produce exactly once" is about the
     /// activation token, not lifetime.
     /// </summary>
     public class WaveDirector : SectorSpawner, IDealtSectorReader, IWaveSignal
     {
-        [Tooltip("The sector's faction. Each wave is its rival leading minions, on that rank's kit and pilot.")]
+        [Tooltip("The sector's faction. Each wave is its rival leading minions, on the dealt recipe's kits (else the rank's kit) and the rank's pilot.")]
         [SerializeField] private SectorFaction faction;
         [SerializeField] private int team = 1;
 
         [Header("Sector phases")]
-        [Tooltip("Seconds between one phase's end and the next phase's opening, with nothing spawning.")]
+        [Tooltip("Scheduled seconds between phases, with no arrivals. Recovery bounds may retime it after a clear. Higher gives more travel time.")]
         [Stat, SerializeField, Min(0f)] private float lullSeconds = 5f;
+        [Tooltip("Minimum seconds after clearing every enemy before the next wave or elite. Higher gives late clears more recovery time.")]
+        [Stat, SerializeField, Min(0f)] private float minimumRecoverySeconds = 8f;
+        [Tooltip("Maximum seconds after clearing every enemy before the next wave or elite, at least the minimum. Lower makes fast clears advance the schedule sooner.")]
+        [Stat, SerializeField, Min(0f)] private float maximumRecoverySeconds = 16f;
         [Tooltip("Seconds from the sector's start to phase one's opening, with nothing spawning.")]
         [Stat, SerializeField, Min(0f)] private float openingLullSeconds = 5f;
         [Tooltip("The sector's opening hunt. Set, the opening lull lasts until the hunt releases; unset, the seconds above.")]
@@ -82,6 +90,10 @@ namespace Substrate.Sectors.Elements
         [SerializeField] private float spawnRadius = 55f;
         [Tooltip("Distance along the ring between ships of one wave.")]
         [SerializeField, Min(0f)] private float groupSpread = 8f;
+        [Tooltip("How much farther from the hero the backline arrives than the front screen, in units (0 or more); higher values push it deeper and give the screen more room.")]
+        [SerializeField, Min(0f)] private float backlineDepth = 10f;
+        [Tooltip("Arc distance in units (0 or more) between flank ships and from the screen end; higher values spread flankers wider, 0 stacks them on the screen end.")]
+        [SerializeField, Min(0f)] private float flankSpread = 14f;
         [Tooltip("A candidate point overlapping an asteroid within this radius is rejected.")]
         [SerializeField] private float clearanceRadius = 6f;
         [Tooltip("Random angles tried per spawn; none clear skips this tick.")]
@@ -103,12 +115,16 @@ namespace Substrate.Sectors.Elements
         private bool started;
         private bool huntReleased;
         private bool rivalAmbushes;
+        private IReadOnlyList<WaveRecipe> recipes;
+        private RecipeDeck deck;
         private bool minionsRegroup;
         private int regrouping;
         private int openedPhase;
         private int sectorIndex;
         private int? pending;
-        private float lastWave;
+        private float nextWaveAt;
+        private float observedAt;
+        private int observedAlive;
         private float eliteSince;
 
         public event Action<int, Ship> WaveSent;
@@ -125,7 +141,7 @@ namespace Substrate.Sectors.Elements
         public bool WaveAhead { get; private set; }
 
         /// <summary>True when a lull follows this sector's last phase, before its elite.</summary>
-        public bool ClosingLull { get; private set; }
+        public bool ClosingLull => schedule != null && schedule.HasClosingLull;
 
         public IEliteStatus Elite => elite ? elite : null;
 
@@ -155,11 +171,13 @@ namespace Substrate.Sectors.Elements
 
         public int PhaseCount => phases.Length;
 
-        /// <summary>No phases, a cap out of range, a phase whose minion range runs backwards, a wired elite without a valid profile, or a rank missing its kit or pilot, fails when the sector is dealt.</summary>
+        /// <summary>No phases, a cap out of range, a phase whose minion range runs backwards, a wired elite without a valid profile, a recipe failing validation, or a rank missing its kit or pilot, fails when the sector is dealt.</summary>
         public void CheckDealt(DealtSector dealt)
         {
             if (phases.Length == 0)
                 throw new InvalidOperationException($"WaveDirector on '{name}' has no phases.");
+            if (minimumRecoverySeconds < 0f || maximumRecoverySeconds < minimumRecoverySeconds)
+                throw new InvalidOperationException($"WaveDirector on '{name}' has invalid recovery bounds {minimumRecoverySeconds}..{maximumRecoverySeconds}.");
             if (rivalCap < 1)
                 throw new InvalidOperationException($"WaveDirector on '{name}' asks for a rival cap of {rivalCap}.");
             if (minionCap < 0)
@@ -180,6 +198,7 @@ namespace Substrate.Sectors.Elements
                 throw new InvalidOperationException($"WaveDirector on '{name}' flies its sector's faction, and sector '{dealt.Name}' names none.");
             _ = dealt.Faction.Rival;
             _ = dealt.Faction.Minion;
+            dealt.Faction.CheckWaves();
         }
 
         protected override IEnumerator Produce(SectorBuildContext ctx)
@@ -187,6 +206,8 @@ namespace Substrate.Sectors.Elements
             sectorIndex = ctx.Dealt.Position;
             var rivalTemper = TemperOf(ctx.Dealt.Faction.Rival.pilot);
             rivalAmbushes = rivalTemper && rivalTemper.ambushes;
+            recipes = ctx.Dealt.Faction.Waves(rivalAmbushes);
+            deck = new RecipeDeck(recipes.Count, n => UnityEngine.Random.Range(0, n));
             var minionTemper = TemperOf(ctx.Dealt.Faction.Minion.pilot);
             minionsRegroup = minionTemper && minionTemper.regroupsWithoutLeader;
             regrouping = 0;
@@ -249,7 +270,7 @@ namespace Substrate.Sectors.Elements
 
             DespawnDead();
             HoldForHunt(now);
-            Advance(now);
+            Advance(now, Alive);
             SummonElite(now);
             var minions = WaveDue(now);
             if (minions != null && Send(minions.Value))
@@ -301,7 +322,6 @@ namespace Substrate.Sectors.Elements
         private void BuildSchedule()
         {
             var closing = elite ? lullSeconds : 0f;
-            ClosingLull = closing > 0f;
             schedule = new SectorPhaseSchedule(phases, lullSeconds, openingLullSeconds, closing);
         }
 
@@ -311,7 +331,9 @@ namespace Substrate.Sectors.Elements
             openedPhase = -1;
             huntReleased = false;
             pending = null;
-            lastWave = now;
+            nextWaveAt = now;
+            observedAt = now;
+            observedAlive = 0;
             Phase = schedule.At(0f);
             EarnedLull = false;
             WaveAhead = false;
@@ -327,6 +349,40 @@ namespace Substrate.Sectors.Elements
         }
 
         internal void Advance(float now) => Phase = schedule.At(now - startTime);
+
+        internal void Advance(float now, int alive)
+        {
+            if (observedAlive > 0 && alive == 0 && !Phase.InOpeningLull && !Phase.Done)
+                BoundRecovery(now);
+            Advance(now);
+        }
+
+        private void BoundRecovery(float now)
+        {
+            var phaseEnd = observedAt + Phase.SecondsLeft;
+            if (!Phase.InLull && now < phaseEnd && phases[Phase.Index].sendsWaves && nextWaveAt < phaseEnd)
+            {
+                var due = Mathf.Max(now, nextWaveAt);
+                var adjusted = now + Mathf.Clamp(due - now, minimumRecoverySeconds, maximumRecoverySeconds);
+                schedule.ShiftPhaseEnd(Phase.Index, adjusted - due);
+                nextWaveAt = adjusted;
+                return;
+            }
+
+            var following = Phase.InLull && !Phase.Closing ? Phase.Index : Phase.Index + 1;
+            if (following < phases.Length ? !phases[following].sendsWaves : !elite) return;
+            var remaining = observedAt + Phase.CountdownSeconds - now;
+            var shift = Mathf.Clamp(remaining, minimumRecoverySeconds, maximumRecoverySeconds) - remaining;
+            if (Phase.InLull)
+            {
+                schedule.ShiftFollowingLull(Phase.Closing ? Phase.Index : Phase.Index - 1, shift);
+                return;
+            }
+
+            var phaseShift = now < phaseEnd ? Mathf.Clamp(shift, now - phaseEnd, 0f) : 0f;
+            schedule.ShiftPhaseEnd(Phase.Index, phaseShift);
+            schedule.ShiftFollowingLull(Phase.Index, shift - phaseShift);
+        }
 
         private void SummonElite(float now)
         {
@@ -354,29 +410,34 @@ namespace Substrate.Sectors.Elements
 
             var phase = phases[Phase.Index];
             if (OpensPhase())
+            {
+                nextWaveAt = now;
                 pending = Draw(phase);
-            else if (pending == null && now >= lastWave + phase.waveEvery)
-                pending = Draw(phase);
+            }
+            else if (now < nextWaveAt) return null;
+            else if (pending == null) pending = Draw(phase);
             return pending;
         }
 
         internal void Arrived(float now)
         {
             pending = null;
-            lastWave = now;
+            nextWaveAt = now + phases[Phase.Index].waveEvery;
         }
 
         internal void Observe(float now, int alive)
         {
             var phase = phases[Phase.Index];
-            var untilWave = lastWave + phase.waveEvery - now;
+            var untilWave = nextWaveAt - now;
+            observedAt = now;
+            observedAlive = alive;
             var inPhase = !Phase.InLull && !Phase.Done;
             var waveLeft = phase.sendsWaves && (pending != null || untilWave < Phase.SecondsLeft);
             var waveFits = inPhase && waveLeft;
 
             EarnedLull = inPhase && openedPhase == Phase.Index && alive == 0 && !waveLeft;
             if (waveFits)
-                NextWaveSeconds = pending != null ? 0f : Mathf.Max(0f, untilWave);
+                NextWaveSeconds = Mathf.Max(0f, untilWave);
             else
                 NextWaveSeconds = !Phase.Closing && (Phase.InLull || Phase.Index < phases.Length - 1)
                     ? Phase.CountdownSeconds
@@ -410,6 +471,11 @@ namespace Substrate.Sectors.Elements
             var weapons = new List<WeaponComponent>();
             AddDistinct(weapons, faction.Rival.kit);
             AddDistinct(weapons, faction.Minion.kit);
+            foreach (var recipe in faction.waves)
+            {
+                AddDistinct(weapons, recipe.rival.kit);
+                foreach (var entry in recipe.minions) AddDistinct(weapons, entry.kit);
+            }
             return new SectorThreat(ships, weapons);
         }
 
@@ -461,43 +527,57 @@ namespace Substrate.Sectors.Elements
             products.Add(ship);
         }
 
+        internal static WaveEntry[] Roster(WaveRecipe recipe, int minions, WeaponComponent baselineKit)
+        {
+            var roster = new WaveEntry[minions];
+            for (var i = 0; i < minions; i++)
+                roster[i] = i < recipe.minions.Length ? recipe.minions[i] : new WaveEntry(baselineKit, ArrivalRole.FrontScreen);
+            return roster;
+        }
+
+        internal static ArrivalRole RivalArrival(ArrivalRole role, bool aheadClear) =>
+            role == ArrivalRole.AmbushAhead && !aheadClear ? ArrivalRole.Backline : role;
+
         private Ship TrySend(int minions)
         {
+            var recipe = recipes[deck.Deal()];
+            var roster = Roster(recipe, minions, faction.Faction.Minion.kit);
+            var rivalRank = faction.Faction.Rival.Wielding(recipe.rival.kit);
             var center = GamePlane.WorldPointToPlane(hero.transform.position);
-            var count = 1 + minions;
-            var slots = ClearSlots(center, count);
-            if (slots == null) return null;
-
-            var centreIndex = (count - 1) / 2;
-            var rivalRank = faction.Faction.Rival;
-            var minionRank = faction.Faction.Minion;
-            Ship rival = null;
-            if (rivalAmbushes)
+            var aheadWanted = recipe.rival.role == ArrivalRole.AmbushAhead;
+            var ahead = aheadWanted ? center + hero.Kinematics.Forward * ambushSpawnAhead : default;
+            var role = RivalArrival(recipe.rival.role, aheadWanted && ClearPoint.IsClear(field, ahead, clearanceRadius));
+            var ambush = role == ArrivalRole.AmbushAhead;
+            var roles = new[] { ambush ? ArrivalRole.FrontScreen : role }.Concat(roster.Select(entry => entry.role)).ToArray();
+            for (var attempt = 0; attempt < placementAttempts; attempt++)
             {
-                var ahead = center + hero.Kinematics.Forward * ambushSpawnAhead;
-                if (ClearPoint.IsClear(field, ahead, clearanceRadius))
+                var (points, places) = WaveFormation.Place(center, UnityEngine.Random.Range(0f, 2f * Mathf.PI),
+                    roles, spawnRadius, groupSpread, backlineDepth, flankSpread);
+                if (Array.Exists(points, point => !ClearPoint.IsClear(field, point, clearanceRadius))) continue;
+                var spawned = new Ship[roles.Length];
+                if (ambush)
                 {
-                    rival = Spawn(rivalRank, ahead, center, asRival: true);
-                    rival.Keystone.ActivateOnArrival(rival.Kinematics);
+                    spawned[0] = Spawn(rivalRank, ahead, center, asRival: true);
+                    if (rivalAmbushes && spawned[0].Keystone)
+                        spawned[0].Keystone.ActivateOnArrival(spawned[0].Kinematics);
                 }
+                foreach (var i in Enumerable.Range(0, roles.Length).OrderBy(i => places[i]))
+                {
+                    if (i == 0)
+                    {
+                        if (!ambush) spawned[0] = Spawn(rivalRank, points[0], center, asRival: true);
+                    }
+                    else spawned[i] = Spawn(faction.Faction.Minion.Wielding(roster[i - 1].kit), points[i], center);
+                }
+                var rival = spawned[0];
+                foreach (var i in Enumerable.Range(0, roles.Length).OrderBy(i => places[i]))
+                {
+                    if (i != 0) Follow(spawned[i], rival, places[i]);
+                    ((AIFlight)spawned[i].Flight).HuntBySight(hero);
+                }
+                return rival;
             }
-
-            var spawned = new Ship[count];
-            for (var i = 0; i < count; i++)
-            {
-                if (i != centreIndex) spawned[i] = Spawn(minionRank, slots[i], center);
-                else spawned[i] = rival ? rival : Spawn(rivalRank, slots[i], center, asRival: true);
-            }
-            rival = spawned[centreIndex];
-
-            for (var i = 0; i < count; i++)
-            {
-                if (i != centreIndex)
-                    Follow(spawned[i], rival, i - centreIndex);
-                ((AIFlight)spawned[i].Flight).HuntBySight(hero);
-            }
-
-            return rival;
+            return null;
         }
 
         private bool TryReinforce(int minions, Func<Vector2, Ship> leaderFor)
@@ -580,23 +660,14 @@ namespace Substrate.Sectors.Elements
             return brain && brain.AuthoredTemper ? brain.AuthoredTemper : null;
         }
 
-        internal Vector2[] Slots(Vector2 center, float bearing, int count)
-        {
-            var slots = new Vector2[count];
-            var step = groupSpread / spawnRadius;
-            for (var i = 0; i < count; i++)
-            {
-                var angle = bearing + (i - (count - 1) / 2f) * step;
-                slots[i] = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * spawnRadius;
-            }
-            return slots;
-        }
+        internal Vector2[] Slots(Vector2 center, float bearing, int count) =>
+            WaveFormation.Slots(center, bearing, count, spawnRadius, groupSpread);
 
 #if UNITY_EDITOR
         internal void Configure(SectorPhase[] phases, float lullSeconds = 5f, float spawnRadius = 55f,
             SectorFaction faction = null, float openingLullSeconds = 0f, SectorHunt hunt = null,
             EliteEncounter elite = null, float groupSpread = 8f, int rivalCap = 1, int minionCap = 4,
-            float eliteGraceSeconds = 30f, EliteProfile eliteProfile = null)
+            float eliteGraceSeconds = 30f, EliteProfile eliteProfile = null, float backlineDepth = 10f, float flankSpread = 14f)
         {
             this.hunt = hunt;
             this.elite = elite;
@@ -610,6 +681,8 @@ namespace Substrate.Sectors.Elements
             this.openingLullSeconds = openingLullSeconds;
             this.spawnRadius = spawnRadius;
             this.groupSpread = groupSpread;
+            this.backlineDepth = backlineDepth;
+            this.flankSpread = flankSpread;
             BuildSchedule();
         }
 #endif

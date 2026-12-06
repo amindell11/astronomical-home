@@ -39,6 +39,9 @@ namespace UI.Screens
         public static RunFeedbackScreen CreateForPause(Transform parent, ScreenCameras cameras) =>
             Create(parent, cameras, "HOW IS THE RUN FEELING? WHAT FEELS OFF?");
 
+        public static RunFeedbackScreen CreateForHangar(Transform parent) =>
+            Create(parent, null, "HOW IS THE HANGAR FEELING? WHAT FEELS OFF?");
+
         private static RunFeedbackScreen Create(Transform parent, ScreenCameras cameras, string prompt)
         {
             var go = new GameObject("RunFeedbackScreen", typeof(RectTransform));

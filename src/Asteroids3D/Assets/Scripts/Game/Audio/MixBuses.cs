@@ -10,8 +10,6 @@ namespace Game.Audio
         public const string Ui = "bus:/UI";
         public const string Hud = "bus:/UI/HUD";
 
-        public static void SetWorldPaused(bool paused) => RuntimeManager.GetBus(World).setPaused(paused);
-
         public static void SetVolume(string bus, float volume) => RuntimeManager.GetBus(bus).setVolume(volume);
     }
 }

@@ -16,7 +16,7 @@ using Tests.EditMode.Sectors;
 
 namespace Tests.EditMode
 {
-    /// <summary>Wave director timing over a sector phase table with injected time: a phase opens with a wave, and another comes on its wave-every beat. Minions that fit under the minion cap arrive whole, ones that only partly fit are trimmed to the room left, a rival comes only under the rival cap, a reinforcing minion takes the free place nearest its leader, and a beat with no room is dropped so the next waits for the beat. A lull, the opening one too, sends nothing, a finished table with an elite sends nothing, and the done table keeps the last phase's waves. A closing lull before the elite sends nothing. A lull window covers a following lull, its grace, and an earned lull, and stays shut for the opening lull and the first phase's first seconds. An earned lull, once the phase's last wave is out and nothing is alive, moves no phase boundary. The threat read lists a chassis every rank shares once and the rival's and minion's kits, off a prefab asset too. A bad phase table, cap or faction fails CheckDealt.</summary>
+    /// <summary>Wave director timing over a sector phase table with injected time: a phase opens with a wave, and another comes on its wave-every beat. Minions that fit under the minion cap arrive whole, ones that only partly fit are trimmed to the room left, a rival comes only under the rival cap, a reinforcing minion takes the free place nearest its leader, and a beat with no room is dropped so the next waits for the beat. A lull, the opening one too, sends nothing, a finished table with an elite sends nothing, and the done table keeps the last phase's waves. A closing lull before the elite sends nothing. A lull window covers a following lull, its grace, and an earned lull, and stays shut for the opening lull and the first phase's first seconds. An enemy clear bounds the time to the next wave or elite and retimes the remaining schedule. The threat read lists a chassis every rank shares once and the rival's and minion's kits, off a prefab asset too. A bad phase table, cap or faction fails CheckDealt.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class WaveDirectorEditModeTests
@@ -202,45 +202,82 @@ namespace Tests.EditMode
             Assert.IsTrue(_director.EarnedLull, "A phase that sends no waves earns the lull while nothing is alive.");
         }
 
-        [Test]
-        public void EarnedLull_DoesNotMoveThePhaseBoundary()
+        [TestCase(1f, 17f, 37f)]
+        [TestCase(10f, 20f, 40f)]
+        [TestCase(19f, 27f, 47f)]
+        [TestCase(20f, 28f, 48f)]
+        public void Clear_BoundsTheNextWaveAndRetimesTheRemainingPhase(float clearAt, float waveAt, float phaseEnd)
         {
+            _director.Configure(_phases, 12f);
+            _director.BeginSchedule(0f);
             OpenAndArrive(0f);
-            _director.Advance(WaveEvery);
-            Assert.IsNotNull(_director.WaveDue(WaveEvery));
-            _director.Arrived(WaveEvery);
-            _director.Observe(WaveEvery, 0);
+            _director.Observe(0f, 1);
+
+            _director.Advance(clearAt, 0);
+            _director.Observe(clearAt, 0);
+            Assert.AreEqual(waveAt - clearAt, _director.NextWaveSeconds, .001f);
+            Assert.AreEqual(phaseEnd - clearAt, _director.Phase.SecondsLeft, .001f);
+            Assert.IsFalse(_director.EarnedLull, "Ordinary recovery does not reopen stations.");
+            Assert.IsNull(_director.WaveDue(waveAt - .01f));
+            _director.Advance(waveAt, 0);
+            Assert.AreEqual(OpenMinions, _director.WaveDue(waveAt));
+            _director.Arrived(waveAt);
+            _director.Observe(waveAt, 1);
+            _director.Advance(phaseEnd, 1);
+            Assert.IsTrue(_director.Phase.InLull);
+            Assert.AreEqual(12f, _director.Phase.SecondsLeft, .001f);
+        }
+
+        [Test]
+        public void FastFinalClear_ShortensTheEarnedLullAndKeepsTheScheduledLull()
+        {
+            _director.Configure(_phases, 12f);
+            _director.BeginSchedule(0f);
+            OpenAndArrive(0f);
+            OpenAndArrive(20f);
+            _director.Observe(20f, 1);
+
+            _director.Advance(22f, 0);
+            _director.Observe(22f, 0);
             Assert.IsTrue(_director.EarnedLull);
+            Assert.IsTrue(_director.InLullWindow(0f));
+            Assert.AreEqual(16f, _director.Phase.CountdownSeconds, .001f);
+            Assert.AreEqual(4f, _director.Phase.SecondsLeft, .001f);
+            Assert.AreEqual(56f, _director.Phase.SecondsToEnd, .001f);
+            _director.Advance(26f, 0);
+            _director.Observe(26f, 0);
+            Assert.IsTrue(_director.Phase.InLull);
+            Assert.AreEqual(12f, _director.Phase.SecondsLeft, .001f);
+            _director.Advance(38f, 0);
+            Assert.AreEqual(LateMinions, _director.WaveDue(38f));
+            Assert.IsTrue(_director.InLullWindow(10f));
+        }
 
-            var earned = _director.Phase;
-            var clock = new GameObject("Clock");
-            clock.transform.SetParent(_go.transform);
-            var other = clock.AddComponent<WaveDirector>();
-            other.Configure(_phases, Lull);
-            other.BeginSchedule(0f);
-            other.Advance(WaveEvery);
-            other.Observe(WaveEvery, 0);
-
-            Assert.IsFalse(other.EarnedLull);
-            Assert.AreEqual(earned.Index, other.Phase.Index);
-            Assert.AreEqual(earned.InLull, other.Phase.InLull);
-            Assert.AreEqual(earned.SecondsLeft, other.Phase.SecondsLeft, 1e-4f);
-            Assert.AreEqual(earned.CountdownSeconds, other.Phase.CountdownSeconds, 1e-4f);
-            Assert.AreEqual(earned.Done, other.Phase.Done);
-
-            _director.Advance(40f);
-            other.Advance(40f);
-            Assert.IsTrue(_director.Phase.InLull, "The scheduled lull starts when the phase's seconds run out.");
-            Assert.AreEqual(other.Phase.Index, _director.Phase.Index);
-            Assert.AreEqual(other.Phase.InLull, _director.Phase.InLull);
-            Assert.AreEqual(other.Phase.SecondsLeft, _director.Phase.SecondsLeft, 1e-4f);
-
-            _director.Advance(45f);
-            other.Advance(45f);
-            Assert.AreEqual(1, _director.Phase.Index);
-            Assert.IsFalse(_director.Phase.InLull);
-            Assert.AreEqual(other.Phase.Index, _director.Phase.Index);
-            Assert.AreEqual(other.Phase.InLull, _director.Phase.InLull);
+        [TestCase(false)]
+        [TestCase(true)]
+        public void LateClear_ExtendsTheScheduledLullWithoutReopeningThePhase(bool closing)
+        {
+            var elite = _go.AddComponent<EliteEncounter>();
+            _director.Configure(closing ? new[] { _phases[0] } : _phases, 12f, elite: elite);
+            _director.BeginSchedule(0f);
+            OpenAndArrive(0f);
+            OpenAndArrive(20f);
+            _director.Observe(20f, 1);
+            _director.Advance(40f, 1);
+            _director.Observe(40f, 1);
+            Assert.AreEqual(12f, _director.Phase.CountdownSeconds, .001f);
+            _director.Advance(50f, 0);
+            _director.Observe(50f, 0);
+            Assert.IsTrue(_director.Phase.InLull);
+            Assert.AreEqual(closing, _director.Phase.Closing);
+            Assert.AreEqual(8f, _director.Phase.CountdownSeconds, .001f);
+            Assert.AreEqual(10f, _director.Phase.ElapsedSeconds, .001f);
+            _director.Advance(57.99f, 0);
+            Assert.IsTrue(_director.Phase.InLull);
+            _director.Advance(58f, 0);
+            Assert.IsTrue(_director.InLullWindow(10f));
+            if (closing) Assert.IsTrue(_director.Phase.Done);
+            else Assert.AreEqual(LateMinions, _director.WaveDue(58f));
         }
 
         [Test]
@@ -572,10 +609,29 @@ namespace Tests.EditMode
             CollectionAssert.AreEqual(new WeaponComponent[] { rippers, lasers }, threat.Weapons,
                 "the rival's kit, then the minion's");
 
+            var grenades = AssetDatabase.LoadAssetAtPath<WeaponComponent>("Assets/Prefabs/Weapons/Grenades.prefab");
+            var otherKit = _go.AddComponent<PoolWeapon>();
+            faction.waves = new[] { new WaveRecipe("Mixed", new WaveEntry(otherKit, ArrivalRole.FrontScreen),
+                new[] { new WaveEntry(grenades, ArrivalRole.Flank), new WaveEntry(lasers, ArrivalRole.Backline) }) };
+            CollectionAssert.AreEqual(new[] { rippers, (WeaponComponent)lasers, otherKit, grenades },
+                _director.Threat(dealt).Weapons);
+
             Object.DestroyImmediate(faction);
             Object.DestroyImmediate(valis.gameObject);
             Object.DestroyImmediate(rivalPilot.gameObject);
             Object.DestroyImmediate(minionPilot.gameObject);
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        public void RunSector_UsesTheEightToSixteenSecondRecoveryBounds(int index)
+        {
+            var director = ScratchDeals.Shipped(index).Layout.Module<PhaseSpineModule>().Director;
+            var serialized = new SerializedObject(director);
+            Assert.AreEqual(8f, serialized.FindProperty("minimumRecoverySeconds").floatValue);
+            Assert.AreEqual(16f, serialized.FindProperty("maximumRecoverySeconds").floatValue);
+            Assert.AreEqual(12f, serialized.FindProperty("lullSeconds").floatValue);
         }
 
         [Test]
