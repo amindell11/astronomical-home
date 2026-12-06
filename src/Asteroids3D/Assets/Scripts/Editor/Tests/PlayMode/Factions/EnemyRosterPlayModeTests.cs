@@ -106,7 +106,7 @@ namespace Tests.PlayMode.Factions
             Assert.AreSame(rank.kit, mounted, $"{who} mounts its authored {rank.kit.name}");
 
             // A mine pays against a chaser; a forward gun needs room to turn onto a hero that holds still.
-            var chases = rank.kit is IonMines;
+            var chases = rank.kit as IonMines != null;
             var fired = false;
             enemy.Weapons.Fired += firedSlot => fired |= firedSlot == slot;
             for (var t = 0f; t < FightSeconds && !fired; t += Time.fixedDeltaTime)

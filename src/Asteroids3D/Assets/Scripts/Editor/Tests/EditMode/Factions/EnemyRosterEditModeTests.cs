@@ -113,18 +113,25 @@ namespace Tests.EditMode.Factions
         }
 
         // A trigger pull's damage on one target: every bolt of a volley and every pellet of a spread lands together.
-        private static float SingleHit(WeaponComponent weapon) => weapon switch
+        private static float SingleHit(WeaponComponent weapon)
         {
-            Lasers lasers => lasers.Damage * (lasers.FirePattern == FirePattern.Volley ? 2f : 1f),
-            Rippers rippers => rippers.Damage,
-            Scatterguns scatterguns => scatterguns.Damage * scatterguns.Pellets,
-            Cannons cannons => cannons.Damage,
-            Railguns railguns => railguns.Damage,
-            Missiles missiles => missiles.Damage,
-            Grenades grenades => grenades.BlastDamage,
-            IonMines _ => 0f,
-            _ => throw new InvalidOperationException($"No single-hit reading for {weapon.name} ({weapon.GetType().Name})."),
-        };
+            var lasers = weapon as Lasers;
+            if (lasers) return lasers.Damage * (lasers.FirePattern == FirePattern.Volley ? 2f : 1f);
+            var rippers = weapon as Rippers;
+            if (rippers) return rippers.Damage;
+            var scatterguns = weapon as Scatterguns;
+            if (scatterguns) return scatterguns.Damage * scatterguns.Pellets;
+            var cannons = weapon as Cannons;
+            if (cannons) return cannons.Damage;
+            var railguns = weapon as Railguns;
+            if (railguns) return railguns.Damage;
+            var missiles = weapon as Missiles;
+            if (missiles) return missiles.Damage;
+            var grenades = weapon as Grenades;
+            if (grenades) return grenades.BlastDamage;
+            if (weapon as IonMines) return 0f;
+            throw new InvalidOperationException($"No single-hit reading for {weapon.name} ({weapon.GetType().Name}).");
+        }
 
         private static IEnumerable<(WeaponComponent kit, string owner)> Kits(Faction faction)
         {
