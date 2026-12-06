@@ -141,6 +141,44 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void FastClear_RetimesHudAndBeaconLeadAndGraceTogether()
+        {
+            var (module, director, _, beacon, svc, ctx) = Build(NewGO("Hero").AddComponent<Ship>());
+            var phase = new SectorPhase { seconds = 40f, waveEvery = 20f, sendsWaves = true };
+            director.Configure(new[] { phase, phase }, lullSeconds: 12f);
+            director.BeginSchedule(0f);
+            Run(module.Setup(ctx));
+            director.WaveDue(0f);
+            director.Arrived(0f);
+            director.Observe(0f, 1);
+            director.Advance(20f, 1);
+            director.WaveDue(20f);
+            director.Arrived(20f);
+            director.Observe(20f, 1);
+            module.Tick();
+            Assert.IsFalse(beacon.gameObject.activeSelf);
+
+            director.Advance(22f, 0);
+            director.Observe(22f, 0);
+            module.Tick();
+            var progress = svc.SpineTracker.PhaseProgress.Value;
+            Assert.AreEqual(PhaseCaption.Lull, progress.Caption);
+            Assert.AreEqual(16f, progress.CaptionSeconds, .001f);
+            Assert.AreEqual(56f, progress.SecondsLeft, .001f);
+            Assert.IsTrue(beacon.gameObject.activeSelf, "The shortened phase enters the beacon lead immediately.");
+
+            director.Advance(38f, 0);
+            module.Tick();
+            Assert.IsTrue(beacon.gameObject.activeSelf);
+            director.Advance(47.99f, 0);
+            module.Tick();
+            Assert.IsTrue(beacon.gameObject.activeSelf);
+            director.Advance(48f, 0);
+            module.Tick();
+            Assert.IsFalse(beacon.gameObject.activeSelf, "Grace starts at the retimed opening.");
+        }
+
+        [Test]
         public void Beacon_StaysThroughTheLull_AndClosesWhenItsGraceRunsOut()
         {
             var (module, director, _, beacon, svc, ctx) = Build(NewGO("Hero").AddComponent<Ship>());

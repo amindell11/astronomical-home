@@ -182,7 +182,7 @@ namespace Game.Preview.Sectors
             var director = layout.GetComponentInChildren<WaveDirector>(true);
             var spine = layout.GetComponentInChildren<PhaseSpineModule>(true);
             var lulls = new SharedValue("Lulls", usedBy);
-            AddFields(lulls, director, "lullSeconds", "openingLullSeconds");
+            AddFields(lulls, director, "lullSeconds", "minimumRecoverySeconds", "maximumRecoverySeconds", "openingLullSeconds");
             AddFields(lulls, spine, "beaconDistance");
             AddZone(lulls, SpineZone(spine, "beaconZone"));
             if (lulls.Parts.Count > 0) list.Add(lulls);

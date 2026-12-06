@@ -177,6 +177,29 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator LateClear_WaitsEightSecondsBeforeTheNextWave()
+        {
+            var template = NewTemplate();
+            var player = _unitService.SpawnShip(template, null, 0, GamePlane.PlanePointToWorld(Vector2.zero),
+                GamePlane.Rotation, null);
+            var director = NewTrial(template, player, out var sector, waveEvery: 20f);
+            yield return sector.Setup();
+            for (var i = 0; i < 10 && director.Spawned.Count == 0; i++) yield return null;
+            Assert.AreEqual(1, director.Spawned.Count);
+            var clearAt = Time.time + director.NextWaveSeconds - .25f;
+            director.Tick(clearAt);
+            director.Spawned[0].Damage.TakeDamage(new DamageInfo(1e6f, DamageKind.Laser, player.Id, 0f, Vector3.zero, Vector3.zero));
+            director.Tick(clearAt);
+            Assert.AreEqual(0, director.Alive);
+            Assert.AreEqual(8f, director.NextWaveSeconds, .001f);
+            director.Tick(clearAt + 7.99f);
+            Assert.AreEqual(0, director.Alive);
+            director.Tick(clearAt + 8f);
+            Assert.AreEqual(1, director.Alive);
+            yield return sector.Teardown();
+        }
+
+        [UnityTest]
         [Timeout(600000)]
         public IEnumerator OpeningSpawn_PlayerKill_CountsOnTally_AndDeadProductDespawns()
         {
