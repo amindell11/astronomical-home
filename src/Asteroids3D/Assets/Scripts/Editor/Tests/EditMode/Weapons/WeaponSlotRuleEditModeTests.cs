@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 
 namespace Tests.EditMode.Weapons
 {
-    /// <summary>The slot rule on shipped assets: each catalog item's kind names its slot, a faction rank mounts its kit in that slot, every elite profile and faction rank fits the rule, and the trial elites fly their ruled kits.</summary>
+    /// <summary>The slot rule on shipped assets: each catalog item's kind names its slot, a faction rank mounts its kit in that slot, every elite profile and faction rank fits the rule, the trial elites fly their ruled kits, and every shipped weapon carries a HUD icon for its badge.</summary>
     [TestFixture]
     [Category("Weapons")]
     public class WeaponSlotRuleEditModeTests
@@ -65,6 +65,27 @@ namespace Tests.EditMode.Weapons
 
             Assert.AreSame(Weapon(weapon), elite.Primary, $"{profile}'s weapon");
             Assert.AreSame(Weapon(ordnance), elite.Secondary, $"{profile}'s ordnance");
+        }
+
+        [Test, Category("RequiresLfsPng")]
+        public void EveryShippedWeapon_HasAHudIconForItsBadge()
+        {
+            var guids = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/Weapons" });
+            var shipped = 0;
+            foreach (var guid in guids)
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                var folder = System.IO.Path.GetDirectoryName(path)?.Replace('\\', '/');
+                if (folder != "Assets/Prefabs/Weapons") continue;
+
+                var weapon = AssetDatabase.LoadAssetAtPath<WeaponComponent>(path);
+                if (!weapon) continue;
+
+                shipped++;
+                Assert.IsNotNull(weapon.HudIcon, $"{weapon.name} has no HUD icon for its badge");
+            }
+
+            Assert.That(shipped, Is.GreaterThan(0), "test premise: weapons ship directly under Assets/Prefabs/Weapons");
         }
 
         private static void RequireKinds(string owner, ShipLoadout loadout) =>
