@@ -33,11 +33,13 @@ namespace Tests.PlayMode.Factions
     {
         private const string RunPath = "Assets/Settings/Game/SurvivalTrialRun.asset";
         private const float FightSeconds = 30f;
+        private const float PromptChargeSeconds = 8f;
         private const float HeroChase = 12f;
         private const float StartDistance = 20f;
 
         private UnitService _unitService;
         private readonly List<Object> _tracked = new();
+        private float _lastFightSeconds;
 
         [SetUp]
         public override void SetUp()
@@ -96,6 +98,48 @@ namespace Tests.PlayMode.Factions
                 $"{factionId} elite ({profile.name})", mods);
         }
 
+        [UnityTest]
+        [Timeout(360000)]
+        public IEnumerator RailgunKits_FireOnThreeBackToBackRuns()
+        {
+            var (faction, killBox) = Recipe("veil:Kill Box");
+            var stock = AssetDatabase.LoadAssetAtPath<WeaponComponent>("Assets/Prefabs/Weapons/Railgun.prefab");
+            Assert.IsTrue(stock, "stock Railgun");
+
+            var dealt = Deal().Single(sector => sector.Faction.id == "veil");
+            EliteProfile profile;
+            using (var director = new SerializedObject(dealt.Layout.Spawners.OfType<WaveDirector>().Single()))
+                profile = (EliteProfile)director.FindProperty("eliteProfile").objectReferenceValue;
+            Assert.IsTrue(profile, "veil sector ends at an elite");
+            var mods = new LullModStack();
+            foreach (var mod in profile.Mods) mods.Add(mod);
+            var elite = new FactionRank(faction.EliteShip, profile.Primary, faction.ElitePilot, null);
+            var eliteLoadout = new ShipLoadout(elite.ship, profile.Primary, profile.Secondary);
+
+            for (var run = 0; run < 3; run++)
+            {
+                yield return FlyAndFire(faction.Rival.Wielding(killBox.rival.kit), null, $"veil:Kill Box run {run}");
+                AssertPrompt($"veil:Kill Box run {run}");
+                yield return ResetFight();
+                yield return FlyAndFire(elite, eliteLoadout, $"veil elite run {run}", mods);
+                AssertPrompt($"veil elite run {run}");
+                yield return ResetFight();
+                yield return FlyAndFire(faction.Rival.Wielding(stock), null, $"stock Railgun run {run}");
+                AssertPrompt($"stock Railgun run {run}");
+                yield return ResetFight();
+            }
+        }
+
+        private void AssertPrompt(string who) =>
+            Assert.That(_lastFightSeconds, Is.LessThan(PromptChargeSeconds),
+                $"{who} fired at {_lastFightSeconds:F2}s");
+
+        private IEnumerator ResetFight()
+        {
+            _unitService.Clear();
+            yield return null;
+        }
+
         private IEnumerator FlyAndFire(FactionRank rank, ShipLoadout loadout, string who, LullModStack mods = null)
         {
             loadout ??= rank.Loadout;
@@ -108,21 +152,22 @@ namespace Tests.PlayMode.Factions
 
             // A mine pays against a chaser; a forward gun needs room to turn onto a hero that holds still.
             var chases = rank.kit as IonMines != null;
-            // The AI's railgun charge commit is slow; other kits prove firing.
-            var mustFire = rank.kit as Railguns == null;
             var senses = ((AIFlight)enemy.Flight).context.Senses;
             var fired = false;
             var sawHero = false;
+            var elapsed = 0f;
             enemy.Weapons.Fired += firedSlot => fired |= firedSlot == slot;
-            for (var t = 0f; t < FightSeconds && !(fired || (!mustFire && sawHero)); t += Time.fixedDeltaTime)
+            for (; elapsed < FightSeconds && !fired; elapsed += Time.fixedDeltaTime)
             {
                 if (chases) Chase(hero, enemy);
                 yield return new WaitForFixedUpdate();
                 sawHero |= senses.Target == hero;
             }
 
+            _lastFightSeconds = elapsed;
+            TestContext.WriteLine($"{who} fired={(fired ? "yes" : "no")} at {elapsed:F2}s");
             Assert.IsTrue(sawHero, $"{who} acquires the hero as its target");
-            if (mustFire) Assert.IsTrue(fired, $"{who} fires its {rank.kit.name} within {FightSeconds} s");
+            Assert.IsTrue(fired, $"{who} fires its {rank.kit.name} within {FightSeconds} s");
         }
 
         private Ship SpawnHero() =>
