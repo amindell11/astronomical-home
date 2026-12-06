@@ -109,12 +109,16 @@ namespace Tests.EditMode.Factions
         public void EveryShippedEnemyKit_HasAHudIcon()
         {
             foreach (var (kit, owner) in Assets<Faction>().SelectMany(Kits))
-                Assert.IsTrue(kit && kit.HudIcon, $"{owner}: {kit?.name} has no HUD icon");
+            {
+                Assert.IsTrue(kit, $"{owner} has no kit");
+                Assert.IsTrue(kit.HudIcon, $"{owner}: {kit.name} has no HUD icon");
+            }
 
             foreach (var profile in Assets<EliteProfile>())
             {
-                Assert.IsTrue(profile.Primary && profile.Primary.HudIcon,
-                    $"{profile.name}'s weapon: {profile.Primary?.name} has no HUD icon");
+                Assert.IsTrue(profile.Primary, $"{profile.name} has no weapon");
+                Assert.IsTrue(profile.Primary.HudIcon,
+                    $"{profile.name}'s weapon: {profile.Primary.name} has no HUD icon");
                 if (profile.Secondary)
                     Assert.IsTrue(profile.Secondary.HudIcon,
                         $"{profile.name}'s ordnance: {profile.Secondary.name} has no HUD icon");
