@@ -28,6 +28,7 @@ namespace UI.PlayerState
         [SerializeField, Min(0.1f)] private float followUpPulseHz = 4f;
 
         private Image fill;
+        private Quaternion upright;
         private Image left;
         private Image rightShade;
         private Image leftShade;
@@ -36,6 +37,7 @@ namespace UI.PlayerState
         private void Awake()
         {
             fill = GetComponent<Image>();
+            upright = fill.rectTransform.localRotation;
         }
 
         public void Initialize(IShipStatus status)
@@ -57,6 +59,7 @@ namespace UI.PlayerState
             if (status == null)
             {
                 fill.fillAmount = 0f;
+                fill.rectTransform.localRotation = upright;
                 if (left) left.enabled = false;
                 if (rightShade) rightShade.enabled = false;
                 if (leftShade) leftShade.enabled = false;
@@ -74,6 +77,7 @@ namespace UI.PlayerState
                 if (rightShade) rightShade.enabled = false;
                 if (leftShade) leftShade.enabled = false;
                 fill.fillAmount = ready;
+                fill.rectTransform.localRotation = upright;
                 return;
             }
 
@@ -87,6 +91,8 @@ namespace UI.PlayerState
             rightShade.color = spentShade;
             leftShade.color = spentShade;
             var half = .5f - chargeGap;
+            // Each gap trails its arc; half a gap clockwise centres both on the vertical axis.
+            fill.rectTransform.localRotation = upright * Quaternion.Euler(0f, 0f, -chargeGap * 180f);
             var open = status.KeystoneFollowUpOpen;
             // The left half is the first charge: it spends first and refills first.
             left.fillAmount = open ? 0f : half * Mathf.Clamp01(ready * 2f);

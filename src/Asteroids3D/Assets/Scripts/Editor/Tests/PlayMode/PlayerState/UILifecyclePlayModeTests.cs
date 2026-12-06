@@ -130,6 +130,11 @@ namespace Tests.PlayMode.PlayerState
             var leftShade = leftShadeTransform.GetComponent<Image>();
             Assert.AreEqual(0.48f, image.fillAmount, 0.001f, "The right half should be full while both charges are ready");
             Assert.IsTrue(left.enabled, "The left arc should show while both charges are ready");
+            // Arcs span .48 of the circle from top and bottom, so the gaps sit 3.6 degrees before each pole.
+            Assert.AreEqual(356.4f, image.rectTransform.localEulerAngles.z, 0.01f,
+                "Half a gap clockwise should centre both gaps on the vertical axis");
+            Assert.AreEqual(Quaternion.identity, left.rectTransform.localRotation, "The arcs should turn with the gauge");
+            Assert.AreEqual(Quaternion.identity, leftShade.rectTransform.localRotation, "The shades should turn with the gauge");
             Assert.AreEqual(0.48f, left.fillAmount, 0.001f, "The left half should be full while both charges are ready");
             Assert.AreEqual((int)Image.Origin360.Bottom, left.fillOrigin, "The left arc should start at the bottom");
             Assert.AreEqual(image.fillClockwise, left.fillClockwise, "The left arc should match the gauge image's fill direction");
@@ -170,6 +175,7 @@ namespace Tests.PlayMode.PlayerState
             status.BoostCooldownPct = 0f;
             yield return null;
             Assert.IsFalse(left.enabled, "One charge should hide the left arc");
+            Assert.AreEqual(Quaternion.identity, image.rectTransform.localRotation, "One charge should stand the gauge upright again");
             Assert.AreEqual(1f, image.fillAmount, 0.001f, "One charge should fill the whole circle");
             Assert.IsFalse(rightShade.enabled, "One charge should hide both shades");
             Assert.IsFalse(leftShade.enabled, "One charge should hide both shades");
