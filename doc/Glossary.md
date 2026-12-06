@@ -879,6 +879,11 @@ Format: **term** — definition. *(authority)*
   nothing. An item's kind comes from its class, so nothing is authored and no prefab can
   carry the wrong one. Regular enemies leave the slot empty. The code still calls it
   `WeaponSlot.Secondary`. *(`WeaponComponent.IsOrdnance`; #1410)*
+- **weapon badge** — the HUD icon of each weapon an enemy carries, pinned under the ship so
+  the player reads its threat before engaging. Only priority threats wear one: a ship with a
+  shield (rivals, elites) or an ordnance (specialist minions); shieldless gun minions, the
+  baseline fodder, stay bare. Muted at rest, bright while targeted, gone while the ship is
+  concealed or off screen. *(`WeaponBadge`; #1833)*
 - **ion mine** — the third ordnance: dropped at rest behind the carrier, it goes off
   on an enemy in proximity or at its fuse, and its blast stalls enemy ships without
   damage. Never affects the carrier or its allies.
