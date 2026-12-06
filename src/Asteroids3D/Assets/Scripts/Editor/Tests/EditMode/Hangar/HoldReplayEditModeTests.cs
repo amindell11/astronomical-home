@@ -69,6 +69,28 @@ namespace Tests.EditMode.Hangar
             Assert.That(schedule.LockT, Is.GreaterThan(0f));
         }
 
+        [Test]
+        public void TurboLasers_HeatIncreasesWithSpin()
+        {
+            var gun = Load(TurboPath);
+            var gauge = gun.GetComponent<Heat>();
+            using var authored = new SerializedObject(gauge);
+            var coldScale = authored.FindProperty("coldHeatScale").floatValue;
+            var schedule = HoldReplay.Run(gun, look);
+            Assert.That(schedule.Heat[0], Is.EqualTo(gauge.HeatPerShot * coldScale).Within(1e-4f));
+
+            for (var i = 1; i < schedule.Shots.Count - 1; i++)
+            {
+                var step = Mathf.RoundToInt(schedule.Shots[i].Time / HoldReplay.Step);
+                if (schedule.Spin[step] < 1f - 1e-4f) continue;
+                Assert.That(schedule.Heat[step] - schedule.Heat[step - 1],
+                    Is.EqualTo(gauge.HeatPerShot).Within(1e-4f));
+                return;
+            }
+
+            Assert.Fail("Expected a full-spin shot before overheat.");
+        }
+
         private WeaponComponent Picture(string path)
         {
             var gun = Object.Instantiate(Load(path));
