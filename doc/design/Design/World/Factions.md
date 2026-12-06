@@ -8,7 +8,7 @@ From flying: enemy ships do have to be a lot weaker than me, especially as more 
 
 ## Shoal
 
-Salvage clans. Fast scavengers. Can't afford better ships. See your ship as a scrap opportunity. Often they just pick at the wrecks of long-lost battles. Some of them are veterans.
+Salvage crews ("clan" is the Bastion's word; owner, 2026-12-05). Fast scavengers. Can't afford better ships. See your ship as a scrap opportunity. Often they just pick at the wrecks of long-lost battles. Some of them are veterans.
 
 - **Want:** build a rich and wholesome life for their kids. They're simple folk. Think Firefly.
 - **Fear:** they fought and continue to fight only out of necessity, and they fear this will end in inevitable conflict. They just want to live in peace with their own.
@@ -111,7 +111,6 @@ No intelligent alien factions, but there is alien wildlife. Maybe hint that peop
 ## Open
 
 - Who runs the stations, and who greets you there?
-- The Shoal are "salvage clans" above, but the 2026-11 lines pass used crews and skippers and kept "clan" for the Bastion. Which word do the Shoal use?
 
 ## Proposed, not ruled
 
