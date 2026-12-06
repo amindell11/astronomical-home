@@ -426,6 +426,9 @@ namespace Game
                         tutorial = new FirstSectorTutorial(rigInstance.Overlay, spine.Hunt,
                             session.ActiveSector.Module<ModStation>(), rigInstance.Player.transform, moments,
                             tutorialFeel, openingLessons, TutorialSetting.Learn);
+                    var reloadLesson = presentation && rigInstance && rigInstance.Overlay
+                        && !openingLessons.HasFlag(TutorialLessons.ReloadHint)
+                        ? new ReloadLesson(rigInstance.Overlay, TutorialSetting.Learn) : null;
                     var sectorStartTime = Time.time;
                     OpenSector(index);
                     var modStations = presentation && lullMods && rigInstance
@@ -495,6 +498,7 @@ namespace Game
                                 if (pauseRequested) continue;
                             }
                             tutorial?.Tick();
+                            reloadLesson?.Tick();
                         }
 
                         // Drops presses that arrived while a pick, pause or other screen blocked.
@@ -508,6 +512,7 @@ namespace Game
                     closeCalls?.Dispose();
                     ramStop?.Dispose();
                     tutorial?.End();
+                    reloadLesson?.End();
                     if (shutdownRequested) yield break;
                     CloseOpenSector();
 
