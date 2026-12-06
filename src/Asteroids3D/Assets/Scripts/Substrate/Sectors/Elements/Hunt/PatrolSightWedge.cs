@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Ships.Presentation;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -10,7 +11,7 @@ namespace Substrate.Sectors.Elements.Hunt
     /// Draws unoccluded on the minimap and, on a play-view child behind the ship plane, raycast-clipped against
     /// asteroids with a soft radial veil and a crisp perimeter rim so cover shadows read directly in space.
     /// <see cref="SetMode"/> tints both faint on the route, red while seeing, and amber while
-    /// chasing or searching without sight.
+    /// chasing or searching without sight. The wedge fades with its ship's HUD opacity.
     /// </summary>
     public sealed class PatrolSightWedge : MonoBehaviour
     {
@@ -41,6 +42,11 @@ namespace Substrate.Sectors.Elements.Hunt
         private Mesh worldMesh;
         private Material worldTint;
 
+        private ShipVisualRig rig;
+        private Color minimapMode;
+        private Color worldMode;
+        private float appliedOpacity;
+
         private LayerMask occluderMask;
         private Vector3[] sampleDirs;
         private float[] sampleAngles;
@@ -53,8 +59,9 @@ namespace Substrate.Sectors.Elements.Hunt
         private int[] worldTriangles;
         private Vector3[] clippedPoints;
 
-        public void Build(HuntFeelProfile feel, Material source, LayerMask occluderMask = default)
+        public void Build(HuntFeelProfile feel, Material source, ShipVisualRig rig, LayerMask occluderMask = default)
         {
+            this.rig = rig;
             this.occluderMask = occluderMask;
             CompensateParentScale();
             BuildSamples(feel.coneDegrees, feel.sightRadius, feel.closeSightRadius);
@@ -90,14 +97,30 @@ namespace Substrate.Sectors.Elements.Hunt
         public void SetMode(PatrolMode mode, bool seeing)
         {
             var route = mode == PatrolMode.Route;
-            tint.SetColor(ColorId, seeing ? Seeing : route ? Faint : Seeking);
-            worldTint.SetColor(ColorId, seeing ? WorldSeeing : route ? WorldFaint : WorldSeeking);
+            minimapMode = seeing ? Seeing : route ? Faint : Seeking;
+            worldMode = seeing ? WorldSeeing : route ? WorldFaint : WorldSeeking;
+            ApplyTint(HudOpacity);
         }
 
         private void LateUpdate()
         {
             if (sampleDirs != null && sampleDirs.Length > 0 && occluderMask != 0)
                 UpdateWorldMesh();
+            var opacity = HudOpacity;
+            if (opacity != appliedOpacity) ApplyTint(opacity);
+        }
+
+        private float HudOpacity => rig ? rig.HudOpacity : 1f;
+
+        private void ApplyTint(float opacity)
+        {
+            var minimap = minimapMode;
+            minimap.a *= opacity;
+            tint.SetColor(ColorId, minimap);
+            var world = worldMode;
+            world.a *= opacity;
+            worldTint.SetColor(ColorId, world);
+            appliedOpacity = opacity;
         }
 
         private void OnDestroy()

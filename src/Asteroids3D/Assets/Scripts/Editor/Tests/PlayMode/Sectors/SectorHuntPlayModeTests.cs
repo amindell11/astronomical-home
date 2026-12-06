@@ -336,6 +336,34 @@ namespace Tests.PlayMode.Sectors
         }
 
         [UnityTest]
+        [Timeout(180000)]
+        public IEnumerator TheSightWedge_FadesWithItsShipsHudOpacity()
+        {
+            var hero = SpawnHero();
+            var hunt = NewHunt(sightRadius: 5f, searchSeconds: 60f);
+            yield return Build(hunt, hero);
+            yield return null;
+            var patrol = Patrol(hunt);
+            var wedge = patrol.GetComponentInChildren<PatrolSightWedge>();
+            Assert.IsTrue(wedge, "The patrol carries a sight wedge.");
+            var world = wedge.GetComponentsInChildren<MeshRenderer>()
+                .Single(renderer => renderer.gameObject != wedge.gameObject);
+            var modeAlpha = world.sharedMaterial.GetColor("_Color").a;
+            Assert.Greater(modeAlpha, 0f, "On its route the world tint is visible.");
+
+            patrol.VisualRig.SetHudOpacity(0f);
+            yield return null;
+            foreach (var renderer in wedge.GetComponentsInChildren<MeshRenderer>())
+                Assert.AreEqual(0f, renderer.sharedMaterial.GetColor("_Color").a, 1e-4f,
+                    "The wedge fades with the ship's HUD.");
+
+            patrol.VisualRig.SetHudOpacity(1f);
+            yield return null;
+            Assert.AreEqual(modeAlpha, world.sharedMaterial.GetColor("_Color").a, 1e-4f,
+                "Restoring the HUD brings the world tint back to its mode colour.");
+        }
+
+        [UnityTest]
         [Timeout(600000)]
         public IEnumerator AnUnawarePatrolFarOut_FliesItsRouteIntoSightOfAStillHero()
         {
