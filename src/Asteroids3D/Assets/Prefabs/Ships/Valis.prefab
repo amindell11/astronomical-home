@@ -1098,6 +1098,12 @@ PrefabInstance:
         type: 2}
     - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}
+      propertyPath: shield
+      value:
+      objectReference: {fileID: 11400000, guid: 1890d6b065f8e4c4183ba6addc16cfa3,
+        type: 2}
+    - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
+        type: 3}
       propertyPath: keystone
       value: 
       objectReference: {fileID: 5512903418735166201, guid: b64c454ae5ac494db3caf3c314153dc4,
