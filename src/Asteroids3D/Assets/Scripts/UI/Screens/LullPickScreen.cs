@@ -33,12 +33,26 @@ namespace UI.Screens
         private const float LandingHeight = 20f;
 
         private readonly List<InputAction> actions = new();
+        private readonly List<RectTransform> cardRects = new();
         private ScreenFonts fonts;
         private ScreenLayers layers;
         private int offerCount;
 
         /// <summary>Null until answered; then the picked offer's index, or <see cref="Skip"/>.</summary>
         public int? Choice { get; private set; }
+
+        public Vector2 ChoicePoint
+        {
+            get
+            {
+                if (!Choice.HasValue || Choice.Value == Skip)
+                    throw new InvalidOperationException("The lull pick has no chosen card.");
+                var card = cardRects[Choice.Value];
+                var root = (RectTransform)transform;
+                var local = (Vector2)root.InverseTransformPoint(card.TransformPoint(card.rect.center));
+                return Rect.PointToNormalized(root.rect, local);
+            }
+        }
 
         public static LullPickScreen Create(Transform parent, IReadOnlyList<LullMod> offers,
             Func<LullMod, string> landing, Func<LullMod, Sprite> landingIcon, ScreenCameras cameras)
@@ -97,6 +111,7 @@ namespace UI.Screens
         {
             var window = ScreenWindow.Create(cards, layers, $"Card{index + 1}", index * (CardWidth + CardGap), 0f,
                 CardWidth, CardHeight, $"MOD {index + 1:00}", fonts.Label);
+            cardRects.Add((RectTransform)window.transform);
             var body = window.Body;
             var width = CardWidth - 2f * Inset;
             WindowKit.Label(body, "Name", mod.DisplayName, Inset, 13f, width, 30f, 24, WindowKit.Ink, fonts.Heading);

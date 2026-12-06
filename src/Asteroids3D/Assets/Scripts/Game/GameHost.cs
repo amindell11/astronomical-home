@@ -925,10 +925,18 @@ namespace Game
                 }
                 course.NotePick(RunRecord.PickMod, sector, rigInstance.Tally.SecondsSurvived,
                     AssetNames(offers), taken, string.Empty);
+                if (pick != LullPickScreen.Skip && overlay)
+                {
+                    var point = screen.ChoicePoint;
+                    Destroy(screen.gameObject);
+                    overlay.SetVisible(true);
+                    overlay.CommLine.SetPaused(false);
+                    yield return overlay.HeldMods.Arrive(offers[pick], point);
+                }
             }
             finally
             {
-                Destroy(screen.gameObject);
+                if (screen) Destroy(screen.gameObject);
                 if (overlay)
                 {
                     overlay.SetVisible(true);
