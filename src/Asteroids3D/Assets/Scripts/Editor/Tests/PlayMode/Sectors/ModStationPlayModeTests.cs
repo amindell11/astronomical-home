@@ -200,6 +200,20 @@ namespace Tests.PlayMode.Sectors
         }
 
         [UnityTest]
+        public IEnumerator AnOfferedStation_IsAWantedUpgradeFind()
+        {
+            var hero = SpawnHero();
+            var module = NewModStation();
+            Drive(module.Setup(Context(hero)));
+            yield return null;
+            yield return null;
+
+            Assert.AreEqual(1, _objectives.Finds.Count);
+            Assert.AreEqual(FindOffer.Upgrade, _objectives.Finds[0].Offer);
+            Assert.IsTrue(_objectives.Finds[0].Wanted, "An offered mod station is open for a pick.");
+        }
+
+        [UnityTest]
         [Timeout(60000)]
         public IEnumerator AnInactiveHunt_KeepsEveryStationLive_ThoughTheDirectorRuns()
         {

@@ -24,7 +24,7 @@ using Substrate.Sessions;
 
 namespace Tests.PlayMode.Sectors
 {
-    /// <summary>A phased sector with a beacon cache beside its spine: each beacon claim adds one rolled bonus to the run's mods and shows it with its seconds left, each bonus runs out on its own clock and is taken back, teardown takes back a running one and leaves the run's picks, the hull patch restores hull at once without touching the mods and wastes what passes full, a sector whose beacons don't run grants nothing, and a shipped shield bonus applies to a live ship and comes off again.</summary>
+    /// <summary>A phased sector with a beacon cache beside its spine: a claim in a lull shows its rolled bonus held and adds it to the run's mods only when the lull ends, counting down from then; a claim in the post-lull grace grants at once; each bonus runs out on its own clock and is taken back, teardown takes back a running one, drops a held one and leaves the run's picks, the hull patch restores hull at once without touching the mods and wastes what passes full, a sector whose beacons don't run grants nothing, and a shipped shield bonus applies to a live ship and comes off again.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class BeaconCachePlayModeTests : PlayModeWorldFixture
@@ -67,21 +67,29 @@ namespace Tests.PlayMode.Sectors
             yield return world.Sector.Setup();
 
             yield return ClaimNextBeacon(world, hero);
-            var firstClaimedAt = Time.time;
-            Assert.AreEqual(1.5f, hero.Mods.ForShip().Factor(ShipModField.Hull), 1e-5f, "A claim adds the rolled bonus.");
+            Assert.IsTrue(world.Spine.Phase.InLull, "The beacon is claimed in its lull.");
+            Assert.AreSame(ShipMods.None, hero.Mods.ForShip(), "A claim in a lull holds its bonus off the run's mods.");
             Assert.AreEqual(1, _objectives.Boosts.Count);
             Assert.AreEqual("Hull bonus +50% max hull", _objectives.Boosts[0].Label, "The HUD names the bonus and its effect.");
-            Assert.AreEqual(firstClaimedAt + 4f, _objectives.Boosts[0].EndsAt, .1f, "It shows when it runs out.");
+            Assert.IsTrue(_objectives.Boosts[0].Held, "The HUD shows it waiting for the next wave.");
+
+            yield return LullEnd(world);
+            var firstStartedAt = Time.time;
+            Assert.AreEqual(1.5f, hero.Mods.ForShip().Factor(ShipModField.Hull), 1e-5f, "The lull's end adds the held bonus.");
+            Assert.IsFalse(_objectives.Boosts[0].Held);
+            Assert.AreEqual(firstStartedAt, _objectives.Boosts[0].StartedAt, .1f);
+            Assert.AreEqual(firstStartedAt + 4f, _objectives.Boosts[0].EndsAt, .1f, "It counts down from the lull's end.");
 
             yield return ClaimNextBeacon(world, hero);
-            Assert.Less(Time.time, firstClaimedAt + 4f, "The second claim lands while the first bonus runs.");
+            yield return LullEnd(world);
+            Assert.Less(Time.time, firstStartedAt + 4f, "The second bonus starts while the first runs.");
             Assert.AreEqual(2f, hero.Mods.ForShip().Factor(ShipModField.Hull), 1e-5f, "A second claim rolls its own bonus.");
             Assert.AreEqual(2, _objectives.Boosts.Count);
 
             yield return WaitSeconds(() => _objectives.Boosts.Count < 2, 6f);
             Assert.AreEqual(1.5f, hero.Mods.ForShip().Factor(ShipModField.Hull), 1e-5f,
                 "The first bonus runs out on its own clock and the second keeps running.");
-            Assert.AreEqual(firstClaimedAt + 4f, Time.time, .3f);
+            Assert.AreEqual(firstStartedAt + 4f, Time.time, .3f);
 
             yield return WaitSeconds(() => _objectives.Boosts.Count == 0, 6f);
             Assert.AreSame(ShipMods.None, hero.Mods.ForShip(), "Both bonuses come off the run's mods.");
@@ -101,11 +109,57 @@ namespace Tests.PlayMode.Sectors
             yield return world.Sector.Setup();
 
             yield return ClaimNextBeacon(world, hero);
+            yield return LullEnd(world);
             Assert.AreEqual(1.75f, hero.Mods.ForShip().Factor(ShipModField.Hull), 1e-5f, "The bonus adds to the run's pick.");
 
             yield return world.Sector.Teardown();
             Assert.AreEqual(1.25f, hero.Mods.ForShip().Factor(ShipModField.Hull), 1e-5f, "The next sector starts without it.");
             Assert.IsEmpty(_objectives.Boosts, "The HUD line goes with it.");
+        }
+
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator AClaimInTheGrace_GrantsAtOnce()
+        {
+            var hero = SpawnHero();
+            var world = BuildSector(hero, Feel(cacheSeconds: 1000f, HullBonus(.5f)), presentation: true, phases: 3);
+            yield return world.Sector.Setup();
+
+            yield return WaitSeconds(() => world.Beacon.gameObject.activeSelf, 10f);
+            yield return WaitSeconds(() => !world.Spine.Phase.InLull, 5f);
+            Assert.IsTrue(world.Beacon.gameObject.activeSelf, "The beacon stays open into the grace.");
+            ShipTestFactory.MoveKinematicShip(hero, world.Beacon.transform.position);
+            yield return WaitSeconds(() => world.Spine.BeaconClaimed, 2f);
+            Assert.IsTrue(world.Spine.BeaconClaimed, "Flying in claims the beacon.");
+            yield return null;
+            var claimedAt = Time.time;
+
+            Assert.IsFalse(world.Spine.Phase.InLull);
+            Assert.AreEqual(1.5f, hero.Mods.ForShip().Factor(ShipModField.Hull), 1e-5f, "A grace claim grants at once.");
+            Assert.AreEqual(1, _objectives.Boosts.Count);
+            Assert.IsFalse(_objectives.Boosts[0].Held, "It shows its countdown, not the next wave.");
+            Assert.AreEqual(claimedAt + 1000f, _objectives.Boosts[0].EndsAt, .1f);
+
+            yield return world.Sector.Teardown();
+        }
+
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator Teardown_DropsAHeldBonus_WithoutTouchingTheMods()
+        {
+            var hero = SpawnHero();
+            var changes = 0;
+            hero.Mods.Changed += () => changes++;
+            var world = BuildSector(hero, Feel(cacheSeconds: 1000f, HullBonus(.5f)), presentation: true, phases: 2);
+            yield return world.Sector.Setup();
+
+            yield return ClaimNextBeacon(world, hero);
+            Assert.IsTrue(_objectives.Boosts.Single().Held, "The claim in the lull is held.");
+
+            yield return world.Sector.Teardown();
+            Assert.IsEmpty(_objectives.Boosts, "Teardown closes the held line.");
+            Assert.AreEqual(0, changes, "A held bonus never touches the run's mods.");
+            Assert.AreSame(ShipMods.None, hero.Mods.ForShip());
         }
 
         [UnityTest]
@@ -218,6 +272,14 @@ namespace Tests.PlayMode.Sectors
             Assert.IsTrue(world.Spine.BeaconClaimed, "Flying in claims the beacon.");
             yield return null;
             ShipTestFactory.MoveKinematicShip(hero, Substrate.GamePlane.PlanePointToWorld(Vector2.zero));
+        }
+
+        // One frame past the lull's end, so the cache has started what the lull held.
+        private static IEnumerator LullEnd(World world)
+        {
+            yield return WaitSeconds(() => !world.Spine.Phase.InLull, 5f);
+            Assert.IsFalse(world.Spine.Phase.InLull, "The lull ended.");
+            yield return null;
         }
 
         private Ship SpawnHero()

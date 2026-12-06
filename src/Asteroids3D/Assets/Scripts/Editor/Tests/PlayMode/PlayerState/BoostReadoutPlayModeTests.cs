@@ -12,7 +12,7 @@ using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode.PlayerState
 {
-    /// <summary>The HUD lists each timed boost in force with its whole seconds left, one line each, and hides once every boost is closed or cleared.</summary>
+    /// <summary>The HUD lists each timed boost in force with its whole seconds left, one line each, shows a held boost as waiting for the next wave and flashes once as it starts, and hides once every boost is closed or cleared.</summary>
     [Category("UI")]
     public class BoostReadoutPlayModeTests
     {
@@ -116,6 +116,26 @@ namespace Tests.PlayMode.PlayerState
             tick();
             Assert.AreNotEqual(shown, text.text);
             Assert.AreEqual(Line("Alpha", again), text.text);
+        }
+
+        [UnityTest]
+        public IEnumerator AHeldBoost_WaitsForTheNextWave_ThenFlashesOnceAndCountsDown()
+        {
+            var purple = text.color;
+            var boost = service.HoldBoost("Damage surge +100% damage");
+            tick();
+            Assert.IsTrue(text.enabled);
+            Assert.AreEqual("DAMAGE SURGE +100% DAMAGE \u00B7 NEXT WAVE", text.text, "A held boost shows no seconds.");
+            Assert.AreEqual(purple, text.color, "A held boost does not flash.");
+
+            boost.Start(Time.time, Time.time + 19.5f);
+            tick();
+            Assert.AreEqual("DAMAGE SURGE +100% DAMAGE  20s", text.text);
+            Assert.Greater(text.color.g, .9f, "The line flashes near white as it starts.");
+
+            yield return new WaitForSeconds(.5f);
+            tick();
+            Assert.AreEqual(purple, text.color, "The flash returns to the purple within its window.");
         }
 
         private static string Line(string label, float endsAt) =>
