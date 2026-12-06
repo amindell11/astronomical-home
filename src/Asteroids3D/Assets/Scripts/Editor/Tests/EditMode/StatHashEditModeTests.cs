@@ -136,6 +136,20 @@ namespace Tests.EditMode
                 "A marked number on a condition, two references from the hull, must move the hash.");
         }
 
+        [TestCase("Rippers", "spreadDegrees", false)]
+        [TestCase("TurboLasers", "coldHeatScale", true)]
+        [TestCase("Lasers", "hotDamageBonus", false)]
+        public void Of_MovesWithBaseWeaponEffects(string weaponName, string field, bool heatField)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<WeaponComponent>($"Assets/Prefabs/Weapons/{weaponName}.prefab");
+            var weapon = Scratch(prefab);
+            var baseline = StatHash.Of(weapon);
+            Object owner = heatField ? weapon.GetComponent<Heat>() : weapon;
+
+            SetSerialized(owner, field, property => property.floatValue += 0.1f);
+            Assert.AreNotEqual(baseline, StatHash.Of(weapon));
+        }
+
         [Test]
         public void OfLoadout_MovesWithStallDurationScale()
         {
