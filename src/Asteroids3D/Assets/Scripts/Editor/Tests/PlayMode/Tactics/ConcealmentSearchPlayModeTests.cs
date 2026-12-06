@@ -249,7 +249,7 @@ namespace Tests.PlayMode.Tactics
         private static IEnumerator UntilAcquired(AIFlight flight, Ship hero)
         {
             var steps = Mathf.CeilToInt(2f / Time.fixedDeltaTime);
-            for (var i = 0; i < steps && (flight.context?.Anchor != hero.Id || flight.Gunner is not { HasTarget: true }); i++)
+            for (var i = 0; i < steps && (flight.context?.Anchor != hero.Id || !(flight.Gunner && flight.Gunner.HasTarget)); i++)
                 yield return new WaitForFixedUpdate();
             Assert.That(flight.context.Anchor, Is.EqualTo(hero.Id), "the minion binds the hero");
             Assert.That(flight.Gunner.HasTarget, Is.True, "and its guns are hot before the conceal");
