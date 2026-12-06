@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &1031014172328848479
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8301958025146036882, guid: a8d8040d4d414a15a9db015021e2bed2,
+        type: 3}
+      propertyPath: fireDistance
+      value: 20
+      objectReference: {fileID: 0}
+    - target: {fileID: -8301958025146036882, guid: a8d8040d4d414a15a9db015021e2bed2,
+        type: 3}
+      propertyPath: projectilePrefab
+      value: 
+      objectReference: {fileID: 7239360426758307833, guid: 918ce6ae4d5eed243a92c22d4392f7e2,
+        type: 3}
+    - target: {fileID: 345203746417710078, guid: a8d8040d4d414a15a9db015021e2bed2,
+        type: 3}
+      propertyPath: m_Name
+      value: ShoalRippers
+      objectReference: {fileID: 0}
+    - target: {fileID: 5541346734587440895, guid: a8d8040d4d414a15a9db015021e2bed2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5541346734587440895, guid: a8d8040d4d414a15a9db015021e2bed2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5541346734587440895, guid: a8d8040d4d414a15a9db015021e2bed2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5541346734587440895, guid: a8d8040d4d414a15a9db015021e2bed2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5541346734587440895, guid: a8d8040d4d414a15a9db015021e2bed2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5541346734587440895, guid: a8d8040d4d414a15a9db015021e2bed2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5541346734587440895, guid: a8d8040d4d414a15a9db015021e2bed2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5541346734587440895, guid: a8d8040d4d414a15a9db015021e2bed2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5541346734587440895, guid: a8d8040d4d414a15a9db015021e2bed2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5541346734587440895, guid: a8d8040d4d414a15a9db015021e2bed2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6448982411033854647, guid: a8d8040d4d414a15a9db015021e2bed2,
+        type: 3}
+      propertyPath: maxAmmo
+      value: 24
+      objectReference: {fileID: 0}
+    - target: {fileID: 6448982411033854647, guid: a8d8040d4d414a15a9db015021e2bed2,
+        type: 3}
+      propertyPath: reloadTime
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8105349543242701031, guid: a8d8040d4d414a15a9db015021e2bed2,
+        type: 3}
+      propertyPath: fireRate
+      value: 0.1
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a8d8040d4d414a15a9db015021e2bed2, type: 3}
