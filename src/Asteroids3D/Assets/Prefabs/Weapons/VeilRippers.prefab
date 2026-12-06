@@ -66,12 +66,17 @@ PrefabInstance:
     - target: {fileID: 6448982411033854647, guid: a8d8040d4d414a15a9db015021e2bed2,
         type: 3}
       propertyPath: maxAmmo
-      value: 48
+      value: 32
+      objectReference: {fileID: 0}
+    - target: {fileID: 6448982411033854647, guid: a8d8040d4d414a15a9db015021e2bed2,
+        type: 3}
+      propertyPath: reloadTime
+      value: 1.8
       objectReference: {fileID: 0}
     - target: {fileID: 8105349543242701031, guid: a8d8040d4d414a15a9db015021e2bed2,
         type: 3}
       propertyPath: fireRate
-      value: 0.08
+      value: 0.115
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
