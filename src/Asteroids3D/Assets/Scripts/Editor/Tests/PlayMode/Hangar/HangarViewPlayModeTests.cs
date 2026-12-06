@@ -11,10 +11,12 @@ using Substrate.Sessions;
 using Substrate.Services.Units;
 using Tests.PlayMode.Common;
 using Tests.PlayMode.Common.Locales;
+using UI.Audio;
 using UI.Hangar;
 using UI.Hangar.Hardware;
 using UI.Recap;
 using UnityEditor;
+using UnityEditorInternal;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -26,6 +28,7 @@ namespace Tests.PlayMode.Hangar
     public class HangarViewPlayModeTests
     {
         private const string RigPrefabPath = "Assets/Prefabs/MiscObjects/PlayerRig.prefab";
+        private const string GameHostPrefabPath = "Assets/Prefabs/Game/GameHost.prefab";
         private const string ObserverCamPrefabPath = "Assets/Prefabs/Cameras/Main Camera.prefab";
         private const string HangarCameraPrefabPath = "Assets/Prefabs/Cameras/Hangar Camera.prefab";
         private const string HangarConsolePath = "Assets/Prefabs/UI/HangarConsole.prefab";
@@ -67,6 +70,11 @@ namespace Tests.PlayMode.Hangar
             hostGo = new GameObject("TestHost");
             hostGo.SetActive(false);
             var host = hostGo.AddComponent<GameHost>();
+            var prefabAudio = AssetDatabase.LoadAssetAtPath<GameObject>(GameHostPrefabPath).GetComponent<UIScreenAudio>();
+            Assert.IsTrue(prefabAudio, "the game host prefab carries screen audio");
+            ComponentUtility.CopyComponent(prefabAudio);
+            ComponentUtility.PasteComponentAsNew(hostGo);
+            Assert.IsTrue(hostGo.GetComponent<UIScreenAudio>(), "the presenting host carries screen audio");
             host.sessionProfile = new SessionProfile
             {
                 run = TestAssets.TrialRun(),
