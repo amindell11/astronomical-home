@@ -86,7 +86,7 @@ namespace Tests.PlayMode.Factions
             var dealt = Deal().Single(sector => sector.Faction.id == factionId);
             using var director = new SerializedObject(dealt.Layout.Spawners.OfType<WaveDirector>().Single());
             var profile = (EliteProfile)director.FindProperty("eliteProfile").objectReferenceValue;
-            Assert.IsNotNull(profile, $"{dealt.Name} ends at an elite");
+            Assert.IsTrue(profile, $"{dealt.Name} ends at an elite");
             var faction = dealt.Faction;
 
             var mods = new LullModStack();
@@ -153,7 +153,7 @@ namespace Tests.PlayMode.Factions
         private static DealtSector[] Deal()
         {
             var run = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath);
-            Assert.IsNotNull(run, RunPath);
+            Assert.IsTrue(run, RunPath);
             return run.InOrder().ToArray();
         }
 

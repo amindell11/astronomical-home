@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 
 namespace Tests.EditMode.Factions
 {
-    /// <summary>The shipped enemy roster against #1833's guardrails: every kit a faction or elite flies shows a HUD icon and cannot one-shot the lightest player hull, recipes order damage ahead of support, and each run sector keeps its faction's signature weapons.</summary>
+    /// <summary>The shipped enemy roster's guardrails: every kit a faction or elite flies shows a HUD icon and cannot one-shot the lightest player hull, recipes order damage ahead of support and fill the largest run wave, and each run sector keeps its faction's signature weapons.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class EnemyRosterEditModeTests
@@ -43,7 +43,7 @@ namespace Tests.EditMode.Factions
         public void EveryEliteKit_ShowsAnIcon_CannotOneShotTheLightestHull_AndHoldsNoHotRounds()
         {
             var hotRounds = AssetDatabase.LoadAssetAtPath<LullMod>(HotRoundsPath);
-            Assert.IsNotNull(hotRounds, HotRoundsPath);
+            Assert.IsTrue(hotRounds, HotRoundsPath);
             var profiles = Assets<EliteProfile>();
             Assert.That(profiles.Length, Is.GreaterThanOrEqualTo(3), "test premise: the three trial elites");
             foreach (var profile in profiles)
@@ -94,7 +94,7 @@ namespace Tests.EditMode.Factions
                 var director = dealt.Layout.Spawners.OfType<WaveDirector>().Single();
                 using var serialized = new SerializedObject(director);
                 var elite = (EliteProfile)serialized.FindProperty("eliteProfile").objectReferenceValue;
-                Assert.IsNotNull(elite, $"{dealt.Name} ends at an elite");
+                Assert.IsTrue(elite, $"{dealt.Name} ends at an elite");
 
                 var kits = Kits(faction).Select(pair => pair.kit).Append(elite.Primary).Append(elite.Secondary)
                     .Where(kit => kit).ToArray();
@@ -159,7 +159,7 @@ namespace Tests.EditMode.Factions
         private static DealtSector[] TrialDeal()
         {
             var run = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath);
-            Assert.IsNotNull(run, $"Sector run missing at {RunPath}");
+            Assert.IsTrue(run, $"Sector run missing at {RunPath}");
             return run.InOrder().ToArray();
         }
 
