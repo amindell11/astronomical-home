@@ -64,5 +64,78 @@ namespace Tests.EditMode.Weapons
             Assert.AreEqual(Vector3.zero, TetherLaw.TangentialReleaseKick(sideways, Vector3.zero, radial, -1f));
             Assert.AreEqual(Vector3.zero, TetherLaw.TangentialReleaseKick(sideways, Vector3.zero, Vector3.zero, 1f));
         }
+
+        [Test]
+        public void Slingshot_DeflectsPastTheRockEdgeOnTheVelocitySide()
+        {
+            var center = GamePlane.Forward * 10f;
+            const float radius = 2f;
+            const float clearance = 2.5f;
+            const float dist = 10f;
+            var sinTheta = (radius + clearance) / dist;
+            var cosTheta = Mathf.Sqrt(1f - sinTheta * sinTheta);
+
+            var rightward = TetherLaw.SlingshotDirection(Vector3.zero, GamePlane.Right * 4f, center, center, radius, clearance);
+            Assert.That(rightward.magnitude, Is.EqualTo(1f).Within(1e-4f));
+            Assert.That(Vector3.Dot(rightward, GamePlane.Right), Is.EqualTo(sinTheta).Within(1e-4f));
+            Assert.That(Vector3.Dot(rightward, GamePlane.Forward), Is.EqualTo(cosTheta).Within(1e-4f));
+            Assert.That(Vector3.Dot(rightward, GamePlane.Normal), Is.EqualTo(0f).Within(1e-4f));
+
+            var leftward = TetherLaw.SlingshotDirection(Vector3.zero, -GamePlane.Right * 4f, center,
+                center + GamePlane.Right * 3f, radius, clearance);
+            Assert.That(Vector3.Dot(leftward, GamePlane.Right), Is.EqualTo(-sinTheta).Within(1e-4f));
+            Assert.That(Vector3.Dot(leftward, GamePlane.Forward), Is.EqualTo(cosTheta).Within(1e-4f));
+        }
+
+        [Test]
+        public void Slingshot_UsesTheHookSideWhenTheShooterIsStationary()
+        {
+            var center = GamePlane.Forward * 10f;
+            const float radius = 2f;
+            const float clearance = 1f;
+            var sinTheta = (radius + clearance) / 10f;
+            var cosTheta = Mathf.Sqrt(1f - sinTheta * sinTheta);
+            var hookedLeft = center - GamePlane.Right * 1.2f;
+            var hookedRight = center + GamePlane.Right * 0.4f;
+
+            var stopped = TetherLaw.SlingshotDirection(Vector3.zero, Vector3.zero, center, hookedLeft, radius, clearance);
+            Assert.That(Vector3.Dot(stopped, GamePlane.Right), Is.EqualTo(-sinTheta).Within(1e-4f));
+            Assert.That(Vector3.Dot(stopped, GamePlane.Forward), Is.EqualTo(cosTheta).Within(1e-4f));
+
+            var slowWithTheHook = TetherLaw.SlingshotDirection(Vector3.zero, GamePlane.Right * 0.25f, center, hookedRight,
+                radius, clearance);
+            Assert.That(Vector3.Dot(slowWithTheHook, GamePlane.Right), Is.EqualTo(sinTheta).Within(1e-4f));
+
+            var slowAgainstTheHook = TetherLaw.SlingshotDirection(Vector3.zero, GamePlane.Right * 0.25f, center, hookedLeft,
+                radius, clearance);
+            Assert.That(Vector3.Dot(slowAgainstTheHook, GamePlane.Right), Is.EqualTo(-sinTheta).Within(1e-4f));
+        }
+
+        [Test]
+        public void Slingshot_StaysUnitAndForwardWhenCloserThanTheSafeRadius()
+        {
+            var center = GamePlane.Forward * 3f;
+            var dir = TetherLaw.SlingshotDirection(Vector3.zero, GamePlane.Right * 5f, center, center, 4f, 2f);
+
+            Assert.IsFalse(float.IsNaN(dir.x) || float.IsNaN(dir.y) || float.IsNaN(dir.z));
+            Assert.That(dir.magnitude, Is.EqualTo(1f).Within(1e-4f));
+            const float sinTheta = 0.96f;
+            var cosTheta = Mathf.Sqrt(1f - sinTheta * sinTheta);
+            Assert.That(Vector3.Dot(dir, GamePlane.Right), Is.EqualTo(sinTheta).Within(1e-4f));
+            Assert.That(Vector3.Dot(dir, GamePlane.Forward), Is.EqualTo(cosTheta).Within(1e-4f));
+            Assert.Greater(Vector3.Dot(dir, GamePlane.Forward), 0f);
+        }
+
+        [Test]
+        public void Slingshot_ReturnsZeroWhenTheShooterAndTargetCoincide()
+        {
+            var point = new Vector3(3f, -2f, 4f);
+            Assert.AreEqual(Vector3.zero,
+                TetherLaw.SlingshotDirection(point, GamePlane.Right, point, point + GamePlane.Right, 2f, 1f));
+
+            var sameOnPlane = TetherLaw.SlingshotDirection(new Vector3(1f, 2f, 8f), Vector3.up, new Vector3(1f, 2f, -5f),
+                Vector3.zero, 3f, 1f);
+            Assert.AreEqual(Vector3.zero, sameOnPlane);
+        }
     }
 }

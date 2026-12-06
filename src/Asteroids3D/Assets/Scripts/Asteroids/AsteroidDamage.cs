@@ -23,6 +23,7 @@ namespace Asteroids
         public float Health { get; private set; }
         public float MaxHealth { get; private set; }
         public int SpawnEpoch => controller.SpawnEpoch;
+        public float Radius => controller.Radius;
         internal float HealthPerUnitVolume => healthPerUnitVolume;
         public event Action<Vector3> OnHit;
         public event Action Thrown;

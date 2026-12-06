@@ -24,6 +24,32 @@ namespace Combat.Tethers
         public static bool Overloaded(float distance, float length, float maxStretch) =>
             maxStretch > 0f && distance - length > maxStretch;
 
+        public static Vector3 SlingshotDirection(Vector3 shooterPos, Vector3 shooterVel, Vector3 targetCenter,
+            Vector3 hookPoint, float targetRadius, float clearance)
+        {
+            var toTarget = GamePlane.WorldDirToPlane(targetCenter - shooterPos);
+            var dist = toTarget.magnitude;
+            if (dist <= 1e-4f) return Vector3.zero;
+            var radial = toTarget / dist;
+            var safeRadius = Mathf.Max(0f, targetRadius) + Mathf.Max(0f, clearance);
+            if (safeRadius <= 0f) return GamePlane.PlaneDirToWorld(radial);
+            var right = new Vector2(radial.y, -radial.x);
+            var latVel = Vector2.Dot(GamePlane.WorldDirToPlane(shooterVel), right);
+            float side;
+            if (Mathf.Abs(latVel) > 0.5f)
+                side = latVel > 0f ? 1f : -1f;
+            else
+            {
+                var hookSide = Vector2.Dot(GamePlane.WorldDirToPlane(hookPoint - targetCenter), right);
+                side = hookSide < -1e-3f ? -1f : 1f;
+            }
+
+            var sinTheta = Mathf.Clamp(safeRadius / dist, 0f, 0.96f);
+            var cosTheta = Mathf.Sqrt(1f - sinTheta * sinTheta);
+            var dir2 = radial * cosTheta + right * (side * sinTheta);
+            return GamePlane.PlaneDirToWorld(dir2);
+        }
+
         public static Vector3 TangentialReleaseKick(Vector3 bodyVelocity, Vector3 anchorVelocity, Vector3 radialDir,
             float kickScale)
         {

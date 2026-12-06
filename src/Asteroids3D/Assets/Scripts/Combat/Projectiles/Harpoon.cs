@@ -39,7 +39,9 @@ namespace Combat.Projectiles
             if ((hookableLayers & (1 << collider.gameObject.layer)) == 0 || !collider.attachedRigidbody) return;
             var damageController = other as DamageController;
             var ship = damageController ? damageController.Ship : null;
-            Hooked?.Invoke(new HookTarget(collider.attachedRigidbody, other as AsteroidDamage, ship),
+            var asteroid = other as AsteroidDamage;
+            var radius = asteroid ? 0f : Mathf.Max(collider.bounds.extents.x, collider.bounds.extents.y);
+            Hooked?.Invoke(new HookTarget(collider.attachedRigidbody, asteroid, ship, radius),
                 GamePlane.WorldPointOnPlane(transform.position));
             Dispose();
         }

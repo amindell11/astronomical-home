@@ -33,9 +33,10 @@ namespace Combat.Weapons.Arsenal
     }
 
     /// <summary>
-    /// One ordnance launcher with three hangar modes. A shot deals no damage: it hooks a body,
-    /// then Yank impulses both hulls together and cuts a ship's engines, Whip holds a rope until
-    /// the trigger is pressed again, or Pin anchors the first hook and ropes it to the second.
+    /// One ordnance launcher with three hangar modes. A shot deals no damage and aims at the cursor.
+    /// It hooks a body, then Yank impulses both hulls together and cuts a ship's engines. Yanking an
+    /// asteroid slings the shooter past the rock's edge. Whip holds a rope until the trigger is
+    /// pressed again. Pin anchors the first hook and ropes it to the second.
     /// Releasing the trigger while the harpoon is in flight does not cancel the shot.
     /// </summary>
     public class Harpoons : WeaponBase<Harpoon>
@@ -48,11 +49,14 @@ namespace Combat.Weapons.Arsenal
         [Tooltip("Seconds after the hook lands before the yank impulse. Range 0-0.5; higher values leave a longer beat before both hulls are pulled. Zero yanks on the next physics step.")]
         [Stat, SerializeField, Min(0f)] private float yankDelaySeconds = 0.18f;
 
-        [Tooltip("Impulse in newton-seconds applied to each hull along the line between their centers when the yank lands. Range 4000-30000; higher values close the gap faster. The lighter hull takes more of the speed.")]
+        [Tooltip("Impulse in newton-seconds applied to each hull when the yank lands. Range 4000-30000; higher values close the gap faster. The lighter hull takes more of the speed. A ship is pulled along the line between centers. An asteroid slings the shooter past the rock instead.")]
         [Stat, SerializeField, Min(0f)] private float yankImpulse = 14000f;
 
         [Tooltip("Seconds the hooked ship's engines stay cut after a yank. Range 0-2; higher values keep it from thrusting longer. Zero skips the cut. Asteroids are unchanged.")]
         [Stat, SerializeField, Min(0f)] private float yankEnginesOutSeconds = 0.45f;
+
+        [Tooltip("Extra distance in units past an asteroid's radius that a yank aims the shooter. Range 0-8; higher values swing the slingshot wider of the rock. Zero aims along the rock's own edge. A hooked ship is still pulled center to center.")]
+        [Stat, SerializeField, Min(0f)] private float yankRockClearance = 2.5f;
 
         [Header("Whip")]
         [Tooltip("Spring force in newtons per unit of stretch past the distance where the hook landed. Range 10000-80000; higher values pull a taut rope harder. A slack rope, shorter than that distance, pulls nothing.")]
@@ -77,6 +81,9 @@ namespace Combat.Weapons.Arsenal
         [Tooltip("Seconds the first hook stays planted while waiting for the second shot. Range 1-6; higher values give longer to fire the other end. The anchor drops when this expires or its body is gone.")]
         [Stat, SerializeField, Min(0f)] private float pinWindowSeconds = 3.5f;
 
+        [Tooltip("Max distance in units from the shooter to a waiting pin anchor before that anchor drops. Range 0-120; higher values let the shooter travel farther before the plant is lost. Zero waits out the anchor window with no range limit.")]
+        [Stat, SerializeField, Min(0f)] private float pinMaxAnchorRange = 45f;
+
         [Tooltip("Spring force in newtons per unit of stretch on the rope between the two pinned bodies. Range 10000-90000; higher values pull a taut pin harder. The shooter is not on this rope.")]
         [Stat, SerializeField, Min(0f)] private float pinStiffness = 50000f;
 
@@ -97,6 +104,13 @@ namespace Combat.Weapons.Arsenal
 
         [Tooltip("Seconds the pin rope lasts after the second hook. Range 0.5-8; higher values keep hauling longer. The anchor's own window is separate and only waits for that second hook.")]
         [Stat, SerializeField, Min(0f)] private float pinMaxSeconds = 3.5f;
+
+        [Header("Slam")]
+        [Tooltip("Multiplier on asteroid collision damage for a ship this harpoon has hooked or just released. Range 1-6; higher values make rocks hit that ship harder. One leaves the knock unchanged. The shooting ship is never included.")]
+        [Stat, SerializeField, Min(1f)] private float slamDamageMultiplier = 2.5f;
+
+        [Tooltip("Seconds a hooked ship keeps the asteroid-collision multiplier, refreshed while the line is on and once more at release. Range 0-6; higher values leave the ship vulnerable longer after the line drops. Zero applies no vulnerability.")]
+        [Stat, SerializeField, Min(0f)] private float slamWindowSeconds = 1.5f;
 
         [Header("Conditions")]
         [Tooltip("Magazine this mount spends. Yank and whip spend one round per shot. Pin spends one round for the pair: the second shot is free while the anchor is live.")]
@@ -166,8 +180,11 @@ namespace Combat.Weapons.Arsenal
 
         public override ProjectileBase Fire(Vector3 targetPoint, IProjectileService projectiles)
         {
-            var harpoon = (Harpoon)base.Fire(targetPoint, projectiles);
+            if (projectiles == null) throw new ArgumentNullException(nameof(projectiles));
+            if (!TrySpendFireConditions()) return null;
+            var harpoon = Launch(Muzzles[0], targetPoint, projectiles, AimYawDegrees(targetPoint));
             if (!harpoon) return null;
+            InvokeOnFire();
             Track(harpoon);
             return harpoon;
         }
@@ -175,10 +192,18 @@ namespace Combat.Weapons.Arsenal
         private void FireFreeAnchorShot(Vector3 targetPoint, IProjectileService projectiles)
         {
             if (projectiles == null) throw new ArgumentNullException(nameof(projectiles));
-            var harpoon = Launch(Muzzles[0], targetPoint, projectiles);
+            var harpoon = Launch(Muzzles[0], targetPoint, projectiles, AimYawDegrees(targetPoint));
             if (!harpoon) return;
             InvokeOnFire();
             Track(harpoon, freePin: true);
+        }
+
+        private float AimYawDegrees(Vector3 targetPoint)
+        {
+            var toTarget = GamePlane.WorldDirToPlane(targetPoint - FireOrigin);
+            if (toTarget.sqrMagnitude <= 1e-4f) return 0f;
+            var aimDir = GamePlane.PlaneDirToWorld(toTarget.normalized);
+            return Vector3.SignedAngle(FireDirection, aimDir, GamePlane.Normal);
         }
 
         private void OnHooked(HookTarget target, Vector3 point)
@@ -192,6 +217,7 @@ namespace Combat.Weapons.Arsenal
                 case HarpoonMode.Whip:
                     var shooterTarget = new HookTarget(shooter.Body, null, shooter as Ship);
                     tether = new Tether(shooterTarget, shooter.Body.worldCenterOfMass, true, target, point, false);
+                    MarkSlamVulnerable(target.Ship);
                     break;
                 case HarpoonMode.Pin:
                     var anchorLive = pinAnchor != null && pinAnchor.Target.Alive;
@@ -208,6 +234,8 @@ namespace Combat.Weapons.Arsenal
                     else
                     {
                         tether = new Tether(pinAnchor.Target, pinAnchor.WorldPoint, false, target, point, false);
+                        MarkSlamVulnerable(pinAnchor.Target.Ship);
+                        MarkSlamVulnerable(target.Ship);
                         pinAnchor = null;
                     }
                     break;
@@ -217,6 +245,7 @@ namespace Combat.Weapons.Arsenal
         private void ReleaseWhip()
         {
             if (tether == null) return;
+            MarkSlamVulnerable(tether.EndB.Ship);
             if (tether.EndA.Alive && tether.EndB.Alive && whipReleaseKick > 0f &&
                 tether.EndB.Body.mass <= tether.EndA.Body.mass * 2f)
             {
@@ -243,15 +272,29 @@ namespace Combat.Weapons.Arsenal
                     {
                         var from = GamePlane.WorldPointOnPlane(shooter.Body.worldCenterOfMass);
                         var to = pendingYank.Target.CenterOfMass;
-                        var offset = to - from;
-                        if (offset.sqrMagnitude > 1e-6f)
+                        if (pendingYank.Target.IsAsteroid)
                         {
-                            var dir = offset.normalized;
-                            shooter.Body.AddForce(dir * yankImpulse, ForceMode.Impulse);
-                            pendingYank.Target.Body.AddForce(-dir * yankImpulse, ForceMode.Impulse);
+                            var dir = TetherLaw.SlingshotDirection(from, shooter.Body.linearVelocity, to,
+                                pendingYank.WorldPoint, pendingYank.Target.Radius, yankRockClearance);
+                            if (dir.sqrMagnitude > 1e-6f)
+                            {
+                                shooter.Body.AddForce(dir * yankImpulse, ForceMode.Impulse);
+                                pendingYank.Target.Body.AddForce(-dir * yankImpulse, ForceMode.Impulse);
+                            }
                         }
-                        if (pendingYank.Target.Ship && yankEnginesOutSeconds > 0f)
-                            pendingYank.Target.Ship.Status.Apply(StatusEffect.EnginesOut, yankEnginesOutSeconds);
+                        else
+                        {
+                            var offset = to - from;
+                            if (offset.sqrMagnitude > 1e-6f)
+                            {
+                                var dir = offset.normalized;
+                                shooter.Body.AddForce(dir * yankImpulse, ForceMode.Impulse);
+                                pendingYank.Target.Body.AddForce(-dir * yankImpulse, ForceMode.Impulse);
+                            }
+                            if (pendingYank.Target.Ship && yankEnginesOutSeconds > 0f)
+                                pendingYank.Target.Ship.Status.Apply(StatusEffect.EnginesOut, yankEnginesOutSeconds);
+                            MarkSlamVulnerable(pendingYank.Target.Ship);
+                        }
                         pendingYank = null;
                     }
                 }
@@ -260,12 +303,21 @@ namespace Combat.Weapons.Arsenal
             if (pinAnchor != null)
             {
                 pinAnchor.Remaining -= dt;
-                if (pinAnchor.Remaining <= 0f || !pinAnchor.Target.Alive)
+                if (pinAnchor.Remaining <= 0f || !pinAnchor.Target.Alive
+                    || (pinMaxAnchorRange > 0f && Vector3.Distance(FireOrigin, pinAnchor.WorldPoint) > pinMaxAnchorRange))
                     pinAnchor = null;
             }
 
             if (tether != null)
             {
+                if (mode == HarpoonMode.Whip)
+                    MarkSlamVulnerable(tether.EndB.Ship);
+                else if (mode == HarpoonMode.Pin)
+                {
+                    MarkSlamVulnerable(tether.EndA.Ship);
+                    MarkSlamVulnerable(tether.EndB.Ship);
+                }
+
                 var spec = mode == HarpoonMode.Pin ? PinSpec : WhipSpec;
                 if (tether.Step(dt, spec) != TetherEnd.None)
                     tether = null;
@@ -290,7 +342,7 @@ namespace Combat.Weapons.Arsenal
                 return new TetherVisualState(true, FireOrigin, GamePlane.WorldPointOnPlane(inFlight.transform.position), 0f, false);
 
             if (pinAnchor != null && pinAnchor.Target.Alive)
-                return new TetherVisualState(true, FireOrigin, pinAnchor.WorldPoint, 0f, true);
+                return new TetherVisualState(true, pinAnchor.WorldPoint, pinAnchor.WorldPoint, 0f, true);
 
             return default;
         }
@@ -340,6 +392,13 @@ namespace Combat.Weapons.Arsenal
             tether = null;
             pendingYank = null;
             pinAnchor = null;
+        }
+
+        private void MarkSlamVulnerable(Ship targetShip)
+        {
+            if (!targetShip || slamWindowSeconds <= 0f || slamDamageMultiplier <= 1f) return;
+            if (shooter is Ship shooterShip && targetShip == shooterShip) return;
+            targetShip.Status.ApplySlamVulnerability(slamDamageMultiplier, slamWindowSeconds);
         }
 
         private TetherSpec WhipSpec => new TetherSpec(whipStiffness, whipDamping, whipMaxForce, 0f, 0f, whipMaxStretch,
