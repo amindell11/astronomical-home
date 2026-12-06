@@ -45,12 +45,14 @@ namespace AI
 
         private void TrackSearch(AIContext ctx)
         {
-            if (search is { Active: true } && !search.StillHidden(ctx.Scout.Registry))
-                search.End();
             if (search is { Active: true })
             {
-                search.Advance(ctx.Self.Kinematics, Time.fixedDeltaTime);
-                return;
+                if (search.StillHidden(ctx.Scout.Registry))
+                {
+                    search.Advance(ctx.Self.Kinematics, Time.fixedDeltaTime);
+                    return;
+                }
+                search.End();
             }
 
             var bound = ctx.AnchorShip;

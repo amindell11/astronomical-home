@@ -81,8 +81,7 @@ namespace Tests.PlayMode.Tactics
             Assert.That(hero.Lock.IsConcealed, Is.True, "the Nightshade concealed");
             Assert.That(started, Is.True, "the search starts within two steps of concealment");
             Assert.That(float.IsNaN(flight.Navigator.enemyYaw), Is.True, "the search holds no enemy");
-            var lastSeen = seen;
-            var expectedPress = lastSeen + velocity * search.pressLeadSeconds;
+            var expectedPress = seen + velocity * search.pressLeadSeconds;
             Assert.That(Vector2.Distance(pilot.Search.PressPoint, expectedPress), Is.LessThan(0.5f),
                 "the press leads the Nightshade's last heading");
 

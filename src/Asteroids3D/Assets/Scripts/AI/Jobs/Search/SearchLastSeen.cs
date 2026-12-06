@@ -17,8 +17,7 @@ namespace AI.Jobs.Search
         private int passIndex;
         private Vector2 passPoint;
 
-        internal SearchLastSeen(SearchSettings settings) =>
-            this.settings = settings ? settings : throw new ArgumentNullException(nameof(settings));
+        internal SearchLastSeen(SearchSettings settings) => this.settings = settings;
 
         internal bool Active { get; private set; }
         internal bool GaveUp { get; private set; }

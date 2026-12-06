@@ -637,7 +637,7 @@ Format: **term** — definition. *(authority)*
 - **last-seen search** — what an AI ship does when the target it was bound to
   conceals itself (Stealth, Lie in wait). Guns go cold and the keystone is held. It flies to
   where the target's last observed velocity was carrying it, sweeps past that point
-  at inspection distance, then gives up and wanders the 120-unit disc around the
+  at inspection distance, then gives up and wanders the dead-target roam disc around the
   last-seen point without recalling the hidden ship. Only sight, once the target
   shows, takes it back. It flies plain velocity references with no enemy, so no
   squad ring or nose-cone cost applies. One shared settings asset for every

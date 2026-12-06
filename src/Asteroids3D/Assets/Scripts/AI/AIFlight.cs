@@ -242,7 +242,6 @@ namespace AI
             else Gunner.HoldFire();
         }
 
-        // Flies the search's planar velocity, guns cold.
         private void HuntLastSeen(in NavObjective nav)
         {
             if (!nav.TryGetAnchorId(out var id) || context.Anchor != id)
