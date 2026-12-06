@@ -20,6 +20,11 @@ using Substrate.Services.Locales;
 using Substrate.Services.Units;
 using Substrate.Sessions;
 using Tests.PlayMode.Common;
+#if ASTRO_FMOD
+using Tests.PlayMode.Audio;
+using UnityEngine.InputSystem;
+#endif
+using Tests.PlayMode.Common.SimulatedInput;
 using UI.Audio;
 using UI.Recap;
 using UI.Screens;
@@ -58,6 +63,7 @@ namespace Tests.PlayMode.Bootstrap
             { "tutorial.prompts", "tutorial.retired", TutorialSetting.LearnedKey };
 
         private readonly int?[] savedTutorial = new int?[TutorialKeys.Length];
+        private readonly PlayModeInputTestFixture input = new();
         private GameObject hostGo;
         private GameObject rigTemplateRoot;
         private PlayerRig rig;
@@ -65,6 +71,7 @@ namespace Tests.PlayMode.Bootstrap
 
         public override void SetUp()
         {
+            input.Setup();
             base.SetUp();
             dir = Path.Combine(Path.GetTempPath(), "mod-station-host-" + Guid.NewGuid().ToString("N"));
             for (var i = 0; i < TutorialKeys.Length; i++)
@@ -88,6 +95,15 @@ namespace Tests.PlayMode.Bootstrap
             }
             PlayerPrefs.Save();
             base.TearDown();
+            input.TearDown();
+        }
+
+        private static void AssertMenuMix(bool held)
+        {
+            Assert.AreEqual(held, Substrate.Audio.MenuMix.Held, "the pick holds the menu mix");
+#if ASTRO_FMOD
+            Tests.PlayMode.Audio.FmodCapture.AssertWorldPlaysOn();
+#endif
         }
 
         [UnityTest]
@@ -104,8 +120,10 @@ namespace Tests.PlayMode.Bootstrap
             yield return FlyInto(stations.Stations[0]);
             yield return WaitFor(() => Card(), "the first claim opens the card");
             Assert.AreEqual(0f, Time.timeScale, "the card stops time");
+            AssertMenuMix(true);
             Card().Choose(0);
             yield return WaitFor(() => !Card() && Time.timeScale > 0f, "the pick closes the card and time runs on");
+            AssertMenuMix(false);
             Assert.AreEqual(1, Moments().OfType<ModPicked>().Count(), "a taken pick raises mod-pick");
 
             yield return Settle();
@@ -113,8 +131,10 @@ namespace Tests.PlayMode.Bootstrap
 
             yield return FlyInto(stations.Stations[1]);
             yield return WaitFor(() => Card(), "the second station's claim opens the card again");
+            AssertMenuMix(true);
             Card().Choose(LullPickScreen.Skip);
             yield return WaitFor(() => !Card(), "the second card closes");
+            AssertMenuMix(false);
             Assert.AreEqual(1, Moments().OfType<ModPicked>().Count(), "a skip raises no mod-pick");
 
             yield return FlyInto(stations.Stations[0]);
@@ -241,6 +261,42 @@ namespace Tests.PlayMode.Bootstrap
             Assert.IsTrue(alarmedAtLine, "the alarm line comes with the alarm");
             Assert.IsFalse(commPausedAtLine, "the alarm line comes after the pick screen gives the comm line back");
         }
+
+#if ASTRO_FMOD
+        private const string ThrusterEvent = "event:/Ships/Thruster";
+        private const string EngineEvent = "event:/Ships/Engine";
+
+        [UnityTest]
+        [Timeout(180000)]
+        public IEnumerator LullPick_ReleasesHeldThrusters_AndTheWorldPlaysOn()
+        {
+            yield return BootToTheTrialSector(presentation: true);
+            OpenTheLaterModWindow();
+            var stations = StationsPlaced();
+            yield return WaitFor(() => stations.Stations.Count == 2 && stations.Stations[1].Body.activeSelf, "both mod stations are placed");
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            input.Press(keyboard.dKey);
+            InputSystem.Update();
+            yield return FmodCapture.Phase("before-pick", 0.3f);
+            Assert.That(FmodCapture.Instances(ThrusterEvent), Is.Positive, "held strafe holds thruster instances");
+            Assert.That(FmodCapture.Sounding(EngineEvent), Is.Positive, "the engine sounds");
+            yield return FmodCapture.Phase("before-pick-hold", 1.7f);
+            yield return FlyInto(stations.Stations[0]);
+            yield return WaitFor(() => Card(), "the claim opens the card");
+            yield return FmodCapture.Phase("pick", 3f);
+            AssertMenuMix(true);
+            Assert.AreEqual(0, FmodCapture.Instances(ThrusterEvent), "the menu releases every thruster");
+            Assert.That(FmodCapture.Sounding(EngineEvent), Is.Positive, "ongoing world audio plays on through the pick");
+            Card().Choose(0);
+            yield return WaitFor(() => !Card() && Time.timeScale > 0f, "the pick closes the card and time runs on");
+            yield return FmodCapture.Phase("after-pick", 0.3f);
+            AssertMenuMix(false);
+            Assert.That(FmodCapture.Instances(ThrusterEvent), Is.Positive, "the still-held strafe restarts the thrusters");
+            yield return FmodCapture.Phase("after-pick-hold", 1.7f);
+            input.Release(keyboard.dKey);
+            InputSystem.Update();
+        }
+#endif
 
         private IEnumerator BootToTheTrialSector(bool presentation, bool guided = false)
         {

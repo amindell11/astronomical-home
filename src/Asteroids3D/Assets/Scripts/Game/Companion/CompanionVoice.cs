@@ -13,11 +13,11 @@ namespace Game.Companion
     /// Speaks for the run's moments. A moment picks an exchange, and the reply shows when the opener's
     /// hold ends. A once-per-run slot never repeats a line it has spoken this run, and a wave after a
     /// sector's first speaks only when the later-wave roll lands. The exchange comes from the line file's
-    /// rows for the moment's line slot and faction; each line is filled from the facts, prefixed with who
-    /// speaks it in that speaker's colour (the moment's faction colour for an enemy), and offered to the
-    /// nag budget. A line the budget lets through shows on the comm line, and a moment that must know its
-    /// opener showed is told how long it holds. Built once per session; each run
-    /// hands it the moment stream. While the host marks a guided opening, run-start and the first
+    /// rows for the moment's line slot and faction; each line is filled from the facts, shown with who
+    /// speaks it, in that speaker's colour (the moment's faction colour for an enemy), and the companion's
+    /// portrait on his own lines, and offered to the nag budget. A line the budget lets through shows on
+    /// the comm line, and a moment that must know its opener showed is told how long it holds. Built once
+    /// per session; each run hands it the moment stream. While the host marks a guided opening, run-start and the first
     /// sector's entry stay quiet so the tutorial's own lines can lead.
     /// With debug labels on, other empty slots speak a bracketed label of their id and facts. Outside a run, where the
     /// comm line is hidden, <see cref="SpeakNow"/> puts a moment's opening line straight on another comm line.
@@ -44,6 +44,8 @@ namespace Game.Companion
             if (!feel) throw new ArgumentNullException(nameof(feel));
             if (!display) throw new ArgumentNullException(nameof(display));
             if (canSpeak == null) throw new ArgumentNullException(nameof(canSpeak));
+            if (!feel.Portrait)
+                throw new ArgumentException("CompanionFeelProfile needs the companion's portrait.", nameof(feel));
 
             var go = new GameObject("Companion");
             go.transform.SetParent(parent, false);
@@ -98,7 +100,8 @@ namespace Game.Companion
             {
                 if (!debugLabels || IsOpening(moment)) return;
                 var speaker = slot.SpokenBy;
-                budget.Offer(new CommMessage(speaker, SpeakerColor(speaker, slot, moment), DebugLabel(moment)),
+                budget.Offer(new CommMessage(speaker, SpeakerColor(speaker, slot, moment), DebugLabel(moment),
+                    Portrait(speaker)),
                     slot.MustSay, display.PlaybackTime, null, moment as IHeardMoment);
                 TrySpeak();
                 return;
@@ -122,7 +125,9 @@ namespace Game.Companion
                 _ => false);
             CommMessage line;
             if (picked.Count > 0) line = Spoken(picked[0], slot, moment);
-            else if (debugLabels) line = new CommMessage(slot.SpokenBy, SpeakerColor(slot.SpokenBy, slot, moment), DebugLabel(moment));
+            else if (debugLabels)
+                line = new CommMessage(slot.SpokenBy, SpeakerColor(slot.SpokenBy, slot, moment), DebugLabel(moment),
+                    Portrait(slot.SpokenBy));
             else return;
             onto.Show(line, feel.HoldFor(line.Plain), feel.FadeSeconds);
         }
@@ -132,8 +137,12 @@ namespace Game.Companion
             var text = line.Text;
             foreach (var fact in moment.Facts)
                 text = text.Replace("{" + fact.Key + "}", fact.Value);
-            return new CommMessage(line.Speaker, SpeakerColor(line.Speaker, slot, moment), text);
+            return new CommMessage(line.Speaker, SpeakerColor(line.Speaker, slot, moment), text,
+                Portrait(line.Speaker));
         }
+
+        private Sprite Portrait(string speaker) =>
+            speaker == LineTable.CompanionSpeaker ? feel.Portrait : null;
 
         private Color SpeakerColor(string speaker, LineSlot slot, IRunMoment moment)
         {

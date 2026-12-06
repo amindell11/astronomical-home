@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace UI.Prompts
 {
-    public enum KeyHint { Thrust, Aim, Strafe, Keystone, Primary, Secondary }
+    public enum KeyHint { Thrust, Aim, Strafe, Keystone, Primary, Secondary, Reload }
 
     public sealed class FirstRunPrompt : MonoBehaviour
     {
@@ -41,6 +41,7 @@ namespace UI.Prompts
                 KeyHint.Keystone => () => input.BoostDown,
                 KeyHint.Primary => () => input.PrimaryFire,
                 KeyHint.Secondary => () => input.SecondaryFire,
+                KeyHint.Reload => () => input.PrimaryReload,
                 _ => throw new ArgumentOutOfRangeException(nameof(hint), hint, $"No used probe for hint '{hint}'."),
             };
         }
@@ -54,6 +55,7 @@ namespace UI.Prompts
             KeyHint.Keystone => ("SPACE", (keystone ?? "").ToUpperInvariant(), "PRESS"),
             KeyHint.Primary => ("LMB", Fire(weapons, WeaponSlot.Primary), "PRESS"),
             KeyHint.Secondary => ("RMB", Fire(weapons, WeaponSlot.Secondary), "PRESS"),
+            KeyHint.Reload => ("R", "RELOAD", "PRESS"),
             _ => throw new ArgumentOutOfRangeException(nameof(hint), hint, $"No chip for hint '{hint}'."),
         };
 

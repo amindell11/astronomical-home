@@ -12,11 +12,17 @@ namespace Substrate.Sessions
     {
         internal const int MostSectors = 3;
 
-        [Tooltip("The sector prefabs a run flies, at most three, in the order it flies them. Each needs a faction and " +
+        [Tooltip("The sector prefabs a run flies, at most three, in written story order. Each needs a faction and " +
                  "its own locales; a presented run draws each one's locale from its list, a headless run shows its first.")]
         [SerializeField] private Sector[] sectors = Array.Empty<Sector>();
 
+        [Tooltip("On, each deal shuffles sector order, and a first-faction override stays pinned first while the rest shuffle. " +
+                 "Off, the run flies the written story order.")]
+        [SerializeField] private bool shuffleOrder;
+
         public IReadOnlyList<Sector> Sectors => sectors;
+
+        public bool ShuffleOrder => shuffleOrder;
 
         public static SectorRun Create(params Sector[] sectors)
         {
@@ -25,7 +31,6 @@ namespace Substrate.Sessions
             return run;
         }
 
-        /// <param name="firstFactionId">When non-empty, the sector flying this faction lands first and the rest keep their order.</param>
         public IReadOnlyList<DealtSector> Deal(System.Random random, string firstFactionId = null)
         {
             if (random == null) throw new ArgumentNullException(nameof(random));
@@ -42,6 +47,17 @@ namespace Substrate.Sessions
                 var first = order[index];
                 order.RemoveAt(index);
                 order.Insert(0, first);
+            }
+            if (shuffleOrder)
+            {
+                var start = string.IsNullOrEmpty(firstFactionId) ? 0 : 1;
+                for (var i = order.Count - 1; i > start; i--)
+                {
+                    var j = random.Next(start, i + 1);
+                    var swap = order[j];
+                    order[j] = order[i];
+                    order[i] = swap;
+                }
             }
             return order.Select((sector, position) =>
                 Stage(sector, position, sector.Locales[random.Next(sector.Locales.Count)])).ToArray();

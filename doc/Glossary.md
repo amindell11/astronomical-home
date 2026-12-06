@@ -868,6 +868,12 @@ Format: **term** — definition. *(authority)*
 - **edge arc** — the pulsing alert-ink arc and chevron on the screen edge pointing at an off-screen
   tracking missile, or at an off-screen enemy whose lock-on sensor is locking the
   player, until it comes on screen or leaves play. *(`ThreatEdgeArcs`)*
+- **menu mix** — the mix while a screen holds the run (pause, the lull pick, the
+  armory pick): world audio plays on through `snapshot:/Menu`'s low-pass, never
+  a bus pause, and a *conditional sustain*, a loop a live condition starts and
+  stops that the stopped clock would freeze (the RCS thrusters, the lock-on and
+  incoming-missile loops), releases until the screen closes and then follows
+  live state. *(`MenuMix`; #2014)*
 - **spent charge** — the charge-up fraction the last shot consumed, announced by
   `ChargeTime` before its charge-up zeroes, so the sound's release holds the
   shot's charge. *(`ChargeTime.SpentCharge`, `OnChargeSpent`)*
@@ -896,7 +902,7 @@ Format: **term** — definition. *(authority)*
   ordnance instead (`IWeaponContext.AimSlot`). The code still calls it
   `WeaponSlot.Primary`; the rename waits for after M1 (#1418).
   *(`WeaponsController.RequireKinds`; #1410)*
-- **ordnance slot** — a ship's second mount: one ordnance (Missiles, Concussion or Ion Mine) or
+- **ordnance slot** — a ship's second mount: one ordnance (Missiles, Concussion, Ion Mine or Harpoon) or
   nothing. An item's kind comes from its class, so nothing is authored and no prefab can
   carry the wrong one. A faction rank whose kit is an ordnance flies it here with an empty
   weapon slot (an ordnance-only enemy). The code still calls it
@@ -920,6 +926,15 @@ Format: **term** — definition. *(authority)*
 - **dead ordnance** — a missile, concussion charge or ion mine that an enemy ion blast or Static
   field reached. Its engine and seeker are off. It drifts on its momentum, hits nothing, and
   fizzles out after a moment. *(`ProjectileBase.Kill`, `IonStallLedger.TryEnemyOrdnance`)*
+- **harpoon** — the cursor-aimed ordnance whose shot hooks a ship or asteroid with no direct damage.
+  Base Yank mode slings the shooter past a hooked asteroid or pulls a hooked ship with a brief engine
+  cut. The Anchor Pin behaviour mod chains two hooked bodies together on a winch tether with boosted
+  asteroid-collision damage. *(`Harpoons`, `Harpoon`)*
+- **tether** — the spring-damper rope connecting two hooked bodies in Anchor Pin or Whip mode. It pulls
+  only when taut, clamps tension, and ends on manual release, a time cap, target loss, or an overload
+  stretch. Not "line" (companion lines) or "lock" (missile lock). *(`Tether`, `TetherLaw`)*
+- **hooked** — a ship or asteroid with a harpoon hook or tether on it.
+- **hook point** — where on a hooked body a harpoon attaches, fixed in that body's frame.
 - **single fire** — a weapon fires every shot from the hull's centre socket, on its
   centreline at the nose. Every weapon that is not dual fire fires this way.
   *(`WeaponComponent.FirePattern`; #1410)*

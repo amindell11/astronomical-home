@@ -71,7 +71,7 @@ namespace Tests.EditMode
             // Bastion places no fixed jump gate, so the spine keeps its own extraction zone.
             var layout = NewGO("Layout").AddComponent<Sector>();
             var dealt = ScratchDeals.Shipped(1).Restaged(layout);
-            var ctx = new SectorBuildContext(null, svc, true, null, default, null, hero, bus: new SectorEventBus(), dealt: dealt);
+            var ctx = new SectorBuildContext(null, svc, true, layout, default, null, hero, bus: new SectorEventBus(), dealt: dealt);
             return (module, director, zone, beacon, svc, ctx);
         }
 

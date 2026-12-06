@@ -11,6 +11,55 @@ namespace Tests.PlayMode.Bootstrap
         public void TearDown() => Time.timeScale = 1f;
 
         [Test]
+        public void ScreenHolds_HoldTheMenuMixUntilTheLastScreenCloses()
+        {
+            var clock = new ClockStops();
+            try
+            {
+                var hitStop = clock.Hold();
+                AssertMenuMix(false);
+                var pick = clock.HoldForScreen();
+                AssertMenuMix(true);
+                var pause = clock.HoldForScreen();
+                pick.Dispose();
+                AssertMenuMix(true);
+                pause.Dispose();
+                AssertMenuMix(false);
+                Assert.AreEqual(0f, Time.timeScale, "the hit stop still holds the clock");
+                hitStop.Dispose();
+                var nextPick = clock.HoldForScreen();
+                AssertMenuMix(true);
+                clock.ReleaseAll();
+                AssertMenuMix(false);
+                nextPick.Dispose();
+                AssertMenuMix(false);
+            }
+            finally { clock.ReleaseAll(); }
+        }
+
+        private static void AssertMenuMix(bool held)
+        {
+            Assert.AreEqual(held, Substrate.Audio.MenuMix.Held);
+#if ASTRO_FMOD
+            Tests.PlayMode.Audio.FmodCapture.AssertWorldPlaysOn();
+            FMODUnity.RuntimeManager.GetEventDescription(Substrate.Audio.MenuMix.Snapshot)
+                .getInstanceList(out var instances);
+            var sounding = 0;
+            foreach (var instance in instances)
+            {
+                instance.getPlaybackState(out var state);
+                if (state is FMOD.Studio.PLAYBACK_STATE.PLAYING or FMOD.Studio.PLAYBACK_STATE.STARTING)
+                    sounding++;
+            }
+            Assert.AreEqual(held ? 1 : 0, sounding, "the Menu snapshot sounds exactly while held");
+            FMODUnity.RuntimeManager.GetBus(Game.Audio.MixBuses.Ui).getPaused(out var uiPaused);
+            FMODUnity.RuntimeManager.GetBus(Game.Audio.MixBuses.Music).getPaused(out var musicPaused);
+            Assert.IsFalse(uiPaused, "menu audio stays live");
+            Assert.IsFalse(musicPaused, "music stays live");
+#endif
+        }
+
+        [Test]
         public void ReleasingPause_KeepsTimeStoppedUntilThePickReleases()
         {
             Time.timeScale = .5f;

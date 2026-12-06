@@ -18,3 +18,7 @@ MonoBehaviour:
   readingCharactersPerSecond: 12
   fadeSeconds: 0.4
   replyChance: 0.6
+  laterWaveLineChance: 0.33333334
+  companionColor: {r: 0.937, g: 0.612, b: 0.224, a: 1}
+  portrait: {fileID: 21300000, guid: 2e5a78f5e95469e47be1bb9e2ba8da7b, type: 3}
+  neutralSpeakerColor: {r: 0.75, g: 0.75, b: 0.75, a: 1}

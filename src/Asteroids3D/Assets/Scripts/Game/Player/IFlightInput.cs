@@ -10,5 +10,6 @@ namespace Game.Player
         bool BoostDown { get; }
         bool PrimaryFire { get; }
         bool SecondaryFire { get; }
+        bool PrimaryReload { get; }
     }
 }

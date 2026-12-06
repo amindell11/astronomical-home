@@ -20,6 +20,7 @@ namespace Tests.EditMode.Hangar
         private const string GrenadesPath = "Assets/Prefabs/Weapons/Grenades.prefab";
         private const string CannonPath = "Assets/Prefabs/Weapons/Cannon.prefab";
         private const string MinesPath = "Assets/Prefabs/Weapons/IonMines.prefab";
+        private const string HarpoonsPath = "Assets/Prefabs/Weapons/Harpoons.prefab";
 
         [Test]
         public void EachWeapon_UsesItsOwnScene()
@@ -36,6 +37,7 @@ namespace Tests.EditMode.Hangar
             Assert.IsInstanceOf<MissilesScene>(RangeScenes.For(Load(ElitePath), look, lane));
             Assert.IsInstanceOf<GrenadeScene>(RangeScenes.For(Load(GrenadesPath), look, lane));
             Assert.IsInstanceOf<IonMineScene>(RangeScenes.For(Load(MinesPath), look, lane));
+            Assert.IsInstanceOf<HarpoonScene>(RangeScenes.For(Load(HarpoonsPath), look, lane));
         }
 
         [Test]
@@ -65,9 +67,11 @@ namespace Tests.EditMode.Hangar
             var missiles = MissilePicture();
             var grenades = GrenadePicture();
             var mines = MinePicture();
+            var harpoons = HarpoonPicture();
             Assert.That(missiles.Compress, Is.EqualTo(8f).Within(1e-4f));
             Assert.That(grenades.Compress, Is.EqualTo(8f).Within(1e-4f));
             Assert.That(mines.Compress, Is.EqualTo(8f).Within(1e-4f));
+            Assert.That(harpoons.Compress, Is.EqualTo(8f).Within(1e-4f));
             Assert.That(missiles.Dead0, Is.GreaterThanOrEqualTo(missiles.FlightEnd + look.HitHold - 1e-3f));
             Assert.That(missiles.ToSim(missiles.Dead0 + 1f, missiles.Compress),
                 Is.EqualTo(missiles.Dead0 + 8f).Within(1e-3f));
@@ -154,6 +158,24 @@ namespace Tests.EditMode.Hangar
         }
 
         [Test]
+        public void Harpoons_HookAndYankWithinReach_AndFollowTheRack()
+        {
+            var weapon = (Harpoons)Load(HarpoonsPath);
+            var scene = HarpoonPicture();
+            var harpoon = weapon.ProjectilePrefab;
+            var enemyStart = Mathf.Min(look.TargetNear, harpoon.MaxDistance);
+
+            Assert.That(scene.Flight, Is.EqualTo(enemyStart / harpoon.LaunchSpeed).Within(1e-4f));
+            Assert.That(scene.HookTime, Is.EqualTo(scene.Press + scene.Flight).Within(1e-4f));
+            Assert.That(scene.YankTime, Is.EqualTo(scene.HookTime + weapon.YankDelaySeconds).Within(1e-4f));
+            Assert.That(scene.StallEnd, Is.EqualTo(scene.YankTime + weapon.YankEnginesOutSeconds).Within(1e-4f));
+            Assert.That(scene.Reach().To, Is.EqualTo(harpoon.MaxDistance).Within(1e-4f));
+            Assert.That(scene.PullSpeed, Is.EqualTo(weapon.YankImpulse / look.Minion.Mass).Within(1e-3f));
+            Assert.IsNull(scene.Caution(scene.YankTime));
+            AssertRack(scene.AmmoAt, scene.Press, weapon.Rounds);
+        }
+
+        [Test]
         public void Lanes_FollowTheFirePattern()
         {
             var lane = new RangeLane(look, 786f);
@@ -187,6 +209,9 @@ namespace Tests.EditMode.Hangar
 
         private IonMineScene MinePicture() =>
             (IonMineScene)RangeScenes.For(Load(MinesPath), look, new RangeLane(look, 786f));
+
+        private HarpoonScene HarpoonPicture() =>
+            (HarpoonScene)RangeScenes.For(Load(HarpoonsPath), look, new RangeLane(look, 786f));
 
         private static void AssertRack(Func<float, AmmoFill> ammo, float shot, Rounds rounds)
         {

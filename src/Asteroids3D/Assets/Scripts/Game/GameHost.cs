@@ -190,6 +190,7 @@ namespace Game
         private InputAction pauseKey;
         private bool pauseRequested;
         private bool quitRun;
+        private bool quitToMainMenu;
         private bool shutdownRequested;
         private bool runOpen;
         private int clearedSectors;
@@ -367,6 +368,12 @@ namespace Game
                     SetHangarViewVisible(false);
                 }
                 if (shutdownRequested) yield break;
+                if (quitToMainMenu)
+                {
+                    quitToMainMenu = false;
+                    yield return RunTitle();
+                    continue;
+                }
 
                 playerDied = false;
                 moments = new RunMomentStream();
@@ -422,6 +429,9 @@ namespace Game
                         tutorial = new FirstSectorTutorial(rigInstance.Overlay, spine.Hunt,
                             session.ActiveSector.Module<ModStation>(), rigInstance.Player.transform, moments,
                             tutorialFeel, openingLessons, TutorialSetting.Learn);
+                    var reloadLesson = presentation && rigInstance && rigInstance.Overlay
+                        && !openingLessons.HasFlag(TutorialLessons.ReloadHint)
+                        ? new ReloadLesson(rigInstance.Overlay, TutorialSetting.Learn) : null;
                     var sectorStartTime = Time.time;
                     OpenSector(index);
                     var modStations = presentation && lullMods && rigInstance
@@ -507,6 +517,7 @@ namespace Game
                                 if (pauseRequested) continue;
                             }
                             tutorial?.Tick();
+                            reloadLesson?.Tick();
                         }
 
                         // Drops presses that arrived while a pick, pause or other screen blocked.
@@ -521,6 +532,7 @@ namespace Game
                     closeCalls?.Dispose();
                     ramStop?.Dispose();
                     tutorial?.End();
+                    reloadLesson?.End();
                     if (shutdownRequested) yield break;
                     CloseOpenSector();
 
@@ -748,8 +760,7 @@ namespace Game
 
         private IEnumerator RunPause(bool runActive = true)
         {
-            var stop = clock.Hold();
-            MixBuses.SetWorldPaused(true);
+            var stop = clock.HoldForScreen();
             if (runActive) rigInstance.SetInputEnabled(false);
             screenAudio.PlayPauseOpen();
             try
@@ -775,6 +786,7 @@ namespace Game
                     finally { Destroy(screen.gameObject); }
 
                     if (runActive) quitRun = choice == PauseScreen.Option.QuitRun;
+                    else quitToMainMenu = choice == PauseScreen.Option.QuitToMainMenu;
                     if (choice == PauseScreen.Option.Settings) yield return RunSettings();
                     else if (choice == PauseScreen.Option.LeaveFeedback)
                         yield return runActive
@@ -791,7 +803,6 @@ namespace Game
             finally
             {
                 if (runActive) rigInstance.SetInputEnabled(true);
-                MixBuses.SetWorldPaused(false);
                 stop.Dispose();
             }
         }
@@ -860,7 +871,7 @@ namespace Game
                 WeaponPickScreen.MaxOffers, n => UnityEngine.Random.Range(0, n));
             if (offers.Count == 0) yield break;
 
-            var stop = clock.Hold();
+            var stop = clock.HoldForScreen();
             rigInstance.SetInputEnabled(false);
             var overlay = rigInstance.Overlay;
             if (overlay)
@@ -913,7 +924,7 @@ namespace Game
                 n => UnityEngine.Random.Range(0, n));
             if (offers.Count == 0) yield break;
 
-            var stop = clock.Hold();
+            var stop = clock.HoldForScreen();
             rigInstance.SetInputEnabled(false);
             var overlay = rigInstance.Overlay;
             if (overlay)
@@ -1205,16 +1216,25 @@ namespace Game
             console.Show(hangarOffer, rig.Loadout, unlocks.Earned, TutorialSetting.On, greet, () => launched = true);
 
             pauseRequested = false;
-            while (!launched && !shutdownRequested)
+            while (!launched && !shutdownRequested && !quitToMainMenu)
             {
                 if (pauseRequested && !console.InputLocked)
                 {
                     console.SetPaused(true, TutorialSetting.On);
                     try { yield return RunPause(runActive: false); }
-                    finally { console.SetPaused(false, TutorialSetting.On); }
+                    finally
+                    {
+                        if (!quitToMainMenu) console.SetPaused(false, TutorialSetting.On);
+                    }
                 }
                 pauseRequested = false;
                 yield return null;
+            }
+
+            if (quitToMainMenu)
+            {
+                Destroy(console.gameObject);
+                yield break;
             }
 
             if (splash && !shutdownRequested)

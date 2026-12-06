@@ -25,6 +25,8 @@ namespace UI.Hangar.Displays.Range
                 return new GrenadeScene(weapon, look, lane);
             if (weapon as IonMines)
                 return new IonMineScene(weapon, look, lane);
+            if (weapon as Harpoons)
+                return new HarpoonScene(weapon, look, lane);
             throw new InvalidOperationException($"{weapon.name} has no range scene.");
         }
     }
