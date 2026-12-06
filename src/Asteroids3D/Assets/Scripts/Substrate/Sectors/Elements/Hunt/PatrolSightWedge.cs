@@ -46,7 +46,6 @@ namespace Substrate.Sectors.Elements.Hunt
         private Color minimapMode;
         private Color worldMode;
         private float appliedOpacity;
-        private bool modeChanged;
 
         private LayerMask occluderMask;
         private Vector3[] sampleDirs;
@@ -100,21 +99,21 @@ namespace Substrate.Sectors.Elements.Hunt
             var route = mode == PatrolMode.Route;
             minimapMode = seeing ? Seeing : route ? Faint : Seeking;
             worldMode = seeing ? WorldSeeing : route ? WorldFaint : WorldSeeking;
-            modeChanged = true;
-            ApplyHudFade();
+            ApplyTint(HudOpacity);
         }
 
         private void LateUpdate()
         {
             if (sampleDirs != null && sampleDirs.Length > 0 && occluderMask != 0)
                 UpdateWorldMesh();
-            ApplyHudFade();
+            var opacity = HudOpacity;
+            if (opacity != appliedOpacity) ApplyTint(opacity);
         }
 
-        private void ApplyHudFade()
+        private float HudOpacity => rig ? rig.HudOpacity : 1f;
+
+        private void ApplyTint(float opacity)
         {
-            var opacity = rig ? rig.HudOpacity : 1f;
-            if (!modeChanged && opacity == appliedOpacity) return;
             var minimap = minimapMode;
             minimap.a *= opacity;
             tint.SetColor(ColorId, minimap);
@@ -122,7 +121,6 @@ namespace Substrate.Sectors.Elements.Hunt
             world.a *= opacity;
             worldTint.SetColor(ColorId, world);
             appliedOpacity = opacity;
-            modeChanged = false;
         }
 
         private void OnDestroy()
