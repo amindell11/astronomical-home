@@ -13,7 +13,7 @@ using Substrate.Sessions;
 
 namespace Tests.EditMode.Sectors
 {
-    /// <summary>The shipped run and hangar offer, read as assets: each trial run sector, dealt in written order, ends at an elite flown from its own faction and owned by its layout's wave director, which names its profile, only the third sector's elite escalating, the HUD fixtures at none, and the hangar offers Vanguard as its starter and Crimson locked, since no trial faction's elite flies it.</summary>
+    /// <summary>The shipped run and hangar offer, read as assets: each trial run sector, dealt in written order, ends at an elite flown from its own faction and owned by its layout's wave director, which names its profile, only the Bastion elite escalating, the HUD fixtures at none, and the hangar offers Vanguard as its starter and Crimson locked, since no trial faction's elite flies it.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class SectorElitesEditModeTests
@@ -22,8 +22,8 @@ namespace Tests.EditMode.Sectors
         private const string RunPath = "Assets/Settings/Game/SurvivalTrialRun.asset";
 
         [TestCase(0, "shoal", false)]
-        [TestCase(1, "bastion", false)]
-        [TestCase(2, "veil", true)]
+        [TestCase(1, "bastion", true)]
+        [TestCase(2, "veil", false)]
         public void TrialPosition_EndsAtAnEliteOfItsOwnFaction(int index, string factionId, bool escalates)
         {
             var dealt = Load<SectorRun>(RunPath).InOrder()[index];

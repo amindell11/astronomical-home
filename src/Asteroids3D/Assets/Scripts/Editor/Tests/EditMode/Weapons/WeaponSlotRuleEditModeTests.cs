@@ -55,9 +55,9 @@ namespace Tests.EditMode.Weapons
             Assert.DoesNotThrow(() => RequireKinds(item, loadout));
         }
 
-        [TestCase("ShoalElite", "TurboLasers", "EliteMissiles")]
-        [TestCase("VeilElite", "TurboLasers", "IonMines")]
-        [TestCase("BastionBoss", "TurboLasers", "Grenades")]
+        [TestCase("ShoalElite", "Enemies/Shoal/ShoalAceRippers", "EliteMissiles")]
+        [TestCase("VeilElite", "Enemies/Veil/VeilBossRailgun", "IonMines")]
+        [TestCase("BastionBoss", "Enemies/Bastion/BastionBossCannon", "Enemies/Bastion/BastionConcussion")]
         public void EachTrialElite_FliesItsRuledKit(string profile, string weapon, string ordnance)
         {
             var elite = AssetDatabase.LoadAssetAtPath<EliteProfile>($"Assets/Settings/Ships/Elites/{profile}.asset");

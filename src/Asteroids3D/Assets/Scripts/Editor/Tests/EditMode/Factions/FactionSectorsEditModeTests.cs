@@ -174,7 +174,7 @@ namespace Tests.EditMode.Factions
         }
 
         [Test]
-        public void EachTrialRoster_FliesEachRanksChassis_OnTheRivalsAndMinionsKits()
+        public void EachTrialRoster_FliesEachRanksChassis_OnTheBaselineAndRecipeKits()
         {
             foreach (var (dealt, i) in TrialDeal().Select((dealt, i) => (dealt, i)))
             {
@@ -184,7 +184,8 @@ namespace Tests.EditMode.Factions
                 CollectionAssert.AreEquivalent(
                     new[] { faction.Rival.ship, faction.Minion.ship, faction.EliteShip }.Distinct().ToArray(),
                     threat.Ships, $"position {i}");
-                CollectionAssert.AreEquivalent(new[] { faction.Rival.kit, faction.Minion.kit }.Distinct(),
+                var recipeKits = faction.waves.SelectMany(recipe => recipe.minions.Select(entry => entry.kit).Prepend(recipe.rival.kit));
+                CollectionAssert.AreEquivalent(new[] { faction.Rival.kit, faction.Minion.kit }.Concat(recipeKits).Distinct(),
                     threat.Weapons, $"position {i}");
             }
         }

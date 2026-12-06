@@ -72,7 +72,7 @@ PrefabInstance:
         type: 3}
       propertyPath: eliteProfile
       value: 
-      objectReference: {fileID: 11400000, guid: d0bcf0c7e3eb9754dabe2ed134c1ecd2,
+      objectReference: {fileID: 11400000, guid: 21315f95bf1e425ba68af48ed9c9bee1,
         type: 2}
     - target: {fileID: 6963272944453637654, guid: 35f72eeaa8adb4c43832be646409d034,
         type: 3}
