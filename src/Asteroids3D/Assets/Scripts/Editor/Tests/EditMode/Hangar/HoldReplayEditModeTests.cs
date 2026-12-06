@@ -1,4 +1,5 @@
 using Combat.Weapons;
+using Combat.Weapons.Conditions;
 using NUnit.Framework;
 using UI.Hangar.Displays.Range;
 using UnityEditor;
@@ -14,6 +15,7 @@ namespace Tests.EditMode.Hangar
         private const string RippersPath = "Assets/Prefabs/Weapons/Rippers.prefab";
 
         private RangeLook look;
+        private GameObject pictureGun;
 
         [SetUp]
         public void SetUp() => look = ScriptableObject.CreateInstance<RangeLook>();
@@ -22,12 +24,15 @@ namespace Tests.EditMode.Hangar
         public void TearDown()
         {
             if (look) Object.DestroyImmediate(look);
+            if (pictureGun) Object.DestroyImmediate(pictureGun);
         }
 
         [Test]
         public void Lasers_OverheatOnTheEleventhShot()
         {
-            var schedule = HoldReplay.Run(Load(LasersPath), look);
+            var lasers = Picture(LasersPath);
+            RangeSceneFixture.SetAuthored(lasers.GetComponent<Heat>(), "coolingRate", 30f);
+            var schedule = HoldReplay.Run(lasers, look);
 
             Assert.AreEqual(11, schedule.Shots.Count, "eleven shots empty the heat");
             Assert.That(schedule.LockT, Is.EqualTo(4f).Within(.05f));
@@ -38,7 +43,10 @@ namespace Tests.EditMode.Hangar
         [Test]
         public void Rippers_EmptyTheRackOnTheLastShot()
         {
-            var schedule = HoldReplay.Run(Load(RippersPath), look);
+            var rippers = Picture(RippersPath);
+            RangeSceneFixture.SetAuthored(rippers.GetComponent<Rounds>(), "maxAmmo", 48);
+            RangeSceneFixture.SetAuthored(rippers.GetComponent<Cooldown>(), "fireRate", 0.05f);
+            var schedule = HoldReplay.Run(rippers, look);
 
             Assert.AreEqual(48, schedule.Shots.Count);
             Assert.That(schedule.Shots[47].Time, Is.EqualTo(2.34f).Within(.05f));
@@ -59,6 +67,13 @@ namespace Tests.EditMode.Hangar
 
             Assert.IsTrue(reached, "spin is full on a sample from before the lockout");
             Assert.That(schedule.LockT, Is.GreaterThan(0f));
+        }
+
+        private WeaponComponent Picture(string path)
+        {
+            var gun = Object.Instantiate(Load(path));
+            pictureGun = gun.gameObject;
+            return gun;
         }
 
         private static WeaponComponent Load(string path)

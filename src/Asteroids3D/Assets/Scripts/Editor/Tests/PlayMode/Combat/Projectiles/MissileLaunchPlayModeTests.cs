@@ -26,12 +26,11 @@ namespace Tests.PlayMode
         private const string MissilePrefabPath = "Assets/Prefabs/Weapons/Projectiles/MissileProjectile.prefab";
         private const string MissilesPrefabPath = "Assets/Prefabs/Weapons/Missiles.prefab";
 
-        // Shipped prefab values, restated so the expectations read as numbers.
+        // Shipped launch speed, restated so the inheritance cases read as numbers.
         private const float InitialSpeed = 1f;
-        private const float HomingSpeed = 25f;
 
-        // Fast enough that InitialSpeed + inheritance overshoots the homing cap.
-        private const float OverCapShooterSpeed = 34f;
+        // Forward shooter speed the launch adds in full.
+        private const float ForwardShooterSpeed = 34f;
 
         private static readonly Vector2 Aim = Vector2.up;
         private static readonly Vector2 Across = Vector2.right;
@@ -61,7 +60,7 @@ namespace Tests.PlayMode
 
         [TestCase(25f, 0f, InitialSpeed, 0f, TestName = "Strafing_LaunchesAlongTheAim")]
         [TestCase(0f, -25f, InitialSpeed, 0f, TestName = "DriftingBackward_LaunchesForwardAtInitialSpeed")]
-        [TestCase(0f, OverCapShooterSpeed, InitialSpeed + OverCapShooterSpeed, 0f, TestName = "FlyingForward_AddsTheShooterSpeed")]
+        [TestCase(0f, ForwardShooterSpeed, InitialSpeed + ForwardShooterSpeed, 0f, TestName = "FlyingForward_AddsTheShooterSpeed")]
         public void Launch_InheritsOnlyTheShooterMotionAlongTheAim(
             float shooterAcross, float shooterAlong, float expectedAlong, float expectedAcross)
         {
@@ -141,10 +140,12 @@ namespace Tests.PlayMode
                 Time.captureDeltaTime = Time.fixedDeltaTime / 2f;
                 Fire(0f, 0f);
                 yield return new WaitForFixedUpdate();
-                Assert.That(LaunchComponents().along, Is.InRange(InitialSpeed + 0.01f, HomingSpeed - 0.01f));
+                Assert.That(LaunchComponents().along, Is.InRange(missile.InitialSpeed + 0.01f, missile.HomingSpeed - 0.01f));
 
-                yield return new WaitForSeconds(1.3f);
-                Assert.That(LaunchComponents().along, Is.EqualTo(HomingSpeed).Within(0.01f));
+                // A tenth past the ramp the missile is at its cap.
+                var ramp = (missile.HomingSpeed - missile.InitialSpeed) / missile.Acceleration;
+                yield return new WaitForSeconds(ramp + 0.1f);
+                Assert.That(LaunchComponents().along, Is.EqualTo(missile.HomingSpeed).Within(0.01f));
 
                 const int framesPerLeg = 8;
                 var previous = missile.transform.position;
@@ -156,7 +157,7 @@ namespace Tests.PlayMode
                     yield return null;
                     var position = missile.transform.position;
                     var advance = Vector3.Distance(position, previous);
-                    Assert.That(advance, Is.EqualTo(HomingSpeed * Time.captureDeltaTime).Within(0.01f),
+                    Assert.That(advance, Is.EqualTo(missile.HomingSpeed * Time.captureDeltaTime).Within(0.01f),
                         $"cruise displacement on rendered frame {frame}");
                     previous = position;
                 }
@@ -172,12 +173,20 @@ namespace Tests.PlayMode
         [UnityTest]
         public IEnumerator FlyingForwardFasterThanHoming_IsCappedAtHomingSpeedNextStep()
         {
-            Fire(0f, OverCapShooterSpeed);
+#if UNITY_EDITOR
+            var authored = AssetDatabase.LoadAssetAtPath<Missile>(MissilePrefabPath);
+            Assert.IsNotNull(authored, MissilePrefabPath);
+            // Ten past the cap, so the next step sheds the excess.
+            Fire(0f, authored.HomingSpeed - authored.InitialSpeed + 10f);
+#else
+            Assert.Ignore("Requires Unity Editor assets.");
+            yield break;
+#endif
             yield return new WaitForFixedUpdate();
 
             var speed = missile.GetComponent<Rigidbody>().linearVelocity.magnitude;
             TestContext.WriteLine($"speed after one physics step={speed:F2}");
-            Assert.That(speed, Is.EqualTo(HomingSpeed).Within(0.05f));
+            Assert.That(speed, Is.EqualTo(missile.HomingSpeed).Within(0.05f));
         }
 
         private void Fire(float shooterAcross, float shooterAlong)
