@@ -59,7 +59,8 @@ namespace Substrate.Sectors.Elements
                 // Declared even in spectator/headless runs so the layout is identical regardless of who is flying.
                 if (ctx.Sector) updating.SetStartPoint(ctx.Sector.StartPoint);
                 var spine = ctx.Sector ? ctx.Sector.Module<PhaseSpineModule>() : null;
-                updating.SetExclusionVolumes(() => SectorClearings(spine));
+                var sector = ctx.Sector;
+                updating.SetExclusionVolumes(() => SectorClearings(sector, spine));
                 RaiseScenery(ctx, updating);
             }
             yield break;
@@ -72,7 +73,7 @@ namespace Substrate.Sectors.Elements
                 updating.transform.position);
         }
 
-        private ExclusionVolume[] SectorClearings(PhaseSpineModule spine)
+        private ExclusionVolume[] SectorClearings(Sector sector, PhaseSpineModule spine)
         {
             var volumes = new List<ExclusionVolume>();
             if (repairs)
@@ -84,7 +85,7 @@ namespace Substrate.Sectors.Elements
             if (armories)
                 foreach (var station in armories.Stations)
                     volumes.Add(Clearing(station.Position, armories.ClearRadius));
-            if (spine && spine.FixedGateClearing is { } gate)
+            if (spine && spine.FixedGateClearing(sector) is { } gate)
                 volumes.Add(gate);
             return volumes.ToArray();
         }

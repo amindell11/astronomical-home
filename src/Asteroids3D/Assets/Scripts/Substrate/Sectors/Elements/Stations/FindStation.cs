@@ -1,9 +1,11 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Asteroids.Fields.Core;
 using Objectives;
 using Ships;
 using Substrate.Sectors.Elements.Hunt;
+using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Elements.Placement;
 using Substrate.Sectors.Elements.Stations.Visual;
 using Substrate.Services.Objectives;
@@ -42,7 +44,7 @@ namespace Substrate.Sectors.Elements.Stations
         [SerializeField, Min(0f)] private float spacing = 60f;
         [Tooltip("Plane radius around each station the asteroid field leaves empty.")]
         [SerializeField, Min(0f)] private float clearRadius = 35f;
-        [Tooltip("Random points tried; the last one tried is used when none is spaced.")]
+        [Tooltip("Random points tried; the last gate-clear point is used when none meets station spacing.")]
         [SerializeField, Min(1)] private int placementAttempts = 8;
         [Tooltip("Flight-plane offsets in world units from the player start. With an empty list, stations use the distance ring. Otherwise, list at least as many sites as the kind places. The guided opening replaces the first mod site with its lead point. Other authored sites are drawn without replacement.")]
         [SerializeField] private Vector2[] authoredOffsets = { };
@@ -124,6 +126,11 @@ namespace Substrate.Sectors.Elements.Stations
             if (Array.Exists(spacedFrom, other => !other))
                 throw new InvalidOperationException($"{GetType().Name} on '{name}' has an empty spaced-from entry.");
 
+            var opening = OpeningLayout.Of(ctx);
+            var lead = LeadsOpening ? opening : null;
+            var reservations = GateReservations(ctx.Sector);
+            CheckAuthoredGateSites(ctx.Sector.StartPoint, lead, reservations);
+
             hero = ctx.Hero;
             objectives = ctx.Objectives;
             ClearStations();
@@ -138,10 +145,8 @@ namespace Substrate.Sectors.Elements.Stations
             foreach (var kind in spacedFrom)
                 foreach (var other in kind.Stations)
                     taken.Add(other.Position);
-            var opening = OpeningLayout.Of(ctx);
             if (opening is { } reserved)
                 taken.Add(GamePlane.PlanePointToWorld(reserved.Station));
-            var lead = LeadsOpening ? opening : null;
             var sites = DrawSites(StationsPerSector, lead.HasValue ? 1 : 0);
             for (var i = 0; i < StationsPerSector; i++)
             {
@@ -152,13 +157,37 @@ namespace Substrate.Sectors.Elements.Stations
                 else if (sites != null)
                     point = GamePlane.PlanePointToWorld(ctx.Sector.StartPoint + sites[i]);
                 else
-                    point = SpacedPoint.Around(ctx.Sector.StartPoint, distanceMin, distanceMax, placementAttempts, taken, spacing);
+                    point = SpacedPoint.Around(ctx.Sector.StartPoint, distanceMin, distanceMax, placementAttempts, taken, spacing, reservations);
                 taken.Add(point);
                 station.Reset(Supply, hero, point);
                 station.Model.Wear(dress.PaletteAt(point));
                 stations.Add(station);
             }
             yield break;
+        }
+
+        private ExclusionVolume[] GateReservations(Sector sector)
+        {
+            var spine = sector.Module<PhaseSpineModule>();
+            if (!spine || spine.FixedGateClearing(sector) is not { } gate) return Array.Empty<ExclusionVolume>();
+            gate.Radius += clearRadius;
+            return new[] { gate };
+        }
+
+        private void CheckAuthoredGateSites(Vector2 start, OpeningLayout? lead, ExclusionVolume[] reservations)
+        {
+            if (StationsPerSector == 0 || reservations.Length == 0) return;
+            void Check(Vector2 point)
+            {
+                if (!ClearPoint.Outside(point, reservations[0]))
+                    throw new InvalidOperationException($"{name}: {Kind} station site at {point} overlaps the fixed jump gate.");
+            }
+
+            if (lead is { } guided) Check(guided.Station);
+            var first = lead.HasValue ? 1 : 0;
+            if (StationsPerSector <= first) return;
+            for (var i = first; i < authoredOffsets.Length; i++)
+                Check(start + authoredOffsets[i]);
         }
 
         // Shuffle a copy to preserve authored offsets between visits.

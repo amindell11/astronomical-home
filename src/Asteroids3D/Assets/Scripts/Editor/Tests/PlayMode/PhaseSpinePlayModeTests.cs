@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using Objectives;
@@ -12,6 +13,7 @@ using Substrate.Sectors;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Elites;
 using Substrate.Sectors.Elements.Phases;
+using Substrate.Sectors.Elements.Stations;
 using Substrate.Sectors.Factions;
 using Substrate.Services;
 using Substrate.Services.Objectives;
@@ -157,6 +159,95 @@ namespace Tests.PlayMode
             Assert.AreEqual(zone.DepartureHeading, got.Value.DepartureHeading);
 
             yield return sector.Teardown();
+        }
+
+        [UnityTest]
+        [Category("RequiresLfsPng")]
+        public IEnumerator SectorTwo_ExtractionDoesNotLandOnAStation([Values(false, true)] bool authored)
+        {
+            var player = SpawnKinematicShip(Vector2.zero);
+            var sectorGO = TrackGO(new GameObject("SectorTwo"));
+            var sector = sectorGO.AddComponent<Sector>();
+            var faction = TrackAsset(ScriptableObject.CreateInstance<Faction>());
+            Arm(faction);
+            var director = sectorGO.AddComponent<WaveDirector>();
+            director.Configure(new[] { new SectorPhase { seconds = 1f } }, lullSeconds: 0f,
+                faction: sectorGO.AddComponent<SectorFaction>());
+            var zone = NewZone(sectorGO.transform, "Zone");
+            var spine = sectorGO.AddComponent<PhaseSpineModule>();
+            spine.Bind(director, zone, NewZone(sectorGO.transform, "Beacon"));
+            var mod = Object.Instantiate(TestAssets.Load<ModStation>("Assets/Prefabs/Objectives/Mod Station.prefab"),
+                sectorGO.transform);
+            mod.Configure(ZoneDistance, modStations: 1);
+            if (authored)
+            {
+                using var serialized = new SerializedObject(mod);
+                var offsets = serialized.FindProperty("authoredOffsets");
+                offsets.arraySize = 1;
+                offsets.GetArrayElementAtIndex(0).vector2Value = new Vector2(ZoneDistance, 0f);
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+            sector.SetManifest(null, new SectorSpawner[] { director }, new SectorModule[] { mod, spine });
+            sector.Initialize(_unitService, _objectives, true, default, player,
+                TestAssets.ScratchDealt(faction, sector, position: 1));
+            _objectives.enabled = false;
+            yield return sector.Setup();
+
+            director.Tick(Time.time);
+            director.Tick(Time.time + 2f);
+            Assert.IsTrue(director.Phase.Done);
+            var station = mod.Stations[0].Position;
+            AimFirstExitCandidateAt(player, station);
+
+            _objectives.Tick(0f);
+            Assert.AreEqual(PhaseSpineModule.StepExtract, _objectives.SpineStep);
+            Assert.AreEqual(ZoneDistance, Vector3.Distance(player.transform.position, zone.transform.position), .01f);
+            Assert.GreaterOrEqual(Vector3.Distance(zone.transform.position, station), mod.ClearRadius + 35f,
+                "The extraction zone must not overlap the station clearing.");
+            yield return sector.Teardown();
+        }
+        [UnityTest]
+        [Category("RequiresLfsPng")]
+        public IEnumerator ShippedSecondSector_ExtractionClearsAllStationSites()
+        {
+            var dealt = TestAssets.Dealt(1);
+            Assert.AreEqual("bastion", dealt.Faction.id);
+            var holder = TrackGO(new GameObject("Bastion sector"));
+            holder.SetActive(false);
+            var sector = Object.Instantiate(dealt.Layout, holder.transform);
+            var player = SpawnKinematicShip(sector.StartPoint);
+            var director = sector.Spawners.OfType<WaveDirector>().Single();
+            director.Configure(new[] { new SectorPhase { seconds = 1f } }, lullSeconds: 0f,
+                faction: sector.Module<SectorFaction>());
+            sector.Initialize(_unitService, _objectives, false, default, player, dealt.Restaged(sector));
+            _objectives.enabled = false;
+            yield return sector.Setup();
+            holder.SetActive(true);
+            yield return null;
+
+            director.Tick(Time.time);
+            director.Tick(Time.time + 2f);
+            Assert.IsTrue(director.Phase.Done);
+            var kinds = sector.Modules.OfType<FindStation>().ToArray();
+            AimFirstExitCandidateAt(player, kinds.SelectMany(kind => kind.Stations).First().Position);
+            _objectives.Tick(0f);
+            Assert.AreEqual(PhaseSpineModule.StepExtract, _objectives.SpineStep);
+            foreach (var kind in kinds)
+            foreach (var station in kind.Stations)
+                Assert.GreaterOrEqual(Vector3.Distance(_objectives.SpineTarget.position, station.Position),
+                    kind.ClearRadius + 35f, $"The extraction zone clears the {kind.Kind} station.");
+            yield return sector.Teardown();
+        }
+
+        private static void AimFirstExitCandidateAt(Ship player, Vector3 station)
+        {
+            UnityEngine.Random.InitState(2011);
+            var randomState = UnityEngine.Random.state;
+            var angle = UnityEngine.Random.Range(0f, 2f * Mathf.PI);
+            var offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * ZoneDistance;
+            ShipTestFactory.MoveKinematicShip(player,
+                station - GamePlane.PlanePointToWorld(offset));
+            UnityEngine.Random.state = randomState;
         }
 
         [UnityTest]
