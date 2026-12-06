@@ -7,6 +7,9 @@ namespace Tests.EditMode.Hangar
     [Category("UI")]
     public sealed class BeamStrikeEditModeTests : RangeSceneFixture
     {
+        [SetUp]
+        public void SetUpPicture() => UsePictureMinion();
+
         [Test]
         public void MiddleRock_Breaks_NearMinionDies_AndTheFarMinionStopsTheBeam()
         {

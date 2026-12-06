@@ -6,6 +6,9 @@ namespace Tests.EditMode.Hangar
     [Category("UI")]
     public sealed class ScattergunSceneEditModeTests : RangeSceneFixture
     {
+        [SetUp]
+        public void SetUpPicture() => UsePictureMinion();
+
         [Test]
         public void LandedPellets_AndTheTargetNose_MatchThePicture()
         {
