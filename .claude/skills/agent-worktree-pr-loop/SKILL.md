@@ -554,10 +554,14 @@ run gets one automatic rerun (`rerun-failed.yml`). The `land-check` workflow
 runs `land-check <pr>` (its `--help` entry has the rules) from main's copy. A
 green PR with nothing owed passes. An unticked owed-local item holds it until
 the item is ticked or the user's merge instruction is recorded with
-`instruct`. The head need not contain main, and paths under `.github/`,
-`scripts/` or `.githooks/` take no other route. The main push reruns the
-headless suite, so two PRs that broke main together show up there. The
-`merge <slot>` / `land` path above is the fallback the user names.
+`instruct`. Main's ruleset requires the head to contain current main.
+The landing queue (`scripts/landing_queue.sh`) updates eligible behind PRs one
+at a time and dispatches both hosted suites. Leave auto-merge enabled; resolve
+reported conflicts in the PR's slot. An integration update changes the head,
+so an open owed item may need the user's renewed instruction. The main push
+still reruns the headless suite. Paths under `.github/`, `scripts/` or
+`.githooks/` take the same route. The `merge <slot>` / `land` path above is the
+fallback the user names.
 
 After the merge, the merge reconcile (`scripts/merge_reconcile.sh`, on the
 landing push) posts the Shipped note on the PR-closed issues, so the merging

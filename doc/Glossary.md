@@ -404,6 +404,9 @@ Format: **term** — definition. *(authority)*
   may merge. Always qualified ("the pipeline's merge queue", or the verb
   `merge-queue`): it is neither GitHub's merge-queue feature nor the line for
   the *merge turn*. *(scripts/drain_pick.sh `merge-queue`)*
+- **landing queue** — the automation that updates one eligible, behind PR at a
+  time so GitHub auto-merge can test its current main base. It updates branches
+  and dispatches both hosted suites; it never merges. *(scripts/landing_queue.sh)*
 - **auto-merge class** — the PRs `land` merges with no *recorded
   instruction*; its conditions are in `land`'s `--help`. Each such merge is
   labelled `auto-merged`, and the *pipeline digest* lists it until the user
