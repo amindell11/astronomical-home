@@ -23,13 +23,24 @@ namespace Tests.EditMode.Companion
         private CompanionVoice voice;
         private RunMomentStream moments;
         private Faction faction;
+        private Sprite sprite;
+        private Material portraitMaterial;
 
         [SetUp]
         public void SetUp()
         {
             hud = new GameObject("Companion HUD", typeof(RectTransform), typeof(Canvas));
             feel = ScriptableObject.CreateInstance<CompanionFeelProfile>();
-            display = CommLine.Create(hud.transform, AssetDatabase.LoadAssetAtPath<Font>(FontPath), null);
+            sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), Vector2.zero);
+            using (var serialized = new SerializedObject(feel))
+            {
+                serialized.FindProperty("portrait").objectReferenceValue = sprite;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            portraitMaterial = new Material(Shader.Find("UI/Default"));
+            display = CommLine.CreateRadio(hud.transform, AssetDatabase.LoadAssetAtPath<Font>(FontPath), null,
+                portraitMaterial);
             faction = ScriptableObject.CreateInstance<Faction>();
             faction.id = "veil";
             faction.color = Color.cyan;
@@ -44,6 +55,8 @@ namespace Tests.EditMode.Companion
             if (faction) Object.DestroyImmediate(faction);
             if (sheet) Object.DestroyImmediate(sheet);
             if (lineFile) Object.DestroyImmediate(lineFile);
+            if (sprite) Object.DestroyImmediate(sprite);
+            if (portraitMaterial) Object.DestroyImmediate(portraitMaterial);
         }
 
         private void BuildVoice(bool debugLabels, string speaker, string moment, bool mustSay, bool oncePerRun,
@@ -96,7 +109,7 @@ namespace Tests.EditMode.Companion
 
             moments.Raise(new SectorEntered(2, "veil"));
 
-            Assert.AreEqual("Companion: veil space", display.Line);
+            Assert.AreEqual("Ellis: veil space", display.Line);
         }
 
         [Test]
@@ -106,7 +119,7 @@ namespace Tests.EditMode.Companion
 
             moments.Raise(new SectorEntered(3, ""));
 
-            Assert.AreEqual("Companion: in sector 3", display.Line);
+            Assert.AreEqual("Ellis: in sector 3", display.Line);
         }
 
         [Test]
@@ -173,9 +186,9 @@ namespace Tests.EditMode.Companion
             var second = display.Line;
             moments.Raise(new SectorEntered(3, ""));
 
-            var alphaFirst = first == "Companion: alpha 1";
-            Assert.IsTrue(alphaFirst || first == "Companion: beta 1", first);
-            Assert.AreEqual(alphaFirst ? "Companion: beta 2" : "Companion: alpha 2", second);
+            var alphaFirst = first == "Ellis: alpha 1";
+            Assert.IsTrue(alphaFirst || first == "Ellis: beta 1", first);
+            Assert.AreEqual(alphaFirst ? "Ellis: beta 2" : "Ellis: alpha 2", second);
             Assert.AreEqual(second, display.Line);
         }
 
@@ -201,6 +214,65 @@ namespace Tests.EditMode.Companion
 
             Assert.AreNotEqual("Repair crew: out of plates", display.Line);
             Assert.IsNull(moment.HeardFor);
+        }
+
+        [Test]
+        public void CompanionLine_ShowsHisPortraitOnTheInternalChannel()
+        {
+            BuildVoice(false, "", SectorEntered.SectorSlot, true, false, "hold course");
+
+            moments.Raise(new SectorEntered(1, ""));
+
+            var radio = (RadioCommView)display.View;
+            Assert.AreEqual(feel.Portrait, radio.Portrait);
+            Assert.IsFalse(radio.AudioOnly);
+            Assert.AreEqual("INT // ELLIS", radio.Header);
+            Assert.AreEqual("hold course", radio.Body);
+        }
+
+        [Test]
+        public void FactionSpeaker_ShowsAudioOnlyInTheFactionColour()
+        {
+            var moment = SectorEntered.SectorSlot;
+            var csv = new StringBuilder("ID,Moment,Faction,Speaker,After,Line,Status\n");
+            csv.Append($"E1,{moment},,Enemy,,enemy line,In game");
+            BuildVoice(csv.ToString(), false, "", moment, true, false);
+
+            moments.Raise(new SectorEntered(3, faction.id));
+
+            var radio = (RadioCommView)display.View;
+            Assert.IsNull(radio.Portrait);
+            Assert.IsTrue(radio.AudioOnly);
+            Assert.AreEqual("EXT // ENEMY", radio.Header);
+            Assert.AreEqual(faction.color, radio.Accent);
+            Assert.AreEqual("enemy line", radio.Body);
+        }
+
+        [Test]
+        public void CreateRadio_WithoutPortraitMaterial_Throws()
+        {
+            var thrown = Assert.Throws<System.ArgumentNullException>(() =>
+                CommLine.CreateRadio(hud.transform, null, null, null));
+            Assert.AreEqual("portraitMaterial", thrown.ParamName);
+        }
+
+        [Test]
+        public void Create_WithoutPortrait_Throws()
+        {
+            var bare = ScriptableObject.CreateInstance<CompanionFeelProfile>();
+            var bareSheet = ScriptableObject.CreateInstance<CompanionLineSheet>();
+            try
+            {
+                var thrown = Assert.Throws<System.ArgumentException>(() =>
+                    CompanionVoice.Create(hud.transform, bareSheet, bare, display, () => true, false));
+                Assert.IsFalse(thrown is System.ArgumentNullException);
+                StringAssert.Contains("portrait", thrown.Message);
+            }
+            finally
+            {
+                if (bare) Object.DestroyImmediate(bare);
+                if (bareSheet) Object.DestroyImmediate(bareSheet);
+            }
         }
 
         private sealed class CrewMoment : IHeardMoment

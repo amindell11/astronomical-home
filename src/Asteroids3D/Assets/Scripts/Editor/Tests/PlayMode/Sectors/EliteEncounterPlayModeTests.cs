@@ -254,27 +254,24 @@ namespace Tests.PlayMode.Sectors
 
         [UnityTest]
         [Timeout(600000)]
-        public IEnumerator EliteArrival_SendsNoShipsThroughItsGrace_AndTheShipsAlreadyOutFlyOn()
+        public IEnumerator EliteArrival_WaitsForTheClear_AndSendsNoShipsThroughItsGrace()
         {
             var hero = Track(ShipTestFactory.CreateKinematicPrimitiveShipAt(Vector2.zero).gameObject).GetComponent<Ship>();
             var (sector, _, _, _) = EliteSector(hero, PlainProfile(), "shoal", sectorIndex: 0, waveShips: 2);
             var director = sector.Spawners.OfType<WaveDirector>().Single();
 
             yield return sector.Setup();
-            yield return AsyncAssert.WaitUntil(() => _objectives.SpineStep == PhaseSpineModule.StepElite, 5f,
-                "the phases' end summons the elite");
-            Assert.AreEqual(2, director.Spawned.Count, "test premise: the opening wave is out before the elite");
-            var downed = director.Spawned[0];
-            var survivor = director.Spawned[1];
+            yield return AsyncAssert.WaitUntil(() => director.HoldsForClear, 5f,
+                "the last phase holds for the clear once its wave is out");
+            Assert.AreEqual(2, director.Spawned.Count, "test premise: the opening wave is out");
+            Assert.AreEqual(PhaseSpineModule.StepSurvive, _objectives.SpineStep, "No elite while wave ships live.");
 
-            StagedMoments.Kill(downed);
-            for (var i = 0; i < 10 && director.Spawned.Contains(downed); i++)
+            yield return ClearUntil(director, () => _objectives.SpineStep == PhaseSpineModule.StepElite,
+                "the clear summons the elite");
+            for (var i = 0; i < 10; i++)
                 yield return null;
-            yield return null;
-            yield return null;
 
-            CollectionAssert.AreEqual(new[] { survivor }, director.Spawned, "No wave ship replaces the downed one.");
-            Assert.IsTrue(survivor.gameObject.activeInHierarchy, "A wave ship already out flies on.");
+            CollectionAssert.IsEmpty(director.Spawned, "No wave ship arrives inside the elite's grace.");
             Assert.IsTrue(hero.gameObject.activeInHierarchy, "test premise: the hero lives, so the director ticks");
 
             yield return sector.Teardown();
@@ -293,26 +290,27 @@ namespace Tests.PlayMode.Sectors
             director.WaveSent += (_, _) => waves++;
 
             yield return sector.Setup();
-            yield return AsyncAssert.WaitUntil(() => _objectives.SpineStep == PhaseSpineModule.StepElite, 5f,
-                "the phases' end summons the elite");
+            yield return ClearUntil(director, () => _objectives.SpineStep == PhaseSpineModule.StepElite,
+                "clearing the last phase summons the elite");
             var summoned = Time.time;
             var elite = encounter.Ship;
-            Assert.AreEqual(2, director.Spawned.Count, "test premise: the opening wave, a rival and a minion, is out");
-            var opening = director.Spawned.ToArray();
+            for (var i = 0; i < 10 && director.Spawned.Count > 0; i++)
+                yield return null;
+            CollectionAssert.IsEmpty(director.Spawned, "test premise: the opening wave is cleared before the elite");
 
             director.Tick(summoned + Grace - 1f);
-            Assert.AreEqual(2, director.Spawned.Count, "Nothing arrives inside the grace.");
+            CollectionAssert.IsEmpty(director.Spawned, "Nothing arrives inside the grace.");
 
             var at = summoned + Grace;
-            for (var i = 0; i < 4; i++)
+            for (var i = 0; i < 5; i++)
                 director.Tick(at += beat);
-            var reinforcements = director.Spawned.Except(opening).ToArray();
-            Assert.AreEqual(3, reinforcements.Length, "Three beats add a minion each; the fourth finds the minion cap of 4 full.");
+            var reinforcements = director.Spawned.ToArray();
+            Assert.AreEqual(4, reinforcements.Length, "Four beats add a minion each; the fifth finds the minion cap of 4 full.");
             Assert.AreEqual(1, waves, "Only the opening wave was a wave.");
             var contexts = reinforcements.Select(ship => ((AI.AIFlight)ship.Flight).context).ToArray();
             Assert.IsTrue(contexts.All(context => context.Leader == elite), "Every reinforcement follows the elite.");
-            CollectionAssert.AreEquivalent(new[] { -2, -1, 1 }, contexts.Select(context => context.Place),
-                "Reinforcements take the elite's free places, -1, +1, then -2.");
+            CollectionAssert.AreEquivalent(new[] { -2, -1, 1, 2 }, contexts.Select(context => context.Place),
+                "Reinforcements take the elite's free places, -1, +1, -2, then +2.");
 
             StagedMoments.Kill(elite);
             var downed = reinforcements[0];
@@ -337,8 +335,10 @@ namespace Tests.PlayMode.Sectors
             var director = sector.Spawners.OfType<WaveDirector>().Single();
 
             yield return sector.Setup();
-            yield return AsyncAssert.WaitUntil(() => _objectives.SpineStep == PhaseSpineModule.StepExtract, 5f,
-                "with no elite the phases' end opens extraction");
+            yield return ClearUntil(director, () => _objectives.SpineStep == PhaseSpineModule.StepExtract,
+                "with no elite, clearing the last phase opens extraction");
+            yield return AsyncAssert.WaitUntil(() => director.Spawned.Count > 0, 5f,
+                "the done table sends again after the clear");
             Assert.Greater(director.Spawned.Count, 0, "test premise: the done table is still sending");
             var before = director.Spawned.Count;
             var downed = director.Spawned[0];
@@ -351,6 +351,22 @@ namespace Tests.PlayMode.Sectors
             Assert.GreaterOrEqual(director.Spawned.Count, before, "The last phase's waves replace the downed ship.");
 
             yield return sector.Teardown();
+        }
+
+        // Kills only once the last phase holds for the clear; an earlier clear just bounds the next wave.
+        private static IEnumerator ClearUntil(WaveDirector director, System.Func<bool> done, string what)
+        {
+            var holdBy = Time.time + 5f;
+            while (!director.HoldsForClear && !done() && Time.time < holdBy)
+                yield return null;
+            var until = Time.time + 5f;
+            while (!done() && Time.time < until)
+            {
+                foreach (var ship in director.Spawned.ToArray())
+                    if (ship && ship.gameObject.activeInHierarchy) StagedMoments.Kill(ship);
+                yield return null;
+            }
+            Assert.IsTrue(done(), what);
         }
 
         private EliteProfile PlainProfile()

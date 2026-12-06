@@ -146,7 +146,11 @@ namespace Tests.PlayMode.PlayerState
             hud.transform.SetParent(root.transform);
             hud.gameObject.layer = LayerMask.NameToLayer("UIBloom");
             hud.worldCamera = camera;
+            hud.gameObject.SetActive(false);
             var mainHud = hud.gameObject.AddComponent<global::UI.Overlay>();
+            typeof(global::UI.Overlay).GetField("portraitMaterial", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(mainHud, TestAssets.Load<Material>("Assets/Visuals/Ui/Comms/CommPortraitIce.mat"));
+            hud.gameObject.SetActive(true);
             var crosshair = Object.Instantiate(TestAssets.Load<AimCrosshair>(
                 "Assets/Prefabs/UI/Crosshair/AimCrosshair.prefab"), hud.transform);
             crosshair.Initialize(ship, camera, null);

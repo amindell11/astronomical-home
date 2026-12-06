@@ -581,17 +581,16 @@ Format: **term** — definition. *(authority)*
   arrive without a rival; a full minion cap sends the rival alone. Nothing is held
   or owed: a trimmed or dropped beat is not made up later.
   *(`WaveDirector.rivalCap`, `WaveDirector.minionCap`, WaveDirector.RivalRoom, WaveDirector.MinionRoom)*
-- **earned lull** — the rest of a sector phase once its last wave has arrived and
-  nothing is alive, patrols included. A dropped wave counts as arrived. The
-  director retimes the next arrival within the authored recovery bounds. Ordinary
-  inter-wave recovery uses the same bounds without reopening stations.
-  *(WaveDirector.EarnedLull)*
 - **closing lull** — the scheduled lull after a sector's last phase, before its
   elite. A sector with no elite has none.
   *(SectorPhaseSchedule, SectorPhaseMark.Closing)*
 - **sector phase** — one timed row of a wave director's table. The row holds
   whether it sends waves, how many minions fly with each wave's rival, and its
-  wave timing. The player-facing HUD says "PHASE". *(SectorPhase)*
+  wave timing. Once a phase's last wave has arrived (a dropped wave counts), its
+  lull waits until nothing is alive, patrols included, then runs a flat
+  `lullSeconds`; the HUD reads CLEAR HOSTILES while it waits. Clearing every enemy
+  between waves brings the next wave in within the recovery bounds. The
+  player-facing HUD says "PHASE". *(SectorPhase, `WaveDirector.HoldsForClear`)*
 - **survival trial** — a sector whose goal is surviving its sector phases and
   then reaching the extraction zone (`PhaseSpineModule`). A run chains three,
   each faster-paced: extracting moves the run on, extracting from the last wins
@@ -679,7 +678,8 @@ Format: **term** — definition. *(authority)*
   repair station part names, each on its own clear point away from the start, marked as a
   *find*. While the player sits in it, it repairs hull from a supply of about
   one hull, then goes dark. The hunt's release darkens it, and its supply stays
-  for the whole sector. It relights in each lull, scheduled or earned, and stays
+  for the whole sector. It stays dark through the guided opening of a hunt that
+  holds for the mod pick. It relights in each lull and stays
   lit for a grace window into the next phase. Hull carries into the next sector.
   The first *station* kind. *(RepairStation, RepairStationFeelProfile,
   `RepairStation.repairStations`)*
@@ -699,8 +699,8 @@ Format: **term** — definition. *(authority)*
 - **mod station** gives one *lull pick* on the first fly-in. Taking a mod or
   skipping spends the station. The opening hunt offers the first station
   through the alarm grace. The lull after phase two reveals the others.
-  A missed station reopens at the same spot in each later lull, earned or
-  scheduled. The closing lull offers every unclaimed station before the elite.
+  A missed station reopens at the same spot in each later lull. The closing
+  lull offers every unclaimed station before the elite.
   Headless and harness runs claim a station without opening the pick.
   *(ModStation, `ModStation.modStations`)*
 - **armory** — the third *station* kind: a *find* whose count per sector its
@@ -1234,8 +1234,7 @@ Format: **term** — definition. *(authority)*
   or a skip, when the player claims a *mod station*; the clock runs on after
   it. *(LullPickScreen, GameHost)*
 - **lull beacon** — the zone the sector spine places on a clear point away from
-  the hero shortly before a sector phase that a lull follows ends, so its
-  marker shows during the fight; flying into it claims it. It
+  the hero when a lull after a sector phase begins; flying into it claims it. It
   stays through the lull and a grace window into the next sector phase, then
   closes unclaimed; a new beacon's opening closes the one
   before it, so beacons never stack. The lull before the elite gets one too,

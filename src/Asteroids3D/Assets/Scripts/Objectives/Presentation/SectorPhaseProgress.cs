@@ -7,11 +7,12 @@ namespace Objectives.Presentation
     /// </summary>
     public enum HuntReading { None, Searching, Spotted, Coming, Held }
 
-    public enum PhaseCaption { NextWave, Lull, Elite, Extraction }
+    public enum PhaseCaption { NextWave, Lull, EliteIn, ClearHostiles, Extraction }
 
     /// <summary>
-    /// What the HUD reads for the sector clock. SecondsLeft is the time until the phase table
-    /// is done, except during a hunt reading, which keeps the search clock or the gap.
+    /// What the HUD reads for the sector clock. SecondsLeft counts down the immediate event the
+    /// caption names, except during a hunt reading, which keeps the search clock or the gap.
+    /// Elite is set when the sector ends at an elite.
     /// </summary>
     public readonly struct SectorPhaseProgress
     {
@@ -24,11 +25,11 @@ namespace Objectives.Presentation
         public float BeaconFill { get; }
         public bool BeaconExpiring { get; }
         public PhaseCaption Caption { get; }
-        public float CaptionSeconds { get; }
+        public bool Elite { get; }
 
         public SectorPhaseProgress(int index, int count, float secondsLeft, bool extractionOpen,
             HuntReading hunt = HuntReading.None, float spottedFill = 0f, float beaconFill = 1f,
-            bool beaconExpiring = false, PhaseCaption caption = PhaseCaption.NextWave, float captionSeconds = 0f)
+            bool beaconExpiring = false, PhaseCaption caption = PhaseCaption.NextWave, bool elite = false)
         {
             Index = index;
             Count = count;
@@ -39,7 +40,7 @@ namespace Objectives.Presentation
             BeaconFill = beaconFill;
             BeaconExpiring = beaconExpiring;
             Caption = caption;
-            CaptionSeconds = captionSeconds;
+            Elite = elite;
         }
     }
 }
