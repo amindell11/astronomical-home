@@ -245,7 +245,7 @@ namespace UI.Projection
             public float appearanceAge;
             public float transitionAge;
             public float hitAge;
-            public float brownoutAge = -1f;
+            public float brownoutAge;
             public float hitSize;
             public float glitchAge;
             public float glitchStrength;
