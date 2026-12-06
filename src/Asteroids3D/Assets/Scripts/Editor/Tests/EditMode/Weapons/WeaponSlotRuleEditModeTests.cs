@@ -20,6 +20,9 @@ namespace Tests.EditMode.Weapons
         [TestCase("Railgun", WeaponSlot.Primary)]
         [TestCase("Missiles", WeaponSlot.Secondary)]
         [TestCase("Grenades", WeaponSlot.Secondary)]
+        [TestCase("HarpoonYank", WeaponSlot.Secondary)]
+        [TestCase("HarpoonWhip", WeaponSlot.Secondary)]
+        [TestCase("HarpoonPin", WeaponSlot.Secondary)]
         public void EachCatalogItem_FillsTheSlotItsKindNames(string item, WeaponSlot slot) =>
             Assert.AreEqual(slot, WeaponsController.SlotFor(Weapon(item)));
 
