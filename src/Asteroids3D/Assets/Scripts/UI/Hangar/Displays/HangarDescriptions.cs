@@ -26,6 +26,10 @@ namespace UI.Hangar.Displays
             if (scatterguns)
                 return ($"{scatterguns.Damage:0}", $"per pellet x{scatterguns.Pellets}");
 
+            var cannons = weapon as Cannons;
+            if (cannons)
+                return ($"{cannons.Damage:0}", "per slug");
+
             var missiles = weapon as Missiles;
             if (missiles)
                 return ($"{missiles.Damage:0}", $"+{missiles.SplashDamage:0} splash");
