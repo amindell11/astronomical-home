@@ -17,6 +17,9 @@ using Substrate.Sessions;
 using Tests.PlayMode.Common;
 using Tests.PlayMode.Common.Locales;
 using Tests.PlayMode.Common.SimulatedInput;
+#if ASTRO_FMOD
+using Tests.PlayMode.Audio;
+#endif
 using UI.Audio;
 using UI.Hangar.Hardware;
 using Ships.Command;
@@ -108,7 +111,7 @@ namespace Tests.PlayMode.Bootstrap
             yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "escape opens pause");
             Assert.AreEqual(0f, Time.timeScale);
             Assert.IsFalse(rig.Player.Flight.enabled);
-            AssertWorldPaused(true);
+            AssertMenuMix(true);
 
             var pause = hostGo.GetComponentInChildren<PauseScreen>();
             Assert.IsNull(pause.transform.Find("LeaveFeedback"), "regular builds do not offer feedback");
@@ -122,17 +125,48 @@ namespace Tests.PlayMode.Bootstrap
             Assert.AreEqual(1f, Time.timeScale);
             Assert.IsTrue(rig.Player.Flight.enabled);
             Assert.AreSame(sector, host.ActiveSector);
-            AssertWorldPaused(false);
+            AssertMenuMix(false);
 
             yield return null;
             TapEscape();
             yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "escape reopens pause");
-            AssertWorldPaused(true);
+            AssertMenuMix(true);
             hostGo.GetComponentInChildren<PauseScreen>().transform.Find("Resume").GetComponent<Button>().onClick.Invoke();
             yield return WaitFor(() => !hostGo.GetComponentInChildren<PauseScreen>(), "resume closes the second pause");
             Assert.AreEqual(1f, Time.timeScale);
-            AssertWorldPaused(false);
+            AssertMenuMix(false);
         }
+
+#if ASTRO_FMOD
+        private const string ThrusterEvent = "event:/Ships/Thruster";
+        private const string EngineEvent = "event:/Ships/Engine";
+
+        [UnityTest]
+        public IEnumerator Pause_ReleasesHeldThrusters_AndTheWorldPlaysOn()
+        {
+            yield return BootToFlight();
+            input.Press(keyboard.dKey);
+            InputSystem.Update();
+            yield return FmodCapture.Phase("before-pause", 0.3f);
+            Assert.That(FmodCapture.Instances(ThrusterEvent), Is.Positive, "held strafe holds thruster instances");
+            Assert.That(FmodCapture.Sounding(EngineEvent), Is.Positive, "the engine sounds");
+            yield return FmodCapture.Phase("before-pause-hold", 1.7f);
+            TapEscape();
+            yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "escape opens pause");
+            yield return FmodCapture.Phase("pause", 3f);
+            AssertMenuMix(true);
+            Assert.AreEqual(0, FmodCapture.Instances(ThrusterEvent), "the menu releases every thruster");
+            Assert.That(FmodCapture.Sounding(EngineEvent), Is.Positive, "ongoing world audio plays on through pause");
+            hostGo.GetComponentInChildren<PauseScreen>().transform.Find("Resume").GetComponent<Button>().onClick.Invoke();
+            yield return WaitFor(() => !hostGo.GetComponentInChildren<PauseScreen>(), "resume closes pause");
+            yield return FmodCapture.Phase("after-pause", 0.3f);
+            AssertMenuMix(false);
+            Assert.That(FmodCapture.Instances(ThrusterEvent), Is.Positive, "the still-held strafe restarts the thrusters");
+            yield return FmodCapture.Phase("after-pause-hold", 1.7f);
+            input.Release(keyboard.dKey);
+            InputSystem.Update();
+        }
+#endif
 
         [UnityTest]
         public IEnumerator PlaytestPauseFeedback_SavesImmediately_AndReturnsToPause()
@@ -153,7 +187,7 @@ namespace Tests.PlayMode.Bootstrap
                 feedback.transform.Find("Panel/Feedback/Body/Prompt").GetComponent<Text>().text);
             Assert.AreEqual(0f, Time.timeScale);
             Assert.IsFalse(rig.Player.Flight.enabled);
-            AssertWorldPaused(true);
+            AssertMenuMix(true);
 
             TapKey(keyboard.sKey);
             TapKey(keyboard.qKey);
@@ -197,14 +231,14 @@ namespace Tests.PlayMode.Bootstrap
             Assert.AreEqual(0f, Time.timeScale);
             Assert.IsFalse(rig.Player.Flight.enabled);
             Assert.AreSame(sector, host.ActiveSector);
-            AssertWorldPaused(true);
+            AssertMenuMix(true);
 
             hostGo.GetComponentInChildren<PauseScreen>().transform.Find("Resume").GetComponent<Button>().onClick.Invoke();
             yield return WaitFor(() => !hostGo.GetComponentInChildren<PauseScreen>(), "resume closes pause");
             Assert.AreEqual(1f, Time.timeScale);
             Assert.IsTrue(rig.Player.Flight.enabled);
             Assert.AreSame(sector, host.ActiveSector);
-            AssertWorldPaused(false);
+            AssertMenuMix(false);
         }
 
         private void OpenPauseFeedback() =>
@@ -325,14 +359,11 @@ namespace Tests.PlayMode.Bootstrap
             InputSystem.Update();
         }
 
-        private static void AssertWorldPaused(bool expected)
+        private static void AssertMenuMix(bool held)
         {
+            Assert.AreEqual(held, Substrate.Audio.MenuMix.Held, "pause holds the menu mix");
 #if ASTRO_FMOD
-            FMODUnity.RuntimeManager.StudioSystem.flushCommands();
-            FMODUnity.RuntimeManager.GetBus(Game.Audio.MixBuses.World).getPaused(out var paused);
-            Assert.AreEqual(expected, paused);
-#else
-            _ = expected;
+            Tests.PlayMode.Audio.FmodCapture.AssertWorldPlaysOn();
 #endif
         }
 
@@ -367,7 +398,7 @@ namespace Tests.PlayMode.Bootstrap
                 Assert.IsNotNull(pause.transform.Find("LeaveFeedback"));
                 Assert.AreEqual(0f, Time.timeScale);
                 Assert.IsFalse(rig.Player.gameObject.activeSelf);
-                AssertWorldPaused(true);
+                AssertMenuMix(true);
 
                 TapKey(keyboard.qKey);
                 TapKey(keyboard.zKey);
@@ -422,7 +453,7 @@ namespace Tests.PlayMode.Bootstrap
                 AssertSelection();
                 Assert.AreEqual(1f, Time.timeScale);
                 Assert.AreEqual(!tutorial, checklist.gameObject.activeSelf, "resuming refreshes the tutorial checklist");
-                AssertWorldPaused(false);
+                AssertMenuMix(false);
 
                 input.Press(gamepad.startButton);
                 InputSystem.Update();

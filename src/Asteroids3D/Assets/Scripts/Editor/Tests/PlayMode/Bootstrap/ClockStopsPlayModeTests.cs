@@ -10,49 +10,54 @@ namespace Tests.PlayMode.Bootstrap
         [TearDown]
         public void TearDown() => Time.timeScale = 1f;
 
-#if ASTRO_FMOD
         [Test]
-        public void ScreenHolds_PauseWorldUntilTheLastScreenCloses()
+        public void ScreenHolds_HoldTheMenuMixUntilTheLastScreenCloses()
         {
             var clock = new ClockStops();
             try
             {
                 var hitStop = clock.Hold();
-                AssertWorldPaused(false);
+                AssertMenuMix(false);
                 var pick = clock.HoldForScreen();
-                AssertWorldPaused(true);
+                AssertMenuMix(true);
                 var pause = clock.HoldForScreen();
                 pick.Dispose();
-                AssertWorldPaused(true);
+                AssertMenuMix(true);
                 pause.Dispose();
-                AssertWorldPaused(false);
+                AssertMenuMix(false);
                 Assert.AreEqual(0f, Time.timeScale, "the hit stop still holds the clock");
                 hitStop.Dispose();
                 var nextPick = clock.HoldForScreen();
-                AssertWorldPaused(true);
+                AssertMenuMix(true);
                 clock.ReleaseAll();
-                AssertWorldPaused(false);
+                AssertMenuMix(false);
                 nextPick.Dispose();
-                AssertWorldPaused(false);
+                AssertMenuMix(false);
             }
             finally { clock.ReleaseAll(); }
         }
 
-        private static void AssertWorldPaused(bool expected)
+        private static void AssertMenuMix(bool held)
         {
-            FMODUnity.RuntimeManager.StudioSystem.flushCommands();
-            var world = FMODUnity.RuntimeManager.GetBus(Game.Audio.MixBuses.World);
-            Assert.AreEqual(FMOD.RESULT.OK, world.getPaused(out var paused));
-            Assert.AreEqual(expected, paused);
-            var reverb = FMODUnity.RuntimeManager.GetBus(Game.Audio.MixBuses.Reverb);
-            Assert.AreEqual(FMOD.RESULT.OK, reverb.getPaused(out var reverbPaused));
-            Assert.AreEqual(expected, reverbPaused, "the world-only return cannot sustain through pause");
+            Assert.AreEqual(held, Substrate.Audio.MenuMix.Held);
+#if ASTRO_FMOD
+            Tests.PlayMode.Audio.FmodCapture.AssertWorldPlaysOn();
+            FMODUnity.RuntimeManager.GetEventDescription(Substrate.Audio.MenuMix.Snapshot)
+                .getInstanceList(out var instances);
+            var sounding = 0;
+            foreach (var instance in instances)
+            {
+                instance.getPlaybackState(out var state);
+                if (state is FMOD.Studio.PLAYBACK_STATE.PLAYING or FMOD.Studio.PLAYBACK_STATE.STARTING)
+                    sounding++;
+            }
+            Assert.AreEqual(held ? 1 : 0, sounding, "the Menu snapshot sounds exactly while held");
             FMODUnity.RuntimeManager.GetBus(Game.Audio.MixBuses.Ui).getPaused(out var uiPaused);
             FMODUnity.RuntimeManager.GetBus(Game.Audio.MixBuses.Music).getPaused(out var musicPaused);
             Assert.IsFalse(uiPaused, "menu audio stays live");
             Assert.IsFalse(musicPaused, "music stays live");
-        }
 #endif
+        }
 
         [Test]
         public void ReleasingPause_KeepsTimeStoppedUntilThePickReleases()

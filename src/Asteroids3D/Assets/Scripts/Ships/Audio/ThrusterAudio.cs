@@ -3,6 +3,7 @@ using FMOD.Studio;
 using FMODUnity;
 using Ships.Presentation;
 using Ships.Visuals;
+using Substrate.Audio;
 using UnityEngine;
 using STOP_MODE = FMOD.Studio.STOP_MODE;
 
@@ -11,7 +12,8 @@ namespace Ships.Audio
     /// <summary>
     /// Drives one 3D FMOD instance per RCS thruster socket: starts the event when a socket lights
     /// (transient burst once, then seamless loop while held) and fades it out when the socket
-    /// shuts off. Stays silent until the rig is bound, so hangar previews make no sound.
+    /// shuts off or a menu holds the run. Stays silent until the rig is bound, so hangar previews
+    /// make no sound.
     /// </summary>
     [RequireComponent(typeof(ThrusterVisuals))]
     public sealed class ThrusterAudio : MonoBehaviour, IShipVisual
@@ -46,7 +48,7 @@ namespace Ships.Audio
 
             for (var i = 0; i < instances.Length; i++)
             {
-                var firing = thrusters.IsRcsLit(i);
+                var firing = !MenuMix.Held && thrusters.IsRcsLit(i);
                 if (firing && !instances[i].isValid())
                     instances[i] = StartSocket(thrusters.RcsSocket(i));
                 else if (!firing && instances[i].isValid())

@@ -1,6 +1,7 @@
 using FMOD.Studio;
 using FMODUnity;
 using Ships.Command;
+using Substrate.Audio;
 using UnityEngine;
 using STOP_MODE = FMOD.Studio.STOP_MODE;
 
@@ -28,7 +29,7 @@ namespace UI.Audio
             if (status == null) return;
 
             // Death leaves trackers registered, so the warning also needs a living player.
-            var tracked = status.HealthPct > 0f && status.TrackingMissiles.Count > 0;
+            var tracked = !MenuMix.Held && status.HealthPct > 0f && status.TrackingMissiles.Count > 0;
             if (tracked && !warning.isValid())
                 Begin();
             else if (!tracked)

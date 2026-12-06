@@ -839,6 +839,7 @@ namespace Game
             if (offers.Count == 0) yield break;
 
             var stop = clock.HoldForScreen();
+            rigInstance.SetInputEnabled(false);
             var overlay = rigInstance.Overlay;
             if (overlay)
             {
@@ -891,6 +892,7 @@ namespace Game
             if (offers.Count == 0) yield break;
 
             var stop = clock.HoldForScreen();
+            rigInstance.SetInputEnabled(false);
             var overlay = rigInstance.Overlay;
             if (overlay)
             {
