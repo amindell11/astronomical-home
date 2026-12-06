@@ -1,0 +1,80 @@
+name: landing-queue
+
+# Runs scripts/landing_queue.sh from this checkout of main. One auto-merge PR is brought
+# up to date with main per pass; GitHub auto-merge does the merge. The job never checks
+# out a PR and never runs a PR's code. pull_request_target is intentionally absent.
+# workflow_run names the suites and land-check only: this workflow is not in its own
+# list, and a pass dispatches those suites only after a branch update, so a completed
+# suite on an already up-to-date PR does not start another headless run.
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: [headless-suite, script-suite, land-check]
+    types: [completed]
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+    inputs:
+      command:
+        description: step, or reset to clear the queue labels on pr
+        required: false
+        default: step
+        type: choice
+        options:
+          - step
+          - reset
+      pr:
+        description: PR number (reset only)
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+  statuses: read
+
+# One pass at a time. A pass queued behind a running one replaces any older queued pass.
+concurrency:
+  group: landing-queue
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.command == 'reset'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          lfs: false
+      - name: Clear queue labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.inputs.pr }}
+        run: bash scripts/landing_queue.sh reset "$PR"
+
+  step:
+    needs: reset
+    if: >-
+      always() &&
+      (needs.reset.result == 'success' || needs.reset.result == 'skipped') &&
+      (github.event_name != 'workflow_run' ||
+        github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          lfs: false
+      - name: One queue pass
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/landing_queue.sh step | tee -a "$GITHUB_STEP_SUMMARY"
