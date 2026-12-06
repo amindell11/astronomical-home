@@ -726,11 +726,11 @@ namespace Game
             using var explorer = System.Diagnostics.Process.Start(start);
         }
 
-        private IEnumerator RunPause()
+        private IEnumerator RunPause(bool runActive = true)
         {
             var stop = clock.Hold();
             MixBuses.SetWorldPaused(true);
-            rigInstance.SetInputEnabled(false);
+            if (runActive) rigInstance.SetInputEnabled(false);
             screenAudio.PlayPauseOpen();
             try
             {
@@ -740,7 +740,7 @@ namespace Game
 
                 while (!shutdownRequested)
                 {
-                    var screen = PauseScreen.Create(ui, titleLabelFont, identityRead && identity.playtest);
+                    var screen = PauseScreen.Create(ui, titleLabelFont, identityRead && identity.playtest, runActive);
                     PauseScreen.Option? choice;
                     try
                     {
@@ -754,17 +754,23 @@ namespace Game
                     }
                     finally { Destroy(screen.gameObject); }
 
-                    quitRun = choice == PauseScreen.Option.QuitRun;
+                    if (runActive) quitRun = choice == PauseScreen.Option.QuitRun;
                     if (choice == PauseScreen.Option.Settings) yield return RunSettings();
                     else if (choice == PauseScreen.Option.LeaveFeedback)
-                        yield return AskFeedback(RunFeedbackScreen.CreateForPause(ui, rigInstance.Screens),
-                            note => RunFeedback.DuringRun(activeSectorIndex, identity, DateTime.UtcNow, note));
+                        yield return runActive
+                            ? AskFeedback(RunFeedbackScreen.CreateForPause(ui, rigInstance.Screens),
+                                note => RunFeedback.DuringRun(activeSectorIndex, identity, DateTime.UtcNow, note))
+                            : AskFeedback(RunFeedbackScreen.CreateForHangar(ui),
+                                note => RunFeedback.InHangar(identity, DateTime.UtcNow, note));
                     else yield break;
+
+                    // Let the previous modal release its input actions before rebinding pause.
+                    yield return null;
                 }
             }
             finally
             {
-                rigInstance.SetInputEnabled(true);
+                if (runActive) rigInstance.SetInputEnabled(true);
                 MixBuses.SetWorldPaused(false);
                 stop.Dispose();
             }
@@ -1178,7 +1184,18 @@ namespace Game
             Action<CommLine> greet = voice ? onto => voice.SpeakNow(new HangarOpened(), onto) : null;
             console.Show(hangarOffer, rig.Loadout, unlocks.Earned, TutorialSetting.On, greet, () => launched = true);
 
-            yield return new WaitUntil(() => launched || shutdownRequested);
+            pauseRequested = false;
+            while (!launched && !shutdownRequested)
+            {
+                if (pauseRequested && !console.InputLocked)
+                {
+                    console.SetPaused(true);
+                    try { yield return RunPause(runActive: false); }
+                    finally { console.SetPaused(false); }
+                }
+                pauseRequested = false;
+                yield return null;
+            }
 
             if (splash && !shutdownRequested)
             {
