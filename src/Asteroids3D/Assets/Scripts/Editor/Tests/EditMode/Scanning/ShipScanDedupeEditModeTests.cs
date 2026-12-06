@@ -126,7 +126,7 @@ namespace Tests.EditMode.Scanning
 
         private static void Tick(Scout scout)
         {
-            var update = typeof(Scout).GetMethod("Update",
+            var update = typeof(Scout).GetMethod("FixedUpdate",
                 BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
             Assert.IsNotNull(update);
             update.Invoke(scout, null);
