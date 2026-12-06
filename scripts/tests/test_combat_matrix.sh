@@ -88,6 +88,12 @@ cm._CACHE.clear()
 doc = cm.resolve(prefabs / "Leaf.prefab", guids)
 assert cm.field(doc, "fireRate") == "0.12", f"expected 0.12, got {cm.field(doc, 'fireRate')}"
 assert cm.field(doc, "damage") == "5", f"expected 5, got {cm.field(doc, 'damage')}"
+
+# Verify missile reach matches Missile.Reach (lifetime-limited flight capped by maxDistance).
+missile_doc = {"1": {"maxDistance": "1000", "homingSpeed": "25", "initialSpeed": "1", "acceleration": "20", "maxLifetime": "3.5"}}
+assert cm.missile_reach(missile_doc, "fixture") == cm.Decimal("73.1")
+missile_capped = {"1": {"maxDistance": "50", "homingSpeed": "25", "initialSpeed": "1", "acceleration": "20", "maxLifetime": "3.5"}}
+assert cm.missile_reach(missile_capped, "fixture") == cm.Decimal("50")
 PYEOF
 
 rc=0

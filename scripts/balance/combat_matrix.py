@@ -481,6 +481,23 @@ def load_gun(path: Path, guids: dict[str, Path]) -> Gun:
     )
 
 
+def missile_reach(projectile: dict[str, dict[str, str]], name: str) -> Decimal:
+    max_distance = decimal_of(field(projectile, "maxDistance"), f"{name} range")
+    homing_speed = decimal_of(field(projectile, "homingSpeed"), f"{name} speed")
+    initial_speed = decimal_of(field(projectile, "initialSpeed"), f"{name} initial speed")
+    acceleration = decimal_of(field(projectile, "acceleration"), f"{name} acceleration")
+    max_lifetime = decimal_of(field(projectile, "maxLifetime"), f"{name} lifetime")
+    if acceleration <= 0:
+        return min(max_distance, initial_speed * max_lifetime)
+    ramp_time = min(max_lifetime, max(Decimal(0), (homing_speed - initial_speed) / acceleration))
+    flight = (
+        initial_speed * ramp_time
+        + Decimal("0.5") * acceleration * ramp_time * ramp_time
+        + homing_speed * (max_lifetime - ramp_time)
+    )
+    return min(max_distance, flight)
+
+
 def _payload(path, doc, projectile, guids, charging):
     name = path.name
     if charging and projectile is None and field(doc, "damage") is not None:
@@ -508,7 +525,7 @@ def _payload(path, doc, projectile, guids, charging):
     if splash is not None or field(projectile, "homingSpeed") is not None:
         return ("missile", decimal_of(field(projectile, "damage"), f"{name} damage"),
                 opt_decimal(projectile, "homingSpeed"),
-                decimal_of(field(projectile, "maxDistance"), f"{name} range"),
+                missile_reach(projectile, name),
                 splash, None, opt_decimal(projectile, "maxLifetime"),
                 opt_decimal(projectile, "explosionRadius"), None, None)
     damage = decimal_of(field(projectile, "damage"), f"{name} damage")
