@@ -14,6 +14,7 @@ using Ships;
 using Ships.Command;
 using Ships.Keystones;
 using Ships.Loadout;
+using Ships.Weapons;
 using Ships.Registry;
 using Ships.Presentation;
 using Substrate;
@@ -95,7 +96,7 @@ namespace Tests.PlayMode
 
         private WaveDirector NewTrial(Ship template, Ship player, out Sector sector, bool sendsWaves = true,
             int fewest = 0, int most = 0, int rivalCap = 1, int minionCap = 4, Flight rivalPilot = null, Flight minionPilot = null,
-            float? spawnRadius = null, float? groupSpread = null, float waveEvery = 100f, Material[] rivalHull = null)
+            float? spawnRadius = null, float? groupSpread = null, float waveEvery = 100f, Material[] rivalHull = null, WaveRecipe[] waves = null)
         {
             var sectorGO = TrackGO(new GameObject("TrialSector"));
             sector = sectorGO.AddComponent<Sector>();
@@ -114,6 +115,7 @@ namespace Tests.PlayMode
                 kit = kit,
                 pilot = minionPilot,
             };
+            if (waves != null) faction.waves = waves;
             faction.elite = new FactionElite { ship = template };
             var sectorFaction = sectorGO.AddComponent<SectorFaction>();
             sectorFaction.Bind(faction);
@@ -134,6 +136,44 @@ namespace Tests.PlayMode
             sector.Initialize(_unitService, _objectives, true, default, player,
                 TestAssets.ScratchDealt(faction, sector));
             return director;
+        }
+
+        [UnityTest]
+        public IEnumerator Recipe_SpawnsItsMixedWave_WithAnOrdnanceOnlyMinion()
+        {
+            var template = NewTemplate();
+            template.gameObject.SetActive(false);
+            var weapons = template.gameObject.AddComponent<WeaponsController>();
+            Transform Socket(string name)
+            {
+                var socket = new GameObject(name).transform;
+                socket.SetParent(template.transform, false);
+                return socket;
+            }
+            weapons.centreSocket = Socket("Centre");
+            weapons.leftSocket = Socket("Left");
+            weapons.rightSocket = Socket("Right");
+            template.gameObject.SetActive(true);
+            var player = _unitService.SpawnShip(template, null, 0, GamePlane.PlanePointToWorld(Vector2.zero),
+                GamePlane.Rotation, null);
+            var lasers = TestAssets.Load<WeaponComponent>("Assets/Prefabs/Weapons/Lasers.prefab");
+            var grenades = TestAssets.Load<WeaponComponent>("Assets/Prefabs/Weapons/Grenades.prefab");
+            var recipe = new WaveRecipe("Mixed", new WaveEntry(lasers, ArrivalRole.FrontScreen),
+                new[] { new WaveEntry(grenades, ArrivalRole.Flank), new WaveEntry(lasers, ArrivalRole.Backline) });
+            var director = NewTrial(template, player, out var sector, fewest: 3, most: 3, waves: new[] { recipe });
+            yield return sector.Setup();
+            for (var i = 0; i < 10 && director.Spawned.Count == 0; i++) yield return null;
+
+            Assert.AreEqual(4, director.Spawned.Count);
+            var minions = director.Spawned.Where(ship => !director.IsRival(ship.Id)).ToArray();
+            var ordnance = minions.Single(ship => ship.Weapons.SecondaryMountPrefab == grenades);
+            Assert.IsFalse(ordnance.Weapons.Primary);
+            var backline = minions.Single(ship => Vector2.Distance(ship.Kinematics.pos, player.Kinematics.pos) > SpawnRadius + 5f);
+            Assert.AreEqual(SpawnRadius + 10f, Vector2.Distance(backline.Kinematics.pos, player.Kinematics.pos), 1f);
+            Assert.AreSame(lasers, backline.Weapons.PrimaryMountPrefab);
+            var fill = minions.Single(ship => ship != ordnance && ship != backline);
+            Assert.AreSame(lasers, fill.Weapons.PrimaryMountPrefab);
+            yield return sector.Teardown();
         }
 
         [UnityTest]

@@ -539,6 +539,13 @@ namespace Tests.EditMode
             CollectionAssert.AreEqual(new WeaponComponent[] { rippers, lasers }, threat.Weapons,
                 "the rival's kit, then the minion's");
 
+            var grenades = AssetDatabase.LoadAssetAtPath<WeaponComponent>("Assets/Prefabs/Weapons/Grenades.prefab");
+            var otherKit = _go.AddComponent<PoolWeapon>();
+            faction.waves = new[] { new WaveRecipe("Mixed", new WaveEntry(otherKit, ArrivalRole.FrontScreen),
+                new[] { new WaveEntry(grenades, ArrivalRole.Flank), new WaveEntry(lasers, ArrivalRole.Backline) }) };
+            CollectionAssert.AreEqual(new[] { rippers, (WeaponComponent)lasers, otherKit, grenades },
+                _director.Threat(dealt).Weapons);
+
             Object.DestroyImmediate(faction);
             Object.DestroyImmediate(valis.gameObject);
             Object.DestroyImmediate(rivalPilot.gameObject);
