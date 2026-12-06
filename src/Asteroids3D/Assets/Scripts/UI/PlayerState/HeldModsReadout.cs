@@ -178,7 +178,7 @@ namespace UI.PlayerState
         {
             var rect = Nest(mod.DisplayName, parent);
             rect.sizeDelta = new Vector2(BadgeSize, BadgeSize);
-            var ink = mod is ShipMod ? ShipInk : Ink;
+            var ink = mod as ShipMod ? ShipInk : Ink;
             var backing = Paint(rect, "Backing", Backing);
             backing.raycastTarget = receivePointer;
             Fill(backing.rectTransform);
