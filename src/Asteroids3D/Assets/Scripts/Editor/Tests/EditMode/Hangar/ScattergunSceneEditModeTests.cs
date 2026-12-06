@@ -1,3 +1,5 @@
+using Combat.Weapons.Arsenal;
+using Combat.Weapons.Conditions;
 using NUnit.Framework;
 using UI.Hangar.Displays.Range;
 
@@ -12,7 +14,11 @@ namespace Tests.EditMode.Hangar
         [Test]
         public void LandedPellets_AndTheTargetNose_MatchThePicture()
         {
-            var scene = (ScattergunScene)RangeScenes.For(Load(ScattergunPath), look, new RangeLane(look, 786f));
+            var gun = PictureGun<Scatterguns>(ScattergunPath);
+            SetAuthored(gun.GetComponent<Rounds>(), "maxAmmo", 6);
+            SetAuthored(gun.GetComponent<Rounds>(), "reloadTime", 2f);
+            SetAuthored(gun.GetComponent<Cooldown>(), "fireRate", 0.5f);
+            var scene = (ScattergunScene)RangeScenes.For(gun, look, new RangeLane(look, 786f));
             var landed = new[] { 8, 6, 4, 0, 0, 0 };
             var noses = new[] { 6.0f, 9.1f, 14.4f, 20.2f, 24.6f, 28.4f };
 

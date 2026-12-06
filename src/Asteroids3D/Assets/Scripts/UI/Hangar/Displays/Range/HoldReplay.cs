@@ -52,9 +52,8 @@ namespace UI.Hangar.Displays.Range
             if (!look) throw new ArgumentNullException(nameof(look));
 
             Cooldown cooldown;
-            var hasHeat = false;
+            Heat gauge = null;
             var maxHeat = 0f;
-            var heatPerShot = 0f;
             var cooling = 0f;
             var coolDelay = 0f;
             var penalty = 0f;
@@ -67,12 +66,10 @@ namespace UI.Hangar.Displays.Range
             if (lasers)
             {
                 cooldown = lasers.CooldownCondition;
-                var gauge = lasers.Heat;
+                gauge = lasers.Heat;
                 if (!cooldown || !gauge)
                     throw new InvalidOperationException($"{weapon.name} needs its cooldown and heat.");
-                hasHeat = true;
                 maxHeat = gauge.MaxHeat;
-                heatPerShot = gauge.HeatPerShot;
                 cooling = gauge.EffectiveCoolingRate;
                 coolDelay = gauge.CoolDownDelay;
                 penalty = gauge.OverheatPenaltyTime;
@@ -111,7 +108,7 @@ namespace UI.Hangar.Displays.Range
             var spinUp = cooldown.SpinUpTime;
             var coldRate = cooldown.ColdFireRate;
             var spinDown = cooldown.SpinDownTime;
-            var schedule = Replay(weapon.name, hasHeat, maxHeat, heatPerShot, cooling, coolDelay, penalty,
+            var schedule = Replay(weapon.name, gauge, maxHeat, cooling, coolDelay, penalty,
                 hasRounds, maxAmmo, reloadTime, fireRate, spinUp, coldRate, spinDown);
             if (schedule.shots.Count == 0)
                 throw new InvalidOperationException($"{weapon.name} did not finish a held-trigger replay.");
@@ -142,7 +139,7 @@ namespace UI.Hangar.Displays.Range
             return samples[index];
         }
 
-        private static HoldSchedule Replay(string weaponName, bool hasHeat, float maxHeat, float heatPerShot,
+        private static HoldSchedule Replay(string weaponName, Heat gauge, float maxHeat,
             float cooling, float coolDelay, float penalty, bool hasRounds, int maxAmmo, float reloadTime,
             float fireRate, float spinUp, float coldRate, float spinDown)
         {
@@ -169,9 +166,9 @@ namespace UI.Hangar.Displays.Range
                     fired = true;
                     schedule.shots.Add(new HoldShot(clock, side));
                     side ^= 1;
-                    if (hasHeat)
+                    if (gauge)
                     {
-                        heat = Mathf.Min(heat + heatPerShot, maxHeat);
+                        heat = Mathf.Min(heat + gauge.HeatAtSpin(spin), maxHeat);
                         last = clock;
                         if (heat >= maxHeat)
                         {
@@ -209,7 +206,7 @@ namespace UI.Hangar.Displays.Range
                         spin = 0f;
                 }
 
-                if (hasHeat && heat > 0f && clock >= last + (over ? penalty : coolDelay) + Step * .5f)
+                if (gauge && heat > 0f && clock >= last + (over ? penalty : coolDelay) + Step * .5f)
                 {
                     heat -= cooling * Step;
                     if (heat <= cooling * Step * .5f) heat = 0f;

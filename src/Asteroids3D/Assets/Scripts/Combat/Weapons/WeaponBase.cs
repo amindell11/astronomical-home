@@ -23,22 +23,26 @@ namespace Combat.Weapons
         {
             // An untracked projectile could outlive its context; a deliberate null is refused before conditions consume charge/ammo.
             if (projectiles == null) throw new ArgumentNullException(nameof(projectiles));
+            var damageMultiplier = DamageMultiplierBeforeFire;
             if (!TrySpendFireConditions()) return null;
 
-            var first = Launch(Muzzles[0], targetPoint, projectiles);
+            var first = Launch(Muzzles[0], targetPoint, projectiles, damageMultiplier: damageMultiplier);
             for (var i = 1; i < Muzzles.Count; i++)
-                Launch(Muzzles[i], targetPoint, projectiles);
+                Launch(Muzzles[i], targetPoint, projectiles, damageMultiplier: damageMultiplier);
             InvokeOnFire();
 
             return first;
         }
 
-        protected TProj Launch(Transform muzzle, Vector3 targetPoint, IProjectileService projectiles, float yawDegrees = 0f)
+        protected virtual float DamageMultiplierBeforeFire => 1f;
+
+        protected TProj Launch(Transform muzzle, Vector3 targetPoint, IProjectileService projectiles,
+            float yawDegrees = 0f, float damageMultiplier = 1f)
         {
             var turn = Quaternion.AngleAxis(yawDegrees, GamePlane.Normal);
             var proj = SimplePool<TProj>.Get(projectilePrefab, GamePlane.WorldPointOnPlane(muzzle.position), turn * muzzle.rotation);
             proj.Initialize(shooter);
-            proj.SetDamageScale(ShotDamageFactor);
+            proj.SetDamageScale(ShotDamageFactor * damageMultiplier);
             if (shooter?.ShotWord is { } word) proj.PopOnHit(word);
             projectiles.Register(proj, proj.ReturnToPoolImmediate);
             Prime(proj);

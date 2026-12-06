@@ -94,6 +94,25 @@ missile_doc = {"1": {"maxDistance": "1000", "homingSpeed": "25", "initialSpeed":
 assert cm.missile_reach(missile_doc, "fixture") == cm.Decimal("73.1")
 missile_capped = {"1": {"maxDistance": "50", "homingSpeed": "25", "initialSpeed": "1", "acceleration": "20", "maxLifetime": "3.5"}}
 assert cm.missile_reach(missile_capped, "fixture") == cm.Decimal("50")
+
+# The first shot is cold, partial spin interpolates heat, and full spin uses the authored cost.
+D = cm.Decimal
+heat = cm.Heat(cm.HeatSpec(D(100), D(20), D(0), D(0), D(0), D("0.25")))
+for spin, expected in [(D(0), D(5)), (D("0.5"), D("17.5")), (D(1), D("37.5"))]:
+    heat.process(spin)
+    assert heat.heat == expected, (spin, heat.heat, expected)
+
+# With no cooling: cold shot = 20, half-heat shot = 22.5, then overheat.
+hot = cm.Gun("hot", "laser", D(20), 1, D(20), D("0.2"), D("0.2"), D(0), D(0),
+             cm.HeatSpec(D(100), D(50), D(0), D(0), D(0)), None, None, D(50), D(50),
+             hot_damage_bonus=D("0.25"))
+assert cm.simulate(hot, D(1), D("0.02")) == [(D("0.02"), D(20)), (D("0.22"), D("42.5"))]
+
+# A spinning fixture stays below capacity for a cold shot and pays full heat at full spin.
+ramp = cm.Gun("ramp", "laser", D(10), 1, D(10), D("0.1"), D("0.2"), D("0.4"), D(0),
+              cm.HeatSpec(D(40), D(20), D(0), D(0), D(0), D("0.25")), None, None, D(50), D(50))
+log = cm.simulate(ramp, D(1), D("0.02"))
+assert len(log) == 4 and log[-1][1] == D(40), log
 PYEOF
 
 rc=0

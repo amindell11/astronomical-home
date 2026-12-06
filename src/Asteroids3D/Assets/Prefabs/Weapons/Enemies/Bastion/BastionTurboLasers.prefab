@@ -15,6 +15,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 918213022752191143, guid: b0f5486eb29ea024da3b9a9978de5236,
         type: 3}
+      propertyPath: hotDamageBonus
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 918213022752191143, guid: b0f5486eb29ea024da3b9a9978de5236,
+        type: 3}
       propertyPath: projectilePrefab
       value: 
       objectReference: {fileID: 1955987934918537321, guid: 590dbb70056e2e243b1d01241ecf3fad,
@@ -78,6 +83,11 @@ PrefabInstance:
         type: 3}
       propertyPath: heatPerShot
       value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 6415592752021896574, guid: b0f5486eb29ea024da3b9a9978de5236,
+        type: 3}
+      propertyPath: coldHeatScale
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8073930208499246894, guid: b0f5486eb29ea024da3b9a9978de5236,
         type: 3}
