@@ -28,13 +28,12 @@ namespace Combat.Tethers
             float kickScale)
         {
             if (kickScale <= 0f) return Vector3.zero;
-            // Keep the in-plane speed. WorldDirOnPlane would normalize it away.
-            var rel = GamePlane.PlaneDirToWorld(GamePlane.WorldDirToPlane(bodyVelocity - anchorVelocity));
-            var radial = GamePlane.WorldDirOnPlane(radialDir);
+            var rel = GamePlane.WorldDirToPlane(bodyVelocity - anchorVelocity);
+            var radial = GamePlane.WorldDirToPlane(radialDir);
             if (radial.sqrMagnitude <= 1e-6f) return Vector3.zero;
             radial.Normalize();
-            var tangent = rel - radial * Vector3.Dot(rel, radial);
-            return tangent * kickScale;
+            var tangent = rel - radial * Vector2.Dot(rel, radial);
+            return GamePlane.PlaneDirToWorld(tangent * kickScale);
         }
     }
 }

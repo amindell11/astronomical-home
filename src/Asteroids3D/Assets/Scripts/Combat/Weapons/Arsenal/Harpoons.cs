@@ -107,6 +107,7 @@ namespace Combat.Weapons.Arsenal
 
         private Tether tether;
         private Harpoon inFlight;
+        private bool inFlightFreePin;
         private PendingAnchor pendingYank;
         private PendingAnchor pinAnchor;
 
@@ -177,7 +178,7 @@ namespace Combat.Weapons.Arsenal
             var harpoon = Launch(Muzzles[0], targetPoint, projectiles);
             if (!harpoon) return;
             InvokeOnFire();
-            Track(harpoon);
+            Track(harpoon, freePin: true);
         }
 
         private void OnHooked(HookTarget target, Vector3 point)
@@ -193,9 +194,17 @@ namespace Combat.Weapons.Arsenal
                     tether = new Tether(shooterTarget, shooter.Body.worldCenterOfMass, true, target, point, false);
                     break;
                 case HarpoonMode.Pin:
-                    // Same body keeps the anchor; a second body is what gets roped.
-                    if (pinAnchor == null || !pinAnchor.Target.Alive || pinAnchor.Target.Body == target.Body)
+                    var anchorLive = pinAnchor != null && pinAnchor.Target.Alive;
+                    if (!anchorLive)
+                    {
+                        if (inFlightFreePin) return;
                         pinAnchor = new PendingAnchor(target, target.Body.transform.InverseTransformPoint(point), pinWindowSeconds);
+                    }
+                    else if (pinAnchor.Target.Body == target.Body)
+                    {
+                        // Same body keeps the anchor; a second body is what gets roped.
+                        pinAnchor = new PendingAnchor(target, target.Body.transform.InverseTransformPoint(point), pinWindowSeconds);
+                    }
                     else
                     {
                         tether = new Tether(pinAnchor.Target, pinAnchor.WorldPoint, false, target, point, false);
@@ -233,7 +242,7 @@ namespace Combat.Weapons.Arsenal
                     if (pendingYank.Remaining <= 0f)
                     {
                         var from = GamePlane.WorldPointOnPlane(shooter.Body.worldCenterOfMass);
-                        var to = pendingYank.WorldPoint;
+                        var to = pendingYank.Target.CenterOfMass;
                         var offset = to - from;
                         if (offset.sqrMagnitude > 1e-6f)
                         {
@@ -294,7 +303,7 @@ namespace Combat.Weapons.Arsenal
 
         private void OnDisable() => ClearState();
 
-        private void Track(Harpoon harpoon)
+        private void Track(Harpoon harpoon, bool freePin = false)
         {
             if (inFlight)
             {
@@ -302,6 +311,7 @@ namespace Combat.Weapons.Arsenal
                 inFlight.ReturnedToPool -= OnShotReturned;
             }
             inFlight = harpoon;
+            inFlightFreePin = freePin;
             harpoon.Hooked += OnHooked;
             harpoon.ReturnedToPool += OnShotReturned;
         }
@@ -312,6 +322,7 @@ namespace Combat.Weapons.Arsenal
             inFlight.Hooked -= OnHooked;
             inFlight.ReturnedToPool -= OnShotReturned;
             inFlight = null;
+            inFlightFreePin = false;
         }
 
         private void ClearState()
@@ -325,6 +336,7 @@ namespace Combat.Weapons.Arsenal
                 if (flying.gameObject.activeSelf)
                     flying.ReturnToPoolImmediate();
             }
+            inFlightFreePin = false;
             tether = null;
             pendingYank = null;
             pinAnchor = null;
