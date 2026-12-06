@@ -84,7 +84,7 @@ MonoBehaviour:
   damage: 35
   maxDistance: 1000
   mass: 0.1
-  homingSpeed: 25
+  homingSpeed: 37
   homingTurnRate: 60
   seekerConeAngle: 110
   hitboxRadius: 0.2
@@ -94,8 +94,8 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   initialSpeed: 1
-  acceleration: 20
-  maxLifetime: 3.5
+  acceleration: 26
+  maxLifetime: 3
 --- !u!114 &5555555555555555555
 MonoBehaviour:
   m_ObjectHideFlags: 0
