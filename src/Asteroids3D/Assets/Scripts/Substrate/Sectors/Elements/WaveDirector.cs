@@ -478,9 +478,9 @@ namespace Substrate.Sectors.Elements
             var roster = Roster(recipe, minions, faction.Faction.Minion.kit);
             var rivalRank = faction.Faction.Rival.Wielding(recipe.rival.kit);
             var center = GamePlane.WorldPointToPlane(hero.transform.position);
-            var ahead = center + hero.Kinematics.Forward * ambushSpawnAhead;
-            var role = RivalArrival(recipe.rival.role, recipe.rival.role == ArrivalRole.AmbushAhead &&
-                ClearPoint.IsClear(field, ahead, clearanceRadius));
+            var aheadWanted = recipe.rival.role == ArrivalRole.AmbushAhead;
+            var ahead = aheadWanted ? center + hero.Kinematics.Forward * ambushSpawnAhead : default;
+            var role = RivalArrival(recipe.rival.role, aheadWanted && ClearPoint.IsClear(field, ahead, clearanceRadius));
             var ambush = role == ArrivalRole.AmbushAhead;
             var roles = new[] { ambush ? ArrivalRole.FrontScreen : role }.Concat(roster.Select(entry => entry.role)).ToArray();
             for (var attempt = 0; attempt < placementAttempts; attempt++)
