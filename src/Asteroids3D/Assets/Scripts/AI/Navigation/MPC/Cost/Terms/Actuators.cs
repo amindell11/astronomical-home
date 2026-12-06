@@ -255,6 +255,9 @@ namespace AI.Navigation.MPC
             var stepRamp = 1f + math.pow(tRamp, cfg.terminalCurve) * math.max(0f, cfg.terminalMultiplier);
             var midRamp = 1f + 0.5f * math.max(0f, cfg.terminalMultiplier);
             var payoffScale = cfg.wActuatorPayoff * math.max(midRamp, stepRamp);
+            // Flat one-shot payoff, slightly higher sooner, so the receding horizon starts the shot.
+            var burstScale = cfg.wActuatorPayoff * (1f + 0.85f * math.max(0f, cfg.terminalMultiplier));
+            var oneShotScale = burstScale * (1f - 0.15f * tRamp);
 
             var nose = new float2(-math.sin(current.yaw), math.cos(current.yaw));
             var ePos = rs.pursuitPos;
@@ -372,12 +375,14 @@ namespace AI.Navigation.MPC
                                 if (losClear && margin > 0f)
                                 {
                                     var burstValue = (spec.damage * shotDmgScale / DamageNorm) * margin;
-                                    costDelta -= payoffScale * burstValue * 4.5f;
+                                    costDelta -= oneShotScale * burstValue * 4.5f;
+                                    // Waiting to start the charge costs more than the thrust the wait keeps.
+                                    costDelta += burstScale * 0.55f * action.primaryStep;
                                     rs.pendingChargeFired = 1;
                                 }
                                 else
                                 {
-                                    costDelta += payoffScale * 1.4f;
+                                    costDelta += oneShotScale * 1.4f;
                                 }
                             }
                             else
@@ -559,7 +564,7 @@ namespace AI.Navigation.MPC
                         if (losClear && hitProb > gateThreshold && margin > 0f)
                         {
                             if (evaluateCosts)
-                                costDelta -= payoffScale * (spec.damage * shotDmgScale / DamageNorm) * margin * 2.2f;
+                                costDelta -= oneShotScale * (spec.damage * shotDmgScale / DamageNorm) * margin * 2.2f;
                             rs.secondaryAmmo = math.max(0, rs.secondaryAmmo - 1);
                             rs.secondaryStress = rs.secondaryAmmo <= 0 ? 1f : 1f - rs.secondaryAmmo / (float)math.max(1, spec.maxAmmo);
                             rs.secondaryCd = math.max(spec.cadenceSeconds, 0.35f);
@@ -704,10 +709,7 @@ namespace AI.Navigation.MPC
                     if (losOk)
                     {
                         if (evaluateCosts)
-                        {
-                            var burstScale = cfg.wActuatorPayoff * (1f + 0.85f * math.max(0f, cfg.terminalMultiplier));
                             costDelta -= burstScale * (pack.keystone.damage / DamageNorm) * 6.5f;
-                        }
                         rs.contactScored = 1;
                         rs.keystoneActive = 0f;
                         var dir = math.lengthsq(rs.launchDir) > 0.25f ? rs.launchDir : nose;
