@@ -718,6 +718,16 @@ Format: **term** — definition. *(authority)*
   white and take it as a tint. Spent or shut, it closes its registration and
   both go.
   *(IObjectiveService.MarkFind, FindMarker, FindPointers, FindColours)*
+- **objective line** is the top band's one instruction. In the guided opening it reads
+  OBJECTIVE over FLY TO THE MOD STATION until the first mod pick opens, with Tutorial prompts on or off.
+  In a lull, the closing lull included, it sits under the lull caption and the first match wins.
+  HULL LOW · FLY TO REPAIR STATION shows when the hull is under half and a repair station can still
+  give this opening's visit. COLLECT UPGRADES shows when a mod station is open for a pick or the
+  lull beacon is open and unclaimed; the armory never counts. Otherwise the lull clock stands alone.
+  Each station's find marker says what it offers and whether the player should go get it now, and
+  the edge pointers of the finds the line names pulse. The first time a save sees the repair line,
+  the companion says its repair-intro line.
+  *(ObjectiveCall, `FindMarker.Wanted`, `FindMarker.Offer`, ObjectiveStatusReadout)*
 - **sector fixture** — a world object present at spawn, sector-owned, independent
   of encounter state.
 - **signal / SignalPort** — the bus coupling seam. ⚠ **Designed, not built** —
