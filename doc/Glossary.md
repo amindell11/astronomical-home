@@ -1328,7 +1328,8 @@ Format: **term** — definition. *(authority)*
 - **shield bypass**. A hit's damage skips the shield and goes straight to hull.
   Only a missile's direct hit carries it; its splash stays shield-first with
   bleed-through. The producer sets the flag, and `DamageController` routes on it,
-  never on `DamageKind`. A bypass hit doesn't restart the shield's regen delay.
+  never on `DamageKind`. Applied hull damage restarts the shield's regen delay,
+  including bypass hits.
   *(`DamageInfo.BypassesShield`)*
 - **DamageInfo**. The per-hit context struct every damage producer builds at
   its call site. Non-obvious: producer-side `Amount` is the *incoming* damage,
