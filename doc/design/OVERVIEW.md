@@ -2,6 +2,12 @@ Astronomical is a 2.5D, top-down [[Rogue-like]] space shooter where players trav
 
 The ultimate goal of the game is TBD.
 
+## What the player should feel (owner, 2026-12-05)
+
+"you feel like an ace pilot, exploring a rich world with your robot friend, finding creative outplays to beat stacked odds and learning more about yourself and your purpose as you play. Darksouls like high skill curve phsyics driven combat that rewards skilled piloting and creative weapon and utility usage"
+
+The Fellowship pitch the owner locked the same day: "Explore a hand-illustrated galaxy alongside your robot friend, uncovering who you are one hostile sector at a time. Master punishing, physics-driven dogfights, overcoming stacked odds through crisp piloting, clever positioning, and an inventive arsenal."
+
 ## Candidate direction, unruled (2026-11-25)
 
 Owner evidence from flying M1 points at a core fantasy to test. The player is
