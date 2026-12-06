@@ -31,7 +31,7 @@ namespace AI
         private bool prevPrimaryHeld;
         private bool prevSecondaryHeld;
 
-        /// <summary>The primary weapon's intercept point (world space), for diagnostics/gizmos.</summary>
+        /// <summary>The aim slot's intercept point (world space), for diagnostics/gizmos.</summary>
         internal Vector3 Target { get; private set; }
         public bool HasTarget => hasTarget;
         public float FireConfidence => perception.FireConfidence;
@@ -110,13 +110,13 @@ namespace AI
             actuator.Fire(slot, cmd);
         }
 
-        /// <summary>Bearing to the primary weapon's aim point and its rate; none without a target.</summary>
+        /// <summary>Bearing to the aim slot's aim point and its rate; none without a target.</summary>
         public AimReference PrimaryAimReference()
         {
             if (!hasTarget) return AimReference.None;
 
             var self = pose();
-            var toAim = TargetingMath.AimPoint(in self, targetPos, targetVel, weapons.ProjectileSpeed(WeaponSlot.Primary),
+            var toAim = TargetingMath.AimPoint(in self, targetPos, targetVel, weapons.ProjectileSpeed(weapons.AimSlot),
                 out var aimVel) - self.pos;
             var rangeSq = toAim.sqrMagnitude;
             // On top of the aim point the bearing is undefined.
@@ -135,7 +135,7 @@ namespace AI
         {
             perception.Perceive(pose(), in anchor, Time.fixedTimeAsDouble, out targetPos, out targetVel);
             hasTarget = true;
-            Target = AimPointFor(WeaponSlot.Primary);
+            Target = AimPointFor(weapons.AimSlot);
         }
 
         /// <summary>Drops the aim without dropping the weapons: the slots stay the gunner's, it just has nothing to shoot at.</summary>

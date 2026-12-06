@@ -6,36 +6,45 @@ namespace AI.Navigation.MPC
     // continuous knobs cover Bastion's curling shield-crescent, Shoal's schooling vortex, and Veil's 360-degree standoff web.
     public static partial class Cost
     {
-        /// <summary>Single source of truth for the effective engagement ring radius across Squad cost, autopilot proposals, and sprint aim handover.</summary>
+        /// <summary>Single source of truth for the effective engagement ring radius across Squad cost, autopilot proposals, and sprint aim handover; the ring follows the ordnance when the weapon slot is empty.</summary>
         public static float EffectiveSquadRingRadius(in Config cfg, in ActuatorPack actuators,
             float primaryStress = -1f, int primaryAmmo = -1, bool primaryOverheated = false, bool concealed = false)
         {
             var targetR = cfg.squadRingRadius;
-            if (actuators.primary.active == 0 || actuators.primary.maxRange <= 0f)
+            var ordnanceLeads = actuators.primary.active == 0;
+            var lead = ordnanceLeads ? actuators.secondary : actuators.primary;
+            if (lead.active == 0 || lead.maxRange <= 0f)
                 return targetR;
-
-            var weaponR = math.min(targetR, actuators.primary.maxRange * 0.80f);
-            if (actuators.primary.spreadRad > 0.05f)
+            // The caller's rollout overrides track the primary only.
+            if (ordnanceLeads)
             {
-                var spreadR = 2.4f * math.max(actuators.targetRadius, 1.2f) / actuators.primary.spreadRad;
+                primaryStress = -1f;
+                primaryAmmo = -1;
+                primaryOverheated = false;
+            }
+
+            var weaponR = math.min(targetR, lead.maxRange * 0.80f);
+            if (lead.spreadRad > 0.05f)
+            {
+                var spreadR = 2.4f * math.max(actuators.targetRadius, 1.2f) / lead.spreadRad;
                 weaponR = math.min(weaponR, math.max(7f, spreadR));
             }
 
             float readyFactor;
-            if (actuators.primary.resourceKind == ResourceKind.Magazine)
+            if (lead.resourceKind == ResourceKind.Magazine)
             {
-                var ammo = primaryAmmo >= 0 ? primaryAmmo : actuators.primary.ammoCount;
+                var ammo = primaryAmmo >= 0 ? primaryAmmo : lead.ammoCount;
                 readyFactor = ammo > 0 ? 1f : 0f;
             }
-            else if (actuators.primary.resourceKind == ResourceKind.Heat)
+            else if (lead.resourceKind == ResourceKind.Heat)
             {
-                var locked = primaryOverheated || actuators.primary.overheated != 0 || actuators.primary.venting != 0;
-                var stress = primaryStress >= 0f ? primaryStress : actuators.primary.resourceStress;
+                var locked = primaryOverheated || lead.overheated != 0 || lead.venting != 0;
+                var stress = primaryStress >= 0f ? primaryStress : lead.resourceStress;
                 readyFactor = locked ? 0f : 1f - math.saturate((stress - 0.65f) / 0.30f);
             }
             else
             {
-                var stress = primaryStress >= 0f ? primaryStress : actuators.primary.resourceStress;
+                var stress = primaryStress >= 0f ? primaryStress : lead.resourceStress;
                 readyFactor = 1f - math.saturate((stress - 0.65f) / 0.30f);
             }
 
@@ -75,7 +84,7 @@ namespace AI.Navigation.MPC
 
             var total = 0f;
 
-            // 1. Elastic engagement ring: breathes inside real primary reach when ready/cool, expands back out when hot/reloading.
+            // 1. Elastic engagement ring: breathes inside real weapon reach when ready/cool, expands back out when hot/reloading.
             if (hasRing)
             {
                 var targetR = EffectiveSquadRingRadius(in cfg, in input.actuators, primaryStress, primaryAmmo, primaryOverheated, concealed);
