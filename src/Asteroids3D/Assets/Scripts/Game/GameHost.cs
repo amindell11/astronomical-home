@@ -60,7 +60,7 @@ namespace Game
     /// Presentation is read once alongside the session's snapshot.
     /// Shutdown finishes the current setup operation, releases input waits, then tears down the owned world.
     /// A fault in the run's coroutine stack is logged, and Shutdown rethrows it instead of tearing down.
-    /// An optional jump profile enables protected travel with the extraction recap held in hyperspace.
+    /// An optional jump profile enables protected travel with the extraction recap held in hyperspace, and the victory recap over that same hold.
     /// The hangar, recap and restart stand in for Home Base and player progress.
     /// https://github.com/amindell11/astronomical-home/issues/295#issuecomment-5787867584
     /// </summary>
@@ -576,15 +576,31 @@ namespace Game
                         if (playerDied) SetMusic(GameMusic.State.Defeat);
                         if (presentation)
                         {
-                            var parked = !playerDied;
+                            var victoryJump = !playerDied && jump;
+                            var parked = !playerDied && !victoryJump;
+                            IEnumerator Feedback()
+                            {
+                                if (!shutdownRequested && record is { buildIdentity: { playtest: true } } run)
+                                    yield return AskFeedback(RunFeedbackScreen.Create(ui, rigInstance.Screens, victory: !playerDied),
+                                        note => RunFeedback.Of(run, DateTime.UtcNow, note));
+                            }
                             if (parked) StandDown(true);
-                            yield return RunRecap(OutcomeContext(board, index));
-                            if (!shutdownRequested && record is { buildIdentity: { playtest: true } } run)
-                                yield return AskFeedback(RunFeedbackScreen.Create(ui, rigInstance.Screens, victory: !playerDied),
-                                    note => RunFeedback.Of(run, DateTime.UtcNow, note));
+                            if (victoryJump)
+                                yield return RunVictoryJump(OutcomeContext(board, index), Feedback());
+                            else
+                            {
+                                yield return RunRecap(OutcomeContext(board, index));
+                                yield return Feedback();
+                            }
                             if (parked) StandDown(false);
                         }
                     }
+                }
+                if (jump)
+                {
+                    jump.Release(false);
+                    Destroy(jump.gameObject);
+                    jump = null;
                 }
                 if (shutdownRequested) yield break;
 
@@ -606,8 +622,7 @@ namespace Game
             sectorEnded = true;
             if (result.Success && activeSectorIndex == 0 && teachFirstSector && sessionProfile.presentation && rigInstance)
                 TutorialSetting.NoteFirstSectorCleared();
-            if (!result.Success || !jumpFeel || !sessionProfile.presentation || !rigInstance ||
-                activeSectorIndex == deal.Count - 1) return;
+            if (!result.Success || !jumpFeel || !sessionProfile.presentation || !rigInstance) return;
             jump = SectorJumpFlight.Begin(transform, rigInstance, session.Units, observer, jumpFeel,
                 jumpFeature, result.DepartureHeading.Value);
         }
@@ -680,6 +695,43 @@ namespace Game
                 stop?.Dispose();
             }
             yield return null;
+        }
+
+        // The feedback prompt plays inside the hold, so the sector never shows again behind it.
+        private IEnumerator RunVictoryJump(RecapOutcomeContext context, IEnumerator afterRecap)
+        {
+            LocaleBackdropPair backdrop = null;
+            IDisposable stop = null;
+            try
+            {
+                backdrop = session.PrepareTravelBackdrop(
+                    sessionProfile.idleLocale ? sessionProfile.idleLocale : deal[activeSectorIndex].Locale, transform);
+                if (!shutdownRequested)
+                {
+                    jump.BindBackdrop(ui, backdrop);
+                    while ((!jump.Holding || jump.State.LocaleBlend < .9f) && !shutdownRequested) yield return null;
+                }
+                if (!shutdownRequested)
+                {
+                    stop = clock.Hold();
+                    yield return RecapPlayback.RunScreen(new RecapOutcomeSequence(recapFeel, context), ui,
+                        rigInstance.Screens,
+                        cancelled: () => shutdownRequested,
+                        onContinue: screenAudio.PlayCrtConfirm,
+                        onBannerAdvance: screenAudio.PlayCrtConfirm,
+                        onScoreboardClosed: screenAudio.PlayCrtWindowClose,
+                        onPageChanged: screenAudio.PlayCrtConfirm);
+                }
+                if (!shutdownRequested) yield return afterRecap;
+            }
+            finally
+            {
+                jump.Release(false);
+                Destroy(jump.gameObject);
+                jump = null;
+                if (backdrop) Destroy(backdrop.gameObject);
+                stop?.Dispose();
+            }
         }
 
         private IEnumerator RunTitle()
