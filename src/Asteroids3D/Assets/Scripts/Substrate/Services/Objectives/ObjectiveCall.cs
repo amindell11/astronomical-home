@@ -5,8 +5,8 @@ namespace Substrate.Services.Objectives
 {
     /// <summary>
     /// The one home for the objective line's priority: the guided opening's mod station first, then in a
-    /// lull a wanted repair, then wanted upgrades or the open lull beacon. The top band and the find
-    /// pointers both read it each frame, so it walks the finds without allocating.
+    /// lull a wanted repair, then wanted upgrades or the open lull beacon. The top band, the find
+    /// pointers and the lull beacon read it each frame, so it walks the finds without allocating.
     /// </summary>
     public static class ObjectiveCall
     {
