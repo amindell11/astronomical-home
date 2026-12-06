@@ -12,8 +12,8 @@ namespace Substrate.Sectors.Elements.Stations
     /// <summary>
     /// A sector's repair stations: while the hero sits in one it restores hull at the feel's rate from that
     /// station's supply, a fraction of a full hull, which drains only by what it heals. The hunt's release
-    /// closes one and keeps its supply for the sector. It opens again in a lull, scheduled or earned, and
-    /// for a grace window after. The wave director is held to observe, never commanded.
+    /// closes one and keeps its supply for the sector; a hunt's guided opening keeps it dark. It opens again
+    /// in each lull and for a grace window after. The wave director is held to observe, never commanded.
     /// Each station, its cradle, gives one visit per opening: it starts on the first hull healed and ends at
     /// a full hull, an empty supply, a closing or the hero flying out. After a visit the cradle repairs again
     /// only in a later opening, once the hero has flown in while it is open. The crew calls out a visit's
@@ -46,7 +46,7 @@ namespace Substrate.Sectors.Elements.Stations
         protected override float Supply => feel.supply;
 
         protected override bool Open =>
-            base.Open || (director && director.InLullWindow(feel.lullGraceSeconds));
+            (base.Open && !GuidedOpening) || (director && director.InLullWindow(feel.lullGraceSeconds));
 
         protected override float OpenSecondsLeft(int index) => Mathf.Max(base.OpenSecondsLeft(index),
             director ? director.LullWindowSecondsLeft(feel.lullGraceSeconds) : 0f);

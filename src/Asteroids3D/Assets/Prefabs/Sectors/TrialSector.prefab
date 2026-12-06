@@ -47,7 +47,9 @@ MonoBehaviour:
   activationToken: 
   faction: {fileID: 4667602915908898981}
   team: 1
-  lullSeconds: 12
+  lullSeconds: 16
+  minimumRecoverySeconds: 6
+  maximumRecoverySeconds: 12
   openingLullSeconds: 5
   hunt: {fileID: 7436810692243587915}
   elite: {fileID: 4201520510818603066}
@@ -73,6 +75,8 @@ MonoBehaviour:
   eliteProfile: {fileID: 11400000, guid: 6eb906335616460983af1abe9f7c5ea2, type: 2}
   spawnRadius: 55
   groupSpread: 8
+  backlineDepth: 10
+  flankSpread: 14
   clearanceRadius: 6
   placementAttempts: 4
   ambushSpawnAhead: 25
@@ -488,7 +492,6 @@ MonoBehaviour:
   placementAttempts: 8
   beaconZone: {fileID: 7877101623167739606}
   beaconDistance: 150
-  beaconLeadSeconds: 8
   beaconGraceSeconds: 10
   beaconWarningSeconds: 3
 --- !u!114 &4667602915908898981

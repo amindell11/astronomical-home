@@ -152,6 +152,24 @@ namespace Tests.PlayMode.Sectors
 
         [UnityTest]
         [Timeout(60000)]
+        public IEnumerator BeforeTheRelease_AGuidedOpeningKeepsTheStationDark_AndAnOrdinaryHuntLightsIt(
+            [Values] bool guided)
+        {
+            var hero = SpawnHero();
+            var hunt = NewHunt(hero, holdsForModPick: guided);
+            var module = NewStation(repairPerSecond: .5f, supply: 1f, hunt);
+            Drive(module.Setup(Context(hero)));
+            var station = module.Stations[0];
+            yield return null;
+            yield return null;
+
+            Assert.IsFalse(hunt.Released);
+            Assert.AreEqual(!guided, station.Body.activeSelf && station.Lit.activeSelf,
+                guided ? "The guided opening keeps the station dark." : "An ordinary hunt's station is lit.");
+        }
+
+        [UnityTest]
+        [Timeout(60000)]
         public IEnumerator TheAlarm_DarkensAnUnusedStation_AndItRaisesNoArrival()
         {
             var hero = SpawnHero();
@@ -726,12 +744,12 @@ namespace Tests.PlayMode.Sectors
         private Ship SpawnHero() =>
             Track(ShipTestFactory.CreateKinematicPrimitiveShipAt(Vector2.zero).gameObject).GetComponent<Ship>();
 
-        private SectorHunt NewHunt(Ship hero)
+        private SectorHunt NewHunt(Ship hero, bool holdsForModPick = false)
         {
             var feel = Track(ScriptableObject.CreateInstance<HuntFeelProfile>());
             feel.alarmGraceSeconds = AlarmGrace;
             var hunt = Track(new GameObject("Hunt")).AddComponent<SectorHunt>();
-            hunt.Configure(feel, null, 0f, searchSeconds: 1000f);
+            hunt.Configure(feel, null, 0f, searchSeconds: 1000f, holdsForModPick: holdsForModPick);
             Drive(hunt.Build(Context(hero)));
             return hunt;
         }

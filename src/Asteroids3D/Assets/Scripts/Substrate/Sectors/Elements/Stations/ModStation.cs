@@ -57,9 +57,9 @@ namespace Substrate.Sectors.Elements.Stations
             var phase = director.Phase;
             if (phase.Done) return false;
             if (phase.Closing || (index == 0 && Open)) return true;
-            if (!director.EarnedLull && (!phase.InLull || phase.InOpeningLull)) return false;
-            // A scheduled lull's index names the upcoming phase; an earned lull's, the current one.
-            return index == 0 || phase.Index >= (director.EarnedLull ? 1 : 2);
+            if (!phase.InLull || phase.InOpeningLull) return false;
+            // A lull's index names the upcoming phase.
+            return index == 0 || phase.Index >= 2;
         }
 
         public void CheckDealt(DealtSector dealt)

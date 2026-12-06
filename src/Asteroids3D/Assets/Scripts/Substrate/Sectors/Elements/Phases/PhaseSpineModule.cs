@@ -54,8 +54,6 @@ namespace Substrate.Sectors.Elements.Phases
         [SerializeField] private ExtractionZone beaconZone;
         [Tooltip("Plane distance from the hero a lull beacon appears at.")]
         [SerializeField, Min(0f)] private float beaconDistance = 150f;
-        [Tooltip("Seconds before a sector phase ends that its lull's beacon appears, so the marker shows during the fight.")]
-        [SerializeField, Min(0f)] private float beaconLeadSeconds = 8f;
         [Tooltip("Seconds into the next sector phase an unclaimed beacon stays before it closes.")]
         [SerializeField, Min(0f)] private float beaconGraceSeconds = 10f;
         [Tooltip("Seconds before an unclaimed beacon closes that its marker starts blinking.")]
@@ -194,15 +192,12 @@ namespace Substrate.Sectors.Elements.Phases
             else if (beaconOpen && BeaconExpired(mark)) CloseBeacon();
         }
 
-        // The lull in progress, or the one within the lead of this phase's end.
-        // The closing lull is numbered PhaseCount, apart from the lull before the last phase.
+        // The lull in progress, past the opening one. The closing lull is numbered PhaseCount,
+        // apart from the lull before the last phase.
         private int LullAhead(SectorPhaseMark mark)
         {
-            if (mark.Done || mark.InOpeningLull) return -1;
-            if (mark.InLull) return mark.Closing ? director.PhaseCount : mark.Index;
-            var last = mark.Index == director.PhaseCount - 1;
-            var lullFollows = !last || director.ClosingLull;
-            return lullFollows && mark.SecondsLeft <= beaconLeadSeconds ? mark.Index + 1 : -1;
+            if (!mark.InLull || mark.InOpeningLull) return -1;
+            return mark.Closing ? director.PhaseCount : mark.Index;
         }
 
         private bool InBeaconGrace(SectorPhaseMark mark) =>
@@ -255,11 +250,11 @@ namespace Substrate.Sectors.Elements.Phases
                         ? HuntReading.Held
                         : hunt.SpottedFill > 0f ? HuntReading.Spotted : HuntReading.Searching;
                     return new SectorPhaseProgress(-1, director.PhaseCount, hunt.SearchSecondsLeft, false,
-                        reading, hunt.SpottedFill);
+                        reading, hunt.SpottedFill, elite: director.Elite != null);
                 }
                 if (!hunt.Released)
                     return new SectorPhaseProgress(-1, director.PhaseCount, hunt.GraceSecondsLeft, false,
-                        HuntReading.Coming);
+                        HuntReading.Coming, elite: director.Elite != null);
             }
 
             var graceLeft = BeaconGraceLeft(mark);
@@ -268,29 +263,32 @@ namespace Substrate.Sectors.Elements.Phases
             ReadCaption(mark, out var caption, out var captionSeconds);
             var index = mark.InLull && !mark.Closing ? mark.Index - 1 : mark.Index;
             return new SectorPhaseProgress(index,
-                director.PhaseCount, mark.SecondsToEnd, mark.Done,
+                director.PhaseCount, captionSeconds, mark.Done,
                 beaconFill: beaconFill, beaconExpiring: beaconExpiring,
-                caption: caption, captionSeconds: captionSeconds);
+                caption: caption, elite: director.Elite != null);
         }
 
         private void ReadCaption(SectorPhaseMark mark, out PhaseCaption caption, out float seconds)
         {
-            if (mark.InLull || director.EarnedLull)
+            seconds = mark.CountdownSeconds;
+            if (director.HoldsForClear)
             {
-                caption = PhaseCaption.Lull;
-                seconds = mark.CountdownSeconds;
-                return;
+                caption = PhaseCaption.ClearHostiles;
+                seconds = 0f;
             }
-
-            if (director.WaveAhead)
+            else if (mark.InLull && mark.Closing) caption = PhaseCaption.EliteIn;
+            else if (mark.InOpeningLull) caption = PhaseCaption.NextWave;
+            else if (mark.InLull) caption = PhaseCaption.Lull;
+            else if (director.WaveAhead)
             {
                 caption = PhaseCaption.NextWave;
                 seconds = director.NextWaveSeconds;
-                return;
             }
-
-            caption = director.Elite != null ? PhaseCaption.Elite : PhaseCaption.Extraction;
-            seconds = 0f;
+            else
+            {
+                caption = director.Elite != null ? PhaseCaption.EliteIn : PhaseCaption.Extraction;
+                if (!float.IsFinite(seconds)) seconds = 0f;
+            }
         }
 
         private void OpenExtraction(ExtractionZone zone)
@@ -361,6 +359,7 @@ namespace Substrate.Sectors.Elements.Phases
             {
                 get
                 {
+                    if (director.HoldsForClear) return "CLEAR HOSTILES";
                     var mark = director.Phase;
                     var seconds = Mathf.CeilToInt(mark.SecondsLeft);
                     if (mark.Index == shownIndex && mark.InLull == shownLull && mark.Closing == shownClosing
@@ -385,7 +384,7 @@ namespace Substrate.Sectors.Elements.Phases
 
 #if UNITY_EDITOR
         internal void Bind(WaveDirector director, ExtractionZone zone, ExtractionZone beacon,
-            float? leadSeconds = null, float? graceSeconds = null, SectorHunt hunt = null,
+            float? graceSeconds = null, SectorHunt hunt = null,
             float? warningSeconds = null, FixedJumpGate jumpGate = null)
         {
             this.director = director;
@@ -393,7 +392,6 @@ namespace Substrate.Sectors.Elements.Phases
             this.hunt = hunt;
             extractionZone = zone;
             beaconZone = beacon;
-            if (leadSeconds.HasValue) beaconLeadSeconds = leadSeconds.Value;
             if (graceSeconds.HasValue) beaconGraceSeconds = graceSeconds.Value;
             if (warningSeconds.HasValue) beaconWarningSeconds = warningSeconds.Value;
         }

@@ -177,7 +177,7 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator LateClear_WaitsEightSecondsBeforeTheNextWave()
+        public IEnumerator LateClear_WaitsSixSecondsBeforeTheNextWave()
         {
             var template = NewTemplate();
             var player = _unitService.SpawnShip(template, null, 0, GamePlane.PlanePointToWorld(Vector2.zero),
@@ -191,10 +191,10 @@ namespace Tests.PlayMode
             director.Spawned[0].Damage.TakeDamage(new DamageInfo(1e6f, DamageKind.Laser, player.Id, 0f, Vector3.zero, Vector3.zero));
             director.Tick(clearAt);
             Assert.AreEqual(0, director.Alive);
-            Assert.AreEqual(8f, director.NextWaveSeconds, .001f);
-            director.Tick(clearAt + 7.99f);
+            Assert.AreEqual(6f, director.NextWaveSeconds, .001f);
+            director.Tick(clearAt + 5.99f);
             Assert.AreEqual(0, director.Alive);
-            director.Tick(clearAt + 8f);
+            director.Tick(clearAt + 6f);
             Assert.AreEqual(1, director.Alive);
             yield return sector.Teardown();
         }

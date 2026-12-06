@@ -1,18 +1,12 @@
 using System;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace UI.Comms
 {
     public sealed class CommLine : MonoBehaviour
     {
-        private const int FontSize = 12;
-        private const float Width = 560f;
-        private const float Height = 18f;
-        private const float BottomY = 92f;
-
         private CanvasGroup group;
-        private Text text;
+        private ICommView view;
         private CommMessage? shown;
         private float shownAt = float.NegativeInfinity;
         private float holdSeconds;
@@ -27,8 +21,19 @@ namespace UI.Comms
         public bool Speaking => group.alpha > 0f;
         public string Line => shown?.Plain ?? string.Empty;
         public Color SpeakerColor => shown?.SpeakerColor ?? Color.clear;
+        internal ICommView View => view;
 
-        public static CommLine Create(Transform parent, Font font, Material textMaterial, float bottom = BottomY)
+        public static CommLine CreateRadio(Transform parent, Font font, Material textMaterial,
+            Material portraitMaterial)
+        {
+            if (!portraitMaterial) throw new ArgumentNullException(nameof(portraitMaterial));
+            return Build(parent, root => new RadioCommView(root, font, textMaterial, portraitMaterial));
+        }
+
+        public static CommLine CreateInPerson(Transform parent, Font font, Material textMaterial) =>
+            Build(parent, root => new InPersonCommView(root, font, textMaterial));
+
+        private static CommLine Build(Transform parent, Func<Transform, ICommView> createView)
         {
             var go = new GameObject("Comm line", typeof(RectTransform));
             go.layer = parent.gameObject.layer;
@@ -44,33 +49,15 @@ namespace UI.Comms
             line.group = go.AddComponent<CanvasGroup>();
             line.group.ignoreParentGroups = true;
             line.group.alpha = 0f;
-
-            line.text = new GameObject("Text", typeof(RectTransform)).AddComponent<Text>();
-            line.text.gameObject.layer = go.layer;
-            line.text.transform.SetParent(go.transform, false);
-            line.text.font = font;
-            line.text.material = textMaterial;
-            line.text.fontSize = FontSize;
-            line.text.color = Color.white;
-            line.text.alignment = TextAnchor.UpperCenter;
-            line.text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            line.text.verticalOverflow = VerticalWrapMode.Overflow;
-            line.text.raycastTarget = false;
-            line.text.supportRichText = true;
-            line.text.text = string.Empty;
-            var textRect = line.text.rectTransform;
-            textRect.anchorMin = textRect.anchorMax = new Vector2(.5f, 0f);
-            textRect.pivot = new Vector2(.5f, 0f);
-            textRect.anchoredPosition = new Vector2(0f, bottom);
-            textRect.sizeDelta = new Vector2(Width, Height);
+            line.view = createView(go.transform);
             return line;
         }
 
         public void Show(CommMessage message, float holdSeconds, float fadeSeconds)
         {
             shown = message;
-            text.text = "<color=#" + ColorUtility.ToHtmlStringRGB(message.SpeakerColor) + ">" + message.Speaker +
-                "</color>: " + message.Text;
+            view.Show(message);
+            view.Tick(PlaybackTime);
             this.holdSeconds = holdSeconds;
             this.fadeSeconds = fadeSeconds;
             shownAt = PlaybackTime;
@@ -94,11 +81,15 @@ namespace UI.Comms
         {
             shownAt = float.NegativeInfinity;
             shown = null;
-            text.text = string.Empty;
+            view.Clear();
             group.alpha = 0f;
         }
 
-        private void Update() => group.alpha = Paused ? 0f :
-            1f - Mathf.Clamp01((PlaybackTime - shownAt - holdSeconds) / Mathf.Max(fadeSeconds, Mathf.Epsilon));
+        private void Update()
+        {
+            group.alpha = Paused ? 0f :
+                1f - Mathf.Clamp01((PlaybackTime - shownAt - holdSeconds) / Mathf.Max(fadeSeconds, Mathf.Epsilon));
+            if (group.alpha > 0f) view.Tick(PlaybackTime);
+        }
     }
 }

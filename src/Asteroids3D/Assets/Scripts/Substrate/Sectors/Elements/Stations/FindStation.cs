@@ -114,6 +114,8 @@ namespace Substrate.Sectors.Elements.Stations
 
         protected bool HuntLive => hunt && hunt.isActiveAndEnabled;
 
+        protected bool GuidedOpening => hunt && hunt.WaitsForPick;
+
         public bool Offered(int index) => !stations[index].Spent && Offers(index);
 
         protected virtual bool Offers(int index) => Open;
