@@ -47,15 +47,35 @@ namespace Tests.EditMode.Sectors
         }
 
         [Test]
-        public void Deal_FliesShoalThenBastionThenVeil_ForEverySeed()
+        public void Deal_WhenShuffleOrderIsOff_FliesWrittenOrder_ForEverySeed()
         {
-            Assert.That(Shipped.Sectors.Select(sector => sector.name), Is.EqualTo(StoryOrder), "the run's written order");
+            var run = Run(Shipped.Sectors.ToArray());
             for (var seed = 0; seed < Seeds; seed++)
             {
-                var dealt = Shipped.Deal(new System.Random(seed));
+                var dealt = run.Deal(new System.Random(seed));
                 Assert.That(dealt.Select(sector => sector.Name), Is.EqualTo(StoryOrder), $"seed {seed}");
                 Assert.That(dealt.Select(sector => sector.Position), Is.EqualTo(new[] { 0, 1, 2 }), $"seed {seed}");
             }
+        }
+
+        [Test]
+        public void Deal_WhenShuffleOrderIsOn_DealsEverySectorFirst_ForShippedRun()
+        {
+            Assert.That(Shipped.Sectors.Select(sector => sector.name), Is.EqualTo(StoryOrder), "the run's written order");
+            Assert.IsTrue(Shipped.ShuffleOrder);
+            var firsts = new HashSet<string>();
+            var orders = new HashSet<string>();
+            for (var seed = 0; seed < Seeds; seed++)
+            {
+                var dealt = Shipped.Deal(new System.Random(seed));
+                var names = dealt.Select(sector => sector.Name).ToArray();
+                Assert.That(names, Is.EquivalentTo(StoryOrder), $"seed {seed}");
+                Assert.That(dealt.Select(sector => sector.Position), Is.EqualTo(new[] { 0, 1, 2 }), $"seed {seed}");
+                firsts.Add(names[0]);
+                orders.Add(string.Join(",", names));
+            }
+            Assert.That(firsts, Is.EquivalentTo(StoryOrder));
+            Assert.AreEqual(6, orders.Count);
         }
 
         [Test]
@@ -80,12 +100,29 @@ namespace Tests.EditMode.Sectors
         [TestCase("veil", new[] { "VeilSector", "ShoalSector", "BastionSector" })]
         public void Deal_FirstFactionId_MovesThatSectorFirst_AndKeepsTheRestInWrittenOrder(string id, string[] order)
         {
+            var run = Run(Shipped.Sectors.ToArray());
             for (var seed = 0; seed < 24; seed++)
             {
-                var dealt = Shipped.Deal(new System.Random(seed), id);
+                var dealt = run.Deal(new System.Random(seed), id);
                 Assert.That(dealt.Select(sector => sector.Name), Is.EqualTo(order));
                 Assert.That(dealt.Select(sector => sector.Position), Is.EqualTo(new[] { 0, 1, 2 }));
             }
+        }
+
+        [TestCase("shoal", "ShoalSector")]
+        [TestCase("BASTION", "BastionSector")]
+        [TestCase("veil", "VeilSector")]
+        public void Deal_FirstFactionId_WithShuffleOrderOn_PinsFirstSectorAndShufflesRest(string id, string pinned)
+        {
+            var tails = new HashSet<string>();
+            for (var seed = 0; seed < Seeds; seed++)
+            {
+                var names = Shipped.Deal(new System.Random(seed), id).Select(sector => sector.Name).ToArray();
+                Assert.AreEqual(pinned, names[0], $"seed {seed}");
+                Assert.That(names, Is.EquivalentTo(StoryOrder), $"seed {seed}");
+                tails.Add(names[1] + "," + names[2]);
+            }
+            Assert.AreEqual(2, tails.Count, id);
         }
 
         [Test]
