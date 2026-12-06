@@ -268,7 +268,7 @@ namespace Tests.EditMode
             var run = host.sessionProfile.run;
             var random = new System.Random(7);
             var stock = host.SettingHash(run.InOrder());
-            var fixedRun = SectorRun.Create(false, run.Sectors.ToArray());
+            var fixedRun = SectorRun.Create(run.Sectors.ToArray());
             scratch.Add(fixedRun);
 
             Assert.AreEqual(stock, host.SettingHash(fixedRun.Deal(random)));

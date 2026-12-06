@@ -49,7 +49,7 @@ namespace Tests.EditMode.Sectors
         [Test]
         public void Deal_WhenShuffleOrderIsOff_FliesWrittenOrder_ForEverySeed()
         {
-            var run = Run(false, Shipped.Sectors.ToArray());
+            var run = Run(Shipped.Sectors.ToArray());
             for (var seed = 0; seed < Seeds; seed++)
             {
                 var dealt = run.Deal(new System.Random(seed));
@@ -75,7 +75,7 @@ namespace Tests.EditMode.Sectors
                 orders.Add(string.Join(",", names));
             }
             Assert.That(firsts, Is.EquivalentTo(StoryOrder));
-            Assert.That(orders.Count, Is.GreaterThan(1));
+            Assert.AreEqual(6, orders.Count);
         }
 
         [Test]
@@ -100,7 +100,7 @@ namespace Tests.EditMode.Sectors
         [TestCase("veil", new[] { "VeilSector", "ShoalSector", "BastionSector" })]
         public void Deal_FirstFactionId_MovesThatSectorFirst_AndKeepsTheRestInWrittenOrder(string id, string[] order)
         {
-            var run = Run(false, Shipped.Sectors.ToArray());
+            var run = Run(Shipped.Sectors.ToArray());
             for (var seed = 0; seed < 24; seed++)
             {
                 var dealt = run.Deal(new System.Random(seed), id);
@@ -324,11 +324,9 @@ namespace Tests.EditMode.Sectors
             return root.AddComponent<LocaleSky>();
         }
 
-        private SectorRun Run(params Sector[] sectors) => Run(false, sectors);
-
-        private SectorRun Run(bool shuffleOrder, params Sector[] sectors)
+        private SectorRun Run(params Sector[] sectors)
         {
-            var run = Track(SectorRun.Create(shuffleOrder, sectors));
+            var run = Track(SectorRun.Create(sectors));
             run.name = "TestRun";
             return run;
         }
