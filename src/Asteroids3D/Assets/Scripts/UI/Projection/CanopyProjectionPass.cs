@@ -179,6 +179,7 @@ namespace UI.Projection
             data.appearanceAge = -1f;
             data.transitionAge = source.TransitionAge;
             data.hitAge = source.HitAge;
+            data.brownoutAge = source.BrownoutAge;
             data.hitSize = source.HitSize;
             data.glitchAge = source.GlitchAge;
             data.glitchStrength = source.GlitchStrength;
@@ -205,6 +206,7 @@ namespace UI.Projection
             properties.SetFloat("_AppearAge", data.appearanceAge);
             properties.SetFloat("_TransitionAge", data.transitionAge);
             properties.SetFloat("_HitAge", data.hitAge);
+            properties.SetFloat("_BrownoutAge", data.brownoutAge);
             properties.SetFloat("_HitSize", data.hitSize);
             properties.SetFloat("_GlitchAge", data.glitchAge);
             properties.SetFloat("_GlitchStrength", data.glitchStrength);
@@ -243,6 +245,7 @@ namespace UI.Projection
             public float appearanceAge;
             public float transitionAge;
             public float hitAge;
+            public float brownoutAge = -1f;
             public float hitSize;
             public float glitchAge;
             public float glitchStrength;

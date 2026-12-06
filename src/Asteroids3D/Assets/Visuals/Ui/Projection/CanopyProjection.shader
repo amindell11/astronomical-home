@@ -16,7 +16,7 @@ Shader "Hidden/UI/CanopyProjection"
         float2 _Resolution;
         // xy: the pixels the image shows at on screen; zw: that screen's size.
         float4 _Screen;
-        float _Decay, _Clock, _PersonalityEnabled, _AppearAge, _TransitionAge, _HitAge, _HitSize, _GlitchAge, _GlitchStrength;
+        float _Decay, _Clock, _PersonalityEnabled, _AppearAge, _TransitionAge, _HitAge, _BrownoutAge, _HitSize, _GlitchAge, _GlitchStrength;
         float4 _Beam, _Phosphor, _Glass;
         float4 _Halo, _Bleed, _CoolTint, _HaloTexel;
 
@@ -187,6 +187,13 @@ Shader "Hidden/UI/CanopyProjection"
                     float dip = (step(.09, _AppearAge) - step(.19, _AppearAge))
                         + (step(.39, _AppearAge) - step(.49, _AppearAge));
                     light *= 1.0 - dip * flicker * .17;
+                }
+                if (_BrownoutAge > 0.0 && _BrownoutAge < .6)
+                {
+                    float dips = (step(.0, _BrownoutAge) - step(.07, _BrownoutAge))
+                        + (step(.16, _BrownoutAge) - step(.24, _BrownoutAge));
+                    float sag = 1.0 - smoothstep(.24, .6, _BrownoutAge);
+                    light *= 1.0 - flicker * (dips * .45 + sag * .18);
                 }
             }
             return light;
