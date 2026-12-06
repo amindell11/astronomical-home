@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AI.Gunnery;
+using AI.Jobs.Search;
 using AI.Navigation.MPC;
 using UnityEditor;
 using UnityEngine;
@@ -15,7 +16,8 @@ namespace Game.Preview.Targets
 
         public override IEnumerable<ScriptableObject> Profiles(GameHost game) =>
             new[] { "Bastion", "Shoal", "Veil", "AgentPilot" }.Select(pilot => Settings<MpcSettings>($"MPC/MpcSettings_{pilot}"))
-                .Concat(new[] { "EnemyPilot", "Minion" }.Select(pilot => Settings<AimSettings>($"Aim/AimSettings_{pilot}")));
+                .Concat(new[] { "EnemyPilot", "Minion" }.Select(pilot => Settings<AimSettings>($"Aim/AimSettings_{pilot}")))
+                .Concat(new[] { Settings<SearchSettings>("SearchSettings") });
 
         private static ScriptableObject Settings<T>(string name) where T : ScriptableObject
         {

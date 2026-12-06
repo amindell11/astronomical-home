@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections;
 using AI;
+using AI.Jobs.Search;
 using AI.Pilots;
 using AI.Strategy;
 using AI.Tactics;
@@ -22,6 +23,7 @@ namespace Tests.PlayMode.Tactics
         private const int AcquireSteps = 200;
 
         private Temper settings;
+        private SearchSettings search;
         private GameObject brainHost;
 
         public override void SetUp()
@@ -35,12 +37,14 @@ namespace Tests.PlayMode.Tactics
             settings.woundedEnds = WoundedEnds.WhenShieldIsBack;
             settings.attackRunMargin = 0f;
             settings.fallBackMargin = 0f;
+            search = ScriptableObject.CreateInstance<SearchSettings>();
         }
 
         public override void TearDown()
         {
             if (brainHost) Object.DestroyImmediate(brainHost);
             Object.DestroyImmediate(settings);
+            Object.DestroyImmediate(search);
             base.TearDown();
         }
 
@@ -51,6 +55,8 @@ namespace Tests.PlayMode.Tactics
             var serialized = new SerializedObject(brain);
             serialized.FindProperty("liveTargeting").boolValue = liveTargeting;
             serialized.FindProperty("tactics").objectReferenceValue = settings;
+            if (liveTargeting)
+                serialized.FindProperty("searchSettings").objectReferenceValue = search;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             brain.Configure(target, OpponentArchetype.Aggressor, in shape, jukeSeed: 1,
                 target.Kinematics.pos, borderRadius: 500f);

@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections;
 using System.Collections.Generic;
+using AI.Jobs.Search;
 using AI.Strategy;
 using Combat;
 using Combat.Projectiles;
@@ -94,19 +95,21 @@ namespace Tests.PlayMode.Keystones
         }
 
         [UnityTest]
-        public IEnumerator ScriptedEnemy_SearchesWhereTheNightshadeWasLastSeen_WithGunsCold()
+        public IEnumerator ScriptedEnemy_PressesTheNightshadesLastHeading_WithGunsColdAndNoRing()
         {
             var (_, cmdr) = CreateAIShip(Vector3.zero, team: 0);
             yield return SpawnNightshade(new Vector3(12f, 0f, 0f), team: 1);
             var brain = cmdr.InstallBrain<ScriptedBrain>();
+            brain.searchSettings = TestAssets.Load<SearchSettings>("Assets/Settings/AI/SearchSettings.asset");
+            Assert.That(brain.searchSettings, Is.Not.Null, "Assets/Settings/AI/SearchSettings.asset");
             brain.decision = new BrainDecision(NavObjective.Anchored(nightshade.Id).Position(0f, 0f, 6f, 1f), engagePrimary: true);
             yield return new WaitForFixedUpdate();
             Assert.That(cmdr.Gunner.HasTarget, Is.True, "the enemy engages the Nightshade first");
 
+            var seen = nightshade.Kinematics;
             nightshade.Movement.Drive(new FlightInput { keystone = 1f });
             yield return new WaitForFixedUpdate();
             Assert.That(stealth.Active, Is.True);
-            var lastSeen = nightshade.Kinematics.pos;
 
             brain.decision = null;
             nightshade.Rigidbody.position = GamePlane.PlanePointToWorld(new Vector2(-30f, 0f));
@@ -114,10 +117,12 @@ namespace Tests.PlayMode.Keystones
                 yield return new WaitForFixedUpdate();
 
             var navigator = cmdr.Navigator;
-            Assert.That(navigator.ShouldIdle(), Is.False, "the enemy keeps flying instead of freezing");
-            Assert.That(Vector2.Distance(new Vector2(navigator.enemyPos.x, navigator.enemyPos.y), lastSeen), Is.LessThan(0.1f),
-                "it flies to where it last saw the Nightshade, not where it went");
-            Assert.That(navigator.enemyVel.x == 0f && navigator.enemyVel.y == 0f, "the last-seen point holds still");
+            var lead = brain.searchSettings.pressLeadSeconds;
+            Assert.That(brain.Search.Active, Is.True, "the search is on for the concealed Nightshade");
+            Assert.That(float.IsNaN(navigator.enemyYaw), Is.True, "the search arms no enemy, so no combat ring");
+            Assert.That(navigator.ShouldIdle(), Is.False, "it keeps flying the press instead of freezing");
+            Assert.That(Vector2.Distance(brain.Search.PressPoint, seen.pos + seen.vel * lead), Is.LessThan(0.1f),
+                "a stationary Nightshade is pressed at the point it was last seen");
             Assert.That(cmdr.Gunner.HasTarget, Is.False, "and its guns stay cold");
         }
 

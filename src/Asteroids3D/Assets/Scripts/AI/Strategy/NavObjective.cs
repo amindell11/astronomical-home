@@ -34,12 +34,9 @@ namespace AI.Strategy
 
         public static AnchoredBuilder Anchored(ShipId anchor) => new(anchor);
 
-        /// <summary>The anchor's last-seen point, held at rest: the one deliberately stale binding, since a concealed ship never resolves. The flight binds it to the anchor's last resolved pose.</summary>
-        public static NavObjective LastSeen(ShipId anchor)
-        {
-            NavObjective at = Anchored(anchor).Position(0f, 0f, 0f, 1f);
-            return new NavObjective(true, anchor, false, default, at.sentence, lastSeen: true);
-        }
+        /// <summary>A planar search velocity for a concealed anchor. The anchor is identity only, no slot is armed, so the navigator flies it with no enemy.</summary>
+        public static NavObjective LastSeen(ShipId anchor, Vector2 velocity) =>
+            new(true, anchor, true, velocity, default, lastSeen: true);
 
         public bool TryGetAnchorId(out ShipId anchor)
         {

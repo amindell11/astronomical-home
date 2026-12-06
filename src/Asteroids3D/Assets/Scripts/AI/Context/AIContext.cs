@@ -1,4 +1,5 @@
 using System;
+using Movement;
 using Ships;
 using Ships.Command;
 using Ships.Registry;
@@ -28,6 +29,9 @@ namespace AI.Context
         /// <summary>The ship the flight bound the last decision's anchor to; null when it bound none.</summary>
         internal ShipId? Anchor { get; private set; }
         internal Ship AnchorShip { get; private set; }
+
+        /// <summary>The bound anchor's kinematics as the flight last resolved them.</summary>
+        internal Kinematics AnchorSeen { get; private set; }
 
         public Ship Leader { get; private set; }
         public int Place { get; private set; }
@@ -64,10 +68,11 @@ namespace AI.Context
             Place = place;
         }
 
-        internal void BindAnchor(ShipId? anchor, Ship ship)
+        internal void BindAnchor(ShipId? anchor, Ship ship, in Kinematics seen)
         {
             Anchor = anchor;
             AnchorShip = ship;
+            AnchorSeen = seen;
         }
     }
 }
