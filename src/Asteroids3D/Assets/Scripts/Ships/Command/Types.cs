@@ -103,6 +103,9 @@ namespace Ships.Command
 
         /// <summary>Whether the keystone holds open a window for a follow-up press.</summary>
         bool KeystoneFollowUpOpen => false;
+
+        /// <summary>Presses one full keystone cooldown buys.</summary>
+        int KeystoneCharges => 1;
         float BoostCooldownRemaining { get; }
         /// <summary>Fraction of the boost cooldown still to run (0 = ready).</summary>
         float BoostCooldownPct { get; }
