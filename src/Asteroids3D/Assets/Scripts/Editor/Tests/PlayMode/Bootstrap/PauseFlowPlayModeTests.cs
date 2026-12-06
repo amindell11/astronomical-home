@@ -524,7 +524,7 @@ namespace Tests.PlayMode.Bootstrap
                     Assert.IsNull(host.ActiveSector);
                     Assert.IsFalse(File.Exists(recordPath));
                     Assert.AreEqual(1f, Time.timeScale);
-                    AssertWorldPaused(false);
+                    AssertMenuMix(false);
                     var title = hostGo.GetComponentInChildren<TitleScreen>();
                     Assert.IsFalse(title.Choice.HasValue);
                     title.transform.Find("Play").GetComponent<Button>().onClick.Invoke();
