@@ -268,8 +268,11 @@ namespace Tests.EditMode
             var run = host.sessionProfile.run;
             var random = new System.Random(7);
             var stock = host.SettingHash(run.InOrder());
+            var fixedRun = SectorRun.Create(false, run.Sectors.ToArray());
+            scratch.Add(fixedRun);
 
-            Assert.AreEqual(stock, host.SettingHash(run.Deal(random)));
+            Assert.AreEqual(stock, host.SettingHash(fixedRun.Deal(random)));
+            Assert.AreNotEqual(stock, host.SettingHash(fixedRun.Deal(random, "veil")));
             Assert.AreNotEqual(stock, host.SettingHash(run.Deal(random, "veil")));
         }
 

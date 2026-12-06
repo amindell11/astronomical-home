@@ -16,3 +16,4 @@ MonoBehaviour:
   - {fileID: 2867329773796790652, guid: 793c8fede242d4d439915920f7e05e86, type: 3}
   - {fileID: 1291139664851215192, guid: 42258507a20c3c54ba922f425549ab6c, type: 3}
   - {fileID: 3125651568362826615, guid: 9154e1e3c6f2b624d8158bbb7c66480a, type: 3}
+  shuffleOrder: 1
