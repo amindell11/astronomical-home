@@ -582,8 +582,10 @@ Format: **term** — definition. *(authority)*
   or owed: a trimmed or dropped beat is not made up later.
   *(`WaveDirector.rivalCap`, `WaveDirector.minionCap`, WaveDirector.RivalRoom, WaveDirector.MinionRoom)*
 - **earned lull** — the rest of a sector phase once its last wave has arrived and
-  nothing is alive, patrols included. A dropped wave counts as arrived. It moves
-  no phase boundary. *(WaveDirector.EarnedLull)*
+  nothing is alive, patrols included. A dropped wave counts as arrived. The
+  director retimes the next arrival within the authored recovery bounds. Ordinary
+  inter-wave recovery uses the same bounds without reopening stations.
+  *(WaveDirector.EarnedLull)*
 - **closing lull** — the scheduled lull after a sector's last phase, before its
   elite. A sector with no elite has none.
   *(SectorPhaseSchedule, SectorPhaseMark.Closing)*
