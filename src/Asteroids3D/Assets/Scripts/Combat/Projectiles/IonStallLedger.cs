@@ -47,7 +47,7 @@ namespace Combat.Projectiles
         public bool TryStall(Ship ship)
         {
             if (caught.Contains(ship)) return false;
-            ship.Status.ApplyDiminishing(StatusEffect.Stalled, stallSeconds, repeatWindow, repeatScale);
+            ship.Status.ApplyDiminishing(StatusEffect.Stalled, stallSeconds * ship.StallDurationScale, repeatWindow, repeatScale);
             if (carrier) carrier.Words.Raise(StalledWord, ship.transform.position);
             caught.Add(ship);
             return true;
