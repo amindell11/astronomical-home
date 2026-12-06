@@ -118,7 +118,7 @@ PrefabInstance:
     - target: {fileID: 6448982411033854647, guid: a17b4473baa216a4eba58800a76acfc3,
         type: 3}
       propertyPath: heatPerShot
-      value: 5
+      value: 5.25
       objectReference: {fileID: 0}
     - target: {fileID: 6448982411033854647, guid: a17b4473baa216a4eba58800a76acfc3,
         type: 3}
