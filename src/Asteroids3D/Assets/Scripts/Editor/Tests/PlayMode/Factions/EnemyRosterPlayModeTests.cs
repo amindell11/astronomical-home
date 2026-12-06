@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using AI;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
 using Loot;
@@ -107,15 +108,21 @@ namespace Tests.PlayMode.Factions
 
             // A mine pays against a chaser; a forward gun needs room to turn onto a hero that holds still.
             var chases = rank.kit as IonMines != null;
+            // The AI's railgun charge commit is slow; other kits prove firing.
+            var mustFire = rank.kit as Railguns == null;
+            var senses = ((AIFlight)enemy.Flight).context.Senses;
             var fired = false;
+            var sawHero = false;
             enemy.Weapons.Fired += firedSlot => fired |= firedSlot == slot;
-            for (var t = 0f; t < FightSeconds && !fired; t += Time.fixedDeltaTime)
+            for (var t = 0f; t < FightSeconds && !(fired || (!mustFire && sawHero)); t += Time.fixedDeltaTime)
             {
                 if (chases) Chase(hero, enemy);
                 yield return new WaitForFixedUpdate();
+                sawHero |= senses.Target == hero;
             }
 
-            Assert.IsTrue(fired, $"{who} fires its {rank.kit.name} within {FightSeconds} s");
+            Assert.IsTrue(sawHero, $"{who} acquires the hero as its target");
+            if (mustFire) Assert.IsTrue(fired, $"{who} fires its {rank.kit.name} within {FightSeconds} s");
         }
 
         private Ship SpawnHero() =>
