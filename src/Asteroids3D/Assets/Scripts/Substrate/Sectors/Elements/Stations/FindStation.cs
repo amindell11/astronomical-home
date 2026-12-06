@@ -81,6 +81,9 @@ namespace Substrate.Sectors.Elements.Stations
         /// <summary>Every shown station each tick, dark ones too, after any closing or reopening.</summary>
         protected virtual void Watch(Station station, float deltaTime) { }
 
+        /// <summary>The player should go get this offered, lit station now; written to its find marker each tick.</summary>
+        protected virtual bool Wanted(Station station, Ship hero) => false;
+
         protected void CheckPlacement(DealtSector dealt, int count)
         {
             if (count > 0)
@@ -208,6 +211,7 @@ namespace Substrate.Sectors.Elements.Stations
 
                 Watch(station, deltaTime);
                 if (!offered) continue;
+                station.Want(Wanted(station, hero));
 
                 var entered = station.Zone.IsPlayerInZone && !station.Inside;
                 station.Inside = station.Zone.IsPlayerInZone;
@@ -225,7 +229,15 @@ namespace Substrate.Sectors.Elements.Stations
         }
 
         private FindMarker MarkFind(Station station) =>
-            objectives.MarkFind(station.Body.transform, icon, FindColours.Of(Kind));
+            objectives.MarkFind(station.Body.transform, icon, FindColours.Of(Kind), OfferOf(Kind));
+
+        private static FindOffer OfferOf(StationKind kind) => kind switch
+        {
+            StationKind.Repair => FindOffer.Repair,
+            StationKind.Mod => FindOffer.Upgrade,
+            StationKind.Armory => FindOffer.Weapon,
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "A station kind with no find offer."),
+        };
 
         private Station Copy()
         {
@@ -364,6 +376,11 @@ namespace Substrate.Sectors.Elements.Stations
                 Lit.SetActive(false);
                 Unmark();
                 Inside = false;
+            }
+
+            internal void Want(bool wanted)
+            {
+                if (find != null) find.Wanted = wanted;
             }
 
             internal void Unmark()
