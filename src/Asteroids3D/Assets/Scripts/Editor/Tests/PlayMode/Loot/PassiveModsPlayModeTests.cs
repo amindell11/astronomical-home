@@ -22,7 +22,7 @@ using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode.Loot
 {
-    /// <summary>The passives on shipped prefabs and keys: a Backstab holder's rear hit skips a live ship's shield, a rock a Shrapnel rocks holder breaks throws its fragments away from it, armed against other ships, a Turret holder's guns swing to the aim point while its hull turns at half rate, and return to the nose when the run's mods clear, a Lie in wait holder hides beside a heavy rock and shows when it thrusts, and a Duck and load holder's guns cool faster while nothing sights it.</summary>
+    /// <summary>The passives on shipped prefabs and keys: a Backstab holder's rear hit skips a live ship's shield, a rock a Shrapnel rocks holder breaks throws its fragments away from it, armed against other ships, a Turret holder's guns swing to the aim point while its hull turns at half rate, and return to the nose when the run's mods clear, a Lie in wait holder hides beside a heavy rock and shows when it thrusts or the rock drifts away, and a Duck and load holder's guns cool faster while nothing sights it.</summary>
     [Category("Ships")]
     public class PassiveModsPlayModeTests : PlayModeWorldFixture
     {
@@ -173,6 +173,44 @@ namespace Tests.PlayMode.Loot
             yield return new WaitForFixedUpdate();
             yield return new WaitForFixedUpdate();
             Assert.IsFalse(ship.Lock.IsConcealed, "thrusting shows the ship");
+        }
+
+        [UnityTest]
+        public IEnumerator ALieInWaitHolder_ShowsWhenItsAsteroidDriftsAway_AndMustWaitAgain()
+        {
+            var ship = SpawnCrimson(Vector3.zero, TestAssets.Load<PassiveMod>(LieInWaitPath));
+            var spawner = NewSpawner(out var settings);
+            var info = settings.meshInfos[0];
+            var attributes = new AsteroidAttributes(info, 0, info.cachedVolume * Scale * Scale * Scale * settings.density,
+                Scale, Vector3.zero, Vector3.zero);
+            var reach = ship.ShipRadius + ship.LieInWaitReach;
+            var beside = ship.transform.position + GamePlane.Right *
+                (ship.ShipRadius + info.colliderMesh.bounds.extents.x * Scale + ship.LieInWaitReach * 0.5f);
+            var rock = spawner.Spawn(new Pose(beside, Quaternion.identity), attributes, 713);
+            yield return null;
+
+            bool BesideRock() => Physics.CheckSphere(ship.transform.position, reach,
+                1 << LayerIds.Asteroid, QueryTriggerInteraction.Ignore);
+
+            Assert.IsTrue(ship.LieInWait.IsHeavy(rock.Rb, ship.Body.mass));
+            Assert.IsTrue(BesideRock(), "the asteroid starts within the qualifying gap");
+            yield return new WaitForSeconds(1.3f);
+            Assert.IsTrue(ship.LieInWait.Hiding && ship.Lock.IsConcealed, "the ship hides beside the asteroid");
+
+            rock.UpdateKinematics(GamePlane.Right * 5f, Vector3.zero);
+            yield return new WaitForSeconds(1.5f);
+            Assert.IsFalse(BesideRock(), "the moving asteroid has left the qualifying gap");
+            Assert.IsFalse(ship.LieInWait.Hiding, "the ship's concealment status ends when the asteroid moves away");
+            Assert.IsFalse(ship.Lock.IsConcealed, "the ship no longer owns any concealment");
+
+            rock.UpdateKinematics(Vector3.zero, Vector3.zero);
+            rock.Rb.position = beside;
+            Physics.SyncTransforms();
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsTrue(BesideRock(), "the asteroid is beside the ship again");
+            Assert.IsFalse(ship.LieInWait.Hiding || ship.Lock.IsConcealed, "returning cover must not skip the entry delay");
+            yield return new WaitForSeconds(0.8f);
+            Assert.IsTrue(ship.LieInWait.Hiding && ship.Lock.IsConcealed, "the ship can hide again");
         }
 
         [UnityTest]
