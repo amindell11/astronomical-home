@@ -20,6 +20,7 @@ namespace Game.Player
         private IShipStatus context;
         private IThrusters thrusters;
         private IWeapons weapons;
+        private IWeaponContext weaponContext;
         private IJumpDrive jump;
         internal PlayerInputReader playerInput;
         private bool hasScreenProjector;
@@ -52,6 +53,7 @@ namespace Game.Player
             context = control.Ship;
             thrusters = control.Thrusters;
             weapons = control.WeaponActuator;
+            weaponContext = control.Weapons;
             jump = control.Jump;
         }
 
@@ -161,6 +163,7 @@ namespace Game.Player
         private float Assisted(float input, float inputAt, Vector2 axis)
         {
             if (!assistOn || input != 0f) return input;
+            if (weaponContext != null && weaponContext.AssistPaused) return 0f;
             if (Time.time - Mathf.Max(inputAt, boostPressedAt) < assist.delay) return 0f;
             var drift = Vector2.Dot(context.Kinematics.vel, axis);
             return -Mathf.Clamp(drift / assist.fullBrakeSpeed, -1f, 1f) * assist.strength;

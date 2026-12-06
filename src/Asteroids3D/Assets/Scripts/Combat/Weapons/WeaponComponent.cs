@@ -171,6 +171,15 @@ namespace Combat.Weapons
         /// <summary>True while this weapon holds its ship's engines off: no thrust, strafe or keystone, only turning.</summary>
         public virtual bool CutsEngines => false;
 
+        /// <summary>True while this weapon stalls thrust and strafe, keeping turning and keystone.</summary>
+        public virtual bool StallsThrusters => false;
+
+        /// <summary>True while this weapon pauses flight-assist auto-braking on released movement axes.</summary>
+        public virtual bool PausesFlightAssist => false;
+
+        /// <summary>Extra linear speed headroom in m/s demanded by recoil on the current step.</summary>
+        public virtual float SpeedCapBoost => 0f;
+
         /// <summary>Full-auto repeats while held; semi-auto fires once per press. Only this weapon's <see cref="HandleTrigger"/> interprets it.</summary>
         public virtual bool AutoFire => true;
 

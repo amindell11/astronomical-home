@@ -1,7 +1,10 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using AI.Scanning;
+using Combat.Weapons;
 using Game.Player;
 using Movement;
 using NUnit.Framework;
@@ -13,6 +16,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 using Utils;
+using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode
 {
@@ -107,10 +111,46 @@ namespace Tests.PlayMode
             Assert.AreEqual(0f, pilot.Last.strafe, "no assist on strafe");
         }
 
+        [UnityTest]
+        public IEnumerator WhileWeaponPausesAssist_DriftingShipWithNoKeysHeld_GetsNoAssistBraking()
+        {
+            var weapons = new PausingWeapons { AssistPaused = true };
+            flightGo.GetComponent<PlayerFlight>().Initialize(new ShipControl(status, pilot, new SeedScope(0), weapons));
+            Drift(new Vector2(FastDrift, FastDrift));
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0, Timeout,
+                "the flight drove the pilot while assist was paused");
+
+            Assert.AreEqual(0f, pilot.Last.thrust, "paused assist does not brake thrust");
+            Assert.AreEqual(0f, pilot.Last.strafe, "paused assist does not brake strafe");
+
+            weapons.AssistPaused = false;
+            pilot.Steps.Clear();
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0, Timeout,
+                "the flight drove the pilot after assist resumed");
+
+            Assert.AreEqual(-profile.strength, pilot.Last.thrust, 1e-6f, "assist brakes thrust again");
+            Assert.AreEqual(-profile.strength, pilot.Last.strafe, 1e-6f, "assist brakes strafe again");
+        }
+
+        private sealed class PausingWeapons : IWeaponContext
+        {
+            public bool AssistPaused { get; set; }
+            public IReadOnlyList<WeaponSlot> Slots => Array.Empty<WeaponSlot>();
+            public float ProjectileSpeed(WeaponSlot slot) => 0f;
+            public Vector2 AimPoint(WeaponSlot slot, in Kinematics shooter, Vector2 targetPos, Vector2 targetVel) => targetPos;
+            public float? HoldRange(WeaponSlot slot) => null;
+            public int KeepOutCircles(WeaponSlot slot, Span<DetectedObstacle.PlaneCircle> circles) => 0;
+            public Gunsight Sight(WeaponSlot slot) => null;
+        }
+
         // Past fullBrakeSpeed, so a braking axis spends exactly the profile's strength.
         private float FastDrift => 2f * profile.fullBrakeSpeed;
 
-        private void Drift(Vector2 velocity) => status.kinematics = new Kinematics(Vector2.zero, velocity, 0f, 0f, 0f);
+        private void Drift(Vector2 velocity)
+        {
+            status.kinematics = new Kinematics(Vector2.zero, velocity, 0f, 0f, 0f);
+            pilot.Steps.Clear();
+        }
 
         private static bool Held((float at, FlightInput cmd) step) => step.cmd.thrust == 1f;
 

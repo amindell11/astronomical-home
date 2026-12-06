@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 3333333333333333333}
   - component: {fileID: 3791456385073129076}
   - component: {fileID: 3623802022773714673}
+  - component: {fileID: 438023520729552139}
   m_Layer: 6
   m_Name: CannonSlug
   m_TagString: Untagged
@@ -185,6 +186,20 @@ CapsuleCollider:
   m_Height: 1.59
   m_Direction: 1
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &438023520729552139
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2028383931407238149}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0901170cd84c2847b027f052676a350, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  profile: {fileID: 11400000, guid: 00239299e0d33dc4bbea306669785f1e, type: 2}
+  holdFrameOnShipHit: 1
 --- !u!1 &4758951705791741412
 GameObject:
   m_ObjectHideFlags: 0
