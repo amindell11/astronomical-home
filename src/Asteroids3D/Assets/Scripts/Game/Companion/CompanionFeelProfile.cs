@@ -31,8 +31,11 @@ namespace Game.Companion
         [Tooltip("Chance that a wave after a sector's first gets a combat-start line.")]
         [SerializeField, Range(0f, 1f)] private float laterWaveLineChance = 1f / 3f;
 
-        [Tooltip("Colour of the companion's name on the comm line.")]
-        [SerializeField] private Color companionColor = new Color(.78f, .62f, 1f);
+        [Tooltip("Colour of the companion's name on the hangar comm line. In combat the companion's readout is white.")]
+        [SerializeField] private Color companionColor = new Color(.937f, .612f, .224f);
+
+        [Tooltip("The companion's portrait. The hangar draws it as painted; the combat HUD draws it through the ice tint as radio light. Replacing this one sprite changes both.")]
+        [SerializeField] private Sprite portrait;
 
         [Tooltip("Colour of a station crew's name, and of an enemy's when the moment names no faction.")]
         [SerializeField] private Color neutralSpeakerColor = new Color(.75f, .75f, .75f);
@@ -44,6 +47,7 @@ namespace Game.Companion
         public float ReplyChance => replyChance;
         public float LaterWaveLineChance => laterWaveLineChance;
         public Color CompanionColor => companionColor;
+        public Sprite Portrait => portrait;
         public Color NeutralSpeakerColor => neutralSpeakerColor;
     }
 }

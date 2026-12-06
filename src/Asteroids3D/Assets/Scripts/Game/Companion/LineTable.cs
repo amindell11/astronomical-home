@@ -12,7 +12,7 @@ namespace Game.Companion
     /// </summary>
     public sealed class LineTable
     {
-        public const string CompanionSpeaker = "Companion";
+        public const string CompanionSpeaker = "Ellis";
 
         private const string AfterAny = "any";
         private const string AfterEither = "either";

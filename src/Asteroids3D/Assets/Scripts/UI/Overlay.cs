@@ -39,6 +39,8 @@ namespace UI
         [SerializeField] private Font readoutFont;
         [SerializeField] private Font headingFont;
         [SerializeField] private Font timerFont;
+        [Tooltip("Material the comm line draws the speaker's portrait with: the ice tint that turns the painted portrait into cool HUD light.")]
+        [SerializeField] private Material portraitMaterial;
 
         private Canvas[] canvases;
         private CanvasGroup visibility;
@@ -85,7 +87,7 @@ namespace UI
             objectiveMarkers = GetComponentInChildren<ObjectiveMarkers>(true);
             chargeMarkers = GetComponentInChildren<ChargeTargetMarkers>(true);
             rockRings = GetComponentInChildren<ModRockRings>(true);
-            CommLine = CommLine.Create(transform, labelFont, textMaterial);
+            CommLine = CommLine.CreateRadio(transform, labelFont, textMaterial, portraitMaterial);
             if (hudFeedbackAudio) hudFeedbackAudio.BindComm(CommLine);
         }
 
