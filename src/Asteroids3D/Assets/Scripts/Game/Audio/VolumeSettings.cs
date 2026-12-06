@@ -23,7 +23,7 @@ namespace Game.Audio
 
         public static string Label(Channel channel) => channel.ToString().ToUpperInvariant();
 
-        public static float Get(Channel channel) => PlayerPrefs.GetFloat(Key(channel), 1f);
+        public static float Get(Channel channel) => PlayerPrefs.GetFloat(Key(channel), channel == Channel.Master ? .5f : 1f);
 
         public static void Set(Channel channel, float value)
         {
