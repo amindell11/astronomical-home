@@ -54,7 +54,7 @@ namespace Tests.EditMode.Weapons
             Assert.AreSame(Weapon(ordnance), elite.Secondary, $"{profile}'s ordnance");
         }
 
-        [Test]
+        [Test, Category("RequiresLfsPng")]
         public void EveryShippedWeapon_HasAHudIconForItsBadge()
         {
             var guids = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/Weapons" });
