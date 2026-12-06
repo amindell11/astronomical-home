@@ -153,6 +153,10 @@ namespace Combat.Weapons.Arsenal
         public override bool Supports(WeaponModField field) => field != WeaponModField.Damage && base.Supports(field);
         public override float ProjectileSpeed => projectilePrefab ? projectilePrefab.LaunchSpeed : 0f;
         public override float FireRange => fireDistance;
+        internal Harpoon ProjectilePrefab => projectilePrefab;
+        internal float YankDelaySeconds => yankDelaySeconds;
+        internal float YankImpulse => yankImpulse;
+        internal float YankEnginesOutSeconds => yankEnginesOutSeconds;
 
         public override bool InEnvelope(in TargetingContext context) =>
             context.Within(fireDistance, fireAngleTolerance);
