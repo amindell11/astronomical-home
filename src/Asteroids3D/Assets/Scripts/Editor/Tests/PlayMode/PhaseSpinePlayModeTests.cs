@@ -339,7 +339,7 @@ namespace Tests.PlayMode
             var beacon = NewZone(sectorGO.transform, "Beacon");
             var spine = sectorGO.AddComponent<PhaseSpineModule>();
             var shoalGate = ShoalJumpGate();
-            spine.Bind(director, NewZone(sectorGO.transform, "Zone"), beacon, leadSeconds: 0f, graceSeconds: 2f,
+            spine.Bind(director, NewZone(sectorGO.transform, "Zone"), beacon, graceSeconds: 2f,
                 jumpGate: shoalGate);
 
             sector.SetManifest(null, new SectorSpawner[] { director }, new SectorModule[] { sectorFaction, spine });
