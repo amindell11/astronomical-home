@@ -37,6 +37,7 @@ namespace Tests.EditMode.Ships
             };
             Assert.AreSame(ship, factionShip, $"{factionName} {rank}");
             Assert.AreEqual(shipName, ship.name);
+            Assert.AreEqual(rank == Rank.Elite ? 0.5f : 1f, ship.StallDurationScale);
             Assert.IsTrue(ship.Engine, shipName);
             Assert.AreEqual(shipName + "_Engine", ship.Engine.name);
 

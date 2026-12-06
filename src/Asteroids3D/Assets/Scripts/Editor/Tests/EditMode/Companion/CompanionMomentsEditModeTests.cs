@@ -539,11 +539,27 @@ namespace Tests.EditMode.Companion
                          StationArrived.RepairCriticalSlot, StationArrived.ModSlot, StationArrived.ArmorySlot,
                          PatrolSpotted.SpottedSlot, AlarmRaised.AlarmSlot,
                          PatrolSilenced.SilencedSlot, CombatStarted.StartedSlot, EliteAnnounced.AnnouncedSlot,
-                         EliteBeaten.BeatenSlot, ShipEarned.EarnedSlot,
+                         EliteBeaten.BeatenSlot, ShipEarned.EarnedSlot, RepairIntroduced.IntroSlot,
                      }.Concat(((RepairCallReason[])Enum.GetValues(typeof(RepairCallReason)))
                          .Select(RepairCrewCalled.SlotFor))
                      .Concat(((OpeningCue[])Enum.GetValues(typeof(OpeningCue))).Select(OpeningLine.SlotFor)))
                 Assert.DoesNotThrow(() => sheet.Find(moment), $"{moment} has a line slot");
+        }
+
+        [Test]
+        public void RepairIntroduced_SpeaksItsSlotWithTheSector_AndHearingItRecordsTheSave()
+        {
+            var heard = false;
+            var due = true;
+            var moment = new RepairIntroduced(2, () => due, () => heard = true);
+
+            Assert.AreEqual("repair-intro", moment.Slot);
+            CollectionAssert.AreEquivalent(new Dictionary<string, string> { ["sector"] = "2" }, moment.Facts);
+            Assert.IsTrue(moment.StillDue);
+            due = false;
+            Assert.IsFalse(moment.StillDue, "the moment lapses once the repair objective hides");
+            moment.Heard(2f);
+            Assert.IsTrue(heard, "hearing the line records the save's flag");
         }
 
         [Test]

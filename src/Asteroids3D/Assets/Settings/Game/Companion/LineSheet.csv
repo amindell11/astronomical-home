@@ -105,6 +105,9 @@ RP10a,Stations & finds,repair-last-plate,,Repair crew,,"That was our last hull p
 RP11a,Stations & finds,repair-arrived-empty,,Repair crew,,"We're out of plates, pilot. You'll have to try somewhere else.",In game,,,The pilot flies into an empty cradle and hasn't yet seen this crew say it's dry
 RP12a,Stations & finds,repair-returned-empty,,Repair crew,,"Still dry, pilot. You took the last one.",In game,,,"The pilot comes back to a cradle they emptied, after seeing the dry line; one grumble per cradle per sector, shared with lingering"
 RP13a,Stations & finds,repair-lingering-empty,,Repair crew,,"Pilot, you can park there all day. We're still out of plates.",In game,,,"The pilot stays parked in an empty cradle well after seeing the dry line; one grumble per cradle per sector, shared with returning"
+RP14a,Stations & finds,repair-intro,,Companion,,See the pointer pulsing? That's the repair station. Let's head over.,Draft,,,Once per save: first lull where hull is under half and a repair cradle can serve; HUD reads HULL LOW · FLY TO REPAIR STATION
+RP14b,Stations & finds,repair-intro,,Companion,,It's gone quiet for a bit. Let's reach the repair station before the next wave starts.,Draft,,,
+RP14c,Stations & finds,repair-intro,,Companion,,"Head for the repair station, please. I liked this hull better with both halves.",Draft,,,
 AM3,Stations & finds,station-arrived-armory,bastion,Armory crew,,"One weapon, outsider. And keep your wire-rat away from the racks.",Draft,,,Faction crew flavour: needs faction fact
 AM4,Stations & finds,station-arrived-armory,bastion,Ellis,any,Charming service. Five stars.,Draft,,,Needs faction fact
 S7c,Elites,elite-announced,shoal,Ellis,,That's the skipper. Every piece of that ship used to be somebody else's.,In game,,,

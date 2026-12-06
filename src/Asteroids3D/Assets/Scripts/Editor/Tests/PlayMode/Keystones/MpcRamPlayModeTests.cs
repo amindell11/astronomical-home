@@ -29,6 +29,8 @@ namespace Tests.PlayMode.Keystones
         private const float SimSeconds = 20f;
         private const float TargetRadius = 1.2f;
         private const float ReachTolerance = 0.5f;
+        // Outlasts the Bulwark's guns for SimSeconds, so only a ram can end the run.
+        private const float TargetHealth = 10000f;
 
         private readonly List<Ship> spawned = new();
 
@@ -46,6 +48,7 @@ namespace Tests.PlayMode.Keystones
             var target = Object.Instantiate(TestAssets.Load<Ship>(VanguardPath), GamePlane.PlanePointToWorld(new Vector2(0f, 14f)), GamePlane.Rotation);
             spawned.Add(target);
             target.Initialize(1, 0, Projectiles);
+            target.Damage.Health.Configure(TargetHealth);
             registry.ActiveShips.Add(target);
             var rammed = new List<AppliedDamage>();
             target.Damage.OnDamaged += hit => { if (hit.Info.Kind == DamageKind.Collision) rammed.Add(hit); };

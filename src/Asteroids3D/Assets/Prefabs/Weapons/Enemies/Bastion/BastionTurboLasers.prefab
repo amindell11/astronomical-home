@@ -69,6 +69,16 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6415592752021896574, guid: b0f5486eb29ea024da3b9a9978de5236,
+        type: 3}
+      propertyPath: coolingRate
+      value: 35
+      objectReference: {fileID: 0}
+    - target: {fileID: 6415592752021896574, guid: b0f5486eb29ea024da3b9a9978de5236,
+        type: 3}
+      propertyPath: heatPerShot
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 8073930208499246894, guid: b0f5486eb29ea024da3b9a9978de5236,
         type: 3}
       propertyPath: fireRate
@@ -78,6 +88,16 @@ PrefabInstance:
         type: 3}
       propertyPath: spinUpTime
       value: 1.8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8073930208499246894, guid: b0f5486eb29ea024da3b9a9978de5236,
+        type: 3}
+      propertyPath: coldFireRate
+      value: 0.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8073930208499246894, guid: b0f5486eb29ea024da3b9a9978de5236,
+        type: 3}
+      propertyPath: spinDownTime
+      value: 0.4
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

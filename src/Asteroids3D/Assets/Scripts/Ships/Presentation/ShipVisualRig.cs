@@ -36,6 +36,8 @@ namespace Ships.Presentation
             minimapMarker = GetComponentInChildren<MinimapShipMarker>(true);
         }
 
+        public float HudOpacity => hud.alpha;
+
         public void SetHudOpacity(float opacity) => hud.alpha = opacity;
 
         // A dark rig never woke, so it has no marker to pulse.

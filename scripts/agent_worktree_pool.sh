@@ -410,13 +410,18 @@ Commands:
       checklist is absent, none or discharged. An unticked owed item passes
       only on a recorded instruction for the head or an inert delta from it.
       The head need not contain main.
-      Trailers: SHA=<head> first, then STATE=success|pending|failure (the
-      commit status to post; pending means a later event can still pass it)
-      and CHECK=<green|instruction|reason>, the reason one of not-open, base,
-      fork, draft, facts, unresolved, after:<pr>, merge-order-malformed,
-      hosted (a merge-proof status is not green on the head or stamps another
-      tree), owed-open, owed-malformed, or gh.
-      No STATE line means no verdict: post nothing. Exit: 0 pass; 1 not.
+      Trailers: SHA=<head> first, then STATE=success|pending|failure|skip and
+      CHECK=<green|instruction|reason>. success, pending and failure are the
+      commit status to post; pending means a later event can still pass it.
+      skip is not a status: the PR is CLOSED or MERGED, so it admits no
+      verdict. Post nothing; the workflow exits 0. Any other state that is
+      not OPEN stays failure not-open. CHECK's reason is one of not-open,
+      base, fork, draft, facts, unresolved, after:<pr>,
+      merge-order-malformed, hosted (a merge-proof status is not green on
+      the head or stamps another tree), owed-open, owed-malformed, or gh.
+      skip's reason is not-open.
+      No STATE line means no verdict: post nothing. Exit: 0 pass; 1 not,
+      skip included.
 
   land-docs
       The docs-only landing (agent-worktree-pr-loop skill): push the HEAD
@@ -3205,6 +3210,11 @@ cmd_land_check() {
     return 1
   fi
   IFS=$'\t' read -r state base branch draft cross <<< "$view"
+  # A closed or merged PR admits no verdict, so the workflow posts nothing.
+  if [[ "$state" == CLOSED || "$state" == MERGED ]]; then
+    land_check_verdict skip not-open
+    return 1
+  fi
   [[ "$state" == OPEN ]] || { land_check_verdict failure not-open; return 1; }
   [[ "$cross" == false ]] || { land_check_verdict failure fork; return 1; }
   [[ "$base" == main ]] || { land_check_verdict failure base; return 1; }

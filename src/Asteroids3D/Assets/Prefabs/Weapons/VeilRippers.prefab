@@ -13,11 +13,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: VeilRippers
       objectReference: {fileID: 0}
-    - target: {fileID: 8105349543242701031, guid: a8d8040d4d414a15a9db015021e2bed2,
-        type: 3}
-      propertyPath: fireRate
-      value: 0.08
-      objectReference: {fileID: 0}
     - target: {fileID: 5541346734587440895, guid: a8d8040d4d414a15a9db015021e2bed2,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -67,6 +62,16 @@ PrefabInstance:
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6448982411033854647, guid: a8d8040d4d414a15a9db015021e2bed2,
+        type: 3}
+      propertyPath: maxAmmo
+      value: 48
+      objectReference: {fileID: 0}
+    - target: {fileID: 8105349543242701031, guid: a8d8040d4d414a15a9db015021e2bed2,
+        type: 3}
+      propertyPath: fireRate
+      value: 0.08
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

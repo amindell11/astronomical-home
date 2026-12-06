@@ -326,7 +326,7 @@ namespace Substrate.Sectors.Elements.Hunt
             var wedgeObject = new GameObject("Patrol sight");
             wedgeObject.transform.SetParent(ship.transform, false);
             var wedge = wedgeObject.AddComponent<PatrolSightWedge>();
-            wedge.Build(feel, sightWedge, asteroidMask);
+            wedge.Build(feel, sightWedge, ship.VisualRig, asteroidMask);
             return wedge;
         }
 
