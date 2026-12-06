@@ -12,7 +12,6 @@ namespace Substrate.Services.Objectives
         public Sprite Icon { get; }
         public Color Colour { get; }
 
-        /// <summary>What the find gives.</summary>
         public FindOffer Offer { get; }
 
         /// <summary>True while the player should go get it now.</summary>
