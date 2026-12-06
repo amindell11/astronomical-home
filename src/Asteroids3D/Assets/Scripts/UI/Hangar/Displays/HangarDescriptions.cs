@@ -42,6 +42,9 @@ namespace UI.Hangar.Displays
             if (ionMines)
                 return ($"{ionMines.StallSeconds:0.#}s", "stall, no damage");
 
+            if (weapon as Harpoons)
+                return ("0", "impact damage");
+
             throw new InvalidOperationException(
                 $"The hangar has no damage readout for {weapon.DisplayName} ({weapon.GetType().Name}).");
         }

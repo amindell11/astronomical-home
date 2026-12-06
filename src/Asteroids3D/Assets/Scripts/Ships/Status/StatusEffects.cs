@@ -19,7 +19,8 @@ namespace Ships.Status
     /// Can* gates; the ship advances the clock each fixed step, never <c>Time.time</c>, so effects
     /// replay identically across arenas like the keystone's cooldown. Re-applying an effect keeps
     /// whichever timer ends later. A diminishing effect remembers its last application, so a repeat
-    /// within the window lasts less.
+    /// within the window lasts less. Slam vulnerability is a separate timer that scales asteroid
+    /// collision damage until it ends.
     /// </summary>
     public sealed class StatusEffects
     {
@@ -28,6 +29,8 @@ namespace Ships.Status
         private readonly float[] endsAt = new float[Count];
         private readonly float[] lastApplied = new float[Count];
         private float clock;
+        private float slamEndsAt = float.NegativeInfinity;
+        private float slamMultiplier = 1f;
 
         public StatusEffects()
         {
@@ -52,6 +55,8 @@ namespace Ships.Status
 
         public bool Slowed => Has(StatusEffect.Suppressed);
 
+        public float SlamDamageScale => clock < slamEndsAt ? slamMultiplier : 1f;
+
         public void Apply(StatusEffect effect, float seconds)
         {
             if (!(seconds > 0f))
@@ -68,11 +73,23 @@ namespace Ships.Status
             Apply(effect, repeat ? seconds * repeatScale : seconds);
         }
 
+        public void ApplySlamVulnerability(float multiplier, float seconds)
+        {
+            if (!(seconds > 0f))
+                throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "Slam vulnerability lasts a positive time.");
+            if (multiplier < 1f)
+                throw new ArgumentOutOfRangeException(nameof(multiplier), multiplier, "Slam vulnerability multiplier must be at least 1.");
+            slamMultiplier = clock < slamEndsAt ? Mathf.Max(slamMultiplier, multiplier) : multiplier;
+            slamEndsAt = Mathf.Max(slamEndsAt, clock + seconds);
+        }
+
         public void Tick(float dt) => clock += dt;
 
         public void Clear()
         {
             clock = 0f;
+            slamEndsAt = float.NegativeInfinity;
+            slamMultiplier = 1f;
             Array.Clear(endsAt, 0, Count);
             ForgetApplications();
         }
