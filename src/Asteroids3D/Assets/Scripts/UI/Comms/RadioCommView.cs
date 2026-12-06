@@ -82,10 +82,7 @@ namespace UI.Comms
             for (var i = 0; i < meterBars.Length; i++) meterBars[i].color = accent;
             for (var i = 0; i < waveform.Length; i++) waveform[i].color = accent;
 
-            var place = meter.anchoredPosition;
-            place.x = 127.5f + header.preferredWidth + 4f;
-            place.y = 125.5f;
-            meter.anchoredPosition = place;
+            meter.anchoredPosition = new Vector2(127.5f + header.preferredWidth + 4f, 125.5f);
 
             body.text = message.Text;
         }

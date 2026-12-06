@@ -17,8 +17,7 @@ namespace Game.Companion
     /// speaks it, in that speaker's colour (the moment's faction colour for an enemy), and the companion's
     /// portrait on his own lines, and offered to the nag budget. A line the budget lets through shows on
     /// the comm line, and a moment that must know its opener showed is told how long it holds. Built once
-    /// per session; each run
-    /// hands it the moment stream. While the host marks a guided opening, run-start and the first
+    /// per session; each run hands it the moment stream. While the host marks a guided opening, run-start and the first
     /// sector's entry stay quiet so the tutorial's own lines can lead.
     /// With debug labels on, other empty slots speak a bracketed label of their id and facts. Outside a run, where the
     /// comm line is hidden, <see cref="SpeakNow"/> puts a moment's opening line straight on another comm line.
