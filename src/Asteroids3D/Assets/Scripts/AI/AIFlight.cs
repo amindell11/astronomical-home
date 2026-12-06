@@ -126,13 +126,13 @@ namespace AI
             // Dynamics is captured by value: an AI ship cannot live-re-equip.
             Scout.Initialize(self.Transform, self.Id, PeakDynamics(self), registry, field, control.Weapons);
             Navigator.Initialize(limpingHull, limpingHull.Dynamics, Scout, seed.Derive(NavStream),
-                control.Weapons?.ProjectileSpeed(WeaponSlot.Primary) ?? 0f);
+                control.Weapons?.ProjectileSpeed(control.Weapons.AimSlot) ?? 0f);
             Gunner = control.IsArmed ? gunnerComponent : null;
             if (Gunner)
                 Gunner.Initialize(control.Weapons, control.WeaponActuator, pose, aimSettings,
                     seed.Derive(GunnerStream), self.Id, registry);
 
-            context = new AIContext(limpingShip, Scout, PrimaryHoldRange());
+            context = new AIContext(limpingShip, Scout, AimSlotHoldRange());
 
             systemsInitialized = true;
         }
@@ -150,7 +150,7 @@ namespace AI
             jumpRequested = false;
             hasEngaged = false;
             engagedFor = 0f;
-            context = new AIContext(limpingShip, Scout, PrimaryHoldRange());
+            context = new AIContext(limpingShip, Scout, AimSlotHoldRange());
             if (Brain) Brain.ResetState();
         }
 
@@ -265,7 +265,7 @@ namespace AI
                 ? navResult.triggerKeystone != 0
                 : keystone && Engaged && keystone.ShouldActivate(new KeystoneContext(control.Ship.Kinematics, Navigator.PlanEnd));
 
-        private float? PrimaryHoldRange() => control.Weapons?.HoldRange(WeaponSlot.Primary);
+        private float? AimSlotHoldRange() => control.Weapons?.HoldRange(control.Weapons.AimSlot);
 
         // The scout sizes its look-ahead once, so it must cover the keystone's raised cap.
         private Dynamics PeakDynamics(IShipStatus self) =>

@@ -51,6 +51,7 @@ namespace Combat.Weapons.Arsenal
         public override bool AutoFire => false;
         public override bool IsOrdnance => true;
         public override float? HoldRange => holdRange;
+        public override float FireRange => Range;
         public Rounds Rounds => rounds;
         protected override WeaponCondition[] AuthoredConditions => new WeaponCondition[] { rounds, cooldown };
         public float BlastDamage => projectilePrefab.WavePrefab.MaxDamage;
