@@ -66,19 +66,23 @@ namespace Substrate.Services.Objectives
             return handle;
         }
 
-        public FindMarker MarkFind(Transform target, Sprite icon, Color colour)
+        public FindMarker MarkFind(Transform target, Sprite icon, Color colour, FindOffer offer)
         {
             if (!target) throw new ArgumentNullException(nameof(target));
             if (!icon) throw new ArgumentNullException(nameof(icon));
-            var find = new FindMarker(target, icon, colour, CloseFind);
+            var find = new FindMarker(target, icon, colour, offer, CloseFind);
             finds.Add(find);
             return find;
         }
 
-        public SectorBoost ShowBoost(string label, float endsAt)
+        public SectorBoost ShowBoost(string label, float endsAt) => AddBoost(label, endsAt, held: false);
+
+        public SectorBoost HoldBoost(string label) => AddBoost(label, float.PositiveInfinity, held: true);
+
+        private SectorBoost AddBoost(string label, float endsAt, bool held)
         {
             if (string.IsNullOrEmpty(label)) throw new ArgumentException("A boost shows a label.", nameof(label));
-            var boost = new SectorBoost(label, endsAt, CloseBoost);
+            var boost = new SectorBoost(label, endsAt, held, CloseBoost);
             boosts.Add(boost);
             return boost;
         }

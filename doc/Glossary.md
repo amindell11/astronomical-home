@@ -685,17 +685,21 @@ Format: **term** — definition. *(authority)*
   `RepairStation.repairStations`)*
 - **beacon cache** — what a lull beacon's claim grants:
   one roll among the authored mod bonuses that fit the hero (damage, fire
-  rate, shield regen), all weighted alike. A bonus joins
+  rate, shield regen), all weighted alike. A bonus claimed during a lull is
+  held until the lull ends (the next wave or the elite), and the HUD shows it
+  as `· NEXT WAVE` until then. One claimed in the post-lull grace starts at
+  once. A started bonus joins
   the run's mods for 20 s by default, adding to lull picks rather than
   multiplying them, and the HUD lists it with its seconds left. Each claim's
   bonus runs on its own clock, and sector teardown takes back any still
-  running. The *hull patch* is a further roll that ships with a weight of 0, so
+  running and drops any still held. The *hull patch* is a further roll that
+  ships with a weight of 0, so
   no claim rolls it and repair stations are the sector's hull repair. Weighted
   in, it restores 30% of a full hull at once, touches no mods, and wastes what
   passes full. A low-hull lean, off by default, multiplies the patch's weight
   while the hero's hull is below a threshold. No beacon, no
   cache: headless and harness sectors never grant one. *(BeaconCache,
-  BeaconCacheFeelProfile, IObjectiveService.ShowBoost)*
+  BeaconCacheFeelProfile, IObjectiveService.ShowBoost, IObjectiveService.HoldBoost)*
 - **mod station** gives one *lull pick* on the first fly-in. Taking a mod or
   skipping spends the station. The opening hunt offers the first station
   through the alarm grace. The lull after phase two reveals the others.
@@ -718,6 +722,16 @@ Format: **term** — definition. *(authority)*
   white and take it as a tint. Spent or shut, it closes its registration and
   both go.
   *(IObjectiveService.MarkFind, FindMarker, FindPointers, FindColours)*
+- **objective line** is the top band's one instruction. In the guided opening it reads
+  OBJECTIVE over FLY TO THE MOD STATION until the first mod pick opens, with Tutorial prompts on or off.
+  In a lull, the closing lull included, it sits under the lull caption and the first match wins.
+  HULL LOW · FLY TO REPAIR STATION shows when the hull is under half and a repair station can still
+  give this opening's visit. COLLECT UPGRADES shows when a mod station is open for a pick or the
+  lull beacon is open and unclaimed; the armory never counts. Otherwise the lull clock stands alone.
+  Each station's find marker says what it offers and whether the player should go get it now, and
+  the edge pointers of the finds the line names pulse. The first time a save sees the repair line,
+  the companion says its repair-intro line.
+  *(ObjectiveCall, `FindMarker.Wanted`, `FindMarker.Offer`, ObjectiveStatusReadout)*
 - **sector fixture** — a world object present at spawn, sector-owned, independent
   of encounter state.
 - **signal / SignalPort** — the bus coupling seam. ⚠ **Designed, not built** —

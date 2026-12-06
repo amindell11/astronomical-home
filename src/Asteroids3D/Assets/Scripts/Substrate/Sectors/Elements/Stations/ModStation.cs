@@ -41,6 +41,8 @@ namespace Substrate.Sectors.Elements.Stations
 
         protected override void CloseStation(Station station) => station.Close();
 
+        protected override bool Wanted(Station station, Ship hero) => true;
+
         public override IEnumerator Setup(SectorBuildContext ctx)
         {
             Claims = 0;

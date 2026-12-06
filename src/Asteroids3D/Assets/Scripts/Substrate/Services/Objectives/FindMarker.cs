@@ -12,11 +12,17 @@ namespace Substrate.Services.Objectives
         public Sprite Icon { get; }
         public Color Colour { get; }
 
-        internal FindMarker(Transform target, Sprite icon, Color colour, Action<FindMarker> close)
+        public FindOffer Offer { get; }
+
+        /// <summary>True while the player should go get it now.</summary>
+        public bool Wanted { get; set; }
+
+        internal FindMarker(Transform target, Sprite icon, Color colour, FindOffer offer, Action<FindMarker> close)
         {
             Target = target;
             Icon = icon;
             Colour = colour;
+            Offer = offer;
             this.close = close;
         }
 
