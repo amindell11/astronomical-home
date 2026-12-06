@@ -48,7 +48,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: edf82047f2d64a919057c88845dba2f7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  fireRate: 0.5
+  fireRate: 0.45
   spinUpTime: 0
   coldFireRate: 0.2
   spinDownTime: 0.4
@@ -64,8 +64,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb3d9ab589c328c4da4b908bdc0ea750, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxAmmo: 6
-  reloadTime: 2
+  maxAmmo: 5
+  reloadTime: 2.2
   refill: 0
 --- !u!114 &7985871129484166944
 MonoBehaviour:

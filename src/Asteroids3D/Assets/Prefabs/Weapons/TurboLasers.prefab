@@ -108,12 +108,12 @@ PrefabInstance:
     - target: {fileID: 6448982411033854647, guid: a17b4473baa216a4eba58800a76acfc3,
         type: 3}
       propertyPath: coolingRate
-      value: 35
+      value: 38
       objectReference: {fileID: 0}
     - target: {fileID: 6448982411033854647, guid: a17b4473baa216a4eba58800a76acfc3,
         type: 3}
       propertyPath: heatPerShot
-      value: 8
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 6448982411033854647, guid: a17b4473baa216a4eba58800a76acfc3,
         type: 3}
@@ -128,7 +128,17 @@ PrefabInstance:
     - target: {fileID: 8105349543242701031, guid: a17b4473baa216a4eba58800a76acfc3,
         type: 3}
       propertyPath: spinUpTime
-      value: 1.5
+      value: 0.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 8105349543242701031, guid: a17b4473baa216a4eba58800a76acfc3,
+        type: 3}
+      propertyPath: coldFireRate
+      value: 0.18
+      objectReference: {fileID: 0}
+    - target: {fileID: 8105349543242701031, guid: a17b4473baa216a4eba58800a76acfc3,
+        type: 3}
+      propertyPath: spinDownTime
+      value: 1.2
       objectReference: {fileID: 0}
     - target: {fileID: 8653804347652268947, guid: a17b4473baa216a4eba58800a76acfc3,
         type: 3}

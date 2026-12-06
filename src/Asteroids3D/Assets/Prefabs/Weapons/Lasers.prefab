@@ -65,7 +65,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   maxHeat: 100
   heatPerShot: 15
-  coolingRate: 30
+  coolingRate: 36
   coolDownDelay: 0.2
   overheatPenaltyTime: 0
 --- !u!114 &-8301958025146036882
