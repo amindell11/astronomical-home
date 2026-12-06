@@ -28,9 +28,9 @@ namespace UI.PlayerState
         [SerializeField, Min(0.1f)] private float followUpPulseHz = 4f;
 
         private Image fill;
-        private Image second;
-        private Image firstShade;
-        private Image secondShade;
+        private Image left;
+        private Image rightShade;
+        private Image leftShade;
         private IShipStatus status;
 
         private void Awake()
@@ -57,9 +57,9 @@ namespace UI.PlayerState
             if (status == null)
             {
                 fill.fillAmount = 0f;
-                if (second) second.enabled = false;
-                if (firstShade) firstShade.enabled = false;
-                if (secondShade) secondShade.enabled = false;
+                if (left) left.enabled = false;
+                if (rightShade) rightShade.enabled = false;
+                if (leftShade) leftShade.enabled = false;
                 return;
             }
 
@@ -70,28 +70,29 @@ namespace UI.PlayerState
             fill.color = colour;
             if (status.KeystoneCharges < 2)
             {
-                if (second) second.enabled = false;
-                if (firstShade) firstShade.enabled = false;
-                if (secondShade) secondShade.enabled = false;
+                if (left) left.enabled = false;
+                if (rightShade) rightShade.enabled = false;
+                if (leftShade) leftShade.enabled = false;
                 fill.fillAmount = ready;
                 return;
             }
 
-            if (!second) second = CreateArc("Second charge", (int)Image.Origin360.Bottom, fill.fillClockwise);
-            if (!firstShade) firstShade = CreateArc("First charge shade", (int)Image.Origin360.Bottom, false);
-            if (!secondShade) secondShade = CreateArc("Second charge shade", (int)Image.Origin360.Top, false);
-            second.enabled = true;
-            firstShade.enabled = true;
-            secondShade.enabled = true;
-            second.color = colour;
-            firstShade.color = spentShade;
-            secondShade.color = spentShade;
+            if (!left) left = CreateArc("Left charge", (int)Image.Origin360.Bottom, fill.fillClockwise);
+            if (!rightShade) rightShade = CreateArc("Right charge shade", (int)Image.Origin360.Bottom, false);
+            if (!leftShade) leftShade = CreateArc("Left charge shade", (int)Image.Origin360.Top, false);
+            left.enabled = true;
+            rightShade.enabled = true;
+            leftShade.enabled = true;
+            left.color = colour;
+            rightShade.color = spentShade;
+            leftShade.color = spentShade;
             var half = .5f - chargeGap;
             var open = status.KeystoneFollowUpOpen;
-            fill.fillAmount = open ? 0f : half * Mathf.Clamp01(ready * 2f);
-            second.fillAmount = open ? half : half * Mathf.Clamp01(ready * 2f - 1f);
-            firstShade.fillAmount = .5f - fill.fillAmount;
-            secondShade.fillAmount = .5f - second.fillAmount;
+            // The left half is the first charge: it spends first and refills first.
+            left.fillAmount = open ? 0f : half * Mathf.Clamp01(ready * 2f);
+            fill.fillAmount = open ? half : half * Mathf.Clamp01(ready * 2f - 1f);
+            rightShade.fillAmount = .5f - fill.fillAmount;
+            leftShade.fillAmount = .5f - left.fillAmount;
         }
 
         private Image CreateArc(string name, int fillOrigin, bool clockwise)

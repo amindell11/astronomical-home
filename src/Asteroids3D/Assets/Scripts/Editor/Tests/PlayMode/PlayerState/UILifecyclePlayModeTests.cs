@@ -119,59 +119,60 @@ namespace Tests.PlayMode.PlayerState
             var gauge = go.AddComponent<BoostGaugeUI>();
 
             gauge.Initialize(status);
-            var secondTransform = image.transform.Find("Second charge");
-            Assert.IsNotNull(secondTransform, "Two charges should add a second arc");
-            var second = secondTransform.GetComponent<Image>();
-            var firstShadeTransform = image.transform.Find("First charge shade");
-            var secondShadeTransform = image.transform.Find("Second charge shade");
-            Assert.IsNotNull(firstShadeTransform, "Two charges should shade the unlit part of the first half");
-            Assert.IsNotNull(secondShadeTransform, "Two charges should shade the unlit part of the second half");
-            var firstShade = firstShadeTransform.GetComponent<Image>();
-            var secondShade = secondShadeTransform.GetComponent<Image>();
-            Assert.AreEqual(0.48f, image.fillAmount, 0.001f, "Each ready charge should fill one half");
-            Assert.IsTrue(second.enabled, "The second arc should show while both charges are ready");
-            Assert.AreEqual(0.48f, second.fillAmount, 0.001f, "Each ready charge should fill one half");
-            Assert.AreEqual((int)Image.Origin360.Bottom, second.fillOrigin, "The second arc should start at the bottom");
-            Assert.IsTrue(firstShade.enabled, "Both shades should show while two charges are ready");
-            Assert.IsTrue(secondShade.enabled, "Both shades should show while two charges are ready");
-            Assert.AreEqual(0.02f, firstShade.fillAmount, 0.001f, "Both ready should shade only each gap");
-            Assert.AreEqual(0.02f, secondShade.fillAmount, 0.001f, "Both ready should shade only each gap");
-            Assert.IsFalse(firstShade.fillClockwise, "Shades should grow counter-clockwise");
-            Assert.IsFalse(secondShade.fillClockwise, "Shades should grow counter-clockwise");
-            Assert.AreEqual((int)Image.Origin360.Bottom, firstShade.fillOrigin, "The first shade should start at the bottom");
-            Assert.AreEqual((int)Image.Origin360.Top, secondShade.fillOrigin, "The second shade should start at the top");
+            var leftTransform = image.transform.Find("Left charge");
+            Assert.IsNotNull(leftTransform, "Two charges should add the left arc");
+            var left = leftTransform.GetComponent<Image>();
+            var rightShadeTransform = image.transform.Find("Right charge shade");
+            var leftShadeTransform = image.transform.Find("Left charge shade");
+            Assert.IsNotNull(rightShadeTransform, "Two charges should shade the unlit part of the right half");
+            Assert.IsNotNull(leftShadeTransform, "Two charges should shade the unlit part of the left half");
+            var rightShade = rightShadeTransform.GetComponent<Image>();
+            var leftShade = leftShadeTransform.GetComponent<Image>();
+            Assert.AreEqual(0.48f, image.fillAmount, 0.001f, "The right half should be full while both charges are ready");
+            Assert.IsTrue(left.enabled, "The left arc should show while both charges are ready");
+            Assert.AreEqual(0.48f, left.fillAmount, 0.001f, "The left half should be full while both charges are ready");
+            Assert.AreEqual((int)Image.Origin360.Bottom, left.fillOrigin, "The left arc should start at the bottom");
+            Assert.AreEqual(image.fillClockwise, left.fillClockwise, "The left arc should match the gauge image's fill direction");
+            Assert.IsTrue(rightShade.enabled, "Both shades should show while two charges are ready");
+            Assert.IsTrue(leftShade.enabled, "Both shades should show while two charges are ready");
+            Assert.AreEqual(0.02f, rightShade.fillAmount, 0.001f, "Both ready should shade only each gap");
+            Assert.AreEqual(0.02f, leftShade.fillAmount, 0.001f, "Both ready should shade only each gap");
+            Assert.IsFalse(rightShade.fillClockwise, "The right shade should grow counter-clockwise");
+            Assert.IsFalse(leftShade.fillClockwise, "The left shade should grow counter-clockwise");
+            Assert.AreEqual((int)Image.Origin360.Bottom, rightShade.fillOrigin, "The right shade should start at the bottom");
+            Assert.AreEqual((int)Image.Origin360.Top, leftShade.fillOrigin, "The left shade should start at the top");
 
             status.KeystoneFollowUpOpen = true;
             yield return null;
-            Assert.AreEqual(0f, image.fillAmount, 0.001f, "The spent charge should be empty while the follow-up is open");
-            Assert.AreEqual(0.48f, second.fillAmount, 0.001f, "The remaining charge should stay full");
-            Assert.AreEqual(0.5f, firstShade.fillAmount, 0.001f, "A spent charge should shade its whole half");
-            Assert.AreEqual(0.02f, secondShade.fillAmount, 0.001f, "The ready charge should shade only its gap");
+            Assert.AreEqual(0f, left.fillAmount, 0.001f, "The left half should be empty while the follow-up is open");
+            Assert.AreEqual(0.48f, image.fillAmount, 0.001f, "The right half should stay full while the follow-up is open");
+            Assert.AreEqual(0.5f, leftShade.fillAmount, 0.001f, "The spent left half should be fully shaded");
+            Assert.AreEqual(0.02f, rightShade.fillAmount, 0.001f, "The ready right half should shade only its gap");
 
             status.KeystoneFollowUpOpen = false;
             status.BoostAvailable = false;
             status.BoostCooldownPct = 0.75f;
             yield return null;
-            Assert.AreEqual(0.24f, image.fillAmount, 0.001f, "The first half should refill first");
-            Assert.AreEqual(0f, second.fillAmount, 0.001f, "The second half should wait until the first is full");
-            Assert.AreEqual(0.26f, firstShade.fillAmount, 0.001f, "The first shade should cover what the first arc has not reached");
-            Assert.AreEqual(0.5f, secondShade.fillAmount, 0.001f, "The waiting half should be fully shaded");
+            Assert.AreEqual(0.24f, left.fillAmount, 0.001f, "The left half should refill first");
+            Assert.AreEqual(0f, image.fillAmount, 0.001f, "The right half should wait until the left is full");
+            Assert.AreEqual(0.26f, leftShade.fillAmount, 0.001f, "The left shade should cover what the left arc has not reached");
+            Assert.AreEqual(0.5f, rightShade.fillAmount, 0.001f, "The waiting right half should be fully shaded");
 
             status.BoostCooldownPct = 0.25f;
             yield return null;
-            Assert.AreEqual(0.48f, image.fillAmount, 0.001f, "The first half should be full partway through the cooldown");
-            Assert.AreEqual(0.24f, second.fillAmount, 0.001f, "The second half should refill next");
-            Assert.AreEqual(0.02f, firstShade.fillAmount, 0.001f, "A full half should shade only its gap");
-            Assert.AreEqual(0.26f, secondShade.fillAmount, 0.001f, "The second shade should cover what the second arc has not reached");
+            Assert.AreEqual(0.48f, left.fillAmount, 0.001f, "The left half should be full partway through the cooldown");
+            Assert.AreEqual(0.24f, image.fillAmount, 0.001f, "The right half should refill next");
+            Assert.AreEqual(0.02f, leftShade.fillAmount, 0.001f, "A full left half should shade only its gap");
+            Assert.AreEqual(0.26f, rightShade.fillAmount, 0.001f, "The right shade should cover what the right arc has not reached");
 
             status.KeystoneCharges = 1;
             status.BoostAvailable = true;
             status.BoostCooldownPct = 0f;
             yield return null;
-            Assert.IsFalse(second.enabled, "One charge should hide the second arc");
+            Assert.IsFalse(left.enabled, "One charge should hide the left arc");
             Assert.AreEqual(1f, image.fillAmount, 0.001f, "One charge should fill the whole circle");
-            Assert.IsFalse(firstShade.enabled, "One charge should hide both shades");
-            Assert.IsFalse(secondShade.enabled, "One charge should hide both shades");
+            Assert.IsFalse(rightShade.enabled, "One charge should hide both shades");
+            Assert.IsFalse(leftShade.enabled, "One charge should hide both shades");
         }
     }
 }
