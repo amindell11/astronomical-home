@@ -394,7 +394,7 @@ namespace Tests.EditMode.Navigation
         private static void Rescan(Navigator nav)
         {
             var scout = nav.GetComponent<Scout>();
-            typeof(Scout).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic)
+            typeof(Scout).GetMethod("FixedUpdate", BindingFlags.Instance | BindingFlags.NonPublic)
                 .Invoke(scout, null);
         }
 
