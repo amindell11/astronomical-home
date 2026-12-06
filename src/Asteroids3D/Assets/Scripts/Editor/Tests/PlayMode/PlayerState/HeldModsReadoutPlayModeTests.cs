@@ -132,6 +132,30 @@ namespace Tests.PlayMode.PlayerState
 #endif
         }
 
+        [UnityTest]
+        public IEnumerator Arrive_FliesAGhostToTheNewBadge_ThenShowsTheBadge()
+        {
+            var hot = Weapon("Hot rounds");
+            var stack = new LullModStack();
+            readout.Initialize(stack);
+            stack.Add(hot);
+            var badge = Active(readout.transform, "Hot rounds");
+            Assert.IsNotNull(badge, "the pick lands a badge before it flies");
+
+            readout.StartCoroutine(readout.Arrive(hot, new Vector2(.5f, .5f)));
+            yield return null;
+
+            var ghost = GhostOnCanvas("Hot rounds");
+            Assert.IsNotNull(ghost, "a ghost flies from the pick");
+            Assert.IsFalse(badge.activeSelf, "the real badge stays hidden while the ghost flies");
+
+            yield return new WaitForSecondsRealtime(.55f + .25f + .2f);
+
+            Assert.IsTrue(ghost == null, "the ghost is gone");
+            Assert.IsTrue(badge.activeSelf, "the badge is shown");
+            Assert.AreEqual(Vector3.one, badge.transform.localScale);
+        }
+
         [Test]
         public void Initials_TakeTwoWordsOrTwoLetters()
         {
@@ -154,6 +178,19 @@ namespace Tests.PlayMode.PlayerState
             mod.Configure(name, ShipModField.Hull, 0.25f);
             made.Add(mod);
             return mod;
+        }
+
+        private GameObject GhostOnCanvas(string name)
+        {
+            var canvas = readout.transform.parent;
+            for (var i = 0; i < canvas.childCount; i++)
+            {
+                var child = canvas.GetChild(i);
+                if (child == readout.transform || child.name != name) continue;
+                return child.gameObject;
+            }
+
+            return null;
         }
 
         private static GameObject Active(Transform parent, string name)

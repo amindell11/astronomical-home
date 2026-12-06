@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: Bulwark Engine
   maxSpeed: 19
   maxYawRate: 110
-  forwardForce: 8800
+  forwardForce: 7040
   reverseForce: 1375
   yawTorque: 12964.286
   angularDrag: 3

@@ -78,7 +78,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   maxAmmo: 3
-  reloadTime: 10
+  reloadTime: 8
   refill: 2
 --- !u!114 &1100000000000000205
 MonoBehaviour:

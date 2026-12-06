@@ -71,6 +71,7 @@ namespace UI
         public CommLine CommLine { get; private set; }
 
         public ObjectiveStatusReadout ObjectiveStatus { get; private set; }
+        public HeldModsReadout HeldMods => heldMods;
         public Camera WorldCamera => canvases[0].worldCamera;
         public bool IsVisible => visible && visibility.alpha > 0f;
 
