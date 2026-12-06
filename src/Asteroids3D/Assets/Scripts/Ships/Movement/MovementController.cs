@@ -88,7 +88,7 @@ namespace Ships.Movement
         {
             if (weapons && weapons.EnginesCut)
                 currentCommand = new FlightInput { yawTorque = currentCommand.yawTorque, abilityTarget = currentCommand.abilityTarget };
-            if (!status.CanThrust)
+            if (!status.CanThrust || (weapons && weapons.ThrustersStalled))
             {
                 currentCommand.thrust = 0f;
                 currentCommand.strafe = 0f;
@@ -136,7 +136,7 @@ namespace Ships.Movement
         // A raised cap takes effect at once; a lowered one bleeds down at the rate drag alone sheds the base cap.
         private void ApplySpeedCap(float dt)
         {
-            var target = settings.maxSpeed * keystone.SpeedScale;
+            var target = settings.maxSpeed * keystone.SpeedScale + (weapons ? weapons.SpeedCapBoost : 0f);
             speedCap = target >= speedCap ? target : Mathf.Max(target, speedCap - settings.maxSpeed * settings.linearDrag * dt);
             rb.maxLinearVelocity = speedCap;
         }
