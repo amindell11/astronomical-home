@@ -1,6 +1,7 @@
 using Combat.Targeting;
 using FMOD.Studio;
 using FMODUnity;
+using Substrate.Audio;
 using UnityEngine;
 using STOP_MODE = FMOD.Studio.STOP_MODE;
 
@@ -52,6 +53,13 @@ namespace UI.Audio
         {
             UnsubscribeFromSource();
             lockStateSource = null;
+        }
+
+        // The stopped clock freezes the lock, so a menu releases the loop and live state restarts it.
+        private void Update()
+        {
+            if (MenuMix.Held) StopLocking();
+            else if (lockStateSource != null && lockStateSource.State == LockState.Locking) PlayLockingLoop();
         }
 
         private void HandleStateChanged(LockState _, LockState next)

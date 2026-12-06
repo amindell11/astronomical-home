@@ -728,8 +728,7 @@ namespace Game
 
         private IEnumerator RunPause(bool runActive = true)
         {
-            var stop = clock.Hold();
-            MixBuses.SetWorldPaused(true);
+            var stop = clock.HoldForScreen();
             if (runActive) rigInstance.SetInputEnabled(false);
             screenAudio.PlayPauseOpen();
             try
@@ -771,7 +770,6 @@ namespace Game
             finally
             {
                 if (runActive) rigInstance.SetInputEnabled(true);
-                MixBuses.SetWorldPaused(false);
                 stop.Dispose();
             }
         }
@@ -840,7 +838,7 @@ namespace Game
                 WeaponPickScreen.MaxOffers, n => UnityEngine.Random.Range(0, n));
             if (offers.Count == 0) yield break;
 
-            var stop = clock.Hold();
+            var stop = clock.HoldForScreen();
             rigInstance.SetInputEnabled(false);
             var overlay = rigInstance.Overlay;
             if (overlay)
@@ -893,7 +891,7 @@ namespace Game
                 n => UnityEngine.Random.Range(0, n));
             if (offers.Count == 0) yield break;
 
-            var stop = clock.Hold();
+            var stop = clock.HoldForScreen();
             rigInstance.SetInputEnabled(false);
             var overlay = rigInstance.Overlay;
             if (overlay)

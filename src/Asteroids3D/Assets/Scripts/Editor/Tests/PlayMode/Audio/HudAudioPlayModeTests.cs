@@ -366,6 +366,74 @@ namespace Tests.PlayMode.Audio
             Debug.Log($"[FMOD] {IncomingMissileEvent} sounding after death with a tracker left = {Sounding(warning)}");
             Assert.AreEqual(0, Sounding(warning), "death stops the warning though the tracker remains");
         }
+
+        [UnityTest]
+        public IEnumerator LockingLoop_ReleasesWhileAMenuHolds_AndFollowsTheLockAfter()
+        {
+            var locking = Fresh(LockingEvent);
+            var source = new FakeLock();
+            NewAuthored<UILockOnAudio>().Initialize(source);
+            var clock = new Game.ClockStops();
+            try
+            {
+                source.Set(LockState.Locking);
+                yield return FmodCapture.Phase("locking", 1.5f);
+                Assert.AreEqual(1, Sounding(locking));
+
+                var menu = clock.HoldForScreen();
+                yield return FmodCapture.Phase("menu", 1.5f);
+                Assert.AreEqual(0, Sounding(locking), "a menu releases the locking loop");
+
+                menu.Dispose();
+                yield return FmodCapture.Phase("after-menu", 1.5f);
+                Assert.AreEqual(1, Sounding(locking), "a lock still locking relights the loop");
+
+                menu = clock.HoldForScreen();
+                yield return Flush();
+                source.Set(LockState.Idle);
+                menu.Dispose();
+                yield return Flush();
+                yield return Flush();
+                Assert.AreEqual(0, Sounding(locking), "a lock dropped during the menu stays silent");
+            }
+            finally { clock.ReleaseAll(); }
+        }
+
+        [UnityTest]
+        public IEnumerator IncomingMissile_ReleasesWhileAMenuHolds_AndFollowsTrackersAfter()
+        {
+            var warning = Fresh(IncomingMissileEvent);
+            var status = new FakeStatus();
+            NewAuthored<UIMissileWarningAudio>().Initialize(status);
+            var clock = new Game.ClockStops();
+            try
+            {
+                var missile = new FakeMissile();
+                status.Trackers.Add(missile);
+                yield return FmodCapture.Phase("warning", 1.5f);
+                Assert.AreEqual(1, Sounding(warning));
+
+                var menu = clock.HoldForScreen();
+                yield return FmodCapture.Phase("menu", 1.5f);
+                Assert.AreEqual(0, Sounding(warning), "a menu releases the warning");
+
+                menu.Dispose();
+                yield return FmodCapture.Phase("after-menu", 1.5f);
+                Assert.AreEqual(1, Sounding(warning), "a tracker still present relights the warning");
+
+                menu = clock.HoldForScreen();
+                yield return null;
+                yield return Flush();
+                status.Trackers.Remove(missile);
+                menu.Dispose();
+                yield return null;
+                yield return Flush();
+                yield return null;
+                yield return Flush();
+                Assert.AreEqual(0, Sounding(warning), "a tracker dropped during the menu stays silent");
+            }
+            finally { clock.ReleaseAll(); }
+        }
     }
 }
 #endif

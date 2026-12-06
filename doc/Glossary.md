@@ -858,6 +858,12 @@ Format: **term** — definition. *(authority)*
 - **edge arc** — the pulsing alert-ink arc and chevron on the screen edge pointing at an off-screen
   tracking missile, or at an off-screen enemy whose lock-on sensor is locking the
   player, until it comes on screen or leaves play. *(`ThreatEdgeArcs`)*
+- **menu mix** — the mix while a screen holds the run (pause, the lull pick, the
+  armory pick): world audio plays on through `snapshot:/Menu`'s low-pass, never
+  a bus pause, and a *conditional sustain*, a loop a live condition starts and
+  stops that the stopped clock would freeze (the RCS thrusters, the lock-on and
+  incoming-missile loops), releases until the screen closes and then follows
+  live state. *(`MenuMix`; #2014)*
 - **spent charge** — the charge-up fraction the last shot consumed, announced by
   `ChargeTime` before its charge-up zeroes, so the sound's release holds the
   shot's charge. *(`ChargeTime.SpentCharge`, `OnChargeSpent`)*
