@@ -34,13 +34,15 @@ namespace AI
         {
             TrackSearch(ctx);
             var decided = Decide(ctx);
-            if (search is not { Active: true } || search.GaveUp) return decided;
-            if (decided.HasValue && Binds(ctx.Scout.Registry, decided.Value.nav, search.Hunted))
+            if (search is not { Active: true }) return decided;
+            // A spent search outlives its roam, but not a fight with another live ship.
+            if (decided.HasValue && Binds(ctx.Scout.Registry, decided.Value.nav, search.Hunted)
+                && (!search.GaveUp || decided.Value.nav.TryGetAnchorId(out _)))
             {
                 search.End();
                 return decided;
             }
-            return search.Fly(ctx.Self.Kinematics, ctx.Self.Dynamics.maxSpeed);
+            return search.GaveUp ? decided : search.Fly(ctx.Self.Kinematics, ctx.Self.Dynamics.maxSpeed);
         }
 
         private void TrackSearch(AIContext ctx)

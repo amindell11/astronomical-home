@@ -188,6 +188,35 @@ namespace Tests.PlayMode.Tactics
             Assert.That(pilot.Search is not { Active: true }, "the search ends once the ship shows");
         }
 
+        [UnityTest]
+        public IEnumerator AfterGivingUpOnOneHiddenShip_AShipItFightsNext_GetsItsOwnSearch()
+        {
+            var (bulwark, enemy, flight, pilot) = LieInWaitFight("Shoal", 20f);
+            yield return UntilAcquired(flight, bulwark);
+            yield return UntilConcealed(bulwark);
+            yield return UntilSpent(pilot);
+
+            var minionPos = enemy.Kinematics.pos;
+            var away = minionPos - bulwark.Kinematics.pos;
+            if (away.sqrMagnitude < 1e-6f) away = Vector2.up;
+            else away.Normalize();
+            var nightshade = Hero("Nightshade", kinematic: true, at: minionPos + away * 10f);
+            nightshade.Damage.AlwaysInvulnerable = true;
+
+            var steps = Mathf.CeilToInt(3f / Time.fixedDeltaTime);
+            for (var i = 0; i < steps && flight.context.Anchor != nightshade.Id; i++)
+                yield return new WaitForFixedUpdate();
+            Assert.That(flight.context.Anchor, Is.EqualTo(nightshade.Id), "the minion takes the nearer ship");
+            Assert.That(pilot.SearchSpent, Is.False, "fighting a new ship retires the spent search");
+
+            nightshade.Movement.Drive(new FlightInput { keystone = 1f });
+            for (var step = 0; step < 2 && pilot.Search is not { Active: true }; step++)
+                yield return new WaitForFixedUpdate();
+            Assert.That(pilot.Search is { Active: true }, "the new hide gets its own press and sweep");
+            Assert.That(pilot.Search.Hunted, Is.EqualTo(nightshade.Id), "the new search hunts the Nightshade");
+            Assert.That(pilot.Search.GaveUp, Is.False, "the new search is a fresh press, not the spent one");
+        }
+
         private (Ship hero, Ship enemy, AIFlight flight, Pilot pilot) LieInWaitFight(string faction, float distance)
         {
             var mods = new LullModStack();
@@ -200,10 +229,10 @@ namespace Tests.PlayMode.Tactics
             return (hero, enemy, flight, PilotOf(flight));
         }
 
-        private Ship Hero(string hull, bool kinematic, LullModStack mods = null)
+        private Ship Hero(string hull, bool kinematic, LullModStack mods = null, Vector2 at = default)
         {
             var hero = units.SpawnShip(TestAssets.Load<Ship>($"Assets/Prefabs/Ships/{hull}.prefab"), null, 0,
-                GamePlane.PlanePointToWorld(Vector2.zero), GamePlane.Rotation, null, mods: mods);
+                GamePlane.PlanePointToWorld(at), GamePlane.Rotation, null, mods: mods);
             hero.Body.isKinematic = kinematic;
             return hero;
         }
