@@ -1,0 +1,6 @@
+clip starts at capture sample 30272; times below are seconds into the clip
+before-pause     0.50-  0.93 s  rms    nan dBFS  >2kHz share    nan dB
+before-pause-hold   0.93-  2.68 s  rms  -32.0 dBFS  >2kHz share  -47.2 dB
+pause            2.68-  5.85 s  rms  -33.1 dBFS  >2kHz share  -69.8 dB
+after-pause      5.85-  6.28 s  rms    nan dBFS  >2kHz share    nan dB
+after-pause-hold   6.28-  8.28 s  rms  -31.6 dBFS  >2kHz share  -24.0 dB

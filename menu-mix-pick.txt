@@ -1,0 +1,6 @@
+clip starts at capture sample 41536; times below are seconds into the clip
+before-pick      0.50-  0.93 s  rms    nan dBFS  >2kHz share    nan dB
+before-pick-hold   0.93-  2.80 s  rms  -32.2 dBFS  >2kHz share  -35.1 dB
+pick             2.80-  6.00 s  rms  -32.8 dBFS  >2kHz share  -70.0 dB
+after-pick       6.00-  6.43 s  rms    nan dBFS  >2kHz share    nan dB
+after-pick-hold   6.43-  8.43 s  rms  -31.5 dBFS  >2kHz share  -23.6 dB

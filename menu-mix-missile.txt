@@ -1,0 +1,4 @@
+clip starts at capture sample 576; times below are seconds into the clip
+warning          0.50-  2.06 s  rms  -28.7 dBFS  >2kHz share  -41.6 dB
+menu             2.06-  3.59 s  rms -240.0 dBFS  >2kHz share -300.0 dB
+after-menu       3.59-  5.59 s  rms  -30.3 dBFS  >2kHz share  -41.8 dB
