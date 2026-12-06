@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: Light_Shield
   m_EditorClassIdentifier: 
   displayName: Light Shield
-  maxShield: 32
+  maxShield: 35
   shieldRegenDelay: 2
   shieldRegenRate: 18

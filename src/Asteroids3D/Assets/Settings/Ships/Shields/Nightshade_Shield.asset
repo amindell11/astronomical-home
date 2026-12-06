@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: Nightshade_Shield
   m_EditorClassIdentifier: 
   displayName: Nightshade Shield
-  maxShield: 45
-  shieldRegenDelay: 2.5
-  shieldRegenRate: 15
+  maxShield: 35
+  shieldRegenDelay: 3.5
+  shieldRegenRate: 14
