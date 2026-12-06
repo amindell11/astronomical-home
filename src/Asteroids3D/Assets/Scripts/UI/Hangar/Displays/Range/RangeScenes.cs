@@ -12,6 +12,9 @@ namespace UI.Hangar.Displays.Range
             if (!weapon) throw new ArgumentNullException(nameof(weapon));
             if ((weapon as Lasers) || (weapon as Rippers))
                 return new BoltScene(weapon, look, lane);
+            var cannon = weapon as Cannons;
+            if (cannon)
+                return new CannonScene(cannon, look, lane);
             if (weapon as Scatterguns)
                 return new ScattergunScene(weapon, look, lane);
             if (weapon as Railguns)
