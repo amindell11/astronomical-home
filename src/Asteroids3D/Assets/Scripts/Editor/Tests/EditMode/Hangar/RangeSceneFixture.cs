@@ -2,6 +2,9 @@ using Asteroids;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
 using NUnit.Framework;
+using Ships;
+using Ships.Loadout;
+using Substrate.Sectors.Factions;
 using UI.Hangar.Displays.Range;
 using UI.Hangar.Hardware;
 using UnityEditor;
@@ -15,6 +18,10 @@ namespace Tests.EditMode.Hangar
         protected const string ScattergunPath = "Assets/Prefabs/Weapons/Scattergun.prefab";
 
         protected RangeLook look;
+
+        private Faction pictureFaction;
+        private Ship pictureMinion;
+        private EngineModule pictureEngine;
 
         [SetUp]
         public void SetUp()
@@ -38,6 +45,26 @@ namespace Tests.EditMode.Hangar
         public void TearDown()
         {
             if (look) Object.DestroyImmediate(look);
+            if (pictureFaction) Object.DestroyImmediate(pictureFaction);
+            if (pictureMinion) Object.DestroyImmediate(pictureMinion.gameObject);
+            if (pictureEngine) Object.DestroyImmediate(pictureEngine);
+        }
+
+        protected void UsePictureMinion()
+        {
+            pictureFaction = Object.Instantiate(LoadAsset<Faction>(HangarConsoleBuilder.RangeFactionPath));
+            pictureMinion = Object.Instantiate(pictureFaction.minion.ship);
+            pictureEngine = ScriptableObject.CreateInstance<EngineModule>();
+            pictureEngine.linearDrag = 0.3f;
+            pictureMinion.engine = pictureEngine;
+            pictureMinion.maxHealth = 36f;
+            pictureMinion.mass = 650f;
+            pictureMinion.shield = null;
+            pictureFaction.minion.ship = pictureMinion;
+
+            var data = new SerializedObject(look);
+            data.FindProperty("stagingFaction").objectReferenceValue = pictureFaction;
+            data.ApplyModifiedPropertiesWithoutUndo();
         }
 
         protected static WeaponComponent Load(string path)
