@@ -82,6 +82,11 @@ namespace Tests.PlayMode.Prompts
             ShowChip(KeyHint.Secondary, () => false);
             yield return null;
             AssertChip("RMB", "FIRE MISSILES");
+
+            Clear();
+            ShowChip(KeyHint.Reload, () => false);
+            yield return null;
+            AssertChip("R", "RELOAD");
         }
 
         [UnityTest]

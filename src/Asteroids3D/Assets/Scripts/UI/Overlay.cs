@@ -39,6 +39,8 @@ namespace UI
         [SerializeField] private Font readoutFont;
         [SerializeField] private Font headingFont;
         [SerializeField] private Font timerFont;
+        [Tooltip("Material the comm line draws the speaker's portrait with: the ice tint that turns the painted portrait into cool HUD light.")]
+        [SerializeField] private Material portraitMaterial;
 
         private Canvas[] canvases;
         private CanvasGroup visibility;
@@ -86,7 +88,7 @@ namespace UI
             objectiveMarkers = GetComponentInChildren<ObjectiveMarkers>(true);
             chargeMarkers = GetComponentInChildren<ChargeTargetMarkers>(true);
             rockRings = GetComponentInChildren<ModRockRings>(true);
-            CommLine = CommLine.Create(transform, labelFont, textMaterial);
+            CommLine = CommLine.CreateRadio(transform, labelFont, textMaterial, portraitMaterial);
             if (hudFeedbackAudio) hudFeedbackAudio.BindComm(CommLine);
         }
 
@@ -233,16 +235,20 @@ namespace UI
 
         public bool PromptsWaiting => CommLine.Speaking;
 
-        private readonly Func<bool>[] hintUsed = new Func<bool>[6];
+        private readonly Func<bool>[] hintUsed = new Func<bool>[Enum.GetValues(typeof(KeyHint)).Length];
+        private FirstRunPrompt hint;
+
+        public bool HintShowing => hint;
 
         public FirstRunPrompt ShowHint(KeyHint hint, Func<bool> dismissed) =>
-            FirstRunPrompt.Show(transform, readoutFont, labelFont, textMaterial, hint, keystoneName, weapons,
+            this.hint = FirstRunPrompt.Show(transform, readoutFont, labelFont, textMaterial, hint, keystoneName, weapons,
                 flightInput, dismissed, () => PromptsWaiting);
 
         public bool Offers(KeyHint hint) => hint switch
         {
             KeyHint.Primary => HasSlot(WeaponSlot.Primary),
             KeyHint.Secondary => HasSlot(WeaponSlot.Secondary),
+            KeyHint.Reload => MagazineLow(),
             _ => true,
         };
 
@@ -259,6 +265,18 @@ namespace UI
             if (weapons == null) return false;
             for (var i = 0; i < weapons.Slots.Count; i++)
                 if (weapons.Slots[i] == slot) return true;
+            return false;
+        }
+
+        // Under half a magazine left.
+        private bool MagazineLow()
+        {
+            if (!HasSlot(WeaponSlot.Primary)) return false;
+            var readouts = weapons.Readouts(WeaponSlot.Primary);
+            for (var i = 0; i < readouts.Count; i++)
+                if (readouts[i] is IAmmoReadout ammo && ammo.Refill == Rounds.RefillMode.Magazine
+                    && !ammo.IsReloading && ammo.AmmoCount * 2 < ammo.MaxAmmo)
+                    return true;
             return false;
         }
     }

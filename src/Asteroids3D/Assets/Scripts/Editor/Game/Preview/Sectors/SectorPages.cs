@@ -187,7 +187,7 @@ namespace Game.Preview.Sectors
             AddZone(lulls, SpineZone(spine, "beaconZone"));
             if (lulls.Parts.Count > 0) list.Add(lulls);
 
-            AddGroup(list, "Beacon lead and grace", usedBy, spine, "beaconLeadSeconds", "beaconGraceSeconds");
+            AddGroup(list, "Beacon grace", usedBy, spine, "beaconGraceSeconds");
 
             var extraction = new SharedValue("Extraction", usedBy);
             AddFields(extraction, spine, "zoneDistance", "zoneClearance");

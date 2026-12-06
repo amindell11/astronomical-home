@@ -34,6 +34,8 @@ namespace Tests.PlayMode.Companion
         private CompanionVoice voice;
         private RunMomentStream moments;
         private Faction faction;
+        private Sprite sprite;
+        private Material portraitMaterial;
         private string dir;
 
         [SetUp]
@@ -42,7 +44,15 @@ namespace Tests.PlayMode.Companion
             base.SetUp();
             hud = new GameObject("Companion HUD", typeof(RectTransform), typeof(Canvas));
             feel = ScriptableObject.CreateInstance<CompanionFeelProfile>();
-            display = CommLine.Create(hud.transform, TestAssets.Load<Font>(FontPath), null);
+            sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), Vector2.zero);
+            using (var serialized = new SerializedObject(feel))
+            {
+                serialized.FindProperty("portrait").objectReferenceValue = sprite;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            portraitMaterial = new Material(Shader.Find("UI/Default"));
+            display = CommLine.CreateRadio(hud.transform, TestAssets.Load<Font>(FontPath), null, portraitMaterial);
             faction = ScriptableObject.CreateInstance<Faction>();
             faction.id = "veil";
             faction.color = Color.cyan;
@@ -58,6 +68,8 @@ namespace Tests.PlayMode.Companion
             Object.Destroy(faction);
             if (sheet) Object.Destroy(sheet);
             if (lineFile) Object.Destroy(lineFile);
+            if (sprite) Object.Destroy(sprite);
+            if (portraitMaterial) Object.Destroy(portraitMaterial);
             base.TearDown();
         }
 
@@ -102,7 +114,7 @@ namespace Tests.PlayMode.Companion
         public IEnumerator SpeakNow_PutsTheHangarLineOnTheGivenCommLine()
         {
             BuildVoice((HangarOpened.TutorialSlot, true, new[] { "Bay's yours." }));
-            var bay = CommLine.Create(hud.transform, TestAssets.Load<Font>(FontPath), null);
+            var bay = CommLine.CreateInPerson(hud.transform, TestAssets.Load<Font>(FontPath), null);
 
             voice.SpeakNow(new HangarOpened(), bay);
             yield return null;
@@ -110,6 +122,11 @@ namespace Tests.PlayMode.Companion
             Assert.IsTrue(bay.Speaking, "the bay's comm line speaks");
             StringAssert.EndsWith("Bay's yours.", bay.Line);
             Assert.IsFalse(display.Speaking, "the run's comm line stays quiet");
+            var inPerson = (InPersonCommView)bay.View;
+            Assert.AreEqual(feel.Portrait, inPerson.Portrait);
+            StringAssert.StartsWith(
+                "<color=#" + ColorUtility.ToHtmlStringRGB(feel.CompanionColor) + ">Ellis:</color>",
+                inPerson.Text);
         }
 
         [UnityTest]
@@ -169,6 +186,15 @@ namespace Tests.PlayMode.Companion
         }
 
         [UnityTest]
+        public IEnumerator RadioMeter_MovesWhileTheLineShows()
+        {
+            display.Show(new CommMessage("Companion", Color.white, "Veil territory."), 1f, .1f);
+            var height = ((RadioCommView)display.View).MeterHeight(0);
+            yield return new WaitForSecondsRealtime(.2f);
+            Assert.AreNotEqual(height, ((RadioCommView)display.View).MeterHeight(0));
+        }
+
+        [UnityTest]
         public IEnumerator RaisedMoment_SpeaksItsLineWithItsFactsAtOnce()
         {
             BuildVoice((RunStarted.FirstLaunchSlot, true, new[] { "clone {clone}" }));
@@ -176,7 +202,7 @@ namespace Tests.PlayMode.Companion
             moments.Raise(FirstRun());
 
             Assert.IsTrue(display.Speaking, "the line shows in the frame the moment is raised");
-            Assert.AreEqual("Companion: clone 1", display.Line);
+            Assert.AreEqual("Ellis: clone 1", display.Line);
             yield return null;
             Assert.IsTrue(display.Speaking, "the line holds");
         }
@@ -189,11 +215,11 @@ namespace Tests.PlayMode.Companion
 
             moments.Raise(FirstRun());
             moments.Raise(new PlayerDied(1, DamageKind.Laser, ""));
-            Assert.AreEqual("Companion: clone 1", display.Line, "the plain line does not replace the spoken one");
+            Assert.AreEqual("Ellis: clone 1", display.Line, "the plain line does not replace the spoken one");
 
             for (var i = 0; i < 5; i++)
                 yield return null;
-            Assert.AreEqual("Companion: clone 1", display.Line, "the dropped line never shows");
+            Assert.AreEqual("Ellis: clone 1", display.Line, "the dropped line never shows");
         }
 
         [UnityTest]

@@ -102,7 +102,7 @@ namespace Game.Tutorial
                 Raise(OpeningCue.Alarm, TutorialLessons.AlarmLine, () => true);
             }
 
-            if (chip) return;
+            if (overlay.HintShowing) return;
             foreach (var hint in HintOrder)
             {
                 var bit = Bit(hint);
