@@ -43,6 +43,8 @@ namespace Substrate.Services.Objectives
 
         SectorBoost ShowBoost(string label, float endsAt);
 
+        SectorBoost HoldBoost(string label);
+
         IReadOnlyList<SectorBoost> Boosts { get; }
 
         void ClearAll();
