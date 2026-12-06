@@ -123,8 +123,8 @@ namespace Tests.PlayMode.Sectors
             Assert.That(Count<RepairStation>(VeilPath, "repairStations"),
                 Is.Not.EqualTo(Count<RepairStation>(ShoalPath, "repairStations")),
                 "test premise: Veil places a different number of repair stations from the first-written sector");
-            Assert.IsTrue(Part<PhaseSpineModule>(ShoalPath, "jumpGate") && !Part<PhaseSpineModule>(VeilPath, "jumpGate"),
-                "test premise: only Shoal sets a fixed jump gate");
+            Assert.That(Part<PhaseSpineModule>(VeilPath, "jumpGate"), Is.Not.SameAs(Part<PhaseSpineModule>(ShoalPath, "jumpGate")),
+                "test premise: Veil's fixed jump gate is not the first-written sector's");
             Assert.That(dealt.Layout, Is.SameAs(veil), "the deal names Veil's own prefab");
 
             var holder = Track(new GameObject("Dealt sector"));
@@ -152,7 +152,15 @@ namespace Tests.PlayMode.Sectors
             var field = (UpdatingAsteroidField)sector.ObstacleField;
             Assert.That(field.GetComponent<AsteroidSpawner>().Settings, Is.SameAs(Part<AsteroidFieldSpawner>(VeilPath, "rocks")),
                 "Veil's rocks spawn");
-            Assert.IsNull(sector.GetComponentInChildren<Objectives.FixedJumpGate>(), "Veil places no fixed jump gate");
+            Physics.SyncTransforms();
+            var rocks = field.GetComponentsInChildren<AsteroidController>();
+            Assert.That(rocks, Is.Not.Empty, "test premise: Veil lays out rocks around the start");
+            Assert.That(rocks.Where(rock => Physics.OverlapSphere(rock.transform.position, rock.Radius * 0.9f,
+                    Substrate.LayerIds.Mask(Substrate.LayerIds.Asteroid), QueryTriggerInteraction.Ignore)
+                .Any(hit => hit.attachedRigidbody && hit.attachedRigidbody.GetComponent<FixedCover>())), Is.Empty,
+                "no Veil rock spawns inside its fixed cover");
+            StringAssert.StartsWith("Veil Jump Gate", sector.GetComponentInChildren<Objectives.FixedJumpGate>().name,
+                "Veil places its own fixed jump gate");
             var repairs = sector.Module<RepairStation>();
             Assert.AreEqual(Count<RepairStation>(VeilPath, "repairStations"), repairs.Stations.Count,
                 "Veil's own count places the repairs");
