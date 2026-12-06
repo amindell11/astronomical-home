@@ -26,7 +26,7 @@ namespace Tests.EditMode.Factions
         private const int MaxDisruptionPerRecipe = 2;
 
         [Test]
-        public void EveryFactionKit_ShowsAnIcon_AndCannotOneShotTheLightestHull()
+        public void EveryFactionKit_CannotOneShotTheLightestHull()
         {
             var factions = Assets<Faction>();
             Assert.That(factions.Length, Is.GreaterThanOrEqualTo(3), "test premise: the three trial factions");
@@ -40,7 +40,7 @@ namespace Tests.EditMode.Factions
         }
 
         [Test]
-        public void EveryEliteKit_ShowsAnIcon_CannotOneShotTheLightestHull_AndHoldsNoHotRounds()
+        public void EveryEliteKit_CannotOneShotTheLightestHull_AndHoldsNoHotRounds()
         {
             var hotRounds = AssetDatabase.LoadAssetAtPath<LullMod>(HotRoundsPath);
             Assert.IsTrue(hotRounds, HotRoundsPath);
@@ -105,10 +105,25 @@ namespace Tests.EditMode.Factions
             }
         }
 
+        [Test, Category("RequiresLfsPng")]
+        public void EveryShippedEnemyKit_HasAHudIcon()
+        {
+            foreach (var (kit, owner) in Assets<Faction>().SelectMany(Kits))
+                Assert.IsTrue(kit && kit.HudIcon, $"{owner}: {kit?.name} has no HUD icon");
+
+            foreach (var profile in Assets<EliteProfile>())
+            {
+                Assert.IsTrue(profile.Primary && profile.Primary.HudIcon,
+                    $"{profile.name}'s weapon: {profile.Primary?.name} has no HUD icon");
+                if (profile.Secondary)
+                    Assert.IsTrue(profile.Secondary.HudIcon,
+                        $"{profile.name}'s ordnance: {profile.Secondary.name} has no HUD icon");
+            }
+        }
+
         private static void AssertKit(WeaponComponent kit, string owner)
         {
             Assert.IsTrue(kit, $"{owner} has no kit");
-            Assert.IsTrue(kit.HudIcon, $"{owner}: {kit.name} has no HUD icon");
             Assert.That(SingleHit(kit), Is.LessThan(LightestPlayerEhp), $"{owner}: {kit.name}'s single hit");
         }
 
