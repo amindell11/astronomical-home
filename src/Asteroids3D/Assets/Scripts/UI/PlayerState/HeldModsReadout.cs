@@ -220,7 +220,6 @@ namespace UI.PlayerState
 
         private bool InFlight(LullMod mod, GameObject badge)
         {
-            if (!this) return false;
             if (ghost && Showing(mod, badge)) return true;
             DismissGhost();
             return false;
