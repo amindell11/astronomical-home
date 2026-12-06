@@ -18,6 +18,8 @@ using Tests.PlayMode.Common;
 using Tests.PlayMode.Common.Locales;
 using Tests.PlayMode.Common.SimulatedInput;
 using UI.Audio;
+using UI.Hangar.Hardware;
+using Ships.Command;
 using UI.Recap;
 using UI.Screens;
 using UnityEditor;
@@ -57,11 +59,15 @@ namespace Tests.PlayMode.Bootstrap
         private LightingSnapshot bootLighting;
         private bool assistHad;
         private int assistStored;
+        private int? tutorialStored;
+        private int? learnedStored;
 
         public override void SetUp()
         {
             assistHad = PlayerPrefs.HasKey("flight.assist");
             if (assistHad) assistStored = PlayerPrefs.GetInt("flight.assist");
+            tutorialStored = PlayerPrefs.HasKey("tutorial.prompts") ? PlayerPrefs.GetInt("tutorial.prompts") : null;
+            learnedStored = PlayerPrefs.HasKey(TutorialSetting.LearnedKey) ? PlayerPrefs.GetInt(TutorialSetting.LearnedKey) : null;
             input.Setup();
             base.SetUp();
             bootLighting = LightingSnapshot.Capture();
@@ -74,6 +80,10 @@ namespace Tests.PlayMode.Bootstrap
         {
             if (assistHad) PlayerPrefs.SetInt("flight.assist", assistStored);
             else PlayerPrefs.DeleteKey("flight.assist");
+            if (tutorialStored.HasValue) PlayerPrefs.SetInt("tutorial.prompts", tutorialStored.Value);
+            else PlayerPrefs.DeleteKey("tutorial.prompts");
+            if (learnedStored.HasValue) PlayerPrefs.SetInt(TutorialSetting.LearnedKey, learnedStored.Value);
+            else PlayerPrefs.DeleteKey(TutorialSetting.LearnedKey);
             PlayerPrefs.Save();
             if (hostGo) hostGo.GetComponent<UnitService>().Clear();
             DestroyTestObject(hostGo);
@@ -317,7 +327,138 @@ namespace Tests.PlayMode.Bootstrap
 #endif
         }
 
-        private IEnumerator BootToFlight(bool playtest = false)
+        [UnityTest]
+        [Category("RequiresGraphics")]
+        public IEnumerator HangarPause_PreservesThePendingLoadout_AndOwnsInputUntilResume()
+        {
+            var gamepad = InputSystem.AddDevice<Gamepad>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            yield return BootToFlight(playtest: true, checkHangar: ExerciseHangarPause);
+            Assert.IsNull(hostGo.GetComponentInChildren<HangarConsole>());
+            Assert.IsTrue(rig.Player.Flight.enabled);
+            Assert.AreEqual(1f, Time.timeScale);
+
+            IEnumerator ExerciseHangarPause(HangarConsole console)
+            {
+                yield return null;
+                TapKey(keyboard.cKey);
+                TapKey(keyboard.eKey);
+                var tutorial = TutorialSetting.On;
+                var checklist = Array.Find(console.GetComponentsInChildren<CanvasGroup>(true), group => group.name == "Checklist");
+                Assert.IsNotNull(checklist);
+                Assert.AreEqual(tutorial, checklist.gameObject.activeSelf);
+                var ship = console.Selection.Ship;
+                var primary = console.Selection.Weapon;
+                var ordnance = console.Selection.Ordnance;
+                Assert.AreEqual(WeaponSlot.Secondary, console.Selection.ShownWeaponSlot);
+                TapEscape();
+                yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "Escape opens hangar pause");
+                var pause = hostGo.GetComponentInChildren<PauseScreen>();
+                Assert.IsNull(pause.transform.Find("QuitRun"));
+                Assert.IsNotNull(pause.transform.Find("LeaveFeedback"));
+                Assert.AreEqual(0f, Time.timeScale);
+                Assert.IsFalse(rig.Player.gameObject.activeSelf);
+                AssertWorldPaused(true);
+
+                TapKey(keyboard.qKey);
+                TapKey(keyboard.zKey);
+                TapKey(keyboard.dKey);
+                TapKey(keyboard.enterKey);
+                yield return ClickHangarControl(console, console.NextButton, mouse);
+                yield return ClickHangarControl(console, console.LaunchButton, mouse);
+                Assert.IsFalse(pause.Choice.HasValue, "Q cannot quit a nonexistent run");
+                AssertSelection();
+
+                TapKey(keyboard.sKey);
+                yield return WaitFor(() => hostGo.GetComponentInChildren<SettingsScreen>() &&
+                    !hostGo.GetComponentInChildren<PauseScreen>(), "settings replaces pause");
+                TapKey(keyboard.dKey);
+                TapKey(keyboard.enterKey);
+                yield return ClickHangarControl(console, console.LaunchButton, mouse);
+                AssertSelection();
+                var settings = hostGo.GetComponentInChildren<SettingsScreen>();
+                var tutorialRow = Array.Find(settings.GetComponentsInChildren<Text>(), label => label.text == "TUTORIAL PROMPTS").transform.parent;
+                tutorialRow.Find("Control").GetComponent<Button>().onClick.Invoke();
+                Assert.AreEqual(!tutorial, TutorialSetting.On);
+                TapEscape();
+                yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>() &&
+                    !hostGo.GetComponentInChildren<SettingsScreen>(), "Back returns to pause");
+                yield return null;
+                var reopened = hostGo.GetComponentInChildren<PauseScreen>();
+                Assert.IsTrue(reopened, "pause remains open after returning from settings");
+                Assert.IsFalse(reopened.Choice.HasValue, "the Settings Back press does not answer the new pause");
+                input.Press(keyboard.fKey);
+                InputSystem.Update();
+                Assert.AreEqual(PauseScreen.Option.LeaveFeedback, reopened.Choice, "F opens feedback from the new pause");
+                yield return null;
+                input.Release(keyboard.fKey);
+                yield return WaitFor(FeedbackReplacesPause, "feedback replaces pause");
+                var feedback = hostGo.GetComponentInChildren<RunFeedbackScreen>();
+                Assert.AreEqual("HOW IS THE HANGAR FEELING? WHAT FEELS OFF?",
+                    feedback.transform.Find("Panel/Feedback/Body/Prompt").GetComponent<Text>().text);
+                TapKey(keyboard.dKey);
+                yield return ClickHangarControl(console, console.LaunchButton, mouse);
+                AssertSelection();
+                feedback.transform.Find("Panel/Feedback/Body/Field").GetComponent<InputField>().text = "hangar note";
+                feedback.transform.Find("Panel/Save").GetComponent<Button>().onClick.Invoke();
+                yield return WaitFor(PauseReplacesFeedback, "save returns to pause");
+                var note = JsonUtility.FromJson<RunFeedback>(File.ReadAllLines(new RunRecordStore(recordPath).FeedbackPath)[0]);
+                Assert.AreEqual("hangar note", note.note);
+                Assert.AreEqual("between-runs", note.outcome);
+                Assert.AreEqual("Hangar", note.sector);
+                Assert.AreEqual(string.Empty, note.runEndedUtc);
+                Assert.IsFalse(File.Exists(recordPath), "no run has started");
+                TapEscape();
+                yield return WaitFor(() => !hostGo.GetComponentInChildren<PauseScreen>(), "Escape resumes hangar");
+                AssertSelection();
+                Assert.AreEqual(1f, Time.timeScale);
+                Assert.AreEqual(!tutorial, checklist.gameObject.activeSelf, "resuming refreshes the tutorial checklist");
+                AssertWorldPaused(false);
+
+                input.Press(gamepad.startButton);
+                InputSystem.Update();
+                input.Release(gamepad.startButton);
+                InputSystem.Update();
+                yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "Start opens hangar pause");
+                input.Press(gamepad.startButton);
+                InputSystem.Update();
+                input.Release(gamepad.startButton);
+                InputSystem.Update();
+                yield return WaitFor(() => !hostGo.GetComponentInChildren<PauseScreen>(), "Start resumes hangar");
+                AssertSelection();
+                TapKey(keyboard.qKey);
+                Assert.AreNotSame(ordnance, console.Selection.Ordnance, "selection keys work after resume");
+                TapKey(keyboard.enterKey);
+                Assert.IsTrue(console.InputLocked, "launch works after resume");
+
+                void AssertSelection()
+                {
+                    Assert.AreSame(console, hostGo.GetComponentInChildren<HangarConsole>());
+                    Assert.AreSame(ship, console.Selection.Ship);
+                    Assert.AreSame(primary, console.Selection.Weapon);
+                    Assert.AreSame(ordnance, console.Selection.Ordnance);
+                    Assert.AreEqual(WeaponSlot.Secondary, console.Selection.ShownWeaponSlot);
+                    Assert.IsFalse(console.InputLocked);
+                    Assert.IsNull(host.ActiveSector);
+                }
+            }
+        }
+
+        private IEnumerator ClickHangarControl(HangarConsole console, Transform control, Mouse mouse)
+        {
+            var viewport = console.HardwareCamera.WorldToViewportPoint(control.GetComponent<Renderer>().bounds.center);
+            var rect = console.CompositeImage.rectTransform;
+            var local = new Vector2(Mathf.Lerp(rect.rect.xMin, rect.rect.xMax, viewport.x),
+                Mathf.Lerp(rect.rect.yMin, rect.rect.yMax, viewport.y));
+            input.Set(mouse.position, RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(local)));
+            yield return null;
+            input.Press(mouse.leftButton);
+            yield return null;
+            input.Release(mouse.leftButton);
+            yield return null;
+        }
+
+        private IEnumerator BootToFlight(bool playtest = false, Func<HangarConsole, IEnumerator> checkHangar = null)
         {
             var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath);
             hostGo = new GameObject("TestHost");
@@ -334,7 +475,7 @@ namespace Tests.PlayMode.Bootstrap
                 presentation = true
             };
             host.stagedDeal = TestAssets.StagedEveryRun(TestAssets.PlainDeal(locale, Array.ConvertAll(templates, t => t.GetComponent<Sector>())));
-            host.playerRig = HudlessRig();
+            host.playerRig = checkHangar == null ? HudlessRig() : AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath);
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             host.recapFeel = AssetDatabase.LoadAssetAtPath<RecapFeelProfile>(RecapFeelPath);
             host.runRecordPath = recordPath;
@@ -347,10 +488,24 @@ namespace Tests.PlayMode.Bootstrap
                 failure = null;
                 return true;
             };
+            if (checkHangar != null)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameHost>(GameHostPrefabPath);
+                host.hangarConsolePrefab = prefab.hangarConsolePrefab;
+                host.hangarCameraPrefab = prefab.hangarCameraPrefab;
+                host.hangarOffer = prefab.hangarOffer;
+                host.sessionProfile.idleLocale = prefab.sessionProfile.idleLocale;
+            }
             hostGo.SetActive(true);
 
             yield return WaitFor(() => hostGo.GetComponentInChildren<TitleScreen>(), "the host opens on the title");
             hostGo.GetComponentInChildren<TitleScreen>().transform.Find("Play").GetComponent<Button>().onClick.Invoke();
+            if (checkHangar != null)
+            {
+                yield return WaitFor(() => hostGo.GetComponentInChildren<HangarConsole>(), "hangar opens");
+                rig = hostGo.GetComponentInChildren<PlayerRig>();
+                yield return checkHangar(hostGo.GetComponentInChildren<HangarConsole>());
+            }
             yield return WaitFor(() =>
             {
                 rig = hostGo.GetComponentInChildren<PlayerRig>();
