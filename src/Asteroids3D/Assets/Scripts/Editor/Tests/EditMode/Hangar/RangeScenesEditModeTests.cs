@@ -18,6 +18,7 @@ namespace Tests.EditMode.Hangar
         private const string MissilesPath = "Assets/Prefabs/Weapons/Missiles.prefab";
         private const string ElitePath = "Assets/Prefabs/Weapons/EliteMissiles.prefab";
         private const string GrenadesPath = "Assets/Prefabs/Weapons/Grenades.prefab";
+        private const string CannonPath = "Assets/Prefabs/Weapons/Cannon.prefab";
         private const string MinesPath = "Assets/Prefabs/Weapons/IonMines.prefab";
 
         [Test]
@@ -28,12 +29,33 @@ namespace Tests.EditMode.Hangar
             Assert.IsInstanceOf<BoltScene>(RangeScenes.For(Load(LasersPath), look, lane));
             Assert.IsInstanceOf<BoltScene>(RangeScenes.For(Load(TurboPath), look, lane));
             Assert.IsInstanceOf<BoltScene>(RangeScenes.For(Load(RippersPath), look, lane));
+            Assert.IsInstanceOf<CannonScene>(RangeScenes.For(Load(CannonPath), look, lane));
             Assert.IsInstanceOf<ScattergunScene>(RangeScenes.For(Load(ScattergunPath), look, lane));
             Assert.IsInstanceOf<RailgunScene>(RangeScenes.For(Load(RailgunPath), look, lane));
             Assert.IsInstanceOf<MissilesScene>(RangeScenes.For(Load(MissilesPath), look, lane));
             Assert.IsInstanceOf<MissilesScene>(RangeScenes.For(Load(ElitePath), look, lane));
             Assert.IsInstanceOf<GrenadeScene>(RangeScenes.For(Load(GrenadesPath), look, lane));
             Assert.IsInstanceOf<IonMineScene>(RangeScenes.For(Load(MinesPath), look, lane));
+        }
+
+        [Test]
+        public void EveryOfferedWeapon_HasARangeScene()
+        {
+            var offer = UnityEditor.AssetDatabase.LoadAssetAtPath<Game.GameHost>("Assets/Prefabs/Game/GameHost.prefab").hangarOffer;
+            var lane = new RangeLane(look, 786f);
+            foreach (var weapon in offer.weapons)
+                if (weapon) Assert.IsNotNull(RangeScenes.For(weapon, look, lane), weapon.name);
+        }
+
+        [Test]
+        public void Cannon_UsesItsAuthoredReachAndCooldown()
+        {
+            var weapon = (Cannons)Load(CannonPath);
+            var scene = RangeScenes.For(weapon, look, new RangeLane(look, 786f));
+            Assert.AreEqual(weapon.projectilePrefab.MaxDistance, scene.Reach().To);
+            Assert.AreEqual(weapon.CooldownCondition.SecondsBetweenShots, scene.SimLength);
+            Assert.AreEqual(scene.SimLength, scene.ShownLength(scene.Compress));
+            Assert.IsNull(scene.Caution(.01f));
         }
 
         [Test]
