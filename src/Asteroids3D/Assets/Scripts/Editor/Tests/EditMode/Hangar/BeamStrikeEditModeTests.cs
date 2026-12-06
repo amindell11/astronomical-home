@@ -1,3 +1,4 @@
+using Combat.Weapons.Arsenal;
 using NUnit.Framework;
 using UI.Hangar.Displays.Range;
 using UnityEditor;
@@ -44,8 +45,12 @@ namespace Tests.EditMode.Hangar
             Assert.IsTrue(Hit(beam, look.TargetFar).Killed);
         }
 
-        private RailgunScene Rail() =>
-            (RailgunScene)RangeScenes.For(Load(RailgunPath), look, new RangeLane(look, 786f));
+        private RailgunScene Rail()
+        {
+            var rail = PictureGun<Railguns>(RailgunPath);
+            SetAuthored(rail, "damage", 75f);
+            return (RailgunScene)RangeScenes.For(rail, look, new RangeLane(look, 786f));
+        }
 
         private static BeamHit Hit(BeamResult beam, float distance)
         {

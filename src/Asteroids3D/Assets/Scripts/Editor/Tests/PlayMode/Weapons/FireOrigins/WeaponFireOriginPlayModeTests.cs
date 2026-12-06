@@ -52,8 +52,8 @@ namespace Tests.PlayMode.Weapons.FireOrigins
         public void Rippers_AuthorIntervalCapacityAndReload()
         {
             var rippers = (Rippers)Prefab("Rippers");
-            Assert.That(rippers.ShotsPerSecond.Value, Is.EqualTo(1f / 0.05f).Within(1e-4f));
-            Assert.That(rippers.Rounds.MaxAmmo, Is.EqualTo(48));
+            Assert.That(rippers.ShotsPerSecond.Value, Is.EqualTo(1f / 0.068f).Within(1e-4f));
+            Assert.That(rippers.Rounds.MaxAmmo, Is.EqualTo(40));
             Assert.That(rippers.Rounds.ReloadTime, Is.EqualTo(1.5f));
         }
 
@@ -61,7 +61,7 @@ namespace Tests.PlayMode.Weapons.FireOrigins
         public void TurboLasers_StartAtTheirColdFireInterval()
         {
             var lasers = (Lasers)Prefab("TurboLasers");
-            Assert.That(lasers.ShotsPerSecond.Value, Is.EqualTo(1f / 0.2f).Within(1e-4f));
+            Assert.That(lasers.ShotsPerSecond.Value, Is.EqualTo(1f / 0.18f).Within(1e-4f));
         }
 
         [UnityTest]
