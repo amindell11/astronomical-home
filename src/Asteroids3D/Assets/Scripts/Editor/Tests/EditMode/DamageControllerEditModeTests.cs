@@ -170,23 +170,31 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void ShieldBypassHit_InterruptsActiveShieldRegen()
+        public void ShieldBypassHit_DoesNotPostponeShieldRegen()
+        {
+            var dc = NewDamage(maxHealth: 100f, maxShield: 50f, regenRate: 10f, regenDelay: 0.5f);
+            Damage(dc, 20f);        // shield 50 -> 30; delay clock starts
+            dc.Shield.Update(0.2f, false); // inside the delay window
+
+            dc.TakeDamage(Hit(10f, DamageKind.Missile, bypassesShield: true));
+            Assert.AreEqual(30f, dc.Shield.CurrentValue, 0.001f, "A bypass hit leaves a charged shield alone");
+
+            dc.Shield.Update(0.4f, false); // clock 0.6 > 0.5: regen due from the shield-first hit's delay
+            Assert.Greater(dc.Shield.CurrentValue, 30f, "A bypass hit must not reset the regen delay");
+        }
+
+        [Test]
+        public void ShieldBypassHit_OnDepletedShield_DoesNotPostponeShieldRegen()
         {
             var dc = NewDamage(regenDelay: 1f);
-            Damage(dc, 20f);
-            dc.Shield.Update(1f, false);
-            Assert.IsTrue(dc.Shield.IsRegenerating);
-            var shield = dc.Shield.CurrentValue;
+            Damage(dc, 50f);
+            dc.Shield.Update(0.5f, false);
 
             dc.TakeDamage(Hit(10f, DamageKind.Missile, bypassesShield: true));
             Assert.AreEqual(90f, dc.Health.CurrentValue);
-            Assert.AreEqual(shield, dc.Shield.CurrentValue);
-            Assert.IsFalse(dc.Shield.IsRegenerating);
-
+            Assert.AreEqual(0f, dc.Shield.CurrentValue);
             dc.Shield.Update(0.5f, false);
-            Assert.AreEqual(shield, dc.Shield.CurrentValue);
-            dc.Shield.Update(0.5f, false);
-            Assert.Greater(dc.Shield.CurrentValue, shield);
+            Assert.IsTrue(dc.Shield.IsRegenerating);
         }
 
         [TestCase(0f, false)]

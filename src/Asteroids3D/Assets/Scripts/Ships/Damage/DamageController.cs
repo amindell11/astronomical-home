@@ -70,7 +70,7 @@ namespace Ships.Damage
             var pierces = shieldScale <= 0f || taken.BypassesShield || backstabs;
             var shieldAbsorbed = pierces ? 0f : Shield.ApplyDamage(taken.Amount / shieldScale) * shieldScale;
             var hullDamage = Health.ApplyDamage(taken.Amount - shieldAbsorbed);
-            if (hullDamage > 0f) Shield.RestartRegenDelay();
+            if (!pierces && hullDamage > 0f) Shield.RestartRegenDelay();
             var applied = new AppliedDamage(taken, shieldAbsorbed, hullDamage);
             if (applied.Info.Amount > 0)
             {
