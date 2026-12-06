@@ -137,6 +137,17 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void OfLoadout_MovesWithStallDurationScale()
+        {
+            var ship = Scratch(HangarOffer().ships[0]);
+            var baseline = StatHash.OfLoadout(ship);
+
+            SetSerialized(ship, "stallDurationScale", property => property.floatValue = 0.5f);
+
+            Assert.AreNotEqual(baseline, StatHash.OfLoadout(ship));
+        }
+
+        [Test]
         public void Of_IncludesADeclaredHoldRange()
         {
             IncludesHoldRange("Assets/Prefabs/Weapons/Railgun.prefab", "Railguns", 30f);
@@ -354,6 +365,7 @@ namespace Tests.EditMode
                 "sector[0]/RepairStationFeel/RepairStationFeelProfile.lullGraceSeconds="));
             Assert.That(lines, Has.Some.StartsWith("sector[0]/Shoal/Faction.signature={"));
             Assert.That(lines, Has.Some.StartsWith("sector[0]/Shoal/Faction.minion={"));
+            Assert.That(lines, Has.Some.StartsWith($"sector[0]/{sector.Faction.EliteShip.name}/Ship.stallDurationScale="));
             Assert.That(lines, Has.Some.StartsWith("PlayerLoadout/ItemSubset.ships="));
             Assert.That(lines, Has.Member("setting/minionKillHeal=10"));
             Assert.That(lines, Has.Member("setting/rivalKillHeal=40"));
