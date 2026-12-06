@@ -2,9 +2,6 @@
 set -euo pipefail
 # covers: scripts/balance/combat_matrix.py
 
-# The live matrix against this checkout: every section and the named rows, markdown
-# tables, a missing checkout refused with no table, and an unknown flag refused.
-
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MATRIX="$SCRIPT_DIR/../balance/combat_matrix.py"
 
@@ -35,12 +32,63 @@ for row in Rippers TurboLasers Cannon Scattergun Lasers Railgun Missiles Grenade
   has "$row" "row $row"
 done
 
-# BastionTurboLasers is a variant of TurboLasers, itself a variant of Lasers. Its overrides
-# (5 damage, 0.12s) must win over the middle prefab (7 damage, 0.075s).
-bastion=$(grep -F 'BastionTurboLasers' <<< "$out" | head -n 1)
-[[ "$bastion" == *"5 × 2 (10)"* ]] || fail "2-level variant shot — got: $bastion"
-[[ "$bastion" == *"0.12s"* ]] || fail "2-level variant fire rate — got: $bastion"
-[[ "$bastion" != *"7 × 2 (14)"* && "$bastion" != *"0.075s"* ]] || fail "2-level variant kept the middle prefab — got: $bastion"
+# Verify 2-level PrefabVariant inheritance using a self-contained temp fixture so
+# balance tuning of live prefabs never breaks the regression check.
+"$PY" - "$SCRIPT_DIR/../balance" "$TMP" <<'PYEOF'
+import pathlib, sys
+sys.path.insert(0, sys.argv[1])
+import combat_matrix as cm
+
+root = pathlib.Path(sys.argv[2]) / "variant_fixture"
+prefabs = root / "Prefabs"
+prefabs.mkdir(parents=True)
+
+base_guid = "11111111111111111111111111111111"
+mid_guid  = "22222222222222222222222222222222"
+leaf_guid = "33333333333333333333333333333333"
+
+(prefabs / "Base.prefab").write_text(
+    "%YAML 1.1\n--- !u!114 &100\nMonoBehaviour:\n  fireRate: 0.4\n  damage: 20\n",
+    encoding="utf-8",
+)
+(prefabs / "Base.prefab.meta").write_text(f"guid: {base_guid}\n", encoding="utf-8")
+
+mid_inst = 5000
+mid_local = cm.variant_local_id(str(mid_inst), "100")
+(prefabs / "Mid.prefab").write_text(
+    f"%YAML 1.1\n--- !u!1001 &{mid_inst}\nPrefabInstance:\n  m_Modification:\n"
+    f"    m_TransformParent: {{fileID: 0}}\n    m_Modifications:\n"
+    f"    - target: {{fileID: 100, guid: {base_guid}, type: 3}}\n"
+    f"      propertyPath: fireRate\n      value: 0.075\n      objectReference: {{fileID: 0}}\n"
+    f"    - target: {{fileID: 100, guid: {base_guid}, type: 3}}\n"
+    f"      propertyPath: damage\n      value: 7\n      objectReference: {{fileID: 0}}\n"
+    f"  m_SourcePrefab: {{fileID: 100100000, guid: {base_guid}, type: 3}}\n",
+    encoding="utf-8",
+)
+(prefabs / "Mid.prefab.meta").write_text(f"guid: {mid_guid}\n", encoding="utf-8")
+
+(prefabs / "Leaf.prefab").write_text(
+    f"%YAML 1.1\n--- !u!1001 &9000\nPrefabInstance:\n  m_Modification:\n"
+    f"    m_TransformParent: {{fileID: 0}}\n    m_Modifications:\n"
+    f"    - target: {{fileID: {mid_local}, guid: {mid_guid}, type: 3}}\n"
+    f"      propertyPath: fireRate\n      value: 0.12\n      objectReference: {{fileID: 0}}\n"
+    f"    - target: {{fileID: {mid_local}, guid: {mid_guid}, type: 3}}\n"
+    f"      propertyPath: damage\n      value: 5\n      objectReference: {{fileID: 0}}\n"
+    f"  m_SourcePrefab: {{fileID: 100100000, guid: {mid_guid}, type: 3}}\n",
+    encoding="utf-8",
+)
+(prefabs / "Leaf.prefab.meta").write_text(f"guid: {leaf_guid}\n", encoding="utf-8")
+
+guids = {
+    base_guid: (prefabs / "Base.prefab").resolve(),
+    mid_guid: (prefabs / "Mid.prefab").resolve(),
+    leaf_guid: (prefabs / "Leaf.prefab").resolve(),
+}
+cm._CACHE.clear()
+doc = cm.resolve(prefabs / "Leaf.prefab", guids)
+assert cm.field(doc, "fireRate") == "0.12", f"expected 0.12, got {cm.field(doc, 'fireRate')}"
+assert cm.field(doc, "damage") == "5", f"expected 5, got {cm.field(doc, 'damage')}"
+PYEOF
 
 rc=0
 md="$("$PY" "$MATRIX" --markdown 2>"$TMP/stderr")" || rc=$?

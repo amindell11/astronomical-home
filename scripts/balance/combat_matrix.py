@@ -82,7 +82,7 @@ def fmt2(value: Decimal) -> str:
 
 
 def guid_map(assets: Path) -> dict[str, Path]:
-    # Visuals and Audio are out of the scan: a full Assets walk blows the one-second budget.
+    # Skip Visuals/Audio so the walk stays under one second.
     found: dict[str, Path] = {}
     for folder in ("Prefabs", "Settings"):
         root = assets / folder
@@ -214,8 +214,7 @@ def _u64(file_id: str) -> int:
 
 
 def variant_local_id(instance_id: str, source_id: str) -> str:
-    # Unity's name for an object inside a variant: the stripped placeholder often isn't written
-    # until this file references it, but a child variant's modifications still use the id.
+    # Unity's deterministic variant fileID; child variants target it even when unserialized.
     return str((_u64(instance_id) ^ _u64(source_id)) & 0x7FFFFFFFFFFFFFFF)
 
 
@@ -263,7 +262,7 @@ def apply_mods(doc: dict[str, dict[str, str]], mods: list[Mod], identity: dict[s
             kind = type_id.group(1) if type_id else "3"
             comp[mod.prop] = f"{{fileID: {ident}, guid: {guid.group(1)}, type: {kind}}}"
         elif mod.value == "":
-            # A blank value with fileID 0 clears the reference. Minions strip the shield this way.
+            # Empty value with fileID 0 clears the reference (e.g. shieldless minions).
             comp[mod.prop] = "{fileID: 0}"
         else:
             comp[mod.prop] = mod.value
@@ -426,7 +425,7 @@ class Gun:
 
 
 def shot_cell(gun: Gun) -> str:
-    cell = f"{fmt(gun.base_damage)} × {gun.mult} ({fmt(gun.shot)})"
+    cell = f"{fmt(gun.base_damage)} x {gun.mult} ({fmt(gun.shot)})"
     if gun.splash and gun.splash > 0:
         cell += f" +{fmt(gun.splash)} splash"
     if gun.stall is not None:
