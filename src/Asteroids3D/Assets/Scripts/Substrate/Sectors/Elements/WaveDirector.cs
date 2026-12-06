@@ -15,8 +15,8 @@ using Substrate.Sectors.Elements.Elites;
 using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Elements.Placement;
-using Substrate.Sectors.Factions;
 using Substrate.Sectors.Elements.Waves;
+using Substrate.Sectors.Factions;
 using Substrate.Services.Units;
 using Substrate.Sessions;
 using UnityEngine;
@@ -27,8 +27,11 @@ namespace Substrate.Sectors.Elements
     /// Sends a rival leading minions on each sector phase's wave-every beat while live rivals sit under the
     /// sector's rival cap. With the rival cap full, the beat's minions reinforce the live rival with the fewest
     /// followers instead, nearest first on a tie, at its free places, so minions never arrive without a
-    /// rival. Minions are trimmed to the minion cap, which counts the hunt's live patrols. The rival takes
-    /// its recipe's arrival role, with the other ships placed by theirs. Minions follow the rival at their places.
+    /// rival. Minions are trimmed to the minion cap, which counts the hunt's live patrols. Each wave deals the
+    /// faction's next wave recipe from a shuffled deck without back-to-back repeats; the recipe's minion entries
+    /// are trimmed to the drawn count and filled with baseline minions. The rival takes its recipe's arrival
+    /// role (an ambush with no clear point ahead falls back to the backline), with the other ships placed by
+    /// theirs. Minions follow the rival at their places.
     /// Every wave ship hunts the hero by sight. A beat with no room is dropped. A phase opens with one.
     /// A rival that dies with its minions still flying raises RivalFell. When the faction's minion temper
     /// regroups, each minion that jumps out is held and arrives with the next rival's wave, on top of its
@@ -46,7 +49,7 @@ namespace Substrate.Sectors.Elements
     /// </summary>
     public class WaveDirector : SectorSpawner, IDealtSectorReader, IWaveSignal
     {
-        [Tooltip("The sector's faction. Each wave is its rival leading minions, on that rank's kit and pilot.")]
+        [Tooltip("The sector's faction. Each wave is its rival leading minions, on the dealt recipe's kits (else the rank's kit) and the rank's pilot.")]
         [SerializeField] private SectorFaction faction;
         [SerializeField] private int team = 1;
 
@@ -82,9 +85,9 @@ namespace Substrate.Sectors.Elements
         [SerializeField] private float spawnRadius = 55f;
         [Tooltip("Distance along the ring between ships of one wave.")]
         [SerializeField, Min(0f)] private float groupSpread = 8f;
-        [Tooltip("How much farther from the hero the backline arrives than the screen, in units (0 or more).")]
+        [Tooltip("How much farther from the hero the backline arrives than the front screen, in units (0 or more); higher values push it deeper and give the screen more room.")]
         [SerializeField, Min(0f)] private float backlineDepth = 10f;
-        [Tooltip("Arc distance in units (0 or more) between flank ships and from the screen end; higher values spread the flanks wider.")]
+        [Tooltip("Arc distance in units (0 or more) between flank ships and from the screen end; higher values spread flankers wider, 0 stacks them on the screen end.")]
         [SerializeField, Min(0f)] private float flankSpread = 14f;
         [Tooltip("A candidate point overlapping an asteroid within this radius is rejected.")]
         [SerializeField] private float clearanceRadius = 6f;
