@@ -71,7 +71,9 @@ namespace Combat.Weapons.Conditions
             }
         }
 
-        private float ShotHeat => heatPerShot * Mathf.Lerp(coldHeatScale, 1f, cooldown ? cooldown.Spin : 1f);
+        internal float HeatAtSpin(float spin) => heatPerShot * Mathf.Lerp(coldHeatScale, 1f, spin);
+
+        private float ShotHeat => HeatAtSpin(cooldown ? cooldown.Spin : 1f);
 
         private void Awake() => cooldown = GetComponent<Cooldown>();
 
