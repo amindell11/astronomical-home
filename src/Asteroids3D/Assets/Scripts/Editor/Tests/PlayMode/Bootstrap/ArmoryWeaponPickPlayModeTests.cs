@@ -20,9 +20,11 @@ using Substrate.Services.Locales;
 using Substrate.Services.Units;
 using Substrate.Sessions;
 using Tests.PlayMode.Common;
+using UI.Audio;
 using UI.Recap;
 using UI.Screens;
 using UnityEditor;
+using UnityEditorInternal;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -41,6 +43,7 @@ namespace Tests.PlayMode.Bootstrap
     public class ArmoryWeaponPickPlayModeTests : PlayModeWorldFixture
     {
         private const string RigPrefabPath = "Assets/Prefabs/MiscObjects/PlayerRig.prefab";
+        private const string GameHostPrefabPath = "Assets/Prefabs/Game/GameHost.prefab";
         private const string ObserverCamPrefabPath = "Assets/Prefabs/Cameras/Main Camera.prefab";
         private const string SectorPrefabPath = "Assets/Prefabs/Sectors/Run/ShoalSector.prefab";
         private const string LocalePath = "Assets/Prefabs/Locales/IllustratedBlue.prefab";
@@ -157,6 +160,14 @@ namespace Tests.PlayMode.Bootstrap
             hostGo = new GameObject("TestHost");
             hostGo.SetActive(false);
             var host = hostGo.AddComponent<GameHost>();
+            if (presentation)
+            {
+                var prefabAudio = AssetDatabase.LoadAssetAtPath<GameObject>(GameHostPrefabPath).GetComponent<UIScreenAudio>();
+                Assert.IsTrue(prefabAudio, "the game host prefab carries screen audio");
+                ComponentUtility.CopyComponent(prefabAudio);
+                ComponentUtility.PasteComponentAsNew(hostGo);
+                Assert.IsTrue(hostGo.GetComponent<UIScreenAudio>(), "the presenting host carries screen audio");
+            }
             host.sessionProfile = new SessionProfile { run = TestAssets.TrialRun(), presentation = presentation };
             host.stagedDeal = TestAssets.StagedEveryRun(new[] { TrialSectorDealtWithOneArmory() });
             host.playerRig = HudlessRig();

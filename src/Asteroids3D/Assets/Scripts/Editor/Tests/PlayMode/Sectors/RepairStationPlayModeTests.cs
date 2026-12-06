@@ -403,6 +403,26 @@ namespace Tests.PlayMode.Sectors
         }
 
         [UnityTest]
+        public IEnumerator AHullWithinFullTolerance_OnAFreshOpening_KeepsTheVisitAndSupply_UntilFreshDamageRepairs()
+        {
+            yield return Place(supply: 1f);
+            var station = _module.Stations[0];
+            _hero.Damage.Health.SetFraction(1f - 5e-5f);
+            var hull = _hero.Damage.Health.Pct;
+            Assert.IsTrue(Full() && hull < 1f, "test premise: inside full tolerance, short of exactly full");
+
+            yield return FlyTo(station.Position);
+            Assert.AreEqual(hull, _hero.Damage.Health.Pct, "a tolerated remainder does not start a visit");
+            Assert.AreEqual(1f, station.SupplyLeft, "a tolerated remainder draws no supply");
+            Assert.IsEmpty(_calls);
+
+            _hero.Damage.Health.SetFraction(.5f);
+            yield return null;
+            Assert.Greater(_hero.Damage.Health.Pct, .5f, "fresh damage starts a repair");
+            Assert.Less(station.SupplyLeft, 1f, "the repair draws supply");
+        }
+
+        [UnityTest]
         [Timeout(60000)]
         public IEnumerator ItsMarkerIsWanted_WhileTheHullIsUnderHalf_UntilTheVisitIsUsed()
         {
