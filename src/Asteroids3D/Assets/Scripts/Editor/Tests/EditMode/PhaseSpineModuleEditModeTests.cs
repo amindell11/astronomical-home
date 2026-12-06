@@ -18,7 +18,7 @@ using UnityEngine;
 
 namespace Tests.EditMode
 {
-    /// <summary>PhaseSpineModule against the objective service: the survive step reads the director's phase into its status line, extraction opens only once the phases are done (zone shown, armed and targeted), a beacon opens within the lead of a phase's end, outlives its lull into the next phase's grace, whose fill drains across it and whose warning starts three seconds before it closes, and the next beacon or, with no elite, the table's end closes it unclaimed. The closing lull before an elite gets its own beacon, which stays through that lull and its grace into the elite fight. Teardown closes the spine.</summary>
+    /// <summary>PhaseSpineModule against the objective service: the survive step reads the director's phase into its status line, extraction opens only once the phases are done (zone shown, armed and targeted), the HUD captions the immediate event and counts it down, a held phase reads CLEAR HOSTILES and opens no beacon, a beacon opens as a lull begins, outlives its lull into the next phase's grace, whose fill drains across it and whose warning starts three seconds before it closes, and the next beacon or, with no elite, the table's end closes it unclaimed. The closing lull before an elite gets its own beacon, which stays through that lull and its grace into the elite fight. Teardown closes the spine.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class PhaseSpineModuleEditModeTests
@@ -46,7 +46,7 @@ namespace Tests.EditMode
         }
 
         private (PhaseSpineModule module, WaveDirector director, ExtractionZone zone, ExtractionZone beacon,
-            ObjectiveService svc, SectorBuildContext ctx) Build(Ship hero = null, float lead = 8f, float grace = 10f,
+            ObjectiveService svc, SectorBuildContext ctx) Build(Ship hero = null, float grace = 10f,
             int phaseCount = 2, float openingLull = 0f, EliteEncounter elite = null)
         {
             var svc = NewGO("ObjectiveService").AddComponent<ObjectiveService>();
@@ -66,7 +66,7 @@ namespace Tests.EditMode
             var beacon = beaconGO.AddComponent<ExtractionZone>();
 
             var module = NewGO("Spine").AddComponent<PhaseSpineModule>();
-            module.Bind(director, zone, beacon, lead, grace);
+            module.Bind(director, zone, beacon, grace);
 
             // Bastion places no fixed jump gate, so the spine keeps its own extraction zone.
             var layout = NewGO("Layout").AddComponent<Sector>();
@@ -84,7 +84,7 @@ namespace Tests.EditMode
 
             Assert.AreEqual(PhaseSpineModule.StepSurvive, svc.SpineStep);
             Assert.AreEqual("PHASE 1/2    0:40", svc.SpineTracker.CurrentStatusLine);
-            Assert.AreEqual(85f, svc.SpineTracker.PhaseProgress.Value.SecondsLeft);
+            Assert.AreEqual(45f, svc.SpineTracker.PhaseProgress.Value.SecondsLeft, "The clock counts to the next event, not the sector's end.");
             Assert.AreEqual(2, svc.SpineTracker.PhaseProgress.Value.Count);
             Assert.IsFalse(zone.gameObject.activeSelf, "The zone stays hidden until extraction opens.");
             Assert.IsNull(svc.SpineTarget);
@@ -92,7 +92,8 @@ namespace Tests.EditMode
             director.Advance(41.5f);
             Assert.AreEqual("PHASE 2/2 IN 0:04", svc.SpineTracker.CurrentStatusLine, "A lull counts down to the phase it leads into.");
             Assert.AreEqual(0, svc.SpineTracker.PhaseProgress.Value.Index);
-            Assert.AreEqual(43.5f, svc.SpineTracker.PhaseProgress.Value.SecondsLeft);
+            Assert.AreEqual(PhaseCaption.Lull, svc.SpineTracker.PhaseProgress.Value.Caption);
+            Assert.AreEqual(3.5f, svc.SpineTracker.PhaseProgress.Value.SecondsLeft, 1e-4f);
         }
 
         [Test]
@@ -119,18 +120,18 @@ namespace Tests.EditMode
             (GamePlane.WorldPointToPlane(a.position) - GamePlane.WorldPointToPlane(b.position)).magnitude;
 
         [Test]
-        public void PhaseEnd_WithinTheLead_OpensABeaconAwayFromTheHero_AndTargetsIt()
+        public void LullStart_OpensABeaconAwayFromTheHero_AndTargetsIt()
         {
             var hero = NewGO("Hero").AddComponent<Ship>();
             var (module, director, zone, beacon, svc, ctx) = Build(hero);
             Run(module.Setup(ctx));
 
-            director.Advance(31.5f);
+            director.Advance(39.5f);
             module.Tick();
-            Assert.IsFalse(beacon.gameObject.activeSelf, "Outside the lead no beacon opens.");
+            Assert.IsFalse(beacon.gameObject.activeSelf, "No beacon opens before the lull.");
             Assert.IsNull(svc.SpineTarget);
 
-            director.Advance(32.5f);
+            director.Advance(40.5f);
             module.Tick();
 
             Assert.IsTrue(beacon.gameObject.activeSelf);
@@ -141,41 +142,50 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void FastClear_RetimesHudAndBeaconLeadAndGraceTogether()
+        public void HeldPhase_ReadsClearHostiles_AndItsClearOpensTheLullAndItsBeacon()
         {
             var (module, director, _, beacon, svc, ctx) = Build(NewGO("Hero").AddComponent<Ship>());
             var phase = new SectorPhase { seconds = 40f, waveEvery = 20f, sendsWaves = true };
-            director.Configure(new[] { phase, phase }, lullSeconds: 12f);
+            director.Configure(new[] { phase, phase }, lullSeconds: 16f);
             director.BeginSchedule(0f);
             Run(module.Setup(ctx));
             director.WaveDue(0f);
             director.Arrived(0f);
             director.Observe(0f, 1);
+            director.Advance(10f, 1);
+            director.Observe(10f, 1);
+            var progress = svc.SpineTracker.PhaseProgress.Value;
+            Assert.AreEqual(PhaseCaption.NextWave, progress.Caption);
+            Assert.AreEqual(10f, progress.SecondsLeft, .001f, "The clock counts down to the next wave.");
+
             director.Advance(20f, 1);
             director.WaveDue(20f);
             director.Arrived(20f);
             director.Observe(20f, 1);
+            director.Advance(45f, 1);
+            director.Observe(45f, 1);
             module.Tick();
-            Assert.IsFalse(beacon.gameObject.activeSelf);
+            progress = svc.SpineTracker.PhaseProgress.Value;
+            Assert.IsTrue(director.HoldsForClear);
+            Assert.AreEqual(PhaseCaption.ClearHostiles, progress.Caption);
+            Assert.AreEqual(0f, progress.SecondsLeft);
+            Assert.AreEqual("CLEAR HOSTILES", svc.SpineTracker.CurrentStatusLine);
+            Assert.IsFalse(beacon.gameObject.activeSelf, "A held phase opens no beacon.");
 
-            director.Advance(22f, 0);
-            director.Observe(22f, 0);
+            director.Advance(50f, 0);
+            director.Observe(50f, 0);
             module.Tick();
-            var progress = svc.SpineTracker.PhaseProgress.Value;
+            progress = svc.SpineTracker.PhaseProgress.Value;
             Assert.AreEqual(PhaseCaption.Lull, progress.Caption);
-            Assert.AreEqual(16f, progress.CaptionSeconds, .001f);
-            Assert.AreEqual(56f, progress.SecondsLeft, .001f);
-            Assert.IsTrue(beacon.gameObject.activeSelf, "The shortened phase enters the beacon lead immediately.");
+            Assert.AreEqual(16f, progress.SecondsLeft, .001f);
+            Assert.IsTrue(beacon.gameObject.activeSelf, "The clear starts the lull and opens its beacon.");
 
-            director.Advance(38f, 0);
+            director.Advance(75.99f);
             module.Tick();
             Assert.IsTrue(beacon.gameObject.activeSelf);
-            director.Advance(47.99f, 0);
+            director.Advance(76f);
             module.Tick();
-            Assert.IsTrue(beacon.gameObject.activeSelf);
-            director.Advance(48f, 0);
-            module.Tick();
-            Assert.IsFalse(beacon.gameObject.activeSelf, "Grace starts at the retimed opening.");
+            Assert.IsFalse(beacon.gameObject.activeSelf, "Grace runs from the next phase's opening.");
         }
 
         [Test]
@@ -248,22 +258,6 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void Lull_ReachedWithNoBeacon_OpensOneOnItsFirstFrame()
-        {
-            var (module, director, _, beacon, svc, ctx) = Build(NewGO("Hero").AddComponent<Ship>(), lead: 0f);
-            Run(module.Setup(ctx));
-
-            director.Advance(39.5f);
-            module.Tick();
-            Assert.IsFalse(beacon.gameObject.activeSelf);
-
-            director.Advance(40.5f);
-            module.Tick();
-            Assert.IsTrue(beacon.gameObject.activeSelf);
-            Assert.AreEqual(beacon.transform, svc.SpineTarget);
-        }
-
-        [Test]
         public void OpeningLull_OpensNoBeacon()
         {
             var (module, director, _, beacon, svc, ctx) = Build(NewGO("Hero").AddComponent<Ship>(), openingLull: 5f);
@@ -282,7 +276,7 @@ namespace Tests.EditMode
             var hero = NewGO("Hero").AddComponent<Ship>();
             var (module, director, _, beacon, _, ctx) = Build(hero, grace: 999f, phaseCount: 3);
             Run(module.Setup(ctx));
-            director.Advance(32.5f);
+            director.Advance(42.5f);
             module.Tick();
 
             director.Advance(60f);
@@ -290,7 +284,7 @@ namespace Tests.EditMode
             Assert.IsTrue(beacon.gameObject.activeSelf);
 
             hero.transform.position = new Vector3(300f, 0f, 0f);
-            director.Advance(77.5f);
+            director.Advance(87.5f);
             module.Tick();
 
             Assert.IsTrue(beacon.gameObject.activeSelf);
@@ -306,13 +300,13 @@ namespace Tests.EditMode
             var (module, director, _, beacon, svc, ctx) = Build(NewGO("Hero").AddComponent<Ship>(), elite: elite);
             Run(module.Setup(ctx));
 
-            director.Advance(76f);
+            director.Advance(84.5f);
             module.Tick();
-            Assert.IsFalse(beacon.gameObject.activeSelf, "The closing beacon waits for the lead.");
+            Assert.IsFalse(beacon.gameObject.activeSelf, "The closing beacon waits for its lull.");
 
-            director.Advance(77.5f);
+            director.Advance(85.5f);
             module.Tick();
-            Assert.IsTrue(beacon.gameObject.activeSelf, "The last phase's end opens the closing lull's beacon.");
+            Assert.IsTrue(beacon.gameObject.activeSelf, "The closing lull opens its beacon.");
 
             director.Advance(87f);
             module.Tick();
@@ -321,8 +315,9 @@ namespace Tests.EditMode
             Assert.AreEqual("ELITE IN 0:03", svc.SpineTracker.CurrentStatusLine);
             var progress = svc.SpineTracker.PhaseProgress.Value;
             Assert.AreEqual(1, progress.Index, "The closing lull is still the last phase.");
-            Assert.AreEqual(PhaseCaption.Lull, progress.Caption);
-            Assert.AreEqual(3f, progress.CaptionSeconds, 1e-4f);
+            Assert.AreEqual(PhaseCaption.EliteIn, progress.Caption);
+            Assert.AreEqual(3f, progress.SecondsLeft, 1e-4f);
+            Assert.IsTrue(progress.Elite, "The sector ends at an elite.");
 
             director.Advance(90f);
             module.Tick();
@@ -348,8 +343,9 @@ namespace Tests.EditMode
         {
             var (module, director, zone, beacon, svc, ctx) = Build(NewGO("Hero").AddComponent<Ship>(), grace: 999f);
             Run(module.Setup(ctx));
-            director.Advance(32.5f);
+            director.Advance(42.5f);
             module.Tick();
+            Assert.IsTrue(beacon.gameObject.activeSelf);
 
             director.Advance(85f);
             svc.Tick(0.1f);

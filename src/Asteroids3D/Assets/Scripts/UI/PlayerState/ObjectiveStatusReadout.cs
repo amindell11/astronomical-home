@@ -24,13 +24,13 @@ namespace UI.PlayerState
         private Text clock;
         private int clockSeconds = -1;
         private Text caption;
-        private PhaseCaption shownCaption;
-        private int shownCaptionSeconds = -1;
+        private PhaseCaption? shownCaption;
         private Text announcement;
         private KeyPrompt keyPrompt;
         private RectTransform display;
         private Font labelFont;
         private Image[] segments = Array.Empty<Image>();
+        private Image eliteDiamond;
         private IObjectiveService objectives;
         private ObjectiveTracker announcedTracker;
         private ObjectiveType announcedState;
@@ -199,6 +199,7 @@ namespace UI.PlayerState
             clock.enabled = caption.enabled = false;
             display.anchoredPosition = new Vector2(0f, -40f);
             foreach (var segment in segments) segment.enabled = false;
+            if (eliteDiamond) eliteDiamond.enabled = false;
             label.fontSize = 18;
             label.font = labelFont;
             label.alignment = TextAnchor.UpperCenter;
@@ -250,7 +251,8 @@ namespace UI.PlayerState
         private void ApplyPhase(SectorPhaseProgress phase, string instruction, InteractionPrompt? prompt)
         {
             display.anchoredPosition = new Vector2(0f, -20f);
-            clock.enabled = !phase.ExtractionOpen && phase.Hunt != HuntReading.Held;
+            clock.enabled = !phase.ExtractionOpen && phase.Hunt != HuntReading.Held
+                && phase.Caption is not (PhaseCaption.ClearHostiles or PhaseCaption.Extraction);
             label.enabled = phase.ExtractionOpen;
             label.font = labelFont;
             label.fontSize = 10;
@@ -265,7 +267,7 @@ namespace UI.PlayerState
             }
             if (phase.ExtractionOpen || phase.Hunt != HuntReading.None)
             {
-                shownCaptionSeconds = -1;
+                shownCaption = null;
                 caption.text = phase.ExtractionOpen ? instruction : phase.Hunt switch
                 {
                     HuntReading.Searching => "SEARCHING",
@@ -275,21 +277,17 @@ namespace UI.PlayerState
                     _ => string.Empty,
                 };
             }
-            else
+            else if (phase.Caption != shownCaption)
             {
-                var whole = Mathf.CeilToInt(phase.CaptionSeconds);
-                if (whole != shownCaptionSeconds || phase.Caption != shownCaption)
+                shownCaption = phase.Caption;
+                caption.text = phase.Caption switch
                 {
-                    shownCaption = phase.Caption;
-                    shownCaptionSeconds = whole;
-                    caption.text = phase.Caption switch
-                    {
-                        PhaseCaption.NextWave => $"NEXT WAVE {Clock(phase.CaptionSeconds)}",
-                        PhaseCaption.Lull => $"LULL {Clock(phase.CaptionSeconds)}",
-                        PhaseCaption.Elite => "ELITE",
-                        _ => "EXTRACTION",
-                    };
-                }
+                    PhaseCaption.NextWave => "NEXT WAVE",
+                    PhaseCaption.Lull => "LULL",
+                    PhaseCaption.EliteIn => "ELITE IN",
+                    PhaseCaption.ClearHostiles => "CLEAR HOSTILES",
+                    _ => "EXTRACTION",
+                };
             }
             caption.fontSize = phase.ExtractionOpen ? 10 : 5;
             caption.rectTransform.anchoredPosition = new Vector2(0f, phase.ExtractionOpen ? -36f : -41f);
@@ -303,7 +301,16 @@ namespace UI.PlayerState
                     segments[i] = CreateImage(display, $"Sector phase {i + 1}", Vector2.zero, Color.white);
             }
 
-            var x = -(24f + (phase.Count - 1) * 19.5f) / 2f;
+            if (!eliteDiamond)
+            {
+                eliteDiamond = CreateImage(display, "Elite diamond", new Vector2(6f, 6f), Color.white);
+                eliteDiamond.rectTransform.pivot = new Vector2(.5f, .5f);
+                eliteDiamond.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            }
+            var showDiamond = phase.Elite && !phase.ExtractionOpen;
+            eliteDiamond.enabled = showDiamond;
+
+            var x = -(24f + (phase.Count - 1) * 19.5f + (showDiamond ? 12f : 0f)) / 2f;
             for (var i = 0; i < segments.Length; i++)
             {
                 var width = i == phase.Index ? 24f : 13.5f;
@@ -314,6 +321,8 @@ namespace UI.PlayerState
                 segment.color = new Color(1f, 1f, 1f, i > phase.Index ? .32f : 1f);
                 x += width + 6f;
             }
+            eliteDiamond.rectTransform.anchoredPosition = new Vector2(x + 3f, -33.75f);
+            eliteDiamond.color = new Color(1f, 1f, 1f, phase.Caption == PhaseCaption.EliteIn ? 1f : .32f);
         }
     }
 }
