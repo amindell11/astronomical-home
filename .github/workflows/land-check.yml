@@ -92,6 +92,10 @@ jobs:
             echo "land-check gave no verdict (exit $rc): no status posted."
             exit 1
           fi
+          if [ "$state" = skip ]; then
+            echo "land-check on ${sha:0:7}: skip ($check); no status posted."
+            exit 0
+          fi
           gh api --silent "repos/$GITHUB_REPOSITORY/statuses/$sha" -f state="$state" -f context=land-check \
             -f target_url="$RUN_URL" -f description="$check"
           echo "land-check on ${sha:0:7}: $state ($check)" >> "$GITHUB_STEP_SUMMARY"

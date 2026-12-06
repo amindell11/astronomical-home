@@ -37,11 +37,13 @@ namespace Substrate.Services.Objectives
 
         IReadOnlyList<LocalObjectiveHandle> Locals { get; }
 
-        FindMarker MarkFind(Transform target, Sprite icon, Color colour);
+        FindMarker MarkFind(Transform target, Sprite icon, Color colour, FindOffer offer);
 
         IReadOnlyList<FindMarker> Finds { get; }
 
         SectorBoost ShowBoost(string label, float endsAt);
+
+        SectorBoost HoldBoost(string label);
 
         IReadOnlyList<SectorBoost> Boosts { get; }
 

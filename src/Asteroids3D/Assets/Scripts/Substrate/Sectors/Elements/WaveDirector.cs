@@ -158,11 +158,6 @@ namespace Substrate.Sectors.Elements
         /// <summary>Seconds until <see cref="InLullWindow"/> turns false as the schedule stands; 0 outside the window.</summary>
         public float LullWindowSecondsLeft(float graceSeconds)
         {
-            if (EarnedLull)
-            {
-                var graceFollows = ClosingLull || Phase.Index < phases.Length - 1;
-                return Phase.CountdownSeconds + (graceFollows ? graceSeconds : 0f);
-            }
             if (Phase.InOpeningLull) return 0f;
             if (Phase.InLull) return Phase.SecondsLeft + graceSeconds;
             if (Phase.Done && !ClosingLull) return 0f;

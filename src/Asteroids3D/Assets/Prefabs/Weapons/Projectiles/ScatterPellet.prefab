@@ -50,7 +50,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 98ad553ff7737d541932f6270374070b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  damage: 4
+  damage: 6
   maxDistance: 18
   mass: 0.01
   laserSpeed: 60
