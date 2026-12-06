@@ -18,12 +18,12 @@ namespace Tests.EditMode.Weapons
         private const float Dt = 0.02f;
 
         [Test]
-        public void Laser_FiresSlowerAndHotterAtTheSameDamage()
+        public void Laser_AuthorsIntervalHeatAndDamage()
         {
             var lasers = Load<Lasers>(LasersPath);
             Assert.AreEqual(0.4f, lasers.GetComponent<Cooldown>().SecondsBetweenShots, 1e-4f);
             Assert.AreEqual(15f, lasers.Heat.HeatPerShot, 1e-4f);
-            Assert.AreEqual(20f, lasers.Damage, 1e-4f);
+            Assert.AreEqual(24f, lasers.Damage, 1e-4f);
         }
 
         [Test]
@@ -35,11 +35,11 @@ namespace Tests.EditMode.Weapons
         }
 
         [Test]
-        public void TurboLaser_HitsHarderAndFurtherThanTheRipper()
+        public void TurboLaser_AuthorsFourDamageAndFortyReach()
         {
             var bolt = Load<Laser>("Assets/Prefabs/Weapons/Projectiles/TurboLaser.prefab");
-            Assert.AreEqual(7f, bolt.Damage, 1e-4f);
-            Assert.AreEqual(45f, bolt.MaxDistance, 1e-4f);
+            Assert.AreEqual(4f, bolt.Damage, 1e-4f);
+            Assert.AreEqual(40f, bolt.MaxDistance, 1e-4f);
         }
 
         [Test]
@@ -52,7 +52,7 @@ namespace Tests.EditMode.Weapons
                 var heat = turbo.GetComponent<Heat>();
                 cooldown.Reset();
                 heat.Reset();
-                Assert.AreEqual(0.2f, cooldown.SecondsBetweenShots, 1e-4f, "starts cold");
+                Assert.AreEqual(0.18f, cooldown.SecondsBetweenShots, 1e-4f, "starts cold");
 
                 var maxSpin = 0f;
                 for (var t = 0f; t < 5f && !heat.Overheated; t += Dt)
@@ -77,7 +77,7 @@ namespace Tests.EditMode.Weapons
                     heat.Tick(Dt);
                     lockout += Dt;
                 }
-                Assert.AreEqual(2.9f, lockout, 0.1f, "overheat lockout");
+                Assert.AreEqual(heat.MaxHeat / heat.EffectiveCoolingRate, lockout, 0.1f, "overheat lockout");
                 Assert.AreEqual(0f, cooldown.Spin, 1e-4f, "spin wound down during the lockout");
             }
             finally

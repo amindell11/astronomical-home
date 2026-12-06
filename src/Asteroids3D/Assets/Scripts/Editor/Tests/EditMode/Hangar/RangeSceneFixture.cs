@@ -22,6 +22,7 @@ namespace Tests.EditMode.Hangar
         private Faction pictureFaction;
         private Ship pictureMinion;
         private EngineModule pictureEngine;
+        private GameObject pictureGun;
 
         [SetUp]
         public void SetUp()
@@ -48,6 +49,7 @@ namespace Tests.EditMode.Hangar
             if (pictureFaction) Object.DestroyImmediate(pictureFaction);
             if (pictureMinion) Object.DestroyImmediate(pictureMinion.gameObject);
             if (pictureEngine) Object.DestroyImmediate(pictureEngine);
+            if (pictureGun) Object.DestroyImmediate(pictureGun);
         }
 
         protected void UsePictureMinion()
@@ -64,6 +66,27 @@ namespace Tests.EditMode.Hangar
 
             var data = new SerializedObject(look);
             data.FindProperty("stagingFaction").objectReferenceValue = pictureFaction;
+            data.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        protected T PictureGun<T>(string path) where T : WeaponComponent
+        {
+            var gun = (T)Object.Instantiate(Load(path));
+            pictureGun = gun.gameObject;
+            return gun;
+        }
+
+        protected internal static void SetAuthored(Object target, string property, float value)
+        {
+            using var data = new SerializedObject(target);
+            data.FindProperty(property).floatValue = value;
+            data.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        protected internal static void SetAuthored(Object target, string property, int value)
+        {
+            using var data = new SerializedObject(target);
+            data.FindProperty(property).intValue = value;
             data.ApplyModifiedPropertiesWithoutUndo();
         }
 
