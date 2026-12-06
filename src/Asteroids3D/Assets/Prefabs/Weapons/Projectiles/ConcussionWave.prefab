@@ -135,7 +135,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   maxRadius: 10
   expandSpeed: 15
-  maxDamage: 35
+  maxDamage: 48
   damageFalloffPower: 0.7
   impulse: 8000
   impulseFalloffPower: 1
