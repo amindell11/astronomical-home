@@ -263,7 +263,7 @@ namespace Tests.PlayMode.Crosshairs
         }
 
         [Test]
-        public void Pointer_FollowsShipToAimDirection_WhileItsTipAndCircleStayOnAim()
+        public void Pointer_FollowsShipToAimDirection_WhileItsTipStaysOnAim_AndTheCircleNeverRotates()
         {
             var aim = (Vector2)gameplayCamera.WorldToScreenPoint(shipRoot.transform.position) + new Vector2(100f, 30f);
             Set(mouse.position, aim);
