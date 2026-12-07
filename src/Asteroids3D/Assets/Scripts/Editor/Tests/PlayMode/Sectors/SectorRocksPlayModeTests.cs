@@ -123,8 +123,8 @@ namespace Tests.PlayMode.Sectors
             Assert.That(Count<RepairStation>(VeilPath, "repairStations"),
                 Is.Not.EqualTo(Count<RepairStation>(ShoalPath, "repairStations")),
                 "test premise: Veil places a different number of repair stations from the first-written sector");
-            Assert.IsTrue(Part<PhaseSpineModule>(ShoalPath, "jumpGate") && !Part<PhaseSpineModule>(VeilPath, "jumpGate"),
-                "test premise: only Shoal sets a fixed jump gate");
+            Assert.That(Part<PhaseSpineModule>(VeilPath, "jumpGate"), Is.Not.SameAs(Part<PhaseSpineModule>(ShoalPath, "jumpGate")),
+                "test premise: Veil's fixed jump gate is not the first-written sector's");
             Assert.That(dealt.Layout, Is.SameAs(veil), "the deal names Veil's own prefab");
 
             var holder = Track(new GameObject("Dealt sector"));
@@ -152,7 +152,21 @@ namespace Tests.PlayMode.Sectors
             var field = (UpdatingAsteroidField)sector.ObstacleField;
             Assert.That(field.GetComponent<AsteroidSpawner>().Settings, Is.SameAs(Part<AsteroidFieldSpawner>(VeilPath, "rocks")),
                 "Veil's rocks spawn");
-            Assert.IsNull(sector.GetComponentInChildren<Objectives.FixedJumpGate>(), "Veil places no fixed jump gate");
+            Physics.SyncTransforms();
+            var rocks = field.GetComponentsInChildren<AsteroidController>();
+            Assert.That(rocks, Is.Not.Empty, "test premise: Veil lays out rocks around the start");
+            var hits = new Collider[64];
+            Assert.That(rocks.Where(rock =>
+            {
+                var count = Physics.OverlapSphereNonAlloc(rock.transform.position, rock.Radius * 0.9f, hits,
+                    Substrate.LayerIds.Mask(Substrate.LayerIds.Asteroid), QueryTriggerInteraction.Ignore);
+                for (var i = 0; i < count; i++)
+                    if (hits[i].attachedRigidbody && hits[i].attachedRigidbody.GetComponent<FixedCover>())
+                        return true;
+                return false;
+            }), Is.Empty, "no Veil rock spawns inside its fixed cover");
+            StringAssert.StartsWith("Veil Jump Gate", sector.GetComponentInChildren<Objectives.FixedJumpGate>().name,
+                "Veil places its own fixed jump gate");
             var repairs = sector.Module<RepairStation>();
             Assert.AreEqual(Count<RepairStation>(VeilPath, "repairStations"), repairs.Stations.Count,
                 "Veil's own count places the repairs");
@@ -167,6 +181,32 @@ namespace Tests.PlayMode.Sectors
             Assert.That(VeilLocalePaths.Select(AssetDatabase.LoadAssetAtPath<LocaleSky>), Has.Member(live.Locale),
                 "the sector shows one of Veil's locales");
             Assert.That(field.settings, Is.SameAs(Part<AsteroidFieldSpawner>(VeilPath, "preset")), "Veil's field preset");
+        }
+
+        [UnityTest, Category("RequiresLfsPng")]
+        public IEnumerator VeilSiphonCavern_LaysNoRockOverItsMachine()
+        {
+            var machine = new Vector2(215f, 62.6f);
+            const float machineReach = 12f;
+            var holder = Track(new GameObject("Veil sector"));
+            holder.SetActive(false);
+            var sector = Object.Instantiate(AssetDatabase.LoadAssetAtPath<Sector>(VeilPath), holder.transform);
+            var units = Track(new GameObject("Units")).AddComponent<UnitService>();
+            Substrate.Services.ShipServices.Compose(units, units.transform, false);
+            var hero = ShipTestFactory.CreateKinematicPrimitiveShipAt(machine);
+            Track(hero.gameObject);
+            sector.Initialize(units, Track(new GameObject("Objectives")).AddComponent<ObjectiveService>(), false,
+                default, hero, SectorRun.Stage(sector, 0, sector.Locales[0]));
+            yield return sector.Setup();
+            holder.SetActive(true);
+            yield return null;
+
+            var near = ((UpdatingAsteroidField)sector.ObstacleField).GetComponentsInChildren<AsteroidController>()
+                .Select(rock => (rock, distance: Vector2.Distance(Substrate.GamePlane.WorldPointToPlane(rock.transform.position), machine)))
+                .Where(pair => pair.distance < 45f).ToArray();
+            Assert.That(near, Is.Not.Empty, "test premise: the field lays out rocks around the cavern");
+            Assert.That(near.Where(pair => pair.distance - pair.rock.Radius < machineReach).Select(pair => pair.rock.name),
+                Is.Empty, "no Veil rock lays out over the Vein Siphon machine in its open cavern");
         }
 
         // A part's serialized reference on the prefab asset at path, read apart from any dealt sector.

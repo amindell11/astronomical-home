@@ -15,8 +15,8 @@ MonoBehaviour:
   displayName: Nightshade Engine
   maxSpeed: 25
   maxYawRate: 225
-  forwardForce: 7700
-  reverseForce: 2660
+  forwardForce: 7000
+  reverseForce: 1890
   yawTorque: 13928.571
   angularDrag: 3
   bankTorque: 17500

@@ -178,7 +178,7 @@ namespace Tests.PlayMode.Keystones
         }
 
         [UnityTest]
-        public IEnumerator Ambush_TriplesTheShotThatBreaksStealth_AndEveryShotInItsWindow_ThenLetsGo()
+        public IEnumerator Ambush_DoublesTheShotThatBreaksStealth_AndEveryShotInItsWindow_ThenLetsGo()
         {
             yield return SpawnNightshade(Vector3.zero, team: 1);
             nightshade.Movement.Drive(new FlightInput { keystone = 1f });
@@ -193,7 +193,7 @@ namespace Tests.PlayMode.Keystones
             Assert.That(opening, Is.Not.Null, "the opening shot leaves");
             Assert.That(stealth.Active, Is.False, "and breaks stealth");
             Assert.That(stealth.AmbushLingering, Is.True, "the hull tint holds through the window after the reveal");
-            Assert.That(opening.DamageScale, Is.EqualTo(3f).Within(1e-4f), "the shot that breaks stealth hits three times as hard");
+            Assert.That(opening.DamageScale, Is.EqualTo(2f).Within(1e-4f), "the shot that breaks stealth hits twice as hard");
 
             ProjectileBase follow = null;
             for (var i = 0; i < 30 && !follow; i++)
@@ -202,7 +202,7 @@ namespace Tests.PlayMode.Keystones
                 if (primary.CanFire()) follow = primary.Fire(aim, Projectiles);
             }
             Assert.That(follow, Is.Not.Null, "a follow-up shot leaves inside the window");
-            Assert.That(follow.DamageScale, Is.EqualTo(3f).Within(1e-4f), "so does every shot in the window");
+            Assert.That(follow.DamageScale, Is.EqualTo(2f).Within(1e-4f), "so does every shot in the window");
 
             for (var i = 0; i < 100 && stealth.Ambushing; i++)
                 yield return new WaitForFixedUpdate();

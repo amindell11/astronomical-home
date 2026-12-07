@@ -95,11 +95,11 @@ namespace Combat.Weapons.Conditions
             Reset();
         }
 
-        private void Update() => Tick(Time.deltaTime * weapon.RecoveryScale);
+        private void FixedUpdate() => Tick(Time.fixedDeltaTime * weapon.RecoveryScale);
 
         /// <summary>
         /// Advances the reload timer by <paramref name="dt"/> seconds. Production drives this each
-        /// frame with <c>Time.deltaTime</c> times the weapon's recovery scale (via <see cref="Update"/>); tests can drive it directly
+        /// fixed step with <c>Time.fixedDeltaTime</c> times the weapon's recovery scale (via <see cref="FixedUpdate"/>); tests can drive it directly
         /// for deterministic, zero-wall-time coverage.
         /// </summary>
         public void Tick(float dt)

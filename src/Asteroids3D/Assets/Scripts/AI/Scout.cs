@@ -11,7 +11,7 @@ using Ships.Registry;
 
 namespace AI
 {
-    /// <summary>Orchestrates all scanning subsystems: scans each frame and provides cached results to consumers.</summary>
+    /// <summary>Orchestrates all scanning subsystems: scans each fixed step, before the flight decides, and provides cached results to consumers.</summary>
     [DefaultExecutionOrder(-80)]
     public class Scout : MonoBehaviour
     {
@@ -69,7 +69,7 @@ namespace AI
             obstacleScanner = new ObstacleScanner(origin, shipDynamics.maxSpeed, maxAccel, obstacleLookaheadTime, field);
         }
 
-        /// <summary>Clears cached scan outputs to their pre-first-scan state; the next Update rebuilds them from the live world.</summary>
+        /// <summary>Clears cached scan outputs to their pre-first-scan state; the next fixed step rebuilds them from the live world.</summary>
         public void ResetState()
         {
             Contacts = ContactSummary.Empty;
@@ -78,7 +78,7 @@ namespace AI
             obstacleScanner?.Clear();
         }
 
-        private void Update()
+        private void FixedUpdate()
         {
             if (!shipId.IsValid) return;
 
