@@ -13,11 +13,11 @@ namespace Tests.EditMode.Rendering.Projection
             var offsets = new[] { 0f, 1.23f, 3.78f, 7.1f, 8.64f, 13.27f, 17.9f };
             foreach (var offset in offsets)
             {
-                Assert.That(CanopyPersonality.LowHullHitAge(offset + .01f), Is.EqualTo(.01f).Within(.0001f));
-                Assert.That(CanopyPersonality.LowHullHitAge(19f + offset + .01f), Is.EqualTo(.01f).Within(.0001f));
+                Assert.That(CanopyPersonality.LowHullPulseAge(offset + .01f), Is.EqualTo(.01f).Within(.0001f));
+                Assert.That(CanopyPersonality.LowHullPulseAge(19f + offset + .01f), Is.EqualTo(.01f).Within(.0001f));
             }
-            Assert.That(CanopyPersonality.LowHullHitAge(2.5f), Is.GreaterThan(.7f));
-            Assert.That(CanopyPersonality.LowHullHitAge(18.99f), Is.GreaterThan(.7f));
+            Assert.That(CanopyPersonality.LowHullPulseAge(2.5f), Is.GreaterThan(.7f));
+            Assert.That(CanopyPersonality.LowHullPulseAge(18.99f), Is.GreaterThan(.7f));
         }
 
         [Test]
