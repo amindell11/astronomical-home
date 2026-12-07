@@ -137,59 +137,59 @@ MonoBehaviour:
     roll: 31
     useSpriteColours: 0
   - sprite: {fileID: 21300000, guid: 2ff6521f66f10804b9efaa51fd499c1f, type: 3}
-    position: {x: 64.11275, y: -27.213749}
-    depth: 0.45001
+    position: {x: 87.88775, y: -30.01875}
+    depth: 0.15001
     size: 28.31925
     roll: 0
     useSpriteColours: 0
   - sprite: {fileID: 21300000, guid: eba60ee5198040e486df896f5aab70d8, type: 3}
-    position: {x: 59.625004, y: -24.494999}
-    depth: 0.45
+    position: {x: 83.4, y: -27.3}
+    depth: 0.15
     size: 154.75
     roll: 0
-    useSpriteColours: 0
+    useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: a57fdd3abcac4973b4e1b3c6ecf5b4f8, type: 3}
-    position: {x: 79.5625, y: -47.08875}
-    depth: 0.45
+    position: {x: 103.3375, y: -49.89375}
+    depth: 0.15
     size: 15.125
     roll: 0
-    useSpriteColours: 0
+    useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: 9439f7c0169745f88fc16182e5b44767, type: 3}
-    position: {x: 16.046879, y: -17.651249}
-    depth: 0.45
+    position: {x: 39.821877, y: -20.45625}
+    depth: 0.15
     size: 8
     roll: 0
-    useSpriteColours: 0
+    useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: 5002c1c4d2874d89b5e4c093f9202aa6, type: 3}
-    position: {x: 64.421875, y: -41.729374}
-    depth: 0.45
+    position: {x: 88.19688, y: -44.534374}
+    depth: 0.15
     size: 6.875
     roll: 0
-    useSpriteColours: 0
+    useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: 1bb8588420ce44f691a1e661bd9b8c67, type: 3}
-    position: {x: 88.546875, y: -3.5887504}
-    depth: 0.45
+    position: {x: 112.32188, y: -6.39375}
+    depth: 0.15
     size: 6.75
     roll: 0
-    useSpriteColours: 0
+    useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: 778354988b80404bbcfe35bce3e1f01b, type: 3}
-    position: {x: 26.375004, y: -53.27625}
-    depth: 0.45
+    position: {x: 50.15, y: -56.08125}
+    depth: 0.15
     size: 14.875
     roll: 0
-    useSpriteColours: 0
+    useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: 242a29413576437bbc7df53c7a0991ba, type: 3}
-    position: {x: 67.046875, y: -12.791876}
-    depth: 0.45
+    position: {x: 90.82188, y: -15.596875}
+    depth: 0.15
     size: 13.25
     roll: 0
-    useSpriteColours: 0
+    useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: de406b13509449bb913368bd19dd25d2, type: 3}
-    position: {x: 51.79688, y: -13.557499}
-    depth: 0.45
+    position: {x: 75.57188, y: -16.3625}
+    depth: 0.15
     size: 4.625
     roll: 0
-    useSpriteColours: 0
+    useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: 778354988b80404bbcfe35bce3e1f01b, type: 3}
     position: {x: 34, y: -9}
     depth: 0.52
