@@ -14,6 +14,7 @@ namespace UI.Projection
 {
     public sealed class CanopyPersonality : MonoBehaviour
     {
+        private const float BrownoutSeconds = .6f;
         private IDamageEvents damage;
         private ShakeChannel shake;
         private readonly Dictionary<Object, CameraShakeProfile> raised = new();
@@ -99,18 +100,17 @@ namespace UI.Projection
             if (!low) lowHullAt = float.NegativeInfinity;
             else if (float.IsNegativeInfinity(lowHullAt)) lowHullAt = now;
             var hitAge = now - hitAt;
-            var pulse = low ? LowHullHitAge(now - lowHullAt) : float.PositiveInfinity;
-            var size = pulse < hitAge ? 1f : hitSize;
-            hitAge = Mathf.Min(hitAge, pulse);
+            var brownoutAge = low ? LowHullPulseAge(now - lowHullAt) : -1f;
             var transitionAge = now - momentAt;
             var glitchAge = now - glitchAt;
             return new CanopyFrame(CanopyStateBlend.Select(low, transitionAge < projection.Profile.bigMomentSeconds),
-                hitAge < .7f ? hitAge : -1f, size * CameraSettings.ShakeScale,
+                hitAge < .7f ? hitAge : -1f, hitSize * CameraSettings.ShakeScale,
                 transitionAge < .35f ? transitionAge : -1f,
-                glitchAge < .35f ? glitchAge : -1f, glitchStrength * CameraSettings.ShakeScale);
+                glitchAge < .35f ? glitchAge : -1f, glitchStrength * CameraSettings.ShakeScale,
+                brownoutAge < BrownoutSeconds ? brownoutAge : -1f);
         }
 
-        internal static float LowHullHitAge(float elapsed)
+        internal static float LowHullPulseAge(float elapsed)
         {
             var cycle = elapsed % 19f;
             var offset = cycle >= 17.9f ? 17.9f : cycle >= 13.27f ? 13.27f : cycle >= 8.64f ? 8.64f :
@@ -164,16 +164,17 @@ namespace UI.Projection
 
     public readonly struct CanopyFrame
     {
-        public static CanopyFrame Idle => new(CanopyState.Base, -1f, 0f, -1f, -1f, 0f);
+        public static CanopyFrame Idle => new(CanopyState.Base, -1f, 0f, -1f, -1f, 0f, -1f);
         public readonly CanopyState State;
         public readonly float HitAge;
         public readonly float HitSize;
         public readonly float TransitionAge;
         public readonly float GlitchAge;
         public readonly float GlitchStrength;
+        public readonly float BrownoutAge;
 
         public CanopyFrame(CanopyState state, float hitAge, float hitSize, float transitionAge,
-            float glitchAge, float glitchStrength)
+            float glitchAge, float glitchStrength, float brownoutAge)
         {
             State = state;
             HitAge = hitAge;
@@ -181,6 +182,7 @@ namespace UI.Projection
             TransitionAge = transitionAge;
             GlitchAge = glitchAge;
             GlitchStrength = glitchStrength;
+            BrownoutAge = brownoutAge;
         }
     }
 }

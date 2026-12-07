@@ -245,13 +245,17 @@ namespace Tests.PlayMode.Rendering.Projection
         }
 
         [UnityTest]
-        public IEnumerator HitSize_IsHalfForAnEighthOfHull_AndFullWhenTheHeartbeatIsYounger()
+        public IEnumerator LowHull_BrownsOutInPlace_AndOnlyARealHitShudders()
         {
             damage.Hit(12.5f);
             Assert.That(personality.Observe().HitSize, Is.EqualTo(.5f).Within(.001f));
-            yield return new WaitForSecondsRealtime(.05f);
+            yield return new WaitForSecondsRealtime(.75f);
             damage.Health.SetFraction(StatusBarUI.LowThreshold);
-            Assert.That(personality.Observe().HitSize, Is.EqualTo(1f));
+            var low = personality.Observe();
+            Assert.That(low.HitAge, Is.EqualTo(-1f));
+            Assert.That(low.BrownoutAge, Is.GreaterThanOrEqualTo(0f).And.LessThan(.6f));
+            damage.Hit(1f);
+            Assert.That(personality.Observe().HitAge, Is.GreaterThanOrEqualTo(0f));
         }
 
         [Test]

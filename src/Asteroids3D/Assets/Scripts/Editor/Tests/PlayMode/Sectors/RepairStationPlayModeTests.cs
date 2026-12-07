@@ -375,6 +375,95 @@ namespace Tests.PlayMode.Sectors
         }
 
         [UnityTest]
+        public IEnumerator TheAlarmGrace_DrainsTheFindFromFullTowardEmpty()
+        {
+            var hero = SpawnHero();
+            var hunt = NewHunt(hero);
+            var module = NewStation(repairPerSecond: .5f, supply: 1f, hunt);
+            Drive(module.Setup(Context(hero)));
+            var station = module.Stations[0];
+            yield return null;
+            yield return null;
+            Assert.IsTrue(station.Lit.activeSelf);
+            Assert.IsNull(_objectives.Finds.Single().Fill, "No closing time is known before the alarm.");
+
+            hunt.enabled = false;
+            RaiseAlarm(hunt);
+            yield return null;
+            Assert.AreEqual(1f, _objectives.Finds.Single().Fill.Value, 1e-4f,
+                "The ring starts full when the grace is first known.");
+
+            hunt.Tick(alarmAt + AlarmGrace * .5f);
+            yield return null;
+            Assert.AreEqual(.5f, _objectives.Finds.Single().Fill.Value, 1e-4f,
+                "Half the grace leaves half the ring.");
+
+            hunt.Tick(alarmAt + AlarmGrace - 1f);
+            yield return null;
+            Assert.AreEqual(.2f, _objectives.Finds.Single().Fill.Value, 1e-4f,
+                "The ring keeps falling toward empty.");
+            Assert.IsTrue(station.Lit.activeSelf, "Grace still left keeps the station open.");
+
+            ReleaseHunt(hunt);
+            yield return null;
+            Assert.IsFalse(station.Lit.activeSelf, "The station closes as the grace runs out.");
+            Assert.IsEmpty(_objectives.Finds);
+        }
+
+        [UnityTest]
+        public IEnumerator ALull_DrainsTheFindThroughItsGrace_AndClosesTheStationAtZero()
+        {
+            var hero = SpawnHero();
+            var hunt = NewHunt(hero);
+            var director = NewDirector();
+            var module = NewStation(repairPerSecond: .5f, supply: 1f, hunt, director: director);
+            Drive(module.Setup(Context(hero)));
+            var station = module.Stations[0];
+            yield return null;
+            yield return null;
+
+            RaiseAlarm(hunt);
+            ReleaseHunt(hunt);
+            yield return null;
+            Assert.IsFalse(station.Lit.activeSelf, "The release closes the station before the lull.");
+
+            director.Advance(41f);
+            director.Observe(41f, 1);
+            Assert.IsTrue(director.Phase.InLull);
+            yield return null;
+            Assert.IsTrue(station.Lit.activeSelf, "The lull opens the station.");
+            Assert.AreEqual(1f, _objectives.Finds.Single().Fill.Value, 1e-4f,
+                "The ring starts full at the first known closing time.");
+
+            director.Advance(48f);
+            director.Observe(48f, 1);
+            Assert.IsTrue(director.InLullWindow(10f), "The grace after the lull is still open.");
+            yield return null;
+            Assert.AreEqual(.5f, _objectives.Finds.Single().Fill.Value, 1e-4f,
+                "The ring falls across the lull and its grace.");
+
+            director.Advance(55f);
+            director.Observe(55f, 1);
+            yield return null;
+            Assert.IsFalse(director.InLullWindow(10f), "The window has run out.");
+            Assert.IsFalse(station.Lit.activeSelf, "The station closes as the ring runs out.");
+            Assert.IsEmpty(_objectives.Finds);
+        }
+
+        [UnityTest]
+        public IEnumerator WithNoHuntAndNoDirector_TheFindStaysUnfilled()
+        {
+            var hero = SpawnHero();
+            var module = NewStation(repairPerSecond: .5f, supply: 1f);
+            Drive(module.Setup(Context(hero)));
+            yield return null;
+            yield return null;
+            yield return null;
+            Assert.IsTrue(module.Stations[0].Lit.activeSelf);
+            Assert.IsNull(_objectives.Finds.Single().Fill);
+        }
+
+        [UnityTest]
         [Timeout(60000)]
         public IEnumerator AFullArrival_StartsItsVisitOnTheFirstDamage_AndToppingOut_EndsRepairsForTheOpening()
         {
