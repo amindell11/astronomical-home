@@ -34,6 +34,10 @@ namespace Substrate.Sectors.Elements
         [Tooltip("The asteroid field preset (sparse, medium, dense) for a field that names none of its own. " +
                  "Set exactly when the field has no preset; a denser preset gives more cover and more collisions.")]
         [SerializeField] private Asteroids.Fields.AsteroidFieldSettings preset;
+        [Tooltip("Authored rock-free circles, centred in the sector's local plane, for pockets in fixed cover that " +
+                 "loose rocks would bury (a cavern open at the flight plane). A rock is culled when its centre lands " +
+                 "inside, so the radius should reach past the pocket by about one rock radius. Empty → none.")]
+        [SerializeField] private ExclusionVolume[] clearings = Array.Empty<ExclusionVolume>();
 
         private SceneryParallax parallax;
 
@@ -87,6 +91,9 @@ namespace Substrate.Sectors.Elements
                     volumes.Add(Clearing(station.Position, armories.ClearRadius));
             if (spine && spine.FixedGateClearing(sector) is { } gate)
                 volumes.Add(gate);
+            if (sector)
+                foreach (var clearing in clearings)
+                    volumes.Add(Clearing(sector.transform.TransformPoint(clearing.Center), clearing.Radius));
             return volumes.ToArray();
         }
 
