@@ -356,7 +356,7 @@ namespace Tests.EditMode.Runs
         public void EndPhaseRow_NamesTheMark(int index, bool inLull, bool closing, bool done,
             float elapsed, bool eliteUnbeaten, string phase)
         {
-            var mark = new SectorPhaseMark(index, inLull, closing, done, 0f, 0f, elapsed, 0f);
+            var mark = new SectorPhaseMark(index, inLull, closing, done, 0f, 0f, elapsed);
             var row = EndPhaseRow.Of(mark, eliteUnbeaten);
             Assert.AreEqual(phase, row.phase);
             Assert.AreEqual(index, row.index);

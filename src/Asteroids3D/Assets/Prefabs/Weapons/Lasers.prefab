@@ -65,7 +65,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   maxHeat: 100
   heatPerShot: 15
-  coolingRate: 30
+  coldHeatScale: 1
+  coolingRate: 36
   coolDownDelay: 0.2
   overheatPenaltyTime: 0
 --- !u!114 &-8301958025146036882
@@ -91,6 +92,7 @@ MonoBehaviour:
   projectilePrefab: {fileID: 5408995189547049293, guid: d4f6577bb30c48945a17243a523023ff,
     type: 3}
   dualFire: 0
+  hotDamageBonus: 0.25
   fireDistance: 20
   fireAngleTolerance: 5
   ventTo: 1

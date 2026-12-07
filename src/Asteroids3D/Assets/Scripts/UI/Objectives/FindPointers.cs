@@ -14,11 +14,16 @@ namespace UI.Objectives
     /// Pins unused finds and live, unconcealed enemies to the minimap rim when they sit beyond
     /// the map's range, and to the screen edge when they leave the world camera's view.
     /// A find shows its icon and arrow tab in the find's own colour; an enemy shows only an arrow tab
-    /// in the minimap's enemy colour.
+    /// in the minimap's enemy colour. A find the objective line names pulses its icon.
+    /// A find with a known closing time wears a ring that drains as it runs out, also over the find
+    /// itself while it is on screen, lifted above it.
     /// </summary>
     public sealed class FindPointers : MonoBehaviour
     {
         private const float IconSize = 22f;
+        private const float PulseSpeed = 4f;
+        private const float PulseScale = .15f;
+        private const float OverFindLift = 80f; // HUD light adds to the scene, so the icon sits above a find's bright core.
 
         private readonly List<Pointer> pointers = new();
         private readonly List<Pointer> screenPointers = new();
@@ -86,13 +91,18 @@ namespace UI.Objectives
             var mapBounds = ObjectiveMarkers.MapBounds(minimap, hud, corners);
             shown = 0;
             screenShown = 0;
+            var call = ObjectiveCall.Of(objectives);
             for (var i = 0; i < finds.Count; i++)
-                PointAt(finds[i].Target.position, finds[i].Icon, finds[i].Colour, radius, mapBounds);
+            {
+                var find = finds[i];
+                var pulse = ObjectiveCall.Pulses(call, find) ? 1f : 0f;
+                PointAt(find.Target.position, find.Icon, find.Colour, pulse, radius, mapBounds, find.Fill);
+            }
             foreach (var ship in ships)
             {
                 if (ship.CompareTag(TagNames.Player) || !ship.gameObject.activeInHierarchy || ship.Lock.IsConcealed)
                     continue;
-                PointAt(ship.transform.position, null, enemyColour, radius, mapBounds);
+                PointAt(ship.transform.position, null, enemyColour, 0f, radius, mapBounds, null);
             }
             for (var i = shown; i < pointers.Count; i++)
                 pointers[i].Hide();
@@ -100,13 +110,14 @@ namespace UI.Objectives
                 screenPointers[i].Hide();
         }
 
-        private void PointAt(Vector3 world, Sprite sprite, Color colour, float radius, Rect mapBounds)
+        private void PointAt(Vector3 world, Sprite sprite, Color colour, float pulse, float radius, Rect mapBounds,
+            float? fill)
         {
-            ShowBeyondRim(world, sprite, colour, radius);
-            ShowAtScreenEdge(world, sprite, colour, mapBounds);
+            ShowBeyondRim(world, sprite, colour, pulse, radius, fill);
+            ShowAtScreenEdge(world, sprite, colour, pulse, mapBounds, fill);
         }
 
-        private void ShowBeyondRim(Vector3 world, Sprite sprite, Color colour, float radius)
+        private void ShowBeyondRim(Vector3 world, Sprite sprite, Color colour, float pulse, float radius, float? fill)
         {
             var point = minimapCamera.WorldToViewportPoint(world);
             var offset = new Vector2(point.x - .5f, point.y - .5f);
@@ -114,10 +125,11 @@ namespace UI.Objectives
             if (shown == pointers.Count) pointers.Add(Pointer.Create(transform, screen: false));
             var direction = offset.normalized;
             var centre = direction * (radius - 1f - NavTab.Extent(IconSize, NavTab.FindReach));
-            pointers[shown++].Show(sprite, colour, centre, direction);
+            pointers[shown++].Show(sprite, colour, pulse, centre, direction, fill);
         }
 
-        private void ShowAtScreenEdge(Vector3 world, Sprite sprite, Color colour, Rect mapBounds)
+        private void ShowAtScreenEdge(Vector3 world, Sprite sprite, Color colour, float pulse, Rect mapBounds,
+            float? fill)
         {
             var projected = worldCamera.WorldToScreenPoint(world);
             var viewport = worldCamera.pixelRect;
@@ -131,17 +143,22 @@ namespace UI.Objectives
                 point = viewport.center + direction.normalized * (viewport.width + viewport.height);
             }
 
-            if (!ObjectiveMarkers.PinToScreenEdge(point, viewport, hud, mapBounds, out var centre))
+            var onScreen = !ObjectiveMarkers.PinToScreenEdge(point, viewport, hud, mapBounds, out var centre);
+            if (onScreen && fill == null)
                 return;
             if (screenShown == screenPointers.Count)
                 screenPointers.Add(Pointer.Create(screenHolder, screen: true));
-            screenPointers[screenShown++].Show(sprite, colour, centre, direction.normalized);
+            Vector2? aim = onScreen ? (Vector2?)null : direction.normalized;
+            if (aim == null)
+                centre += Vector2.up * OverFindLift;
+            screenPointers[screenShown++].Show(sprite, colour, pulse, centre, aim, fill);
         }
 
         private sealed class Pointer
         {
             private Image icon;
             private NavTab arrow;
+            private NavRing ring;
 
             public static Pointer Create(Transform parent, bool screen)
             {
@@ -156,19 +173,32 @@ namespace UI.Objectives
                 var arrow = NavTab.Create(parent, name + " arrow");
                 if (screen)
                     arrow.rectTransform.anchorMin = arrow.rectTransform.anchorMax = Vector2.zero;
-                return new Pointer { icon = icon, arrow = arrow };
+                var ring = NavRing.Create(icon.rectTransform, NavTab.LullReach);
+                return new Pointer { icon = icon, arrow = arrow, ring = ring };
             }
 
-            public void Show(Sprite sprite, Color colour, Vector2 centre, Vector2 direction)
+            // Pulse weighs the icon's beat from 0 (still) to 1; the arrow tab and ring keep the find's colour.
+            public void Show(Sprite sprite, Color colour, float pulse, Vector2 centre, Vector2? direction, float? fill)
             {
+                var wave = Mathf.Sin(Time.time * PulseSpeed);
+                var scale = 1f + PulseScale * wave * pulse;
                 icon.sprite = sprite;
-                icon.color = colour;
+                icon.color = Color.Lerp(colour, Color.white, (wave * .5f + .5f) * pulse);
+                icon.rectTransform.localScale = Vector3.one * scale;
+                // The ring sits under the icon; only the icon beats.
+                ring.rectTransform.localScale = Vector3.one / scale;
                 icon.rectTransform.anchoredPosition = centre;
-                arrow.Aim(centre, direction, IconSize, NavTab.FindReach, colour);
+                if (direction is Vector2 aim)
+                    arrow.Aim(centre, aim, IconSize, NavTab.FindReach, colour);
+                else
+                    arrow.enabled = false;
+                ring.Fill = fill;
+                ring.color = colour;
+                ring.enabled = sprite && fill.HasValue;
                 icon.enabled = sprite;
             }
 
-            public void Hide() => icon.enabled = arrow.enabled = false;
+            public void Hide() => icon.enabled = arrow.enabled = ring.enabled = false;
         }
     }
 }

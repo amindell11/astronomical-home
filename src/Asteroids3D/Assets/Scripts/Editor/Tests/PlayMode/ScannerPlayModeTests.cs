@@ -81,23 +81,28 @@ public class ScannerPlayModeTests : PlayModeWorldFixture
         var sawCharge = false;
         var sawBlast = false;
         var dropped = false;
-        // Frame-stepped, not fixed-stepped: the scout rebuilds its list in Update.
+        // The scout scans at each fixed step's start, so a scan shows the state the last step ended in.
         var deadline = Time.time + ScanTimeoutSec;
         while (!dropped && Time.time < deadline)
         {
-            yield return null;
+            var chargeWasLive = Live(charge);
+            var chargeTarget = chargeWasLive ? charge.TargetPoint : default;
+            var blastWasLive = Live(blast);
+            var blastPosition = blastWasLive ? blast.transform.position : default;
+            var blastSpawned = blast;
+            yield return new WaitForFixedUpdate();
             var scan = cmdr.Scout.ObstacleScan;
-            if (Live(charge))
+            if (chargeWasLive)
             {
-                AssertLeadsRock(scan, rock, charge.TargetPoint, launcher.MinLobDistance, "charge");
+                AssertLeadsRock(scan, rock, chargeTarget, launcher.MinLobDistance, "charge");
                 sawCharge = true;
             }
-            else if (Live(blast))
+            else if (blastWasLive)
             {
-                AssertLeadsRock(scan, rock, blast.transform.position, launcher.BlastRadius, "blast");
+                AssertLeadsRock(scan, rock, blastPosition, launcher.BlastRadius, "blast");
                 sawBlast = true;
             }
-            else if (blast)
+            else if (blastSpawned)
             {
                 Assert.AreEqual(1, scan.count, "with charge and blast gone only the rock is left");
                 dropped = true;

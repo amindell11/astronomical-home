@@ -277,24 +277,27 @@ namespace Tests.PlayMode.Weapons
         }
 
         [UnityTest]
-        public IEnumerator RepeatStall_WithinTheWindow_IsShorter()
+        public IEnumerator RepeatStall_WithinTheWindow_IsShorter(
+            [Values(false, true)] bool elite, [Values(false, true)] bool staticField)
         {
             var (carrier, mines) = Arm();
+            if (staticField) Hold(mines, FieldModPath);
             var spec = mines.projectilePrefab;
             var blast = spec.BlastPrefab;
             var cooldown = mines.GetComponent<Cooldown>().SecondsBetweenShots;
             Assert.That(Mathf.Max(blast.StallSeconds, cooldown) + spec.ArmingTime, Is.LessThan(blast.RepeatWindow));
-            var enemy = Ship(1, Drop(carrier, mines, mines.FireDirection) + Beside(carrier, spec));
+            var enemy = Ship(1, Drop(carrier, mines, mines.FireDirection) + Beside(carrier, spec), elite: elite);
+            var expected = blast.StallSeconds * (elite ? 0.5f : 1f);
             Physics.SyncTransforms();
             Fire(mines);
             yield return Until(() => enemy.Status.Has(StatusEffect.Stalled), 300);
-            Assert.That(enemy.Status.Remaining(StatusEffect.Stalled), Is.EqualTo(blast.StallSeconds).Within(0.15f));
+            Assert.That(enemy.Status.Remaining(StatusEffect.Stalled), Is.EqualTo(expected).Within(0.15f));
             yield return Until(() => !enemy.Status.Has(StatusEffect.Stalled), 400);
             yield return Until(() => mines.CanFire(), 400);
             Fire(mines);
             yield return Until(() => enemy.Status.Has(StatusEffect.Stalled), 300);
             Assert.That(enemy.Status.Remaining(StatusEffect.Stalled),
-                Is.EqualTo(blast.StallSeconds * blast.RepeatScale).Within(0.15f));
+                Is.EqualTo(expected * blast.RepeatScale).Within(0.15f));
         }
 
         [UnityTest]
@@ -383,7 +386,8 @@ namespace Tests.PlayMode.Weapons
         }
 
         [UnityTest]
-        public IEnumerator StaticField_StallsAnEnemyEnteringAfterTheBlast_AndIgnoresTheCarriersTeam()
+        public IEnumerator StaticField_StallsAnEnemyEnteringAfterTheBlast_AndIgnoresTheCarriersTeam(
+            [Values(false, true)] bool elite)
         {
             var (_, mines) = Arm();
             Hold(mines, FieldModPath);
@@ -395,7 +399,7 @@ namespace Tests.PlayMode.Weapons
 
             var axis = GamePlane.Right;
             var friend = Ship(0, axis * 200f);
-            var arriving = Ship(1, axis * 220f);
+            var arriving = Ship(1, axis * 220f, elite: elite);
             var late = Ship(1, axis * 240f);
             var hull = HullAlong(friend, axis);
             var friendDist = hull + 1.5f;
@@ -423,6 +427,16 @@ namespace Tests.PlayMode.Weapons
             Park(arriving, origin);
             yield return Until(() => arriving.Status.Has(StatusEffect.Stalled), 15);
             Assert.IsTrue(arriving.Status.Has(StatusEffect.Stalled), "flying into the field stalls it");
+            var expected = blast.StallSeconds * (elite ? 0.5f : 1f);
+            Assert.That(arriving.Status.Remaining(StatusEffect.Stalled), Is.EqualTo(expected).Within(0.15f));
+            if (elite)
+            {
+                var steps = Mathf.CeilToInt(expected / Time.fixedDeltaTime) + 3;
+                for (var i = 0; i < steps; i++)
+                    yield return new WaitForFixedUpdate();
+                Assert.IsTrue(zone.gameObject.activeSelf, "the field outlasts the elite stall");
+                Assert.IsFalse(arriving.Status.Has(StatusEffect.Stalled), "the same mine cannot stall it again");
+            }
             Assert.IsFalse(friend.Status.Has(StatusEffect.Stalled), "a carrier-team ship inside is never stalled");
 
             var budget = Mathf.CeilToInt(field.Seconds / Time.fixedDeltaTime) + 10;
@@ -435,7 +449,7 @@ namespace Tests.PlayMode.Weapons
         }
 
         [UnityTest]
-        public IEnumerator StaticFieldAndVirus_AFieldStallPassesToAnAllyNearby()
+        public IEnumerator StaticFieldAndVirus_AFieldStallPassesToAnAllyNearby([Values(false, true)] bool elite)
         {
             var (_, mines) = Arm();
             Hold(mines, VirusModPath, FieldModPath);
@@ -448,14 +462,15 @@ namespace Tests.PlayMode.Weapons
 
             var axis = GamePlane.Right;
             var source = Ship(1, axis * 200f);
-            var ally = Ship(1, axis * 220f);
+            var ally = Ship(1, axis * 220f, elite: elite);
+            var allyHull = HullAlong(ally, axis);
             var hull = HullAlong(source, axis);
             var sourceDist = field.Radius - hull - Pad;
-            var allyDist = field.Radius + hull + Pad;
+            var allyDist = field.Radius + allyHull + Pad;
             Assert.That(sourceDist, Is.GreaterThan(0f));
             Assert.That(sourceDist + hull, Is.LessThan(field.Radius));
-            Assert.That(allyDist - hull, Is.GreaterThan(field.Radius), "the ally stays outside the field");
-            Assert.That(allyDist - sourceDist - hull, Is.LessThan(virus.SpreadRadius),
+            Assert.That(allyDist - allyHull, Is.GreaterThan(field.Radius), "the ally stays outside the field");
+            Assert.That(allyDist - sourceDist - allyHull, Is.LessThan(virus.SpreadRadius),
                 "test premise: the ally outside the field is inside the spread");
 
             IonBlast wave = null;
@@ -482,6 +497,8 @@ namespace Tests.PlayMode.Weapons
             Assert.IsTrue(source.Status.Has(StatusEffect.Stalled), "the field stalls the enemy");
             yield return Until(() => ally.Status.Has(StatusEffect.Stalled), 15);
             Assert.IsTrue(ally.Status.Has(StatusEffect.Stalled), "that stall passes to its ally");
+            Assert.That(ally.Status.Remaining(StatusEffect.Stalled),
+                Is.EqualTo(blast.StallSeconds * (elite ? 0.5f : 1f)).Within(0.15f));
         }
 
         [UnityTest]
@@ -793,9 +810,10 @@ namespace Tests.PlayMode.Weapons
             return (carrier, Mount(carrier));
         }
 
-        private Ship Ship(int team, Vector3 at, bool moving = false)
+        private Ship Ship(int team, Vector3 at, bool moving = false, bool elite = false)
         {
-            var ship = ShipTestFactory.CreateShip(TestAssets.LoadCrimsonPrefab(), null, Projectiles, team, at, GamePlane.Rotation);
+            var prefab = elite ? TestAssets.Load<Ship>("Assets/Prefabs/Ships/ValisElite.prefab") : TestAssets.LoadCrimsonPrefab();
+            var ship = ShipTestFactory.CreateShip(prefab, null, Projectiles, team, at, GamePlane.Rotation);
             ships.Add(ship);
             ship.Rigidbody.interpolation = RigidbodyInterpolation.None;
             ship.Movement.enabled = false;

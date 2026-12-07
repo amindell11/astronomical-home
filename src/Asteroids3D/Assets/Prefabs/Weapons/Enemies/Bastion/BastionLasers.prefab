@@ -10,6 +10,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8301958025146036882, guid: a17b4473baa216a4eba58800a76acfc3,
         type: 3}
+      propertyPath: hotDamageBonus
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8301958025146036882, guid: a17b4473baa216a4eba58800a76acfc3,
+        type: 3}
       propertyPath: projectilePrefab
       value: 
       objectReference: {fileID: 3813892136444047921, guid: 7d3b0198b9ee70943b321c343a614352,
@@ -68,6 +73,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6448982411033854647, guid: a17b4473baa216a4eba58800a76acfc3,
+        type: 3}
+      propertyPath: coolingRate
+      value: 30
       objectReference: {fileID: 0}
     - target: {fileID: 8105349543242701031, guid: a17b4473baa216a4eba58800a76acfc3,
         type: 3}

@@ -11,7 +11,17 @@ PrefabInstance:
     - target: {fileID: 1964027203911021930, guid: 37a353b1f4bb0aa44bfa1ac7236f26f3,
         type: 3}
       propertyPath: damage
-      value: 5
+      value: 3.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 1964027203911021930, guid: 37a353b1f4bb0aa44bfa1ac7236f26f3,
+        type: 3}
+      propertyPath: laserSpeed
+      value: 65
+      objectReference: {fileID: 0}
+    - target: {fileID: 1964027203911021930, guid: 37a353b1f4bb0aa44bfa1ac7236f26f3,
+        type: 3}
+      propertyPath: maxDistance
+      value: 45
       objectReference: {fileID: 0}
     - target: {fileID: 5510004962044530722, guid: 37a353b1f4bb0aa44bfa1ac7236f26f3,
         type: 3}

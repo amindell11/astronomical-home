@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using Loot;
 using Ships.Mods;
@@ -15,7 +16,7 @@ namespace UI.PlayerState
     /// The run's held lull mods as a row of badges right of the weapon instrument, one per mod
     /// with ×N for stacked copies. A badge shows the mod's icon, or its initials until the mod has
     /// art. Hovering a badge opens a card with the mod's name, count and pick-card effect. It
-    /// observes <see cref="IHeldMods.Changed"/>.
+    /// observes <see cref="IHeldMods.Changed"/>, and flies a newly picked mod into its badge.
     /// </summary>
     public sealed class HeldModsReadout : MonoBehaviour
     {
@@ -23,6 +24,12 @@ namespace UI.PlayerState
         private const float CountWidth = 20f;
         private const float Gap = 5f;
         private const float RowWidth = 250f;
+        private const float StartScale = 3f;
+        private const float FlightSeconds = .55f;
+        private const float LandSeconds = .25f;
+        private const float LandScale = 1.35f;
+        private const float GhostStartAlpha = .6f;
+        private const float GhostAlphaSpan = .3f;
         private static readonly Color Ink = new(.953f, .949f, .875f);
         private static readonly Color ShipInk = new(.56f, .83f, .67f);
         private static readonly Color Backing = new(.043f, .078f, .149f, .65f);
@@ -31,9 +38,13 @@ namespace UI.PlayerState
         private const float EffectTop = 22f;
 
         private readonly List<GameObject> badges = new();
+        private readonly Dictionary<LullMod, GameObject> byMod = new();
         private Font font;
         private Material material;
         private IHeldMods mods;
+        private RectTransform canvas;
+        private GameObject ghost;
+        private CanvasGroup ghostFade;
         private RectTransform card;
         private Text cardName;
         private Text cardEffect;
@@ -61,6 +72,8 @@ namespace UI.PlayerState
             return readout;
         }
 
+        private void Awake() => canvas = (RectTransform)GetComponentInParent<Canvas>().rootCanvas.transform;
+
         public void Initialize(IHeldMods source)
         {
             if (source == null) throw new ArgumentNullException(nameof(source));
@@ -70,9 +83,47 @@ namespace UI.PlayerState
             Refresh();
         }
 
+        public IEnumerator Arrive(LullMod mod, Vector2 from)
+        {
+            if (!byMod.TryGetValue(mod, out var badge))
+                throw new InvalidOperationException($"No badge is held for {mod.DisplayName}.");
+
+            var goal = CentreInCanvas((RectTransform)badge.transform);
+            ghost = Ghost(mod, from);
+            var start = ghost.transform.localPosition;
+            badge.SetActive(false);
+
+            var began = Time.unscaledTime;
+            while (Time.unscaledTime - began < FlightSeconds)
+            {
+                if (!InFlight(mod, badge)) yield break;
+                var t = Mathf.Clamp01((Time.unscaledTime - began) / FlightSeconds);
+                var eased = Mathf.SmoothStep(0f, 1f, t);
+                ghost.transform.localScale = Vector3.one * Mathf.Lerp(StartScale, 1f, eased);
+                ghost.transform.localPosition = Vector3.Lerp(start, goal, eased);
+                ghostFade.alpha = Mathf.Lerp(GhostStartAlpha, 1f, Mathf.Clamp01(t / GhostAlphaSpan));
+                yield return null;
+            }
+
+            if (!InFlight(mod, badge)) yield break;
+            DismissGhost();
+            badge.SetActive(true);
+            var landed = Time.unscaledTime;
+            while (Time.unscaledTime - landed < LandSeconds)
+            {
+                if (!Showing(mod, badge)) yield break;
+                var u = Mathf.Clamp01((Time.unscaledTime - landed) / LandSeconds);
+                badge.transform.localScale = Vector3.one * Mathf.Lerp(LandScale, 1f, Mathf.SmoothStep(0f, 1f, u));
+                yield return null;
+            }
+
+            if (Showing(mod, badge)) badge.transform.localScale = Vector3.one;
+        }
+
         private void OnDestroy()
         {
             if (mods != null) mods.Changed -= Refresh;
+            DismissGhost();
         }
 
         private void Refresh()
@@ -84,6 +135,7 @@ namespace UI.PlayerState
                 Destroy(badge);
             }
             badges.Clear();
+            byMod.Clear();
             HideCard();
 
             var x = 0f;
@@ -97,35 +149,18 @@ namespace UI.PlayerState
                     x = 0f;
                 }
 
-                badges.Add(Badge(held, new Vector2(x, y)));
+                var badge = Badge(held, new Vector2(x, y));
+                badges.Add(badge);
+                byMod[held.Mod] = badge;
                 x += slot;
             }
         }
 
         private GameObject Badge(HeldMod held, Vector2 at)
         {
-            var rect = Nest(held.Mod.DisplayName, transform);
+            var rect = BadgeVisual(held.Mod, transform, receivePointer: true);
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, .5f);
             rect.anchoredPosition = at;
-            rect.sizeDelta = new Vector2(BadgeSize, BadgeSize);
-
-            var ink = held.Mod as ShipMod ? ShipInk : Ink;
-            var backing = Paint(rect, "Backing", Backing);
-            backing.raycastTarget = true;
-            Fill(backing.rectTransform);
-            Edge(rect, "Top", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), ink);
-            Edge(rect, "Bottom", Vector2.zero, new Vector2(1f, 0f), new Vector2(0f, 1f), ink);
-            Edge(rect, "Left", Vector2.zero, new Vector2(0f, 1f), new Vector2(1f, 0f), ink);
-            Edge(rect, "Right", new Vector2(1f, 0f), Vector2.one, new Vector2(1f, 0f), ink);
-            if (held.Mod.Icon)
-            {
-                var icon = Paint(rect, "Icon", ink);
-                icon.sprite = held.Mod.Icon;
-                icon.preserveAspect = true;
-                Fill(icon.rectTransform, 3f);
-            }
-            else
-                Fill(Lettering(rect, "Initials", Initials(held.Mod.DisplayName), ink, TextAnchor.MiddleCenter).rectTransform);
 
             var hover = rect.gameObject.AddComponent<EventTrigger>();
             Hover(hover, EventTriggerType.PointerEnter, () => ShowCard(held, rect));
@@ -137,6 +172,67 @@ namespace UI.PlayerState
             count.anchoredPosition = new Vector2(BadgeSize, 0f);
             count.sizeDelta = new Vector2(CountWidth, BadgeSize);
             return rect.gameObject;
+        }
+
+        private RectTransform BadgeVisual(LullMod mod, Transform parent, bool receivePointer)
+        {
+            var rect = Nest(mod.DisplayName, parent);
+            rect.sizeDelta = new Vector2(BadgeSize, BadgeSize);
+            var ink = mod as ShipMod ? ShipInk : Ink;
+            var backing = Paint(rect, "Backing", Backing);
+            backing.raycastTarget = receivePointer;
+            Fill(backing.rectTransform);
+            Edge(rect, "Top", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), ink);
+            Edge(rect, "Bottom", Vector2.zero, new Vector2(1f, 0f), new Vector2(0f, 1f), ink);
+            Edge(rect, "Left", Vector2.zero, new Vector2(0f, 1f), new Vector2(1f, 0f), ink);
+            Edge(rect, "Right", new Vector2(1f, 0f), Vector2.one, new Vector2(1f, 0f), ink);
+            if (mod.Icon)
+            {
+                var icon = Paint(rect, "Icon", ink);
+                icon.sprite = mod.Icon;
+                icon.preserveAspect = true;
+                Fill(icon.rectTransform, 3f);
+            }
+            else
+                Fill(Lettering(rect, "Initials", Initials(mod.DisplayName), ink, TextAnchor.MiddleCenter).rectTransform);
+            return rect;
+        }
+
+        private GameObject Ghost(LullMod mod, Vector2 from)
+        {
+            var rect = BadgeVisual(mod, canvas, receivePointer: false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f);
+            rect.localPosition = Rect.NormalizedToPoint(canvas.rect, from);
+            rect.localScale = Vector3.one * StartScale;
+            ghostFade = rect.gameObject.AddComponent<CanvasGroup>();
+            ghostFade.alpha = GhostStartAlpha;
+            ghostFade.blocksRaycasts = false;
+            ghostFade.interactable = false;
+            rect.SetAsLastSibling();
+            return rect.gameObject;
+        }
+
+        private Vector3 CentreInCanvas(RectTransform rect)
+        {
+            var local = canvas.InverseTransformPoint(rect.TransformPoint(rect.rect.center));
+            return new Vector3(local.x, local.y, 0f);
+        }
+
+        private bool InFlight(LullMod mod, GameObject badge)
+        {
+            if (ghost && Showing(mod, badge)) return true;
+            DismissGhost();
+            return false;
+        }
+
+        private bool Showing(LullMod mod, GameObject badge) =>
+            this && badge && byMod.TryGetValue(mod, out var current) && current == badge;
+
+        private void DismissGhost()
+        {
+            if (ghost) Destroy(ghost);
+            ghost = null;
+            ghostFade = null;
         }
 
         private static void Hover(EventTrigger trigger, EventTriggerType type, Action action)

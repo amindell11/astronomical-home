@@ -97,6 +97,33 @@ namespace Tests.PlayMode.Screens
         }
 
         [UnityTest]
+        public IEnumerator ChoicePoint_IsTheChosenCardsCentre()
+        {
+            var offers = new List<WeaponMod>
+            {
+                Mod("a", WeaponModField.Damage, 0.25f),
+                Mod("b", WeaponModField.Damage, 0.25f),
+                Mod("c", WeaponModField.Damage, 0.25f),
+            };
+            screen = LullPickScreen.Create(root.transform, offers, _ => "Lasers", _ => null, null);
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
+            screen.Choose(2);
+            var third = screen.ChoicePoint;
+            Assert.That(third.x, Is.GreaterThan(.5f), "the third card sits right of centre");
+            Assert.That(third.y, Is.EqualTo(.5f).Within(.05f), "the card row is vertically centred");
+
+            Object.Destroy(screen.gameObject);
+            screen = LullPickScreen.Create(root.transform, offers, _ => "Lasers", _ => null, null);
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
+            screen.Choose(0);
+            Assert.That(screen.ChoicePoint.x, Is.LessThan(.5f), "the first card sits left of centre");
+        }
+
+        [UnityTest]
         public IEnumerator Click_ACardOrTheSkip_AnswersLikeItsKey()
         {
             var offers = new List<WeaponMod>

@@ -37,7 +37,6 @@ namespace Tests.EditMode
             Assert.AreEqual(1, lull.Index);
             Assert.AreEqual(4f, lull.SecondsLeft, 1e-4f);
             Assert.AreEqual(1f, lull.ElapsedSeconds, 1e-4f);
-            Assert.AreEqual(34f, lull.SecondsToEnd, 1e-4f, "Seconds to the table's end keep counting through the lull.");
 
             var second = schedule.At(45f);
             Assert.IsFalse(second.InLull);
@@ -107,7 +106,6 @@ namespace Tests.EditMode
             Assert.IsFalse(last.Closing);
             Assert.AreEqual(1, last.Index);
             Assert.AreEqual(10f, last.CountdownSeconds, 1e-4f, "The last phase counts through the closing lull.");
-            Assert.AreEqual(10f, last.SecondsToEnd, 1e-4f);
 
             var lull = schedule.At(76f);
             Assert.IsTrue(lull.InLull);
@@ -117,14 +115,12 @@ namespace Tests.EditMode
             Assert.AreEqual(1, lull.Index, "The closing lull names the last phase.");
             Assert.AreEqual(4f, lull.SecondsLeft, 1e-4f);
             Assert.AreEqual(4f, lull.CountdownSeconds, 1e-4f);
-            Assert.AreEqual(4f, lull.SecondsToEnd, 1e-4f);
 
             var done = schedule.At(80f);
             Assert.IsTrue(done.Done);
             Assert.IsFalse(done.InLull);
             Assert.IsFalse(done.Closing);
             Assert.AreEqual(1, done.Index);
-            Assert.AreEqual(0f, done.SecondsToEnd);
 
             var single = new SectorPhaseSchedule(new[] { new SectorPhase { seconds = 10f } }, 5f, 4f, 5f);
             var opening = single.At(1f);
@@ -135,6 +131,55 @@ namespace Tests.EditMode
             Assert.IsTrue(closing.Closing);
             Assert.IsFalse(closing.InOpeningLull, "A one-phase closing lull is not the opening lull.");
             Assert.AreEqual(0, closing.Index);
+        }
+
+        [Test]
+        public void EndPhase_StartsAFullLullThere_AndLaterBoundariesMoveWithIt()
+        {
+            var schedule = Schedule(5f, 40f, 30f);
+
+            schedule.EndPhase(0, 25f);
+
+            Assert.AreEqual(25f, schedule.PhaseEnd(0), 1e-4f);
+            var lull = schedule.At(25f);
+            Assert.IsTrue(lull.InLull);
+            Assert.AreEqual(1, lull.Index);
+            Assert.AreEqual(5f, lull.SecondsLeft, 1e-4f, "The lull keeps its authored length.");
+            Assert.AreEqual(30f, schedule.At(30f).SecondsLeft, 1e-4f, "The next phase opens as that lull ends.");
+            Assert.AreEqual(60f, schedule.PhaseEnd(1), 1e-4f);
+            Assert.IsTrue(schedule.At(60f).Done);
+        }
+
+        [Test]
+        public void EndPhase_NeverEndsAPhaseBeforeItsStart()
+        {
+            var schedule = ScheduleWithOpening(5f, 5f, 40f, 30f);
+
+            schedule.EndPhase(0, 2f);
+
+            Assert.AreEqual(5f, schedule.PhaseEnd(0), 1e-4f);
+        }
+
+        [Test]
+        public void HoldPhase_KeepsThePhasePastItsEnd_UntilEndPhaseStartsTheLull()
+        {
+            var schedule = Schedule(5f, 40f, 30f);
+
+            schedule.HoldPhase(0);
+
+            Assert.IsTrue(schedule.Held(0));
+            var held = schedule.At(90f);
+            Assert.IsFalse(held.InLull);
+            Assert.AreEqual(0, held.Index);
+            Assert.IsTrue(float.IsPositiveInfinity(held.SecondsLeft));
+
+            schedule.EndPhase(0, 90f);
+
+            Assert.IsFalse(schedule.Held(0));
+            var lull = schedule.At(90f);
+            Assert.IsTrue(lull.InLull);
+            Assert.AreEqual(1, lull.Index);
+            Assert.AreEqual(5f, lull.SecondsLeft, 1e-4f);
         }
 
         [TestCase(0f, 45f)]

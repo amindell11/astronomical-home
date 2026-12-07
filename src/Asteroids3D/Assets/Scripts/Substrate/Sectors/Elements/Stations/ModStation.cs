@@ -39,7 +39,13 @@ namespace Substrate.Sectors.Elements.Stations
 
         protected override bool Offers(int index) => director && HuntLive ? InWindow(index) : Open;
 
+        protected override float OpenSecondsLeft(int index) => director && HuntLive
+            ? Mathf.Max(base.OpenSecondsLeft(index), director.LullWindowSecondsLeft(0f))
+            : base.OpenSecondsLeft(index);
+
         protected override void CloseStation(Station station) => station.Close();
+
+        protected override bool Wanted(Station station, Ship hero) => true;
 
         public override IEnumerator Setup(SectorBuildContext ctx)
         {
@@ -53,9 +59,9 @@ namespace Substrate.Sectors.Elements.Stations
             var phase = director.Phase;
             if (phase.Done) return false;
             if (phase.Closing || (index == 0 && Open)) return true;
-            if (!director.EarnedLull && (!phase.InLull || phase.InOpeningLull)) return false;
-            // A scheduled lull's index names the upcoming phase; an earned lull's, the current one.
-            return index == 0 || phase.Index >= (director.EarnedLull ? 1 : 2);
+            if (!phase.InLull || phase.InOpeningLull) return false;
+            // A lull's index names the upcoming phase.
+            return index == 0 || phase.Index >= 2;
         }
 
         public void CheckDealt(DealtSector dealt)

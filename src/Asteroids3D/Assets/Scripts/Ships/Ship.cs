@@ -41,6 +41,9 @@ namespace Ships
         [Tooltip("Maximum roll (bank) angle, in degrees, entered while turning.")]
         [Stat] public float maxBankAngle = 35f;
 
+        [Tooltip("Multiplier on the duration of ion stalls received by this hull, before repeat diminishing returns.")]
+        [Stat, SerializeField, Min(0.01f)] private float stallDurationScale = 1f;
+
         [Header("Modules")]
         [Tooltip("Engine module: movement/handling stats. Required for a mobile ship.")]
         [Stat] public EngineModule engine;
@@ -78,6 +81,8 @@ namespace Ships
         [Stat, SerializeField] private LieInWait lieInWait = new();
 
         [Stat, SerializeField] private DuckAndLoad duckAndLoad = new();
+
+        public float StallDurationScale => stallDurationScale;
 
         public EngineModule Engine => engine;
 

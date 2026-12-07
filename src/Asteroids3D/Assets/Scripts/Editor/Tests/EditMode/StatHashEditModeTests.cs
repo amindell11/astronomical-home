@@ -136,6 +136,31 @@ namespace Tests.EditMode
                 "A marked number on a condition, two references from the hull, must move the hash.");
         }
 
+        [TestCase("Rippers", "spreadDegrees", false)]
+        [TestCase("TurboLasers", "coldHeatScale", true)]
+        [TestCase("Lasers", "hotDamageBonus", false)]
+        public void Of_MovesWithBaseWeaponEffects(string weaponName, string field, bool heatField)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<WeaponComponent>($"Assets/Prefabs/Weapons/{weaponName}.prefab");
+            var weapon = Scratch(prefab);
+            var baseline = StatHash.Of(weapon);
+            Object owner = heatField ? weapon.GetComponent<Heat>() : weapon;
+
+            SetSerialized(owner, field, property => property.floatValue += 0.1f);
+            Assert.AreNotEqual(baseline, StatHash.Of(weapon));
+        }
+
+        [Test]
+        public void OfLoadout_MovesWithStallDurationScale()
+        {
+            var ship = Scratch(HangarOffer().ships[0]);
+            var baseline = StatHash.OfLoadout(ship);
+
+            SetSerialized(ship, "stallDurationScale", property => property.floatValue = 0.5f);
+
+            Assert.AreNotEqual(baseline, StatHash.OfLoadout(ship));
+        }
+
         [Test]
         public void Of_IncludesADeclaredHoldRange()
         {
@@ -354,6 +379,7 @@ namespace Tests.EditMode
                 "sector[0]/RepairStationFeel/RepairStationFeelProfile.lullGraceSeconds="));
             Assert.That(lines, Has.Some.StartsWith("sector[0]/Shoal/Faction.signature={"));
             Assert.That(lines, Has.Some.StartsWith("sector[0]/Shoal/Faction.minion={"));
+            Assert.That(lines, Has.Some.StartsWith($"sector[0]/{sector.Faction.EliteShip.name}/Ship.stallDurationScale="));
             Assert.That(lines, Has.Some.StartsWith("PlayerLoadout/ItemSubset.ships="));
             Assert.That(lines, Has.Member("setting/minionKillHeal=10"));
             Assert.That(lines, Has.Member("setting/rivalKillHeal=40"));

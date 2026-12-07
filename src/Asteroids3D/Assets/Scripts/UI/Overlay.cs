@@ -69,6 +69,9 @@ namespace UI
         private HullCriticalAlert hullCritical;
 
         public CommLine CommLine { get; private set; }
+
+        public ObjectiveStatusReadout ObjectiveStatus { get; private set; }
+        public HeldModsReadout HeldMods => heldMods;
         public Camera WorldCamera => canvases[0].worldCamera;
         public bool IsVisible => visible && visibility.alpha > 0f;
 
@@ -210,10 +213,10 @@ namespace UI
             objectiveMarkers.Initialize(objectives, worldCamera, minimapCamera, minimapRect, canvases[0], projection, () => IsVisible);
             FindPointers.Create(minimapRect, projection, () => IsVisible)
                 .Initialize(objectives, minimapCamera, worldCamera, canvases[0], ships, enemyMarker.color);
-            var statusReadout = ObjectiveStatusReadout.Create(transform, labelFont, headingFont, timerFont, readoutFont,
+            ObjectiveStatus = ObjectiveStatusReadout.Create(transform, labelFont, headingFont, timerFont, readoutFont,
                 textMaterial, projection, () => IsVisible);
-            statusReadout.Initialize(objectives);
-            if (hudFeedbackAudio) hudFeedbackAudio.BindObjectives(statusReadout);
+            ObjectiveStatus.Initialize(objectives);
+            if (hudFeedbackAudio) hudFeedbackAudio.BindObjectives(ObjectiveStatus);
             BoostReadout.Create(transform, labelFont, textMaterial, projection, () => IsVisible).Initialize(objectives);
         }
 

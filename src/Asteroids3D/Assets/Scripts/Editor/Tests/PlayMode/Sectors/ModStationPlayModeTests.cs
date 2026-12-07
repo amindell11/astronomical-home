@@ -129,7 +129,7 @@ namespace Tests.PlayMode.Sectors
         [UnityTest]
         [Timeout(60000)]
         public IEnumerator TheDirectorsLulls_WindowTheFirstStation_ThenTheRest_UntilTheElite(
-            [Values] bool earnedLulls)
+            [Values] bool clearedLulls)
         {
             var hero = SpawnHero();
             var hunt = NewHunt(hero);
@@ -149,7 +149,7 @@ namespace Tests.PlayMode.Sectors
             yield return null;
             AssertWindow(module);
 
-            Lull(director, earnedLulls, earnedAt: 10f, scheduledAt: 46f);
+            Lull(director, clearedLulls, clearedAt: 10f, timedAt: 46f);
             yield return null;
             AssertWindow(module, first);
             Assert.IsFalse(module.Stations[1].Body.activeSelf, "Later stations stay unrevealed until after phase two.");
@@ -157,7 +157,7 @@ namespace Tests.PlayMode.Sectors
             yield return null;
             AssertWindow(module);
 
-            Lull(director, earnedLulls, earnedAt: 60f, scheduledAt: 92f);
+            Lull(director, clearedLulls, clearedAt: 52f, timedAt: 92f);
             yield return null;
             AssertWindow(module, module.Stations.ToArray());
             CollectionAssert.AreEqual(picked, module.Stations.Select(station => station.Body.transform.position),
@@ -165,13 +165,15 @@ namespace Tests.PlayMode.Sectors
             yield return FlyTo(hero, first.Position);
             Assert.AreEqual(1, module.Claims);
 
-            At(director, 100f);
+            // Clears that start each lull early pull the rest of the table in by this much.
+            var early = clearedLulls ? 38f : 0f;
+            At(director, 100f - early);
             yield return null;
             AssertWindow(module);
-            At(director, 136f);
+            At(director, 136f - early);
             yield return null;
             AssertWindow(module, module.Stations[1], module.Stations[2]);
-            At(director, 141f);
+            At(director, 141f - early);
             yield return null;
             AssertWindow(module);
             yield return FlyTo(hero, module.Stations[1].Position);
@@ -195,6 +197,20 @@ namespace Tests.PlayMode.Sectors
             yield return new WaitForFixedUpdate();
             yield return null;
             Assert.AreEqual(1, module.Claims, "With no hunt the station can be claimed.");
+        }
+
+        [UnityTest]
+        public IEnumerator AnOfferedStation_IsAWantedUpgradeFind()
+        {
+            var hero = SpawnHero();
+            var module = NewModStation();
+            Drive(module.Setup(Context(hero)));
+            yield return null;
+            yield return null;
+
+            Assert.AreEqual(1, _objectives.Finds.Count);
+            Assert.AreEqual(FindOffer.Upgrade, _objectives.Finds[0].Offer);
+            Assert.IsTrue(_objectives.Finds[0].Wanted, "An offered mod station is open for a pick.");
         }
 
         [UnityTest]
@@ -315,19 +331,20 @@ namespace Tests.PlayMode.Sectors
             director.Observe(time, 1);
         }
 
-        // An earned lull clears its phase's wave; a scheduled one is the gap before the next phase.
-        private static void Lull(WaveDirector director, bool earned, float earnedAt, float scheduledAt)
+        // A cleared lull starts once its phase's wave is out and nothing is alive; a timed one follows the authored end.
+        private static void Lull(WaveDirector director, bool cleared, float clearedAt, float timedAt)
         {
-            if (!earned)
+            if (!cleared)
             {
-                At(director, scheduledAt);
+                At(director, timedAt);
                 return;
             }
-            director.Advance(earnedAt);
-            director.WaveDue(earnedAt);
-            director.Arrived(earnedAt);
-            director.Observe(earnedAt, 0);
-            Assert.IsTrue(director.EarnedLull);
+            director.Advance(clearedAt);
+            director.WaveDue(clearedAt);
+            director.Arrived(clearedAt);
+            director.Advance(clearedAt, 0);
+            director.Observe(clearedAt, 0);
+            Assert.IsTrue(director.Phase.InLull);
         }
 
         private static IEnumerator FlyTo(Ship hero, Vector3 point)

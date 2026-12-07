@@ -68,6 +68,9 @@ namespace Game
     [RequireComponent(typeof(ObjectiveService))]
     public class GameHost : MonoBehaviour
     {
+        // Pinned: renaming the key replays the introduction for every save.
+        private const string RepairIntroKey = "companion.repair-intro.v1";
+
         // Values are pinned: scenes serialize the numbers, so renumbering rewrites authored data.
         /// <summary>Session policy for what happens when the persistent player ship dies.</summary>
         public enum PlayerDeathBehavior { None = 0, RestartSector = 2 }
@@ -460,6 +463,22 @@ namespace Game
                     foreach (var station in findStations)
                         if (station) station.Arrived += onStationArrived;
                     if (repairs) repairs.CrewCalled += onRepairCall;
+                    var objectiveStatus = presentation && rigInstance && rigInstance.Overlay
+                        && PlayerPrefs.GetInt(RepairIntroKey, 0) == 0 ? rigInstance.Overlay.ObjectiveStatus : null;
+                    var repairIntroRaised = false;
+                    Action onRepairObjective = () =>
+                    {
+                        if (repairIntroRaised || PlayerPrefs.GetInt(RepairIntroKey, 0) != 0) return;
+                        repairIntroRaised = true;
+                        moments.Raise(new RepairIntroduced(index + 1,
+                            () => ObjectiveCall.Of(session.Objectives) == ObjectiveCallKind.Repair,
+                            () =>
+                            {
+                                PlayerPrefs.SetInt(RepairIntroKey, 1);
+                                PlayerPrefs.Save();
+                            }));
+                    };
+                    if (objectiveStatus) objectiveStatus.RepairObjectiveShown += onRepairObjective;
                     var sectorMoments = new SectorMoments(moments, faction, spine ? spine.Hunt : null,
                         spine ? spine.Elite : null, spine ? spine.Waves : null, Introduces,
                         factionModule && unlocks.Earned(factionModule.Faction.Unlocks));
@@ -508,6 +527,7 @@ namespace Game
                     foreach (var station in findStations)
                         if (station) station.Arrived -= onStationArrived;
                     if (repairs) repairs.CrewCalled -= onRepairCall;
+                    if (objectiveStatus) objectiveStatus.RepairObjectiveShown -= onRepairObjective;
                     sectorMoments.Dispose();
                     closeCalls?.Dispose();
                     ramStop?.Dispose();
@@ -930,10 +950,18 @@ namespace Game
                 }
                 course.NotePick(RunRecord.PickMod, sector, rigInstance.Tally.SecondsSurvived,
                     AssetNames(offers), taken, string.Empty);
+                if (pick != LullPickScreen.Skip && overlay)
+                {
+                    var point = screen.ChoicePoint;
+                    Destroy(screen.gameObject);
+                    overlay.SetVisible(true);
+                    overlay.CommLine.SetPaused(false);
+                    yield return overlay.HeldMods.Arrive(offers[pick], point);
+                }
             }
             finally
             {
-                Destroy(screen.gameObject);
+                if (screen) Destroy(screen.gameObject);
                 if (overlay)
                 {
                     overlay.SetVisible(true);

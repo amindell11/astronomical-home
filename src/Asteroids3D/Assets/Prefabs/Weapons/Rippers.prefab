@@ -47,7 +47,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: edf82047f2d64a919057c88845dba2f7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  fireRate: 0.05
+  fireRate: 0.068
   spinUpTime: 0
   coldFireRate: 0.2
   spinDownTime: 0.4
@@ -63,7 +63,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb3d9ab589c328c4da4b908bdc0ea750, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxAmmo: 48
+  maxAmmo: 40
   reloadTime: 1.5
   refill: 0
 --- !u!114 &-8301958025146036882
@@ -87,6 +87,7 @@ MonoBehaviour:
   hudIcon: {fileID: 21300000, guid: d1b87bf203c8e924a9c1373a73959eb0, type: 3}
   projectilePrefab: {fileID: 5408995189547049293, guid: 05108a6211974df09de2de019a7d23d7,
     type: 3}
+  spreadDegrees: 5
   fireDistance: 18
   fireAngleTolerance: 6
   suppression: {fileID: 11400000, guid: c8bd0711236b468183755f7632b9c4af, type: 2}

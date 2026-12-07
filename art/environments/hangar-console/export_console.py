@@ -13,13 +13,15 @@ import sys
 from pathlib import Path
 
 import bpy
+from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Matrix, Vector
 
 
+NATIVE_PAINT_SIZE = 8192
 parser = argparse.ArgumentParser()
 parser.add_argument('--assets', required=True)
 parser.add_argument('--scratch', required=True)
-parser.add_argument('--size', type=int, default=8192)
+parser.add_argument('--size', type=int, default=NATIVE_PAINT_SIZE)
 parser.add_argument('--reuse-ink', action='store_true')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 assets = Path(args.assets).resolve()
@@ -290,6 +292,26 @@ bpy.ops.object.mode_set(mode='EDIT')
 bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=.003,
                          area_weight=0, correct_aspect=True, scale_to_bounds=True)
+bpy.ops.object.mode_set(mode='OBJECT')
+
+# Keep atlas detail on the faces that can show a reference-camera stroke.
+for obj in paint_objects:
+    mesh = obj.data
+    atlas = mesh.uv_layers['ConsoleAtlas']
+    eye = obj.matrix_world.inverted() @ camera.matrix_world.translation
+    projected = [world_to_camera_view(scene, camera, obj.matrix_world @ v.co) for v in mesh.vertices]
+    for face in mesh.polygons:
+        corners = [projected[i] for i in face.vertices]
+        outside = any(max(p[axis] for p in corners) < 0 or min(p[axis] for p in corners) > 1
+                      for axis in (0, 1))
+        if outside or face.normal.dot(eye - face.center) <= 0:
+            for loop in face.loop_indices:
+                atlas.data[loop].uv *= .20
+
+bpy.ops.object.mode_set(mode='EDIT')
+bpy.ops.mesh.select_all(action='SELECT')
+bpy.ops.uv.pack_islands(rotate=True, rotate_method='CARDINAL', margin_method='FRACTION',
+                        margin=12 / NATIVE_PAINT_SIZE, shape_method='AABB')
 bpy.ops.object.mode_set(mode='OBJECT')
 print('Atlas UVs packed', flush=True)
 

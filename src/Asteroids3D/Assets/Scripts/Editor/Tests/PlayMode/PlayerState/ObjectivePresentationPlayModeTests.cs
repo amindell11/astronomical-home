@@ -97,7 +97,7 @@ namespace Tests.PlayMode.PlayerState
         [UnityTest]
         public IEnumerator PhaseDisplay_UsesTheSchedule_AndRebindsAfterExtraction()
         {
-            var phase = new SectorPhaseProgress(1, 4, 35f, false, caption: PhaseCaption.NextWave, captionSeconds: 8f);
+            var phase = new SectorPhaseProgress(1, 4, 8f, false, caption: PhaseCaption.NextWave);
             var readout = CreateReadout();
             readout.Initialize(service);
             var target = Child("Destination").transform;
@@ -108,16 +108,18 @@ namespace Tests.PlayMode.PlayerState
             var label = readout.transform.Find("Phase display/Label").GetComponent<Text>();
             foreach (var text in readout.GetComponentsInChildren<Text>())
                 Assert.That(text.material, Is.SameAs(TestAssets.Load<Material>("Assets/Visuals/Ui/Projection/CanopyText.mat")));
-            Assert.AreEqual("0:35", clock.text);
+            Assert.AreEqual("0:08", clock.text, "The big clock counts down the next wave, not the sector.");
             Assert.AreEqual("Orbitron-Medium", clock.font.name);
-            Assert.AreEqual("NEXT WAVE 0:08", caption.text);
+            Assert.AreEqual("NEXT WAVE", caption.text);
+            var diamond = readout.transform.Find("Phase display/Elite diamond").GetComponent<Image>();
+            Assert.IsFalse(diamond.enabled, "No elite, no diamond.");
             Assert.Greater(readout.transform.Find("Phase display/Sector phase 2").GetComponent<RectTransform>().sizeDelta.x,
                 readout.transform.Find("Phase display/Sector phase 1").GetComponent<RectTransform>().sizeDelta.x);
             Assert.AreEqual(.32f, readout.transform.Find("Phase display/Sector phase 4").GetComponent<Image>().color.a);
-            phase = new SectorPhaseProgress(3, 4, .5f, false, caption: PhaseCaption.Lull, captionSeconds: 14f);
+            phase = new SectorPhaseProgress(3, 4, 14f, false, caption: PhaseCaption.Lull);
             yield return null;
-            Assert.AreEqual("0:01", clock.text);
-            Assert.AreEqual("LULL 0:14", caption.text);
+            Assert.AreEqual("0:14", clock.text);
+            Assert.AreEqual("LULL", caption.text);
             phase = new SectorPhaseProgress(3, 4, 0f, true);
             yield return null;
             yield return new WaitForSecondsRealtime(.3f);
@@ -138,12 +140,22 @@ namespace Tests.PlayMode.PlayerState
             OpenPhases(target, () => phase);
             yield return null;
             yield return null;
-            Assert.AreEqual("1:00", clock.text);
+            Assert.IsFalse(clock.enabled, "Extraction has no countdown.");
             Assert.AreEqual("EXTRACTION", caption.text);
-            phase = new SectorPhaseProgress(0, 1, 60f, false, caption: PhaseCaption.Elite);
+            phase = new SectorPhaseProgress(0, 1, 12f, false, caption: PhaseCaption.EliteIn, elite: true);
             yield return null;
-            Assert.AreEqual("ELITE", caption.text);
+            Assert.IsTrue(clock.enabled);
+            Assert.AreEqual("0:12", clock.text);
+            Assert.AreEqual("ELITE IN", caption.text);
             Assert.IsNull(readout.transform.Find("Phase display/Sector phase 2"));
+            Assert.IsTrue(diamond.enabled);
+            Assert.AreEqual(1f, diamond.color.a);
+            phase = new SectorPhaseProgress(0, 1, 0f, false, caption: PhaseCaption.ClearHostiles, elite: true);
+            yield return null;
+            Assert.IsFalse(clock.enabled, "Clearing hostiles has no countdown.");
+            Assert.AreEqual("CLEAR HOSTILES", caption.text);
+            Assert.IsTrue(diamond.enabled);
+            Assert.AreEqual(.32f, diamond.color.a, 1e-4f);
             phase = new SectorPhaseProgress(-1, 1, 44.2f, false, HuntReading.Searching);
             yield return null;
             Assert.AreEqual("0:45", clock.text);
@@ -151,7 +163,7 @@ namespace Tests.PlayMode.PlayerState
             phase = new SectorPhaseProgress(-1, 1, 44.2f, false, HuntReading.Held);
             yield return null;
             Assert.IsFalse(clock.enabled, "A hunt waiting for the pick shows no search clock.");
-            Assert.AreEqual(string.Empty, caption.text, "A hunt waiting for the pick shows no searching label.");
+            Assert.AreEqual("FLY TO THE MOD STATION", caption.text, "A hunt waiting for the pick names the mod station.");
             phase = new SectorPhaseProgress(-1, 1, 44.2f, false, HuntReading.Searching);
             yield return null;
             Assert.IsTrue(clock.enabled);
@@ -447,6 +459,58 @@ namespace Tests.PlayMode.PlayerState
             target.position = new Vector3(2, 1, 0);
             yield return null;
             Assert.IsFalse(tab.enabled, "In minimap range the beacon has no tab.");
+        }
+
+        [UnityTest]
+        public IEnumerator ObjectiveLine_NamesTheGuidedOpening_ThenTheLullsCall_AndRaisesRepairOncePerTurnOn()
+        {
+            var phase = new SectorPhaseProgress(-1, 3, 40f, false, HuntReading.Held);
+            var readout = CreateReadout();
+            readout.Initialize(service);
+            var repairsShown = 0;
+            readout.RepairObjectiveShown += () => repairsShown++;
+            var label = readout.transform.Find("Phase display/Label").GetComponent<Text>();
+            var clock = readout.transform.Find("Phase display/Phase clock").GetComponent<Text>();
+            var caption = readout.transform.Find("Phase display/Phase caption").GetComponent<Text>();
+            var line = readout.transform.Find("Phase display/Objective line").GetComponent<Text>();
+            OpenPhases(null, () => phase);
+            yield return null;
+            Assert.IsTrue(label.enabled, "The guided opening shows its objective label.");
+            Assert.AreEqual("OBJECTIVE", label.text);
+            Assert.IsFalse(clock.enabled, "The held hunt has no clock.");
+            Assert.AreEqual("FLY TO THE MOD STATION", caption.text);
+            Assert.IsFalse(line.enabled, "The guided opening has no lull line.");
+
+            var icon = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.zero);
+            var repair = service.MarkFind(Child("Repair").transform, icon, Color.green, FindOffer.Repair);
+            var mod = service.MarkFind(Child("Mod").transform, icon, Color.magenta, FindOffer.Upgrade);
+            repair.Wanted = mod.Wanted = true;
+            phase = new SectorPhaseProgress(1, 3, 16f, false, caption: PhaseCaption.Lull);
+            yield return null;
+            Assert.IsFalse(label.enabled);
+            Assert.AreEqual("LULL", caption.text);
+            Assert.IsTrue(line.enabled);
+            Assert.AreEqual("HULL LOW · FLY TO REPAIR STATION", line.text, "A wanted repair leads the lull.");
+            yield return null;
+            Assert.AreEqual(1, repairsShown, "The repair objective raises once when it turns on, not every frame.");
+
+            repair.Wanted = false;
+            yield return null;
+            Assert.AreEqual("COLLECT UPGRADES", line.text, "With the hull fine the mod station leads.");
+
+            repair.Wanted = true;
+            yield return null;
+            Assert.AreEqual(2, repairsShown, "Turning on again raises again.");
+
+            repair.Wanted = mod.Wanted = false;
+            yield return null;
+            Assert.IsFalse(line.enabled, "Nothing to fetch leaves the bare lull clock.");
+
+            mod.Wanted = true;
+            phase = new SectorPhaseProgress(2, 3, 16f, false, caption: PhaseCaption.NextWave);
+            yield return null;
+            Assert.IsFalse(line.enabled, "Outside a lull the line hides.");
+            Object.Destroy(icon);
         }
 
         private sealed class ExtractionState : ObjectiveState

@@ -16,7 +16,7 @@ using Tests.EditMode.Sectors;
 
 namespace Tests.EditMode
 {
-    /// <summary>Wave director timing over a sector phase table with injected time: a phase opens with a wave, and another comes on its wave-every beat. Minions that fit under the minion cap arrive whole, ones that only partly fit are trimmed to the room left, a rival comes only under the rival cap, a reinforcing minion takes the free place nearest its leader, and a beat with no room is dropped so the next waits for the beat. A lull, the opening one too, sends nothing, a finished table with an elite sends nothing, and the done table keeps the last phase's waves. A closing lull before the elite sends nothing. A lull window covers a following lull, its grace, and an earned lull, and stays shut for the opening lull and the first phase's first seconds. An enemy clear bounds the time to the next wave or elite and retimes the remaining schedule. The threat read lists a chassis every rank shares once and the rival's and minion's kits, off a prefab asset too. A bad phase table, cap or faction fails CheckDealt.</summary>
+    /// <summary>Wave director timing over a sector phase table with injected time: a phase opens with a wave, and another comes on its wave-every beat. Minions that fit under the minion cap arrive whole, ones that only partly fit are trimmed to the room left, a rival comes only under the rival cap, a reinforcing minion takes the free place nearest its leader, and a beat with no room is dropped so the next waits for the beat. A lull, the opening one too, sends nothing, a finished table with an elite sends nothing, and the done table keeps the last phase's waves. A closing lull before the elite sends nothing. A lull window covers a following lull and its grace, and stays shut for the opening lull and the first phase's first seconds. An enemy clear between waves bounds the time to the next wave and retimes the remaining phase. Once a phase's last wave is out, the phase holds while enemies live, and the clear starts a full lull; a phase that sends no waves stays timed. The threat read lists a chassis every rank shares once and the rival's and minion's kits, off a prefab asset too. A bad phase table, cap or faction fails CheckDealt.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class WaveDirectorEditModeTests
@@ -166,46 +166,81 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void EarnedLull_IsFalseWhileAWaveFitsOrAnythingIsAlive()
+        public void LastWaveOut_HoldsThePhaseWhileEnemiesLive_ThenTheClearStartsAFullLull()
         {
-            OpenAndArrive(0f);
-            _director.Advance(10f);
-            Assert.IsNull(_director.WaveDue(10f));
-            _director.Observe(10f, 0);
-            Assert.IsFalse(_director.EarnedLull, "A further wave still fits.");
-
-            _director.Advance(WaveEvery);
-            Assert.IsNotNull(_director.WaveDue(WaveEvery));
-            _director.Arrived(WaveEvery);
-            _director.Observe(WaveEvery, 0);
-            Assert.IsTrue(_director.EarnedLull, "The last wave is sent and nothing is alive.");
-
-            _director.Advance(WaveEvery);
-            _director.Observe(WaveEvery, 1);
-            Assert.IsFalse(_director.EarnedLull, "Any alive count above zero holds the lull.");
-
-            _director.Advance(WaveEvery);
-            _director.Observe(WaveEvery, 0);
-            Assert.IsTrue(_director.EarnedLull);
-
-            _director.Configure(new[]
-            {
-                new SectorPhase
-                {
-                    seconds = 40f, waveEvery = WaveEvery, sendsWaves = false,
-                },
-            }, Lull);
+            _director.Configure(_phases, 16f);
             _director.BeginSchedule(0f);
-            _director.Advance(0f);
-            Assert.IsNull(_director.WaveDue(0f));
-            _director.Observe(0f, 0);
-            Assert.IsTrue(_director.EarnedLull, "A phase that sends no waves earns the lull while nothing is alive.");
+            OpenAndArrive(0f);
+            OpenAndArrive(WaveEvery);
+            _director.Observe(WaveEvery, 3);
+
+            _director.Advance(50f, 3);
+            _director.Observe(50f, 3);
+            Assert.AreEqual(0, _director.Phase.Index);
+            Assert.IsFalse(_director.Phase.InLull, "Enemies alive past the authored end hold the phase.");
+            Assert.IsTrue(_director.HoldsForClear);
+            Assert.IsFalse(_director.InLullWindow(10f));
+            Assert.IsNull(_director.WaveDue(50f), "A held phase sends no more waves.");
+            Assert.AreEqual(0f, _director.NextWaveSeconds, 1e-4f);
+            Assert.IsTrue(_director.WaveAhead, "A later phase still sends waves.");
+
+            _director.Advance(55f, 0);
+            _director.Observe(55f, 0);
+            Assert.IsTrue(_director.Phase.InLull, "The clear starts the lull.");
+            Assert.AreEqual(1, _director.Phase.Index);
+            Assert.AreEqual(16f, _director.Phase.SecondsLeft, 1e-4f);
+            Assert.IsFalse(_director.HoldsForClear);
+            Assert.IsTrue(_director.InLullWindow(10f));
         }
 
-        [TestCase(1f, 17f, 37f)]
+        [Test]
+        public void LastWaveOut_AndAClearBeforeTheAuthoredEnd_StartsAFullLullAtTheClear()
+        {
+            _director.Configure(_phases, 16f);
+            _director.BeginSchedule(0f);
+            OpenAndArrive(0f);
+            OpenAndArrive(WaveEvery);
+            _director.Observe(WaveEvery, 3);
+
+            _director.Advance(25f, 0);
+            Assert.IsTrue(_director.Phase.InLull);
+            Assert.AreEqual(1, _director.Phase.Index);
+            Assert.AreEqual(16f, _director.Phase.SecondsLeft, 1e-4f, "The lull runs flat, not clamped to the authored end.");
+
+            _director.Advance(41f, 0);
+            Assert.IsFalse(_director.Phase.InLull);
+            Assert.AreEqual(1, _director.Phase.Index);
+            Assert.AreEqual(LateMinions, _director.WaveDue(41f), "The next phase opens as the lull ends.");
+        }
+
+        [Test]
+        public void PhaseThatSendsNoWaves_StaysTimed()
+        {
+            _director.Configure(new[]
+            {
+                new SectorPhase { seconds = 40f, waveEvery = WaveEvery, sendsWaves = false },
+                _phases[1],
+            }, 16f);
+            _director.BeginSchedule(0f);
+            _director.Advance(0f, 0);
+            Assert.IsNull(_director.WaveDue(0f));
+            _director.Observe(0f, 0);
+
+            _director.Advance(10f, 0);
+            _director.Observe(10f, 0);
+            Assert.IsFalse(_director.Phase.InLull, "An empty field does not end a phase that sends no waves.");
+            Assert.AreEqual(30f, _director.Phase.SecondsLeft, 1e-4f);
+
+            _director.Advance(40f, 0);
+            Assert.IsTrue(_director.Phase.InLull);
+            Assert.AreEqual(1, _director.Phase.Index);
+            Assert.AreEqual(16f, _director.Phase.SecondsLeft, 1e-4f);
+        }
+
+        [TestCase(1f, 13f, 33f)]
         [TestCase(10f, 20f, 40f)]
-        [TestCase(19f, 27f, 47f)]
-        [TestCase(20f, 28f, 48f)]
+        [TestCase(19f, 25f, 45f)]
+        [TestCase(20f, 26f, 46f)]
         public void Clear_BoundsTheNextWaveAndRetimesTheRemainingPhase(float clearAt, float waveAt, float phaseEnd)
         {
             _director.Configure(_phases, 12f);
@@ -215,69 +250,44 @@ namespace Tests.EditMode
 
             _director.Advance(clearAt, 0);
             _director.Observe(clearAt, 0);
+            Assert.IsFalse(_director.Phase.InLull, "A clear with a wave still to come starts no lull.");
             Assert.AreEqual(waveAt - clearAt, _director.NextWaveSeconds, .001f);
             Assert.AreEqual(phaseEnd - clearAt, _director.Phase.SecondsLeft, .001f);
-            Assert.IsFalse(_director.EarnedLull, "Ordinary recovery does not reopen stations.");
             Assert.IsNull(_director.WaveDue(waveAt - .01f));
             _director.Advance(waveAt, 0);
             Assert.AreEqual(OpenMinions, _director.WaveDue(waveAt));
             _director.Arrived(waveAt);
             _director.Observe(waveAt, 1);
             _director.Advance(phaseEnd, 1);
+            Assert.IsTrue(_director.HoldsForClear, "The last wave is out and an enemy lives.");
+            _director.Observe(phaseEnd, 1);
+            _director.Advance(phaseEnd + 3f, 0);
             Assert.IsTrue(_director.Phase.InLull);
             Assert.AreEqual(12f, _director.Phase.SecondsLeft, .001f);
         }
 
         [Test]
-        public void FastFinalClear_ShortensTheEarnedLullAndKeepsTheScheduledLull()
-        {
-            _director.Configure(_phases, 12f);
-            _director.BeginSchedule(0f);
-            OpenAndArrive(0f);
-            OpenAndArrive(20f);
-            _director.Observe(20f, 1);
-
-            _director.Advance(22f, 0);
-            _director.Observe(22f, 0);
-            Assert.IsTrue(_director.EarnedLull);
-            Assert.IsTrue(_director.InLullWindow(0f));
-            Assert.AreEqual(16f, _director.Phase.CountdownSeconds, .001f);
-            Assert.AreEqual(4f, _director.Phase.SecondsLeft, .001f);
-            Assert.AreEqual(56f, _director.Phase.SecondsToEnd, .001f);
-            _director.Advance(26f, 0);
-            _director.Observe(26f, 0);
-            Assert.IsTrue(_director.Phase.InLull);
-            Assert.AreEqual(12f, _director.Phase.SecondsLeft, .001f);
-            _director.Advance(38f, 0);
-            Assert.AreEqual(LateMinions, _director.WaveDue(38f));
-            Assert.IsTrue(_director.InLullWindow(10f));
-        }
-
-        [TestCase(false)]
-        [TestCase(true)]
-        public void LateClear_ExtendsTheScheduledLullWithoutReopeningThePhase(bool closing)
+        public void ClosingLull_FollowsTheLastPhasesClear_WithAnElite()
         {
             var elite = _go.AddComponent<EliteEncounter>();
-            _director.Configure(closing ? new[] { _phases[0] } : _phases, 12f, elite: elite);
+            _director.Configure(new[] { _phases[0] }, 16f, elite: elite);
             _director.BeginSchedule(0f);
             OpenAndArrive(0f);
-            OpenAndArrive(20f);
-            _director.Observe(20f, 1);
-            _director.Advance(40f, 1);
-            _director.Observe(40f, 1);
-            Assert.AreEqual(12f, _director.Phase.CountdownSeconds, .001f);
+            OpenAndArrive(WaveEvery);
+            _director.Observe(WaveEvery, 2);
+
+            _director.Advance(45f, 2);
+            _director.Observe(45f, 2);
+            Assert.IsTrue(_director.HoldsForClear);
+            Assert.IsFalse(_director.Phase.Closing);
+            Assert.IsFalse(_director.WaveAhead);
+
             _director.Advance(50f, 0);
-            _director.Observe(50f, 0);
             Assert.IsTrue(_director.Phase.InLull);
-            Assert.AreEqual(closing, _director.Phase.Closing);
-            Assert.AreEqual(8f, _director.Phase.CountdownSeconds, .001f);
-            Assert.AreEqual(10f, _director.Phase.ElapsedSeconds, .001f);
-            _director.Advance(57.99f, 0);
-            Assert.IsTrue(_director.Phase.InLull);
-            _director.Advance(58f, 0);
-            Assert.IsTrue(_director.InLullWindow(10f));
-            if (closing) Assert.IsTrue(_director.Phase.Done);
-            else Assert.AreEqual(LateMinions, _director.WaveDue(58f));
+            Assert.IsTrue(_director.Phase.Closing);
+            Assert.AreEqual(16f, _director.Phase.SecondsLeft, 1e-4f);
+            _director.Advance(66f, 0);
+            Assert.IsTrue(_director.Phase.Done);
         }
 
         [Test]
@@ -355,7 +365,7 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void InLullWindow_CoversAFollowingLullItsGraceAndAnEarnedLull()
+        public void InLullWindow_CoversAFollowingLullAndItsGrace()
         {
             _director.Configure(_phases, Lull, openingLullSeconds: 5f);
             _director.BeginSchedule(0f);
@@ -388,20 +398,39 @@ namespace Tests.EditMode
             _director.Observe(60f, 1);
             Assert.AreEqual(10f, _director.Phase.ElapsedSeconds, 1e-4f);
             Assert.IsFalse(_director.InLullWindow(10f), "The grace has run out.");
+        }
 
-            _director.Configure(new[]
-            {
-                new SectorPhase
-                {
-                    seconds = 40f, waveEvery = WaveEvery, sendsWaves = false,
-                },
-            }, Lull);
+        [Test]
+        public void LullWindowSecondsLeft_IsPositiveExactlyInsideTheWindow_AndFallsByTheStep()
+        {
+            const float grace = 10f;
+            const float step = 1f;
+            _director.Configure(_phases, Lull, openingLullSeconds: 5f);
             _director.BeginSchedule(0f);
-            _director.Advance(1f);
-            Assert.IsNull(_director.WaveDue(1f));
-            _director.Observe(1f, 0);
-            Assert.IsTrue(_director.EarnedLull);
-            Assert.IsTrue(_director.InLullWindow(10f), "An earned lull is a lull window.");
+
+            float previous = 0f;
+            var wasOpen = false;
+            var sawOpen = false;
+            for (var t = 0f; t <= 80f; t += step)
+            {
+                _director.Advance(t);
+                _director.Observe(t, 1);
+                var open = _director.InLullWindow(grace);
+                var left = _director.LullWindowSecondsLeft(grace);
+                if (open)
+                {
+                    sawOpen = true;
+                    Assert.Greater(left, 0f, $"At {t} s the window is open, so time remains.");
+                    if (wasOpen)
+                        Assert.AreEqual(previous - step, left, 1e-3f,
+                            $"At {t} s the window lost the stepped second.");
+                }
+                else
+                    Assert.AreEqual(0f, left, 1e-4f, $"At {t} s the window is shut.");
+                previous = left;
+                wasOpen = open;
+            }
+            Assert.IsTrue(sawOpen, "The stepped schedule passes through a lull window.");
         }
 
         [Test]
@@ -418,7 +447,6 @@ namespace Tests.EditMode
             Assert.AreEqual(1, _director.Phase.Index);
             Assert.IsNull(_director.WaveDue(86f), "The closing lull sends nothing.");
             _director.Observe(86f, 0);
-            Assert.IsFalse(_director.EarnedLull);
             Assert.IsFalse(_director.WaveAhead, "No wave follows the closing lull.");
             Assert.AreEqual(0f, _director.NextWaveSeconds, 1e-4f);
             Assert.IsTrue(_director.InLullWindow(10f));
@@ -592,13 +620,13 @@ namespace Tests.EditMode
         [TestCase(0)]
         [TestCase(1)]
         [TestCase(2)]
-        public void RunSector_UsesTheEightToSixteenSecondRecoveryBounds(int index)
+        public void RunSector_UsesTheSixToTwelveSecondRecoveryBounds_AndASixteenSecondLull(int index)
         {
             var director = ScratchDeals.Shipped(index).Layout.Module<PhaseSpineModule>().Director;
             var serialized = new SerializedObject(director);
-            Assert.AreEqual(8f, serialized.FindProperty("minimumRecoverySeconds").floatValue);
-            Assert.AreEqual(16f, serialized.FindProperty("maximumRecoverySeconds").floatValue);
-            Assert.AreEqual(12f, serialized.FindProperty("lullSeconds").floatValue);
+            Assert.AreEqual(6f, serialized.FindProperty("minimumRecoverySeconds").floatValue);
+            Assert.AreEqual(12f, serialized.FindProperty("maximumRecoverySeconds").floatValue);
+            Assert.AreEqual(16f, serialized.FindProperty("lullSeconds").floatValue);
         }
 
         [Test]

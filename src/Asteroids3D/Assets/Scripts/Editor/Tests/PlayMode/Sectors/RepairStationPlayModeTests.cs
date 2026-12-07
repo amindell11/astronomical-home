@@ -152,6 +152,24 @@ namespace Tests.PlayMode.Sectors
 
         [UnityTest]
         [Timeout(60000)]
+        public IEnumerator BeforeTheRelease_AGuidedOpeningKeepsTheStationDark_AndAnOrdinaryHuntLightsIt(
+            [Values] bool guided)
+        {
+            var hero = SpawnHero();
+            var hunt = NewHunt(hero, holdsForModPick: guided);
+            var module = NewStation(repairPerSecond: .5f, supply: 1f, hunt);
+            Drive(module.Setup(Context(hero)));
+            var station = module.Stations[0];
+            yield return null;
+            yield return null;
+
+            Assert.IsFalse(hunt.Released);
+            Assert.AreEqual(!guided, station.Body.activeSelf && station.Lit.activeSelf,
+                guided ? "The guided opening keeps the station dark." : "An ordinary hunt's station is lit.");
+        }
+
+        [UnityTest]
+        [Timeout(60000)]
         public IEnumerator TheAlarm_DarkensAnUnusedStation_AndItRaisesNoArrival()
         {
             var hero = SpawnHero();
@@ -357,6 +375,95 @@ namespace Tests.PlayMode.Sectors
         }
 
         [UnityTest]
+        public IEnumerator TheAlarmGrace_DrainsTheFindFromFullTowardEmpty()
+        {
+            var hero = SpawnHero();
+            var hunt = NewHunt(hero);
+            var module = NewStation(repairPerSecond: .5f, supply: 1f, hunt);
+            Drive(module.Setup(Context(hero)));
+            var station = module.Stations[0];
+            yield return null;
+            yield return null;
+            Assert.IsTrue(station.Lit.activeSelf);
+            Assert.IsNull(_objectives.Finds.Single().Fill, "No closing time is known before the alarm.");
+
+            hunt.enabled = false;
+            RaiseAlarm(hunt);
+            yield return null;
+            Assert.AreEqual(1f, _objectives.Finds.Single().Fill.Value, 1e-4f,
+                "The ring starts full when the grace is first known.");
+
+            hunt.Tick(alarmAt + AlarmGrace * .5f);
+            yield return null;
+            Assert.AreEqual(.5f, _objectives.Finds.Single().Fill.Value, 1e-4f,
+                "Half the grace leaves half the ring.");
+
+            hunt.Tick(alarmAt + AlarmGrace - 1f);
+            yield return null;
+            Assert.AreEqual(.2f, _objectives.Finds.Single().Fill.Value, 1e-4f,
+                "The ring keeps falling toward empty.");
+            Assert.IsTrue(station.Lit.activeSelf, "Grace still left keeps the station open.");
+
+            ReleaseHunt(hunt);
+            yield return null;
+            Assert.IsFalse(station.Lit.activeSelf, "The station closes as the grace runs out.");
+            Assert.IsEmpty(_objectives.Finds);
+        }
+
+        [UnityTest]
+        public IEnumerator ALull_DrainsTheFindThroughItsGrace_AndClosesTheStationAtZero()
+        {
+            var hero = SpawnHero();
+            var hunt = NewHunt(hero);
+            var director = NewDirector();
+            var module = NewStation(repairPerSecond: .5f, supply: 1f, hunt, director: director);
+            Drive(module.Setup(Context(hero)));
+            var station = module.Stations[0];
+            yield return null;
+            yield return null;
+
+            RaiseAlarm(hunt);
+            ReleaseHunt(hunt);
+            yield return null;
+            Assert.IsFalse(station.Lit.activeSelf, "The release closes the station before the lull.");
+
+            director.Advance(41f);
+            director.Observe(41f, 1);
+            Assert.IsTrue(director.Phase.InLull);
+            yield return null;
+            Assert.IsTrue(station.Lit.activeSelf, "The lull opens the station.");
+            Assert.AreEqual(1f, _objectives.Finds.Single().Fill.Value, 1e-4f,
+                "The ring starts full at the first known closing time.");
+
+            director.Advance(48f);
+            director.Observe(48f, 1);
+            Assert.IsTrue(director.InLullWindow(10f), "The grace after the lull is still open.");
+            yield return null;
+            Assert.AreEqual(.5f, _objectives.Finds.Single().Fill.Value, 1e-4f,
+                "The ring falls across the lull and its grace.");
+
+            director.Advance(55f);
+            director.Observe(55f, 1);
+            yield return null;
+            Assert.IsFalse(director.InLullWindow(10f), "The window has run out.");
+            Assert.IsFalse(station.Lit.activeSelf, "The station closes as the ring runs out.");
+            Assert.IsEmpty(_objectives.Finds);
+        }
+
+        [UnityTest]
+        public IEnumerator WithNoHuntAndNoDirector_TheFindStaysUnfilled()
+        {
+            var hero = SpawnHero();
+            var module = NewStation(repairPerSecond: .5f, supply: 1f);
+            Drive(module.Setup(Context(hero)));
+            yield return null;
+            yield return null;
+            yield return null;
+            Assert.IsTrue(module.Stations[0].Lit.activeSelf);
+            Assert.IsNull(_objectives.Finds.Single().Fill);
+        }
+
+        [UnityTest]
         [Timeout(60000)]
         public IEnumerator AFullArrival_StartsItsVisitOnTheFirstDamage_AndToppingOut_EndsRepairsForTheOpening()
         {
@@ -382,6 +489,53 @@ namespace Tests.PlayMode.Sectors
 
             Drive(_module.Teardown(Context(_hero)));
             Assert.IsFalse(_calls[0].Due, "a torn-down sector's calls are never said");
+        }
+
+        [UnityTest]
+        public IEnumerator AHullWithinFullTolerance_OnAFreshOpening_KeepsTheVisitAndSupply_UntilFreshDamageRepairs()
+        {
+            yield return Place(supply: 1f);
+            var station = _module.Stations[0];
+            _hero.Damage.Health.SetFraction(1f - 5e-5f);
+            var hull = _hero.Damage.Health.Pct;
+            Assert.IsTrue(Full() && hull < 1f, "test premise: inside full tolerance, short of exactly full");
+
+            yield return FlyTo(station.Position);
+            Assert.AreEqual(hull, _hero.Damage.Health.Pct, "a tolerated remainder does not start a visit");
+            Assert.AreEqual(1f, station.SupplyLeft, "a tolerated remainder draws no supply");
+            Assert.IsEmpty(_calls);
+
+            _hero.Damage.Health.SetFraction(.5f);
+            yield return null;
+            Assert.Greater(_hero.Damage.Health.Pct, .5f, "fresh damage starts a repair");
+            Assert.Less(station.SupplyLeft, 1f, "the repair draws supply");
+        }
+
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator ItsMarkerIsWanted_WhileTheHullIsUnderHalf_UntilTheVisitIsUsed()
+        {
+            yield return Place(supply: 1f);
+            var station = _module.Stations[0];
+            var find = _objectives.Finds.Single();
+            Assert.AreEqual(FindOffer.Repair, find.Offer);
+            Assert.IsFalse(find.Wanted, "A full hull wants no repair.");
+
+            _hero.Damage.Health.SetFraction(.6f);
+            yield return null;
+            Assert.IsFalse(find.Wanted, "Above half the hull wants no repair.");
+
+            _hero.Damage.Health.SetFraction(.4f);
+            yield return null;
+            Assert.IsTrue(find.Wanted, "Under half the station is wanted.");
+
+            yield return FlyTo(station.Position);
+            yield return WaitSeconds(Full, 3f);
+            Assert.IsTrue(Full(), "The visit tops the hull out.");
+            _hero.Damage.Health.SetFraction(.3f);
+            yield return null;
+            Assert.IsFalse(station.Spent);
+            Assert.IsFalse(find.Wanted, "A used visit is not wanted again this opening.");
         }
 
         [UnityTest]
@@ -637,12 +791,12 @@ namespace Tests.PlayMode.Sectors
         private Ship SpawnHero() =>
             Track(ShipTestFactory.CreateKinematicPrimitiveShipAt(Vector2.zero).gameObject).GetComponent<Ship>();
 
-        private SectorHunt NewHunt(Ship hero)
+        private SectorHunt NewHunt(Ship hero, bool holdsForModPick = false)
         {
             var feel = Track(ScriptableObject.CreateInstance<HuntFeelProfile>());
             feel.alarmGraceSeconds = AlarmGrace;
             var hunt = Track(new GameObject("Hunt")).AddComponent<SectorHunt>();
-            hunt.Configure(feel, null, 0f, searchSeconds: 1000f);
+            hunt.Configure(feel, null, 0f, searchSeconds: 1000f, holdsForModPick: holdsForModPick);
             Drive(hunt.Build(Context(hero)));
             return hunt;
         }

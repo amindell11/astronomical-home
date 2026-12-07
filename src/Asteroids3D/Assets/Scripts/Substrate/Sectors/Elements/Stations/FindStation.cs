@@ -83,6 +83,9 @@ namespace Substrate.Sectors.Elements.Stations
         /// <summary>Every shown station each tick, dark ones too, after any closing or reopening.</summary>
         protected virtual void Watch(Station station, float deltaTime) { }
 
+        /// <summary>The player should go get this offered, lit station now; written to its find marker each tick.</summary>
+        protected virtual bool Wanted(Station station, Ship hero) => false;
+
         protected void CheckPlacement(DealtSector dealt, int count)
         {
             if (count > 0)
@@ -108,7 +111,13 @@ namespace Substrate.Sectors.Elements.Stations
 
         protected virtual bool Open => !(hunt && hunt.Released);
 
+        /// <summary>Seconds until the kind stops offering this station as things stand; infinite while no closing time is known.</summary>
+        protected virtual float OpenSecondsLeft(int index) =>
+            !hunt || !hunt.Alarmed ? float.PositiveInfinity : hunt.GraceSecondsLeft;
+
         protected bool HuntLive => hunt && hunt.isActiveAndEnabled;
+
+        protected bool GuidedOpening => hunt && hunt.WaitsForPick;
 
         public bool Offered(int index) => !stations[index].Spent && Offers(index);
 
@@ -235,6 +244,8 @@ namespace Substrate.Sectors.Elements.Stations
 
                 Watch(station, deltaTime);
                 if (!offered) continue;
+                station.Want(Wanted(station, hero));
+                station.Drain(OpenSecondsLeft(i));
 
                 var entered = station.Zone.IsPlayerInZone && !station.Inside;
                 station.Inside = station.Zone.IsPlayerInZone;
@@ -252,7 +263,15 @@ namespace Substrate.Sectors.Elements.Stations
         }
 
         private FindMarker MarkFind(Station station) =>
-            objectives.MarkFind(station.Body.transform, icon, FindColours.Of(Kind));
+            objectives.MarkFind(station.Body.transform, icon, FindColours.Of(Kind), OfferOf(Kind));
+
+        private static FindOffer OfferOf(StationKind kind) => kind switch
+        {
+            StationKind.Repair => FindOffer.Repair,
+            StationKind.Mod => FindOffer.Upgrade,
+            StationKind.Armory => FindOffer.Weapon,
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "A station kind with no find offer."),
+        };
 
         private Station Copy()
         {
@@ -313,6 +332,7 @@ namespace Substrate.Sectors.Elements.Stations
             internal bool Inside;
             internal bool Closed { get; private set; }
             private FindMarker find;
+            private float openSpan;
 
             internal Station(FindStationBody body)
             {
@@ -381,8 +401,22 @@ namespace Substrate.Sectors.Elements.Stations
                 Zone.Arm();
                 Lit.SetActive(true);
                 this.find = find;
+                openSpan = 0f;
                 Tint.SetColor(BaseColor, find.Colour);
                 Marker.SetPropertyBlock(Tint);
+            }
+
+            // The longest closing time seen this opening is the full ring.
+            internal void Drain(float secondsLeft)
+            {
+                if (float.IsPositiveInfinity(secondsLeft))
+                {
+                    openSpan = 0f;
+                    find.Fill = null;
+                    return;
+                }
+                openSpan = Mathf.Max(openSpan, secondsLeft);
+                find.Fill = openSpan > 0f ? secondsLeft / openSpan : 0f;
             }
 
             private void Extinguish()
@@ -391,6 +425,11 @@ namespace Substrate.Sectors.Elements.Stations
                 Lit.SetActive(false);
                 Unmark();
                 Inside = false;
+            }
+
+            internal void Want(bool wanted)
+            {
+                if (find != null) find.Wanted = wanted;
             }
 
             internal void Unmark()

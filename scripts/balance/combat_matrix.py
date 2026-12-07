@@ -385,6 +385,7 @@ class HeatSpec:
     cooling: Decimal
     delay: Decimal
     penalty: Decimal
+    cold_scale: Decimal = Decimal(1)
 
 
 @dataclass
@@ -422,6 +423,7 @@ class Gun:
     splash: Decimal | None = None
     impulse: Decimal | None = None
     stall: Decimal | None = None
+    hot_damage_bonus: Decimal = Decimal(0)
 
 
 def shot_cell(gun: Gun) -> str:
@@ -430,6 +432,8 @@ def shot_cell(gun: Gun) -> str:
         cell += f" +{fmt(gun.splash)} splash"
     if gun.stall is not None:
         cell += f"; stall {fmt(gun.stall)}s"
+    if gun.hot_damage_bonus:
+        cell += f"; up to +{fmt(gun.hot_damage_bonus * 100)}% hot"
     return cell
 
 
@@ -455,6 +459,7 @@ def load_gun(path: Path, guids: dict[str, Path]) -> Gun:
             decimal_of(field(doc, "coolingRate"), f"{path.name} coolingRate"),
             decimal_of(field(doc, "coolDownDelay"), f"{path.name} coolDownDelay"),
             decimal_of(field(doc, "overheatPenaltyTime"), f"{path.name} overheatPenaltyTime"),
+            opt_decimal(doc, "coldHeatScale", Decimal(1)),
         )
     rounds = None
     if field(doc, "maxAmmo") is not None:
@@ -475,9 +480,10 @@ def load_gun(path: Path, guids: dict[str, Path]) -> Gun:
     mult = (2 if dual == 1 else 1) * (pellets if pellets else 1)
     kind, base, speed, reach, splash, arming, fuse, radius, impulse, stall = _payload(
         path, doc, projectile, guids, charge is not None)
+    hot_damage_bonus = opt_decimal(doc, "hotDamageBonus", Decimal(0))
     return Gun(
         path.stem, kind, base, mult, base * mult, fire_rate, cold, spin_up, spin_down,
-        heat, rounds, charge, speed, reach, arming, fuse, radius, splash, impulse, stall,
+        heat, rounds, charge, speed, reach, arming, fuse, radius, splash, impulse, stall, hot_damage_bonus,
     )
 
 
@@ -597,8 +603,9 @@ class Heat:
     def can_fire(self) -> bool:
         return not self.overheated
 
-    def process(self) -> None:
-        self.heat = min(self.heat + self.spec.per_shot, self.spec.max_heat)
+    def process(self, spin: Decimal) -> None:
+        scale = self.spec.cold_scale + (1 - self.spec.cold_scale) * spin
+        self.heat = min(self.heat + self.spec.per_shot * scale, self.spec.max_heat)
         self.last_shot = self.clock
         if self.heat >= self.spec.max_heat:
             self.overheated = True
@@ -714,6 +721,7 @@ def simulate(gun: Gun, seconds: Decimal, dt: Decimal) -> list[tuple[Decimal, Dec
             magazine.tick(dt, half)
         cooldown.tick(dt)
         fired = False
+        damage = gun.shot
         if charge:
             if charge.handle(cooldown.can_fire(half), dt, half) and charge.at_minimum(half) and cooldown.can_fire(half):
                 charge.process()
@@ -723,13 +731,16 @@ def simulate(gun: Gun, seconds: Decimal, dt: Decimal) -> list[tuple[Decimal, Dec
             ready = cooldown.can_fire(half) and (heat is None or heat.can_fire()) and (magazine is None or magazine.can_fire())
             if ready:
                 if heat:
-                    heat.process()
+                    if heat.spec.max_heat > 0:
+                        pct = min(Decimal(1), heat.heat / heat.spec.max_heat)
+                        damage *= 1 + gun.hot_damage_bonus * pct
+                    heat.process(cooldown.spin)
                 if magazine:
                     magazine.process()
                 cooldown.process(dt)
                 fired = True
         if fired:
-            total += gun.shot
+            total += damage
             log.append((cooldown.clock, total))
     return log
 
@@ -764,6 +775,8 @@ def cycle_text(gun: Gun) -> str:
         parts.append(
             f"heat {fmt(gun.heat.per_shot)}/{fmt(gun.heat.max_heat)}, "
             f"cool {fmt(gun.heat.cooling)}/s after {fmt(gun.heat.delay)}s{lock}")
+        if gun.heat.cold_scale != 1:
+            parts.append(f"cold heat x{fmt(gun.heat.cold_scale)}")
     if gun.rounds:
         reload = "never" if gun.rounds.reload <= 0 else f"{fmt(gun.rounds.reload)}s {REFILL[gun.rounds.refill]}"
         parts.append(f"mag {gun.rounds.max_ammo}, reload {reload}")

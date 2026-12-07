@@ -33,7 +33,8 @@ namespace Substrate.Sectors.Elements
     /// role (an ambush with no clear point ahead falls back to the backline), with the other ships placed by
     /// theirs. Minions follow the rival at their places.
     /// Every wave ship hunts the hero by sight. A beat with no room is dropped. A phase opens with one.
-    /// Clearing all live enemies bounds the wait to the next wave or elite, retiming the remaining schedule.
+    /// Clearing all live enemies between waves bounds the wait to the next wave. Once a phase's last wave is
+    /// out, its lull waits for the clear and then runs flat.
     /// A rival that dies with its minions still flying raises RivalFell. When the faction's minion temper
     /// regroups, each minion that jumps out is held and arrives with the next rival's wave, on top of its
     /// drawn minions and still under the minion cap; a reinforcement never brings one, and the held count
@@ -55,12 +56,12 @@ namespace Substrate.Sectors.Elements
         [SerializeField] private int team = 1;
 
         [Header("Sector phases")]
-        [Tooltip("Scheduled seconds between phases, with no arrivals. Recovery bounds may retime it after a clear. Higher gives more travel time.")]
-        [Stat, SerializeField, Min(0f)] private float lullSeconds = 5f;
-        [Tooltip("Minimum seconds after clearing every enemy before the next wave or elite. Higher gives late clears more recovery time.")]
-        [Stat, SerializeField, Min(0f)] private float minimumRecoverySeconds = 8f;
-        [Tooltip("Maximum seconds after clearing every enemy before the next wave or elite, at least the minimum. Lower makes fast clears advance the schedule sooner.")]
-        [Stat, SerializeField, Min(0f)] private float maximumRecoverySeconds = 16f;
+        [Tooltip("Seconds each lull runs once the phase before it is clear. Higher gives more travel time.")]
+        [Stat, SerializeField, Min(0f)] private float lullSeconds = 16f;
+        [Tooltip("Minimum seconds after clearing every enemy before the next wave, between waves inside a phase. Higher gives late clears more recovery time.")]
+        [Stat, SerializeField, Min(0f)] private float minimumRecoverySeconds = 6f;
+        [Tooltip("Maximum seconds after clearing every enemy before the next wave, between waves inside a phase, at least the minimum. Lower brings the next wave sooner after a fast clear.")]
+        [Stat, SerializeField, Min(0f)] private float maximumRecoverySeconds = 12f;
         [Tooltip("Seconds from the sector's start to phase one's opening, with nothing spawning.")]
         [Stat, SerializeField, Min(0f)] private float openingLullSeconds = 5f;
         [Tooltip("The sector's opening hunt. Set, the opening lull lasts until the hunt releases; unset, the seconds above.")]
@@ -123,7 +124,6 @@ namespace Substrate.Sectors.Elements
         private int sectorIndex;
         private int? pending;
         private float nextWaveAt;
-        private float observedAt;
         private int observedAlive;
         private float eliteSince;
 
@@ -134,7 +134,8 @@ namespace Substrate.Sectors.Elements
         /// <summary>Where the phase table stands as of the last tick.</summary>
         public SectorPhaseMark Phase { get; private set; }
 
-        public bool EarnedLull { get; private set; }
+        /// <summary>The phase's last wave is out and enemies remain, so its lull waits for the clear.</summary>
+        public bool HoldsForClear { get; private set; }
 
         public float NextWaveSeconds { get; private set; }
 
@@ -145,14 +146,22 @@ namespace Substrate.Sectors.Elements
 
         public IEliteStatus Elite => elite ? elite : null;
 
-        /// <summary>In a lull after a phase, scheduled or earned, or the graceSeconds after one ends.</summary>
+        /// <summary>In a lull after a phase, or the graceSeconds after one ends.</summary>
         public bool InLullWindow(float graceSeconds)
         {
-            if (EarnedLull) return true;
             if (Phase.InOpeningLull) return false;
             if (Phase.InLull) return true;
             if (Phase.Done) return ClosingLull && Phase.ElapsedSeconds < graceSeconds;
             return Phase.Index > 0 && Phase.ElapsedSeconds < graceSeconds;
+        }
+
+        /// <summary>Seconds until <see cref="InLullWindow"/> turns false as the schedule stands; 0 outside the window.</summary>
+        public float LullWindowSecondsLeft(float graceSeconds)
+        {
+            if (Phase.InOpeningLull) return 0f;
+            if (Phase.InLull) return Phase.SecondsLeft + graceSeconds;
+            if (Phase.Done && !ClosingLull) return 0f;
+            return Phase.Done || Phase.Index > 0 ? Mathf.Max(0f, graceSeconds - Phase.ElapsedSeconds) : 0f;
         }
 
         public int PhaseCount => phases.Length;
@@ -318,10 +327,9 @@ namespace Substrate.Sectors.Elements
             huntReleased = false;
             pending = null;
             nextWaveAt = now;
-            observedAt = now;
             observedAlive = 0;
             Phase = schedule.At(0f);
-            EarnedLull = false;
+            HoldsForClear = false;
             WaveAhead = false;
             NextWaveSeconds = 0f;
         }
@@ -338,36 +346,35 @@ namespace Substrate.Sectors.Elements
 
         internal void Advance(float now, int alive)
         {
-            if (observedAlive > 0 && alive == 0 && !Phase.InOpeningLull && !Phase.Done)
+            var inPhase = InPhase;
+            if (observedAlive > 0 && alive == 0 && inPhase)
                 BoundRecovery(now);
+            if (inPhase && WavesDone(now))
+            {
+                if (alive == 0) schedule.EndPhase(Phase.Index, now - startTime);
+                else schedule.HoldPhase(Phase.Index);
+            }
             Advance(now);
+            HoldsForClear = !Phase.InLull && !Phase.Done && schedule.Held(Phase.Index);
+        }
+
+        private bool InPhase => !Phase.InLull && !Phase.Done && openedPhase == Phase.Index;
+
+        private float PhaseEndAt => startTime + schedule.PhaseEnd(Phase.Index);
+
+        private bool WavesDone(float now)
+        {
+            if (schedule.Held(Phase.Index) || now >= PhaseEndAt) return true;
+            return phases[Phase.Index].sendsWaves && pending == null && nextWaveAt >= PhaseEndAt;
         }
 
         private void BoundRecovery(float now)
         {
-            var phaseEnd = observedAt + Phase.SecondsLeft;
-            if (!Phase.InLull && now < phaseEnd && phases[Phase.Index].sendsWaves && nextWaveAt < phaseEnd)
-            {
-                var due = Mathf.Max(now, nextWaveAt);
-                var adjusted = now + Mathf.Clamp(due - now, minimumRecoverySeconds, maximumRecoverySeconds);
-                schedule.ShiftPhaseEnd(Phase.Index, adjusted - due);
-                nextWaveAt = adjusted;
-                return;
-            }
-
-            var following = Phase.InLull && !Phase.Closing ? Phase.Index : Phase.Index + 1;
-            if (following < phases.Length ? !phases[following].sendsWaves : !elite) return;
-            var remaining = observedAt + Phase.CountdownSeconds - now;
-            var shift = Mathf.Clamp(remaining, minimumRecoverySeconds, maximumRecoverySeconds) - remaining;
-            if (Phase.InLull)
-            {
-                schedule.ShiftFollowingLull(Phase.Closing ? Phase.Index : Phase.Index - 1, shift);
-                return;
-            }
-
-            var phaseShift = now < phaseEnd ? Mathf.Clamp(shift, now - phaseEnd, 0f) : 0f;
-            schedule.ShiftPhaseEnd(Phase.Index, phaseShift);
-            schedule.ShiftFollowingLull(Phase.Index, shift - phaseShift);
+            if (!phases[Phase.Index].sendsWaves || schedule.Held(Phase.Index) || nextWaveAt >= PhaseEndAt) return;
+            var due = Mathf.Max(now, nextWaveAt);
+            var adjusted = now + Mathf.Clamp(due - now, minimumRecoverySeconds, maximumRecoverySeconds);
+            schedule.ShiftPhaseEnd(Phase.Index, adjusted - due);
+            nextWaveAt = adjusted;
         }
 
         private void SummonElite(float now)
@@ -391,7 +398,7 @@ namespace Substrate.Sectors.Elements
 
         internal int? WaveDue(float now)
         {
-            if (Phase.InLull || (WavesOver && !EliteCallsMinions(now)))
+            if (Phase.InLull || HoldsForClear || (WavesOver && !EliteCallsMinions(now)))
                 return null;
 
             var phase = phases[Phase.Index];
@@ -415,14 +422,14 @@ namespace Substrate.Sectors.Elements
         {
             var phase = phases[Phase.Index];
             var untilWave = nextWaveAt - now;
-            observedAt = now;
             observedAlive = alive;
             var inPhase = !Phase.InLull && !Phase.Done;
-            var waveLeft = phase.sendsWaves && (pending != null || untilWave < Phase.SecondsLeft);
+            var waveLeft = !HoldsForClear && phase.sendsWaves && (pending != null || untilWave < Phase.SecondsLeft);
             var waveFits = inPhase && waveLeft;
 
-            EarnedLull = inPhase && openedPhase == Phase.Index && alive == 0 && !waveLeft;
-            if (waveFits)
+            if (HoldsForClear)
+                NextWaveSeconds = 0f;
+            else if (waveFits)
                 NextWaveSeconds = Mathf.Max(0f, untilWave);
             else
                 NextWaveSeconds = !Phase.Closing && (Phase.InLull || Phase.Index < phases.Length - 1)

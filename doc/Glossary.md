@@ -245,10 +245,10 @@ Format: **term** — definition. *(authority)*
   *auto-merge class*. Always
   in code font: the plain word keeps its everyday sense ("land it" is
   consent). *(agent_worktree_pool.sh `land`; #830)*
-- **balance-only landing** — merging a PR that only edits existing Settings
-  assets or prefabs with no merge gate: no tests, review or recorded
-  instruction, only the user's merge instruction. A change that adds a file
-  or edits a test is not one. *(agent_worktree_pool.sh `land-balance`)*
+- **balance-only landing** — *retired (#2070).* An edit to a Settings asset
+  or a prefab takes GitHub auto-merge, which waits on the required hosted
+  proof. `land-balance` refuses.
+  *(agent_worktree_pool.sh `land-balance`)*
 - **`land-check`** — the commit status GitHub auto-merge waits on: green
   hosted proof on the PR head, no unresolved thread or open merge-order PR,
   and nothing owed unless the user's instruction is recorded. Posted by
@@ -259,7 +259,7 @@ Format: **term** — definition. *(authority)*
 - **merge turn** — the pool-wide right to run a merge gate, held by one gate at
   a time from before its fetch through `gh pr merge`. Waiting gates take it in
   arrival order (**turn ticket**). Any other push to main takes it with no
-  ticket, whenever it is free: `land-docs`, `land-balance`, or a command run under
+  ticket, whenever it is free: `land-docs` or a command run under
   `lock merge-turn`. A waiter gives up only after watching one holder keep the
   turn for the cap; a line that keeps moving times nobody out. Machine-local:
   a base move from any other clone is caught only by the gate's base re-check.
@@ -404,6 +404,9 @@ Format: **term** — definition. *(authority)*
   may merge. Always qualified ("the pipeline's merge queue", or the verb
   `merge-queue`): it is neither GitHub's merge-queue feature nor the line for
   the *merge turn*. *(scripts/drain_pick.sh `merge-queue`)*
+- **landing queue** — the automation that updates one eligible, behind PR at a
+  time so GitHub auto-merge can test its current main base. It updates branches
+  and dispatches both hosted suites; it never merges. *(scripts/landing_queue.sh)*
 - **auto-merge class** — the PRs `land` merges with no *recorded
   instruction*; its conditions are in `land`'s `--help`. Each such merge is
   labelled `auto-merged`, and the *pipeline digest* lists it until the user
@@ -581,17 +584,16 @@ Format: **term** — definition. *(authority)*
   arrive without a rival; a full minion cap sends the rival alone. Nothing is held
   or owed: a trimmed or dropped beat is not made up later.
   *(`WaveDirector.rivalCap`, `WaveDirector.minionCap`, WaveDirector.RivalRoom, WaveDirector.MinionRoom)*
-- **earned lull** — the rest of a sector phase once its last wave has arrived and
-  nothing is alive, patrols included. A dropped wave counts as arrived. The
-  director retimes the next arrival within the authored recovery bounds. Ordinary
-  inter-wave recovery uses the same bounds without reopening stations.
-  *(WaveDirector.EarnedLull)*
 - **closing lull** — the scheduled lull after a sector's last phase, before its
   elite. A sector with no elite has none.
   *(SectorPhaseSchedule, SectorPhaseMark.Closing)*
 - **sector phase** — one timed row of a wave director's table. The row holds
   whether it sends waves, how many minions fly with each wave's rival, and its
-  wave timing. The player-facing HUD says "PHASE". *(SectorPhase)*
+  wave timing. Once a phase's last wave has arrived (a dropped wave counts), its
+  lull waits until nothing is alive, patrols included, then runs a flat
+  `lullSeconds`; the HUD reads CLEAR HOSTILES while it waits. Clearing every enemy
+  between waves brings the next wave in within the recovery bounds. The
+  player-facing HUD says "PHASE". *(SectorPhase, `WaveDirector.HoldsForClear`)*
 - **survival trial** — a sector whose goal is surviving its sector phases and
   then reaching the extraction zone (`PhaseSpineModule`). A run chains three,
   each faster-paced: extracting moves the run on, extracting from the last wins
@@ -679,28 +681,33 @@ Format: **term** — definition. *(authority)*
   repair station part names, each on its own clear point away from the start, marked as a
   *find*. While the player sits in it, it repairs hull from a supply of about
   one hull, then goes dark. The hunt's release darkens it, and its supply stays
-  for the whole sector. It relights in each lull, scheduled or earned, and stays
+  for the whole sector. It stays dark through the guided opening of a hunt that
+  holds for the mod pick. It relights in each lull and stays
   lit for a grace window into the next phase. Hull carries into the next sector.
   The first *station* kind. *(RepairStation, RepairStationFeelProfile,
   `RepairStation.repairStations`)*
 - **beacon cache** — what a lull beacon's claim grants:
   one roll among the authored mod bonuses that fit the hero (damage, fire
-  rate, shield regen), all weighted alike. A bonus joins
+  rate, shield regen), all weighted alike. A bonus claimed during a lull is
+  held until the lull ends (the next wave or the elite), and the HUD shows it
+  as `· NEXT WAVE` until then. One claimed in the post-lull grace starts at
+  once. A started bonus joins
   the run's mods for 20 s by default, adding to lull picks rather than
   multiplying them, and the HUD lists it with its seconds left. Each claim's
   bonus runs on its own clock, and sector teardown takes back any still
-  running. The *hull patch* is a further roll that ships with a weight of 0, so
+  running and drops any still held. The *hull patch* is a further roll that
+  ships with a weight of 0, so
   no claim rolls it and repair stations are the sector's hull repair. Weighted
   in, it restores 30% of a full hull at once, touches no mods, and wastes what
   passes full. A low-hull lean, off by default, multiplies the patch's weight
   while the hero's hull is below a threshold. No beacon, no
   cache: headless and harness sectors never grant one. *(BeaconCache,
-  BeaconCacheFeelProfile, IObjectiveService.ShowBoost)*
+  BeaconCacheFeelProfile, IObjectiveService.ShowBoost, IObjectiveService.HoldBoost)*
 - **mod station** gives one *lull pick* on the first fly-in. Taking a mod or
   skipping spends the station. The opening hunt offers the first station
   through the alarm grace. The lull after phase two reveals the others.
-  A missed station reopens at the same spot in each later lull, earned or
-  scheduled. The closing lull offers every unclaimed station before the elite.
+  A missed station reopens at the same spot in each later lull. The closing
+  lull offers every unclaimed station before the elite.
   Headless and harness runs claim a station without opening the pick.
   *(ModStation, `ModStation.modStations`)*
 - **armory** — the third *station* kind: a *find* whose count per sector its
@@ -718,6 +725,16 @@ Format: **term** — definition. *(authority)*
   white and take it as a tint. Spent or shut, it closes its registration and
   both go.
   *(IObjectiveService.MarkFind, FindMarker, FindPointers, FindColours)*
+- **objective line** is the top band's one instruction. In the guided opening it reads
+  OBJECTIVE over FLY TO THE MOD STATION until the first mod pick opens, with Tutorial prompts on or off.
+  In a lull, the closing lull included, it sits under the lull caption and the first match wins.
+  HULL LOW · FLY TO REPAIR STATION shows when the hull is under half and a repair station can still
+  give this opening's visit. COLLECT UPGRADES shows when a mod station is open for a pick or the
+  lull beacon is open and unclaimed; the armory never counts. Otherwise the lull clock stands alone.
+  Each station's find marker says what it offers and whether the player should go get it now, and
+  the edge pointers of the finds the line names pulse. The first time a save sees the repair line,
+  the companion says its repair-intro line.
+  *(ObjectiveCall, `FindMarker.Wanted`, `FindMarker.Offer`, ObjectiveStatusReadout)*
 - **sector fixture** — a world object present at spawn, sector-owned, independent
   of encounter state.
 - **signal / SignalPort** — the bus coupling seam. ⚠ **Designed, not built** —
@@ -1234,8 +1251,7 @@ Format: **term** — definition. *(authority)*
   or a skip, when the player claims a *mod station*; the clock runs on after
   it. *(LullPickScreen, GameHost)*
 - **lull beacon** — the zone the sector spine places on a clear point away from
-  the hero shortly before a sector phase that a lull follows ends, so its
-  marker shows during the fight; flying into it claims it. It
+  the hero when a lull after a sector phase begins; flying into it claims it. It
   stays through the lull and a grace window into the next sector phase, then
   closes unclaimed; a new beacon's opening closes the one
   before it, so beacons never stack. The lull before the elite gets one too,
