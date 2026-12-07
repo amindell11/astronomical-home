@@ -13,6 +13,7 @@ namespace Damage
         ConcussionWave,
         Collision,
         FixedCoverCollision,
+        HarpoonSlam,
     }
 
     /// <summary>

@@ -74,7 +74,7 @@ namespace Ships.Audio
 
         private void HandleDeath(ShipId _victimId, DamageInfo killingBlow)
         {
-            var death = killingBlow.Kind is DamageKind.Collision or DamageKind.FixedCoverCollision ? collisionDeathEvent : deathEvent;
+            var death = killingBlow.Kind is DamageKind.Collision or DamageKind.FixedCoverCollision or DamageKind.HarpoonSlam ? collisionDeathEvent : deathEvent;
             Play(death);
         }
 

@@ -2,7 +2,10 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Asteroids;
 using Combat;
+using Game.Player.Recorders;
+using Ships.Registry;
 using Combat.Tethers;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
@@ -275,6 +278,9 @@ namespace Tests.PlayMode.Weapons
             for (var i = 0; i < shooter.Colliders.Length; i++)
                 shooter.Colliders[i].enabled = false;
             var weapon = Mount(HarpoonMode.Pin, shooter.transform, Vector3.zero);
+            var usage = new HarpoonUsage();
+            usage.Bind(weapon);
+            usage.Begin();
             Assert.AreEqual(HarpoonMode.Yank, weapon.Mode, "the prefab stays authored as Yank");
             Assert.AreEqual(HarpoonMode.Pin, weapon.EffectiveMode);
             var first = Hull("PinA", 90f, shooter.transform.position + weapon.FireDirection * 12f, 0.8f);
@@ -323,6 +329,13 @@ namespace Tests.PlayMode.Weapons
             Assert.AreEqual(0f, first.DamageTaken);
             Assert.AreEqual(health, second.Damage.Health.CurrentValue);
             Assert.AreEqual(shield, second.Damage.Shield.CurrentValue);
+            usage.End();
+            Assert.AreEqual(2, usage.Rows()[0].shots);
+            Assert.AreEqual(2, usage.Rows()[0].shipHooks);
+            Assert.AreEqual(1, usage.Rows()[0].pins);
+            Assert.AreEqual(0, usage.Rows()[0].yanks);
+            weapon.enabled = false;
+            yield return AssertRockSlam(shooter, second, true);
         }
 
         [UnityTest]
@@ -375,6 +388,9 @@ namespace Tests.PlayMode.Weapons
         public IEnumerator Yank_AsteroidSlingshotsTangentiallyPastRockEdge()
         {
             var (shooter, weapon) = Arm(HarpoonMode.Yank, 200f, Vector3.zero);
+            var usage = new HarpoonUsage();
+            usage.Bind(weapon);
+            usage.Begin();
             var clearance = Tuned(weapon, "yankRockClearance");
             Assert.Greater(clearance, 0f);
             Assert.Greater(Tuned(weapon, "yankDelaySeconds"), Time.fixedDeltaTime);
@@ -418,6 +434,14 @@ namespace Tests.PlayMode.Weapons
             Assert.That(Vector3.Dot(deltaDir, expected.normalized), Is.GreaterThan(0.99f));
             Assert.Greater(Vector3.Dot(deltaDir, right), 0.15f);
             Assert.AreEqual(0f, rock.DamageTaken);
+            usage.End();
+            Assert.AreEqual(1, usage.Rows()[0].shots);
+            Assert.AreEqual(1, usage.Rows()[0].rockHooks);
+            Assert.AreEqual(0, usage.Rows()[0].shipHooks);
+            Assert.AreEqual(1, usage.Rows()[0].yanks);
+            usage.Bind(null);
+            usage.Reset();
+            Assert.IsEmpty(usage.Rows());
         }
 
         [UnityTest]
@@ -457,6 +481,7 @@ namespace Tests.PlayMode.Weapons
             Assert.AreEqual(1f, shooter.Status.SlamDamageScale, 1e-4f);
             Assert.AreEqual(12f * scale, law.DamageTo(target.Damage, 12f), 1e-3f);
             Assert.AreEqual(12f, law.DamageTo(shooter.Damage, 12f), 1e-3f);
+            yield return AssertRockSlam(shooter, target, true, fixedCover: true);
         }
 
         [UnityTest]
@@ -521,6 +546,106 @@ namespace Tests.PlayMode.Weapons
             Assert.IsTrue(weapon.InFlight == null);
             Assert.IsTrue(weapon.HasPendingYank);
             Assert.IsFalse(weapon.HoldTrigger(ready), "a pending yank keeps the trigger down");
+        }
+
+        [UnityTest]
+        public IEnumerator Yank_CreditsStockRockDamage_AndRecordsUsage()
+        {
+            var shooter = ShipAt(Vector3.zero, 200f);
+            foreach (var collider in shooter.Colliders) collider.enabled = false;
+            var weapon = Mount(HarpoonMode.Yank, shooter.transform, Vector3.zero);
+            var usage = new HarpoonUsage();
+            usage.Bind(weapon);
+            usage.Begin();
+            var target = ShipAt(Ahead(weapon, 40f), 200f);
+            Park(target, Ahead(weapon, ExtentAlong(target, -weapon.FireDirection) + 10f));
+
+            Press(weapon);
+            yield return Until(() => weapon.HasPendingYank, FlightSteps, "the yank hooks");
+            yield return Until(() => !weapon.HasPendingYank, 40, "the yank lands");
+
+            Assert.AreEqual(1f, target.Status.SlamDamageScale);
+            Assert.AreEqual(1, usage.Rows()[0].shots);
+            Assert.AreEqual(1, usage.Rows()[0].shipHooks);
+            Assert.AreEqual(1, usage.Rows()[0].yanks);
+            Assert.AreEqual(0, usage.Rows()[0].pins);
+            yield return AssertRockSlam(shooter, target, true);
+        }
+
+        [UnityTest]
+        public IEnumerator UnhookedRockBump_HasNoAttacker()
+        {
+            var shooter = ShipAt(Vector3.zero, 200f);
+            var target = ShipAt(GamePlane.Right * 20f, 200f);
+            yield return AssertRockSlam(shooter, target, false);
+        }
+
+        [UnityTest]
+        public IEnumerator ShooterRockBump_HasNoSelfAttribution()
+        {
+            var shooter = ShipAt(Vector3.zero, 200f);
+            shooter.Status.ApplySlamAttribution(shooter, 1f);
+            yield return AssertRockSlam(shooter, shooter, false);
+        }
+
+        private IEnumerator AssertRockSlam(Ship shooter, Ship target, bool credited, bool fixedCover = false)
+        {
+            var dealt = new DamageDealt();
+            dealt.Bind(null, () => shooter.Id);
+            dealt.Watch(target.Damage, target.Id);
+            dealt.Begin();
+            var tally = new RunTally();
+            tally.Bind(null, () => shooter.Id);
+            tally.Watch(target.Damage, target.transform);
+            tally.Begin(Time.time);
+            var spawns = new SpawnLog();
+            spawns.Bind(null, () => shooter.Id);
+            spawns.Log(target.Id, target, Time.time);
+            target.Damage.OnDeath += (victim, blow) => spawns.MarkDead(victim, blow, Time.time);
+            spawns.Begin(Time.time);
+            var ledger = new DamageLedger();
+            ledger.Bind(target.Damage, null);
+            DamageInfo? hit = null;
+            target.Damage.OnDeath += (_, blow) => hit = blow;
+
+            var at = GamePlane.Right * 100f;
+            Park(target, at);
+            var direction = GamePlane.PlaneDirToWorld(Vector2.up);
+            var rock = new GameObject("Slam rock") { layer = LayerIds.Asteroid };
+            spawned.Add(rock);
+            rock.SetActive(false);
+            rock.transform.position = at + direction * (ExtentAlong(target, direction) + 3f);
+            var body = rock.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
+            rock.AddComponent<SphereCollider>().radius = 2f;
+            var law = new CollisionDamageLaw(0f, 1000f, 1f);
+            if (fixedCover)
+                rock.AddComponent<FixedCover>().Initialize(law);
+            else
+                rock.AddComponent<AsteroidController>();
+            rock.SetActive(true);
+            if (!fixedCover) rock.GetComponent<AsteroidDamage>().Initialize(100f, law);
+            Physics.SyncTransforms();
+            target.Body.linearVelocity = direction * 30f;
+
+            yield return Until(() => hit.HasValue, 20, "rock collision kills the target");
+            var kind = credited ? DamageKind.HarpoonSlam :
+                fixedCover ? DamageKind.FixedCoverCollision : DamageKind.Collision;
+            Assert.AreEqual(kind, hit.Value.Kind);
+            Assert.AreEqual(credited ? shooter.Id : ShipId.Invalid, hit.Value.AttackerId);
+            Assert.AreSame(credited ? shooter : null, hit.Value.Attacker);
+            Assert.AreEqual(kind, ledger.Rows[0].Kind);
+            Assert.AreEqual(credited ? 1 : 0, dealt.Rows.Count);
+            Assert.AreEqual(credited ? 1 : 0, tally.Kills);
+            if (credited)
+            {
+                Assert.AreEqual(DamageKind.HarpoonSlam, dealt.Rows[0].Kind);
+                Assert.Greater(dealt.Rows[0].Total, 0f);
+                Assert.IsTrue(spawns.Entries()[0].KilledByPlayer);
+            }
+            else if (target != shooter)
+                Assert.IsFalse(spawns.Entries()[0].KilledByPlayer);
         }
 
         private (TestShooter shooter, Harpoons weapon) Arm(HarpoonMode mode, float mass, Vector3 localMuzzle)

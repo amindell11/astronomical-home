@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections;
 using AI;
+using AI.Jobs.Search;
 using AI.Strategy;
 using AI.Tactics;
 using NUnit.Framework;
@@ -22,6 +23,7 @@ namespace Tests.PlayMode.Tactics
         private const int RecomputeTicks = 10;
 
         private Temper settings;
+        private SearchSettings search;
         private GameObject brainHost;
 
         public override void SetUp()
@@ -32,12 +34,14 @@ namespace Tests.PlayMode.Tactics
             settings.exposureCone = 200f;
             // Long enough that the stand off still holds once the lane clears.
             settings.minimumHold = 100f;
+            search = ScriptableObject.CreateInstance<SearchSettings>();
         }
 
         public override void TearDown()
         {
             Object.DestroyImmediate(brainHost);
             Object.DestroyImmediate(settings);
+            Object.DestroyImmediate(search);
             base.TearDown();
         }
 
@@ -60,6 +64,7 @@ namespace Tests.PlayMode.Tactics
             var serialized = new SerializedObject(brain);
             serialized.FindProperty("liveTargeting").boolValue = true;
             serialized.FindProperty("tactics").objectReferenceValue = settings;
+            serialized.FindProperty("searchSettings").objectReferenceValue = search;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             var blocked = brain.Decide(me.context);

@@ -31,7 +31,7 @@ from pathlib import Path
 
 ASSETS = Path("src/Asteroids3D/Assets")
 PRIMARIES = ["Lasers", "TurboLasers", "Rippers", "Scattergun", "Cannon", "Railgun"]
-ORDNANCE = ["Missiles", "Grenades", "IonMines"]
+ORDNANCE = ["Missiles", "Grenades", "IonMines", "Harpoons"]
 PLAYER_HULLS = ["Vanguard", "Bulwark", "Valis", "Crimson", "Nightshade"]
 ENEMY_HULLS = [
     "ValisMinion", "ValisRival", "ValisElite",
@@ -424,9 +424,12 @@ class Gun:
     impulse: Decimal | None = None
     stall: Decimal | None = None
     hot_damage_bonus: Decimal = Decimal(0)
+    harpoon_effect: str = ""
 
 
 def shot_cell(gun: Gun) -> str:
+    if gun.kind == "harpoon":
+        return effect_text(gun)
     cell = f"{fmt(gun.base_damage)} x {gun.mult} ({fmt(gun.shot)})"
     if gun.splash and gun.splash > 0:
         cell += f" +{fmt(gun.splash)} splash"
@@ -481,9 +484,10 @@ def load_gun(path: Path, guids: dict[str, Path]) -> Gun:
     kind, base, speed, reach, splash, arming, fuse, radius, impulse, stall = _payload(
         path, doc, projectile, guids, charge is not None)
     hot_damage_bonus = opt_decimal(doc, "hotDamageBonus", Decimal(0))
+    harpoon_effect = harpoon_text(doc, path.name) if kind == "harpoon" else ""
     return Gun(
         path.stem, kind, base, mult, base * mult, fire_rate, cold, spin_up, spin_down,
-        heat, rounds, charge, speed, reach, arming, fuse, radius, splash, impulse, stall, hot_damage_bonus,
+        heat, rounds, charge, speed, reach, arming, fuse, radius, splash, impulse, stall, hot_damage_bonus, harpoon_effect,
     )
 
 
@@ -512,6 +516,11 @@ def _payload(path, doc, projectile, guids, charging):
                 None, None, None, None, None, None)
     if projectile is None:
         die(f"{name}: no projectile")
+    if field(doc, "yankImpulse") is not None:
+        return ("harpoon", Decimal(0),
+                decimal_of(field(projectile, "launchSpeed"), f"{name} speed"),
+                decimal_of(field(projectile, "maxDistance"), f"{name} range"),
+                None, None, None, None, None, None)
     splash = opt_decimal(projectile, "splashDamage")
     if field(projectile, "wavePrefab") is not None:
         wave = require_doc(field(projectile, "wavePrefab"), guids, f"{name} wave")
@@ -783,7 +792,24 @@ def cycle_text(gun: Gun) -> str:
     return "; ".join(parts)
 
 
+def harpoon_text(doc, name):
+    modes = {0: "Yank", 1: "Whip", 2: "Pin"}
+    mode = int_of(doc, "mode")
+    if mode not in modes:
+        die(f"{name}: bad harpoon mode")
+
+    def value(key):
+        return fmt(decimal_of(field(doc, key), f"{name} {key}"))
+
+    return (f"{modes[mode]}, 0 direct; yank {value('yankDelaySeconds')}s, "
+            f"impulse {value('yankImpulse')}, engines out {value('yankEnginesOutSeconds')}s; "
+            f"whip force {value('whipMaxForce')}, pin reel {value('pinReelRate')}/s; "
+            f"Whip/Pin slam x{value('slamDamageMultiplier')} for {value('slamWindowSeconds')}s")
+
+
 def effect_text(gun: Gun) -> str:
+    if gun.kind == "harpoon":
+        return f"{gun.harpoon_effect}; range {fmt(gun.reach)}"
     if gun.kind == "missile":
         splash = f" + {fmt(gun.splash)} splash" if gun.splash else ""
         return f"{fmt(gun.base_damage)} direct{splash}"
@@ -979,7 +1005,7 @@ def collect(root: Path, markdown: bool) -> str:
     primaries = [load_gun(prefab(assets, "Prefabs/Weapons", f"{name}.prefab"), guids) for name in PRIMARIES]
     ordnance = [load_gun(prefab(assets, "Prefabs/Weapons", f"{name}.prefab"), guids) for name in ORDNANCE]
     for gun in ordnance:
-        if gun.kind not in ("missile", "grenade", "ion"):
+        if gun.kind not in ("missile", "grenade", "ion", "harpoon"):
             die(f"{gun.name}: expected ordnance, found {gun.kind}")
     hulls = [load_hull(prefab(assets, "Prefabs/Ships", f"{name}.prefab"), guids, bonuses.get(name, zeros))
              for name in PLAYER_HULLS + ENEMY_HULLS]

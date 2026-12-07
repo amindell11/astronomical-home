@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using AI.Gunnery;
+using AI.Jobs.Search;
 using AI.Navigation.MPC;
 using AI.Tactics;
 using Asteroids.Fields;
@@ -96,6 +97,10 @@ namespace Tests.EditMode.Preview
                         (UnityEngine.Object)AssetDatabase.LoadAssetAtPath<MpcSettings>($"Assets/Settings/AI/MPC/MpcSettings_{pilot}.asset"))
                     .Concat(new[] { "EnemyPilot", "Minion" }.Select(pilot =>
                         AssetDatabase.LoadAssetAtPath<AimSettings>($"Assets/Settings/AI/Aim/AimSettings_{pilot}.asset")))
+                    .Concat(new UnityEngine.Object[]
+                    {
+                        AssetDatabase.LoadAssetAtPath<SearchSettings>("Assets/Settings/AI/SearchSettings.asset"),
+                    })
                     .ToArray());
             AssertTarget(Target<StationsTarget>(), new[] { PreviewEntry.Combat },
                 AssetDatabase.LoadAssetAtPath<StationMotionFeelProfile>("Assets/Settings/Game/StationMotionFeel.asset"));

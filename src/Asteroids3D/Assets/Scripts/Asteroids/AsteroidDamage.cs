@@ -91,7 +91,7 @@ namespace Asteroids
             var damage = DamageTo(damageable, deltaV);
             if (damage <= 0f) return;
 
-            damageable.TakeDamage(new DamageInfo(damage, DamageKind.Collision, Ships.Registry.ShipId.Invalid,
+            damageable.TakeDamage(CollisionDamageLaw.Hit(damageable, damage, DamageKind.Collision,
                 controller.Mass, controller.Rb.linearVelocity, collision.GetContact(0).point));
         }
 
