@@ -10,7 +10,10 @@ namespace UI.Weapons
 {
     public sealed class AimCrosshair : MonoBehaviour
     {
+        [Tooltip("Mouse glyph. Its tip stays on the cursor and it points away from the ship.")]
         [SerializeField] private RectTransform pointer;
+        [Tooltip("Facing glyph. It sits on the ship's nose line at the cursor's distance, so mid-turn it shows where the guns point.")]
+        [SerializeField] private RectTransform circle;
         [Tooltip("Crosshair colour while one of the ship's wired missiles flies.")]
         [SerializeField] private Color wiredTint = new(0.35f, 0.6f, 1f, 1f);
 
@@ -27,7 +30,7 @@ namespace UI.Weapons
 
         private void Awake()
         {
-            if (!pointer) throw new InvalidOperationException("AimCrosshair requires its pointer.");
+            if (!pointer || !circle) throw new InvalidOperationException("AimCrosshair requires its pointer and circle.");
             rootCanvas = GetComponentInParent<Canvas>().rootCanvas;
             rect = (RectTransform)transform;
             artwork = GetComponentsInChildren<Graphic>(true);
@@ -75,7 +78,11 @@ namespace UI.Weapons
                 graphic.enabled = overGame;
             ShowWired(wire != null && wire.WireLive);
             ScreenPin.Place(rect, rootCanvas, aim);
-            var direction = aim - (Vector2)gameplayCamera.WorldToScreenPoint(ship.Transform.position);
+            var shipPosition = ship.Transform.position;
+            var shipPoint = (Vector2)gameplayCamera.WorldToScreenPoint(shipPosition);
+            var direction = aim - shipPoint;
+            var nose = (Vector2)gameplayCamera.WorldToScreenPoint(shipPosition + ship.Transform.up) - shipPoint;
+            circle.anchoredPosition = (shipPoint + nose.normalized * direction.magnitude - aim) / rootCanvas.scaleFactor;
             if (direction.sqrMagnitude > .0001f)
                 pointer.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f);
         }

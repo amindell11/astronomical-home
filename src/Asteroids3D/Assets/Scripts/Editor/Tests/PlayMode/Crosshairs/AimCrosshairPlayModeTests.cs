@@ -281,6 +281,25 @@ namespace Tests.PlayMode.Crosshairs
             Assert.That(((RectTransform)weaponHud.transform).anchorMax, Is.EqualTo(new Vector2(.5f, 0f)));
         }
 
+        [Test]
+        public void Circle_RidesTheNoseLine_AtTheCursorDistance_WhileThePointerStaysOnTheCursor()
+        {
+            var shipPoint = (Vector2)gameplayCamera.WorldToScreenPoint(shipRoot.transform.position);
+            var offset = new Vector2(100f, 30f);
+            var aim = shipPoint + offset;
+            Set(mouse.position, aim);
+            foreach (var heading in new[] { (Vector2)offset.normalized, Vector2.up, Vector2.left, new Vector2(1f, -1f).normalized })
+            {
+                shipRoot.transform.rotation = Quaternion.LookRotation(Vector3.forward, heading);
+                Draw();
+                AssertPointer(aim);
+                var circle = ImageAt("Circle").rectTransform;
+                var centre = RectTransformUtility.WorldToScreenPoint(null, circle.TransformPoint(Vector3.zero));
+                Assert.That(Vector2.Distance(centre, shipPoint + heading * offset.magnitude), Is.LessThan(.1f),
+                    $"The circle sits on the nose line {heading} at the cursor's distance");
+            }
+        }
+
         [UnityTest]
         public IEnumerator Crosshair_StaysOnThePointer_WhileTheCanvasCameraMoves()
         {
@@ -297,9 +316,9 @@ namespace Tests.PlayMode.Crosshairs
             {
                 gameplayCamera.transform.position += Vector3.right * 2f;
                 yield return null;
-                var circle = ImageAt("Circle").rectTransform;
-                var centre = RectTransformUtility.WorldToScreenPoint(gameplayCamera, circle.TransformPoint(Vector3.zero));
-                Assert.That(Vector2.Distance(centre, aim), Is.LessThan(1f), "A moving canvas camera does not drag the crosshair off the pointer");
+                var pointer = ImageAt("Pointer").rectTransform;
+                var tip = RectTransformUtility.WorldToScreenPoint(gameplayCamera, pointer.TransformPoint(Vector3.zero));
+                Assert.That(Vector2.Distance(tip, aim), Is.LessThan(1f), "A moving canvas camera does not drag the crosshair off the pointer");
             }
         }
 
@@ -388,11 +407,11 @@ namespace Tests.PlayMode.Crosshairs
             var aim = new Vector2(Screen.width * .4f, Screen.height * .6f);
             Set(mouse.position, aim);
             Draw();
-            var circle = ImageAt("Circle").rectTransform;
-            var before = RectTransformUtility.WorldToScreenPoint(null, circle.TransformPoint(Vector3.right * 10f)) - aim;
+            var pointer = ImageAt("Pointer").rectTransform;
+            var before = RectTransformUtility.WorldToScreenPoint(null, pointer.TransformPoint(Vector3.right * 10f)) - aim;
             canvas.scaleFactor = 2f;
             Draw();
-            var after = RectTransformUtility.WorldToScreenPoint(null, circle.TransformPoint(Vector3.right * 10f)) - aim;
+            var after = RectTransformUtility.WorldToScreenPoint(null, pointer.TransformPoint(Vector3.right * 10f)) - aim;
             Assert.That(after.magnitude, Is.EqualTo(before.magnitude * 2f).Within(.1f));
             AssertPointer(aim);
         }
