@@ -81,6 +81,19 @@ From the emblem interview with Muse Wonder (2026-12-05). The owner confirmed eac
 - They revere the ring, the shield wall. The face they show is immovable, honoured warriors. The feuds and the fear underneath stay off the banner.
 - Emblem: `art/emblems/bastion/bastion_emblem.svg`, heater shields fanned in an arch behind one big lead shield. The reasons and rejected rounds are in PR #1993.
 
+### The Bastion sector
+
+From the Bastion sector interview with Muse Wonder (2026-12-06). The owner confirmed each point in their own words or by yes to a pitch.
+
+- **Their place in the wider story.** Each faction shows a piece of what is uniquely human. The Shoal know how to appreciate the little things. The Bastion know how to face their fears and their shortcomings head on and learn and grow from them (owner, 2026-12-06). Their bragging is a show over a very sincere commitment to growth, honor, and values (owner, 2026-12-06).
+- **The blind spot.** They face fear and failure openly in training and in a fight. Robots are the shortcoming they have not faced in that way, with outsiders and old grudges close behind.
+- **The founding stand happened here.** They held at the fortress rock. Traces are lived in, not kept as a monument. Old Veil wreck is built over, melted down, or left where it fell while locals fly past.
+- **The fortress is a home.** Families, armourers, old fighters, and kids live inside the rock. A pilot can see lit home windows and hear local work and home comms that turn formal when an outsider is noticed.
+- **Buildings and their jobs, in build priority order.** The fortress home rock carries the homes, one main outsider armoury, a big shield generator covering the inhabited face, and hangar docks on its edge. Fighting, drills, and duels stay outside the home shield on a marked open front with red beacons and readable lanes. Manned watchtowers at the approaches spot and announce outsiders. A separate melt rock destroys old Veil ships and crew and other war relics. Open space between these places stays mostly empty. Sizes and distances are for the builder to measure.
+- **A normal day.** Ships drill the shield wall, locals duel in a loose ring of watchers, work ships feed sorted relics to the melt, and crews use the armoury. Rare ships from other Bastion clans visit only as far as the armoury, with grudges audible under polite comms.
+- **Fringe trade.** Shoal traders stop at the sector edge under a watchtower and never move inward. A Bastion ship meets them with plain cleaned metal from the melt. The Shoal bring food, medicine, and daily supplies. No robot parts, trophies, or working weapons are traded. Both sides need the meeting and neither says so plainly.
+- **Passage and growth.** The need in this sector is the champion's passage, approved for now, with one hint at the melt where Ellis recognises an old relic too fast and covers it. The champion demands a fight without the robot. The pilot keeps Ellis and faces the fight in full view, and both grow from that choice together. The champion names his loss before his people, orders them to stand down, and lets the pair pass without warming to Ellis.
+
 ## Between factions
 
 - The Bastion have made efforts to clear out the Veil, but the Veil are slippery and elusive.
