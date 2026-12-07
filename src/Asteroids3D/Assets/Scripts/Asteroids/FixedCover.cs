@@ -1,6 +1,5 @@
 using System;
 using Damage;
-using Ships.Registry;
 using Substrate;
 using UnityEngine;
 
@@ -38,7 +37,7 @@ namespace Asteroids
             var collisionLaw = law ?? throw new InvalidOperationException($"{name}: fixed cover has no collision law.");
             var damage = collisionLaw.DamageTo(struck, deltaV);
             if (damage <= 0f) return;
-            struck.TakeDamage(new DamageInfo(damage, DamageKind.FixedCoverCollision, ShipId.Invalid,
+            struck.TakeDamage(CollisionDamageLaw.Hit(struck, damage, DamageKind.FixedCoverCollision,
                 0f, Vector3.zero, collision.GetContact(0).point));
         }
     }

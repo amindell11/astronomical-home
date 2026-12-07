@@ -1,4 +1,5 @@
 using Ships.Damage;
+using Ships.Registry;
 using Substrate;
 using UnityEngine;
 
@@ -29,6 +30,17 @@ namespace Damage
             var slamScale = controller && controller.Ship ? controller.Ship.Status.SlamDamageScale : 1f;
             var damage = Damage(deltaV) * multiplier * slamScale;
             return struck.gameObject.CompareTag(TagNames.Player) ? Mathf.Min(damage, PlayerHitCap) : damage;
+        }
+
+        internal static DamageInfo Hit(IDamageable struck, float damage, DamageKind kind, float mass,
+            Vector3 velocity, Vector3 point)
+        {
+            var controller = struck as DamageController;
+            var victim = controller ? controller.Ship : null;
+            var attacker = victim ? victim.Status.SlamAttacker : null;
+            return attacker && attacker != victim
+                ? new DamageInfo(damage, DamageKind.HarpoonSlam, attacker.Id, mass, velocity, point, attacker: attacker)
+                : new DamageInfo(damage, kind, ShipId.Invalid, mass, velocity, point);
         }
 
         internal static bool TryShipContact(Collision collision, out IDamageable struck, out float deltaV)

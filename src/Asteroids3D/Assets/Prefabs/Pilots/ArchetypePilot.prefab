@@ -131,6 +131,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3dcd2384f40a41e098f68c8c4f6d5213, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  searchSettings: {fileID: 11400000, guid: be7a0fa52a52d1443b4f07dfb4007a05, type: 2}
   liveTargeting: 1
   tactics: {fileID: 0}
   evadeMissiles: 1

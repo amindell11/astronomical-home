@@ -1,4 +1,6 @@
 using NUnit.Framework;
+using Ships;
+using UnityEditor;
 using Ships.Status;
 
 namespace Tests.EditMode.Ships
@@ -22,6 +24,26 @@ namespace Tests.EditMode.Ships
             status.Tick(1f);
             Assert.That(status.Has(StatusEffect.Stalled), Is.False);
             Assert.That(status.CanThrust && status.CanTurn && status.CanKeystone && status.CanRegenShield, Is.True);
+        }
+
+        [Test]
+        public void HarpoonAttributionExpiresIndependentlyOfVulnerability_AndClearForgetsIt()
+        {
+            var attacker = AssetDatabase.LoadAssetAtPath<Ship>("Assets/Prefabs/Ships/Crimson.prefab");
+            Assert.IsTrue(attacker);
+            var status = new StatusEffects();
+            status.ApplySlamVulnerability(3f, 2f);
+            status.ApplySlamAttribution(attacker, 1f);
+            Assert.AreSame(attacker, status.SlamAttacker);
+            Assert.AreEqual(3f, status.SlamDamageScale);
+
+            status.Tick(1f);
+            Assert.IsNull(status.SlamAttacker);
+            Assert.AreEqual(3f, status.SlamDamageScale);
+            status.ApplySlamAttribution(attacker, 1f);
+            status.Clear();
+            Assert.IsNull(status.SlamAttacker);
+            Assert.AreEqual(1f, status.SlamDamageScale);
         }
 
         [Test]
