@@ -78,8 +78,9 @@ namespace Tests.PlayMode
             Assert.AreEqual(0f, Vector3.Dot(proj.transform.position - GamePlane.Origin, GamePlane.Normal), 0.001f,
                 "the projectile spawns in the plane");
             var velocity = proj.GetComponent<Rigidbody>().linearVelocity;
-            Assert.That(Vector3.Distance(velocity, aim * ripper.ProjectileSpeed), Is.LessThan(0.001f),
-                "velocity lies in the plane at full speed along the aim");
+            Assert.AreEqual(0f, Vector3.Dot(velocity, GamePlane.Normal), 0.001f);
+            Assert.AreEqual(ripper.ProjectileSpeed, velocity.magnitude, 0.001f);
+            Assert.That(Vector3.Angle(velocity, aim), Is.LessThanOrEqualTo(ripper.SpreadDegrees * 0.5f + 0.01f));
         }
 
         [Test]

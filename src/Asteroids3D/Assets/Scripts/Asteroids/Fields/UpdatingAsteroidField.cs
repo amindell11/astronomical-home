@@ -301,6 +301,7 @@ namespace Asteroids.Fields
                     if (!queuedChunks.Remove(chunk)) continue; // cancelled by unload while queued
                     chunkSpecBuffer.Clear();
                     Model.GetChunkContents(chunk, chunkSpecBuffer);
+                    if (fixedCover.Length > 0) chunkSpecBuffer.RemoveAll(OverlapsFixedCover);
                     chunkSpecCursor = 0;
                     inProgressChunk = chunk;
                     hasInProgressChunk = true;
@@ -591,6 +592,10 @@ namespace Asteroids.Fields
             }
             return false;
         }
+
+        private bool OverlapsFixedCover(FieldAsteroidSpec spec) =>
+            AnyFixedCoverWithin(spec.PlanePosition + fieldOriginPlane,
+                AsteroidGeometry.RadiusFromVolume(AsteroidSpawner.Settings.meshInfos[spec.MeshIndex].cachedVolume) * spec.Scale);
 
         private static bool AnySpecWithin(List<FieldAsteroidSpec> specs, int from, Vector2 relCenter, float radius,
             AsteroidSpawnSettings.MeshInfo[] meshInfos)

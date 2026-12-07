@@ -31,11 +31,15 @@ namespace Tests.PlayMode.Keystones
         private const float ReachTolerance = 0.5f;
         // Outlasts the Bulwark's guns for SimSeconds, so only a ram can end the run.
         private const float TargetHealth = 10000f;
+        private const int PacingSteps = 600;
+        private const float TrajectoryTolerance = 1e-3f;
+        private static readonly float[] FramePacings = { 0.005f, 0.0125f, 0.02f, 0.04f };
 
         private readonly List<Ship> spawned = new();
 
         public override void TearDown()
         {
+            Time.captureDeltaTime = 0f;
             foreach (var ship in spawned)
                 if (ship) Object.DestroyImmediate(ship.gameObject);
             spawned.Clear();
@@ -45,22 +49,9 @@ namespace Tests.PlayMode.Keystones
         [UnityTest]
         public IEnumerator ScriptedBulwark_LandsTheRamTheSolverFires_AndFliesAtTheTargetWhileTheRamIsLive()
         {
-            var target = Object.Instantiate(TestAssets.Load<Ship>(VanguardPath), GamePlane.PlanePointToWorld(new Vector2(0f, 14f)), GamePlane.Rotation);
-            spawned.Add(target);
-            target.Initialize(1, 0, Projectiles);
-            target.Damage.Health.Configure(TargetHealth);
-            registry.ActiveShips.Add(target);
+            var (target, bulwark, flight) = SpawnDuel();
             var rammed = new List<AppliedDamage>();
             target.Damage.OnDamaged += hit => { if (hit.Info.Kind == DamageKind.Collision) rammed.Add(hit); };
-
-            var bulwark = ShipTestFactory.CreateShip(TestAssets.Load<Ship>(BulwarkPath), TestAssets.LoadTestPilotMpc(), Projectiles,
-                team: 0, position: Vector3.zero, rotation: GamePlane.Rotation);
-            spawned.Add(bulwark);
-            registry.ActiveShips.Add(bulwark);
-            var flight = bulwark.GetComponentInChildren<AIFlight>();
-            flight.InstallBrain<Pilot>().Configure(target, OpponentArchetype.Aggressor,
-                new OpponentDraw { desiredRange = 3f, speedFraction = 0.85f }, jukeSeed: 0, Vector2.zero, borderRadius: 200f);
-            flight.SetSensing(registry, null);
             var ram = (RamDash)bulwark.Keystone;
 
             var exemptWhileLive = true;
@@ -79,6 +70,61 @@ namespace Tests.PlayMode.Keystones
             Assert.That(rammed[0].Info.AttackerId, Is.EqualTo(bulwark.Id));
             Assert.That(ram.PaidActivations, Is.GreaterThan(0));
             Assert.That(exemptWhileLive, Is.True, "the navigator left the target out of its obstacles while the ram was seeking");
+        }
+
+        [UnityTest]
+        public IEnumerator ScriptedBulwark_FliesOneTrajectory_AtEveryFramePacing()
+        {
+            List<Vector2> referencePos = null;
+            List<float> referenceYaw = null;
+            foreach (var pacing in FramePacings)
+            {
+                // At least one frame: a ship spawned mid-batch skips that frame's remaining fixed steps.
+                for (var preRoll = 1; preRoll <= 2; preRoll++)
+                {
+                    Time.captureDeltaTime = pacing;
+                    yield return new WaitForFixedUpdate();
+                    for (var frame = 0; frame < preRoll; frame++)
+                        yield return null;
+
+                    var (target, bulwark, _) = SpawnDuel();
+                    var positions = new List<Vector2>(PacingSteps);
+                    var yaws = new List<float>(PacingSteps);
+                    for (var step = 0; step < PacingSteps; step++)
+                    {
+                        yield return new WaitForFixedUpdate();
+                        positions.Add(bulwark.Kinematics.pos);
+                        yaws.Add(bulwark.Kinematics.yaw);
+                    }
+
+                    registry.ActiveShips.Remove(target);
+                    registry.ActiveShips.Remove(bulwark);
+                    spawned.Remove(target);
+                    spawned.Remove(bulwark);
+                    Object.DestroyImmediate(target.gameObject);
+                    Object.DestroyImmediate(bulwark.gameObject);
+                    Projectiles.ReturnAllToPool();
+
+                    if (referencePos == null)
+                    {
+                        referencePos = positions;
+                        referenceYaw = yaws;
+                        continue;
+                    }
+
+                    Assert.That(positions.Count, Is.EqualTo(referencePos.Count),
+                        $"pacing {pacing} pre-roll {preRoll}: {positions.Count} steps vs {referencePos.Count}");
+                    for (var step = 0; step < positions.Count; step++)
+                    {
+                        var posDelta = Vector2.Distance(positions[step], referencePos[step]);
+                        var yawDelta = Mathf.Abs(Mathf.DeltaAngle(yaws[step], referenceYaw[step]));
+                        if (posDelta <= TrajectoryTolerance && yawDelta <= TrajectoryTolerance) continue;
+                        Assert.Fail(
+                            $"pacing {pacing} pre-roll {preRoll} step {step}: " +
+                            $"pos {positions[step]} vs {referencePos[step]}, yaw {yaws[step]} vs {referenceYaw[step]}");
+                    }
+                }
+            }
         }
 
         [UnityTest]
@@ -110,6 +156,25 @@ namespace Tests.PlayMode.Keystones
             Assert.That(travel, Is.GreaterThan(0f), "the live ram launched");
             Assert.That(modelReach, Is.EqualTo(liveReach).Within(ReachTolerance),
                 "the rollout lands a ram from rest exactly as far out as the live ram reaches");
+        }
+
+        private (Ship target, Ship bulwark, AIFlight flight) SpawnDuel()
+        {
+            var target = Object.Instantiate(TestAssets.Load<Ship>(VanguardPath), GamePlane.PlanePointToWorld(new Vector2(0f, 14f)), GamePlane.Rotation);
+            spawned.Add(target);
+            target.Initialize(1, 0, Projectiles);
+            target.Damage.Health.Configure(TargetHealth);
+            registry.ActiveShips.Add(target);
+
+            var bulwark = ShipTestFactory.CreateShip(TestAssets.Load<Ship>(BulwarkPath), TestAssets.LoadTestPilotMpc(), Projectiles,
+                team: 0, position: Vector3.zero, rotation: GamePlane.Rotation);
+            spawned.Add(bulwark);
+            registry.ActiveShips.Add(bulwark);
+            var flight = bulwark.GetComponentInChildren<AIFlight>();
+            flight.InstallBrain<Pilot>().Configure(target, OpponentArchetype.Aggressor,
+                new OpponentDraw { desiredRange = 3f, speedFraction = 0.85f }, jukeSeed: 0, Vector2.zero, borderRadius: 200f);
+            flight.SetSensing(registry, null);
+            return (target, bulwark, flight);
         }
 
         // The farthest stationary target, dead ahead of a ship at rest, the rollout scores a ram contact on.

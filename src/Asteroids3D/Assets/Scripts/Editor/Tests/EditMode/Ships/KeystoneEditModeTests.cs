@@ -740,8 +740,11 @@ namespace Tests.EditMode.Ships
             Assert.That(stealth.name, Is.EqualTo("Nightshade_Stealth"));
             Assert.That(stealth.Window, Is.EqualTo(2.5f));
             Assert.That(stealth.Cooldown, Is.EqualTo(12f));
-            Assert.That(stealth.PeakSpeedScale, Is.EqualTo(1.3f));
-            Assert.That(stealth.PeakThrustScale, Is.EqualTo(1.45f));
+            Assert.That(stealth.PeakSpeedScale, Is.EqualTo(1.2f));
+            Assert.That(stealth.PeakThrustScale, Is.EqualTo(1.3f));
+            using var serialized = new SerializedObject(stealth);
+            Assert.That(serialized.FindProperty("ambushDamageScale").floatValue, Is.EqualTo(2f));
+            Assert.That(serialized.FindProperty("ambushWindow").floatValue, Is.EqualTo(1f));
             Assert.That(stealth.GetComponent<StealthVeil>(), Is.Not.Null, "the kit carries its tell");
         }
 

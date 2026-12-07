@@ -1,14 +1,19 @@
+using System;
 using Balance;
 using Combat.Projectiles;
 using UnityEngine;
 using Combat.Weapons.Conditions;
 using Combat.Weapons.Mods;
+using Substrate.Services.Projectiles;
 
 namespace Combat.Weapons.Arsenal
 {
     /// <summary>Ballistic autocannon: magazine-fed (<see cref="Rounds"/>), no heat, laser-class straight-line slugs.</summary>
     public class Rippers : WeaponBase<Laser>
     {
+        [Tooltip("Full width in degrees of the planar cone each slug may deviate within.")]
+        [Stat, SerializeField, Range(0f, 45f)] private float spreadDegrees;
+
         [Header("AI Firing")]
         [Tooltip("Max distance at which an AI gunner will open fire.")]
         [Stat, SerializeField, Min(0f)] private float fireDistance = 18f;
@@ -29,6 +34,7 @@ namespace Combat.Weapons.Arsenal
         [Stat, SerializeField] private Cooldown cooldown;
 
         private SuppressingFire suppressing;
+        private System.Random spreadRandom = new(0);
 
         public override FirePattern FirePattern => FirePattern.Alternating;
         public override float ProjectileSpeed => projectilePrefab.LaserSpeed;
@@ -36,6 +42,7 @@ namespace Combat.Weapons.Arsenal
         public Rounds Rounds => rounds;
         protected override WeaponCondition[] AuthoredConditions => new WeaponCondition[] { rounds, cooldown };
         public float Damage => projectilePrefab.Damage;
+        public float SpreadDegrees => spreadDegrees;
         public float? ShotsPerSecond =>
             cooldown && cooldown.SecondsBetweenShots > 0f ? 1f / cooldown.SecondsBetweenShots : (float?)null;
 
@@ -45,6 +52,23 @@ namespace Combat.Weapons.Arsenal
             if (!rounds) rounds = GetComponent<Rounds>();
             if (!cooldown) cooldown = GetComponent<Cooldown>();
             suppressing = new SuppressingFire(suppressionHits, suppressionWindow, suppressionHold);
+        }
+
+        public override ProjectileBase Fire(Vector3 targetPoint, IProjectileService projectiles)
+        {
+            if (projectiles == null) throw new ArgumentNullException(nameof(projectiles));
+            if (!TrySpendFireConditions()) return null;
+
+            var yaw = ((float)spreadRandom.NextDouble() - 0.5f) * spreadDegrees;
+            var slug = Launch(Muzzles[0], targetPoint, projectiles, yaw);
+            InvokeOnFire();
+            return slug;
+        }
+
+        public override void Reset()
+        {
+            base.Reset();
+            spreadRandom = new System.Random(0);
         }
 
         protected override void Prime(Laser slug)
