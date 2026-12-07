@@ -161,19 +161,26 @@ namespace Asteroids.Fields
             if (!settings || !spawnSettings || spawnSettings.meshInfos is not { Length: > 0 }) return;
 
             var meshVolumes = new float[spawnSettings.meshInfos.Length];
+            var meshReaches = new float[meshVolumes.Length];
             for (var i = 0; i < meshVolumes.Length; i++)
+            {
                 meshVolumes[i] = spawnSettings.meshInfos[i].cachedVolume;
+                foreach (var vertex in spawnSettings.meshInfos[i].colliderMesh.vertices)
+                    meshReaches[i] = Mathf.Max(meshReaches[i], vertex.magnitude);
+            }
 
             fieldOriginPlane = GamePlane.WorldPointToPlane(transform.position);
 
             var genParams = settings.BuildGenerationParams();
             genParams.AverageAsteroidsPerCell *= densityScale;
             genParams.MeshVolumes = meshVolumes;
+            genParams.MeshReaches = meshReaches;
             genParams.MeshDensity = spawnSettings.density;
             genParams.MassScaleRange = spawnSettings.massScaleRange;
             genParams.VelocityRange = spawnSettings.velocityRange;
             genParams.SpinRange = spawnSettings.spinRange;
             genParams.ExclusionVolumes = BuildExclusionVolumes();
+            genParams.ExclusionFootprints = BuildExclusionFootprints();
 
             var layout = new AsteroidFieldLayout(seed, genParams);
             Model = new AsteroidFieldModel(layout);
@@ -216,6 +223,18 @@ namespace Asteroids.Fields
                     Radius = host[i].Radius
                 };
             return volumes;
+        }
+
+        private ExclusionFootprint[] BuildExclusionFootprints()
+        {
+            var footprints = new List<ExclusionFootprint>();
+            foreach (var piece in fixedCover)
+            {
+                if (!piece.isActiveAndEnabled) continue;
+                foreach (var footprint in piece.Footprint)
+                    footprints.Add(footprint.Offset(-fieldOriginPlane));
+            }
+            return footprints.ToArray();
         }
 
         /// <summary>
@@ -301,7 +320,6 @@ namespace Asteroids.Fields
                     if (!queuedChunks.Remove(chunk)) continue; // cancelled by unload while queued
                     chunkSpecBuffer.Clear();
                     Model.GetChunkContents(chunk, chunkSpecBuffer);
-                    if (fixedCover.Length > 0) chunkSpecBuffer.RemoveAll(OverlapsFixedCover);
                     chunkSpecCursor = 0;
                     inProgressChunk = chunk;
                     hasInProgressChunk = true;
@@ -592,10 +610,6 @@ namespace Asteroids.Fields
             }
             return false;
         }
-
-        private bool OverlapsFixedCover(FieldAsteroidSpec spec) =>
-            AnyFixedCoverWithin(spec.PlanePosition + fieldOriginPlane,
-                AsteroidGeometry.RadiusFromVolume(AsteroidSpawner.Settings.meshInfos[spec.MeshIndex].cachedVolume) * spec.Scale);
 
         private static bool AnySpecWithin(List<FieldAsteroidSpec> specs, int from, Vector2 relCenter, float radius,
             AsteroidSpawnSettings.MeshInfo[] meshInfos)
