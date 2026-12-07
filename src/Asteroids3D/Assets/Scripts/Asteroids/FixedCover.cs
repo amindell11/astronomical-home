@@ -35,33 +35,32 @@ namespace Asteroids
         private static ExclusionFootprint PlaneFootprint(Collider solid)
         {
             var t = solid.transform;
-            switch (solid)
+            var box = solid as BoxCollider;
+            if (box)
             {
-                case BoxCollider box:
-                    var corners = new List<Vector2>(8);
-                    for (var i = 0; i < 8; i++)
-                    {
-                        var corner = new Vector3((i & 1) - 0.5f, ((i >> 1) & 1) - 0.5f, ((i >> 2) & 1) - 0.5f);
-                        corners.Add(GamePlane.WorldPointToPlane(t.TransformPoint(box.center + Vector3.Scale(box.size, corner))));
-                    }
-                    return new ExclusionFootprint(new[] { ExclusionFootprint.ConvexHull(corners) });
-                case MeshCollider { convex: true } hull:
-                    return new ExclusionFootprint(new[] { ExclusionFootprint.ConvexHull(Project(t, hull.sharedMesh.vertices)) });
-                case MeshCollider shell:
-                    var points = Project(t, shell.sharedMesh.vertices);
-                    var triangles = shell.sharedMesh.triangles;
-                    var polygons = new List<Vector2[]>(triangles.Length / 3);
-                    for (var i = 0; i < triangles.Length; i += 3)
-                    {
-                        Vector2 a = points[triangles[i]], b = points[triangles[i + 1]], c = points[triangles[i + 2]];
-                        // Side walls project to slivers; the caps tile the solid.
-                        if (Mathf.Abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) > 1e-6f)
-                            polygons.Add(new[] { a, b, c });
-                    }
-                    return new ExclusionFootprint(polygons.ToArray());
-                default:
-                    throw new InvalidOperationException($"{solid.name}: fixed cover supports box and mesh colliders only.");
+                var corners = new List<Vector2>(8);
+                for (var i = 0; i < 8; i++)
+                {
+                    var corner = new Vector3((i & 1) - 0.5f, ((i >> 1) & 1) - 0.5f, ((i >> 2) & 1) - 0.5f);
+                    corners.Add(GamePlane.WorldPointToPlane(t.TransformPoint(box.center + Vector3.Scale(box.size, corner))));
+                }
+                return new ExclusionFootprint(new[] { ExclusionFootprint.ConvexHull(corners) });
             }
+            var mesh = solid as MeshCollider;
+            if (!mesh) throw new InvalidOperationException($"{solid.name}: fixed cover supports box and mesh colliders only.");
+            var points = Project(t, mesh.sharedMesh.vertices);
+            if (mesh.convex) return new ExclusionFootprint(new[] { ExclusionFootprint.ConvexHull(points) });
+
+            var triangles = mesh.sharedMesh.triangles;
+            var polygons = new List<Vector2[]>(triangles.Length / 3);
+            for (var i = 0; i < triangles.Length; i += 3)
+            {
+                Vector2 a = points[triangles[i]], b = points[triangles[i + 1]], c = points[triangles[i + 2]];
+                // Side walls project to slivers; the caps tile the solid.
+                if (Mathf.Abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) > 1e-6f)
+                    polygons.Add(new[] { a, b, c });
+            }
+            return new ExclusionFootprint(polygons.ToArray());
         }
 
         private static List<Vector2> Project(Transform t, Vector3[] vertices)

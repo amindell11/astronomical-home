@@ -174,7 +174,8 @@ namespace Tests.PlayMode.Sectors
 
         private static bool InsideShell(Collider solid, Vector3 center)
         {
-            if (solid is not MeshCollider mesh || mesh.convex || !mesh.bounds.Contains(center)) return false;
+            var mesh = solid as MeshCollider;
+            if (!mesh || mesh.convex || !mesh.bounds.Contains(center)) return false;
             var normal = GamePlane.Normal;
             var depth = mesh.bounds.extents.magnitude * 2f + 1f;
             return mesh.Raycast(new Ray(center + normal * depth, -normal), out _, depth * 2f) &&
