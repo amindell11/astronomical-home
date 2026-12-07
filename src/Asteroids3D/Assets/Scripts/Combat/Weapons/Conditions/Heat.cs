@@ -25,6 +25,8 @@ namespace Combat.Weapons.Conditions
         [Header("Heat System")]
         [Stat, SerializeField] private float maxHeat = 100f;
         [Stat, SerializeField] private float heatPerShot = 25f;
+        [Tooltip("Fraction of heat per shot at zero spin, rising linearly to full heat per shot at full spin.")]
+        [Stat, SerializeField, Range(0f, 1f)] private float coldHeatScale = 1f;
         [Tooltip("Heat units shed per second while cooling.")]
         [Stat, SerializeField] private float coolingRate = 50f;
         [Tooltip("Seconds before cooling starts after a normal shot.")]
@@ -32,6 +34,7 @@ namespace Combat.Weapons.Conditions
         [Tooltip("Seconds before cooling starts after overheating.")]
         [Stat, SerializeField] private float overheatPenaltyTime = 1.5f;
 
+        private Cooldown cooldown;
         private float clock;                // internal time base, advanced by Tick(dt)
         private float lastShotTime = -100f; // Initialize to allow immediate firing
 
@@ -68,11 +71,17 @@ namespace Combat.Weapons.Conditions
             }
         }
 
-        private void Update() => Tick(Time.deltaTime * weapon.RecoveryScale);
+        internal float HeatAtSpin(float spin) => heatPerShot * Mathf.Lerp(coldHeatScale, 1f, spin);
+
+        private float ShotHeat => HeatAtSpin(cooldown ? cooldown.Spin : 1f);
+
+        private void Awake() => cooldown = GetComponent<Cooldown>();
+
+        private void FixedUpdate() => Tick(Time.fixedDeltaTime * weapon.RecoveryScale);
 
         /// <summary>
         /// Advances cooling by <paramref name="dt"/> seconds against an internal clock.
-        /// Production drives this each frame with <c>Time.deltaTime</c> times the weapon's recovery scale (via <see cref="Update"/>);
+        /// Production drives this each fixed step with <c>Time.fixedDeltaTime</c> times the weapon's recovery scale (via <see cref="FixedUpdate"/>);
         /// tests can drive it directly for deterministic, zero-wall-time coverage.
         /// </summary>
         public void Tick(float dt)
@@ -108,7 +117,7 @@ namespace Combat.Weapons.Conditions
 
         public bool WouldOverheatOnNextShot(float extraHeatMargin = 0f)
         {
-            return WouldBeOverheated(CurrentHeat + heatPerShot + extraHeatMargin);
+            return WouldBeOverheated(CurrentHeat + ShotHeat + extraHeatMargin);
         }
 
         /// <summary>Null when cooling between shots keeps pace, so continuous fire never overheats.</summary>
@@ -123,7 +132,7 @@ namespace Combat.Weapons.Conditions
         public override void ProcessFire()
         {
             var previousHeat = CurrentHeat;
-            CurrentHeat += heatPerShot;
+            CurrentHeat += ShotHeat;
             lastShotTime = clock;
             CurrentHeat = Mathf.Min(CurrentHeat, MaxHeat);
             PublishHeatChangedIfNeeded(previousHeat);

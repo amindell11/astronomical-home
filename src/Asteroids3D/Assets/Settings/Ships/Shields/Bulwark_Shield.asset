@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: Bulwark_Shield
   m_EditorClassIdentifier: 
   displayName: Bulwark Shield
-  maxShield: 90
-  shieldRegenDelay: 6
-  shieldRegenRate: 6
+  maxShield: 75
+  shieldRegenDelay: 4.5
+  shieldRegenRate: 12

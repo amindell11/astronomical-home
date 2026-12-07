@@ -50,6 +50,7 @@ namespace Tests.EditMode.Weapons
             {
                 var cooldown = turbo.GetComponent<Cooldown>();
                 var heat = turbo.GetComponent<Heat>();
+                typeof(Heat).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(heat, null);
                 cooldown.Reset();
                 heat.Reset();
                 Assert.AreEqual(0.18f, cooldown.SecondsBetweenShots, 1e-4f, "starts cold");
@@ -77,7 +78,8 @@ namespace Tests.EditMode.Weapons
                     heat.Tick(Dt);
                     lockout += Dt;
                 }
-                Assert.AreEqual(heat.MaxHeat / heat.EffectiveCoolingRate, lockout, 0.1f, "overheat lockout");
+                Assert.AreEqual(heat.MaxHeat / heat.EffectiveCoolingRate + heat.OverheatPenaltyTime,
+                    lockout, 0.1f, "overheat lockout");
                 Assert.AreEqual(0f, cooldown.Spin, 1e-4f, "spin wound down during the lockout");
             }
             finally

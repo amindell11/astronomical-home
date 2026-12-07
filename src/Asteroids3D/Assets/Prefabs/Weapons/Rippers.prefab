@@ -87,6 +87,7 @@ MonoBehaviour:
   hudIcon: {fileID: 21300000, guid: d1b87bf203c8e924a9c1373a73959eb0, type: 3}
   projectilePrefab: {fileID: 5408995189547049293, guid: 05108a6211974df09de2de019a7d23d7,
     type: 3}
+  spreadDegrees: 5
   fireDistance: 18
   fireAngleTolerance: 6
   suppression: {fileID: 11400000, guid: c8bd0711236b468183755f7632b9c4af, type: 2}
