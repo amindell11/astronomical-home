@@ -79,7 +79,7 @@ namespace Tests.EditMode.Runs
                 new ShipLoadout(offer.ships[0], offer.weapons[0], null), PlayerHash,
                 new FixedTally(), ledger, spawns, killingBlow,
                 new RunCourse(), default, new List<string>(), default, RunRecord.OriginEditor,
-                new List<DealtRow>(), false);
+                new List<DealtRow>(), new List<HarpoonRow>(), false);
 
         [TearDown]
         public void TearDown()
@@ -280,7 +280,7 @@ namespace Tests.EditMode.Runs
                 new BuildIdentity { commit = "abc123" }, Fingerprint,
                 new ShipLoadout(offer.ships[0], offer.weapons[0], null), PlayerHash,
                 new FixedTally(), new DamageLedger(), EmptySpawns(), null,
-                course, end, stack.PickedNames(), phase, RunRecord.OriginEditor, dealt, false);
+                course, end, stack.PickedNames(), phase, RunRecord.OriginEditor, dealt, new[] { new HarpoonRow { shots = 5, shipHooks = 2, rockHooks = 2, yanks = 1, pins = 1 } }, false);
             var read = JsonUtility.FromJson<RunRecord>(composed.ToJsonLine());
 
             Assert.AreEqual(RunRecord.SchemaId, read.schema);
@@ -328,6 +328,12 @@ namespace Tests.EditMode.Runs
             Assert.AreEqual(10f, read.dealt[0].shield, 1e-4f);
             Assert.AreEqual(30f, read.dealt[0].hull, 1e-4f);
             Assert.AreEqual(4, read.dealt[0].hits);
+            Assert.AreEqual(1, read.harpoons.Count);
+            Assert.AreEqual(5, read.harpoons[0].shots);
+            Assert.AreEqual(2, read.harpoons[0].shipHooks);
+            Assert.AreEqual(2, read.harpoons[0].rockHooks);
+            Assert.AreEqual(1, read.harpoons[0].yanks);
+            Assert.AreEqual(1, read.harpoons[0].pins);
             Object.DestroyImmediate(mod);
         }
 
@@ -340,7 +346,7 @@ namespace Tests.EditMode.Runs
                 new ShipLoadout(offer.ships[0], offer.weapons[0], null), PlayerHash,
                 new FixedTally(), new DamageLedger(), EmptySpawns(), null,
                 new RunCourse(), default, new List<string>(), default, RunRecord.OriginEditor,
-                new List<DealtRow>(), true).ToJsonLine());
+                new List<DealtRow>(), new List<HarpoonRow>(), true).ToJsonLine());
 
             Assert.AreEqual(RunRecord.Abandoned, read.outcome);
             Assert.AreEqual(string.Empty, read.killingBlow.kind);
@@ -371,6 +377,7 @@ namespace Tests.EditMode.Runs
             Assert.IsTrue(RunRecord.Counts(RunRecord.SchemaV2, RunRecord.Died));
             Assert.IsTrue(RunRecord.Counts(RunRecord.SchemaV3, RunRecord.Extracted));
             Assert.IsTrue(RunRecord.Counts(RunRecord.SchemaV4, RunRecord.Extracted));
+            Assert.IsTrue(RunRecord.Counts(RunRecord.SchemaV5, RunRecord.Extracted));
             Assert.IsTrue(RunRecord.Counts(RunRecord.SchemaId, RunRecord.Died));
             Assert.IsFalse(RunRecord.Counts(RunRecord.SchemaV3, RunRecord.Abandoned));
             Assert.IsFalse(RunRecord.Counts("run-record-v1", RunRecord.Died));

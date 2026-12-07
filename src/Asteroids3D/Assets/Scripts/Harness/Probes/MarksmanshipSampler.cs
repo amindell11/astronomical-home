@@ -165,7 +165,7 @@ namespace Harness.Probes
 
         // The shooter carries one weapon, so its every non-collision damage event is that weapon's.
         private bool IsWeaponHit(in DamageInfo hit) =>
-            hit.AttackerId == shooterId && hit.Kind != DamageKind.Collision;
+            hit.AttackerId == shooterId && hit.Kind is not (DamageKind.Collision or DamageKind.HarpoonSlam);
 
         private static bool Alive(Ship ship) => ship.Damage.Health.CurrentValue > 0f;
 
