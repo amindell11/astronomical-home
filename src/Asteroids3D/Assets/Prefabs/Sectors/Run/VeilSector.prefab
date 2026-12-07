@@ -242,6 +242,26 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 11400000, guid: 5510658e4a9f5a446a880868bf65897a,
         type: 2}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: clearings.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: clearings.Array.data[0].Radius
+      value: 20
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: clearings.Array.data[0].Center.x
+      value: 215
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: clearings.Array.data[0].Center.y
+      value: 62
+      objectReference: {fileID: 0}
     - target: {fileID: 9041246990621863037, guid: 35f72eeaa8adb4c43832be646409d034,
         type: 3}
       propertyPath: armories

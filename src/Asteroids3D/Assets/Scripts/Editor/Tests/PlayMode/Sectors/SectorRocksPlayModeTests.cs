@@ -177,6 +177,32 @@ namespace Tests.PlayMode.Sectors
             Assert.That(field.settings, Is.SameAs(Part<AsteroidFieldSpawner>(VeilPath, "preset")), "Veil's field preset");
         }
 
+        [UnityTest, Category("RequiresLfsPng")]
+        public IEnumerator VeilSiphonCavern_LaysNoRockOverItsMachine()
+        {
+            var machine = new Vector2(215f, 62.6f);
+            const float machineReach = 12f;
+            var holder = Track(new GameObject("Veil sector"));
+            holder.SetActive(false);
+            var sector = Object.Instantiate(AssetDatabase.LoadAssetAtPath<Sector>(VeilPath), holder.transform);
+            var units = Track(new GameObject("Units")).AddComponent<UnitService>();
+            Substrate.Services.ShipServices.Compose(units, units.transform, false);
+            var hero = ShipTestFactory.CreateKinematicPrimitiveShipAt(machine);
+            Track(hero.gameObject);
+            sector.Initialize(units, Track(new GameObject("Objectives")).AddComponent<ObjectiveService>(), false,
+                default, hero, SectorRun.Stage(sector, 0, sector.Locales[0]));
+            yield return sector.Setup();
+            holder.SetActive(true);
+            yield return null;
+
+            var near = ((UpdatingAsteroidField)sector.ObstacleField).GetComponentsInChildren<AsteroidController>()
+                .Select(rock => (rock, distance: Vector2.Distance(Substrate.GamePlane.WorldPointToPlane(rock.transform.position), machine)))
+                .Where(pair => pair.distance < 45f).ToArray();
+            Assert.That(near, Is.Not.Empty, "test premise: the field lays out rocks around the cavern");
+            Assert.That(near.Where(pair => pair.distance - pair.rock.Radius < machineReach).Select(pair => pair.rock.name),
+                Is.Empty, "no Veil rock lays out over the Vein Siphon machine in its open cavern");
+        }
+
         // A part's serialized reference on the prefab asset at path, read apart from any dealt sector.
         private static Object Part<T>(string path, string field) where T : Component =>
             Serialized(AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponentInChildren<T>(true), field);

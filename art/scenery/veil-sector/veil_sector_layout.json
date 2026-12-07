@@ -62,7 +62,7 @@
         38.0,
         -0.0
       ],
-      "triangles": 52976,
+      "triangles": 52978,
       "collision": "Solid/SW Hint Collision.fbx",
       "hull_triangles": [
         8,
@@ -85,7 +85,7 @@
         46.0,
         -0.0
       ],
-      "triangles": 70777,
+      "triangles": 70783,
       "collision": "Solid/Refinery Collision.fbx",
       "hull_triangles": [
         28,
@@ -108,7 +108,7 @@
         57.0,
         -0.0
       ],
-      "triangles": 69235,
+      "triangles": 69237,
       "collision": "Solid/South Berth Collision.fbx",
       "hull_triangles": [
         12,
@@ -131,7 +131,7 @@
         70.0,
         -0.0
       ],
-      "triangles": 77083,
+      "triangles": 77089,
       "collision": "Solid/Siphon Collision.fbx",
       "hull_triangles": [
         8,
@@ -154,7 +154,7 @@
         119.0,
         -0.0
       ],
-      "triangles": 77498,
+      "triangles": 77504,
       "collision": "Solid/Crossing Collision.fbx",
       "hull_triangles": [
         20,
@@ -177,7 +177,7 @@
         175.0,
         -0.0
       ],
-      "triangles": 139436,
+      "triangles": 139440,
       "collision": "Solid/North Blade Collision.fbx",
       "hull_triangles": [
         28,
@@ -200,7 +200,7 @@
         209.0,
         -0.0
       ],
-      "triangles": 81561,
+      "triangles": 81563,
       "collision": "Solid/North Fault Collision.fbx",
       "hull_triangles": [
         20,
@@ -246,7 +246,7 @@
         134.0,
         -0.0
       ],
-      "triangles": 39584,
+      "triangles": 39586,
       "collision": "Solid/East Watch Collision.fbx",
       "hull_triangles": [
         12,
@@ -269,7 +269,7 @@
         204.0,
         -0.0
       ],
-      "triangles": 55333,
+      "triangles": 55339,
       "collision": "Solid/Arc Cliff Collision.fbx",
       "hull_triangles": [
         8,
@@ -292,7 +292,7 @@
         218.0,
         -0.0
       ],
-      "triangles": 90317,
+      "triangles": 90319,
       "collision": "Solid/NE Berth Collision.fbx",
       "hull_triangles": [
         8,
@@ -315,7 +315,7 @@
         158.0,
         -0.0
       ],
-      "triangles": 73161,
+      "triangles": 73163,
       "collision": "Solid/NE Flank Collision.fbx",
       "hull_triangles": [
         20,
@@ -355,7 +355,7 @@
         166.34645,
         1.9
       ],
-      "triangles": 862,
+      "triangles": 864,
       "collision": "Solid/Drift Block 02 Collision.fbx",
       "hull_triangles": [
         20,
@@ -404,7 +404,7 @@
         165.52907,
         1.9
       ],
-      "triangles": 1389,
+      "triangles": 1391,
       "collision": "Solid/Drift Block 05 Collision.fbx",
       "hull_triangles": [
         16,

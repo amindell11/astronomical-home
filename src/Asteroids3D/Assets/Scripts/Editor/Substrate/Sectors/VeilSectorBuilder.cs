@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Asteroids;
+using Asteroids.Fields.Core;
 using Newtonsoft.Json.Linq;
 using Objectives;
 using Substrate.Sectors.Elements;
@@ -31,6 +32,9 @@ namespace Substrate.Sectors
 
         // Veil places two mod stations; the export authors one site, so the second is chosen here.
         private static readonly Vector2 SecondModSite = new(130f, 15f);
+
+        // The Siphon cavern opens at the flight plane, so fixed cover cannot keep rocks off its machine.
+        private static readonly ExclusionVolume SiphonCavern = new() { Center = new Vector2(215f, 62f), Radius = 20f };
 
         [MenuItem("Tools/Sectors/Rebuild Veil sector field")]
         public static void Rebuild()
@@ -149,7 +153,9 @@ namespace Substrate.Sectors
                 var mounted = root.transform.Find(field.name);
                 if (mounted) Object.DestroyImmediate(mounted.gameObject);
                 PrefabUtility.InstantiatePrefab(field, root.transform);
-                Assign(root.GetComponentInChildren<AsteroidFieldSpawner>(true), "scenery", scenery);
+                var spawner = root.GetComponentInChildren<AsteroidFieldSpawner>(true);
+                Assign(spawner, "scenery", scenery);
+                Clearings(spawner, SiphonCavern);
                 Assign(root.GetComponentInChildren<PhaseSpineModule>(true), "jumpGate", gate);
                 Sites(root.GetComponentInChildren<RepairStation>(true), manifest["repair_stations"].Select(Vector2Of));
                 Sites(root.GetComponentInChildren<ModStation>(true), new[] { Vector2Of(manifest["mod_station"]), SecondModSite });
@@ -177,6 +183,20 @@ namespace Substrate.Sectors
             list.arraySize = sites.Length;
             for (var i = 0; i < sites.Length; i++)
                 list.GetArrayElementAtIndex(i).vector2Value = sites[i];
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void Clearings(AsteroidFieldSpawner spawner, params ExclusionVolume[] clearings)
+        {
+            using var serialized = new SerializedObject(spawner);
+            var list = serialized.FindProperty("clearings");
+            list.arraySize = clearings.Length;
+            for (var i = 0; i < clearings.Length; i++)
+            {
+                var element = list.GetArrayElementAtIndex(i);
+                element.FindPropertyRelative(nameof(ExclusionVolume.Center)).vector2Value = clearings[i].Center;
+                element.FindPropertyRelative(nameof(ExclusionVolume.Radius)).floatValue = clearings[i].Radius;
+            }
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
