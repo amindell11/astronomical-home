@@ -27,7 +27,7 @@ has "## Min Theoretical TTK" "ttk section"
 has "## Player Ordnance" "ordnance section"
 has "## Ships" "ships section"
 has "## Enemy Weapons" "enemy weapons section"
-for row in Rippers TurboLasers Cannon Scattergun Lasers Railgun Missiles Grenades IonMines \
+for row in Rippers TurboLasers Cannon Scattergun Lasers Railgun Missiles Grenades IonMines Harpoons \
            Vanguard Valis Crimson ValisElite BulwarkElite NightshadeElite ShoalAceRippers; do
   has "$row" "row $row"
 done
@@ -94,6 +94,17 @@ missile_doc = {"1": {"maxDistance": "1000", "homingSpeed": "25", "initialSpeed":
 assert cm.missile_reach(missile_doc, "fixture") == cm.Decimal("73.1")
 missile_capped = {"1": {"maxDistance": "50", "homingSpeed": "25", "initialSpeed": "1", "acceleration": "20", "maxLifetime": "3.5"}}
 assert cm.missile_reach(missile_capped, "fixture") == cm.Decimal("50")
+
+# Harpoons have no direct damage or laser speed, even in a future enemy variant.
+harpoon_doc = {"1": {"mode": "2", "yankDelaySeconds": "0.2", "yankImpulse": "12000",
+    "yankEnginesOutSeconds": "0.4", "whipMaxForce": "30000", "pinReelRate": "18",
+    "slamDamageMultiplier": "3", "slamWindowSeconds": "1.5"}}
+harpoon_projectile = {"1": {"launchSpeed": "60", "maxDistance": "35", "damage": "0"}}
+payload = cm._payload(pathlib.Path("EnemyHarpoon.prefab"), harpoon_doc, harpoon_projectile, {}, False)
+assert payload[:4] == ("harpoon", cm.Decimal(0), cm.Decimal(60), cm.Decimal(35))
+assert cm.harpoon_text(harpoon_doc, "EnemyHarpoon") == (
+    "Pin, 0 direct; yank 0.2s, impulse 12000, engines out 0.4s; "
+    "whip force 30000, pin reel 18/s; Whip/Pin slam x3 for 1.5s")
 
 # The first shot is cold, partial spin interpolates heat, and full spin uses the authored cost.
 D = cm.Decimal

@@ -44,7 +44,7 @@ namespace Combat.Weapons.Arsenal
     {
         [Header("Mode")]
         [Tooltip("Authored harpoon mode. Yank pulls both hulls together after a short delay and cuts a ship's engines, or slings the shooter past an asteroid. Whip holds a rope until the trigger is pressed again. Pin anchors the first hook, then ropes it to the second. The prefab default is Yank. Holding Anchor Pin overrides this to Pin.")]
-        [SerializeField] private HarpoonMode mode = HarpoonMode.Yank;
+        [Stat, SerializeField] private HarpoonMode mode = HarpoonMode.Yank;
 
         [Header("Anchor Pin")]
         [Tooltip("Behaviour mod that switches this harpoon into two-point Anchor Pin mode, chaining two hooked bodies together with boosted rock-slam damage on pinned ships.")]
@@ -117,7 +117,7 @@ namespace Combat.Weapons.Arsenal
         [Tooltip("Multiplier on asteroid collision damage for a ship Whip or Pin has hooked or just released. Range 1-6; higher values make rocks hit that ship harder. One leaves the knock unchanged. Yank leaves stock collision damage. The shooting ship is never included.")]
         [Stat, SerializeField, Min(1f)] private float slamDamageMultiplier = 2.5f;
 
-        [Tooltip("Seconds a Whip or Pin hooked ship keeps the asteroid-collision multiplier, refreshed while the tether is on and once more at release. Range 0-6; higher values leave the ship vulnerable longer after the tether drops. Zero applies no vulnerability. Yank does not start this window.")]
+        [Tooltip("Seconds a hooked ship's collision damage credits the harpoon shooter. Whip and Pin also apply the multiplier, refreshed while tethered and at release. Range 0-6; higher values extend credit after the pull. Zero disables both windows. Yank credits stock collision damage.")]
         [Stat, SerializeField, Min(0f)] private float slamWindowSeconds = 1.5f;
 
         [Header("AI Firing")]
@@ -139,6 +139,10 @@ namespace Combat.Weapons.Arsenal
         private bool inFlightFreePin;
         private PendingAnchor pendingYank;
         private PendingAnchor pinAnchor;
+
+        public event Action<HookTarget> Hooked;
+        public event Action YankCompleted;
+        public event Action PinFormed;
 
         public HarpoonMode Mode => mode;
         public HarpoonMode EffectiveMode => anchorPin && Behaviours.Holds(anchorPin) ? HarpoonMode.Pin : mode;
@@ -238,6 +242,7 @@ namespace Combat.Weapons.Arsenal
         private void OnHooked(HookTarget target, Vector3 point)
         {
             if (shooter == null || !shooter.Body) return;
+            Hooked?.Invoke(target);
             switch (EffectiveMode)
             {
                 case HarpoonMode.Yank:
@@ -270,6 +275,7 @@ namespace Combat.Weapons.Arsenal
                         MarkSlamVulnerable(pinAnchor.Target.Ship);
                         MarkSlamVulnerable(target.Ship);
                         pinAnchor = null;
+                        PinFormed?.Invoke();
                     }
                     break;
             }
@@ -329,10 +335,12 @@ namespace Combat.Weapons.Arsenal
                                     shooter.Body.AddForce(dir * yankImpulse, ForceMode.Impulse);
                                     pendingYank.Target.Body.AddForce(-dir * yankImpulse, ForceMode.Impulse);
                                 }
+                                MarkSlamAttribution(pendingYank.Target.Ship);
                                 if (pendingYank.Target.Ship && yankEnginesOutSeconds > 0f)
                                     pendingYank.Target.Ship.Status.Apply(StatusEffect.EnginesOut, yankEnginesOutSeconds);
                             }
                             pendingYank = null;
+                            YankCompleted?.Invoke();
                         }
                     }
                 }
@@ -434,9 +442,16 @@ namespace Combat.Weapons.Arsenal
 
         private void MarkSlamVulnerable(Ship targetShip)
         {
-            if (!targetShip || slamWindowSeconds <= 0f || slamDamageMultiplier <= 1f) return;
-            if (shooter is Ship shooterShip && targetShip == shooterShip) return;
-            targetShip.Status.ApplySlamVulnerability(slamDamageMultiplier, slamWindowSeconds);
+            if (!targetShip || slamWindowSeconds <= 0f || targetShip == (shooter as Ship)) return;
+            MarkSlamAttribution(targetShip);
+            if (slamDamageMultiplier > 1f)
+                targetShip.Status.ApplySlamVulnerability(slamDamageMultiplier, slamWindowSeconds);
+        }
+
+        private void MarkSlamAttribution(Ship targetShip)
+        {
+            if (targetShip && shooter is Ship shooterShip && shooterShip && targetShip != shooterShip && slamWindowSeconds > 0f)
+                targetShip.Status.ApplySlamAttribution(shooterShip, slamWindowSeconds);
         }
 
         private TetherSpec WhipSpec => new TetherSpec(whipStiffness, whipDamping, whipMaxForce, 0f, 0f, whipMaxStretch,

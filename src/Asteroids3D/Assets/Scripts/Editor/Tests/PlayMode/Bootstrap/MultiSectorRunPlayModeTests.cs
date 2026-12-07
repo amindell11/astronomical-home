@@ -316,7 +316,7 @@ namespace Tests.PlayMode.Bootstrap
 
         [UnityTest]
         [Category("RequiresGraphics")]
-        public IEnumerator ProductionJump_LaunchesNormally_HoldsRecap_ArrivesMoving_ThenWinsWithoutAnotherJump()
+        public IEnumerator ProductionJump_LaunchesNormally_HoldsRecap_ArrivesMoving_ThenTheFinalGateJumpsToo()
         {
             var keyboard = InputSystem.AddDevice<Keyboard>();
             PlayerRig rig = null;
@@ -352,14 +352,26 @@ namespace Tests.PlayMode.Bootstrap
             yield return EnterProductionZone(rig);
             input.Press(keyboard.fKey);
             InputSystem.Update();
-            Assert.IsNull(host.Jump, "Final extraction goes directly to victory.");
+            Assert.IsNotNull(host.Jump, "The final gate commits the victory jump.");
             input.Release(keyboard.fKey);
             InputSystem.Update();
             yield return WaitFor(() => hostGo.GetComponentInChildren<RunRecapScreen>(), "victory appears");
             recap = hostGo.GetComponentInChildren<RunRecapScreen>();
             Assert.AreEqual("VICTORY", recap.transform.Find("Panels/Recap/Body/Outcome").GetComponent<Text>().text);
+            yield return WaitFor(RecapShowing, "the victory banner shows");
+            Assert.IsNotNull(host.Jump, "the jump holds through the victory banner");
             var record = JsonUtility.FromJson<RunRecord>(File.ReadAllLines(recordPath)[0]);
             Assert.AreEqual(2, record.sectorsCleared);
+            var prompt = recap.transform.Find("OutcomeIntro/ContinueHint");
+            yield return WaitFor(() => prompt.gameObject.activeInHierarchy, "the victory banner asks to continue");
+            input.Press(keyboard.spaceKey);
+            yield return null;
+            input.Release(keyboard.spaceKey);
+            button = recap.transform.Find("Panels/Actions/Continue").GetComponent<Button>();
+            yield return WaitFor(button.IsInteractable, "the recap is ready to dismiss");
+            button.onClick.Invoke();
+            yield return WaitFor(() => !rig.Player.gameObject.activeInHierarchy, "the run parks");
+            Assert.IsNull(host.Jump, "the victory jump is gone once the run parks");
             yield return host.Shutdown();
         }
 
