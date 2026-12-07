@@ -624,15 +624,25 @@ Format: **term** — definition. *(authority)*
   *(`ModStation.leadsAhead`, `SectorHunt.holdsForModPick`, FirstSectorTutorial, TutorialSetting)*
 - **sight-limited** — a sector ship sees the player within its scout's sight
   range when no rock is between them, and loses the player after the scout's
-  lose-sight seconds out of sight, or at once when the player conceals. It circles
-  the place it last had the player for its laps, then takes the player back unless
-  the player is dead or concealed. A ship that never came back would
+  lose-sight seconds out of sight, or at once when the player conceals. The ship
+  circles the place it last saw a player lost from sight for its laps, then takes
+  the player back unless dead or concealed. A concealed player gets the *last-seen search* instead.
+  A ship that never came back would
   stall the sector, because waves refill only while the count of live ships is
   under the wave cap. WaveDirector asks when it sends a wave, and SectorHunt
   asks when the alarm sounds. RingSpawner, the harness spawners and
   EliteEncounter never ask, so their ships keep an enemy at any range. Ruled
   on #1589.
   *(Senses.LimitToSight, Scout.sightRange, Scout.loseSightAfter)*
+- **last-seen search** — what an AI ship does when the target it was bound to
+  conceals itself (Stealth, Lie in wait). Guns go cold and the keystone is held. It flies to
+  where the target's last observed velocity was carrying it, sweeps past that point
+  at inspection distance, then gives up and wanders the dead-target roam disc around the
+  last-seen point without recalling the hidden ship. Only sight, once the target
+  shows, takes it back. It flies plain velocity references with no enemy, so no
+  squad ring or nose-cone cost applies. One shared settings asset for every
+  faction. Not the sector hunt's patrol search. Ruled on #2013.
+  *(SearchLastSeen, SearchSettings, Brain.Tick)*
 - **faction** — the side a sector's enemies belong to; each sector prefab
   names one on its root, and its wave director and hunt field only that faction's ships. It
   flies three ranks, each with its own chassis, engine, shield slot and hull paint.
@@ -1065,13 +1075,13 @@ Format: **term** — definition. *(authority)*
   coordinates the wave. It also takes an owner's route over every job (`SteerTo`),
   and a limping ship never uses its keystone. Its senses (`AIContext.Senses`,
   ex-`Combat`) hold its target (`Senses.Target`). Like every brain, it hands a
-  concealed anchor to the last-seen hunt (`Brain.Tick`). ⚠ `IThrusters` was `IPilot`;
+  concealed anchor to the *last-seen search* (`Brain.Tick`). ⚠ `IThrusters` was `IPilot`;
   the actuator is no pilot. *(Pilot, Senses, Cost.Squad)*
 - **flight** (AI flight / player flight) — the component that drives one ship:
   `Flight`, ex-`Commander`. The AI flight (`AIFlight`) routes each lane of its
   pilot's decision to the solver, the Gunner, the keystone and the jump drive,
-  and resolves each referent once a tick, so it binds a concealed target to
-  where it was last seen. It keeps the kit's first-engage hold and the
+  and resolves each referent once a tick. For a concealed target it flies the
+  *last-seen search* with guns cold. It keeps the kit's first-engage hold and the
   seeking-contact thrust, because both time the actuation. The player flight
   (`PlayerFlight`) turns the player's input into a `FlightInput`.
   `Ship.Flight` holds either. Always qualified (collision table).

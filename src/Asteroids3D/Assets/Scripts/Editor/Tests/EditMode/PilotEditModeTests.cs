@@ -4,6 +4,7 @@ using System;
 using System.Reflection;
 using AI;
 using AI.Context;
+using AI.Jobs.Search;
 using AI.Tactics;
 using Movement;
 using Substrate;
@@ -64,6 +65,7 @@ namespace Tests.EditMode
         private GameObject targetHost;
         private readonly List<Temper> createdTempers = new();
         private readonly List<MpcSettings> createdSettings = new();
+        private readonly List<SearchSettings> createdSearches = new();
 
         [SetUp]
         public void SetUp()
@@ -81,6 +83,8 @@ namespace Tests.EditMode
                 if (temper) UnityEngine.Object.DestroyImmediate(temper);
             foreach (var settings in createdSettings)
                 if (settings) UnityEngine.Object.DestroyImmediate(settings);
+            foreach (var search in createdSearches)
+                if (search) UnityEngine.Object.DestroyImmediate(search);
         }
 
         private Pilot NewBrain(OpponentArchetype archetype, Ship target, bool liveTargeting = false,
@@ -91,8 +95,11 @@ namespace Tests.EditMode
             {
                 var temper = ScriptableObject.CreateInstance<Temper>();
                 createdTempers.Add(temper);
+                var search = ScriptableObject.CreateInstance<SearchSettings>();
+                createdSearches.Add(search);
                 var serialized = new SerializedObject(brain);
                 serialized.FindProperty("tactics").objectReferenceValue = temper;
+                serialized.FindProperty("searchSettings").objectReferenceValue = search;
                 serialized.FindProperty("liveTargeting").boolValue = true;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
