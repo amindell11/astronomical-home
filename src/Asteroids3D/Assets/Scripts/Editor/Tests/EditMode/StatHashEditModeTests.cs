@@ -4,6 +4,8 @@ using System.Globalization;
 using System.Linq;
 using Balance;
 using Combat.Weapons;
+using Combat.Weapons.Arsenal;
+using Combat.Projectiles;
 using Combat.Weapons.Conditions;
 using Combat.Weapons.Mods;
 using Game;
@@ -147,6 +149,33 @@ namespace Tests.EditMode
             Object owner = heatField ? weapon.GetComponent<Heat>() : weapon;
 
             SetSerialized(owner, field, property => property.floatValue += 0.1f);
+            Assert.AreNotEqual(baseline, StatHash.Of(weapon));
+        }
+
+        [Test]
+        public void Of_HarpoonModeChangesHash()
+        {
+            var weapon = Scratch(AssetDatabase.LoadAssetAtPath<Harpoons>("Assets/Prefabs/Weapons/Harpoons.prefab"));
+            var baseline = StatHash.Of(weapon);
+            SetSerialized(weapon, "mode", property => property.intValue = (int)HarpoonMode.Whip);
+            Assert.AreNotEqual(baseline, StatHash.Of(weapon));
+        }
+
+        [TestCase("yankImpulse")]
+        [TestCase("slamDamageMultiplier")]
+        [TestCase("launchSpeed")]
+        public void Of_HarpoonTuningChangesHash(string field)
+        {
+            var weapon = Scratch(AssetDatabase.LoadAssetAtPath<Harpoons>("Assets/Prefabs/Weapons/Harpoons.prefab"));
+            Object owner = weapon;
+            if (field == "launchSpeed")
+            {
+                var projectile = Scratch(AssetDatabase.LoadAssetAtPath<Harpoon>("Assets/Prefabs/Weapons/Projectiles/HarpoonProjectile.prefab"));
+                SetSerialized(weapon, "projectilePrefab", property => property.objectReferenceValue = projectile);
+                owner = projectile;
+            }
+            var baseline = StatHash.Of(weapon);
+            SetSerialized(owner, field, property => property.floatValue += 1f);
             Assert.AreNotEqual(baseline, StatHash.Of(weapon));
         }
 

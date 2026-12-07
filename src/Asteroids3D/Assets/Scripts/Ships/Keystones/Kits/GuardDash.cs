@@ -98,7 +98,7 @@ namespace Ships.Keystones.Kits
         // A blast's or a collision's velocity points away from its source, not back along a shot.
         private void Riposte(in DamageInfo hit)
         {
-            if (hit.Kind is DamageKind.Collision or DamageKind.ConcussionWave || !hit.AttackerId.IsValid) return;
+            if (hit.Kind is DamageKind.Collision or DamageKind.HarpoonSlam or DamageKind.ConcussionWave || !hit.AttackerId.IsValid) return;
             var back = -GamePlane.WorldDirOnPlane(hit.HitVelocity);
             if (back.sqrMagnitude < 1e-6f) return;
             if (Host.Shooter == null || Host.Projectiles == null)

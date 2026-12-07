@@ -1051,6 +1051,7 @@ namespace Game
             rigInstance.Tally.Begin(Time.time);
             rigInstance.Spawns.Begin(Time.time);
             rigInstance.Dealt.Begin();
+            rigInstance.HarpoonUsage.Begin();
             course = new RunCourse();
             clearedSectors = 0;
             runOpen = true;
@@ -1063,6 +1064,7 @@ namespace Game
             rigInstance.Tally.End(Time.time);
             rigInstance.Spawns.End(Time.time);
             rigInstance.Dealt.End();
+            rigInstance.HarpoonUsage.End();
         }
 
         // A window close never reaches Shutdown, so the run loop cannot write this itself.
@@ -1124,7 +1126,7 @@ namespace Game
                 playerLoadoutStatHash, rigInstance.Tally, rigInstance.Ledger, rigInstance.Spawns, killingBlow,
                 course, MountedLoadout(rigInstance.Player), rigInstance.Mods.PickedNames(), ReadEndPhase(),
                 Application.isEditor ? RunRecord.OriginEditor : RunRecord.OriginBuild, DealtRows(rigInstance.Dealt),
-                abandoned);
+                rigInstance.HarpoonUsage.Rows(), abandoned);
             if (abandoned)
             {
                 runRecords.Append(record);
