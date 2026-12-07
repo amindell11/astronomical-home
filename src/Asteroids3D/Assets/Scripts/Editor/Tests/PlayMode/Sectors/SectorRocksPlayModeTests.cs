@@ -155,10 +155,16 @@ namespace Tests.PlayMode.Sectors
             Physics.SyncTransforms();
             var rocks = field.GetComponentsInChildren<AsteroidController>();
             Assert.That(rocks, Is.Not.Empty, "test premise: Veil lays out rocks around the start");
-            Assert.That(rocks.Where(rock => Physics.OverlapSphere(rock.transform.position, rock.Radius * 0.9f,
-                    Substrate.LayerIds.Mask(Substrate.LayerIds.Asteroid), QueryTriggerInteraction.Ignore)
-                .Any(hit => hit.attachedRigidbody && hit.attachedRigidbody.GetComponent<FixedCover>())), Is.Empty,
-                "no Veil rock spawns inside its fixed cover");
+            var hits = new Collider[64];
+            Assert.That(rocks.Where(rock =>
+            {
+                var count = Physics.OverlapSphereNonAlloc(rock.transform.position, rock.Radius * 0.9f, hits,
+                    Substrate.LayerIds.Mask(Substrate.LayerIds.Asteroid), QueryTriggerInteraction.Ignore);
+                for (var i = 0; i < count; i++)
+                    if (hits[i].attachedRigidbody && hits[i].attachedRigidbody.GetComponent<FixedCover>())
+                        return true;
+                return false;
+            }), Is.Empty, "no Veil rock spawns inside its fixed cover");
             StringAssert.StartsWith("Veil Jump Gate", sector.GetComponentInChildren<Objectives.FixedJumpGate>().name,
                 "Veil places its own fixed jump gate");
             var repairs = sector.Module<RepairStation>();
