@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using AI.Jobs.Search;
 using AI.Tactics;
 using NUnit.Framework;
 using AI.Pilots;
@@ -21,16 +22,19 @@ namespace Tests.PlayMode.Tactics
         private const int AcquireSteps = 200;
 
         private Temper settings;
+        private SearchSettings search;
 
         public override void SetUp()
         {
             base.SetUp();
             settings = ScriptableObject.CreateInstance<Temper>();
+            search = ScriptableObject.CreateInstance<SearchSettings>();
         }
 
         public override void TearDown()
         {
             Object.DestroyImmediate(settings);
+            Object.DestroyImmediate(search);
             base.TearDown();
         }
 
@@ -43,6 +47,7 @@ namespace Tests.PlayMode.Tactics
             var serialized = new SerializedObject(brain);
             serialized.FindProperty("liveTargeting").boolValue = true;
             serialized.FindProperty("tactics").objectReferenceValue = settings;
+            serialized.FindProperty("searchSettings").objectReferenceValue = search;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             patrol.Scout.Unaware = true;

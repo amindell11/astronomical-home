@@ -19,8 +19,8 @@ namespace Tests.PlayMode.PlayerState
     /// <summary>
     /// A find beyond the minimap's range points from the rim toward it with its icon; in range, or closed, it shows no pointer.
     /// A live unconcealed enemy beyond range points from the rim with only an arrowhead; in range, concealed, inactive or gone, it shows none.
-    /// Off the world camera's view, the same finds and enemies get a screen-edge pointer; a target in view, the player, and a concealed or destroyed ship get none.
-    /// A find the objective line names pulses its icon; the rest hold still.
+    /// Off the world camera's view, the same finds and enemies get a screen-edge pointer. In view, an enemy, the player, a concealed or destroyed ship, and a find with no closing time get none; a find with a known closing time keeps its icon and ring there, lifted above it, with no arrow.
+    /// A find the objective line names pulses its icon while its ring holds its size; the rest hold still.
     /// </summary>
     [Category("UI")]
     [Category("RequiresLfsPng")]
@@ -248,6 +248,73 @@ namespace Tests.PlayMode.PlayerState
         }
 
         [UnityTest]
+        public IEnumerator AFindBeyondTheMapAndScreen_WithAClosingTime_WearsThatFillOnItsRing()
+        {
+            var icon = TestAssets.Load<Sprite>(IconPath);
+            var target = Child("Station").transform;
+            target.position = new Vector3(0f, 300f, 100f);
+            var find = service.MarkFind(target, icon, Color.cyan, FindOffer.Repair);
+            find.Fill = .5f;
+            yield return null;
+
+            var mapRing = minimap.Find("Find pointers/Find pointer/Find pointer ring").GetComponent<NavRing>();
+            var screenRing = canvas.transform.Find("Screen pointers/Screen pointer/Screen pointer ring").GetComponent<NavRing>();
+            Assert.IsTrue(mapRing.enabled, "A find beyond the map wears a ring on its rim pointer.");
+            Assert.AreEqual(.5f, mapRing.Fill.Value, 1e-4f);
+            Assert.IsTrue(screenRing.enabled, "The same find wears a ring on its screen pointer.");
+            Assert.AreEqual(.5f, screenRing.Fill.Value, 1e-4f);
+        }
+
+        [UnityTest]
+        public IEnumerator AFindOnScreen_ShowsNoPointerWithoutAClosingTime_AndIconPlusRingWithoutAnArrowWithOne()
+        {
+            var icon = TestAssets.Load<Sprite>(IconPath);
+            var target = Child("Station").transform;
+            target.position = new Vector3(0f, 0f, 100f);
+            var find = service.MarkFind(target, icon, Color.cyan, FindOffer.Repair);
+            yield return null;
+
+            var shown = VisibleScreenPointers();
+            Assert.AreEqual(0, shown.arrows.Count, "An on-screen find with no closing time shows no screen pointer.");
+            Assert.AreEqual(0, shown.icons.Count);
+
+            find.Fill = .5f;
+            yield return null;
+            shown = VisibleScreenPointers();
+            Assert.AreEqual(0, shown.arrows.Count, "On screen the pointer has no arrow.");
+            Assert.AreEqual(1, shown.icons.Count, "On screen the pointer keeps the find's icon.");
+            var arrow = canvas.transform.Find("Screen pointers/Screen pointer arrow").GetComponent<NavTab>();
+            var ring = canvas.transform.Find("Screen pointers/Screen pointer/Screen pointer ring").GetComponent<NavRing>();
+            Assert.IsFalse(arrow.enabled);
+            Assert.IsTrue(ring.enabled);
+            Assert.AreEqual(.5f, ring.Fill.Value, 1e-4f);
+            var world = root.transform.Find("World camera").GetComponent<Camera>();
+            ObjectiveMarkers.PinToScreenEdge(world.WorldToScreenPoint(target.position), world.pixelRect, canvas,
+                ObjectiveMarkers.MapBounds(minimap, canvas, new Vector3[4]), out var expected);
+            Assert.That(Vector2.Distance(shown.icons[0].rectTransform.anchoredPosition, expected + Vector2.up * 80f),
+                Is.LessThanOrEqualTo(.01f), "On screen the icon sits above the find.");
+        }
+
+        [UnityTest]
+        public IEnumerator AFindWithNoClosingTime_KeepsItsRingDisabled()
+        {
+            var icon = TestAssets.Load<Sprite>(IconPath);
+            var target = Child("Station").transform;
+            target.position = new Vector3(0f, 300f, 100f);
+            service.MarkFind(target, icon, Color.cyan, FindOffer.Repair);
+            yield return null;
+
+            var mapIcon = minimap.Find("Find pointers/Find pointer").GetComponent<Image>();
+            var mapRing = mapIcon.transform.Find("Find pointer ring").GetComponent<NavRing>();
+            var screenRing = canvas.transform.Find("Screen pointers/Screen pointer/Screen pointer ring").GetComponent<NavRing>();
+            Assert.IsTrue(mapIcon.enabled, "The find still points from the rim.");
+            Assert.IsFalse(mapRing.enabled);
+            Assert.IsNull(mapRing.Fill);
+            Assert.IsFalse(screenRing.enabled);
+            Assert.IsNull(screenRing.Fill);
+        }
+
+        [UnityTest]
         public IEnumerator InALull_AWantedRepairFindPulses_AndAnUnwantedOneHoldsStill()
         {
             service.SetSpineObjective(
@@ -271,7 +338,11 @@ namespace Tests.PlayMode.PlayerState
                 {
                     var scale = shown.rectTransform.localScale.x;
                     if (shown.rectTransform.anchoredPosition.x > 0f)
+                    {
                         pulsed |= !Mathf.Approximately(scale, 1f);
+                        Assert.AreEqual(1f, scale * shown.transform.Find("Find pointer ring").localScale.x, 1e-4f,
+                            "The ring holds its size while the icon beats.");
+                    }
                     else
                     {
                         Assert.AreEqual(1f, scale, "An unwanted find holds still.");

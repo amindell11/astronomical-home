@@ -69,6 +69,7 @@ has "| 3333333333333333 | $LASERS_CELL | 1 | 1 | 0 | 8 |" "spawned row of the se
 [[ "$out" != *"## Picks"* ]] || fail "records without picks print no picks table"$'\n'"$out"
 [[ "$out" != *"## Sectors"* ]] || fail "records without sectors print no sectors table"$'\n'"$out"
 [[ "$out" != *"## Damage dealt"* ]] || fail "records without dealt damage print no dealt table"$'\n'"$out"
+[[ "$out" != *"## Harpoons"* ]] || fail "older records print no harpoon table"
 [[ "$out" != *"## Shield recovery"* ]] || fail "records without shield recovery print no shield recovery table"$'\n'"$out"
 
 # One v3 death carrying the v3 fields, one v3 abandon, one v2 line that lacks them, one v4
@@ -101,6 +102,14 @@ mix "| 1 | closing lull | died | 1 |" "a v5 death in the closing lull keeps the 
 [[ "$mixed" != *"Ram"* ]] || fail "an abandoned run stays out of the killing blows"$'\n'"$mixed"
 blows="${mixed#*## Killing blows}"
 [[ "$blows" == *"Missile"* ]] || fail "a death's killing blow is pooled"$'\n'"$mixed"
+
+# A v6 record with harpoon telemetry alongside v1-v5; an equipped but unused mount counts.
+sed -n '1p' "$TMP/mixed.jsonl" | sed 's/run-record-v2/run-record-v6/;s/}$/,"harpoons":[{"shots":7,"shipHooks":3,"rockHooks":2,"yanks":3,"pins":1}]}/' > "$TMP/harpoons.jsonl"
+sed -n '1p' "$TMP/mixed.jsonl" | sed 's/run-record-v2/run-record-v6/;s/}$/,"harpoons":[{"shots":0,"shipHooks":0,"rockHooks":0,"yanks":0,"pins":0}]}/' >> "$TMP/harpoons.jsonl"
+sed -n '1p' "$TMP/mixed.jsonl" | sed 's/run-record-v2/run-record-v6/;s/}$/,"harpoons":[]}/' >> "$TMP/harpoons.jsonl"
+out="$("$PY" "$SUMMARY" "$TMP/run-records.jsonl" "$TMP/mixed.jsonl" "$TMP/harpoons.jsonl" | tr -s ' ')"
+has "## Harpoons" "harpoon usage table"
+has "| 2 | 7 | 3 | 2 | 3 | 1 |" "harpoon totals, including unused equipped run"
 
 head -n 1 "$TMP/run-records.jsonl" > "$TMP/unknown-schema.jsonl"
 echo '{"schema":"run-record-v0","kills":1}' >> "$TMP/unknown-schema.jsonl"

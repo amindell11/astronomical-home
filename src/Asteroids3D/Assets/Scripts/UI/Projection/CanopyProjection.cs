@@ -33,6 +33,7 @@ namespace UI.Projection
         public CanopySettings Settings => blend.Settings;
         public float TransitionAge { get; private set; } = -1f;
         public float HitAge { get; private set; } = -1f;
+        public float BrownoutAge { get; private set; } = -1f;
         public float HitSize { get; private set; }
         public float GlitchAge { get; private set; } = -1f;
         public float GlitchStrength { get; private set; }
@@ -91,6 +92,7 @@ namespace UI.Projection
             if (!sceneCamera) return;
             var frame = observe?.Invoke() ?? CanopyFrame.Idle;
             HitAge = frame.HitAge;
+            BrownoutAge = frame.BrownoutAge;
             HitSize = frame.HitSize;
             GlitchAge = frame.GlitchAge;
             GlitchStrength = frame.GlitchStrength;

@@ -217,7 +217,7 @@ namespace AI
                 engageSecondary = !concealed;
                 if (concealed && Gunner) Gunner.HoldFire();
                 keystoneUse = KeystoneUse.Hold;
-                context.BindAnchor(null, null);
+                context.BindAnchor(null, null, default);
                 return;
             }
 
@@ -229,7 +229,7 @@ namespace AI
             engagePrimary = decided.engagePrimary;
             engageSecondary = decided.engageSecondary;
             keystoneUse = decided.keystone;
-            context.BindAnchor(nav.TryGetAnchorId(out var bound) ? bound : null, anchorShip);
+            context.BindAnchor(nav.TryGetAnchorId(out var bound) ? bound : null, anchorShip, anchor.kinematics);
             anchorTarget = anchor;
             if (decided.jump && !jumpRequested)
             {
@@ -242,15 +242,11 @@ namespace AI
             else Gunner.HoldFire();
         }
 
-        // Binds the anchor to its last resolved pose, at rest, guns cold.
         private void HuntLastSeen(in NavObjective nav)
         {
             if (!nav.TryGetAnchorId(out var id) || context.Anchor != id)
                 throw new InvalidOperationException($"{name} hunts a last-seen point only for the anchor it last resolved.");
-            var seen = anchorTarget.kinematics;
-            var lastSeen = anchorTarget;
-            lastSeen.kinematics = new Kinematics(seen.pos, Vector2.zero, seen.yaw, 0f, 0f);
-            Navigator.ApplyObjective(nav, lastSeen);
+            Navigator.ApplyObjective(nav, default);
             engagePrimary = false;
             engageSecondary = false;
             keystoneUse = KeystoneUse.Hold;

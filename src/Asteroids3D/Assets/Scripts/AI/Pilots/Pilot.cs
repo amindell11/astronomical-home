@@ -13,7 +13,7 @@ using AI.Strategy;
 namespace AI.Pilots
 {
     /// <summary>The one scripted opponent component: target validity, the 5 Hz recompute cache, missile evasion blended over the law, and the border tangent-steer. The matrix lane Configures a pinned target and flies <see cref="OpponentArchetype"/>; an authored pilot flies its temper and can track the context's enemy.
-    /// With that enemy gone, a live-targeting pilot roams around its last live position (the wreck) through held waypoints. A lost enemy, still alive and not concealed, is circled for its laps and then recalled once. A dead one is circled only when the temper circles the wreck, then wanders, and otherwise wanders from the start.
+    /// With that enemy gone, a live-targeting pilot roams around its last live position (the wreck) through held waypoints. A concealed enemy is hunted by the last-seen search and, once that gives up, wandered from like a dead one with no circling; it is recalled the moment it shows, wherever it is. A lost enemy, still alive and not concealed, is circled for its laps and then recalled once. A dead one is circled only when the temper circles the wreck, then wanders, and otherwise wanders from the start.
     /// A pilot with tactics settings never reads <c>archetype</c>. <see cref="TacticRules"/> picks the tactic, and the ship flies that law through the same evasion and border pack. A temper whose navigator settings weight the squad ring flies attack, flank, stand-off, fall-back, ambush and mine runs as aim-only MPC; missile evasion, the border, roaming, break-off, jump-out and last stand stay on their laws. A ship that jumps out flees past the border. A minion whose leader is gone flies its wounded response, or regroups. An owner's route (<see cref="SteerTo"/>) overrides every job. A limping ship never uses its keystone.</summary>
     public sealed class Pilot : Brain
     {
@@ -90,6 +90,7 @@ namespace AI.Pilots
         private bool UsesSquadDmpc => navigator && navigator.mpcSettings && navigator.mpcSettings.wSquadRing > 0f;
 
         private bool roaming;
+        private bool sawHiding;
         private bool roamCircling;
         private Vector2 roamCenter;
         private Vector2 roamWaypoint;
@@ -140,6 +141,7 @@ namespace AI.Pilots
 
         public override void ResetState()
         {
+            base.ResetState();
             ResetFight();
             steerPoint = null;
         }
@@ -169,6 +171,7 @@ namespace AI.Pilots
             threatSeenTick = -1;
             evadedMissile = null;
             roaming = false;
+            sawHiding = false;
             CurrentTactic = null;
             mineDropTick = null;
         }
@@ -207,9 +210,13 @@ namespace AI.Pilots
             if (IsGone(target) && LeavesWithoutLeader() && wreck.HasValue)
                 return Leave(ctx.Self, wreck.Value);
 
-            // Null on a concealed target hands it to the last-seen hunt.
+            // Null on a concealed target hands it to the last-seen search until the search gives up.
             if (archetype != OpponentArchetype.Dummy && IsGone(target))
-                return liveTargeting && !IsConcealed(droppedTarget) ? Roam(ctx.Self) : null;
+            {
+                var shown = sawHiding && LostTarget();
+                sawHiding = IsConcealed(droppedTarget);
+                return liveTargeting && (roaming || SearchSpent || !sawHiding) ? Roam(ctx.Self, shown) : null;
+            }
 
             if (tickCounter % RecomputeIntervalTicks == 0)
                 cachedDecision = BuildDecision(ctx);
@@ -235,13 +242,14 @@ namespace AI.Pilots
 
         private bool LostTarget() => !IsGone(droppedTarget) && !droppedTarget.Lock.IsConcealed;
 
-        private BrainDecision Roam(IShipStatus status)
+        // A hidden enemy that shows is taken back wherever it is.
+        private BrainDecision Roam(IShipStatus status, bool recallShown)
         {
             var self = status.Kinematics;
-            var recall = false;
-            if (!roaming) recall = BeginRoam(self.pos, self.vel);
+            var recall = recallShown;
+            if (!roaming) recall |= BeginRoam(self.pos, self.vel);
             else if (Vector2.Distance(self.pos, roamWaypoint) <= ArchetypeRoam.ArrivalRadius)
-                recall = PickRoamWaypoint();
+                recall |= PickRoamWaypoint();
 
             var seek = ArchetypeRoam.SeekVelocity(self.pos, roamWaypoint,
                 shape.speedFraction * status.Dynamics.maxSpeed);
@@ -253,7 +261,7 @@ namespace AI.Pilots
         {
             roaming = true;
             roamCenter = wreck ?? pos;
-            roamCircling = tactics.circlesWreck || LostTarget();
+            roamCircling = !IsConcealed(droppedTarget) && (tactics.circlesWreck || LostTarget());
             var radial = pos - roamCenter;
             roamLane = radial.x * vel.y - radial.y * vel.x >= 0f ? 1 : -1;
             roamAngle = Mathf.Atan2(radial.y, radial.x) * Mathf.Rad2Deg;
@@ -470,8 +478,11 @@ namespace AI.Pilots
         private void Awake()
         {
             navigator = GetComponent<Navigator>();
-            if (!liveTargeting || tactics) return;
-            throw new InvalidOperationException($"{name}: a live-targeting pilot must name its temper");
+            if (!liveTargeting) return;
+            if (!tactics)
+                throw new InvalidOperationException($"{name}: a live-targeting pilot must name its temper");
+            if (!searchSettings)
+                throw new InvalidOperationException($"{name}: a live-targeting pilot must name its search settings");
         }
     }
 }

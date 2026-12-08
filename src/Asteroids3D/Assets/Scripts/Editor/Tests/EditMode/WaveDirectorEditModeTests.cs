@@ -401,6 +401,39 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void LullWindowSecondsLeft_IsPositiveExactlyInsideTheWindow_AndFallsByTheStep()
+        {
+            const float grace = 10f;
+            const float step = 1f;
+            _director.Configure(_phases, Lull, openingLullSeconds: 5f);
+            _director.BeginSchedule(0f);
+
+            float previous = 0f;
+            var wasOpen = false;
+            var sawOpen = false;
+            for (var t = 0f; t <= 80f; t += step)
+            {
+                _director.Advance(t);
+                _director.Observe(t, 1);
+                var open = _director.InLullWindow(grace);
+                var left = _director.LullWindowSecondsLeft(grace);
+                if (open)
+                {
+                    sawOpen = true;
+                    Assert.Greater(left, 0f, $"At {t} s the window is open, so time remains.");
+                    if (wasOpen)
+                        Assert.AreEqual(previous - step, left, 1e-3f,
+                            $"At {t} s the window lost the stepped second.");
+                }
+                else
+                    Assert.AreEqual(0f, left, 1e-4f, $"At {t} s the window is shut.");
+                previous = left;
+                wasOpen = open;
+            }
+            Assert.IsTrue(sawOpen, "The stepped schedule passes through a lull window.");
+        }
+
+        [Test]
         public void ClosingLull_SendsNothing_AndItsGraceRunsIntoTheElite()
         {
             var elite = _go.AddComponent<EliteEncounter>();

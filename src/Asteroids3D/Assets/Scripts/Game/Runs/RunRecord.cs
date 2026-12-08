@@ -88,6 +88,16 @@ namespace Game.Runs
     }
 
     [Serializable]
+    public struct HarpoonRow
+    {
+        public int shots;
+        public int shipHooks;
+        public int rockHooks;
+        public int yanks;
+        public int pins;
+    }
+
+    [Serializable]
     public struct EndPhaseRow
     {
         public int index;
@@ -167,10 +177,12 @@ namespace Game.Runs
         public List<PickRow> picks;
         public List<SectorRow> sectors;
         public List<DealtRow> dealt;
+        public List<HarpoonRow> harpoons;
         public EndPhaseRow endPhase;
         public string origin;
 
-        public const string SchemaId = "run-record-v5";
+        public const string SchemaId = "run-record-v6";
+        public const string SchemaV5 = "run-record-v5";
         public const string SchemaV4 = "run-record-v4";
         public const string SchemaV3 = "run-record-v3";
         public const string SchemaV2 = "run-record-v2";
@@ -186,7 +198,7 @@ namespace Game.Runs
 
         /// <summary>Abandoned lines stay in the file but off every reader.</summary>
         public static bool Counts(string schema, string outcome) =>
-            (schema == SchemaId || schema == SchemaV4 || schema == SchemaV3 || schema == SchemaV2)
+            (schema == SchemaId || schema == SchemaV5 || schema == SchemaV4 || schema == SchemaV3 || schema == SchemaV2)
             && outcome != Abandoned;
 
         public string ToJsonLine() => JsonUtility.ToJson(this);
@@ -197,7 +209,7 @@ namespace Game.Runs
             ShipLoadout playerLoadout, string playerLoadoutStatHash, IRunTally tally, DamageLedger ledger,
             SpawnLog spawnLog, DamageInfo? killingBlow, RunCourse course, LoadoutRow playerEnd,
             IReadOnlyList<string> mods, EndPhaseRow endPhase, string origin,
-            IReadOnlyList<DealtRow> dealt, bool abandoned)
+            IReadOnlyList<DealtRow> dealt, IReadOnlyList<HarpoonRow> harpoons, bool abandoned)
         {
             var entries = spawnLog.Entries();
             int SpawnOf(ShipId attacker) => entries.FindLastIndex(entry => entry.Id == attacker);
@@ -234,6 +246,7 @@ namespace Game.Runs
                 picks = new List<PickRow>(course.Picks),
                 sectors = new List<SectorRow>(course.Sectors),
                 dealt = new List<DealtRow>(dealt),
+                harpoons = new List<HarpoonRow>(harpoons),
                 endPhase = endPhase,
                 origin = origin,
             };
