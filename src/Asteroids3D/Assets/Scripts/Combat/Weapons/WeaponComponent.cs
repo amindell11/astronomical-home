@@ -171,6 +171,9 @@ namespace Combat.Weapons
         /// <summary>True when this weapon drops behind the hull rather than firing forward along the aim ray.</summary>
         internal virtual bool DropsBehindShip => false;
 
+        /// <summary>The charge-up gauge of a hold-to-charge weapon; null for a weapon that fires without one.</summary>
+        public virtual ChargeTime Charge => null;
+
         /// <summary>True while this weapon holds its ship's engines off: no thrust, strafe or keystone, only turning.</summary>
         public virtual bool CutsEngines => false;
 

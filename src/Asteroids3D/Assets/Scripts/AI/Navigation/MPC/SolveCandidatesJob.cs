@@ -351,8 +351,10 @@ namespace AI.Navigation.MPC
             if (!costInput.aimReference.live)
             {
                 var desiredYaw = float.NaN;
-                if (cfg.wFacingPrior > 0f && ctx.facingWeightScale * cfg.wFacing < cfg.wFacingPrior && math.lengthsq(vDes) > 4f)
-                    desiredYaw = math.atan2(-vDes.x, vDes.y);
+                // A held station has no commanded velocity, so the prior faces the drift it already has.
+                var heading = math.lengthsq(vDes) > 4f ? vDes : s.vel;
+                if (cfg.wFacingPrior > 0f && ctx.facingWeightScale * cfg.wFacing < cfg.wFacingPrior && math.lengthsq(heading) > 4f)
+                    desiredYaw = math.atan2(-heading.x, heading.y);
                 else if (!math.isnan(ctx.facingTarget) && ctx.facingWeightScale > 0f)
                     desiredYaw = ctx.facingTarget;
 

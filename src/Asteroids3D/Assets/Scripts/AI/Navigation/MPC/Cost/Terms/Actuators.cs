@@ -17,6 +17,8 @@ namespace AI.Navigation.MPC
         private const float PursuitTurnRate = 1.15f;
         private const float PursuitClosingThreshold = 0.35f;
         private const float MinPursuitSpeedSq = 2.25f;
+        // A yank's engine cut is priced as an ion mine's stall.
+        private const float StallValuePerSecond = 15f;
 
         public struct RolloutState
         {
@@ -62,12 +64,18 @@ namespace AI.Navigation.MPC
 
             public float2 pursuitPos;
             public float2 pursuitVel;
+            public float yankIn;
+            public float enemyEnginesOut;
 
             public byte step0PrimaryIntent;
             public byte step0SecondaryIntent;
             public byte step0KeystoneIntent;
             public byte pendingChargeFired;
         }
+
+        // A live charge is the weapon's to drop through its own fire plan, never one noisy solve's.
+        internal static bool CommittedToLiveCharge(in ActuatorPack pack) =>
+            pack.primary.active != 0 && pack.primary.chargeTime > 0f && pack.primary.isChargingNow != 0;
 
         public static RolloutState InitRollout(in ActuatorPack pack, float2 enemyPos, float2 enemyVel)
         {
@@ -157,7 +165,7 @@ namespace AI.Navigation.MPC
             {
                 action = new CandidateAction
                 {
-                    primaryFire = (byte)(pack.primary.active != 0 && !currentlyConcealed ? 1 : 0),
+                    primaryFire = (byte)(pack.primary.active != 0 && (primaryIsCharge || !currentlyConcealed) ? 1 : 0),
                     primaryStep = 0,
                     keystoneFire = 0,
                 };
@@ -166,7 +174,7 @@ namespace AI.Navigation.MPC
             {
                 action = new CandidateAction
                 {
-                    primaryFire = (byte)(pack.primary.active != 0 && !currentlyConcealed ? 1 : 0),
+                    primaryFire = (byte)(pack.primary.active != 0 && (primaryIsCharge || !currentlyConcealed) ? 1 : 0),
                     primaryStep = 0,
                     secondaryFire = 1,
                     secondaryStep = 0,
@@ -176,7 +184,7 @@ namespace AI.Navigation.MPC
             {
                 action = new CandidateAction
                 {
-                    primaryFire = (byte)(pack.primary.active != 0 && !currentlyConcealed ? 1 : 0),
+                    primaryFire = (byte)(pack.primary.active != 0 && (primaryIsCharge || !currentlyConcealed) ? 1 : 0),
                     primaryStep = 0,
                 };
             }
@@ -224,6 +232,12 @@ namespace AI.Navigation.MPC
                 }
             }
 
+            if (CommittedToLiveCharge(in pack))
+            {
+                action.primaryFire = 1;
+                action.primaryStep = 0;
+            }
+
             if (forceKey)
             {
                 action.keystoneFire = 1;
@@ -241,7 +255,8 @@ namespace AI.Navigation.MPC
         public static float StepTransition(ref RolloutState rs, in CandidateAction action, in ActuatorPack pack,
             in State current, in Control rawControl, in Dynamics baseDynamics,
             in CostInput input, in Config cfg, int step, float stepTime, float stepDt, bool hasEnemy,
-            out State nextState, out Control appliedControl, out Cost.StageEffects stage, bool evaluateCosts = true)
+            out State nextState, out Control appliedControl, out Cost.StageEffects stage, bool evaluateCosts = true,
+            float2 externalAccel = default)
         {
             appliedControl = rawControl;
             var stepDynamics = baseDynamics;
@@ -333,13 +348,14 @@ namespace AI.Navigation.MPC
                 && (action.keystoneFire != 0 && step == action.keystoneStep || pack.keystone.forceTrigger != 0 && step == 0)
                 && rs.keystoneCd <= 0f && rs.keystoneActive <= 0f && rs.keystoneCharge <= 0f && rs.keystoneLaunchImmediate == 0;
             // On a Stealth activation step, hold concealment-breaking fire so the ship cloaks silently instead of firing then cloaking.
+            // A charge-up reveals only when it discharges, so it may start or keep charging as the ship cloaks.
             var activatingStealthNow = wantsKeystoneTrigger && pack.keystone.exposureScale < 0.05f;
 
             // 2. Primary weapon evaluation (executes before MovementController/keystone in live ticks).
             if (hasEnemy && pack.primary.active != 0)
             {
                 var spec = pack.primary;
-                var holdForStealthActivation = activatingStealthNow && spec.breaksConcealment != 0;
+                var holdForStealthActivation = activatingStealthNow && spec.breaksConcealment != 0 && spec.chargeTime <= 0f;
                 if (spec.chargeTime > 0f)
                 {
                     // Live ChargeTime drains any partial charge immediately when trigger is released.
@@ -564,10 +580,19 @@ namespace AI.Navigation.MPC
                         if (losClear && hitProb > gateThreshold && margin > 0f)
                         {
                             if (evaluateCosts)
-                                costDelta -= oneShotScale * (spec.damage * shotDmgScale / DamageNorm) * margin * 2.2f;
+                            {
+                                var value = spec.damage * shotDmgScale + spec.yankEnginesOut * StallValuePerSecond;
+                                costDelta -= oneShotScale * (value / DamageNorm) * margin * 2.2f;
+                            }
+                            if (spec.yankImpulse > 0f)
+                            {
+                                var flight = spec.projectileSpeed > 0f ? math.distance(current.pos, ePos) / spec.projectileSpeed : 0f;
+                                rs.yankIn = flight + spec.yankDelay + 1e-4f;
+                            }
                             rs.secondaryAmmo = math.max(0, rs.secondaryAmmo - 1);
                             rs.secondaryStress = rs.secondaryAmmo <= 0 ? 1f : 1f - rs.secondaryAmmo / (float)math.max(1, spec.maxAmmo);
-                            rs.secondaryCd = math.max(spec.cadenceSeconds, 0.35f);
+                            // A busy hook holds the next shot until its yank lands.
+                            rs.secondaryCd = math.max(math.max(spec.cadenceSeconds, 0.35f), rs.yankIn);
                             if (spec.breaksConcealment != 0 && rs.concealed != 0)
                             {
                                 rs.concealed = 0;
@@ -575,6 +600,25 @@ namespace AI.Navigation.MPC
                             }
                             if (step == 0) rs.step0SecondaryIntent = 1;
                         }
+                    }
+                }
+            }
+
+            // A landed yank pulls both hulls together along the line and cuts the hooked ship's engines.
+            if (rs.yankIn > 0f)
+            {
+                rs.yankIn -= stepDt;
+                if (rs.yankIn <= 0f)
+                {
+                    rs.yankIn = 0f;
+                    var line = ePos - current.pos;
+                    if (math.lengthsq(line) > 1e-6f)
+                    {
+                        var dir = math.normalize(line);
+                        var impulse = pack.secondary.yankImpulse;
+                        if (baseDynamics.mass > 1e-4f) velDelta += dir * (impulse / baseDynamics.mass);
+                        if (pack.targetMass > 1e-4f) rs.pursuitVel -= dir * (impulse / pack.targetMass);
+                        rs.enemyEnginesOut = pack.secondary.yankEnginesOut;
                     }
                 }
             }
@@ -789,7 +833,7 @@ namespace AI.Navigation.MPC
             }
 
             // 10. Integrate next state cleanly (single clamp on velocity, position advances by clamped velocity).
-            nextState = Model.Step(current, appliedControl, stepDynamics, stepDt);
+            nextState = Model.Step(current, appliedControl, stepDynamics, stepDt, externalAccel);
             if (math.lengthsq(velDelta) > 1e-6f)
             {
                 var boosted = nextState.vel + velDelta;
@@ -804,7 +848,9 @@ namespace AI.Navigation.MPC
 
             // 11. Advance closed-loop enemy pursuit estimate for the next step.
             if (hasEnemy)
-                StepEnemyPursuit(ref rs.pursuitPos, ref rs.pursuitVel, current.pos, stepDt, rs.concealed != 0);
+                StepEnemyPursuit(ref rs.pursuitPos, ref rs.pursuitVel, current.pos, stepDt,
+                    rs.concealed != 0 || rs.enemyEnginesOut > 0f);
+            rs.enemyEnginesOut = math.max(0f, rs.enemyEnginesOut - stepDt);
 
             return costDelta;
         }
@@ -824,7 +870,7 @@ namespace AI.Navigation.MPC
         {
             byte mask = 0;
             var primaryOk = rs.step0PrimaryIntent != 0
-                && (pack.primary.chargeTime <= 0f || rs.pendingChargeFired != 0);
+                && (pack.primary.chargeTime <= 0f || rs.pendingChargeFired != 0 || CommittedToLiveCharge(in pack));
             if (primaryOk) mask |= CandidateAction.Step0PrimaryBit;
             if (rs.step0SecondaryIntent != 0) mask |= CandidateAction.Step0SecondaryBit;
             if (rs.step0KeystoneIntent != 0) mask |= CandidateAction.Step0KeystoneBit;
@@ -930,11 +976,12 @@ namespace AI.Navigation.MPC
             return true;
         }
 
+        /// <summary><paramref name="holdsCourse"/> keeps the enemy drifting straight: it cannot see this ship, or its engines are cut.</summary>
         internal static void StepEnemyPursuit(ref float2 ePos, ref float2 eVel, float2 selfPos,
-            float stepDt, bool selfConcealed)
+            float stepDt, bool holdsCourse)
         {
             var speedSq = math.lengthsq(eVel);
-            if (!selfConcealed && speedSq > MinPursuitSpeedSq)
+            if (!holdsCourse && speedSq > MinPursuitSpeedSq)
             {
                 var toSelf = selfPos - ePos;
                 var distSq = math.lengthsq(toSelf);

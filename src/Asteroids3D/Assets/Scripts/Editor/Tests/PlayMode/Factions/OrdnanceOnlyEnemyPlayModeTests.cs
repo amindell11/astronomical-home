@@ -28,6 +28,8 @@ namespace Tests.PlayMode.Factions
         private const string VeilPath = "Assets/Settings/Factions/Veil.asset";
         private const float FightSeconds = 30f;
         private const float HeroChase = 12f;
+        // Slower than the minion's reach, so the chaser follows it instead of pinning it hull to hull.
+        private const float NoseFirstChase = 8f;
         private const float StartDistance = 20f;
 
         private UnitService _unitService;
@@ -77,7 +79,7 @@ namespace Tests.PlayMode.Factions
             var aimed = false;
             for (var t = 0f; t < FightSeconds && !(fired && ranged && aimed); t += Time.fixedDeltaTime)
             {
-                Chase(hero, enemy);
+                Chase(hero, enemy, HeroChase);
                 yield return new WaitForFixedUpdate();
                 if (!flight.context.Senses.HasTarget) continue;
                 var situation = Situation.Read(flight.context, Brain(enemy).AuthoredTemper);
@@ -105,7 +107,7 @@ namespace Tests.PlayMode.Factions
             var ranMines = false;
             for (var t = 0f; t < FightSeconds && !(dropped && ranMines); t += Time.fixedDeltaTime)
             {
-                Chase(hero, enemy);
+                Chase(hero, enemy, HeroChase);
                 yield return new WaitForFixedUpdate();
                 ranMines |= Brain(enemy).CurrentTactic == Tactic.MineRun;
             }
@@ -114,15 +116,56 @@ namespace Tests.PlayMode.Factions
             Assert.IsTrue(dropped, "and drops its mine");
         }
 
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator VeilIonMineMinion_FreesItsNose_AndFliesNoseFirst()
+        {
+            var mines = AssetDatabase.LoadAssetAtPath<WeaponComponent>("Assets/Prefabs/Weapons/Enemies/Veil/VeilIonMines.prefab");
+            Assert.IsNotNull(mines, "VeilIonMines");
+            var minion = Veil().Minion;
+            var hero = SpawnHero();
+            var enemy = SpawnEnemy(new FactionRank(minion.ship, mines, minion.pilot, null));
+            var navigator = ((AIFlight)enemy.Flight).Navigator;
+            var release = navigator.mpcSettings.aimServoReleaseWeight;
+
+            var aimed = 0;
+            var held = 0;
+            var moving = 0;
+            var noseFirst = 0;
+            for (var t = 0f; t < FightSeconds; t += Time.fixedDeltaTime)
+            {
+                Chase(hero, enemy, NoseFirstChase);
+                yield return new WaitForFixedUpdate();
+                if (!enemy) break;
+                var aim = navigator.sentence.aim;
+                if (aim.armed)
+                {
+                    aimed++;
+                    if (aim.weight >= release) held++;
+                }
+                var k = enemy.Kinematics;
+                if (k.vel.magnitude < 4f) continue;
+                moving++;
+                if (Vector2.Angle(k.Forward, k.vel) < 45f) noseFirst++;
+            }
+
+            TestContext.WriteLine($"aimed={aimed} held={held} moving={moving} noseFirst={noseFirst}");
+            Assert.That(aimed, Is.GreaterThan(0), "the minion flies the squad fight");
+            Assert.AreEqual(0, held, "a gunless mine layer never latches the aim servo on its target");
+            Assert.That(moving, Is.GreaterThan(0), "the minion moves");
+            Assert.That(noseFirst * 2, Is.GreaterThan(moving),
+                $"most moving ticks fly nose-first ({noseFirst}/{moving} within 45 deg of velocity)");
+        }
+
         private Ship SpawnHero() =>
             _unitService.SpawnShip(TestAssets.LoadCrimsonPrefab(), null, 0, GamePlane.PlanePointToWorld(Vector2.zero),
                 GamePlane.Rotation, null);
 
         // The mine pays against a chaser, so the hero flies straight at the enemy.
-        private static void Chase(Ship hero, Ship enemy)
+        private static void Chase(Ship hero, Ship enemy, float speed)
         {
             var toEnemy = enemy.Kinematics.pos - hero.Kinematics.pos;
-            hero.Body.linearVelocity = GamePlane.PlaneDirToWorld(toEnemy.normalized) * HeroChase;
+            hero.Body.linearVelocity = GamePlane.PlaneDirToWorld(toEnemy.normalized) * speed;
         }
 
         private Ship SpawnEnemy(FactionRank rank)

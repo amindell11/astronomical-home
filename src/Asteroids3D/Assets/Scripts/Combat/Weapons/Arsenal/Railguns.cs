@@ -76,7 +76,7 @@ namespace Combat.Weapons.Arsenal
             remove => cooldown.OnCooldownReady -= value;
         }
 
-        public ChargeTime Charge => charge;
+        public override ChargeTime Charge => charge;
         protected override WeaponCondition[] AuthoredConditions => new WeaponCondition[] { charge, cooldown };
         public float Damage => damage;
         public float BeamRange => range;

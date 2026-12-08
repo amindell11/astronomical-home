@@ -3,6 +3,7 @@ using AI.Gunnery;
 using AI.Navigation;
 using AI.Scanning;
 using System;
+using Combat.Tethers;
 using Movement;
 using AI.Navigation.MPC;
 using Ships;
@@ -12,6 +13,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using Ships.Registry;
 using AI.Strategy;
+using Substrate;
 
 namespace AI
 {
@@ -66,6 +68,8 @@ namespace AI
         private Gunner gunnerComponent;
         // Brain is optional too: the harness pilots author none and install one per episode.
         public Brain Brain { get; private set; }
+        /// <summary>True on a tick the ship turns from its fight to shoot the rock a tether pins it to.</summary>
+        internal bool ShootingFree { get; private set; }
 
         protected virtual void Awake()
         {
@@ -175,15 +179,19 @@ namespace AI
             var held = keystone && engagedFor < keystone.FirstEngageHold;
 
             var canUseKeystone = !suppressKeystone && !held && limpingShip.CanKeystone;
+            ShootingFree = PinningRock(out var rock);
             var pack = ActuatorPackBuilder.Build(control.Weapons, keystone, limpingHull.Dynamics, anchored.HasValue,
-                engagePrimary, engageSecondary, keystoneUse, canUseKeystone,
-                anchorTarget.dynamics.shipRadius, Gunner ? Gunner.FireConfidence : 1f, out var baseDynamics);
+                engagePrimary && !ShootingFree, engageSecondary && !ShootingFree, keystoneUse, canUseKeystone,
+                anchorTarget.dynamics.shipRadius, anchorTarget.dynamics.mass, Gunner ? Gunner.FireConfidence : 1f,
+                out var baseDynamics);
 
             // A ram flies the navigator's heading; the aim servo would yaw the dash off the sight.
-            var aimRef = keystone && keystone.FliesNavigatorHeading || !Gunner
-                ? AimReference.None
-                : Gunner.PrimaryAimReference();
-            var command = Navigator.ComputeCommand(in aimRef, in pack, anchored ?? ShipId.Invalid, baseDynamics);
+            var aimRef = ShootingFree ? Gunner.AimReferenceAt(rock.pos, rock.vel)
+                : keystone && keystone.FliesNavigatorHeading || !Gunner
+                    ? AimReference.None
+                    : Gunner.PrimaryAimReference();
+            var command = Navigator.ComputeCommand(in aimRef, in pack, anchored ?? ShipId.Invalid, baseDynamics,
+                ShootingFree);
             if (seeking) command.thrust = 1f;
             command.abilityTarget = Navigator.PlanEnd;
 
@@ -194,9 +202,34 @@ namespace AI
             if (limpingShip.Limping && command.thrust > 0f) command.thrust *= LimpScale;
             control.Thrusters.Drive(command);
 
+            if (ShootingFree)
+            {
+                Gunner.FireAt(rock.pos, rock.vel, rock.body);
+                return;
+            }
             var firePrimary = engagePrimary && (!mpcOwnsActuators || pack.primary.active == 0 || navResult.engagePrimary != 0);
             var fireSecondary = engageSecondary && (!mpcOwnsActuators || pack.secondary.active == 0 || navResult.engageSecondary != 0);
             if (Gunner) Gunner.Fire(firePrimary, fireSecondary);
+        }
+
+        /// <summary>A rock that breaks under fire, which a live tether pins this ship to and its weapon slot can shoot. Indestructible cover and ships never qualify.</summary>
+        private bool PinningRock(out (Vector2 pos, Vector2 vel, Transform body) rock)
+        {
+            rock = default;
+            if (!Gunner || !control.Weapons.Mount(WeaponSlot.Primary)) return false;
+            var self = control.Ship.Id;
+            var tethers = control.Ship.LiveTethers;
+            for (var i = 0; i < tethers.Count; i++)
+            {
+                var tether = tethers[i];
+                var selfIsA = tether.EndA.Ship && tether.EndA.Ship.Id == self;
+                var far = selfIsA ? tether.EndB : tether.EndA;
+                if (!far.Breakable || !far.Alive) continue;
+                rock = (GamePlane.WorldPointToPlane(far.CenterOfMass), GamePlane.WorldDirToPlane(far.Body.linearVelocity),
+                    far.Body.transform);
+                return true;
+            }
+            return false;
         }
 
         /// <summary>Opens one decision and hands each lane to its own consumer; nothing consumes the decision whole. The anchor resolves once here, so the nav and fire lanes cannot aim at different moments of the same tick, and a held decision re-resolves fresh each tick (extrapolation only ever bridges one tick).</summary>

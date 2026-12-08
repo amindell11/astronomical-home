@@ -33,6 +33,7 @@ namespace AI.Navigation
             KeystoneUse keystoneUse,
             bool canUseKeystone,
             float targetRadius,
+            float targetMass,
             float fireConfidence,
             out Dynamics? mpcBaseDynamics)
         {
@@ -43,6 +44,7 @@ namespace AI.Navigation
             var pack = new ActuatorPack
             {
                 targetRadius = Mathf.Max(targetRadius, 1.2f),
+                targetMass = targetMass,
                 fireConfidence = Mathf.Clamp01(fireConfidence > 0f ? fireConfidence : 1f),
             };
 
@@ -252,6 +254,24 @@ namespace AI.Navigation
                 spec.hazardArmTime = prefab ? prefab.armingTime : 0.6f;
                 spec.hazardValue = dmg;
                 PopulateRounds(ref spec, grenades.Rounds, grenades.CooldownCondition, grenades.RecoveryScale, 1f, 2.5f);
+                return spec;
+            }
+
+            // Yank only: an Anchor Pin or Whip rope is not planned.
+            var harpoons = mount as Harpoons;
+            if (harpoons)
+            {
+                if (harpoons.EffectiveMode != HarpoonMode.Yank) return default;
+                var idle = !harpoons.InFlight && !harpoons.HasPendingYank && harpoons.Tether == null;
+                var spec = DefaultWeaponSpec(breaks, idle && harpoons.CanFire());
+                spec.needsLos = 1;
+                spec.projectileSpeed = harpoons.ProjectileSpeed;
+                spec.maxRange = harpoons.FireRange;
+                spec.halfConeRad = harpoons.FireAngleTolerance * Mathf.Deg2Rad;
+                spec.yankImpulse = harpoons.YankImpulse;
+                spec.yankDelay = harpoons.YankDelaySeconds;
+                spec.yankEnginesOut = harpoons.YankEnginesOutSeconds;
+                PopulateRounds(ref spec, harpoons.Rounds, harpoons.CooldownCondition, harpoons.RecoveryScale, 0.5f, 2f);
                 return spec;
             }
 

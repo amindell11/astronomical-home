@@ -161,6 +161,8 @@ namespace Combat.Weapons.Arsenal
         internal float YankDelaySeconds => yankDelaySeconds;
         internal float YankImpulse => yankImpulse;
         internal float YankEnginesOutSeconds => yankEnginesOutSeconds;
+        internal float FireAngleTolerance => fireAngleTolerance;
+        internal Cooldown CooldownCondition => cooldown;
 
         public override bool InEnvelope(in TargetingContext context) =>
             context.Within(fireDistance, fireAngleTolerance);
@@ -254,7 +256,7 @@ namespace Combat.Weapons.Arsenal
                 }
                 case HarpoonMode.Whip:
                     var shooterTarget = new HookTarget(shooter.Body, null, shooter as Ship);
-                    tether = new Tether(shooterTarget, shooter.Body.worldCenterOfMass, true, target, point, false);
+                    Retether(new Tether(shooterTarget, shooter.Body.worldCenterOfMass, true, target, point, false, WhipSpec));
                     MarkSlamVulnerable(target.Ship);
                     break;
                 case HarpoonMode.Pin:
@@ -271,7 +273,7 @@ namespace Combat.Weapons.Arsenal
                     }
                     else
                     {
-                        tether = new Tether(pinAnchor.Target, pinAnchor.WorldPoint, false, target, point, false);
+                        Retether(new Tether(pinAnchor.Target, pinAnchor.WorldPoint, false, target, point, false, PinSpec));
                         MarkSlamVulnerable(pinAnchor.Target.Ship);
                         MarkSlamVulnerable(target.Ship);
                         pinAnchor = null;
@@ -294,7 +296,7 @@ namespace Combat.Weapons.Arsenal
                 if (kick.sqrMagnitude > 0f)
                     tether.EndB.Body.AddForce(kick, ForceMode.VelocityChange);
             }
-            tether = null;
+            Retether(null);
         }
 
         private void FixedUpdate()
@@ -364,9 +366,8 @@ namespace Combat.Weapons.Arsenal
                     MarkSlamVulnerable(tether.EndB.Ship);
                 }
 
-                var spec = EffectiveMode == HarpoonMode.Pin ? PinSpec : WhipSpec;
-                if (tether.Step(dt, spec) != TetherEnd.None)
-                    tether = null;
+                if (tether.Step(dt) != TetherEnd.None)
+                    Retether(null);
             }
         }
 
@@ -435,9 +436,23 @@ namespace Combat.Weapons.Arsenal
                     flying.ReturnToPoolImmediate();
             }
             inFlightFreePin = false;
-            tether = null;
+            Retether(null);
             pendingYank = null;
             pinAnchor = null;
+        }
+
+        // Each hooked ship reads the tether only while this mount still steps it.
+        private void Retether(Tether next)
+        {
+            if (tether != null)
+            {
+                if (tether.EndA.Ship) tether.EndA.Ship.Tethers.Release(tether);
+                if (tether.EndB.Ship) tether.EndB.Ship.Tethers.Release(tether);
+            }
+            tether = next;
+            if (tether == null) return;
+            if (tether.EndA.Ship) tether.EndA.Ship.Tethers.Bind(tether);
+            if (tether.EndB.Ship) tether.EndB.Ship.Tethers.Bind(tether);
         }
 
         private void MarkSlamVulnerable(Ship targetShip)

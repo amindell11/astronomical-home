@@ -26,6 +26,7 @@ namespace AI.Navigation.MPC
         public float hurtFraction;
         public bool enableObstacleAvoidance;
         public ActuatorPack actuators;
+        public TetherPull tether;
         public ShipId enemyAnchorId;
     }
 

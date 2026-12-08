@@ -96,6 +96,7 @@ namespace AI.Navigation.MPC
             coverAsteroids = coverAsteroids,
             coverAsteroidCount = coverAsteroidCount,
             actuators = inputs.actuators,
+            tether = inputs.tether,
         };
 
         private void RollEnemyTrack(in MpcInputs inputs, in Config cfg)
@@ -235,6 +236,7 @@ namespace AI.Navigation.MPC
             var stealthKit = pack.keystone.active != 0 && pack.keystone.exposureScale < 0.05f;
             var currentlyConcealed = stealthKit && pack.keystone.isActiveNow != 0;
             var forceKey = pack.keystone.active != 0 && pack.keystone.forceTrigger != 0;
+            var liveCharge = Actuators.CommittedToLiveCharge(in pack);
 
             void TryAction(CandidateAction trial)
             {
@@ -242,6 +244,11 @@ namespace AI.Navigation.MPC
                 {
                     trial.keystoneFire = 1;
                     trial.keystoneStep = 0;
+                }
+                if (liveCharge)
+                {
+                    trial.primaryFire = 1;
+                    trial.primaryStep = 0;
                 }
                 for (var j = 0; j < horizon; j++)
                     result[j] = sequence[j];

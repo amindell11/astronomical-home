@@ -19,6 +19,7 @@ namespace AI.Navigation.MPC
         private readonly bool hasEnemy;
         private readonly CandidateAction action;
         private Actuators.RolloutState actuators;
+        private float tetherLength;
 
         public static bool Coupled(in Config cfg, in ActuatorPack pack) => cfg.wActuatorPayoff > 0f && pack.AnyActive;
 
@@ -31,6 +32,7 @@ namespace AI.Navigation.MPC
             hasEnemy = !math.isnan(input.enemyYaw);
             this.action = action;
             actuators = coupled ? Actuators.InitRollout(in input.actuators, input.enemyPos, input.enemyVel) : default;
+            tetherLength = input.tether.length;
         }
 
         /// <summary>Advances one step and returns its cost. Uncoupled, a live aim servo rewrites <paramref name="u"/>'s yaw; that rewritten control is what the tape keeps.</summary>
@@ -70,9 +72,10 @@ namespace AI.Navigation.MPC
         private float Transition(ref Control u, int step, float stepDt, in CostInput input, in Config cfg,
             in Dynamics dynamics, bool replay, out State next, out Control stepApplied, out Cost.StageEffects effects)
         {
+            var pull = input.tether.Accel(state.pos, state.vel, Time, stepDt, dynamics.mass, ref tetherLength);
             if (coupled)
                 return Actuators.StepTransition(ref actuators, in action, in input.actuators, in state, in u, in dynamics,
-                    in input, in cfg, step, Time, stepDt, hasEnemy, out next, out stepApplied, out effects, !replay);
+                    in input, in cfg, step, Time, stepDt, hasEnemy, out next, out stepApplied, out effects, !replay, pull);
 
             if (!replay && input.aimReference.live)
             {
@@ -82,7 +85,7 @@ namespace AI.Navigation.MPC
             }
             effects = Cost.StageEffects.None;
             stepApplied = u;
-            next = Model.Step(state, u, dynamics, stepDt);
+            next = Model.Step(state, u, dynamics, stepDt, pull);
             return 0f;
         }
 

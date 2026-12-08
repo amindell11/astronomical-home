@@ -395,6 +395,65 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void LiveRailgunCharge_BehindCover_KeepsTheTriggerForTheWeaponsOwnFirePlan()
+        {
+            var rock = SingleAsteroid(new Vector2(0f, -14f), 4.2f);
+            var self = new Kinematics(new Vector2(0f, -23f), new Vector2(4f, 0f), 0f, 0f, 0f);
+            var rail = RailgunSpec();
+            rail.isChargingNow = 1;
+            rail.isActiveNow = 1;
+            rail.chargeProgress = 0.4f;
+            rail.chargeRemaining = rail.chargeTime * 0.6f;
+            var pack = new ActuatorPack { primary = rail, targetRadius = 1.5f };
+
+            foreach (var seed in new uint[] { 77u, 7u, 42u })
+            {
+                using var mpc = new Mpc(settings, DefaultShipDynamics(), seed);
+                var res = mpc.Plan(MakeInputs(self, Vector2.zero, Vector2.zero, math.PI, rock, in pack));
+                Assert.AreEqual(1, res.actuatorControlled, $"seed {seed}");
+                Assert.AreEqual(1, res.engagePrimary,
+                    $"seed {seed}: a live charge is not dropped by a solve that sees no shot at its end");
+                Assert.AreEqual(1, mpc.Solver.LastWinningAction.primaryFire, $"seed {seed}");
+                Assert.AreEqual(0, mpc.Solver.LastWinningAction.primaryStep, $"seed {seed}");
+            }
+        }
+
+        [Test]
+        public void ConcealedRailgunShip_MayStartACharge_AndChargesThroughItsStealthActivation()
+        {
+            var cfg = settings.ToConfig();
+            var dyn = DefaultShipDynamics();
+            var state = new State { pos = new float2(0f, -28f), vel = float2.zero, yaw = 0f };
+            var input = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI };
+
+            var cloaked = new ActuatorPack
+            {
+                primary = RailgunSpec(),
+                keystone = StealthSpec(ready: false, activeNow: true),
+                targetRadius = 1.5f,
+            };
+            var rng = new Unity.Mathematics.Random(9u);
+            var proposal = Actuators.SampleCandidateAction(1, 17, default, in cloaked, false, true, false, false, false,
+                ref rng);
+            Assert.AreEqual(1, proposal.primaryFire, "concealed, the plain proposal still offers a railgun charge");
+
+            var cloaking = new ActuatorPack
+            {
+                primary = RailgunSpec(),
+                keystone = StealthSpec(ready: true, activeNow: false),
+                targetRadius = 1.5f,
+            };
+            input.actuators = cloaking;
+            var rs = Actuators.InitRollout(in cloaking, float2.zero, float2.zero);
+            var action = new CandidateAction { primaryFire = 1, primaryStep = 0, keystoneFire = 1, keystoneStep = 0 };
+            var noThrust = new Control();
+            Actuators.StepTransition(ref rs, in action, in cloaking, in state, in noThrust, in dyn,
+                in input, in cfg, 0, 0f, 0.1f, true, out _, out _, out _);
+            Assert.AreEqual(1, rs.primaryCharging, "the charge starts on the step the ship cloaks");
+            Assert.AreEqual(1, rs.step0PrimaryIntent);
+        }
+
+        [Test]
         public void CloakAmbush_ExposedScattergunShip_ActivatesStealthAndHoldsFireAtLongRange()
         {
             settings.wSquadCover = 0f;
@@ -581,7 +640,7 @@ namespace Tests.EditMode
                         id = id,
                         kinematics = new Kinematics(new Vector2(0f, 12f), Vector2.zero, 0f, 0f, 0f),
                     };
-                    perception.Perceive(in self, in t, i * dt, out _, out _);
+                    perception.Perceive(in self, in t, i * dt, 0f, out _, out _);
                 }
 
                 Assert.That(perception.FireConfidence, Is.GreaterThan(0.95f));
@@ -592,7 +651,7 @@ namespace Tests.EditMode
                     kinematics = new Kinematics(new Vector2(0f, 12f), new Vector2(6f, 0f), 0f, 0f, 0f),
                     boostCooldownRemaining = 4f,
                 };
-                perception.Perceive(in self, in boosted, 64 * dt, out _, out _);
+                perception.Perceive(in self, in boosted, 64 * dt, 0f, out _, out _);
                 Assert.That(perception.Earned.Progress, Is.GreaterThan(0.2f).And.LessThan(0.6f),
                     "a boost damps tracking instead of clearing it");
                 Assert.That(perception.FireConfidence, Is.GreaterThan(0.45f).And.LessThan(0.8f));
@@ -718,8 +777,8 @@ namespace Tests.EditMode
                 var shipA = new EnemyTarget { id = new ShipId(1), kinematics = new Kinematics(new Vector2(-20f, 0f), Vector2.zero, 0f, 0f, 0f) };
                 var shipB = new EnemyTarget { id = new ShipId(2), kinematics = new Kinematics(new Vector2(20f, 0f), Vector2.zero, 0f, 0f, 0f) };
 
-                perception.Perceive(in self, in shipA, 0.0, out _, out _);
-                perception.Perceive(in self, in shipB, 0.1, out var posB, out _);
+                perception.Perceive(in self, in shipA, 0.0, 0f, out _, out _);
+                perception.Perceive(in self, in shipB, 0.1, 0f, out var posB, out _);
                 Assert.That(posB.x, Is.GreaterThan(15f),
                     "switching target ShipId must clear stale reaction-delay history from the previous ship");
             }

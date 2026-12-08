@@ -138,7 +138,7 @@ namespace Tests.PlayMode.Keystones
             var dynamics = bulwark.Dynamics;
             var pack = ActuatorPackBuilder.Build(null, ram, in dynamics, hasAnchor: true,
                 engagePrimary: false, engageSecondary: false, KeystoneUse.OnSight, canUseKeystone: true,
-                TargetRadius, fireConfidence: 1f, out _);
+                TargetRadius, targetMass: 0f, fireConfidence: 1f, out _);
             var modelReach = ModelReach(in pack, in dynamics, bulwark.Kinematics);
 
             var start = bulwark.Kinematics.pos;
