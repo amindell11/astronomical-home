@@ -8,6 +8,7 @@ using Combat.Weapons;
 using NUnit.Framework;
 using Ships;
 using Ships.Command;
+using Ships.Status;
 using Substrate;
 using Substrate.Sectors.Factions;
 using Substrate.Services;
@@ -31,6 +32,10 @@ namespace Tests.PlayMode.Factions
         // Slower than the minion's reach, so the chaser follows it instead of pinning it hull to hull.
         private const float NoseFirstChase = 8f;
         private const float StartDistance = 20f;
+        // The Veil ring's own radius: a stationary hero gives no chase to bring the minion in.
+        private const float StationaryStart = 28f;
+        private const float BreakAwaySeconds = 4f;
+        private const float BreakAwayDistance = 6f;
 
         private UnitService _unitService;
         private readonly List<Object> _tracked = new();
@@ -157,6 +162,55 @@ namespace Tests.PlayMode.Factions
                 $"most moving ticks fly nose-first ({noseFirst}/{moving} within 45 deg of velocity)");
         }
 
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator VeilIonMineMinion_ClosesOnAStationaryHero_StallsIt_AndBreaksAway()
+        {
+            var mines = AssetDatabase.LoadAssetAtPath<WeaponComponent>("Assets/Prefabs/Weapons/Enemies/Veil/VeilIonMines.prefab");
+            Assert.IsNotNull(mines, "VeilIonMines");
+            var minion = Veil().Minion;
+            var hero = SpawnHero();
+            var enemy = SpawnEnemy(new FactionRank(minion.ship, mines, minion.pilot, null), StationaryStart);
+
+            var dropAt = -1f;
+            var dropDistance = float.NaN;
+            var stalledAt = -1f;
+            var minDistance = float.MaxValue;
+            var breakAway = 0f;
+            var moving = 0;
+            var noseFirst = 0;
+            enemy.Weapons.Fired += slot =>
+            {
+                if (slot != WeaponSlot.Secondary || dropAt >= 0f) return;
+                dropDistance = Vector2.Distance(enemy.Kinematics.pos, hero.Kinematics.pos);
+            };
+            for (var t = 0f; t < FightSeconds; t += Time.fixedDeltaTime)
+            {
+                hero.Body.linearVelocity = Vector3.zero;
+                yield return new WaitForFixedUpdate();
+                if (!enemy) break;
+                var distance = Vector2.Distance(enemy.Kinematics.pos, hero.Kinematics.pos);
+                minDistance = Mathf.Min(minDistance, distance);
+                if (dropAt < 0f && !float.IsNaN(dropDistance)) dropAt = t;
+                if (stalledAt < 0f && hero.Status.Has(StatusEffect.Stalled)) stalledAt = t;
+                if (dropAt >= 0f) breakAway = Mathf.Max(breakAway, distance - dropDistance);
+                var k = enemy.Kinematics;
+                if (k.vel.magnitude >= 4f)
+                {
+                    moving++;
+                    if (Vector2.Angle(k.Forward, k.vel) < 45f) noseFirst++;
+                }
+                if (stalledAt >= 0f && t - dropAt >= BreakAwaySeconds) break;
+            }
+
+            TestContext.WriteLine($"dropAt={dropAt:F2}s dropDistance={dropDistance:F2} minDistance={minDistance:F2} "
+                + $"stalledAt={stalledAt:F2}s breakAway={breakAway:F2} moving={moving} noseFirst={noseFirst}");
+            Assert.That(dropAt, Is.GreaterThanOrEqualTo(0f), $"the minion drops its mine within {FightSeconds} s");
+            Assert.That(stalledAt, Is.GreaterThanOrEqualTo(0f), "the mine lands close enough to stall the hero");
+            Assert.That(breakAway, Is.GreaterThan(BreakAwayDistance),
+                $"with its mine out, the minion opens past {BreakAwayDistance} u from where it dropped");
+        }
+
         private Ship SpawnHero() =>
             _unitService.SpawnShip(TestAssets.LoadCrimsonPrefab(), null, 0, GamePlane.PlanePointToWorld(Vector2.zero),
                 GamePlane.Rotation, null);
@@ -168,9 +222,9 @@ namespace Tests.PlayMode.Factions
             hero.Body.linearVelocity = GamePlane.PlaneDirToWorld(toEnemy.normalized) * speed;
         }
 
-        private Ship SpawnEnemy(FactionRank rank)
+        private Ship SpawnEnemy(FactionRank rank, float startDistance = StartDistance)
         {
-            var at = new Vector2(0f, StartDistance);
+            var at = new Vector2(0f, startDistance);
             var facingHero = GamePlane.PlanePose(GamePlane.Normal, GamePlane.PlaneDirToWorld(-at.normalized));
             return _unitService.SpawnShip(rank.ship, rank.pilot, 1, GamePlane.PlanePointToWorld(at), facingHero,
                 null, rank.Loadout);

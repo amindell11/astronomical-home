@@ -54,7 +54,7 @@ namespace Combat.Weapons.Arsenal
         [Stat, SerializeField, Range(0f, 180f)] private float startAngle = 10f;
         [Tooltip("Max aim error (degrees) an AI gunner allows before the commit point. Past it, the charge drops.")]
         [Stat, SerializeField, Range(0f, 180f)] private float breakAngle = 30f;
-        [Tooltip("Charge fraction from which an AI gunner ignores its aim and holds through to the shot at full. Leaving fireDistance still drops it.")]
+        [Tooltip("Charge fraction from which an AI gunner ignores its aim and line of sight and holds through to the shot at full. Leaving fireDistance still drops it.")]
         [Stat, SerializeField, Range(0f, 1f)] private float commitPoint = 2f / 3f;
 
         /// <summary>Raised per shot with the beam's world start and end points (for visuals).</summary>
@@ -87,6 +87,7 @@ namespace Combat.Weapons.Arsenal
         public override float FireRange => fireDistance;
         public override float? HoldRange => holdRange;
         public override bool CutsEngines => charge.ChargePct > 0f;
+        internal override float LineOfSightAngle => Mathf.Max(base.LineOfSightAngle, breakAngle);
 
         protected override void Awake()
         {
@@ -126,8 +127,10 @@ namespace Combat.Weapons.Arsenal
         public override bool HoldTrigger(TargetingContext context)
         {
             if (context.distanceToTarget > fireDistance) return false;
-            if (charge.ChargePct <= 0f) return context.angleToTarget <= startAngle;
-            return charge.ChargePct >= commitPoint || context.angleToTarget <= breakAngle;
+            // Past the commit point the shot goes through cover: the beam breaks what blocks it.
+            if (charge.ChargePct >= commitPoint) return true;
+            var limit = charge.ChargePct <= 0f ? startAngle : breakAngle;
+            return context.hasLineOfSight && context.angleToTarget <= limit;
         }
 
         internal float BaseDamage => damage * BaseShotDamageFactor;

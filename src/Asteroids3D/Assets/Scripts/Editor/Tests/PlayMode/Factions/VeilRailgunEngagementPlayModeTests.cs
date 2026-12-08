@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Linq;
 using AI;
+using Combat.Targeting;
 using Combat.Weapons.Arsenal;
 using Damage;
 using NUnit.Framework;
@@ -19,7 +20,7 @@ using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode.Factions
 {
-    /// <summary>The Veil Kill Box rival's railgun in a held fight: from its hold range, it charges, keeps its charges and lands beams on a hero that cruises across its line of sight or sits still.</summary>
+    /// <summary>The Veil Kill Box rival's railgun in a held fight: from its hold range, it charges, keeps its charges and lands beams on a hero that cruises across its line of sight or sits still, and holds its charge while a rock blocks the line.</summary>
     [TestFixture]
     [Category("AI")]
     public class VeilRailgunEngagementPlayModeTests : PlayModeWorldFixture
@@ -34,9 +35,11 @@ namespace Tests.PlayMode.Factions
         private struct Tally
         {
             public int starts, mpcAborts, brainAborts, sightAborts, beams, hits;
+            public int blockedSteps, blockedStarts, blockedBeams, hitsAfterClear;
 
             public override string ToString() =>
-                $"starts={starts} aborts(mpc={mpcAborts} brain={brainAborts} sight={sightAborts}) beams={beams} hits={hits}";
+                $"starts={starts} aborts(mpc={mpcAborts} brain={brainAborts} sight={sightAborts}) beams={beams} hits={hits}"
+                + $" blocked(steps={blockedSteps} starts={blockedStarts} beams={blockedBeams}) hitsAfterClear={hitsAfterClear}";
         }
 
         [SetUp]
@@ -78,7 +81,25 @@ namespace Tests.PlayMode.Factions
             Assert.That(tally.hits, Is.GreaterThanOrEqualTo(4), $"a stalled target is trackable: {tally}");
         }
 
-        private IEnumerator Fight(Vector2 heroVelocity, System.Action<Tally> report)
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator RockInTheLine_StartsNoCharge_UntilTheLineClears()
+        {
+            var rock = new GameObject("Rock") { layer = LayerIds.Asteroid };
+            rock.transform.position = GamePlane.PlanePointToWorld(new Vector2(0f, StartDistance * 0.5f));
+            rock.transform.localScale = Vector3.one * 10f;
+            rock.AddComponent<SphereCollider>();
+            Physics.SyncTransforms();
+
+            Tally tally = default;
+            yield return Fight(Vector2.zero, t => tally = t, rock, FightSeconds * 0.5f);
+            Assert.That(tally.blockedSteps, Is.GreaterThan(0), $"test premise: the rock blocks the line: {tally}");
+            Assert.AreEqual(0, tally.blockedStarts, $"no charge starts into the rock: {tally}");
+            Assert.That(tally.hitsAfterClear, Is.GreaterThanOrEqualTo(1), $"with the line clear, beams land: {tally}");
+        }
+
+        private IEnumerator Fight(Vector2 heroVelocity, System.Action<Tally> report, GameObject rock = null,
+            float clearAt = float.PositiveInfinity)
         {
             var veil = Deal().Select(dealt => dealt.Faction).Single(f => f.id == "veil");
             var killBox = veil.waves.Single(recipe => recipe.name == "Kill Box");
@@ -105,21 +126,37 @@ namespace Tests.PlayMode.Factions
                 tally.beams++;
                 firedThisStep = true;
             };
+            var cleared = !rock;
             hero.Damage.OnBlocked += hit =>
             {
-                if (hit.Kind == DamageKind.Railgun) tally.hits++;
+                if (hit.Kind != DamageKind.Railgun) return;
+                tally.hits++;
+                if (cleared) tally.hitsAfterClear++;
             };
 
             var prevCharge = 0f;
             for (var elapsed = 0f; elapsed < FightSeconds; elapsed += Time.fixedDeltaTime)
             {
+                if (!cleared && elapsed >= clearAt)
+                {
+                    Object.DestroyImmediate(rock);
+                    Physics.SyncTransforms();
+                    cleared = true;
+                }
                 hero.Body.linearVelocity = GamePlane.PlaneDirToWorld(heroVelocity.normalized) * heroVelocity.magnitude;
                 firedThisStep = false;
+                var blocked = !cleared && !TargetingMath.IsLineClear(rail.FireOrigin, hero.transform.position);
                 yield return new WaitForFixedUpdate();
                 if (!enemy) break;
 
                 var charge = rail.Charge.ChargePct;
                 if (prevCharge <= 0f && charge > 0f) tally.starts++;
+                if (blocked)
+                {
+                    tally.blockedSteps++;
+                    if (prevCharge <= 0f && charge > 0f) tally.blockedStarts++;
+                    if (firedThisStep) tally.blockedBeams++;
+                }
                 if (prevCharge > 0f && charge <= 0f && !firedThisStep)
                 {
                     if (flight.Navigator.LastResult.actuatorControlled != 0 && flight.Navigator.LastResult.engagePrimary == 0)

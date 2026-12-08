@@ -67,7 +67,7 @@ namespace Combat.Weapons
                 targetPosition = targetPlane,
                 distanceToTarget = TargetingMath.DistanceTo(k, targetPlane),
                 angleToTarget = angle,
-                hasLineOfSight = losCache.IsClear(FirePoint, targetWorld, angle),
+                hasLineOfSight = losCache.IsClear(FirePoint, targetWorld, angle, weapon.LineOfSightAngle),
             };
         }
     }

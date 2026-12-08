@@ -131,8 +131,10 @@ namespace AI
             Navigator.Initialize(limpingHull, limpingHull.Dynamics, Scout, seed.Derive(NavStream),
                 control.Weapons?.ProjectileSpeed(control.Weapons.AimSlot) ?? 0f);
             Gunner = control.IsArmed ? gunnerComponent : null;
+            var aimMount = control.Weapons?.Mount(control.Weapons.AimSlot);
             if (Gunner)
-                Gunner.Initialize(control.Weapons, control.WeaponActuator, pose, aimSettings,
+                Gunner.Initialize(control.Weapons, control.WeaponActuator, pose,
+                    aimMount && aimMount.AimSettingsOverride ? aimMount.AimSettingsOverride : aimSettings,
                     seed.Derive(GunnerStream), self.Id, registry);
 
             context = new AIContext(limpingShip, Scout, AimSlotHoldRange());
