@@ -75,6 +75,71 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void EngagementRing_OfAGunlessTailLayer_ClosesToTheMinesTrigger_UntilItsMineIsOut()
+        {
+            var cfg = Cfg(radius: 28f);
+            var layer = new ActuatorPack
+            {
+                secondary = new ActuatorSpec
+                {
+                    active = 1,
+                    dropsHazard = 1,
+                    maxRange = 25f,
+                    hazardRadius = 6f,
+                    hazardTriggerRadius = 4f,
+                    resourceKind = ResourceKind.Sequential,
+                    ammoCount = 1,
+                    maxAmmo = 1,
+                },
+                targetRadius = 1.5f,
+            };
+            Assert.That(Cost.EffectiveSquadRingRadius(in cfg, in layer), Is.EqualTo(4f).Within(1e-4f),
+                "a ready layer closes to its mine's trigger radius, not its lay range");
+            Assert.That(Cost.EffectiveSquadRingRadius(in cfg, in layer, concealed: true), Is.EqualTo(4f).Within(1e-4f),
+                "hidden, it keeps its trigger radius rather than the standoff floor");
+
+            Assert.That(Cost.EffectiveSquadRingRadius(in cfg, in layer, primaryStress: 1f, primaryAmmo: 0),
+                Is.EqualTo(4f).Within(1e-4f), "a rollout's primary overrides never move an ordnance ring");
+            var empty = layer;
+            empty.secondary.ammoCount = 0;
+            empty.secondary.resourceStress = 1f;
+            Assert.That(Cost.EffectiveSquadRingRadius(in cfg, in empty), Is.EqualTo(28f),
+                "an empty rack sends it back out");
+            var live = layer;
+            live.hazardCount = 1;
+            Assert.That(Cost.EffectiveSquadRingRadius(in cfg, in live), Is.EqualTo(28f),
+                "a live mine already out sends it back out");
+
+            var lobber = layer;
+            lobber.secondary.projectileSpeed = 25f;
+            Assert.That(Cost.EffectiveSquadRingRadius(in cfg, in lobber), Is.EqualTo(20f).Within(1e-4f),
+                "a lobbed hazard keeps the lay range ring");
+        }
+
+        [Test]
+        public void ForwardCurl_ForAReadyTailLayer_FloorsAtTheTriggerRadius()
+        {
+            var cfg = Cfg(ring: 1f, radius: 28f, curl: 6f);
+            var input = Enemy(vel: new float2(0f, 10f));
+            input.actuators = new ActuatorPack
+            {
+                secondary = new ActuatorSpec
+                {
+                    active = 1,
+                    dropsHazard = 1,
+                    maxRange = 25f,
+                    hazardTriggerRadius = 4f,
+                    resourceKind = ResourceKind.Sequential,
+                    ammoCount = 1,
+                    maxAmmo = 1,
+                },
+                targetRadius = 1.5f,
+            };
+            Assert.That(Squad(At(0f, 4f), cfg, input), Is.EqualTo(0f).Within(1e-3f),
+                "curl never pushes a ready layer's ring out past its trigger radius");
+        }
+
+        [Test]
         public void Spread_RepelsAMateOnTheSameBearing()
         {
             var cfg = Cfg(spread: 2f, spreadWidth: 0.5f);
@@ -293,6 +358,7 @@ namespace Tests.EditMode
             coverAsteroidCount = rocks.IsCreated ? rocks.Length : 0,
             hurtFraction = hurt,
             initialBearingRad = bearing,
+            actuators = enemy.actuators,
         };
 
         private NativeArray<float2> Plans(params float2[] mates)

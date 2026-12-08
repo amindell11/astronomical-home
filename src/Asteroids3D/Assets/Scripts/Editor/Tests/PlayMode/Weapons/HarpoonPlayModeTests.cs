@@ -311,6 +311,8 @@ namespace Tests.PlayMode.Weapons
             Assert.IsTrue(weapon.Tether.EndB.Body == second.Body);
             Assert.Greater(second.Status.SlamDamageScale, 1f);
             Assert.AreEqual(1f, shooter.Status.SlamDamageScale, 1e-4f);
+            CollectionAssert.Contains(second.LiveTethers, weapon.Tether, "the hooked ship reads the pin rope");
+            Assert.IsEmpty(shooter.LiveTethers, "the shooter is not on the pin rope");
 
             var gap = Vector3.Distance(first.Body.position, second.Body.position);
             var closest = gap;
@@ -335,6 +337,7 @@ namespace Tests.PlayMode.Weapons
             Assert.AreEqual(1, usage.Rows()[0].pins);
             Assert.AreEqual(0, usage.Rows()[0].yanks);
             weapon.enabled = false;
+            Assert.IsEmpty(second.LiveTethers, "a disabled mount releases its rope");
             yield return AssertRockSlam(shooter, second, true);
         }
 

@@ -32,8 +32,10 @@ namespace Tests.EditMode
         {
             private static readonly WeaponSlot[] slots = { WeaponSlot.Primary };
             public Gunsight sight;
+            public WeaponComponent mount;
 
             public IReadOnlyList<WeaponSlot> Slots => slots;
+            public WeaponComponent Mount(WeaponSlot slot) => mount;
             public float ProjectileSpeed(WeaponSlot slot) => 0f;
             public Vector2 AimPoint(WeaponSlot slot, in Kinematics shooter, Vector2 targetPos, Vector2 targetVel) => targetPos;
             public float? HoldRange(WeaponSlot slot) => null;

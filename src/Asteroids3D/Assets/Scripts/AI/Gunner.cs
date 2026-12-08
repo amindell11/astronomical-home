@@ -16,6 +16,8 @@ namespace AI
 {
     public class Gunner : MonoBehaviour
     {
+        private const float FriendlyCrossingTolerance = 0.2f;
+
         internal IWeaponContext weapons;
         private IWeapons actuator;
         private Func<Kinematics> pose;
@@ -30,6 +32,8 @@ namespace AI
         private bool hasTarget;
         private bool prevPrimaryHeld;
         private bool prevSecondaryHeld;
+        private float primaryLaneBlockedFor;
+        private float secondaryLaneBlockedFor;
 
         /// <summary>The aim slot's intercept point (world space), for diagnostics/gizmos.</summary>
         internal Vector3 Target { get; private set; }
@@ -61,6 +65,8 @@ namespace AI
             targetVel = default;
             prevPrimaryHeld = false;
             prevSecondaryHeld = false;
+            primaryLaneBlockedFor = 0f;
+            secondaryLaneBlockedFor = 0f;
             perception.Reset();
             ClearTarget();
         }
@@ -73,15 +79,33 @@ namespace AI
             {
                 var slot = slots[i];
                 var engage = slot == WeaponSlot.Primary ? engagePrimary : engageSecondary;
-                var aim = AimPointFor(slot);
-                var sight = weapons.Sight(slot);
-                var mount = weapons.Mount(slot);
-                var rearDrop = mount && mount.DropsBehindShip;
-                var held = engage && hasTarget && sight != null
-                    && (rearDrop || !FriendlyInFiringLane(sight.FirePoint, aim)) && sight.Evaluate(aim);
-                if (slot == WeaponSlot.Primary) FireSlot(slot, held, aim, ref prevPrimaryHeld);
-                else FireSlot(slot, held, aim, ref prevSecondaryHeld);
+                Trigger(slot, engage && hasTarget, AimPointFor(slot), null);
             }
+        }
+
+        /// <summary>Shoots the weapon slot at a body the pilot knows exactly, such as the rock a tether pins it to, and holds the ordnance. Perception, which reads a target ship, is skipped, and the tracked target stays for after.</summary>
+        public void FireAt(Vector2 pos, Vector2 vel, Transform body)
+        {
+            var slots = weapons.Slots;
+            for (var i = 0; i < slots.Count; i++)
+            {
+                var slot = slots[i];
+                var aim = GamePlane.PlanePointToWorld(weapons.AimPoint(slot, pose(), pos, vel));
+                Trigger(slot, slot == WeaponSlot.Primary, aim, body);
+            }
+        }
+
+        private void Trigger(WeaponSlot slot, bool engage, Vector3 aim, Transform aimedBody)
+        {
+            var sight = weapons.Sight(slot);
+            var mount = weapons.Mount(slot);
+            var rearDrop = mount && mount.DropsBehindShip;
+            ref var laneBlockedFor = ref slot == WeaponSlot.Primary ? ref primaryLaneBlockedFor : ref secondaryLaneBlockedFor;
+            var held = engage && sight != null
+                && (rearDrop || LaneClear(sight.FirePoint, aim, mount, ref laneBlockedFor))
+                && (aimedBody ? sight.Evaluate(aim, aimedBody) : sight.Evaluate(aim));
+            if (slot == WeaponSlot.Primary) FireSlot(slot, held, aim, ref prevPrimaryHeld);
+            else FireSlot(slot, held, aim, ref prevSecondaryHeld);
         }
 
         /// <summary>Whether the nearest ship between fire point and aim, the shooter aside, is friendly.</summary>
@@ -103,6 +127,20 @@ namespace AI
             return friendly;
         }
 
+        // A friendly crossing mid-charge gets a moment to clear; a fresh charge or the discharge needs a clear lane.
+        private bool LaneClear(Vector3 from, Vector3 aim, WeaponComponent mount, ref float blockedFor)
+        {
+            if (!FriendlyInFiringLane(from, aim))
+            {
+                blockedFor = 0f;
+                return true;
+            }
+            blockedFor += Time.fixedDeltaTime;
+            var charge = mount ? mount.Charge : null;
+            var midCharge = charge && charge.ChargePct > 0f && !charge.FullAfterHeldStep(Time.fixedDeltaTime);
+            return midCharge && blockedFor <= FriendlyCrossingTolerance;
+        }
+
         private void FireSlot(WeaponSlot slot, bool held, Vector3 aim, ref bool prevHeld)
         {
             var cmd = new WeaponCommand { held = held, pressed = held && !prevHeld, targetPoint = aim };
@@ -111,12 +149,15 @@ namespace AI
         }
 
         /// <summary>Bearing to the aim slot's aim point and its rate; none without a target.</summary>
-        public AimReference PrimaryAimReference()
-        {
-            if (!hasTarget) return AimReference.None;
+        public AimReference PrimaryAimReference() =>
+            hasTarget ? AimReferenceAt(SeenPos(weapons.AimSlot), targetVel) : AimReference.None;
 
+        /// <summary>Bearing to the aim slot's aim point at a known position and velocity, and its rate.</summary>
+        public AimReference AimReferenceAt(Vector2 pos, Vector2 vel)
+        {
             var self = pose();
-            var toAim = TargetingMath.AimPoint(in self, targetPos, targetVel, weapons.ProjectileSpeed(weapons.AimSlot),
+            var slot = weapons.AimSlot;
+            var toAim = TargetingMath.AimPoint(in self, pos, vel, weapons.ProjectileSpeed(slot),
                 out var aimVel) - self.pos;
             var rangeSq = toAim.sqrMagnitude;
             // On top of the aim point the bearing is undefined.
@@ -128,12 +169,18 @@ namespace AI
         }
 
         internal Vector3 AimPointFor(WeaponSlot slot) =>
-            GamePlane.PlanePointToWorld(weapons.AimPoint(slot, pose(), targetPos, targetVel));
+            GamePlane.PlanePointToWorld(weapons.AimPoint(slot, pose(), SeenPos(slot), targetVel));
+
+        // A hitscan shot lands now, so it leads the late sighting by its age; a later jink still beats it.
+        private Vector2 SeenPos(WeaponSlot slot) =>
+            weapons.ProjectileSpeed(slot) > 0f ? targetPos : targetPos + targetVel * perception.SeenAge;
 
         /// <summary>Stores the fire lane's anchor as perceived, for per-slot firing solutions and the aim reference.</summary>
         public void Aim(in EnemyTarget anchor)
         {
-            perception.Perceive(pose(), in anchor, Time.fixedTimeAsDouble, out targetPos, out targetVel);
+            var aimed = weapons.Mount(weapons.AimSlot);
+            perception.Perceive(pose(), in anchor, Time.fixedTimeAsDouble, aimed ? aimed.FireRange : 0f,
+                out targetPos, out targetVel);
             hasTarget = true;
             Target = AimPointFor(weapons.AimSlot);
         }

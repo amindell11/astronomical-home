@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Combat.Tethers;
 using Unity.Collections;
 using Unity.Mathematics;
 namespace AI.Navigation.MPC
@@ -198,6 +199,51 @@ namespace AI.Navigation.MPC
 
         /// <summary>Live weapon/keystone physics and tactical hazard pack for hybrid control-tape evaluation.</summary>
         public ActuatorPack actuators;
+
+        /// <summary>A tether this ship is an end of; inactive by default.</summary>
+        public TetherPull tether;
+    }
+
+    /// <summary>A live tether's pull on this ship, read off the runtime <see cref="Tether"/>. The far end keeps its sampled velocity; the rest length reels, the line snaps and times out, and the pull follows <see cref="TetherLaw"/> as it does live, at this ship's center of mass.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct TetherPull
+    {
+        public byte active;
+        public float2 farPos;
+        public float2 farVel;
+        public float length;
+        public float stiffness;
+        public float damping;
+        public float maxForce;
+        public float reelRate;
+        public float minLength;
+        public float maxStretch;
+        public float secondsLeft;
+
+        /// <summary>Reels <paramref name="length"/> over one step from <paramref name="time"/> and returns the pull's acceleration on a hull of <paramref name="mass"/>. A NaN length is a dropped line, and a line that snaps or times out drops here.</summary>
+        public float2 Accel(float2 pos, float2 vel, float time, float dt, float mass, ref float length)
+        {
+            if (active == 0 || math.isnan(length) || mass <= 0f) return float2.zero;
+            if (time + dt >= secondsLeft)
+            {
+                length = float.NaN;
+                return float2.zero;
+            }
+
+            length = TetherLaw.Reel(length, reelRate, minLength, dt);
+            var offset = farPos + farVel * time - pos;
+            var distance = math.length(offset);
+            if (TetherLaw.Overloaded(distance, length, maxStretch))
+            {
+                length = float.NaN;
+                return float2.zero;
+            }
+            if (distance <= 1e-4f) return float2.zero;
+
+            var dir = offset / distance;
+            var tension = TetherLaw.Tension(distance, length, math.dot(farVel - vel, dir), stiffness, damping, maxForce);
+            return dir * (tension / mass);
+        }
     }
 
     internal readonly struct EditorProfilingScope : System.IDisposable
