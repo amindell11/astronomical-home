@@ -68,7 +68,6 @@ namespace AI
         private Gunner gunnerComponent;
         // Brain is optional too: the harness pilots author none and install one per episode.
         public Brain Brain { get; private set; }
-        /// <summary>True on a tick the ship turns from its fight to shoot the rock a tether pins it to.</summary>
         internal bool ShootingFree { get; private set; }
 
         protected virtual void Awake()
@@ -212,7 +211,6 @@ namespace AI
             if (Gunner) Gunner.Fire(firePrimary, fireSecondary);
         }
 
-        /// <summary>A rock that breaks under fire, which a live tether pins this ship to and its weapon slot can shoot. Indestructible cover and ships never qualify.</summary>
         private bool PinningRock(out (Vector2 pos, Vector2 vel, Transform body) rock)
         {
             rock = default;

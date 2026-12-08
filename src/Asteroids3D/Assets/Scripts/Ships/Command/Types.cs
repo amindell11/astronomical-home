@@ -113,8 +113,6 @@ namespace Ships.Command
         float MaxSpeed { get; }
         float MaxYawRate { get; }
         IReadOnlyList<ITrackingMissile> TrackingMissiles { get; }
-
-        /// <summary>The live tethers this ship is an end of.</summary>
         IReadOnlyList<Tether> LiveTethers => Array.Empty<Tether>();
     }
 
