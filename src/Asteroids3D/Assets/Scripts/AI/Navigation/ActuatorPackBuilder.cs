@@ -200,6 +200,8 @@ namespace AI.Navigation
                     projectileSpeed = 0f,
                     maxRange = rail.FireRange,
                     halfConeRad = rail.StartAngle * Mathf.Deg2Rad,
+                    breakAngleRad = rail.BreakAngle * Mathf.Deg2Rad,
+                    commitPoint = rail.CommitPoint,
                     chargeTime = fullCharge,
                     chargeRemaining = charging ? fullCharge * (1f - charge.ChargePct) : 0f,
                     chargeThrustScale = 0f,

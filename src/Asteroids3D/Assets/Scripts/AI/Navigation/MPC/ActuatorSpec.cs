@@ -41,6 +41,9 @@ namespace AI.Navigation.MPC
         public float maxRange;
         public float minRange;
         public float halfConeRad;
+        public float breakAngleRad;
+        // Charge fraction from which a charge holds through lost aim and cover.
+        public float commitPoint;
 
         public float chargeTime;
         public float chargeRemaining;

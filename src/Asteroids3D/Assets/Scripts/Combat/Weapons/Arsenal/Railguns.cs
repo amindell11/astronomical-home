@@ -135,6 +135,8 @@ namespace Combat.Weapons.Arsenal
 
         internal float BaseDamage => damage * BaseShotDamageFactor;
         internal float StartAngle => startAngle;
+        internal float BreakAngle => breakAngle;
+        internal float CommitPoint => commitPoint;
         internal ChargeTime ChargeCondition => charge;
         internal Cooldown CooldownCondition => cooldown;
 

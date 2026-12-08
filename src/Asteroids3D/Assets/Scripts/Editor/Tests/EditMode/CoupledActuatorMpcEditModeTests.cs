@@ -15,7 +15,7 @@ namespace Tests.EditMode
 {
     /// <summary>
     /// Pins the unified hybrid control-tape ActuatorSpec MPC and smooth fire-control confidence:
-    /// cover peek-shoot-tuck, Railgun CutsEngines drift-charging, a Veil clear-shot charge at step 0, Stealth cloak ambush & reveal,
+    /// cover peek-shoot-tuck, Railgun CutsEngines drift-charging, a Veil clear-shot charge at step 0, engines kept on behind cover, Stealth cloak ambush & reveal,
     /// IonMine closed-loop pursuit lure, magazine last-round firing, TurboLaser cooldown hold,
     /// RamDash moving-target identity exemption & mid-brake replan continuity, and legacy invariance.
     /// </summary>
@@ -136,6 +136,8 @@ namespace Tests.EditMode
             projectileSpeed = 0f,
             maxRange = 45f,
             halfConeRad = 0.2f,
+            breakAngleRad = 30f * Mathf.Deg2Rad,
+            commitPoint = 2f / 3f,
             chargeTime = 0.7f,
             chargeThrustScale = 0f,
             activeThrustScale = 1f,
@@ -415,6 +417,84 @@ namespace Tests.EditMode
                     $"seed {seed}: a live charge is not dropped by a solve that sees no shot at its end");
                 Assert.AreEqual(1, mpc.Solver.LastWinningAction.primaryFire, $"seed {seed}");
                 Assert.AreEqual(0, mpc.Solver.LastWinningAction.primaryStep, $"seed {seed}");
+            }
+        }
+
+        [Test]
+        public void VeilSettings_StoppedRailgunBehindCover_KeepsItsEnginesOn()
+        {
+            const string veilPath = "Assets/Settings/AI/MPC/MpcSettings_Veil.asset";
+            var veil = AssetDatabase.LoadAssetAtPath<MpcSettings>(veilPath);
+            Assert.IsTrue(veil, veilPath);
+
+            var rock = SingleAsteroid(new Vector2(0f, -14.5f), 5f);
+            var self = new Kinematics(new Vector2(0f, -29f), Vector2.zero, 0f, 0f, 0f);
+            var rail = RailgunSpec();
+            rail.damage = 75f;
+            rail.chargeTime = 1f;
+            rail.cadenceSeconds = 1.7f;
+            rail.recoveryPerSec = 1f / 1.7f;
+            var pack = new ActuatorPack { primary = rail, targetRadius = 1.5f, fireConfidence = 0.35f };
+            var inputs = MakeInputs(self, Vector2.zero, Vector2.zero, math.PI, rock, in pack);
+
+            foreach (var seed in new uint[] { 1994u, 7u, 42u })
+            {
+                using var mpc = new Mpc(veil, DefaultShipDynamics(), seed);
+                var res = mpc.Plan(in inputs);
+                Assert.AreEqual(1, res.actuatorControlled, $"seed {seed}");
+                Assert.AreEqual(0, res.engagePrimary, $"seed {seed}: no charge starts into the rock");
+                Assert.That(math.abs(res.thrust) + math.abs(res.strafe), Is.GreaterThan(0.2f),
+                    $"seed {seed}: engines stay on behind cover (thrust {res.thrust:F2}, strafe {res.strafe:F2})");
+            }
+        }
+
+        [Test]
+        public void ChargeBehindPassingCover_StartsOnTheFirstClearStep_AndPaysOnlyForAVoluntaryWait()
+        {
+            var cfg = settings.ToConfig();
+            var dyn = DefaultShipDynamics();
+            var pack = new ActuatorPack { primary = RailgunSpec(), targetRadius = 1.5f };
+            var state = new State { pos = new float2(0f, -20f), vel = float2.zero, yaw = 0f };
+            var strafe = new Control { strafe = 1f };
+            // Clears the line between steps 2 and 3.
+            using var passing = new Unity.Collections.NativeArray<ObstacleData>(new[]
+            {
+                new ObstacleData { position = new float2(0f, -10f), velocity = new float2(8f, 0f), radius = 2f, isAsteroid = 1 },
+            }, Unity.Collections.Allocator.Temp);
+
+            var covered = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI, actuators = pack, obstacles = passing, obstacleCount = 1 };
+            var coveredCost = RunToDischarge(new CandidateAction { primaryFire = 1, primaryStep = 0 }, in covered, out var coveredSeen, out var step0Strafe);
+            Assert.AreEqual(1f, step0Strafe, 1e-5f, "behind cover the charge does not start, so the engines stay on");
+            Assert.AreEqual(3, coveredSeen.startStep, "the charge starts on the first clear step");
+
+            var open = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI, actuators = pack };
+            var waitedCost = RunToDischarge(new CandidateAction { primaryFire = 1, primaryStep = 3 }, in open, out var openSeen, out _);
+            Assert.AreEqual(3, openSeen.startStep);
+            Assert.AreEqual(coveredSeen.dischargeStep, openSeen.dischargeStep);
+
+            var burstScale = cfg.wActuatorPayoff * (1f + 0.85f * math.max(0f, cfg.terminalMultiplier));
+            Assert.AreEqual(burstScale * 0.55f * 3f, waitedCost - coveredCost, 1e-3f,
+                "waiting 3 steps in the open pays the delay; waiting on the rock pays none");
+
+            float RunToDischarge(CandidateAction action, in CostInput input, out (int startStep, int dischargeStep) seen, out float firstStrafe)
+            {
+                var rs = Actuators.InitRollout(in pack, float2.zero, float2.zero);
+                seen = (-1, -1);
+                firstStrafe = float.NaN;
+                for (var step = 0; step < 20; step++)
+                {
+                    var cost = Actuators.StepTransition(ref rs, in action, in pack, in state, in strafe, in dyn,
+                        in input, in cfg, step, step * 0.1f, 0.1f, true, out _, out var applied, out _);
+                    if (step == 0) firstStrafe = applied.strafe;
+                    if (seen.startStep < 0 && rs.primaryCharging != 0) seen.startStep = step;
+                    if (rs.pendingChargeFired != 0)
+                    {
+                        seen.dischargeStep = step;
+                        return cost;
+                    }
+                }
+                Assert.Fail("the charge never discharged");
+                return 0f;
             }
         }
 

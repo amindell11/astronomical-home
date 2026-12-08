@@ -31,6 +31,9 @@ namespace AI.Navigation.MPC
             public byte primaryCharging;
             public byte primaryOverheated;
             public byte primaryVenting;
+            // -1 until set; their gap is the voluntary wait a discharge is priced for.
+            public int primaryFeasibleStep;
+            public int primaryStartStep;
 
             public float secondaryStress;
             public float secondaryCd;
@@ -111,6 +114,8 @@ namespace AI.Navigation.MPC
                 primaryCharging = primaryCharging,
                 primaryOverheated = pack.primary.overheated,
                 primaryVenting = pack.primary.venting,
+                primaryFeasibleStep = -1,
+                primaryStartStep = -1,
                 secondaryStress = math.saturate(pack.secondary.resourceStress),
                 secondaryCd = math.max(0f, pack.secondary.cooldownRemaining),
                 secondaryRegenTimer = secondaryRegen,
@@ -358,16 +363,26 @@ namespace AI.Navigation.MPC
                 var holdForStealthActivation = activatingStealthNow && spec.breaksConcealment != 0 && spec.chargeTime <= 0f;
                 if (spec.chargeTime > 0f)
                 {
+                    var startable = rs.primaryCharging == 0 && rs.primaryCd <= 0f
+                        && ChargeCanStart(in spec, current.pos, nose, ePos, in input, stepTime);
+                    if (startable && rs.primaryFeasibleStep < 0) rs.primaryFeasibleStep = step;
+
                     // Live ChargeTime drains any partial charge immediately when trigger is released.
                     if (rs.primaryCharging != 0 && (action.primaryFire == 0 || holdForStealthActivation))
                     {
-                        rs.primaryCharging = 0;
-                        rs.primaryCharge = 0f;
+                        DropCharge(ref rs);
                     }
-                    else if (rs.primaryCharging == 0 && action.primaryFire != 0 && !holdForStealthActivation
-                        && step >= action.primaryStep && rs.primaryCd <= 0f)
+                    else if (rs.primaryCharging != 0
+                        && !ChargeHolds(in spec, rs.primaryCharge, current.pos, nose, ePos, in input, stepTime))
+                    {
+                        // The weapon's own fire plan drops it, so a live charge keeps the trigger for the weapon to release.
+                        if (step == 0) rs.step0PrimaryIntent = 1;
+                        DropCharge(ref rs);
+                    }
+                    else if (startable && action.primaryFire != 0 && !holdForStealthActivation && step >= action.primaryStep)
                     {
                         rs.primaryCharging = 1;
+                        rs.primaryStartStep = step;
                         if (step == 0) rs.step0PrimaryIntent = 1;
                     }
                     else if (rs.primaryCharging != 0 && step == 0 && action.primaryFire != 0 && !holdForStealthActivation)
@@ -392,8 +407,11 @@ namespace AI.Navigation.MPC
                                 {
                                     var burstValue = (spec.damage * shotDmgScale / DamageNorm) * margin;
                                     costDelta -= oneShotScale * burstValue * 4.5f;
-                                    // Waiting to start the charge costs more than the thrust the wait keeps.
-                                    costDelta += burstScale * 0.55f * action.primaryStep;
+                                    // Waiting to start a startable charge costs more than the thrust the wait keeps.
+                                    var voluntaryDelay = rs.primaryStartStep >= 0
+                                        ? math.max(0, rs.primaryStartStep - rs.primaryFeasibleStep)
+                                        : 0;
+                                    costDelta += burstScale * 0.55f * voluntaryDelay;
                                     rs.pendingChargeFired = 1;
                                 }
                                 else
@@ -410,8 +428,7 @@ namespace AI.Navigation.MPC
                                 rs.concealed = 0;
                                 rs.keystoneActive = 0f;
                             }
-                            rs.primaryCharge = 0f;
-                            rs.primaryCharging = 0;
+                            DropCharge(ref rs);
                             rs.primaryCd = math.max(spec.cadenceSeconds, 0.5f);
                             rs.primaryStress = math.saturate(rs.primaryStress + spec.stressPerUse);
                         }
@@ -854,6 +871,40 @@ namespace AI.Navigation.MPC
 
             return costDelta;
         }
+
+        private static void DropCharge(ref RolloutState rs)
+        {
+            rs.primaryCharging = 0;
+            rs.primaryCharge = 0f;
+            rs.primaryFeasibleStep = -1;
+            rs.primaryStartStep = -1;
+        }
+
+        // Mirrors Railguns.HoldTrigger at zero charge: the live weapon starts no charge outside this.
+        private static bool ChargeCanStart(in ActuatorSpec spec, float2 selfPos, float2 nose, float2 targetPos,
+            in CostInput input, float stepTime)
+        {
+            var toTarget = targetPos - selfPos;
+            var distSq = math.lengthsq(toTarget);
+            if (distSq > spec.maxRange * spec.maxRange) return false;
+            if (AimError(nose, toTarget, distSq) > spec.halfConeRad) return false;
+            return spec.needsLos == 0 || HasClearLos(selfPos, targetPos, in input, stepTime);
+        }
+
+        // Mirrors Railguns.HoldTrigger mid-charge.
+        private static bool ChargeHolds(in ActuatorSpec spec, float charge, float2 selfPos, float2 nose, float2 targetPos,
+            in CostInput input, float stepTime)
+        {
+            var toTarget = targetPos - selfPos;
+            var distSq = math.lengthsq(toTarget);
+            if (distSq > spec.maxRange * spec.maxRange) return false;
+            if (charge >= spec.commitPoint) return true;
+            if (AimError(nose, toTarget, distSq) > spec.breakAngleRad) return false;
+            return spec.needsLos == 0 || HasClearLos(selfPos, targetPos, in input, stepTime);
+        }
+
+        private static float AimError(float2 nose, float2 toTarget, float distSq) =>
+            distSq > 1e-4f ? math.acos(math.clamp(math.dot(nose, toTarget * math.rsqrt(distSq)), -1f, 1f)) : 0f;
 
         private static void AdvanceHazardExpiry(ref float expiry, float stepDt, byte bit, ref byte mask)
         {

@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Linq;
 using AI;
+using AI.Scanning;
 using Combat.Targeting;
 using Combat.Weapons.Arsenal;
 using Damage;
@@ -20,7 +21,7 @@ using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode.Factions
 {
-    /// <summary>The Veil Kill Box rival's railgun in a held fight: from its hold range, it charges, keeps its charges and lands beams on a hero that cruises across its line of sight or sits still, and holds its charge while a rock blocks the line.</summary>
+    /// <summary>The Veil Kill Box rival's railgun in a held fight: from its hold range, it charges, keeps its charges and lands beams on a hero that cruises across its line of sight or sits still, holds its charge while a rock blocks the line, and peeks around a rock that stays to land one.</summary>
     [TestFixture]
     [Category("AI")]
     public class VeilRailgunEngagementPlayModeTests : PlayModeWorldFixture
@@ -36,10 +37,12 @@ namespace Tests.PlayMode.Factions
         {
             public int starts, mpcAborts, brainAborts, sightAborts, beams, hits;
             public int blockedSteps, blockedStarts, blockedBeams, hitsAfterClear;
+            public float firstBeamAt;
 
             public override string ToString() =>
                 $"starts={starts} aborts(mpc={mpcAborts} brain={brainAborts} sight={sightAborts}) beams={beams} hits={hits}"
-                + $" blocked(steps={blockedSteps} starts={blockedStarts} beams={blockedBeams}) hitsAfterClear={hitsAfterClear}";
+                + $" blocked(steps={blockedSteps} starts={blockedStarts} beams={blockedBeams}) hitsAfterClear={hitsAfterClear}"
+                + $" firstBeamAt={firstBeamAt:F2}s";
         }
 
         [SetUp]
@@ -85,17 +88,21 @@ namespace Tests.PlayMode.Factions
         [Timeout(120000)]
         public IEnumerator RockInTheLine_StartsNoCharge_UntilTheLineClears()
         {
+            Tally tally = default;
+            yield return Fight(Vector2.zero, t => tally = t, PlaceRock(), FightSeconds * 0.5f);
+            Assert.That(tally.blockedSteps, Is.GreaterThan(0), $"test premise: the rock blocks the line: {tally}");
+            Assert.AreEqual(0, tally.blockedStarts, $"no charge starts into the rock: {tally}");
+            Assert.That(tally.hitsAfterClear, Is.GreaterThanOrEqualTo(1), $"with the line clear, beams land: {tally}");
+        }
+
+        private static GameObject PlaceRock()
+        {
             var rock = new GameObject("Rock") { layer = LayerIds.Asteroid };
             rock.transform.position = GamePlane.PlanePointToWorld(new Vector2(0f, StartDistance * 0.5f));
             rock.transform.localScale = Vector3.one * 10f;
             rock.AddComponent<SphereCollider>();
             Physics.SyncTransforms();
-
-            Tally tally = default;
-            yield return Fight(Vector2.zero, t => tally = t, rock, FightSeconds * 0.5f);
-            Assert.That(tally.blockedSteps, Is.GreaterThan(0), $"test premise: the rock blocks the line: {tally}");
-            Assert.AreEqual(0, tally.blockedStarts, $"no charge starts into the rock: {tally}");
-            Assert.That(tally.hitsAfterClear, Is.GreaterThanOrEqualTo(1), $"with the line clear, beams land: {tally}");
+            return rock;
         }
 
         private IEnumerator Fight(Vector2 heroVelocity, System.Action<Tally> report, GameObject rock = null,
@@ -110,8 +117,9 @@ namespace Tests.PlayMode.Factions
             hero.Damage.AlwaysInvulnerable = true;
             var at = new Vector2(0f, StartDistance);
             var facingHero = GamePlane.PlanePose(GamePlane.Normal, GamePlane.PlaneDirToWorld(-at.normalized));
+            var scanned = rock ? new PlacedRock { Collider = rock.GetComponent<SphereCollider>() } : null;
             var enemy = unitService.SpawnShip(rank.ship, rank.pilot, 1, GamePlane.PlanePointToWorld(at), facingHero,
-                null, rank.Loadout);
+                scanned, rank.Loadout);
 
             var rail = enemy.Weapons.Primary as Railguns;
             Assert.IsTrue(rail, "the Kill Box rival mounts a railgun");
@@ -119,10 +127,12 @@ namespace Tests.PlayMode.Factions
             var brainEngage = typeof(AIFlight).GetField("engagePrimary",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
 
-            var tally = new Tally();
+            var tally = new Tally { firstBeamAt = float.NaN };
             var firedThisStep = false;
+            var now = 0f;
             rail.OnBeamFired += (_, _) =>
             {
+                if (tally.beams == 0) tally.firstBeamAt = now;
                 tally.beams++;
                 firedThisStep = true;
             };
@@ -145,6 +155,7 @@ namespace Tests.PlayMode.Factions
                 }
                 hero.Body.linearVelocity = GamePlane.PlaneDirToWorld(heroVelocity.normalized) * heroVelocity.magnitude;
                 firedThisStep = false;
+                now = elapsed;
                 var blocked = !cleared && !TargetingMath.IsLineClear(rail.FireOrigin, hero.transform.position);
                 yield return new WaitForFixedUpdate();
                 if (!enemy) break;
@@ -171,6 +182,26 @@ namespace Tests.PlayMode.Factions
 
             TestContext.WriteLine($"hero velocity {heroVelocity}: {tally}");
             report(tally);
+        }
+
+        private sealed class PlacedRock : IObstacleField
+        {
+            public SphereCollider Collider;
+
+            public int QueryObstacles(Vector2 centerPlane, float halfExtent, DetectedObstacle[] buffer)
+            {
+                if (!Collider) return 0;
+                var plane = GamePlane.WorldPointToPlane(Collider.transform.position);
+                if (Mathf.Abs(plane.x - centerPlane.x) > halfExtent || Mathf.Abs(plane.y - centerPlane.y) > halfExtent)
+                    return 0;
+                buffer[0] = new DetectedObstacle(Collider.transform.position, Radius, Collider);
+                return 1;
+            }
+
+            public bool AnyObstacleWithin(Vector2 centerPlane, float radius) =>
+                Collider && Vector2.Distance(GamePlane.WorldPointToPlane(Collider.transform.position), centerPlane) <= radius + Radius;
+
+            private float Radius => Collider.radius * Collider.transform.lossyScale.x;
         }
 
         private static DealtSector[] Deal()
