@@ -618,7 +618,10 @@ namespace Tests.PlayMode.Weapons
             var body = rock.AddComponent<Rigidbody>();
             body.isKinematic = true;
             body.useGravity = false;
-            rock.AddComponent<SphereCollider>().radius = 2f;
+            if (fixedCover)
+                rock.AddComponent<BoxCollider>().size = Vector3.one * 4f;
+            else
+                rock.AddComponent<SphereCollider>().radius = 2f;
             var law = new CollisionDamageLaw(0f, 1000f, 1f);
             if (fixedCover)
                 rock.AddComponent<FixedCover>().Initialize(law);
