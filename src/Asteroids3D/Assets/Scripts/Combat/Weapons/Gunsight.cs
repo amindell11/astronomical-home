@@ -4,6 +4,7 @@ using Movement;
 using UnityEngine;
 using Combat.Targeting;
 using Substrate;
+using Utils;
 
 namespace Combat.Weapons
 {
@@ -32,6 +33,21 @@ namespace Combat.Weapons
             return weapon && weapon.HoldTrigger(BuildContext(targetWorld, los));
         }
 
+        /// <summary><see cref="Evaluate(Vector3)"/> at a target that is itself an obstacle, such as a rock: a line that first meets <paramref name="targetRoot"/> is clear.</summary>
+        public bool Evaluate(Vector3 targetWorld, Transform targetRoot)
+        {
+            if (!weapon) return false;
+            var k = pose();
+            var targetPlane = GamePlane.WorldPointToPlane(targetWorld);
+            return weapon.HoldTrigger(new TargetingContext
+            {
+                targetPosition = targetPlane,
+                distanceToTarget = TargetingMath.DistanceTo(k, targetPlane),
+                angleToTarget = TargetingMath.AngleTo(k, targetPlane),
+                hasLineOfSight = LineOfSight.IsClear(FirePoint, targetWorld, targetRoot, TargetingMath.ObstacleMask),
+            });
+        }
+
         /// <summary>Whether the target sits in the weapon's geometric envelope (readiness excluded); read-only w.r.t. the firing path.</summary>
         public bool InEnvelope(Vector3 targetWorld)
         {
@@ -51,7 +67,7 @@ namespace Combat.Weapons
                 targetPosition = targetPlane,
                 distanceToTarget = TargetingMath.DistanceTo(k, targetPlane),
                 angleToTarget = angle,
-                hasLineOfSight = losCache.IsClear(FirePoint, targetWorld, angle),
+                hasLineOfSight = losCache.IsClear(FirePoint, targetWorld, angle, weapon.LineOfSightAngle),
             };
         }
     }

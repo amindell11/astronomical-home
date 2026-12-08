@@ -185,7 +185,7 @@ namespace AI.Navigation.MPC
             {
                 velocityTrack = VelocityTrackCost(s.vel, ctx.velocityRef, cfg.maxSpeedSq) * cfg.wVelTrack * ctx.velTrackScale,
                 facing = Aim(s, ctx, cfg),
-                facingPrior = FacingPriorCost(s.yaw, s.vel, cfg),
+                facingPrior = FacingPriorCost(s.yaw, s.vel, cfg, ctx.facingWeightScale),
                 pos = Pos(s, ctx, cfg),
                 yawRate = YawRateCost(s.yawRate, cfg.maxYawRateSq) * cfg.wYawRate,
                 obstacle = obstacle,

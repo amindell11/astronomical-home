@@ -5,10 +5,14 @@ namespace AI.Navigation.MPC
 {
     public static class Model
     {
-        public static State Step(State s, Control u, Dynamics shp, float stepDt)
+        public static State Step(State s, Control u, Dynamics shp, float stepDt) =>
+            Step(s, u, shp, stepDt, float2.zero);
+
+        /// <summary><paramref name="externalAccel"/> is an outside pull, such as a tether, integrated beside thrust.</summary>
+        public static State Step(State s, Control u, Dynamics shp, float stepDt, float2 externalAccel)
         {
             BodyAxes(s.yaw, out var fwd, out var right);
-            var acc = ComputeAcceleration(u, fwd, right, shp, s.vel);
+            var acc = ComputeAcceleration(u, fwd, right, shp, s.vel) + externalAccel;
             IntegrateLinear(s.pos, s.vel, acc, stepDt, shp, out var nextPos, out var nextVel);
             IntegrateAngular(s.yaw, s.yawRate, u.yawTorque, u.strafe, stepDt, shp, out var nextYaw, out var nextYawRate);
 

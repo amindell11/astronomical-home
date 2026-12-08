@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using AI.Scanning;
 using Combat;
 using Combat.Targeting;
+using Combat.Tethers;
 using Combat.Weapons;
 using Movement;
 using UnityEngine;
@@ -112,6 +113,7 @@ namespace Ships.Command
         float MaxSpeed { get; }
         float MaxYawRate { get; }
         IReadOnlyList<ITrackingMissile> TrackingMissiles { get; }
+        IReadOnlyList<Tether> LiveTethers => Array.Empty<Tether>();
     }
 
     /// <summary>
