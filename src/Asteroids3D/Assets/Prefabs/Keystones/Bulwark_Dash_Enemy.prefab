@@ -65,6 +65,16 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5512903418735166201, guid: c35e8833433744a0bcce3e406a3841e0,
         type: 3}
+      propertyPath: shipDamage
+      value: 48
+      objectReference: {fileID: 0}
+    - target: {fileID: 5512903418735166201, guid: c35e8833433744a0bcce3e406a3841e0,
+        type: 3}
+      propertyPath: maxSpeedBonus
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 5512903418735166201, guid: c35e8833433744a0bcce3e406a3841e0,
+        type: 3}
       propertyPath: firstEngageHold
       value: 3
       objectReference: {fileID: 0}
