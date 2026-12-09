@@ -34,6 +34,7 @@ namespace Tests.EditMode.Weapons
         }
 
         [Test]
+        [Category("RequiresLfsPng")]
         public void CannonSlugMaterial_UsesDrawnPaintMaps()
         {
             var material = AssetDatabase.LoadAssetAtPath<Material>(SlugMaterialPath);
