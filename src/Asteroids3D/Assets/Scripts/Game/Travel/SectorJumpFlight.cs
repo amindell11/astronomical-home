@@ -86,7 +86,7 @@ namespace Game.Travel
             linearDamping = ship.Body.linearDamping;
             speedLimit = ship.Body.maxLinearVelocity;
             priorInvulnerability = ship.Damage.IsInvulnerable ? ship.Damage.InvulTimeLeft : 0f;
-            committedAt = Time.time;
+            committedAt = Time.fixedTime;
             colliderEnabled = new bool[ship.Colliders.Length];
             for (var i = 0; i < colliderEnabled.Length; i++) colliderEnabled[i] = ship.Colliders[i].enabled;
             Protect();
@@ -179,7 +179,7 @@ namespace Game.Travel
                 ship.Body.maxLinearVelocity = speedLimit;
                 if (!arrived) ship.Body.linearVelocity = Vector3.zero;
                 ship.Body.angularVelocity = Vector3.zero;
-                ship.Damage.SetInvulnerability(Mathf.Max(0f, priorInvulnerability - (Time.time - committedAt)));
+                ship.Damage.SetInvulnerability(Mathf.Max(0f, priorInvulnerability - (Time.fixedTime - committedAt)));
                 ship.Movement.enabled = movementEnabled;
                 ship.Flight.enabled = flightEnabled;
             }

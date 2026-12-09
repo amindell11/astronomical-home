@@ -8,7 +8,7 @@ namespace UI.Hangar.Displays.Range.Ordnance
 {
     /// <summary>
     /// The lane holds still while both ships cross it. The mine stays where it dropped; the pursuer
-    /// stalls, dims and sparks, and its guns keep firing through the stall.
+    /// stalls, dims and sparks, and its guns go quiet until the stall ends.
     /// </summary>
     internal sealed class IonMineScene : RangeScene
     {
@@ -128,7 +128,8 @@ namespace UI.Hangar.Displays.Range.Ordnance
             Dead0 = Mathf.Min(SimLength, StallEnd + Clear);
             shots = new[] { DropTime };
             for (var time = FirstBolt; time < StallEnd + AfterStall; time += BoltInterval)
-                bolts.Add(Fired(time));
+                if (!StalledAt(time))
+                    bolts.Add(Fired(time));
         }
 
         public override float SimLength { get; }
@@ -198,7 +199,7 @@ namespace UI.Hangar.Displays.Range.Ordnance
             }
 
             var steer = Swerve(t);
-            var stalledNow = stalled && t >= StallStart && t < StallEnd;
+            var stalledNow = StalledAt(t);
             var nose = new Vector2(lane.X(Aft(t, PursuerBehind(t))), lane.Y(steer.Off));
             var color = stalledNow ? Dim(Look.Enemy, Look.MineStallDim) : Look.Enemy;
             var shown = ShownLength(Compress);
@@ -218,8 +219,9 @@ namespace UI.Hangar.Displays.Range.Ordnance
             readouts.Pips("MINES", rounds.MaxAmmo, fill.Count, fill.Progress, 22f, 30f);
         }
 
-        public override string Caution(float t) =>
-            stalled && t >= StallStart && t < StallEnd ? "GUNS STILL LIVE" : null;
+        public override string Caution(float t) => StalledAt(t) ? "NO DAMAGE" : null;
+
+        private bool StalledAt(float time) => stalled && time >= StallStart && time < StallEnd;
 
         private float Trip()
         {
