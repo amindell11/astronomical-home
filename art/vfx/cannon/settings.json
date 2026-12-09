@@ -1,0 +1,18 @@
+{
+ "muzzleSize": 2.75,
+ "muzzleSeconds": 0.2,
+ "muzzleAlpha": 0.92,
+ "bowWidth": 1.15,
+ "bowFps": 11,
+ "bowAlpha": 0.75,
+ "bowGap": 0.02,
+ "hoopStart": 0.7,
+ "hoopEnd": 1.35,
+ "hoopSeconds": 0.28,
+ "hoopInterval": 0.11,
+ "hoopAlpha": 0.55,
+ "impactSize": 3.35,
+ "impactSeconds": 0.24,
+ "impactAlpha": 0.95,
+ "slugLength": 1.2
+}
