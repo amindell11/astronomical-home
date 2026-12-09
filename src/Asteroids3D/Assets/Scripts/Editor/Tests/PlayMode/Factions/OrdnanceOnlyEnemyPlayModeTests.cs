@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using AI;
 using AI.Pilots;
 using AI.Tactics;
@@ -209,6 +210,130 @@ namespace Tests.PlayMode.Factions
             Assert.That(stalledAt, Is.GreaterThanOrEqualTo(0f), "the mine lands close enough to stall the hero");
             Assert.That(breakAway, Is.GreaterThan(BreakAwayDistance),
                 $"with its mine out, the minion opens past {BreakAwayDistance} u from where it dropped");
+        }
+
+        // TEMP #2082 diagnostic: the hero flies only through its own thrusters, so stall, momentum and contact all bind.
+        [UnityTest]
+        [Timeout(180000)]
+        public IEnumerator DiagPhysicalChase([Values("A", "B", "C", "Dcap", "Dfull")] string scenario)
+        {
+            var mines = AssetDatabase.LoadAssetAtPath<WeaponComponent>("Assets/Prefabs/Weapons/Enemies/Veil/VeilIonMines.prefab");
+            Assert.IsNotNull(mines, "VeilIonMines");
+            var minion = Veil().Minion;
+            var contact = scenario is "C" or "Dcap" or "Dfull";
+            var hero = SpawnHero();
+            var heroMax = hero.Stats.maxSpeed;
+            var cap = scenario is "B" or "Dfull" ? heroMax + 10f : HeroChase;
+            Ship enemy;
+            if (contact)
+            {
+                var noseOff = Quaternion.Euler(0f, 0f, 110f) * Vector2.up;
+                enemy = _unitService.SpawnShip(minion.ship, minion.pilot, 1, GamePlane.PlanePointToWorld(new Vector2(0f, 1.8f)),
+                    GamePlane.PlanePose(GamePlane.Normal, GamePlane.PlaneDirToWorld(noseOff)), null,
+                    new FactionRank(minion.ship, mines, minion.pilot, null).Loadout);
+            }
+            else
+            {
+                enemy = SpawnEnemy(new FactionRank(minion.ship, mines, minion.pilot, null));
+            }
+            if (scenario is "Dcap" or "Dfull")
+            {
+                var so = new SerializedObject(hero);
+                so.FindProperty("stallDurationScale").floatValue = 0.01f;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            yield return new WaitForFixedUpdate();
+            if (contact)
+            {
+                var v = GamePlane.PlaneDirToWorld(Vector2.up) * 12f;
+                hero.Body.linearVelocity = v;
+                enemy.Body.linearVelocity = v;
+                hero.Body.angularVelocity = Vector3.zero;
+                enemy.Body.angularVelocity = Vector3.zero;
+            }
+            var navigator = ((AIFlight)enemy.Flight).Navigator;
+            var startD = Vector2.Distance(enemy.Kinematics.pos, hero.Kinematics.pos);
+
+            var dt = Time.fixedDeltaTime;
+            int moving = 0, noseFirst = 0, closeTicks = 0, closeStreak = 0, longestClose = 0;
+            int pinTicks = 0, pinStreak = 0, longestPin = 0, stalledTicks = 0, drops = 0, ticks = 0;
+            var minD = float.MaxValue;
+            var maxD = 0f;
+            var finalD = 0f;
+            var firstStall = -1f;
+            var heroSpeedSum = 0f;
+            var heroSpeedMax = 0f;
+            var tactics = new Dictionary<string, int>();
+            var closeTactics = new Dictionary<string, int>();
+            var trace = new System.Text.StringBuilder();
+            enemy.Weapons.Fired += slot => { if (slot == WeaponSlot.Secondary) drops++; };
+            var end = "time";
+            for (var t = 0f; t < FightSeconds; t += dt, ticks++)
+            {
+                Pursue(hero, enemy, cap);
+                yield return new WaitForFixedUpdate();
+                if (!enemy || !enemy.gameObject.activeInHierarchy) { end = "minion gone"; break; }
+                if (!hero || !hero.gameObject.activeInHierarchy) { end = "hero gone"; break; }
+                var k = enemy.Kinematics;
+                var hk = hero.Kinematics;
+                var d = Vector2.Distance(k.pos, hk.pos);
+                finalD = d;
+                minD = Mathf.Min(minD, d);
+                maxD = Mathf.Max(maxD, d);
+                heroSpeedSum += hk.vel.magnitude;
+                heroSpeedMax = Mathf.Max(heroSpeedMax, hk.vel.magnitude);
+                if (hero.Status.Has(StatusEffect.Stalled))
+                {
+                    stalledTicks++;
+                    if (firstStall < 0f) firstStall = t;
+                }
+                var tactic = Brain(enemy).CurrentTactic?.ToString() ?? "none";
+                tactics[tactic] = tactics.GetValueOrDefault(tactic) + 1;
+                if (d < 3f) closeTactics[tactic] = closeTactics.GetValueOrDefault(tactic) + 1;
+                var fwdVsVel = Vector2.Angle(k.Forward, k.vel);
+                var cmd = navigator.CurrentCommand;
+                if (k.vel.magnitude >= 4f)
+                {
+                    moving++;
+                    if (fwdVsVel < 45f) noseFirst++;
+                }
+                if (d < 2.2f) { closeTicks++; closeStreak++; longestClose = Mathf.Max(longestClose, closeStreak); }
+                else closeStreak = 0;
+                // Sideways pin: glued to the hull, nose well off velocity, strafing hard.
+                var pinned = d < 2.2f && k.vel.magnitude >= 4f && fwdVsVel > 60f && Mathf.Abs(cmd.strafe) > 0.8f;
+                if (pinned) { pinTicks++; pinStreak++; longestPin = Mathf.Max(longestPin, pinStreak); }
+                else pinStreak = 0;
+                if (ticks % 25 == 0)
+                    trace.AppendLine($"  t={t:F2} d={d:F2} mSpd={k.vel.magnitude:F1} hSpd={hk.vel.magnitude:F1} fwdVsVel={fwdVsVel:F0} "
+                        + $"cmd=({cmd.thrust:F2},{cmd.strafe:F2},{cmd.yawTorque:F2}) tactic={tactic} stalled={hero.Status.Has(StatusEffect.Stalled)} drops={drops}");
+            }
+
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine($"[2082-PHYS] scenario={scenario} cap={cap:F0} heroMax={heroMax:F1} minionMax={navigator.dynamics.maxSpeed:F1} startD={startD:F2} end={end} ticks={ticks} dt={dt:F4}");
+            sb.AppendLine($"[2082-PHYS] {scenario} moving={moving} noseFirst={noseFirst} ({(moving > 0 ? 100f * noseFirst / moving : 0f):F1}%)");
+            sb.AppendLine($"[2082-PHYS] {scenario} minD={minD:F2} maxD={maxD:F2} finalD={finalD:F2} close<2.2={closeTicks * dt:F2}s longestClose={longestClose * dt:F2}s");
+            sb.AppendLine($"[2082-PHYS] {scenario} pin={pinTicks * dt:F2}s longestPin={longestPin * dt:F2}s firstStall={firstStall:F2}s stalled={stalledTicks * dt:F2}s drops={drops} heroSpdMean={(ticks > 0 ? heroSpeedSum / ticks : 0f):F1} heroSpdMax={heroSpeedMax:F1}");
+            sb.AppendLine($"[2082-PHYS] {scenario} tactics={string.Join(",", tactics.Select(p => $"{p.Key}:{p.Value}"))} close<3={string.Join(",", closeTactics.Select(p => $"{p.Key}:{p.Value}"))}");
+            sb.Append(trace);
+            TestContext.WriteLine(sb.ToString());
+            Debug.Log(sb.ToString());
+        }
+
+        // A force-limited pursuer: servo the nose onto the minion, hold forward speed at the cap, damp side-slip.
+        private static void Pursue(Ship hero, Ship enemy, float cap)
+        {
+            var k = hero.Kinematics;
+            var to = enemy.Kinematics.pos - k.pos;
+            var heading = Mathf.Atan2(-to.x, to.y);
+            var dyn = hero.Dynamics;
+            var yaw = AI.Navigation.Aim.AimServo.YawTorque(k.yaw * Mathf.Deg2Rad, k.yawRate * Mathf.Deg2Rad, heading, 0f,
+                in dyn, 0.6f, 0.06f, 8f);
+            var fwd = k.Forward;
+            var right = new Vector2(fwd.y, -fwd.x);
+            var along = Vector2.Dot(k.vel, fwd);
+            var thrust = Vector2.Angle(fwd, to) < 60f ? Mathf.Clamp((cap - along) * 0.5f, -1f, 1f) : 0f;
+            var strafe = Mathf.Clamp(-Vector2.Dot(k.vel, right) * 0.3f, -1f, 1f);
+            hero.Movement.Drive(new FlightInput { thrust = thrust, strafe = strafe, yawTorque = yaw });
         }
 
         private Ship SpawnHero() =>
