@@ -41,7 +41,12 @@ namespace Asteroids.Fields.Core
         // hole, exactly parallel to the FieldRadius cull. Null/empty = none.
         public ExclusionVolume[] ExclusionVolumes;
 
+        // Static authored solids (field-relative): culled by hull reach, not center, so no rock starts inside one.
+        public ExclusionFootprint[] ExclusionFootprints;
+
         public float[] MeshVolumes;
+        // Farthest collider vertex from each mesh's pivot; any spin keeps the hull within it.
+        public float[] MeshReaches;
         public float MeshDensity;
         public Vector2 MassScaleRange;
         public Vector2 VelocityRange;
@@ -240,9 +245,20 @@ namespace Asteroids.Fields.Core
                 if (rejectOverlaps && IsBlockedByHigherPriorityCandidate(id)) continue;
                 var spec = GenerateAsteroid(id);
                 if (spec.PlanePosition.sqrMagnitude <= p.FieldRadius * p.FieldRadius
-                    && !InsideExclusionVolume(spec.PlanePosition))
+                    && !InsideExclusionVolume(spec.PlanePosition)
+                    && !ReachesExclusionFootprint(spec))
                     results.Add(spec);
             }
+        }
+
+        private bool ReachesExclusionFootprint(in FieldAsteroidSpec spec)
+        {
+            var footprints = p.ExclusionFootprints;
+            if (footprints == null) return false;
+            var reach = p.MeshReaches[spec.MeshIndex] * spec.Scale;
+            for (var i = 0; i < footprints.Length; i++)
+                if (footprints[i].Within(spec.PlanePosition, reach)) return true;
+            return false;
         }
 
         /// <summary>

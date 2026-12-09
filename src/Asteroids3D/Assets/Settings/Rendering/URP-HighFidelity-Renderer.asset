@@ -26,6 +26,20 @@ MonoBehaviour:
     BlurQuality: 0
     Falloff: 100
     SampleCount: -1
+--- !u!114 &-362856500103555897
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 34471a20cc19e4643bebe17a7fbda1bd, type: 3}
+  m_Name: Sky Split
+  m_EditorClassIdentifier: Core::Substrate.Services.Locales.SkySplitFeature
+  m_Active: 1
+  compositeShader: {fileID: 4800000, guid: 8ba1569f11ce42b41a8037121a842a14, type: 3}
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -62,7 +76,8 @@ MonoBehaviour:
   - {fileID: -1878332245247344467}
   - {fileID: 11400000, guid: 902cdeeb618947ab9cfa2fe07a0b9332, type: 2}
   - {fileID: 11400000, guid: dea76f2bcef175644aa5613aab932000, type: 2}
-  m_RendererFeatureMap: adc0de57c6d2eee540f3ad000000000040f3ad0000000000
+  - {fileID: -362856500103555897}
+  m_RendererFeatureMap: adc0de57c6d2eee540f3ad000000000040f3ad0000000000c7d4e286efdff6fa
   m_UseNativeRenderPass: 0
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
@@ -72,7 +87,7 @@ MonoBehaviour:
     m_Bits: 4294967295
   m_TransparentLayerMask:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 4294901759
   m_DefaultStencilState:
     overrideStencilState: 0
     stencilReference: 0

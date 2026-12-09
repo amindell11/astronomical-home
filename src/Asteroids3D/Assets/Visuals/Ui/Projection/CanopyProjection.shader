@@ -18,6 +18,7 @@ Shader "Hidden/UI/CanopyProjection"
         float4 _Screen;
         float _Decay, _Clock, _PersonalityEnabled, _AppearAge, _TransitionAge, _HitAge, _BrownoutAge, _HitSize, _GlitchAge, _GlitchStrength;
         float4 _Beam, _Phosphor, _Glass;
+        float4 _Panini;
         float4 _Halo, _Bleed, _CoolTint, _HaloTexel;
 
         float2 ImageUv(float2 p)
@@ -217,10 +218,24 @@ Shader "Hidden/UI/CanopyProjection"
             return SAMPLE_TEXTURE2D(_HudInk, sampler_LinearClamp, ImageUv(p)).a;
         }
 
+        float2 SceneUv(float2 uv)
+        {
+            float d = _Panini.z;
+            [branch] if (d == 0.0) return uv;
+            float2 viewPos = (2.0 * uv - 1.0) * _Panini.xy * _Panini.w;
+            float viewDist = 1.0 + d;
+            float hypSq = viewPos.x * viewPos.x + viewDist * viewDist;
+            float intersection = viewPos.x * d;
+            float cylinderMinusD = (-intersection * viewPos.x + viewDist * sqrt(hypSq - intersection * intersection)) / hypSq;
+            float cylinder = cylinderMinusD + d;
+            float2 cylinderPos = viewPos * (cylinder / viewDist);
+            return (cylinderPos / cylinderMinusD) / _Panini.xy * 0.5 + 0.5;
+        }
+
         float4 Composite(Varyings input) : SV_Target
         {
             UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-            float3 sceneLinear = SAMPLE_TEXTURE2D_X(_SceneImage, sampler_LinearClamp, input.texcoord).rgb;
+            float3 sceneLinear = SAMPLE_TEXTURE2D_X(_SceneImage, sampler_LinearClamp, SceneUv(input.texcoord)).rgb;
             float3 scene = LinearToSRGB(sceneLinear);
             float2 p;
             float3 light = CanopyLight(input.texcoord, p, false);

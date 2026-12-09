@@ -219,19 +219,14 @@ namespace Tests.PlayMode.Weapons
             body.isKinematic = true;
             body.useGravity = false;
             var law = new CollisionDamageLaw(0f, 0f, 1f);
+            // AsteroidDamage and FixedCover both take a convex mesh.
+            var collider = rock.AddComponent<MeshCollider>();
+            collider.sharedMesh = SphereMesh();
+            collider.convex = true;
             if (breakable)
-            {
-                // AsteroidDamage registers only mesh colliders as hittable.
-                var collider = rock.AddComponent<MeshCollider>();
-                collider.sharedMesh = SphereMesh();
-                collider.convex = true;
                 rock.AddComponent<AsteroidController>();
-            }
             else
-            {
-                rock.AddComponent<SphereCollider>();
                 rock.AddComponent<FixedCover>().Initialize(law);
-            }
             rock.SetActive(true);
             // Health no laser run can spend: real breakup needs the spawner and fragger stack.
             if (breakable) rock.GetComponent<AsteroidDamage>().Initialize(1e6f, law);
