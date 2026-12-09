@@ -88,10 +88,12 @@ MonoBehaviour:
 
     Each
     shot kicks you back.'
+  hangarCatch: 
   hangarTags:
   - Lead
   - Recoil
-  hudIcon: {fileID: 21300000, guid: d1b87bf203c8e924a9c1373a73959eb0, type: 3}
+  hudIcon: {fileID: 21300000, guid: c705efd8a92eec549925e9ff38893cc7, type: 3}
+  aimSettingsOverride: {fileID: 0}
   projectilePrefab: {fileID: 5408995189547049293, guid: c11dddf0d7524734e92cb62352fdb487,
     type: 3}
   fireDistance: 40
