@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9d61da4d07bae854f83ec6abcba12e0f, type: 3}
   m_Name: CanopyProjection
   m_EditorClassIdentifier: 
+  paniniDistance: 0.011
+  paniniCropToFit: 1
   personalityEnabled: 1
   baseSettings:
     glow: 0.434
@@ -83,3 +85,9 @@ MonoBehaviour:
   hitBarsSeconds: 3
   barsFadeInSeconds: 0.15
   barsFadeOutSeconds: 0.4
+  windowFlicker: 0.35
+  windowGlitch: 0.15
+  bannerFlicker: 1
+  hullCriticalEdgeIntensity: 0.35
+  hullCriticalBandIntensity: 0.6
+  hullCriticalPulseSeconds: 1.75

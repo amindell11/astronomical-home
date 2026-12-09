@@ -10,12 +10,14 @@ namespace Tests.EditMode.Rendering.Locales
     [Category("Sectors")]
     public sealed class LocaleVarietyEditModeTests
     {
-        private static readonly string[] NewLocales = { "CyanAurora", "VerdantGiant", "BlueCrescent", "CoralSunset" };
+        private static readonly string[] NewLocales = { "CyanAurora", "VerdantGiant", "BlueCrescent", "CoralSunset", "OxbloodDusk", "BasaltEclipse" };
 
         [TestCase("CoralSunset", "coral-sunset", false)]
         [TestCase("CyanAurora", "cyan-aurora", false)]
         [TestCase("VerdantGiant", "violet-planet", true, Category = "RequiresLfsPng")]
         [TestCase("BlueCrescent", "amber-planet", true, Category = "RequiresLfsPng")]
+        [TestCase("OxbloodDusk", "oxblood-dusk", false)]
+        [TestCase("BasaltEclipse", "basalt-eclipse", true, Category = "RequiresLfsPng")]
         public void LocaleIsCompleteWithIndependentPaletteMaterials(string name, string palette, bool hasPlanet)
         {
             var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>($"Assets/Prefabs/Locales/{name}.prefab");
@@ -52,7 +54,7 @@ namespace Tests.EditMode.Rendering.Locales
         public void NewLocalesShareNeutralShipLightingAndReflections()
         {
             Color[] previousReflection = null;
-            Light[] previousLights = null;
+            Light[] baselineLights = null;
             foreach (var name in NewLocales)
             {
                 var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>($"Assets/Prefabs/Locales/{name}.prefab");
@@ -76,20 +78,20 @@ namespace Tests.EditMode.Rendering.Locales
                     Assert.That(light.color, Is.EqualTo(Color.white));
                     Assert.That(light.useColorTemperature, Is.False);
                 }
-                if (previousLights != null)
+                if (baselineLights != null)
                     for (var i = 0; i < lights.Length; i++)
                     {
-                        Assert.That(lights[i].intensity, Is.EqualTo(previousLights[i].intensity));
-                        Assert.That(lights[i].name, Is.EqualTo(previousLights[i].name));
+                        Assert.That(lights[i].intensity, Is.EqualTo(baselineLights[i].intensity));
+                        Assert.That(lights[i].name, Is.EqualTo(baselineLights[i].name));
                         if (name == "CoralSunset" && lights[i] == sun)
                         {
                             var coralSunDirection = new Vector3(-.42f, .50f, -.76f).normalized;
                             Assert.That(Vector3.Distance(-sun.transform.forward, coralSunDirection), Is.LessThan(.0001f));
                         }
                         else
-                            Assert.That(lights[i].transform.rotation, Is.EqualTo(previousLights[i].transform.rotation));
+                            Assert.That(lights[i].transform.rotation, Is.EqualTo(baselineLights[i].transform.rotation));
                     }
-                previousLights = lights;
+                if (baselineLights == null && name != "CoralSunset") baselineLights = lights;
             }
         }
     }

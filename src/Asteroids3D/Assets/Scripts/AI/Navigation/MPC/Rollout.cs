@@ -69,6 +69,8 @@ namespace AI.Navigation.MPC
 
         public byte Step0Mask(in ActuatorPack pack) => coupled ? Actuators.PackStep0Mask(in actuators, in pack) : (byte)0;
 
+        internal bool ChargeFired => actuators.pendingChargeFired != 0;
+
         private float Transition(ref Control u, int step, float stepDt, in CostInput input, in Config cfg,
             in Dynamics dynamics, bool replay, out State next, out Control stepApplied, out Cost.StageEffects effects)
         {
