@@ -933,8 +933,8 @@ Format: **term** — definition. *(authority)*
   on an enemy in proximity or at its fuse, and its blast stalls enemy ships without
   damage. Never affects the carrier or its allies.
   *(`IonMines`, `IonMine`, `IonBlast`; #1775)*
-- **stall** — the ion mine's status effect: no thrust, turning or keystone, guns
-  still live, shield regen paused. A repeat stall on the same ship within the repeat
+- **stall** — the ion mine's status effect: no thrust, turning, keystone or guns,
+  shield regen paused. A repeat stall on the same ship within the repeat
   window is shorter, in place of per-class durations.
   *(`StatusEffect.Stalled`, `StatusEffects.ApplyDiminishing`)*
 - **exposed** — a status the ion mine's Static field puts on enemies inside it. A concealed

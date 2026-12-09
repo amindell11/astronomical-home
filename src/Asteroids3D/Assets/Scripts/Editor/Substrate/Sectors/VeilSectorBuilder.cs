@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Asteroids;
 using Asteroids.Fields.Core;
 using Newtonsoft.Json.Linq;
 using Objectives;
@@ -17,8 +16,10 @@ namespace Substrate.Sectors
     /// <summary>
     /// Builds Veil's authored field, scenery and gate from the Blender export manifest
     /// (<c>art/scenery/veil-sector/veil_sector_layout.json</c>), then mounts them on <c>VeilSector</c>.
-    /// Solid formations become fixed cover; tethers stay visual only. Scenery tint, haze and
-    /// locale tints are seeded from the manifest once, then tuned in the asset.
+    /// Every formation and tether is fly-over background below the flight plane; the solid cover is
+    /// the breakable field. The manifest's collision hulls stay on disk, unused, for a landmark to be
+    /// promoted back to cover. Scenery tint, haze and locale tints are seeded from the manifest once,
+    /// then tuned in the asset.
     /// </summary>
     public static class VeilSectorBuilder
     {
@@ -33,7 +34,10 @@ namespace Substrate.Sectors
         // Veil places two mod stations; the export authors one site, so the second is chosen here.
         private static readonly Vector2 SecondModSite = new(130f, 15f);
 
-        // The Siphon cavern opens at the flight plane, so fixed cover cannot keep rocks off its machine.
+        // Nearest face of the field, past the thickest flown hull (Bulwark spans +-3.55).
+        private const float FlyOverFloor = 6f;
+
+        // Keeps field rocks off the Vein Siphon so its machine shows through the flight plane.
         private static readonly ExclusionVolume SiphonCavern = new() { Center = new Vector2(215f, 62f), Radius = 20f };
 
         [MenuItem("Tools/Sectors/Rebuild Veil sector field")]
@@ -54,27 +58,15 @@ namespace Substrate.Sectors
             var root = new GameObject(Path.GetFileNameWithoutExtension(FieldPath));
             try
             {
-                foreach (var formation in manifest["formations"])
+                foreach (var piece in manifest["formations"].Concat(manifest["tethers"]))
                 {
-                    var visual = Model((string)formation["visual"]);
-                    var cover = new GameObject(visual.name) { layer = LayerIds.Asteroid };
-                    cover.transform.SetParent(root.transform, false);
-                    cover.transform.localPosition = Vector3Of(formation["position"]);
-                    var body = cover.AddComponent<Rigidbody>();
-                    body.isKinematic = true;
-                    body.useGravity = false;
-                    cover.AddComponent<FixedCover>();
-                    Clone(visual, cover.transform);
-                    MakeSolid(Clone(Model((string)formation["collision"]), cover.transform));
-                }
-                foreach (var tether in manifest["tethers"])
-                {
-                    var visual = Model((string)tether["visual"]);
+                    var visual = Model((string)piece["visual"]);
                     var holder = new GameObject(visual.name);
                     holder.transform.SetParent(root.transform, false);
-                    holder.transform.localPosition = Vector3Of(tether["position"]);
+                    holder.transform.localPosition = Vector3Of(piece["position"]);
                     Clone(visual, holder.transform);
                 }
+                DropBelowPlane(root.transform);
                 return PrefabUtility.SaveAsPrefabAsset(root, FieldPath);
             }
             finally
@@ -83,19 +75,12 @@ namespace Substrate.Sectors
             }
         }
 
-        private static void MakeSolid(GameObject collision)
+        // One drop for the whole field keeps the Relay, power lines and Arc aligned.
+        private static void DropBelowPlane(Transform field)
         {
-            foreach (var part in collision.GetComponentsInChildren<Transform>(true))
-                part.gameObject.layer = LayerIds.Asteroid;
-            foreach (var filter in collision.GetComponentsInChildren<MeshFilter>(true))
-            {
-                var piece = filter.gameObject;
-                var collider = piece.AddComponent<MeshCollider>();
-                collider.sharedMesh = filter.sharedMesh;
-                collider.convex = true;
-                Object.DestroyImmediate(piece.GetComponent<MeshRenderer>());
-                Object.DestroyImmediate(filter);
-            }
+            var drop = FlyOverFloor - field.GetComponentsInChildren<Renderer>().Min(piece => piece.bounds.min.z);
+            foreach (Transform piece in field)
+                piece.localPosition += GamePlane.Normal * drop;
         }
 
         private static SectorScenery BuildScenery(JObject manifest)

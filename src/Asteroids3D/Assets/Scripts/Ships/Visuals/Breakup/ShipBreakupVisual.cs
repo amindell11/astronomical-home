@@ -7,10 +7,11 @@ using Ships.Presentation;
 using Ships.Registry;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Utils;
 
 namespace Ships.Visuals.Breakup
 {
-    public sealed class ShipBreakupVisual : MonoBehaviour, IShipVisual
+    public sealed class ShipBreakupVisual : MonoBehaviour, IShipVisual, IWearsLivery
     {
         [SerializeField] private Transform hull;
         [SerializeField] private ShipBreakupDebris debrisPrefab;
@@ -20,6 +21,7 @@ namespace Ships.Visuals.Breakup
         private ShipVisualRig rig;
         private Material[] authoredPaint;
         private IDamageEvents source;
+        private ShipBreakupDebris reserved;
         private bool subscribed;
 
         private void Awake()
@@ -43,12 +45,15 @@ namespace Ships.Visuals.Breakup
                 throw new InvalidOperationException("Ship breakup requires the ship Rigidbody above its visual rig.");
             Unsubscribe();
             source = view.Damage;
-            if (isActiveAndEnabled) Subscribe();
+            if (!isActiveAndEnabled) return;
+            PrepareDebris();
+            Subscribe();
         }
 
         private void OnEnable()
         {
             hull.gameObject.SetActive(true);
+            if (source != null) PrepareDebris();
             Subscribe();
         }
 
@@ -70,11 +75,34 @@ namespace Ships.Visuals.Breakup
 
         private void OnDeath(ShipId victim, DamageInfo hit)
         {
-            var debris = Instantiate(debrisPrefab, hull.position, hull.rotation);
+            var debris = reserved;
+            reserved = null;
+            debris.transform.SetPositionAndRotation(hull.position, hull.rotation);
             SceneManager.MoveGameObjectToScene(debris.gameObject, gameObject.scene);
             debris.transform.localScale = hull.lossyScale;
-            debris.Initialize(body.linearVelocity, poseSources, feel, WornPaint());
+            debris.gameObject.SetActive(true);
+            debris.Play(body.linearVelocity, poseSources, feel);
             hull.gameObject.SetActive(false);
+        }
+
+        private void PrepareDebris()
+        {
+            if (reserved) return;
+            reserved = Instantiate(debrisPrefab, hull.position, hull.rotation);
+            SceneManager.MoveGameObjectToScene(reserved.gameObject, gameObject.scene);
+            reserved.gameObject.SetActive(false);
+            reserved.PreparePaint(WornPaint());
+            SimplePool<PooledVFX>.Warm(feel.DebrisExplosion, 4);
+        }
+
+        public void Wear(in ShipLivery livery)
+        {
+            if (reserved) reserved.PreparePaint(WornPaint());
+        }
+
+        private void OnDestroy()
+        {
+            if (reserved) Destroy(reserved.gameObject);
         }
 
         private Dictionary<Material, Material> WornPaint()

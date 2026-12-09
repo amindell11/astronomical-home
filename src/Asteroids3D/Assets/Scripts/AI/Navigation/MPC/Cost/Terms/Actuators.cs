@@ -19,6 +19,7 @@ namespace AI.Navigation.MPC
         private const float MinPursuitSpeedSq = 2.25f;
         // A yank's engine cut is priced as an ion mine's stall.
         private const float StallValuePerSecond = 15f;
+        private const float LosClearance = 0.15f;
 
         public struct RolloutState
         {
@@ -46,6 +47,7 @@ namespace AI.Navigation.MPC
             public float keystoneActive;
             public float2 launchDir;
             public byte concealed;
+            public byte peekRevealed;
             public byte contactScored;
 
             public byte droppedHazard;
@@ -140,7 +142,7 @@ namespace AI.Navigation.MPC
         }
 
         public static CandidateAction SampleCandidateAction(int candidateIndex, int horizon,
-            in CandidateAction warmStart, in ActuatorPack pack, bool isIncumbent, bool isProposal,
+            in CandidateAction warmStart, in ActuatorPack pack, bool isIncumbent, bool isProposal, bool isRockPeekProposal,
             bool isKeystoneCommitProposal, bool isKeystoneHoldProposal, bool isHazardDropProposal,
             ref Unity.Mathematics.Random rng)
         {
@@ -192,6 +194,11 @@ namespace AI.Navigation.MPC
                     primaryFire = (byte)(pack.primary.active != 0 && (primaryIsCharge || !currentlyConcealed) ? 1 : 0),
                     primaryStep = 0,
                 };
+                if (isRockPeekProposal && stealthKit && pack.keystone.canTriggerNow != 0)
+                {
+                    action.keystoneFire = 1;
+                    action.keystoneStep = 0;
+                }
             }
             else
             {
@@ -349,9 +356,14 @@ namespace AI.Navigation.MPC
             var shotDmgScale = rs.keystoneActive > 0f && pack.keystone.activeShotDamageScale > 1f
                 ? pack.keystone.activeShotDamageScale
                 : 1f;
-            var wantsKeystoneTrigger = hasEnemy && pack.keystone.active != 0
-                && (action.keystoneFire != 0 && step == action.keystoneStep || pack.keystone.forceTrigger != 0 && step == 0)
+            var stealthCharge = pack.keystone.active != 0 && pack.keystone.exposureScale < 0.05f
+                && pack.primary.active != 0 && pack.primary.chargeTime > 0f && pack.primary.needsLos != 0;
+            var scheduledKey = action.keystoneFire != 0 && (stealthCharge ? step >= action.keystoneStep : step == action.keystoneStep);
+            var forceKey = pack.keystone.forceTrigger != 0 && step == 0;
+            var wantsKeystoneTrigger = hasEnemy && pack.keystone.active != 0 && (scheduledKey || forceKey)
                 && rs.keystoneCd <= 0f && rs.keystoneActive <= 0f && rs.keystoneCharge <= 0f && rs.keystoneLaunchImmediate == 0;
+            if (wantsKeystoneTrigger && stealthCharge && !forceKey)
+                wantsKeystoneTrigger = CanCloakForCharge(in current, ePos, in pack, in baseDynamics, in input, stepTime);
             // On a Stealth activation step, hold concealment-breaking fire so the ship cloaks silently instead of firing then cloaking.
             // A charge-up reveals only when it discharges, so it may start or keep charging as the ship cloaks.
             var activatingStealthNow = wantsKeystoneTrigger && pack.keystone.exposureScale < 0.05f;
@@ -363,6 +375,10 @@ namespace AI.Navigation.MPC
                 var holdForStealthActivation = activatingStealthNow && spec.breaksConcealment != 0 && spec.chargeTime <= 0f;
                 if (spec.chargeTime > 0f)
                 {
+                    // Concealment spent without a clear shot cannot earn its payoff.
+                    if (evaluateCosts && stealthCharge && pack.keystone.isActiveNow != 0 && rs.concealed != 0 && rs.primaryCd <= 0f
+                        && TryFindBlocker(current.pos, ePos, in input, spec.beamRadius, out _, stepTime))
+                        costDelta += burstScale * 0.55f;
                     var startable = rs.primaryCharging == 0 && rs.primaryCd <= 0f
                         && ChargeCanStart(in spec, current.pos, nose, ePos, in input, stepTime);
                     if (startable && rs.primaryFeasibleStep < 0) rs.primaryFeasibleStep = step;
@@ -396,35 +412,44 @@ namespace AI.Navigation.MPC
                         appliedControl.thrust *= spec.chargeThrustScale;
                         appliedControl.strafe *= spec.chargeThrustScale;
                         rs.primaryCharge += stepDt / math.max(spec.chargeTime, 0.05f);
-                        if (rs.primaryCharge >= 1f)
+                        var discharged = rs.primaryCharge >= 1f;
+                        var terminalCharge = step == cfg.horizon - 1 && stealthCharge;
+                        if (evaluateCosts && (discharged || terminalCharge))
                         {
-                            if (evaluateCosts)
+                            var hitProb = EvaluateHitProbability(in spec, current.pos, current.yaw, ePos, eVel,
+                                pack.targetRadius, in input, step, stepTime, out var losClear);
+                            // A peek buys sustained sight, not the gunner's current occluded confidence.
+                            if (stealthCharge)
                             {
-                                var hitProb = EvaluateHitProbability(in spec, current.pos, current.yaw, ePos, eVel,
-                                    pack.targetRadius, in input, step, stepTime, out var losClear);
-                                var margin = hitProb - ShadowPrice(rs.primaryStress, in cfg);
-                                if (losClear && margin > 0f)
-                                {
-                                    var burstValue = (spec.damage * shotDmgScale / DamageNorm) * margin;
-                                    costDelta -= oneShotScale * burstValue * 4.5f;
-                                    // Waiting to start a startable charge costs more than the thrust the wait keeps.
-                                    var voluntaryDelay = rs.primaryStartStep >= 0
-                                        ? math.max(0, rs.primaryStartStep - rs.primaryFeasibleStep)
-                                        : 0;
-                                    costDelta += burstScale * 0.55f * voluntaryDelay;
-                                    rs.pendingChargeFired = 1;
-                                }
-                                else
-                                {
-                                    costDelta += oneShotScale * 1.4f;
-                                }
+                                var confidence = pack.fireConfidence > 0f ? math.saturate(pack.fireConfidence) : 1f;
+                                hitProb /= confidence;
                             }
-                            else
+                            var continuation = discharged ? 1f : 1f / (2f - rs.primaryCharge);
+                            var margin = hitProb - ShadowPrice(rs.primaryStress, in cfg);
+                            if (losClear && margin > 0f)
                             {
-                                rs.pendingChargeFired = 1;
+                                var burstValue = (spec.damage * shotDmgScale / DamageNorm) * margin;
+                                costDelta -= oneShotScale * burstValue * 4.5f * continuation;
+                                // Waiting to start a startable charge costs more than the thrust the wait keeps.
+                                var voluntaryDelay = rs.primaryStartStep >= 0
+                                    ? math.max(0, rs.primaryStartStep - rs.primaryFeasibleStep)
+                                    : 0;
+                                costDelta += burstScale * 0.55f * voluntaryDelay;
+                                if (discharged) rs.pendingChargeFired = 1;
                             }
+                            else if (discharged)
+                            {
+                                costDelta += oneShotScale * 1.4f;
+                            }
+                        }
+                        if (discharged)
+                        {
+                            if (!evaluateCosts) rs.pendingChargeFired = 1;
                             if (spec.breaksConcealment != 0 && rs.concealed != 0)
                             {
+                                if (stealthCharge && TryFindBlocker(current.pos, ePos, in input,
+                                        spec.beamRadius + baseDynamics.shipRadius, out _, stepTime))
+                                    rs.peekRevealed = 1;
                                 rs.concealed = 0;
                                 rs.keystoneActive = 0f;
                             }
@@ -721,15 +746,37 @@ namespace AI.Navigation.MPC
             {
                 exemptEnemyCollision = true;
             }
+            // The terminal ramp prices a state that persists; a peek's reveal ends when it ducks back behind the rock.
+            if (rs.peekRevealed != 0)
+                exposureScale = math.min(exposureScale, 1f / stepRamp);
 
             // Recompute live AimServo yaw using post-fire, post-keystone stepDynamics (except during live RamDash).
             var ramLocksHeading = pack.keystone.seeksContact != 0 && rs.keystoneActive > 0f;
             if (input.aimReference.live && !ramLocksHeading)
             {
                 var aimHeading = input.aimReference.heading + input.aimReference.rate * stepTime;
+                var aimRate = input.aimReference.rate;
+                var aimTau = cfg.aimServoTau;
+                var aimKp = cfg.aimServoKp;
+                if (hasEnemy && pack.primary.active != 0 && pack.primary.chargeTime > 0f
+                    && pack.primary.projectileSpeed <= 0f)
+                {
+                    var toEnemy = ePos - current.pos;
+                    var rangeSq = math.lengthsq(toEnemy);
+                    if (step > 0 && rangeSq > 0.01f)
+                    {
+                        var aimOffset = input.aimReference.heading - (input.initialBearingRad + math.PI * 0.5f);
+                        aimHeading = math.atan2(-toEnemy.x, toEnemy.y) + aimOffset;
+                        var relativeVel = eVel - current.vel;
+                        aimRate = (toEnemy.x * relativeVel.y - toEnemy.y * relativeVel.x) / rangeSq;
+                    }
+                    // The coarse rollout steps require slower feedback than live physics ticks.
+                    aimTau = math.max(aimTau, 2f * stepDt);
+                    aimKp = math.min(aimKp, 0.5f / stepDt);
+                }
                 appliedControl.yawTorque = AimServo.YawTorque(current.yaw, current.yawRate,
-                    aimHeading, input.aimReference.rate, in stepDynamics,
-                    cfg.aimServoAccelFraction, cfg.aimServoTau, cfg.aimServoKp);
+                    aimHeading, aimRate, in stepDynamics,
+                    cfg.aimServoAccelFraction, aimTau, aimKp);
             }
 
             // 5. Incoming-threat cost (enemy nose cone with clear LOS within 32u).
@@ -880,7 +927,7 @@ namespace AI.Navigation.MPC
             rs.primaryStartStep = -1;
         }
 
-        // Mirrors Railguns.HoldTrigger at zero charge: the live weapon starts no charge outside this.
+        // The beam needs more clearance than the gunner's line of sight.
         private static bool ChargeCanStart(in ActuatorSpec spec, float2 selfPos, float2 nose, float2 targetPos,
             in CostInput input, float stepTime)
         {
@@ -888,7 +935,7 @@ namespace AI.Navigation.MPC
             var distSq = math.lengthsq(toTarget);
             if (distSq > spec.maxRange * spec.maxRange) return false;
             if (AimError(nose, toTarget, distSq) > spec.halfConeRad) return false;
-            return spec.needsLos == 0 || HasClearLos(selfPos, targetPos, in input, stepTime);
+            return spec.needsLos == 0 || !TryFindBlocker(selfPos, targetPos, in input, spec.beamRadius, out _, stepTime);
         }
 
         // Mirrors Railguns.HoldTrigger mid-charge.
@@ -971,7 +1018,7 @@ namespace AI.Navigation.MPC
             var dist = math.sqrt(distSq);
             if (dist < spec.minRange || dist > spec.maxRange) return 0f;
 
-            if (spec.needsLos != 0 && !HasClearLos(selfPos, enemyPos, in input, stepTime))
+            if (spec.needsLos != 0 && TryFindBlocker(selfPos, enemyPos, in input, spec.beamRadius, out _, stepTime))
                 return 0f;
             losClear = true;
 
@@ -1005,12 +1052,52 @@ namespace AI.Navigation.MPC
         }
 
         internal static bool HasClearLos(float2 from, float2 to, NativeArray<ObstacleData> asteroids,
-            int count, float stepTime = 0f)
+            int count, float stepTime = 0f) =>
+            FirstBlocker(from, to, asteroids, count, stepTime) < 0;
+
+        internal static bool TryFindBlocker(float2 from, float2 to, in CostInput input, float extraClearance, out ObstacleData blocker, float stepTime = 0f)
         {
-            if (count <= 0 || !asteroids.IsCreated) return true;
+            var scanned = input.obstacles.IsCreated && input.obstacleCount > 0;
+            var rocks = scanned ? input.obstacles : input.coverAsteroids;
+            var index = FirstBlocker(from, to, rocks, scanned ? input.obstacleCount : input.coverAsteroidCount, stepTime, extraClearance);
+            blocker = index >= 0 ? rocks[index] : default;
+            blocker.position += blocker.velocity * stepTime;
+            return index >= 0;
+        }
+
+        private static bool CanCloakForCharge(in State current, float2 enemy, in ActuatorPack pack,
+            in Dynamics dynamics, in CostInput input, float stepTime)
+        {
+            if (!TryFindBlocker(current.pos, enemy, in input, 0f, out var rock, stepTime)) return true;
+            var left = RockEdgePeekPoint(current.pos, enemy, in rock, -1f, 0f) - current.pos;
+            var right = RockEdgePeekPoint(current.pos, enemy, in rock, 1f, 0f) - current.pos;
+            var toEdge = math.lengthsq(left) < math.lengthsq(right) ? left : right;
+            var accel = dynamics.maxStrafeAcc / dynamics.mass;
+            var brakingTime = math.abs(math.dot(current.vel, math.normalizesafe(toEdge))) / math.max(accel, 1e-4f);
+            var slack = math.max(0f, pack.keystone.activeTime - pack.primary.chargeTime - brakingTime);
+            var reach = 0.5f * accel * slack * slack;
+            return math.lengthsq(toEdge) <= reach * reach;
+        }
+
+        internal static float2 RockEdgePeekPoint(float2 self, float2 enemy, in ObstacleData rock, float side, float margin)
+        {
+            var toRock = rock.position - enemy;
+            var rockDist = math.max(math.length(toRock), 1e-3f);
+            var halfAngle = side * math.asin(math.min((rock.radius + LosClearance) / rockDist, 0.99f));
+            math.sincos(halfAngle, out var sin, out var cos);
+            var axis = toRock / rockDist;
+            var graze = new float2(axis.x * cos - axis.y * sin, axis.x * sin + axis.y * cos);
+            var outward = side * new float2(-graze.y, graze.x);
+            return enemy + graze * math.dot(self - enemy, graze) + outward * margin;
+        }
+
+        private static int FirstBlocker(float2 from, float2 to, NativeArray<ObstacleData> asteroids, int count,
+            float stepTime, float extraClearance = 0f)
+        {
+            if (count <= 0 || !asteroids.IsCreated) return -1;
             var seg = to - from;
             var lenSq = math.lengthsq(seg);
-            if (lenSq < 1e-4f) return true;
+            if (lenSq < 1e-4f) return -1;
             var invLenSq = 1f / lenSq;
 
             for (var i = 0; i < count; i++)
@@ -1020,11 +1107,11 @@ namespace AI.Navigation.MPC
                 var obsPos = obs.position + obs.velocity * stepTime;
                 var t = math.saturate(math.dot(obsPos - from, seg) * invLenSq);
                 var closest = from + seg * t;
-                var r = obs.radius + 0.15f;
+                var r = obs.radius + LosClearance + extraClearance;
                 if (math.distancesq(closest, obsPos) < r * r)
-                    return false;
+                    return i;
             }
-            return true;
+            return -1;
         }
 
         /// <summary><paramref name="holdsCourse"/> keeps the enemy drifting straight: it cannot see this ship, or its engines are cut.</summary>

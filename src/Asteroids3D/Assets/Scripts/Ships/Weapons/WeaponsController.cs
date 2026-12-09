@@ -177,9 +177,15 @@ namespace Ships.Weapons
 
             public void Fire(WeaponSlot slot, in WeaponCommand cmd)
             {
-                if (!owner || !owner.enabled || !owner.status.CanFire) return;
+                if (!owner || !owner.enabled) return;
                 var mount = owner.Mount(slot);
                 if (!mount) return;
+                if (!owner.status.CanFire)
+                {
+                    // A frozen charge would keep the engines cut and resume after the block.
+                    if (mount.Charge) mount.Charge.Reset();
+                    return;
+                }
                 owner.AimSockets(cmd.targetPoint);
                 if (cmd.reload) mount.Reload();
                 mount.HandleTrigger(in cmd, projectiles);

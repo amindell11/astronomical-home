@@ -17,4 +17,12 @@ MonoBehaviour:
     type: 3}
   mods:
   - {fileID: 11400000, guid: 6bf807ec046b4a198fcb265b90c43394, type: 2}
-  escalation: []
+  escalation:
+  - hull: 0.65
+    escorts: 2
+    fireMods:
+    - {fileID: 11400000, guid: 092d5915ea9142f4bfadb597b543956f, type: 2}
+  - hull: 0.3
+    escorts: 2
+    fireMods:
+    - {fileID: 11400000, guid: 092d5915ea9142f4bfadb597b543956f, type: 2}
