@@ -27,6 +27,7 @@ namespace Ships.Visuals.Breakup
         private static readonly int Soot = Shader.PropertyToID("_SootStrength");
         private readonly List<Material> copies = new();
         private MaterialPropertyBlock block;
+        private Material[][] authoredPaint;
         private Vector3 velocity;
         private float pace;
         private float age;
@@ -44,12 +45,11 @@ namespace Ships.Visuals.Breakup
                 if (!pose)
                     throw new InvalidOperationException("Ship debris requires every authored pose root.");
             block = new MaterialPropertyBlock();
+            authoredPaint = Array.ConvertAll(pieces, piece => piece.renderer.sharedMaterials);
         }
 
-        public void Initialize(Vector3 inheritedVelocity, Transform[] sourcePose, DeathFeelProfile feel,
-            IReadOnlyDictionary<Material, Material> hullPaint)
+        public void Play(Vector3 inheritedVelocity, Transform[] sourcePose, DeathFeelProfile feel)
         {
-            WearHullPaint(hullPaint);
             velocity = inheritedVelocity;
             pace = feel.Pace;
             for (var i = 0; i < poseRoots.Length; i++)
@@ -72,22 +72,21 @@ namespace Ships.Visuals.Breakup
             if (age >= lifetime) Destroy(gameObject);
         }
 
-        private void WearHullPaint(IReadOnlyDictionary<Material, Material> hullPaint)
+        public void PreparePaint(IReadOnlyDictionary<Material, Material> hullPaint)
         {
-            if (hullPaint.Count == 0) return;
-
+            foreach (var material in copies) Destroy(material);
+            copies.Clear();
             var treated = new Dictionary<Material, Material>();
-            foreach (var piece in pieces)
+            for (var pieceIndex = 0; pieceIndex < pieces.Length; pieceIndex++)
             {
-                var materials = piece.renderer.sharedMaterials;
-                var dressed = false;
+                var piece = pieces[pieceIndex];
+                var materials = (Material[])authoredPaint[pieceIndex].Clone();
                 for (var i = 0; i < materials.Length; i++)
                 {
                     if (!hullPaint.TryGetValue(materials[i], out var paint)) continue;
                     materials[i] = Worn(paint, treated);
-                    dressed = true;
                 }
-                if (dressed) piece.renderer.sharedMaterials = materials;
+                piece.renderer.sharedMaterials = materials;
             }
         }
 
