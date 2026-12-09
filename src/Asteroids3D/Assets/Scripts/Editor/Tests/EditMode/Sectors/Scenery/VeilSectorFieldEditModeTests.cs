@@ -18,7 +18,8 @@ namespace Tests.EditMode.Sectors.Scenery
         private const string FieldPath = "Assets/Prefabs/World/Veil Sector Field.prefab";
         private const string SectorPath = "Assets/Prefabs/Sectors/Run/VeilSector.prefab";
         private const string PlayerHullPath = "Assets/Prefabs/Ships/Crimson.prefab";
-        private static readonly Vector3 ListeningPocket = new(213.3f, 185.4f, 0f);
+        // Bulwark, the thickest flown hull, spans +-3.55 about the plane.
+        private const float ThickestHullClearance = 4f;
         private GameObject field;
         private Sector sector;
         private float shipRadius;
@@ -48,28 +49,33 @@ namespace Tests.EditMode.Sectors.Scenery
             Assert.That(Physics.CheckSphere(start, 20f, coverMask, QueryTriggerInteraction.Ignore), Is.False);
         }
 
+        [Test]
+        public void TheWholeField_IsFlyOverBackground_WithNoColliderOrFixedCover()
+        {
+            Assert.That(field.GetComponentsInChildren<Collider>(true), Is.Empty);
+            Assert.That(field.GetComponentsInChildren<FixedCover>(true), Is.Empty);
+        }
+
+        [Test]
+        public void EveryPiece_SitsBehindTheThickestFlownHull()
+        {
+            Assert.That(field.GetComponentsInChildren<Renderer>(true).Where(piece => piece.bounds.min.z < ThickestHullClearance)
+                .Select(piece => $"{piece.name} {piece.bounds.min.z}"), Is.Empty);
+        }
+
         [TestCase("SW Hint")]
         [TestCase("Refinery")]
         [TestCase("Siphon")]
         [TestCase("North Blade")]
         [TestCase("Arc Cliff")]
         [TestCase("Listening Relay")]
-        public void Formation_StopsAPlayerSizedSweepInTheFlightPlane(string formation)
+        public void Formation_LetsAPlayerSizedSweepCrossItsCore(string formation)
         {
-            var cover = field.transform.Find(formation).GetComponent<FixedCover>();
-            var pieces = cover.GetComponentsInChildren<Collider>();
-            var reach = pieces.Aggregate(pieces[0].bounds, (all, piece) => { all.Encapsulate(piece.bounds); return all; })
-                .extents.magnitude + 10f;
-            var core = OnPlane(pieces.OrderByDescending(piece => piece.bounds.size.x * piece.bounds.size.y).First().bounds.center);
-
-            Assert.That(Enumerable.Range(0, 16).Any(step =>
-            {
-                var angle = step * Mathf.PI / 8f;
-                var origin = core + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * reach;
-                return !Physics.CheckSphere(origin, shipRadius, coverMask, QueryTriggerInteraction.Ignore)
-                       && Sweep(origin, core, out var hit)
-                       && hit.collider.attachedRigidbody.GetComponent<FixedCover>() == cover;
-            }), Is.True, $"{formation}: no player-sized sweep toward its core stops on its own cover.");
+            var bounds = field.transform.Find(formation).GetComponentInChildren<Renderer>().bounds;
+            var core = OnPlane(bounds.center);
+            var reach = bounds.extents.magnitude + 10f;
+            Assert.That(Clear(core + Vector3.left * reach, core + Vector3.right * reach), Is.True, $"{formation}: across");
+            Assert.That(Clear(core + Vector3.down * reach, core + Vector3.up * reach), Is.True, $"{formation}: along");
         }
 
         [Test]
@@ -87,17 +93,6 @@ namespace Tests.EditMode.Sectors.Scenery
             Assert.That(Clear(notch, new Vector3(96f, 45.2f, 0f)), Is.True, "under the service tether across the notch");
             Assert.That(Clear(new Vector3(102.4f, 225f, 0f), new Vector3(102.4f, 195f, 0f)), Is.True,
                 "across the tether between the North Blade and the North Fault");
-        }
-
-        [Test]
-        public void ListeningPocket_AdmitsShips_AndTheRelayCoreStopsThem()
-        {
-            Assert.That(Clear(ListeningPocket + Vector3.up * 14f, ListeningPocket + Vector3.down * 14f), Is.True);
-            Assert.That(Clear(ListeningPocket + Vector3.left * 14f, ListeningPocket + Vector3.right * 14f), Is.True);
-
-            var relay = field.transform.Find("Listening Relay").GetComponent<FixedCover>();
-            Assert.That(Sweep(ListeningPocket, ListeningPocket + Vector3.right * 30f, out var hit), Is.True);
-            Assert.That(hit.collider.attachedRigidbody.GetComponent<FixedCover>(), Is.EqualTo(relay));
         }
 
         [Test]
