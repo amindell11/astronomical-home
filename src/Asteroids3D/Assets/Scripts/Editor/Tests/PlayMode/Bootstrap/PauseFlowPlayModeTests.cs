@@ -148,9 +148,10 @@ namespace Tests.PlayMode.Bootstrap
             input.Press(keyboard.dKey);
             InputSystem.Update();
             yield return FmodCapture.Phase("before-pause", 0.3f);
-            Assert.That(FmodCapture.Instances(ThrusterEvent), Is.Positive, "held strafe holds thruster instances");
+            Assert.That(FmodCapture.Sounding(ThrusterEvent), Is.Positive, "held strafe sounds the thrusters");
             Assert.That(FmodCapture.Sounding(EngineEvent), Is.Positive, "the engine sounds");
             yield return FmodCapture.Phase("before-pause-hold", 1.7f);
+            Assert.That(FmodCapture.Sounding(ThrusterEvent), Is.Positive, "the held strafe still sounds two seconds in");
             TapEscape();
             yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "escape opens pause");
             yield return FmodCapture.Phase("pause", 3f);
@@ -161,7 +162,7 @@ namespace Tests.PlayMode.Bootstrap
             yield return WaitFor(() => !hostGo.GetComponentInChildren<PauseScreen>(), "resume closes pause");
             yield return FmodCapture.Phase("after-pause", 0.3f);
             AssertMenuMix(false);
-            Assert.That(FmodCapture.Instances(ThrusterEvent), Is.Positive, "the still-held strafe restarts the thrusters");
+            Assert.That(FmodCapture.Sounding(ThrusterEvent), Is.Positive, "the still-held strafe restarts the thrusters");
             yield return FmodCapture.Phase("after-pause-hold", 1.7f);
             input.Release(keyboard.dKey);
             InputSystem.Update();

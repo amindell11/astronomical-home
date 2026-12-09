@@ -1,0 +1,184 @@
+{
+  "axes": "+X right, +Y up, -Z toward flight camera",
+  "pivot": "bounding-box center",
+  "material": "Bastion VariantsProps Paint",
+  "assets": [
+    {
+      "name": "Cantilever Lookout A",
+      "fbx": "VariantsAndProps/Cantilever Lookout A.fbx",
+      "source": "03a-cantilever-lookout.blend",
+      "dimensions_unity_xyz": [
+        14.07,
+        7.7,
+        8.54
+      ],
+      "triangles": 5390
+    },
+    {
+      "name": "Cantilever Lookout B",
+      "fbx": "VariantsAndProps/Cantilever Lookout B.fbx",
+      "source": "03a-cantilever-lookout-varB.blend",
+      "dimensions_unity_xyz": [
+        13.7248,
+        17.41923,
+        8.65689
+      ],
+      "triangles": 5032
+    },
+    {
+      "name": "Cantilever Lookout C",
+      "fbx": "VariantsAndProps/Cantilever Lookout C.fbx",
+      "source": "03a-cantilever-lookout-varC.blend",
+      "dimensions_unity_xyz": [
+        12.11557,
+        16.3842,
+        8.72191
+      ],
+      "triangles": 5012
+    },
+    {
+      "name": "Fringe Watch Rock B",
+      "fbx": "VariantsAndProps/Fringe Watch Rock B.fbx",
+      "source": "13a-fringe-watch-rock-varB.blend",
+      "dimensions_unity_xyz": [
+        22.3942,
+        13.06506,
+        10.26594
+      ],
+      "triangles": 15550
+    },
+    {
+      "name": "Fringe Watch Rock C",
+      "fbx": "VariantsAndProps/Fringe Watch Rock C.fbx",
+      "source": "13a-fringe-watch-rock-varC.blend",
+      "dimensions_unity_xyz": [
+        15.18092,
+        13.55307,
+        11.62636
+      ],
+      "triangles": 15555
+    },
+    {
+      "name": "Banner Casemate Rock B",
+      "fbx": "VariantsAndProps/Banner Casemate Rock B.fbx",
+      "source": "06-banner-casemate-rock-varB.blend",
+      "dimensions_unity_xyz": [
+        14.10299,
+        24.66755,
+        9.78648
+      ],
+      "triangles": 16932
+    },
+    {
+      "name": "Banner Casemate Rock C",
+      "fbx": "VariantsAndProps/Banner Casemate Rock C.fbx",
+      "source": "06-banner-casemate-rock-varC.blend",
+      "dimensions_unity_xyz": [
+        20.7134,
+        17.8244,
+        10.7593
+      ],
+      "triangles": 16940
+    },
+    {
+      "name": "Ribbed Cover Slab B",
+      "fbx": "VariantsAndProps/Ribbed Cover Slab B.fbx",
+      "source": "08-ribbed-cover-slab-varB.blend",
+      "dimensions_unity_xyz": [
+        18.4614,
+        20.56752,
+        9.84691
+      ],
+      "triangles": 3692
+    },
+    {
+      "name": "Ribbed Cover Slab C",
+      "fbx": "VariantsAndProps/Ribbed Cover Slab C.fbx",
+      "source": "08-ribbed-cover-slab-varC.blend",
+      "dimensions_unity_xyz": [
+        18.98131,
+        20.54823,
+        11.11658
+      ],
+      "triangles": 3692
+    },
+    {
+      "name": "Short Shelter Slab B",
+      "fbx": "VariantsAndProps/Short Shelter Slab B.fbx",
+      "source": "07-short-shelter-slab-varB.blend",
+      "dimensions_unity_xyz": [
+        13.23325,
+        10.61006,
+        7.40143
+      ],
+      "triangles": 3192
+    },
+    {
+      "name": "Short Shelter Slab C",
+      "fbx": "VariantsAndProps/Short Shelter Slab C.fbx",
+      "source": "07-short-shelter-slab-varC.blend",
+      "dimensions_unity_xyz": [
+        12.01259,
+        13.05678,
+        8.87886
+      ],
+      "triangles": 3192
+    },
+    {
+      "name": "Approach Buoy A",
+      "fbx": "VariantsAndProps/Approach Buoy A.fbx",
+      "source": "buoy-a.blend",
+      "dimensions_unity_xyz": [
+        5.80643,
+        4.83533,
+        6.165
+      ],
+      "triangles": 5212
+    },
+    {
+      "name": "Approach Buoy B",
+      "fbx": "VariantsAndProps/Approach Buoy B.fbx",
+      "source": "buoy-b.blend",
+      "dimensions_unity_xyz": [
+        6.21161,
+        2.87254,
+        5.97
+      ],
+      "triangles": 3240
+    },
+    {
+      "name": "Clan Standard",
+      "fbx": "VariantsAndProps/Clan Standard.fbx",
+      "source": "clan-standard.blend",
+      "dimensions_unity_xyz": [
+        11.46396,
+        3.55844,
+        5.4
+      ],
+      "triangles": 4816
+    },
+    {
+      "name": "Conduit Run",
+      "fbx": "VariantsAndProps/Conduit Run.fbx",
+      "source": "conduit-run.blend",
+      "dimensions_unity_xyz": [
+        8.31,
+        2.20822,
+        4.07343
+      ],
+      "triangles": 2276
+    },
+    {
+      "name": "Caltrops",
+      "fbx": "VariantsAndProps/Caltrops.fbx",
+      "source": "caltrops.blend",
+      "dimensions_unity_xyz": [
+        11.7679,
+        8.36804,
+        4.63843
+      ],
+      "triangles": 1920
+    }
+  ],
+  "top_pixels_per_unit": 64
+}

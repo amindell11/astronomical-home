@@ -112,6 +112,7 @@ namespace Game
 
         private SessionFrame frame;
         private CanopyProjection projection;
+        private Camera minimapCamera;
         private CanopyPersonality personality;
 
         // The prefab the current Player instance was built from — a hangar ship change is detected
@@ -164,8 +165,8 @@ namespace Game
                 Screens.WindowOpened += TearForWindow;
                 Overlay.ConfigureCameras(uiCam, observer.Cam, projection);
                 Overlay.Initialize(BuildHudBinding());
-                var minimapCam = Instantiate(minimapCamPrefab, observer.transform);
-                Overlay.BindObjectives(objectives, observer.Cam, minimapCam, units.ActiveRegistry.ActiveShips);
+                minimapCamera = Instantiate(minimapCamPrefab, observer.transform);
+                Overlay.BindObjectives(objectives, observer.Cam, minimapCamera, units.ActiveRegistry.ActiveShips);
                 Overlay.BindShips(units.ActiveRegistry.ActiveShips, observer.Cam);
             }
 
@@ -211,6 +212,7 @@ namespace Game
             Player.gameObject.SetActive(false);
             if (!Overlay) return;
             Overlay.SetVisible(false);
+            minimapCamera.enabled = false;
             Overlay.CommLine.Clear();
         }
 
@@ -218,7 +220,9 @@ namespace Game
         private void Unpark()
         {
             Player.ResetShip();
-            if (Overlay) Overlay.SetVisible(true);
+            if (!Overlay) return;
+            minimapCamera.enabled = true;
+            Overlay.SetVisible(true);
         }
 
         /// <summary>
