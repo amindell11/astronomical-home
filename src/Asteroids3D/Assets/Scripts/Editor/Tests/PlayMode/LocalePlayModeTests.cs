@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using Substrate.Services.Locales;
@@ -30,6 +31,7 @@ namespace Tests.PlayMode
         private LocaleSky localeA;
         private LocaleSky localeB;
         private LightingSnapshot bootLighting;
+        private readonly List<Material> cloudMaterials = new();
 
         [SetUp]
         public void SetUp()
@@ -48,6 +50,8 @@ namespace Tests.PlayMode
         {
             Object.Destroy(root);
             Object.Destroy(templates);
+            foreach (var material in cloudMaterials) Object.Destroy(material);
+            cloudMaterials.Clear();
             bootLighting.Restore();
         }
 
@@ -156,6 +160,106 @@ namespace Tests.PlayMode
             Assert.That(Instances(), Is.EqualTo(new[] { shown }));
         }
 
+        [UnityTest]
+        [Category("RequiresGraphics")]
+        public IEnumerator RevisitedLocale_ReusesItsBakedTile_AndClearReleasesIt()
+        {
+            AddCloudBank(localeA);
+            var locales = new LocaleService(root.transform, localeA);
+            locales.ShowIdle();
+            var old = Instances().Single();
+            var tile = BakedTile(old);
+            Assert.IsTrue(tile.IsCreated());
+            locales.Show(localeB);
+            yield return null;
+            Assert.IsFalse(old, "the locale instance itself must still be destroyed");
+            Assert.IsTrue(tile && tile.IsCreated(), "the retired tile stays available for the next visit");
+            locales.ShowIdle();
+            yield return null;
+            Assert.AreSame(tile, BakedTile(Instances().Single()));
+            locales.Clear();
+            yield return null;
+            yield return null;
+            Assert.IsFalse(tile, "clearing the service releases even a tile reused by the active locale");
+        }
+
+        [UnityTest]
+        [Category("RequiresGraphics")]
+        public IEnumerator ChangedMaterial_RebakesInsteadOfReusingStaleTile()
+        {
+            var material = AddCloudBank(localeA);
+            var locales = new LocaleService(root.transform);
+            locales.Show(localeA);
+            var oldTile = BakedTile(Instances().Single());
+            locales.Show(localeB);
+            yield return null;
+            material.SetFloat("_Seed", 42f);
+            locales.Show(localeA);
+            yield return null;
+            Assert.AreNotSame(oldTile, BakedTile(Instances().Single()));
+            Assert.IsFalse(oldTile, "a mismatched cached tile is discarded");
+        }
+
+        [UnityTest]
+        [Category("RequiresGraphics")]
+        public IEnumerator RetiredTiles_AreBounded_AndRootDestructionReleasesAll()
+        {
+            var locales = new LocaleService(root.transform);
+            var tiles = new List<RenderTexture>();
+            for (var i = 0; i < 5; i++)
+            {
+                var template = Template("Cloud locale " + i, AmbientA);
+                AddCloudBank(template);
+                locales.Show(template);
+                yield return null;
+                tiles.Add(BakedTile(Instances().Single()));
+            }
+            yield return null;
+            Assert.IsFalse(tiles[0], "the fourth retired tile exceeds the cache budget");
+            Assert.IsTrue(tiles.Skip(1).All(tile => tile && tile.IsCreated()));
+            Object.Destroy(root);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(tiles.All(tile => !tile), "scene teardown releases both retired and active tiles");
+        }
+
+        [UnityTest]
+        [Category("RequiresGraphics")]
+        public IEnumerator ReleasedTexture_RebakesOnTheNextVisit()
+        {
+            AddCloudBank(localeA);
+            var locales = new LocaleService(root.transform);
+            locales.Show(localeA);
+            var oldTile = BakedTile(Instances().Single());
+            locales.Show(localeB);
+            yield return null;
+            oldTile.Release();
+            locales.Show(localeA);
+            yield return null;
+            var newTile = BakedTile(Instances().Single());
+            Assert.AreNotSame(oldTile, newTile);
+            Assert.IsTrue(newTile.IsCreated());
+            Assert.IsFalse(oldTile);
+        }
+        private Material AddCloudBank(LocaleSky locale)
+        {
+            var material = new Material(Shader.Find("Custom/Nebula"));
+            material.SetFloat("_CloudOpacity", 0.85f);
+            material.SetFloat("_NebulaStrength", 1f);
+            cloudMaterials.Add(material);
+            var layer = new GameObject("Cloud bank", typeof(MeshRenderer));
+            layer.transform.SetParent(locale.transform, false);
+            layer.GetComponent<Renderer>().sharedMaterial = material;
+            layer.AddComponent<CloudBankTile>();
+            return material;
+        }
+
+        private static RenderTexture BakedTile(LocaleSky locale)
+        {
+            var block = new MaterialPropertyBlock();
+            locale.GetComponentInChildren<CloudBankTile>().GetComponent<Renderer>().GetPropertyBlock(block);
+            return (RenderTexture)block.GetTexture("_CloudBankTile");
+        }
         private LocaleSky[] Instances() => root.GetComponentsInChildren<LocaleSky>(true);
 
         private LocaleSky Template(string name, Color ambient)
