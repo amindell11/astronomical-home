@@ -119,7 +119,8 @@ namespace Tests.PlayMode.Audio
             yield return Flush();
             Assert.AreEqual(0, Instances(description).Length, "idle thrusters play nothing");
 
-            applied = new AppliedThrust(new Vector2(1f, 0f), 0f, 0f);
+            var strafe = new AppliedThrust(new Vector2(1f, 0f), 0f, 0f);
+            applied = strafe;
             yield return null;
             yield return null;
             yield return Flush();
@@ -133,8 +134,20 @@ namespace Tests.PlayMode.Audio
             foreach (var socket in sockets)
                 Assert.That(firing.Count(inst => Vector3.Distance(Position(inst), socket) < 0.01f), Is.EqualTo(1),
                     "each lit socket owns a spatially placed instance");
-            Assert.That(firing.Count(inst => State(inst) is PLAYBACK_STATE.PLAYING or PLAYBACK_STATE.STARTING),
-                Is.EqualTo(1), "the authored trigger cooldown suppresses the simultaneous second start");
+            Assert.That(firing.Count(Sounding), Is.EqualTo(2), "both sockets lit on the same frame sound");
+
+            applied = default;
+            while (Enumerable.Range(0, thrusters.RcsCount).Any(thrusters.IsRcsLit)) yield return null;
+            yield return null;
+            yield return Flush();
+            var fading = new HashSet<System.IntPtr>(Instances(description).Select(inst => inst.handle));
+            applied = strafe;
+            yield return null;
+            yield return null;
+            yield return Flush();
+            var relit = Instances(description).Where(inst => !fading.Contains(inst.handle)).ToArray();
+            Assert.AreEqual(2, relit.Length, "a flicker starts one new instance per lit socket");
+            Assert.That(relit.Count(Sounding), Is.EqualTo(2), "sockets that flicker off and back on sound again");
 
             applied = default;
             yield return new WaitForSecondsRealtime(0.25f);
@@ -145,6 +158,9 @@ namespace Tests.PlayMode.Audio
             Assert.That(states.Count(state => state is PLAYBACK_STATE.PLAYING or PLAYBACK_STATE.STARTING),
                 Is.Zero, "releasing thrust fades out the thrusters");
         }
+
+        private static bool Sounding(EventInstance instance) =>
+            State(instance) is PLAYBACK_STATE.PLAYING or PLAYBACK_STATE.STARTING or PLAYBACK_STATE.SUSTAINING;
 
         [UnityTest]
         public IEnumerator ShipCollision_ScalesCollisionEnergyParameter_LightVsHeavy()
