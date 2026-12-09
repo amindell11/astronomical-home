@@ -448,6 +448,59 @@ namespace Tests.EditMode
             }
         }
 
+        [TestCase(-1f)]
+        [TestCase(1f)]
+        public void RockEdgePeekPoint_IsTheNearestClearShotPastThatSidesEdge(float side)
+        {
+            var rock = new ObstacleData { position = new float2(0f, -14.5f), radius = 5f, isAsteroid = 1 };
+            var self = new float2(0f, -29f);
+            using var rocks = new Unity.Collections.NativeArray<ObstacleData>(new[] { rock }, Unity.Collections.Allocator.Temp);
+
+            var peek = Actuators.RockEdgePeekPoint(self, float2.zero, in rock, side, 1.5f);
+
+            Assert.IsTrue(Actuators.HasClearLos(peek, float2.zero, rocks, 1), $"the peek point {peek} sees past the rock");
+            Assert.AreEqual(side, math.sign(peek.x), $"the peek point {peek} sits on the asked side");
+            Assert.That(math.distance(peek, self), Is.LessThan(12f), $"the peek point {peek} hugs the rock's edge");
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void VeilSettings_StoppedRailgunBehindAWideRock_CloaksToPeekPastItsEdge(bool liveAim)
+        {
+            const string veilPath = "Assets/Settings/AI/MPC/MpcSettings_Veil.asset";
+            var veil = AssetDatabase.LoadAssetAtPath<MpcSettings>(veilPath);
+            Assert.IsTrue(veil, veilPath);
+
+            var rock = SingleAsteroid(new Vector2(0f, -14.5f), 5f);
+            var self = new Kinematics(new Vector2(0f, -29f), Vector2.zero, 0f, 0f, 0f);
+            var rail = RailgunSpec();
+            rail.damage = 50f;
+            rail.beamRadius = 0.5f;
+            rail.chargeTime = 1.3f;
+            rail.cadenceSeconds = 2.2f;
+            rail.recoveryPerSec = 1f / 2.2f;
+            var pack = new ActuatorPack { primary = rail, keystone = StealthSpec(ready: true), targetRadius = 1.5f };
+            var inputs = MakeInputs(self, Vector2.zero, Vector2.zero, math.PI, rock, in pack);
+            if (liveAim) inputs.aimReference = new AimReference(0f, 0f);
+            using var rocks = new Unity.Collections.NativeArray<ObstacleData>(new[]
+            {
+                new ObstacleData { position = new float2(0f, -14.5f), radius = 5f, isAsteroid = 1 },
+            }, Unity.Collections.Allocator.Temp);
+
+            foreach (var seed in new uint[] { 1994u, 7u, 42u })
+            {
+                using var mpc = new Mpc(veil, DefaultShipDynamics(), seed);
+                var res = mpc.Plan(in inputs);
+                Assert.AreEqual(1, res.actuatorControlled, $"seed {seed}");
+                Assert.AreEqual(0, res.engagePrimary, $"seed {seed}: no charge starts into the rock");
+                Assert.AreEqual(1, res.triggerKeystone, $"seed {seed}: the peek cloaks before it leaves cover");
+                var clears = false;
+                foreach (var state in mpc.PredictedStates)
+                    clears |= Actuators.HasClearLos(state.pos, float2.zero, rocks, 1);
+                Assert.IsTrue(clears, $"seed {seed}: the plan reaches past the rock's edge");
+            }
+        }
+
         [Test]
         public void ChargeBehindPassingCover_StartsOnTheFirstClearStep_AndPaysOnlyForAVoluntaryWait()
         {
@@ -513,7 +566,7 @@ namespace Tests.EditMode
                 targetRadius = 1.5f,
             };
             var rng = new Unity.Mathematics.Random(9u);
-            var proposal = Actuators.SampleCandidateAction(1, 17, default, in cloaked, false, true, false, false, false,
+            var proposal = Actuators.SampleCandidateAction(1, 17, default, in cloaked, false, true, false, false, false, false,
                 ref rng);
             Assert.AreEqual(1, proposal.primaryFire, "concealed, the plain proposal still offers a railgun charge");
 
