@@ -8,6 +8,7 @@ using Tests.PlayMode.Common.Locales;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.TestTools;
 
 namespace Tests.PlayMode.Presentation
@@ -177,6 +178,152 @@ namespace Tests.PlayMode.Presentation
             finally { RenderTexture.ReleaseTemporary(arrival); }
         }
 
+        [UnityTest, Category("RequiresGraphics")]
+        public IEnumerator SkySplit_PreservesHdrOcclusionAndDistinctBackdropImages()
+        {
+            material = new Material(Shader.Find("Locales/Flat Background"));
+            material.SetColor("_BaseColor", new Color(2f, 0f, 0f, 1f));
+            material.SetFloat("_TextureStrength", 0f);
+            var incomingMaterial = new Material(material);
+            incomingMaterial.SetColor("_BaseColor", new Color(0f, 2f, 0f, 1f));
+            var closeMaterial = new Material(Shader.Find("Custom/Nebula")) { renderQueue = 2990 };
+            closeMaterial.SetFloat("_ZTest", (float)CompareFunction.Always);
+            closeMaterial.SetFloat("_CloudOpacity", 1f);
+            closeMaterial.SetFloat("_CloudBankTileSize", 1f);
+            texture = new Texture2D(1, 1, TextureFormat.RGBAHalf, false, true);
+            texture.SetPixel(0, 0, new Color(0.25f, 0f, 0f, 0.5f));
+            texture.Apply();
+            closeMaterial.SetTexture("_CloudBankTile", texture);
+            var opaqueMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            opaqueMaterial.SetColor("_BaseColor", Color.blue);
+            var a = BuildLocale(material, out _);
+            var b = BuildLocale(incomingMaterial, out _);
+            AddSkyLayer(a, closeMaterial);
+            AddSkyLayer(b, closeMaterial);
+            Wake(a, b);
+            a.SetVisible(true);
+            b.SetVisible(false);
+
+            cameraRoot = new GameObject("Sky split camera");
+            var camera = cameraRoot.AddComponent<Camera>();
+            camera.enabled = false;
+            camera.orthographic = true;
+            camera.orthographicSize = 2f;
+            camera.transform.position = new Vector3(0f, 0f, -10f);
+            camera.cullingMask = (1 << LayerIds.Sky) | 1;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Color.black;
+            camera.allowHDR = true;
+            camera.allowMSAA = true;
+            target = new RenderTexture(64, 64, 24, RenderTextureFormat.ARGBHalf) { antiAliasing = 4 };
+            target.Create();
+            camera.targetTexture = target;
+
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            roots.Add(cube);
+            cube.GetComponent<MeshRenderer>().sharedMaterial = opaqueMaterial;
+            var pair = cameraRoot.AddComponent<LocaleBackdropPair>();
+            pair.Initialize(a, b, () => { });
+            var arrival = RenderTexture.GetTemporary(target.descriptor);
+            try
+            {
+                pair.Render(camera, target, arrival);
+                var center = ReadCenter();
+                Assert.That(center.b, Is.EqualTo(0.5f).Within(0.02f), "Close nebula blends over opaque geometry once.");
+                Assert.That(center.r, Is.EqualTo(0.25f).Within(0.02f), "Far sky must not overwrite opaque geometry.");
+                Assert.That(ReadPixel(target, 8, 8).r, Is.EqualTo(new Color(2f, 0f, 0f).linear.r * 0.5f + 0.25f).Within(0.02f), "Departure HDR sky");
+                Assert.That(ReadPixel(arrival, 8, 8).g, Is.EqualTo(new Color(0f, 2f, 0f).linear.g * 0.5f).Within(0.02f), "Arrival HDR sky");
+                Assert.That(ReadPixel(arrival, 8, 8).r, Is.EqualTo(0.25f).Within(0.02f), "Departure must not draw in arrival.");
+
+                camera.cullingMask = 1;
+                camera.Render();
+                Assert.That(ReadPixel(target, 8, 8).maxColorComponent, Is.LessThan(0.02f),
+                    "A camera that excludes the Sky layer must not draw a sky.");
+            }
+            finally
+            {
+                RenderTexture.ReleaseTemporary(arrival);
+                Object.Destroy(incomingMaterial);
+                Object.Destroy(opaqueMaterial);
+                Object.Destroy(closeMaterial);
+            }
+            yield return null;
+        }
+
+        [UnityTest, Category("RequiresGraphics")]
+        public IEnumerator SkySplit_RendersSkyInCompatibilityMode()
+        {
+            var graphSettings = GraphicsSettings.GetRenderPipelineSettings<RenderGraphSettings>();
+            Assert.IsNotNull(graphSettings, "URP RenderGraphSettings must exist.");
+            var hasGlobal = GraphicsSettings.TryGetCurrentRenderPipelineGlobalSettings(out var globalSettings);
+            var wasCompat = graphSettings.enableRenderCompatibilityMode;
+            var wasDirty = hasGlobal && EditorUtility.IsDirty(globalSettings);
+
+            material = new Material(Shader.Find("Locales/Flat Background"));
+            material.SetColor("_BaseColor", new Color(2f, 0f, 0f, 1f));
+            material.SetFloat("_TextureStrength", 0f);
+            var closeMaterial = new Material(Shader.Find("Custom/Nebula")) { renderQueue = 2990 };
+            closeMaterial.SetFloat("_ZTest", (float)CompareFunction.Always);
+            closeMaterial.SetFloat("_CloudOpacity", 1f);
+            closeMaterial.SetFloat("_CloudBankTileSize", 1f);
+            texture = new Texture2D(1, 1, TextureFormat.RGBAHalf, false, true);
+            texture.SetPixel(0, 0, new Color(0.25f, 0f, 0f, 0.5f));
+            texture.Apply();
+            closeMaterial.SetTexture("_CloudBankTile", texture);
+            var opaqueMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            opaqueMaterial.SetColor("_BaseColor", Color.blue);
+
+            var sky = BuildLocale(material, out _);
+            AddSkyLayer(sky, closeMaterial);
+            Wake(sky);
+            sky.SetVisible(true);
+
+            cameraRoot = new GameObject("Compatibility sky camera");
+            var camera = cameraRoot.AddComponent<Camera>();
+            camera.enabled = false;
+            camera.orthographic = true;
+            camera.orthographicSize = 2f;
+            camera.transform.position = new Vector3(0f, 0f, -10f);
+            camera.cullingMask = (1 << LayerIds.Sky) | 1;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Color.black;
+            camera.allowHDR = true;
+            target = new RenderTexture(64, 64, 24, RenderTextureFormat.ARGBHalf);
+            target.Create();
+            camera.targetTexture = target;
+
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            roots.Add(cube);
+            cube.GetComponent<MeshRenderer>().sharedMaterial = opaqueMaterial;
+
+            try
+            {
+                graphSettings.enableRenderCompatibilityMode = true;
+                camera.Render();
+                var center = ReadCenter();
+                Assert.That(center.b, Is.EqualTo(0.5f).Within(0.02f), "Close nebula blends over opaque geometry in compatibility mode.");
+                Assert.That(center.r, Is.EqualTo(0.25f).Within(0.02f), "Far sky must not overwrite opaque geometry in compatibility mode.");
+                Assert.That(ReadPixel(target, 8, 8).r, Is.EqualTo(new Color(2f, 0f, 0f).linear.r * 0.5f + 0.25f).Within(0.02f),
+                    "Compatibility mode must still render the sky layer.");
+            }
+            finally
+            {
+                graphSettings.enableRenderCompatibilityMode = wasCompat;
+                if (hasGlobal && !wasDirty) EditorUtility.ClearDirty(globalSettings);
+                Object.Destroy(opaqueMaterial);
+                Object.Destroy(closeMaterial);
+            }
+            yield return null;
+        }
+
+        private static void AddSkyLayer(LocaleSky sky, Material layerMaterial)
+        {
+            var layer = new GameObject("Close nebula") { layer = LayerIds.Sky };
+            layer.transform.SetParent(sky.transform, false);
+            layer.AddComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(SkyTrianglePath);
+            layer.AddComponent<MeshRenderer>().sharedMaterial = layerMaterial;
+        }
+
         private LocaleSky BuildLocale(Material layerMaterial, out MeshRenderer layer, Color ambient = default)
         {
             var root = new GameObject("Locale");
@@ -211,12 +358,14 @@ namespace Tests.PlayMode.Presentation
             return component;
         }
 
-        private Color ReadCenter()
+        private Color ReadCenter() => ReadPixel(target, 32, 32);
+
+        private static Color ReadPixel(RenderTexture source, int x, int y)
         {
             var previous = RenderTexture.active;
-            RenderTexture.active = target;
+            RenderTexture.active = source;
             var readback = new Texture2D(1, 1, TextureFormat.RGBAFloat, false, true);
-            readback.ReadPixels(new Rect(32, 32, 1, 1), 0, 0);
+            readback.ReadPixels(new Rect(x, y, 1, 1), 0, 0);
             readback.Apply();
             var result = readback.GetPixel(0, 0);
             Object.Destroy(readback);

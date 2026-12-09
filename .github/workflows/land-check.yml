@@ -99,3 +99,19 @@ jobs:
           gh api --silent "repos/$GITHUB_REPOSITORY/statuses/$sha" -f state="$state" -f context=land-check \
             -f target_url="$RUN_URL" -f description="$check"
           echo "land-check on ${sha:0:7}: $state ($check)" >> "$GITHUB_STEP_SUMMARY"
+  # A dispatched verdict raises no workflow_run event, so this wakes the landing queue.
+  wake-queue:
+    needs: post-verdict
+    if: always() && github.event_name == 'workflow_dispatch' && needs.post-verdict.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      actions: write
+    steps:
+      - name: Wake the landing queue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh workflow run landing-queue.yml --repo "$GITHUB_REPOSITORY" --ref main
+          -f wait_run_id="$GITHUB_RUN_ID" -f wait_attempt="$GITHUB_RUN_ATTEMPT"

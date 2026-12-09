@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using NUnit.Framework;
+using UI.Projection;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -48,6 +49,21 @@ namespace Tests.EditMode.Rendering
             Assert.That(panini.distance.value, Is.EqualTo(0f));
         }
 
+        [Test]
+        public void FlightProfile_UsesFoldedPaniniAndLowCameraMotionBlur()
+        {
+            var volume = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Settings/Rendering/HighRes.asset");
+            Assert.That(volume.TryGet(out PaniniProjection panini), Is.True);
+            Assert.That(panini.distance.overrideState, Is.True);
+            Assert.That(panini.distance.value, Is.Zero);
+            Assert.That(volume.TryGet(out MotionBlur blur), Is.True);
+            Assert.That(blur.quality.overrideState, Is.True);
+            Assert.That(blur.quality.value, Is.EqualTo(MotionBlurQuality.Low));
+            Assert.That(blur.mode.value, Is.EqualTo(MotionBlurMode.CameraOnly));
+            var canopy = AssetDatabase.LoadAssetAtPath<CanopyProjectionProfile>("Assets/Settings/UI/CanopyProjection.asset");
+            Assert.That(canopy.paniniDistance, Is.EqualTo(.011f));
+            Assert.That(canopy.paniniCropToFit, Is.EqualTo(1f));
+        }
         [Test]
         public void MainCamera_ExcludesTheHangarPostLayer()
         {

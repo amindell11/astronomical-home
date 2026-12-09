@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "stage": "final",
+  "width": 2048,
+  "height": 2048,
+  "palette": {
+    "base": [
+      0.005,
+      0.006,
+      0.014
+    ],
+    "primary": [
+      0.085,
+      0.095,
+      0.175
+    ],
+    "secondary": [
+      0.24,
+      0.032,
+      0.055
+    ],
+    "accent": [
+      0.42,
+      0.145,
+      0.19
+    ]
+  },
+  "provenance": {
+    "blender_version": "5.1.2",
+    "generator": "4D torus clouds v1",
+    "samples": 8,
+    "render_seconds": 2.150435900024604,
+    "preset": {
+      "schema_version": 2,
+      "nebula": {
+        "variation": 151,
+        "scale": 0.85,
+        "stretch": [
+          0.45,
+          2.0,
+          0.68
+        ],
+        "rotation": [
+          0.22,
+          -0.35,
+          1.35
+        ],
+        "coverage": -0.02,
+        "core_emission": 0.72,
+        "palette": [
+          [
+            0.005,
+            0.006,
+            0.014
+          ],
+          [
+            0.085,
+            0.095,
+            0.175
+          ],
+          [
+            0.24,
+            0.032,
+            0.055
+          ],
+          [
+            0.42,
+            0.145,
+            0.19
+          ]
+        ]
+      }
+    },
+    "migration": []
+  }
+}
