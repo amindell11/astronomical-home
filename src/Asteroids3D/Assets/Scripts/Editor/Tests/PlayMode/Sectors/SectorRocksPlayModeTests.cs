@@ -52,10 +52,12 @@ namespace Tests.PlayMode.Sectors
         }
 
         [UnityTest]
-        public IEnumerator VeilsRocks_SpawnAndFragmentIntoVeilRocks()
+        [TestCase(VeilPath, ExpectedResult = null)]
+        [TestCase(BastionPath, ExpectedResult = null)]
+        public IEnumerator AuthoredSectorRocks_SpawnAndFragmentIntoOwnRocks(string path)
         {
-            var rocks = (AsteroidSpawnSettings)Part<AsteroidFieldSpawner>(VeilPath, "rocks");
-            Assert.That(rocks, Is.Not.Null, "test premise: Veil names its own rocks");
+            var rocks = (AsteroidSpawnSettings)Part<AsteroidFieldSpawner>(path, "rocks");
+            Assert.That(rocks, Is.Not.Null, $"test premise: {path} names its own rocks");
             var sector = NewSector(rocks, out var field);
             yield return sector.Setup();
             sector.transform.parent.gameObject.SetActive(true);
@@ -75,7 +77,6 @@ namespace Tests.PlayMode.Sectors
         }
 
         [UnityTest]
-        [TestCase(BastionPath, ExpectedResult = null)]
         [TestCase(ShoalPath, ExpectedResult = null)]
         public IEnumerator RunSectorWithoutRocks_KeepsTheFieldsStockRocks(string path)
         {
