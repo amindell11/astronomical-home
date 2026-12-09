@@ -47,6 +47,7 @@ namespace AI.Navigation.MPC
             public float keystoneActive;
             public float2 launchDir;
             public byte concealed;
+            public byte peekRevealed;
             public byte contactScored;
 
             public byte droppedHazard;
@@ -446,6 +447,9 @@ namespace AI.Navigation.MPC
                             if (!evaluateCosts) rs.pendingChargeFired = 1;
                             if (spec.breaksConcealment != 0 && rs.concealed != 0)
                             {
+                                if (stealthCharge && TryFindBlocker(current.pos, ePos, in input,
+                                        spec.beamRadius + baseDynamics.shipRadius, out _, stepTime))
+                                    rs.peekRevealed = 1;
                                 rs.concealed = 0;
                                 rs.keystoneActive = 0f;
                             }
@@ -742,6 +746,9 @@ namespace AI.Navigation.MPC
             {
                 exemptEnemyCollision = true;
             }
+            // The terminal ramp prices a state that persists; a peek's reveal ends when it ducks back behind the rock.
+            if (rs.peekRevealed != 0)
+                exposureScale = math.min(exposureScale, 1f / stepRamp);
 
             // Recompute live AimServo yaw using post-fire, post-keystone stepDynamics (except during live RamDash).
             var ramLocksHeading = pack.keystone.seeksContact != 0 && rs.keystoneActive > 0f;
