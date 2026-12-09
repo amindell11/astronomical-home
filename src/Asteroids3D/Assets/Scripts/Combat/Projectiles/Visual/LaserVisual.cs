@@ -11,6 +11,8 @@ namespace Combat.Projectiles.Visual
         private static readonly int ColorId = Shader.PropertyToID("_Color");
 
         private static readonly int PhaseId = Shader.PropertyToID("_Phase");
+        private static readonly int CutoffId = Shader.PropertyToID("_Cutoff");
+        private const string AlphaTestKeyword = "_ALPHATEST_ON";
 
         // The bolt can hit until despawn at range end, so it never fades fully.
         internal const float AlphaAtRangeEnd = 0.4f;
@@ -28,6 +30,7 @@ namespace Combat.Projectiles.Visual
         private Laser laser;
         private Renderer[] renderers;
         private Color[] originalColors;
+        private float[] originalCutoffs;
         private MaterialPropertyBlock block;
         private float cracklePhase;
 
@@ -39,11 +42,14 @@ namespace Combat.Projectiles.Visual
 
             var count = renderers.Length;
             originalColors = new Color[count];
+            originalCutoffs = new float[count];
             for (var i = 0; i < count; i++)
             {
-                var renderer = renderers[i];
-                if (renderer && renderer.sharedMaterial)
-                    originalColors[i] = renderer.sharedMaterial.color;
+                var material = renderers[i] ? renderers[i].sharedMaterial : null;
+                if (!material) continue;
+                originalColors[i] = material.color;
+                if (material.IsKeywordEnabled(AlphaTestKeyword))
+                    originalCutoffs[i] = material.GetFloat(CutoffId);
             }
         }
 
@@ -85,6 +91,8 @@ namespace Combat.Projectiles.Visual
                 color.a *= alphaFactor;
                 block.SetColor(BaseColorId, color);
                 block.SetColor(ColorId, color);
+                // A fixed cutoff would clip the whole faded bolt; scaling it keeps the clipped silhouette.
+                block.SetFloat(CutoffId, originalCutoffs[i] * tint.a * alphaFactor);
                 renderer.SetPropertyBlock(block);
             }
         }
