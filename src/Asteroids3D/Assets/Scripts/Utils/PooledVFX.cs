@@ -32,6 +32,8 @@ namespace Utils
             Invoke(nameof(ReturnToPool), cachedMaxDuration);
         }
 
+        private void OnDisable() => CancelInvoke(nameof(ReturnToPool));
+
         private void CalculateMaxDuration()
         {
             // schedule release when the longest system finishes

@@ -90,6 +90,27 @@ namespace Tests.PlayMode.Bootstrap
         }
 
         [UnityTest]
+        [Category("RequiresGraphics")]
+        public IEnumerator DeathRanksAgainstTheRunStartHistory_AndAppendsTheRecord()
+        {
+            Directory.CreateDirectory(dir);
+            var earlier = new RunRecord { schema = RunRecord.SchemaId, outcome = RunRecord.Died,
+                endedUtc = "2026-12-01T12:00:00Z", sectorsCleared = 3 };
+            File.WriteAllLines(recordPath, Enumerable.Repeat(earlier.ToJsonLine(), 500));
+            PlayerRig rig = null;
+            yield return BootToTheFirstSector(built => rig = built, presentation: true);
+            File.AppendAllText(recordPath, earlier.ToJsonLine() + "\n");
+
+            TestDamage.Kill(rig.Player);
+            yield return WaitFor(() => hostGo.GetComponentInChildren<RunRecapScreen>(), "defeat recap");
+            var recap = hostGo.GetComponentInChildren<RunRecapScreen>();
+            Assert.AreEqual("501 OF 501", recap.transform.Find("Panels/Scoreboard/Corner").GetComponent<Text>().text);
+            var lines = File.ReadAllLines(recordPath);
+            Assert.AreEqual(502, lines.Length);
+            Assert.AreEqual(RunRecord.Died, JsonUtility.FromJson<RunRecord>(lines[501]).outcome);
+        }
+
+        [UnityTest]
         public IEnumerator ExtractingChainsTheSectors_KeepingClockAndHull_AndTheLastOneWins()
         {
             PlayerRig rig = null;
