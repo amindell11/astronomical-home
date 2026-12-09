@@ -34,7 +34,7 @@ namespace Ships.Damage
         // ResetDamageState leaves it, so refits, respawns and jumps can't clear it.
         public bool AlwaysInvulnerable { get; set; }
 
-        public float InvulTimeLeft => invulnerableUntil - Time.time;
+        public float InvulTimeLeft => invulnerableUntil - Time.fixedTime;
 
         private void Awake()
         {
@@ -46,10 +46,10 @@ namespace Ships.Damage
 
         private void OnDestroy() => DamageableColliders.Unregister(this);
 
-        private void Update()
+        private void FixedUpdate()
         {
-            IsInvulnerable = IsInvulnerable && InvulTimeLeft >= 0; 
-            Shield.Update(Time.deltaTime, myShip && !myShip.Status.CanRegenShield);
+            IsInvulnerable = IsInvulnerable && InvulTimeLeft >= 0;
+            Shield.Update(Time.fixedDeltaTime, myShip && !myShip.Status.CanRegenShield);
         }
 
         public void Initialize(Keystone keystone) => this.keystone = keystone;
@@ -99,7 +99,7 @@ namespace Ships.Damage
         public void SetInvulnerability(float duration)
         {
             var clamped = Mathf.Max(duration, 0f);
-            invulnerableUntil = Time.time + clamped;
+            invulnerableUntil = Time.fixedTime + clamped;
             IsInvulnerable = clamped > 0f;
         }
     

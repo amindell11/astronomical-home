@@ -136,7 +136,7 @@ namespace Tests.EditMode.Hangar
         }
 
         [Test]
-        public void IonMines_StallWithLiveGuns_AndHaveNoForwardReach()
+        public void IonMines_StallSilencesTheGuns_AndHaveNoForwardReach()
         {
             var weapon = (IonMines)Load(MinesPath);
             var scene = MinePicture();
@@ -150,8 +150,8 @@ namespace Tests.EditMode.Hangar
             Assert.That(scene.TripAge, Is.GreaterThanOrEqualTo(mine.ArmingTime));
             Assert.That(scene.TripAge, Is.LessThan(mine.FuseTime));
             Assert.That(scene.StallLength, Is.EqualTo(blast.StallSeconds).Within(1e-3f));
-            Assert.IsTrue(scene.FiresDuringStall);
-            Assert.AreEqual("GUNS STILL LIVE", scene.Caution(scene.StallStart + .05f));
+            Assert.IsFalse(scene.FiresDuringStall);
+            Assert.AreEqual("NO DAMAGE", scene.Caution(scene.StallStart + .05f));
             Assert.IsNull(scene.Caution(scene.StallStart - .05f));
             Assert.IsNull(scene.Caution(scene.StallEnd));
             AssertRack(scene.AmmoAt, scene.DropTime, weapon.Rounds);
