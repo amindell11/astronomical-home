@@ -1,6 +1,6 @@
 """Blender 5.1 CLI: blender -b --factory-startup --python-exit-code 1 -P export_bastion_structures_unity.py
 
-Reads ../models. Use -- --packages PATH for Python 3.13 Pillow. The proof requires OptiX.
+Reads source/ beside this file. Use -- --packages PATH for Python 3.13 Pillow. The proof requires OptiX.
 """
 
 import argparse
@@ -16,8 +16,9 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 OUT = Path(__file__).resolve().parent
-STRUCTURE_DIR = OUT / "Structures"
-MODELS = OUT.parent / "models"
+REPO = OUT.parents[3]
+STRUCTURE_DIR = REPO / "src" / "Asteroids3D" / "Assets" / "Visuals" / "Environment" / "Scenery" / "Bastion" / "Structures"
+MODELS = OUT / "source"
 SIDE = 4096
 PAINT = "Bastion Structures Paint"
 PROOF_SUN = (0.52, -0.48, 1)
