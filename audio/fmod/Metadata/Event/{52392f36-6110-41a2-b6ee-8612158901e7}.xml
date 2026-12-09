@@ -67,9 +67,6 @@
 		<property name="maximumDistance">
 			<value>115</value>
 		</property>
-		<property name="triggerCooldown">
-			<value>140</value>
-		</property>
 	</object>
 	<object class="MarkerTrack" id="{9dff67f7-e01a-4ea1-9ae6-89c48dc24c17}" />
 	<object class="GroupTrack" id="{bb440131-1e49-4a31-9b9d-a16fae6bd18b}">
