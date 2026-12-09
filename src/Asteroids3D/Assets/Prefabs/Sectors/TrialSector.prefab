@@ -53,7 +53,7 @@ MonoBehaviour:
   openingLullSeconds: 5
   hunt: {fileID: 7436810692243587915}
   elite: {fileID: 4201520510818603066}
-  eliteGraceSeconds: 30
+  eliteGraceSeconds: 90
   phases:
   - seconds: 40
     sendsWaves: 1
