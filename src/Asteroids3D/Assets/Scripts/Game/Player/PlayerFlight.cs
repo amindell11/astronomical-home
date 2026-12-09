@@ -1,5 +1,6 @@
 using System;
 using Combat.Weapons;
+using Movement;
 using Ships.Command;
 using UnityEngine;
 using Substrate;
@@ -16,6 +17,14 @@ namespace Game.Player
     public class PlayerFlight : Flight
     {
         [SerializeField] private FlightAssistProfile assist;
+
+        [Header("Aim Servo")]
+        [Tooltip("Fraction of the engine's full yaw acceleration the servo spends planning how fast the nose swings onto the cursor. Unitless, from 0.05 to 1. The rest stays as torque headroom for the rate loop. Raising it commits more acceleration to the swing, so the nose comes around faster and has less spare torque to kill a spin; lowering it plans a gentler approach.")]
+        [SerializeField, Range(0.05f, 1f)] private float aimServoAccelFraction = 0.21f;
+        [Tooltip("Seconds the servo takes to close a yaw-rate error. Sensible range is about 0.02 to 0.25. Raising it slows the rate correction, so the nose eases onto the cursor and can lag a moving aim; lowering it corrects rate faster and can chatter at the heading.")]
+        [SerializeField, Min(0.01f)] private float aimServoTau = 0.06f;
+        [Tooltip("Proportional gain, in 1/s, that caps how fast the nose may close once the cursor is already near it, so the ship settles instead of hunting. Sensible range is about 1 to 30. Raising it permits a quicker final approach; lowering it crawls in and leaves the nose trailing a small error longer.")]
+        [SerializeField, Min(0.1f)] private float aimServoKp = 8f;
 
         private IShipStatus context;
         private IThrusters thrusters;
@@ -147,7 +156,7 @@ namespace Game.Player
                 thrust = Assisted(thrustInput, thrustInputAt, forward),
                 strafe = Assisted(strafeInput, strafeInputAt, new Vector2(forward.y, -forward.x)),
                 keystone = (boostInput && context.KeystoneTakesPress) ? 1f : 0f,
-                yawTorque = wantsRotate ? GetMouseRotationTorque() : 0f,
+                yawTorque = wantsRotate && hasScreenProjector ? GetMouseRotationTorque() : 0f,
                 abilityTarget = hasScreenProjector ? (Vector2?)GamePlane.WorldPointToPlane(cursorPoint) : null,
             };
             boostInput = false;
@@ -185,7 +194,9 @@ namespace Game.Player
         private float GetMouseRotationTorque()
         {
             var kin = context.Kinematics;
-            return Ships.Movement.ControlUtils.RotationPd(targetAngle, kin.yaw, kin.yawRate, context.MaxYawRate, 4f);
+            var dynamics = context.Dynamics;
+            return YawServo.YawTorque(kin.yaw * Mathf.Deg2Rad, kin.yawRate * Mathf.Deg2Rad,
+                targetAngle * Mathf.Deg2Rad, 0f, in dynamics, aimServoAccelFraction, aimServoTau, aimServoKp);
         }
 
         private float CalculateYawAngle(Vector3 direction)
