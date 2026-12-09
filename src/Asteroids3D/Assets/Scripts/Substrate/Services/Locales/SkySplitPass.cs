@@ -40,6 +40,27 @@ namespace Substrate.Services.Locales
             Composite(graph, close, resources.activeColorTexture, resources.activeDepthTexture, 1, "Sky split close composite");
         }
 
+#pragma warning disable CS0618
+        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
+        {
+            // Native gizmo captures enable compatibility mode, which bypasses RecordRenderGraph.
+            var drawing = CreateDrawingSettings(ShaderTags, ref renderingData, SortingCriteria.CommonTransparent);
+            var filtering = new FilteringSettings(RenderQueueRange.transparent, 1 << LayerIds.Sky);
+            var listParams = new RendererListParams(renderingData.cullResults, drawing, filtering);
+            var list = context.CreateRendererList(ref listParams);
+            var cmd = CommandBufferPool.Get("Sky split compatibility");
+            try
+            {
+                cmd.DrawRendererList(list);
+                context.ExecuteCommandBuffer(cmd);
+            }
+            finally
+            {
+                CommandBufferPool.Release(cmd);
+            }
+        }
+#pragma warning restore CS0618
+
         private static TextureHandle Allocate(RenderGraph graph, RenderTextureDescriptor descriptor, string name)
         {
             return graph.CreateTexture(new TextureDesc(Mathf.Max(1, descriptor.width / 2), Mathf.Max(1, descriptor.height / 2))
