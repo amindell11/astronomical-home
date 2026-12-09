@@ -9,6 +9,7 @@ using Combat.Weapons.Conditions;
 using Combat.Weapons.Mods;
 using NUnit.Framework;
 using Ships;
+using Ships.Command;
 using Ships.Status;
 using Substrate;
 using Tests.PlayMode.Common;
@@ -27,6 +28,7 @@ namespace Tests.PlayMode.Weapons
         private const string FieldModPath = "Assets/Settings/Weapons/Mods/Behaviours/StaticField.asset";
         private const string MissilesPath = "Assets/Prefabs/Weapons/Missiles.prefab";
         private const string GrenadesPath = "Assets/Prefabs/Weapons/Grenades.prefab";
+        private const string RailgunPath = "Assets/Prefabs/Weapons/Railgun.prefab";
         private const float Pad = 0.25f;
         private const float SettleTolerance = 0.15f;
 
@@ -274,6 +276,62 @@ namespace Tests.PlayMode.Weapons
             for (var i = 0; i < 20; i++)
                 yield return new WaitForFixedUpdate();
             Assert.That(shield.CurrentValue, Is.GreaterThan(paused));
+        }
+
+        [UnityTest]
+        public IEnumerator Stall_SilencesBothSlots_DropsARailgunCharge_AndTheGunsReturnAfter()
+        {
+            var (carrier, mines) = Arm();
+            var enemy = Ship(1, GamePlane.Right * 200f);
+            enemy.Reequip(TestAssets.Load<WeaponComponent>(RailgunPath), TestAssets.Load<WeaponComponent>(MissilesPath));
+            var railgun = (Railguns)enemy.Weapons.Primary;
+            var weapons = enemy.Weapons.Arm(Projectiles);
+            var fired = new List<WeaponSlot>();
+            enemy.Weapons.Fired += fired.Add;
+            var hold = new WeaponCommand { held = true, pressed = true };
+
+            var mine = Fire(mines);
+            yield return UntilSettled(mine);
+            for (var i = 0; i < 5; i++)
+            {
+                weapons.Fire(WeaponSlot.Primary, hold);
+                yield return new WaitForFixedUpdate();
+            }
+            Park(enemy, mine.transform.position + Beside(carrier, mines.projectilePrefab));
+            var charged = 0f;
+            for (var i = 0; i < 30 && !enemy.Status.Has(StatusEffect.Stalled); i++)
+            {
+                weapons.Fire(WeaponSlot.Primary, hold);
+                charged = railgun.Charge.ChargePct;
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(enemy.Status.Has(StatusEffect.Stalled), "the blast stalls it");
+            Assert.That(charged, Is.GreaterThan(0f).And.LessThan(1f), "test premise: the stall lands mid-charge");
+            Assert.IsEmpty(fired, "test premise: nothing fired before the stall");
+
+            var stallSteps = Mathf.FloorToInt(enemy.Status.Remaining(StatusEffect.Stalled) / Time.fixedDeltaTime) - 2;
+            for (var i = 0; i < stallSteps; i++)
+            {
+                weapons.Fire(WeaponSlot.Primary, hold);
+                weapons.Fire(WeaponSlot.Secondary, hold);
+                Assert.That(railgun.Charge.ChargePct, Is.Zero, "the charge drops and does not build");
+                Assert.IsFalse(enemy.Weapons.EnginesCut, "a dropped charge no longer cuts the engines");
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(enemy.Status.Has(StatusEffect.Stalled), "test premise: still stalled");
+            Assert.IsEmpty(fired, "neither slot fires while stalled");
+
+            yield return Until(() => !enemy.Status.Has(StatusEffect.Stalled), 10);
+            Assert.IsFalse(enemy.Status.Has(StatusEffect.Stalled), "the stall wears off");
+            weapons.Fire(WeaponSlot.Secondary, hold);
+            var chargeSteps = Mathf.CeilToInt(railgun.Charge.FullChargeTime / Time.fixedDeltaTime) + 5;
+            for (var i = 0; i < chargeSteps && !fired.Contains(WeaponSlot.Primary); i++)
+            {
+                weapons.Fire(WeaponSlot.Primary, hold);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(fired, Is.EqualTo(new[] { WeaponSlot.Secondary, WeaponSlot.Primary }),
+                "the ordnance fires and the railgun charges from empty to a shot");
         }
 
         [UnityTest]
