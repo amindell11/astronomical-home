@@ -18,8 +18,9 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 OUT = Path(__file__).resolve().parent
-SOLID = OUT / "WrecksAndFleet"
-MODELS = OUT.parent / "models"
+REPO = OUT.parents[3]
+SOLID = REPO / "src" / "Asteroids3D" / "Assets" / "Visuals" / "Environment" / "Scenery" / "Bastion" / "WrecksAndFleet"
+MODELS = OUT / "source"
 SIDE = 4096
 PAINT = "Bastion WrecksFleet Paint"
 PREFIX = "Bastion_WrecksFleet_"
