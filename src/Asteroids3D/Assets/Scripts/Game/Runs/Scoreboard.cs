@@ -64,16 +64,20 @@ namespace Game.Runs
         /// <summary>Read before this run's record is appended, so the run enters the board once.</summary>
         public static Scoreboard Read(string path, RunRecord? thisRun)
         {
+            return FromHistory(ReadRuns(path)?.ConvertAll(run => run.Row), thisRun);
+        }
+
+        internal static Scoreboard FromHistory(IReadOnlyList<Row> rows, RunRecord? thisRun)
+        {
             Row? mine = null;
             if (thisRun is { } run)
                 mine = TryRead(run, out var row)
                     ? row
                     : throw new ArgumentException("This run's record is not a readable run record.", nameof(thisRun));
 
-            var runs = ReadRuns(path);
-            return runs == null
+            return rows == null
                 ? new Scoreboard(Array.Empty<Row>(), null)
-                : new Scoreboard(runs.ConvertAll(run => run.Row), mine);
+                : new Scoreboard(rows, mine);
         }
 
         /// <summary>Every readable run in file order; null when the file cannot be read, which is logged.</summary>

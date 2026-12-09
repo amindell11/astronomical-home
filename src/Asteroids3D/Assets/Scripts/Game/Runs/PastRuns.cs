@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Game.Runs
 {
     /// <summary>
@@ -40,7 +42,11 @@ namespace Game.Runs
 
         public static PastRuns Read(string path)
         {
-            var runs = Scoreboard.ReadRuns(path);
+            return FromRuns(Scoreboard.ReadRuns(path));
+        }
+
+        internal static PastRuns FromRuns(List<(RunRecord Record, Scoreboard.Row Row)> runs)
+        {
             if (runs == null || runs.Count == 0) return new PastRuns(0, null);
 
             var (record, row) = runs[runs.Count - 1];

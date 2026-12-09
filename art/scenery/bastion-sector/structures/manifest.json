@@ -1,0 +1,95 @@
+{
+  "axes": "+X right, +Y up, -Z toward flight camera",
+  "pivot": "bounding-box center",
+  "material": "Bastion Structures Paint",
+  "structures": [
+    {
+      "name": "Cantilever Lookout",
+      "fbx": "Structures/Cantilever Lookout.fbx",
+      "source": "03a-cantilever-lookout.blend",
+      "dimensions_unity_xyz": [
+        15.0,
+        7.7,
+        7.5
+      ],
+      "triangles": 10884
+    },
+    {
+      "name": "Furnace Intake And Casting Rack",
+      "fbx": "Structures/Furnace Intake And Casting Rack.fbx",
+      "source": "05a-furnace-intake-and-casting-rack.blend",
+      "dimensions_unity_xyz": [
+        16.0,
+        10.0,
+        8.5
+      ],
+      "triangles": 12878
+    },
+    {
+      "name": "Short Shelter Slab",
+      "fbx": "Structures/Short Shelter Slab.fbx",
+      "source": "07-short-shelter-slab.blend",
+      "dimensions_unity_xyz": [
+        8.0,
+        12.0,
+        6.5
+      ],
+      "triangles": 3964
+    },
+    {
+      "name": "Ribbed Cover Slab",
+      "fbx": "Structures/Ribbed Cover Slab.fbx",
+      "source": "08-ribbed-cover-slab.blend",
+      "dimensions_unity_xyz": [
+        10.3,
+        21.0,
+        9.0
+      ],
+      "triangles": 4688
+    },
+    {
+      "name": "Approach Lamp",
+      "fbx": "Structures/Approach Lamp.fbx",
+      "source": "10-approach-lamp.blend",
+      "dimensions_unity_xyz": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "triangles": 3686
+    },
+    {
+      "name": "Recessed Rack",
+      "fbx": "Structures/Recessed Rack.fbx",
+      "source": "11-recessed-rack.blend",
+      "dimensions_unity_xyz": [
+        13.0,
+        7.7,
+        6.5
+      ],
+      "triangles": 8954
+    },
+    {
+      "name": "Melt Rock",
+      "fbx": "Structures/Melt Rock.fbx",
+      "source": "12-melt-rock.blend",
+      "dimensions_unity_xyz": [
+        34.0,
+        26.0,
+        16.0
+      ],
+      "triangles": 39200
+    },
+    {
+      "name": "Fringe Watch Rock",
+      "fbx": "Structures/Fringe Watch Rock.fbx",
+      "source": "13a-fringe-watch-rock.blend",
+      "dimensions_unity_xyz": [
+        16.0,
+        11.0,
+        11.0
+      ],
+      "triangles": 16542
+    }
+  ]
+}

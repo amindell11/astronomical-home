@@ -79,6 +79,8 @@ namespace Tests.PlayMode.Hangar
             Assert.IsFalse(rig.Player.Flight.isActiveAndEnabled,
                 "player input is disconnected while the hangar console is open");
             Assert.IsFalse(HudVisible(), "the HUD is hidden while the hangar console is open");
+            var minimap = observer.transform.Find("Minimap Cam(Clone)").GetComponent<Camera>();
+            Assert.IsFalse(minimap.enabled, "the parked minimap does not render");
 
             yield return null;
             Canvas.ForceUpdateCanvases();
@@ -103,6 +105,7 @@ namespace Tests.PlayMode.Hangar
             Assert.IsTrue(hangarFinished, "RunHangar completed after Launch");
             Assert.IsTrue(rig.Player.Flight.isActiveAndEnabled, "player input is restored after launch");
             Assert.IsTrue(HudVisible(), "the HUD is back after launch");
+            Assert.IsTrue(minimap.enabled, "the minimap renders again after launch");
             Assert.IsTrue(console == null, "hangar console was destroyed on launch");
         }
 

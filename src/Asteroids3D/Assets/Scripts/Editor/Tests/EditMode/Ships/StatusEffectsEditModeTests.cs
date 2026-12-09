@@ -9,7 +9,7 @@ namespace Tests.EditMode.Ships
     public sealed class StatusEffectsEditModeTests
     {
         [Test]
-        public void Stalled_BlocksMovementAndShieldRegen_LeavesGuns_AndWearsOff()
+        public void Stalled_BlocksMovementShieldRegenAndGuns_AndWearsOff()
         {
             var status = new StatusEffects();
             Assert.That(status.CanRegenShield, Is.True);
@@ -19,11 +19,13 @@ namespace Tests.EditMode.Ships
             Assert.That(status.CanTurn, Is.False);
             Assert.That(status.CanKeystone, Is.False);
             Assert.That(status.CanRegenShield, Is.False);
-            Assert.That(status.CanFire, Is.True);
+            Assert.That(status.CanFire, Is.False);
+            Assert.That(status.CanLock, Is.False);
 
             status.Tick(1f);
             Assert.That(status.Has(StatusEffect.Stalled), Is.False);
             Assert.That(status.CanThrust && status.CanTurn && status.CanKeystone && status.CanRegenShield, Is.True);
+            Assert.That(status.CanFire && status.CanLock, Is.True);
         }
 
         [Test]
