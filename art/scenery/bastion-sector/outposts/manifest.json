@@ -1,0 +1,48 @@
+{
+  "units": "Unity units",
+  "axes": {
+    "x": "right",
+    "y": "up",
+    "negative_z": "toward flight camera"
+  },
+  "top_pixels_per_unit": 64,
+  "material": "Bastion Outposts Paint",
+  "uv": "PaintUV",
+  "atlases": [
+    "Bastion_Outposts_Base.png",
+    "Bastion_Outposts_Ink.png",
+    "Bastion_Outposts_Emission.png"
+  ],
+  "models": [
+    {
+      "fbx": "Split Crag Berth.fbx",
+      "source": "04a-split-crag-berth.blend",
+      "dimensions_unity_xyz": [
+        45.0,
+        46.0,
+        24.0
+      ],
+      "triangles": 22904
+    },
+    {
+      "fbx": "Ring Keep.fbx",
+      "source": "04b-ring-keep.blend",
+      "dimensions_unity_xyz": [
+        43.0,
+        44.0,
+        24.0
+      ],
+      "triangles": 24954
+    },
+    {
+      "fbx": "Cleft Span.fbx",
+      "source": "04c-cleft-span.blend",
+      "dimensions_unity_xyz": [
+        51.0,
+        27.0,
+        20.0
+      ],
+      "triangles": 19140
+    }
+  ]
+}
