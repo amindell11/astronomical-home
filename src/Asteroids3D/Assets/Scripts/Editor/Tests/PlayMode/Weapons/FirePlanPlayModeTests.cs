@@ -51,11 +51,11 @@ namespace Tests.PlayMode.Weapons
         private static float GetFloat(Object target, string field) =>
             new SerializedObject(target).FindProperty(field).floatValue;
 
-        private static TargetingContext Target(float angle, float distance = 10f) => new()
+        private static TargetingContext Target(float angle, float distance = 10f, bool lineOfSight = true) => new()
         {
             distanceToTarget = distance,
             angleToTarget = angle,
-            hasLineOfSight = true,
+            hasLineOfSight = lineOfSight,
         };
 
         private bool Step(WeaponComponent weapon, TargetingContext context)
@@ -105,6 +105,30 @@ namespace Tests.PlayMode.Weapons
             for (var i = 0; i < MaxSteps && shots == 0; i++)
                 Assert.IsTrue(Step(railgun, Target(45f)), "Past the commit point, the plan holds whatever the angle.");
             Assert.AreEqual(1, shots, "The committed charge fires at full.");
+        }
+
+        [Test]
+        public void Railgun_WithoutLineOfSight_StartsNoCharge_AndDropsOneBeforeTheCommitPoint()
+        {
+            var railgun = InstantiateWeapon<Railguns>(RailgunPrefabPath);
+
+            Assert.IsFalse(railgun.HoldTrigger(Target(0f, lineOfSight: false)), "Behind cover, no charge starts.");
+            Assert.IsTrue(Step(railgun, Target(0f)));
+            Assert.IsFalse(Step(railgun, Target(0f, lineOfSight: false)), "Cover before the commit point releases.");
+            Assert.AreEqual(0f, railgun.Charge.ChargePct, "The release drops the charge.");
+        }
+
+        [Test]
+        public void Railgun_PastTheCommitPoint_FiresIntoCover()
+        {
+            var railgun = InstantiateWeapon<Railguns>(RailgunPrefabPath);
+            var shots = 0;
+            railgun.OnFire += () => shots++;
+
+            ChargeToTheCommitPoint(railgun);
+            for (var i = 0; i < MaxSteps && shots == 0; i++)
+                Assert.IsTrue(Step(railgun, Target(0f, lineOfSight: false)), "Past the commit point, cover does not drop the shot.");
+            Assert.AreEqual(1, shots, "The committed charge fires into the cover.");
         }
 
         [Test]

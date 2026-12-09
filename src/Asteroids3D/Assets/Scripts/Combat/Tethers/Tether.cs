@@ -6,9 +6,10 @@ namespace Combat.Tethers
     public enum TetherEnd { None, TimedOut, Lost, Snapped }
 
     /// <summary>
-    /// Spring-damper between two <see cref="HookTarget"/> ends. Each physics step reels the rest
-    /// length, then pulls along the line while it is taut. The owner drops the tether when
-    /// <see cref="Step"/> reports that it timed out, lost an end, or stretched past its limit.
+    /// Spring-damper between two <see cref="HookTarget"/> ends, built to one <see cref="TetherSpec"/>.
+    /// Each physics step reels the rest length, then pulls along the line while it is taut. The owner
+    /// drops the tether when <see cref="Step"/> reports that it timed out, lost an end, or stretched
+    /// past its limit, and binds it on each hooked ship's <see cref="TetherChannel"/> while it lives.
     /// </summary>
     public sealed class Tether
     {
@@ -21,7 +22,7 @@ namespace Combat.Tethers
         private float elapsed;
 
         public Tether(HookTarget endA, Vector3 worldPointA, bool pullCenterOfMassA, HookTarget endB, Vector3 worldPointB,
-            bool pullCenterOfMassB)
+            bool pullCenterOfMassB, in TetherSpec spec)
         {
             if (!endA.Body) throw new ArgumentNullException(nameof(endA));
             if (!endB.Body) throw new ArgumentNullException(nameof(endB));
@@ -31,8 +32,11 @@ namespace Combat.Tethers
             localB = endB.Body.transform.InverseTransformPoint(worldPointB);
             this.pullCenterOfMassA = pullCenterOfMassA;
             this.pullCenterOfMassB = pullCenterOfMassB;
+            Spec = spec;
             Length = Vector3.Distance(ForcePointA, ForcePointB);
         }
+
+        public TetherSpec Spec { get; }
 
         public HookTarget EndA => endA;
         public HookTarget EndB => endB;
@@ -42,9 +46,11 @@ namespace Combat.Tethers
         public Vector3 ForcePointB => pullCenterOfMassB ? endB.CenterOfMass : PointB;
         public float Length { get; private set; }
         public float TensionRatio { get; private set; }
+        public float SecondsLeft => Mathf.Max(0f, Spec.MaxSeconds - elapsed);
 
-        public TetherEnd Step(float dt, in TetherSpec spec)
+        public TetherEnd Step(float dt)
         {
+            var spec = Spec;
             elapsed += dt;
             if (elapsed >= spec.MaxSeconds)
             {

@@ -180,6 +180,7 @@ namespace Game
         internal Func<System.Random, IReadOnlyList<DealtSector>> stagedDeal;
 
         private RunRecordStore runRecords;
+        private IReadOnlyList<Scoreboard.Row> runHistory;
         private DamageInfo lastKillingBlow;
         private Vector2 deathPosition;
         private bool playerDied;
@@ -413,7 +414,11 @@ namespace Game
                             guided && !openingLessons.HasFlag(TutorialLessons.DestinationLine));
                         runLoadoutHash = rigInstance ? BeginRun() : null;
                         if (rigInstance)
-                            moments.Raise(new RunStarted(PastRuns.Read(runRecords.Path)));
+                        {
+                            var history = Scoreboard.ReadRuns(runRecords.Path);
+                            runHistory = history?.ConvertAll(run => run.Row);
+                            moments.Raise(new RunStarted(PastRuns.FromRuns(history)));
+                        }
                     }
                     else if (rigInstance)
                         rigInstance.Player.Damage.Health.SetFraction(hull);
@@ -1168,7 +1173,7 @@ namespace Game
             if (!buildIdentity(out var identity, out var failure))
             {
                 Debug.LogError($"Run record skipped, build identity unreadable: {failure}", this);
-                return Scoreboard.Read(runRecords.Path, null);
+                return Scoreboard.FromHistory(runHistory, null);
             }
 
             var sectorsCleared = abandoned ? clearedSectors : killingBlow.HasValue ? endedIn : endedIn + 1;
@@ -1182,11 +1187,11 @@ namespace Game
             if (abandoned)
             {
                 runRecords.Append(record);
-                return Scoreboard.Read(runRecords.Path, null);
+                return Scoreboard.FromHistory(runHistory, null);
             }
 
-            var board = Scoreboard.Read(runRecords.Path, record);
-            if (!runRecords.Append(record)) return Scoreboard.Read(runRecords.Path, null);
+            var board = Scoreboard.FromHistory(runHistory, record);
+            if (!runRecords.Append(record)) return Scoreboard.FromHistory(runHistory, null);
             appended = record;
             return board;
         }

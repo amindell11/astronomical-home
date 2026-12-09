@@ -15,7 +15,7 @@ namespace Tests.EditMode
 {
     /// <summary>
     /// Pins the unified hybrid control-tape ActuatorSpec MPC and smooth fire-control confidence:
-    /// cover peek-shoot-tuck, Railgun CutsEngines drift-charging, a Veil clear-shot charge at step 0, Stealth cloak ambush & reveal,
+    /// cover peek-shoot-tuck, Railgun CutsEngines drift-charging, a Veil clear-shot charge at step 0, engines kept on behind cover, Stealth cloak ambush & reveal,
     /// IonMine closed-loop pursuit lure, magazine last-round firing, TurboLaser cooldown hold,
     /// RamDash moving-target identity exemption & mid-brake replan continuity, and legacy invariance.
     /// </summary>
@@ -136,6 +136,8 @@ namespace Tests.EditMode
             projectileSpeed = 0f,
             maxRange = 45f,
             halfConeRad = 0.2f,
+            breakAngleRad = 30f * Mathf.Deg2Rad,
+            commitPoint = 2f / 3f,
             chargeTime = 0.7f,
             chargeThrustScale = 0f,
             activeThrustScale = 1f,
@@ -395,6 +397,196 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void LiveRailgunCharge_BehindCover_KeepsTheTriggerForTheWeaponsOwnFirePlan()
+        {
+            var rock = SingleAsteroid(new Vector2(0f, -14f), 4.2f);
+            var self = new Kinematics(new Vector2(0f, -23f), new Vector2(4f, 0f), 0f, 0f, 0f);
+            var rail = RailgunSpec();
+            rail.isChargingNow = 1;
+            rail.isActiveNow = 1;
+            rail.chargeProgress = 0.4f;
+            rail.chargeRemaining = rail.chargeTime * 0.6f;
+            var pack = new ActuatorPack { primary = rail, targetRadius = 1.5f };
+
+            foreach (var seed in new uint[] { 77u, 7u, 42u })
+            {
+                using var mpc = new Mpc(settings, DefaultShipDynamics(), seed);
+                var res = mpc.Plan(MakeInputs(self, Vector2.zero, Vector2.zero, math.PI, rock, in pack));
+                Assert.AreEqual(1, res.actuatorControlled, $"seed {seed}");
+                Assert.AreEqual(1, res.engagePrimary,
+                    $"seed {seed}: a live charge is not dropped by a solve that sees no shot at its end");
+                Assert.AreEqual(1, mpc.Solver.LastWinningAction.primaryFire, $"seed {seed}");
+                Assert.AreEqual(0, mpc.Solver.LastWinningAction.primaryStep, $"seed {seed}");
+            }
+        }
+
+        [Test]
+        public void VeilSettings_StoppedRailgunBehindCover_KeepsItsEnginesOn()
+        {
+            const string veilPath = "Assets/Settings/AI/MPC/MpcSettings_Veil.asset";
+            var veil = AssetDatabase.LoadAssetAtPath<MpcSettings>(veilPath);
+            Assert.IsTrue(veil, veilPath);
+
+            var rock = SingleAsteroid(new Vector2(0f, -14.5f), 5f);
+            var self = new Kinematics(new Vector2(0f, -29f), Vector2.zero, 0f, 0f, 0f);
+            var rail = RailgunSpec();
+            rail.damage = 75f;
+            rail.chargeTime = 1f;
+            rail.cadenceSeconds = 1.7f;
+            rail.recoveryPerSec = 1f / 1.7f;
+            var pack = new ActuatorPack { primary = rail, targetRadius = 1.5f, fireConfidence = 0.35f };
+            var inputs = MakeInputs(self, Vector2.zero, Vector2.zero, math.PI, rock, in pack);
+
+            foreach (var seed in new uint[] { 1994u, 7u, 42u })
+            {
+                using var mpc = new Mpc(veil, DefaultShipDynamics(), seed);
+                var res = mpc.Plan(in inputs);
+                Assert.AreEqual(1, res.actuatorControlled, $"seed {seed}");
+                Assert.AreEqual(0, res.engagePrimary, $"seed {seed}: no charge starts into the rock");
+                Assert.That(math.abs(res.thrust) + math.abs(res.strafe), Is.GreaterThan(0.2f),
+                    $"seed {seed}: engines stay on behind cover (thrust {res.thrust:F2}, strafe {res.strafe:F2})");
+            }
+        }
+
+        [TestCase(-1f)]
+        [TestCase(1f)]
+        public void RockEdgePeekPoint_IsTheNearestClearShotPastThatSidesEdge(float side)
+        {
+            var rock = new ObstacleData { position = new float2(0f, -14.5f), radius = 5f, isAsteroid = 1 };
+            var self = new float2(0f, -29f);
+            using var rocks = new Unity.Collections.NativeArray<ObstacleData>(new[] { rock }, Unity.Collections.Allocator.Temp);
+
+            var peek = Actuators.RockEdgePeekPoint(self, float2.zero, in rock, side, 1.5f);
+
+            Assert.IsTrue(Actuators.HasClearLos(peek, float2.zero, rocks, 1), $"the peek point {peek} sees past the rock");
+            Assert.AreEqual(side, math.sign(peek.x), $"the peek point {peek} sits on the asked side");
+            Assert.That(math.distance(peek, self), Is.LessThan(12f), $"the peek point {peek} hugs the rock's edge");
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void VeilSettings_StoppedRailgunBehindAWideRock_CloaksToPeekPastItsEdge(bool liveAim)
+        {
+            const string veilPath = "Assets/Settings/AI/MPC/MpcSettings_Veil.asset";
+            var veil = AssetDatabase.LoadAssetAtPath<MpcSettings>(veilPath);
+            Assert.IsTrue(veil, veilPath);
+
+            var rock = SingleAsteroid(new Vector2(0f, -14.5f), 5f);
+            var self = new Kinematics(new Vector2(0f, -29f), Vector2.zero, 0f, 0f, 0f);
+            var rail = RailgunSpec();
+            rail.damage = 50f;
+            rail.beamRadius = 0.5f;
+            rail.chargeTime = 1.3f;
+            rail.cadenceSeconds = 2.2f;
+            rail.recoveryPerSec = 1f / 2.2f;
+            var pack = new ActuatorPack { primary = rail, keystone = StealthSpec(ready: true), targetRadius = 1.5f };
+            var inputs = MakeInputs(self, Vector2.zero, Vector2.zero, math.PI, rock, in pack);
+            if (liveAim) inputs.aimReference = new AimReference(0f, 0f);
+            using var rocks = new Unity.Collections.NativeArray<ObstacleData>(new[]
+            {
+                new ObstacleData { position = new float2(0f, -14.5f), radius = 5f, isAsteroid = 1 },
+            }, Unity.Collections.Allocator.Temp);
+
+            foreach (var seed in new uint[] { 1994u, 7u, 42u })
+            {
+                using var mpc = new Mpc(veil, DefaultShipDynamics(), seed);
+                var res = mpc.Plan(in inputs);
+                Assert.AreEqual(1, res.actuatorControlled, $"seed {seed}");
+                Assert.AreEqual(0, res.engagePrimary, $"seed {seed}: no charge starts into the rock");
+                Assert.AreEqual(1, res.triggerKeystone, $"seed {seed}: the peek cloaks before it leaves cover");
+                var clears = false;
+                foreach (var state in mpc.PredictedStates)
+                    clears |= Actuators.HasClearLos(state.pos, float2.zero, rocks, 1);
+                Assert.IsTrue(clears, $"seed {seed}: the plan reaches past the rock's edge");
+            }
+        }
+
+        [Test]
+        public void ChargeBehindPassingCover_StartsOnTheFirstClearStep_AndPaysOnlyForAVoluntaryWait()
+        {
+            var cfg = settings.ToConfig();
+            var dyn = DefaultShipDynamics();
+            var pack = new ActuatorPack { primary = RailgunSpec(), targetRadius = 1.5f };
+            var state = new State { pos = new float2(0f, -20f), vel = float2.zero, yaw = 0f };
+            var strafe = new Control { strafe = 1f };
+            // Clears the line between steps 2 and 3.
+            using var passing = new Unity.Collections.NativeArray<ObstacleData>(new[]
+            {
+                new ObstacleData { position = new float2(0f, -10f), velocity = new float2(8f, 0f), radius = 2f, isAsteroid = 1 },
+            }, Unity.Collections.Allocator.Temp);
+
+            var covered = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI, actuators = pack, obstacles = passing, obstacleCount = 1 };
+            var coveredCost = RunToDischarge(new CandidateAction { primaryFire = 1, primaryStep = 0 }, in covered, out var coveredSeen, out var step0Strafe);
+            Assert.AreEqual(1f, step0Strafe, 1e-5f, "behind cover the charge does not start, so the engines stay on");
+            Assert.AreEqual(3, coveredSeen.startStep, "the charge starts on the first clear step");
+
+            var open = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI, actuators = pack };
+            var waitedCost = RunToDischarge(new CandidateAction { primaryFire = 1, primaryStep = 3 }, in open, out var openSeen, out _);
+            Assert.AreEqual(3, openSeen.startStep);
+            Assert.AreEqual(coveredSeen.dischargeStep, openSeen.dischargeStep);
+
+            var burstScale = cfg.wActuatorPayoff * (1f + 0.85f * math.max(0f, cfg.terminalMultiplier));
+            Assert.AreEqual(burstScale * 0.55f * 3f, waitedCost - coveredCost, 1e-3f,
+                "waiting 3 steps in the open pays the delay; waiting on the rock pays none");
+
+            float RunToDischarge(CandidateAction action, in CostInput input, out (int startStep, int dischargeStep) seen, out float firstStrafe)
+            {
+                var rs = Actuators.InitRollout(in pack, float2.zero, float2.zero);
+                seen = (-1, -1);
+                firstStrafe = float.NaN;
+                for (var step = 0; step < 20; step++)
+                {
+                    var cost = Actuators.StepTransition(ref rs, in action, in pack, in state, in strafe, in dyn,
+                        in input, in cfg, step, step * 0.1f, 0.1f, true, out _, out var applied, out _);
+                    if (step == 0) firstStrafe = applied.strafe;
+                    if (seen.startStep < 0 && rs.primaryCharging != 0) seen.startStep = step;
+                    if (rs.pendingChargeFired != 0)
+                    {
+                        seen.dischargeStep = step;
+                        return cost;
+                    }
+                }
+                Assert.Fail("the charge never discharged");
+                return 0f;
+            }
+        }
+
+        [Test]
+        public void ConcealedRailgunShip_MayStartACharge_AndChargesThroughItsStealthActivation()
+        {
+            var cfg = settings.ToConfig();
+            var dyn = DefaultShipDynamics();
+            var state = new State { pos = new float2(0f, -28f), vel = float2.zero, yaw = 0f };
+            var input = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI };
+
+            var cloaked = new ActuatorPack
+            {
+                primary = RailgunSpec(),
+                keystone = StealthSpec(ready: false, activeNow: true),
+                targetRadius = 1.5f,
+            };
+            var rng = new Unity.Mathematics.Random(9u);
+            var proposal = Actuators.SampleCandidateAction(1, 17, default, in cloaked, false, true, false, false, false, false,
+                ref rng);
+            Assert.AreEqual(1, proposal.primaryFire, "concealed, the plain proposal still offers a railgun charge");
+
+            var cloaking = new ActuatorPack
+            {
+                primary = RailgunSpec(),
+                keystone = StealthSpec(ready: true, activeNow: false),
+                targetRadius = 1.5f,
+            };
+            input.actuators = cloaking;
+            var rs = Actuators.InitRollout(in cloaking, float2.zero, float2.zero);
+            var action = new CandidateAction { primaryFire = 1, primaryStep = 0, keystoneFire = 1, keystoneStep = 0 };
+            var noThrust = new Control();
+            Actuators.StepTransition(ref rs, in action, in cloaking, in state, in noThrust, in dyn,
+                in input, in cfg, 0, 0f, 0.1f, true, out _, out _, out _);
+            Assert.AreEqual(1, rs.primaryCharging, "the charge starts on the step the ship cloaks");
+            Assert.AreEqual(1, rs.step0PrimaryIntent);
+        }
+
+        [Test]
         public void CloakAmbush_ExposedScattergunShip_ActivatesStealthAndHoldsFireAtLongRange()
         {
             settings.wSquadCover = 0f;
@@ -581,7 +773,7 @@ namespace Tests.EditMode
                         id = id,
                         kinematics = new Kinematics(new Vector2(0f, 12f), Vector2.zero, 0f, 0f, 0f),
                     };
-                    perception.Perceive(in self, in t, i * dt, out _, out _);
+                    perception.Perceive(in self, in t, i * dt, 0f, out _, out _);
                 }
 
                 Assert.That(perception.FireConfidence, Is.GreaterThan(0.95f));
@@ -592,7 +784,7 @@ namespace Tests.EditMode
                     kinematics = new Kinematics(new Vector2(0f, 12f), new Vector2(6f, 0f), 0f, 0f, 0f),
                     boostCooldownRemaining = 4f,
                 };
-                perception.Perceive(in self, in boosted, 64 * dt, out _, out _);
+                perception.Perceive(in self, in boosted, 64 * dt, 0f, out _, out _);
                 Assert.That(perception.Earned.Progress, Is.GreaterThan(0.2f).And.LessThan(0.6f),
                     "a boost damps tracking instead of clearing it");
                 Assert.That(perception.FireConfidence, Is.GreaterThan(0.45f).And.LessThan(0.8f));
@@ -718,8 +910,8 @@ namespace Tests.EditMode
                 var shipA = new EnemyTarget { id = new ShipId(1), kinematics = new Kinematics(new Vector2(-20f, 0f), Vector2.zero, 0f, 0f, 0f) };
                 var shipB = new EnemyTarget { id = new ShipId(2), kinematics = new Kinematics(new Vector2(20f, 0f), Vector2.zero, 0f, 0f, 0f) };
 
-                perception.Perceive(in self, in shipA, 0.0, out _, out _);
-                perception.Perceive(in self, in shipB, 0.1, out var posB, out _);
+                perception.Perceive(in self, in shipA, 0.0, 0f, out _, out _);
+                perception.Perceive(in self, in shipB, 0.1, 0f, out var posB, out _);
                 Assert.That(posB.x, Is.GreaterThan(15f),
                     "switching target ShipId must clear stale reaction-delay history from the previous ship");
             }

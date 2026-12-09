@@ -30,6 +30,9 @@ namespace Ships.Visuals
             Unsubscribe();
             source = view.Damage;
             if (!isActiveAndEnabled) return;
+            SimplePool<PooledVFX>.Warm(sparksPrefab, 4);
+            SimplePool<PooledVFX>.Warm(pooledExplosion, 4);
+            SimplePool<PooledVFX>.Warm(pooledCollisionExplosion, 4);
             Subscribe();
             ApplyHealth();
         }

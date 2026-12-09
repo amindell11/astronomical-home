@@ -48,7 +48,7 @@ namespace Ships.Status
 
         public bool CanTurn => !Has(StatusEffect.Stunned) && !Has(StatusEffect.Stalled);
 
-        public bool CanFire => !Has(StatusEffect.Stunned) && !Has(StatusEffect.WeaponsJammed);
+        public bool CanFire => !Has(StatusEffect.Stunned) && !Has(StatusEffect.WeaponsJammed) && !Has(StatusEffect.Stalled);
 
         public bool CanLock => CanFire;
 

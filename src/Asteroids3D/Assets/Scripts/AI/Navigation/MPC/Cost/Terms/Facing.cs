@@ -30,11 +30,12 @@ namespace AI.Navigation.MPC
             return math.atan2(-toIntercept.x, toIntercept.y);
         }
 
-        /// <summary>Velocity-aligned facing prior — the weight-0 delegation floor (nose eases toward the direction of travel instead of drifting). Speed-gated so a near-rest ship's nose is free. Ramped alongside the facing term.</summary>
-        internal static float FacingPriorCost(float yaw, float2 vel, in Config cfg)
+        /// <summary>Velocity-aligned facing prior — the weight-0 delegation floor (nose eases toward the direction of travel instead of drifting). Speed-gated so a near-rest ship's nose is free. Ramped alongside the facing term. An aim released to zero authority hands the prior the full facing weight, so a free nose flies nose-first.</summary>
+        internal static float FacingPriorCost(float yaw, float2 vel, in Config cfg, float aimAuthority = 1f)
         {
             if (cfg.wFacingPrior <= 0f || math.lengthsq(vel) < 1e-4f) return 0f;
-            return FacingCost(yaw, math.atan2(-vel.x, vel.y), cfg.facingWidth) * cfg.wFacingPrior;
+            var weight = aimAuthority > 0f ? cfg.wFacingPrior : math.max(cfg.wFacingPrior, cfg.wFacing);
+            return FacingCost(yaw, math.atan2(-vel.x, vel.y), cfg.facingWidth) * weight;
         }
 
         /// <summary>Normalized 0-1: 0 = on target, 1 = worst possible facing (π error).</summary>

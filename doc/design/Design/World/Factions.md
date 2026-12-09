@@ -41,6 +41,8 @@ Why do they even engage in reality? The robots are hostile and want to assimilat
 From the Veil sector interview with Muse Wonder (2026-12-03 to 05). The owner said these in their own words or answered "yes" to Wonder's pitch. Decisions Wonder made alone after the interview closed are under [[#Proposed, not ruled]].
 
 - **The field is one body.** The Veil aren't hiding a base, they're hiding a body. The rocks are its drydock and nervous system. There is no heart, no capital and no buried city.
+- **No clear centerpiece (owner, 2026-12-09).** The Veil sector is one common distributed system: it has organs, no beating heart, nothing at the center, and no single irreplaceable part. Most of the sector consists of repetitive, non-descript structures arranged in angular patterns and tethered together with dense conduits and cables. Larger specialized organs sit within that network below the flight plane as fly-over background, including the Sleeper Spine, the Listening Arc, the Joining Cradle, and the Vein Siphon Refinery.
+- **The Sleeper Spine (owner, 2026-12-08 to 09).** Off-duty Veil pilots stay plugged into their docked ships here inside the virtual world. It is a communal docking and server organ, not a headquarters or throne room. Jagged lashed slate splinters frame a deep trench lined with recessed Nightshade Minion and Rival berths, with several berths left dark and vacant. Live green conduits connect occupied berths to tiered server banks and a central manifold. Collectors sit on sunward faces and radiator fins vent from shadow edges. Exact dimensions are for the builder to measure.
 - **The Listening Arc is the body's exposed ear.** It listens for machines, not ships: stray instances, unassimilated robots, unfused human-robot pairs. Everything else is noise.
 - **It tracks you silently.** The Arc's vanes follow your ship the whole time and never call attention to themselves. The silence is discipline. The Arc feeds your position to stealthed ships waiting deeper in the field, and it studies whether you'd turn willingly. The study is recruitment.
 - **They study the pair, not the robot.** They read a strong bond like yours as a joining that is almost finished. Their data is accurate. Their reading of it is the tragedy.
@@ -80,6 +82,19 @@ From the emblem interview with Muse Wonder (2026-12-05). The owner confirmed eac
 - **Founding deed:** a last stand that worked. They held and drove the Veil out. Who attacked whom is left open, and the clan's own version may be bent.
 - They revere the ring, the shield wall. The face they show is immovable, honoured warriors. The feuds and the fear underneath stay off the banner.
 - Emblem: `art/emblems/bastion/bastion_emblem.svg`, heater shields fanned in an arch behind one big lead shield. The reasons and rejected rounds are in PR #1993.
+
+### The Bastion sector
+
+From the Bastion sector interview with Muse Wonder (2026-12-06). The owner confirmed each point in their own words or by yes to a pitch.
+
+- **Their place in the wider story.** Each faction shows a piece of what is uniquely human. The Shoal know how to appreciate the little things. The Bastion know how to face their fears and their shortcomings head on and learn and grow from them (owner, 2026-12-06). Their bragging is a show over a very sincere commitment to growth, honor, and values (owner, 2026-12-06).
+- **The blind spot.** They face fear and failure openly in training and in a fight. Robots are the shortcoming they have not faced in that way, with outsiders and old grudges close behind.
+- **The founding stand happened here.** They held at the fortress rock. Traces are lived in, not kept as a monument. Old Veil wreck is built over, melted down, or left where it fell while locals fly past.
+- **The fortress is a home.** Families, armourers, old fighters, and kids live inside the rock. A pilot can see lit home windows and hear local work and home comms that turn formal when an outsider is noticed.
+- **Buildings and their jobs, in build priority order.** The fortress home rock carries the homes, one main outsider armoury, a big shield generator covering the inhabited face, and hangar docks on its edge. Fighting, drills, and duels stay outside the home shield on a marked open front with red beacons and readable lanes. Manned watchtowers at the approaches spot and announce outsiders. A separate melt rock destroys old Veil ships and crew and other war relics. Open space between these places stays mostly empty. Sizes and distances are for the builder to measure.
+- **A normal day.** Ships drill the shield wall, locals duel in a loose ring of watchers, work ships feed sorted relics to the melt, and crews use the armoury. Rare ships from other Bastion clans visit only as far as the armoury, with grudges audible under polite comms.
+- **Fringe trade.** Shoal traders stop at the sector edge under a watchtower and never move inward. A Bastion ship meets them with plain cleaned metal from the melt. The Shoal bring food, medicine, and daily supplies. No robot parts, trophies, or working weapons are traded. Both sides need the meeting and neither says so plainly.
+- **Passage and growth.** The need in this sector is the champion's passage, approved for now, with one hint at the melt where Ellis recognises an old relic too fast and covers it. The champion demands a fight without the robot. The pilot keeps Ellis and faces the fight in full view, and both grow from that choice together. The champion names his loss before his people, orders them to stand down, and lets the pair pass without warming to Ellis.
 
 ## Between factions
 
