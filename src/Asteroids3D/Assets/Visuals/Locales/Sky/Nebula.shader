@@ -98,12 +98,15 @@ Shader "Custom/Nebula"
                 float2 warp = float2(CloudNoise(p * 0.6 + float2(time, 0)),
                     CloudNoise(p * 0.6 + float2(17.3, -time))) - 0.5;
                 float2 cloudPosition = p + warp * 2.5;
-                float broad = CloudNoise(cloudPosition);
                 float detail = CloudNoise(cloudPosition * 2.1 + 31.7);
+                float filaments = pow(saturate(1.0 - abs(detail * 2.0 - 1.0)), 3.0);
+                [branch]
+                if (_NebulaForeground > 0.5 && filaments <= 0.8)
+                    return 0;
+                float broad = CloudNoise(cloudPosition);
                 float fine = CloudNoise(cloudPosition * 4.3 - 19.1);
                 float cloud = broad * 0.6 + detail * 0.28 + fine * 0.12;
                 float coverage = smoothstep(coverageStart, 0.78, cloud);
-                float filaments = pow(saturate(1.0 - abs(detail * 2.0 - 1.0)), 3.0);
                 if (_NebulaForeground > 0.5) coverage *= smoothstep(0.8, 0.95, filaments);
                 float3 color = lerp(_NebulaCool.rgb, _NebulaWarm.rgb, smoothstep(0.3, 0.7, broad));
                 return color * coverage * (0.35 + filaments * 0.65) * _NebulaStrength;

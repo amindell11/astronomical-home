@@ -96,6 +96,12 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
         type: 3}
+      propertyPath: rocks
+      value: 
+      objectReference: {fileID: 11400000, guid: ddde88364470d2549b131fee7fb038e4,
+        type: 2}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
       propertyPath: preset
       value: 
       objectReference: {fileID: 11400000, guid: ec31aa679f82416fb7b89fe199eb3ccb,
@@ -138,13 +144,13 @@ PrefabInstance:
         type: 3}
       propertyPath: 'locales.Array.data[0]'
       value: 
-      objectReference: {fileID: 836507228316825353, guid: efda15947979b3345b239b9741b2c488,
+      objectReference: {fileID: 3981041967102220573, guid: a8c041c81680d3840b7c7fba9a98be18,
         type: 3}
     - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
         type: 3}
       propertyPath: 'locales.Array.data[1]'
       value: 
-      objectReference: {fileID: 5133432934505610864, guid: 935b6bfe642839647a70b11027d391dd,
+      objectReference: {fileID: 5133432934505610864, guid: 60a74a87f783eb843ae070a8353c9c0f,
         type: 3}
     - target: {fileID: 9090061438643016835, guid: 35f72eeaa8adb4c43832be646409d034,
         type: 3}
