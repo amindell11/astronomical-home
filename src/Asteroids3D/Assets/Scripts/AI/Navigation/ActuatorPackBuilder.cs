@@ -198,6 +198,7 @@ namespace AI.Navigation
                     breaksConcealment = breaks,
                     damage = rail.BaseDamage,
                     projectileSpeed = 0f,
+                    beamRadius = rail.BeamRadius,
                     maxRange = rail.FireRange,
                     halfConeRad = rail.StartAngle * Mathf.Deg2Rad,
                     breakAngleRad = rail.BreakAngle * Mathf.Deg2Rad,

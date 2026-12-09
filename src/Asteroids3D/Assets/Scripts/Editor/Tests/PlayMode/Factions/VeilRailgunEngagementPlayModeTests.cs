@@ -95,6 +95,18 @@ namespace Tests.PlayMode.Factions
             Assert.That(tally.hitsAfterClear, Is.GreaterThanOrEqualTo(1), $"with the line clear, beams land: {tally}");
         }
 
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator RockThatStays_PeeksPastItsEdge_ToLandABeam()
+        {
+            Tally tally = default;
+            yield return Fight(Vector2.zero, t => tally = t, PlaceRock());
+            Assert.That(tally.blockedSteps, Is.GreaterThan(0), $"test premise: the rock blocks the line: {tally}");
+            Assert.AreEqual(0, tally.blockedStarts, $"no charge starts into the rock: {tally}");
+            Assert.AreEqual(0, tally.blockedBeams, $"no beam fires into the rock: {tally}");
+            Assert.That(tally.hits, Is.GreaterThanOrEqualTo(1), $"a peek past the rock's edge lands a beam: {tally}");
+        }
+
         private static GameObject PlaceRock()
         {
             var rock = new GameObject("Rock") { layer = LayerIds.Asteroid };
