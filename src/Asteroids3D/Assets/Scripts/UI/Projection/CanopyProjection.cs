@@ -76,7 +76,7 @@ namespace UI.Projection
 
         private void Bind()
         {
-            Pass = CanopyProjectionPass.ToScreen(this, feature.ProjectionShader);
+            Pass = CanopyProjectionPass.ToScreen(this, feature.ProjectionShader, profile);
             feature.Bind(sceneCamera, Pass);
             inkCamera.enabled = true;
             bound = true;
