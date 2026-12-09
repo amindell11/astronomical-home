@@ -44,6 +44,9 @@ namespace UI.Screens
         private static readonly Rect HeadlineRest = new(20f, 10f, 560f, 56f);
 
         private readonly List<GameObject> rows = new();
+        private Scoreboard scores;
+        private Color outcomeColor;
+        private RecapWeaponIcons weaponIcons;
         private ScreenFonts fonts;
         private ScreenLayers layers;
         private bool sector;
@@ -369,7 +372,9 @@ namespace UI.Screens
         {
             const float width = 800f;
             const float height = 307f;
-            var weaponIcons = RecapWeaponIcons.Load();
+            weaponIcons = RecapWeaponIcons.Load();
+            this.scores = scores;
+            this.outcomeColor = outcomeColor;
             var rank = scores.Rank.HasValue ? $"{scores.Rank} OF {scores.Rows.Count}" : "";
             board = ScreenWindow.Create(group, layers, "Scoreboard", 313f, 253f, width, height, "SCOREBOARD",
                 fonts.Label, rank);
@@ -379,7 +384,48 @@ namespace UI.Screens
             WindowKit.Label(columns, "ShipHeading", "SHIP", 75f, 0f, 200f, 26f, 14, WindowKit.Dim, fonts.Label);
             WindowKit.Label(columns, "LoadoutHeading", "LOADOUT", 440f, 0f, 70f, 26f, 14, WindowKit.Dim,
                 fonts.Label);
-            for (var i = 0; i < scores.Rows.Count; i++)
+            pageCount = Mathf.Max(1, Mathf.CeilToInt(scores.Rows.Count / (float)PageSize));
+            var pager = ScreenKit.Box(body, "Pager", width - 20f - 242f, height - ScreenWindow.BarHeight - 42f, 242f,
+                26f);
+            previousPage = PagerButton(pager, "Previous", 0f, "‹ PREV", () => StepPage(page - 1), out previousLabel);
+            pageLabel = WindowKit.Label(pager, "Page", "", 84f, 0f, 74f, 26f, 15, WindowKit.Ink, fonts.Label,
+                TextAnchor.MiddleCenter);
+            nextPage = PagerButton(pager, "Next", 158f, "NEXT ›", () => StepPage(page + 1), out nextLabel);
+            pager.gameObject.SetActive(pageCount > 1);
+            ShowPage(scores.Rank.HasValue ? (scores.Rank.Value - 1) / PageSize : 0);
+            board.Open = 0f;
+        }
+
+        private Button PagerButton(RectTransform pager, string name, float x, string caption, Action press,
+            out Text label)
+        {
+            var rect = ScreenKit.Box(pager, name, x, 0f, 84f, 26f);
+            WindowKit.Shape(ScreenKit.Box(rect, "Frame", 0f, 0f, 84f, 26f), WindowKit.Line, 0f, 1.5f);
+            label = WindowKit.Label(rect, "Label", caption, 0f, 0f, 84f, 26f, 15, WindowKit.Ink, fonts.Label,
+                TextAnchor.MiddleCenter);
+            return ScreenKit.Button(rect, press, WindowKit.Lit(layers, ScreenKit.Hover));
+        }
+
+        private void StepPage(int index)
+        {
+            index = Mathf.Clamp(index, 0, pageCount - 1);
+            if (page == index) return;
+            ShowPage(index);
+            PageChanged?.Invoke();
+        }
+
+        private void ShowPage(int index)
+        {
+            page = Mathf.Clamp(index, 0, pageCount - 1);
+            foreach (var row in rows)
+            {
+                row.SetActive(false);
+                row.transform.SetParent(transform, false);
+                Destroy(row);
+            }
+            rows.Clear();
+            var body = board.Body;
+            for (var i = page * PageSize; i < Mathf.Min((page + 1) * PageSize, scores.Rows.Count); i++)
             {
                 var row = scores.Rows[i];
                 var current = scores.Rank == i + 1;
@@ -415,39 +461,6 @@ namespace UI.Screens
                 rows.Add(cells.gameObject);
             }
 
-            pageCount = Mathf.Max(1, Mathf.CeilToInt(scores.Rows.Count / (float)PageSize));
-            var pager = ScreenKit.Box(body, "Pager", width - 20f - 242f, height - ScreenWindow.BarHeight - 42f, 242f,
-                26f);
-            previousPage = PagerButton(pager, "Previous", 0f, "‹ PREV", () => StepPage(page - 1), out previousLabel);
-            pageLabel = WindowKit.Label(pager, "Page", "", 84f, 0f, 74f, 26f, 15, WindowKit.Ink, fonts.Label,
-                TextAnchor.MiddleCenter);
-            nextPage = PagerButton(pager, "Next", 158f, "NEXT ›", () => StepPage(page + 1), out nextLabel);
-            pager.gameObject.SetActive(pageCount > 1);
-            ShowPage(scores.Rank.HasValue ? (scores.Rank.Value - 1) / PageSize : 0);
-            board.Open = 0f;
-        }
-
-        private Button PagerButton(RectTransform pager, string name, float x, string caption, Action press,
-            out Text label)
-        {
-            var rect = ScreenKit.Box(pager, name, x, 0f, 84f, 26f);
-            WindowKit.Shape(ScreenKit.Box(rect, "Frame", 0f, 0f, 84f, 26f), WindowKit.Line, 0f, 1.5f);
-            label = WindowKit.Label(rect, "Label", caption, 0f, 0f, 84f, 26f, 15, WindowKit.Ink, fonts.Label,
-                TextAnchor.MiddleCenter);
-            return ScreenKit.Button(rect, press, WindowKit.Lit(layers, ScreenKit.Hover));
-        }
-
-        private void StepPage(int index)
-        {
-            var previous = page;
-            ShowPage(index);
-            if (page != previous) PageChanged?.Invoke();
-        }
-
-        private void ShowPage(int index)
-        {
-            page = Mathf.Clamp(index, 0, pageCount - 1);
-            for (var i = 0; i < rows.Count; i++) rows[i].SetActive(i / PageSize == page);
             pageLabel.text = $"{page + 1} / {pageCount}";
             previousPage.interactable = page > 0;
             nextPage.interactable = page < pageCount - 1;

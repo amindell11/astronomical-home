@@ -49,7 +49,7 @@ namespace Tests.EditMode.Sectors.Scenery
         }
 
         [Test]
-        public void HaulOutDock_RailsStopShipsButTheOpenBerthAdmitsThem()
+        public void HaulOutDock_TheOpenBerthAdmitsAPlayerSizedHull()
         {
             var dock = field.transform.Find("Haul-out dock · open berth to the east");
             var north = dock.Find("North rail web");
@@ -59,15 +59,13 @@ namespace Tests.EditMode.Sectors.Scenery
             var mouth = center + north.right * 18f;
             var end = center + north.right * 2f;
             Assert.That(Clear(mouth, end), Is.True, "The berth must admit the player's hull, not just a ray.");
+        }
 
-            foreach (var rail in new[] { north, south })
-            {
-                var point = OnPlane(rail.position);
-                var inside = point + (center - point).normalized * 4f;
-                Assert.That(Physics.CheckSphere(inside, shipRadius, coverMask, QueryTriggerInteraction.Ignore), Is.False);
-                Assert.That(Sweep(inside, point, out var hit), Is.True, rail.name);
-                StringAssert.StartsWith(rail.name + " Collision", hit.collider.name);
-            }
+        [Test]
+        public void OnlyTheBasaltRocksAreSolid_TheScrapIsFlyOverBackground()
+        {
+            foreach (var collider in field.GetComponentsInChildren<Collider>(true))
+                Assert.That(collider.name, Is.EqualTo("Basalt"), collider.transform.parent.name);
         }
 
         [Test]

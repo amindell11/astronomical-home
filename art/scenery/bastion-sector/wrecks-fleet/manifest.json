@@ -1,0 +1,245 @@
+{
+  "axes": "Unity +X right, +Y up in the flight plane, -Z toward camera",
+  "units": "1 source unit = 1 Unity unit",
+  "material": "Bastion WrecksFleet Paint",
+  "uv_layer": "PaintUV",
+  "mated_positions_unity_xyz": {
+    "Shoal Supply Freighter": [
+      -2.81,
+      0,
+      0
+    ],
+    "Transfer Sleeve": [
+      0,
+      0,
+      0
+    ],
+    "Bastion Exchange Shuttle": [
+      2.61,
+      0,
+      0
+    ]
+  },
+  "assets": [
+    {
+      "filename": "Bent Veil Hull Plate.fbx",
+      "source": "05c-bent-veil-hull-plate.blend",
+      "dimensions_unity_xyz": [
+        9.0,
+        3.0,
+        2.5
+      ],
+      "triangles": 6768
+    },
+    {
+      "filename": "Broken Box Girder Hulk.fbx",
+      "source": "14-broken-box-girder-hulk.blend",
+      "dimensions_unity_xyz": [
+        21.0,
+        4.5,
+        4.5
+      ],
+      "triangles": 19028
+    },
+    {
+      "filename": "Crescent Wreck.fbx",
+      "source": "15a-crescent-wreck.blend",
+      "dimensions_unity_xyz": [
+        23.0,
+        12.4,
+        5.5
+      ],
+      "triangles": 20026
+    },
+    {
+      "filename": "Spear Wreck.fbx",
+      "source": "15b-spear-wreck.blend",
+      "dimensions_unity_xyz": [
+        19.0,
+        3.9,
+        4.0
+      ],
+      "triangles": 6288
+    },
+    {
+      "filename": "Broken Hull Trail.fbx",
+      "source": "16-broken-hull-trail.blend",
+      "dimensions_unity_xyz": [
+        44.0,
+        5.0,
+        3.5
+      ],
+      "triangles": 12570
+    },
+    {
+      "filename": "Broken Hull Fragment 01.fbx",
+      "source": "16-broken-hull-trail.blend",
+      "dimensions_unity_xyz": [
+        8.1875,
+        5.0,
+        3.5
+      ],
+      "triangles": 6096,
+      "assembled_position_unity_xyz": [
+        -17.90625,
+        0.0,
+        -0.0
+      ]
+    },
+    {
+      "filename": "Broken Hull Fragment 02.fbx",
+      "source": "16-broken-hull-trail.blend",
+      "dimensions_unity_xyz": [
+        2.4375,
+        2.229167,
+        1.3
+      ],
+      "triangles": 392,
+      "assembled_position_unity_xyz": [
+        -9.510416984558105,
+        -0.4895836114883423,
+        0.24000000953674316
+      ]
+    },
+    {
+      "filename": "Broken Hull Fragment 03.fbx",
+      "source": "16-broken-hull-trail.blend",
+      "dimensions_unity_xyz": [
+        2.8125,
+        1.833333,
+        0.79
+      ],
+      "triangles": 356,
+      "assembled_position_unity_xyz": [
+        -3.46875,
+        0.4583333730697632,
+        -0.23999997973442078
+      ]
+    },
+    {
+      "filename": "Broken Hull Fragment 04.fbx",
+      "source": "16-broken-hull-trail.blend",
+      "dimensions_unity_xyz": [
+        2.666667,
+        1.458333,
+        0.95
+      ],
+      "triangles": 548,
+      "assembled_position_unity_xyz": [
+        2.6041672229766846,
+        -0.3958330750465393,
+        0.27000004053115845
+      ]
+    },
+    {
+      "filename": "Broken Hull Fragment 05.fbx",
+      "source": "16-broken-hull-trail.blend",
+      "dimensions_unity_xyz": [
+        1.458334,
+        2.5,
+        1.74
+      ],
+      "triangles": 536,
+      "assembled_position_unity_xyz": [
+        8.458333015441895,
+        0.6041663885116577,
+        -0.13999998569488525
+      ]
+    },
+    {
+      "filename": "Broken Hull Fragment 06.fbx",
+      "source": "16-broken-hull-trail.blend",
+      "dimensions_unity_xyz": [
+        9.979167,
+        3.625,
+        3.18
+      ],
+      "triangles": 4642,
+      "assembled_position_unity_xyz": [
+        17.01041603088379,
+        0.06250011920928955,
+        0.039999961853027344
+      ]
+    },
+    {
+      "filename": "Shoal Supply Freighter.fbx",
+      "source": "02a-shoal-supply-freighter.blend",
+      "dimensions_unity_xyz": [
+        3.1,
+        8.0,
+        1.55
+      ],
+      "triangles": 9363
+    },
+    {
+      "filename": "Bastion Exchange Shuttle.fbx",
+      "source": "02b-bastion-exchange-shuttle.blend",
+      "dimensions_unity_xyz": [
+        2.7,
+        6.0,
+        1.4
+      ],
+      "triangles": 8877
+    },
+    {
+      "filename": "Transfer Sleeve.fbx",
+      "source": "02c-transfer-sleeve.blend",
+      "dimensions_unity_xyz": [
+        2.8,
+        0.94,
+        0.94
+      ],
+      "triangles": 6696
+    },
+    {
+      "filename": "Ingot Lighter.fbx",
+      "source": "03b-ingot-lighter.blend",
+      "dimensions_unity_xyz": [
+        2.4,
+        5.5,
+        1.15
+      ],
+      "triangles": 2940
+    },
+    {
+      "filename": "Clan Flight Escort.fbx",
+      "source": "03c-clan-flight-escort.blend",
+      "dimensions_unity_xyz": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "triangles": 2260
+    },
+    {
+      "filename": "Jaw Tug.fbx",
+      "source": "05b-jaw-tug.blend",
+      "dimensions_unity_xyz": [
+        2.75,
+        4.8,
+        1.25
+      ],
+      "triangles": 4364
+    },
+    {
+      "filename": "Work Skiff.fbx",
+      "source": "05d-work-skiff.blend",
+      "dimensions_unity_xyz": [
+        1.75,
+        3.1,
+        0.8
+      ],
+      "triangles": 2026
+    },
+    {
+      "filename": "Fringe Transport.fbx",
+      "source": "13b-fringe-transport.blend",
+      "dimensions_unity_xyz": [
+        3.1,
+        7.0,
+        1.75
+      ],
+      "triangles": 4344
+    }
+  ]
+}

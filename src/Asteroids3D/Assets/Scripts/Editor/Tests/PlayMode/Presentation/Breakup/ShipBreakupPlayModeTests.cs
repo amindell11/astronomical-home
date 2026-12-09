@@ -142,7 +142,8 @@ namespace Tests.PlayMode.Presentation.Breakup
                 .Select(piece => ((Renderer)piece.FindPropertyRelative("renderer").objectReferenceValue,
                     piece.FindPropertyRelative("lifetime").floatValue))
                 .ToArray();
-            debris.Initialize(Vector3.zero, System.Array.Empty<Transform>(), feel, new Dictionary<Material, Material>());
+            debris.PreparePaint(new Dictionary<Material, Material>());
+            debris.Play(Vector3.zero, System.Array.Empty<Transform>(), feel);
             // Summed like the debris's own age: late in a long run, Time.time differences lose precision.
             var elapsed = 0f;
             while (true)
@@ -272,6 +273,49 @@ namespace Tests.PlayMode.Presentation.Breakup
             Kill(ship);
             Assert.That(Object.FindObjectsByType<ShipBreakupDebris>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
             Assert.That(hull.gameObject.activeSelf, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator DeathConsumesPreparedDebrisAndExplosion_AndReviveOwnsAFreshReserve()
+        {
+            var ship = Spawn("Crimson");
+            yield return null;
+            var reserve = Object.FindObjectsByType<ShipBreakupDebris>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Single();
+            Assert.IsFalse(reserve.gameObject.activeSelf);
+            Assert.AreEqual(ship.gameObject.scene, reserve.gameObject.scene);
+            var paint = reserve.GetComponentsInChildren<Renderer>(true)
+                .SelectMany(renderer => renderer.sharedMaterials).Distinct()
+                .Where(material => material.HasFloat("_SootStrength")).ToArray();
+            Assert.IsNotEmpty(paint);
+            var warmed = Object.FindObjectsByType<PooledVFX>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Assert.IsNotEmpty(warmed);
+
+            Kill(ship);
+
+            Assert.AreSame(reserve, Object.FindObjectsByType<ShipBreakupDebris>(FindObjectsSortMode.None).Single());
+            Assert.AreEqual(ship.gameObject.scene, reserve.gameObject.scene);
+            CollectionAssert.IsSubsetOf(paint, reserve.GetComponentsInChildren<Renderer>()
+                .SelectMany(renderer => renderer.sharedMaterials).Distinct().ToArray());
+            var explosion = Object.FindObjectsByType<PooledVFX>(FindObjectsSortMode.None).Single();
+            CollectionAssert.Contains(warmed, explosion);
+            yield return new WaitForSeconds(1.6f);
+            Assert.IsFalse(reserve);
+            Assert.That(paint.All(material => !material), Is.True);
+
+            ship.ResetShip();
+            yield return null;
+            var next = Object.FindObjectsByType<ShipBreakupDebris>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Single();
+            Assert.IsFalse(next.gameObject.activeSelf);
+            var nextPaint = next.GetComponentsInChildren<Renderer>(true)
+                .SelectMany(renderer => renderer.sharedMaterials).Distinct()
+                .Where(material => material.HasFloat("_SootStrength")).ToArray();
+            units.DespawnShip(ship);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(next);
+            Assert.That(nextPaint.All(material => !material), Is.True);
         }
 
         [UnityTest]
