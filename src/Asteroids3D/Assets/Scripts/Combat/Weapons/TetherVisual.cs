@@ -1,5 +1,8 @@
+using Asteroids;
 using Combat.Projectiles.Visual;
+using Combat.Tethers;
 using Combat.Weapons.Arsenal;
+using Damage;
 using Substrate;
 using Substrate.Presentation;
 using UnityEngine;
@@ -39,8 +42,45 @@ namespace Combat.Weapons
         [Tooltip("Straight edges used to draw the waiting-anchor ring. Range 8-64; higher values make a rounder ring. Lower values read as a coarser polygon.")]
         [SerializeField, Min(8)] private int beaconSegments = 24;
 
+        [Header("Throw cue")]
+        [Tooltip("Color of the ring and arrow on a body the next press will throw. A trawled ship and a reeled boulder both use it. A dimmer color fades the cue; a brighter one reads farther from the cable.")]
+        [SerializeField] private Color throwColor = new Color(1f, 0.78f, 0.25f, 0.9f);
+
+        [Tooltip("Color of the ring on a loose asteroid Boulder Sling can still hook. It shows before the shot, while that rock is the throw the cursor would make. A dimmer color fades the hint; a brighter one separates it from the cable.")]
+        [SerializeField] private Color boulderPreviewColor = new Color(1f, 0.78f, 0.25f, 0.68f);
+
+        [Tooltip("Width in world units of the throw ring and the boulder preview ring. Range 0.01-0.5; higher values draw a thicker ring. The arrow uses its own width.")]
+        [SerializeField, Min(0.01f)] private float throwRingWidth = 0.1f;
+
+        [Tooltip("Extra radius in world units added outside the target's own radius for the throw ring and the boulder preview ring. Range 0-3; higher values sit the ring farther off the hull. Zero hugs the target's radius.")]
+        [SerializeField, Min(0f)] private float throwRingPadding = 0.45f;
+
+        [Tooltip("Width in world units of the arrow that shows which way the next press throws. Range 0.01-0.6; higher values draw a thicker arrow. The ring uses its own width.")]
+        [SerializeField, Min(0.01f)] private float throwArrowWidth = 0.14f;
+
+        [Tooltip("Shortest throw arrow in world units. Range 0.5-20; higher values keep a readable arrow when the cursor sits on the target. The arrow never draws shorter than this.")]
+        [SerializeField, Min(0.5f)] private float throwArrowMinLength = 3.5f;
+
+        [Tooltip("Longest throw arrow in world units. Range 0.5-40; higher values let the arrow reach farther toward a distant cursor. A cursor past this length stops growing the arrow.")]
+        [SerializeField, Min(0.5f)] private float throwArrowMaxLength = 9f;
+
+        [Tooltip("Size in world units of the throw arrow's head. Range 0.1-4; higher values draw larger barbs. The shaft length is separate.")]
+        [SerializeField, Min(0.1f)] private float throwArrowHeadSize = 0.85f;
+
+        [Tooltip("Radius in world units around the cursor that picks a loose asteroid for the Boulder Sling preview. Range 0.1-8; higher values highlight a rock the cursor is only near. A rock outside this radius is found only when the shot line hits it.")]
+        [SerializeField, Min(0.1f)] private float boulderHoverRadius = 2.2f;
+
         private Harpoons weapon;
         private LineRenderer line;
+        private LineRenderer ringLine;
+        private LineRenderer arrowLine;
+        private int asteroidMask;
+        private int shotMask;
+        private readonly Collider[] overlapBuffer = new Collider[16];
+        private readonly RaycastHit[] hitBuffer = new RaycastHit[16];
+
+        internal bool ThrowRingVisible => ringLine && ringLine.enabled;
+        internal bool ThrowArrowVisible => arrowLine && arrowLine.enabled;
 
         private void Awake()
         {
@@ -49,6 +89,10 @@ namespace Combat.Weapons
             line.positionCount = 2;
             line.useWorldSpace = true;
             line.enabled = false;
+            asteroidMask = LayerIds.Mask(LayerIds.Asteroid);
+            shotMask = LayerIds.Mask(LayerIds.Ship, LayerIds.Asteroid);
+            ringLine = CreateCueLine("ThrowRing");
+            arrowLine = CreateCueLine("ThrowArrow");
         }
 
         public void ApplyPresentation(bool visible)
@@ -56,11 +100,24 @@ namespace Combat.Weapons
             enabled = visible;
             // Presentation can be applied before Awake.
             if (line) line.enabled = false;
+            if (ringLine) ringLine.enabled = false;
+            if (arrowLine) arrowLine.enabled = false;
+        }
+
+        private void OnDisable()
+        {
+            if (ringLine) ringLine.enabled = false;
+            if (arrowLine) arrowLine.enabled = false;
         }
 
         private void LateUpdate()
         {
-            var state = weapon.GetVisualState();
+            DrawCable(weapon.GetVisualState());
+            DrawThrowCue();
+        }
+
+        private void DrawCable(TetherVisualState state)
+        {
             if (!state.Active)
             {
                 line.enabled = false;
@@ -70,19 +127,8 @@ namespace Combat.Weapons
             line.enabled = true;
             if (state.IsBeacon)
             {
-                line.loop = true;
-                line.positionCount = beaconSegments;
-                var center = state.To + ShotDepth.Offset;
                 var radius = beaconRadius + Mathf.Sin(Time.time * beaconPulseSpeed) * beaconPulseAmplitude;
-                var step = Mathf.PI * 2f / beaconSegments;
-                for (var i = 0; i < beaconSegments; i++)
-                {
-                    var angle = step * i;
-                    var offset = GamePlane.Right * Mathf.Cos(angle) + GamePlane.Forward * Mathf.Sin(angle);
-                    line.SetPosition(i, center + offset * radius);
-                }
-                line.widthMultiplier = beaconWidth;
-                line.startColor = line.endColor = beaconColor;
+                DrawRing(line, state.To, radius, beaconWidth, beaconColor);
                 return;
             }
 
@@ -92,6 +138,167 @@ namespace Combat.Weapons
             line.SetPosition(1, state.To + ShotDepth.Offset);
             line.widthMultiplier = Mathf.Lerp(baseWidth, tautWidth, state.Tension);
             line.startColor = line.endColor = Color.Lerp(slackColor, tautColor, state.Tension);
+        }
+
+        private void DrawThrowCue()
+        {
+            if (weapon.TryGetThrowCue(out var targetCenter, out var targetRadius, out var anchorCenter, out var aimPoint))
+            {
+                var ringRadius = targetRadius + throwRingPadding
+                    + Mathf.Sin(Time.time * beaconPulseSpeed) * beaconPulseAmplitude * 0.5f;
+                DrawRing(ringLine, targetCenter, ringRadius, throwRingWidth, throwColor);
+                var dir = TetherLaw.WebThrowDirection(targetCenter, anchorCenter, aimPoint);
+                if (dir.sqrMagnitude > 1e-6f)
+                    DrawArrow(targetCenter, aimPoint, dir, ringRadius);
+                else
+                    arrowLine.enabled = false;
+                return;
+            }
+
+            if (weapon.TryGetBoulderPreview(out var aimOrigin, out var previewAim, out var reach, out var shooterBody))
+            {
+                arrowLine.enabled = false;
+                if (TryFindPreviewAsteroid(aimOrigin, previewAim, reach, shooterBody, out var center, out var radius))
+                {
+                    var ringRadius = radius + throwRingPadding
+                        + Mathf.Sin(Time.time * beaconPulseSpeed) * beaconPulseAmplitude * 0.5f;
+                    DrawRing(ringLine, center, ringRadius, throwRingWidth, boulderPreviewColor);
+                }
+                else
+                    ringLine.enabled = false;
+                return;
+            }
+
+            ringLine.enabled = false;
+            arrowLine.enabled = false;
+        }
+
+        private void DrawArrow(Vector3 targetCenter, Vector3 aimPoint, Vector3 dir, float ringRadius)
+        {
+            var dist = GamePlane.WorldDirToPlane(aimPoint - targetCenter).magnitude;
+            var len = dist > 0.15f
+                ? Mathf.Clamp(dist - ringRadius, throwArrowMinLength, throwArrowMaxLength)
+                : throwArrowMinLength;
+            var start = targetCenter + dir * ringRadius;
+            var tip = start + dir * len;
+            var planar = GamePlane.WorldDirToPlane(dir);
+            var perp = GamePlane.PlaneDirToWorld(new Vector2(-planar.y, planar.x));
+            var leftBarb = tip + (-dir * 0.82f + perp * 0.57f) * throwArrowHeadSize;
+            var rightBarb = tip + (-dir * 0.82f - perp * 0.57f) * throwArrowHeadSize;
+            var depth = ShotDepth.Offset;
+            arrowLine.enabled = true;
+            arrowLine.loop = false;
+            arrowLine.positionCount = 5;
+            arrowLine.widthMultiplier = throwArrowWidth;
+            arrowLine.startColor = arrowLine.endColor = throwColor;
+            arrowLine.SetPosition(0, start + depth);
+            arrowLine.SetPosition(1, tip + depth);
+            arrowLine.SetPosition(2, leftBarb + depth);
+            arrowLine.SetPosition(3, tip + depth);
+            arrowLine.SetPosition(4, rightBarb + depth);
+        }
+
+        private void DrawRing(LineRenderer renderer, Vector3 center, float radius, float width, Color color)
+        {
+            renderer.enabled = true;
+            renderer.loop = true;
+            renderer.positionCount = beaconSegments;
+            renderer.widthMultiplier = width;
+            renderer.startColor = renderer.endColor = color;
+            var depthCenter = center + ShotDepth.Offset;
+            var step = Mathf.PI * 2f / beaconSegments;
+            for (var i = 0; i < beaconSegments; i++)
+            {
+                var angle = step * i;
+                var offset = GamePlane.Right * Mathf.Cos(angle) + GamePlane.Forward * Mathf.Sin(angle);
+                renderer.SetPosition(i, depthCenter + offset * radius);
+            }
+        }
+
+        private bool TryFindPreviewAsteroid(Vector3 aimOrigin, Vector3 aimPoint, float reach, Rigidbody shooterBody,
+            out Vector3 center, out float radius)
+        {
+            if (TryCastAsteroid(aimOrigin, aimPoint, reach, shooterBody, out var blocked, out center, out radius))
+                return true;
+            if (blocked) return false;
+            return TryHoverAsteroid(aimOrigin, aimPoint, reach, out center, out radius);
+        }
+
+        private bool TryHoverAsteroid(Vector3 aimOrigin, Vector3 aimPoint, float reach, out Vector3 center,
+            out float radius)
+        {
+            center = default;
+            radius = 0f;
+            var count = Physics.OverlapSphereNonAlloc(aimPoint, boulderHoverRadius, overlapBuffer, asteroidMask);
+            var bestScore = float.PositiveInfinity;
+            var found = false;
+            for (var i = 0; i < count; i++)
+            {
+                if (!TryLooseAsteroid(overlapBuffer[i], out var asteroid, out var body)) continue;
+                var massCenter = GamePlane.WorldPointOnPlane(body.worldCenterOfMass);
+                if (Vector3.Distance(aimOrigin, massCenter) > reach + asteroid.Radius) continue;
+                var score = (massCenter - aimPoint).sqrMagnitude;
+                if (score >= bestScore) continue;
+                bestScore = score;
+                center = massCenter;
+                radius = asteroid.Radius;
+                found = true;
+            }
+
+            return found;
+        }
+
+        private bool TryCastAsteroid(Vector3 aimOrigin, Vector3 aimPoint, float reach, Rigidbody shooterBody,
+            out bool blocked, out Vector3 center, out float radius)
+        {
+            blocked = false;
+            center = default;
+            radius = 0f;
+            var planar = GamePlane.WorldDirToPlane(aimPoint - aimOrigin);
+            if (planar.sqrMagnitude <= 1e-4f) return false;
+            var aimDir = GamePlane.PlaneDirToWorld(planar.normalized);
+            var count = Physics.SphereCastNonAlloc(aimOrigin, 0.45f, aimDir, hitBuffer, reach, shotMask);
+            var closest = float.PositiveInfinity;
+            var closestIndex = -1;
+            for (var i = 0; i < count; i++)
+            {
+                if (hitBuffer[i].rigidbody == shooterBody) continue;
+                if (hitBuffer[i].distance >= closest) continue;
+                closest = hitBuffer[i].distance;
+                closestIndex = i;
+            }
+
+            if (closestIndex < 0) return false;
+            blocked = true;
+            if (!TryLooseAsteroid(hitBuffer[closestIndex].collider, out var asteroid, out var body)) return false;
+            center = GamePlane.WorldPointOnPlane(body.worldCenterOfMass);
+            radius = asteroid.Radius;
+            return true;
+        }
+
+        private static bool TryLooseAsteroid(Collider collider, out AsteroidDamage asteroid, out Rigidbody body)
+        {
+            asteroid = null;
+            body = null;
+            if (!collider) return false;
+            body = collider.attachedRigidbody;
+            if (!body || body.isKinematic) return false;
+            if (!DamageableColliders.TryGet(collider, out var owner)) return false;
+            asteroid = owner as AsteroidDamage;
+            return asteroid;
+        }
+
+        private LineRenderer CreateCueLine(string name)
+        {
+            var child = new GameObject(name);
+            child.transform.SetParent(transform, false);
+            var renderer = child.AddComponent<LineRenderer>();
+            renderer.sharedMaterial = line.sharedMaterial;
+            renderer.useWorldSpace = true;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.enabled = false;
+            return renderer;
         }
     }
 }

@@ -21,7 +21,8 @@ namespace Ships.Status
     /// whichever timer ends later. A diminishing effect remembers its last application, so a repeat
     /// within the window lasts less. Slam vulnerability is a separate timer that scales asteroid
     /// collision damage until it ends. A separate attribution window credits the shooter,
-    /// even when the pull does not increase damage.
+    /// even when the pull does not increase damage. A thrust-drag window scales engine
+    /// output until it ends.
     /// </summary>
     public sealed class StatusEffects
     {
@@ -34,6 +35,8 @@ namespace Ships.Status
         private float slamMultiplier = 1f;
         private Ship slamAttacker;
         private float slamCreditEndsAt = float.NegativeInfinity;
+        private float thrustDragEndsAt = float.NegativeInfinity;
+        private float thrustDragScale = 1f;
 
         public StatusEffects()
         {
@@ -60,6 +63,7 @@ namespace Ships.Status
 
         public float SlamDamageScale => clock < slamEndsAt ? slamMultiplier : 1f;
         public Ship SlamAttacker => clock < slamCreditEndsAt && slamAttacker ? slamAttacker : null;
+        public float ThrustScale => clock < thrustDragEndsAt ? thrustDragScale : 1f;
 
         public void Apply(StatusEffect effect, float seconds)
         {
@@ -95,6 +99,16 @@ namespace Ships.Status
             slamAttacker = attacker;
         }
 
+        public void ApplyThrustDrag(float scale, float seconds)
+        {
+            if (!(seconds > 0f))
+                throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "Thrust drag lasts a positive time.");
+            if (scale < 0f || scale > 1f)
+                throw new ArgumentOutOfRangeException(nameof(scale), scale, "Thrust drag scale is a fraction from 0 to 1.");
+            thrustDragScale = clock < thrustDragEndsAt ? Mathf.Min(thrustDragScale, scale) : scale;
+            thrustDragEndsAt = Mathf.Max(thrustDragEndsAt, clock + seconds);
+        }
+
         public void Tick(float dt) => clock += dt;
 
         public void Clear()
@@ -104,6 +118,8 @@ namespace Ships.Status
             slamMultiplier = 1f;
             slamAttacker = null;
             slamCreditEndsAt = float.NegativeInfinity;
+            thrustDragEndsAt = float.NegativeInfinity;
+            thrustDragScale = 1f;
             Array.Clear(endsAt, 0, Count);
             ForgetApplications();
         }

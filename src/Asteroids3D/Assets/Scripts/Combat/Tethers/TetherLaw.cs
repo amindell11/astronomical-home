@@ -50,6 +50,32 @@ namespace Combat.Tethers
             return GamePlane.PlaneDirToWorld(dir2);
         }
 
+        public static Vector3 WebThrowDirection(Vector3 bodyPos, Vector3 anchorPos, Vector3 targetPoint)
+        {
+            var aim = GamePlane.WorldDirToPlane(targetPoint - bodyPos);
+            if (aim.sqrMagnitude <= 1e-6f)
+                aim = GamePlane.WorldDirToPlane(bodyPos - anchorPos);
+            if (aim.sqrMagnitude <= 1e-6f) return Vector3.zero;
+            return GamePlane.PlaneDirToWorld(aim.normalized);
+        }
+
+        public static Vector3 WebThrowVelocityChange(Vector3 bodyPos, Vector3 bodyVel, Vector3 anchorPos,
+            Vector3 targetPoint, float throwSpeed, float mass, float maxImpulse)
+        {
+            if (!(throwSpeed > 0f)) return Vector3.zero;
+            var dir = WebThrowDirection(bodyPos, anchorPos, targetPoint);
+            if (dir.sqrMagnitude <= 1e-6f) return Vector3.zero;
+            var desired = dir * throwSpeed;
+            var delta = desired - GamePlane.PlaneDirToWorld(GamePlane.WorldDirToPlane(bodyVel));
+            if (!(maxImpulse > 0f)) return delta;
+            if (!(mass > 0f)) return Vector3.zero;
+            var cap = maxImpulse / mass;
+            var mag = delta.magnitude;
+            if (mag > cap && mag > 1e-8f)
+                delta *= cap / mag;
+            return delta;
+        }
+
         public static Vector3 TangentialReleaseKick(Vector3 bodyVelocity, Vector3 anchorVelocity, Vector3 radialDir,
             float kickScale)
         {

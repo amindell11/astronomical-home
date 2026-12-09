@@ -111,11 +111,12 @@ namespace Ships.Movement
                 currentCommand.strafe = 0f;
             }
             var outs = Forces.ComputeOutputs(kinematics, currentCommand, settings, keystone.SpeedScale);
-            var thrust = currentCommand.thrust > 0f ? outs.thrust * keystone.ThrustScale : outs.thrust;
+            var thrustDrag = status.ThrustScale;
+            var thrust = (currentCommand.thrust > 0f ? outs.thrust * keystone.ThrustScale : outs.thrust) * thrustDrag;
             var maneuverability = keystone.ManeuverabilityScale;
             var turn = maneuverability * (status.Slowed ? suppressedTurnScale : 1f);
             rb.maxAngularVelocity = settings.maxYawRate * turn * Mathf.Deg2Rad;
-            ApplyForces(thrust, outs.strafe * maneuverability, effect.Impulse, outs.yawTorque * turn, outs.bank,
+            ApplyForces(thrust, outs.strafe * (maneuverability * thrustDrag), effect.Impulse, outs.yawTorque * turn, outs.bank,
                 effect.Acceleration);
             ConstrainRotation();
         }
