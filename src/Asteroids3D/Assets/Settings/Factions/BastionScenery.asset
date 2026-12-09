@@ -1,0 +1,517 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c18ded2a11849a340893fc5c52cc1d0d, type: 3}
+  m_Name: BastionScenery
+  m_EditorClassIdentifier: 
+  rocks:
+  - {fileID: 21300000, guid: 5bf1d690c88a2bc4fae85b51fa7a46af, type: 3}
+  - {fileID: 21300000, guid: b8144adeb09530742b75bf4270db9c14, type: 3}
+  - {fileID: 21300000, guid: 657c64fa192b0c74c980f958063b308b, type: 3}
+  - {fileID: 21300000, guid: 0d344b8f3a00f5d4cb63410c83ef4cff, type: 3}
+  - {fileID: 21300000, guid: 29573dc976cefbc41a79de08e85586ff, type: 3}
+  - {fileID: 21300000, guid: 8a94b0a743c1b504389de4303bd35e63, type: 3}
+  - {fileID: 21300000, guid: aee561bc7439a82449368f8b88be05c3, type: 3}
+  material: {fileID: 2100000, guid: fcc3bf365db491c49aef23b2171e5d04, type: 2}
+  tint: {r: 0.54, g: 0.45, b: 0.522, a: 1}
+  haze: {r: 0.171, g: 0.1152, b: 0.198, a: 1}
+  localeTints:
+  - locale: {fileID: 3981041967102220573, guid: a8c041c81680d3840b7c7fba9a98be18,
+      type: 3}
+    tint: {r: 0.54, g: 0.45, b: 0.522, a: 1}
+    haze: {r: 0.171, g: 0.1152, b: 0.198, a: 1}
+  - locale: {fileID: 5133432934505610864, guid: 60a74a87f783eb843ae070a8353c9c0f,
+      type: 3}
+    tint: {r: 0.432, g: 0.576, b: 0.558, a: 1}
+    haze: {r: 0.0936, g: 0.18, b: 0.216, a: 1}
+  zoomReference: 15
+  clusters:
+  - center: {x: 157.038, y: 166.919}
+    radius: 7.5
+    count: 3
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 133.586, y: 173.217}
+    radius: 7.5
+    count: 2
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 109.003, y: 171.077}
+    radius: 7.5
+    count: 3
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 86.264, y: 160.753}
+    radius: 7.5
+    count: 3
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 66.625, y: 141.458}
+    radius: 7.5
+    count: 2
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 56.006, y: 118.99}
+    radius: 7.5
+    count: 3
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 53.849, y: 92.209}
+    radius: 7.5
+    count: 3
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 100.507, y: 36.055}
+    radius: 7.5
+    count: 2
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 124.763, y: 33.103}
+    radius: 7.5
+    count: 3
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 185.853, y: 71.397}
+    radius: 7.5
+    count: 3
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 194.094, y: 94.735}
+    radius: 7.5
+    count: 2
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 193.914, y: 119.097}
+    radius: 7.5
+    count: 3
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: -11.48, y: 45.92}
+    radius: 7
+    count: 3
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 8.2, y: 52.48}
+    radius: 6
+    count: 2
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: -17.22, y: 21.32}
+    radius: 6
+    count: 2
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 3.28, y: 88.56}
+    radius: 7
+    count: 3
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 9.84, y: 119.72}
+    radius: 7
+    count: 2
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: -4.92, y: 160.72}
+    radius: 8
+    count: 3
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 78.72, y: 173.84}
+    radius: 7
+    count: 2
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 91.84, y: 198.44}
+    radius: 8
+    count: 4
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 114.8, y: 191.88}
+    radius: 7
+    count: 3
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 155.8, y: 195.16}
+    radius: 8
+    count: 3
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 188.6, y: 206.64}
+    radius: 7
+    count: 3
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 246, y: 172.2}
+    radius: 7
+    count: 3
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 250.92, y: 205}
+    radius: 6
+    count: 2
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 242.72, y: 131.2}
+    radius: 7
+    count: 3
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 247.64, y: 86.92}
+    radius: 7
+    count: 3
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 193.52, y: 86.92}
+    radius: 6
+    count: 2
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 214.84, y: 16.4}
+    radius: 8
+    count: 4
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 244.36, y: 1.64}
+    radius: 8
+    count: 4
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 254.2, y: 34.44}
+    radius: 6
+    count: 3
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 164, y: -6.56}
+    radius: 7
+    count: 3
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 100.04, y: -13.12}
+    radius: 7
+    count: 3
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 29.52, y: -11.48}
+    radius: 6
+    count: 2
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 49.2, y: 86.92}
+    radius: 6
+    count: 2
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 96.76, y: 22.96}
+    radius: 6
+    count: 2
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 62.779, y: 150.257}
+    radius: 6
+    count: 2
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 192.864, y: 70.709}
+    radius: 6
+    count: 2
+    depth: 0.18
+    size: {x: 2.5, y: 6.5}
+  - center: {x: 136.298, y: 144.186}
+    radius: 9
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 112.014, y: 151.201}
+    radius: 9
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 85.369, y: 149.243}
+    radius: 9
+    count: 3
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 59.573, y: 138.543}
+    radius: 9
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 37.741, y: 120.402}
+    radius: 9
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 22.503, y: 97.002}
+    radius: 9
+    count: 3
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 15.695, y: 71.163}
+    radius: 9
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 18.148, y: 46.006}
+    radius: 9
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 48.55, y: 9.418}
+    radius: 9
+    count: 3
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 72.834, y: 2.403}
+    radius: 9
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 99.479, y: 4.362}
+    radius: 9
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 127.685, y: 16.568}
+    radius: 9
+    count: 3
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 150.755, y: 37.545}
+    radius: 9
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 165.334, y: 64.239}
+    radius: 9
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 169.287, y: 92.763}
+    radius: 9
+    count: 3
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 164.175, y: 114.552}
+    radius: 9
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: -4.88, y: 24.4}
+    radius: 9
+    count: 3
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 19.52, y: 2.44}
+    radius: 8
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 43.164, y: 35.868}
+    radius: 8
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 66.966, y: 77.854}
+    radius: 8
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 117.102, y: 76.689}
+    radius: 8
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 85.455, y: 118.596}
+    radius: 8
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 161.04, y: 139.08}
+    radius: 9
+    count: 3
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 187.88, y: 142.74}
+    radius: 8
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 172.02, y: 17.08}
+    radius: 10
+    count: 3
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 161.04, y: 46.36}
+    radius: 9
+    count: 3
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 92.72, y: 156.16}
+    radius: 9
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 35.38, y: 152.5}
+    radius: 9
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: -9.76, y: 91.5}
+    radius: 8
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 97.6, y: -8.54}
+    radius: 8
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 189.1, y: 79.3}
+    radius: 8
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 139.08, y: 18.3}
+    radius: 8
+    count: 2
+    depth: 0.39
+    size: {x: 4, y: 10}
+  - center: {x: 57.574, y: 47.846}
+    radius: 9
+    count: 2
+    depth: 0.62
+    size: {x: 11, y: 19}
+  - center: {x: 32.957, y: 47.15}
+    radius: 5
+    count: 1
+    depth: 0.62
+    size: {x: 11, y: 19}
+  - center: {x: 84.238, y: 47.272}
+    radius: 5
+    count: 1
+    depth: 0.62
+    size: {x: 11, y: 19}
+  - center: {x: 73.933, y: 88.665}
+    radius: 6
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: 40.854, y: 84.018}
+    radius: 6
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: 17.571, y: 58.178}
+    radius: 6
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: 17.719, y: 26.285}
+    radius: 6
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: 41.219, y: 7.022}
+    radius: 6
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: 74.298, y: 11.674}
+    radius: 6
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: 97.58, y: 37.51}
+    radius: 6
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: 97.428, y: 69.403}
+    radius: 6
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: -5.32, y: 8.36}
+    radius: 6
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: -6.84, y: 35.72}
+    radius: 6
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: 3.04, y: 67.64}
+    radius: 6
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: 13.68, y: 95}
+    radius: 6
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: 42.56, y: 97.28}
+    radius: 6
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: 79.04, y: 95.76}
+    radius: 6
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: 110.96, y: 93.48}
+    radius: 6
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: 117.8, y: 64.6}
+    radius: 6
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: 117.04, y: 35.72}
+    radius: 6
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: 110.96, y: 6.08}
+    radius: 6
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: 81.32, y: -6.08}
+    radius: 6
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: 50.16, y: -5.32}
+    radius: 6
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: 23.56, y: -6.84}
+    radius: 6
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: 28.641, y: 23.799}
+    radius: 5
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  - center: {x: 87.092, y: 72.375}
+    radius: 5
+    count: 1
+    depth: 0.62
+    size: {x: 8, y: 16}
+  wrecks: []
