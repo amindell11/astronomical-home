@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Combat.Targeting;
+using Combat.Tethers;
 using Movement;
 using Ships.Command;
 using Ships.Registry;
@@ -37,5 +38,6 @@ namespace AI.Context
         public float MaxSpeed => Limping ? inner.MaxSpeed * speedScale : inner.MaxSpeed;
         public float MaxYawRate => inner.MaxYawRate;
         public IReadOnlyList<ITrackingMissile> TrackingMissiles => inner.TrackingMissiles;
+        public IReadOnlyList<Tether> LiveTethers => inner.LiveTethers;
     }
 }

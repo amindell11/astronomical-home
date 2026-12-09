@@ -22,6 +22,8 @@ namespace AI.Gunnery
 
         internal EarnedAccuracy Earned { get; }
         public float FireConfidence => Earned.FireConfidence;
+        /// <summary>Seconds between the sample the Gunner sees and now: the reaction delay, or less just after a new sighting.</summary>
+        public float SeenAge { get; private set; }
 
         public AimPerception(AimSettings settings, SeedScope scope)
         {
@@ -37,10 +39,13 @@ namespace AI.Gunnery
             wander = new Wander(scope.Derive(WanderStream));
             lastTime = double.NaN;
             lastTargetId = ShipId.Invalid;
+            SeenAge = 0f;
             Earned.Reset();
         }
 
-        public void Perceive(in Kinematics self, in EnemyTarget sighted, double now, out Vector2 pos, out Vector2 vel)
+        /// <summary>Earned accuracy tracks out to <paramref name="weaponRange"/> when it reaches past the settings' range.</summary>
+        public void Perceive(in Kinematics self, in EnemyTarget sighted, double now, float weaponRange,
+            out Vector2 pos, out Vector2 vel)
         {
             var dt = double.IsNaN(lastTime) ? 0f : (float)(now - lastTime);
             lastTime = now;
@@ -53,11 +58,13 @@ namespace AI.Gunnery
             history.Add((now, sighted.kinematics.pos, sighted.kinematics.vel));
             var seenAt = now - settings.reactionDelay;
             while (history.Count > 1 && history[1].time <= seenAt) history.RemoveAt(0);
-            (_, pos, vel) = history[0];
+            double seenTime;
+            (seenTime, pos, vel) = history[0];
+            SeenAge = (float)(now - seenTime);
 
             wander.Step(dt, settings.wanderCorrelationTime);
             var wanderDeg = settings.wanderCorrelationTime > 0f ? settings.wanderSize * wander.Value : 0f;
-            Rotate(self.pos, wanderDeg + Earned.ErrorDeg(in self, in sighted, now), ref pos, ref vel);
+            Rotate(self.pos, wanderDeg + Earned.ErrorDeg(in self, in sighted, now, weaponRange), ref pos, ref vel);
         }
 
         private static void Rotate(Vector2 center, float deg, ref Vector2 pos, ref Vector2 vel)
