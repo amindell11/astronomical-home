@@ -37,6 +37,7 @@ namespace AI.Navigation.MPC
 
         public float damage;
         public float projectileSpeed;
+        public float beamRadius;
         public float spreadRad;
         public float maxRange;
         public float minRange;

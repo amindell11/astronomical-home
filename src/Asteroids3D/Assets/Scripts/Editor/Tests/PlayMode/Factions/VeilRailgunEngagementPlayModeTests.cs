@@ -32,6 +32,7 @@ namespace Tests.PlayMode.Factions
 
         private UnitService unitService;
         private GameObject unitServiceHost;
+        private GameObject rock;
 
         private struct Tally
         {
@@ -59,6 +60,11 @@ namespace Tests.PlayMode.Factions
         {
             if (unitService) unitService.Clear();
             if (unitServiceHost) Object.DestroyImmediate(unitServiceHost);
+            if (rock)
+            {
+                Object.DestroyImmediate(rock);
+                Physics.SyncTransforms();
+            }
             base.TearDown();
         }
 
@@ -95,9 +101,22 @@ namespace Tests.PlayMode.Factions
             Assert.That(tally.hitsAfterClear, Is.GreaterThanOrEqualTo(1), $"with the line clear, beams land: {tally}");
         }
 
-        private static GameObject PlaceRock()
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator RockThatStays_PeeksPastItsEdge_ToLandABeam()
         {
-            var rock = new GameObject("Rock") { layer = LayerIds.Asteroid };
+            Tally tally = default;
+            yield return Fight(Vector2.zero, t => tally = t, PlaceRock());
+            Assert.That(tally.blockedSteps, Is.GreaterThan(0), $"test premise: the rock blocks the line: {tally}");
+            Assert.AreEqual(0, tally.blockedStarts, $"no charge starts into the rock: {tally}");
+            Assert.AreEqual(0, tally.blockedBeams, $"no beam fires into the rock: {tally}");
+            Assert.That(tally.hits, Is.GreaterThanOrEqualTo(1), $"a peek past the rock's edge lands a beam: {tally}");
+            Assert.That(tally.firstBeamAt, Is.LessThan(FightSeconds * 0.5f), $"the first cloak's peek takes the shot: {tally}");
+        }
+
+        private GameObject PlaceRock()
+        {
+            rock = new GameObject("Rock") { layer = LayerIds.Asteroid };
             rock.transform.position = GamePlane.PlanePointToWorld(new Vector2(0f, StartDistance * 0.5f));
             rock.transform.localScale = Vector3.one * 10f;
             rock.AddComponent<SphereCollider>();
@@ -105,7 +124,7 @@ namespace Tests.PlayMode.Factions
             return rock;
         }
 
-        private IEnumerator Fight(Vector2 heroVelocity, System.Action<Tally> report, GameObject rock = null,
+        private IEnumerator Fight(Vector2 heroVelocity, System.Action<Tally> report, GameObject placed = null,
             float clearAt = float.PositiveInfinity)
         {
             var veil = Deal().Select(dealt => dealt.Faction).Single(f => f.id == "veil");
@@ -117,7 +136,7 @@ namespace Tests.PlayMode.Factions
             hero.Damage.AlwaysInvulnerable = true;
             var at = new Vector2(0f, StartDistance);
             var facingHero = GamePlane.PlanePose(GamePlane.Normal, GamePlane.PlaneDirToWorld(-at.normalized));
-            var scanned = rock ? new PlacedRock { Collider = rock.GetComponent<SphereCollider>() } : null;
+            var scanned = placed ? new PlacedRock { Collider = placed.GetComponent<SphereCollider>() } : null;
             var enemy = unitService.SpawnShip(rank.ship, rank.pilot, 1, GamePlane.PlanePointToWorld(at), facingHero,
                 scanned, rank.Loadout);
 
@@ -136,7 +155,7 @@ namespace Tests.PlayMode.Factions
                 tally.beams++;
                 firedThisStep = true;
             };
-            var cleared = !rock;
+            var cleared = !placed;
             hero.Damage.OnBlocked += hit =>
             {
                 if (hit.Kind != DamageKind.Railgun) return;
@@ -149,7 +168,7 @@ namespace Tests.PlayMode.Factions
             {
                 if (!cleared && elapsed >= clearAt)
                 {
-                    Object.DestroyImmediate(rock);
+                    Object.DestroyImmediate(placed);
                     Physics.SyncTransforms();
                     cleared = true;
                 }
