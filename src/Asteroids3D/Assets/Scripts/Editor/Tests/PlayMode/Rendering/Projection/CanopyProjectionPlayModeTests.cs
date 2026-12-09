@@ -86,6 +86,58 @@ namespace Tests.PlayMode.Rendering.Projection
         }
 
         [Test]
+        public void PaniniWarpsOnlyTheScene_AndPreservesInkAndImage()
+        {
+            var scene = Own(new Texture2D(Width, Height, TextureFormat.RGBAFloat, false, true));
+            for (var y = 0; y < Height; y++)
+            for (var x = 0; x < Width; x++)
+                scene.SetPixel(x, y, new Color((x + .5f) / Width, (y + .5f) / Height, .1f));
+            scene.Apply();
+            scene.wrapMode = TextureWrapMode.Clamp;
+            properties.SetTexture("_SceneImage", scene);
+            var baseline = Render(1);
+
+            var distance = .011f;
+            var viewX = 1f;
+            var viewY = .5f;
+            var cylinder = 1f / Mathf.Sqrt(2f);
+            var crop = cylinder * (1f + distance) / (cylinder + distance);
+            var panini = new Vector4(viewX, viewY, distance, crop);
+            properties.SetVector("_Panini", panini);
+            var warped = Render(1);
+            var index = Height / 2 * Width + Width / 4;
+            Assert.That(warped[index].r, Is.GreaterThan(baseline[index].r + .0002f));
+
+            var stock = Own(new Material(Shader.Find("Hidden/Universal Render Pipeline/PaniniProjection")));
+            stock.EnableKeyword("_GENERIC");
+            var target = Target();
+            var stockProperties = new MaterialPropertyBlock();
+            stockProperties.SetVector("_Params", panini);
+            stockProperties.SetVector("_BlitScaleBias", new Vector4(1f, 1f, 0f, 0f));
+            stockProperties.SetTexture("_BlitTexture", scene);
+            using (var commands = new CommandBuffer())
+            {
+                commands.SetRenderTarget(target);
+                commands.DrawProcedural(Matrix4x4.identity, stock, 0, MeshTopology.Triangles, 3, 1, stockProperties);
+                Graphics.ExecuteCommandBuffer(commands);
+            }
+            var expected = Read(target);
+            for (var i = 0; i < expected.Length; i++) AssertColor(expected[i], warped[i]);
+
+            properties.SetTexture("_SceneImage", Texture(Color.black));
+            properties.SetTexture("_PreviousInk", scene);
+            var warpedInk = Render(1);
+            var warpedImage = Render(4);
+            properties.SetVector("_Panini", Vector4.zero);
+            var ink = Render(1);
+            var image = Render(4);
+            for (var i = 0; i < ink.Length; i++)
+            {
+                AssertColor(ink[i], warpedInk[i]);
+                AssertColor(image[i], warpedImage[i]);
+            }
+        }
+        [Test]
         public void ScanlinesAreSizedInScreenPixels_TwoApartOnAnImageThatIsItsOwnScreen_FourAtHalfSize_AndFiveOnA3840WideScreen()
         {
             properties.SetTexture("_PreviousInk", Texture(new Color(.5f, .5f, .5f, 1f)));

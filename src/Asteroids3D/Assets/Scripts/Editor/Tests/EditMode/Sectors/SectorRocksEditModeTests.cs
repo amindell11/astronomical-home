@@ -17,23 +17,26 @@ namespace Tests.EditMode.Sectors
         private const string StockRocksPath = "Assets/Settings/Asteroids/SpawnSettings.asset";
 
         [Test]
-        public void ShippedRunSectors_OnlyVeilNamesItsOwnRocks()
+        public void ShippedRunSectors_VeilAndBastionNameTheirOwnRocks()
         {
             var sectors = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors;
             var stock = AssetDatabase.LoadAssetAtPath<AsteroidSpawnSettings>(StockRocksPath);
-            foreach (var sector in sectors.Where(s => s.Faction.id != "veil"))
+            foreach (var sector in sectors.Where(s => s.Faction.id != "veil" && s.Faction.id != "bastion"))
                 Assert.That(RocksOf(sector), Is.Null, $"{sector.name} keeps the stock rocks.");
 
-            var veil = (AsteroidSpawnSettings)RocksOf(sectors.Single(s => s.Faction.id == "veil"));
-            Assert.That(veil, Is.Not.Null, "Veil names its own rocks.");
-            Assert.That(veil.asteroidPrefab, Is.Not.SameAs(stock.asteroidPrefab));
-            using var appearance = new SerializedObject(veil.asteroidPrefab.GetComponent<DrawnAsteroidAppearance>());
-            var shapes = appearance.FindProperty("shapes");
-            Assert.That(shapes.arraySize, Is.EqualTo(veil.meshInfos.Length),
-                "One appearance per mesh: a rock wears the shape at its mesh index.");
-            for (var i = 0; i < shapes.arraySize; i++)
-                Assert.That(shapes.GetArrayElementAtIndex(i).FindPropertyRelative("contour").objectReferenceValue, Is.Not.Null,
-                    $"Veil shape {i} supplies its smoothed contour mesh.");
+            foreach (var id in new[] { "veil", "bastion" })
+            {
+                var rocks = (AsteroidSpawnSettings)RocksOf(sectors.Single(s => s.Faction.id == id));
+                Assert.That(rocks, Is.Not.Null, $"{id} names its own rocks.");
+                Assert.That(rocks.asteroidPrefab, Is.Not.SameAs(stock.asteroidPrefab));
+                using var appearance = new SerializedObject(rocks.asteroidPrefab.GetComponent<DrawnAsteroidAppearance>());
+                var shapes = appearance.FindProperty("shapes");
+                Assert.That(shapes.arraySize, Is.EqualTo(rocks.meshInfos.Length),
+                    $"{id}: one appearance per mesh: a rock wears the shape at its mesh index.");
+                for (var i = 0; i < shapes.arraySize; i++)
+                    Assert.That(shapes.GetArrayElementAtIndex(i).FindPropertyRelative("contour").objectReferenceValue, Is.Not.Null,
+                        $"{id} shape {i} supplies its smoothed contour mesh.");
+            }
 
             Assert.DoesNotThrow(AsteroidGeometryBuildGate.Validate);
         }

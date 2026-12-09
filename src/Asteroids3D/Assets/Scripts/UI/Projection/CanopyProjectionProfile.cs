@@ -6,6 +6,10 @@ namespace UI.Projection
     [CreateAssetMenu(menuName = "Astronomical/UI/Canopy projection")]
     public sealed class CanopyProjectionProfile : ScriptableObject
     {
+        [Tooltip("Panini distance for the flight scene only, from 0 (unchanged) to 1 (maximum horizontal perspective correction).")]
+        [Range(0f, 1f)] public float paniniDistance;
+        [Tooltip("Share of the Panini crop applied to fill the screen, from 0 (no crop) to 1 (no empty borders).")]
+        [Range(0f, 1f)] public float paniniCropToFit = 1f;
         public bool personalityEnabled = true;
         public CanopySettings baseSettings = CanopySettings.Combat;
         public CanopyStateOverride lowHull = new();

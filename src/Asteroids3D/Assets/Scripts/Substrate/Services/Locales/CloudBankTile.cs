@@ -8,6 +8,7 @@ namespace Substrate.Services.Locales
     /// tile once, so the layer samples a texture instead of evaluating its clouds every frame. The shader can evolve
     /// its sampling coordinates; the tile wraps in both axes for unbounded camera travel. Runs in Edit Mode too, so the
     /// Scene view keeps its clouds, and re-bakes whenever the editor sees the material change.
+    /// Session locale roots retain retired tiles for reuse by later visits.
     /// Design: https://github.com/amindell11/astronomical-home/issues/1048
     /// </summary>
     [ExecuteAlways]
@@ -23,11 +24,15 @@ namespace Substrate.Services.Locales
         private Renderer layer;
         private MaterialPropertyBlock properties;
         private RenderTexture tile;
-#if UNITY_EDITOR
+        private CloudBankTileCache cache;
+        private Material bakedMaterial;
         private Hash128 bakedState;
-#endif
 
-        private void Awake() => layer = GetComponent<Renderer>();
+        private void Awake()
+        {
+            layer = GetComponent<Renderer>();
+            if (Application.isPlaying) cache = GetComponentInParent<CloudBankTileCache>();
+        }
 
         private void OnEnable()
         {
@@ -50,6 +55,17 @@ namespace Substrate.Services.Locales
         private void Bake()
         {
             var material = layer.sharedMaterial;
+            var state = MaterialState(material);
+            properties.SetFloat(TileSizeId, TileWorldUnits);
+            if (!tile && cache && cache.isActiveAndEnabled)
+            {
+                tile = cache.Take(material, state);
+                if (tile)
+                {
+                    Bind(material, state);
+                    return;
+                }
+            }
             if (!tile)
             {
                 tile = new RenderTexture(TileTexels, TileTexels, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear)
@@ -63,27 +79,37 @@ namespace Substrate.Services.Locales
                 };
             }
 
-            properties.SetFloat(TileSizeId, TileWorldUnits);
             var commands = new CommandBuffer { name = "Cloud-bank tile bake" };
             commands.SetRenderTarget(tile);
             commands.DrawProcedural(Matrix4x4.identity, material, material.FindPass("CloudBankBake"),
                 MeshTopology.Triangles, 3, 1, properties);
             Graphics.ExecuteCommandBuffer(commands);
             commands.Release();
+            Bind(material, state);
+        }
+
+        private void Bind(Material material, Hash128 state)
+        {
             properties.SetTexture(TileId, tile);
             layer.SetPropertyBlock(properties);
-#if UNITY_EDITOR
-            bakedState = MaterialState(material);
-#endif
+            bakedMaterial = material;
+            bakedState = state;
         }
 
         private void ReleaseTile()
         {
             if (!tile) return;
-            tile.Release();
-            if (Application.isPlaying) Destroy(tile);
-            else DestroyImmediate(tile);
+            if (cache && cache.isActiveAndEnabled) cache.Retire(bakedMaterial, bakedState, tile);
+            else DisposeTile(tile);
             tile = null;
+            bakedMaterial = null;
+        }
+
+        internal static void DisposeTile(RenderTexture texture)
+        {
+            texture.Release();
+            if (Application.isPlaying) Destroy(texture);
+            else DestroyImmediate(texture);
         }
 
 #if UNITY_EDITOR
@@ -92,12 +118,13 @@ namespace Substrate.Services.Locales
             if (MaterialState(layer.sharedMaterial) != bakedState)
                 Bake();
         }
-
+#endif
         private static Hash128 MaterialState(Material material)
         {
             var state = new Hash128();
             state.Append(material.GetInstanceID());
             var shader = material.shader;
+            state.Append(shader.GetInstanceID());
             for (var i = 0; i < shader.GetPropertyCount(); i++)
             {
                 var id = shader.GetPropertyNameId(i);
@@ -119,6 +146,5 @@ namespace Substrate.Services.Locales
             }
             return state;
         }
-#endif
     }
 }

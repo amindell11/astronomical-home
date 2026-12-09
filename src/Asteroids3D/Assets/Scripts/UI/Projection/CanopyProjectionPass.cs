@@ -14,6 +14,7 @@ namespace UI.Projection
         private readonly Material material;
         private static readonly string[] HistoryNames = { "Canopy history 0", "Canopy history 1" };
         private readonly RTHandle[] history = new RTHandle[2];
+        private CanopyProjectionProfile screenProfile;
         private int previous;
         private bool historyValid;
 
@@ -24,9 +25,10 @@ namespace UI.Projection
             material = CoreUtils.CreateEngineMaterial(shader);
         }
 
-        internal static CanopyProjectionPass ToScreen(ICanopySource source, Shader shader)
+        internal static CanopyProjectionPass ToScreen(ICanopySource source, Shader shader, CanopyProjectionProfile profile)
         {
             var pass = new CanopyProjectionPass(source, shader, null);
+            pass.screenProfile = profile;
             pass.renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
             pass.requiresIntermediateTexture = true;
             return pass;
@@ -131,6 +133,10 @@ namespace UI.Projection
                     Fill(data, settings);
                     data.previous = next;
                     data.scene = scene;
+                    var cameraData = frameData.Get<UniversalCameraData>();
+                    data.panini = cameraData.postProcessEnabled
+                        ? PaniniParameters(cameraData, screenProfile)
+                        : Vector4.zero;
                     data.halo = haloA;
                     builder.UseTexture(ink, AccessFlags.Read);
                     builder.UseTexture(next, AccessFlags.Read);
@@ -161,6 +167,18 @@ namespace UI.Projection
             historyValid = true;
         }
 
+        private static Vector4 PaniniParameters(UniversalCameraData cameraData, CanopyProjectionProfile profile)
+        {
+            var distance = profile.paniniDistance;
+            if (distance == 0f) return Vector4.zero;
+            var descriptor = cameraData.cameraTargetDescriptor;
+            var viewY = Mathf.Tan(.5f * cameraData.camera.fieldOfView * Mathf.Deg2Rad);
+            var viewX = descriptor.width / (float)descriptor.height * viewY;
+            var cylinder = 1f / Mathf.Sqrt(viewX * viewX + 1f);
+            var crop = cylinder * ((1f + distance) / (cylinder + distance));
+            return new Vector4(viewX, viewY, distance, Mathf.Lerp(1f, Mathf.Clamp01(crop), profile.paniniCropToFit));
+        }
+
         private void Fill(PassData data, CanopySettings settings)
         {
             data.previous = TextureHandle.nullHandle;
@@ -168,6 +186,7 @@ namespace UI.Projection
             data.halo = TextureHandle.nullHandle;
             data.haloTexel = Vector4.zero;
             data.decay = 0f;
+            data.panini = Vector4.zero;
             data.material = material;
             data.ink = source.Ink;
             data.settings = settings;
@@ -193,6 +212,7 @@ namespace UI.Projection
             if (data.previous.IsValid()) properties.SetTexture("_PreviousInk", data.previous);
             if (data.scene.IsValid()) properties.SetTexture("_SceneImage", data.scene);
             if (data.halo.IsValid()) properties.SetTexture("_HaloLight", data.halo);
+            properties.SetVector("_Panini", data.panini);
             properties.SetVector("_Resolution", data.resolution);
             properties.SetVector("_Screen", data.screen);
             properties.SetVector("_Halo", new Vector4(data.settings.haloReach, data.settings.haloStrength,
@@ -237,6 +257,7 @@ namespace UI.Projection
             public TextureHandle halo;
             public Vector4 haloTexel;
             public CanopySettings settings;
+            public Vector4 panini;
             public Vector4 resolution;
             public Vector4 screen;
             public float decay;
