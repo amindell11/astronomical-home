@@ -92,3 +92,19 @@ jobs:
         run: |
           gh api --silent "$STATUS_API" -f state=error -f context="$STATUS_CONTEXT" \
             -f target_url="$RUN_URL" -f description="run cancelled or timed out"
+  # Runs dispatched under GITHUB_TOKEN raise no workflow_run event, so this wakes the landing queue.
+  wake-queue:
+    needs: scripts
+    if: always() && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      actions: write
+    steps:
+      - name: Wake the landing queue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh workflow run landing-queue.yml --repo "$GITHUB_REPOSITORY" --ref main
+          -f wait_run_id="$GITHUB_RUN_ID" -f wait_attempt="$GITHUB_RUN_ATTEMPT"
