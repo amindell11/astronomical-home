@@ -17,6 +17,7 @@ namespace Substrate.Services.Locales
     {
         private readonly Transform root;
         private readonly LocaleSky idleLocale;
+        private readonly CloudBankTileCache cloudTiles;
         private readonly LocaleLighting bootLighting = LocaleLighting.Capture();
         private readonly SphericalHarmonicsL2 bootProbe = RenderSettings.ambientProbe;
         private LocaleSky shownLocale;
@@ -29,6 +30,7 @@ namespace Substrate.Services.Locales
         {
             this.root = root ? root : throw new ArgumentNullException(nameof(root));
             this.idleLocale = idleLocale;
+            cloudTiles = root.gameObject.AddComponent<CloudBankTileCache>();
         }
 
         public LocaleBackdropPair PrepareBackdrop(LocaleSky destination, Transform parent)
@@ -80,6 +82,7 @@ namespace Substrate.Services.Locales
 
         public void Clear()
         {
+            cloudTiles.enabled = false;
             if (shown) Discard(shown);
             if (retained) Object.Destroy(retained.gameObject);
             shown = retained = shownLocale = null;
@@ -89,6 +92,7 @@ namespace Substrate.Services.Locales
 
         private LocaleSky Instantiate(LocaleSky locale)
         {
+            cloudTiles.enabled = true;
             var instance = Object.Instantiate(locale, root);
             instance.name = locale.name;
             return instance;
