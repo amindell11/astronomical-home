@@ -20,6 +20,8 @@ namespace Tests.EditMode.Rendering.Locales
         private const string CyanAurora = "Assets/Prefabs/Locales/CyanAurora.prefab";
         private const string VerdantGiant = "Assets/Prefabs/Locales/VerdantGiant.prefab";
         private const string BlueCrescent = "Assets/Prefabs/Locales/BlueCrescent.prefab";
+        private const string OxbloodDusk = "Assets/Prefabs/Locales/OxbloodDusk.prefab";
+        private const string BasaltEclipse = "Assets/Prefabs/Locales/BasaltEclipse.prefab";
         private const string EditScene = "Assets/Scenes/EditScene.unity";
 
         [TestCase(CopperTurquoise)]
@@ -28,6 +30,8 @@ namespace Tests.EditMode.Rendering.Locales
         [TestCase(CyanAurora)]
         [TestCase(VerdantGiant)]
         [TestCase(BlueCrescent)]
+        [TestCase(OxbloodDusk)]
+        [TestCase(BasaltEclipse)]
         public void LocalePrefab_HasExactlyOneLocaleSky_AtItsRoot(string prefabPath)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
@@ -101,6 +105,8 @@ namespace Tests.EditMode.Rendering.Locales
         [TestCase(CyanAurora)]
         [TestCase(VerdantGiant)]
         [TestCase(BlueCrescent)]
+        [TestCase(OxbloodDusk)]
+        [TestCase(BasaltEclipse)]
         [TestCase(EditScene)]
         public void CloudBankLayers_UseZoomFreeTilesAndPreserveOriginalStationaryLocales(string path)
         {
@@ -177,6 +183,8 @@ namespace Tests.EditMode.Rendering.Locales
         [TestCase(CyanAurora, true)]
         [TestCase(VerdantGiant, true)]
         [TestCase(BlueCrescent, true)]
+        [TestCase(OxbloodDusk, true)]
+        [TestCase(BasaltEclipse, true)]
         public void LocalePrefab_LightsFromFlatAmbientAndItsOwnReflectionCubemap(string prefabPath, bool hasSun)
         {
             var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>(prefabPath);

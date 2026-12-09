@@ -60,16 +60,28 @@ Shader "Hidden/UI/CanopyProjection"
             return SAMPLE_TEXTURE2D(_PreviousInk, sampler_LinearClamp, ImageUv(p)).rgb;
         }
 
+        float3 OffsetInk(float2 p, bool maskBounds)
+        {
+            if (!maskBounds) return Ink(p);
+            float inside = any(p < 0.0) || any(p > 1.0) ? 0.0 : 1.0;
+            return SAMPLE_TEXTURE2D(_PreviousInk, sampler_LinearClamp, ImageUv(p)).rgb * inside;
+        }
+
         float3 HaloSource(float2 uv)
         {
             float4 ink = SAMPLE_TEXTURE2D(_HudInk, sampler_LinearClamp, uv);
             return LinearToSRGB(ink.rgb) * max(ink.a, _Halo.z);
         }
 
-        float3 Bloom(float2 p)
+        float3 Bloom(float2 p, bool maskBounds)
         {
-            if (any(p < 0.0) || any(p > 1.0)) return 0.0;
-            return HaloSource(ImageUv(p));
+            if (!maskBounds)
+            {
+                if (any(p < 0.0) || any(p > 1.0)) return 0.0;
+                return HaloSource(ImageUv(p));
+            }
+            float inside = any(p < 0.0) || any(p > 1.0) ? 0.0 : 1.0;
+            return HaloSource(ImageUv(p)) * inside;
         }
 
         float4 History(Varyings input) : SV_Target
@@ -107,7 +119,7 @@ Shader "Hidden/UI/CanopyProjection"
             return float4(sum / weightSum, 1.0);
         }
 
-        float3 CanopyLight(float2 texcoord, out float2 p)
+        float3 CanopyLight(float2 texcoord, out float2 p, bool maskBounds)
         {
             p = ImageUv(texcoord);
             float2 center = p - .5;
@@ -145,7 +157,7 @@ Shader "Hidden/UI/CanopyProjection"
             if (_PersonalityEnabled > .5)
             {
                 float2 separation = normalize(center + float2(.0001, .0001)) * aberration * edge / _Screen.xy;
-                float3 split = float3(Ink(p + separation).r, light.g, Ink(p - separation).b);
+                float3 split = float3(OffsetInk(p + separation, maskBounds).r, light.g, OffsetInk(p - separation, maskBounds).b);
                 light = lerp(light, split, .88);
                 if (_Bleed.x > 0.0)
                 {
@@ -156,7 +168,7 @@ Shader "Hidden/UI/CanopyProjection"
                     {
                         float w = exp(-k / 4.0);
                         // Sampling left lays the trail to the right of strokes.
-                        float3 s = Ink(p - float2(k * stepPx / _Screen.x, 0.0));
+                        float3 s = OffsetInk(p - float2(k * stepPx / _Screen.x, 0.0), maskBounds);
                         trail += max(s.r, max(s.g, s.b)) * w;
                         weightSum += w;
                     }
@@ -171,11 +183,11 @@ Shader "Hidden/UI/CanopyProjection"
                 light *= 1.0 - scanlines * .48 * (.5 + .5 * cos(row * 6.2831853 / linePeriod));
                 float radius = (1.5 + glow * 4.0) * pixelScale;
                 float2 d = radius / _Screen.xy;
-                float3 halo = Bloom(p) * .16;
-                halo += (Bloom(p + float2(d.x, 0.0)) + Bloom(p - float2(d.x, 0.0))
-                    + Bloom(p + float2(0.0, d.y)) + Bloom(p - float2(0.0, d.y))) * .12;
-                halo += (Bloom(p + d) + Bloom(p - d) + Bloom(p + float2(d.x, -d.y))
-                    + Bloom(p + float2(-d.x, d.y))) * .09;
+                float3 halo = Bloom(p, maskBounds) * .16;
+                halo += (Bloom(p + float2(d.x, 0.0), maskBounds) + Bloom(p - float2(d.x, 0.0), maskBounds)
+                    + Bloom(p + float2(0.0, d.y), maskBounds) + Bloom(p - float2(0.0, d.y), maskBounds)) * .12;
+                halo += (Bloom(p + d, maskBounds) + Bloom(p - d, maskBounds) + Bloom(p + float2(d.x, -d.y), maskBounds)
+                    + Bloom(p + float2(-d.x, d.y), maskBounds)) * .09;
                 halo *= glow * .65;
                 if (all(p >= 0.0) && all(p <= 1.0))
                     halo += SAMPLE_TEXTURE2D(_HaloLight, sampler_LinearClamp, ImageUv(p)).rgb * _Halo.y;
@@ -226,7 +238,7 @@ Shader "Hidden/UI/CanopyProjection"
             float3 sceneLinear = SAMPLE_TEXTURE2D_X(_SceneImage, sampler_LinearClamp, SceneUv(input.texcoord)).rgb;
             float3 scene = LinearToSRGB(sceneLinear);
             float2 p;
-            float3 light = CanopyLight(input.texcoord, p);
+            float3 light = CanopyLight(input.texcoord, p, false);
             // Subtract identical conversions so empty HUD light preserves the scene exactly.
             float3 lightDelta = SRGBToLinear(min(scene + max(light, 0.0), 1.0)) - SRGBToLinear(scene);
             return float4(sceneLinear + lightDelta, 1.0);
@@ -235,7 +247,7 @@ Shader "Hidden/UI/CanopyProjection"
         float4 Image(Varyings input) : SV_Target
         {
             float2 p;
-            float3 light = CanopyLight(input.texcoord, p);
+            float3 light = CanopyLight(input.texcoord, p, true);
             // Premultiplied so light past the input's coverage adds over the surface.
             return float4(SRGBToLinear(saturate(light)), Coverage(p));
         }

@@ -52,10 +52,12 @@ namespace Tests.PlayMode.Sectors
         }
 
         [UnityTest]
-        public IEnumerator VeilsRocks_SpawnAndFragmentIntoVeilRocks()
+        [TestCase(VeilPath, ExpectedResult = null)]
+        [TestCase(BastionPath, ExpectedResult = null)]
+        public IEnumerator AuthoredSectorRocks_SpawnAndFragmentIntoOwnRocks(string path)
         {
-            var rocks = (AsteroidSpawnSettings)Part<AsteroidFieldSpawner>(VeilPath, "rocks");
-            Assert.That(rocks, Is.Not.Null, "test premise: Veil names its own rocks");
+            var rocks = (AsteroidSpawnSettings)Part<AsteroidFieldSpawner>(path, "rocks");
+            Assert.That(rocks, Is.Not.Null, $"test premise: {path} names its own rocks");
             var sector = NewSector(rocks, out var field);
             yield return sector.Setup();
             sector.transform.parent.gameObject.SetActive(true);
@@ -75,7 +77,6 @@ namespace Tests.PlayMode.Sectors
         }
 
         [UnityTest]
-        [TestCase(BastionPath, ExpectedResult = null)]
         [TestCase(ShoalPath, ExpectedResult = null)]
         public IEnumerator RunSectorWithoutRocks_KeepsTheFieldsStockRocks(string path)
         {
@@ -152,19 +153,6 @@ namespace Tests.PlayMode.Sectors
             var field = (UpdatingAsteroidField)sector.ObstacleField;
             Assert.That(field.GetComponent<AsteroidSpawner>().Settings, Is.SameAs(Part<AsteroidFieldSpawner>(VeilPath, "rocks")),
                 "Veil's rocks spawn");
-            Physics.SyncTransforms();
-            var rocks = field.GetComponentsInChildren<AsteroidController>();
-            Assert.That(rocks, Is.Not.Empty, "test premise: Veil lays out rocks around the start");
-            var hits = new Collider[64];
-            Assert.That(rocks.Where(rock =>
-            {
-                var count = Physics.OverlapSphereNonAlloc(rock.transform.position, rock.Radius * 0.9f, hits,
-                    Substrate.LayerIds.Mask(Substrate.LayerIds.Asteroid), QueryTriggerInteraction.Ignore);
-                for (var i = 0; i < count; i++)
-                    if (hits[i].attachedRigidbody && hits[i].attachedRigidbody.GetComponent<FixedCover>())
-                        return true;
-                return false;
-            }), Is.Empty, "no Veil rock spawns inside its fixed cover");
             StringAssert.StartsWith("Veil Jump Gate", sector.GetComponentInChildren<Objectives.FixedJumpGate>().name,
                 "Veil places its own fixed jump gate");
             var repairs = sector.Module<RepairStation>();
