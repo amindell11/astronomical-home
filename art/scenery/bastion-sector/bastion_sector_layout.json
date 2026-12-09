@@ -1,0 +1,5863 @@
+{
+  "start_point": [
+    0,
+    0
+  ],
+  "start_heading": [
+    0,
+    1
+  ],
+  "repair_stations": [
+    [
+      66,
+      12
+    ],
+    [
+      56,
+      146
+    ]
+  ],
+  "mod_station": [
+    30,
+    77
+  ],
+  "second_mod_station": [
+    142,
+    16
+  ],
+  "armory": [
+    174,
+    69
+  ],
+  "jump_gate": [
+    284,
+    236
+  ],
+  "clearance_world_units": {
+    "Start": 27.145,
+    "SW repair": 30.073,
+    "North repair": 28.487,
+    "Mod station": 26.384,
+    "Second mod station": 29.687,
+    "Armory": 24.432,
+    "Jump gate": 36.049
+  },
+  "parallax_tint": [
+    0.54,
+    0.45,
+    0.522,
+    1
+  ],
+  "parallax_haze": [
+    0.171,
+    0.1152,
+    0.198,
+    1
+  ],
+  "locale_tints": {
+    "OxbloodDusk": {
+      "tint": [
+        0.54,
+        0.45,
+        0.522,
+        1
+      ],
+      "haze": [
+        0.171,
+        0.1152,
+        0.198,
+        1
+      ]
+    },
+    "BasaltEclipse": {
+      "tint": [
+        0.432,
+        0.576,
+        0.558,
+        1
+      ],
+      "haze": [
+        0.0936,
+        0.18,
+        0.216,
+        1
+      ]
+    }
+  },
+  "formations": [
+    {
+      "id": "Shoal supply freighter",
+      "asset": "WrecksAndFleet/Shoal Supply Freighter.fbx",
+      "visual": "WrecksAndFleet/Shoal Supply Freighter.fbx",
+      "position": [
+        -4.0,
+        38.0,
+        9.0
+      ],
+      "rotation_z": 0,
+      "scale": 1.0,
+      "zone": "Fringe trade edge",
+      "dimensions": [
+        3.1,
+        8.0,
+        1.55
+      ],
+      "world_z": [
+        8.225,
+        9.775
+      ]
+    },
+    {
+      "id": "Transfer sleeve",
+      "asset": "WrecksAndFleet/Transfer Sleeve.fbx",
+      "visual": "WrecksAndFleet/Transfer Sleeve.fbx",
+      "position": [
+        -1.19,
+        38.0,
+        9.0
+      ],
+      "rotation_z": 0,
+      "scale": 1.0,
+      "zone": "Fringe trade edge",
+      "dimensions": [
+        2.8,
+        0.94,
+        0.94
+      ],
+      "world_z": [
+        8.53,
+        9.47
+      ]
+    },
+    {
+      "id": "Bastion exchange shuttle",
+      "asset": "WrecksAndFleet/Bastion Exchange Shuttle.fbx",
+      "visual": "WrecksAndFleet/Bastion Exchange Shuttle.fbx",
+      "position": [
+        1.42,
+        38.0,
+        9.0
+      ],
+      "rotation_z": 0,
+      "scale": 1.0,
+      "zone": "Fringe trade edge",
+      "dimensions": [
+        2.7,
+        6.0,
+        1.4
+      ],
+      "world_z": [
+        8.3,
+        9.7
+      ]
+    },
+    {
+      "id": "Exchange watch",
+      "asset": "VariantsAndProps/Fringe Watch Rock C.fbx",
+      "visual": "VariantsAndProps/Fringe Watch Rock C.fbx",
+      "position": [
+        13.0,
+        48.0,
+        12.81318
+      ],
+      "rotation_z": 146,
+      "scale": 1.0,
+      "zone": "Fringe trade edge",
+      "dimensions": [
+        15.18092,
+        13.55307,
+        11.62636
+      ],
+      "world_z": [
+        7.0,
+        18.62636
+      ]
+    },
+    {
+      "id": "Waiting transport",
+      "asset": "WrecksAndFleet/Fringe Transport.fbx",
+      "visual": "WrecksAndFleet/Fringe Transport.fbx",
+      "position": [
+        -17,
+        46,
+        10.875
+      ],
+      "rotation_z": -32,
+      "scale": 1.0,
+      "zone": "Fringe trade edge",
+      "dimensions": [
+        3.1,
+        7.0,
+        1.75
+      ],
+      "world_z": [
+        10.0,
+        11.75
+      ]
+    },
+    {
+      "id": "Exchange courier skiff",
+      "asset": "WrecksAndFleet/Work Skiff.fbx",
+      "visual": "WrecksAndFleet/Work Skiff.fbx",
+      "position": [
+        6.4,
+        35.2,
+        9.6
+      ],
+      "rotation_z": 38,
+      "scale": 1.0,
+      "zone": "Fringe trade edge",
+      "dimensions": [
+        1.75,
+        3.1,
+        0.8
+      ],
+      "world_z": [
+        9.2,
+        10.0
+      ]
+    },
+    {
+      "id": "Inbound metal lighter",
+      "asset": "WrecksAndFleet/Ingot Lighter.fbx",
+      "visual": "WrecksAndFleet/Ingot Lighter.fbx",
+      "position": [
+        28.5,
+        44.5,
+        10.175
+      ],
+      "rotation_z": 103.78,
+      "scale": 1.0,
+      "zone": "Fringe trade edge",
+      "dimensions": [
+        2.4,
+        5.5,
+        1.15
+      ],
+      "world_z": [
+        9.6,
+        10.75
+      ]
+    },
+    {
+      "id": "Berth line buoy west",
+      "asset": "VariantsAndProps/Approach Buoy A.fbx",
+      "visual": "VariantsAndProps/Approach Buoy A.fbx",
+      "position": [
+        -13.0,
+        28.6,
+        10.0825
+      ],
+      "rotation_z": 24,
+      "scale": 1.0,
+      "zone": "Fringe trade edge",
+      "dimensions": [
+        5.80643,
+        4.83533,
+        6.165
+      ],
+      "world_z": [
+        7.0,
+        13.165
+      ]
+    },
+    {
+      "id": "Berth line light 1",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        -5.0,
+        27.4,
+        7.8
+      ],
+      "rotation_z": 0,
+      "scale": 1.0,
+      "zone": "Fringe trade edge",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Berth line light 2",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        2.6,
+        28.0,
+        7.8
+      ],
+      "rotation_z": 0,
+      "scale": 1.0,
+      "zone": "Fringe trade edge",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Berth line buoy east",
+      "asset": "VariantsAndProps/Approach Buoy A.fbx",
+      "visual": "VariantsAndProps/Approach Buoy A.fbx",
+      "position": [
+        9.2,
+        29.0,
+        10.0825
+      ],
+      "rotation_z": -38,
+      "scale": 1.0,
+      "zone": "Fringe trade edge",
+      "dimensions": [
+        5.80643,
+        4.83533,
+        6.165
+      ],
+      "world_z": [
+        7.0,
+        13.165
+      ]
+    },
+    {
+      "id": "Trade lane lookout",
+      "asset": "VariantsAndProps/Cantilever Lookout C.fbx",
+      "visual": "VariantsAndProps/Cantilever Lookout C.fbx",
+      "position": [
+        22.0,
+        30.0,
+        12.36096
+      ],
+      "rotation_z": -54,
+      "scale": 1.0,
+      "zone": "Watch ring",
+      "dimensions": [
+        12.11557,
+        16.3842,
+        8.72191
+      ],
+      "world_z": [
+        8.0,
+        16.72191
+      ]
+    },
+    {
+      "id": "Outer gate lookout west",
+      "asset": "VariantsAndProps/Cantilever Lookout A.fbx",
+      "visual": "VariantsAndProps/Cantilever Lookout A.fbx",
+      "position": [
+        48.031,
+        104.924,
+        12.27
+      ],
+      "rotation_z": -149.27,
+      "scale": 1.0,
+      "zone": "Watch ring",
+      "dimensions": [
+        14.07,
+        7.7,
+        8.54
+      ],
+      "world_z": [
+        8.0,
+        16.54
+      ]
+    },
+    {
+      "id": "Outer gate lookout east",
+      "asset": "VariantsAndProps/Cantilever Lookout B.fbx",
+      "visual": "VariantsAndProps/Cantilever Lookout B.fbx",
+      "position": [
+        109.517,
+        32.498,
+        12.82845
+      ],
+      "rotation_z": -77.27,
+      "scale": 1.0,
+      "zone": "Watch ring",
+      "dimensions": [
+        13.7248,
+        17.41923,
+        8.65689
+      ],
+      "world_z": [
+        8.5,
+        17.15689
+      ]
+    },
+    {
+      "id": "West watch",
+      "asset": "VariantsAndProps/Fringe Watch Rock B.fbx",
+      "visual": "VariantsAndProps/Fringe Watch Rock B.fbx",
+      "position": [
+        -5,
+        128,
+        13.13297
+      ],
+      "rotation_z": -98,
+      "scale": 1.0,
+      "zone": "Watch ring",
+      "dimensions": [
+        22.3942,
+        13.06506,
+        10.26594
+      ],
+      "world_z": [
+        8.0,
+        18.26594
+      ]
+    },
+    {
+      "id": "North-west lookout",
+      "asset": "VariantsAndProps/Cantilever Lookout B.fbx",
+      "visual": "VariantsAndProps/Cantilever Lookout B.fbx",
+      "position": [
+        -15.5,
+        237.5,
+        13.32845
+      ],
+      "rotation_z": -165,
+      "scale": 1.0,
+      "zone": "Watch ring",
+      "dimensions": [
+        13.7248,
+        17.41923,
+        8.65689
+      ],
+      "world_z": [
+        9.0,
+        17.65689
+      ]
+    },
+    {
+      "id": "North watch",
+      "asset": "VariantsAndProps/Fringe Watch Rock C.fbx",
+      "visual": "VariantsAndProps/Fringe Watch Rock C.fbx",
+      "position": [
+        170,
+        245.5,
+        13.81318
+      ],
+      "rotation_z": 47,
+      "scale": 1.0,
+      "zone": "Watch ring",
+      "dimensions": [
+        15.18092,
+        13.55307,
+        11.62636
+      ],
+      "world_z": [
+        8.0,
+        19.62636
+      ]
+    },
+    {
+      "id": "East lookout",
+      "asset": "VariantsAndProps/Cantilever Lookout C.fbx",
+      "visual": "VariantsAndProps/Cantilever Lookout C.fbx",
+      "position": [
+        301.5,
+        140,
+        13.36096
+      ],
+      "rotation_z": -12,
+      "scale": 1.0,
+      "zone": "Watch ring",
+      "dimensions": [
+        12.11557,
+        16.3842,
+        8.72191
+      ],
+      "world_z": [
+        9.0,
+        17.72191
+      ]
+    },
+    {
+      "id": "Scar watch",
+      "asset": "Structures/Fringe Watch Rock.fbx",
+      "visual": "Structures/Fringe Watch Rock.fbx",
+      "position": [
+        230,
+        9,
+        13.5
+      ],
+      "rotation_z": -8,
+      "scale": 1.0,
+      "zone": "Watch ring",
+      "dimensions": [
+        16.0,
+        11.0,
+        11.0
+      ],
+      "world_z": [
+        8.0,
+        19.0
+      ]
+    },
+    {
+      "id": "South lookout",
+      "asset": "VariantsAndProps/Cantilever Lookout A.fbx",
+      "visual": "VariantsAndProps/Cantilever Lookout A.fbx",
+      "position": [
+        104,
+        -9.5,
+        12.77
+      ],
+      "rotation_z": -78,
+      "scale": 1.0,
+      "zone": "Watch ring",
+      "dimensions": [
+        14.07,
+        7.7,
+        8.54
+      ],
+      "world_z": [
+        8.5,
+        17.04
+      ]
+    },
+    {
+      "id": "Approach buoy 1",
+      "asset": "VariantsAndProps/Approach Buoy A.fbx",
+      "visual": "VariantsAndProps/Approach Buoy A.fbx",
+      "position": [
+        44.608,
+        37.069,
+        10.0825
+      ],
+      "rotation_z": 62,
+      "scale": 1.0,
+      "zone": "Watch ring",
+      "dimensions": [
+        5.80643,
+        4.83533,
+        6.165
+      ],
+      "world_z": [
+        7.0,
+        13.165
+      ]
+    },
+    {
+      "id": "Approach light 1",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        55.376,
+        46.017,
+        7.8
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Watch ring",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Approach buoy 2",
+      "asset": "VariantsAndProps/Approach Buoy A.fbx",
+      "visual": "VariantsAndProps/Approach Buoy A.fbx",
+      "position": [
+        66.143,
+        54.964,
+        10.0825
+      ],
+      "rotation_z": -15,
+      "scale": 1.0,
+      "zone": "Watch ring",
+      "dimensions": [
+        5.80643,
+        4.83533,
+        6.165
+      ],
+      "world_z": [
+        7.0,
+        13.165
+      ]
+    },
+    {
+      "id": "Approach light 2",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        76.911,
+        63.912,
+        7.8
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Watch ring",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "West picket lead",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        2,
+        96,
+        9.425
+      ],
+      "rotation_z": 6,
+      "scale": 1.0,
+      "zone": "Watch ring",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.0,
+        9.85
+      ]
+    },
+    {
+      "id": "West picket wing",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        6.2,
+        92.4,
+        9.925
+      ],
+      "rotation_z": 6,
+      "scale": 1.0,
+      "zone": "Watch ring",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.5,
+        10.35
+      ]
+    },
+    {
+      "id": "East picket lead",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        289,
+        154,
+        9.425
+      ],
+      "rotation_z": 158,
+      "scale": 1.0,
+      "zone": "Watch ring",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.0,
+        9.85
+      ]
+    },
+    {
+      "id": "East picket wing",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        293.6,
+        151.2,
+        9.925
+      ],
+      "rotation_z": 158,
+      "scale": 1.0,
+      "zone": "Watch ring",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.5,
+        10.35
+      ]
+    },
+    {
+      "id": "West flank caltrops",
+      "asset": "VariantsAndProps/Caltrops.fbx",
+      "visual": "VariantsAndProps/Caltrops.fbx",
+      "position": [
+        -19.5,
+        170,
+        10.81921
+      ],
+      "rotation_z": 34,
+      "scale": 1.0,
+      "zone": "Watch ring",
+      "dimensions": [
+        11.7679,
+        8.36804,
+        4.63843
+      ],
+      "world_z": [
+        8.5,
+        13.13843
+      ]
+    },
+    {
+      "id": "South flank caltrops",
+      "asset": "VariantsAndProps/Caltrops.fbx",
+      "visual": "VariantsAndProps/Caltrops.fbx",
+      "position": [
+        160,
+        -16.5,
+        10.81921
+      ],
+      "rotation_z": -12,
+      "scale": 1.0,
+      "zone": "Watch ring",
+      "dimensions": [
+        11.7679,
+        8.36804,
+        4.63843
+      ],
+      "world_z": [
+        8.5,
+        13.13843
+      ]
+    },
+    {
+      "id": "Drill lane light 1.1",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        108.791,
+        63.099,
+        7.8
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Drill lane light 1.2",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        118.02,
+        70.769,
+        7.8
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Drill lane light 1.3",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        127.25,
+        78.438,
+        7.8
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Drill lane light 2.1",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        99.843,
+        73.867,
+        7.8
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Drill lane light 2.2",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        109.073,
+        81.536,
+        7.8
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Drill lane light 2.3",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        118.302,
+        89.206,
+        7.8
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Drill lane light 3.1",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        90.896,
+        84.634,
+        7.8
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Drill lane light 3.2",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        100.125,
+        92.304,
+        7.8
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Drill lane light 3.3",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        109.354,
+        99.973,
+        7.8
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Drill lane light 4.1",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        81.948,
+        95.402,
+        7.8
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Drill lane light 4.2",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        91.177,
+        103.071,
+        7.8
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Drill lane light 4.3",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        100.407,
+        110.741,
+        7.8
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Drill lane buoy west",
+      "asset": "VariantsAndProps/Approach Buoy A.fbx",
+      "visual": "VariantsAndProps/Approach Buoy A.fbx",
+      "position": [
+        72.719,
+        87.733,
+        10.0825
+      ],
+      "rotation_z": 108,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        5.80643,
+        4.83533,
+        6.165
+      ],
+      "world_z": [
+        7.0,
+        13.165
+      ]
+    },
+    {
+      "id": "Drill lane buoy east",
+      "asset": "VariantsAndProps/Approach Buoy A.fbx",
+      "visual": "VariantsAndProps/Approach Buoy A.fbx",
+      "position": [
+        99.562,
+        55.43,
+        10.0825
+      ],
+      "rotation_z": 12,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        5.80643,
+        4.83533,
+        6.165
+      ],
+      "world_z": [
+        7.0,
+        13.165
+      ]
+    },
+    {
+      "id": "West lane cover slab",
+      "asset": "VariantsAndProps/Ribbed Cover Slab B.fbx",
+      "visual": "VariantsAndProps/Ribbed Cover Slab B.fbx",
+      "position": [
+        69.155,
+        102.974,
+        12.92346
+      ],
+      "rotation_z": -6.27,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        18.4614,
+        20.56752,
+        9.84691
+      ],
+      "world_z": [
+        8.0,
+        17.84691
+      ]
+    },
+    {
+      "id": "West lane shelter",
+      "asset": "VariantsAndProps/Short Shelter Slab C.fbx",
+      "visual": "VariantsAndProps/Short Shelter Slab C.fbx",
+      "position": [
+        86.904,
+        114.473,
+        12.43943
+      ],
+      "rotation_z": 74,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        12.01259,
+        13.05678,
+        8.87886
+      ],
+      "world_z": [
+        8.0,
+        16.87886
+      ]
+    },
+    {
+      "id": "East lane shelter",
+      "asset": "Structures/Short Shelter Slab.fbx",
+      "visual": "Structures/Short Shelter Slab.fbx",
+      "position": [
+        110.502,
+        50.869,
+        11.25
+      ],
+      "rotation_z": 7.73,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        8.0,
+        12.0,
+        6.5
+      ],
+      "world_z": [
+        8.0,
+        14.5
+      ]
+    },
+    {
+      "id": "East lane cover slab",
+      "asset": "VariantsAndProps/Ribbed Cover Slab C.fbx",
+      "visual": "VariantsAndProps/Ribbed Cover Slab C.fbx",
+      "position": [
+        124.471,
+        59.877,
+        13.55829
+      ],
+      "rotation_z": -99.27,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        18.98131,
+        20.54823,
+        11.11658
+      ],
+      "world_z": [
+        8.0,
+        19.11658
+      ]
+    },
+    {
+      "id": "Shield wall escort 1",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        108.375,
+        77.056,
+        9.425
+      ],
+      "rotation_z": 129.73,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.0,
+        9.85
+      ]
+    },
+    {
+      "id": "Shield wall escort 2",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        104.564,
+        80.39,
+        9.425
+      ],
+      "rotation_z": 129.73,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.0,
+        9.85
+      ]
+    },
+    {
+      "id": "Shield wall escort 3",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        100.753,
+        83.724,
+        9.425
+      ],
+      "rotation_z": 129.73,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.0,
+        9.85
+      ]
+    },
+    {
+      "id": "Shield wall escort 4",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        98.173,
+        88.081,
+        9.425
+      ],
+      "rotation_z": 129.73,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.0,
+        9.85
+      ]
+    },
+    {
+      "id": "Shield wall escort 5",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        95.593,
+        92.438,
+        9.425
+      ],
+      "rotation_z": 129.73,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.0,
+        9.85
+      ]
+    },
+    {
+      "id": "Drill attacker port",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        87.428,
+        77.072,
+        10.025
+      ],
+      "rotation_z": -44.27,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.6,
+        10.45
+      ]
+    },
+    {
+      "id": "Drill attacker starboard",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        90.748,
+        70.73,
+        10.025
+      ],
+      "rotation_z": -55.27,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.6,
+        10.45
+      ]
+    },
+    {
+      "id": "Drill master skiff",
+      "asset": "WrecksAndFleet/Work Skiff.fbx",
+      "visual": "WrecksAndFleet/Work Skiff.fbx",
+      "position": [
+        84.884,
+        88.74,
+        9.7
+      ],
+      "rotation_z": -140.27,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        1.75,
+        3.1,
+        0.8
+      ],
+      "world_z": [
+        9.3,
+        10.1
+      ]
+    },
+    {
+      "id": "East lane sortie lead",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        108.162,
+        70.898,
+        9.825
+      ],
+      "rotation_z": -47.27,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.4,
+        10.25
+      ]
+    },
+    {
+      "id": "East lane sortie wing",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        102.91,
+        69.394,
+        10.225
+      ],
+      "rotation_z": -47.27,
+      "scale": 1.0,
+      "zone": "Open drill front",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.8,
+        10.65
+      ]
+    },
+    {
+      "id": "Split crag berth",
+      "asset": "Outposts/Split Crag Berth.fbx",
+      "visual": "Outposts/Split Crag Berth.fbx",
+      "position": [
+        28.5,
+        221.0,
+        18.0
+      ],
+      "rotation_z": 65.0,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        45.0,
+        46.0,
+        24.0
+      ],
+      "world_z": [
+        6.0,
+        30.0
+      ]
+    },
+    {
+      "id": "Duel ring light 1",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        76.93,
+        206.251,
+        7.8
+      ],
+      "rotation_z": 95.0,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Duel ring light 2",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        70.621,
+        215.261,
+        7.8
+      ],
+      "rotation_z": 155.0,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Duel ring light 3",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        59.663,
+        214.302,
+        7.8
+      ],
+      "rotation_z": -145.0,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Duel ring light 4",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        55.014,
+        204.333,
+        7.8
+      ],
+      "rotation_z": -85.0,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Duel ring light 5",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        61.323,
+        195.322,
+        7.8
+      ],
+      "rotation_z": -25.0,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Duel ring light 6",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        72.282,
+        196.281,
+        7.8
+      ],
+      "rotation_z": 35.0,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Duelist red",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        61.972,
+        206.792,
+        9.625
+      ],
+      "rotation_z": -70,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.2,
+        10.05
+      ]
+    },
+    {
+      "id": "Duelist gold",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        69.972,
+        203.792,
+        10.225
+      ],
+      "rotation_z": 110,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.8,
+        10.65
+      ]
+    },
+    {
+      "id": "Ringside escort 1",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        64.752,
+        222.749,
+        9.825
+      ],
+      "rotation_z": 177,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.4,
+        10.25
+      ]
+    },
+    {
+      "id": "Ringside skiff 1",
+      "asset": "WrecksAndFleet/Work Skiff.fbx",
+      "visual": "WrecksAndFleet/Work Skiff.fbx",
+      "position": [
+        73.497,
+        222.192,
+        10.0
+      ],
+      "rotation_z": 161,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        1.75,
+        3.1,
+        0.8
+      ],
+      "world_z": [
+        9.6,
+        10.4
+      ]
+    },
+    {
+      "id": "Ringside escort 2",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        82.952,
+        209.525,
+        10.225
+      ],
+      "rotation_z": 113,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.8,
+        10.65
+      ]
+    },
+    {
+      "id": "Ringside lighter",
+      "asset": "WrecksAndFleet/Ingot Lighter.fbx",
+      "visual": "WrecksAndFleet/Ingot Lighter.fbx",
+      "position": [
+        84.042,
+        199.42,
+        9.975
+      ],
+      "rotation_z": 68,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        2.4,
+        5.5,
+        1.15
+      ],
+      "world_z": [
+        9.4,
+        10.55
+      ]
+    },
+    {
+      "id": "Ringside skiff 2",
+      "asset": "WrecksAndFleet/Work Skiff.fbx",
+      "visual": "WrecksAndFleet/Work Skiff.fbx",
+      "position": [
+        73.644,
+        189.563,
+        10.0
+      ],
+      "rotation_z": 32,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        1.75,
+        3.1,
+        0.8
+      ],
+      "world_z": [
+        9.6,
+        10.4
+      ]
+    },
+    {
+      "id": "Ringside escort 3",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        59.229,
+        188.602,
+        10.225
+      ],
+      "rotation_z": -30,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.8,
+        10.65
+      ]
+    },
+    {
+      "id": "Ringside shelter north",
+      "asset": "VariantsAndProps/Short Shelter Slab B.fbx",
+      "visual": "VariantsAndProps/Short Shelter Slab B.fbx",
+      "position": [
+        80.291,
+        232.222,
+        12.20072
+      ],
+      "rotation_z": 28,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        13.23325,
+        10.61006,
+        7.40143
+      ],
+      "world_z": [
+        8.5,
+        15.90143
+      ]
+    },
+    {
+      "id": "Ringside shelter south",
+      "asset": "VariantsAndProps/Short Shelter Slab C.fbx",
+      "visual": "VariantsAndProps/Short Shelter Slab C.fbx",
+      "position": [
+        75.243,
+        176.76,
+        12.93943
+      ],
+      "rotation_z": -40,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        12.01259,
+        13.05678,
+        8.87886
+      ],
+      "world_z": [
+        8.5,
+        17.37886
+      ]
+    },
+    {
+      "id": "Berth plate tug",
+      "asset": "WrecksAndFleet/Jaw Tug.fbx",
+      "visual": "WrecksAndFleet/Jaw Tug.fbx",
+      "position": [
+        38.892,
+        217.258,
+        10.025
+      ],
+      "rotation_z": 65.0,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        2.75,
+        4.8,
+        1.25
+      ],
+      "world_z": [
+        9.4,
+        10.65
+      ]
+    },
+    {
+      "id": "Berth plate tug plate",
+      "asset": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
+      "visual": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
+      "position": [
+        35.384,
+        218.903,
+        10.025
+      ],
+      "rotation_z": -115.0,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        9.0,
+        3.0,
+        2.5
+      ],
+      "world_z": [
+        8.775,
+        11.275
+      ]
+    },
+    {
+      "id": "Berthed escort port",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        45.086,
+        211.611,
+        9.425
+      ],
+      "rotation_z": 65.0,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.0,
+        9.85
+      ]
+    },
+    {
+      "id": "Berthed escort starboard",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        50.758,
+        215.255,
+        9.625
+      ],
+      "rotation_z": 65.0,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.2,
+        10.05
+      ]
+    },
+    {
+      "id": "Berth outbound escort",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        55.834,
+        209.578,
+        10.025
+      ],
+      "rotation_z": -109.0,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.6,
+        10.45
+      ]
+    },
+    {
+      "id": "Berth mouth standard west",
+      "asset": "VariantsAndProps/Clan Standard.fbx",
+      "visual": "VariantsAndProps/Clan Standard.fbx",
+      "position": [
+        52.121,
+        199.724,
+        10.2
+      ],
+      "rotation_z": -21.6,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        11.46396,
+        3.55844,
+        5.4
+      ],
+      "world_z": [
+        7.5,
+        12.9
+      ]
+    },
+    {
+      "id": "Berth mouth standard east",
+      "asset": "VariantsAndProps/Clan Standard.fbx",
+      "visual": "VariantsAndProps/Clan Standard.fbx",
+      "position": [
+        56.44,
+        221.763,
+        10.2
+      ],
+      "rotation_z": -20.0,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        11.46396,
+        3.55844,
+        5.4
+      ],
+      "world_z": [
+        7.5,
+        12.9
+      ]
+    },
+    {
+      "id": "Duel ring standard north",
+      "asset": "VariantsAndProps/Clan Standard.fbx",
+      "visual": "VariantsAndProps/Clan Standard.fbx",
+      "position": [
+        81.676,
+        218.469,
+        10.2
+      ],
+      "rotation_z": 40.0,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        11.46396,
+        3.55844,
+        5.4
+      ],
+      "world_z": [
+        7.5,
+        12.9
+      ]
+    },
+    {
+      "id": "Duel ring standard south",
+      "asset": "VariantsAndProps/Clan Standard.fbx",
+      "visual": "VariantsAndProps/Clan Standard.fbx",
+      "position": [
+        65.972,
+        184.792,
+        10.2
+      ],
+      "rotation_z": -90.0,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        11.46396,
+        3.55844,
+        5.4
+      ],
+      "world_z": [
+        7.5,
+        12.9
+      ]
+    },
+    {
+      "id": "Berth horn conduit 1",
+      "asset": "VariantsAndProps/Conduit Run.fbx",
+      "visual": "VariantsAndProps/Conduit Run.fbx",
+      "position": [
+        33.138,
+        189.537,
+        9.03672
+      ],
+      "rotation_z": -115.0,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        8.31,
+        2.20822,
+        4.07343
+      ],
+      "world_z": [
+        7.0,
+        11.07343
+      ]
+    },
+    {
+      "id": "Berth horn conduit 2",
+      "asset": "VariantsAndProps/Conduit Run.fbx",
+      "visual": "VariantsAndProps/Conduit Run.fbx",
+      "position": [
+        29.414,
+        181.553,
+        9.03672
+      ],
+      "rotation_z": -115.0,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        8.31,
+        2.20822,
+        4.07343
+      ],
+      "world_z": [
+        7.0,
+        11.07343
+      ]
+    },
+    {
+      "id": "Berth ordnance rack",
+      "asset": "Structures/Recessed Rack.fbx",
+      "visual": "Structures/Recessed Rack.fbx",
+      "position": [
+        25.512,
+        173.183,
+        11.25
+      ],
+      "rotation_z": 155.0,
+      "scale": 1.0,
+      "zone": "Split crag berth and duel ring",
+      "dimensions": [
+        13.0,
+        7.7,
+        6.5
+      ],
+      "world_z": [
+        8.0,
+        14.5
+      ]
+    },
+    {
+      "id": "Fortress home rock",
+      "asset": "Stronghold/Fortress Home Rock.fbx",
+      "visual": "Stronghold/Fortress Home Rock.fbx",
+      "position": [
+        151.514,
+        125.906,
+        20.0
+      ],
+      "rotation_z": 39.73,
+      "scale": 1.0,
+      "zone": "Fortress home rock",
+      "dimensions": [
+        80.0,
+        62.0,
+        28.0
+      ],
+      "world_z": [
+        6.0,
+        34.0
+      ]
+    },
+    {
+      "id": "Shielded homes",
+      "asset": "Stronghold/Homes And Shield Generator.fbx",
+      "visual": "Stronghold/Homes And Shield Generator.fbx",
+      "position": [
+        192.402,
+        111.125,
+        11.0
+      ],
+      "rotation_z": 39.73,
+      "scale": 1.0,
+      "zone": "Fortress home rock",
+      "dimensions": [
+        24.0,
+        11.0,
+        10.0
+      ],
+      "world_z": [
+        6.0,
+        16.0
+      ]
+    },
+    {
+      "id": "Homebound ingot lighter",
+      "asset": "WrecksAndFleet/Ingot Lighter.fbx",
+      "visual": "WrecksAndFleet/Ingot Lighter.fbx",
+      "position": [
+        118.118,
+        94.904,
+        9.975
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Fortress home rock",
+      "dimensions": [
+        2.4,
+        5.5,
+        1.15
+      ],
+      "world_z": [
+        9.4,
+        10.55
+      ]
+    },
+    {
+      "id": "Home skiff pad side",
+      "asset": "WrecksAndFleet/Work Skiff.fbx",
+      "visual": "WrecksAndFleet/Work Skiff.fbx",
+      "position": [
+        154.537,
+        181.726,
+        9.4
+      ],
+      "rotation_z": 99.73,
+      "scale": 1.0,
+      "zone": "Fortress home rock",
+      "dimensions": [
+        1.75,
+        3.1,
+        0.8
+      ],
+      "world_z": [
+        9.0,
+        9.8
+      ]
+    },
+    {
+      "id": "Home skiff north shoulder",
+      "asset": "WrecksAndFleet/Work Skiff.fbx",
+      "visual": "WrecksAndFleet/Work Skiff.fbx",
+      "position": [
+        126.459,
+        154.493,
+        9.6
+      ],
+      "rotation_z": 129.73,
+      "scale": 1.0,
+      "zone": "Fortress home rock",
+      "dimensions": [
+        1.75,
+        3.1,
+        0.8
+      ],
+      "world_z": [
+        9.2,
+        10.0
+      ]
+    },
+    {
+      "id": "Home skiff generator side",
+      "asset": "WrecksAndFleet/Work Skiff.fbx",
+      "visual": "WrecksAndFleet/Work Skiff.fbx",
+      "position": [
+        206.804,
+        109.441,
+        9.4
+      ],
+      "rotation_z": -42.27,
+      "scale": 1.0,
+      "zone": "Fortress home rock",
+      "dimensions": [
+        1.75,
+        3.1,
+        0.8
+      ],
+      "world_z": [
+        9.0,
+        9.8
+      ]
+    },
+    {
+      "id": "Home flight lead",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        186.26,
+        159.98,
+        9.425
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Fortress home rock",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.0,
+        9.85
+      ]
+    },
+    {
+      "id": "Home flight wing",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        188.361,
+        151.975,
+        9.925
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Fortress home rock",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.5,
+        10.35
+      ]
+    },
+    {
+      "id": "Mouth casemate west",
+      "asset": "VariantsAndProps/Banner Casemate Rock C.fbx",
+      "visual": "VariantsAndProps/Banner Casemate Rock C.fbx",
+      "position": [
+        91.86,
+        133.543,
+        12.37965
+      ],
+      "rotation_z": -91.27,
+      "scale": 1.0,
+      "zone": "Shield ring",
+      "dimensions": [
+        20.7134,
+        17.8244,
+        10.7593
+      ],
+      "world_z": [
+        7.0,
+        17.7593
+      ]
+    },
+    {
+      "id": "Mouth casemate east",
+      "asset": "VariantsAndProps/Banner Casemate Rock B.fbx",
+      "visual": "VariantsAndProps/Banner Casemate Rock B.fbx",
+      "position": [
+        143.802,
+        57.737,
+        11.89324
+      ],
+      "rotation_z": 176.73,
+      "scale": 1.0,
+      "zone": "Shield ring",
+      "dimensions": [
+        14.10299,
+        24.66755,
+        9.78648
+      ],
+      "world_z": [
+        7.0,
+        16.78648
+      ]
+    },
+    {
+      "id": "Court casemate",
+      "asset": "Stronghold/Banner Casemate Rock.fbx",
+      "visual": "Stronghold/Banner Casemate Rock.fbx",
+      "position": [
+        214.706,
+        83.502,
+        12.25
+      ],
+      "rotation_z": -44.27,
+      "scale": 1.0,
+      "zone": "Shield ring",
+      "dimensions": [
+        11.5,
+        20.0,
+        9.5
+      ],
+      "world_z": [
+        7.5,
+        17.0
+      ]
+    },
+    {
+      "id": "Rear casemate east",
+      "asset": "VariantsAndProps/Banner Casemate Rock C.fbx",
+      "visual": "VariantsAndProps/Banner Casemate Rock C.fbx",
+      "position": [
+        219.25,
+        128.885,
+        12.87965
+      ],
+      "rotation_z": 75.73,
+      "scale": 1.0,
+      "zone": "Shield ring",
+      "dimensions": [
+        20.7134,
+        17.8244,
+        10.7593
+      ],
+      "world_z": [
+        7.5,
+        18.2593
+      ]
+    },
+    {
+      "id": "Rear casemate west",
+      "asset": "Stronghold/Banner Casemate Rock.fbx",
+      "visual": "Stronghold/Banner Casemate Rock.fbx",
+      "position": [
+        169.399,
+        188.876,
+        12.25
+      ],
+      "rotation_z": 80.73,
+      "scale": 1.0,
+      "zone": "Shield ring",
+      "dimensions": [
+        11.5,
+        20.0,
+        9.5
+      ],
+      "world_z": [
+        7.5,
+        17.0
+      ]
+    },
+    {
+      "id": "North shoulder casemate",
+      "asset": "VariantsAndProps/Banner Casemate Rock B.fbx",
+      "visual": "VariantsAndProps/Banner Casemate Rock B.fbx",
+      "position": [
+        116.753,
+        172.432,
+        12.39324
+      ],
+      "rotation_z": 66.73,
+      "scale": 1.0,
+      "zone": "Shield ring",
+      "dimensions": [
+        14.10299,
+        24.66755,
+        9.78648
+      ],
+      "world_z": [
+        7.5,
+        17.28648
+      ]
+    },
+    {
+      "id": "Court limit light 1",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        178.325,
+        43.768,
+        7.8
+      ],
+      "rotation_z": 39.73,
+      "scale": 1.0,
+      "zone": "Outsider armoury court",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Court limit light 2",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        190.361,
+        49.311,
+        7.8
+      ],
+      "rotation_z": 39.73,
+      "scale": 1.0,
+      "zone": "Outsider armoury court",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Court limit light 3",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        198.014,
+        60.129,
+        7.8
+      ],
+      "rotation_z": 39.73,
+      "scale": 1.0,
+      "zone": "Outsider armoury court",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Court limit buoy west",
+      "asset": "VariantsAndProps/Approach Buoy B.fbx",
+      "visual": "VariantsAndProps/Approach Buoy B.fbx",
+      "position": [
+        163.387,
+        43.089,
+        9.985
+      ],
+      "rotation_z": 79.73,
+      "scale": 1.0,
+      "zone": "Outsider armoury court",
+      "dimensions": [
+        6.21161,
+        2.87254,
+        5.97
+      ],
+      "world_z": [
+        7.0,
+        12.97
+      ]
+    },
+    {
+      "id": "Court limit buoy east",
+      "asset": "VariantsAndProps/Approach Buoy B.fbx",
+      "visual": "VariantsAndProps/Approach Buoy B.fbx",
+      "position": [
+        197.047,
+        84.546,
+        9.985
+      ],
+      "rotation_z": 11.73,
+      "scale": 1.0,
+      "zone": "Outsider armoury court",
+      "dimensions": [
+        6.21161,
+        2.87254,
+        5.97
+      ],
+      "world_z": [
+        7.0,
+        12.97
+      ]
+    },
+    {
+      "id": "Court standard north",
+      "asset": "VariantsAndProps/Clan Standard.fbx",
+      "visual": "VariantsAndProps/Clan Standard.fbx",
+      "position": [
+        168.982,
+        94.817,
+        10.2
+      ],
+      "rotation_z": 11,
+      "scale": 1.0,
+      "zone": "Outsider armoury court",
+      "dimensions": [
+        11.46396,
+        3.55844,
+        5.4
+      ],
+      "world_z": [
+        7.5,
+        12.9
+      ]
+    },
+    {
+      "id": "Court standard east",
+      "asset": "VariantsAndProps/Clan Standard.fbx",
+      "visual": "VariantsAndProps/Clan Standard.fbx",
+      "position": [
+        182.22,
+        94.298,
+        10.2
+      ],
+      "rotation_z": -18,
+      "scale": 1.0,
+      "zone": "Outsider armoury court",
+      "dimensions": [
+        11.46396,
+        3.55844,
+        5.4
+      ],
+      "world_z": [
+        7.5,
+        12.9
+      ]
+    },
+    {
+      "id": "Armoury rack",
+      "asset": "Structures/Recessed Rack.fbx",
+      "visual": "Structures/Recessed Rack.fbx",
+      "position": [
+        209.964,
+        58.579,
+        11.25
+      ],
+      "rotation_z": 61.73,
+      "scale": 1.0,
+      "zone": "Outsider armoury court",
+      "dimensions": [
+        13.0,
+        7.7,
+        6.5
+      ],
+      "world_z": [
+        8.0,
+        14.5
+      ]
+    },
+    {
+      "id": "Visiting clan transport",
+      "asset": "WrecksAndFleet/Fringe Transport.fbx",
+      "visual": "WrecksAndFleet/Fringe Transport.fbx",
+      "position": [
+        193.352,
+        36.324,
+        10.875
+      ],
+      "rotation_z": 43.73,
+      "scale": 1.0,
+      "zone": "Outsider armoury court",
+      "dimensions": [
+        3.1,
+        7.0,
+        1.75
+      ],
+      "world_z": [
+        10.0,
+        11.75
+      ]
+    },
+    {
+      "id": "Visiting clan escort 1",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        187.075,
+        33.708,
+        10.025
+      ],
+      "rotation_z": 33.73,
+      "scale": 1.0,
+      "zone": "Outsider armoury court",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.6,
+        10.45
+      ]
+    },
+    {
+      "id": "Visiting clan escort 2",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        198.991,
+        39.709,
+        10.225
+      ],
+      "rotation_z": 48.73,
+      "scale": 1.0,
+      "zone": "Outsider armoury court",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.8,
+        10.65
+      ]
+    },
+    {
+      "id": "Court guard 1",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        184.972,
+        40.932,
+        9.425
+      ],
+      "rotation_z": -140.27,
+      "scale": 1.0,
+      "zone": "Outsider armoury court",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.0,
+        9.85
+      ]
+    },
+    {
+      "id": "Court guard 2",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        195.251,
+        48.433,
+        9.425
+      ],
+      "rotation_z": -140.27,
+      "scale": 1.0,
+      "zone": "Outsider armoury court",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.0,
+        9.85
+      ]
+    },
+    {
+      "id": "Court warden lead",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        148.4,
+        76.4,
+        9.425
+      ],
+      "rotation_z": -104,
+      "scale": 1.0,
+      "zone": "Outsider armoury court",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.0,
+        9.85
+      ]
+    },
+    {
+      "id": "Court warden wing",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        144.6,
+        74.0,
+        9.925
+      ],
+      "rotation_z": -104,
+      "scale": 1.0,
+      "zone": "Outsider armoury court",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.5,
+        10.35
+      ]
+    },
+    {
+      "id": "Melt rock",
+      "asset": "Structures/Melt Rock.fbx",
+      "visual": "Structures/Melt Rock.fbx",
+      "position": [
+        246,
+        75,
+        14.0
+      ],
+      "rotation_z": 8,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        34.0,
+        26.0,
+        16.0
+      ],
+      "world_z": [
+        6.0,
+        22.0
+      ]
+    },
+    {
+      "id": "Casting furnace",
+      "asset": "Structures/Furnace Intake And Casting Rack.fbx",
+      "visual": "Structures/Furnace Intake And Casting Rack.fbx",
+      "position": [
+        273.5,
+        72.5,
+        10.25
+      ],
+      "rotation_z": 80,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        16.0,
+        10.0,
+        8.5
+      ],
+      "world_z": [
+        6.0,
+        14.5
+      ]
+    },
+    {
+      "id": "Casting rack east",
+      "asset": "Structures/Recessed Rack.fbx",
+      "visual": "Structures/Recessed Rack.fbx",
+      "position": [
+        291,
+        78,
+        11.25
+      ],
+      "rotation_z": -22,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        13.0,
+        7.7,
+        6.5
+      ],
+      "world_z": [
+        8.0,
+        14.5
+      ]
+    },
+    {
+      "id": "Casting rack north",
+      "asset": "Structures/Recessed Rack.fbx",
+      "visual": "Structures/Recessed Rack.fbx",
+      "position": [
+        282.5,
+        94,
+        11.75
+      ],
+      "rotation_z": 64,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        13.0,
+        7.7,
+        6.5
+      ],
+      "world_z": [
+        8.5,
+        15.0
+      ]
+    },
+    {
+      "id": "Melt crew shelter",
+      "asset": "VariantsAndProps/Short Shelter Slab B.fbx",
+      "visual": "VariantsAndProps/Short Shelter Slab B.fbx",
+      "position": [
+        224.5,
+        99.5,
+        12.20072
+      ],
+      "rotation_z": -24,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        13.23325,
+        10.61006,
+        7.40143
+      ],
+      "world_z": [
+        8.5,
+        15.90143
+      ]
+    },
+    {
+      "id": "Intake tug",
+      "asset": "WrecksAndFleet/Jaw Tug.fbx",
+      "visual": "WrecksAndFleet/Jaw Tug.fbx",
+      "position": [
+        272.4,
+        55.5,
+        9.5
+      ],
+      "rotation_z": 2,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        2.75,
+        4.8,
+        1.25
+      ],
+      "world_z": [
+        8.875,
+        10.125
+      ]
+    },
+    {
+      "id": "Intake tug plate",
+      "asset": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
+      "visual": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
+      "position": [
+        272.273,
+        59.373,
+        9.5
+      ],
+      "rotation_z": -178,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        9.0,
+        3.0,
+        2.5
+      ],
+      "world_z": [
+        8.25,
+        10.75
+      ]
+    },
+    {
+      "id": "Queue tug 1",
+      "asset": "WrecksAndFleet/Jaw Tug.fbx",
+      "visual": "WrecksAndFleet/Jaw Tug.fbx",
+      "position": [
+        262.5,
+        51.0,
+        10.025
+      ],
+      "rotation_z": -34,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        2.75,
+        4.8,
+        1.25
+      ],
+      "world_z": [
+        9.4,
+        10.65
+      ]
+    },
+    {
+      "id": "Queue tug 1 plate",
+      "asset": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
+      "visual": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
+      "position": [
+        264.674,
+        54.208,
+        10.025
+      ],
+      "rotation_z": 146,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        9.0,
+        3.0,
+        2.5
+      ],
+      "world_z": [
+        8.775,
+        11.275
+      ]
+    },
+    {
+      "id": "Queue tug 2",
+      "asset": "WrecksAndFleet/Jaw Tug.fbx",
+      "visual": "WrecksAndFleet/Jaw Tug.fbx",
+      "position": [
+        277.5,
+        37.5,
+        10.525
+      ],
+      "rotation_z": 17,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        2.75,
+        4.8,
+        1.25
+      ],
+      "world_z": [
+        9.9,
+        11.15
+      ]
+    },
+    {
+      "id": "Queue tug 2 plate",
+      "asset": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
+      "visual": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
+      "position": [
+        276.375,
+        41.208,
+        10.525
+      ],
+      "rotation_z": -163,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        9.0,
+        3.0,
+        2.5
+      ],
+      "world_z": [
+        9.275,
+        11.775
+      ]
+    },
+    {
+      "id": "Stockpiled plate 1",
+      "asset": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
+      "visual": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
+      "position": [
+        221.5,
+        60.5,
+        10.25
+      ],
+      "rotation_z": 32,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        9.0,
+        3.0,
+        2.5
+      ],
+      "world_z": [
+        9.0,
+        11.5
+      ]
+    },
+    {
+      "id": "Stockpiled plate 2",
+      "asset": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
+      "visual": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
+      "position": [
+        226.5,
+        54.8,
+        10.85
+      ],
+      "rotation_z": 21,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        9.0,
+        3.0,
+        2.5
+      ],
+      "world_z": [
+        9.6,
+        12.1
+      ]
+    },
+    {
+      "id": "Sorting skiff 1",
+      "asset": "WrecksAndFleet/Work Skiff.fbx",
+      "visual": "WrecksAndFleet/Work Skiff.fbx",
+      "position": [
+        284.5,
+        59.5,
+        9.4
+      ],
+      "rotation_z": -32,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        1.75,
+        3.1,
+        0.8
+      ],
+      "world_z": [
+        9.0,
+        9.8
+      ]
+    },
+    {
+      "id": "Sorting skiff 2",
+      "asset": "WrecksAndFleet/Work Skiff.fbx",
+      "visual": "WrecksAndFleet/Work Skiff.fbx",
+      "position": [
+        233.5,
+        57.5,
+        9.7
+      ],
+      "rotation_z": 66,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        1.75,
+        3.1,
+        0.8
+      ],
+      "world_z": [
+        9.3,
+        10.1
+      ]
+    },
+    {
+      "id": "Sorting skiff 3",
+      "asset": "WrecksAndFleet/Work Skiff.fbx",
+      "visual": "WrecksAndFleet/Work Skiff.fbx",
+      "position": [
+        258,
+        95,
+        9.4
+      ],
+      "rotation_z": 118,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        1.75,
+        3.1,
+        0.8
+      ],
+      "world_z": [
+        9.0,
+        9.8
+      ]
+    },
+    {
+      "id": "Intake light west",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        265.8,
+        50.5,
+        7.8
+      ],
+      "rotation_z": 0,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Intake light east",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        279.8,
+        49.5,
+        7.8
+      ],
+      "rotation_z": 0,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Loading ingot lighter",
+      "asset": "WrecksAndFleet/Ingot Lighter.fbx",
+      "visual": "WrecksAndFleet/Ingot Lighter.fbx",
+      "position": [
+        299,
+        88.5,
+        10.175
+      ],
+      "rotation_z": 110,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        2.4,
+        5.5,
+        1.15
+      ],
+      "world_z": [
+        9.6,
+        10.75
+      ]
+    },
+    {
+      "id": "Outbound ingot lighter",
+      "asset": "WrecksAndFleet/Ingot Lighter.fbx",
+      "visual": "WrecksAndFleet/Ingot Lighter.fbx",
+      "position": [
+        217,
+        44,
+        10.575
+      ],
+      "rotation_z": 118,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        2.4,
+        5.5,
+        1.15
+      ],
+      "world_z": [
+        10.0,
+        11.15
+      ]
+    },
+    {
+      "id": "Road ingot lighter",
+      "asset": "WrecksAndFleet/Ingot Lighter.fbx",
+      "visual": "WrecksAndFleet/Ingot Lighter.fbx",
+      "position": [
+        178,
+        21,
+        10.575
+      ],
+      "rotation_z": 100,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        2.4,
+        5.5,
+        1.15
+      ],
+      "world_z": [
+        10.0,
+        11.15
+      ]
+    },
+    {
+      "id": "Road escort",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        184.5,
+        25.2,
+        9.825
+      ],
+      "rotation_z": 100,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.4,
+        10.25
+      ]
+    },
+    {
+      "id": "Fringe-bound ingot lighter",
+      "asset": "WrecksAndFleet/Ingot Lighter.fbx",
+      "visual": "WrecksAndFleet/Ingot Lighter.fbx",
+      "position": [
+        106,
+        13.5,
+        10.575
+      ],
+      "rotation_z": 94,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        2.4,
+        5.5,
+        1.15
+      ],
+      "world_z": [
+        10.0,
+        11.15
+      ]
+    },
+    {
+      "id": "Melt feed conduit 1",
+      "asset": "VariantsAndProps/Conduit Run.fbx",
+      "visual": "VariantsAndProps/Conduit Run.fbx",
+      "position": [
+        256.149,
+        60.383,
+        9.03672
+      ],
+      "rotation_z": -3,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        8.31,
+        2.20822,
+        4.07343
+      ],
+      "world_z": [
+        7.0,
+        11.07343
+      ]
+    },
+    {
+      "id": "Melt feed conduit 2",
+      "asset": "VariantsAndProps/Conduit Run.fbx",
+      "visual": "VariantsAndProps/Conduit Run.fbx",
+      "position": [
+        264.677,
+        61.628,
+        9.03672
+      ],
+      "rotation_z": 21,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        8.31,
+        2.20822,
+        4.07343
+      ],
+      "world_z": [
+        7.0,
+        11.07343
+      ]
+    },
+    {
+      "id": "Melt return conduit 1",
+      "asset": "VariantsAndProps/Conduit Run.fbx",
+      "visual": "VariantsAndProps/Conduit Run.fbx",
+      "position": [
+        266.745,
+        85.29,
+        9.03672
+      ],
+      "rotation_z": 4,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        8.31,
+        2.20822,
+        4.07343
+      ],
+      "world_z": [
+        7.0,
+        11.07343
+      ]
+    },
+    {
+      "id": "Melt return conduit 2",
+      "asset": "VariantsAndProps/Conduit Run.fbx",
+      "visual": "VariantsAndProps/Conduit Run.fbx",
+      "position": [
+        275.123,
+        83.793,
+        9.03672
+      ],
+      "rotation_z": -26,
+      "scale": 1.0,
+      "zone": "Melt rock and salvage foundry",
+      "dimensions": [
+        8.31,
+        2.20822,
+        4.07343
+      ],
+      "world_z": [
+        7.0,
+        11.07343
+      ]
+    },
+    {
+      "id": "Crescent wreck",
+      "asset": "WrecksAndFleet/Crescent Wreck.fbx",
+      "visual": "WrecksAndFleet/Crescent Wreck.fbx",
+      "position": [
+        272,
+        5,
+        12.75
+      ],
+      "rotation_z": 22,
+      "scale": 1.0,
+      "zone": "Old battle scar",
+      "dimensions": [
+        23.0,
+        12.4,
+        5.5
+      ],
+      "world_z": [
+        10.0,
+        15.5
+      ]
+    },
+    {
+      "id": "Box girder hulk",
+      "asset": "WrecksAndFleet/Broken Box Girder Hulk.fbx",
+      "visual": "WrecksAndFleet/Broken Box Girder Hulk.fbx",
+      "position": [
+        300,
+        28,
+        13.25
+      ],
+      "rotation_z": -73,
+      "scale": 1.0,
+      "zone": "Old battle scar",
+      "dimensions": [
+        21.0,
+        4.5,
+        4.5
+      ],
+      "world_z": [
+        11.0,
+        15.5
+      ]
+    },
+    {
+      "id": "Cutting tug",
+      "asset": "WrecksAndFleet/Jaw Tug.fbx",
+      "visual": "WrecksAndFleet/Jaw Tug.fbx",
+      "position": [
+        291.2,
+        17.5,
+        10.825
+      ],
+      "rotation_z": -118,
+      "scale": 1.0,
+      "zone": "Old battle scar",
+      "dimensions": [
+        2.75,
+        4.8,
+        1.25
+      ],
+      "world_z": [
+        10.2,
+        11.45
+      ]
+    },
+    {
+      "id": "Salvage scout skiff",
+      "asset": "WrecksAndFleet/Work Skiff.fbx",
+      "visual": "WrecksAndFleet/Work Skiff.fbx",
+      "position": [
+        283,
+        18.5,
+        10.0
+      ],
+      "rotation_z": 104,
+      "scale": 1.0,
+      "zone": "Old battle scar",
+      "dimensions": [
+        1.75,
+        3.1,
+        0.8
+      ],
+      "world_z": [
+        9.6,
+        10.4
+      ]
+    },
+    {
+      "id": "Bow fragment",
+      "asset": "WrecksAndFleet/Broken Hull Fragment 01.fbx",
+      "visual": "WrecksAndFleet/Broken Hull Fragment 01.fbx",
+      "position": [
+        297.5,
+        49,
+        14.25
+      ],
+      "rotation_z": -37,
+      "scale": 1.0,
+      "zone": "Old battle scar",
+      "dimensions": [
+        8.1875,
+        5.0,
+        3.5
+      ],
+      "world_z": [
+        12.5,
+        16.0
+      ]
+    },
+    {
+      "id": "Truss fragment",
+      "asset": "WrecksAndFleet/Broken Hull Fragment 02.fbx",
+      "visual": "WrecksAndFleet/Broken Hull Fragment 02.fbx",
+      "position": [
+        290,
+        46.5,
+        12.65
+      ],
+      "rotation_z": -24,
+      "scale": 1.0,
+      "zone": "Old battle scar",
+      "dimensions": [
+        2.4375,
+        2.22917,
+        1.3
+      ],
+      "world_z": [
+        12.0,
+        13.3
+      ]
+    },
+    {
+      "id": "Armour fragment",
+      "asset": "WrecksAndFleet/Broken Hull Fragment 03.fbx",
+      "visual": "WrecksAndFleet/Broken Hull Fragment 03.fbx",
+      "position": [
+        284.6,
+        43,
+        11.995
+      ],
+      "rotation_z": -13,
+      "scale": 1.0,
+      "zone": "Old battle scar",
+      "dimensions": [
+        2.8125,
+        1.83333,
+        0.79
+      ],
+      "world_z": [
+        11.6,
+        12.39
+      ]
+    },
+    {
+      "id": "Yoke fragment",
+      "asset": "WrecksAndFleet/Broken Hull Fragment 04.fbx",
+      "visual": "WrecksAndFleet/Broken Hull Fragment 04.fbx",
+      "position": [
+        262,
+        29,
+        11.675
+      ],
+      "rotation_z": -8,
+      "scale": 1.0,
+      "zone": "Old battle scar",
+      "dimensions": [
+        2.66667,
+        1.45833,
+        0.95
+      ],
+      "world_z": [
+        11.2,
+        12.15
+      ]
+    },
+    {
+      "id": "Rib fragment",
+      "asset": "WrecksAndFleet/Broken Hull Fragment 05.fbx",
+      "visual": "WrecksAndFleet/Broken Hull Fragment 05.fbx",
+      "position": [
+        285.5,
+        26.5,
+        12.37
+      ],
+      "rotation_z": 9,
+      "scale": 1.0,
+      "zone": "Old battle scar",
+      "dimensions": [
+        1.45833,
+        2.5,
+        1.74
+      ],
+      "world_z": [
+        11.5,
+        13.24
+      ]
+    },
+    {
+      "id": "Keel fragment",
+      "asset": "WrecksAndFleet/Broken Hull Fragment 06.fbx",
+      "visual": "WrecksAndFleet/Broken Hull Fragment 06.fbx",
+      "position": [
+        251,
+        25,
+        12.59
+      ],
+      "rotation_z": 19,
+      "scale": 1.0,
+      "zone": "Old battle scar",
+      "dimensions": [
+        9.97917,
+        3.625,
+        3.18
+      ],
+      "world_z": [
+        11.0,
+        14.18
+      ]
+    },
+    {
+      "id": "Stern fragment",
+      "asset": "WrecksAndFleet/Broken Hull Fragment 01.fbx",
+      "visual": "WrecksAndFleet/Broken Hull Fragment 01.fbx",
+      "position": [
+        303.5,
+        -9,
+        17.75
+      ],
+      "rotation_z": 148,
+      "scale": 1.0,
+      "zone": "Old battle scar",
+      "dimensions": [
+        8.1875,
+        5.0,
+        3.5
+      ],
+      "world_z": [
+        16.0,
+        19.5
+      ]
+    },
+    {
+      "id": "Loose truss",
+      "asset": "WrecksAndFleet/Broken Hull Fragment 02.fbx",
+      "visual": "WrecksAndFleet/Broken Hull Fragment 02.fbx",
+      "position": [
+        307,
+        9,
+        15.65
+      ],
+      "rotation_z": 40,
+      "scale": 1.0,
+      "zone": "Old battle scar",
+      "dimensions": [
+        2.4375,
+        2.22917,
+        1.3
+      ],
+      "world_z": [
+        15.0,
+        16.3
+      ]
+    },
+    {
+      "id": "Loose armour",
+      "asset": "WrecksAndFleet/Broken Hull Fragment 03.fbx",
+      "visual": "WrecksAndFleet/Broken Hull Fragment 03.fbx",
+      "position": [
+        256,
+        -10,
+        14.895
+      ],
+      "rotation_z": 70,
+      "scale": 1.0,
+      "zone": "Old battle scar",
+      "dimensions": [
+        2.8125,
+        1.83333,
+        0.79
+      ],
+      "world_z": [
+        14.5,
+        15.29
+      ]
+    },
+    {
+      "id": "Loose yoke",
+      "asset": "WrecksAndFleet/Broken Hull Fragment 04.fbx",
+      "visual": "WrecksAndFleet/Broken Hull Fragment 04.fbx",
+      "position": [
+        287,
+        -8.5,
+        15.975
+      ],
+      "rotation_z": -30,
+      "scale": 1.0,
+      "zone": "Old battle scar",
+      "dimensions": [
+        2.66667,
+        1.45833,
+        0.95
+      ],
+      "world_z": [
+        15.5,
+        16.45
+      ]
+    },
+    {
+      "id": "Loose rib",
+      "asset": "WrecksAndFleet/Broken Hull Fragment 05.fbx",
+      "visual": "WrecksAndFleet/Broken Hull Fragment 05.fbx",
+      "position": [
+        309,
+        53,
+        14.87
+      ],
+      "rotation_z": 115,
+      "scale": 1.0,
+      "zone": "Old battle scar",
+      "dimensions": [
+        1.45833,
+        2.5,
+        1.74
+      ],
+      "world_z": [
+        14.0,
+        15.74
+      ]
+    },
+    {
+      "id": "Drifting keel",
+      "asset": "WrecksAndFleet/Broken Hull Fragment 06.fbx",
+      "visual": "WrecksAndFleet/Broken Hull Fragment 06.fbx",
+      "position": [
+        243,
+        -12,
+        18.59
+      ],
+      "rotation_z": -14,
+      "scale": 1.0,
+      "zone": "Old battle scar",
+      "dimensions": [
+        9.97917,
+        3.625,
+        3.18
+      ],
+      "world_z": [
+        17.0,
+        20.18
+      ]
+    },
+    {
+      "id": "Scar edge caltrops",
+      "asset": "VariantsAndProps/Caltrops.fbx",
+      "visual": "VariantsAndProps/Caltrops.fbx",
+      "position": [
+        222,
+        -14.5,
+        10.81921
+      ],
+      "rotation_z": 76,
+      "scale": 1.0,
+      "zone": "Old battle scar",
+      "dimensions": [
+        11.7679,
+        8.36804,
+        4.63843
+      ],
+      "world_z": [
+        8.5,
+        13.13843
+      ]
+    },
+    {
+      "id": "Spear wreck",
+      "asset": "WrecksAndFleet/Spear Wreck.fbx",
+      "visual": "WrecksAndFleet/Spear Wreck.fbx",
+      "position": [
+        119,
+        228,
+        16.0
+      ],
+      "rotation_z": -72.33,
+      "scale": 1.0,
+      "zone": "North spear fall",
+      "dimensions": [
+        19.0,
+        3.9,
+        4.0
+      ],
+      "world_z": [
+        14.0,
+        18.0
+      ]
+    },
+    {
+      "id": "Built-over cover slab",
+      "asset": "Structures/Ribbed Cover Slab.fbx",
+      "visual": "Structures/Ribbed Cover Slab.fbx",
+      "position": [
+        108.0,
+        238.5,
+        13.5
+      ],
+      "rotation_z": 22,
+      "scale": 1.0,
+      "zone": "North spear fall",
+      "dimensions": [
+        10.3,
+        21.0,
+        9.0
+      ],
+      "world_z": [
+        9.0,
+        18.0
+      ]
+    },
+    {
+      "id": "Spear armour shard",
+      "asset": "WrecksAndFleet/Broken Hull Fragment 03.fbx",
+      "visual": "WrecksAndFleet/Broken Hull Fragment 03.fbx",
+      "position": [
+        129.5,
+        216,
+        14.995
+      ],
+      "rotation_z": 40,
+      "scale": 1.0,
+      "zone": "North spear fall",
+      "dimensions": [
+        2.8125,
+        1.83333,
+        0.79
+      ],
+      "world_z": [
+        14.6,
+        15.39
+      ]
+    },
+    {
+      "id": "Spear yoke shard",
+      "asset": "WrecksAndFleet/Broken Hull Fragment 04.fbx",
+      "visual": "WrecksAndFleet/Broken Hull Fragment 04.fbx",
+      "position": [
+        134.5,
+        226.5,
+        15.675
+      ],
+      "rotation_z": -25,
+      "scale": 1.0,
+      "zone": "North spear fall",
+      "dimensions": [
+        2.66667,
+        1.45833,
+        0.95
+      ],
+      "world_z": [
+        15.2,
+        16.15
+      ]
+    },
+    {
+      "id": "Spear rib shard",
+      "asset": "WrecksAndFleet/Broken Hull Fragment 05.fbx",
+      "visual": "WrecksAndFleet/Broken Hull Fragment 05.fbx",
+      "position": [
+        124,
+        208.5,
+        16.87
+      ],
+      "rotation_z": 80,
+      "scale": 1.0,
+      "zone": "North spear fall",
+      "dimensions": [
+        1.45833,
+        2.5,
+        1.74
+      ],
+      "world_z": [
+        16.0,
+        17.74
+      ]
+    },
+    {
+      "id": "Spear hull plate",
+      "asset": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
+      "visual": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
+      "position": [
+        108,
+        220.5,
+        15.65
+      ],
+      "rotation_z": -58,
+      "scale": 1.0,
+      "zone": "North spear fall",
+      "dimensions": [
+        9.0,
+        3.0,
+        2.5
+      ],
+      "world_z": [
+        14.4,
+        16.9
+      ]
+    },
+    {
+      "id": "North patrol lead",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        196,
+        226,
+        9.425
+      ],
+      "rotation_z": 90,
+      "scale": 1.0,
+      "zone": "North spear fall",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.0,
+        9.85
+      ]
+    },
+    {
+      "id": "North patrol port",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        201,
+        222.6,
+        9.925
+      ],
+      "rotation_z": 90,
+      "scale": 1.0,
+      "zone": "North spear fall",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.5,
+        10.35
+      ]
+    },
+    {
+      "id": "North patrol starboard",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        201,
+        229.4,
+        9.925
+      ],
+      "rotation_z": 90,
+      "scale": 1.0,
+      "zone": "North spear fall",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.5,
+        10.35
+      ]
+    },
+    {
+      "id": "Gate road light west 1",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        196.393,
+        173.602,
+        7.8
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Gate road",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Gate road light east 1",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        206.619,
+        161.296,
+        7.8
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Gate road",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Gate road light west 2",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        210.237,
+        185.106,
+        7.8
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Gate road",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Gate road light east 2",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        220.463,
+        172.8,
+        7.8
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Gate road",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Gate road light west 3",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        224.081,
+        196.61,
+        7.8
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Gate road",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Gate road light east 3",
+      "asset": "Structures/Approach Lamp.fbx",
+      "visual": "Structures/Approach Lamp.fbx",
+      "position": [
+        234.307,
+        184.304,
+        7.8
+      ],
+      "rotation_z": -50.27,
+      "scale": 1.0,
+      "zone": "Gate road",
+      "dimensions": [
+        0.75,
+        1.35,
+        1.6
+      ],
+      "world_z": [
+        7.0,
+        8.6
+      ]
+    },
+    {
+      "id": "Gate road buoy west",
+      "asset": "VariantsAndProps/Approach Buoy B.fbx",
+      "visual": "VariantsAndProps/Approach Buoy B.fbx",
+      "position": [
+        237.736,
+        209.907,
+        9.985
+      ],
+      "rotation_z": 113.73,
+      "scale": 1.0,
+      "zone": "Gate road",
+      "dimensions": [
+        6.21161,
+        2.87254,
+        5.97
+      ],
+      "world_z": [
+        7.0,
+        12.97
+      ]
+    },
+    {
+      "id": "Gate road buoy east",
+      "asset": "VariantsAndProps/Approach Buoy B.fbx",
+      "visual": "VariantsAndProps/Approach Buoy B.fbx",
+      "position": [
+        249.11,
+        194.655,
+        9.985
+      ],
+      "rotation_z": -78.27,
+      "scale": 1.0,
+      "zone": "Gate road",
+      "dimensions": [
+        6.21161,
+        2.87254,
+        5.97
+      ],
+      "world_z": [
+        7.0,
+        12.97
+      ]
+    },
+    {
+      "id": "Gate post slab west",
+      "asset": "VariantsAndProps/Ribbed Cover Slab C.fbx",
+      "visual": "VariantsAndProps/Ribbed Cover Slab C.fbx",
+      "position": [
+        211.169,
+        210.584,
+        14.05829
+      ],
+      "rotation_z": -45.27,
+      "scale": 1.0,
+      "zone": "Gate road",
+      "dimensions": [
+        18.98131,
+        20.54823,
+        11.11658
+      ],
+      "world_z": [
+        8.5,
+        19.61658
+      ]
+    },
+    {
+      "id": "Gate post slab east",
+      "asset": "VariantsAndProps/Ribbed Cover Slab B.fbx",
+      "visual": "VariantsAndProps/Ribbed Cover Slab B.fbx",
+      "position": [
+        250.616,
+        172.502,
+        13.42346
+      ],
+      "rotation_z": 156.73,
+      "scale": 1.0,
+      "zone": "Gate road",
+      "dimensions": [
+        18.4614,
+        20.56752,
+        9.84691
+      ],
+      "world_z": [
+        8.5,
+        18.34691
+      ]
+    },
+    {
+      "id": "Gate tower west",
+      "asset": "Structures/Fringe Watch Rock.fbx",
+      "visual": "Structures/Fringe Watch Rock.fbx",
+      "position": [
+        240.915,
+        240.503,
+        12.5
+      ],
+      "rotation_z": -56.27,
+      "scale": 1.0,
+      "zone": "Gate road",
+      "dimensions": [
+        16.0,
+        11.0,
+        11.0
+      ],
+      "world_z": [
+        7.0,
+        18.0
+      ]
+    },
+    {
+      "id": "Gate tower east",
+      "asset": "VariantsAndProps/Fringe Watch Rock B.fbx",
+      "visual": "VariantsAndProps/Fringe Watch Rock B.fbx",
+      "position": [
+        280.92,
+        189.233,
+        12.13297
+      ],
+      "rotation_z": 173.73,
+      "scale": 1.0,
+      "zone": "Gate road",
+      "dimensions": [
+        22.3942,
+        13.06506,
+        10.26594
+      ],
+      "world_z": [
+        7.0,
+        17.26594
+      ]
+    },
+    {
+      "id": "Gate guard port",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        248.045,
+        211.583,
+        9.425
+      ],
+      "rotation_z": 129.73,
+      "scale": 1.0,
+      "zone": "Gate road",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.0,
+        9.85
+      ]
+    },
+    {
+      "id": "Gate guard starboard",
+      "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
+      "position": [
+        253.414,
+        205.122,
+        9.425
+      ],
+      "rotation_z": 129.73,
+      "scale": 1.0,
+      "zone": "Gate road",
+      "dimensions": [
+        2.5,
+        3.6,
+        0.85
+      ],
+      "world_z": [
+        9.0,
+        9.85
+      ]
+    }
+  ],
+  "parallax_layers": [
+    {
+      "name": "Near granite",
+      "depth": 0.18,
+      "clusters": [
+        {
+          "center": [
+            157.038,
+            166.919
+          ],
+          "radius": 7.5,
+          "count": 3,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            191.51,
+            203.56
+          ],
+          "feature": "Inner ring reef"
+        },
+        {
+          "center": [
+            133.586,
+            173.217
+          ],
+          "radius": 7.5,
+          "count": 2,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            162.91,
+            211.24
+          ],
+          "feature": "Inner ring reef"
+        },
+        {
+          "center": [
+            109.003,
+            171.077
+          ],
+          "radius": 7.5,
+          "count": 3,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            132.93,
+            208.63
+          ],
+          "feature": "Inner ring reef"
+        },
+        {
+          "center": [
+            86.264,
+            160.753
+          ],
+          "radius": 7.5,
+          "count": 3,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            105.2,
+            196.04
+          ],
+          "feature": "Inner ring reef"
+        },
+        {
+          "center": [
+            66.625,
+            141.458
+          ],
+          "radius": 7.5,
+          "count": 2,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            81.25,
+            172.51
+          ],
+          "feature": "Inner ring reef"
+        },
+        {
+          "center": [
+            56.006,
+            118.99
+          ],
+          "radius": 7.5,
+          "count": 3,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            68.3,
+            145.11
+          ],
+          "feature": "Inner ring reef"
+        },
+        {
+          "center": [
+            53.849,
+            92.209
+          ],
+          "radius": 7.5,
+          "count": 3,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            65.67,
+            112.45
+          ],
+          "feature": "Inner ring reef"
+        },
+        {
+          "center": [
+            100.507,
+            36.055
+          ],
+          "radius": 7.5,
+          "count": 2,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            122.57,
+            43.97
+          ],
+          "feature": "Inner ring reef"
+        },
+        {
+          "center": [
+            124.763,
+            33.103
+          ],
+          "radius": 7.5,
+          "count": 3,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            152.15,
+            40.37
+          ],
+          "feature": "Inner ring reef"
+        },
+        {
+          "center": [
+            185.853,
+            71.397
+          ],
+          "radius": 7.5,
+          "count": 3,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            226.65,
+            87.07
+          ],
+          "feature": "Inner ring reef"
+        },
+        {
+          "center": [
+            194.094,
+            94.735
+          ],
+          "radius": 7.5,
+          "count": 2,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            236.7,
+            115.53
+          ],
+          "feature": "Inner ring reef"
+        },
+        {
+          "center": [
+            193.914,
+            119.097
+          ],
+          "radius": 7.5,
+          "count": 3,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            236.48,
+            145.24
+          ],
+          "feature": "Inner ring reef"
+        },
+        {
+          "center": [
+            -11.48,
+            45.92
+          ],
+          "radius": 7,
+          "count": 3,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            -14,
+            56
+          ],
+          "feature": "Trade shoal"
+        },
+        {
+          "center": [
+            8.2,
+            52.48
+          ],
+          "radius": 6,
+          "count": 2,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            10,
+            64
+          ],
+          "feature": "Trade shoal"
+        },
+        {
+          "center": [
+            -17.22,
+            21.32
+          ],
+          "radius": 6,
+          "count": 2,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            -21,
+            26
+          ],
+          "feature": "Trade shoal"
+        },
+        {
+          "center": [
+            3.28,
+            88.56
+          ],
+          "radius": 7,
+          "count": 3,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            4,
+            108
+          ],
+          "feature": "West watch shelf"
+        },
+        {
+          "center": [
+            9.84,
+            119.72
+          ],
+          "radius": 7,
+          "count": 2,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            12,
+            146
+          ],
+          "feature": "West watch shelf"
+        },
+        {
+          "center": [
+            -4.92,
+            160.72
+          ],
+          "radius": 8,
+          "count": 3,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            -6,
+            196
+          ],
+          "feature": "Berth shelf"
+        },
+        {
+          "center": [
+            78.72,
+            173.84
+          ],
+          "radius": 7,
+          "count": 2,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            96,
+            212
+          ],
+          "feature": "Duel ring shelf"
+        },
+        {
+          "center": [
+            91.84,
+            198.44
+          ],
+          "radius": 8,
+          "count": 4,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            112,
+            242
+          ],
+          "feature": "Spear fall shoal"
+        },
+        {
+          "center": [
+            114.8,
+            191.88
+          ],
+          "radius": 7,
+          "count": 3,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            140,
+            234
+          ],
+          "feature": "Spear fall shoal"
+        },
+        {
+          "center": [
+            155.8,
+            195.16
+          ],
+          "radius": 8,
+          "count": 3,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            190,
+            238
+          ],
+          "feature": "North watch shelf"
+        },
+        {
+          "center": [
+            188.6,
+            206.64
+          ],
+          "radius": 7,
+          "count": 3,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            230,
+            252
+          ],
+          "feature": "Gate reef"
+        },
+        {
+          "center": [
+            246.0,
+            172.2
+          ],
+          "radius": 7,
+          "count": 3,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            300,
+            210
+          ],
+          "feature": "Gate reef"
+        },
+        {
+          "center": [
+            250.92,
+            205.0
+          ],
+          "radius": 6,
+          "count": 2,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            306,
+            250
+          ],
+          "feature": "Gate reef"
+        },
+        {
+          "center": [
+            242.72,
+            131.2
+          ],
+          "radius": 7,
+          "count": 3,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            296,
+            160
+          ],
+          "feature": "East lookout shelf"
+        },
+        {
+          "center": [
+            247.64,
+            86.92
+          ],
+          "radius": 7,
+          "count": 3,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            302,
+            106
+          ],
+          "feature": "Foundry shoal"
+        },
+        {
+          "center": [
+            193.52,
+            86.92
+          ],
+          "radius": 6,
+          "count": 2,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            236,
+            106
+          ],
+          "feature": "Foundry shoal"
+        },
+        {
+          "center": [
+            214.84,
+            16.4
+          ],
+          "radius": 8,
+          "count": 4,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            262,
+            20
+          ],
+          "feature": "Scar shoal"
+        },
+        {
+          "center": [
+            244.36,
+            1.64
+          ],
+          "radius": 8,
+          "count": 4,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            298,
+            2
+          ],
+          "feature": "Scar shoal"
+        },
+        {
+          "center": [
+            254.2,
+            34.44
+          ],
+          "radius": 6,
+          "count": 3,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            310,
+            42
+          ],
+          "feature": "Scar shoal"
+        },
+        {
+          "center": [
+            164.0,
+            -6.56
+          ],
+          "radius": 7,
+          "count": 3,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            200,
+            -8
+          ],
+          "feature": "South lane shelf"
+        },
+        {
+          "center": [
+            100.04,
+            -13.12
+          ],
+          "radius": 7,
+          "count": 3,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            122,
+            -16
+          ],
+          "feature": "South lane shelf"
+        },
+        {
+          "center": [
+            29.52,
+            -11.48
+          ],
+          "radius": 6,
+          "count": 2,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            36,
+            -14
+          ],
+          "feature": "South lane shelf"
+        },
+        {
+          "center": [
+            49.2,
+            86.92
+          ],
+          "radius": 6,
+          "count": 2,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            60,
+            106
+          ],
+          "feature": "Outer gate shelf"
+        },
+        {
+          "center": [
+            96.76,
+            22.96
+          ],
+          "radius": 6,
+          "count": 2,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            118,
+            28
+          ],
+          "feature": "Outer gate shelf"
+        },
+        {
+          "center": [
+            62.779,
+            150.257
+          ],
+          "radius": 6,
+          "count": 2,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            76.56,
+            183.24
+          ],
+          "feature": "North shoulder shelf"
+        },
+        {
+          "center": [
+            192.864,
+            70.709
+          ],
+          "radius": 6,
+          "count": 2,
+          "depth": 0.18,
+          "size": [
+            2.5,
+            6.5
+          ],
+          "appears_over": [
+            235.2,
+            86.23
+          ],
+          "feature": "Court shelf"
+        }
+      ]
+    },
+    {
+      "name": "Middle granite",
+      "depth": 0.39,
+      "clusters": [
+        {
+          "center": [
+            136.298,
+            144.186
+          ],
+          "radius": 9,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            223.44,
+            236.37
+          ],
+          "feature": "Outer reef belt"
+        },
+        {
+          "center": [
+            112.014,
+            151.201
+          ],
+          "radius": 9,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            183.63,
+            247.87
+          ],
+          "feature": "Outer reef belt"
+        },
+        {
+          "center": [
+            85.369,
+            149.243
+          ],
+          "radius": 9,
+          "count": 3,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            139.95,
+            244.66
+          ],
+          "feature": "Outer reef belt"
+        },
+        {
+          "center": [
+            59.573,
+            138.543
+          ],
+          "radius": 9,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            97.66,
+            227.12
+          ],
+          "feature": "Outer reef belt"
+        },
+        {
+          "center": [
+            37.741,
+            120.402
+          ],
+          "radius": 9,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            61.87,
+            197.38
+          ],
+          "feature": "Outer reef belt"
+        },
+        {
+          "center": [
+            22.503,
+            97.002
+          ],
+          "radius": 9,
+          "count": 3,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            36.89,
+            159.02
+          ],
+          "feature": "Outer reef belt"
+        },
+        {
+          "center": [
+            15.695,
+            71.163
+          ],
+          "radius": 9,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            25.73,
+            116.66
+          ],
+          "feature": "Outer reef belt"
+        },
+        {
+          "center": [
+            18.148,
+            46.006
+          ],
+          "radius": 9,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            29.75,
+            75.42
+          ],
+          "feature": "Outer reef belt"
+        },
+        {
+          "center": [
+            48.55,
+            9.418
+          ],
+          "radius": 9,
+          "count": 3,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            79.59,
+            15.44
+          ],
+          "feature": "Outer reef belt"
+        },
+        {
+          "center": [
+            72.834,
+            2.403
+          ],
+          "radius": 9,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            119.4,
+            3.94
+          ],
+          "feature": "Outer reef belt"
+        },
+        {
+          "center": [
+            99.479,
+            4.362
+          ],
+          "radius": 9,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            163.08,
+            7.15
+          ],
+          "feature": "Outer reef belt"
+        },
+        {
+          "center": [
+            127.685,
+            16.568
+          ],
+          "radius": 9,
+          "count": 3,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            209.32,
+            27.16
+          ],
+          "feature": "Outer reef belt"
+        },
+        {
+          "center": [
+            150.755,
+            37.545
+          ],
+          "radius": 9,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            247.14,
+            61.55
+          ],
+          "feature": "Outer reef belt"
+        },
+        {
+          "center": [
+            165.334,
+            64.239
+          ],
+          "radius": 9,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            271.04,
+            105.31
+          ],
+          "feature": "Outer reef belt"
+        },
+        {
+          "center": [
+            169.287,
+            92.763
+          ],
+          "radius": 9,
+          "count": 3,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            277.52,
+            152.07
+          ],
+          "feature": "Outer reef belt"
+        },
+        {
+          "center": [
+            164.175,
+            114.552
+          ],
+          "radius": 9,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            269.14,
+            187.79
+          ],
+          "feature": "Outer reef belt"
+        },
+        {
+          "center": [
+            -4.88,
+            24.4
+          ],
+          "radius": 9,
+          "count": 3,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            -8,
+            40
+          ],
+          "feature": "Trade bed"
+        },
+        {
+          "center": [
+            19.52,
+            2.44
+          ],
+          "radius": 8,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            32,
+            4
+          ],
+          "feature": "Trade bed"
+        },
+        {
+          "center": [
+            43.164,
+            35.868
+          ],
+          "radius": 8,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            70.76,
+            58.8
+          ],
+          "feature": "Drill apron bed"
+        },
+        {
+          "center": [
+            66.966,
+            77.854
+          ],
+          "radius": 8,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            109.78,
+            127.63
+          ],
+          "feature": "Home foundation"
+        },
+        {
+          "center": [
+            117.102,
+            76.689
+          ],
+          "radius": 8,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            191.97,
+            125.72
+          ],
+          "feature": "Home foundation"
+        },
+        {
+          "center": [
+            85.455,
+            118.596
+          ],
+          "radius": 8,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            140.09,
+            194.42
+          ],
+          "feature": "Home foundation"
+        },
+        {
+          "center": [
+            161.04,
+            139.08
+          ],
+          "radius": 9,
+          "count": 3,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            264,
+            228
+          ],
+          "feature": "Gate bed"
+        },
+        {
+          "center": [
+            187.88,
+            142.74
+          ],
+          "radius": 8,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            308,
+            234
+          ],
+          "feature": "Gate bed"
+        },
+        {
+          "center": [
+            172.02,
+            17.08
+          ],
+          "radius": 10,
+          "count": 3,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            282,
+            28
+          ],
+          "feature": "Scar bed"
+        },
+        {
+          "center": [
+            161.04,
+            46.36
+          ],
+          "radius": 9,
+          "count": 3,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            264,
+            76
+          ],
+          "feature": "Foundry bed"
+        },
+        {
+          "center": [
+            92.72,
+            156.16
+          ],
+          "radius": 9,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            152,
+            256
+          ],
+          "feature": "North bed"
+        },
+        {
+          "center": [
+            35.38,
+            152.5
+          ],
+          "radius": 9,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            58,
+            250
+          ],
+          "feature": "Berth bed"
+        },
+        {
+          "center": [
+            -9.76,
+            91.5
+          ],
+          "radius": 8,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            -16,
+            150
+          ],
+          "feature": "West bed"
+        },
+        {
+          "center": [
+            97.6,
+            -8.54
+          ],
+          "radius": 8,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            160,
+            -14
+          ],
+          "feature": "South bed"
+        },
+        {
+          "center": [
+            189.1,
+            79.3
+          ],
+          "radius": 8,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            310,
+            130
+          ],
+          "feature": "East bed"
+        },
+        {
+          "center": [
+            139.08,
+            18.3
+          ],
+          "radius": 8,
+          "count": 2,
+          "depth": 0.39,
+          "size": [
+            4.0,
+            10.0
+          ],
+          "appears_over": [
+            228,
+            30
+          ],
+          "feature": "South-east bed"
+        }
+      ]
+    },
+    {
+      "name": "Far granite",
+      "depth": 0.62,
+      "clusters": [
+        {
+          "center": [
+            57.574,
+            47.846
+          ],
+          "radius": 9,
+          "count": 2,
+          "depth": 0.62,
+          "size": [
+            11.0,
+            19.0
+          ],
+          "appears_over": [
+            151.51,
+            125.91
+          ],
+          "feature": "Fortress bedrock"
+        },
+        {
+          "center": [
+            32.957,
+            47.15
+          ],
+          "radius": 5,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            11.0,
+            19.0
+          ],
+          "appears_over": [
+            86.73,
+            124.08
+          ],
+          "feature": "Fortress bedrock"
+        },
+        {
+          "center": [
+            84.238,
+            47.272
+          ],
+          "radius": 5,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            11.0,
+            19.0
+          ],
+          "appears_over": [
+            221.68,
+            124.4
+          ],
+          "feature": "Fortress bedrock"
+        },
+        {
+          "center": [
+            73.933,
+            88.665
+          ],
+          "radius": 6,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            194.56,
+            233.33
+          ],
+          "feature": "Deep ring"
+        },
+        {
+          "center": [
+            40.854,
+            84.018
+          ],
+          "radius": 6,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            107.51,
+            221.1
+          ],
+          "feature": "Deep ring"
+        },
+        {
+          "center": [
+            17.571,
+            58.178
+          ],
+          "radius": 6,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            46.24,
+            153.1
+          ],
+          "feature": "Deep ring"
+        },
+        {
+          "center": [
+            17.719,
+            26.285
+          ],
+          "radius": 6,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            46.63,
+            69.17
+          ],
+          "feature": "Deep ring"
+        },
+        {
+          "center": [
+            41.219,
+            7.022
+          ],
+          "radius": 6,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            108.47,
+            18.48
+          ],
+          "feature": "Deep ring"
+        },
+        {
+          "center": [
+            74.298,
+            11.674
+          ],
+          "radius": 6,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            195.52,
+            30.72
+          ],
+          "feature": "Deep ring"
+        },
+        {
+          "center": [
+            97.58,
+            37.51
+          ],
+          "radius": 6,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            256.79,
+            98.71
+          ],
+          "feature": "Deep ring"
+        },
+        {
+          "center": [
+            97.428,
+            69.403
+          ],
+          "radius": 6,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            256.39,
+            182.64
+          ],
+          "feature": "Deep ring"
+        },
+        {
+          "center": [
+            -5.32,
+            8.36
+          ],
+          "radius": 6,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            -14,
+            22
+          ],
+          "feature": "Deep fringe"
+        },
+        {
+          "center": [
+            -6.84,
+            35.72
+          ],
+          "radius": 6,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            -18,
+            94
+          ],
+          "feature": "Deep fringe"
+        },
+        {
+          "center": [
+            3.04,
+            67.64
+          ],
+          "radius": 6,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            8,
+            178
+          ],
+          "feature": "Deep fringe"
+        },
+        {
+          "center": [
+            13.68,
+            95.0
+          ],
+          "radius": 6,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            36,
+            250
+          ],
+          "feature": "Deep fringe"
+        },
+        {
+          "center": [
+            42.56,
+            97.28
+          ],
+          "radius": 6,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            112,
+            256
+          ],
+          "feature": "Deep fringe"
+        },
+        {
+          "center": [
+            79.04,
+            95.76
+          ],
+          "radius": 6,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            208,
+            252
+          ],
+          "feature": "Deep fringe"
+        },
+        {
+          "center": [
+            110.96,
+            93.48
+          ],
+          "radius": 6,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            292,
+            246
+          ],
+          "feature": "Deep fringe"
+        },
+        {
+          "center": [
+            117.8,
+            64.6
+          ],
+          "radius": 6,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            310,
+            170
+          ],
+          "feature": "Deep fringe"
+        },
+        {
+          "center": [
+            117.04,
+            35.72
+          ],
+          "radius": 6,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            308,
+            94
+          ],
+          "feature": "Deep fringe"
+        },
+        {
+          "center": [
+            110.96,
+            6.08
+          ],
+          "radius": 6,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            292,
+            16
+          ],
+          "feature": "Deep fringe"
+        },
+        {
+          "center": [
+            81.32,
+            -6.08
+          ],
+          "radius": 6,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            214,
+            -16
+          ],
+          "feature": "Deep fringe"
+        },
+        {
+          "center": [
+            50.16,
+            -5.32
+          ],
+          "radius": 6,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            132,
+            -14
+          ],
+          "feature": "Deep fringe"
+        },
+        {
+          "center": [
+            23.56,
+            -6.84
+          ],
+          "radius": 6,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            62,
+            -18
+          ],
+          "feature": "Deep fringe"
+        },
+        {
+          "center": [
+            28.641,
+            23.799
+          ],
+          "radius": 5,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            75.37,
+            62.63
+          ],
+          "feature": "Deep drill apron"
+        },
+        {
+          "center": [
+            87.092,
+            72.375
+          ],
+          "radius": 5,
+          "count": 1,
+          "depth": 0.62,
+          "size": [
+            8.0,
+            16.0
+          ],
+          "appears_over": [
+            229.19,
+            190.46
+          ],
+          "feature": "Deep gate road"
+        }
+      ]
+    }
+  ]
+}
