@@ -8,18 +8,18 @@ namespace Combat.Targeting
         // TTL in sim seconds, never frames — frame-keyed reuse would scale stale-LOS duration with timescale.
         private const float CacheSeconds = 0.1f;
 
-        /// <summary>Aim error (degrees) beyond which we skip the raycast — you can't fire there anyway.</summary>
-        private const float AngleToleranceBeforeRay = 15f;
+        /// <summary>Default aim error (degrees) beyond which we skip the raycast — most weapons can't fire there anyway.</summary>
+        internal const float DefaultRayAngle = 15f;
 
         private bool cachedLos;
         private Vector3 lastFirePos;
         private Vector3 lastTargetPos;
         private float losTime = float.NegativeInfinity;
 
-        /// <summary>Whether the fire-point has a clear shot at the target; aim errors beyond <see cref="AngleToleranceBeforeRay"/> short-circuit to false.</summary>
-        public bool IsClear(Vector3 firePos, Vector3 targetPos, float angleToTarget)
+        /// <summary>Whether the fire-point has a clear shot at the target; aim errors beyond <paramref name="rayAngle"/> short-circuit to false.</summary>
+        public bool IsClear(Vector3 firePos, Vector3 targetPos, float angleToTarget, float rayAngle = DefaultRayAngle)
         {
-            if (angleToTarget > AngleToleranceBeforeRay)
+            if (angleToTarget > rayAngle)
                 return false;
 
             var now = Time.fixedTime;

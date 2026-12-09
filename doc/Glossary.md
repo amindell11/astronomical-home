@@ -933,8 +933,8 @@ Format: **term** — definition. *(authority)*
   on an enemy in proximity or at its fuse, and its blast stalls enemy ships without
   damage. Never affects the carrier or its allies.
   *(`IonMines`, `IonMine`, `IonBlast`; #1775)*
-- **stall** — the ion mine's status effect: no thrust, turning or keystone, guns
-  still live, shield regen paused. A repeat stall on the same ship within the repeat
+- **stall** — the ion mine's status effect: no thrust, turning, keystone or guns,
+  shield regen paused. A repeat stall on the same ship within the repeat
   window is shorter, in place of per-class durations.
   *(`StatusEffect.Stalled`, `StatusEffects.ApplyDiminishing`)*
 - **exposed** — a status the ion mine's Static field puts on enemies inside it. A concealed
@@ -951,6 +951,8 @@ Format: **term** — definition. *(authority)*
   only when taut, clamps tension, and ends on manual release, a time cap, target loss, or an overload
   stretch. Not "line" (companion lines) or "lock" (missile lock). *(`Tether`, `TetherLaw`)*
 - **hooked** — a ship or asteroid with a harpoon hook or tether on it.
+- **shooting free** — an AI ship that a tether pins to a breakable rock turns from its fight to shoot
+  that rock until the tether drops. Indestructible cover never qualifies. *(`AIFlight.ShootingFree`)*
 - **hook point** — where on a hooked body a harpoon attaches, fixed in that body's frame.
 - **single fire** — a weapon fires every shot from the hull's centre socket, on its
   centreline at the nose. Every weapon that is not dual fire fires this way.

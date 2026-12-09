@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Combat.Tethers;
 using Movement;
 using AI.Navigation.Aim;
 using AI.Navigation.MPC;
@@ -6,6 +8,7 @@ using AI.Scanning;
 using AI.Context;
 using Ships.Command;
 using Ships.Registry;
+using Substrate;
 using Utils;
 using Unity.Mathematics;
 using UnityEngine;
@@ -111,8 +114,9 @@ namespace AI
         public FlightInput ComputeCommand(in AimReference aim) =>
             ComputeCommand(in aim, default, ShipId.Invalid, null);
 
+        /// <summary><paramref name="servoForced"/> hands the aim servo yaw whatever the sentence's aim authority, for a reflex that must point the nose, such as shooting free of a tethered rock.</summary>
         public FlightInput ComputeCommand(in AimReference aim, in ActuatorPack actuators,
-            ShipId enemyAnchorId, Dynamics? unscaledDynamicsOverride)
+            ShipId enemyAnchorId, Dynamics? unscaledDynamicsOverride, bool servoForced = false)
         {
             using var _ = EditorProfilingScope.Begin("MPC.Navigator.GenerateNavCommands");
             var kin = context.Kinematics;
@@ -129,10 +133,13 @@ namespace AI
             }
 
             handover.UpdateAuthority(effectiveSentence.aim.armed ? effectiveSentence.aim.weight : 0f);
+            var forcedAim = servoForced && aim.live;
             if (ShouldIdle())
             {
                 LastResult = default;
-                return currentCommand = default;
+                currentCommand = default;
+                if (forcedAim) currentCommand.yawTorque = AimServo.YawTorque(in kin, in aim, in dynamics, mpcSettings);
+                return currentCommand;
             }
 
             var scan = AvoidanceExempt.IsValid ? scout.ObstacleScanWithout(AvoidanceExempt) : scout.ObstacleScan;
@@ -148,10 +155,11 @@ namespace AI
             lastSolveFixedTime = now;
             var sinceLastSolve = Mathf.Min(ticksSinceSolve * tickSeconds, mpcSettings.horizonSeconds);
 
-            var servoAim = aim.live
+            var servoAim = aim.live && !forcedAim
                 ? new AimReference(Cost.WrapRadians(aim.heading + effectiveSentence.aim.offsetRad), aim.rate)
                 : aim;
-            costAimReference = handover.ServoOwnsYaw(in servoAim) ? servoAim : AimReference.None;
+            var servoOwnsYaw = forcedAim || handover.ServoOwnsYaw(in servoAim);
+            costAimReference = servoOwnsYaw ? servoAim : AimReference.None;
 
             var shieldPct = Mathf.Clamp01(context.ShieldPct);
             var healthPct = Mathf.Clamp01(context.HealthPct);
@@ -178,6 +186,7 @@ namespace AI
                 hurtFraction = hurtFraction,
                 enableObstacleAvoidance = enableObstacleAvoidance,
                 actuators = actuators,
+                tether = TetherOn(context.Id, context.LiveTethers),
                 enemyAnchorId = enemyAnchorId,
             };
 
@@ -207,9 +216,40 @@ namespace AI
             LastResult = result;
             ApplyControl(in result);
             handover.ObserveThreat(ObstacleThreat(in kin, result.strafe), sinceLastSolve);
-            if (handover.ServoOwnsYaw(in servoAim))
+            if (servoOwnsYaw)
                 currentCommand.yawTorque = AimServo.YawTorque(in kin, in servoAim, in dynamics, mpcSettings);
             return currentCommand;
+        }
+
+        // The first live tether this ship is an end of, seen from this ship's end; the solver models one line.
+        internal static TetherPull TetherOn(ShipId self, IReadOnlyList<Tether> tethers)
+        {
+            for (var i = 0; i < tethers.Count; i++)
+            {
+                var tether = tethers[i];
+                var selfIsA = tether.EndA.Ship && tether.EndA.Ship.Id == self;
+                if (!selfIsA && !(tether.EndB.Ship && tether.EndB.Ship.Id == self)) continue;
+                var far = selfIsA ? tether.EndB : tether.EndA;
+                if (!far.Alive) continue;
+                var farPos = GamePlane.WorldPointToPlane(selfIsA ? tether.ForcePointB : tether.ForcePointA);
+                var farVel = GamePlane.WorldDirToPlane(far.Body.linearVelocity);
+                var spec = tether.Spec;
+                return new TetherPull
+                {
+                    active = 1,
+                    farPos = new float2(farPos.x, farPos.y),
+                    farVel = new float2(farVel.x, farVel.y),
+                    length = tether.Length,
+                    stiffness = spec.Stiffness,
+                    damping = spec.Damping,
+                    maxForce = spec.MaxForce,
+                    reelRate = spec.ReelRate,
+                    minLength = spec.MinLength,
+                    maxStretch = spec.MaxStretch,
+                    secondsLeft = tether.SecondsLeft,
+                };
+            }
+            return default;
         }
 
         // ShipId phase spreads one wave across ticks. Interval 1 solves every tick.

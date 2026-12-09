@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using AI.Gunnery;
 using AI.Scanning;
 using Combat.Projectiles;
 using Combat.Targeting;
@@ -54,6 +55,11 @@ namespace Combat.Weapons
         [SerializeField] private string[] hangarTags;
         [SerializeField] private Sprite hudIcon;
 
+        [Header("AI")]
+        [Tooltip("Optional aim settings that override the pilot's when this weapon owns the aim slot. Leave empty to use the pilot's settings.")]
+        [SerializeField] private AimSettings aimSettingsOverride;
+
+        public AimSettings AimSettingsOverride => aimSettingsOverride;
         public Sprite HudIcon => hudIcon;
         public string HangarDescription => hangarDescription;
         public string HangarCatch => hangarCatch;
@@ -168,8 +174,14 @@ namespace Combat.Weapons
         /// <summary>Writes the circles an AI pilot carrying this weapon keeps out of right now; returns how many. None by default.</summary>
         public virtual int KeepOutCircles(Span<DetectedObstacle.PlaneCircle> circles) => 0;
 
+        /// <summary>Aim error (degrees) out to which the gunsight raycasts line of sight; past it the target reads as unseen.</summary>
+        internal virtual float LineOfSightAngle => LosCache.DefaultRayAngle;
+
         /// <summary>True when this weapon drops behind the hull rather than firing forward along the aim ray.</summary>
         internal virtual bool DropsBehindShip => false;
+
+        /// <summary>The charge-up gauge of a hold-to-charge weapon; null for a weapon that fires without one.</summary>
+        public virtual ChargeTime Charge => null;
 
         /// <summary>True while this weapon holds its ship's engines off: no thrust, strafe or keystone, only turning.</summary>
         public virtual bool CutsEngines => false;

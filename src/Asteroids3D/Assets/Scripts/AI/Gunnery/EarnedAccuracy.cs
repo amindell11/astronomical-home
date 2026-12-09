@@ -48,7 +48,8 @@ namespace AI.Gunnery
             Progress = 0f;
         }
 
-        public float ErrorDeg(in Kinematics self, in EnemyTarget sighted, double now)
+        /// <summary>A weapon that reaches past the settings' range stretches the range gate to its own; 0 keeps the settings' gate.</summary>
+        public float ErrorDeg(in Kinematics self, in EnemyTarget sighted, double now, float weaponRange)
         {
             if (settings.startingError <= 0f) return 0f;
 
@@ -64,7 +65,7 @@ namespace AI.Gunnery
             var lineOfSight = ObserveLineOfSight(in self, sighted.kinematics.pos);
 
             var inCone = Vector2.Angle(self.Forward, los) <= settings.cone;
-            var inRange = settings.range <= 0f || dist <= settings.range;
+            var inRange = settings.range <= 0f || dist <= Mathf.Max(settings.range, weaponRange);
             if (inCone && inRange && lineOfSight)
                 Progress = Mathf.Clamp01(Progress + dt / settings.timeToTighten);
             else if (dt > 0f)
