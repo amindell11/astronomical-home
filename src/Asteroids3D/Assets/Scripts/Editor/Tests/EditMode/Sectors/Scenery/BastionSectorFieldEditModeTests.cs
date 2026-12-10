@@ -58,6 +58,21 @@ namespace Tests.EditMode.Sectors.Scenery
         }
 
         [Test]
+        public void FlyOverPaintedMaterials_DoNotWriteContourMask()
+        {
+            var paintShader = Shader.Find("Astronomical/Drawn/Paint");
+            var materials = field.GetComponentsInChildren<Renderer>(true)
+                .SelectMany(renderer => renderer.sharedMaterials)
+                .Where(material => material != null && material.shader == paintShader)
+                .Distinct()
+                .ToArray();
+            Assert.That(materials, Is.Not.Empty);
+            foreach (var material in materials)
+                Assert.That(material.GetFloat("_ContourMaskWrite"), Is.EqualTo(0f),
+                    $"{material.name} writes the contour stencil.");
+        }
+
+        [Test]
         public void EveryPiece_SitsBehindTheThickestFlownHull()
         {
             var pieces = field.GetComponentsInChildren<Renderer>(true);
