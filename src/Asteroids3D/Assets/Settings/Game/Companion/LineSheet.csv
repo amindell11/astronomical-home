@@ -73,7 +73,6 @@ RD6,Hangar,run-start.after-death,,Ellis,,Welcome back. Clone {clone}. Last time 
 RD7,Hangar,run-start.after-death,,Ellis,,Clone {clone}. Let's see if this one lasts longer.,Draft,,,Works today: clone is a real RunStarted fact
 RD8,Hangar,run-start.after-death,,Ellis,,Clone {clone}. You won't remember the last run - sync cutoff. I do. Lucky me.,Draft,,,Teaches the memory-gap mechanic. Works today: clone is a real RunStarted fact
 HT1a,Hangar,hangar.tutorial,,Ellis,,"Bay's yours. Pick a hull and what it shoots, or take her out as she is. I'm riding along either way.",In game,,,"Hangar tutorial greeting, plays once per hangar visit while Tutorial prompts is on. Draft wording, owner rewrites"
-HT1b,Hangar,hangar.tutorial,,Ellis,,"Arrows change what's lit, up and down move between screens. When you're happy, launch.",In game,,,"Same slot as HT1a, a control-focused variant. Draft wording, owner rewrites"
 RP1a,Stations & finds,station-arrived-repair,,Repair crew,,"Hold still in the cradle, we'll patch what we can. Mind the supply light.",In game,,,"Station set: repair is a dwell, exchanges can breathe here"
 RP1b,Stations & finds,station-arrived-repair,,Repair crew,,"Cradle's live. Repairs come out of station supply, so don't get greedy.",In game,,,
 RP2a,Stations & finds,station-arrived-repair,,Ellis,any,Sitting still. My favourite. Nothing bad happens to ships that sit still.,In game,,,
@@ -86,8 +85,8 @@ AM2a,Stations & finds,armory-pick,,Ellis,,{weapon}. Bold. Try not to point it at
 AM2b,Stations & finds,armory-pick,,Ellis,,"{weapon}, racked and ready. I feel safer already. Mostly.",In game,,,Template
 MD2a,Stations & finds,mod-pick,,Ellis,,"{mod}. Noted, bolted, whatever they do to install these.",In game,,,Template: mod name is a real ModPicked fact
 MD2b,Stations & finds,mod-pick,,Ellis,,{mod} it is. The ship hums differently now. I choose to like it.,In game,,,Template
-CC1a,Stations & finds,cache-claimed,,Ellis,,"Cache says '{bonus}', twenty seconds. Spend it loudly.",In game,,,Template: bonus key is a real CacheClaimed fact. Twenty seconds hardcodes the current default duration
-CC1b,Stations & finds,cache-claimed,,Ellis,,"{bonus}, on the clock. Go make it count.",In game,,,Template
+CC1a,Stations & finds,cache-claimed,,Ellis,,"Cache says '{bonus}', twenty seconds of it. I've got it saved for the next fight.",In game,,,"Template: bonus key is a real CacheClaimed fact. Twenty seconds hardcodes the current default duration. Bonus waits for the next wave on lull claims"
+CC1b,Stations & finds,cache-claimed,,Ellis,,"{bonus}, ready for the next fight. Lucky them.",In game,,,Template
 RP3,Stations & finds,station-arrived-repair,shoal,Repair crew,,"We'll patch her up proper, friend. Shame to see good parts flying around damaged.",Draft,,,Faction crew flavour: needs a faction fact on StationArrived (carries sector only today)
 RP4,Stations & finds,station-arrived-repair,veil,Repair crew,,Hull integrity substandard. Restoration will proceed. Remain within the cradle.,Draft,,,Faction crew flavour: needs faction fact
 RP5a,Stations & finds,station-arrived-repair-full,,Repair crew,,"You've given us nothing to fix, pilot. Come back when you're hurt, and we'll open the supply then.",In game,,,Full-hull set: plays only when the hull is untouched on arrival
@@ -105,9 +104,9 @@ RP10a,Stations & finds,repair-last-plate,,Repair crew,,"That was our last hull p
 RP11a,Stations & finds,repair-arrived-empty,,Repair crew,,"We're out of plates, pilot. You'll have to try somewhere else.",In game,,,The pilot flies into an empty cradle and hasn't yet seen this crew say it's dry
 RP12a,Stations & finds,repair-returned-empty,,Repair crew,,"Still dry, pilot. You took the last one.",In game,,,"The pilot comes back to a cradle they emptied, after seeing the dry line; one grumble per cradle per sector, shared with lingering"
 RP13a,Stations & finds,repair-lingering-empty,,Repair crew,,"Pilot, you can park there all day. We're still out of plates.",In game,,,"The pilot stays parked in an empty cradle well after seeing the dry line; one grumble per cradle per sector, shared with returning"
-RP14a,Stations & finds,repair-intro,,Companion,,See the pointer pulsing? That's the repair station. Let's head over.,Draft,,,Once per save: first lull where hull is under half and a repair cradle can serve; HUD reads HULL LOW · FLY TO REPAIR STATION
-RP14b,Stations & finds,repair-intro,,Companion,,It's gone quiet for a bit. Let's reach the repair station before the next wave starts.,Draft,,,
-RP14c,Stations & finds,repair-intro,,Companion,,"Head for the repair station, please. I liked this hull better with both halves.",Draft,,,
+RP14a,Stations & finds,repair-intro,,Ellis,,See the pointer pulsing? That's the repair station. Let's head over.,Draft,,,Once per save: first lull where hull is under half and a repair cradle can serve; HUD reads HULL LOW · FLY TO REPAIR STATION
+RP14b,Stations & finds,repair-intro,,Ellis,,It's gone quiet for a bit. Let's reach the repair station before the next wave starts.,Draft,,,
+RP14c,Stations & finds,repair-intro,,Ellis,,"Head for the repair station, please. I liked this hull better with both halves.",Draft,,,
 RP15a,Stations & finds,repair-post-elite-closed,,Repair crew,,"Cradle's closed, pilot. Plates are packed away now, so head for the gate.",In game,,,"The pilot flies into a closed cradle after the elite is dead and extraction is open; the crew has packed up and stays closed"
 RP15b,Stations & finds,repair-post-elite-closed,,Repair crew,,"We're shutting the cradle down, pilot. The clamps are stowed and the crew is heading home.",In game,,,
 AM3,Stations & finds,station-arrived-armory,bastion,Armory crew,,"One weapon, outsider. And keep your wire-rat away from the racks.",Draft,,,Faction crew flavour: needs faction fact
@@ -120,15 +119,15 @@ SC2b,Elites,elite-announced,shoal,Cat,SE4a,"*a long, low growl*",In game,,,
 EW1a,Elites,elite-announced,shoal,Ellis,either,"The skipper's packing missiles. Put a rock between us and them, or shoot them down.",In game,,,Warning: the Shoal elite fires lock-on missiles
 EW1b,Elites,elite-announced,shoal,Ellis,either,"Hear that lock tone? That's a missile, so get behind a rock and it'll lose us.",In game,,,Warning
 V6a,Elites,elite-announced,veil,Ellis,,Something big just showed up on the scope. I think it's been sitting there the whole time.,In game,,,
-V6b,Elites,elite-announced,veil,Ellis,,There's the big one. Every other ship just went quiet at the same second.,In game,,,
+V6b,Elites,elite-announced,veil,Ellis,,"There's the big one. Everything else cleared out, and it stayed right here waiting.",In game,,,"Veil elite reveal opener, plays after the lull clears the sector"
 VE2a,Elites,elite-announced,veil,Elite,either,Evaluation complete. Pilot exceeds projection. Senior instance will conduct the joining.,In game,,,
 VE2b,Elites,elite-announced,veil,Elite,either,Many instances spent on you. Value confirmed. This instance attends personally.,In game,,,
-EW2a,Elites,elite-announced,veil,Ellis,either,That one carries missiles. Get a rock between us and them and they'll lose track of us.,In game,,,Warning: the Veil elite fires lock-on missiles
-EW2b,Elites,elite-announced,veil,Ellis,either,"Missiles can be shot down. If one's chasing us, turn and shoot it before it lands.",In game,,,Warning
+EW2a,Elites,elite-announced,veil,Ellis,either,"That railgun cuts through smaller rocks. Get behind a big one, or get out of its line before it fires.",In game,,,"Warning: the Veil elite railgun punches through small rocks, only large cover or leaving its firing line helps"
+EW2b,Elites,elite-announced,veil,Ellis,either,"Steer clear of its ion mines. One goes off near us and our guns stop working.",In game,,,Warning: Veil elite ion mines stall the player's guns
 B5a,Elites,elite-announced,bastion,Ellis,,"That's the clan champion. 99.9% chance they charge. The other 0.1%, they yell first, then charge.",In game,,,
 BE2a,Elites,elite-announced,bastion,Elite,either,"I'm champion of this clan. You fly well, outsider. Now show me it's you flying — not your wind-up.",In game,,,
 BE2b,Elites,elite-announced,bastion,Elite,either,You beat my clan with a tin-mouth whispering in your ear. Now beat me without it.,In game,,,
-EW3a,Elites,elite-announced,bastion,Ellis,either,"The champion throws concussion mines. Keep moving, and don't sit where they land.",In game,,,Warning: the Bastion boss fires concussion mines and rams
+EW3a,Elites,elite-announced,bastion,Ellis,either,"The champion lobs concussion charges. Keep moving, and don't sit where they land.",In game,,,Warning: the Bastion boss fires concussion charges and rams
 EW3b,Elites,elite-announced,bastion,Ellis,either,"He rams like the rest of them, only bigger. When he brakes, slide out of his line.",In game,,,Warning
 SE3,Elites,elite-beaten,shoal,Elite,,"Aw, hell. She was nearly paid off.",In game,,,
 S8a,Elites,elite-beaten,shoal,Ellis,either,Hard to feel proud of this one. He was just trying to keep his people fed.,In game,,,
