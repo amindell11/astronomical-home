@@ -138,6 +138,7 @@ Shader "Astronomical/Drawn/Form"
                 half grazing = pow(1 - saturate(dot(rimNormal, view)), _RimPower);
                 half rim = grazing * smoothstep(0.04, 0.21, mask) * 0.35 * lerp(1, 0.45, plane);
                 color += _RimColor.rgb * (_RimStrength * rim) * (1 - soot) * max(illumination.r, max(illumination.g, illumination.b));
+                color = DrawnBackgroundVeil(color, input.positionWS.z);
                 return DrawnFog(color, input.fog);
             }
             ENDHLSL
