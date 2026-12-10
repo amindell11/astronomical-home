@@ -66,14 +66,13 @@ namespace Combat.Weapons.Arsenal
         public override bool InEnvelope(in TargetingContext context) =>
             context.Within(fireDistance, fireAngleTolerance);
 
-        public override bool HoldTrigger(TargetingContext context)
-        {
-            if (!Heat) return false;
-            venting = Heat.WouldOverheatOnNextShot() || (venting && Heat.HeatPct > ventTo);
-            return !venting && InEnvelope(in context);
-        }
+        public override bool HoldTrigger(TargetingContext context) =>
+            Heat && !UpdateVenting() && InEnvelope(in context);
 
-        internal bool Venting => venting;
+        private bool UpdateVenting() =>
+            venting = Heat && (Heat.WouldOverheatOnNextShot() || (venting && Heat.HeatPct > ventTo));
+
+        internal bool Venting => UpdateVenting();
         internal float VentTo => ventTo;
         internal float BaseDamage => Damage * BaseShotDamageFactor * (dualFire ? 2f : 1f);
         internal float FireAngleTolerance => fireAngleTolerance;
