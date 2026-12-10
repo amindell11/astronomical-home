@@ -149,6 +149,7 @@ namespace Tests.EditMode.Factions
             var grenades = weapon as Grenades;
             if (grenades) return grenades.BlastDamage;
             if (weapon as IonMines) return 0f;
+            if (weapon as Harpoons) return 0f;
             throw new InvalidOperationException($"No single-hit reading for {weapon.name} ({weapon.GetType().Name}).");
         }
 
