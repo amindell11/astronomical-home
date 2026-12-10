@@ -81,17 +81,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   firePoint: {fileID: 0}
   displayName: HARPOON
-  hangarDescription: Aims at the cursor. Yanks enemy ships and stalls their engines,
-    or slings you past asteroids.
+  hangarDescription: Aims at the cursor. Drags enemy ships and hurls them toward
+    your cursor on a second tap, or slings you past asteroids.
   hangarCatch: No direct damage.
   hangarTags:
-  - Yank
+  - Trawl
   - Slingshot
-  hudIcon: {fileID: 21300000, guid: 87385cf094ca7ce41b87ed1dfff9e060, type: 3}
+  hudIcon: {fileID: 21300000, guid: dc842dbc7499e874a9c623ce6070332f, type: 3}
+  aimSettingsOverride: {fileID: 0}
   projectilePrefab: {fileID: 5785411282364128271, guid: a7f3b0d96a9782a489dd08b7f3e815cd,
     type: 3}
-  mode: 0
+  mode: 3
   anchorPin: {fileID: 11400000, guid: 87ba976c7a5698f48a726113ae43b375, type: 2}
+  boulderSling: {fileID: 11400000, guid: 8058c9779b826e842ba012a49092ec97, type: 2}
   yankDelaySeconds: 0.18
   yankImpulse: 14000
   yankEnginesOutSeconds: 0.45
@@ -112,6 +114,19 @@ MonoBehaviour:
   pinMinLength: 1.5
   pinMaxStretch: 18
   pinMaxSeconds: 3.5
+  trawlStiffness: 5000
+  trawlDamping: 1800
+  trawlMaxForce: 14000
+  trawlReelRate: 3.5
+  trawlMinLength: 9
+  trawlMaxStretch: 10
+  trawlMaxSeconds: 6.5
+  trawlThrustScale: 0.5
+  trawlThrowSpeed: 30
+  trawlThrowMaxImpulse: 24000
+  trawlThrowEnginesOutSeconds: 0.9
+  boulderThrowSpeed: 28
+  boulderThrowMaxImpulse: 150000
   slamDamageMultiplier: 2.5
   slamWindowSeconds: 1.5
   fireDistance: 30
@@ -247,3 +262,12 @@ MonoBehaviour:
   beaconPulseAmplitude: 0.25
   beaconPulseSpeed: 6
   beaconSegments: 24
+  throwColor: {r: 1, g: 0.78, b: 0.25, a: 0.9}
+  boulderPreviewColor: {r: 1, g: 0.78, b: 0.25, a: 0.68}
+  throwRingWidth: 0.1
+  throwRingPadding: 0.45
+  throwArrowWidth: 0.14
+  throwArrowMinLength: 3.5
+  throwArrowMaxLength: 9
+  throwArrowHeadSize: 0.85
+  boulderHoverRadius: 2.2

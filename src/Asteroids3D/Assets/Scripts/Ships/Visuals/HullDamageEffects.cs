@@ -30,6 +30,9 @@ namespace Ships.Visuals
             Unsubscribe();
             source = view.Damage;
             if (!isActiveAndEnabled) return;
+            SimplePool<PooledVFX>.Warm(sparksPrefab, 4);
+            SimplePool<PooledVFX>.Warm(pooledExplosion, 4);
+            SimplePool<PooledVFX>.Warm(pooledCollisionExplosion, 4);
             Subscribe();
             ApplyHealth();
         }
@@ -76,7 +79,7 @@ namespace Ships.Visuals
 
         private void OnDeath(ShipId victim, DamageInfo hit)
         {
-            var prefab = (hit.Kind is DamageKind.Collision or DamageKind.FixedCoverCollision) && collisionExplosionPrefab
+            var prefab = (hit.Kind is DamageKind.Collision or DamageKind.FixedCoverCollision or DamageKind.HarpoonSlam) && collisionExplosionPrefab
                 ? collisionExplosionPrefab : explosionPrefab;
             if (!prefab) return;
             var pooled = prefab == collisionExplosionPrefab ? pooledCollisionExplosion : pooledExplosion;

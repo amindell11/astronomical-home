@@ -20,7 +20,9 @@ namespace Ships.Status
     /// replay identically across arenas like the keystone's cooldown. Re-applying an effect keeps
     /// whichever timer ends later. A diminishing effect remembers its last application, so a repeat
     /// within the window lasts less. Slam vulnerability is a separate timer that scales asteroid
-    /// collision damage until it ends.
+    /// collision damage until it ends. A separate attribution window credits the shooter,
+    /// even when the pull does not increase damage. A thrust-drag window scales engine
+    /// output until it ends.
     /// </summary>
     public sealed class StatusEffects
     {
@@ -31,6 +33,10 @@ namespace Ships.Status
         private float clock;
         private float slamEndsAt = float.NegativeInfinity;
         private float slamMultiplier = 1f;
+        private Ship slamAttacker;
+        private float slamCreditEndsAt = float.NegativeInfinity;
+        private float thrustDragEndsAt = float.NegativeInfinity;
+        private float thrustDragScale = 1f;
 
         public StatusEffects()
         {
@@ -45,7 +51,7 @@ namespace Ships.Status
 
         public bool CanTurn => !Has(StatusEffect.Stunned) && !Has(StatusEffect.Stalled);
 
-        public bool CanFire => !Has(StatusEffect.Stunned) && !Has(StatusEffect.WeaponsJammed);
+        public bool CanFire => !Has(StatusEffect.Stunned) && !Has(StatusEffect.WeaponsJammed) && !Has(StatusEffect.Stalled);
 
         public bool CanLock => CanFire;
 
@@ -56,6 +62,8 @@ namespace Ships.Status
         public bool Slowed => Has(StatusEffect.Suppressed);
 
         public float SlamDamageScale => clock < slamEndsAt ? slamMultiplier : 1f;
+        public Ship SlamAttacker => clock < slamCreditEndsAt && slamAttacker ? slamAttacker : null;
+        public float ThrustScale => clock < thrustDragEndsAt ? thrustDragScale : 1f;
 
         public void Apply(StatusEffect effect, float seconds)
         {
@@ -83,6 +91,24 @@ namespace Ships.Status
             slamEndsAt = Mathf.Max(slamEndsAt, clock + seconds);
         }
 
+        public void ApplySlamAttribution(Ship attacker, float seconds)
+        {
+            if (!(seconds > 0f))
+                throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "Slam attribution lasts a positive time.");
+            slamCreditEndsAt = slamAttacker == attacker ? Mathf.Max(slamCreditEndsAt, clock + seconds) : clock + seconds;
+            slamAttacker = attacker;
+        }
+
+        public void ApplyThrustDrag(float scale, float seconds)
+        {
+            if (!(seconds > 0f))
+                throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "Thrust drag lasts a positive time.");
+            if (scale < 0f || scale > 1f)
+                throw new ArgumentOutOfRangeException(nameof(scale), scale, "Thrust drag scale is a fraction from 0 to 1.");
+            thrustDragScale = clock < thrustDragEndsAt ? Mathf.Min(thrustDragScale, scale) : scale;
+            thrustDragEndsAt = Mathf.Max(thrustDragEndsAt, clock + seconds);
+        }
+
         public void Tick(float dt) => clock += dt;
 
         public void Clear()
@@ -90,6 +116,10 @@ namespace Ships.Status
             clock = 0f;
             slamEndsAt = float.NegativeInfinity;
             slamMultiplier = 1f;
+            slamAttacker = null;
+            slamCreditEndsAt = float.NegativeInfinity;
+            thrustDragEndsAt = float.NegativeInfinity;
+            thrustDragScale = 1f;
             Array.Clear(endsAt, 0, Count);
             ForgetApplications();
         }

@@ -104,11 +104,32 @@ namespace AI.Navigation.MPC
             var totalCost = 0f;
 
             var hasEnemy = !math.isnan(costInput.enemyYaw);
-            var blockedBehindRock = coupled && hasEnemy
-                && !Actuators.HasClearLos(initialState.pos, costInput.enemyPos, in costInput);
+            var rock = default(ObstacleData);
+            var isRockPeek = isProposal && candidateIndex >= 3 && coupled && hasEnemy
+                && Actuators.TryFindBlocker(initialState.pos, costInput.enemyPos, in costInput, dynamics.shipRadius, out rock);
+            var peekGoal = float2.zero;
+            var shelterGoal = float2.zero;
+            if (isRockPeek)
+            {
+                var approach = initialState.pos;
+                var stealth = costInput.actuators.keystone;
+                if (stealth.active != 0 && stealth.exposureScale < 0.05f
+                    && (stealth.canTriggerNow != 0 || stealth.isActiveNow != 0) && cfg.wSquadRing > 0f)
+                {
+                    var ring = Cost.EffectiveSquadRingRadius(in cfg, in costInput.actuators, concealed: true);
+                    var toSelf = initialState.pos - costInput.enemyPos;
+                    approach = costInput.enemyPos + math.normalizesafe(toSelf) * math.min(math.length(toSelf), ring);
+                }
+                var shotBlocker = rock;
+                shotBlocker.radius += costInput.actuators.primary.beamRadius;
+                peekGoal = Actuators.RockEdgePeekPoint(approach, costInput.enemyPos, shotBlocker, candidateIndex == 3 ? -1f : 1f,
+                    dynamics.shipRadius);
+                shelterGoal = rock.position + math.normalizesafe(rock.position - costInput.enemyPos)
+                    * math.distance(initialState.pos, rock.position);
+            }
             var action = coupled
                 ? Actuators.SampleCandidateAction(candidateIndex, horizon, in warmStartAction, in costInput.actuators,
-                    isIncumbent, isProposal, isKeystoneCommitProposal, isKeystoneHoldProposal, isHazardDropProposal, ref rng)
+                    isIncumbent, isProposal, isRockPeek, isKeystoneCommitProposal, isKeystoneHoldProposal, isHazardDropProposal, ref rng)
                 : default;
             var rollout = new Rollout(initialState, lastControl, in action, in costInput, in cfg);
 
@@ -123,9 +144,13 @@ namespace AI.Navigation.MPC
                 {
                     u = warmStart[j];
                 }
+                else if (isRockPeek)
+                {
+                    u = ComputeRockPeekControl(current, rollout.ChargeFired ? shelterGoal : peekGoal, stepDt, stepTime);
+                }
                 else if (isProposal)
                 {
-                    u = ComputeProposalStep(candidateIndex, j, stepDt, current, brakeThrust, brakeStrafe, blockedBehindRock,
+                    u = ComputeProposalStep(candidateIndex, stepDt, brakeThrust, brakeStrafe,
                         ref propYaw, ref propYawRate, maxRate, torqueScale, angDrag);
                 }
                 else if (isStructuredHybrid)
@@ -181,8 +206,7 @@ namespace AI.Navigation.MPC
             costs[candidateIndex] = totalCost;
         }
 
-        private Control ComputeProposalStep(int candidateIndex, int step, float stepDt, State current,
-            float brakeThrust, float brakeStrafe, bool blockedBehindRock,
+        private Control ComputeProposalStep(int candidateIndex, float stepDt, float brakeThrust, float brakeStrafe,
             ref float yaw, ref float yawRate, float maxRate, float torqueScale, float angDrag)
         {
             if (candidateIndex == 1)
@@ -219,33 +243,34 @@ namespace AI.Navigation.MPC
                 };
             }
 
-            if (blockedBehindRock)
-            {
-                var side = candidateIndex == 3 ? -1f : 1f;
-                var sin = math.sin(current.yaw);
-                var cos = math.cos(current.yaw);
-                var right = new float2(cos, sin);
-                var latVel = math.dot(current.vel, right);
-                // Peek out past the rock rim for the first ~0.8s, then brake smoothly on the rim while keeping nose on target.
-                var strafeCmd = step < 7 ? side : math.clamp(-latVel * 0.16f, -1f, 1f);
-                var toEnemy = costInput.enemyPos - current.pos;
-                var aimYaw = math.lengthsq(toEnemy) > 1e-4f ? math.atan2(-toEnemy.x, toEnemy.y) : current.yaw;
-                var yawCmd = AimServo.YawTorque(current.yaw, current.yawRate, aimYaw, 0f, in dynamics,
-                    cfg.aimServoAccelFraction, cfg.aimServoTau, cfg.aimServoKp);
-                return new Control
-                {
-                    thrust = 0f,
-                    strafe = strafeCmd,
-                    yawTorque = yawCmd,
-                };
-            }
-
             return new Control
             {
                 thrust = 0.5f,
                 strafe = candidateIndex == 3 ? -1f : 1f,
                 yawTorque = 0f,
             };
+        }
+
+        private Control ComputeRockPeekControl(State s, float2 goal, float stepDt, float stepTime)
+        {
+            var toGoal = goal - s.pos;
+            var dist = math.length(toGoal);
+            var vDes = float2.zero;
+            if (dist > 1e-3f)
+            {
+                var brakeAccel = math.max(dynamics.minStrafeAcc / math.max(dynamics.mass, 1e-4f), 1f);
+                vDes = toGoal / dist * math.sqrt(2f * brakeAccel * dist);
+            }
+
+            var u = TrackVelocity(s, vDes);
+            var toEnemy = costInput.enemyPos + costInput.enemyVel * stepTime - s.pos;
+            var relativeVel = costInput.enemyVel - s.vel;
+            var rangeSq = math.lengthsq(toEnemy);
+            var aimYaw = rangeSq > 1e-4f ? math.atan2(-toEnemy.x, toEnemy.y) : s.yaw;
+            var aimRate = rangeSq > 1e-4f ? (toEnemy.x * relativeVel.y - toEnemy.y * relativeVel.x) / rangeSq : 0f;
+            u.yawTorque = AimServo.YawTorque(s.yaw, s.yawRate, aimYaw, aimRate, in dynamics,
+                cfg.aimServoAccelFraction, math.max(cfg.aimServoTau, 2f * stepDt), math.min(cfg.aimServoKp, 0.5f / stepDt));
+            return u;
         }
 
         private static Control ComputeEscapeBase(int variant, float brakeThrust, float brakeStrafe)
@@ -328,6 +353,29 @@ namespace AI.Navigation.MPC
                 }
             }
 
+            var u = TrackVelocity(s, vDes);
+            if (!costInput.aimReference.live)
+            {
+                var desiredYaw = float.NaN;
+                // A held station faces its drift because it has no commanded velocity.
+                var heading = math.lengthsq(vDes) > 4f ? vDes : s.vel;
+                if (cfg.wFacingPrior > 0f && ctx.facingWeightScale * cfg.wFacing < cfg.wFacingPrior && math.lengthsq(heading) > 4f)
+                    desiredYaw = math.atan2(-heading.x, heading.y);
+                else if (!math.isnan(ctx.facingTarget) && ctx.facingWeightScale > 0f)
+                    desiredYaw = ctx.facingTarget;
+
+                if (!math.isnan(desiredYaw))
+                    u.yawTorque = AimServo.YawTorque(s.yaw, s.yawRate, desiredYaw, 0f, in dynamics,
+                        cfg.aimServoAccelFraction, cfg.aimServoTau, cfg.aimServoKp);
+            }
+
+            return u;
+        }
+
+        private Control TrackVelocity(State s, float2 vDes)
+        {
+            var maxSpeed = dynamics.maxSpeed > 0f ? dynamics.maxSpeed : 20f;
+            var mass = math.max(dynamics.mass, 1e-4f);
             var vLenSq = math.lengthsq(vDes);
             if (vLenSq > maxSpeed * maxSpeed)
                 vDes *= maxSpeed / math.sqrt(vLenSq);
@@ -347,25 +395,11 @@ namespace AI.Navigation.MPC
             var sForce = math.lerp(dynamics.maxStrafeAcc, dynamics.minStrafeAcc, speedPct);
             var strafe = sForce > 1e-4f ? math.clamp(aRight * mass / sForce, -1f, 1f) : 0f;
 
-            var yawTorque = 0f;
-            if (!costInput.aimReference.live)
-            {
-                var desiredYaw = float.NaN;
-                if (cfg.wFacingPrior > 0f && ctx.facingWeightScale * cfg.wFacing < cfg.wFacingPrior && math.lengthsq(vDes) > 4f)
-                    desiredYaw = math.atan2(-vDes.x, vDes.y);
-                else if (!math.isnan(ctx.facingTarget) && ctx.facingWeightScale > 0f)
-                    desiredYaw = ctx.facingTarget;
-
-                if (!math.isnan(desiredYaw))
-                    yawTorque = AimServo.YawTorque(s.yaw, s.yawRate, desiredYaw, 0f, in dynamics,
-                        cfg.aimServoAccelFraction, cfg.aimServoTau, cfg.aimServoKp);
-            }
-
             return new Control
             {
                 thrust = thrust,
                 strafe = strafe,
-                yawTorque = yawTorque,
+                yawTorque = 0f,
             };
         }
 

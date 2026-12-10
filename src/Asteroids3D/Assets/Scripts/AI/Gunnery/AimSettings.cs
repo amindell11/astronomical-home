@@ -22,7 +22,8 @@ namespace AI.Gunnery
         [Min(0.01f)] public float timeToTighten = 6f;
         [Tooltip("Tracking counts only while the target is within this angle (degrees) of the nose.")]
         [Min(0f)] public float cone = 30f;
-        [Tooltip("Tracking counts only within this range (units). 0 removes the range gate.")]
+        [Tooltip("Tracking counts only within this range (units), stretched to the aimed weapon's fire range when that " +
+                 "reaches farther, so a sniper tightens at its own stand-off. 0 removes the range gate.")]
         [Min(0f)] public float range = 25f;
         [Tooltip("Target acceleration across the line of sight (u/s²) past which tracking decays. 0 turns the jink decay off.")]
         [Min(0f)] public float jinkThreshold = 5f;

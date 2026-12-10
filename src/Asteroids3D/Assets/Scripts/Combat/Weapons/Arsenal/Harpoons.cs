@@ -12,7 +12,7 @@ using UnityEngine;
 
 namespace Combat.Weapons.Arsenal
 {
-    public enum HarpoonMode { Yank, Whip, Pin }
+    public enum HarpoonMode { Yank, Whip, Pin, Trawl }
 
     public readonly struct TetherVisualState
     {
@@ -34,21 +34,24 @@ namespace Combat.Weapons.Arsenal
 
     /// <summary>
     /// Cursor-aimed ordnance. A shot hooks a ship or asteroid and deals no direct damage.
-    /// Yank, the base mode, pulls a hooked ship after a short delay and cuts its engines, or
-    /// slings the shooter past a hooked asteroid. Holding the Anchor Pin behaviour mod turns the
-    /// same mount into a two-point remote winch between the hooked bodies, with boosted rock-slam
-    /// damage on pinned ships. Whip remains available for tethered sling tuning. Releasing the
-    /// trigger while the shot is in flight does not cancel it.
+    /// Trawl, the base mode, holds a cable that drags a ship's engines and throws that ship at
+    /// the cursor, or slings the shooter past an asteroid. Boulder Sling reels a loose rock and
+    /// throws it. Anchor Pin turns the mount into a two-point winch with boosted rock-slam
+    /// damage. Yank pulls both hulls together, and Whip holds a rope until the trigger is
+    /// pressed again. Releasing the trigger while the shot is in flight does not cancel it.
     /// </summary>
     public class Harpoons : WeaponBase<Harpoon>
     {
         [Header("Mode")]
-        [Tooltip("Authored harpoon mode. Yank pulls both hulls together after a short delay and cuts a ship's engines, or slings the shooter past an asteroid. Whip holds a rope until the trigger is pressed again. Pin anchors the first hook, then ropes it to the second. The prefab default is Yank. Holding Anchor Pin overrides this to Pin.")]
-        [SerializeField] private HarpoonMode mode = HarpoonMode.Yank;
+        [Tooltip("Authored harpoon mode. Trawl, the prefab default, holds a cable on a ship that drags its engines, then throws that ship at the cursor on the next press, and slings the shooter past an asteroid. Yank pulls both hulls together after a short delay and cuts a ship's engines, or slings the shooter past an asteroid. Whip holds a rope until the trigger is pressed again. Pin anchors the first hook, then ropes it to the second. Holding Anchor Pin overrides this to Pin. Holding Boulder Sling changes how Trawl treats a loose rock; it leaves this mode alone.")]
+        [Stat, SerializeField] private HarpoonMode mode = HarpoonMode.Trawl;
 
-        [Header("Anchor Pin")]
-        [Tooltip("Behaviour mod that switches this harpoon into two-point Anchor Pin mode, chaining two hooked bodies together with boosted rock-slam damage on pinned ships.")]
+        [Header("Behaviour Mods")]
+        [Tooltip("Behaviour mod that switches this harpoon into Anchor Pin. The next two hooks rope those bodies together, the shooter stays off the rope, and rock-slam damage on the pinned ships uses the slam multiplier.")]
         [SerializeField] private WeaponBehaviourMod anchorPin;
+
+        [Tooltip("Behaviour mod read while this mount is in Trawl. Held, a loose moving asteroid is reeled on the cable and thrown at the cursor, and its later hits use the slam multiplier. Not held, an asteroid still slings the shooter past the rock. A fixed asteroid always slings. The reference is the mod asset; holding that asset turns the throw on.")]
+        [SerializeField] private WeaponBehaviourMod boulderSling;
 
         [Header("Yank")]
         [Tooltip("Seconds after the hook lands before the yank impulse. Range 0-0.5; higher values leave a longer beat before both hulls are pulled. Zero yanks on the next physics step.")]
@@ -113,11 +116,51 @@ namespace Combat.Weapons.Arsenal
         [Tooltip("Seconds the pin rope lasts after the second hook. Range 0.5-8; higher values keep hauling longer. The anchor's own window is separate and only waits for that second hook.")]
         [Stat, SerializeField, Min(0f)] private float pinMaxSeconds = 3.5f;
 
+        [Header("Trawl")]
+        [Tooltip("Spring force in newtons per unit of stretch past the cable's rest length. Range 0-20000; higher values pull a taut cable harder. A slack cable, shorter than that length, pulls nothing. Zero holds the line with no spring.")]
+        [Stat, SerializeField, Min(0f)] private float trawlStiffness = 5000f;
+
+        [Tooltip("Newtons per unit of speed pulling the ends apart along the cable. Range 0-8000; higher values kill a fast separation sooner. Speed that is closing the gap adds no force. Zero leaves separation undamped.")]
+        [Stat, SerializeField, Min(0f)] private float trawlDamping = 1800f;
+
+        [Tooltip("Cap on the cable's pull in newtons. Range 0-40000; higher values let a hard stretch haul harder before the cap. Zero leaves the pull uncapped.")]
+        [Stat, SerializeField, Min(0f)] private float trawlMaxForce = 14000f;
+
+        [Tooltip("Units per second the cable shortens. Range 0-20; higher values haul the hooked body in faster. Zero holds the length where the hook landed.")]
+        [Stat, SerializeField, Min(0f)] private float trawlReelRate = 3.5f;
+
+        [Tooltip("Shortest cable length in units. Range 0-30; higher values stop the haul farther apart. The cable never lengthens.")]
+        [Stat, SerializeField, Min(0f)] private float trawlMinLength = 9f;
+
+        [Tooltip("Extra distance past the cable length, in units, that snaps it. Range 0-30; higher values let the ends get farther apart, including a Blink, before the cable breaks. Zero never snaps from stretch.")]
+        [Stat, SerializeField, Min(0f)] private float trawlMaxStretch = 10f;
+
+        [Tooltip("Seconds the cable lasts after the hook. Range 0-12; higher values keep the trawl up longer. The next trigger press throws early and drops the cable.")]
+        [Stat, SerializeField, Min(0f)] private float trawlMaxSeconds = 6.5f;
+
+        [Tooltip("Fraction of the hooked ship's thrust that still applies while the cable holds. Range 0-1; higher values leave more of its engines. One leaves thrust unchanged. Zero cuts thrust for as long as the cable is up.")]
+        [Stat, SerializeField, Range(0f, 1f)] private float trawlThrustScale = 0.5f;
+
+        [Tooltip("Speed in units per second a thrown ship is sent toward the cursor. Range 0-80; higher values fling it faster. Zero drops the cable with no throw. A heavy ship is limited by the throw impulse cap.")]
+        [Stat, SerializeField, Min(0f)] private float trawlThrowSpeed = 30f;
+
+        [Tooltip("Cap on a ship throw's impulse in newton-seconds. Range 0-80000; higher values let a heavier ship reach the throw speed. Zero leaves the throw uncapped.")]
+        [Stat, SerializeField, Min(0f)] private float trawlThrowMaxImpulse = 24000f;
+
+        [Tooltip("Seconds the thrown ship's engines stay cut. Range 0-3; higher values keep it from thrusting longer after the throw. Zero skips the cut. An asteroid throw does not cut engines.")]
+        [Stat, SerializeField, Min(0f)] private float trawlThrowEnginesOutSeconds = 0.9f;
+
+        [Tooltip("Speed in units per second Boulder Sling sends a loose asteroid toward the cursor. Range 0-80; higher values fling the rock faster. Zero drops a reeled rock with no throw. A fixed asteroid stays a slingshot.")]
+        [Stat, SerializeField, Min(0f)] private float boulderThrowSpeed = 28f;
+
+        [Tooltip("Cap on a boulder throw's impulse in newton-seconds. Range 0-400000; higher values let a heavier rock reach the throw speed. Zero leaves the throw uncapped.")]
+        [Stat, SerializeField, Min(0f)] private float boulderThrowMaxImpulse = 150000f;
+
         [Header("Slam")]
-        [Tooltip("Multiplier on asteroid collision damage for a ship Whip or Pin has hooked or just released. Range 1-6; higher values make rocks hit that ship harder. One leaves the knock unchanged. Yank leaves stock collision damage. The shooting ship is never included.")]
+        [Tooltip("Multiplier on rock-slam damage. Range 1-6; higher values make the hit harder. One leaves the knock at stock collision damage. Whip and Anchor Pin apply it to a hooked ship. Boulder Sling applies it to a thrown asteroid for the slam window. Yank and a Trawl throw at a ship credit the shooter at stock damage. The shooting ship is never included.")]
         [Stat, SerializeField, Min(1f)] private float slamDamageMultiplier = 2.5f;
 
-        [Tooltip("Seconds a Whip or Pin hooked ship keeps the asteroid-collision multiplier, refreshed while the tether is on and once more at release. Range 0-6; higher values leave the ship vulnerable longer after the tether drops. Zero applies no vulnerability. Yank does not start this window.")]
+        [Tooltip("Seconds a harpoon's rock-slam credit lasts. Range 0-6; higher values keep the shooter credited longer after the cable drops. Zero disables the credit and the damage multiplier. Whip and Anchor Pin refresh it while the rope is up and again when it drops, and they apply the multiplier. Trawl refreshes it on a cabled ship and again when that ship is thrown, at stock damage. Boulder Sling starts it when a loose rock is thrown, with the multiplier. Yank starts it when the pull lands, at stock damage.")]
         [Stat, SerializeField, Min(0f)] private float slamWindowSeconds = 1.5f;
 
         [Header("AI Firing")]
@@ -128,7 +171,7 @@ namespace Combat.Weapons.Arsenal
         [Stat, SerializeField, Range(0f, 180f)] private float fireAngleTolerance = 40f;
 
         [Header("Conditions")]
-        [Tooltip("Magazine this mount spends. Yank and whip spend one round per shot. Pin spends one round for the pair: the second shot is free while the anchor is live.")]
+        [Tooltip("Magazine this mount spends. Yank, Whip and Trawl spend one round per shot. The press that throws a trawled body or drops a whip spends no round. Pin spends one round for the pair: the second shot is free while the anchor is live.")]
         [Stat, SerializeField] private Rounds rounds;
 
         [Tooltip("Delay before another spent shot can leave. The pin's second shot does not wait on this and does not spend a round.")]
@@ -139,9 +182,16 @@ namespace Combat.Weapons.Arsenal
         private bool inFlightFreePin;
         private PendingAnchor pendingYank;
         private PendingAnchor pinAnchor;
+        private Vector3 lastAimPoint;
+        private bool hasAimPoint;
+
+        public event Action<HookTarget> Hooked;
+        public event Action YankCompleted;
+        public event Action PinFormed;
 
         public HarpoonMode Mode => mode;
         public HarpoonMode EffectiveMode => anchorPin && Behaviours.Holds(anchorPin) ? HarpoonMode.Pin : mode;
+        private bool HoldsBoulderSling => boulderSling && Behaviours.Holds(boulderSling);
         public Rounds Rounds => rounds;
         public Tether Tether => tether;
         public Harpoon InFlight => inFlight;
@@ -157,6 +207,8 @@ namespace Combat.Weapons.Arsenal
         internal float YankDelaySeconds => yankDelaySeconds;
         internal float YankImpulse => yankImpulse;
         internal float YankEnginesOutSeconds => yankEnginesOutSeconds;
+        internal float FireAngleTolerance => fireAngleTolerance;
+        internal Cooldown CooldownCondition => cooldown;
 
         public override bool InEnvelope(in TargetingContext context) =>
             context.Within(fireDistance, fireAngleTolerance);
@@ -174,10 +226,21 @@ namespace Combat.Weapons.Arsenal
 
         public override void HandleTrigger(in WeaponCommand cmd, IProjectileService projectiles)
         {
+            lastAimPoint = cmd.targetPoint;
+            hasAimPoint = true;
             if (!cmd.pressed) return;
             switch (EffectiveMode)
             {
                 case HarpoonMode.Yank:
+                    if (inFlight || pendingYank != null) return;
+                    Fire(cmd.targetPoint, projectiles);
+                    break;
+                case HarpoonMode.Trawl:
+                    if (tether != null)
+                    {
+                        ReleaseTrawl(cmd.targetPoint);
+                        return;
+                    }
                     if (inFlight || pendingYank != null) return;
                     Fire(cmd.targetPoint, projectiles);
                     break;
@@ -238,6 +301,7 @@ namespace Combat.Weapons.Arsenal
         private void OnHooked(HookTarget target, Vector3 point)
         {
             if (shooter == null || !shooter.Body) return;
+            Hooked?.Invoke(target);
             switch (EffectiveMode)
             {
                 case HarpoonMode.Yank:
@@ -247,9 +311,26 @@ namespace Combat.Weapons.Arsenal
                         Vector3.Distance(from, target.CenterOfMass));
                     break;
                 }
+                case HarpoonMode.Trawl:
+                {
+                    var grabRock = target.IsAsteroid && !target.Body.isKinematic && HoldsBoulderSling;
+                    if (target.IsAsteroid && !grabRock)
+                    {
+                        var from = GamePlane.WorldPointOnPlane(shooter.Body.worldCenterOfMass);
+                        pendingYank = new PendingAnchor(target, target.Body.transform.InverseTransformPoint(point), yankDelaySeconds,
+                            Vector3.Distance(from, target.CenterOfMass));
+                    }
+                    else
+                    {
+                        Retether(new Tether(new HookTarget(shooter.Body, null, shooter as Ship),
+                            shooter.Body.worldCenterOfMass, true, target, point, true, TrawlSpec));
+                        MarkSlamAttribution(target.Ship);
+                    }
+                    break;
+                }
                 case HarpoonMode.Whip:
                     var shooterTarget = new HookTarget(shooter.Body, null, shooter as Ship);
-                    tether = new Tether(shooterTarget, shooter.Body.worldCenterOfMass, true, target, point, false);
+                    Retether(new Tether(shooterTarget, shooter.Body.worldCenterOfMass, true, target, point, false, WhipSpec));
                     MarkSlamVulnerable(target.Ship);
                     break;
                 case HarpoonMode.Pin:
@@ -266,10 +347,11 @@ namespace Combat.Weapons.Arsenal
                     }
                     else
                     {
-                        tether = new Tether(pinAnchor.Target, pinAnchor.WorldPoint, false, target, point, false);
+                        Retether(new Tether(pinAnchor.Target, pinAnchor.WorldPoint, false, target, point, false, PinSpec));
                         MarkSlamVulnerable(pinAnchor.Target.Ship);
                         MarkSlamVulnerable(target.Ship);
                         pinAnchor = null;
+                        PinFormed?.Invoke();
                     }
                     break;
             }
@@ -288,7 +370,38 @@ namespace Combat.Weapons.Arsenal
                 if (kick.sqrMagnitude > 0f)
                     tether.EndB.Body.AddForce(kick, ForceMode.VelocityChange);
             }
-            tether = null;
+            Retether(null);
+        }
+
+        private void ReleaseTrawl(Vector3 targetPoint)
+        {
+            if (tether == null) return;
+            if (tether.EndA.Alive && tether.EndB.Alive)
+            {
+                if (tether.EndB.IsAsteroid)
+                {
+                    if (!tether.EndB.Body.isKinematic && boulderThrowSpeed > 0f)
+                    {
+                        var delta = TetherLaw.WebThrowVelocityChange(tether.EndB.CenterOfMass, tether.EndB.Body.linearVelocity,
+                            tether.EndA.CenterOfMass, targetPoint, boulderThrowSpeed, tether.EndB.Body.mass, boulderThrowMaxImpulse);
+                        if (delta.sqrMagnitude > 0f)
+                            tether.EndB.Body.AddForce(delta, ForceMode.VelocityChange);
+                        if (tether.EndB.Asteroid && shooter is Ship shooterShip && shooterShip && slamWindowSeconds > 0f)
+                            tether.EndB.Asteroid.MarkHarpoonThrown(shooterShip, slamWindowSeconds, slamDamageMultiplier);
+                    }
+                }
+                else if (trawlThrowSpeed > 0f)
+                {
+                    var delta = TetherLaw.WebThrowVelocityChange(tether.EndB.CenterOfMass, tether.EndB.Body.linearVelocity,
+                        tether.EndA.CenterOfMass, targetPoint, trawlThrowSpeed, tether.EndB.Body.mass, trawlThrowMaxImpulse);
+                    if (delta.sqrMagnitude > 0f)
+                        tether.EndB.Body.AddForce(delta, ForceMode.VelocityChange);
+                    MarkSlamAttribution(tether.EndB.Ship);
+                    if (tether.EndB.Ship && trawlThrowEnginesOutSeconds > 0f)
+                        tether.EndB.Ship.Status.Apply(StatusEffect.EnginesOut, trawlThrowEnginesOutSeconds);
+                }
+            }
+            Retether(null);
         }
 
         private void FixedUpdate()
@@ -329,10 +442,12 @@ namespace Combat.Weapons.Arsenal
                                     shooter.Body.AddForce(dir * yankImpulse, ForceMode.Impulse);
                                     pendingYank.Target.Body.AddForce(-dir * yankImpulse, ForceMode.Impulse);
                                 }
+                                MarkSlamAttribution(pendingYank.Target.Ship);
                                 if (pendingYank.Target.Ship && yankEnginesOutSeconds > 0f)
                                     pendingYank.Target.Ship.Status.Apply(StatusEffect.EnginesOut, yankEnginesOutSeconds);
                             }
                             pendingYank = null;
+                            YankCompleted?.Invoke();
                         }
                     }
                 }
@@ -355,11 +470,57 @@ namespace Combat.Weapons.Arsenal
                     MarkSlamVulnerable(tether.EndA.Ship);
                     MarkSlamVulnerable(tether.EndB.Ship);
                 }
+                else if (EffectiveMode == HarpoonMode.Trawl)
+                {
+                    var targetShip = tether.EndB.Ship;
+                    MarkSlamAttribution(targetShip);
+                    if (targetShip && trawlThrustScale < 1f)
+                        targetShip.Status.ApplyThrustDrag(trawlThrustScale, dt * 2f);
+                }
 
-                var spec = EffectiveMode == HarpoonMode.Pin ? PinSpec : WhipSpec;
-                if (tether.Step(dt, spec) != TetherEnd.None)
-                    tether = null;
+                if (tether.Step(dt) != TetherEnd.None)
+                    Retether(null);
             }
+        }
+
+        public bool TryGetThrowCue(out Vector3 targetCenter, out float targetRadius, out Vector3 anchorCenter,
+            out Vector3 aimPoint)
+        {
+            targetCenter = default;
+            targetRadius = 0f;
+            anchorCenter = default;
+            aimPoint = default;
+            if (EffectiveMode != HarpoonMode.Trawl || tether == null || !tether.EndA.Alive || !tether.EndB.Alive)
+                return false;
+            var throwable = tether.EndB.IsAsteroid
+                ? HoldsBoulderSling && !tether.EndB.Body.isKinematic && boulderThrowSpeed > 0f
+                : trawlThrowSpeed > 0f;
+            if (!throwable) return false;
+            targetCenter = tether.EndB.CenterOfMass;
+            targetRadius = tether.EndB.Radius > 0f ? tether.EndB.Radius : 1.25f;
+            anchorCenter = tether.EndA.CenterOfMass;
+            aimPoint = hasAimPoint ? lastAimPoint : targetCenter;
+            return true;
+        }
+
+        public bool TryGetBoulderPreview(out Vector3 aimOrigin, out Vector3 aimPoint, out float reach,
+            out Rigidbody shooterBody)
+        {
+            aimOrigin = default;
+            aimPoint = default;
+            reach = 0f;
+            shooterBody = null;
+            if (EffectiveMode != HarpoonMode.Trawl || !HoldsBoulderSling || !(boulderThrowSpeed > 0f)
+                || tether != null || pendingYank != null || inFlight || !CanFire() || !hasAimPoint)
+                return false;
+            var shooterShip = shooter as Ship;
+            if (!shooterShip || !shooterShip.CompareTag(TagNames.Player))
+                return false;
+            aimOrigin = FireOrigin;
+            aimPoint = lastAimPoint;
+            reach = projectilePrefab ? projectilePrefab.MaxDistance : fireDistance;
+            shooterBody = shooterShip.Body;
+            return true;
         }
 
         public TetherVisualState GetVisualState()
@@ -388,10 +549,15 @@ namespace Combat.Weapons.Arsenal
         public override void Reset()
         {
             base.Reset();
+            hasAimPoint = false;
             ClearState();
         }
 
-        private void OnDisable() => ClearState();
+        private void OnDisable()
+        {
+            hasAimPoint = false;
+            ClearState();
+        }
 
         private void Track(Harpoon harpoon, bool freePin = false)
         {
@@ -427,16 +593,37 @@ namespace Combat.Weapons.Arsenal
                     flying.ReturnToPoolImmediate();
             }
             inFlightFreePin = false;
-            tether = null;
+            Retether(null);
             pendingYank = null;
             pinAnchor = null;
         }
 
+        // Each hooked ship reads the tether only while this mount still steps it.
+        private void Retether(Tether next)
+        {
+            if (tether != null)
+            {
+                if (tether.EndA.Ship) tether.EndA.Ship.Tethers.Release(tether);
+                if (tether.EndB.Ship) tether.EndB.Ship.Tethers.Release(tether);
+            }
+            tether = next;
+            if (tether == null) return;
+            if (tether.EndA.Ship) tether.EndA.Ship.Tethers.Bind(tether);
+            if (tether.EndB.Ship) tether.EndB.Ship.Tethers.Bind(tether);
+        }
+
         private void MarkSlamVulnerable(Ship targetShip)
         {
-            if (!targetShip || slamWindowSeconds <= 0f || slamDamageMultiplier <= 1f) return;
-            if (shooter is Ship shooterShip && targetShip == shooterShip) return;
-            targetShip.Status.ApplySlamVulnerability(slamDamageMultiplier, slamWindowSeconds);
+            if (!targetShip || slamWindowSeconds <= 0f || targetShip == (shooter as Ship)) return;
+            MarkSlamAttribution(targetShip);
+            if (slamDamageMultiplier > 1f)
+                targetShip.Status.ApplySlamVulnerability(slamDamageMultiplier, slamWindowSeconds);
+        }
+
+        private void MarkSlamAttribution(Ship targetShip)
+        {
+            if (targetShip && shooter is Ship shooterShip && shooterShip && targetShip != shooterShip && slamWindowSeconds > 0f)
+                targetShip.Status.ApplySlamAttribution(shooterShip, slamWindowSeconds);
         }
 
         private TetherSpec WhipSpec => new TetherSpec(whipStiffness, whipDamping, whipMaxForce, 0f, 0f, whipMaxStretch,
@@ -444,6 +631,9 @@ namespace Combat.Weapons.Arsenal
 
         private TetherSpec PinSpec => new TetherSpec(pinStiffness, pinDamping, pinMaxForce, pinReelRate, pinMinLength,
             pinMaxStretch, pinMaxSeconds);
+
+        private TetherSpec TrawlSpec => new TetherSpec(trawlStiffness, trawlDamping, trawlMaxForce, trawlReelRate,
+            trawlMinLength, trawlMaxStretch, trawlMaxSeconds);
 
         private sealed class PendingAnchor
         {

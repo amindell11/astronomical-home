@@ -87,6 +87,7 @@ namespace Game.Player.Recorders
             DamageKind.ConcussionWave => "concussion wave",
             DamageKind.Collision => "asteroid collision",
             DamageKind.FixedCoverCollision => "landmark collision",
+            DamageKind.HarpoonSlam => "harpoon slam",
             _ => kind.ToString(),
         };
 

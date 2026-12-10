@@ -357,7 +357,7 @@ namespace AI.Pilots
                     or Tactic.Ambush or Tactic.MineRun;
             var flown = useSquad
                 ? new BrainDecision(
-                    NavObjective.Anchored(id).Facing(0f, 1f),
+                    NavObjective.Anchored(id).Facing(0f, FreeNose(ctx) ? 0f : 1f),
                     engagePrimary: true, engageSecondary: true)
                 : tactic switch
             {
@@ -472,6 +472,15 @@ namespace AI.Pilots
 
             escapeHeading = ArchetypeLaws.EscapeHeading(self.pos, missilePos, escapeSide);
             return ArchetypeLaws.EvasionUrgency(timeToImpact, UrgencyFarTime, UrgencyNearTime);
+        }
+
+        // A gunless rear-drop mine layer has nothing to point at, so it flies nose-first along its trail.
+        private static bool FreeNose(AIContext ctx)
+        {
+            var weapons = ctx.Scout.Weapons;
+            if (weapons == null || weapons.AimSlot != WeaponSlot.Secondary) return false;
+            var ordnance = weapons.Mount(WeaponSlot.Secondary);
+            return ordnance && ordnance.DropsBehindShip;
         }
 
         // Awake, not OnValidate: the base pilot prefab has no temper, so variants inherit none.

@@ -60,7 +60,7 @@ namespace Game
     /// Presentation is read once alongside the session's snapshot.
     /// Shutdown finishes the current setup operation, releases input waits, then tears down the owned world.
     /// A fault in the run's coroutine stack is logged, and Shutdown rethrows it instead of tearing down.
-    /// An optional jump profile enables protected travel with the extraction recap held in hyperspace.
+    /// An optional jump profile makes every gate a protected jump held in hyperspace under its recap: extraction mid-run, victory and feedback at the end.
     /// The hangar, recap and restart stand in for Home Base and player progress.
     /// https://github.com/amindell11/astronomical-home/issues/295#issuecomment-5787867584
     /// </summary>
@@ -180,6 +180,7 @@ namespace Game
         internal Func<System.Random, IReadOnlyList<DealtSector>> stagedDeal;
 
         private RunRecordStore runRecords;
+        private IReadOnlyList<Scoreboard.Row> runHistory;
         private DamageInfo lastKillingBlow;
         private Vector2 deathPosition;
         private bool playerDied;
@@ -413,7 +414,11 @@ namespace Game
                             guided && !openingLessons.HasFlag(TutorialLessons.DestinationLine));
                         runLoadoutHash = rigInstance ? BeginRun() : null;
                         if (rigInstance)
-                            moments.Raise(new RunStarted(PastRuns.Read(runRecords.Path)));
+                        {
+                            var history = Scoreboard.ReadRuns(runRecords.Path);
+                            runHistory = history?.ConvertAll(run => run.Row);
+                            moments.Raise(new RunStarted(PastRuns.FromRuns(history)));
+                        }
                     }
                     else if (rigInstance)
                         rigInstance.Player.Damage.Health.SetFraction(hull);
@@ -576,15 +581,31 @@ namespace Game
                         if (playerDied) SetMusic(GameMusic.State.Defeat);
                         if (presentation)
                         {
-                            var parked = !playerDied;
+                            var victoryJump = !playerDied && jump;
+                            var parked = !playerDied && !victoryJump;
+                            IEnumerator Feedback()
+                            {
+                                if (!shutdownRequested && record is { buildIdentity: { playtest: true } } run)
+                                    yield return AskFeedback(RunFeedbackScreen.Create(ui, rigInstance.Screens, victory: !playerDied),
+                                        note => RunFeedback.Of(run, DateTime.UtcNow, note));
+                            }
                             if (parked) StandDown(true);
-                            yield return RunRecap(OutcomeContext(board, index));
-                            if (!shutdownRequested && record is { buildIdentity: { playtest: true } } run)
-                                yield return AskFeedback(RunFeedbackScreen.Create(ui, rigInstance.Screens, victory: !playerDied),
-                                    note => RunFeedback.Of(run, DateTime.UtcNow, note));
+                            if (victoryJump)
+                                yield return RunVictoryJump(OutcomeContext(board, index), Feedback());
+                            else
+                            {
+                                yield return RunRecap(OutcomeContext(board, index));
+                                yield return Feedback();
+                            }
                             if (parked) StandDown(false);
                         }
                     }
+                }
+                if (jump)
+                {
+                    jump.Release(false);
+                    Destroy(jump.gameObject);
+                    jump = null;
                 }
                 if (shutdownRequested) yield break;
 
@@ -606,8 +627,7 @@ namespace Game
             sectorEnded = true;
             if (result.Success && activeSectorIndex == 0 && teachFirstSector && sessionProfile.presentation && rigInstance)
                 TutorialSetting.NoteFirstSectorCleared();
-            if (!result.Success || !jumpFeel || !sessionProfile.presentation || !rigInstance ||
-                activeSectorIndex == deal.Count - 1) return;
+            if (!result.Success || !jumpFeel || !sessionProfile.presentation || !rigInstance) return;
             jump = SectorJumpFlight.Begin(transform, rigInstance, session.Units, observer, jumpFeel,
                 jumpFeature, result.DepartureHeading.Value);
         }
@@ -680,6 +700,43 @@ namespace Game
                 stop?.Dispose();
             }
             yield return null;
+        }
+
+        // The feedback prompt plays inside the hold, so the sector never shows again behind it.
+        private IEnumerator RunVictoryJump(RecapOutcomeContext context, IEnumerator afterRecap)
+        {
+            LocaleBackdropPair backdrop = null;
+            IDisposable stop = null;
+            try
+            {
+                backdrop = session.PrepareTravelBackdrop(
+                    sessionProfile.idleLocale ? sessionProfile.idleLocale : deal[activeSectorIndex].Locale, transform);
+                if (!shutdownRequested)
+                {
+                    jump.BindBackdrop(ui, backdrop);
+                    while ((!jump.Holding || jump.State.LocaleBlend < .9f) && !shutdownRequested) yield return null;
+                }
+                if (!shutdownRequested)
+                {
+                    stop = clock.Hold();
+                    yield return RecapPlayback.RunScreen(new RecapOutcomeSequence(recapFeel, context), ui,
+                        rigInstance.Screens,
+                        cancelled: () => shutdownRequested,
+                        onContinue: screenAudio.PlayCrtConfirm,
+                        onBannerAdvance: screenAudio.PlayCrtConfirm,
+                        onScoreboardClosed: screenAudio.PlayCrtWindowClose,
+                        onPageChanged: screenAudio.PlayCrtConfirm);
+                }
+                if (!shutdownRequested) yield return afterRecap;
+            }
+            finally
+            {
+                jump.Release(false);
+                Destroy(jump.gameObject);
+                jump = null;
+                if (backdrop) Destroy(backdrop.gameObject);
+                stop?.Dispose();
+            }
         }
 
         private IEnumerator RunTitle()
@@ -1051,6 +1108,7 @@ namespace Game
             rigInstance.Tally.Begin(Time.time);
             rigInstance.Spawns.Begin(Time.time);
             rigInstance.Dealt.Begin();
+            rigInstance.HarpoonUsage.Begin();
             course = new RunCourse();
             clearedSectors = 0;
             runOpen = true;
@@ -1063,6 +1121,7 @@ namespace Game
             rigInstance.Tally.End(Time.time);
             rigInstance.Spawns.End(Time.time);
             rigInstance.Dealt.End();
+            rigInstance.HarpoonUsage.End();
         }
 
         // A window close never reaches Shutdown, so the run loop cannot write this itself.
@@ -1114,7 +1173,7 @@ namespace Game
             if (!buildIdentity(out var identity, out var failure))
             {
                 Debug.LogError($"Run record skipped, build identity unreadable: {failure}", this);
-                return Scoreboard.Read(runRecords.Path, null);
+                return Scoreboard.FromHistory(runHistory, null);
             }
 
             var sectorsCleared = abandoned ? clearedSectors : killingBlow.HasValue ? endedIn : endedIn + 1;
@@ -1124,15 +1183,15 @@ namespace Game
                 playerLoadoutStatHash, rigInstance.Tally, rigInstance.Ledger, rigInstance.Spawns, killingBlow,
                 course, MountedLoadout(rigInstance.Player), rigInstance.Mods.PickedNames(), ReadEndPhase(),
                 Application.isEditor ? RunRecord.OriginEditor : RunRecord.OriginBuild, DealtRows(rigInstance.Dealt),
-                abandoned);
+                rigInstance.HarpoonUsage.Rows(), abandoned);
             if (abandoned)
             {
                 runRecords.Append(record);
-                return Scoreboard.Read(runRecords.Path, null);
+                return Scoreboard.FromHistory(runHistory, null);
             }
 
-            var board = Scoreboard.Read(runRecords.Path, record);
-            if (!runRecords.Append(record)) return Scoreboard.Read(runRecords.Path, null);
+            var board = Scoreboard.FromHistory(runHistory, record);
+            if (!runRecords.Append(record)) return Scoreboard.FromHistory(runHistory, null);
             appended = record;
             return board;
         }

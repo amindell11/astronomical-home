@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using Cameras;
 using Combat.Weapons;
+using Combat.Weapons.Arsenal;
 using Damage;
 using Loot;
 using Substrate.Sectors;
@@ -28,7 +29,7 @@ namespace Game
     /// <summary>
     /// Everything the interactive game puts into a session for the human: the player ship and its
     /// flight, the HUD (overlay, UI camera, minimap camera), the pending loadout, the damage
-    /// ledger, the run tally, the spawn log, the damage dealt and the shield recovery. Built
+    /// ledger, run tally, spawn log, damage dealt, shield recovery and harpoon usage. Built
     /// <b>once</b> at session start against a viewport the host owns, and held for the whole session — sectors are swapped underneath it and reference the
     /// player by injection (<see cref="Sector.Initialize"/>), never building or clearing it. The
     /// player — ship, input and HUD — is parked (<see cref="Park"/>) from <see cref="Build"/> and
@@ -78,6 +79,7 @@ namespace Game
 
         /// <summary>Shield regeneration for the open sector; reset with the tally at the loadout step.</summary>
         public ShieldRecovery Recovery { get; } = new();
+        public HarpoonUsage HarpoonUsage { get; } = new();
 
         /// <summary>The run's lull picks; cleared at the loadout step, bound to each player the rig builds.</summary>
         public LullModStack Mods { get; } = new();
@@ -110,6 +112,7 @@ namespace Game
 
         private SessionFrame frame;
         private CanopyProjection projection;
+        private Camera minimapCamera;
         private CanopyPersonality personality;
 
         // The prefab the current Player instance was built from — a hangar ship change is detected
@@ -162,8 +165,8 @@ namespace Game
                 Screens.WindowOpened += TearForWindow;
                 Overlay.ConfigureCameras(uiCam, observer.Cam, projection);
                 Overlay.Initialize(BuildHudBinding());
-                var minimapCam = Instantiate(minimapCamPrefab, observer.transform);
-                Overlay.BindObjectives(objectives, observer.Cam, minimapCam, units.ActiveRegistry.ActiveShips);
+                minimapCamera = Instantiate(minimapCamPrefab, observer.transform);
+                Overlay.BindObjectives(objectives, observer.Cam, minimapCamera, units.ActiveRegistry.ActiveShips);
                 Overlay.BindShips(units.ActiveRegistry.ActiveShips, observer.Cam);
             }
 
@@ -182,6 +185,8 @@ namespace Game
             Tally.Bind(null, null);
             Spawns.Bind(null, null);
             Dealt.Bind(null, null);
+            HarpoonUsage.End();
+            HarpoonUsage.Bind(null);
             if (Overlay)
                 Destroy(Overlay.gameObject);
             if (projection)
@@ -207,6 +212,7 @@ namespace Game
             Player.gameObject.SetActive(false);
             if (!Overlay) return;
             Overlay.SetVisible(false);
+            minimapCamera.enabled = false;
             Overlay.CommLine.Clear();
         }
 
@@ -214,7 +220,9 @@ namespace Game
         private void Unpark()
         {
             Player.ResetShip();
-            if (Overlay) Overlay.SetVisible(true);
+            if (!Overlay) return;
+            minimapCamera.enabled = true;
+            Overlay.SetVisible(true);
         }
 
         /// <summary>
@@ -232,6 +240,8 @@ namespace Game
             Tally.Reset();
             Spawns.Reset();
             Dealt.Reset();
+            HarpoonUsage.Bind(null);
+            HarpoonUsage.Reset();
             Recovery.Reset();
             Mods.Clear();
 
@@ -243,6 +253,7 @@ namespace Game
                 RebuildPlayer(Loadout.Ship);
 
             Player.Reequip(Loadout.PrimaryWeapon, Loadout.SecondaryWeapon);
+            HarpoonUsage.Bind(Player.Weapons ? Player.Weapons.Secondary as Harpoons : null);
 
             // Swapped-in weapon mounts carry world-facing parts (lock sensor) that the service
             // wired at spawn; ask it to re-wire (the player is never AI, so no field), then re-bind the HUD.
@@ -273,6 +284,7 @@ namespace Game
             var slot = WeaponsController.SlotFor(weapon);
             weapons.Reequip(slot == WeaponSlot.Primary ? weapon : weapons.PrimaryMountPrefab,
                 slot == WeaponSlot.Secondary ? weapon : weapons.SecondaryMountPrefab);
+            HarpoonUsage.Bind(weapons.Secondary as Harpoons);
             units.WireShipDependencies(Player, field: null);
             RebindHud();
         }

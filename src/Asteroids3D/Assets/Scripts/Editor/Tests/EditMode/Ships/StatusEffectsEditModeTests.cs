@@ -1,4 +1,6 @@
 using NUnit.Framework;
+using Ships;
+using UnityEditor;
 using Ships.Status;
 
 namespace Tests.EditMode.Ships
@@ -7,7 +9,7 @@ namespace Tests.EditMode.Ships
     public sealed class StatusEffectsEditModeTests
     {
         [Test]
-        public void Stalled_BlocksMovementAndShieldRegen_LeavesGuns_AndWearsOff()
+        public void Stalled_BlocksMovementShieldRegenAndGuns_AndWearsOff()
         {
             var status = new StatusEffects();
             Assert.That(status.CanRegenShield, Is.True);
@@ -17,11 +19,33 @@ namespace Tests.EditMode.Ships
             Assert.That(status.CanTurn, Is.False);
             Assert.That(status.CanKeystone, Is.False);
             Assert.That(status.CanRegenShield, Is.False);
-            Assert.That(status.CanFire, Is.True);
+            Assert.That(status.CanFire, Is.False);
+            Assert.That(status.CanLock, Is.False);
 
             status.Tick(1f);
             Assert.That(status.Has(StatusEffect.Stalled), Is.False);
             Assert.That(status.CanThrust && status.CanTurn && status.CanKeystone && status.CanRegenShield, Is.True);
+            Assert.That(status.CanFire && status.CanLock, Is.True);
+        }
+
+        [Test]
+        public void HarpoonAttributionExpiresIndependentlyOfVulnerability_AndClearForgetsIt()
+        {
+            var attacker = AssetDatabase.LoadAssetAtPath<Ship>("Assets/Prefabs/Ships/Crimson.prefab");
+            Assert.IsTrue(attacker);
+            var status = new StatusEffects();
+            status.ApplySlamVulnerability(3f, 2f);
+            status.ApplySlamAttribution(attacker, 1f);
+            Assert.AreSame(attacker, status.SlamAttacker);
+            Assert.AreEqual(3f, status.SlamDamageScale);
+
+            status.Tick(1f);
+            Assert.IsNull(status.SlamAttacker);
+            Assert.AreEqual(3f, status.SlamDamageScale);
+            status.ApplySlamAttribution(attacker, 1f);
+            status.Clear();
+            Assert.IsNull(status.SlamAttacker);
+            Assert.AreEqual(1f, status.SlamDamageScale);
         }
 
         [Test]

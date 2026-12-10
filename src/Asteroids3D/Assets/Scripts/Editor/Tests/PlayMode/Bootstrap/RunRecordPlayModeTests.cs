@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Balance;
 using Cameras;
+using Combat.Weapons.Arsenal;
 using Game;
 using Game.Runs;
 using NUnit.Framework;
@@ -77,6 +78,10 @@ namespace Tests.PlayMode.Bootstrap
             var killer = ships.First(ship => ship.teamNumber != rig.Player.teamNumber);
             var killerChassis = killer.name.Replace("(Clone)", string.Empty);
             var playerHash = StatHash.OfLoadout(rig.Player);
+            var harpoons = AssetDatabase.LoadAssetAtPath<Harpoons>("Assets/Prefabs/Weapons/Harpoons.prefab");
+            rig.SwapWeapon(harpoons);
+            var mounted = (Harpoons)rig.Player.Weapons.Secondary;
+            Assert.IsTrue(mounted.Fire(killer.transform.position, Projectiles));
 
             TestDamage.Kill(rig.Player, killer);
             yield return WaitFor(() => File.Exists(recordPath), "the host appended a run record");
@@ -88,6 +93,9 @@ namespace Tests.PlayMode.Bootstrap
 
             var record = JsonUtility.FromJson<RunRecord>(lines[0]);
             Assert.AreEqual(RunRecord.SchemaId, record.schema);
+            Assert.AreEqual(1, record.harpoons.Count);
+            Assert.AreEqual(1, record.harpoons[0].shots);
+            Assert.AreEqual("Harpoons", record.playerEnd.secondary);
             Assert.AreEqual("Sector 1", record.sector, "named by its run row");
             Assert.AreEqual(TestCommit, record.buildIdentity.commit);
             StringAssert.IsMatch(StatHashShape.ToString(), record.statFingerprint);
@@ -172,6 +180,7 @@ namespace Tests.PlayMode.Bootstrap
             Assert.AreEqual(1, lines.Length, "shutdown mid-run appends one record");
             var record = JsonUtility.FromJson<RunRecord>(lines[0]);
             Assert.AreEqual(RunRecord.SchemaId, record.schema);
+            Assert.IsNotNull(record.harpoons);
             Assert.AreEqual(RunRecord.Abandoned, record.outcome);
             Assert.AreEqual(RunRecord.OriginEditor, record.origin);
             Assert.AreEqual(string.Empty, record.killingBlow.kind);

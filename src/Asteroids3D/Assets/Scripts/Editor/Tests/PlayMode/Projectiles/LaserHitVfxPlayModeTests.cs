@@ -139,38 +139,74 @@ namespace Tests.PlayMode.Projectiles
         [UnityTest]
         public IEnumerator Bolts_StayVisible_UntilTheyDespawnAtRangeEnd()
         {
+            string[] names =
+            {
+                "Laser", "TurboLaser", "RipperSlug", "ScatterPellet",
+                "Enemies/BastionTurboLaser", "Enemies/LightLaser", "Enemies/LightRipperSlug",
+                "Enemies/ShoalScatterPellet",
+            };
             var block = new MaterialPropertyBlock();
             var baseColor = Shader.PropertyToID("_BaseColor");
-            foreach (var name in new[] { "Laser", "TurboLaser", "RipperSlug" })
+            var cutoff = Shader.PropertyToID("_Cutoff");
+            var shooter = Track(new GameObject("Shooter")).AddComponent<Shooter>();
+            var bolts = new Laser[names.Length];
+            var renderers = new Renderer[names.Length][];
+            var minAlpha = new float[names.Length];
+            var maxClipRise = new float[names.Length];
+            var lastNormalized = new float[names.Length];
+            var savedCaptureDelta = Time.captureDeltaTime;
+            try
             {
-                var prefab = AssetDatabase.LoadAssetAtPath<Laser>($"Assets/Prefabs/Weapons/Projectiles/{name}.prefab");
-                var shooter = Track(new GameObject("Shooter")).AddComponent<Shooter>();
-                var projectile = SimplePool<Laser>.Get(prefab, Vector3.zero, Quaternion.identity);
-                Projectiles.Register(projectile, projectile.ReturnToPoolImmediate);
-                projectile.Initialize(shooter);
-                projectile.Launch(Vector3.up, Vector3.up * 50f);
-
-                var renderers = projectile.GetComponentsInChildren<Renderer>();
-                var minAlpha = 1f;
-                var lastNormalized = 0f;
-                var deadline = Time.time + 5f;
-                while (projectile.gameObject.activeSelf && Time.time < deadline)
+                // A fixed frame clock stops a load hitch flying short bolts past range unsampled.
+                Time.captureDeltaTime = Time.fixedDeltaTime / 2f;
+                for (var i = 0; i < names.Length; i++)
                 {
-                    yield return null;
-                    if (!projectile.gameObject.activeSelf)
-                        break;
-                    lastNormalized = projectile.DistanceTraveled / projectile.MaxDistance;
-                    foreach (var renderer in renderers)
-                    {
-                        renderer.GetPropertyBlock(block);
-                        minAlpha = Mathf.Min(minAlpha, block.GetColor(baseColor).a);
-                    }
+                    var prefab = AssetDatabase.LoadAssetAtPath<Laser>($"Assets/Prefabs/Weapons/Projectiles/{names[i]}.prefab");
+                    Assert.IsTrue(prefab, $"{names[i]} prefab");
+                    bolts[i] = SimplePool<Laser>.Get(prefab, Vector3.zero, Quaternion.identity);
+                    Projectiles.Register(bolts[i], bolts[i].ReturnToPoolImmediate);
+                    bolts[i].Initialize(shooter);
+                    bolts[i].Launch(Vector3.up, Vector3.up * 50f);
+                    renderers[i] = bolts[i].GetComponentsInChildren<Renderer>();
+                    minAlpha[i] = 1f;
                 }
 
-                Assert.IsFalse(projectile.gameObject.activeSelf, $"{name} did not despawn");
-                Assert.That(lastNormalized, Is.GreaterThanOrEqualTo(0.9f), $"{name} samples must reach the end of range");
-                Assert.That(minAlpha, Is.GreaterThanOrEqualTo(LaserVisual.AlphaAtRangeEnd - 0.001f),
-                    $"{name} must read until it despawns");
+                var deadline = Time.time + 5f;
+                while (System.Array.Exists(bolts, bolt => bolt.gameObject.activeSelf) && Time.time < deadline)
+                {
+                    yield return null;
+                    for (var i = 0; i < bolts.Length; i++)
+                    {
+                        if (!bolts[i].gameObject.activeSelf) continue;
+                        lastNormalized[i] = bolts[i].DistanceTraveled / bolts[i].MaxDistance;
+                        foreach (var renderer in renderers[i])
+                        {
+                            renderer.GetPropertyBlock(block);
+                            var alpha = block.GetColor(baseColor).a;
+                            minAlpha[i] = Mathf.Min(minAlpha[i], alpha);
+                            var material = renderer.sharedMaterial;
+                            if (!material.IsKeywordEnabled("_ALPHATEST_ON")) continue;
+                            // A pixel survives clipping when its texture alpha reaches cutoff / alpha.
+                            var authored = material.GetFloat(cutoff) / material.color.a;
+                            var effective = (block.HasFloat(cutoff) ? block.GetFloat(cutoff) : material.GetFloat(cutoff)) / alpha;
+                            maxClipRise[i] = Mathf.Max(maxClipRise[i], effective - authored);
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                Time.captureDeltaTime = savedCaptureDelta;
+            }
+
+            for (var i = 0; i < names.Length; i++)
+            {
+                Assert.IsFalse(bolts[i].gameObject.activeSelf, $"{names[i]} did not despawn");
+                Assert.That(lastNormalized[i], Is.GreaterThanOrEqualTo(0.9f), $"{names[i]} samples must reach the end of range");
+                Assert.That(minAlpha[i], Is.GreaterThanOrEqualTo(LaserVisual.AlphaAtRangeEnd - 0.001f),
+                    $"{names[i]} must read until it despawns");
+                Assert.That(maxClipRise[i], Is.LessThanOrEqualTo(0.001f),
+                    $"{names[i]}'s alpha clip must keep its authored shape while it fades, not eat the bolt");
             }
         }
 

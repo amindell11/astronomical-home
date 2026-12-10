@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using Combat;
 using Combat.Targeting;
+using Combat.Tethers;
 using Combat.Weapons;
 using Loot;
 using Ships.Command;
@@ -153,6 +154,7 @@ namespace Ships
         public WordChannel Words { get; } = new WordChannel();
         public CollisionChannel Collisions { get; } = new CollisionChannel();
         public StatusEffects Status { get; } = new StatusEffects();
+        public TetherChannel Tethers { get; } = new TetherChannel();
 
         /// <summary>The held passive mods, which ship-level consumers read.</summary>
         public HeldBehaviours Behaviours { get; } = new HeldBehaviours();
@@ -180,6 +182,7 @@ namespace Ships
         public float MaxSpeed => Stats != null ? Stats.maxSpeed : 0f;
         public float MaxYawRate => Stats != null ? Stats.maxYawRate * (Keystone ? Keystone.ManeuverabilityScale : 1f) : 0f;
         public IReadOnlyList<ITrackingMissile> TrackingMissiles => Lock.Trackers;
+        public IReadOnlyList<Tether> LiveTethers => Tethers.Live;
 
         /// <summary>Collision radius derived from collider bounds in <see cref="Initialize"/>; 1 until then.</summary>
         public float ShipRadius => Stats?.shipRadius ?? 1f;

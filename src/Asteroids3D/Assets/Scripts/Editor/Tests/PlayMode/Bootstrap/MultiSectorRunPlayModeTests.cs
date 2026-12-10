@@ -90,6 +90,27 @@ namespace Tests.PlayMode.Bootstrap
         }
 
         [UnityTest]
+        [Category("RequiresGraphics")]
+        public IEnumerator DeathRanksAgainstTheRunStartHistory_AndAppendsTheRecord()
+        {
+            Directory.CreateDirectory(dir);
+            var earlier = new RunRecord { schema = RunRecord.SchemaId, outcome = RunRecord.Died,
+                endedUtc = "2026-12-01T12:00:00Z", sectorsCleared = 3 };
+            File.WriteAllLines(recordPath, Enumerable.Repeat(earlier.ToJsonLine(), 500));
+            PlayerRig rig = null;
+            yield return BootToTheFirstSector(built => rig = built, presentation: true);
+            File.AppendAllText(recordPath, earlier.ToJsonLine() + "\n");
+
+            TestDamage.Kill(rig.Player);
+            yield return WaitFor(() => hostGo.GetComponentInChildren<RunRecapScreen>(), "defeat recap");
+            var recap = hostGo.GetComponentInChildren<RunRecapScreen>();
+            Assert.AreEqual("501 OF 501", recap.transform.Find("Panels/Scoreboard/Corner").GetComponent<Text>().text);
+            var lines = File.ReadAllLines(recordPath);
+            Assert.AreEqual(502, lines.Length);
+            Assert.AreEqual(RunRecord.Died, JsonUtility.FromJson<RunRecord>(lines[501]).outcome);
+        }
+
+        [UnityTest]
         public IEnumerator ExtractingChainsTheSectors_KeepingClockAndHull_AndTheLastOneWins()
         {
             PlayerRig rig = null;
@@ -316,7 +337,7 @@ namespace Tests.PlayMode.Bootstrap
 
         [UnityTest]
         [Category("RequiresGraphics")]
-        public IEnumerator ProductionJump_LaunchesNormally_HoldsRecap_ArrivesMoving_ThenWinsWithoutAnotherJump()
+        public IEnumerator ProductionJump_LaunchesNormally_HoldsRecap_ArrivesMoving_ThenTheFinalGateJumpsToo()
         {
             var keyboard = InputSystem.AddDevice<Keyboard>();
             PlayerRig rig = null;
@@ -352,14 +373,26 @@ namespace Tests.PlayMode.Bootstrap
             yield return EnterProductionZone(rig);
             input.Press(keyboard.fKey);
             InputSystem.Update();
-            Assert.IsNull(host.Jump, "Final extraction goes directly to victory.");
+            Assert.IsNotNull(host.Jump, "The final gate commits the victory jump.");
             input.Release(keyboard.fKey);
             InputSystem.Update();
             yield return WaitFor(() => hostGo.GetComponentInChildren<RunRecapScreen>(), "victory appears");
             recap = hostGo.GetComponentInChildren<RunRecapScreen>();
             Assert.AreEqual("VICTORY", recap.transform.Find("Panels/Recap/Body/Outcome").GetComponent<Text>().text);
+            yield return WaitFor(RecapShowing, "the victory banner shows");
+            Assert.IsNotNull(host.Jump, "the jump holds through the victory banner");
             var record = JsonUtility.FromJson<RunRecord>(File.ReadAllLines(recordPath)[0]);
             Assert.AreEqual(2, record.sectorsCleared);
+            var prompt = recap.transform.Find("OutcomeIntro/ContinueHint");
+            yield return WaitFor(() => prompt.gameObject.activeInHierarchy, "the victory banner asks to continue");
+            input.Press(keyboard.spaceKey);
+            yield return null;
+            input.Release(keyboard.spaceKey);
+            button = recap.transform.Find("Panels/Actions/Continue").GetComponent<Button>();
+            yield return WaitFor(button.IsInteractable, "the recap is ready to dismiss");
+            button.onClick.Invoke();
+            yield return WaitFor(() => !rig.Player.gameObject.activeInHierarchy, "the run parks");
+            Assert.IsNull(host.Jump, "the victory jump is gone once the run parks");
             yield return host.Shutdown();
         }
 

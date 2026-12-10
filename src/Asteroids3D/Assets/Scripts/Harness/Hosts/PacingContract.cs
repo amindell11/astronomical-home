@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Harness.Hosts
 {
-    /// <summary>The one sim-semantics rule for harness runs: every rendered frame advances exactly one fixed step, so Update-driven systems (shield regen) tick once per fixed step at any speed. The host applies it and asserts the resolved Time settings.</summary>
+    /// <summary>The one sim-semantics rule for harness runs: every rendered frame advances exactly one fixed step at any speed. The host applies it and asserts the resolved Time settings.</summary>
     public static class PacingContract
     {
         public static void Apply()

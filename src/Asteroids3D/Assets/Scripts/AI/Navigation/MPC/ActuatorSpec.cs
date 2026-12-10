@@ -37,10 +37,14 @@ namespace AI.Navigation.MPC
 
         public float damage;
         public float projectileSpeed;
+        public float beamRadius;
         public float spreadRad;
         public float maxRange;
         public float minRange;
         public float halfConeRad;
+        public float breakAngleRad;
+        // Charge fraction from which a charge holds through lost aim and cover.
+        public float commitPoint;
 
         public float chargeTime;
         public float chargeRemaining;
@@ -76,6 +80,11 @@ namespace AI.Navigation.MPC
         public float hazardArmTime;
         public float hazardDropGap;
         public float hazardValue;
+
+        /// <summary>Impulse each hull takes when a hooked yank lands, pulling the two together; 0 for a mount that does not yank.</summary>
+        public float yankImpulse;
+        public float yankDelay;
+        public float yankEnginesOut;
     }
 
     /// <summary>Live friendly tactical hazard circle (e.g. deployed IonMine or Grenade) for Burst rollouts.</summary>
@@ -100,6 +109,7 @@ namespace AI.Navigation.MPC
         public ActuatorSpec secondary;
         public ActuatorSpec keystone;
         public float targetRadius;
+        public float targetMass;
         public float fireConfidence;
         public byte hazardCount;
         public TacticalHazard hazard0;

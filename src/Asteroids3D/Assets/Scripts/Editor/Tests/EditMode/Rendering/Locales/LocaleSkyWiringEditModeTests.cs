@@ -20,7 +20,25 @@ namespace Tests.EditMode.Rendering.Locales
         private const string CyanAurora = "Assets/Prefabs/Locales/CyanAurora.prefab";
         private const string VerdantGiant = "Assets/Prefabs/Locales/VerdantGiant.prefab";
         private const string BlueCrescent = "Assets/Prefabs/Locales/BlueCrescent.prefab";
+        private const string OxbloodDusk = "Assets/Prefabs/Locales/OxbloodDusk.prefab";
+        private const string BasaltEclipse = "Assets/Prefabs/Locales/BasaltEclipse.prefab";
         private const string EditScene = "Assets/Scenes/EditScene.unity";
+        private const string StarFieldBaseMaterial = "Assets/Visuals/Locales/Sky/StarFieldMaterial.mat";
+
+        private static readonly string[] StarFieldRequiredOverrides =
+        {
+            "_StarDensity", "_CellScale", "_Brightness", "_StarSizeMin", "_StarSizeMax", "_SmallStarBias",
+            "_DepthElongation", "_HaloSize", "_HaloStrength", "_PointedShare", "_ShapeVariation", "_Softness",
+            "_TwinkleAmount", "_ShootingBrightness", "_ParallaxFar", "_ParallaxNear", "_ParallaxScale",
+            "_ShootingParallax", "_WarmColorShare", "_Seed",
+        };
+
+        private static readonly string[] DistantStarsRequiredOverrides =
+        {
+            "_StarDensity", "_CellScale", "_Brightness", "_StarSizeMax", "_SmallStarBias", "_DepthElongation",
+            "_HaloSize", "_HaloStrength", "_ShapeVariation", "_Softness", "_TwinkleAmount", "_ShootingBrightness",
+            "_ParallaxFar", "_ParallaxNear", "_ParallaxScale", "_WarmColorShare", "_Seed",
+        };
 
         [TestCase(CopperTurquoise)]
         [TestCase(IllustratedBlue)]
@@ -28,6 +46,8 @@ namespace Tests.EditMode.Rendering.Locales
         [TestCase(CyanAurora)]
         [TestCase(VerdantGiant)]
         [TestCase(BlueCrescent)]
+        [TestCase(OxbloodDusk)]
+        [TestCase(BasaltEclipse)]
         public void LocalePrefab_HasExactlyOneLocaleSky_AtItsRoot(string prefabPath)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
@@ -95,12 +115,72 @@ namespace Tests.EditMode.Rendering.Locales
             }
         }
 
+        private static string[] LocalePrefabPaths() => AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/Locales" })
+            .Select(AssetDatabase.GUIDToAssetPath)
+            .OrderBy(path => path, System.StringComparer.Ordinal)
+            .ToArray();
+
+        [TestCaseSource(nameof(LocalePrefabPaths))]
+        public void LocalePrefab_StarLayers_OverrideBaseDefaultsWithDistinctSeeds(string prefabPath)
+        {
+            using var locale = new OpenLocale(prefabPath);
+            var starFieldLayer = locale.Sky.Find("StarField");
+            var distantStarsLayer = locale.Sky.Find("DistantStars");
+            Assert.IsTrue(starFieldLayer, $"{locale.Name} is missing StarField.");
+            Assert.IsTrue(distantStarsLayer, $"{locale.Name} is missing DistantStars.");
+
+            var starFieldRenderer = starFieldLayer.GetComponent<MeshRenderer>();
+            var distantStarsRenderer = distantStarsLayer.GetComponent<MeshRenderer>();
+            Assert.IsTrue(starFieldRenderer, $"{locale.Name} StarField has no mesh renderer.");
+            Assert.IsTrue(distantStarsRenderer, $"{locale.Name} DistantStars has no mesh renderer.");
+
+            var starField = starFieldRenderer.sharedMaterial;
+            var distantStars = distantStarsRenderer.sharedMaterial;
+            Assert.IsTrue(starField, $"{locale.Name} StarField has no material.");
+            Assert.IsTrue(distantStars, $"{locale.Name} DistantStars has no material.");
+            Assert.IsTrue(starField.isVariant, $"{locale.Name} StarField must be a material variant.");
+            Assert.IsTrue(distantStars.isVariant, $"{locale.Name} DistantStars must be a material variant.");
+            Assert.That(AssetDatabase.GetAssetPath(starField.parent), Is.EqualTo(StarFieldBaseMaterial),
+                $"{locale.Name} StarField must variant the shared star field.");
+            Assert.That(AssetDatabase.GetAssetPath(distantStars.parent), Is.EqualTo(StarFieldBaseMaterial),
+                $"{locale.Name} DistantStars must variant the shared star field.");
+
+            foreach (var property in StarFieldRequiredOverrides)
+                Assert.IsTrue(starField.IsPropertyOverriden(property),
+                    $"{locale.Name} StarField must override {property} rather than inherit raw base defaults.");
+            foreach (var property in DistantStarsRequiredOverrides)
+                Assert.IsTrue(distantStars.IsPropertyOverriden(property),
+                    $"{locale.Name} DistantStars must override {property} rather than inherit raw base defaults.");
+
+            Assert.That(starField.GetFloat("_StarDensity"), Is.GreaterThan(0f).And.LessThanOrEqualTo(0.05f),
+                $"{locale.Name} StarField density");
+            Assert.That(starField.GetFloat("_TwinkleAmount"), Is.LessThanOrEqualTo(0.25f),
+                $"{locale.Name} StarField twinkle");
+            Assert.That(starField.renderQueue, Is.EqualTo(2950), $"{locale.Name} StarField draw order");
+            Assert.That(distantStars.GetFloat("_StarSizeMax"), Is.GreaterThan(0f).And.LessThanOrEqualTo(0.02f),
+                $"{locale.Name} DistantStars size");
+            Assert.That(distantStars.GetFloat("_ShootingBrightness"), Is.Zero,
+                $"{locale.Name} DistantStars shooting brightness");
+            Assert.That(distantStars.GetFloat("_TwinkleAmount"), Is.LessThanOrEqualTo(0.25f),
+                $"{locale.Name} DistantStars twinkle");
+            Assert.That(distantStars.renderQueue, Is.EqualTo(2930), $"{locale.Name} DistantStars draw order");
+
+            var starSeed = starField.GetFloat("_Seed");
+            var distantSeed = distantStars.GetFloat("_Seed");
+            Assert.That(starSeed, Is.Not.Zero, $"{locale.Name} StarField seed must leave the raw base.");
+            Assert.That(distantSeed, Is.Not.Zero, $"{locale.Name} DistantStars seed must leave the raw base.");
+            Assert.That(starSeed, Is.Not.EqualTo(distantSeed),
+                $"{locale.Name} star layers need distinct seeds so their patterns do not lock.");
+        }
+
         [TestCase(CopperTurquoise)]
         [TestCase(IllustratedBlue)]
         [TestCase(CoralSunset)]
         [TestCase(CyanAurora)]
         [TestCase(VerdantGiant)]
         [TestCase(BlueCrescent)]
+        [TestCase(OxbloodDusk)]
+        [TestCase(BasaltEclipse)]
         [TestCase(EditScene)]
         public void CloudBankLayers_UseZoomFreeTilesAndPreserveOriginalStationaryLocales(string path)
         {
@@ -177,6 +257,8 @@ namespace Tests.EditMode.Rendering.Locales
         [TestCase(CyanAurora, true)]
         [TestCase(VerdantGiant, true)]
         [TestCase(BlueCrescent, true)]
+        [TestCase(OxbloodDusk, true)]
+        [TestCase(BasaltEclipse, true)]
         public void LocalePrefab_LightsFromFlatAmbientAndItsOwnReflectionCubemap(string prefabPath, bool hasSun)
         {
             var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>(prefabPath);

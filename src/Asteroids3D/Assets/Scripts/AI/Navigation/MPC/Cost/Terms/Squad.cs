@@ -15,15 +15,16 @@ namespace AI.Navigation.MPC
             var lead = ordnanceLeads ? actuators.secondary : actuators.primary;
             if (lead.active == 0 || lead.maxRange <= 0f)
                 return targetR;
-            // The caller's rollout overrides track the primary only.
+            // The caller's rollout overrides track the primary only: a rollout drop must not buy the ordnance a wider ring.
             if (ordnanceLeads)
             {
                 primaryStress = -1f;
                 primaryAmmo = -1;
                 primaryOverheated = false;
             }
+            var laysFromTail = LaysFromTail(in actuators, out var dropReach);
 
-            var weaponR = math.min(targetR, lead.maxRange * 0.80f);
+            var weaponR = laysFromTail ? dropReach : math.min(targetR, lead.maxRange * 0.80f);
             if (lead.spreadRad > 0.05f)
             {
                 var spreadR = 2.4f * math.max(actuators.targetRadius, 1.2f) / lead.spreadRad;
@@ -47,11 +48,26 @@ namespace AI.Navigation.MPC
                 var stress = primaryStress >= 0f ? primaryStress : lead.resourceStress;
                 readyFactor = 1f - math.saturate((stress - 0.65f) / 0.30f);
             }
+            // A live mine already out sends the layer back out until it is spent.
+            if (laysFromTail && actuators.hazardCount > 0)
+                readyFactor = 0f;
 
             targetR = math.lerp(targetR, weaponR, readyFactor);
-            if (concealed) targetR = math.max(7f, targetR * 0.72f);
+            if (concealed) targetR = math.max(RingFloor(in actuators, 7f), targetR * 0.72f);
             return targetR;
         }
+
+        // A gunless layer drops its mine off its own tail, so it only pays from on top of the target.
+        private static bool LaysFromTail(in ActuatorPack actuators, out float dropReach)
+        {
+            var lead = actuators.secondary;
+            dropReach = lead.hazardTriggerRadius > 0f ? lead.hazardTriggerRadius : lead.hazardRadius;
+            return actuators.primary.active == 0 && lead.active != 0 && lead.dropsHazard != 0
+                && lead.projectileSpeed <= 0f && dropReach > 0f;
+        }
+
+        private static float RingFloor(in ActuatorPack actuators, float standoffFloor) =>
+            LaysFromTail(in actuators, out var dropReach) ? math.min(standoffFloor, dropReach) : standoffFloor;
 
         internal static float Squad(State s, in EvalContext ctx, in CostInput input, in Config cfg, int step,
             float stepTime = 0f, float exposureScale = 1f, float primaryStress = -1f, int primaryAmmo = -1,
@@ -89,7 +105,8 @@ namespace AI.Navigation.MPC
             {
                 var targetR = EffectiveSquadRingRadius(in cfg, in input.actuators, primaryStress, primaryAmmo, primaryOverheated, concealed);
                 if (hasVel && cfg.squadForwardCurl != 0f)
-                    targetR = math.max(8f, targetR - cfg.squadForwardCurl * math.cos(ang - escapeAng));
+                    targetR = math.max(RingFloor(in input.actuators, 8f),
+                        targetR - cfg.squadForwardCurl * math.cos(ang - escapeAng));
                 var ringErr = (rDist - targetR) / 9f;
                 total += cfg.wSquadRing * ringErr * ringErr;
             }

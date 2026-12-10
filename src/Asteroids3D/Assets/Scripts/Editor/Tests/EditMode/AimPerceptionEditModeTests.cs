@@ -51,9 +51,9 @@ namespace Tests.EditMode
             boostCooldownRemaining = boostCooldown,
         };
 
-        private static Vector2 Seen(AimPerception perception, in EnemyTarget sighted, int step)
+        private static Vector2 Seen(AimPerception perception, in EnemyTarget sighted, int step, float weaponRange = 0f)
         {
-            perception.Perceive(NoseUp, in sighted, step * Dt, out var pos, out _);
+            perception.Perceive(NoseUp, in sighted, step * Dt, weaponRange, out var pos, out _);
             return pos;
         }
 
@@ -73,6 +73,31 @@ namespace Tests.EditMode
                 var expected = At(Mathf.Max(0, step - delaySteps));
                 Assert.That(Vector2.Distance(seen, expected), Is.LessThan(1e-5f),
                     $"step {step}: the target as it was {settings.reactionDelay} s ago, or its first sighting before that");
+            }
+        }
+
+        [Test]
+        public void SeenAge_LeadsASteadyCrossingOntoTheTarget_AndALateJinkBeatsIt()
+        {
+            settings.reactionDelay = 0.28f;
+            const int jinkStep = 60;
+            var crossing = new Vector2(15f, 0f);
+            Vector2 At(int step) => step <= jinkStep
+                ? new Vector2(-10f, 29f) + crossing * (float)(step * Dt)
+                : At(jinkStep) - crossing * (float)((step - jinkStep) * Dt);
+
+            var perception = Perception();
+            for (var step = 0; step <= jinkStep + 6; step++)
+            {
+                var vel = step <= jinkStep ? crossing : -crossing;
+                perception.Perceive(NoseUp, Sighted(At(step), vel), step * Dt, 0f, out var pos, out var seenVel);
+                var led = pos + seenVel * perception.SeenAge;
+                if (step >= 20 && step <= jinkStep)
+                    Assert.That(Vector2.Distance(led, At(step)), Is.LessThan(1e-3f),
+                        $"step {step}: a steady crossing led by the sighting's age is where the target is");
+                if (step == jinkStep + 6)
+                    Assert.That(Vector2.Distance(led, At(step)), Is.GreaterThan(2f),
+                        "a reversal inside the reaction delay leaves the lead a hull or more off");
             }
         }
 
@@ -123,9 +148,9 @@ namespace Tests.EditMode
             CollectionAssert.AreEqual(run, Run(first), "a reset replays from the spawn seed");
         }
 
-        private void TrackFor(AimPerception perception, ref int step, int steps, Vector2 truth)
+        private void TrackFor(AimPerception perception, ref int step, int steps, Vector2 truth, float weaponRange = 0f)
         {
-            for (var end = step + steps; step < end; step++) Seen(perception, Sighted(truth), step);
+            for (var end = step + steps; step < end; step++) Seen(perception, Sighted(truth), step, weaponRange);
         }
 
         private void ArmEarnedAccuracy()
@@ -169,6 +194,20 @@ namespace Tests.EditMode
             var distant = Perception();
             TrackFor(distant, ref step, 40, new Vector2(0f, 40f));
             Assert.AreEqual(0f, distant.Earned.Progress, "40 u is beyond the 25 u range");
+        }
+
+        [Test]
+        public void EarnedAccuracy_TightensPastItsRange_ForAWeaponThatReachesFarther()
+        {
+            ArmEarnedAccuracy();
+            var step = 0;
+            var sniper = Perception();
+            TrackFor(sniper, ref step, 40, new Vector2(0f, 40f), weaponRange: 45f);
+            Assert.That(sniper.Earned.Progress, Is.GreaterThan(0.5f), "40 u is inside a 45 u weapon's reach");
+
+            var outranged = Perception();
+            TrackFor(outranged, ref step, 40, new Vector2(0f, 50f), weaponRange: 45f);
+            Assert.AreEqual(0f, outranged.Earned.Progress, "50 u is beyond both the 25 u range and the 45 u weapon");
         }
 
         public enum Disturbance { NewTarget, Jink, Boost, LostLineOfSight }
