@@ -162,7 +162,8 @@ namespace Tests.PlayMode.Weapons
             var slugs = new List<Laser>();
             Projectiles.ForEachLive(instance =>
             {
-                if (instance is Laser laser) slugs.Add(laser);
+                var laser = instance as Laser;
+                if (laser) slugs.Add(laser);
             });
             Assert.AreEqual(4, slugs.Count);
 
