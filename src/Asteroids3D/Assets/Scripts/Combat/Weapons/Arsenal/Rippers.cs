@@ -29,6 +29,14 @@ namespace Combat.Weapons.Arsenal
         [Tooltip("With Suppression held: seconds each steady hit keeps the target slowed and off its keystone.")]
         [Stat, SerializeField, Min(0.01f)] private float suppressionHold = 0.4f;
 
+        [Header("Rivet Drift")]
+        [Tooltip("Behaviour key that twists an enemy hull struck off-centre.")]
+        [SerializeField] private WeaponBehaviourMod rivetDrift;
+        [Tooltip("Yaw impulse per metre of flank lever arm (N·s); increase for a stronger twist on off-centre hits.")]
+        [SerializeField, Min(0f)] private float rivetYawImpulse = 1600f;
+
+        public event Action<Vector3, Vector3> RivetTwisted;
+
         [Header("Conditions")]
         [Stat, SerializeField] private Rounds rounds;
         [Stat, SerializeField] private Cooldown cooldown;
@@ -74,6 +82,8 @@ namespace Combat.Weapons.Arsenal
         protected override void Prime(Laser slug)
         {
             if (Behaviours.Holds(suppression)) slug.Suppress(suppressing);
+            if (rivetDrift && Behaviours.Holds(rivetDrift))
+                slug.Rivet(rivetYawImpulse, (point, flight) => RivetTwisted?.Invoke(point, flight));
         }
 
         public override bool InEnvelope(in TargetingContext context) =>

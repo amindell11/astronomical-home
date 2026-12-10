@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 6448982411033854647}
   - component: {fileID: -8301958025146036882}
   - component: {fileID: 3036594076463291748}
+  - component: {fileID: 1504750852539107130}
   m_Layer: 0
   m_Name: Rippers
   m_TagString: Untagged
@@ -85,6 +86,7 @@ MonoBehaviour:
   hangarTags:
   - Magazine
   hudIcon: {fileID: 21300000, guid: d1b87bf203c8e924a9c1373a73959eb0, type: 3}
+  aimSettingsOverride: {fileID: 0}
   projectilePrefab: {fileID: 5408995189547049293, guid: 05108a6211974df09de2de019a7d23d7,
     type: 3}
   spreadDegrees: 5
@@ -94,6 +96,8 @@ MonoBehaviour:
   suppressionHits: 5
   suppressionWindow: 0.5
   suppressionHold: 0.4
+  rivetDrift: {fileID: 11400000, guid: 626c096ad73a89d42910bd648fd33d4a, type: 2}
+  rivetYawImpulse: 1600
   rounds: {fileID: 6448982411033854647}
   cooldown: {fileID: 8105349543242701031}
 --- !u!114 &3036594076463291748
@@ -115,3 +119,16 @@ MonoBehaviour:
       Data3: -494978114
       Data4: 360353945
     Path: event:/Weapons/Ripper/Fire
+--- !u!114 &1504750852539107130
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 345203746417710078}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 10a6432a5db038c4bbc25353226a30c5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  spark: {fileID: 996335547042451411, guid: ed105f9d58ca9b64d8653e00530a9d9f, type: 3}

@@ -1,4 +1,8 @@
+using System;
 using Balance;
+using Combat.Weapons.Mods;
+using Substrate;
+using Utils;
 using Combat.Projectiles;
 using UnityEngine;
 using Combat.Weapons.Conditions;
@@ -22,6 +26,37 @@ namespace Combat.Weapons.Arsenal
         [Stat, SerializeField, Min(0f)] private float thrustStall = 0.12f;
         [Tooltip("Seconds after each shot that flight assist does not counter-brake drift on released movement axes. 0 lets assist brake immediately. Raising it lengthens the unassisted coast; a typical value is a fraction of a second.")]
         [Stat, SerializeField, Min(0f)] private float assistPause = 0.35f;
+
+        [Header("Airburst Detonator")]
+        [Tooltip("Behaviour key that allows a second trigger press to split a flying shell.")]
+        [SerializeField] private WeaponBehaviourMod airburstDetonator;
+        [Tooltip("Pooled hot shrapnel projectile used when the shell splits.")]
+        [SerializeField] private Laser airburstShrapnel;
+        [Tooltip("Number of fragments in the airburst fan; more fragments divide the shell's damage into smaller hits.")]
+        [SerializeField, Min(1)] private int airburstShrapnelCount = 7;
+        [Tooltip("Full forward cone width in degrees; increase for wider coverage.")]
+        [SerializeField, Range(0f, 90f)] private float airburstConeDegrees = 40f;
+        [Tooltip("Fraction of the original shell damage shared among the fragments; 1 preserves total damage.")]
+        [SerializeField, Range(0f, 1f)] private float airburstDamageShare = 0.85f;
+        [Tooltip("Fragment impact impulse multiplier; lower values keep shrapnel from shoving like full shells.")]
+        [SerializeField, Range(0f, 1f)] private float airburstShoveScale = 0.25f;
+
+        [Header("Siege Brace")]
+        [Tooltip("Behaviour key that braces the cannon while the hull moves slowly.")]
+        [SerializeField] private WeaponBehaviourMod siegeBrace;
+        [Tooltip("Maximum planar hull speed in m/s at which the brace engages; raise to brace while drifting faster.")]
+        [SerializeField, Min(0f)] private float siegeSpeedThreshold = 3f;
+        [Tooltip("Launch speed multiplier for braced slugs; 1 leaves speed unchanged.")]
+        [SerializeField, Min(1f)] private float siegeSpeedScale = 1.85f;
+        [Tooltip("Target shove multiplier for braced slugs; 1 leaves impulse unchanged.")]
+        [SerializeField, Min(1f)] private float siegeShoveScale = 1.6f;
+        [Tooltip("Maximum breakable rock mass in kg that a braced slug pierces once; larger allows bigger rocks.")]
+        [SerializeField, Min(0f)] private float maxPierceAsteroidMass = 250f;
+
+        private Laser liveShell;
+        private bool releasedSinceShot;
+        public bool SiegeBraced => siegeBrace && Behaviours.Holds(siegeBrace) && shooter?.Body
+            && GamePlane.WorldDirToPlane(shooter.Body.linearVelocity).sqrMagnitude <= siegeSpeedThreshold * siegeSpeedThreshold;
 
         [Header("Conditions")]
         [Tooltip("Cooldown condition that spaces shots; its seconds-between-shots sets the fire rate. Unwired, Awake takes the one on this object.")]
@@ -49,7 +84,10 @@ namespace Combat.Weapons.Arsenal
         {
             base.Awake();
             if (!cooldown) cooldown = GetComponent<Cooldown>();
+            if (airburstShrapnel) SimplePool<Laser>.Warm(airburstShrapnel);
         }
+
+        private void OnDestroy() => ClearLiveShell();
 
         private void FixedUpdate()
         {
@@ -63,9 +101,84 @@ namespace Combat.Weapons.Arsenal
                 recoilCapBoost = 0f;
         }
 
+        public override void HandleTrigger(in WeaponCommand cmd, IProjectileService projectiles)
+        {
+            if (!airburstDetonator || !Behaviours.Holds(airburstDetonator))
+            {
+                base.HandleTrigger(in cmd, projectiles);
+                return;
+            }
+            if (!cmd.held) releasedSinceShot = true;
+            if (liveShell)
+            {
+                if (releasedSinceShot && cmd.pressed) Detonate(projectiles);
+                return;
+            }
+            base.HandleTrigger(in cmd, projectiles);
+        }
+
+        protected override void Prime(Laser slug)
+        {
+            if (SiegeBraced)
+            {
+                slug.TuneFlight(siegeSpeedScale, 1f, siegeShoveScale, maxPierceAsteroidMass);
+                slug.Paint(new Color(2f, 1.8f, 1.2f));
+            }
+            if (airburstDetonator && Behaviours.Holds(airburstDetonator)) slug.ArmAirburst();
+        }
+
+        private void Detonate(IProjectileService projectiles)
+        {
+            if (projectiles == null) throw new ArgumentNullException(nameof(projectiles));
+            var shell = liveShell;
+            var position = shell.transform.position;
+            var velocity = GamePlane.WorldDirOnPlane(shell.rb.linearVelocity);
+            var forward = velocity.sqrMagnitude > 1e-6f ? velocity.normalized : GamePlane.WorldDirOnPlane(shell.transform.up).normalized;
+            var damageEach = shell.Damage * shell.DamageScale * airburstDamageShare / airburstShrapnelCount;
+            for (var i = 0; i < airburstShrapnelCount; i++)
+            {
+                var fraction = airburstShrapnelCount == 1 ? 0.5f : i / (float)(airburstShrapnelCount - 1);
+                var direction = Quaternion.AngleAxis((fraction - 0.5f) * airburstConeDegrees, GamePlane.Normal) * forward;
+                var fragment = SimplePool<Laser>.Get(airburstShrapnel, position, GamePlane.PlanePose(GamePlane.Normal, direction));
+                fragment.Initialize(shell.Shooter);
+                fragment.SetDamageScale(damageEach / fragment.Damage);
+                fragment.TuneFlight(1f, 1f, airburstShoveScale, 0f);
+                fragment.Paint(new Color(2f, 0.85f, 0.18f));
+                projectiles.Register(fragment, fragment.ReturnToPoolImmediate);
+                fragment.Launch(direction, position + direction);
+            }
+            shell.BurstAirburst();
+            shell.ReturnToPoolImmediate();
+        }
+
+        private void ClearLiveShell()
+        {
+            if (liveShell)
+            {
+                liveShell.ReturnedToPool -= ClearLiveShell;
+                liveShell.DisarmAirburst();
+            }
+            liveShell = null;
+        }
+
         public override ProjectileBase Fire(Vector3 targetPoint, IProjectileService projectiles)
         {
+            var braced = SiegeBraced;
+            var airburst = airburstDetonator && Behaviours.Holds(airburstDetonator);
+            if (airburst && liveShell) return null;
             var first = base.Fire(targetPoint, projectiles);
+            if (first && airburst)
+            {
+                liveShell = (Laser)first;
+                liveShell.ReturnedToPool += ClearLiveShell;
+                releasedSinceShot = false;
+            }
+            if (first && braced)
+            {
+                thrustStallRemaining = assistPauseRemaining = recoilCapBoost = 0f;
+                recoilCapSteps = 0;
+                return first;
+            }
             var body = shooter?.Body;
             if (!first || !body) return first;
             if (recoil > 0f)
@@ -83,6 +196,8 @@ namespace Combat.Weapons.Arsenal
         public override void Reset()
         {
             base.Reset();
+            ClearLiveShell();
+            releasedSinceShot = false;
             thrustStallRemaining = 0f;
             assistPauseRemaining = 0f;
             recoilCapBoost = 0f;

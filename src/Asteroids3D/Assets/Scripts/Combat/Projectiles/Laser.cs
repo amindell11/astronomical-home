@@ -1,4 +1,6 @@
+using System;
 using Balance;
+using Utils;
 using Damage;
 using Ships.Damage;
 using Substrate;
@@ -8,7 +10,7 @@ using Ships.Status;
 
 namespace Combat.Projectiles
 {
-    public class Laser : Projectile<Laser>
+    public class Laser : Projectile<Laser>, ITransientSpawner
     {
         private static readonly Word SuppressedWord = new("SUPPRESSED", StatusTint.Suppressed);
 
@@ -20,6 +22,67 @@ namespace Combat.Projectiles
         private Collider bankedOff;
         private bool intercepts;
         private SuppressingFire suppressing;
+        private float speedScale = 1f;
+        private float rangeScale = 1f;
+        private float pierceMass;
+        private IDamageable piercedRock;
+        private float yawImpulse;
+        private Action<Vector3, Vector3> rivetHit;
+        private FlakCloud flakPrefab;
+        private float flakDistance;
+        private float flakDuration;
+
+        public event Action<MonoBehaviour, Action> Spawned;
+        public bool AirburstArmed { get; private set; }
+        public event Action AirburstBurst;
+        public void BurstAirburst() => AirburstBurst?.Invoke();
+        public override float MaxDistance => base.MaxDistance * rangeScale;
+        public float ShoveScale { get; private set; } = 1f;
+
+        public void TuneFlight(float speed, float range, float shove, float maxPierceMass)
+        {
+            speedScale = speed;
+            rangeScale = range;
+            ShoveScale = shove;
+            pierceMass = maxPierceMass;
+        }
+
+        public void ArmAirburst() => AirburstArmed = true;
+        public void DisarmAirburst() => AirburstArmed = false;
+        public void ArmFlak(FlakCloud prefab, float distance, float duration)
+        {
+            flakPrefab = prefab;
+            flakDistance = distance;
+            flakDuration = duration;
+        }
+
+        public void Rivet(float impulse, Action<Vector3, Vector3> hit)
+        {
+            yawImpulse = impulse;
+            rivetHit = hit;
+        }
+
+        protected bool AlreadyPierced(IDamageable other) => other == piercedRock;
+        protected bool IsFlak => flakPrefab;
+
+        protected override void FixedUpdate()
+        {
+            if (flakPrefab && DistanceTraveled + rb.linearVelocity.magnitude * Time.fixedDeltaTime >= flakDistance)
+            {
+                transform.position = startPosition + rb.linearVelocity.normalized * flakDistance;
+                BurstFlak();
+                return;
+            }
+            base.FixedUpdate();
+        }
+
+        private void BurstFlak()
+        {
+            var cloud = SimplePool<FlakCloud>.Get(flakPrefab, transform.position, GamePlane.Rotation);
+            cloud.Begin(Shooter, flakDuration, Damage * DamageScale);
+            Spawned?.Invoke(cloud, cloud.ReturnToPoolImmediate);
+            ReturnToPoolImmediate();
+        }
 
         protected override DamageKind Kind => DamageKind.Laser;
 
@@ -31,7 +94,7 @@ namespace Combat.Projectiles
         {
             var shooterVelocity = Shooter?.Velocity ?? Vector3.zero;
             var inheritAlong = Vector3.Project(shooterVelocity, direction);
-            rb.linearVelocity = direction * laserSpeed + inheritAlong;
+            rb.linearVelocity = direction * (laserSpeed * speedScale) + inheritAlong;
             base.Launch(direction, targetPoint);
         }
 
@@ -53,7 +116,34 @@ namespace Combat.Projectiles
         protected override void OnHit(IDamageable other, Collider collider)
         {
             // The rock it banked off still touches it on the step it turns.
-            if (collider == bankedOff) return;
+            if (collider == bankedOff || AlreadyPierced(other)) return;
+            if (flakPrefab)
+            {
+                BurstFlak();
+                return;
+            }
+            var body = collider.attachedRigidbody;
+            if (pierceMass > 0f && other is Asteroids.AsteroidDamage && body && body.mass <= pierceMass)
+            {
+                pierceMass = 0f;
+                piercedRock = other;
+                RaiseHit(other);
+                ApplyDirectDamage(other);
+                return;
+            }
+            if (yawImpulse > 0f && body && !body.isKinematic && other is DamageController victim && victim.Ship
+                && (!AttackerShip || AttackerShip.teamNumber != victim.Ship.teamNumber))
+            {
+                var point = collider.ClosestPoint(transform.position);
+                var flight = GamePlane.WorldDirOnPlane(rb.linearVelocity).normalized;
+                var lever = Vector3.Dot(Vector3.Cross(point - body.worldCenterOfMass, flight), GamePlane.Normal);
+                var twist = yawImpulse * Mathf.Clamp(lever, -2f, 2f);
+                if (Mathf.Abs(twist) > 0.01f)
+                {
+                    body.AddTorque(GamePlane.Normal * twist, ForceMode.Impulse);
+                    rivetHit?.Invoke(point, flight);
+                }
+            }
             if (banks && other is not Asteroids.FixedCover && collider.gameObject.layer == LayerIds.Asteroid)
             {
                 Bank(other, collider);
@@ -94,6 +184,12 @@ namespace Combat.Projectiles
             Tint = null;
             intercepts = false;
             suppressing = null;
+            speedScale = rangeScale = ShoveScale = 1f;
+            pierceMass = yawImpulse = 0f;
+            piercedRock = null;
+            rivetHit = null;
+            flakPrefab = null;
+            AirburstArmed = false;
         }
     }
 }
