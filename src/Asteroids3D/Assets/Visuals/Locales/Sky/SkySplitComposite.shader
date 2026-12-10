@@ -18,6 +18,15 @@ Shader "Hidden/Locales/Sky Split Composite"
             return output;
         }
 
+        Varyings VertClose(Attributes input)
+        {
+            Varyings output = Vert(input);
+            // Sit past Z = 0 hulls (+-3.55) and ahead of FlyOverFloor (6).
+            float4 planeClip = TransformWorldToHClip(float3(_WorldSpaceCameraPos.x, _WorldSpaceCameraPos.y, 4.5));
+            output.positionCS.z = planeClip.z / planeClip.w * output.positionCS.w;
+            return output;
+        }
+
         half4 Frag(Varyings input) : SV_Target
         {
             return SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, input.texcoord);
@@ -37,9 +46,9 @@ Shader "Hidden/Locales/Sky Split Composite"
         Pass
         {
             Name "Close nebula"
-            ZTest Always
+            ZTest LEqual
             HLSLPROGRAM
-            #pragma vertex Vert
+            #pragma vertex VertClose
             #pragma fragment Frag
             ENDHLSL
         }

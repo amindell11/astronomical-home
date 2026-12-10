@@ -8,6 +8,16 @@
 half4 _DrawnLocaleShadowTint;
 half _DrawnLocaleShadowStrength;
 
+half4 _DrawnBackgroundVeilColor;
+half _DrawnBackgroundVeilStrength;
+
+half3 DrawnBackgroundVeil(half3 color, float worldZ)
+{
+    // Clear thickest Z = 0 hulls (+-3.55); full veil by FlyOverFloor (6).
+    half depth = smoothstep(4.5, 6.0, worldZ);
+    return lerp(color, _DrawnBackgroundVeilColor.rgb, depth * saturate(_DrawnBackgroundVeilStrength));
+}
+
 half3 DrawnShadowTint(half3 materialShadow)
 {
     return lerp(materialShadow, _DrawnLocaleShadowTint.rgb, saturate(_DrawnLocaleShadowStrength));
