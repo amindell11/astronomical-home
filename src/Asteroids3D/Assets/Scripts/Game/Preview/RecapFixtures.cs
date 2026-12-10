@@ -50,11 +50,19 @@ namespace Game.Preview
                 case RecapOutcome.Extraction:
                     return RecapOutcomeContext.Extraction(kills, 2, 222.8f);
                 case RecapOutcome.Victory:
+                {
+                    var kit = Loadout(0);
                     return RecapOutcomeContext.Victory(kills, SectorCount, SectorCount,
-                        Board(shape.TopFive, new Scoreboard.Row(SectorCount, shape.Kills, 1234f, Ended, Loadout(0))));
+                        Board(shape.TopFive, new Scoreboard.Row(SectorCount, shape.Kills, 1234f, Ended, kit)),
+                        kit.chassis, kit.primary, kit.secondary);
+                }
                 case RecapOutcome.Defeat:
+                {
+                    var kit = Loadout(0);
                     return RecapOutcomeContext.Defeat(kills, 1, SectorCount,
-                        Board(shape.TopFive, new Scoreboard.Row(1, shape.Kills, 420f, Ended, Loadout(0))), deathPoint);
+                        Board(shape.TopFive, new Scoreboard.Row(1, shape.Kills, 420f, Ended, kit)), deathPoint,
+                        kit.chassis, kit.primary, kit.secondary);
+                }
                 default:
                     throw new ArgumentOutOfRangeException(nameof(index), shape.Outcome, "Unknown recap outcome.");
             }
