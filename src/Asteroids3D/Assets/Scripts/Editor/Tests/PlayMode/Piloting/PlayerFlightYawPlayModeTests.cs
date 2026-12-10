@@ -107,7 +107,62 @@ namespace Tests.PlayMode.Piloting
             Assert.AreEqual(0f, pilot.Last.yawTorque);
         }
 
-        private (PlayerFlight flight, RecordingPilot pilot) SpawnStub(Dynamics dynamics, float yawDeg)
+        [UnityTest]
+        public IEnumerator StrafingPastOnNoseCursor_FeedforwardTorquesInBearingRotationDirection([Values(15f, -15f)] float lateralSpeed)
+        {
+            var (flight, pilot) = SpawnStub(CrimsonDynamics(), yawDeg: 0f, vel: new Vector2(lateralSpeed, 0f));
+            flight.SetScreenToGamePlane(_ => GamePlane.PlaneDirToWorld(Vector2.up) * 20f);
+            yield return null;
+            pilot.Steps.Clear();
+            yield return new WaitForFixedUpdate();
+
+            Assert.That(pilot.Steps, Is.Not.Empty, "the flight drove a yaw command");
+            if (lateralSpeed > 0f)
+                Assert.That(pilot.Last.yawTorque, Is.GreaterThan(0f), "strafing right swings the bearing CCW, so the nose torques CCW");
+            else
+                Assert.That(pilot.Last.yawTorque, Is.LessThan(0f), "strafing left swings the bearing CW, so the nose torques CW");
+        }
+
+        [UnityTest]
+        public IEnumerator CursorOnShipOrigin_ProducesFiniteBoundedYawTorque()
+        {
+            var (flight, pilot) = SpawnStub(CrimsonDynamics(), yawDeg: 15f, vel: new Vector2(20f, -10f));
+            flight.SetScreenToGamePlane(_ => Vector3.zero);
+            yield return null;
+            pilot.Steps.Clear();
+            yield return new WaitForFixedUpdate();
+
+            Assert.That(pilot.Steps, Is.Not.Empty, "the flight drove a yaw command");
+            Assert.That(float.IsFinite(pilot.Last.yawTorque), Is.True, "a cursor on the ship stays a finite yaw command");
+            Assert.That(Mathf.Abs(pilot.Last.yawTorque), Is.LessThanOrEqualTo(1f), "and it stays inside the engine command range");
+        }
+
+        [UnityTest]
+        public IEnumerator StrafingLiveShip_TracksFixedCursorWithinOneDegree()
+        {
+            ship = Object.Instantiate(TestAssets.LoadCrimsonPrefab(), Vector3.zero, GamePlane.Rotation);
+            ship.Initialize(0, 0, Projectiles);
+            ship.AddFlight(TestAssets.LoadPlayerPilot());
+            var flight = (PlayerFlight)ship.Flight;
+            flight.SetAssist(false);
+            var aim = GamePlane.PlaneDirToWorld(Vector2.up) * 30f;
+            flight.SetScreenToGamePlane(_ => aim);
+            ship.Rigidbody.linearVelocity = GamePlane.PlaneDirToWorld(Vector2.right) * 12f;
+
+            yield return null;
+            var steps = Mathf.CeilToInt(0.6f / Time.fixedDeltaTime);
+            for (var i = 0; i < steps; i++)
+                yield return new WaitForFixedUpdate();
+
+            var body = ship.Rigidbody;
+            var yaw = Vector3.SignedAngle(GamePlane.Forward, body.rotation * Vector3.up, GamePlane.Normal);
+            var bearing = Vector3.SignedAngle(GamePlane.Forward,
+                Vector3.ProjectOnPlane(aim - body.position, GamePlane.Normal), GamePlane.Normal);
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(yaw, bearing)), Is.LessThan(1f),
+                "a strafing ship keeps its nose on a fixed cursor");
+        }
+
+        private (PlayerFlight flight, RecordingPilot pilot) SpawnStub(Dynamics dynamics, float yawDeg, Vector2 vel = default)
         {
             var flight = Object.Instantiate(TestAssets.LoadPlayerPilot());
             flightGo = flight.gameObject;
@@ -116,7 +171,7 @@ namespace Tests.PlayMode.Piloting
             {
                 transform = flightGo.transform,
                 dynamics = dynamics,
-                kinematics = new Kinematics(Vector2.zero, Vector2.zero, yawDeg, 0f, 0f),
+                kinematics = new Kinematics(Vector2.zero, vel, yawDeg, 0f, 0f),
             };
             var pilot = new RecordingPilot();
             flight.Initialize(new ShipControl(status, pilot, new SeedScope(0)));
