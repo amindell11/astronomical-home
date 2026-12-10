@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using Objectives;
 using Ships;
 using Substrate;
 using Substrate.Sectors;
@@ -665,6 +666,45 @@ namespace Tests.PlayMode.Sectors
 
         [UnityTest]
         [Timeout(60000)]
+        public IEnumerator FlyingIntoAClosedCradle_DuringWaves_CallsWaveClosed_AndOnceExtractionIsOpen_CallsPostEliteClosed_AndStaysClosed()
+        {
+            yield return Place(supply: 1f, hunted: true, lulls: true);
+            var station = _module.Stations[0];
+            yield return Close();
+            Assert.IsFalse(station.Lit.activeSelf, "the wave closes the cradle");
+            Assert.IsFalse(_director.Phase.InLull, "the waves are still running");
+
+            _hero.Damage.Health.SetFraction(.5f);
+            yield return FlyTo(station.Position);
+            CollectionAssert.AreEqual(new[] { RepairCallReason.WaveClosed }, Reasons(),
+                "a closed cradle during the waves still says hostiles are out");
+            Assert.AreEqual(.5f, _hero.Damage.Health.Pct, 1e-4f, "a closed cradle repairs nothing");
+            Assert.IsTrue(_calls[0].Due);
+
+            yield return FlyTo(Away(station));
+            Assert.IsFalse(_calls[0].Due);
+            OpenExtraction();
+            _director.Advance(41f);
+            _director.Observe(41f, 0);
+            yield return null;
+            Assert.IsTrue(_director.InLullWindow(10f), "a lull window that would relight the cradle is open");
+            Assert.IsFalse(station.Lit.activeSelf, "extraction keeps the cradle closed through that window");
+
+            yield return FlyTo(station.Position);
+            CollectionAssert.AreEqual(
+                new[] { RepairCallReason.WaveClosed, RepairCallReason.PostEliteClosed }, Reasons());
+            Assert.IsTrue(_calls[1].Due, "the post-elite line is due while the pilot is in the cradle");
+            Assert.AreEqual(.5f, _hero.Damage.Health.Pct, 1e-4f, "the closed cradle still repairs nothing");
+            Assert.IsFalse(station.Lit.activeSelf);
+
+            yield return FlyTo(Away(station));
+            Assert.IsFalse(_calls[1].Due, "leaving drops the post-elite line");
+            yield return null;
+            Assert.IsFalse(station.Lit.activeSelf, "the cradle stays closed");
+        }
+
+        [UnityTest]
+        [Timeout(60000)]
         public IEnumerator FlyingIntoAClosedCradle_IsCalledOutOncePerFlyIn_AndStopsBeingDueOnLeaving()
         {
             yield return Place(supply: 1f, hunted: true);
@@ -776,6 +816,25 @@ namespace Tests.PlayMode.Sectors
         }
 
         private RepairCallReason[] Reasons() => _calls.Select(call => call.Reason).ToArray();
+
+        private void OpenExtraction()
+        {
+            _objectives.SetSpineObjective(
+                new MissionDefinition("extract", new Dictionary<string, string>()),
+                new Dictionary<string, Func<ObjectiveState>>
+                {
+                    ["extract"] = () => new HeldObjective(ObjectiveType.ExtractionChallenge),
+                });
+            Assert.AreEqual(ObjectiveType.ExtractionChallenge, _objectives.SpineState);
+        }
+
+        private sealed class HeldObjective : ObjectiveState
+        {
+            public override ObjectiveType StateType { get; }
+            public override bool IsComplete => false;
+            public HeldObjective(ObjectiveType type) => StateType = type;
+            public override void Tick(float deltaTime) { }
+        }
 
         private bool Full() => _hero.Damage.Health.Pct >= 1f - 1e-4f;
 

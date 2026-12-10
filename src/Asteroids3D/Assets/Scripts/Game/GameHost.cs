@@ -190,6 +190,7 @@ namespace Game
         private IDisposable recapStop;
         private InputAction pauseKey;
         private bool pauseRequested;
+        private bool launchAgain;
         private bool quitRun;
         private bool quitToMainMenu;
         private bool shutdownRequested;
@@ -358,15 +359,27 @@ namespace Game
 
         private IEnumerator PlayRuns(bool presentation)
         {
+            launchAgain = false;
             while (!shutdownRequested)
             {
                 SetSplashVisible(false);
                 if (rigInstance)
                 {
-                    SetMusic(GameMusic.State.Hangar);
-                    SetHangarViewVisible(true);
-                    yield return RunHangar(rigInstance, presentation, ui);
-                    SetHangarViewVisible(false);
+                    if (launchAgain)
+                    {
+                        launchAgain = false;
+                        pauseRequested = false;
+                        yield return FadeLaunchBlackout();
+                        if (!shutdownRequested) rigInstance.ApplyLoadout();
+                    }
+                    else
+                    {
+                        SetMusic(GameMusic.State.Hangar);
+                        SetHangarViewVisible(true);
+                        pauseRequested = false;
+                        yield return RunHangar(rigInstance, presentation, ui);
+                        SetHangarViewVisible(false);
+                    }
                 }
                 if (shutdownRequested) yield break;
                 if (quitToMainMenu)
@@ -591,10 +604,11 @@ namespace Game
                             }
                             if (parked) StandDown(true);
                             if (victoryJump)
-                                yield return RunVictoryJump(OutcomeContext(board, index), Feedback());
+                                yield return RunVictoryJump(OutcomeContext(board, index), Feedback(),
+                                    again => launchAgain = again);
                             else
                             {
-                                yield return RunRecap(OutcomeContext(board, index));
+                                yield return RunRecap(OutcomeContext(board, index), again => launchAgain = again);
                                 yield return Feedback();
                             }
                             if (parked) StandDown(false);
@@ -703,7 +717,8 @@ namespace Game
         }
 
         // The feedback prompt plays inside the hold, so the sector never shows again behind it.
-        private IEnumerator RunVictoryJump(RecapOutcomeContext context, IEnumerator afterRecap)
+        private IEnumerator RunVictoryJump(RecapOutcomeContext context, IEnumerator afterRecap,
+            Action<bool> relaunched = null)
         {
             LocaleBackdropPair backdrop = null;
             IDisposable stop = null;
@@ -725,7 +740,8 @@ namespace Game
                         onContinue: screenAudio.PlayCrtConfirm,
                         onBannerAdvance: screenAudio.PlayCrtConfirm,
                         onScoreboardClosed: screenAudio.PlayCrtWindowClose,
-                        onPageChanged: screenAudio.PlayCrtConfirm);
+                        onPageChanged: screenAudio.PlayCrtConfirm,
+                        onDismissed: screen => relaunched?.Invoke(screen.Relaunched));
                 }
                 if (!shutdownRequested) yield return afterRecap;
             }
@@ -1304,16 +1320,7 @@ namespace Game
                 yield break;
             }
 
-            if (splash && !shutdownRequested)
-            {
-                const float fadeSeconds = .3f;
-                for (var t = 0f; t < fadeSeconds && !shutdownRequested; t += Time.unscaledDeltaTime)
-                {
-                    splash.SetBlackout(Mathf.SmoothStep(0f, 1f, t / fadeSeconds));
-                    yield return null;
-                }
-                splash.SetBlackout(1f);
-            }
+            yield return FadeLaunchBlackout();
             if (!shutdownRequested) rig.ApplyLoadout();
             Destroy(console.gameObject);
         }
@@ -1326,12 +1333,35 @@ namespace Game
         {
             var kills = rigInstance.Spawns.KilledShips();
             var count = deal.Count;
+            string chassis = null;
+            string primary = null;
+            string ordnance = null;
+            var loadout = rigInstance.Loadout;
+            if (loadout != null)
+            {
+                if (loadout.Ship) chassis = loadout.Ship.name;
+                if (loadout.PrimaryWeapon) primary = loadout.PrimaryWeapon.name;
+                if (loadout.SecondaryWeapon) ordnance = loadout.SecondaryWeapon.name;
+            }
+
             return playerDied
-                ? RecapOutcomeContext.Defeat(kills, index, count, board, deathPosition)
-                : RecapOutcomeContext.Victory(kills, index + 1, count, board);
+                ? RecapOutcomeContext.Defeat(kills, index, count, board, deathPosition, chassis, primary, ordnance)
+                : RecapOutcomeContext.Victory(kills, index + 1, count, board, chassis, primary, ordnance);
         }
 
-        private IEnumerator RunRecap(RecapOutcomeContext context)
+        private IEnumerator FadeLaunchBlackout()
+        {
+            if (!splash || shutdownRequested) yield break;
+            const float fadeSeconds = .3f;
+            for (var t = 0f; t < fadeSeconds && !shutdownRequested; t += Time.unscaledDeltaTime)
+            {
+                splash.SetBlackout(Mathf.SmoothStep(0f, 1f, t / fadeSeconds));
+                yield return null;
+            }
+            splash.SetBlackout(1f);
+        }
+
+        private IEnumerator RunRecap(RecapOutcomeContext context, Action<bool> relaunched = null)
         {
             var sequence = new RecapOutcomeSequence(recapFeel, context);
             var presenter = new RecapPresenter(context, rigInstance.Overlay, session.Units.ActiveRegistry.ActiveShips,
@@ -1346,7 +1376,8 @@ namespace Game
                     onContinue: screenAudio.PlayCrtConfirm,
                     onBannerAdvance: screenAudio.PlayCrtConfirm,
                     onScoreboardClosed: screenAudio.PlayCrtWindowClose,
-                    onPageChanged: screenAudio.PlayCrtConfirm);
+                    onPageChanged: screenAudio.PlayCrtConfirm,
+                    onDismissed: screen => relaunched?.Invoke(screen.Relaunched));
             }
             finally
             {

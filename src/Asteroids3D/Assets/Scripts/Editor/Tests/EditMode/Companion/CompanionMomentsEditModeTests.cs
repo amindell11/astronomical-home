@@ -502,6 +502,34 @@ namespace Tests.EditMode.Companion
         }
 
         [Test]
+        public void RepairCrewCalled_PostEliteClosed_SpeaksItsSlot_AndTheShippedSheetCarriesBothCrewLines()
+        {
+            var call = new RepairCall(RepairCallReason.PostEliteClosed, () => true, _ => { });
+            var moment = new RepairCrewCalled(call, 2);
+            Assert.AreEqual("repair-post-elite-closed", moment.Slot);
+            Assert.AreEqual("2", moment.Facts["sector"]);
+
+            var sheet = AssetDatabase.LoadAssetAtPath<CompanionLineSheet>(SheetPath);
+            var slot = sheet.Find(moment.Slot);
+            Assert.AreEqual("Repair crew", slot.SpokenBy);
+            Assert.IsTrue(slot.MustSay);
+            Assert.IsFalse(slot.OncePerRun);
+
+            var lines = sheet.LoadLines();
+            var first = lines.Pick(moment.Slot, moment.Facts, _ => 0, withReply: true, _ => false);
+            var second = lines.Pick(moment.Slot, moment.Facts, _ => 1, withReply: true, _ => false);
+            Assert.AreEqual(1, first.Count, "the pool picks one opener");
+            Assert.AreEqual(1, second.Count, "the pool picks one opener");
+            Assert.AreEqual("RP15a", first[0].Id);
+            Assert.AreEqual("Repair crew", first[0].Speaker);
+            Assert.AreEqual("Cradle's closed, pilot. Plates are packed away now, so head for the gate.", first[0].Text);
+            Assert.AreEqual("RP15b", second[0].Id);
+            Assert.AreEqual("Repair crew", second[0].Speaker);
+            Assert.AreEqual("We're shutting the cradle down, pilot. The clamps are stowed and the crew is heading home.",
+                second[0].Text);
+        }
+
+        [Test]
         public void SectorMoments_Disposed_IgnoresTheWaveSignal()
         {
             var stream = new RunMomentStream();
