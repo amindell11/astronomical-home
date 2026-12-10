@@ -53,6 +53,8 @@ namespace Game.Player
         {
             playerInput.SetScreenToGamePlane(screenToGamePlane);
             hasScreenProjector = true;
+            hasPrevCursor = false;
+            smoothedCursorVel = Vector2.zero;
         }
 
         public void SetAssist(bool on) => assistOn = on;
@@ -64,6 +66,8 @@ namespace Game.Player
             weapons = control.WeaponActuator;
             weaponContext = control.Weapons;
             jump = control.Jump;
+            hasPrevCursor = false;
+            smoothedCursorVel = Vector2.zero;
         }
 
         private float thrustInput;
@@ -77,6 +81,9 @@ namespace Game.Player
         private bool boostInput;
         private bool wantsRotate;
         private Vector3 cursorPoint;
+        private Vector2 prevCursorPlane;
+        private Vector2 smoothedCursorVel;
+        private bool hasPrevCursor;
         private bool assistOn = true;
         private float thrustInputAt = float.NegativeInfinity;
         private float strafeInputAt = float.NegativeInfinity;
@@ -84,6 +91,7 @@ namespace Game.Player
 
         // Past any weapon's range: with no cursor the shot aims down the nose and the weapon clamps it.
         private const float NoseAimDistance = 1000f;
+        private const float CursorVelSmoothTau = 0.04f;
 
         private void Update()
         {
@@ -99,7 +107,24 @@ namespace Game.Player
             wantsRotate = playerInput.WantsToRotate;
             if (playerInput.AssistTogglePressed) assistOn = !assistOn;
             if (hasScreenProjector)
+            {
                 cursorPoint = playerInput.GetMouseWorldPosition();
+                var cursorPlane = GamePlane.WorldPointToPlane(cursorPoint);
+                if (!hasPrevCursor)
+                {
+                    prevCursorPlane = cursorPlane;
+                    smoothedCursorVel = Vector2.zero;
+                    hasPrevCursor = true;
+                }
+                else if (Time.deltaTime > 1e-4f)
+                {
+                    var rawVel = (cursorPlane - prevCursorPlane) / Time.deltaTime;
+                    var clampedVel = Vector2.ClampMagnitude(rawVel, context.Kinematics.Speed * 1.25f);
+                    var blend = 1f - Mathf.Exp(-Time.deltaTime / CursorVelSmoothTau);
+                    smoothedCursorVel = Vector2.Lerp(smoothedCursorVel, clampedVel, blend);
+                    prevCursorPlane = cursorPlane;
+                }
+            }
 
             if (wantsRotate && hasScreenProjector)
             {
@@ -114,7 +139,12 @@ namespace Game.Player
             jump.RequestJump();
         }
 
-        private void OnEnable() => playerInput.Enable();
+        private void OnEnable()
+        {
+            playerInput.Enable();
+            hasPrevCursor = false;
+            smoothedCursorVel = Vector2.zero;
+        }
 
         private void OnDestroy() => playerInput.Dispose();
 
@@ -123,6 +153,8 @@ namespace Game.Player
         private void OnDisable()
         {
             playerInput.Disable();
+            hasPrevCursor = false;
+            smoothedCursorVel = Vector2.zero;
             if (context == null) return;
 
             thrustInput = 0f;
@@ -200,7 +232,8 @@ namespace Game.Player
             var targetHeadingRad = distSqr > 1e-6f ? Mathf.Atan2(-toCursor.x, toCursor.y) : targetAngle * Mathf.Deg2Rad;
             var minDist = Mathf.Max(dynamics.shipRadius, 0.5f);
             var denom = Mathf.Max(distSqr, minDist * minDist);
-            var targetRateRad = (toCursor.y * kin.vel.x - toCursor.x * kin.vel.y) / denom;
+            var relVel = smoothedCursorVel - kin.vel;
+            var targetRateRad = (toCursor.x * relVel.y - toCursor.y * relVel.x) / denom;
             return YawServo.YawTorque(kin.yaw * Mathf.Deg2Rad, kin.yawRate * Mathf.Deg2Rad,
                 targetHeadingRad, targetRateRad, in dynamics, aimServoAccelFraction, aimServoTau, aimServoKp);
         }

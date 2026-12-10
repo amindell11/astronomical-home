@@ -162,6 +162,31 @@ namespace Tests.PlayMode.Piloting
                 "a strafing ship keeps its nose on a fixed cursor");
         }
 
+        [UnityTest]
+        public IEnumerator StrafingWithFollowingCamera_StationaryCursorHoldsHeadingWithinHalfADegree()
+        {
+            ship = Object.Instantiate(TestAssets.LoadCrimsonPrefab(), Vector3.zero, GamePlane.Rotation);
+            ship.Initialize(0, 0, Projectiles);
+            ship.AddFlight(TestAssets.LoadPlayerPilot());
+            var flight = (PlayerFlight)ship.Flight;
+            flight.SetAssist(false);
+            var cursorOffset = GamePlane.PlaneDirToWorld(Vector2.up) * 30f;
+            flight.SetScreenToGamePlane(_ => ship.Rigidbody.position + cursorOffset);
+            ship.Rigidbody.linearVelocity = GamePlane.PlaneDirToWorld(Vector2.right) * 12f;
+
+            yield return null;
+            var steps = Mathf.CeilToInt(0.6f / Time.fixedDeltaTime);
+            for (var i = 0; i < steps; i++)
+                yield return new WaitForFixedUpdate();
+
+            var body = ship.Rigidbody;
+            var yaw = Vector3.SignedAngle(GamePlane.Forward, body.rotation * Vector3.up, GamePlane.Normal);
+            var bearing = Vector3.SignedAngle(GamePlane.Forward,
+                Vector3.ProjectOnPlane(cursorOffset, GamePlane.Normal), GamePlane.Normal);
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(yaw, bearing)), Is.LessThan(0.5f),
+                "a stationary screen cursor moving with a following camera does not pull the nose off heading");
+        }
+
         private (PlayerFlight flight, RecordingPilot pilot) SpawnStub(Dynamics dynamics, float yawDeg, Vector2 vel = default)
         {
             var flight = Object.Instantiate(TestAssets.LoadPlayerPilot());
