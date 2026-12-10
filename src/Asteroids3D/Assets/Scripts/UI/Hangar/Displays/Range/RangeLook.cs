@@ -4,6 +4,7 @@ using Asteroids.Fragnetics;
 using Asteroids.Spawning;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
+using Ships;
 using Ships.Loadout;
 using Substrate.Sectors.Factions;
 using UnityEngine;
@@ -138,7 +139,7 @@ namespace UI.Hangar.Displays.Range
         private float deadCompressAlternating = 1f;
 
         [SerializeField]
-        [Tooltip("Faction whose minion the range stages as the enemy. Hull, mass, drag and shield come from that minion. Another faction stages a different ship.")]
+        [Tooltip("Faction whose ships the range stages as enemies: its minion in most pictures, its rival as the heavy cannon's target. Hull, mass, drag and shield come from those ships. Another faction stages different ships.")]
         private Faction stagingFaction;
 
         [SerializeField]
@@ -367,19 +368,9 @@ namespace UI.Hangar.Displays.Range
             }
         }
 
-        internal StagedHull Minion
-        {
-            get
-            {
-                if (!stagingFaction)
-                    throw new InvalidOperationException($"{name} has no staging faction.");
-                var ship = stagingFaction.Minion.ship;
-                if (!ship.Engine)
-                    throw new InvalidOperationException($"{ship.name} has no engine.");
-                var shield = ship.Shield ? ship.Shield.maxShield : 0f;
-                return new StagedHull(ship.maxHealth, ship.mass, ship.Engine.linearDrag, shield);
-            }
-        }
+        internal StagedHull Minion => StagedHull.Of(StagingFaction.Minion.ship);
+
+        internal StagedHull Rival => StagedHull.Of(StagingFaction.Rival.ship);
 
         public AsteroidDamage RockDamage
         {
@@ -408,6 +399,16 @@ namespace UI.Hangar.Displays.Range
                 if (!rockFrag)
                     throw new InvalidOperationException($"{name} has no rock fragment settings.");
                 return rockFrag;
+            }
+        }
+
+        private Faction StagingFaction
+        {
+            get
+            {
+                if (!stagingFaction)
+                    throw new InvalidOperationException($"{name} has no staging faction.");
+                return stagingFaction;
             }
         }
 
@@ -442,6 +443,14 @@ namespace UI.Hangar.Displays.Range
         public float Mass { get; }
         public float Drag { get; }
         public float Shield { get; }
+
+        public static StagedHull Of(Ship ship)
+        {
+            if (!ship.Engine)
+                throw new InvalidOperationException($"{ship.name} has no engine.");
+            var shield = ship.Shield ? ship.Shield.maxShield : 0f;
+            return new StagedHull(ship.maxHealth, ship.mass, ship.Engine.linearDrag, shield);
+        }
 
         public static float Coast(float speed, float drag, float seconds)
         {

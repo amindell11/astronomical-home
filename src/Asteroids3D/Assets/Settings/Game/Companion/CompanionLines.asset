@@ -126,6 +126,10 @@ MonoBehaviour:
     speaker: Repair crew
     mustSay: 1
     oncePerRun: 0
+  - moment: repair-post-elite-closed
+    speaker: Repair crew
+    mustSay: 1
+    oncePerRun: 0
   - moment: repair-last-plate
     speaker: Repair crew
     mustSay: 1
