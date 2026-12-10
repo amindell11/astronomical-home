@@ -22,7 +22,7 @@ namespace Game.Player
         [Tooltip("Fraction of the engine's full yaw acceleration the servo spends planning how fast the nose swings onto the cursor. Unitless, from 0.05 to 1. The rest stays as torque headroom for the rate loop. Raising it commits more acceleration to the swing, so the nose comes around faster and has less spare torque to kill a spin; lowering it plans a gentler approach.")]
         [SerializeField, Range(0.05f, 1f)] private float aimServoAccelFraction = 0.21f;
         [Tooltip("Seconds the servo takes to close a yaw-rate error. Sensible range is about 0.02 to 0.25. Raising it slows the rate correction, so the nose eases onto the cursor and can lag a moving aim; lowering it corrects rate faster and can chatter at the heading.")]
-        [SerializeField, Min(0.01f)] private float aimServoTau = 0.03f;
+        [SerializeField, Min(0.01f)] private float aimServoTau = 0.04f;
         [Tooltip("Proportional gain, in 1/s, that caps how fast the nose may close once the cursor is already near it, so the ship settles instead of hunting. Sensible range is about 1 to 30. Raising it permits a quicker final approach; lowering it crawls in and leaves the nose trailing a small error longer.")]
         [SerializeField, Min(0.1f)] private float aimServoKp = 18f;
 
