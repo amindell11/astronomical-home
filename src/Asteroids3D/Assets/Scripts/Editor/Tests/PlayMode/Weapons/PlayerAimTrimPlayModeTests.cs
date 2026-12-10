@@ -95,7 +95,8 @@ namespace Tests.PlayMode.Weapons
             var bolts = new List<Laser>();
             Projectiles.ForEachLive(item =>
             {
-                if (item is Laser laser) bolts.Add(laser);
+                var laser = item as Laser;
+                if (laser) bolts.Add(laser);
             });
             return bolts;
         }
