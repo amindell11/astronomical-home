@@ -107,6 +107,8 @@ RP13a,Stations & finds,repair-lingering-empty,,Repair crew,,"Pilot, you can park
 RP14a,Stations & finds,repair-intro,,Ellis,,See the pointer pulsing? That's the repair station. Let's head over.,Draft,,,Once per save: first lull where hull is under half and a repair cradle can serve; HUD reads HULL LOW · FLY TO REPAIR STATION
 RP14b,Stations & finds,repair-intro,,Ellis,,It's gone quiet for a bit. Let's reach the repair station before the next wave starts.,Draft,,,
 RP14c,Stations & finds,repair-intro,,Ellis,,"Head for the repair station, please. I liked this hull better with both halves.",Draft,,,
+RP15a,Stations & finds,repair-post-elite-closed,,Repair crew,,"Cradle's closed, pilot. Plates are packed away now, so head for the gate.",In game,,,"The pilot flies into a closed cradle after the elite is dead and extraction is open; the crew has packed up and stays closed"
+RP15b,Stations & finds,repair-post-elite-closed,,Repair crew,,"We're shutting the cradle down, pilot. The clamps are stowed and the crew is heading home.",In game,,,
 AM3,Stations & finds,station-arrived-armory,bastion,Armory crew,,"One weapon, outsider. And keep your wire-rat away from the racks.",Draft,,,Faction crew flavour: needs faction fact
 AM4,Stations & finds,station-arrived-armory,bastion,Ellis,any,Charming service. Five stars.,Draft,,,Needs faction fact
 S7c,Elites,elite-announced,shoal,Ellis,,That's the skipper. Every piece of that ship used to be somebody else's.,In game,,,

@@ -263,22 +263,56 @@ namespace Tests.PlayMode.Crosshairs
         }
 
         [Test]
-        public void Pointer_FollowsShipToAimDirection_WhileItsTipAndCircleStayOnAim()
+        public void Chevron_FollowsShipToAimDirection_WhileItsPivotStaysOnAim()
         {
             var aim = (Vector2)gameplayCamera.WorldToScreenPoint(shipRoot.transform.position) + new Vector2(100f, 30f);
             Set(mouse.position, aim);
             Draw();
-            AssertPointer(aim);
+            AssertCursorChevron(aim);
             var fixedPosition = weaponHud.transform.position;
             shipRoot.transform.position += Vector3.up * 3f;
             gameplayCamera.transform.SetPositionAndRotation(new Vector3(1f, 3f, -10f), Quaternion.Euler(0f, 0f, 25f));
             Draw();
-            AssertPointer(aim);
-            Assert.That(ImageAt("Circle").rectTransform.localRotation, Is.EqualTo(Quaternion.identity));
+            AssertCursorChevron(aim);
             Assert.That(weaponHud.transform.position, Is.EqualTo(fixedPosition));
             Assert.That(weaponHud.transform.localRotation, Is.EqualTo(Quaternion.identity));
             Assert.That(((RectTransform)weaponHud.transform).anchorMin, Is.EqualTo(new Vector2(.5f, 0f)));
             Assert.That(((RectTransform)weaponHud.transform).anchorMax, Is.EqualTo(new Vector2(.5f, 0f)));
+        }
+
+        [Test]
+        public void Pointer_RidesTheNoseLine_AndRotatesWithNose_WhileTheChevronStaysOnTheCursor()
+        {
+            var shipPoint = (Vector2)gameplayCamera.WorldToScreenPoint(shipRoot.transform.position);
+            var offset = new Vector2(100f, 30f);
+            var aim = shipPoint + offset;
+            Set(mouse.position, aim);
+            foreach (var heading in new[] { (Vector2)offset.normalized, Vector2.up, Vector2.left, new Vector2(1f, -1f).normalized })
+            {
+                shipRoot.transform.rotation = Quaternion.LookRotation(Vector3.forward, heading);
+                Draw();
+                AssertCursorChevron(aim);
+                var trim = Combat.Weapons.AimTrim.SignedTrimDegrees(heading, offset);
+                var expectedDir = (Vector2)(Quaternion.Euler(0f, 0f, trim) * heading);
+                var pointer = ImageAt("Pointer").rectTransform;
+                var centre = RectTransformUtility.WorldToScreenPoint(null, pointer.TransformPoint(Vector3.zero));
+                Assert.That(Vector2.Distance(centre, shipPoint + expectedDir * offset.magnitude), Is.LessThan(.1f));
+                Assert.That(Vector2.Dot(pointer.up, expectedDir), Is.GreaterThan(.999f));
+            }
+        }
+
+        [Test]
+        public void Pointer_SeatsExactlyOnCursor_InsideAimTrimCone()
+        {
+            var shipPoint = (Vector2)gameplayCamera.WorldToScreenPoint(shipRoot.transform.position);
+            var aim = shipPoint + Vector2.up * 100f;
+            Set(mouse.position, aim);
+            shipRoot.transform.rotation = Quaternion.Euler(0f, 0f, 1f);
+            Draw();
+            var pointer = ImageAt("Pointer").rectTransform;
+            var circle = ImageAt("Circle").rectTransform;
+            Assert.That(pointer.anchoredPosition.magnitude, Is.LessThan(0.001f));
+            Assert.That(Quaternion.Angle(pointer.localRotation, circle.localRotation), Is.LessThan(0.01f));
         }
 
         [UnityTest]
@@ -372,18 +406,19 @@ namespace Tests.PlayMode.Crosshairs
 #endif
         }
 
-        private void AssertPointer(Vector2 aim)
+        private void AssertCursorChevron(Vector2 aim)
         {
-            var pointer = ImageAt("Pointer").rectTransform;
-            var tip = RectTransformUtility.WorldToScreenPoint(null, pointer.TransformPoint(Vector3.zero));
+            var circle = ImageAt("Circle").rectTransform;
+            var centre = RectTransformUtility.WorldToScreenPoint(null, circle.TransformPoint(Vector3.zero));
             var expected = (aim - (Vector2)gameplayCamera.WorldToScreenPoint(shipRoot.transform.position)).normalized;
-            Assert.That(Vector2.Distance(tip, aim), Is.LessThan(.1f));
-            Assert.That(Vector2.Dot(pointer.up, expected), Is.GreaterThan(.999f));
+            Assert.That(Vector2.Distance(centre, aim), Is.LessThan(.1f));
+            Assert.That(Vector2.Dot(circle.up, expected), Is.GreaterThan(.999f));
         }
 
         [Test]
         public void AimPoint_StaysAccurate_WhenTheArtworkScalesWithTheHud()
         {
+            shipRoot.transform.rotation = Quaternion.LookRotation(Vector3.forward, Vector2.down);
             var canvas = root.GetComponent<Canvas>();
             var aim = new Vector2(Screen.width * .4f, Screen.height * .6f);
             Set(mouse.position, aim);
@@ -394,7 +429,66 @@ namespace Tests.PlayMode.Crosshairs
             Draw();
             var after = RectTransformUtility.WorldToScreenPoint(null, circle.TransformPoint(Vector3.right * 10f)) - aim;
             Assert.That(after.magnitude, Is.EqualTo(before.magnitude * 2f).Within(.1f));
-            AssertPointer(aim);
+            AssertCursorChevron(aim);
+        }
+
+        [UnityTest]
+        public IEnumerator LockPulse_TriggersInsideEngageAngle_HoldsHysteresis_AndRearmsPastReleaseAngle()
+        {
+            var shipPoint = (Vector2)gameplayCamera.WorldToScreenPoint(shipRoot.transform.position);
+            var aim = shipPoint + Vector2.up * 100f;
+            Set(mouse.position, aim);
+            var circle = ImageAt("Circle").rectTransform;
+            var pointer = ImageAt("Pointer").rectTransform;
+
+            shipRoot.transform.rotation = Quaternion.Euler(0f, 0f, 20f);
+            yield return null;
+            Draw();
+            Assert.That(circle.localScale.x, Is.EqualTo(1f).Within(0.001f));
+            Assert.That(pointer.localScale.x, Is.EqualTo(1f).Within(0.001f));
+
+            shipRoot.transform.rotation = Quaternion.Euler(0f, 0f, 1f);
+            var deadline = Time.realtimeSinceStartup + 0.2f;
+            var peaked = false;
+            while (Time.realtimeSinceStartup < deadline)
+            {
+                if (circle.localScale.x > 1.05f && pointer.localScale.x > 1.05f)
+                {
+                    peaked = true;
+                    break;
+                }
+                yield return null;
+            }
+            Assert.IsTrue(peaked);
+
+            yield return new WaitForSecondsRealtime(0.25f);
+            Draw();
+            Assert.That(circle.localScale.x, Is.EqualTo(1f).Within(0.001f));
+            Assert.That(pointer.localScale.x, Is.EqualTo(1f).Within(0.001f));
+
+            shipRoot.transform.rotation = Quaternion.Euler(0f, 0f, 2.5f);
+            Draw();
+            shipRoot.transform.rotation = Quaternion.Euler(0f, 0f, 1f);
+            yield return new WaitForSecondsRealtime(0.08f);
+            Draw();
+            Assert.That(circle.localScale.x, Is.EqualTo(1f).Within(0.001f));
+            Assert.That(pointer.localScale.x, Is.EqualTo(1f).Within(0.001f));
+
+            shipRoot.transform.rotation = Quaternion.Euler(0f, 0f, 5f);
+            Draw();
+            shipRoot.transform.rotation = Quaternion.Euler(0f, 0f, 1f);
+            deadline = Time.realtimeSinceStartup + 0.2f;
+            peaked = false;
+            while (Time.realtimeSinceStartup < deadline)
+            {
+                if (circle.localScale.x > 1.05f && pointer.localScale.x > 1.05f)
+                {
+                    peaked = true;
+                    break;
+                }
+                yield return null;
+            }
+            Assert.IsTrue(peaked);
         }
 
         [Test]
@@ -410,10 +504,11 @@ namespace Tests.PlayMode.Crosshairs
             {
                 decoded.LoadImage(System.IO.File.ReadAllBytes(AssetDatabase.GetAssetPath(circle)));
                 Assert.That(decoded.GetPixel(128, 128).a, Is.EqualTo(0f));
-                Assert.That(decoded.GetPixel(128, 172).a, Is.GreaterThan(.9f));
+                Assert.That(decoded.GetPixel(128, 166).a, Is.GreaterThan(.9f));
+                Assert.That(decoded.GetPixel(128, 84).a, Is.EqualTo(0f));
                 decoded.LoadImage(System.IO.File.ReadAllBytes(AssetDatabase.GetAssetPath(pointer)));
-                Assert.That(decoded.GetPixel(128, 110).a, Is.GreaterThan(.9f));
                 Assert.That(decoded.GetPixel(128, 128).a, Is.EqualTo(0f));
+                Assert.That(decoded.GetPixel(128, 142).a, Is.GreaterThan(.9f));
                 var resourceRing = weaponHud.transform.Find("ResourceTemplate").GetComponent<Image>().sprite;
                 decoded.LoadImage(System.IO.File.ReadAllBytes(AssetDatabase.GetAssetPath(resourceRing)));
                 Assert.That(decoded.GetPixel(227, 128).a, Is.GreaterThan(.9f));

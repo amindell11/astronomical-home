@@ -54,6 +54,8 @@ namespace Substrate.Sectors.Elements.Stations
         private Ship hero;
         private IObjectiveService objectives;
 
+        protected IObjectiveService Objectives => objectives;
+
         /// <summary>The hero reached a station for the first time: station kind.</summary>
         public event Action<StationKind> Arrived;
 
