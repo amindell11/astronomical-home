@@ -292,12 +292,27 @@ namespace Tests.PlayMode.Crosshairs
                 shipRoot.transform.rotation = Quaternion.LookRotation(Vector3.forward, heading);
                 Draw();
                 AssertCursorChevron(aim);
+                var trim = Combat.Weapons.AimTrim.SignedTrimDegrees(heading, offset);
+                var expectedDir = (Vector2)(Quaternion.Euler(0f, 0f, trim) * heading);
                 var pointer = ImageAt("Pointer").rectTransform;
                 var centre = RectTransformUtility.WorldToScreenPoint(null, pointer.TransformPoint(Vector3.zero));
-                Assert.That(Vector2.Distance(centre, shipPoint + heading * offset.magnitude), Is.LessThan(.1f),
-                    $"The pointer sits on the nose line {heading} at the cursor's distance");
-                Assert.That(Vector2.Dot(pointer.up, heading), Is.GreaterThan(.999f));
+                Assert.That(Vector2.Distance(centre, shipPoint + expectedDir * offset.magnitude), Is.LessThan(.1f));
+                Assert.That(Vector2.Dot(pointer.up, expectedDir), Is.GreaterThan(.999f));
             }
+        }
+
+        [Test]
+        public void Pointer_SeatsExactlyOnCursor_InsideAimTrimCone()
+        {
+            var shipPoint = (Vector2)gameplayCamera.WorldToScreenPoint(shipRoot.transform.position);
+            var aim = shipPoint + Vector2.up * 100f;
+            Set(mouse.position, aim);
+            shipRoot.transform.rotation = Quaternion.Euler(0f, 0f, 1f);
+            Draw();
+            var pointer = ImageAt("Pointer").rectTransform;
+            var circle = ImageAt("Circle").rectTransform;
+            Assert.That(pointer.anchoredPosition.magnitude, Is.LessThan(0.001f));
+            Assert.That(Quaternion.Angle(pointer.localRotation, circle.localRotation), Is.LessThan(0.01f));
         }
 
         [UnityTest]
@@ -317,8 +332,8 @@ namespace Tests.PlayMode.Crosshairs
                 gameplayCamera.transform.position += Vector3.right * 2f;
                 yield return null;
                 var circle = ImageAt("Circle").rectTransform;
-                var tip = RectTransformUtility.WorldToScreenPoint(gameplayCamera, circle.TransformPoint(Vector3.zero));
-                Assert.That(Vector2.Distance(tip, aim), Is.LessThan(1f), "A moving canvas camera does not drag the crosshair off the pointer");
+                var centre = RectTransformUtility.WorldToScreenPoint(gameplayCamera, circle.TransformPoint(Vector3.zero));
+                Assert.That(Vector2.Distance(centre, aim), Is.LessThan(1f), "A moving canvas camera does not drag the crosshair off the pointer");
             }
         }
 
@@ -422,20 +437,29 @@ namespace Tests.PlayMode.Crosshairs
         {
             var shipPoint = (Vector2)gameplayCamera.WorldToScreenPoint(shipRoot.transform.position);
             var aim = shipPoint + Vector2.up * 100f;
-            shipRoot.transform.rotation = Quaternion.Euler(0f, 0f, 20f);
             Set(mouse.position, aim);
-            yield return null;
             var circle = ImageAt("Circle").rectTransform;
             var pointer = ImageAt("Pointer").rectTransform;
 
+            shipRoot.transform.rotation = Quaternion.Euler(0f, 0f, 20f);
+            yield return null;
             Draw();
-            Assert.That(circle.localScale, Is.EqualTo(Vector3.one));
-            Assert.That(pointer.localScale, Is.EqualTo(Vector3.one));
+            Assert.That(circle.localScale.x, Is.EqualTo(1f).Within(0.001f));
+            Assert.That(pointer.localScale.x, Is.EqualTo(1f).Within(0.001f));
 
             shipRoot.transform.rotation = Quaternion.Euler(0f, 0f, 1f);
-            Draw();
-            Assert.That(circle.localScale.x, Is.GreaterThan(1.05f));
-            Assert.That(pointer.localScale.x, Is.GreaterThan(1.05f));
+            var deadline = Time.realtimeSinceStartup + 0.2f;
+            var peaked = false;
+            while (Time.realtimeSinceStartup < deadline)
+            {
+                if (circle.localScale.x > 1.05f && pointer.localScale.x > 1.05f)
+                {
+                    peaked = true;
+                    break;
+                }
+                yield return null;
+            }
+            Assert.IsTrue(peaked);
 
             yield return new WaitForSecondsRealtime(0.25f);
             Draw();
@@ -445,6 +469,7 @@ namespace Tests.PlayMode.Crosshairs
             shipRoot.transform.rotation = Quaternion.Euler(0f, 0f, 2.5f);
             Draw();
             shipRoot.transform.rotation = Quaternion.Euler(0f, 0f, 1f);
+            yield return new WaitForSecondsRealtime(0.08f);
             Draw();
             Assert.That(circle.localScale.x, Is.EqualTo(1f).Within(0.001f));
             Assert.That(pointer.localScale.x, Is.EqualTo(1f).Within(0.001f));
@@ -452,9 +477,18 @@ namespace Tests.PlayMode.Crosshairs
             shipRoot.transform.rotation = Quaternion.Euler(0f, 0f, 5f);
             Draw();
             shipRoot.transform.rotation = Quaternion.Euler(0f, 0f, 1f);
-            Draw();
-            Assert.That(circle.localScale.x, Is.GreaterThan(1.05f));
-            Assert.That(pointer.localScale.x, Is.GreaterThan(1.05f));
+            deadline = Time.realtimeSinceStartup + 0.2f;
+            peaked = false;
+            while (Time.realtimeSinceStartup < deadline)
+            {
+                if (circle.localScale.x > 1.05f && pointer.localScale.x > 1.05f)
+                {
+                    peaked = true;
+                    break;
+                }
+                yield return null;
+            }
+            Assert.IsTrue(peaked);
         }
 
         [Test]

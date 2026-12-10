@@ -100,11 +100,22 @@ namespace Combat.Weapons.Arsenal
                 hitMask = LayerIds.Mask(LayerIds.Ship, LayerIds.Asteroid);
         }
 
+        private Vector3 lastTargetPoint;
+        private bool hasTargetPoint;
+
         public override void HandleTrigger(in WeaponCommand cmd, IProjectileService projectiles)
         {
+            lastTargetPoint = cmd.targetPoint;
+            hasTargetPoint = true;
             // The cooldown is a recovery: no charge builds until it ends.
             if (Charge && Charge.HandleTrigger(cmd.held && cooldown.CanFire(), Time.fixedDeltaTime))
                 Fire(cmd.targetPoint, projectiles);
+        }
+
+        public override void Reset()
+        {
+            base.Reset();
+            hasTargetPoint = false;
         }
 
         // Hitscan: the registry is part of the uniform firing surface but there is never a projectile to track.
@@ -112,7 +123,7 @@ namespace Combat.Weapons.Arsenal
         {
             if (!TrySpendFireConditions()) return null;
 
-            FireBeam();
+            FireBeam(targetPoint);
             InvokeOnFire();
 
             // Hitscan: there is no projectile to hand back.
@@ -156,7 +167,7 @@ namespace Combat.Weapons.Arsenal
         public Vector3 FirstStrikePoint()
         {
             var origin = FireOrigin;
-            var direction = FireDirection;
+            var direction = hasTargetPoint ? AimedDirection(lastTargetPoint) : FireDirection;
             var count = CastBeam(origin, direction);
             var shooterBody = shooter?.Body;
             for (var i = 0; i < count; i++)
@@ -196,10 +207,18 @@ namespace Combat.Weapons.Arsenal
         private static Vector3 OnBeamLine(Vector3 origin, Vector3 direction, Vector3 point) =>
             origin + direction * Mathf.Max(0f, Vector3.Dot(point - origin, direction));
 
-        private void FireBeam()
+        private Vector3 AimedDirection(Vector3 targetPoint)
+        {
+            var trim = PlayerAimTrimYaw(targetPoint);
+            return trim != 0f
+                ? GamePlane.WorldDirOnPlane(Quaternion.AngleAxis(trim, GamePlane.Normal) * FireDirection)
+                : FireDirection;
+        }
+
+        private void FireBeam(Vector3 targetPoint)
         {
             var origin = FireOrigin;
-            var direction = FireDirection;
+            var direction = AimedDirection(targetPoint);
             var deep = Behaviours.Holds(deepStrike);
             Vector3? end = null;
             var count = CastBeam(origin, direction);

@@ -1,4 +1,5 @@
 using System;
+using Combat.Weapons;
 using Combat.Weapons.Arsenal;
 using Game.Player;
 using Ships.Command;
@@ -10,21 +11,21 @@ namespace UI.Weapons
 {
     public sealed class AimCrosshair : MonoBehaviour
     {
-        [Tooltip("Heading dart. Rides the ship's nose line at the cursor's distance and points along the nose.")]
+        [Tooltip("Heading dart. Rides the trimmed heading at the cursor's distance and points along it.")]
         [SerializeField] private RectTransform pointer;
         [Tooltip("Cursor chevron. Stays on the mouse aim point and rotates to point away from the ship.")]
         [SerializeField] private RectTransform circle;
         [Tooltip("Crosshair colour while one of the ship's wired missiles flies.")]
         [SerializeField] private Color wiredTint = new(0.35f, 0.6f, 1f, 1f);
         [Header("On-Target Lock Pulse")]
-        [Tooltip("Maximum angle, in degrees, between the ship's nose and the ship-to-cursor bearing that triggers the on-target lock pulse. Sensible range is 0.5 to 5. Raising it locks earlier while the nose is still settling; lowering it demands tighter alignment before pulsing.")]
-        [SerializeField, Range(0.25f, 10f)] private float lockEngageAngle = 2f;
         [Tooltip("Angle, in degrees, past which a locked crosshair releases so the next alignment can pulse again. Sensible range is 1 to 6. Raising it suppresses re-triggering during small aim jitter; lowering it re-arms sooner on quick flicks.")]
         [SerializeField, Range(0.5f, 15f)] private float lockReleaseAngle = 3f;
         [Tooltip("Peak fractional scale bump added to both crosshair glyphs when the nose locks onto the cursor. Unitless, from 0 to 0.5 (0.14 means 1.14x peak). Raising it makes the lock pop more pronounced; setting 0 disables the pulse.")]
         [SerializeField, Range(0f, 0.5f)] private float lockPulseScale = 0.14f;
         [Tooltip("Seconds the on-target scale pulse takes to settle back to 1x. Sensible range is 0.1 to 0.3. Raising it slows the settle; lowering it makes the snap crisper.")]
         [SerializeField, Range(0.05f, 0.5f)] private float lockPulseDuration = 0.18f;
+        [Tooltip("Seconds the trimmed heading dart must stay seated on the cursor before the lock pulse fires. Sensible range is 0 to 0.1. Raising it ignores fast sweeps across center; setting 0 pulses on the first aligned frame.")]
+        [SerializeField, Range(0f, 0.2f)] private float lockConfirmDuration = 0.04f;
 
         private PlayerControls controls;
         private Canvas rootCanvas;
@@ -38,6 +39,7 @@ namespace UI.Weapons
         private bool focused;
         private bool locked;
         private float lockPulseAge = float.PositiveInfinity;
+        private float lockHoldTime;
 
         private void Awake()
         {
@@ -58,6 +60,7 @@ namespace UI.Weapons
             gameplayCamera = camera;
             locked = false;
             lockPulseAge = float.PositiveInfinity;
+            lockHoldTime = 0f;
             wire = null;
             if (weapons == null) return;
             foreach (var slot in weapons.Slots)
@@ -71,6 +74,7 @@ namespace UI.Weapons
             focused = Application.isFocused;
             locked = false;
             lockPulseAge = float.PositiveInfinity;
+            lockHoldTime = 0f;
         }
 
         private void OnDisable()
@@ -79,6 +83,7 @@ namespace UI.Weapons
             Cursor.visible = true;
             locked = false;
             lockPulseAge = float.PositiveInfinity;
+            lockHoldTime = 0f;
             circle.localScale = Vector3.one;
             pointer.localScale = Vector3.one;
         }
@@ -101,27 +106,63 @@ namespace UI.Weapons
             var shipPoint = (Vector2)gameplayCamera.WorldToScreenPoint(shipPosition);
             var direction = aim - shipPoint;
             var nose = (Vector2)gameplayCamera.WorldToScreenPoint(shipPosition + ship.Transform.up) - shipPoint;
+            var hasAim = direction.sqrMagnitude > .0001f;
+            var trimLimit = AimTrim.MaxDegrees;
+            var absAngle = 0f;
             circle.anchoredPosition = Vector2.zero;
-            if (direction.sqrMagnitude > .0001f)
+            if (hasAim)
                 circle.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f);
             if (nose.sqrMagnitude > .0001f)
             {
-                pointer.anchoredPosition = (shipPoint + nose.normalized * direction.magnitude - aim) / rootCanvas.scaleFactor;
-                pointer.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(nose.y, nose.x) * Mathf.Rad2Deg - 90f);
+                var shipRadius = ship.Dynamics.shipRadius;
+                if (shipRadius > 0f)
+                {
+                    var radiusPx = ((Vector2)gameplayCamera.WorldToScreenPoint(shipPosition + ship.Transform.right * shipRadius) - shipPoint).magnitude;
+                    trimLimit = AimTrim.TrimLimitDegrees(direction.magnitude, radiusPx);
+                }
+
+                var signedAngle = hasAim ? Vector2.SignedAngle(nose, direction) : 0f;
+                absAngle = Mathf.Abs(signedAngle);
+                if (hasAim && absAngle <= trimLimit)
+                {
+                    pointer.anchoredPosition = Vector2.zero;
+                    pointer.localRotation = circle.localRotation;
+                }
+                else
+                {
+                    var trimDeg = AimTrim.SignedTrimDegrees(nose, direction, trimLimit);
+                    var trimmedNose = (Vector2)(Quaternion.Euler(0f, 0f, trimDeg) * nose.normalized);
+                    pointer.anchoredPosition = (shipPoint + trimmedNose * direction.magnitude - aim) / rootCanvas.scaleFactor;
+                    pointer.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(trimmedNose.y, trimmedNose.x) * Mathf.Rad2Deg - 90f);
+                }
             }
 
             if (lockPulseAge < lockPulseDuration)
                 lockPulseAge += Time.unscaledDeltaTime;
-            if (direction.sqrMagnitude > .0001f && nose.sqrMagnitude > .0001f)
+            if (hasAim && nose.sqrMagnitude > .0001f)
             {
-                var angle = Vector2.Angle(direction, nose);
-                if (!locked && angle <= lockEngageAngle)
+                var engageAngle = trimLimit;
+                var releaseAngle = Mathf.Max(lockReleaseAngle, engageAngle);
+                if (!locked && absAngle <= engageAngle)
                 {
-                    locked = true;
-                    lockPulseAge = 0f;
+                    lockHoldTime += Time.unscaledDeltaTime;
+                    if (lockHoldTime >= lockConfirmDuration)
+                    {
+                        locked = true;
+                        lockPulseAge = 0f;
+                    }
                 }
-                else if (locked && angle > Mathf.Max(lockReleaseAngle, lockEngageAngle))
-                    locked = false;
+                else
+                {
+                    lockHoldTime = 0f;
+                    if (locked && absAngle > releaseAngle)
+                        locked = false;
+                }
+            }
+
+            else
+            {
+                lockHoldTime = 0f;
             }
 
             var scaleFactor = 1f;

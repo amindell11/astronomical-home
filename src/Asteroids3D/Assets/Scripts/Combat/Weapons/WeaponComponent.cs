@@ -44,6 +44,11 @@ namespace Combat.Weapons
         public Vector3 FireOrigin => GamePlane.WorldPointOnPlane((firePoint ? firePoint : transform).position);
         public Vector3 FireDirection => GamePlane.WorldDirOnPlane((firePoint ? firePoint : transform).up);
 
+        protected float PlayerAimTrimYaw(Vector3 targetPoint) =>
+            !IsOrdnance && shooter is { UsesAimTrim: true }
+                ? AimTrim.TrimYawDegrees(FireDirection, FireOrigin, targetPoint, shooter.AimTrimShipRadius)
+                : 0f;
+
         [Tooltip("Name shown on this weapon's HUD readout panel. Empty = the prefab name.")]
         [SerializeField] private string displayName;
         [Tooltip("One or two short lines shown on the hangar's weapon screen.")]
