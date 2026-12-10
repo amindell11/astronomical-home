@@ -74,16 +74,16 @@ namespace UI.Screens.Windows
             ScreenKit.Fill(ScreenKit.Box(parent, "Rule", x, y, width, 1f), Line);
 
         internal static Button KeyButton(ScreenLayers layers, RectTransform rect, string caption, string key, Font font,
-            Action press, Color? fill = null) =>
-            KeyButton(layers, rect, caption, key, font, press, out _, fill);
+            Action press) =>
+            KeyButton(layers, rect, caption, key, font, press, out _);
 
         internal static Button KeyButton(ScreenLayers layers, RectTransform rect, string caption, string key, Font font,
-            Action press, out Text label, Color? fill = null)
+            Action press, out Text label)
         {
             var width = rect.sizeDelta.x;
             var height = rect.sizeDelta.y;
             var back = ScreenKit.Fill(ScreenKit.Box(rect, "Back", 0f, 0f, width, height),
-                fill ?? (layers.Canopy ? Color.black : Body));
+                layers.Canopy ? Color.black : Body);
             if (layers.Canopy) WindowShade.Create(layers, back, 0f);
             Shape(ScreenKit.Box(rect, "Frame", 0f, 0f, width, height), Ink, 0f, 1.5f);
             label = Label(rect, "Label", caption, 14f, 0f, width - 28f, height, 15, Ink, font);

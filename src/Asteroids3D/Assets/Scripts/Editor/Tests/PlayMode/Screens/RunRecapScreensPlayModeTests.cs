@@ -592,7 +592,7 @@ namespace Tests.PlayMode.Screens
             Assert.LessOrEqual(launch.anchoredPosition.y, boardWindow.anchoredPosition.y - boardWindow.rect.height);
             Assert.AreEqual(scoreboard.Find("Back").GetComponent<Image>().color,
                 hangar.Find("Back").GetComponent<Image>().color);
-            Assert.AreNotEqual(hangar.Find("Back").GetComponent<Image>().color,
+            Assert.AreEqual(hangar.Find("Back").GetComponent<Image>().color,
                 launch.Find("Back").GetComponent<Image>().color);
             if (!withIcons)
             {

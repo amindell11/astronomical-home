@@ -282,8 +282,7 @@ namespace UI.Screens
             var launch = ScreenKit.Box(actions.transform, "LaunchAgain",
                 rowX + scoreboardWidth + hangarWidth + gap * 2f, rowY, launchWidth, rowHeight);
             leadButton = WindowKit.KeyButton(layers, launch, "LAUNCH AGAIN", "ENTER ›", fonts.Label,
-                () => Choose(true), out var launchLabel,
-                WindowKit.Lit(layers, new Color(outcomeColor.r, outcomeColor.g, outcomeColor.b, .9f)));
+                () => Choose(true), out var launchLabel);
             AddLoadoutIcons(launch, launchLabel, context);
             boardKey = new InputAction("Scoreboard", InputActionType.Button, "<Keyboard>/tab");
             boardKey.AddBinding("<Gamepad>/buttonNorth");
