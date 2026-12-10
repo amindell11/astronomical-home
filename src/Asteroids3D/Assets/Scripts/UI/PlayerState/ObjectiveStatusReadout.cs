@@ -19,6 +19,8 @@ namespace UI.PlayerState
         private const float BannerAnchorY = .5f;
         private const float CloseUpAnchorY = .74f;
         private const float AnchorGlideSeconds = BannerFadeIn;
+        // Exceeds RectTransform's 1e-5 equality deadband so the final snap always lands.
+        private const float AnchorSnapEpsilon = 1e-4f;
         private static readonly Color SpottedRed = new(1f, .25f, .2f);
 
         private enum Banner { None, Opening, Spotted, Coming }
@@ -243,6 +245,7 @@ namespace UI.PlayerState
             anchorY = elapsed >= AnchorGlideSeconds
                 ? anchorTo
                 : Mathf.Lerp(anchorFrom, anchorTo, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / AnchorGlideSeconds)));
+            if (Mathf.Abs(anchorY - anchorTo) < AnchorSnapEpsilon) anchorY = anchorTo;
             var anchor = new Vector2(.5f, anchorY);
             var rect = announcement.rectTransform;
             if (rect.anchorMin.y == anchor.y && rect.anchorMax.y == anchor.y) return;

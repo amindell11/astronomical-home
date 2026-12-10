@@ -260,7 +260,7 @@ namespace Tests.PlayMode.PlayerState
             var bar = readout.transform.Find("Extraction announcement/Spotted bar").GetComponent<Image>();
             OpenPhases(null, () => new SectorPhaseProgress(-1, 1, 4.2f, false, HuntReading.Coming));
             yield return null;
-            yield return new WaitForSecondsRealtime(.3f);
+            yield return WaitUnscaled(.3f);
             Assert.AreEqual("THEY'RE COMING", banner.text);
             Assert.AreEqual(new Vector2(.5f, .5f), idleBanner.rectTransform.anchorMin);
             Assert.AreEqual(new Vector2(.5f, .5f), banner.rectTransform.anchorMin);
@@ -269,8 +269,7 @@ namespace Tests.PlayMode.PlayerState
 
             closeUp = true;
             yield return null;
-            yield return new WaitForSecondsRealtime(.35f);
-            yield return null;
+            yield return WaitUnscaled(.35f);
             Assert.AreEqual("THEY'RE COMING", banner.text);
             Assert.AreEqual(new Vector2(.5f, .5f), idleBanner.rectTransform.anchorMin);
             var lifted = banner.rectTransform.anchorMin;
@@ -283,11 +282,18 @@ namespace Tests.PlayMode.PlayerState
 
             closeUp = false;
             yield return null;
-            yield return new WaitForSecondsRealtime(.35f);
-            yield return null;
+            yield return WaitUnscaled(.35f);
             Assert.AreEqual(new Vector2(.5f, .5f), banner.rectTransform.anchorMin);
             Assert.AreEqual(banner.rectTransform.anchorMin, banner.rectTransform.anchorMax);
             Assert.AreEqual(new Vector2(.5f, .5f), idleBanner.rectTransform.anchorMin);
+        }
+
+        private static IEnumerator WaitUnscaled(float seconds)
+        {
+            var until = Time.unscaledTime + seconds;
+            while (Time.unscaledTime < until)
+                yield return null;
+            yield return null;
         }
 
         [UnityTest]
