@@ -78,12 +78,14 @@ namespace Tests.PlayMode.PlayerState
             Assert.IsFalse(announcement.enabled);
         }
 
-        private ObjectiveStatusReadout CreateReadout() => ObjectiveStatusReadout.Create(canvas.transform,
+        private ObjectiveStatusReadout CreateReadout(Func<bool> isCloseUp = null) => ObjectiveStatusReadout.Create(
+            canvas.transform,
             TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Rajdhani-Medium.ttf"),
             TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Michroma.ttf"),
             TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Orbitron-Medium.ttf"),
             TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Orbitron-Medium.ttf"),
-            TestAssets.Load<Material>("Assets/Visuals/Ui/Projection/CanopyText.mat"));
+            TestAssets.Load<Material>("Assets/Visuals/Ui/Projection/CanopyText.mat"),
+            isCloseUp: isCloseUp);
 
         private static void AssertShowsJump(ObjectiveStatusReadout readout, Text replaced, string message = null)
         {
@@ -243,6 +245,49 @@ namespace Tests.PlayMode.PlayerState
             OpenPhases(null, () => new SectorPhaseProgress(0, 2, 30f, false));
             yield return null;
             Assert.IsFalse(announcement.enabled, "A new tracker never reads as the alarm.");
+        }
+
+        [UnityTest]
+        public IEnumerator ComingBanner_StaysCentered_AndLiftsWhileCloseUpHolds()
+        {
+            var idle = CreateReadout();
+            var closeUp = false;
+            var readout = CreateReadout(() => closeUp);
+            idle.Initialize(service);
+            readout.Initialize(service);
+            var idleBanner = idle.transform.Find("Extraction announcement").GetComponent<Text>();
+            var banner = readout.transform.Find("Extraction announcement").GetComponent<Text>();
+            var bar = readout.transform.Find("Extraction announcement/Spotted bar").GetComponent<Image>();
+            OpenPhases(null, () => new SectorPhaseProgress(-1, 1, 4.2f, false, HuntReading.Coming));
+            yield return null;
+            yield return new WaitForSecondsRealtime(.3f);
+            Assert.AreEqual("THEY'RE COMING", banner.text);
+            Assert.AreEqual(new Vector2(.5f, .5f), idleBanner.rectTransform.anchorMin);
+            Assert.AreEqual(new Vector2(.5f, .5f), banner.rectTransform.anchorMin);
+            Assert.AreEqual(banner.rectTransform.anchorMin, banner.rectTransform.anchorMax);
+            Assert.AreSame(banner.transform, bar.transform.parent);
+
+            closeUp = true;
+            yield return null;
+            yield return new WaitForSecondsRealtime(.35f);
+            yield return null;
+            Assert.AreEqual("THEY'RE COMING", banner.text);
+            Assert.AreEqual(new Vector2(.5f, .5f), idleBanner.rectTransform.anchorMin);
+            var lifted = banner.rectTransform.anchorMin;
+            Assert.AreEqual(.5f, lifted.x);
+            Assert.AreEqual(lifted, banner.rectTransform.anchorMax);
+            Assert.Greater(lifted.y, .7f);
+            Assert.Less(lifted.y + banner.rectTransform.sizeDelta.y * .5f / 600f, .8f,
+                "The banner stays under the phase display.");
+            Assert.AreSame(banner.transform, bar.transform.parent);
+
+            closeUp = false;
+            yield return null;
+            yield return new WaitForSecondsRealtime(.35f);
+            yield return null;
+            Assert.AreEqual(new Vector2(.5f, .5f), banner.rectTransform.anchorMin);
+            Assert.AreEqual(banner.rectTransform.anchorMin, banner.rectTransform.anchorMax);
+            Assert.AreEqual(new Vector2(.5f, .5f), idleBanner.rectTransform.anchorMin);
         }
 
         [UnityTest]
