@@ -21,7 +21,7 @@ Shader "Hidden/Locales/Sky Split Composite"
         Varyings VertClose(Attributes input)
         {
             Varyings output = Vert(input);
-            // Place close nebula between thickest Z = 0 hulls (+-3.55) and FlyOverFloor (6).
+            // Sit past Z = 0 hulls (+-3.55) and ahead of FlyOverFloor (6).
             float4 planeClip = TransformWorldToHClip(float3(_WorldSpaceCameraPos.x, _WorldSpaceCameraPos.y, 4.5));
             output.positionCS.z = planeClip.z / planeClip.w * output.positionCS.w;
             return output;

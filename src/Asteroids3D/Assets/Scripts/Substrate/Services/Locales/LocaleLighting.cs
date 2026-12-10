@@ -35,9 +35,9 @@ namespace Substrate.Services.Locales
         [ColorUsage(false)] public Color shadowTint;
         [Tooltip("How far drawn shadows move from each material's shadow colour to the shadow tint; 0 leaves them unchanged.")]
         [Range(0, 1)] public float shadowStrength;
-        [Tooltip("Atmospheric veil colour blended over fly-over background geometry (world Z >= 6) under this locale so scenery recedes in colour instead of gray. Pick a deep hue from the locale's sky or haze.")]
+        [Tooltip("Atmospheric veil colour blended over fly-over background geometry under this locale, ramping in from world Z = 4.5 to full strength at Z = 6 so scenery recedes in colour instead of gray. Pick a deep hue from the locale's sky or haze.")]
         [ColorUsage(false)] public Color backgroundVeilColor;
-        [Tooltip("How far fly-over background geometry (world Z >= 6) blends toward the background veil colour; 0 disables the veil and 0.15 to 0.25 gives a subtle atmospheric wash while leaving Z = 0 gameplay untouched.")]
+        [Tooltip("Maximum blend toward the background veil colour (ramping in from world Z = 4.5 to full strength at Z = 6); 0 disables the veil and 0.15 to 0.25 gives a subtle atmospheric wash while leaving Z = 0 gameplay untouched.")]
         [Range(0, 1)] public float backgroundVeilStrength;
 
         private static readonly int ShadowTintId = Shader.PropertyToID("_DrawnLocaleShadowTint");

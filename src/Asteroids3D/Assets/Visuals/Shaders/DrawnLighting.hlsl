@@ -13,7 +13,7 @@ half _DrawnBackgroundVeilStrength;
 
 half3 DrawnBackgroundVeil(half3 color, float worldZ)
 {
-    // Ramp starts past the thickest flown hull (+-3.55) and reaches full strength at FlyOverFloor (6).
+    // Clear thickest Z = 0 hulls (+-3.55); full veil by FlyOverFloor (6).
     half depth = smoothstep(4.5, 6.0, worldZ);
     return lerp(color, _DrawnBackgroundVeilColor.rgb, depth * saturate(_DrawnBackgroundVeilStrength));
 }
