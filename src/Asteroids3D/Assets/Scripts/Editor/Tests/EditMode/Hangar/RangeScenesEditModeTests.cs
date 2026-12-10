@@ -158,20 +158,35 @@ namespace Tests.EditMode.Hangar
         }
 
         [Test]
-        public void Harpoons_HookAndYankWithinReach_AndFollowTheRack()
+        public void Harpoons_HookTrawlAndThrowIntoTheRock_AndFollowTheRack()
         {
             var weapon = (Harpoons)Load(HarpoonsPath);
             var scene = HarpoonPicture();
             var harpoon = weapon.ProjectilePrefab;
+            var cable = weapon.TrawlSpec;
             var enemyStart = Mathf.Min(look.TargetNear, harpoon.MaxDistance);
+            var throwSpeed = Mathf.Min(weapon.TrawlThrowSpeed, weapon.TrawlThrowMaxImpulse / look.Minion.Mass);
 
+            Assert.AreEqual(HarpoonMode.Trawl, weapon.Mode);
             Assert.That(scene.Flight, Is.EqualTo(enemyStart / harpoon.LaunchSpeed).Within(1e-4f));
             Assert.That(scene.HookTime, Is.EqualTo(scene.Press + scene.Flight).Within(1e-4f));
-            Assert.That(scene.YankTime, Is.EqualTo(scene.HookTime + weapon.YankDelaySeconds).Within(1e-4f));
-            Assert.That(scene.StallEnd, Is.EqualTo(scene.YankTime + weapon.YankEnginesOutSeconds).Within(1e-4f));
+            Assert.That(scene.ThrowTime, Is.GreaterThan(scene.HookTime));
+            Assert.That(scene.ThrowTime - scene.HookTime, Is.LessThan(cable.MaxSeconds));
+            Assert.That(scene.ThrowSpeed, Is.EqualTo(throwSpeed).Within(1e-3f));
+            Assert.That(scene.StallEnd,
+                Is.EqualTo(scene.ThrowTime + weapon.TrawlThrowEnginesOutSeconds).Within(1e-4f));
+            Assert.That(scene.SlamTime, Is.GreaterThan(scene.ThrowTime));
+
+            Assert.That(scene.EnemyAt(scene.HookTime), Is.EqualTo(enemyStart).Within(1e-4f));
+            Assert.That(scene.EnemyAt(scene.ThrowTime - 1e-3f), Is.LessThan(enemyStart));
+            Assert.That(scene.EnemyAt(scene.ThrowTime - 1e-3f), Is.GreaterThanOrEqualTo(cable.MinLength));
+            Assert.That(scene.EnemyAt(scene.SlamTime), Is.GreaterThan(enemyStart));
+            Assert.That(scene.EnemyAt(scene.SlamTime), Is.LessThan(look.TargetFar));
+            Assert.That(scene.EnemyAt(scene.Dead0), Is.EqualTo(enemyStart).Within(1e-3f));
+            Assert.That(scene.Dead0, Is.LessThanOrEqualTo(scene.SimLength));
+
             Assert.That(scene.Reach().To, Is.EqualTo(harpoon.MaxDistance).Within(1e-4f));
-            Assert.That(scene.PullSpeed, Is.EqualTo(weapon.YankImpulse / look.Minion.Mass).Within(1e-3f));
-            Assert.IsNull(scene.Caution(scene.YankTime));
+            Assert.IsNull(scene.Caution(scene.ThrowTime));
             AssertRack(scene.AmmoAt, scene.Press, weapon.Rounds);
         }
 
