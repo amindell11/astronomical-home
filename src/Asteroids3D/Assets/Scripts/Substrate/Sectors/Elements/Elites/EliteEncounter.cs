@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using AI;
 using AI.Scanning;
 using Damage;
 using Loot;
@@ -20,8 +21,9 @@ namespace Substrate.Sectors.Elements.Elites
     /// it (Begin, Summon, End), so it is neither a spawner nor a module in the sector's manifest. As the
     /// elite's hull falls through its profile's escalation steps, it calls escorts and stacks heavier
     /// fire. Its ships come from the sector's faction: the elite flies that faction's elite chassis and
-    /// pilot in its hull paint, escorts the minion rank with this encounter's escort pilot. Its profile is its wave
-    /// director's, handed to <see cref="Begin"/>.
+    /// pilot in its hull paint; escorts fly the minion rank and its pilot, hold places on the elite's
+    /// ring (shared with the director's reinforcements), and despawn the tick after a jump.
+    /// Its profile is its wave director's, handed to <see cref="Begin"/>.
     /// <see cref="Announced"/> and <see cref="Beaten"/> carry data only, with no display strings.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1318
     /// </summary>
@@ -31,10 +33,8 @@ namespace Substrate.Sectors.Elements.Elites
 
         [Header("Ships")]
         [Tooltip("The sector's faction. The elite flies its elite chassis and pilot in its hull paint. Escorts fly the " +
-                 "minion rank, with this encounter's escort pilot.")]
+                 "minion rank and its pilot.")]
         [SerializeField] private SectorFaction faction;
-        [Tooltip("The escorts' pilot.")]
-        [SerializeField] private Flight escortPilot;
         [SerializeField] private int team = 1;
 
         [Header("Placement")]
@@ -47,6 +47,10 @@ namespace Substrate.Sectors.Elements.Elites
         [SerializeField, Min(1)] private int placementAttempts = 8;
 
         private readonly List<Ship> escorts = new();
+        private readonly List<int> places = new();
+        private readonly List<Action> jumpHandlers = new();
+        private readonly HashSet<Ship> jumped = new();
+        private Action<List<int>> addExternalPlaces;
         private EliteProfile profile;
         private IUnitService units;
         private IObstacleField field;
@@ -85,14 +89,15 @@ namespace Substrate.Sectors.Elements.Elites
             }
         }
 
-        public void Begin(SectorBuildContext ctx, EliteProfile profile)
+        public void Begin(SectorBuildContext ctx, EliteProfile profile, Action<List<int>> addExternalPlaces = null)
         {
             this.profile = profile;
-            if (!faction || !escortPilot)
+            if (!faction)
                 throw new InvalidOperationException(
-                    $"EliteEncounter on '{name}' needs a sector faction and an escort pilot wired.");
+                    $"EliteEncounter on '{name}' needs a sector faction wired.");
 
             ResetState();
+            this.addExternalPlaces = addExternalPlaces;
             units = ctx.Units;
             field = ctx.Field;
             hero = ctx.Hero;
@@ -127,16 +132,28 @@ namespace Substrate.Sectors.Elements.Elites
                 elite.Damage.OnDeath -= OnEliteDeath;
                 units.DespawnShip(elite);
             }
-            foreach (var ship in escorts) units.DespawnShip(ship);
+            for (var i = 0; i < escorts.Count; i++)
+            {
+                var ship = escorts[i];
+                if (!ship) continue;
+                ship.JumpRequested -= jumpHandlers[i];
+                units.DespawnShip(ship);
+            }
             ResetState();
             units = null;
             field = null;
             hero = null;
+            addExternalPlaces = null;
         }
+
+        internal void AddTakenPlaces(List<int> taken) => AppendLivePlaces(taken);
 
         private void ResetState()
         {
             escorts.Clear();
+            places.Clear();
+            jumpHandlers.Clear();
+            jumped.Clear();
             elite = null;
             stack = null;
             nextStep = 0;
@@ -146,6 +163,7 @@ namespace Substrate.Sectors.Elements.Elites
 
         private void Update()
         {
+            PruneEscorts();
             if (!Present) return;
             var steps = profile.Escalation;
             while (nextStep < steps.Length && elite.HealthPct <= steps[nextStep].hull)
@@ -160,13 +178,53 @@ namespace Substrate.Sectors.Elements.Elites
             for (var i = 0; i < step.escorts; i++)
             {
                 var position = ClearPoint(center, distance, clearanceRadius);
-                var escort = units.SpawnShip(minion.ship, escortPilot, team, position, FacingHero(position), field,
+                var escort = units.SpawnShip(minion.ship, minion.pilot, team, position, FacingHero(position), field,
                     minion.Loadout);
                 faction.Faction.Dress(escort, minion, faction.Locale);
+                var place = FreePlace();
+                var flight = (AIFlight)escort.Flight;
+                flight.FollowLeader(elite, place);
+                flight.HuntBySight(hero);
+                Action handler = () => jumped.Add(escort);
+                escort.JumpRequested += handler;
                 escorts.Add(escort);
+                places.Add(place);
+                jumpHandlers.Add(handler);
             }
             if (step.fireMods == null) return;
             foreach (var mod in step.fireMods) stack.Add(mod);
+        }
+
+        private void PruneEscorts()
+        {
+            for (var i = escorts.Count - 1; i >= 0; i--)
+            {
+                var ship = escorts[i];
+                if (Flying(ship) && !jumped.Contains(ship)) continue;
+                if (ship) ship.JumpRequested -= jumpHandlers[i];
+                if (ship) units.DespawnShip(ship);
+                jumpHandlers.RemoveAt(i);
+                places.RemoveAt(i);
+                jumped.Remove(ship);
+                escorts.RemoveAt(i);
+            }
+        }
+
+        private static bool Flying(Ship ship) => ship && ship.gameObject.activeInHierarchy;
+
+        private int FreePlace()
+        {
+            var taken = new List<int>();
+            AppendLivePlaces(taken);
+            addExternalPlaces?.Invoke(taken);
+            return WaveDirector.FreePlace(taken);
+        }
+
+        private void AppendLivePlaces(List<int> taken)
+        {
+            for (var i = 0; i < escorts.Count; i++)
+                if (Flying(escorts[i]) && !jumped.Contains(escorts[i]))
+                    taken.Add(places[i]);
         }
 
         private void OnEliteDeath(ShipId victim, DamageInfo killingBlow)
@@ -196,10 +254,9 @@ namespace Substrate.Sectors.Elements.Elites
         }
 
 #if UNITY_EDITOR
-        internal void Configure(SectorFaction faction, Flight escortPilot)
+        internal void Configure(SectorFaction faction)
         {
             this.faction = faction;
-            this.escortPilot = escortPilot;
         }
 #endif
     }

@@ -1,4 +1,5 @@
 using System.Linq;
+using AI;
 using NUnit.Framework;
 using Ships;
 using Ships.Loadout;
@@ -13,7 +14,7 @@ using Substrate.Sessions;
 
 namespace Tests.EditMode.Sectors
 {
-    /// <summary>The shipped run and hangar offer, read as assets: each trial run sector, dealt in written order, ends at an elite flown from its own faction and owned by its layout's wave director, which names its profile, all three trial elites escalating, the HUD fixtures at none, and the hangar offers Vanguard as its starter and Crimson locked, since no trial faction's elite flies it.</summary>
+    /// <summary>The shipped run and hangar offer, read as assets: each trial run sector, dealt in written order, ends at an elite flown from its own faction and owned by its layout's wave director, which names its profile, all three trial elites escalating, each faction's elite pilot on that faction's squad MPC with no limp threshold, the HUD fixtures at none, and the hangar offers Vanguard as its starter and Crimson locked, since no trial faction's elite flies it.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class SectorElitesEditModeTests
@@ -40,6 +41,20 @@ namespace Tests.EditMode.Sectors
             Assert.IsNotNull(profile);
             Assert.DoesNotThrow(profile.Validate);
             Assert.AreEqual(escalates, profile.Escalation.Length > 0);
+
+            var factionName = char.ToUpperInvariant(factionId[0]) + factionId.Substring(1);
+            Assert.AreEqual(factionName, dealt.Faction.name, "the faction asset is named for its MPC");
+            var pilot = dealt.Faction.ElitePilot;
+            var navigator = pilot.GetComponent<Navigator>();
+            Assert.IsNotNull(navigator, $"{factionId}'s elite pilot carries a navigator");
+            var settings = navigator.mpcSettings;
+            Assert.IsNotNull(settings, $"{factionId}'s elite pilot names MPC settings");
+            Assert.Greater(settings.wSquadRing, 0f, $"{factionId}'s elite pilot flies the squad ring");
+            Assert.AreEqual($"Assets/Settings/AI/MPC/MpcSettings_{factionName}.asset",
+                AssetDatabase.GetAssetPath(settings), $"{factionId}'s elite pilot uses its faction MPC");
+            using var flight = new SerializedObject(pilot);
+            Assert.AreEqual(0f, flight.FindProperty("limpBelowHull").floatValue,
+                $"{factionId}'s elite pilot never limps");
         }
 
         [TestCase("HudQuietSector")]
