@@ -635,7 +635,7 @@ namespace Substrate.Sectors.Elements
             var ship = elite ? elite.Ship : null;
             if (!ship) return;
             for (var i = 0; i < products.Count; i++)
-                if (ReferenceEquals(leaders[i], ship))
+                if (ReferenceEquals(leaders[i], ship) && Flying(products[i]) && !jumped.Contains(products[i]))
                     taken.Add(places[i]);
         }
 

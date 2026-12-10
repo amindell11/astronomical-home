@@ -417,6 +417,54 @@ namespace Tests.PlayMode.Sectors
 
         [UnityTest]
         [Timeout(600000)]
+        public IEnumerator EscalationEscorts_SkipPlacesAlreadyHeldByDirectorReinforcements()
+        {
+            var hero = SpawnHero();
+            var crimson = TestAssets.LoadCrimsonPrefab();
+            var profile = Track(ScriptableObject.CreateInstance<EliteProfile>());
+            profile.name = "TestElite";
+            profile.Configure(crimson.Weapons.PrimaryMountPrefab, escalation: new[]
+            {
+                new EscalationStep { hull = 2f / 3f, escorts = 2 },
+            });
+
+            const float beat = 10f;
+            var (sector, _, encounter, _) = EliteSector(hero, profile, "shoal", sectorIndex: 0, waveShips: 2,
+                waveEvery: beat);
+            var director = sector.Spawners.OfType<WaveDirector>().Single();
+
+            yield return sector.Setup();
+            yield return ClearUntil(director, () => _objectives.SpineStep == PhaseSpineModule.StepElite,
+                "clearing the last phase summons the elite");
+            var summoned = Time.time;
+            var elite = encounter.Ship;
+            for (var i = 0; i < 10 && director.Spawned.Count > 0; i++)
+                yield return null;
+            CollectionAssert.IsEmpty(director.Spawned, "test premise: the opening wave is cleared before the elite");
+
+            var at = summoned + Grace;
+            director.Tick(at += beat);
+            director.Tick(at += beat);
+            int PlaceOf(Ship ship) => ((AI.AIFlight)ship.Flight).context.Place;
+            var reinforcements = director.Spawned.ToArray();
+            Assert.AreEqual(2, reinforcements.Length, "Two post-grace beats send two reinforcements.");
+            CollectionAssert.AreEquivalent(new[] { -1, 1 }, reinforcements.Select(PlaceOf).ToArray(),
+                "Reinforcements hold -1 and +1 before escalation.");
+
+            StagedMoments.BringHullTo(elite, .66f);
+            yield return null;
+            yield return null;
+            var escorts = _unitService.ActiveRegistry.ActiveShips
+                .Where(ship => ship && ship != elite && !director.Spawned.Contains(ship)).ToArray();
+            Assert.AreEqual(2, escorts.Length, "Escalation calls two escorts.");
+            CollectionAssert.AreEquivalent(new[] { -2, 2 }, escorts.Select(PlaceOf).ToArray(),
+                "Escalation escorts skip places held by director reinforcements.");
+
+            yield return sector.Teardown();
+        }
+
+        [UnityTest]
+        [Timeout(600000)]
         public IEnumerator SectorWithNoElite_KeepsRefillingPastThePhasesEnd()
         {
             var hero = SpawnHero();

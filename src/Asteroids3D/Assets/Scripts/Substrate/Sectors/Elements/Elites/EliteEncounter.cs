@@ -22,7 +22,7 @@ namespace Substrate.Sectors.Elements.Elites
     /// elite's hull falls through its profile's escalation steps, it calls escorts and stacks heavier
     /// fire. Its ships come from the sector's faction: the elite flies that faction's elite chassis and
     /// pilot in its hull paint; escorts fly the minion rank and its pilot, hold places on the elite's
-    /// ring (shared with the director's reinforcements), and despawn the tick after a jump.
+    /// ring (shared with the director's reinforcements), and dead or jumped escorts despawn the next tick.
     /// Its profile is its wave director's, handed to <see cref="Begin"/>.
     /// <see cref="Announced"/> and <see cref="Beaten"/> carry data only, with no display strings.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1318
@@ -89,12 +89,14 @@ namespace Substrate.Sectors.Elements.Elites
             }
         }
 
-        public void Begin(SectorBuildContext ctx, EliteProfile profile, Action<List<int>> addExternalPlaces = null)
+        public void Begin(SectorBuildContext ctx, EliteProfile profile, Action<List<int>> addExternalPlaces)
         {
             this.profile = profile;
             if (!faction)
                 throw new InvalidOperationException(
                     $"EliteEncounter on '{name}' needs a sector faction wired.");
+            if (addExternalPlaces == null)
+                throw new ArgumentNullException(nameof(addExternalPlaces));
 
             ResetState();
             this.addExternalPlaces = addExternalPlaces;
@@ -145,8 +147,6 @@ namespace Substrate.Sectors.Elements.Elites
             hero = null;
             addExternalPlaces = null;
         }
-
-        internal void AddTakenPlaces(List<int> taken) => AppendLivePlaces(taken);
 
         private void ResetState()
         {
@@ -215,12 +215,12 @@ namespace Substrate.Sectors.Elements.Elites
         private int FreePlace()
         {
             var taken = new List<int>();
-            AppendLivePlaces(taken);
-            addExternalPlaces?.Invoke(taken);
+            AddTakenPlaces(taken);
+            addExternalPlaces(taken);
             return WaveDirector.FreePlace(taken);
         }
 
-        private void AppendLivePlaces(List<int> taken)
+        internal void AddTakenPlaces(List<int> taken)
         {
             for (var i = 0; i < escorts.Count; i++)
                 if (Flying(escorts[i]) && !jumped.Contains(escorts[i]))

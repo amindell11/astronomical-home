@@ -43,7 +43,7 @@ namespace Tests.EditMode.Sectors
             Assert.AreEqual(escalates, profile.Escalation.Length > 0);
 
             var factionName = char.ToUpperInvariant(factionId[0]) + factionId.Substring(1);
-            Assert.AreEqual(factionName, dealt.Faction.name, "the faction asset is named for its MPC");
+            Assert.AreEqual(factionName, dealt.Faction.name, "faction asset is named for its id");
             var pilot = dealt.Faction.ElitePilot;
             var navigator = pilot.GetComponent<Navigator>();
             Assert.IsNotNull(navigator, $"{factionId}'s elite pilot carries a navigator");
