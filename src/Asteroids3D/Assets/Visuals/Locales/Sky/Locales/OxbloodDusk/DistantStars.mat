@@ -25,8 +25,23 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _Brightness: 0.45
+    - _CellScale: 3
+    - _DepthElongation: 0.15
+    - _HaloSize: 1.2
+    - _HaloStrength: 0.015
     - _ParallaxFar: 0
     - _ParallaxNear: 0.15
+    - _ParallaxScale: 0.013
+    - _Seed: 248
+    - _ShapeVariation: 0
+    - _ShootingBrightness: 0
+    - _SmallStarBias: 2.4
+    - _Softness: 0
+    - _StarDensity: 0.19
+    - _StarSizeMax: 0.01
+    - _TwinkleAmount: 0.08
+    - _WarmColorShare: 0.35
     m_Colors:
     - _ColorCool: {r: 0.78, g: 0.86, b: 1, a: 1}
     - _ColorWarm: {r: 1, g: 0.8, b: 0.62, a: 1}
