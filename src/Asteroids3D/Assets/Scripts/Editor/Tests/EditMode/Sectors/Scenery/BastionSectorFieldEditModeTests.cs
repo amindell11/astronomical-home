@@ -62,14 +62,28 @@ namespace Tests.EditMode.Sectors.Scenery
         {
             var pieces = field.GetComponentsInChildren<Renderer>(true);
             Assert.That(pieces, Is.Not.Empty);
-            Assert.That(pieces.Where(piece => piece.bounds.min.z < ThickestHullClearance)
-                .Select(piece => $"{piece.name} {piece.bounds.min.z}"), Is.Empty);
+            Assert.That(pieces.Where(piece => WorldBounds(piece).min.z < ThickestHullClearance)
+                .Select(piece => $"{piece.name} {WorldBounds(piece).min.z}"), Is.Empty);
         }
 
         [Test]
         public void Field_HoldsAllAuthoredFormations()
         {
             Assert.That(field.transform.childCount, Is.EqualTo(183));
+        }
+
+        [Test]
+        public void Field_KeepsParkedPropShipsInactiveWhileStructuresAndWrecksStayActive()
+        {
+            var children = Enumerable.Range(0, field.transform.childCount)
+                .Select(i => field.transform.GetChild(i).gameObject)
+                .ToArray();
+            Assert.That(children.Count(child => !child.activeSelf), Is.EqualTo(63));
+            Assert.That(children.Count(child => child.activeSelf), Is.EqualTo(120));
+            Assert.That(field.transform.Find("Shoal supply freighter").gameObject.activeSelf, Is.False);
+            Assert.That(field.transform.Find("West picket lead").gameObject.activeSelf, Is.False);
+            Assert.That(field.transform.Find("Fortress home rock").gameObject.activeSelf, Is.True);
+            Assert.That(field.transform.Find("Crescent wreck").gameObject.activeSelf, Is.True);
         }
 
         [TestCase("Fortress home rock")]
@@ -81,7 +95,7 @@ namespace Tests.EditMode.Sectors.Scenery
         [TestCase("Shoal supply freighter")]
         public void Formation_LetsAPlayerSizedSweepCrossItsCore(string formation)
         {
-            var bounds = field.transform.Find(formation).GetComponentInChildren<Renderer>().bounds;
+            var bounds = WorldBounds(field.transform.Find(formation).GetComponentInChildren<Renderer>(true));
             var core = OnPlane(bounds.center);
             var reach = bounds.extents.magnitude + 10f;
             Assert.That(Clear(core + Vector3.left * reach, core + Vector3.right * reach), Is.True, $"{formation}: across");
@@ -158,5 +172,22 @@ namespace Tests.EditMode.Sectors.Scenery
                 coverMask, QueryTriggerInteraction.Ignore);
 
         private static Vector3 OnPlane(Vector3 point) => new(point.x, point.y, 0f);
+
+        private static Bounds WorldBounds(Renderer piece)
+        {
+            if (piece.gameObject.activeInHierarchy)
+                return piece.bounds;
+            var local = piece.GetComponent<MeshFilter>().sharedMesh.bounds;
+            var matrix = piece.transform.localToWorldMatrix;
+            var world = new Bounds(matrix.MultiplyPoint3x4(local.min), Vector3.zero);
+            for (var x = 0; x < 2; x++)
+                for (var y = 0; y < 2; y++)
+                    for (var z = 0; z < 2; z++)
+                        world.Encapsulate(matrix.MultiplyPoint3x4(new Vector3(
+                            x == 0 ? local.min.x : local.max.x,
+                            y == 0 ? local.min.y : local.max.y,
+                            z == 0 ? local.min.z : local.max.z)));
+            return world;
+        }
     }
 }

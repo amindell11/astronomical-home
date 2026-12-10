@@ -105,7 +105,8 @@
       "world_z": [
         8.225,
         9.775
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Transfer sleeve",
@@ -127,7 +128,8 @@
       "world_z": [
         8.53,
         9.47
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Bastion exchange shuttle",
@@ -149,7 +151,8 @@
       "world_z": [
         8.3,
         9.7
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Exchange watch",
@@ -193,7 +196,8 @@
       "world_z": [
         10.0,
         11.75
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Exchange courier skiff",
@@ -215,7 +219,8 @@
       "world_z": [
         9.2,
         10.0
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Inbound metal lighter",
@@ -237,7 +242,8 @@
       "world_z": [
         9.6,
         10.75
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Berth line buoy west",
@@ -633,7 +639,8 @@
       "world_z": [
         9.0,
         9.85
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "West picket wing",
@@ -655,7 +662,8 @@
       "world_z": [
         9.5,
         10.35
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "East picket lead",
@@ -677,7 +685,8 @@
       "world_z": [
         9.0,
         9.85
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "East picket wing",
@@ -699,7 +708,8 @@
       "world_z": [
         9.5,
         10.35
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "West flank caltrops",
@@ -1161,7 +1171,8 @@
       "world_z": [
         9.0,
         9.85
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Shield wall escort 2",
@@ -1183,7 +1194,8 @@
       "world_z": [
         9.0,
         9.85
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Shield wall escort 3",
@@ -1205,7 +1217,8 @@
       "world_z": [
         9.0,
         9.85
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Shield wall escort 4",
@@ -1227,7 +1240,8 @@
       "world_z": [
         9.0,
         9.85
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Shield wall escort 5",
@@ -1249,7 +1263,8 @@
       "world_z": [
         9.0,
         9.85
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Drill attacker port",
@@ -1271,7 +1286,8 @@
       "world_z": [
         9.6,
         10.45
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Drill attacker starboard",
@@ -1293,7 +1309,8 @@
       "world_z": [
         9.6,
         10.45
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Drill master skiff",
@@ -1315,7 +1332,8 @@
       "world_z": [
         9.3,
         10.1
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "East lane sortie lead",
@@ -1337,7 +1355,8 @@
       "world_z": [
         9.4,
         10.25
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "East lane sortie wing",
@@ -1359,7 +1378,8 @@
       "world_z": [
         9.8,
         10.65
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Split crag berth",
@@ -1535,7 +1555,8 @@
       "world_z": [
         9.2,
         10.05
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Duelist gold",
@@ -1557,7 +1578,8 @@
       "world_z": [
         9.8,
         10.65
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Ringside escort 1",
@@ -1579,7 +1601,8 @@
       "world_z": [
         9.4,
         10.25
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Ringside skiff 1",
@@ -1601,7 +1624,8 @@
       "world_z": [
         9.6,
         10.4
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Ringside escort 2",
@@ -1623,7 +1647,8 @@
       "world_z": [
         9.8,
         10.65
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Ringside lighter",
@@ -1645,7 +1670,8 @@
       "world_z": [
         9.4,
         10.55
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Ringside skiff 2",
@@ -1667,7 +1693,8 @@
       "world_z": [
         9.6,
         10.4
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Ringside escort 3",
@@ -1689,7 +1716,8 @@
       "world_z": [
         9.8,
         10.65
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Ringside shelter north",
@@ -1755,7 +1783,8 @@
       "world_z": [
         9.4,
         10.65
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Berth plate tug plate",
@@ -1799,7 +1828,8 @@
       "world_z": [
         9.0,
         9.85
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Berthed escort starboard",
@@ -1821,7 +1851,8 @@
       "world_z": [
         9.2,
         10.05
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Berth outbound escort",
@@ -1843,7 +1874,8 @@
       "world_z": [
         9.6,
         10.45
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Berth mouth standard west",
@@ -2063,7 +2095,8 @@
       "world_z": [
         9.4,
         10.55
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Home skiff pad side",
@@ -2085,7 +2118,8 @@
       "world_z": [
         9.0,
         9.8
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Home skiff north shoulder",
@@ -2107,7 +2141,8 @@
       "world_z": [
         9.2,
         10.0
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Home skiff generator side",
@@ -2129,7 +2164,8 @@
       "world_z": [
         9.0,
         9.8
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Home flight lead",
@@ -2151,7 +2187,8 @@
       "world_z": [
         9.0,
         9.85
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Home flight wing",
@@ -2173,7 +2210,8 @@
       "world_z": [
         9.5,
         10.35
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Mouth casemate west",
@@ -2503,7 +2541,8 @@
       "world_z": [
         10.0,
         11.75
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Visiting clan escort 1",
@@ -2525,7 +2564,8 @@
       "world_z": [
         9.6,
         10.45
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Visiting clan escort 2",
@@ -2547,7 +2587,8 @@
       "world_z": [
         9.8,
         10.65
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Court guard 1",
@@ -2569,7 +2610,8 @@
       "world_z": [
         9.0,
         9.85
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Court guard 2",
@@ -2591,7 +2633,8 @@
       "world_z": [
         9.0,
         9.85
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Court warden lead",
@@ -2613,7 +2656,8 @@
       "world_z": [
         9.0,
         9.85
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Court warden wing",
@@ -2635,7 +2679,8 @@
       "world_z": [
         9.5,
         10.35
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Melt rock",
@@ -2767,7 +2812,8 @@
       "world_z": [
         8.875,
         10.125
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Intake tug plate",
@@ -2811,7 +2857,8 @@
       "world_z": [
         9.4,
         10.65
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Queue tug 1 plate",
@@ -2855,7 +2902,8 @@
       "world_z": [
         9.9,
         11.15
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Queue tug 2 plate",
@@ -2943,7 +2991,8 @@
       "world_z": [
         9.0,
         9.8
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Sorting skiff 2",
@@ -2965,7 +3014,8 @@
       "world_z": [
         9.3,
         10.1
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Sorting skiff 3",
@@ -2987,7 +3037,8 @@
       "world_z": [
         9.0,
         9.8
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Intake light west",
@@ -3053,7 +3104,8 @@
       "world_z": [
         9.6,
         10.75
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Outbound ingot lighter",
@@ -3075,7 +3127,8 @@
       "world_z": [
         10.0,
         11.15
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Road ingot lighter",
@@ -3097,7 +3150,8 @@
       "world_z": [
         10.0,
         11.15
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Road escort",
@@ -3119,7 +3173,8 @@
       "world_z": [
         9.4,
         10.25
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Fringe-bound ingot lighter",
@@ -3141,7 +3196,8 @@
       "world_z": [
         10.0,
         11.15
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Melt feed conduit 1",
@@ -3295,7 +3351,8 @@
       "world_z": [
         10.2,
         11.45
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Salvage scout skiff",
@@ -3317,7 +3374,8 @@
       "world_z": [
         9.6,
         10.4
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Bow fragment",
@@ -3757,7 +3815,8 @@
       "world_z": [
         9.0,
         9.85
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "North patrol port",
@@ -3779,7 +3838,8 @@
       "world_z": [
         9.5,
         10.35
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "North patrol starboard",
@@ -3801,7 +3861,8 @@
       "world_z": [
         9.5,
         10.35
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Gate road light west 1",
@@ -4087,7 +4148,8 @@
       "world_z": [
         9.0,
         9.85
-      ]
+      ],
+      "inactive": true
     },
     {
       "id": "Gate guard starboard",
@@ -4109,7 +4171,8 @@
       "world_z": [
         9.0,
         9.85
-      ]
+      ],
+      "inactive": true
     }
   ],
   "parallax_layers": [

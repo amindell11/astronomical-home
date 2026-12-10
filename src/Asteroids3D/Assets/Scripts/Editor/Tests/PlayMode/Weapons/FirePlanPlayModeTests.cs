@@ -192,6 +192,27 @@ namespace Tests.PlayMode.Weapons
             Assert.IsTrue(lasers.HoldTrigger(Target(0f)), "Cold, the plan fires again.");
         }
 
+        [TestCase(TurboLasersPrefabPath, true, TestName = "TurboLasers_VentingClearsAtColdWithoutHoldTrigger")]
+        [TestCase(LasersPrefabPath, false, TestName = "Lasers_VentingClearsBelowBrinkWithoutHoldTrigger")]
+        public void HeatWeapon_VentingProperty_ClearsAfterCoolingWithoutHoldTrigger(string path, bool ventsToCold)
+        {
+            var lasers = InstantiateWeapon<Lasers>(path);
+            var heat = lasers.Heat;
+            for (var i = 0; i < MaxSteps && !heat.WouldOverheatOnNextShot(); i++)
+                heat.ProcessFire();
+            Assert.IsFalse(lasers.HoldTrigger(Target(0f)), "The next shot would overheat.");
+            Assert.IsTrue(lasers.Venting, "Over the brink, the weapon is venting.");
+
+            for (var i = 0; i < MaxSteps && heat.WouldOverheatOnNextShot(); i++)
+                heat.Tick(Time.fixedDeltaTime);
+            Assert.Greater(heat.HeatPct, 0f);
+            Assert.AreEqual(ventsToCold, lasers.Venting, "Below the brink, venting follows the vent point.");
+
+            for (var i = 0; i < MaxSteps && heat.HeatPct > 0f; i++)
+                heat.Tick(Time.fixedDeltaTime);
+            Assert.IsFalse(lasers.Venting, "Cold, venting has cleared.");
+        }
+
         [Test]
         public void Reset_ClearsPlanState()
         {

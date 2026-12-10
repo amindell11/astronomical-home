@@ -164,6 +164,8 @@ namespace Ships
         public float ShotDamageScale => Keystone ? Keystone.ShotDamageScale : 1f;
         public Word? ShotWord => Keystone ? Keystone.ShotWord : null;
         public float RecoveryScale => duckAndLoad.RecoveryScale(Lock, Time.time);
+        bool IShooter.UsesAimTrim => Flight && Flight.IsPlayer;
+        float IShooter.AimTrimShipRadius => Stats != null ? Stats.shipRadius : 0f;
 
         Transform IShipStatus.Transform => transform;
         void IJumpDrive.RequestJump() => JumpRequested?.Invoke();
