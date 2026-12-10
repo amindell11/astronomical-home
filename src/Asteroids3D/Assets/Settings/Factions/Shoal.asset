@@ -41,11 +41,11 @@ MonoBehaviour:
     minions:
     - kit: {fileID: 182220705784029489, guid: 05caa4fa1a7524a43be85d96fbfcef83, type: 3}
       role: 0
-    - kit: {fileID: 6048978991015410522, guid: d5fa0a0e9e0c37342b07a6af6a4bac9f, type: 3}
+    - kit: {fileID: 3439793893262220096, guid: b992af2e9e1d4474ca1452daabd9421c, type: 3}
       role: 1
     - kit: {fileID: 182220705784029489, guid: 05caa4fa1a7524a43be85d96fbfcef83, type: 3}
       role: 0
-    - kit: {fileID: 6048978991015410522, guid: d5fa0a0e9e0c37342b07a6af6a4bac9f, type: 3}
+    - kit: {fileID: 3439793893262220096, guid: b992af2e9e1d4474ca1452daabd9421c, type: 3}
       role: 1
   - name: Flush
     rival:
@@ -67,7 +67,7 @@ MonoBehaviour:
     minions:
     - kit: {fileID: 182220705784029489, guid: 05caa4fa1a7524a43be85d96fbfcef83, type: 3}
       role: 0
-    - kit: {fileID: 6048978991015410522, guid: d5fa0a0e9e0c37342b07a6af6a4bac9f, type: 3}
+    - kit: {fileID: 3439793893262220096, guid: b992af2e9e1d4474ca1452daabd9421c, type: 3}
       role: 1
     - kit: {fileID: 182220705784029489, guid: 05caa4fa1a7524a43be85d96fbfcef83, type: 3}
       role: 0

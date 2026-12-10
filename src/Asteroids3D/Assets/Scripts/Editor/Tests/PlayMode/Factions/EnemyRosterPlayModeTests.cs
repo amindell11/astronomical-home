@@ -82,6 +82,39 @@ namespace Tests.PlayMode.Factions
 
         [UnityTest]
         [Timeout(120000)]
+        public IEnumerator HeatGunCoupledMpc_CoolsAndResumesFiringAfterVenting(
+            [Values("bastion:The Anvil:rival", "shoal:Flush:minion:1")] string spec)
+        {
+            var rank = HeatGun(spec);
+            var hero = SpawnHero();
+            hero.Damage.AlwaysInvulnerable = true;
+            var enemy = SpawnEnemy(rank, rank.Loadout, null);
+
+            var lasers = enemy.Weapons.Primary as Lasers;
+            Assert.IsTrue(lasers, $"{spec} mounts lasers");
+
+            var shots = 0;
+            enemy.Weapons.Fired += firedSlot =>
+            {
+                if (firedSlot == WeaponSlot.Primary) shots++;
+            };
+
+            const float untilVentSeconds = 35f;
+            for (var elapsed = 0f; elapsed < untilVentSeconds && !(shots > 0 && lasers.Venting); elapsed += Time.fixedDeltaTime)
+                yield return new WaitForFixedUpdate();
+            Assert.IsTrue(lasers.Venting, $"{spec} vents after firing");
+            Assert.Greater(shots, 0, $"{spec} fired until venting latched");
+
+            var shotsAtVent = shots;
+            const float resumeSeconds = 15f;
+            for (var resumed = 0f; resumed < resumeSeconds && (lasers.Venting || shots <= shotsAtVent); resumed += Time.fixedDeltaTime)
+                yield return new WaitForFixedUpdate();
+            Assert.IsFalse(lasers.Venting, $"{spec} cleared venting");
+            Assert.Greater(shots, shotsAtVent, $"{spec} resumed firing after the vent");
+        }
+
+        [UnityTest]
+        [Timeout(120000)]
         public IEnumerator SectorElite_SpawnsWithItsProfilesKit_AndFiresItsWeapon(
             [Values("shoal", "bastion", "veil")] string factionId)
         {
@@ -186,6 +219,15 @@ namespace Tests.PlayMode.Factions
             var facingHero = GamePlane.PlanePose(GamePlane.Normal, GamePlane.PlaneDirToWorld(-at.normalized));
             return _unitService.SpawnShip(rank.ship, rank.pilot, 1, GamePlane.PlanePointToWorld(at), facingHero,
                 null, loadout, mods);
+        }
+
+        private static FactionRank HeatGun(string spec)
+        {
+            var parts = spec.Split(':');
+            var (faction, dealt) = Recipe($"{parts[0]}:{parts[1]}");
+            return parts[2] == "rival"
+                ? faction.Rival.Wielding(dealt.rival.kit)
+                : faction.Minion.Wielding(dealt.minions[int.Parse(parts[3])].kit);
         }
 
         private static (Faction faction, WaveRecipe recipe) Recipe(string key)
