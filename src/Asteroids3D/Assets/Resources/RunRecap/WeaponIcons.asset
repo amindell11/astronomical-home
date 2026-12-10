@@ -27,3 +27,7 @@ MonoBehaviour:
     icon: {fileID: 21300000, guid: 20cd538154f26d74db31ff4f215e85ef, type: 3}
   - weapon: Grenades
     icon: {fileID: 21300000, guid: 87385cf094ca7ce41b87ed1dfff9e060, type: 3}
+  - weapon: Cannon
+    icon: {fileID: 21300000, guid: c705efd8a92eec549925e9ff38893cc7, type: 3}
+  - weapon: Harpoons
+    icon: {fileID: 21300000, guid: dc842dbc7499e874a9c623ce6070332f, type: 3}

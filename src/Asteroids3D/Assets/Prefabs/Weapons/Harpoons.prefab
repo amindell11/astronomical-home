@@ -87,7 +87,7 @@ MonoBehaviour:
   hangarTags:
   - Trawl
   - Slingshot
-  hudIcon: {fileID: 21300000, guid: 87385cf094ca7ce41b87ed1dfff9e060, type: 3}
+  hudIcon: {fileID: 21300000, guid: dc842dbc7499e874a9c623ce6070332f, type: 3}
   aimSettingsOverride: {fileID: 0}
   projectilePrefab: {fileID: 5785411282364128271, guid: a7f3b0d96a9782a489dd08b7f3e815cd,
     type: 3}

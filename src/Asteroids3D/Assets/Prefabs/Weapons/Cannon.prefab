@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 3036594076463291748}
   - component: {fileID: 1316601038583626476}
   - component: {fileID: 8546350982852087632}
+  - component: {fileID: 9019161530511533187}
   m_Layer: 0
   m_Name: Cannon
   m_TagString: Untagged
@@ -88,10 +89,12 @@ MonoBehaviour:
 
     Each
     shot kicks you back.'
+  hangarCatch: 
   hangarTags:
   - Lead
   - Recoil
-  hudIcon: {fileID: 21300000, guid: d1b87bf203c8e924a9c1373a73959eb0, type: 3}
+  hudIcon: {fileID: 21300000, guid: c705efd8a92eec549925e9ff38893cc7, type: 3}
+  aimSettingsOverride: {fileID: 0}
   projectilePrefab: {fileID: 5408995189547049293, guid: c11dddf0d7524734e92cb62352fdb487,
     type: 3}
   fireDistance: 40
@@ -113,3 +116,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   profile: {fileID: 11400000, guid: a61c76cafb072ef4ca88c12eae536ec8, type: 2}
+--- !u!114 &9019161530511533187
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 345203746417710078}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1277d05d43d2195419913583764f106c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  muzzleEffect: {fileID: 7348004964832160098, guid: b4bb5a33314949c42b87a0fd22fb54ed,
+    type: 3}
+  scale: 1
+  depth: 0.6

@@ -3,9 +3,9 @@ name: landing-queue
 # Runs scripts/landing_queue.sh from this checkout of main. One auto-merge PR is brought
 # up to date with main per pass; GitHub auto-merge does the merge. The job never checks
 # out a PR and never runs a PR's code. pull_request_target is intentionally absent.
-# workflow_run names the suites and land-check only: this workflow is not in its own
-# list, and a pass dispatches those suites only after a branch update, so a completed
-# suite on an already up-to-date PR does not start another headless run.
+# workflow_run names the suites and land-check only: this workflow is not in its own list.
+# Runs dispatched under GITHUB_TOKEN raise no workflow_run event; their wake-queue jobs
+# dispatch this workflow with wait_run_id/wait_attempt, and the pass waits for that run.
 on:
   push:
     branches: [main]
@@ -26,6 +26,14 @@ on:
           - reset
       pr:
         description: PR number (reset only)
+        required: false
+        type: string
+      wait_run_id:
+        description: Run whose wake-queue job dispatched this pass (step only)
+        required: false
+        type: string
+      wait_attempt:
+        description: Attempt of wait_run_id
         required: false
         type: string
 
@@ -77,4 +85,6 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          WAIT_RUN_ID: ${{ inputs.wait_run_id }}
+          WAIT_RUN_ATTEMPT: ${{ inputs.wait_attempt }}
         run: bash scripts/landing_queue.sh step | tee -a "$GITHUB_STEP_SUMMARY"

@@ -753,8 +753,8 @@ namespace Tests.PlayMode.Weapons
             var clearance = Tuned(weapon, "yankRockClearance");
             var cover = FixedCoverRock(Ahead(weapon, 12f), 2f);
             Physics.SyncTransforms();
-            var radius = Mathf.Max(cover.GetComponent<SphereCollider>().bounds.extents.x,
-                cover.GetComponent<SphereCollider>().bounds.extents.y);
+            var radius = Mathf.Max(cover.GetComponent<Collider>().bounds.extents.x,
+                cover.GetComponent<Collider>().bounds.extents.y);
             shooter.Body.linearVelocity = GamePlane.Right * 4f;
             Press(weapon);
             yield return Until(() => weapon.HasPendingYank, FlightSteps, "fixed cover still slings the shooter");
@@ -871,7 +871,10 @@ namespace Tests.PlayMode.Weapons
             var body = rock.AddComponent<Rigidbody>();
             body.isKinematic = true;
             body.useGravity = false;
-            rock.AddComponent<SphereCollider>().radius = 2f;
+            if (fixedCover)
+                rock.AddComponent<BoxCollider>().size = Vector3.one * 4f;
+            else
+                rock.AddComponent<SphereCollider>().radius = 2f;
             var law = new CollisionDamageLaw(0f, 1000f, 1f);
             if (fixedCover)
                 rock.AddComponent<FixedCover>().Initialize(law);
@@ -1153,7 +1156,7 @@ namespace Tests.PlayMode.Weapons
             var body = rock.AddComponent<Rigidbody>();
             body.isKinematic = true;
             body.useGravity = false;
-            rock.AddComponent<SphereCollider>().radius = radius;
+            rock.AddComponent<BoxCollider>().size = Vector3.one * (radius * 2f);
             rock.AddComponent<FixedCover>().Initialize(new CollisionDamageLaw(0f, 0f, 1f));
             rock.SetActive(true);
             Physics.SyncTransforms();

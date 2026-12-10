@@ -71,7 +71,7 @@ namespace Tests.PlayMode.Screens
         public void RecordedWeaponIcons_MatchEveryAuthoredWeaponHudIcon()
         {
             var catalog = RecapWeaponIcons.Load();
-            foreach (var weaponName in new[] { "Lasers", "TurboLasers", "Rippers", "Scattergun", "Railgun", "Missiles", "Grenades" })
+            foreach (var weaponName in new[] { "Lasers", "TurboLasers", "Rippers", "Scattergun", "Railgun", "Cannon", "Missiles", "Grenades", "Harpoons" })
             {
                 var weapon = AssetDatabase.LoadAssetAtPath<WeaponComponent>($"Assets/Prefabs/Weapons/{weaponName}.prefab");
                 Assert.IsNotNull(weapon.HudIcon, weaponName);
@@ -350,14 +350,41 @@ namespace Tests.PlayMode.Screens
             var body = screen.transform.Find("Panels/Scoreboard/Body");
             Assert.AreEqual("3 / 3", TextAt("Scoreboard/Body/Pager/Page").text, "the board opens on this run's page");
             Assert.IsTrue(body.Find("Row9").gameObject.activeSelf);
-            Assert.IsFalse(body.Find("Row8").gameObject.activeSelf);
+            Assert.IsNull(body.Find("Row8"));
             Assert.IsFalse(body.Find("Pager/Next").GetComponent<Button>().interactable, "no page after the last");
             body.Find("Pager/Previous").GetComponent<Button>().onClick.Invoke();
             Assert.AreEqual("2 / 3", TextAt("Scoreboard/Body/Pager/Page").text);
             Assert.IsTrue(body.Find("Row5").gameObject.activeSelf);
             Assert.IsTrue(body.Find("Row8").gameObject.activeSelf);
-            Assert.IsFalse(body.Find("Row9").gameObject.activeSelf);
-            Assert.IsFalse(body.Find("Row4").gameObject.activeSelf);
+            Assert.IsNull(body.Find("Row9"));
+            Assert.IsNull(body.Find("Row4"));
+        }
+
+        [UnityTest]
+        public IEnumerator LargeScoreboard_BuildsOnlyTheCurrentPage_AndRevisitsItsRank()
+        {
+            var previous = Enumerable.Range(0, 500)
+                .Select(i => new Scoreboard.Row(3, 500 - i, 900, DateTime.UtcNow)).ToArray();
+            var scores = new Scoreboard(previous, new Scoreboard.Row(2, 7, 600, DateTime.UtcNow));
+            Play(RecapOutcomeContext.Defeat(Array.Empty<string>(), 2, 3, scores, Vector2.zero));
+            yield return null;
+            var body = screen.transform.Find("Panels/Scoreboard/Body");
+            Assert.AreEqual("126 / 126", TextAt("Scoreboard/Body/Pager/Page").text);
+            Assert.AreEqual("501", TextAt("Scoreboard/Body/Row501/Rank").text);
+            Assert.IsNotNull(body.Find("Row501/CurrentRun"));
+            Assert.AreEqual(1, body.Cast<Transform>().Count(child => child.name.StartsWith("Row")));
+            body.Find("Pager/Previous").GetComponent<Button>().onClick.Invoke();
+            Assert.AreEqual("125 / 126", TextAt("Scoreboard/Body/Pager/Page").text);
+            Assert.AreEqual("497", TextAt("Scoreboard/Body/Row497/Rank").text);
+            Assert.AreEqual("1", TextAt("Scoreboard/Body/Row500/Kills").text);
+            Assert.AreEqual(4, body.Cast<Transform>().Count(child => child.name.StartsWith("Row")));
+            Assert.IsNull(body.Find("Row501"));
+            body.Find("Pager/Next").GetComponent<Button>().onClick.Invoke();
+            Assert.IsNotNull(body.Find("Row501/CurrentRun"));
+            Assert.AreEqual(1, body.Cast<Transform>().Count(child => child.name.StartsWith("Row")));
+            yield return null;
+            Assert.AreEqual(1, screen.GetComponentsInChildren<Transform>(true)
+                .Count(child => child.name.StartsWith("Row")));
         }
 
         [UnityTest]
@@ -371,8 +398,10 @@ namespace Tests.PlayMode.Screens
             yield return null;
             Canvas.ForceUpdateCanvases();
             var scoreboard = screen.transform.Find("Panels/Scoreboard/Body");
+            scoreboard.Find("Pager/Previous").GetComponent<Button>().onClick.Invoke();
             for (var i = 1; i <= 5; i++)
             {
+                if (i == 5) scoreboard.Find("Pager/Next").GetComponent<Button>().onClick.Invoke();
                 var row = (RectTransform)scoreboard.Find("Row" + i);
                 var ship = row.Find("Ship").GetComponent<Text>();
                 StringAssert.EndsWith("…", ship.text);

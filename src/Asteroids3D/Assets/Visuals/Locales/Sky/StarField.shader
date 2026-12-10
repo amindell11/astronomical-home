@@ -117,6 +117,9 @@ Shader "Custom/StarField"
             {
                 const float regionSize = 24.0;
                 float4 regionRandom = Hash42(region + _Seed * float2(31.3, 17.7));
+                float2 center = (region + regionRandom.yz) * regionSize;
+                [branch]
+                if (any(abs(position - center) > 9.0 + aa)) return 0;
                 float time = _Time.y + regionRandom.x * _ShootingInterval;
                 float cycle = floor(time / _ShootingInterval);
                 float4 random = Hash42(region + cycle * float2(73.1, 91.7) + _Seed + 173.3);
@@ -128,7 +131,6 @@ Shader "Custom/StarField"
                 float life = age / duration;
                 float angle = lerp(-0.9, -0.3, random.z) + step(0.5, regionRandom.z) * PI;
                 float2 direction = float2(cos(angle), sin(angle));
-                float2 center = (region + regionRandom.yz) * regionSize;
                 float2 head = center + direction * lerp(-4.0, 4.0, life);
                 float2 offset = position - head;
                 float along = dot(offset, direction);
@@ -150,10 +152,14 @@ Shader "Custom/StarField"
                 float2 region = floor(position / 24.0);
                 float aa = max(length(fwidth(position)), 0.001);
                 float3 light = 0;
-                [unroll]
-                for (int y = -1; y <= 1; y++)
-                [unroll]
-                for (int x = -1; x <= 1; x++)
+                // Nine units cover the head, tail and glow through float underflow.
+                float reach = 9.0 + aa;
+                int2 first = (int2)max(-1, floor((position - reach) / 24.0) - region);
+                int2 last = (int2)min(1, floor((position + reach) / 24.0) - region);
+                [loop]
+                for (int y = first.y; y <= last.y; y++)
+                [loop]
+                for (int x = first.x; x <= last.x; x++)
                     light += ShootingRegion(position, region + float2(x, y), aa);
                 return light;
             }
@@ -183,17 +189,22 @@ Shader "Custom/StarField"
                 float sizeScale,
                 float brightnessScale,
                 float layerSeed,
-                float elongation)
+                float elongation,
+                float maximumSupport)
             {
                 float2 seededCell = cell + float2(_Seed * 37.0 + layerSeed, _Seed * 91.0 - layerSeed);
                 float4 random = Hash42(seededCell);
 
+                [branch]
                 if (random.x >= density)
                     return 0;
 
                 float2 center = 0.5 + (random.yz - 0.5) * _PositionJitter;
-                float radius = lerp(_StarSizeMin, max(_StarSizeMin, _StarSizeMax), pow(random.w, _SmallStarBias)) * sizeScale;
                 float distanceToCenter = length(positionInCell - center);
+                [branch]
+                if (distanceToCenter > maximumSupport)
+                    return 0;
+                float radius = lerp(_StarSizeMin, max(_StarSizeMin, _StarSizeMax), pow(random.w, _SmallStarBias)) * sizeScale;
                 float4 appearance = Hash42(seededCell + float2(127.1, 311.7));
                 float brightness = lerp(0.45, 1.15, appearance.x * appearance.x);
                 float haloRadius = radius * _HaloSize * lerp(0.75, 1.25, appearance.y);
@@ -268,7 +279,7 @@ Shader "Custom/StarField"
                 [branch]
                 if (support <= 0.5 - centerOffset)
                     return EvaluateCell(floor(fieldPosition), frac(fieldPosition), antialiasWidth,
-                        density, sizeScale, brightnessScale, layerSeed, elongation);
+                        density, sizeScale, brightnessScale, layerSeed, elongation, support);
 
                 int2 firstCell = (int2)ceil(fieldPosition - 0.5 - centerOffset - support);
                 int2 lastCell = (int2)floor(fieldPosition - 0.5 + centerOffset + support);
@@ -280,7 +291,7 @@ Shader "Custom/StarField"
                 {
                     float2 cell = float2(x, y);
                     stars += EvaluateCell(cell, fieldPosition - cell, antialiasWidth,
-                        density, sizeScale, brightnessScale, layerSeed, elongation);
+                        density, sizeScale, brightnessScale, layerSeed, elongation, support);
                 }
                 return stars;
             }

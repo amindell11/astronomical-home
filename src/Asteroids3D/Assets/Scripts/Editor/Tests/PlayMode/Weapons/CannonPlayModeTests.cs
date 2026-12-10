@@ -7,6 +7,7 @@ using Asteroids.Spawning;
 using Cameras;
 using Cameras.Shake;
 using Combat.Projectiles.Shake;
+using Combat.Projectiles.Visual;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
 using Damage;
@@ -19,6 +20,7 @@ using Tests.PlayMode.Common;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Utils;
 using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode.Weapons
@@ -332,6 +334,72 @@ namespace Tests.PlayMode.Weapons
             var targetPos = new Vector2(0f, 30f);
             var aim = gun.AimPoint(in pose, targetPos, sideways);
             Assert.Greater(aim.x, targetPos.x, "the lead sits on the side the target is moving toward");
+        }
+
+        [Test]
+        public void Fire_TriggersMuzzleVfx_AndHonorsPresentationToggle()
+        {
+            var gun = Spawn();
+            var before = ActiveFlashes();
+            Assert.IsNotNull(gun.Fire(Ahead(gun), Projectiles));
+            var flashed = NewFlashes(before);
+            Assert.AreEqual(1, flashed.Count, "one muzzle flash per shot");
+            Assert.IsTrue(flashed[0].gameObject.activeInHierarchy, "the muzzle flash is live");
+            Assert.Less(Vector3.Distance(flashed[0].transform.position, gun.FireOrigin), 1.25f,
+                "the flash sits on the muzzle");
+
+            gun.GetComponent<WeaponMuzzleVfx>().ApplyPresentation(false);
+            gun.Reset();
+            var hidden = ActiveFlashes();
+            Assert.IsNotNull(gun.Fire(Ahead(gun), Projectiles), "the gun still fires with the flash hidden");
+            Assert.AreEqual(0, NewFlashes(hidden).Count, "a hidden muzzle spawns no flash");
+        }
+
+        [UnityTest]
+        public IEnumerator Slug_Rolls3dMeshInFlight_AndClearsPressureHoopsOnReturn()
+        {
+            var gun = Spawn();
+            var slug = gun.Fire(Ahead(gun), Projectiles);
+            Assert.IsNotNull(slug);
+            var live = slug.GetComponent<CannonSlugVisual>();
+            Assert.IsNotNull(live);
+            Transform pivot;
+            ParticleSystem hoops;
+            using (var serialized = new SerializedObject(live))
+            {
+                pivot = serialized.FindProperty("slugPivot").objectReferenceValue as Transform;
+                hoops = serialized.FindProperty("pressureHoops").objectReferenceValue as ParticleSystem;
+            }
+
+            Assert.IsNotNull(pivot, "live slug pivot");
+            Assert.IsNotNull(hoops, "live pressure hoops");
+            Assert.IsTrue(hoops.isPlaying, "rings play in flight");
+            var before = pivot.localRotation;
+            var spun = false;
+            for (var i = 0; i < 10 && !spun; i++)
+            {
+                yield return null;
+                if (slug.gameObject.activeSelf)
+                    spun = Quaternion.Angle(before, pivot.localRotation) > 0.5f;
+            }
+
+            Assert.IsTrue(slug.gameObject.activeSelf, "the slug stays in flight while it rolls");
+            Assert.IsTrue(spun, "the slug mesh rolls in flight");
+            slug.ReturnToPoolImmediate();
+            Assert.IsFalse(hoops.isPlaying, "rings stop when the slug returns");
+            Assert.AreEqual(0, hoops.particleCount);
+        }
+
+        private static List<PooledVFX> ActiveFlashes() =>
+            new(Object.FindObjectsByType<PooledVFX>(FindObjectsSortMode.None));
+
+        private static List<PooledVFX> NewFlashes(List<PooledVFX> before)
+        {
+            var known = new HashSet<PooledVFX>(before);
+            var added = new List<PooledVFX>();
+            foreach (var flash in ActiveFlashes())
+                if (!known.Contains(flash)) added.Add(flash);
+            return added;
         }
 
         private IEnumerator ShovedAlongTheShot(Cannons gun, Rigidbody body, Vector3 aimAt)
