@@ -73,12 +73,10 @@ namespace UI.Screens.Windows
         internal static void Rule(Transform parent, float x, float y, float width) =>
             ScreenKit.Fill(ScreenKit.Box(parent, "Rule", x, y, width, 1f), Line);
 
-        /// <summary>An outlined button with its caption on the left and its key on the right.</summary>
         internal static Button KeyButton(ScreenLayers layers, RectTransform rect, string caption, string key, Font font,
             Action press, Color? fill = null) =>
             KeyButton(layers, rect, caption, key, font, press, out _, fill);
 
-        /// <summary>An outlined button with its caption on the left and its key on the right.</summary>
         internal static Button KeyButton(ScreenLayers layers, RectTransform rect, string caption, string key, Font font,
             Action press, out Text label, Color? fill = null)
         {
