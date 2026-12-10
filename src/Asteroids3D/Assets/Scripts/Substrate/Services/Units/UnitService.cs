@@ -153,6 +153,7 @@ namespace Substrate.Services.Units
             if (!ship) return;
             var targeting = ship.Targeting;
             if (targeting) targeting.SetRegistry(ActiveRegistry);
+            if (ship.Broadside) ship.Broadside.SetRegistry(ActiveRegistry);
             var aiFlight = ship.Flight as AIFlight;
             if (aiFlight) aiFlight.SetSensing(ActiveRegistry, field);
             PresentationApplier.Apply(ship.gameObject, presentationEnabled);
