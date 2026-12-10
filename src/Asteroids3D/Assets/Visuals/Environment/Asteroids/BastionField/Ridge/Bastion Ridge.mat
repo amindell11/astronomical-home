@@ -42,11 +42,11 @@ Material:
     - _CastShadowStrength: 0
     - _DamageFlash: 0
     - _DebrisVisibility: 1
-    - _EdgePower: 3.8
-    - _EdgeStrength: 0.44
+    - _EdgePower: 2.6
+    - _EdgeStrength: 0.85
     - _InkFadeRadius: 0
     - _RimPower: 2.8
-    - _RimStrength: 0.28
+    - _RimStrength: 0.4
     - _SatinPower: 12
     - _SatinStrength: 0.26
     - _ShadowSoftness: 0.28
@@ -56,8 +56,8 @@ Material:
     - _SpecularStrength: 0.45
     m_Colors:
     - _BaseColor: {r: 0.96, g: 0.96, b: 0.94, a: 1}
-    - _EdgeColor: {r: 0.86, g: 0.84, b: 0.78, a: 1}
-    - _RimColor: {r: 0.3, g: 0.33, b: 0.36, a: 1}
+    - _EdgeColor: {r: 1, g: 0.93, b: 0.76, a: 1}
+    - _RimColor: {r: 0.66, g: 0.74, b: 0.92, a: 1}
     - _SatinColor: {r: 0.62, g: 0.66, b: 0.7, a: 1}
     - _ShadowColor: {r: 0.42, g: 0.46, b: 0.52, a: 1}
     - _SpecularColor: {r: 0.88, g: 0.86, b: 0.8, a: 1}

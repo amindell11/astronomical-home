@@ -214,6 +214,7 @@ Shader "Astronomical/Drawn/Paint"
                 half3 color = albedo * diffuse * DrawnPaletteIllumination(normal, light, _AmbientStrength);
                 color += light.color * highlight * _SpecularStrength * light.shadowAttenuation * (1 - soot);
                 color += SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, input.uv).rgb * _EmissionColor.rgb * _EmissionStrength * (1 - _SootStrength) * (1 - _PaintEmissionBlend);
+                color = DrawnBackgroundVeil(color, input.positionWS.z);
                 return DrawnFog(color, input.fog);
             }
             ENDHLSL

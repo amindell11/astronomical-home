@@ -62,11 +62,11 @@ Material:
     m_Ints: []
     m_Floats:
     - _AmbientStrength: 0.35
-    - _CastShadowStrength: 0.96
+    - _CastShadowStrength: 0.15
     - _ContourMaskWrite: 0
     - _DamageFlash: 0
     - _DebrisVisibility: 1
-    - _EmissionStrength: 1
+    - _EmissionStrength: 0.4
     - _InkFadeRadius: 0
     - _LightDrivenPaint: 1
     - _LineSoftness: 0.08
@@ -74,21 +74,21 @@ Material:
     - _LineThreshold: 0.12
     - _PaintDetailMip: 5
     - _PaintEmissionBlend: 0
-    - _PaintInkStrength: 1
+    - _PaintInkStrength: 0.6
     - _PaintLightStrength: 0
     - _PaintLightingBias: 0
     - _PaintRegionCount: 0
     - _PaintRegionLightLift: 0.25
     - _PaintSaturation: 1
-    - _PaintShadowStrength: 1
+    - _PaintShadowStrength: 0.7
     - _ShadowSoftness: 0.18
     - _ShadowThreshold: 0.35
     - _SootStrength: 0
-    - _SpecularStrength: 0.03
+    - _SpecularStrength: 0
     m_Colors:
-    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _BaseColor: {r: 0.62, g: 0.62, b: 0.62, a: 1}
     - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}
-    - _PaintInkColor: {r: 0.012, g: 0.015, b: 0.02, a: 1}
+    - _PaintInkColor: {r: 0.1, g: 0.11, b: 0.14, a: 1}
     - _PaintLightColor: {r: 0.95, g: 0.91, b: 0.85, a: 1}
     - _PaintRegionColor0: {r: 0, g: 0, b: 0, a: 1}
     - _PaintRegionColor1: {r: 0, g: 0, b: 0, a: 1}
@@ -107,6 +107,6 @@ Material:
     - _PaintRegionColor8: {r: 0, g: 0, b: 0, a: 1}
     - _PaintRegionColor9: {r: 0, g: 0, b: 0, a: 1}
     - _PaperColor: {r: 1, g: 1, b: 1, a: 1}
-    - _ShadowColor: {r: 0.62, g: 0.68, b: 0.8, a: 1}
+    - _ShadowColor: {r: 0.76, g: 0.76, b: 0.82, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
