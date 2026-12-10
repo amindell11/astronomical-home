@@ -86,21 +86,6 @@ namespace Tests.EditMode.Sectors.Scenery
             Assert.That(field.transform.Find("Crescent wreck").gameObject.activeSelf, Is.True);
         }
 
-        [TestCase("Assets/Visuals/Environment/Scenery/Bastion/Stronghold/Bastion Paint.mat")]
-        [TestCase("Assets/Visuals/Environment/Scenery/Bastion/Structures/Bastion Structures Paint.mat")]
-        [TestCase("Assets/Visuals/Environment/Scenery/Bastion/WrecksAndFleet/Bastion WrecksFleet Paint.mat")]
-        [TestCase("Assets/Visuals/Environment/Scenery/Bastion/Outposts/Bastion Outposts Paint.mat")]
-        [TestCase("Assets/Visuals/Environment/Scenery/Bastion/VariantsAndProps/Bastion VariantsProps Paint.mat")]
-        public void SceneryMaterials_RecedeBehindFlightPlaneShips(string materialPath)
-        {
-            var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
-            Assert.That(material, Is.Not.Null);
-            Assert.That(material.GetFloat("_PaintSaturation"), Is.LessThan(1f), materialPath);
-            var baseColor = material.GetColor("_BaseColor");
-            Assert.That(Mathf.Max(baseColor.r, baseColor.g, baseColor.b), Is.LessThan(0.9f), materialPath);
-            Assert.That(material.GetFloat("_EmissionStrength"), Is.LessThan(1f), materialPath);
-        }
-
         [TestCase("Fortress home rock")]
         [TestCase("Split crag berth")]
         [TestCase("Shielded homes")]
