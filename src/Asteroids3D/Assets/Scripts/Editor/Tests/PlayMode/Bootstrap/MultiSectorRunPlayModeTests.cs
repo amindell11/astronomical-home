@@ -706,6 +706,51 @@ namespace Tests.PlayMode.Bootstrap
                 rig.Tally.SecondsSurvived > 0f && InSector("SectorA"), "relaunch starts a fresh run");
         }
 
+        [UnityTest]
+        [Category("RequiresGraphics")]
+        public IEnumerator LaunchAgain_AfterDefeat_SkipsTheHangar_AndRestartsInTheHangarLoadout()
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            PlayerRig rig = null;
+            yield return BootToTheFirstSector(built => rig = built, presentation: true);
+            var offer = AssetDatabase.LoadAssetAtPath<GameHost>(GameHostPrefabPath).hangarOffer;
+            host.hangarOffer = offer;
+            host.hangarConsolePrefab =
+                AssetDatabase.LoadAssetAtPath<HangarConsole>("Assets/Prefabs/UI/HangarConsole.prefab");
+            var hangarPrimary = rig.Loadout.PrimaryWeapon;
+            var hangarSecondary = rig.Loadout.SecondaryWeapon;
+            var railgun = AssetDatabase.LoadAssetAtPath<WeaponComponent>("Assets/Prefabs/Weapons/Railgun.prefab");
+            var hot = AssetDatabase.LoadAssetAtPath<WeaponMod>("Assets/Settings/Weapons/Mods/HotRounds.asset");
+            rig.PickMod(hot);
+            rig.SwapWeapon(railgun);
+            Assert.AreSame(railgun, rig.Player.Weapons.PrimaryMountPrefab);
+            Assert.IsNotEmpty(rig.Mods.PickedNames());
+            var ended = host.ActiveSector;
+
+            TestDamage.Kill(rig.Player);
+            yield return WaitFor(() => hostGo.GetComponentInChildren<RunRecapScreen>(), "defeat recap appears");
+            var recap = hostGo.GetComponentInChildren<RunRecapScreen>();
+            yield return WaitFor(() => recap.transform.Find("OutcomeIntro/ContinueHint").gameObject.activeInHierarchy,
+                "defeat banner awaits input");
+            input.Press(keyboard.enterKey);
+            yield return null;
+            input.Release(keyboard.enterKey);
+            var launch = recap.transform.Find("Panels/Actions/LaunchAgain").GetComponent<Button>();
+            yield return WaitFor(launch.IsInteractable, "defeat breakdown awaits Launch Again");
+            launch.onClick.Invoke();
+
+            yield return WaitFor(() => host.ActiveSector && host.ActiveSector != ended && InSector("SectorA") &&
+                rig.Player.gameObject.activeSelf && rig.Tally.SecondsSurvived > 0f &&
+                rig.Player.Weapons.PrimaryMountPrefab == hangarPrimary &&
+                !hostGo.GetComponentInChildren<HangarConsole>() && !hostGo.GetComponentInChildren<PauseScreen>(),
+                "launch again skips the hangar and starts sector 1 in the hangar loadout, unpaused");
+            Assert.AreSame(hangarSecondary, rig.Player.Weapons.SecondaryMountPrefab);
+            Assert.IsEmpty(rig.Mods.PickedNames());
+            Assert.AreEqual(1f, rig.Player.Weapons.Primary.Mods.Factor(WeaponModField.Damage), 1e-4f);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsTrue(rig.Player.Flight.enabled);
+        }
+
         private IEnumerator ExerciseConsole(HangarConsole console, Mouse mouse, Keyboard keyboard)
         {
             yield return null;

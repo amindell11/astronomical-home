@@ -13,10 +13,10 @@ namespace UI.Screens
 {
     /// <summary>
     /// The recap's uGUI, built at rest for a <see cref="RecapOutcomeContext"/>: the sector window, or for
-    /// a run outcome its banner, the Flight Recorder window and the scoreboard window that opens in
-    /// front of it on request. It draws whatever <see cref="RecapState"/> it is handed, so playback or
-    /// animation inspection drives everything but the scoreboard, whose opening is the player's own
-    /// and runs on the unscaled clock here.
+    /// a run outcome its banner, the Flight Recorder, and the scoreboard that opens in front of it.
+    /// A run outcome's lead action launches again in the starting loadout; the other returns to the hangar.
+    /// It draws whatever <see cref="RecapState"/> it is handed, so playback drives everything but the
+    /// scoreboard, whose opening is the player's and runs on the unscaled clock.
     /// The look was settled on https://github.com/amindell11/astronomical-home/issues/1694
     /// </summary>
     public sealed class RunRecapScreen : MonoBehaviour
@@ -56,12 +56,15 @@ namespace UI.Screens
         private CanvasGroup actions;
         private ScreenWindow recap;
         private ScreenWindow board;
-        private Button continueButton;
+        private Button leadButton;
+        private Button hangarButton;
         private CanvasGroup banner;
         private GameObject prompt;
         private Text headline;
         private bool interactable;
         private InputAction boardKey;
+        private InputAction hangarKey;
+        private InputAction launchKey;
         private float boardProgress;
         private int page;
         private int pageCount;
@@ -72,6 +75,7 @@ namespace UI.Screens
         private Text nextLabel;
 
         public bool Continued { get; private set; }
+        public bool Relaunched { get; private set; }
 
         /// <summary>Whether the player has the scoreboard window open; only a run outcome has one.</summary>
         public bool ScoreboardShown { get; private set; }
@@ -81,7 +85,12 @@ namespace UI.Screens
 
         private void Awake() => fonts = ScreenFonts.Load();
 
-        private void OnDestroy() => boardKey?.Dispose();
+        private void OnDestroy()
+        {
+            boardKey?.Dispose();
+            hangarKey?.Dispose();
+            launchKey?.Dispose();
+        }
 
         public static RunRecapScreen Create(Transform parent, RecapOutcomeContext context, ScreenCameras cameras)
         {
@@ -104,7 +113,7 @@ namespace UI.Screens
             breakdown.interactable = breakdown.blocksRaycasts = state.BreakdownInteractable;
             recap.Open = state.BreakdownAlpha;
             actions.alpha = state.BreakdownAlpha >= 1f ? 1f : 0f;
-            if (state.BreakdownInteractable && !interactable) continueButton.Select();
+            if (state.BreakdownInteractable && !interactable) leadButton.Select();
             interactable = state.BreakdownInteractable;
             if (!banner) return;
             banner.alpha = state.BannerAlpha;
@@ -185,6 +194,7 @@ namespace UI.Screens
             if (!interactable) return;
             ScoreboardShown = !ScoreboardShown;
             if (!ScoreboardShown) ScoreboardClosed?.Invoke();
+            if (leadButton && leadButton.interactable) leadButton.Select();
         }
 
         private void Update()
@@ -229,8 +239,8 @@ namespace UI.Screens
             Stat(body, "Time", "TIME", RunTally.FormatSeconds(context.CompletionSeconds), 120f, 86f);
             AddTrophies(body, context.Kills, 20f, 152f, 33f, 12f);
             actions = Actions(group);
-            continueButton = Continue(ScreenKit.Box(actions.transform, "Continue", 0f, height + 17f, 253f, 41f),
-                "NEXT SECTOR");
+            leadButton = WindowKit.KeyButton(layers, ScreenKit.Box(actions.transform, "Continue", 0f, height + 17f,
+                253f, 41f), "NEXT SECTOR", "ENTER ›", fonts.Label, () => Choose(false));
         }
 
         private void BuildRun(RecapOutcomeContext context)
@@ -255,14 +265,48 @@ namespace UI.Screens
 
             BuildScoreboard(group, context.Board, outcomeColor);
             actions = Actions(group);
-            WindowKit.KeyButton(layers, ScreenKit.Box(actions.transform, "ScoreboardButton", 340f, 593f, 260f, 41f),
-                "SCOREBOARD", "TAB", fonts.Label, ToggleScoreboard);
-            continueButton = Continue(ScreenKit.Box(actions.transform, "Continue", 620f, 593f, 320f, 41f),
-                "RETURN TO HANGAR");
+            const float stageWidth = 1280f;
+            const float rowY = 593f;
+            const float rowHeight = 41f;
+            const float gap = 20f;
+            const float scoreboardWidth = 236f;
+            const float hangarWidth = 180f;
+            const float launchWidth = 400f;
+            var rowWidth = scoreboardWidth + hangarWidth + launchWidth + gap * 2f;
+            var rowX = (stageWidth - rowWidth) * .5f;
+            WindowKit.KeyButton(layers, ScreenKit.Box(actions.transform, "ScoreboardButton", rowX, rowY,
+                scoreboardWidth, rowHeight), "SCOREBOARD", "TAB", fonts.Label, ToggleScoreboard);
+            hangarButton = WindowKit.KeyButton(layers, ScreenKit.Box(actions.transform, "Continue",
+                rowX + scoreboardWidth + gap, rowY, hangarWidth, rowHeight), "HANGAR", "ESC", fonts.Label,
+                () => Choose(false));
+            var launch = ScreenKit.Box(actions.transform, "LaunchAgain",
+                rowX + scoreboardWidth + hangarWidth + gap * 2f, rowY, launchWidth, rowHeight);
+            leadButton = WindowKit.KeyButton(layers, launch, "LAUNCH AGAIN", "ENTER ›", fonts.Label,
+                () => Choose(true), out var launchLabel,
+                WindowKit.Lit(layers, new Color(outcomeColor.r, outcomeColor.g, outcomeColor.b, .9f)));
+            AddLoadoutIcons(launch, launchLabel, context);
             boardKey = new InputAction("Scoreboard", InputActionType.Button, "<Keyboard>/tab");
             boardKey.AddBinding("<Gamepad>/buttonNorth");
             boardKey.performed += _ => ToggleScoreboard();
             boardKey.Enable();
+            hangarKey = new InputAction("Hangar", InputActionType.Button, "<Keyboard>/escape");
+            hangarKey.AddBinding("<Gamepad>/buttonEast");
+            hangarKey.performed += _ =>
+            {
+                if (!interactable) return;
+                if (ScoreboardShown) ToggleScoreboard();
+                else Choose(false);
+            };
+            hangarKey.Enable();
+            launchKey = new InputAction("LaunchAgain", InputActionType.Button, "<Keyboard>/enter");
+            launchKey.AddBinding("<Keyboard>/numpadEnter");
+            launchKey.AddBinding("<Gamepad>/buttonSouth");
+            launchKey.performed += _ =>
+            {
+                if (!interactable) return;
+                Choose(true);
+            };
+            launchKey.Enable();
             BuildBanner();
         }
 
@@ -501,15 +545,46 @@ namespace UI.Screens
             return row;
         }
 
-        private Button Continue(RectTransform rect, string caption)
+        private void Choose(bool relaunch)
         {
-            Button button = null;
-            button = WindowKit.KeyButton(layers, rect, caption, "ENTER ›", fonts.Label, () =>
+            if (Continued || Relaunched) return;
+            if (relaunch) Relaunched = true;
+            else Continued = true;
+            leadButton.interactable = false;
+            if (hangarButton) hangarButton.interactable = false;
+        }
+
+        private void AddLoadoutIcons(RectTransform button, Text label, RecapOutcomeContext context)
+        {
+            var x = 14f + label.preferredWidth + 12f;
+            var height = button.sizeDelta.y;
+            var texture = string.IsNullOrEmpty(context.Chassis) ? null : ShipSilhouette.Load(context.Chassis);
+            if (texture)
             {
-                button.interactable = false;
-                Continued = true;
-            });
-            return button;
+                const float size = 22f;
+                var icon = ScreenKit.Box(button, "Silhouette", x, (height - size) * .5f, size, size)
+                    .gameObject.AddComponent<RawImage>();
+                icon.texture = texture;
+                icon.color = WindowKit.Ink;
+                icon.raycastTarget = false;
+                x += size + 6f;
+            }
+
+            x = AddWeaponIcon(button, "Primary", x, height, weaponIcons.Find(context.Primary));
+            AddWeaponIcon(button, "Ordnance", x, height, weaponIcons.Find(context.Ordnance));
+        }
+
+        private static float AddWeaponIcon(Transform parent, string name, float x, float height, Sprite sprite)
+        {
+            if (!sprite) return x;
+            const float size = 18f;
+            var icon = ScreenKit.Box(parent, name, x, (height - size) * .5f, size, size).gameObject
+                .AddComponent<Image>();
+            icon.sprite = sprite;
+            icon.preserveAspect = true;
+            icon.color = WindowKit.Ink;
+            icon.raycastTarget = false;
+            return x + size + 4f;
         }
     }
 }

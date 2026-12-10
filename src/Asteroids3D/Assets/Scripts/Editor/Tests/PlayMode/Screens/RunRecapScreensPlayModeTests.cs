@@ -14,6 +14,7 @@ using Tests.PlayMode.Common;
 using Tests.PlayMode.Common.SimulatedInput;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -64,7 +65,7 @@ namespace Tests.PlayMode.Screens
         {
             screen = RunRecapScreen.Create(null, context, null);
             screen.StartCoroutine(RecapPlayback.Run(new RecapOutcomeSequence(profile ? profile : feel, context),
-                screen.Apply, () => screen.Continued));
+                screen.Apply, () => screen.Continued || screen.Relaunched));
         }
 
         [Test]
@@ -112,6 +113,7 @@ namespace Tests.PlayMode.Screens
             Assert.AreEqual("SECTOR 02", TextAt("Recap/Title").text);
             Assert.AreEqual("3:42", TextAt("Recap/Body/Time").text);
             Assert.IsNull(screen.transform.Find("Panels/Scoreboard"));
+            Assert.IsNull(screen.transform.Find("Panels/Actions/LaunchAgain"));
             Assert.IsNull(screen.transform.Find("OutcomeIntro"));
             var window = screen.transform.Find("Panels/Recap").GetComponent<ScreenWindow>();
             Assert.That(window.Open, Is.LessThan(1f), "the sector window opens over time");
@@ -437,6 +439,195 @@ namespace Tests.PlayMode.Screens
             var baselines = new[] { "Rank", "ShipHeading", "LoadoutHeading", "Sectors", "Kills", "Time" }
                 .Select(heading => ((RectTransform)columns.Find(heading)).anchoredPosition.y).ToArray();
             Assert.That(baselines, Is.All.EqualTo(baselines[0]));
+        }
+
+        [UnityTest]
+        public IEnumerator LaunchAgain_LeadsDefeatAndVictory_AndShowsTheStartingLoadout()
+        {
+            var events = new GameObject("EventSystem", typeof(EventSystem));
+            try
+            {
+                foreach (var victory in new[] { false, true })
+                {
+                    yield return BuildRunOutcome(victory, "Bulwark", "Railgun", "Missiles");
+                    screen.Apply(BreakdownReady());
+                    yield return null;
+                    AssertRunActions(victory, withIcons: true);
+                    if (victory) continue;
+                    screen.transform.Find("Panels/Actions/LaunchAgain").GetComponent<Button>().onClick.Invoke();
+                    Assert.IsTrue(screen.Relaunched);
+                    Assert.IsFalse(screen.Continued);
+                }
+
+                yield return BuildRunOutcome(true, null, null, "no such weapon");
+                screen.Apply(BreakdownReady());
+                yield return null;
+                AssertRunActions(true, withIcons: false);
+            }
+            finally
+            {
+                if (events) Object.DestroyImmediate(events);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Hangar_DismissesOnClickEscapeAndEast_OnlyWhenTheBreakdownIsReady()
+        {
+            yield return BuildRunOutcome(false, "Bulwark", "Lasers", "Missiles");
+            Press(keyboard.escapeKey);
+            yield return null;
+            Assert.IsFalse(screen.Continued, "escape before the breakdown does not leave");
+            Assert.IsFalse(screen.Relaunched);
+            Release(keyboard.escapeKey);
+            yield return null;
+            screen.Apply(BreakdownReady());
+            yield return null;
+            Press(keyboard.escapeKey);
+            yield return null;
+            Assert.IsTrue(screen.Continued);
+            Assert.IsFalse(screen.Relaunched);
+            Release(keyboard.escapeKey);
+
+            var gamepad = InputSystem.AddDevice<Gamepad>();
+            yield return BuildRunOutcome(true, "Valis", "Lasers", "Grenades");
+            Press(gamepad.buttonEast);
+            yield return null;
+            Assert.IsFalse(screen.Continued, "east before the breakdown does not leave");
+            Release(gamepad.buttonEast);
+            yield return null;
+            screen.Apply(BreakdownReady());
+            yield return null;
+            Press(gamepad.buttonEast);
+            yield return null;
+            Assert.IsTrue(screen.Continued);
+            Assert.IsFalse(screen.Relaunched);
+            Release(gamepad.buttonEast);
+
+            yield return BuildRunOutcome(false, "Bulwark", "Railgun", "");
+            screen.Apply(BreakdownReady());
+            yield return null;
+            Assert.IsNull(screen.transform.Find("Panels/Actions/LaunchAgain/Ordnance"));
+            screen.transform.Find("Panels/Actions/Continue").GetComponent<Button>().onClick.Invoke();
+            Assert.IsTrue(screen.Continued);
+            Assert.IsFalse(screen.Relaunched);
+            screen.transform.Find("Panels/Actions/LaunchAgain").GetComponent<Button>().onClick.Invoke();
+            Assert.IsFalse(screen.Relaunched, "hangar already took the choice");
+
+            yield return BuildRunOutcome(false, "Bulwark", "Railgun", "Missiles");
+            screen.Apply(BreakdownReady());
+            yield return null;
+            screen.ToggleScoreboard();
+            Assert.IsTrue(screen.ScoreboardShown);
+            Press(keyboard.escapeKey);
+            yield return null;
+            Assert.IsFalse(screen.ScoreboardShown, "Esc closes an open scoreboard before leaving the recap");
+            Assert.IsFalse(screen.Continued);
+            Release(keyboard.escapeKey);
+            yield return null;
+            Press(keyboard.escapeKey);
+            yield return null;
+            Assert.IsTrue(screen.Continued, "a second Esc returns to the hangar");
+            Release(keyboard.escapeKey);
+
+            yield return BuildRunOutcome(true, "Bulwark", "Railgun", "Missiles");
+            screen.Apply(BreakdownReady());
+            yield return null;
+            screen.ToggleScoreboard();
+            if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
+            Press(keyboard.enterKey);
+            yield return null;
+            Assert.IsTrue(screen.Relaunched, "Enter still relaunches after scoreboard interaction clears selection");
+            Assert.IsFalse(screen.Continued);
+            Release(keyboard.enterKey);
+        }
+
+        private IEnumerator BuildRunOutcome(bool victory, string chassis, string primary, string ordnance)
+        {
+            if (screen)
+            {
+                Object.Destroy(screen.gameObject);
+                screen = null;
+                yield return null;
+            }
+
+            var board = new Scoreboard(Array.Empty<Scoreboard.Row>(),
+                new Scoreboard.Row(victory ? 1 : 0, 0, 12f, DateTime.UtcNow));
+            screen = RunRecapScreen.Create(null, victory
+                ? RecapOutcomeContext.Victory(Array.Empty<string>(), 1, 1, board, chassis, primary, ordnance)
+                : RecapOutcomeContext.Defeat(Array.Empty<string>(), 0, 1, board, Vector2.zero, chassis, primary,
+                    ordnance), null);
+        }
+
+        private static RecapState BreakdownReady() =>
+            new(RecapPhase.Breakdown, 0f, 0f, false, true, 0f, false, 1f, true);
+
+        private void AssertRunActions(bool victory, bool withIcons)
+        {
+            var headline = screen.GetComponentsInChildren<Text>(true).Single(text => text.name == "Outcome");
+            Assert.AreEqual(victory ? "VICTORY" : "SHIP LOST", headline.text);
+            var scoreboard = (RectTransform)screen.transform.Find("Panels/Actions/ScoreboardButton");
+            var hangar = (RectTransform)screen.transform.Find("Panels/Actions/Continue");
+            var launch = (RectTransform)screen.transform.Find("Panels/Actions/LaunchAgain");
+            var recorder = (RectTransform)screen.transform.Find("Panels/Recap");
+            var boardWindow = (RectTransform)screen.transform.Find("Panels/Scoreboard");
+            Assert.AreEqual("SCOREBOARD", scoreboard.Find("Label").GetComponent<Text>().text);
+            Assert.AreEqual("TAB", scoreboard.Find("Key").GetComponent<Text>().text);
+            Assert.AreEqual("HANGAR", hangar.Find("Label").GetComponent<Text>().text);
+            Assert.AreEqual("ESC", hangar.Find("Key").GetComponent<Text>().text);
+            Assert.AreEqual("LAUNCH AGAIN", launch.Find("Label").GetComponent<Text>().text);
+            Assert.AreEqual("ENTER ›", launch.Find("Key").GetComponent<Text>().text);
+            Assert.AreSame(launch.gameObject, EventSystem.current.currentSelectedGameObject);
+            Canvas.ForceUpdateCanvases();
+            AssertKeyFits(scoreboard);
+            AssertKeyFits(hangar);
+            AssertKeyFits(launch);
+            Assert.Less(scoreboard.anchoredPosition.x + scoreboard.rect.width + 12f, hangar.anchoredPosition.x);
+            Assert.Less(hangar.anchoredPosition.x + hangar.rect.width + 12f, launch.anchoredPosition.x);
+            var left = scoreboard.anchoredPosition.x;
+            var right = launch.anchoredPosition.x + launch.rect.width;
+            Assert.That((left + right) * .5f, Is.EqualTo(640f).Within(1f));
+            Assert.GreaterOrEqual(left, 0f);
+            Assert.LessOrEqual(right, 1280f);
+            Assert.LessOrEqual(launch.anchoredPosition.y, recorder.anchoredPosition.y - recorder.rect.height - 16f);
+            Assert.LessOrEqual(launch.anchoredPosition.y, boardWindow.anchoredPosition.y - boardWindow.rect.height);
+            Assert.AreEqual(scoreboard.Find("Back").GetComponent<Image>().color,
+                hangar.Find("Back").GetComponent<Image>().color);
+            Assert.AreNotEqual(hangar.Find("Back").GetComponent<Image>().color,
+                launch.Find("Back").GetComponent<Image>().color);
+            if (!withIcons)
+            {
+                Assert.IsNull(launch.Find("Silhouette"));
+                Assert.IsNull(launch.Find("Primary"));
+                Assert.IsNull(launch.Find("Ordnance"));
+                return;
+            }
+
+            var silhouette = launch.Find("Silhouette").GetComponent<RawImage>();
+            Assert.AreSame(Resources.Load<Texture2D>(RunRecapScreen.SilhouetteFolder + "/Bulwark"), silhouette.texture);
+            Assert.IsFalse(silhouette.raycastTarget);
+            var primaryIcon = launch.Find("Primary").GetComponent<Image>();
+            var ordnanceIcon = launch.Find("Ordnance").GetComponent<Image>();
+            var icons = RecapWeaponIcons.Load();
+            Assert.AreSame(icons.Find("Railgun"), primaryIcon.sprite);
+            Assert.AreSame(icons.Find("Missiles"), ordnanceIcon.sprite);
+            Assert.IsTrue(primaryIcon.enabled);
+            Assert.IsTrue(ordnanceIcon.enabled);
+            Assert.IsFalse(primaryIcon.raycastTarget);
+            Assert.IsFalse(ordnanceIcon.raycastTarget);
+            var label = launch.Find("Label").GetComponent<Text>();
+            var key = launch.Find("Key").GetComponent<Text>();
+            Assert.LessOrEqual(label.rectTransform.anchoredPosition.x + label.preferredWidth,
+                silhouette.rectTransform.anchoredPosition.x);
+            var iconsRight = ordnanceIcon.rectTransform.anchoredPosition.x + ordnanceIcon.rectTransform.rect.width;
+            var keyLeft = key.rectTransform.anchoredPosition.x + key.rectTransform.rect.width - key.preferredWidth;
+            Assert.LessOrEqual(iconsRight + 8f, keyLeft);
+        }
+
+        private static void AssertKeyFits(RectTransform button)
+        {
+            var label = button.Find("Label").GetComponent<Text>();
+            var key = button.Find("Key").GetComponent<Text>();
+            Assert.LessOrEqual(label.preferredWidth + key.preferredWidth + 36f, button.rect.width, button.name);
         }
     }
 }
