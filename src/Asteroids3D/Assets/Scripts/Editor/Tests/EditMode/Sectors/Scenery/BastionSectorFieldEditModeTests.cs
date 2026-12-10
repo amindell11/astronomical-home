@@ -58,6 +58,40 @@ namespace Tests.EditMode.Sectors.Scenery
         }
 
         [Test]
+        public void FlyOverPaintedMaterials_DoNotWriteContourMask()
+        {
+            var paintShader = Shader.Find("Astronomical/Drawn/Paint");
+            var materials = field.GetComponentsInChildren<Renderer>(true)
+                .SelectMany(renderer => renderer.sharedMaterials)
+                .Where(material => material != null && material.shader == paintShader)
+                .Distinct()
+                .ToArray();
+            Assert.That(materials, Is.Not.Empty);
+            foreach (var material in materials)
+                Assert.That(material.GetFloat("_ContourMaskWrite"), Is.EqualTo(0f),
+                    $"{material.name} writes the contour stencil.");
+        }
+
+        [Test]
+        public void FlyOverPaintedMaterials_KeepFullSaturation_WithCompressedContrastAndSubtleCastShadows()
+        {
+            var paintShader = Shader.Find("Astronomical/Drawn/Paint");
+            var materials = field.GetComponentsInChildren<Renderer>(true)
+                .SelectMany(renderer => renderer.sharedMaterials)
+                .Where(material => material != null && material.shader == paintShader)
+                .Distinct()
+                .ToArray();
+            Assert.That(materials, Is.Not.Empty);
+            foreach (var material in materials)
+            {
+                Assert.That(material.GetFloat("_PaintSaturation"), Is.EqualTo(1f), material.name);
+                Assert.That(material.GetFloat("_SpecularStrength"), Is.EqualTo(0f), material.name);
+                Assert.That(material.GetFloat("_CastShadowStrength"), Is.LessThanOrEqualTo(0.2f), material.name);
+                Assert.That(material.GetFloat("_EmissionStrength"), Is.LessThanOrEqualTo(0.5f), material.name);
+            }
+        }
+
+        [Test]
         public void EveryPiece_SitsBehindTheThickestFlownHull()
         {
             var pieces = field.GetComponentsInChildren<Renderer>(true);
@@ -118,6 +152,22 @@ namespace Tests.EditMode.Sectors.Scenery
             var oxblood = scenery.localeTints.Single(entry => entry.locale.name == "OxbloodDusk").tint;
             var basalt = scenery.localeTints.Single(entry => entry.locale.name == "BasaltEclipse").tint;
             Assert.That(oxblood, Is.Not.EqualTo(basalt));
+        }
+
+        [Test]
+        public void BastionLocales_AuthorDistinctBackgroundVeils()
+        {
+            var oxblood = sector.Locales.Single(locale => locale.name == "OxbloodDusk");
+            var basalt = sector.Locales.Single(locale => locale.name == "BasaltEclipse");
+            using var oxbloodObject = new SerializedObject(oxblood);
+            using var basaltObject = new SerializedObject(basalt);
+            var oxbloodStrength = oxbloodObject.FindProperty("lighting.backgroundVeilStrength").floatValue;
+            var basaltStrength = basaltObject.FindProperty("lighting.backgroundVeilStrength").floatValue;
+            var oxbloodColor = oxbloodObject.FindProperty("lighting.backgroundVeilColor").colorValue;
+            var basaltColor = basaltObject.FindProperty("lighting.backgroundVeilColor").colorValue;
+            Assert.That(oxbloodStrength, Is.GreaterThan(0f), oxblood.name);
+            Assert.That(basaltStrength, Is.GreaterThan(0f), basalt.name);
+            Assert.That(oxbloodColor, Is.Not.EqualTo(basaltColor));
         }
 
         [Test]

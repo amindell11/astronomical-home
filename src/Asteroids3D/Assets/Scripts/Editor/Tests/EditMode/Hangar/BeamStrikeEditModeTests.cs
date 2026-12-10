@@ -49,7 +49,7 @@ namespace Tests.EditMode.Hangar
         {
             var rail = PictureGun<Railguns>(RailgunPath);
             SetAuthored(rail, "damage", 75f);
-            return (RailgunScene)RangeScenes.For(rail, look, new RangeLane(look, 786f));
+            return (RailgunScene)RangeScenes.For(rail, shooter, look, new RangeLane(look, 786f));
         }
 
         private static BeamHit Hit(BeamResult beam, float distance)

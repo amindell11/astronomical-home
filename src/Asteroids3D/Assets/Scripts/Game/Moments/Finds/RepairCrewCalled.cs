@@ -31,6 +31,7 @@ namespace Game.Moments.Finds
             RepairCallReason.VisitComplete => "repair-visit-complete",
             RepairCallReason.WaveInterrupted => "repair-wave-interrupted",
             RepairCallReason.WaveClosed => "repair-wave-closed",
+            RepairCallReason.PostEliteClosed => "repair-post-elite-closed",
             RepairCallReason.LastPlate => "repair-last-plate",
             RepairCallReason.ArrivedEmpty => "repair-arrived-empty",
             RepairCallReason.ReturnedEmpty => "repair-returned-empty",

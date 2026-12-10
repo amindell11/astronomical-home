@@ -205,7 +205,7 @@ namespace UI
         }
 
         public void BindObjectives(IObjectiveService objectives, Camera worldCamera, Camera minimapCamera,
-            SubscribedSet<Ship> ships)
+            SubscribedSet<Ship> ships, Func<bool> isCloseUp = null)
         {
             if (!objectiveMarkers || !minimapRect || !enemyMarker)
                 throw new InvalidOperationException(
@@ -214,7 +214,7 @@ namespace UI
             FindPointers.Create(minimapRect, projection, () => IsVisible)
                 .Initialize(objectives, minimapCamera, worldCamera, canvases[0], ships, enemyMarker.color);
             ObjectiveStatus = ObjectiveStatusReadout.Create(transform, labelFont, headingFont, timerFont, readoutFont,
-                textMaterial, projection, () => IsVisible);
+                textMaterial, projection, () => IsVisible, isCloseUp);
             ObjectiveStatus.Initialize(objectives);
             if (hudFeedbackAudio) hudFeedbackAudio.BindObjectives(ObjectiveStatus);
             BoostReadout.Create(transform, labelFont, textMaterial, projection, () => IsVisible).Initialize(objectives);

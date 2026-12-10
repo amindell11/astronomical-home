@@ -268,6 +268,53 @@ namespace Tests.EditMode.Rendering.Illustrated
             }
         }
 
+        [TestCase("Paint"), TestCase("Canopy"), TestCase("Form")]
+        public void BackgroundVeil_AppliesAtFlyOverDepth_AndLeavesGamePlaneUntouched(string family)
+        {
+            int veilColor = Shader.PropertyToID("_DrawnBackgroundVeilColor");
+            int strength = Shader.PropertyToID("_DrawnBackgroundVeilStrength");
+            var priorVeil = Shader.GetGlobalVector(veilColor);
+            float priorStrength = Shader.GetGlobalFloat(strength);
+            bool priorFog = RenderSettings.fog;
+            var material = new Material(Shader.Find("Astronomical/Drawn/" + family));
+            try
+            {
+                RenderSettings.fog = false;
+                subject.sharedMaterial = material;
+                subject.transform.position = Vector3.zero;
+                var gameVeil = new Color(0.9f, 0.2f, 0.8f);
+                Shader.SetGlobalFloat(strength, 0);
+                var gamePlaneOff = Read();
+                Shader.SetGlobalVector(veilColor, gameVeil.linear);
+                Shader.SetGlobalFloat(strength, 1);
+                CollectionAssert.AreEqual(gamePlaneOff, Read(), "Strength 1 must not veil Z = 0 geometry.");
+
+                subject.transform.position = new Vector3(0, 0, 6f);
+                var veil = new Color(0.9f, 0.1f, 0.8f);
+                Shader.SetGlobalVector(veilColor, veil.linear);
+                Shader.SetGlobalFloat(strength, 0);
+                var flyOverOff = Read();
+                Shader.SetGlobalFloat(strength, 1);
+                var flyOverOn = Read();
+                int center = 32 * 64 + 32;
+                Color32 expected = veil;
+                Assert.That(flyOverOn[center].r, Is.EqualTo(expected.r).Within(2), "Fly-over depth takes the veil.");
+                Assert.That(flyOverOn[center].g, Is.EqualTo(expected.g).Within(2), "Fly-over depth takes the veil.");
+                Assert.That(flyOverOn[center].b, Is.EqualTo(expected.b).Within(2), "Fly-over depth takes the veil.");
+                Assert.That(Mathf.Abs(flyOverOn[center].r - flyOverOff[center].r) > 20
+                    || Mathf.Abs(flyOverOn[center].g - flyOverOff[center].g) > 20, Is.True,
+                    "test premise: the veil and the un-veiled fly-over render apart");
+            }
+            finally
+            {
+                subject.transform.position = Vector3.zero;
+                RenderSettings.fog = priorFog;
+                Shader.SetGlobalVector(veilColor, priorVeil);
+                Shader.SetGlobalFloat(strength, priorStrength);
+                Object.DestroyImmediate(material);
+            }
+        }
+
         // One step of slack absorbs half-precision rounding.
         private static void AssertSamePixels(Color32[] expected, Color32[] actual, string message)
         {
