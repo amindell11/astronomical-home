@@ -5,7 +5,7 @@ using Substrate.Presentation;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace Combat.Weapons
+namespace Combat.Weapons.Broadside
 {
     /// <summary>
     /// Lane tell for <see cref="BroadsideBattery"/>. While the battery is telegraphing, one line
@@ -22,18 +22,19 @@ namespace Combat.Weapons
 
         private static readonly Color LaneRgb = new(1f, 0.62f, 0.18f, 1f);
 
-        [Tooltip("Material for the telegraph lanes. Empty uses Sprites/Default. Assign an unlit transparent material to restyle the lanes. Width and brightness still follow the wind-up.")]
+        [Tooltip("Material for the telegraph lanes. Empty uses Sprites/Default resolved once in Awake.")]
         [SerializeField] private Material lineMaterial;
 
         private readonly List<LineRenderer> lines = new();
         private BroadsideBattery battery;
         private Material fallback;
+        private Material activeMaterial;
 
         private void Awake()
         {
             battery = GetComponent<BroadsideBattery>();
-            if (battery)
-                EnsureLines(Mathf.Max(battery.PortMuzzleCount, battery.StarboardMuzzleCount));
+            activeMaterial = ResolveMaterial();
+            EnsureLines(Mathf.Max(battery.PortMuzzleCount, battery.StarboardMuzzleCount));
             HideLines();
         }
 
@@ -52,7 +53,7 @@ namespace Combat.Weapons
 
         private void LateUpdate()
         {
-            if (!battery || !battery.IsTelegraphing)
+            if (!battery.IsTelegraphing)
             {
                 HideLines();
                 return;
@@ -66,20 +67,17 @@ namespace Combat.Weapons
             color.a = Mathf.Lerp(DimAlpha, 1f, progress);
             var dir = battery.LockedWorldDirection;
             var length = battery.TelegraphLength;
-            var material = ResolveMaterial();
 
             for (var i = 0; i < lines.Count; i++)
             {
                 var line = lines[i];
-                if (!line) continue;
-                if (i >= muzzles.Count || !muzzles[i] || dir.sqrMagnitude < 1e-6f)
+                if (i >= muzzles.Count)
                 {
                     line.enabled = false;
                     continue;
                 }
 
                 var origin = GamePlane.WorldPointOnPlane(muzzles[i].position);
-                if (!line.sharedMaterial) line.sharedMaterial = material;
                 line.startWidth = line.endWidth = width;
                 line.startColor = line.endColor = color;
                 line.SetPosition(0, origin);
@@ -108,6 +106,7 @@ namespace Combat.Weapons
             line.textureMode = LineTextureMode.Stretch;
             line.numCapVertices = 0;
             line.numCornerVertices = 0;
+            line.sharedMaterial = activeMaterial;
             line.enabled = false;
             return line;
         }
@@ -115,14 +114,12 @@ namespace Combat.Weapons
         private void HideLines()
         {
             for (var i = 0; i < lines.Count; i++)
-                if (lines[i]) lines[i].enabled = false;
+                lines[i].enabled = false;
         }
 
         private Material ResolveMaterial()
         {
             if (lineMaterial) return lineMaterial;
-            if (fallback) return fallback;
-
             var shader = Shader.Find("Sprites/Default");
             if (!shader)
                 throw new InvalidOperationException(

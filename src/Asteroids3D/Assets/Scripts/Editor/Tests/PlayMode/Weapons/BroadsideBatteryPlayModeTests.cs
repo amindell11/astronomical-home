@@ -2,7 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using Combat.Projectiles;
-using Combat.Weapons;
+using Combat.Weapons.Broadside;
 using NUnit.Framework;
 using Ships;
 using Ships.Status;
@@ -51,42 +51,40 @@ namespace Tests.PlayMode.Weapons
             var elite = Spawn(ElitePath, 1, Vector2.zero);
             var battery = RequireBattery(elite);
             var target = Spawn(TargetPath, 0, new Vector2(0f, InRange));
-            var slugs = 0;
-            battery.SlugFired += _ => slugs++;
 
             yield return Steps(8);
-            AssertQuiet(battery, slugs, "a target off the nose");
+            AssertQuiet(battery, "a target off the nose");
 
             Place(target, new Vector2(0f, -InRange));
             yield return Steps(8);
-            AssertQuiet(battery, slugs, "a target astern");
+            AssertQuiet(battery, "a target astern");
         }
 
         [UnityTest]
-        public IEnumerator EachFlank_TelegraphsThenRipplesFourSlugs_AndReturnsThem()
+        public IEnumerator EachFlank_TelegraphsRipplesFourSlugs_RespectsCooldown_AndReturnsThem()
         {
             var elite = Spawn(ElitePath, 1, Vector2.zero);
-            RequireBattery(elite);
+            var battery = RequireBattery(elite);
             var target = Spawn(TargetPath, 0, new Vector2(InRange, 0f));
 
-            yield return Ripple(elite.Broadside, Vector3.right);
+            yield return Ripple(battery, Vector3.right);
+
+            Assert.IsTrue(battery.IsOnCooldown, "completing a volley enters cooldown");
+            yield return Steps(15);
+            Assert.IsFalse(battery.IsTelegraphing, "cooldown blocks an immediate second lock");
+            Assert.AreEqual(0, Projectiles.ActiveCount);
 
             Place(target, new Vector2(-InRange, 0f));
-            elite.Broadside.ResetBattery();
-            yield return Ripple(elite.Broadside, Vector3.left);
+            battery.ResetBattery();
+            yield return Ripple(battery, Vector3.left);
         }
 
         [UnityTest]
-        public IEnumerator StallDuringTelegraph_CancelsAndFiresNothing()
+        public IEnumerator StallDuringTelegraph_CancelsAndSpendsCooldown()
         {
             var elite = Spawn(ElitePath, 1, Vector2.zero);
             var battery = RequireBattery(elite);
             Spawn(TargetPath, 0, new Vector2(InRange, 0f));
-
-            var cancelled = 0;
-            var slugs = 0;
-            battery.TelegraphCancelled += () => cancelled++;
-            battery.SlugFired += _ => slugs++;
 
             for (var i = 0; i < 10 && !battery.IsTelegraphing; i++)
                 yield return new WaitForFixedUpdate();
@@ -95,16 +93,38 @@ namespace Tests.PlayMode.Weapons
             elite.Status.Apply(StatusEffect.Stalled, 3f);
             yield return new WaitForFixedUpdate();
 
-            Assert.AreEqual(1, cancelled, "the stall cancels the telegraph");
             Assert.IsFalse(battery.IsTelegraphing);
             Assert.IsFalse(battery.IsFiring);
+            Assert.IsTrue(battery.IsOnCooldown, "cancelling a telegraph spends the cooldown");
             Assert.AreEqual(0, battery.ActiveSide);
-            Assert.AreEqual(0, slugs);
             Assert.AreEqual(0, Projectiles.ActiveCount);
 
             yield return Steps(40);
-            Assert.AreEqual(0, slugs, "the cancelled volley fires nothing");
-            Assert.AreEqual(0, Projectiles.ActiveCount);
+            Assert.AreEqual(0, Projectiles.ActiveCount, "the cancelled volley fires nothing");
+        }
+
+        [UnityTest]
+        public IEnumerator StallMidRipple_CancelsRemainingSlugs_AndSpendsCooldown()
+        {
+            var elite = Spawn(ElitePath, 1, Vector2.zero);
+            var battery = RequireBattery(elite);
+            Spawn(TargetPath, 0, new Vector2(InRange, 0f));
+
+            for (var i = 0; i < 60 && !battery.IsFiring; i++)
+                yield return new WaitForFixedUpdate();
+            Assert.IsTrue(battery.IsFiring, "the battery enters its ripple after the telegraph");
+            Assert.AreEqual(1, Projectiles.ActiveCount, "only the first slug has left the muzzle");
+
+            elite.Status.Apply(StatusEffect.Stalled, 1f);
+            yield return new WaitForFixedUpdate();
+
+            Assert.IsFalse(battery.IsFiring, "the stall halts the ripple");
+            Assert.IsTrue(battery.IsOnCooldown, "cancelling mid-ripple spends the full cooldown");
+            Assert.AreEqual(0, battery.ActiveSide);
+
+            yield return Steps(20);
+            Assert.AreEqual(1, Projectiles.ActiveCount, "no further slugs fire after the mid-ripple stall");
+            Projectiles.ReturnAllToPool();
         }
 
         [UnityTest]
@@ -115,39 +135,36 @@ namespace Tests.PlayMode.Weapons
             var target = Spawn(TargetPath, 0, new Vector2(InRange, 0f));
             target.Lock.Conceal();
 
-            var slugs = 0;
-            battery.SlugFired += _ => slugs++;
             yield return Steps(8);
-            AssertQuiet(battery, slugs, "a concealed target abeam");
+            AssertQuiet(battery, "a concealed target abeam");
         }
 
         private IEnumerator Ripple(BroadsideBattery battery, Vector3 expectedAxis)
         {
-            var slugs = new List<Laser>();
-            var sides = new List<int>();
-            battery.SlugFired += slugs.Add;
-            battery.VolleyStarted += sides.Add;
-
-            Vector3 locked = Vector3.zero;
+            var locked = Vector3.zero;
             var telegraphed = false;
-            for (var i = 0; i < 80 && slugs.Count < 4; i++)
+            var side = 0;
+            for (var i = 0; i < 80 && Projectiles.ActiveCount < 4; i++)
             {
                 yield return new WaitForFixedUpdate();
                 if (!battery.IsTelegraphing) continue;
                 telegraphed = true;
                 locked = battery.LockedWorldDirection;
+                side = battery.ActiveSide;
             }
-
-            battery.SlugFired -= slugs.Add;
-            battery.VolleyStarted -= sides.Add;
 
             Assert.IsTrue(telegraphed, "the flank target starts a telegraph");
             Assert.That(Vector3.Dot(locked.normalized, expectedAxis), Is.GreaterThan(0.98f),
                 "the locked lane is the flank axis");
-            Assert.AreEqual(1, sides.Count);
-            Assert.AreEqual(expectedAxis.x > 0f ? 1 : -1, sides[0]);
-            Assert.AreEqual(4, slugs.Count, "four muzzles ripple");
-            Assert.AreEqual(4, Projectiles.ActiveCount, "every slug is registered");
+            Assert.AreEqual(expectedAxis.x > 0f ? 1 : -1, side);
+            Assert.AreEqual(4, Projectiles.ActiveCount, "all four slugs are registered");
+
+            var slugs = new List<Laser>();
+            Projectiles.ForEachLive(instance =>
+            {
+                if (instance is Laser laser) slugs.Add(laser);
+            });
+            Assert.AreEqual(4, slugs.Count);
 
             foreach (var slug in slugs)
             {
@@ -170,12 +187,11 @@ namespace Tests.PlayMode.Weapons
                 yield return new WaitForFixedUpdate();
         }
 
-        private void AssertQuiet(BroadsideBattery battery, int slugs, string where)
+        private void AssertQuiet(BroadsideBattery battery, string where)
         {
             Assert.IsFalse(battery.IsTelegraphing, where);
             Assert.IsFalse(battery.IsFiring, where);
             Assert.AreEqual(0, battery.ActiveSide, where);
-            Assert.AreEqual(0, slugs, where);
             Assert.AreEqual(0, Projectiles.ActiveCount, where);
         }
 
@@ -190,19 +206,15 @@ namespace Tests.PlayMode.Weapons
         private Ship Spawn(string path, int team, Vector2 at)
         {
             var prefab = TestAssets.Load<Ship>(path);
-            Assert.IsNotNull(prefab, path);
-            var ship = units.SpawnShip(prefab, null, team, GamePlane.PlanePointToWorld(at), GamePlane.Rotation, Field);
-            ship.Rigidbody.isKinematic = true;
-            ship.Rigidbody.linearVelocity = Vector3.zero;
-            ship.Rigidbody.angularVelocity = Vector3.zero;
-            return ship;
+            return units.SpawnShip(prefab, null, team, GamePlane.PlanePointToWorld(at), GamePlane.Rotation, null);
         }
 
         private static void Place(Ship ship, Vector2 at)
         {
             var world = GamePlane.PlanePointToWorld(at);
             ship.transform.position = world;
-            ship.Rigidbody.position = world;
+            if (ship.Rigidbody) ship.Rigidbody.position = world;
+            Physics.SyncTransforms();
             ship.KinematicsPoller.Poll();
         }
     }

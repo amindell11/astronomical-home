@@ -5,6 +5,7 @@ using Combat;
 using Combat.Targeting;
 using Combat.Tethers;
 using Combat.Weapons;
+using Combat.Weapons.Broadside;
 using Loot;
 using Ships.Command;
 using Utils;

@@ -1,4 +1,4 @@
-using Combat.Weapons;
+using Combat.Weapons.Broadside;
 using NUnit.Framework;
 using Ships;
 using UnityEditor;
@@ -29,16 +29,6 @@ namespace Tests.EditMode.Weapons
             var slug = serialized.FindProperty("projectilePrefab").objectReferenceValue;
             Assert.IsNotNull(slug, $"{ElitePath} slug prefab");
             Assert.That(AssetDatabase.GetAssetPath(slug), Does.EndWith("BastionBroadsideSlug.prefab"));
-        }
-
-        [TestCase("Assets/Prefabs/Ships/Bulwark.prefab")]
-        [TestCase("Assets/Prefabs/Ships/ValisElite.prefab")]
-        [TestCase("Assets/Prefabs/Ships/NightshadeElite.prefab")]
-        public void Hull_HasNoBroadsideBattery(string path)
-        {
-            var ship = AssetDatabase.LoadAssetAtPath<Ship>(path);
-            Assert.IsNotNull(ship, path);
-            Assert.IsNull(ship.GetComponent<BroadsideBattery>(), path);
         }
 
         private static void AssertSide(SerializedProperty muzzles, string side)

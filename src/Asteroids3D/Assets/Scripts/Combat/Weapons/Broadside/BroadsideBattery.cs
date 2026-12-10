@@ -8,11 +8,11 @@ using Substrate.Services.Projectiles;
 using UnityEngine;
 using Utils;
 
-namespace Combat.Weapons
+namespace Combat.Weapons.Broadside
 {
     /// <summary>
     /// Hull-mounted port and starboard flank cannon battery for the Bulwark elite.
-    /// It finds a live enemy in either flank arc, locks a firing lane through a cancellable
+    /// It finds a live hostile ship in either flank arc, locks a firing lane through a cancellable
     /// wind-up, then ripples slugs through <see cref="IProjectileService"/>.
     /// A stall or jam during the wind-up or the ripple cancels the lane and spends the full cooldown.
     /// Arc: https://github.com/amindell11/astronomical-home/issues/1765
@@ -24,31 +24,31 @@ namespace Combat.Weapons
         private const int Port = -1;
         private const int Starboard = 1;
 
-        [Tooltip("Slug prefab fired from each muzzle. It must be a Laser so the shared laser pool can spawn it. The Bastion broadside slug is a Pellet, which is a Laser. Leave empty only until the hull is wired.")]
+        [Tooltip("Required. Slug prefab fired from each muzzle; must inherit Laser so the shared laser pool can spawn it.")]
         [SerializeField] private Laser projectilePrefab;
 
-        [Tooltip("Port muzzles, fired from the first entry to the last during a port volley. The Bulwark elite has four. A missing entry is invalid and the battery refuses to arm.")]
+        [Tooltip("Port muzzles, fired fore to aft during a port volley. Required; every entry must be assigned.")]
         [SerializeField] private Transform[] portMuzzles;
 
-        [Tooltip("Starboard muzzles, fired from the first entry to the last during a starboard volley. The Bulwark elite has four. A missing entry is invalid and the battery refuses to arm.")]
+        [Tooltip("Starboard muzzles, fired fore to aft during a starboard volley. Required; every entry must be assigned.")]
         [SerializeField] private Transform[] starboardMuzzles;
 
-        [Tooltip("Metres from this hull's centre to an enemy that can start a volley. Enemies farther out are ignored. Raising it opens the flank on more distant targets. Lowering it waits until they are closer. The floor is 1.")]
+        [Tooltip("World units from hull centre to a hostile ship that can start a volley. Floor is 1.")]
         [SerializeField, Min(1f)] private float triggerRange = 22f;
 
-        [Tooltip("Half-width, in degrees, of each flank cone. Port is centred on the hull's negative right, starboard on its positive right. 35 is a 70-degree cone. Raising it toward 80 lets targets nearer the nose or tail start a volley. Lowering it toward 5 demands they sit almost dead abeam.")]
+        [Tooltip("Half-width in degrees of each flank cone centred on port or starboard. 35 gives a 70-degree cone.")]
         [SerializeField, Range(5f, 80f)] private float flankHalfAngleDegrees = 35f;
 
-        [Tooltip("Seconds the locked lane is shown before the first slug. Raising it lengthens the warning. Lowering it makes the volley start sooner. The floor is 0.05. A stall during this wind-up cancels the volley.")]
+        [Tooltip("Seconds the locked lane displays before the first slug fires. A stall during wind-up cancels the volley.")]
         [SerializeField, Min(0.05f)] private float telegraphSeconds = 0.7f;
 
-        [Tooltip("Seconds between slugs after the first, which fires as the wind-up ends. Raising it stretches the ripple. Lowering it bunches the slugs. The floor is 0.01.")]
+        [Tooltip("Seconds between successive slugs in the ripple. Floor is 0.01.")]
         [SerializeField, Min(0.01f)] private float rippleInterval = 0.09f;
 
-        [Tooltip("Seconds after a volley, or after a stall cancels one, before another lane can lock. Raising it spaces volleys out. Lowering it lets the flank fire more often. The floor is 0.1. A cancel spends this full time.")]
+        [Tooltip("Seconds after a completed or cancelled volley before another lane can lock. Floor is 0.1.")]
         [SerializeField, Min(0.1f)] private float cooldownSeconds = 5.5f;
 
-        [Tooltip("Length, in metres, of the locked lane from each muzzle along the flank. Slugs are aimed at the far end of this lane. Raising it lengthens the tell and the aim point. Lowering it shortens both. The floor is 1.")]
+        [Tooltip("World-unit length of the locked telegraph lane from each muzzle along the flank. Floor is 1.")]
         [SerializeField, Min(1f)] private float telegraphLength = 28f;
 
         private Ship ship;
@@ -63,6 +63,7 @@ namespace Combat.Weapons
 
         public bool IsTelegraphing => phase == Phase.Telegraphing;
         public bool IsFiring => phase == Phase.Firing;
+        public bool IsOnCooldown => phase == Phase.Cooldown;
 
         public float TelegraphProgress => phase == Phase.Telegraphing
             ? Mathf.Clamp01(1f - timer / telegraphSeconds)
@@ -78,10 +79,6 @@ namespace Combat.Weapons
             Starboard => starboardMuzzles ?? Array.Empty<Transform>(),
             _ => Array.Empty<Transform>(),
         };
-
-        public event Action<int> VolleyStarted;
-        public event Action TelegraphCancelled;
-        public event Action<Laser> SlugFired;
 
         internal int PortMuzzleCount => portMuzzles == null ? 0 : portMuzzles.Length;
         internal int StarboardMuzzleCount => starboardMuzzles == null ? 0 : starboardMuzzles.Length;
@@ -108,41 +105,25 @@ namespace Combat.Weapons
             initialized = true;
         }
 
-        internal void SetRegistry(IShipRegistry shipRegistry)
+        internal void SetRegistry(ShipRegistry shipRegistry)
         {
-            if (shipRegistry == null)
-            {
-                registry = null;
-                return;
-            }
-
-            if (shipRegistry is not ShipRegistry ships)
-                throw new InvalidOperationException(
-                    $"{nameof(BroadsideBattery)} on '{name}' scans {nameof(ShipRegistry.ActiveShips)}, " +
-                    $"and {shipRegistry.GetType().Name} does not expose them.");
-            registry = ships;
+            registry = shipRegistry ?? throw new ArgumentNullException(nameof(shipRegistry));
         }
 
         internal void ResetBattery()
         {
-            var cancel = phase is Phase.Telegraphing or Phase.Firing;
             ClearLane();
             phase = Phase.Idle;
             timer = 0f;
-            if (cancel) TelegraphCancelled?.Invoke();
         }
 
         private void FixedUpdate()
         {
-            if (!initialized || !ship || !ship.gameObject.activeInHierarchy)
-            {
-                if (phase != Phase.Idle) ResetBattery();
-                return;
-            }
+            if (!initialized || !ship) return;
 
             if ((phase is Phase.Telegraphing or Phase.Firing) && !ship.Status.CanFire)
             {
-                CancelToCooldown();
+                EnterCooldown();
                 return;
             }
 
@@ -184,7 +165,7 @@ namespace Combat.Weapons
             foreach (var other in registry.ActiveShips)
             {
                 if (!other || other == ship || !other.gameObject.activeInHierarchy) continue;
-                if (other.teamNumber == ship.teamNumber || other.Lock.IsConcealed) continue;
+                if (!registry.IsHostile(ship.Id, other.Id) || other.Lock.IsConcealed) continue;
 
                 var toTarget = other.Kinematics.pos - ship.Kinematics.pos;
                 var distSq = toTarget.sqrMagnitude;
@@ -219,41 +200,18 @@ namespace Combat.Weapons
             lockedWorldDir = nearestDir;
             phase = Phase.Telegraphing;
             timer = telegraphSeconds;
-            VolleyStarted?.Invoke(flank);
         }
 
         private void BeginVolley()
         {
-            var muzzles = Muzzles(flank);
-            if (muzzles.Length == 0)
-            {
-                EnterCooldown();
-                return;
-            }
-
-            if (muzzles.Length == 1)
-            {
-                FireOne(muzzles[0]);
-                EnterCooldown();
-                return;
-            }
-
             phase = Phase.Firing;
             nextMuzzle = 0;
-            FireOne(muzzles[0]);
-            nextMuzzle = 1;
-            timer = rippleInterval;
+            FireNext();
         }
 
         private void FireNext()
         {
             var muzzles = Muzzles(flank);
-            if (nextMuzzle >= muzzles.Length)
-            {
-                EnterCooldown();
-                return;
-            }
-
             FireOne(muzzles[nextMuzzle]);
             nextMuzzle++;
             if (nextMuzzle >= muzzles.Length)
@@ -264,10 +222,6 @@ namespace Combat.Weapons
 
         private void FireOne(Transform muzzle)
         {
-            if (!muzzle)
-                throw new InvalidOperationException(
-                    $"{nameof(BroadsideBattery)} on '{name}' is missing a muzzle on the locked flank.");
-
             var origin = GamePlane.WorldPointOnPlane(muzzle.position);
             var rotation = GamePlane.PlanePose(GamePlane.Normal, lockedWorldDir);
             var proj = SimplePool<Laser>.Get(projectilePrefab, origin, rotation);
@@ -275,15 +229,6 @@ namespace Combat.Weapons
             proj.SetDamageScale(ship.ShotDamageScale);
             projectiles.Register(proj, proj.ReturnToPoolImmediate);
             proj.Launch(lockedWorldDir, origin + lockedWorldDir * telegraphLength);
-            SlugFired?.Invoke(proj);
-        }
-
-        private void CancelToCooldown()
-        {
-            ClearLane();
-            phase = Phase.Cooldown;
-            timer = cooldownSeconds;
-            TelegraphCancelled?.Invoke();
         }
 
         private void EnterCooldown()
@@ -300,12 +245,7 @@ namespace Combat.Weapons
             lockedWorldDir = Vector3.zero;
         }
 
-        private Transform[] Muzzles(int side) => side switch
-        {
-            Port => portMuzzles,
-            Starboard => starboardMuzzles,
-            _ => Array.Empty<Transform>(),
-        };
+        private Transform[] Muzzles(int side) => side == Port ? portMuzzles : starboardMuzzles;
 
         private void ValidateSettings()
         {
