@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using Balance;
 using Combat.Projectiles;
 using Damage;
 using Movement;
 using Ships.Mods;
+using Ships.Status;
 using Substrate;
 using UnityEngine;
 using Utils;
@@ -15,7 +17,8 @@ namespace Ships.Keystones.Kits
     /// Vanguard's kit: a dash whose window drops every hit on the ship. With Riposte, each shot the
     /// guard drops fires back down the line it came in on, as the ship's own shot carrying the
     /// dropped damage. With Double dash, a fresh press soon after the dash fires a second one, and the
-    /// cooldown starts from the second, or from when its chance runs out.
+    /// cooldown starts from the second, or from when its chance runs out. Shock Counter discharges
+    /// on the first blocked hit of each dash, shoving and jamming nearby enemies.
     /// </summary>
     public sealed class GuardDash : Dash
     {
@@ -39,6 +42,25 @@ namespace Ships.Keystones.Kits
         [Tooltip("With Double dash, seconds after the first dash during which a fresh press fires the second.")]
         [Stat, SerializeField] private float doubleDashWindow = 3f;
 
+        [Tooltip("The Shock counter keystone mod; its first blocked hit each dash discharges a radial shove and weapon jam.")]
+        [SerializeField] private KeystoneMod shockCounter;
+
+        [Tooltip("Shock counter's reach in world units. Larger radii catch more distant enemies; positive values only.")]
+        [Stat, SerializeField, Min(0.01f)] private float shockCounterRadius = 11f;
+
+        [Tooltip("Maximum outward impulse in N*s at the discharge centre, falling to zero at the radius. Raise for a stronger shove.")]
+        [Stat, SerializeField, Min(0f)] private float shockCounterImpulse = 7000f;
+
+        [Tooltip("Maximum added outward speed in units per second per discharge. Lower values limit the kick on light ships.")]
+        [Stat, SerializeField, Min(0f)] private float shockCounterMaxKnockbackSpeed = 12f;
+
+        [Tooltip("Seconds enemy weapons remain jammed after a discharge. Longer durations deny firing and locking for longer.")]
+        [Stat, SerializeField, Min(0.01f)] private float shockCounterJamSeconds = 1.5f;
+
+        private readonly Collider[] counterHulls = new Collider[128];
+        private readonly HashSet<Ship> counterEnemies = new();
+        private int shockCounterActivation;
+
         // The first dash fired with Double dash: pending until the press is released, then armed.
         private bool secondPending;
         private bool secondArmed;
@@ -47,6 +69,8 @@ namespace Ships.Keystones.Kits
         public float Window => window;
         public bool Guarding => SinceActivation < window;
         public int Ripostes { get; private set; }
+        public int ShockCounters { get; private set; }
+        public event Action<Vector3, float> ShockCountered;
 
         public override bool Active => Guarding;
         public override bool FollowUpOpen => secondPending || secondArmed;
@@ -59,6 +83,7 @@ namespace Ships.Keystones.Kits
             if (!Guarding) return;
             CreditActivation();
             if (Behaviours.Holds(riposte)) Riposte(in hit);
+            if (Behaviours.Holds(shockCounter) && shockCounterActivation != Activations) DischargeCounter();
         }
 
         protected override KeystoneEffect Activate(in Kinematics kinematics, Vector2? target)
@@ -91,8 +116,34 @@ namespace Ships.Keystones.Kits
         protected override void OnReset()
         {
             Ripostes = 0;
+            ShockCounters = 0;
+            shockCounterActivation = 0;
             secondPending = false;
             secondArmed = false;
+        }
+
+        private void DischargeCounter()
+        {
+            shockCounterActivation = Activations;
+            ShockCounters++;
+            var center = GamePlane.WorldPointOnPlane(Body.worldCenterOfMass);
+            counterEnemies.Clear();
+            var count = Physics.OverlapSphereNonAlloc(center, shockCounterRadius, counterHulls,
+                1 << LayerIds.Ship, QueryTriggerInteraction.Ignore);
+            for (var i = 0; i < count; i++)
+            {
+                if (!TryEnemy(counterHulls[i], out var enemy) || !counterEnemies.Add(enemy)) continue;
+                var body = enemy.Rigidbody;
+                var outward = GamePlane.WorldPointOnPlane(body.worldCenterOfMass) - center;
+                var distance = outward.magnitude;
+                if (distance > shockCounterRadius) continue;
+                var impulse = Mathf.Min(shockCounterImpulse * (1f - distance / shockCounterRadius),
+                    body.mass * shockCounterMaxKnockbackSpeed);
+                body.AddForce(outward.normalized * impulse, ForceMode.Impulse);
+                enemy.Status.Apply(StatusEffect.WeaponsJammed, shockCounterJamSeconds);
+                Pop(new Word("JAMMED", StatusTint.Jammed), body.worldCenterOfMass);
+            }
+            ShockCountered?.Invoke(center, shockCounterRadius);
         }
 
         // A blast's or a collision's velocity points away from its source, not back along a shot.

@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 4128149131714659984}
   - component: {fileID: 6979926270516225493}
   - component: {fileID: 6831207255247384913}
+  - component: {fileID: 5999636241129720996}
   m_Layer: 0
   m_Name: Valis_Overdrive
   m_TagString: Untagged
@@ -67,6 +68,13 @@ MonoBehaviour:
   relentless: {fileID: 11400000, guid: c4e32b23b6624678a4e9f8165736baf9, type: 2}
   relentlessGain: 0.5
   relentlessRange: 60
+  afterburnerRibbon: {fileID: 11400000, guid: 218ae54011f5f98429f63f93091a733e, type: 2}
+  ribbonLifetime: 2.5
+  ribbonSpacing: 1.25
+  ribbonHalfWidth: 1.6
+  ribbonBurnDamage: 4.5
+  ribbonBurnTickSeconds: 0.25
+  ribbonDragAcceleration: 10
 --- !u!114 &5653732871112655559
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -146,3 +154,17 @@ MonoBehaviour:
       Data3: 1932574654
       Data4: 1431724845
     Path: event:/Ships/Keystones/OverdriveGhostEnd
+--- !u!114 &5999636241129720996
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7781260934417810432}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d06e95d63218e844bec920a478566f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  keystone: {fileID: 5512903418735166201}
+  ribbonMaterial: {fileID: 10306, guid: 0000000000000000f000000000000000, type: 0}

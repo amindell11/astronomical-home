@@ -118,6 +118,7 @@ namespace Ships.Keystones
         public virtual float PeakSpeedScale => 1f;
         public virtual float PeakThrustScale => 1f;
 
+        protected float Clock => clock;
         protected float SinceActivation => clock - activatedAt;
         protected KeystoneHost Host { get; private set; }
 
