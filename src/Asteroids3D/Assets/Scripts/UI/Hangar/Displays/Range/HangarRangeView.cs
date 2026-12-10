@@ -1,5 +1,6 @@
 using System;
 using Combat.Weapons;
+using Ships;
 using UI.Hangar.Selection;
 using UnityEngine;
 using UnityEngine.UI;
@@ -42,6 +43,7 @@ namespace UI.Hangar.Displays.Range
 
         private HangarSelection selection;
         private WeaponComponent shown;
+        private Ship shooter;
         private RangeScene scene;
         private RangeLane lane;
         private RangeReadouts readouts;
@@ -75,9 +77,11 @@ namespace UI.Hangar.Displays.Range
             if (lane == null) lane = new RangeLane(look, designWidth);
             content.alpha = selection.ShipLocked ? LockedAlpha : 1f;
             var weapon = selection.ShownWeapon;
-            if (weapon == shown) return;
-            var next = weapon ? RangeScenes.For(weapon, look, lane) : null;
+            var ship = selection.Ship;
+            if (weapon == shown && ship == shooter) return;
+            var next = weapon && ship ? RangeScenes.For(weapon, ship, look, lane) : null;
             shown = weapon;
+            shooter = ship;
             scene = next;
             tau = 0f;
         }

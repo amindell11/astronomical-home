@@ -39,7 +39,7 @@ namespace Combat.Weapons
         protected TProj Launch(Transform muzzle, Vector3 targetPoint, IProjectileService projectiles,
             float yawDegrees = 0f, float damageMultiplier = 1f)
         {
-            var turn = Quaternion.AngleAxis(yawDegrees, GamePlane.Normal);
+            var turn = Quaternion.AngleAxis(yawDegrees + PlayerAimTrimYaw(targetPoint), GamePlane.Normal);
             var proj = SimplePool<TProj>.Get(projectilePrefab, GamePlane.WorldPointOnPlane(muzzle.position), turn * muzzle.rotation);
             proj.Initialize(shooter);
             proj.SetDamageScale(ShotDamageFactor * damageMultiplier);

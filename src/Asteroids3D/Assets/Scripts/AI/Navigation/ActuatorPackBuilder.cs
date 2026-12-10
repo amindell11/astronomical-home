@@ -106,16 +106,17 @@ namespace AI.Navigation
                 var cooldown = lasers.CooldownCondition;
                 var cadence = cooldown ? Mathf.Max(cooldown.SecondsBetweenShots, 0.05f) : 0.2f;
                 var scale = Mathf.Max(lasers.RecoveryScale, 0.01f);
+                var isVenting = lasers.Venting;
                 return new ActuatorSpec
                 {
                     resourceKind = heat ? ResourceKind.Heat : ResourceKind.None,
                     active = 1,
-                    canTriggerNow = lasers.CanFire() && !lasers.Venting ? (byte)1 : (byte)0,
+                    canTriggerNow = lasers.CanFire() && !isVenting ? (byte)1 : (byte)0,
                     needsLos = 1,
                     breaksConcealment = breaks,
                     overheated = heat && heat.Overheated ? (byte)1 : (byte)0,
                     usesVenting = heat ? (byte)1 : (byte)0,
-                    venting = lasers.Venting ? (byte)1 : (byte)0,
+                    venting = isVenting ? (byte)1 : (byte)0,
                     damage = lasers.BaseDamage,
                     projectileSpeed = lasers.ProjectileSpeed,
                     maxRange = lasers.FireRange,
