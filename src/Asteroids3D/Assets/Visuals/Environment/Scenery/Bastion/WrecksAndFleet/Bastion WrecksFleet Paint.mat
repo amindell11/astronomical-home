@@ -65,7 +65,7 @@ Material:
     - _CastShadowStrength: 0.96
     - _DamageFlash: 0
     - _DebrisVisibility: 1
-    - _EmissionStrength: 1
+    - _EmissionStrength: 0.55
     - _InkFadeRadius: 0
     - _LightDrivenPaint: 1
     - _LineSoftness: 0.08
@@ -78,15 +78,15 @@ Material:
     - _PaintLightingBias: 0
     - _PaintRegionCount: 0
     - _PaintRegionLightLift: 0.25
-    - _PaintSaturation: 1
+    - _PaintSaturation: 0.45
     - _PaintShadowStrength: 1
     - _ShadowSoftness: 0.18
     - _ShadowThreshold: 0.35
     - _SootStrength: 0
     - _SpecularStrength: 0.03
     m_Colors:
-    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
-    - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    - _BaseColor: {r: 0.58, g: 0.61, b: 0.7, a: 1}
+    - _EmissionColor: {r: 0.65, g: 0.65, b: 0.65, a: 1}
     - _PaintInkColor: {r: 0.012, g: 0.015, b: 0.02, a: 1}
     - _PaintLightColor: {r: 0.95, g: 0.91, b: 0.85, a: 1}
     - _PaintRegionColor0: {r: 0, g: 0, b: 0, a: 1}
