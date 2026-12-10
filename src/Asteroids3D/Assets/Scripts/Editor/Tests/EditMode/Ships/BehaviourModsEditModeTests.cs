@@ -163,7 +163,7 @@ namespace Tests.EditMode.Ships
                 "Point defence", "Suppression", "EMP warhead", "Limpet", "Virus", "Static field",
                 "Headstrong", "Turret", "Lie in wait", "Duck and load",
                 "Chain ram", "Double dash", "Shield bash", "Relentless", "Silent running", "Quiet ordnance",
-                "Anchor Pin",
+                "Anchor Pin", "Boulder Sling",
             }, pool.mods.Select(mod => mod.DisplayName));
 
             var weapons = new[] { "Lasers", "TurboLasers", "Rippers", "Scattergun", "Railgun", "Missiles", "Grenades", "IonMines", "Harpoons" }.Select(Weapon).ToArray();
