@@ -79,8 +79,13 @@ namespace Combat.Weapons
         /// <summary>Multiplier on a shot's authored damage from weapon mods alone, before keystone multipliers.</summary>
         internal float BaseShotDamageFactor => Mods.Factor(WeaponModField.Damage);
 
-        /// <summary>Multiplier on a shot's authored damage as it leaves: the damage mods and the shooter's own scale.</summary>
-        protected float ShotDamageFactor => BaseShotDamageFactor * (shooter?.ShotDamageScale ?? 1f);
+        protected float ClaimShotDamageFactor(float damage, out Ships.Presentation.Word? word)
+        {
+            word = shooter?.ShotWord;
+            var scale = shooter?.ClaimShotDamageScale(damage * BaseShotDamageFactor) ?? 1f;
+            if (scale <= 1f) word = null;
+            return BaseShotDamageFactor * scale;
+        }
 
         /// <summary>Multiplier on how fast this weapon's conditions reload and cool, from its shooter.</summary>
         public float RecoveryScale => shooter?.RecoveryScale ?? 1f;

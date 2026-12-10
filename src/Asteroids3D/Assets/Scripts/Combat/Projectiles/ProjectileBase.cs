@@ -181,6 +181,7 @@ namespace Combat.Projectiles
         private float damageScale = 1f;
         private Word? hitWord;
 
+        protected Word? HitWord => hitWord;
         /// <summary>Where this shot hits, its shooter pops the word; cleared on pool return.</summary>
         public void PopOnHit(Word word) => hitWord = word;
 

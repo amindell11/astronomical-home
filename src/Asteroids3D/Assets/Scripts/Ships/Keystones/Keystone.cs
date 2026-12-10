@@ -106,8 +106,9 @@ namespace Ships.Keystones
         /// <summary>Widest gap between hull and rock surface that counts as an Orbit skim.</summary>
         public virtual float OrbitReach => 0f;
 
-        /// <summary>Multiplier on every hit the ship's own shots deal, fixed as each shot leaves.</summary>
+        /// <summary>Available shot damage multiplier, observed without spending any limited bonus.</summary>
         public virtual float ShotDamageScale => 1f;
+        public virtual float ClaimShotDamageScale(float baseDamage) => ShotDamageScale;
 
         /// <summary>The word each of the ship's own shots pops where it hits, fixed as each shot leaves; null for none.</summary>
         public virtual Word? ShotWord => null;

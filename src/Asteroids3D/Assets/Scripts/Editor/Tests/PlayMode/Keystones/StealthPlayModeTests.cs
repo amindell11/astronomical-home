@@ -183,44 +183,57 @@ namespace Tests.PlayMode.Keystones
         }
 
         [UnityTest]
-        public IEnumerator Ambush_DoublesTheShotThatBreaksStealth_AndEveryShotInItsWindow_ThenLetsGo()
+        public IEnumerator Ambush_HighDamageShotUsesAtMostTheBudget()
         {
-            yield return SpawnNightshade(Vector3.zero, team: 1);
-            nightshade.Movement.Drive(new FlightInput { keystone = 1f });
-            yield return new WaitForFixedUpdate();
-            Assert.That(stealth.Active, Is.True);
-            Assert.That(nightshade.ShotDamageScale, Is.EqualTo(1f), "without Ambush stealth adds nothing");
+            yield return ActivateAmbush();
+            Assert.That(nightshade.ShotDamageScale, Is.EqualTo(2f));
+            Assert.That(100f * nightshade.ClaimShotDamageScale(100f), Is.EqualTo(145f).Within(1e-4f));
+            Assert.That(stealth.Ambushing, Is.False);
+            Assert.That(nightshade.ClaimShotDamageScale(100f), Is.EqualTo(1f));
+        }
 
-            stealth.Behaviours.Set(new BehaviourMod[] { TestAssets.Load<KeystoneMod>(AmbushPath) });
+        [UnityTest]
+        public IEnumerator Ambush_RapidShotsSpendExactlyTheSameBudget()
+        {
+            yield return ActivateAmbush();
+            var bonus = 0f;
+            for (var i = 0; i < 10; i++)
+            {
+                Assert.That(nightshade.ShotDamageScale, Is.EqualTo(i < 8 ? 2f : 1f), "peek never spends");
+                var scale = nightshade.ClaimShotDamageScale(6f);
+                Assert.That(scale, Is.EqualTo(i < 7 ? 2f : i == 7 ? 1.5f : 1f).Within(1e-4f));
+                bonus += 6f * (scale - 1f);
+            }
+            Assert.That(bonus, Is.EqualTo(45f).Within(1e-4f));
+            Assert.That(stealth.Ambushing, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator Ambush_OpeningShotBreaksStealth_AndTimeoutEndsUnspentBudget()
+        {
+            yield return ActivateAmbush();
             var primary = nightshade.Weapons.Primary;
             var aim = nightshade.transform.position + GamePlane.PlaneDirToWorld(Vector2.up) * 20f;
             var opening = primary.Fire(aim, Projectiles);
-            Assert.That(opening, Is.Not.Null, "the opening shot leaves");
-            Assert.That(stealth.Active, Is.False, "and breaks stealth");
-            Assert.That(stealth.AmbushLingering, Is.True, "the hull tint holds through the window after the reveal");
-            Assert.That(opening.DamageScale, Is.EqualTo(2f).Within(1e-4f), "the shot that breaks stealth hits twice as hard");
-
-            ProjectileBase follow = null;
-            for (var i = 0; i < 30 && !follow; i++)
-            {
-                yield return new WaitForFixedUpdate();
-                if (primary.CanFire()) follow = primary.Fire(aim, Projectiles);
-            }
-            Assert.That(follow, Is.Not.Null, "a follow-up shot leaves inside the window");
-            Assert.That(follow.DamageScale, Is.EqualTo(2f).Within(1e-4f), "so does every shot in the window");
-
+            Assert.That(opening, Is.Not.Null);
+            Assert.That(stealth.Active, Is.False);
+            Assert.That(opening.DamageScale, Is.EqualTo(2f).Within(1e-4f));
+            Assert.That(stealth.AmbushLingering, Is.True);
             for (var i = 0; i < 100 && stealth.Ambushing; i++)
                 yield return new WaitForFixedUpdate();
-            Assert.That(stealth.Ambushing, Is.False, "the window closes");
-            Assert.That(stealth.AmbushLingering, Is.False, "and the tint lets go with it");
-            ProjectileBase late = null;
-            for (var i = 0; i < 30 && !late; i++)
-            {
-                yield return new WaitForFixedUpdate();
-                if (primary.CanFire()) late = primary.Fire(aim, Projectiles);
-            }
-            Assert.That(late, Is.Not.Null);
-            Assert.That(late.DamageScale, Is.EqualTo(1f).Within(1e-4f), "after it, shots hit as authored");
+            Assert.That(stealth.Ambushing, Is.False);
+            Assert.That(stealth.AmbushLingering, Is.False);
+            Assert.That(nightshade.ClaimShotDamageScale(1f), Is.EqualTo(1f));
+        }
+
+        private IEnumerator ActivateAmbush()
+        {
+            yield return SpawnNightshade(Vector3.zero, team: 1);
+            Assert.That(nightshade.ShotDamageScale, Is.EqualTo(1f));
+            stealth.Behaviours.Set(new BehaviourMod[] { TestAssets.Load<KeystoneMod>(AmbushPath) });
+            nightshade.Movement.Drive(new FlightInput { keystone = 1f });
+            yield return new WaitForFixedUpdate();
+            Assert.That(stealth.Active, Is.True);
         }
 
         [UnityTest]

@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Ambush
   icon: {fileID: 0}
-  effect: 'For 1.5 s after stealth ends, everything you fire hits three times as hard'
+  effect: From stealth and for 1.5 s after revealing, shots hit up to twice as hard
+    until 45 bonus damage is spent.
   fits:
   - {fileID: 5512903418735166201, guid: a80b5c5a9a734c9b9e87bfc9d0cf0c1f, type: 3}

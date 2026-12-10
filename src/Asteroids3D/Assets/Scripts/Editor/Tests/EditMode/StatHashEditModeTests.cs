@@ -295,6 +295,21 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void PassivePrerequisites_MoveTheStatHash()
+        {
+            var duck = AssetDatabase.LoadAssetAtPath<global::Ships.Mods.PassiveMod>(
+                "Assets/Settings/Ships/Passives/DuckAndLoad.asset");
+            var copy = Object.Instantiate(duck);
+            scratch.Add(copy);
+            var baseline = StatHash.Of(copy);
+            SetSerialized(copy, "requiresAnyKeystone", property => property.arraySize = 0);
+            Assert.AreNotEqual(baseline, StatHash.Of(copy));
+            baseline = StatHash.Of(copy);
+            SetSerialized(copy, "requiresAnyBehaviour", property => property.arraySize = 0);
+            Assert.AreNotEqual(baseline, StatHash.Of(copy));
+        }
+
+        [Test]
         public void OfSetting_MovesWhenSectorPhasesReorderOrRepeat()
         {
             var offer = HangarOffer();

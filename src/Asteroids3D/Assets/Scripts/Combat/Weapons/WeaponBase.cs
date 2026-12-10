@@ -42,8 +42,15 @@ namespace Combat.Weapons
             var turn = Quaternion.AngleAxis(yawDegrees, GamePlane.Normal);
             var proj = SimplePool<TProj>.Get(projectilePrefab, GamePlane.WorldPointOnPlane(muzzle.position), turn * muzzle.rotation);
             proj.Initialize(shooter);
-            proj.SetDamageScale(ShotDamageFactor * damageMultiplier);
-            if (shooter?.ShotWord is { } word) proj.PopOnHit(word);
+            var grenade = projectilePrefab as Grenade;
+            var missile = projectilePrefab as Missile;
+            var authoredDamage = grenade
+                ? grenade.WavePrefab.MaxDamage
+                : missile
+                    ? missile.Damage + missile.SplashDamage
+                    : projectilePrefab.Damage;
+            proj.SetDamageScale(ClaimShotDamageFactor(authoredDamage * damageMultiplier, out var shotWord) * damageMultiplier);
+            if (shotWord is { } word) proj.PopOnHit(word);
             projectiles.Register(proj, proj.ReturnToPoolImmediate);
             Prime(proj);
             proj.Launch(GamePlane.WorldDirOnPlane(turn * muzzle.up), targetPoint);
