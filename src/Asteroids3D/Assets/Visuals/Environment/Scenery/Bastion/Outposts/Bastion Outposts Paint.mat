@@ -63,6 +63,7 @@ Material:
     m_Floats:
     - _AmbientStrength: 0.35
     - _CastShadowStrength: 0.96
+    - _ContourMaskWrite: 0
     - _DamageFlash: 0
     - _DebrisVisibility: 1
     - _EmissionStrength: 1
