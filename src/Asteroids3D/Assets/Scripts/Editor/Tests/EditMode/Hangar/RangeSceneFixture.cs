@@ -16,8 +16,10 @@ namespace Tests.EditMode.Hangar
     {
         protected const string RailgunPath = "Assets/Prefabs/Weapons/Railgun.prefab";
         protected const string ScattergunPath = "Assets/Prefabs/Weapons/Scattergun.prefab";
+        protected const string ShooterPath = "Assets/Prefabs/Ships/Vanguard.prefab";
 
         protected RangeLook look;
+        protected Ship shooter;
 
         private Faction pictureFaction;
         private Ship pictureMinion;
@@ -40,6 +42,7 @@ namespace Tests.EditMode.Hangar
                 LoadAsset<Object>(HangarConsoleBuilder.RangeChasePath);
             data.FindProperty("pursuerGun").objectReferenceValue = Pursuer();
             data.ApplyModifiedPropertiesWithoutUndo();
+            shooter = LoadAsset<Ship>(ShooterPath);
         }
 
         [TearDown]
