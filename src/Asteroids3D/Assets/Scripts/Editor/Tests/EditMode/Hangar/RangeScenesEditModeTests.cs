@@ -27,17 +27,17 @@ namespace Tests.EditMode.Hangar
         {
             var lane = new RangeLane(look, 786f);
 
-            Assert.IsInstanceOf<BoltScene>(RangeScenes.For(Load(LasersPath), look, lane));
-            Assert.IsInstanceOf<BoltScene>(RangeScenes.For(Load(TurboPath), look, lane));
-            Assert.IsInstanceOf<BoltScene>(RangeScenes.For(Load(RippersPath), look, lane));
-            Assert.IsInstanceOf<CannonScene>(RangeScenes.For(Load(CannonPath), look, lane));
-            Assert.IsInstanceOf<ScattergunScene>(RangeScenes.For(Load(ScattergunPath), look, lane));
-            Assert.IsInstanceOf<RailgunScene>(RangeScenes.For(Load(RailgunPath), look, lane));
-            Assert.IsInstanceOf<MissilesScene>(RangeScenes.For(Load(MissilesPath), look, lane));
-            Assert.IsInstanceOf<MissilesScene>(RangeScenes.For(Load(ElitePath), look, lane));
-            Assert.IsInstanceOf<GrenadeScene>(RangeScenes.For(Load(GrenadesPath), look, lane));
-            Assert.IsInstanceOf<IonMineScene>(RangeScenes.For(Load(MinesPath), look, lane));
-            Assert.IsInstanceOf<HarpoonScene>(RangeScenes.For(Load(HarpoonsPath), look, lane));
+            Assert.IsInstanceOf<BoltScene>(RangeScenes.For(Load(LasersPath), shooter, look, lane));
+            Assert.IsInstanceOf<BoltScene>(RangeScenes.For(Load(TurboPath), shooter, look, lane));
+            Assert.IsInstanceOf<BoltScene>(RangeScenes.For(Load(RippersPath), shooter, look, lane));
+            Assert.IsInstanceOf<CannonScene>(RangeScenes.For(Load(CannonPath), shooter, look, lane));
+            Assert.IsInstanceOf<ScattergunScene>(RangeScenes.For(Load(ScattergunPath), shooter, look, lane));
+            Assert.IsInstanceOf<RailgunScene>(RangeScenes.For(Load(RailgunPath), shooter, look, lane));
+            Assert.IsInstanceOf<MissilesScene>(RangeScenes.For(Load(MissilesPath), shooter, look, lane));
+            Assert.IsInstanceOf<MissilesScene>(RangeScenes.For(Load(ElitePath), shooter, look, lane));
+            Assert.IsInstanceOf<GrenadeScene>(RangeScenes.For(Load(GrenadesPath), shooter, look, lane));
+            Assert.IsInstanceOf<IonMineScene>(RangeScenes.For(Load(MinesPath), shooter, look, lane));
+            Assert.IsInstanceOf<HarpoonScene>(RangeScenes.For(Load(HarpoonsPath), shooter, look, lane));
         }
 
         [Test]
@@ -46,18 +46,115 @@ namespace Tests.EditMode.Hangar
             var offer = UnityEditor.AssetDatabase.LoadAssetAtPath<Game.GameHost>("Assets/Prefabs/Game/GameHost.prefab").hangarOffer;
             var lane = new RangeLane(look, 786f);
             foreach (var weapon in offer.weapons)
-                if (weapon) Assert.IsNotNull(RangeScenes.For(weapon, look, lane), weapon.name);
+                if (weapon) Assert.IsNotNull(RangeScenes.For(weapon, shooter, look, lane), weapon.name);
         }
 
         [Test]
-        public void Cannon_UsesItsAuthoredReachAndCooldown()
+        public void Cannon_FiresAtItsCooldown_UntilTheRivalDiesOrLeavesReach()
         {
             var weapon = (Cannons)Load(CannonPath);
-            var scene = RangeScenes.For(weapon, look, new RangeLane(look, 786f));
-            Assert.AreEqual(weapon.projectilePrefab.MaxDistance, scene.Reach().To);
-            Assert.AreEqual(weapon.CooldownCondition.SecondsBetweenShots, scene.SimLength);
-            Assert.AreEqual(scene.SimLength, scene.ShownLength(scene.Compress));
-            Assert.IsNull(scene.Caution(.01f));
+            var scene = CannonPicture(weapon);
+            var slug = (Pellet)weapon.projectilePrefab;
+            var interval = weapon.CooldownCondition.SecondsBetweenShots;
+            var last = scene.Shots - 1;
+
+            Assert.AreEqual(slug.MaxDistance, scene.Reach().To);
+            Assert.That(scene.KickSpeed, Is.EqualTo(weapon.Recoil / shooter.mass).Within(1e-3f));
+            Assert.That(scene.PushSpeed, Is.EqualTo(slug.Knockback / look.Rival.Mass).Within(1e-3f));
+            Assert.That(scene.Shots, Is.GreaterThanOrEqualTo(1));
+            for (var i = 0; i < last; i++)
+            {
+                Assert.IsTrue(scene.Landed(i), $"shot {i} lands");
+                Assert.IsFalse(scene.Kills(i), $"shot {i} leaves the rival alive");
+                Assert.That(scene.Fired(i + 1) - scene.Fired(i), Is.EqualTo(interval).Within(1e-4f), $"shot {i + 1}");
+            }
+
+            Assert.IsTrue(scene.Kills(last) || !scene.Landed(last),
+                "the final shot either kills the rival or fires past reach");
+
+            Assert.That(scene.Target(scene.Ends(0)),
+                Is.EqualTo(Mathf.Min(look.TargetNear, slug.MaxDistance)).Within(1e-4f));
+            Assert.That(scene.Dead0, Is.GreaterThan(scene.Ends(last)));
+            Assert.That(scene.SimLength, Is.GreaterThanOrEqualTo(scene.Dead0));
+            Assert.That(scene.SimLength, Is.GreaterThanOrEqualTo(scene.Fired(last) + interval - 1e-4f));
+        }
+
+        [Test]
+        public void Cannon_EachHitShovesTheRivalDownTheRangeLane()
+        {
+            var scene = CannonPicture((Cannons)Load(CannonPath));
+
+            Assert.That(scene.PushSpeed, Is.GreaterThan(0f));
+            for (var i = 0; i < scene.Shots; i++)
+            {
+                if (!scene.Landed(i)) continue;
+                var hit = scene.Ends(i);
+                Assert.That(scene.Target(hit + 0.25f), Is.GreaterThan(scene.Target(hit)), $"shot {i}");
+            }
+        }
+
+        [Test]
+        public void Cannon_RecoilKicksTheShooter_ThenItReturnsToStation()
+        {
+            var gun = PictureGun<Cannons>(CannonPath);
+            SetAuthored(gun, "recoil", 3000f);
+            SetAuthored(gun, "thrustStall", 0.12f);
+            SetAuthored(gun, "assistPause", 0.35f);
+            SetAuthored(gun.GetComponent<Cooldown>(), "fireRate", 1.5f);
+            var scene = CannonPicture(gun);
+            var fired = scene.Fired(0);
+            var drifted = StagedHull.Coast(scene.KickSpeed, shooter.Engine.linearDrag, 0.35f);
+
+            Assert.That(scene.KickSpeed, Is.EqualTo(3000f / shooter.mass).Within(1e-3f));
+            Assert.That(scene.Shooter(fired), Is.EqualTo(0f).Within(1e-4f), "on station as it fires");
+            Assert.That(scene.Shooter(fired + 0.35f), Is.EqualTo(-drifted).Within(1e-3f), "drifts back unassisted");
+            Assert.That(scene.Shooter(fired + 1.5f), Is.EqualTo(0f).Within(1e-3f), "home by the next shot");
+            Assert.That(scene.Shooter(scene.SimLength), Is.EqualTo(0f).Within(1e-3f), "home as the loop closes");
+            Assert.IsNull(scene.Caution(fired - 0.01f));
+            Assert.AreEqual("RECOIL", scene.Caution(fired + 0.01f));
+            Assert.IsNull(scene.Caution(fired + 0.36f));
+        }
+
+        [Test]
+        public void Cannon_WithNoRecoil_HoldsStation()
+        {
+            var gun = PictureGun<Cannons>(CannonPath);
+            SetAuthored(gun, "recoil", 0f);
+            var scene = CannonPicture(gun);
+
+            Assert.That(scene.KickSpeed, Is.EqualTo(0f).Within(1e-6f));
+            for (var t = 0f; t < scene.SimLength; t += 0.05f)
+            {
+                Assert.That(scene.Shooter(t), Is.EqualTo(0f).Within(1e-6f), $"t={t}");
+                Assert.IsNull(scene.Caution(t), $"t={t}");
+            }
+        }
+
+        [Test]
+        public void Cannon_DrawsEveryFrameOfItsLoop()
+        {
+            var scene = CannonPicture((Cannons)Load(CannonPath));
+            var host = new GameObject("range ink", typeof(RangeInk));
+            try
+            {
+                var ink = host.GetComponent<RangeInk>();
+                var readouts = new RangeReadouts(ink, look, 786f);
+                var shown = scene.ShownLength(scene.Compress);
+                Assert.That(shown, Is.GreaterThan(0f));
+                for (var tau = 0f; tau < shown; tau += 1f / 60f)
+                {
+                    var t = scene.ToSim(tau, scene.Compress);
+                    ink.Clear();
+                    readouts.ClearLabel();
+                    scene.DrawLane(ink, t, tau);
+                    scene.DrawReadout(readouts, t);
+                    Assert.AreEqual("COOLDOWN", readouts.Name);
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(host);
+            }
         }
 
         [Test]
@@ -106,7 +203,7 @@ namespace Tests.EditMode.Hangar
         {
             var stock = (Missiles)Load(MissilesPath);
             var elite = (Missiles)Load(ElitePath);
-            var scene = (MissilesScene)RangeScenes.For(elite, look, new RangeLane(look, 786f));
+            var scene = (MissilesScene)RangeScenes.For(elite, shooter, look, new RangeLane(look, 786f));
 
             Assert.AreNotEqual(stock.Rounds.MaxAmmo, elite.Rounds.MaxAmmo);
             Assert.AreEqual(elite.Rounds.MaxAmmo, scene.AmmoAt(0f).Count);
@@ -179,9 +276,9 @@ namespace Tests.EditMode.Hangar
         public void Lanes_FollowTheFirePattern()
         {
             var lane = new RangeLane(look, 786f);
-            var lasers = (BoltScene)RangeScenes.For(Load(LasersPath), look, lane);
-            var turbo = (BoltScene)RangeScenes.For(Load(TurboPath), look, lane);
-            var rippers = (BoltScene)RangeScenes.For(Load(RippersPath), look, lane);
+            var lasers = (BoltScene)RangeScenes.For(Load(LasersPath), shooter, look, lane);
+            var turbo = (BoltScene)RangeScenes.For(Load(TurboPath), shooter, look, lane);
+            var rippers = (BoltScene)RangeScenes.For(Load(RippersPath), shooter, look, lane);
 
             Assert.AreEqual(1, lasers.LaneCount);
             Assert.That(lasers.Lane(0, 0), Is.EqualTo(0f).Within(1e-4f));
@@ -202,16 +299,19 @@ namespace Tests.EditMode.Hangar
         }
 
         private MissilesScene MissilePicture() =>
-            (MissilesScene)RangeScenes.For(Load(MissilesPath), look, new RangeLane(look, 786f));
+            (MissilesScene)RangeScenes.For(Load(MissilesPath), shooter, look, new RangeLane(look, 786f));
 
         private GrenadeScene GrenadePicture() =>
-            (GrenadeScene)RangeScenes.For(Load(GrenadesPath), look, new RangeLane(look, 786f));
+            (GrenadeScene)RangeScenes.For(Load(GrenadesPath), shooter, look, new RangeLane(look, 786f));
 
         private IonMineScene MinePicture() =>
-            (IonMineScene)RangeScenes.For(Load(MinesPath), look, new RangeLane(look, 786f));
+            (IonMineScene)RangeScenes.For(Load(MinesPath), shooter, look, new RangeLane(look, 786f));
 
         private HarpoonScene HarpoonPicture() =>
-            (HarpoonScene)RangeScenes.For(Load(HarpoonsPath), look, new RangeLane(look, 786f));
+            (HarpoonScene)RangeScenes.For(Load(HarpoonsPath), shooter, look, new RangeLane(look, 786f));
+
+        private CannonScene CannonPicture(Cannons weapon) =>
+            (CannonScene)RangeScenes.For(weapon, shooter, look, new RangeLane(look, 786f));
 
         private static void AssertRack(Func<float, AmmoFill> ammo, float shot, Rounds rounds)
         {

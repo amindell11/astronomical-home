@@ -110,6 +110,7 @@ namespace Substrate.Sectors
             var root = new GameObject(Path.GetFileNameWithoutExtension(FieldPath));
             try
             {
+                var inactive = new List<GameObject>();
                 foreach (var piece in manifest["formations"])
                 {
                     var visual = Model((string)piece["visual"]);
@@ -119,8 +120,12 @@ namespace Substrate.Sectors
                     holder.transform.localRotation = Quaternion.Euler(0f, 0f, (float?)piece["rotation_z"] ?? 0f);
                     holder.transform.localScale = Vector3.one * ((float?)piece["scale"] ?? 1f);
                     Clone(visual, holder.transform);
+                    if ((bool?)piece["inactive"] == true)
+                        inactive.Add(holder);
                 }
                 DropBelowPlane(root.transform);
+                foreach (var holder in inactive)
+                    holder.SetActive(false);
                 return PrefabUtility.SaveAsPrefabAsset(root, FieldPath);
             }
             finally

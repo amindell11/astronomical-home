@@ -1,0 +1,129 @@
+{
+  "units": "Unity units",
+  "axes": {
+    "x": "right",
+    "y": "up",
+    "negative_z": "toward flight camera"
+  },
+  "material": "Veil RockKit Paint",
+  "uv": "PaintUV",
+  "atlases": [
+    "Veil_RockKit_Base.png",
+    "Veil_RockKit_Ink.png",
+    "Veil_RockKit_Emission.png"
+  ],
+  "models": [
+    {
+      "source": "01-large-sheared-slab.blend",
+      "fbx": "Large Sheared Slab.fbx",
+      "triangles": 3753,
+      "dimensions_unity_xyz": [
+        29.0057,
+        13.9654,
+        6.0406
+      ]
+    },
+    {
+      "source": "02-elongated-slate-ridge.blend",
+      "fbx": "Elongated Slate Ridge.fbx",
+      "triangles": 2292,
+      "dimensions_unity_xyz": [
+        23.7691,
+        8.6021,
+        4.4583
+      ]
+    },
+    {
+      "source": "03-split-cleft-slab.blend",
+      "fbx": "Split Cleft Slab.fbx",
+      "triangles": 3753,
+      "dimensions_unity_xyz": [
+        19.289,
+        9.9447,
+        4.267
+      ]
+    },
+    {
+      "source": "04-medium-drift-plate.blend",
+      "fbx": "Medium Drift Plate.fbx",
+      "triangles": 2031,
+      "dimensions_unity_xyz": [
+        13.1631,
+        7.167,
+        3.8188
+      ]
+    },
+    {
+      "source": "05-outer-wedge-shard.blend",
+      "fbx": "Outer Wedge Shard.fbx",
+      "triangles": 1431,
+      "dimensions_unity_xyz": [
+        9.5449,
+        6.1171,
+        3.8253
+      ]
+    },
+    {
+      "source": "06-small-scatter-cluster.blend",
+      "fbx": "Small Scatter Cluster.fbx",
+      "triangles": 2892,
+      "dimensions_unity_xyz": [
+        6.4533,
+        3.0548,
+        1.7419
+      ]
+    }
+  ],
+  "paint": {
+    "hardware_px_per_unit": 155.258,
+    "image_tiles": [
+      {
+        "stock": false,
+        "slate": true,
+        "base_sha256": "2d0816edab88539a1d75ec664ed08d9af52552d8843342596242d8028662bf86",
+        "x": 4,
+        "y": 4,
+        "width": 1024,
+        "height": 1024
+      },
+      {
+        "stock": false,
+        "slate": true,
+        "base_sha256": "3f1ac014cd12e546b109b1ebd169fcd0e0ce2bc1342363e103ad72d0b862635f",
+        "x": 1036,
+        "y": 4,
+        "width": 1024,
+        "height": 1024
+      },
+      {
+        "stock": false,
+        "slate": true,
+        "base_sha256": "a8ad3d49122a8748e35f2a9797cd48f9ddb0d7eba237fa44a4cdc24de9ec9608",
+        "x": 2068,
+        "y": 4,
+        "width": 1024,
+        "height": 1024
+      }
+    ],
+    "gutter": 4,
+    "charted_triangles": 1612,
+    "distinct_face_charts": 1217,
+    "image_mapped_triangles": 14540,
+    "stock_triangles": 0,
+    "pure_glow_triangles": 0,
+    "hardware_ink_peak": 222,
+    "hardware_ink_width_units": 0.04,
+    "material_coverage": [
+      {
+        "srgb": [
+          25,
+          29,
+          39
+        ],
+        "triangles": 1217,
+        "crease_edges": 2434,
+        "interior_peak": 221
+      }
+    ]
+  }
+}
