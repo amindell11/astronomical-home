@@ -29,7 +29,7 @@ MonoBehaviour:
     palettes: {fileID: 0}
   elite:
     ship: {fileID: 8715764876294517832, guid: 15aa9b6efa76b684fa06068f028e4eea, type: 3}
-    pilot: {fileID: 6527632380461117599, guid: ca90568b3e304e35aad4aa9a5a1352a6, type: 3}
+    pilot: {fileID: 4571576045186497198, guid: 7db189ff2617e714e98a3674d7f65d88, type: 3}
     hull: []
     palettes: {fileID: 0}
     displayName: Bastion Bulwark

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: VeilElite
   m_EditorClassIdentifier: 
   primary: {fileID: 3326936994530740376, guid: 7ebbe7ce4e63c3943b665d5ddb534440, type: 3}
-  secondary: {fileID: 7433166887532403422, guid: b01f96ab8779eac4c880811b10ee83df,
+  secondary: {fileID: 9109591887338427273, guid: 1fffcb41f777a6144ac9ca22139b5a51,
     type: 3}
   mods:
   - {fileID: 11400000, guid: 6bf807ec046b4a198fcb265b90c43394, type: 2}
