@@ -565,8 +565,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   faction: {fileID: 4667602915908898981}
-  escortPilot: {fileID: 8168013727397211814, guid: 8cedfe54c7904845be57837aefd8fe05,
-    type: 3}
   team: 1
   spawnRadius: 55
   clearanceRadius: 6

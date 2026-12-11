@@ -571,6 +571,12 @@ PrefabInstance:
         type: 3}
     - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}
+      propertyPath: broadside
+      value: 
+      objectReference: {fileID: 3692727212234389178, guid: ada02d719d766b14da06e5ed28052e20,
+        type: 3}
+    - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
+        type: 3}
       propertyPath: maxHealth
       value: 300
       objectReference: {fileID: 0}

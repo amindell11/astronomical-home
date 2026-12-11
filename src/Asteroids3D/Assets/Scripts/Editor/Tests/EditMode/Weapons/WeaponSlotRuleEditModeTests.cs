@@ -56,8 +56,8 @@ namespace Tests.EditMode.Weapons
             Assert.DoesNotThrow(() => RequireKinds(item, loadout));
         }
 
-        [TestCase("ShoalElite", "Enemies/Shoal/ShoalAceRippers", "EliteMissiles")]
-        [TestCase("VeilElite", "Enemies/Veil/VeilBossRailgun", "IonMines")]
+        [TestCase("ShoalElite", "Enemies/Shoal/ShoalAceRippers", "Enemies/Shoal/ShoalHarpoonTrawl")]
+        [TestCase("VeilElite", "Enemies/Veil/VeilBossRailgun", "Enemies/Veil/VeilIonMines")]
         [TestCase("BastionBoss", "Enemies/Bastion/BastionBossCannon", "Enemies/Bastion/BastionConcussion")]
         public void EachTrialElite_FliesItsRuledKit(string profile, string weapon, string ordnance)
         {
