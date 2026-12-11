@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using AI;
+using AI.Tactics;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
 using Loot;
 using NUnit.Framework;
+using Ships;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Elites;
 using Substrate.Sectors.Elements.Phases;
@@ -15,13 +18,17 @@ using Object = UnityEngine.Object;
 
 namespace Tests.EditMode.Factions
 {
-    /// <summary>The shipped enemy roster's guardrails: every kit a faction or elite flies shows a HUD icon and cannot one-shot the lightest player hull, recipes order damage ahead of support and fill the largest run wave, and each run sector keeps its faction's signature weapons.</summary>
+    /// <summary>The shipped enemy roster's guardrails: every kit a faction or elite flies shows a HUD icon and cannot one-shot the lightest player hull, recipes order damage ahead of support and fill the largest run wave, each run sector keeps its faction's signature weapons, no faction equips another faction's enemy weapon, and a Shoal minion wounds and limps after one cold player laser.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class EnemyRosterEditModeTests
     {
         private const string RunPath = "Assets/Settings/Game/SurvivalTrialRun.asset";
         private const string HotRoundsPath = "Assets/Settings/Weapons/Mods/HotRounds.asset";
+        private const string ValisMinionPath = "Assets/Prefabs/Ships/ValisMinion.prefab";
+        private const string PlayerLasersPath = "Assets/Prefabs/Weapons/Lasers.prefab";
+        private const string ShoalMinionTemperPath = "Assets/Settings/AI/Tactics/Factions/ShoalMinionTemper.asset";
+        private const string ShoalMinionPilotPath = "Assets/Prefabs/Pilots/Factions/ShoalMinionPilot.prefab";
         private const float LightestPlayerEhp = 97f;
         private const int MaxDisruptionPerRecipe = 2;
 
@@ -105,6 +112,59 @@ namespace Tests.EditMode.Factions
             }
         }
 
+        [Test]
+        public void EachFaction_NeverEquipsAnotherFactionsEnemyWeapon()
+        {
+            var factions = Assets<Faction>();
+            var displayNames = factions.Select(faction => faction.displayName).Distinct().ToArray();
+            var deal = TrialDeal();
+            foreach (var faction in factions)
+            {
+                foreach (var (kit, owner) in Kits(faction))
+                    AssertNotAnotherFactionsWeapon(kit, owner, faction.displayName, displayNames);
+
+                foreach (var dealt in deal.Where(dealt => dealt.Faction == faction))
+                {
+                    var director = dealt.Layout.Spawners.OfType<WaveDirector>().Single();
+                    using var serialized = new SerializedObject(director);
+                    var elite = (EliteProfile)serialized.FindProperty("eliteProfile").objectReferenceValue;
+                    Assert.IsTrue(elite, $"{dealt.Name} ends at an elite");
+                    AssertNotAnotherFactionsWeapon(elite.Primary, $"{dealt.Name} elite weapon",
+                        faction.displayName, displayNames);
+                    if (elite.Secondary)
+                        AssertNotAnotherFactionsWeapon(elite.Secondary, $"{dealt.Name} elite ordnance",
+                            faction.displayName, displayNames);
+                }
+            }
+        }
+
+        [Test]
+        public void ShoalMinion_WoundsAndLimpsAfterOneColdPlayerLaserHit()
+        {
+            var minion = AssetDatabase.LoadAssetAtPath<Ship>(ValisMinionPath);
+            var playerLasers = AssetDatabase.LoadAssetAtPath<Lasers>(PlayerLasersPath);
+            var temper = AssetDatabase.LoadAssetAtPath<Temper>(ShoalMinionTemperPath);
+            var pilot = AssetDatabase.LoadAssetAtPath<AIFlight>(ShoalMinionPilotPath);
+            Assert.IsTrue(minion, ValisMinionPath);
+            Assert.IsTrue(playerLasers, PlayerLasersPath);
+            Assert.IsTrue(temper, ShoalMinionTemperPath);
+            Assert.IsTrue(pilot, ShoalMinionPilotPath);
+
+            var maxHealth = minion.maxHealth;
+            var laserDamage = playerLasers.Damage;
+            var remainingHullPct = (maxHealth - laserDamage) / maxHealth;
+            Assert.That(remainingHullPct, Is.GreaterThan(0f), "one cold player laser leaves the minion alive");
+
+            var situation = new Situation(shieldPct: 0f, hullPct: remainingHullPct, secondsSinceHit: 0f, hasTarget: true);
+            Assert.IsTrue(WoundedRules.Starts(in situation, temper, retreatsTaken: 0),
+                "one cold player laser starts the minion's wounded response");
+
+            using var serialized = new SerializedObject(pilot);
+            var limpBelowHull = serialized.FindProperty("limpBelowHull").floatValue;
+            Assert.That(remainingHullPct * 100f, Is.LessThan(limpBelowHull),
+                "one cold player laser drops the minion under its limp threshold");
+        }
+
         [Test, Category("RequiresLfsPng")]
         public void EveryShippedEnemyKit_HasAHudIcon()
         {
@@ -129,6 +189,23 @@ namespace Tests.EditMode.Factions
         {
             Assert.IsTrue(kit, $"{owner} has no kit");
             Assert.That(SingleHit(kit), Is.LessThan(LightestPlayerEhp), $"{owner}: {kit.name}'s single hit");
+        }
+
+        private static void AssertNotAnotherFactionsWeapon(WeaponComponent kit, string owner, string factionName,
+            string[] displayNames)
+        {
+            Assert.IsTrue(kit, $"{owner} has no kit");
+            var path = AssetDatabase.GetAssetPath(kit);
+            var kitName = kit.name;
+            foreach (var other in displayNames)
+            {
+                if (string.Equals(other, factionName, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                Assert.IsFalse(kitName.StartsWith(other, StringComparison.OrdinalIgnoreCase),
+                    $"{owner}: {kitName} is named for {other}");
+                Assert.That(path.IndexOf($"/Enemies/{other}/", StringComparison.OrdinalIgnoreCase), Is.LessThan(0),
+                    $"{owner}: {path} sits under {other}");
+            }
         }
 
         // A trigger pull's damage on one target: every bolt of a volley and every pellet of a spread lands together.

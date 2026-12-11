@@ -106,16 +106,17 @@ namespace AI.Navigation
                 var cooldown = lasers.CooldownCondition;
                 var cadence = cooldown ? Mathf.Max(cooldown.SecondsBetweenShots, 0.05f) : 0.2f;
                 var scale = Mathf.Max(lasers.RecoveryScale, 0.01f);
+                var isVenting = lasers.Venting;
                 return new ActuatorSpec
                 {
                     resourceKind = heat ? ResourceKind.Heat : ResourceKind.None,
                     active = 1,
-                    canTriggerNow = lasers.CanFire() && !lasers.Venting ? (byte)1 : (byte)0,
+                    canTriggerNow = lasers.CanFire() && !isVenting ? (byte)1 : (byte)0,
                     needsLos = 1,
                     breaksConcealment = breaks,
                     overheated = heat && heat.Overheated ? (byte)1 : (byte)0,
                     usesVenting = heat ? (byte)1 : (byte)0,
-                    venting = lasers.Venting ? (byte)1 : (byte)0,
+                    venting = isVenting ? (byte)1 : (byte)0,
                     damage = lasers.BaseDamage,
                     projectileSpeed = lasers.ProjectileSpeed,
                     maxRange = lasers.FireRange,
@@ -260,21 +261,35 @@ namespace AI.Navigation
                 return spec;
             }
 
-            // Yank only: an Anchor Pin or Whip rope is not planned.
+            // Only Yank and Trawl are planned; Pin and Whip ropes are not.
             var harpoons = mount as Harpoons;
             if (harpoons)
             {
-                if (harpoons.EffectiveMode != HarpoonMode.Yank) return default;
+                var mode = harpoons.EffectiveMode;
+                if (mode != HarpoonMode.Yank && mode != HarpoonMode.Trawl) return default;
                 var idle = !harpoons.InFlight && !harpoons.HasPendingYank && harpoons.Tether == null;
                 var spec = DefaultWeaponSpec(breaks, idle && harpoons.CanFire());
                 spec.needsLos = 1;
                 spec.projectileSpeed = harpoons.ProjectileSpeed;
                 spec.maxRange = harpoons.FireRange;
                 spec.halfConeRad = harpoons.FireAngleTolerance * Mathf.Deg2Rad;
-                spec.yankImpulse = harpoons.YankImpulse;
-                spec.yankDelay = harpoons.YankDelaySeconds;
-                spec.yankEnginesOut = harpoons.YankEnginesOutSeconds;
+                if (mode == HarpoonMode.Yank)
+                {
+                    spec.yankImpulse = harpoons.YankImpulse;
+                    spec.yankDelay = harpoons.YankDelaySeconds;
+                    spec.yankEnginesOut = harpoons.YankEnginesOutSeconds;
+                }
+                else
+                {
+                    spec.yankImpulse = 0f;
+                    spec.yankDelay = 0f;
+                    // Discount max hold time to ~35% for stretch breaks; no yank pull on the rollout.
+                    spec.yankEnginesOut = (1f - harpoons.TrawlThrustScale) * harpoons.TrawlSpec.MaxSeconds * 0.35f;
+                }
                 PopulateRounds(ref spec, harpoons.Rounds, harpoons.CooldownCondition, harpoons.RecoveryScale, 0.5f, 2f);
+                // Hold the rollout's next shot while the cable is live so one horizon cannot double-credit two trawls.
+                if (mode == HarpoonMode.Trawl)
+                    spec.cadenceSeconds = Mathf.Max(spec.cadenceSeconds, harpoons.TrawlSpec.MaxSeconds);
                 return spec;
             }
 

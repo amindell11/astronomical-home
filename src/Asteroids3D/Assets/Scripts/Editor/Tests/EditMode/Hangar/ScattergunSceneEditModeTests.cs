@@ -18,7 +18,7 @@ namespace Tests.EditMode.Hangar
             SetAuthored(gun.GetComponent<Rounds>(), "maxAmmo", 6);
             SetAuthored(gun.GetComponent<Rounds>(), "reloadTime", 2f);
             SetAuthored(gun.GetComponent<Cooldown>(), "fireRate", 0.5f);
-            var scene = (ScattergunScene)RangeScenes.For(gun, look, new RangeLane(look, 786f));
+            var scene = (ScattergunScene)RangeScenes.For(gun, shooter, look, new RangeLane(look, 786f));
             var landed = new[] { 8, 6, 4, 0, 0, 0 };
             var noses = new[] { 6.0f, 9.1f, 14.4f, 20.2f, 24.6f, 28.4f };
 

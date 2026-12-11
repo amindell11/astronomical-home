@@ -221,7 +221,12 @@ namespace Tests.PlayMode.Presentation
 
             var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
             roots.Add(cube);
+            cube.transform.position = Vector3.zero;
             cube.GetComponent<MeshRenderer>().sharedMaterial = opaqueMaterial;
+            var sceneryCube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            roots.Add(sceneryCube);
+            sceneryCube.transform.position = new Vector3(1.2f, 0f, 6f);
+            sceneryCube.GetComponent<MeshRenderer>().sharedMaterial = opaqueMaterial;
             var pair = cameraRoot.AddComponent<LocaleBackdropPair>();
             pair.Initialize(a, b, () => { });
             var arrival = RenderTexture.GetTemporary(target.descriptor);
@@ -229,8 +234,11 @@ namespace Tests.PlayMode.Presentation
             {
                 pair.Render(camera, target, arrival);
                 var center = ReadCenter();
-                Assert.That(center.b, Is.EqualTo(0.5f).Within(0.02f), "Close nebula blends over opaque geometry once.");
-                Assert.That(center.r, Is.EqualTo(0.25f).Within(0.02f), "Far sky must not overwrite opaque geometry.");
+                Assert.That(center.b, Is.EqualTo(1f).Within(0.02f), "Close nebula is rejected by Z = 0 geometry.");
+                Assert.That(center.r, Is.EqualTo(0f).Within(0.02f), "Far sky must not overwrite Z = 0 geometry.");
+                var scenery = ReadPixel(target, 51, 32);
+                Assert.That(scenery.b, Is.EqualTo(0.5f).Within(0.02f), "Close nebula blends over fly-over scenery once.");
+                Assert.That(scenery.r, Is.EqualTo(0.25f).Within(0.02f), "Far sky must not overwrite fly-over scenery.");
                 Assert.That(ReadPixel(target, 8, 8).r, Is.EqualTo(new Color(2f, 0f, 0f).linear.r * 0.5f + 0.25f).Within(0.02f), "Departure HDR sky");
                 Assert.That(ReadPixel(arrival, 8, 8).g, Is.EqualTo(new Color(0f, 2f, 0f).linear.g * 0.5f).Within(0.02f), "Arrival HDR sky");
                 Assert.That(ReadPixel(arrival, 8, 8).r, Is.EqualTo(0.25f).Within(0.02f), "Departure must not draw in arrival.");

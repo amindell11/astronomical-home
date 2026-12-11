@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Balance;
+using Objectives;
 using Ships;
 using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sessions;
@@ -13,7 +14,8 @@ namespace Substrate.Sectors.Elements.Stations
     /// A sector's repair stations: while the hero sits in one it restores hull at the feel's rate from that
     /// station's supply, a fraction of a full hull, which drains only by what it heals. The hunt's release
     /// closes one and keeps its supply for the sector; a hunt's guided opening keeps it dark. It opens again
-    /// in each lull and for a grace window after. The wave director is held to observe, never commanded.
+    /// in each lull and for a grace window after, and stays closed once extraction is open. The wave
+    /// director is held to observe, never commanded.
     /// Each station, its cradle, gives one visit per opening: it starts on the first heal while the hull is
     /// outside the full-hull tolerance, and ends at a full hull, an empty supply, a closing or the hero flying out.
     /// After a visit the cradle repairs again only in a later opening, once the hero has flown in while open.
@@ -48,9 +50,10 @@ namespace Substrate.Sectors.Elements.Stations
         protected override float Supply => feel.supply;
 
         protected override bool Open =>
-            (base.Open && !GuidedOpening) || (director && director.InLullWindow(feel.lullGraceSeconds));
+            !Extracting && ((base.Open && !GuidedOpening)
+                || (director && director.InLullWindow(feel.lullGraceSeconds)));
 
-        protected override float OpenSecondsLeft(int index) => Mathf.Max(base.OpenSecondsLeft(index),
+        protected override float OpenSecondsLeft(int index) => Extracting ? 0f : Mathf.Max(base.OpenSecondsLeft(index),
             director ? director.LullWindowSecondsLeft(feel.lullGraceSeconds) : 0f);
 
         protected override void CloseStation(Station station)
@@ -59,7 +62,7 @@ namespace Substrate.Sectors.Elements.Stations
             var cradle = CradleOf(station);
             if (cradle.Visit != VisitState.Ready) cradle.Visit = VisitState.MustEnter;
             if (cradle.Present && station.Zone.IsPlayerPresent)
-                Call(station, cradle, RepairCallReason.WaveInterrupted);
+                Call(station, cradle, Extracting ? RepairCallReason.PostEliteClosed : RepairCallReason.WaveInterrupted);
         }
 
         public override IEnumerator Setup(SectorBuildContext ctx)
@@ -122,7 +125,7 @@ namespace Substrate.Sectors.Elements.Stations
 
             if (station.Closed)
             {
-                Call(station, cradle, RepairCallReason.WaveClosed);
+                Call(station, cradle, Extracting ? RepairCallReason.PostEliteClosed : RepairCallReason.WaveClosed);
                 return;
             }
 
@@ -178,13 +181,17 @@ namespace Substrate.Sectors.Elements.Stations
             return reason switch
             {
                 RepairCallReason.VisitComplete or RepairCallReason.LastPlate => true,
-                RepairCallReason.WaveInterrupted or RepairCallReason.WaveClosed => here && station.Closed,
+                RepairCallReason.WaveInterrupted or RepairCallReason.WaveClosed
+                    or RepairCallReason.PostEliteClosed => here && station.Closed,
                 RepairCallReason.ArrivedEmpty => here && cradle.Crew == CrewState.Unexplained,
                 RepairCallReason.ReturnedEmpty or RepairCallReason.LingeringEmpty =>
                     here && cradle.Crew == CrewState.Explained,
                 _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, null),
             };
         }
+
+        // Spine extract step: phase-done is already true while the elite fights.
+        private bool Extracting => Objectives.SpineState == ObjectiveType.ExtractionChallenge;
 
         private enum VisitState { Ready, Repairing, Used, MustEnter }
 
@@ -241,6 +248,7 @@ namespace Substrate.Sectors.Elements.Stations
         ArrivedEmpty,
         ReturnedEmpty,
         LingeringEmpty,
+        PostEliteClosed,
     }
 
     /// <summary>One thing a repair crew has to say about its cradle, live until said or no longer due.</summary>

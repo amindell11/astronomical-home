@@ -207,6 +207,10 @@ namespace Combat.Weapons.Arsenal
         internal float YankDelaySeconds => yankDelaySeconds;
         internal float YankImpulse => yankImpulse;
         internal float YankEnginesOutSeconds => yankEnginesOutSeconds;
+        internal float TrawlThrustScale => trawlThrustScale;
+        internal float TrawlThrowSpeed => trawlThrowSpeed;
+        internal float TrawlThrowMaxImpulse => trawlThrowMaxImpulse;
+        internal float TrawlThrowEnginesOutSeconds => trawlThrowEnginesOutSeconds;
         internal float FireAngleTolerance => fireAngleTolerance;
         internal Cooldown CooldownCondition => cooldown;
 
@@ -376,6 +380,11 @@ namespace Combat.Weapons.Arsenal
         private void ReleaseTrawl(Vector3 targetPoint)
         {
             if (tether == null) return;
+            if (!tether.EndB.IsAsteroid && HookedShipBlocks(tether.EndB.Ship))
+            {
+                Retether(null);
+                return;
+            }
             if (tether.EndA.Alive && tether.EndB.Alive)
             {
                 if (tether.EndB.IsAsteroid)
@@ -409,7 +418,7 @@ namespace Combat.Weapons.Arsenal
             var dt = Time.fixedDeltaTime;
             if (pendingYank != null)
             {
-                if (shooter == null || !shooter.Body || !pendingYank.Target.Alive)
+                if (shooter == null || !shooter.Body || !pendingYank.Target.Alive || HookedShipBlocks(pendingYank.Target.Ship))
                     pendingYank = null;
                 else
                 {
@@ -463,23 +472,28 @@ namespace Combat.Weapons.Arsenal
 
             if (tether != null)
             {
-                if (EffectiveMode == HarpoonMode.Whip)
-                    MarkSlamVulnerable(tether.EndB.Ship);
-                else if (EffectiveMode == HarpoonMode.Pin)
-                {
-                    MarkSlamVulnerable(tether.EndA.Ship);
-                    MarkSlamVulnerable(tether.EndB.Ship);
-                }
-                else if (EffectiveMode == HarpoonMode.Trawl)
-                {
-                    var targetShip = tether.EndB.Ship;
-                    MarkSlamAttribution(targetShip);
-                    if (targetShip && trawlThrustScale < 1f)
-                        targetShip.Status.ApplyThrustDrag(trawlThrustScale, dt * 2f);
-                }
-
-                if (tether.Step(dt) != TetherEnd.None)
+                if (TetheredTargetBlocks())
                     Retether(null);
+                else
+                {
+                    if (EffectiveMode == HarpoonMode.Whip)
+                        MarkSlamVulnerable(tether.EndB.Ship);
+                    else if (EffectiveMode == HarpoonMode.Pin)
+                    {
+                        MarkSlamVulnerable(tether.EndA.Ship);
+                        MarkSlamVulnerable(tether.EndB.Ship);
+                    }
+                    else if (EffectiveMode == HarpoonMode.Trawl)
+                    {
+                        var targetShip = tether.EndB.Ship;
+                        MarkSlamAttribution(targetShip);
+                        if (targetShip && trawlThrustScale < 1f)
+                            targetShip.Status.ApplyThrustDrag(trawlThrustScale, dt * 2f);
+                    }
+
+                    if (tether.Step(dt) != TetherEnd.None)
+                        Retether(null);
+                }
             }
         }
 
@@ -598,6 +612,17 @@ namespace Combat.Weapons.Arsenal
             pinAnchor = null;
         }
 
+        // Trawl and Whip put the shooter on EndA; only Pin hooks a target there.
+        private bool TetheredTargetBlocks()
+        {
+            var blocked = HookedShipBlocks(tether.EndB.Ship);
+            if (EffectiveMode == HarpoonMode.Pin)
+                blocked |= HookedShipBlocks(tether.EndA.Ship);
+            return blocked;
+        }
+
+        private static bool HookedShipBlocks(Ship ship) => ship && ship.Damage && ship.Damage.TryBlockEffect();
+
         // Each hooked ship reads the tether only while this mount still steps it.
         private void Retether(Tether next)
         {
@@ -632,7 +657,7 @@ namespace Combat.Weapons.Arsenal
         private TetherSpec PinSpec => new TetherSpec(pinStiffness, pinDamping, pinMaxForce, pinReelRate, pinMinLength,
             pinMaxStretch, pinMaxSeconds);
 
-        private TetherSpec TrawlSpec => new TetherSpec(trawlStiffness, trawlDamping, trawlMaxForce, trawlReelRate,
+        internal TetherSpec TrawlSpec => new TetherSpec(trawlStiffness, trawlDamping, trawlMaxForce, trawlReelRate,
             trawlMinLength, trawlMaxStretch, trawlMaxSeconds);
 
         private sealed class PendingAnchor

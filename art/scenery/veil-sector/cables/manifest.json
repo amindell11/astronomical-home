@@ -1,0 +1,228 @@
+{
+  "units": "Unity units",
+  "axes": {
+    "x": "right",
+    "y": "up",
+    "negative_z": "toward flight camera"
+  },
+  "material": "Veil Cables Paint",
+  "uv": "PaintUV",
+  "atlases": [
+    "Veil_Cables_Base.png",
+    "Veil_Cables_Ink.png",
+    "Veil_Cables_Emission.png"
+  ],
+  "models": [
+    {
+      "source": "01-sector-cable-spans.blend",
+      "fbx": "NE Spine Tether Spans.fbx",
+      "triangles": 4208,
+      "dimensions_unity_xyz": [
+        29.71087646484375,
+        15.495391845703125,
+        10.197443008422852
+      ],
+      "position": [
+        255.29519653320312,
+        172.74069213867188,
+        14.252097129821777
+      ],
+      "world_z": [
+        9.153375625610352,
+        19.350818634033203
+      ],
+      "ribbed_strands": 2,
+      "lime_filaments": 0
+    },
+    {
+      "source": "01-sector-cable-spans.blend",
+      "fbx": "NE Sunward Tether Spans.fbx",
+      "triangles": 5262,
+      "dimensions_unity_xyz": [
+        23.945449829101562,
+        14.800186157226562,
+        2.7815139293670654
+      ],
+      "position": [
+        206.03060913085938,
+        199.08602905273438,
+        9.275922775268555
+      ],
+      "world_z": [
+        7.885165214538574,
+        10.666679382324219
+      ],
+      "ribbed_strands": 3,
+      "lime_filaments": 0
+    },
+    {
+      "source": "01-sector-cable-spans.blend",
+      "fbx": "NW Cradle Tether Spans.fbx",
+      "triangles": 3088,
+      "dimensions_unity_xyz": [
+        20.751434326171875,
+        11.555877685546875,
+        12.129220008850098
+      ],
+      "position": [
+        76.09806823730469,
+        198.74716186523438,
+        16.111398696899414
+      ],
+      "world_z": [
+        10.046788215637207,
+        22.176008224487305
+      ],
+      "ribbed_strands": 2,
+      "lime_filaments": 0
+    },
+    {
+      "source": "01-sector-cable-spans.blend",
+      "fbx": "SE Arc Tether Spans.fbx",
+      "triangles": 3368,
+      "dimensions_unity_xyz": [
+        20.7672119140625,
+        16.3717041015625,
+        11.12205982208252
+      ],
+      "position": [
+        235.79151916503906,
+        59.901397705078125,
+        15.910232543945312
+      ],
+      "world_z": [
+        10.349202156066895,
+        21.471261978149414
+      ],
+      "ribbed_strands": 2,
+      "lime_filaments": 0
+    },
+    {
+      "source": "01-sector-cable-spans.blend",
+      "fbx": "SW Siphon Shelf Dive.fbx",
+      "triangles": 4488,
+      "dimensions_unity_xyz": [
+        31.810531616210938,
+        13.827728271484375,
+        6.966536045074463
+      ],
+      "position": [
+        51.75732421875,
+        57.056983947753906,
+        13.153823852539062
+      ],
+      "world_z": [
+        9.67055606842041,
+        16.63709259033203
+      ],
+      "ribbed_strands": 2,
+      "lime_filaments": 0
+    },
+    {
+      "source": "01-sector-cable-spans.blend",
+      "fbx": "SW Siphon Spider Cables.fbx",
+      "triangles": 7706,
+      "dimensions_unity_xyz": [
+        24.9112606048584,
+        15.122222900390625,
+        3.328701972961426
+      ],
+      "position": [
+        13.5285005569458,
+        56.15375900268555,
+        9.782102584838867
+      ],
+      "world_z": [
+        8.117752075195312,
+        11.446454048156738
+      ],
+      "ribbed_strands": 4,
+      "lime_filaments": 1
+    },
+    {
+      "source": "01-sector-cable-spans.blend",
+      "fbx": "Western Depth Diving Spans.fbx",
+      "triangles": 5048,
+      "dimensions_unity_xyz": [
+        31.568309783935547,
+        28.320266723632812,
+        13.746204376220703
+      ],
+      "position": [
+        -14.431163787841797,
+        77.22698211669922,
+        16.100244522094727
+      ],
+      "world_z": [
+        9.227142333984375,
+        22.973346710205078
+      ],
+      "ribbed_strands": 2,
+      "lime_filaments": 0
+    }
+  ],
+  "paint": {
+    "hardware_px_per_unit": 85.22,
+    "image_tiles": [],
+    "gutter": 4,
+    "charted_triangles": 32612,
+    "distinct_face_charts": 20116,
+    "image_mapped_triangles": 0,
+    "stock_triangles": 0,
+    "pure_glow_triangles": 556,
+    "hardware_ink_peak": 222,
+    "hardware_ink_width_units": 0.04,
+    "material_coverage": [
+      {
+        "srgb": [
+          72,
+          69,
+          89
+        ],
+        "triangles": 9840,
+        "crease_edges": 14795,
+        "interior_peak": 221
+      },
+      {
+        "srgb": [
+          133,
+          125,
+          149
+        ],
+        "triangles": 4178,
+        "crease_edges": 8356,
+        "interior_peak": 221
+      },
+      {
+        "srgb": [
+          91,
+          82,
+          113
+        ],
+        "triangles": 6061,
+        "crease_edges": 12135,
+        "interior_peak": 221
+      },
+      {
+        "srgb": [
+          125,
+          111,
+          143
+        ],
+        "triangles": 26,
+        "crease_edges": 42,
+        "interior_peak": 221
+      },
+      {
+        "srgb": [
+          175,
+          169,
+          181
+        ],
+        "triangles": 11,
+        "crease_edges": 8,
+        "interior_peak": 221
+      }
+    ]
+  }
+}

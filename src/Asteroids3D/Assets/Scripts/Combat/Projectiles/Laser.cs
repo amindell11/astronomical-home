@@ -132,7 +132,8 @@ namespace Combat.Projectiles
                 return;
             }
             if (yawImpulse > 0f && body && !body.isKinematic && other is DamageController victim && victim.Ship
-                && (!AttackerShip || AttackerShip.teamNumber != victim.Ship.teamNumber))
+                && (!AttackerShip || AttackerShip.teamNumber != victim.Ship.teamNumber)
+                && !victim.BlocksHitEffect(BuildDirectHit()))
             {
                 var point = collider.ClosestPoint(transform.position);
                 var flight = GamePlane.WorldDirOnPlane(rb.linearVelocity).normalized;
@@ -150,6 +151,7 @@ namespace Combat.Projectiles
                 return;
             }
             if (suppressing != null && other is DamageController hull && hull.Ship
+                && !hull.BlocksHitEffect(BuildDirectHit())
                 && suppressing.Strike(hull.Ship.Status, Time.fixedTime) && AttackerShip)
                 AttackerShip.Words.Raise(SuppressedWord, hull.Ship.transform.position);
             base.OnHit(other, collider);

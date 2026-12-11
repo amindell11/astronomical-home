@@ -114,6 +114,60 @@ namespace UI.Hangar.Displays.Range
             DrawClipped(ink, tail, head, from, to, color);
         }
 
+        public static void HeavySlug(RangeInk ink, Vector2 tail, Vector2 head, float from, float to, float weight,
+            Color color)
+        {
+            var length = (head - tail).magnitude;
+            if (length <= 1e-4f) return;
+            var half = 1.3f * weight;
+            var stroke = .32f * weight;
+            var shock = Mathf.Min(length * .22f, 1.1f * weight);
+            var body = Mathf.Min(length * .36f, 2.4f * weight);
+            var taper = Mathf.Min(body * .4f, .7f * weight);
+            var front = length - shock;
+            var back = front - body;
+            Shape.Clear();
+            Shape.Add(new Vector2(front, .45f * half));
+            Shape.Add(new Vector2(front - taper, half));
+            Shape.Add(new Vector2(back, half));
+            Shape.Add(new Vector2(back, -half));
+            Shape.Add(new Vector2(front - taper, -half));
+            Shape.Add(new Vector2(front, -.45f * half));
+            DrawClipped(ink, tail, head, from, to, color);
+
+            const int segments = 6;
+            var span = 1.35f * half;
+            var sweep = .9f * weight;
+            var apex = length - stroke * .5f;
+            for (var i = 0; i < segments; i++)
+            {
+                var a = Mathf.Lerp(-1f, 1f, i / (float)segments);
+                var b = Mathf.Lerp(-1f, 1f, (i + 1) / (float)segments);
+                var ax = apex - sweep * a * a;
+                var bx = apex - sweep * b * b;
+                Shape.Clear();
+                Shape.Add(new Vector2(ax - stroke * .5f, a * span));
+                Shape.Add(new Vector2(ax + stroke * .5f, a * span));
+                Shape.Add(new Vector2(bx + stroke * .5f, b * span));
+                Shape.Add(new Vector2(bx - stroke * .5f, b * span));
+                DrawClipped(ink, tail, head, from, to, color);
+            }
+
+            var wake = back - .45f * weight;
+            for (var i = 0; i < 2; i++)
+            {
+                var x = wake - stroke * .5f - i * .75f * weight;
+                if (x - stroke * .5f < 0f) return;
+                var tall = half * (.78f - .3f * i);
+                Shape.Clear();
+                Shape.Add(new Vector2(x - stroke * .5f, -tall));
+                Shape.Add(new Vector2(x + stroke * .5f, -tall));
+                Shape.Add(new Vector2(x + stroke * .5f, tall));
+                Shape.Add(new Vector2(x - stroke * .5f, tall));
+                DrawClipped(ink, tail, head, from, to, color);
+            }
+        }
+
         public static void CautionTriangle(RangeInk ink, Vector2 origin, Color color)
         {
             Triangle[0] = origin + new Vector2(12f, 2f);

@@ -1,7 +1,10 @@
 using Damage;
+using Movement;
 using NUnit.Framework;
 using Ships.Damage;
+using Ships.Keystones.Kits;
 using Ships.Loadout;
+using UnityEditor;
 using UnityEngine;
 using Ships.Registry;
 
@@ -19,6 +22,7 @@ namespace Tests.EditMode
     public class DamageControllerEditModeTests
     {
         private GameObject _go;
+        private GameObject _kit;
 
         private DamageController NewDamage(float maxHealth = 100f, float maxShield = 50f,
                                            float regenRate = 10f, float regenDelay = 0.5f)
@@ -40,7 +44,9 @@ namespace Tests.EditMode
         public void TearDown()
         {
             if (_go) Object.DestroyImmediate(_go);
+            if (_kit) Object.DestroyImmediate(_kit);
             _go = null;
+            _kit = null;
         }
 
         private static DamageInfo Hit(float amount,
@@ -405,6 +411,64 @@ namespace Tests.EditMode
             dc.Health.RestoreFraction(0.25f);
 
             Assert.AreEqual(100f, dc.Health.CurrentValue, 0.001f);
+        }
+
+        [Test]
+        public void BlocksEffects_FollowsInvulnerability_AndAGuardingDash()
+        {
+            var dc = NewDamage();
+            var hit = Hit(10f);
+            Assert.IsFalse(dc.BlocksEffects);
+            Assert.IsFalse(dc.Blocks(in hit));
+            Assert.IsFalse(dc.TryBlockEffect());
+
+            dc.SetInvulnerability(10f);
+            Assert.IsTrue(dc.BlocksEffects);
+            Assert.IsTrue(dc.Blocks(in hit));
+            Assert.IsTrue(dc.BlocksHitEffect(in hit));
+            Assert.IsTrue(dc.TryBlockEffect());
+            dc.SetInvulnerability(0f);
+            Assert.IsFalse(dc.BlocksEffects);
+            Assert.IsFalse(dc.BlocksHitEffect(in hit));
+            Assert.IsFalse(dc.TryBlockEffect());
+
+            dc.AlwaysInvulnerable = true;
+            Assert.IsTrue(dc.Blocks(in hit));
+            Assert.IsFalse(dc.BlocksHitEffect(in hit), "AlwaysInvulnerable keeps preview and test targets taking effects");
+            Assert.IsFalse(dc.BlocksEffects);
+            Assert.IsFalse(dc.TryBlockEffect());
+            dc.AlwaysInvulnerable = false;
+
+            _kit = new GameObject("Guard");
+            var guard = _kit.AddComponent<GuardDash>();
+            var window = new SerializedObject(guard);
+            window.FindProperty("window").floatValue = 0.4f;
+            window.FindProperty("doubleDash").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Object>("Assets/Settings/Ships/Keystones/Mods/DoubleDash.asset");
+            window.FindProperty("riposte").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Object>("Assets/Settings/Ships/Keystones/Mods/Riposte.asset");
+            window.ApplyModifiedPropertiesWithoutUndo();
+            dc.Initialize(guard);
+            dc.OnEffectBlocked += guard.NotifyEffectBlocked;
+            var effectBlocks = 0;
+            dc.OnEffectBlocked += () => effectBlocks++;
+            Assert.IsFalse(dc.BlocksEffects, "a dash that has not fired blocks nothing");
+            Assert.IsFalse(dc.TryBlockEffect());
+            Assert.AreEqual(0, effectBlocks);
+
+            var kin = new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f);
+            guard.Step(in kin, 1f, 0.02f, out _);
+            Assert.IsTrue(guard.Guarding);
+            Assert.IsTrue(dc.BlocksEffects);
+            Assert.IsTrue(dc.Blocks(in hit));
+            Assert.IsTrue(dc.BlocksHitEffect(in hit));
+            Assert.IsTrue(dc.TryBlockEffect());
+            Assert.AreEqual(1, effectBlocks);
+            Assert.AreEqual(1, guard.PaidActivations);
+            Assert.IsTrue(dc.TryBlockEffect());
+            Assert.AreEqual(2, effectBlocks);
+            Assert.AreEqual(1, guard.PaidActivations, "one guard pays once");
+            Assert.AreEqual(0, guard.Ripostes);
         }
 
         [Test]
