@@ -135,6 +135,40 @@ namespace Tests.PlayMode.Screens
             yield return RunEnding(false);
         }
 
+        [UnityTest]
+        public IEnumerator BannerHold_CentresShipLost_AndRaisesVictory()
+        {
+            yield return AssertBannerHold(false, Vector2.zero, new Vector2(0f, 16f));
+            yield return AssertBannerHold(true, new Vector2(0f, 140f), new Vector2(0f, 156f));
+        }
+
+        private IEnumerator AssertBannerHold(bool victory, Vector2 introAt, Vector2 headlineAt)
+        {
+            if (screen)
+            {
+                Object.Destroy(screen.gameObject);
+                screen = null;
+                yield return null;
+            }
+
+            var board = new Scoreboard(Array.Empty<Scoreboard.Row>(),
+                new Scoreboard.Row(victory ? 1 : 0, 0, 12f, DateTime.UtcNow));
+            screen = RunRecapScreen.Create(null, victory
+                ? RecapOutcomeContext.Victory(Array.Empty<string>(), 1, 1, board)
+                : RecapOutcomeContext.Defeat(Array.Empty<string>(), 0, 1, board, Vector2.zero), null);
+            yield return null;
+            screen.Apply(new RecapState(RecapPhase.BannerHold, 0f, 0f, true, false, 1f, true, 0f, false));
+            var intro = (RectTransform)screen.transform.Find("OutcomeIntro");
+            var headline = screen.GetComponentsInChildren<Text>(true).Single(text => text.name == "Outcome");
+            var title = victory ? "VICTORY" : "SHIP LOST";
+            Assert.AreEqual(title, headline.text);
+            Assert.AreSame(screen.transform, headline.transform.parent, title);
+            Assert.AreEqual(1f, intro.GetComponent<CanvasGroup>().alpha);
+            Assert.AreEqual(introAt, intro.anchoredPosition, title);
+            Assert.AreEqual(headlineAt, (Vector2)headline.rectTransform.localPosition, title);
+            Assert.AreEqual(headlineAt, headline.rectTransform.anchoredPosition, title);
+        }
+
         private IEnumerator RunEnding(bool victory)
         {
             var kills = Enumerable.Repeat("Nightshade", 17).ToArray();
