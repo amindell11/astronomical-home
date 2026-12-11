@@ -6,6 +6,7 @@ using Tests.PlayMode.Common;
 using Tests.PlayMode.Common.SimulatedInput;
 using UI.Screens;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.TestTools;
@@ -310,6 +311,8 @@ namespace Tests.PlayMode.Screens
             Assert.IsFalse(screen.transform.Find("Row0/Marker").gameObject.activeSelf);
             screen.Select(8);
             Assert.AreEqual(1, screen.Selected);
+            yield return Tap(keyboard.enterKey);
+            Assert.AreEqual("ON", Text("Row1/Value"));
 
             Object.DestroyImmediate(screen.gameObject);
             screen = SettingsScreen.Create(root.transform, LoadFont(), new[]
@@ -324,6 +327,33 @@ namespace Tests.PlayMode.Screens
             Assert.AreEqual(new Vector2(0f, 74f), Rect("Back").anchoredPosition);
             Assert.IsNull(screen.transform.Find("Row1"));
             Assert.AreEqual(0, screen.Selected);
+        }
+
+        [UnityTest]
+        public IEnumerator DeveloperRows_ShowTheirTooltipOnHover()
+        {
+            const string description = "Until the game restarts.";
+            screen = SettingsScreen.Create(root.transform, LoadFont(), new[]
+            {
+                SettingsRow.Section("DEVELOPER OPTIONS"),
+                SettingsRow.Button("UNLOCK ALL SHIPS", "UNLOCK", "UNLOCKED", false, () => { }, description),
+                SettingsRow.Toggle("RANDOMIZE SECTOR ORDER", true, _ => { }, description),
+            });
+            yield return null;
+
+            Assert.AreEqual(CanvasScaler.ScreenMatchMode.Expand, screen.GetComponent<CanvasScaler>().screenMatchMode);
+            for (var i = 0; i < 2; i++)
+            {
+                var row = screen.transform.Find("Row" + i);
+                var tooltip = row.Find("Tooltip").gameObject;
+                var hover = row.GetComponent<EventTrigger>();
+                Assert.IsFalse(tooltip.activeSelf);
+                Assert.AreEqual(description, tooltip.transform.Find("Text").GetComponent<Text>().text);
+                hover.OnPointerEnter(null);
+                Assert.IsTrue(tooltip.activeSelf);
+                hover.OnPointerExit(null);
+                Assert.IsFalse(tooltip.activeSelf);
+            }
         }
 
         [UnityTest]

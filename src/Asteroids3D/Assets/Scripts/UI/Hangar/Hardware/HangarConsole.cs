@@ -233,7 +233,7 @@ namespace UI.Hangar.Hardware
             checklist.gameObject.SetActive(tutorial);
             checklist.alpha = paused ? 0f : 1f;
             // Pause can unlock the browsed ship without a selection step.
-            if (!paused) selection?.Refresh();
+            if (!paused) selection.Refresh();
         }
 
         private void SetInputEnabled(bool enabled)

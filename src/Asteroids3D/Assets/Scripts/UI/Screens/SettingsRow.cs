@@ -10,6 +10,7 @@ namespace UI.Screens
 
         private readonly Kind kind;
         private readonly string label;
+        private readonly string tooltip;
         private readonly Action<float> onSlider;
         private readonly Action<bool> onToggle;
         private readonly Action<int> onChoice;
@@ -30,10 +31,11 @@ namespace UI.Screens
             onSlider = changed;
         }
 
-        private SettingsRow(string label, bool value, Action<bool> changed)
+        private SettingsRow(string label, bool value, Action<bool> changed, string tooltip)
         {
             kind = Kind.Toggle;
             this.label = label;
+            this.tooltip = tooltip;
             toggleOn = value;
             onToggle = changed;
         }
@@ -47,10 +49,11 @@ namespace UI.Screens
             onChoice = changed;
         }
 
-        private SettingsRow(string label, string actionText, string doneText, bool done, Action pressed)
+        private SettingsRow(string label, string actionText, string doneText, bool done, Action pressed, string tooltip)
         {
             kind = Kind.Button;
             this.label = label;
+            this.tooltip = tooltip;
             buttonActionText = actionText;
             buttonDoneText = doneText;
             buttonDone = done;
@@ -69,10 +72,10 @@ namespace UI.Screens
             return new SettingsRow(label, value, changed);
         }
 
-        public static SettingsRow Toggle(string label, bool value, Action<bool> changed)
+        public static SettingsRow Toggle(string label, bool value, Action<bool> changed, string tooltip = null)
         {
             if (changed == null) throw new ArgumentException("A toggle needs a callback.", nameof(changed));
-            return new SettingsRow(label, value, changed);
+            return new SettingsRow(label, value, changed, tooltip);
         }
 
         public static SettingsRow Choice(string label, IReadOnlyList<string> options, int index, Action<int> changed)
@@ -85,14 +88,15 @@ namespace UI.Screens
             return new SettingsRow(label, options, index, changed);
         }
 
-        public static SettingsRow Button(string label, string actionText, string doneText, bool done, Action pressed)
+        public static SettingsRow Button(string label, string actionText, string doneText, bool done, Action pressed,
+            string tooltip = null)
         {
             if (pressed == null) throw new ArgumentException("A button needs a callback.", nameof(pressed));
             if (string.IsNullOrWhiteSpace(actionText))
                 throw new ArgumentException("A button needs action text.", nameof(actionText));
             if (string.IsNullOrWhiteSpace(doneText))
                 throw new ArgumentException("A button needs done text.", nameof(doneText));
-            return new SettingsRow(label, actionText, doneText, done, pressed);
+            return new SettingsRow(label, actionText, doneText, done, pressed, tooltip);
         }
 
         public static SettingsRow Section(string label)
@@ -103,6 +107,8 @@ namespace UI.Screens
         }
 
         internal string Label => label;
+
+        internal string Tooltip => tooltip;
 
         internal bool IsSlider => kind == Kind.Slider;
 

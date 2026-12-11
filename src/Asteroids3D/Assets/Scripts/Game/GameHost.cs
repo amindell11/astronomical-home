@@ -925,12 +925,12 @@ namespace Game
                 {
                     unlocks.UnlockAll();
                     screenAudio.PlayConfirm();
-                }));
+                }, "Lets you fly every ship until you restart the game. Does not earn permanent unlocks."));
                 rows.Add(SettingsRow.Toggle("RANDOMIZE SECTOR ORDER", randomizeSectorOrder, on =>
                 {
                     randomizeSectorOrder = on;
                     screenAudio.PlayToggle();
-                }));
+                }, "On shuffles each new run; Off follows the written order. Resets on restart."));
             }
 
             var screen = SettingsScreen.Create(ui, titleLabelFont, rows);

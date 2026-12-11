@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -8,7 +9,7 @@ namespace UI.Screens
 {
     /// <summary>
     /// The settings' uGUI: the rows it was given and Back, keyed. It owns only its controls; the host
-    /// persists and applies each value through that row's callback.
+    /// owns each setting; the controls apply changes through the row callbacks.
     /// </summary>
     public sealed class SettingsScreen : MonoBehaviour
     {
@@ -27,11 +28,12 @@ namespace UI.Screens
         public static SettingsScreen Create(Transform parent, Font font, IReadOnlyList<SettingsRow> rows)
         {
             if (rows == null || CountInteractive(rows) == 0)
-                throw new ArgumentException("At least one row is required.", nameof(rows));
+                throw new ArgumentException("At least one interactive row is required.", nameof(rows));
 
             var go = new GameObject("SettingsScreen", typeof(RectTransform));
             go.transform.SetParent(parent, false);
-            ScreenKit.Canvas(go);
+            ScreenKit.Canvas(go, CountInteractive(rows) < rows.Count ? CanvasScaler.ScreenMatchMode.Expand
+                : CanvasScaler.ScreenMatchMode.MatchWidthOrHeight);
             var screen = go.AddComponent<SettingsScreen>();
             screen.font = font;
             screen.Build(rows);
@@ -41,7 +43,11 @@ namespace UI.Screens
 
         public void Close() => Closed = true;
 
-        public void Activate() => ActivateRow(Selected);
+        private void Activate()
+        {
+            if (!rows[Selected].IsButton) return;
+            ActivateRow(Selected);
+        }
 
         public void Step(int direction)
         {
@@ -58,12 +64,11 @@ namespace UI.Screens
 
         private void ActivateRow(int index)
         {
-            if (rows[index].IsSlider) return;
             rows[index].Click();
             values[index].text = rows[index].ValueText;
             if (!rows[index].IsDone) return;
             values[index].color = ScreenKit.Muted;
-            if (rowButtons[index]) rowButtons[index].interactable = false;
+            rowButtons[index].interactable = false;
         }
 
         public void Select(int row)
@@ -114,7 +119,7 @@ namespace UI.Screens
                 var row = ScreenKit.Centered(transform, "Row" + interactiveIndex, 420f, 38f, cursorY);
                 lastRowY = cursorY;
                 cursorY -= 44f;
-                ScreenKit.Fill(row, ScreenKit.Backing);
+                ScreenKit.Fill(row, ScreenKit.Backing).raycastTarget = !string.IsNullOrEmpty(spec.Tooltip);
                 var marker = ScreenKit.Box(row, "Marker", 0, 0, 2, 38);
                 ScreenKit.Fill(marker, ScreenKit.Paint);
                 marker.gameObject.SetActive(interactiveIndex == 0);
@@ -144,6 +149,7 @@ namespace UI.Screens
                     if (spec.IsDone) rowButtons[rowIndex].interactable = false;
                 }
 
+                if (!string.IsNullOrEmpty(spec.Tooltip)) BuildTooltip(row, spec.Tooltip);
                 values[rowIndex] = valueText;
                 interactiveIndex++;
             }
@@ -154,6 +160,23 @@ namespace UI.Screens
             ScreenKit.Label(ScreenKit.Box(back, "Option", 14, 0, 140, 38), "BACK", 11, ScreenKit.Ink, font);
             ScreenKit.Label(ScreenKit.Box(back, "Key", 140, 0, 62, 38), "ESC", 11, ScreenKit.Muted, font,
                 TextAnchor.MiddleRight);
+        }
+
+        private void BuildTooltip(RectTransform row, string description)
+        {
+            var tooltip = ScreenKit.Box(row, "Tooltip", 430, 0, 300, 38);
+            ScreenKit.Fill(tooltip, ScreenKit.Backing);
+            ScreenKit.Frame(tooltip);
+            ScreenKit.Label(ScreenKit.Box(tooltip, "Text", 8, 0, 284, 38), description, 11, ScreenKit.Ink, font);
+            tooltip.gameObject.SetActive(false);
+
+            var hover = row.gameObject.AddComponent<EventTrigger>();
+            var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            enter.callback.AddListener(_ => tooltip.gameObject.SetActive(true));
+            hover.triggers.Add(enter);
+            var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+            exit.callback.AddListener(_ => tooltip.gameObject.SetActive(false));
+            hover.triggers.Add(exit);
         }
 
         private static Slider BuildSlider(RectTransform row, float value, Action<float> onChanged)
