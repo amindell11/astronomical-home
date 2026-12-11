@@ -81,7 +81,7 @@ namespace Combat.Projectiles
                                  * transform.rotation;
             // The range cap measures from the start point, so move it to keep the path length.
             startPosition = transform.position - turned.normalized * traveled;
-            SetDamageScale(DamageScale * bankedDamageScale);
+            ScaleBaseDamage(bankedDamageScale);
             HasBanked = true;
             RaiseGlance(struck);
         }
