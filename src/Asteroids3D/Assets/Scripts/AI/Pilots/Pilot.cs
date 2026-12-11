@@ -420,7 +420,10 @@ namespace AI.Pilots
             {
                 TacticalStance.Withdraw or TacticalStance.JumpOut => Tactic.BreakOff,
                 TacticalStance.LastStand => Tactic.Charge,
-                TacticalStance.Engage or TacticalStance.Press => Tactic.AttackRun,
+                TacticalStance.Engage or TacticalStance.Press => situation.laysMines && !situation.targetStalled
+                    && (situation.mineReady || situation.mineLive)
+                        ? Tactic.MineRun
+                        : Tactic.AttackRun,
                 _ => throw new ArgumentOutOfRangeException(nameof(stanceMemory.stance), stanceMemory.stance, null),
             };
             SetStance(stanceMemory.stance);
