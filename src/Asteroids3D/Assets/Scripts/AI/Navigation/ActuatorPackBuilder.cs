@@ -261,20 +261,31 @@ namespace AI.Navigation
                 return spec;
             }
 
-            // Yank only: an Anchor Pin or Whip rope is not planned.
+            // Yank and Trawl: an Anchor Pin or Whip rope is not planned.
             var harpoons = mount as Harpoons;
             if (harpoons)
             {
-                if (harpoons.EffectiveMode != HarpoonMode.Yank) return default;
+                var mode = harpoons.EffectiveMode;
+                if (mode != HarpoonMode.Yank && mode != HarpoonMode.Trawl) return default;
                 var idle = !harpoons.InFlight && !harpoons.HasPendingYank && harpoons.Tether == null;
                 var spec = DefaultWeaponSpec(breaks, idle && harpoons.CanFire());
                 spec.needsLos = 1;
                 spec.projectileSpeed = harpoons.ProjectileSpeed;
                 spec.maxRange = harpoons.FireRange;
                 spec.halfConeRad = harpoons.FireAngleTolerance * Mathf.Deg2Rad;
-                spec.yankImpulse = harpoons.YankImpulse;
-                spec.yankDelay = harpoons.YankDelaySeconds;
-                spec.yankEnginesOut = harpoons.YankEnginesOutSeconds;
+                if (mode == HarpoonMode.Yank)
+                {
+                    spec.yankImpulse = harpoons.YankImpulse;
+                    spec.yankDelay = harpoons.YankDelaySeconds;
+                    spec.yankEnginesOut = harpoons.YankEnginesOutSeconds;
+                }
+                else
+                {
+                    spec.yankImpulse = 0f;
+                    spec.yankDelay = 0f;
+                    // Stolen thrust over part of the cable's life; no yank pull on the rollout.
+                    spec.yankEnginesOut = (1f - harpoons.TrawlThrustScale) * harpoons.TrawlSpec.MaxSeconds * 0.35f;
+                }
                 PopulateRounds(ref spec, harpoons.Rounds, harpoons.CooldownCondition, harpoons.RecoveryScale, 0.5f, 2f);
                 return spec;
             }
