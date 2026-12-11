@@ -38,8 +38,6 @@ namespace UI.Hangar.Hardware
             compositeCanvas = console.CompositeImage.canvas;
             targets = new[]
             {
-                Control(console.PrimaryButton),
-                Control(console.SecondaryButton),
                 Control(console.PreviousButton),
                 Control(console.NextButton),
                 Control(console.WeaponPreviousButton),

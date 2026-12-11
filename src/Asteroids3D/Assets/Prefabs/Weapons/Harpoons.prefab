@@ -81,8 +81,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   firePoint: {fileID: 0}
   displayName: HARPOON
-  hangarDescription: Aims at the cursor. Drags enemy ships and hurls them toward
-    your cursor on a second tap, or slings you past asteroids.
+  hangarDescription: Hook a ship to drag it, press again to throw it. Hook a rock
+    to swing past it. No damage.
   hangarCatch: No direct damage.
   hangarTags:
   - Trawl

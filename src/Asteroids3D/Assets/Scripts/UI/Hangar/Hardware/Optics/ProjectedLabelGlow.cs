@@ -6,6 +6,19 @@ namespace UI.Hangar.Hardware.Optics
 {
     public sealed class ProjectedLabelGlow : BaseMeshEffect
     {
+        private Color glowTint = new(.20f, .70f, 1f, 1f);
+
+        public Color GlowTint
+        {
+            get => glowTint;
+            set
+            {
+                if (glowTint == value) return;
+                glowTint = value;
+                if (graphic) graphic.SetVerticesDirty();
+            }
+        }
+
         public override void ModifyMesh(VertexHelper mesh)
         {
             if (!IsActive() || mesh.currentVertCount == 0) return;
@@ -19,7 +32,7 @@ namespace UI.Hangar.Hardware.Optics
                 var radiusSquared = x * x + y * y;
                 if (radiusSquared > 11) continue;
                 var weight = .085f * Mathf.Exp(-radiusSquared / 5f);
-                var color = (Color32)new Color(.20f, .70f, 1f, weight);
+                var color = (Color32)new Color(glowTint.r, glowTint.g, glowTint.b, weight);
                 var offset = new Vector3(x * 6f, y * 6f, 0f);
                 foreach (var glyph in glyphs)
                 {

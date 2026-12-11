@@ -49,7 +49,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   firePoint: {fileID: 0}
   displayName: CONCUSSION
-  hangarDescription: A lobbed charge with a wide blast. It hurts friend and foe alike.
+  hangarDescription: A bomb that flies to where you aim and blows up there. Its blast
+    can hit you too.
   hangarCatch: Hurts friend and foe alike.
   hangarTags:
   - Blast

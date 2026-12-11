@@ -18,15 +18,28 @@ MonoBehaviour:
   lensTint: {r: 0.8, g: 0.95, b: 1.5, a: 1}
   hologramSpillColor: {r: 1, g: 0.78, b: 0.55, a: 1}
   hologramSpill: 60
-  launchSpillColor: {r: 1, g: 0.72, b: 0.45, a: 1}
-  launchSpill: 45
-  launchGlow: {r: 1.25, g: 1, b: 0.8, a: 1}
+  launchSpillColor: {r: 0.18, g: 1, b: 0.38, a: 1}
+  launchSpill: 65
+  launchGlow: {r: 0.28, g: 1.35, b: 0.46, a: 1}
+  buttonPulseSpeed: 3.2
+  buttonBaseGlow: 0.22
+  buttonPulseGlow: 0.2
+  buttonHoverGlow: 0.34
+  buttonLegendPulse: 0.45
+  launchPulseSpeed: 4
+  launchPulseDepth: 0.35
+  launchHoverBoost: 0.45
+  primaryButtonTint: {r: 0.55, g: 0.86, b: 1, a: 1}
+  secondaryButtonTint: {r: 1, g: 0.76, b: 0.34, a: 1}
+  buttonHoverOutlineColor: {r: 0.82, g: 0.96, b: 1.3, a: 1}
+  secondaryHoverOutlineColor: {r: 1.3, g: 0.92, b: 0.42, a: 1}
+  launchHoverOutlineColor: {r: 0.55, g: 1.45, b: 0.72, a: 1}
   launchPressedColor: {r: 0.25, g: 0.55, b: 1, a: 1}
   statusLampBlinkSpeed: 2.5
   statusLampLitShare: 0.55
   statusLampStepWidth: 0.06
-  statusLampBrightness: 0.5
-  statusLampGlow: 0.4
+  statusLampBrightness: 0.35
+  statusLampGlow: 0.25
   mainScreenSpill: 26
   weaponScreenSpill: 20
   displayBacking: {r: 0.012, g: 0.022, b: 0.06, a: 1}

@@ -4,6 +4,7 @@ Shader "Hangar/ProjectedLabel"
     {
         [PerRendererData] _MainTex ("Font texture", 2D) = "white" {}
         _Fan ("Projection fan", Float) = 0
+        [PerRendererData] _Tint("Tint", Color) = (0.22, 0.58, 1.0, 1.0)
     }
     SubShader
     {
@@ -23,6 +24,7 @@ Shader "Hangar/ProjectedLabel"
             SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
                 float _Fan;
+                half4 _Tint;
             CBUFFER_END
             struct Attributes
             {
@@ -51,7 +53,7 @@ Shader "Hangar/ProjectedLabel"
                     float2 p = input.uv * 2.0 - 1.0;
                     float radial = dot(p, p);
                     float glow = exp2(-4.0 * radial) * saturate(1.0 - radial);
-                    return half4(half3(0.18, 0.52, 1.0) * (glow * 0.36), 0.0);
+                    return half4(_Tint.rgb * (glow * 0.36), 0.0);
                 }
                 if (_Fan > 0.5)
                 {
@@ -59,7 +61,7 @@ Shader "Hangar/ProjectedLabel"
                     float across = abs(input.uv.x * 2.0 - 1.0) / width;
                     float side = 1.0 - smoothstep(0.1, 1.0, across);
                     float fade = (1.0 - smoothstep(0.03, 1.0, input.uv.y)) * smoothstep(0.0, 0.08, input.uv.y);
-                    return half4(half3(0.22, 0.58, 1.0) * (side * fade * 0.20), 0.0);
+                    return half4(_Tint.rgb * (side * fade * 0.20), 0.0);
                 }
                 half coverage = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv).a * input.color.a;
                 return half4(input.color.rgb * coverage, 0.0);

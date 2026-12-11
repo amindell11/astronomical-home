@@ -8,6 +8,7 @@ using UI.Comms;
 using UI.Hangar.Audio;
 using UI.Hangar.Displays;
 using UI.Hangar.Displays.Range;
+using UI.Hangar.Hardware.Optics;
 using UI.Hangar.Hologram;
 using UI.Hangar.Selection;
 using UnityEngine;
@@ -20,14 +21,13 @@ namespace UI.Hangar.Hardware
     /// <summary>
     /// The hangar: its console world, the composite image, and the choices on its screens.
     /// The left screen shows the ship; the right screen shows and animates the selected weapon.
-    /// The hologram projector is its part at the lens. An accepted Launch locks the keys and the pointer, presses the button
-    /// and powers the screens down before the caller is handed the pending loadout, once. Each frame
-    /// the console applies
-    /// its light profile and hands its painted parts the light of its screens, hologram, Launch and
-    /// overheads, which their shader sums per pixel. The six status lamps beside the screens carry
-    /// no meaning; each blinks on Perlin noise in its own colour. The windshield checklist names
-    /// the keys; no screen does. With tutorial prompts on, the caller is handed the bay's comm line
-    /// once, shortly after the bay comes up.
+    /// Z and C select the primary and secondary slots, as the on-screen tabs do. Arrow caps and
+    /// the launch cap pulse, and a hover draws an outline on the control under the pointer.
+    /// The weapon label reads CHANGE PRIMARY or CHANGE SECONDARY for the shown slot.
+    /// An accepted Launch locks input, presses the button and powers the screens down, then hands
+    /// the caller the pending loadout once. Each frame the painted parts take the light of the
+    /// screens, hologram, Launch and overheads. The six status lamps blink on Perlin noise.
+    /// With tutorial prompts on, the bay's comm line is handed over once, shortly after the bay comes up.
     /// </summary>
     public sealed class HangarConsole : MonoBehaviour
     {
@@ -44,6 +44,8 @@ namespace UI.Hangar.Hardware
         private static readonly int HangarLightPositionsId = Shader.PropertyToID("_HangarLightPositions");
         private static readonly int HangarLightColorsId = Shader.PropertyToID("_HangarLightColors");
         private static readonly int HangarLightCountId = Shader.PropertyToID("_HangarLightCount");
+        private static readonly int OutlineColorId = Shader.PropertyToID("_OutlineColor");
+        private static readonly int TintId = Shader.PropertyToID("_Tint");
         private const int LightSlots = 8;
         private const float HologramLightRange = 12f;
         private const float LaunchLightRange = 6f;
@@ -54,24 +56,55 @@ namespace UI.Hangar.Hardware
         private const float StatusLampNoiseRowSpacing = .37f;
         private const float StatusLampNoiseRowOrigin = .5f;
         private const float GreetDelaySeconds = 1.5f;
+        private static readonly Color WarmLegend = new(1f, .92f, .78f, 1f);
+        private static readonly Color PrimaryLabel = new(.78f, .92f, 1f, 1f);
+        private static readonly Color SecondaryLabel = new(1f, .90f, .70f, 1f);
+        private static readonly Color PrimaryGlow = new(.20f, .70f, 1f, 1f);
+        private static readonly Color SecondaryGlow = new(1f, .68f, .18f, 1f);
 
         [SerializeField] private Camera hardwareCamera;
         [SerializeField] private float referenceVerticalFov = 34.11393f;
         [SerializeField] private MeshRenderer mainScreenGlass;
         [SerializeField, Tooltip("The single right-hand glass that displays weapon details, the demo and equipped slots.")]
         private MeshRenderer weaponScreenGlass;
-        [SerializeField, Tooltip("Physical PRIMARY key; selects the primary weapon slot without changing its equipped weapon.")]
-        private HangarControl primaryButton;
-        [SerializeField, Tooltip("Physical ORDNANCE key. Selects the ordnance slot without changing its equipped weapon.")]
-        private HangarControl secondaryButton;
-        [SerializeField] private HangarControl previousButton;
-        [SerializeField] private HangarControl nextButton;
+        [SerializeField, Tooltip("Physical left arrow by the ship glass. Cycles back through ships and highlights on hover.")]
+        private HangarControl previousButton;
+        [SerializeField, Tooltip("Physical right arrow by the ship glass. Cycles forward through ships and highlights on hover.")]
+        private HangarControl nextButton;
         [SerializeField, Tooltip("Physical left arrow by the weapon glass; cycles back through the viewed slot.")]
         private HangarControl weaponPreviousButton;
         [SerializeField, Tooltip("Physical right arrow by the weapon glass; cycles forward through the viewed slot.")]
         private HangarControl weaponNextButton;
-        [SerializeField] private HangarControl launchButton;
-        [SerializeField] private MeshRenderer launchLegend;
+        [SerializeField, Tooltip("Physical launch button. Launches the selected loadout if available and highlights on hover.")]
+        private HangarControl launchButton;
+        [SerializeField, Tooltip("Painted cap of the ship-previous arrow. Its emission pulses, and brightens further while the pointer is over the key.")]
+        private MeshRenderer previousSurface;
+        [SerializeField, Tooltip("Painted cap of the ship-next arrow. Its emission pulses, and brightens further while the pointer is over the key.")]
+        private MeshRenderer nextSurface;
+        [SerializeField, Tooltip("Painted cap of the weapon-previous arrow. Tints blue on the primary slot and amber on the secondary, and brightens while the pointer is over the key.")]
+        private MeshRenderer weaponPreviousSurface;
+        [SerializeField, Tooltip("Painted cap of the weapon-next arrow. Tints blue on the primary slot and amber on the secondary, and brightens while the pointer is over the key.")]
+        private MeshRenderer weaponNextSurface;
+        [SerializeField, Tooltip("Backlit glyph on the ship-previous arrow. Pulses with the cap and brightens while the pointer is over the key.")]
+        private MeshRenderer previousLegend;
+        [SerializeField, Tooltip("Backlit glyph on the ship-next arrow. Pulses with the cap and brightens while the pointer is over the key.")]
+        private MeshRenderer nextLegend;
+        [SerializeField, Tooltip("Backlit glyph on the weapon-previous arrow. Pulses cool white on the primary slot and warm white on the secondary.")]
+        private MeshRenderer weaponPreviousLegend;
+        [SerializeField, Tooltip("Backlit glyph on the weapon-next arrow. Pulses cool white on the primary slot and warm white on the secondary.")]
+        private MeshRenderer weaponNextLegend;
+        [SerializeField, Tooltip("Inverted-hull outline around the ship-previous arrow. Shown only while the pointer is over that key and the console is live.")]
+        private MeshRenderer previousOutline;
+        [SerializeField, Tooltip("Inverted-hull outline around the ship-next arrow. Shown only while the pointer is over that key and the console is live.")]
+        private MeshRenderer nextOutline;
+        [SerializeField, Tooltip("Inverted-hull outline around the weapon-previous arrow. Shown only while the pointer is over that key and the console is live. Amber while the secondary slot is shown.")]
+        private MeshRenderer weaponPreviousOutline;
+        [SerializeField, Tooltip("Inverted-hull outline around the weapon-next arrow. Shown only while the pointer is over that key and the console is live. Amber while the secondary slot is shown.")]
+        private MeshRenderer weaponNextOutline;
+        [SerializeField, Tooltip("Inverted-hull outline around the launch button. Shown only while the pointer is over it, launch is available, and the console is live.")]
+        private MeshRenderer launchOutline;
+        [SerializeField, Tooltip("Backlit launch glyph. Pulses while launch is available, brightens on hover and dims to 10% when launch is unavailable.")]
+        private MeshRenderer launchLegend;
         [SerializeField] private MeshRenderer projectorLens;
         [SerializeField] private RawImage compositeImage;
         [SerializeField] private CanvasGroup checklist;
@@ -83,7 +116,7 @@ namespace UI.Hangar.Hardware
         private HangarDisplay weaponDisplay;
         [SerializeField] private HangarMainDisplayView mainView;
         [SerializeField]
-        [Tooltip("Weapon details and equipped-slot tabs on the right glass. The selection follows the physical slot keys or the on-screen tabs.")]
+        [Tooltip("Weapon details and equipped-slot tabs on the right glass. The selection follows Z and C, or the on-screen tabs.")]
         private HangarWeaponDisplayView weaponView;
         [SerializeField]
         [Tooltip("Animated demonstration on the right glass. Plays the shown weapon down a 60-unit range lane and clears when the slot is empty.")]
@@ -91,7 +124,18 @@ namespace UI.Hangar.Hardware
         [SerializeField] private HangarDisplayProfile displayProfile;
         [SerializeField] private HangarLightProfile lightProfile;
         [SerializeField] private MeshRenderer[] paintedParts;
-        [SerializeField] private MeshRenderer launchSurface;
+        [SerializeField, Tooltip("Painted cap of the launch button. Glows green and pulses while launch is available; dims to 10% of its rest glow otherwise.")]
+        private MeshRenderer launchSurface;
+        [SerializeField, Tooltip("Projected words between the weapon arrows. Reads CHANGE PRIMARY or CHANGE SECONDARY for the slot on the glass.")]
+        private Text weaponProjectedLabel;
+        [SerializeField, Tooltip("Soft halo baked into the weapon label's glyphs. Follows the label, blue on primary and amber on secondary.")]
+        private ProjectedLabelGlow weaponProjectedLabelGlow;
+        [SerializeField, Tooltip("Fan of light from the weapon label's slit up to the words. Tints with the shown slot.")]
+        private MeshRenderer weaponLabelFan;
+        [SerializeField, Tooltip("Glow on the weapon label's slit. Tints with the shown slot.")]
+        private MeshRenderer weaponLabelHalo;
+        [SerializeField, Tooltip("The weapon label's slit. Its emission tints with the shown slot.")]
+        private MeshRenderer weaponLabelEmitter;
         [SerializeField] private Vector3 hologramLightOffset;
         [SerializeField] private Vector3 launchLightOffset;
         [SerializeField] private HangarGlow[] lampGlows;
@@ -120,12 +164,11 @@ namespace UI.Hangar.Hardware
         private Action onLaunch;
         private bool launching;
         private float launchPressedAt;
+        private bool launchLegendLit = true;
 
         public Camera HardwareCamera => hardwareCamera;
         public MeshRenderer MainScreenGlass => mainScreenGlass;
         public MeshRenderer WeaponScreenGlass => weaponScreenGlass;
-        public Transform PrimaryButton => primaryButton.transform;
-        public Transform SecondaryButton => secondaryButton.transform;
         public Transform PreviousButton => previousButton.transform;
         public Transform NextButton => nextButton.transform;
         public Transform WeaponPreviousButton => weaponPreviousButton.transform;
@@ -139,22 +182,27 @@ namespace UI.Hangar.Hardware
         internal HangarDisplay WeaponDisplay => weaponDisplay;
         internal HangarSelection Selection => selection;
         internal bool InputLocked => launching;
-        internal bool LaunchLegendLit => legendBlock.GetColor(ConstantEmissionId) == legendLit;
+        internal bool LaunchLegendLit => launchLegendLit;
+        internal Text WeaponProjectedLabel => weaponProjectedLabel;
         internal bool ChecklistShown => checklist.gameObject.activeSelf;
         internal CommLine CommLine => commLine;
 
         private void Awake()
         {
             if (!hardwareCamera || !mainScreenGlass || !weaponScreenGlass ||
-                !primaryButton || !secondaryButton || !previousButton || !nextButton || !weaponPreviousButton ||
-                !weaponNextButton || !launchButton ||
+                !previousButton || !nextButton || !weaponPreviousButton || !weaponNextButton || !launchButton ||
+                !previousSurface || !nextSurface || !weaponPreviousSurface || !weaponNextSurface ||
+                !previousLegend || !nextLegend || !weaponPreviousLegend || !weaponNextLegend ||
+                !previousOutline || !nextOutline || !weaponPreviousOutline || !weaponNextOutline || !launchOutline ||
                 !launchLegend || !projectorLens || !compositeImage || !checklist || !commFont || !projector ||
                 !mainDisplay || !weaponDisplay || !mainView || !weaponView || !rangeView ||
                 !displayProfile || !lightProfile || paintedParts == null || paintedParts.Length == 0 ||
-                !launchSurface || lampGlows == null || !Wired(launchLamps, launchLampGlows) ||
+                !launchSurface || !weaponProjectedLabel || !weaponProjectedLabelGlow || !weaponLabelFan ||
+                !weaponLabelHalo || !weaponLabelEmitter ||
+                lampGlows == null || !Wired(launchLamps, launchLampGlows) ||
                 !Wired(statusLamps, statusLampGlows) || overheadGlows == null || !lensGlow.card)
                 throw new InvalidOperationException(
-                    "HangarConsole needs its camera, two screen glasses, controls, launch legend, displays, weapon panel, range view, display profile, light profile, projector lens, composite image, checklist, comm font, projector, painted parts, launch surface, lamp glows, launch lamps, launch lamp glows, status lamps, status lamp glows, overhead glows and lens glow.");
+                    "HangarConsole needs its camera, two screen glasses, controls, arrow caps, legends and outlines, launch legend, displays, weapon panel, range view, weapon label, display profile, light profile, projector lens, composite image, checklist, comm font, projector, painted parts, launch surface, lamp glows, launch lamps, launch lamp glows, status lamps, status lamp glows, overhead glows and lens glow.");
             commLine = CommLine.CreateInPerson(checklist.transform, commFont, commMaterial);
             raycaster = GetComponent<HangarConsoleRaycaster>();
             if (!raycaster)
@@ -166,7 +214,6 @@ namespace UI.Hangar.Hardware
             lightBlock = new MaterialPropertyBlock();
             legendLit = launchLegend.sharedMaterial.GetColor(ConstantEmissionId);
             launchArmed = launchLamps[0].sharedMaterial.GetColor(ConstantEmissionId);
-            LightLegend(true);
             mainDisplay.Initialize(hardwareCamera, mainScreenGlass, () => displayProfile.MainDisplay,
                 () => lightProfile.MainScreenSpill, () => lightProfile.DisplayBacking);
             weaponDisplay.Initialize(hardwareCamera, weaponScreenGlass, () => displayProfile.WeaponDisplay,
@@ -193,8 +240,6 @@ namespace UI.Hangar.Hardware
             nextButton.Pressed += () => selection.StepShip(1);
             weaponPreviousButton.Pressed += () => selection.StepWeapon(-1);
             weaponNextButton.Pressed += () => selection.StepWeapon(1);
-            primaryButton.Pressed += () => selection.SelectWeapon(WeaponSlot.Primary);
-            secondaryButton.Pressed += () => selection.SelectWeapon(WeaponSlot.Secondary);
             launchButton.Pressed += Launch;
             selection.Changed += OnSelectionChanged;
             selection.Changed += ApplyLaunch;
@@ -203,6 +248,7 @@ namespace UI.Hangar.Hardware
             selection.WeaponChanged += PlayStepSound;
             EnableKeys();
             ApplyLaunch();
+            RefreshWeaponSlotVisuals();
             hangarAudio.Open();
             if (tutorial && greet != null) StartCoroutine(Greet(greet));
         }
@@ -243,6 +289,12 @@ namespace UI.Hangar.Hardware
                 else action.Disable();
             }
             raycaster.enabled = enabled;
+            if (enabled) return;
+            previousButton.ClearHover();
+            nextButton.ClearHover();
+            weaponPreviousButton.ClearHover();
+            weaponNextButton.ClearHover();
+            launchButton.ClearHover();
         }
 
         private IEnumerator Greet(Action<CommLine> greet)
@@ -342,10 +394,22 @@ namespace UI.Hangar.Hardware
             projectorLens.GetPropertyBlock(lightBlock);
             lightBlock.SetColor(EmissionTintId, lightProfile.LensTint);
             projectorLens.SetPropertyBlock(lightBlock);
-            launchSurface.GetPropertyBlock(lightBlock);
-            lightBlock.SetColor(StarlightId, lightProfile.LaunchGlow);
-            lightBlock.SetFloat(EmissionStrengthId, emission);
-            launchSurface.SetPropertyBlock(lightBlock);
+
+            var arrowPulse = .5f + .5f * Mathf.Sin(Time.unscaledTime * lightProfile.ButtonPulseSpeed);
+            var launchPulse = .5f + .5f * Mathf.Sin(Time.unscaledTime * lightProfile.LaunchPulseSpeed);
+            var secondary = selection != null && selection.ShownWeaponSlot == WeaponSlot.Secondary;
+            var weaponTint = secondary ? lightProfile.SecondaryButtonTint : lightProfile.PrimaryButtonTint;
+            var weaponLegend = secondary ? WarmLegend : legendLit;
+            var weaponOutline = secondary ? lightProfile.SecondaryHoverOutlineColor : lightProfile.ButtonHoverOutlineColor;
+            ApplyArrow(previousSurface, previousLegend, previousOutline, previousButton,
+                lightProfile.PrimaryButtonTint, legendLit, lightProfile.ButtonHoverOutlineColor, arrowPulse);
+            ApplyArrow(nextSurface, nextLegend, nextOutline, nextButton,
+                lightProfile.PrimaryButtonTint, legendLit, lightProfile.ButtonHoverOutlineColor, arrowPulse);
+            ApplyArrow(weaponPreviousSurface, weaponPreviousLegend, weaponPreviousOutline, weaponPreviousButton,
+                weaponTint, weaponLegend, weaponOutline, arrowPulse);
+            ApplyArrow(weaponNextSurface, weaponNextLegend, weaponNextOutline, weaponNextButton,
+                weaponTint, weaponLegend, weaponOutline, arrowPulse);
+            ApplyLaunchGlow(launchPulse, emission);
 
             for (var i = 0; i < lampGlows.Length; i++)
             {
@@ -380,6 +444,94 @@ namespace UI.Hangar.Hardware
             }
             ApplyGlow(lensGlow, projector.BeamColor * lightProfile.LensGlow * projector.Level,
                 new Vector3(lightProfile.LensGlowSize, lightProfile.LensGlowSize * .45f, 1f));
+        }
+
+        private void ApplyArrow(MeshRenderer cap, MeshRenderer legend, MeshRenderer outline, HangarControl control,
+            Color capTint, Color legendTint, Color outlineColor, float pulse)
+        {
+            var hovered = control.Hovered;
+            cap.GetPropertyBlock(lightBlock);
+            var capGlow = lightProfile.ButtonBaseGlow + lightProfile.ButtonPulseGlow * pulse
+                + (hovered ? lightProfile.ButtonHoverGlow : 0f);
+            lightBlock.SetColor(ConstantEmissionId, capTint * capGlow);
+            cap.SetPropertyBlock(lightBlock);
+
+            legend.GetPropertyBlock(lightBlock);
+            var legendIntensity = 1f + lightProfile.ButtonLegendPulse * pulse + (hovered ? .35f : 0f);
+            lightBlock.SetColor(ConstantEmissionId, legendTint * legendIntensity);
+            legend.SetPropertyBlock(lightBlock);
+
+            var show = hovered && !launching;
+            outline.gameObject.SetActive(show);
+            if (!show) return;
+            outline.GetPropertyBlock(lightBlock);
+            lightBlock.SetColor(OutlineColorId, outlineColor);
+            outline.SetPropertyBlock(lightBlock);
+        }
+
+        private void ApplyLaunchGlow(float launchPulse, float emission)
+        {
+            launchSurface.GetPropertyBlock(lightBlock);
+            lightBlock.SetFloat(EmissionStrengthId, emission);
+            if (launchLegendLit && !launching)
+            {
+                var pulseScale = 1f + lightProfile.LaunchPulseDepth * (launchPulse - .5f)
+                    + (launchButton.Hovered ? lightProfile.LaunchHoverBoost : 0f);
+                lightBlock.SetColor(StarlightId, lightProfile.LaunchGlow * pulseScale);
+                launchSurface.SetPropertyBlock(lightBlock);
+                var legendScale = 1f + .25f * launchPulse + (launchButton.Hovered ? .25f : 0f);
+                legendBlock.SetColor(ConstantEmissionId, legendLit * legendScale);
+                launchLegend.SetPropertyBlock(legendBlock);
+            }
+            else if (!launchLegendLit)
+            {
+                lightBlock.SetColor(StarlightId, lightProfile.LaunchGlow * LaunchDim);
+                launchSurface.SetPropertyBlock(lightBlock);
+                legendBlock.SetColor(ConstantEmissionId, legendLit * LaunchDim);
+                launchLegend.SetPropertyBlock(legendBlock);
+            }
+            else
+            {
+                lightBlock.SetColor(StarlightId, lightProfile.LaunchGlow);
+                launchSurface.SetPropertyBlock(lightBlock);
+                legendBlock.SetColor(ConstantEmissionId, legendLit);
+                launchLegend.SetPropertyBlock(legendBlock);
+            }
+
+            var show = launchButton.Hovered && !launching && launchLegendLit;
+            launchOutline.gameObject.SetActive(show);
+            if (!show) return;
+            launchOutline.GetPropertyBlock(lightBlock);
+            lightBlock.SetColor(OutlineColorId, lightProfile.LaunchHoverOutlineColor);
+            launchOutline.SetPropertyBlock(lightBlock);
+        }
+
+        internal GameObject HoverOutlineFor(Transform control)
+        {
+            if (control == previousButton.transform) return previousOutline.gameObject;
+            if (control == nextButton.transform) return nextOutline.gameObject;
+            if (control == weaponPreviousButton.transform) return weaponPreviousOutline.gameObject;
+            if (control == weaponNextButton.transform) return weaponNextOutline.gameObject;
+            if (control == launchButton.transform) return launchOutline.gameObject;
+            throw new ArgumentOutOfRangeException(nameof(control), "No hover outline for this control.");
+        }
+
+        private void RefreshWeaponSlotVisuals()
+        {
+            var secondary = selection.ShownWeaponSlot == WeaponSlot.Secondary;
+            var glow = secondary ? SecondaryGlow : PrimaryGlow;
+            weaponProjectedLabel.text = secondary ? "CHANGE SECONDARY" : "CHANGE PRIMARY";
+            weaponProjectedLabel.color = secondary ? SecondaryLabel : PrimaryLabel;
+            weaponProjectedLabelGlow.GlowTint = glow;
+            weaponLabelFan.GetPropertyBlock(lightBlock);
+            lightBlock.SetColor(TintId, glow);
+            weaponLabelFan.SetPropertyBlock(lightBlock);
+            weaponLabelHalo.GetPropertyBlock(lightBlock);
+            lightBlock.SetColor(TintId, glow);
+            weaponLabelHalo.SetPropertyBlock(lightBlock);
+            weaponLabelEmitter.GetPropertyBlock(lightBlock);
+            lightBlock.SetColor(ConstantEmissionId, glow);
+            weaponLabelEmitter.SetPropertyBlock(lightBlock);
         }
 
         private int AddLight(int index, HangarLight light)
@@ -421,6 +573,7 @@ namespace UI.Hangar.Hardware
         {
             if (selection.ShownWeaponSlot == lastSlot) return;
             lastSlot = selection.ShownWeaponSlot;
+            RefreshWeaponSlotVisuals();
             PlayStepSound();
         }
 
@@ -431,13 +584,7 @@ namespace UI.Hangar.Hardware
             hangarAudio.PlayStepButton();
         }
 
-        private void ApplyLaunch() => LightLegend(selection.CanLaunch);
-
-        private void LightLegend(bool lit)
-        {
-            legendBlock.SetColor(ConstantEmissionId, lit ? legendLit : legendLit * LaunchDim);
-            launchLegend.SetPropertyBlock(legendBlock);
-        }
+        private void ApplyLaunch() => launchLegendLit = selection.CanLaunch;
 
         private void EnableKeys()
         {
@@ -445,8 +592,8 @@ namespace UI.Hangar.Hardware
             Key("NextShip", "<Keyboard>/rightArrow", nextButton.Press, "<Keyboard>/d");
             Key("PreviousWeapon", "<Keyboard>/q", weaponPreviousButton.Press);
             Key("NextWeapon", "<Keyboard>/e", weaponNextButton.Press);
-            Key("ShowPrimary", "<Keyboard>/z", primaryButton.Press);
-            Key("ShowOrdnance", "<Keyboard>/c", secondaryButton.Press);
+            Key("ShowPrimary", "<Keyboard>/z", () => selection.SelectWeapon(WeaponSlot.Primary));
+            Key("ShowOrdnance", "<Keyboard>/c", () => selection.SelectWeapon(WeaponSlot.Secondary));
             var launch = new InputAction("Launch", InputActionType.Button, "<Keyboard>/enter");
             launch.AddBinding("<Keyboard>/numpadEnter");
             launch.AddBinding("<Keyboard>/space");

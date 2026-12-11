@@ -30,6 +30,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Fan: 1
-    m_Colors: []
+    m_Colors:
+    - _Tint: {r: 0.21999997, g: 0.58, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

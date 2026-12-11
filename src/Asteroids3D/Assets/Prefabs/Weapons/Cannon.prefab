@@ -85,10 +85,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   firePoint: {fileID: 0}
   displayName: Heavy Cannon
-  hangarDescription: 'One slow, heavy slug that shoves whatever it hits.
-
-    Each
-    shot kicks you back.'
+  hangarDescription: One slow, heavy slug that shoves what it hits. Each shot kicks
+    your ship back.
   hangarCatch: 
   hangarTags:
   - Lead
