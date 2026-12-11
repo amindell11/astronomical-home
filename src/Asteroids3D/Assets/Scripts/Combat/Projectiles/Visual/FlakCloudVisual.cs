@@ -32,10 +32,12 @@ namespace Combat.Projectiles.Visual
         {
             var remaining = cloud.Remaining;
             var pulse = 0.8f + 0.2f * Mathf.Sin(Time.time * 24f);
-            var radius = cloud.Radius * Mathf.Lerp(0.7f, 1f, 1f - remaining) * pulse;
+            var radius = cloud.EffectiveRadius * Mathf.Lerp(0.7f, 1f, 1f - remaining) * pulse;
+            var heavy = Mathf.Clamp01(cloud.RadiusScale - 1f);
             ring.enabled = true;
-            ring.widthMultiplier = 0.11f * Mathf.Lerp(0.3f, 1f, remaining);
-            ring.startColor = ring.endColor = new Color(1f, 0.42f, 0.08f, remaining);
+            ring.widthMultiplier = 0.11f * Mathf.Lerp(1f, 1.8f, heavy) * Mathf.Lerp(0.3f, 1f, remaining);
+            ring.startColor = ring.endColor = Color.Lerp(new Color(1f, 0.42f, 0.08f), new Color(1f, 0.82f, 0.4f), heavy)
+                                              * new Color(1f, 1f, 1f, remaining);
             for (var i = 0; i < ring.positionCount; i++)
             {
                 var angle = 2f * Mathf.PI * i / ring.positionCount;

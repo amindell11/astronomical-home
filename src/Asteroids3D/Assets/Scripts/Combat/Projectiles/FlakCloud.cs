@@ -27,13 +27,17 @@ namespace Combat.Projectiles
         private float damagePerSecond;
         private float duration;
         private float elapsed;
+        private float radiusScale = 1f;
 
         public float Radius => radius;
+        public float RadiusScale => radiusScale;
+        public float EffectiveRadius => radius * radiusScale;
         public float Remaining => Mathf.Clamp01(1f - elapsed / duration);
         public event Action Released;
 
-        public void Begin(IShooter source, float seconds, float pelletDamage)
+        public void Begin(IShooter source, float seconds, float pelletDamage, float radiusScale = 1f)
         {
+            this.radiusScale = radiusScale;
             shooter = source;
             attacker = source as Ship;
             team = attacker ? attacker.teamNumber : int.MinValue;
@@ -49,11 +53,11 @@ namespace Combat.Projectiles
             elapsed += dt;
             seen.Clear();
             var mask = LayerIds.Mask(LayerIds.Ship, LayerIds.Missile);
-            var count = Physics.OverlapSphereNonAlloc(transform.position, radius, buffer, mask, QueryTriggerInteraction.Collide);
+            var count = Physics.OverlapSphereNonAlloc(transform.position, EffectiveRadius, buffer, mask, QueryTriggerInteraction.Collide);
             while (count == buffer.Length)
             {
                 Array.Resize(ref buffer, buffer.Length * 2);
-                count = Physics.OverlapSphereNonAlloc(transform.position, radius, buffer, mask, QueryTriggerInteraction.Collide);
+                count = Physics.OverlapSphereNonAlloc(transform.position, EffectiveRadius, buffer, mask, QueryTriggerInteraction.Collide);
             }
 
             for (var i = 0; i < count; i++)
@@ -83,6 +87,7 @@ namespace Combat.Projectiles
             Released?.Invoke();
             shooter = null;
             attacker = null;
+            radiusScale = 1f;
             exposure.Clear();
             seen.Clear();
             SimplePool<FlakCloud>.Release(this);
