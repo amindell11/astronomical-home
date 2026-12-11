@@ -449,8 +449,12 @@ namespace Tests.EditMode
                 AssetDatabase.LoadAssetAtPath<Object>("Assets/Settings/Ships/Keystones/Mods/Riposte.asset");
             window.ApplyModifiedPropertiesWithoutUndo();
             dc.Initialize(guard);
+            dc.OnEffectBlocked += guard.NotifyEffectBlocked;
+            var effectBlocks = 0;
+            dc.OnEffectBlocked += () => effectBlocks++;
             Assert.IsFalse(dc.BlocksEffects, "a dash that has not fired blocks nothing");
             Assert.IsFalse(dc.TryBlockEffect());
+            Assert.AreEqual(0, effectBlocks);
 
             var kin = new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f);
             guard.Step(in kin, 1f, 0.02f, out _);
@@ -459,8 +463,10 @@ namespace Tests.EditMode
             Assert.IsTrue(dc.Blocks(in hit));
             Assert.IsTrue(dc.BlocksHitEffect(in hit));
             Assert.IsTrue(dc.TryBlockEffect());
+            Assert.AreEqual(1, effectBlocks);
             Assert.AreEqual(1, guard.PaidActivations);
             Assert.IsTrue(dc.TryBlockEffect());
+            Assert.AreEqual(2, effectBlocks);
             Assert.AreEqual(1, guard.PaidActivations, "one guard pays once");
             Assert.AreEqual(0, guard.Ripostes);
         }

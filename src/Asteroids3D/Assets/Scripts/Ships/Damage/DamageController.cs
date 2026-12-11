@@ -13,6 +13,7 @@ namespace Ships.Damage
         public event Action<AppliedDamage> OnDamaged;
         public event Action<ShipId, DamageInfo> OnDeath; // victimId, killing blow
         public event Action<DamageInfo> OnBlocked; // dropped by invulnerability or the keystone
+        public event Action OnEffectBlocked;
 
         public float maxHealth = 100f;
         public float maxShield = 100f;
@@ -64,7 +65,7 @@ namespace Ships.Damage
         public bool TryBlockEffect()
         {
             if (!BlocksEffects) return false;
-            if (keystone) keystone.NotifyEffectBlocked();
+            OnEffectBlocked?.Invoke();
             return true;
         }
 
