@@ -340,6 +340,7 @@ namespace Ships
             Movement.Initialize(Stats, ()=>KinematicsPoller.Kinematics, Keystone, Weapons, Status);
             Damage.Initialize(Keystone);
             Damage.OnBlocked += Keystone.NotifyBlocked;
+            Damage.OnEffectBlocked += Keystone.NotifyEffectBlocked;
             Keystone.Popped += Words.Raise;
             if (Weapons) Weapons.Fired += Keystone.NotifyFired;
             if (Weapons) Weapons.Fired += lieInWait.NotifyFired;

@@ -178,6 +178,8 @@ namespace Ships.Keystones
 
         public virtual bool Blocks(in DamageInfo hit) => false;
 
+        public virtual bool BlocksEffects => false;
+
         /// <summary>Multiplier the kit puts on a hit it doesn't block.</summary>
         public virtual float DamageScale(in DamageInfo hit) => 1f;
 
@@ -185,6 +187,8 @@ namespace Ships.Keystones
         public virtual bool ShouldActivate(in KeystoneContext context) => false;
 
         public virtual void NotifyBlocked(DamageInfo hit) { }
+
+        public virtual void NotifyEffectBlocked() { }
 
         public virtual void NotifyFired(WeaponSlot slot) { }
 

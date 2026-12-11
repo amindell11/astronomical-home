@@ -60,6 +60,7 @@ namespace Combat.Projectiles
                 return;
             }
             if (suppressing != null && other is DamageController hull && hull.Ship
+                && !hull.BlocksHitEffect(BuildDirectHit())
                 && suppressing.Strike(hull.Ship.Status, Time.fixedTime) && AttackerShip)
                 AttackerShip.Words.Raise(SuppressedWord, hull.Ship.transform.position);
             base.OnHit(other, collider);

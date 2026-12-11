@@ -2,6 +2,7 @@ using Balance;
 using System;
 using System.Collections.Generic;
 using Damage;
+using Ships.Damage;
 using UnityEngine;
 using Utils;
 using Substrate;
@@ -128,11 +129,15 @@ namespace Combat.Projectiles
 
                 var hitPoint = buffer[i].ClosestPoint(transform.position);
                 var along = OutwardDirection(hitPoint, target.gameObject.transform.position) * Mathf.Sign(pushScale);
-                Push(buffer[i].attachedRigidbody, along, hitPoint, impulseFalloff * Mathf.Abs(pushScale));
-                target.TakeDamage(new DamageInfo(MaxDamage * damageFalloff, DamageKind.ConcussionWave, attackerId,
-                    waveMass, along * expandSpeed, hitPoint, attacker: attacker));
+                var hit = new DamageInfo(MaxDamage * damageFalloff, DamageKind.ConcussionWave, attackerId,
+                    waveMass, along * expandSpeed, hitPoint, attacker: attacker);
+                var hull = target as DamageController;
+                var blocked = hull && hull.BlocksHitEffect(in hit);
+                if (!blocked)
+                    Push(buffer[i].attachedRigidbody, along, hitPoint, impulseFalloff * Mathf.Abs(pushScale));
+                target.TakeDamage(in hit);
                 if (attacker && shotWord is { } word) attacker.Words.Raise(word, hitPoint);
-                if (enginesOutSeconds > 0f && target is DamageController hull && hull.Ship &&
+                if (!blocked && enginesOutSeconds > 0f && hull && hull.Ship &&
                     hull.Ship != attacker && (!attacker || hull.Ship.teamNumber != attacker.teamNumber))
                 {
                     hull.Ship.Status.Apply(StatusEffect.EnginesOut, enginesOutSeconds);

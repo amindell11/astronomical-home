@@ -13,6 +13,7 @@ namespace Ships.Damage
         public event Action<AppliedDamage> OnDamaged;
         public event Action<ShipId, DamageInfo> OnDeath; // victimId, killing blow
         public event Action<DamageInfo> OnBlocked; // dropped by invulnerability or the keystone
+        public event Action OnEffectBlocked;
 
         public float maxHealth = 100f;
         public float maxShield = 100f;
@@ -54,10 +55,24 @@ namespace Ships.Damage
 
         public void Initialize(Keystone keystone) => this.keystone = keystone;
 
+        public bool Blocks(in DamageInfo hit) => IsInvulnerable || AlwaysInvulnerable || (keystone && keystone.Blocks(in hit));
+
+        // AlwaysInvulnerable keeps preview and test targets alive without hiding status or physics effects.
+        public bool BlocksHitEffect(in DamageInfo hit) => IsInvulnerable || (keystone && keystone.Blocks(in hit));
+
+        public bool BlocksEffects => IsInvulnerable || (keystone && keystone.BlocksEffects);
+
+        public bool TryBlockEffect()
+        {
+            if (!BlocksEffects) return false;
+            OnEffectBlocked?.Invoke();
+            return true;
+        }
+
         public float TakeDamage(in DamageInfo hit)
         {
             if (hit.Amount <= 0) return 0f;
-            if (IsInvulnerable || AlwaysInvulnerable || keystone && keystone.Blocks(in hit))
+            if (Blocks(in hit))
             {
                 OnBlocked?.Invoke(hit);
                 return 0f;
