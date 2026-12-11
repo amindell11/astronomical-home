@@ -38,15 +38,18 @@ namespace Tests.EditMode.Navigation
             Assert.IsTrue(prefab, TrawlPath);
             var harpoons = Object.Instantiate(prefab);
             Track(harpoons.gameObject);
-            typeof(Harpoons).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic)?.Invoke(harpoons, null);
+            var awake = typeof(Harpoons).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(awake, "Harpoons.Awake");
+            awake.Invoke(harpoons, null);
             Assert.AreEqual(HarpoonMode.Trawl, harpoons.EffectiveMode);
-            Assert.AreEqual(26f, harpoons.FireRange);
-            if (harpoons.Rounds) harpoons.Rounds.Reset();
-            if (harpoons.CooldownCondition) harpoons.CooldownCondition.Reset();
+            Assert.IsTrue(harpoons.Rounds, "ShoalHarpoonTrawl carries Rounds");
+            Assert.IsTrue(harpoons.CooldownCondition, "ShoalHarpoonTrawl carries Cooldown");
+            harpoons.Rounds.Reset();
+            harpoons.CooldownCondition.Reset();
 
             var idle = Pack(harpoons);
             Assert.AreEqual(1, idle.secondary.active);
-            Assert.AreEqual(26f, idle.secondary.maxRange);
+            Assert.AreEqual(harpoons.FireRange, idle.secondary.maxRange);
             Assert.AreEqual(1, idle.secondary.needsLos);
             Assert.AreEqual(harpoons.FireAngleTolerance * Mathf.Deg2Rad, idle.secondary.halfConeRad, 1e-4f);
             Assert.AreEqual(0f, idle.secondary.yankImpulse);
@@ -54,6 +57,8 @@ namespace Tests.EditMode.Navigation
             var payoff = (1f - harpoons.TrawlThrustScale) * harpoons.TrawlSpec.MaxSeconds * 0.35f;
             Assert.That(payoff, Is.GreaterThan(0f));
             Assert.AreEqual(payoff, idle.secondary.yankEnginesOut, 1e-4f);
+            Assert.That(idle.secondary.cadenceSeconds, Is.GreaterThanOrEqualTo(harpoons.TrawlSpec.MaxSeconds),
+                "rollout cadence spans the cable life so one horizon cannot double-credit two trawls");
             Assert.AreEqual(1, idle.secondary.canTriggerNow, "an idle trawl can fire");
 
             var bodyA = Track(new GameObject("HookA")).AddComponent<Rigidbody>();

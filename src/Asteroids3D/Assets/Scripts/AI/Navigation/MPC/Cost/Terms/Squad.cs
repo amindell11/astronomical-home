@@ -69,7 +69,7 @@ namespace AI.Navigation.MPC
         private static float RingFloor(in ActuatorPack actuators, float standoffFloor) =>
             LaysFromTail(in actuators, out var dropReach) ? math.min(standoffFloor, dropReach) : standoffFloor;
 
-        // Short rings scale the curl; a ready weapon caps the outward kite.
+        // Short rings scale the curl; an in-reach weapon caps the outward kite.
         internal static float CurledSquadRingRadius(in Config cfg, in ActuatorPack actuators, float baseTargetR, float cosAhead)
         {
             var curlScale = math.min(1f, baseTargetR / math.max(cfg.squadRingRadius, 1f));

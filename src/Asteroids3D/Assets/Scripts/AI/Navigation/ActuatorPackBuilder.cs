@@ -261,7 +261,7 @@ namespace AI.Navigation
                 return spec;
             }
 
-            // Yank and Trawl: an Anchor Pin or Whip rope is not planned.
+            // Only Yank and Trawl are planned; Pin and Whip ropes are not.
             var harpoons = mount as Harpoons;
             if (harpoons)
             {
@@ -283,10 +283,13 @@ namespace AI.Navigation
                 {
                     spec.yankImpulse = 0f;
                     spec.yankDelay = 0f;
-                    // Stolen thrust over part of the cable's life; no yank pull on the rollout.
+                    // Discount max hold time to ~35% for stretch breaks; no yank pull on the rollout.
                     spec.yankEnginesOut = (1f - harpoons.TrawlThrustScale) * harpoons.TrawlSpec.MaxSeconds * 0.35f;
                 }
                 PopulateRounds(ref spec, harpoons.Rounds, harpoons.CooldownCondition, harpoons.RecoveryScale, 0.5f, 2f);
+                // Hold the rollout's next shot while the cable is live so one horizon cannot double-credit two trawls.
+                if (mode == HarpoonMode.Trawl)
+                    spec.cadenceSeconds = Mathf.Max(spec.cadenceSeconds, harpoons.TrawlSpec.MaxSeconds);
                 return spec;
             }
 
