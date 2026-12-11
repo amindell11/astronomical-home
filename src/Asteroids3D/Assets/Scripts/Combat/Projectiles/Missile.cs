@@ -153,6 +153,18 @@ namespace Combat.Projectiles
             base.Launch(direction, targetPoint);
         }
 
+        public override bool DeflectOutward(Vector3 origin, IShooter by, Color? tint)
+        {
+            if (Dead || !rb) return false;
+
+            var outward = OutwardOnPlane(origin);
+            var speed = Mathf.Max(rb.linearVelocity.magnitude, 24f);
+            rb.maxLinearVelocity = Mathf.Max(rb.maxLinearVelocity, speed);
+            rb.linearVelocity = outward * speed;
+            Kill(0.28f);
+            return true;
+        }
+
         protected override void FixedUpdate()
         {
             if (StepDead()) return;

@@ -35,6 +35,20 @@ namespace Combat.Projectiles
             base.Launch(direction, targetPoint);
         }
 
+        public override bool DeflectOutward(Vector3 origin, IShooter by, Color? tint)
+        {
+            if (Dead || !rb) return false;
+
+            var outward = OutwardOnPlane(origin);
+            var speed = Mathf.Max(rb.linearVelocity.magnitude, LaserSpeed);
+            rb.linearVelocity = outward * speed;
+            transform.rotation = GamePlane.PlanePose(GamePlane.Normal, outward);
+            startPosition = transform.position;
+            Initialize(by);
+            if (tint.HasValue) Paint(tint.Value);
+            return true;
+        }
+
         /// <summary>The next asteroid this bolt meets turns it, unharmed, instead of stopping it; the turned bolt's damage scales by <paramref name="damageScale"/>.</summary>
         public void BankOnce(float damageScale)
         {
