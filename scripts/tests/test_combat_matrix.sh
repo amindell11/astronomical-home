@@ -28,7 +28,8 @@ has "## Player Ordnance" "ordnance section"
 has "## Ships" "ships section"
 has "## Enemy Weapons" "enemy weapons section"
 for row in Rippers TurboLasers Cannon Scattergun Lasers Railgun Missiles Grenades IonMines Harpoons \
-           Vanguard Valis Crimson ValisElite BulwarkElite NightshadeElite ShoalAceRippers; do
+           Vanguard Valis Crimson ValisElite BulwarkElite NightshadeElite ShoalAceRippers \
+           ShoalHarpoonTrawl BulwarkBroadside; do
   has "$row" "row $row"
 done
 
@@ -105,6 +106,18 @@ assert payload[:4] == ("harpoon", cm.Decimal(0), cm.Decimal(60), cm.Decimal(35))
 assert cm.harpoon_text(harpoon_doc, "EnemyHarpoon") == (
     "Pin, 0 direct; yank 0.2s, impulse 12000, engines out 0.4s; "
     "whip force 30000, pin reel 18/s; Whip/Pin slam x3 for 1.5s")
+
+# Trawl mode reports drag and optional throw parameters.
+trawl_doc = {"1": {"mode": "3", "trawlThrustScale": "0.5", "trawlMaxSeconds": "6.5",
+    "trawlMaxForce": "14000", "trawlReelRate": "3.5", "trawlThrowSpeed": "30",
+    "trawlThrowEnginesOutSeconds": "0.9", "slamDamageMultiplier": "2.5", "slamWindowSeconds": "1.5"}}
+assert cm.harpoon_text(trawl_doc, "Harpoons") == (
+    "Trawl, 0 direct; drag thrust x0.5 up to 6.5s, force 14000, reel 3.5/s, "
+    "throw 30u/s (engines out 0.9s); slam x2.5 for 1.5s")
+trawl_no_throw = {"1": {**trawl_doc["1"], "trawlThrowSpeed": "0"}}
+assert cm.harpoon_text(trawl_no_throw, "ShoalHarpoonTrawl") == (
+    "Trawl, 0 direct; drag thrust x0.5 up to 6.5s, force 14000, reel 3.5/s, "
+    "no throw; slam x2.5 for 1.5s")
 
 # The first shot is cold, partial spin interpolates heat, and full spin uses the authored cost.
 D = cm.Decimal

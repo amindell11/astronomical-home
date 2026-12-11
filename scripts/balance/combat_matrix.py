@@ -440,9 +440,42 @@ def shot_cell(gun: Gun) -> str:
     return cell
 
 
+def _list_count(path: Path, key: str) -> int:
+    count = 0
+    in_list = False
+    for line in read_text(path).splitlines():
+        if re.match(rf"^  {re.escape(key)}:\s*$", line):
+            in_list = True
+            continue
+        if in_list:
+            if line.startswith("  - "):
+                count += 1
+            else:
+                break
+    return count
+
+
+def _load_broadside(path: Path, doc: dict[str, dict[str, str]], guids: dict[str, Path]) -> Gun:
+    cooldown = decimal_of(field(doc, "cooldownSeconds"), f"{path.name} cooldownSeconds")
+    telegraph = decimal_of(field(doc, "telegraphSeconds"), f"{path.name} telegraphSeconds")
+    projectile = require_doc(field(doc, "projectilePrefab"), guids, f"{path.name} projectile")
+    barrels = _list_count(path, "portMuzzles")
+    if barrels <= 0:
+        die(f"{path.name}: no portMuzzles")
+    damage = decimal_of(field(projectile, "damage"), f"{path.name} damage")
+    speed = decimal_of(field(projectile, "laserSpeed"), f"{path.name} speed")
+    reach = decimal_of(field(projectile, "maxDistance"), f"{path.name} range")
+    return Gun(
+        path.stem, "broadside", damage, barrels, damage * barrels, cooldown, cooldown, Decimal(0), Decimal(0),
+        None, None, ChargeSpec(telegraph, Decimal(1)), speed, reach, None, None, None, None, None, None, Decimal(0), "",
+    )
+
+
 def load_gun(path: Path, guids: dict[str, Path]) -> Gun:
     doc = resolve(path, guids)
     fire_rate = opt_decimal(doc, "fireRate")
+    if fire_rate is None and field(doc, "cooldownSeconds") is not None and field(doc, "telegraphSeconds") is not None:
+        return _load_broadside(path, doc, guids)
     if fire_rate is None or fire_rate < 0:
         die(f"{path.name}: no fire rate")
     spin_up = opt_decimal(doc, "spinUpTime")
@@ -793,13 +826,22 @@ def cycle_text(gun: Gun) -> str:
 
 
 def harpoon_text(doc, name):
-    modes = {0: "Yank", 1: "Whip", 2: "Pin"}
+    modes = {0: "Yank", 1: "Whip", 2: "Pin", 3: "Trawl"}
     mode = int_of(doc, "mode")
     if mode not in modes:
         die(f"{name}: bad harpoon mode")
 
     def value(key):
         return fmt(decimal_of(field(doc, key), f"{name} {key}"))
+
+    if mode == 3:
+        throw_speed = decimal_of(field(doc, "trawlThrowSpeed"), f"{name} trawlThrowSpeed")
+        throw_part = (
+            f", throw {fmt(throw_speed)}u/s (engines out {value('trawlThrowEnginesOutSeconds')}s)"
+            if throw_speed > 0 else ", no throw")
+        return (f"Trawl, 0 direct; drag thrust x{value('trawlThrustScale')} up to {value('trawlMaxSeconds')}s, "
+                f"force {value('trawlMaxForce')}, reel {value('trawlReelRate')}/s{throw_part}; "
+                f"slam x{value('slamDamageMultiplier')} for {value('slamWindowSeconds')}s")
 
     return (f"{modes[mode]}, 0 direct; yank {value('yankDelaySeconds')}s, "
             f"impulse {value('yankImpulse')}, engines out {value('yankEnginesOutSeconds')}s; "
