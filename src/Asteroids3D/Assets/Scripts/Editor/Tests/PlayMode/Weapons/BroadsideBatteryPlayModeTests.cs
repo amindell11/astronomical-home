@@ -198,9 +198,9 @@ namespace Tests.PlayMode.Weapons
 
         private static BroadsideBattery RequireBattery(Ship elite)
         {
-            Assert.IsNotNull(elite.Broadside, "BulwarkElite.prefab needs BroadsideBattery on the hull");
-            Assert.IsNotNull(elite.GetComponent<BroadsideTelegraphVisual>(),
-                "BulwarkElite.prefab needs BroadsideTelegraphVisual");
+            Assert.IsNotNull(elite.Broadside, "BulwarkElite.prefab needs a BroadsideBattery kit prefab");
+            Assert.IsNotNull(elite.Broadside.GetComponent<BroadsideTelegraphVisual>(),
+                "BulwarkElite broadside kit needs BroadsideTelegraphVisual");
             return elite.Broadside;
         }
 

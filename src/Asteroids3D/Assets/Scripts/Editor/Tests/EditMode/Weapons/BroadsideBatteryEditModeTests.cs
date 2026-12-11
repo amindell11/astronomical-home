@@ -17,10 +17,10 @@ namespace Tests.EditMode.Weapons
             var ship = AssetDatabase.LoadAssetAtPath<Ship>(ElitePath);
             Assert.IsNotNull(ship, ElitePath);
 
-            var battery = ship.GetComponent<BroadsideBattery>();
-            Assert.IsNotNull(battery, $"{ElitePath} carries BroadsideBattery");
-            Assert.IsNotNull(ship.GetComponent<BroadsideTelegraphVisual>(),
-                $"{ElitePath} carries BroadsideTelegraphVisual");
+            var battery = ship.BroadsidePrefab;
+            Assert.IsNotNull(battery, $"{ElitePath} wires a BroadsideBattery kit prefab");
+            Assert.IsNotNull(battery.GetComponent<BroadsideTelegraphVisual>(),
+                $"{ElitePath} broadside kit carries BroadsideTelegraphVisual");
 
             using var serialized = new SerializedObject(battery);
             AssertSide(serialized.FindProperty("portMuzzles"), "port");

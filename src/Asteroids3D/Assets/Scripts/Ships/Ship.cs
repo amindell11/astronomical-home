@@ -57,7 +57,7 @@ namespace Ships
                  "Null → the ship is unarmed.")]
         [Stat, SerializeField] private WeaponsController weapons;
 
-        [Tooltip("Optional port and starboard flank battery. When set, this hull locks a lane down one flank and ripples slugs along it without a weapon slot. Leave empty on hulls that have no broadside.")]
+        [Tooltip("Optional port and starboard flank battery kit prefab, instantiated on the ship. Leave empty on hulls that have no broadside.")]
         [SerializeField] private BroadsideBattery broadside;
 
         [Tooltip("The ship's keystone kit prefab: its locked ability, instantiated on the ship. Required.")]
@@ -99,6 +99,8 @@ namespace Ships
 
         public Keystone KeystonePrefab => keystone;
 
+        public BroadsideBattery BroadsidePrefab => broadside;
+
         public string HangarDescription => hangarDescription;
         public string HangarKeystoneDescription => hangarKeystoneDescription;
 
@@ -139,8 +141,8 @@ namespace Ships
         /// <summary>Null if the ship is unarmed.</summary>
         public WeaponsController Weapons => weapons;
 
-        /// <summary>Null when this hull has no broadside battery.</summary>
-        public BroadsideBattery Broadside => broadside;
+        /// <summary>The live broadside battery instance; null until Awake, or when the prefab carries none.</summary>
+        public BroadsideBattery Broadside { get; private set; }
 
         /// <summary>Null if no mounted weapon carries a sensor; reads through the weapons controller so it stays current across reequips.</summary>
         public LockOnSensor Targeting => Weapons ? Weapons.Sensor : null;
@@ -211,8 +213,8 @@ namespace Ships
             Rigidbody        = GetComponent<Rigidbody>();
 
             if (!weapons) weapons = GetComponent<WeaponsController>();
-            if (!broadside) broadside = GetComponent<BroadsideBattery>();
             if (weapons) weapons.Initialize(() => Kinematics, Status, turret);
+            if (broadside) Broadside = Instantiate(broadside, transform);
             if (keystone) Keystone = Instantiate(keystone, transform);
             Behaviours.Changed += ReadPassives;
         }
@@ -332,7 +334,7 @@ namespace Ships
             teamNumber = team;
             DecisionSeed = decisionSeed;
             this.projectiles = projectiles;
-            if (broadside) broadside.Initialize(this, projectiles);
+            if (Broadside) Broadside.Initialize(this, projectiles);
             Resolve();
             Movement.Initialize(Stats, ()=>KinematicsPoller.Kinematics, Keystone, Weapons, Status);
             Damage.Initialize(Keystone);
@@ -483,7 +485,7 @@ namespace Ships
 
         protected virtual void HandleShipDeath()
         {
-            if (broadside) broadside.ResetBattery();
+            if (Broadside) Broadside.ResetBattery();
             Weapons?.OnShipDeath();
             Lock.RaiseReleased();
             gameObject.SetActive(false);
@@ -491,7 +493,7 @@ namespace Ships
 
         public virtual void ResetShip()
         {
-            if (broadside) broadside.ResetBattery();
+            if (Broadside) Broadside.ResetBattery();
             Weapons?.ResetSystem();
             Movement.ResetMovement();
             Keystone.ResetKeystone();
