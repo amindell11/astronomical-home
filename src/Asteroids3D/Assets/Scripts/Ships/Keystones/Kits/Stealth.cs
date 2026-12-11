@@ -16,7 +16,7 @@ namespace Ships.Keystones.Kits
     /// thrust like Overdrive so the ship can leave where it was last seen. It pays when it breaks a
     /// missile's track.
     /// Over the last moments of the window the hull tells that the ship is about to show. With Ambush,
-    /// the ship's shots hit harder from concealment until a short while after it shows. With Silent
+    /// the ship's shots share a limited bonus damage budget from concealment until shortly after it shows. With Silent
     /// running the window counts only the time the pilot thrusts, under a hard cap on the time hidden;
     /// with Quiet ordnance only the primary weapon's shots break stealth.
     /// </summary>
@@ -39,11 +39,14 @@ namespace Ships.Keystones.Kits
         [Tooltip("The Ambush keystone mod, whose holding makes the ship's shots hit harder as it leaves stealth.")]
         [SerializeField] private KeystoneMod ambush;
 
-        [Tooltip("With Ambush, seconds after the ship shows during which its shots hit harder.")]
+        [Tooltip("Maximum seconds after revealing that Ambush can grant bonus damage; 0 ends it on reveal, longer windows allow more time to spend the budget.")]
         [Stat, SerializeField, Min(0f)] private float ambushWindow = 1.5f;
 
-        [Tooltip("With Ambush, multiplier on the damage of every shot fired concealed or in the ambush window.")]
-        [Stat, SerializeField] private float ambushDamageScale = 3f;
+        [Tooltip("Maximum damage multiplier per shot while Ambush has budget left; 1 adds no damage, 2 doubles a shot before the budget cap.")]
+        [Stat, SerializeField, Min(1f)] private float ambushDamageScale = 2f;
+
+        [Tooltip("Total extra damage available per stealth activation; 0 disables the bonus, higher values empower more shots.")]
+        [Stat, SerializeField, Min(0f)] private float ambushBonusBudget = 45f;
 
         [Tooltip("The Silent running keystone mod, whose holding runs the window only while the pilot thrusts.")]
         [SerializeField] private KeystoneMod silentRunning;
@@ -55,6 +58,7 @@ namespace Ships.Keystones.Kits
         [SerializeField] private KeystoneMod quietOrdnance;
 
         private bool concealed;
+        private float ambushBudgetRemaining;
         private float thrustedFor;
         private float revealedAt = float.NegativeInfinity;
 
@@ -68,11 +72,19 @@ namespace Ships.Keystones.Kits
         public override float PeakThrustScale => thrustScale;
 
         // Concealment counts too: the shot that breaks stealth leaves before the reveal it causes.
-        public bool Ambushing => Behaviours.Holds(ambush) && (concealed || SinceActivation - revealedAt < ambushWindow);
+        public bool Ambushing => Behaviours.Holds(ambush) && ambushBudgetRemaining > 0f && (concealed || SinceActivation - revealedAt < ambushWindow);
         public override float ShotDamageScale => Ambushing ? ambushDamageScale : 1f;
         public bool AmbushLingering => Ambushing && !concealed;
 
-        public override Word? ShotWord => Ambushing ? new Word($"x{ambushDamageScale:0.#}", AmbushInk) : (Word?)null;
+        public override Word? ShotWord => Ambushing ? new Word("AMBUSH", AmbushInk) : (Word?)null;
+
+        public override float ClaimShotDamageScale(float baseDamage)
+        {
+            if (!Ambushing || baseDamage <= 0f) return 1f;
+            var granted = Mathf.Min(baseDamage * (ambushDamageScale - 1f), ambushBudgetRemaining);
+            ambushBudgetRemaining -= granted;
+            return 1f + granted / baseDamage;
+        }
 
         internal float ActiveRemaining => Active ? Mathf.Max(0f, Left) : 0f;
         internal float WindowThrustScale => thrustScale;
@@ -89,6 +101,7 @@ namespace Ships.Keystones.Kits
         protected override KeystoneEffect Activate(in Kinematics kinematics, Vector2? target)
         {
             if (Host.Lock.Trackers.Count > 0) CreditActivation();
+            ambushBudgetRemaining = ambushBonusBudget;
             concealed = true;
             thrustedFor = 0f;
             Host.Lock.Conceal();
@@ -115,6 +128,7 @@ namespace Ships.Keystones.Kits
 
         protected override void OnReset()
         {
+            ambushBudgetRemaining = 0f;
             if (concealed) Reveal();
             revealedAt = float.NegativeInfinity;
         }

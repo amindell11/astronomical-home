@@ -768,7 +768,8 @@ namespace Tests.EditMode.Ships
             Assert.That(stealth.PeakThrustScale, Is.EqualTo(1.3f));
             using var serialized = new SerializedObject(stealth);
             Assert.That(serialized.FindProperty("ambushDamageScale").floatValue, Is.EqualTo(2f));
-            Assert.That(serialized.FindProperty("ambushWindow").floatValue, Is.EqualTo(1f));
+            Assert.That(serialized.FindProperty("ambushWindow").floatValue, Is.EqualTo(1.5f));
+            Assert.That(serialized.FindProperty("ambushBonusBudget").floatValue, Is.EqualTo(45f));
             Assert.That(stealth.GetComponent<StealthVeil>(), Is.Not.Null, "the kit carries its tell");
         }
 
