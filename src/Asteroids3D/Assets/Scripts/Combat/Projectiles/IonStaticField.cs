@@ -73,6 +73,7 @@ namespace Combat.Projectiles
             for (var i = 0; i < hitCount; i++)
             {
                 if (!IonStallLedger.TryEnemy(buffer[i], ledger.Team, out var ship)) continue;
+                if (ship.Damage && ship.Damage.TryBlockEffect()) continue;
                 ship.Status.Apply(StatusEffect.Exposed, exposeSeconds);
                 ledger.TryStall(ship);
             }
