@@ -1167,20 +1167,27 @@ Format: **term** — definition. *(authority)*
   *(Faction.Rival, Faction.Minion, Faction.ElitePilot; Settings/AI/Tactics/Factions; EliteTemper, EscortTemper)*
 - **leader**. The ship a minion flies with: its wave's rival, or the rival or elite its reinforcement joined. The
   minion observes that ship's position and velocity and nothing of its brain. When the temper's MPC settings carry
-  *squad* weights, each ship coordinates from its mates' predicted trajectories. When the leader is gone, the
-  minion flies its wounded response, or regroups.
-  *(AIContext.Leader, AIFlight.FollowLeader, Cost.Squad)*
+  *squad* weights, each ship coordinates from its mates' predicted trajectories and weighs leader loss as one decaying
+  term in its *fight outlook* rather than an unconditional break.
+  *(AIContext.Leader, AIContext.LeaderState, AIFlight.FollowLeader, Cost.Squad)*
+- **fight outlook**. One squad ship's sensor-only read of how its fight is going, scored from -1 to +1 across its own
+  vitals, target vitals, nearby friendly count, and leader status with decaying shock, weighted by its temper. Only
+  local sensors feed it, never wave-director totals. *(FightOutlook, Situation)*
+- **tactical stance**. One of five readable states a squad pilot steps through from *fight outlook*: `Engage`,
+  `Press`, `LastStand`, `Withdraw`, and `JumpOut`. Each stance modulates the MPC sentence through `SquadMod` instead of
+  a scripted velocity law. `Withdraw` is reversible through hysteresis and flips the nose away via zero aim authority
+  and negative `Position` repulsion while keeping exposure aversion and asteroid cover active. A rout floor, dwell cap,
+  and cumulative withdraw budget guarantee `JumpOut` is always reachable without oscillating, and `JumpOut` drops cover
+  so committed runners clear jump distance. Elites never withdraw or jump out. *(TacticalStance, StanceRules, SquadMod)*
 - **squad** — continuous coordination on a faction's MPC settings (`MpcSettings` squad weights, `Cost.Squad`).
   Each ship solves its own plan from mates' predicted trajectories lagged one tick. Bastion curls a ring across
   the target's escape, Shoal orbits and matches neighbors' velocity, and Veil stays off the nose and near rock
   cover. Zero weights leave the solve unchanged. *(Cost.Squad, Scout.SquadPlanScan)*
-- **regroup**. What a minion whose temper says so does when its leader dies: it
-  flees with guns cold and leaves past the temper's jump distance, and the wave
-  director sends it again with the sector's next rival's wave (never with a
-  reinforcement), on top of that wave's drawn minions and still under the minion
-  cap. Unlike a jump out it comes back. Held
-  minions are lost when the sector ends. Only Veil minions regroup: the Veil
-  can't cloak a minion, so they withdraw in plain sight.
+- **regroup**. What happens when a minion whose temper sets `regroupsWithoutLeader` jumps out of the sector: the wave
+  director holds it and sends it again with the sector's next rival's wave, never with a reinforcement, on top of that
+  wave's drawn minions and still under the minion cap. Unlike a plain jump out it comes back. Held minions are lost when
+  the sector ends. Only Veil minions regroup: when their leader dies they weigh the fight outlook first, staying to
+  finish a weak target and withdrawing to jump out only when the trade is lost.
   *(Temper.regroupsWithoutLeader, WaveDirector.Rejoined)*
 - **place**. A minion's signed index beside its leader on the spawn arc
   (..., -2, -1, +1, +2, ...). *(AIContext.Place, AIFlight.FollowLeader)*

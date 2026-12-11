@@ -46,6 +46,17 @@ namespace AI.Strategy
 
         /// <summary>A zero reference is a commanded stop and an armed weight-0 slot is a live "nothing matters", so the armed channels — not their values — decide idleness.</summary>
         internal bool IsIdle => !hasPlanarVelocity && !sentence.AnyArmed;
+
+        internal NavObjective WithAimScale(float scale)
+        {
+            var next = sentence;
+            if (next.aim.armed)
+                next.aim.weight *= scale;
+            return new NavObjective(hasAnchor, anchor, hasPlanarVelocity, planarVelocity, next, lastSeen);
+        }
+
+        internal NavObjective WithPlanar(Vector2 velocity) =>
+            new(hasAnchor, anchor, true, velocity, sentence, lastSeen);
     }
 
     /// <summary>Fluent, allocation-free assembly of an anchored objective's sentence.</summary>
@@ -101,6 +112,13 @@ namespace AI.Strategy
                 weight = authority,
                 frame = frame,
             };
+            return With(next);
+        }
+
+        public AnchoredBuilder Squad(in SquadMod mod)
+        {
+            var next = sentence;
+            next.squadMod = mod;
             return With(next);
         }
 

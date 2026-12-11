@@ -10,13 +10,9 @@ using UnityEngine;
 namespace AI.Tactics
 {
     /// <summary>
-    /// What one ship reads about its fight before it picks a tactic, from its own sensors only: its
-    /// target, whether it sits in the target's guns, its own gun range (its ordnance's, with no weapon), the allies in its firing
-    /// lane, the target's open side, its own shield, hull and hit clock, whether its own lock is concealed
-    /// and its keystone is ready, and, for a ship with an ion mine mounted,
-    /// whether its mine is ready or out and its target stalled. A pure read of <see cref="AIContext"/>: allies count
-    /// by where they are, never by what another ship's brain is doing, and the hit clock on the context
-    /// is the only state kept between reads.
+    /// A snapshot of the local fight, read from <see cref="AIContext"/> for tactic and outlook decisions.
+    /// Weapon range follows the ordnance when the primary slot is empty. Allies come from the local
+    /// ship scan, never from another ship's brain. The hit and leader-loss clocks live on the context.
     /// https://github.com/amindell11/astronomical-home/issues/1349
     /// </summary>
     public readonly struct Situation
@@ -41,12 +37,22 @@ namespace AI.Tactics
         public readonly bool mineReady;
         public readonly bool mineLive;
         public readonly bool targetStalled;
+        public readonly bool selfHasShield;
+        public readonly float targetHullPct;
+        public readonly float targetShieldPct;
+        public readonly bool targetHasShield;
+        public readonly int nearbyAllies;
+        public readonly LeaderState leaderState;
+        public readonly float secondsSinceLeaderLost;
 
         internal Situation(float shieldPct, float hullPct, float secondsSinceHit, bool hasTarget = false,
             float distance = 0f, float myRange = 0f, float targetRange = 0f,
             bool inTargetsCone = false, int alliesInLane = 0, Vector2 openSide = default,
             bool selfConcealed = false, bool kitReady = false, bool laysMines = false,
-            bool mineReady = false, bool mineLive = false, bool targetStalled = false)
+            bool mineReady = false, bool mineLive = false, bool targetStalled = false,
+            float targetHullPct = 1f, float targetShieldPct = 0f, bool selfHasShield = false,
+            bool targetHasShield = false, int nearbyAllies = 0, LeaderState leaderState = LeaderState.None,
+            float secondsSinceLeaderLost = float.PositiveInfinity)
         {
             this.hasTarget = hasTarget;
             this.distance = distance;
@@ -66,12 +72,28 @@ namespace AI.Tactics
             this.mineReady = mineReady;
             this.mineLive = mineLive;
             this.targetStalled = targetStalled;
+            this.selfHasShield = selfHasShield;
+            this.targetHullPct = targetHullPct;
+            this.targetShieldPct = targetShieldPct;
+            this.targetHasShield = targetHasShield;
+            this.nearbyAllies = nearbyAllies;
+            this.leaderState = leaderState;
+            this.secondsSinceLeaderLost = secondsSinceLeaderLost;
         }
 
         public static Situation Read(AIContext context, Temper settings)
         {
             var self = context.Self;
             var selfConcealed = settings.ambushes && Myself(context).Lock.IsConcealed;
+            var selfHasShield = context.Scout.Registry != null
+                && context.Scout.Registry.TryGetShip(self.Id, out var selfShip) && selfShip
+                ? (bool)selfShip.Shield
+                : self.ShieldPct > 0f;
+            var nearbyAllies = NearbyAllies(context);
+            var leaderState = context.LeaderState;
+            var sinceLeaderLost = leaderState == LeaderState.Lost && float.IsPositiveInfinity(context.SecondsSinceLeaderLost)
+                ? 0f
+                : context.SecondsSinceLeaderLost;
             var kitReady = self.BoostAvailable;
             var mines = Mines(context);
             var laysMines = (bool)mines;
@@ -80,7 +102,9 @@ namespace AI.Tactics
             if (!context.Senses.HasTarget)
                 return new Situation(self.ShieldPct, self.HealthPct, context.SecondsSinceHit,
                     selfConcealed: selfConcealed, kitReady: kitReady,
-                    laysMines: laysMines, mineReady: mineReady, mineLive: mineLive);
+                    laysMines: laysMines, mineReady: mineReady, mineLive: mineLive,
+                    selfHasShield: selfHasShield, nearbyAllies: nearbyAllies, leaderState: leaderState,
+                    secondsSinceLeaderLost: sinceLeaderLost);
 
             var me = self.Kinematics;
             var target = context.Senses.Target;
@@ -90,6 +114,7 @@ namespace AI.Tactics
             var line = toTarget.normalized;
             var halfCone = settings.exposureCone * 0.5f;
             var myRange = GunRange(Myself(context));
+            var targetHasShield = (bool)target.Shield;
 
             return new Situation(self.ShieldPct, self.HealthPct, context.SecondsSinceHit,
                 hasTarget: true,
@@ -101,7 +126,14 @@ namespace AI.Tactics
                 openSide: OpenSide(context, them, distance, -line, halfCone, settings.laneWidth),
                 selfConcealed: selfConcealed, kitReady: kitReady,
                 laysMines: laysMines, mineReady: mineReady, mineLive: mineLive,
-                targetStalled: laysMines && target.Status.Has(StatusEffect.Stalled));
+                targetStalled: laysMines && target.Status.Has(StatusEffect.Stalled),
+                targetHullPct: target.HealthPct,
+                targetShieldPct: targetHasShield ? target.ShieldPct : 0f,
+                selfHasShield: selfHasShield,
+                targetHasShield: targetHasShield,
+                nearbyAllies: nearbyAllies,
+                leaderState: leaderState,
+                secondsSinceLeaderLost: sinceLeaderLost);
         }
 
         // A quarter turn each way at my distance; with both open, the tail-ward one wins.
@@ -138,6 +170,24 @@ namespace AI.Tactics
                 var along = Vector2.Dot(offset, line);
                 var across = Mathf.Abs(line.x * offset.y - line.y * offset.x);
                 if (along > 0f && along < length && across <= laneWidth * 0.5f) count++;
+            }
+            return count;
+        }
+
+        private static int NearbyAllies(AIContext context)
+        {
+            if (context.Scout.ShipScan is not { } scan) return 0;
+
+            var registry = context.Scout.Registry;
+            var self = context.Self.Id;
+            var count = 0;
+            for (var i = 0; i < scan.count; i++)
+            {
+                var id = scan.shipIds[i];
+                if (id == self || !registry.IsFriendly(self, id) || !registry.TryGetShip(id, out var ally) || !ally
+                    || !ally.gameObject.activeInHierarchy)
+                    continue;
+                count++;
             }
             return count;
         }

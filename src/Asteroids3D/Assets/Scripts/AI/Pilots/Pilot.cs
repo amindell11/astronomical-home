@@ -8,13 +8,19 @@ using Movement;
 using Ships;
 using Ships.Command;
 using UnityEngine;
+using AI.Navigation.MPC;
 using AI.Strategy;
 
 namespace AI.Pilots
 {
-    /// <summary>The one scripted opponent component: target validity, the 5 Hz recompute cache, missile evasion blended over the law, and the border tangent-steer. The matrix lane Configures a pinned target and flies <see cref="OpponentArchetype"/>; an authored pilot flies its temper and can track the context's enemy.
-    /// With that enemy gone, a live-targeting pilot roams around its last live position (the wreck) through held waypoints. A concealed enemy is hunted by the last-seen search and, once that gives up, wandered from like a dead one with no circling; it is recalled the moment it shows, wherever it is. A lost enemy, still alive and not concealed, is circled for its laps and then recalled once. A dead one is circled only when the temper circles the wreck, then wanders, and otherwise wanders from the start.
-    /// A pilot with tactics settings never reads <c>archetype</c>. <see cref="TacticRules"/> picks the tactic, and the ship flies that law through the same evasion and border pack. A temper whose navigator settings weight the squad ring flies attack, flank, stand-off, fall-back, ambush and mine runs as aim-only MPC; missile evasion, the border, roaming, break-off, jump-out and last stand stay on their laws. A ship that jumps out flees past the border. A minion whose leader is gone flies its wounded response, or regroups. An owner's route (<see cref="SteerTo"/>) overrides every job. A limping ship never uses its keystone.</summary>
+    /// <summary>Scripted opponent decisions, recomputed at 5 Hz. The matrix lane flies a pinned target;
+    /// an authored pilot follows its temper and can track the target from its context.
+    /// On losing a target, it searches or roams around the last live position until recall.
+    /// With the squad ring enabled, <see cref="FightOutlook"/> and <see cref="StanceRules"/> govern the fight.
+    /// <see cref="SquadMod"/> scales the engagement ring and its costs; withdrawal and jump-out use repulsion.
+    /// Without the ring, <see cref="TacticRules"/> and <see cref="WoundedRules"/> choose the flight law.
+    /// Missile evasion and border steering wrap both paths, except that jump-out may cross the border.
+    /// An owner's route (<see cref="SteerTo"/>) overrides every job.</summary>
     public sealed class Pilot : Brain
     {
         private const int RecomputeIntervalTicks = 10;
@@ -33,7 +39,7 @@ namespace AI.Pilots
         [Tooltip("Track the context's enemy, resetting the pilot whenever it changes; off flies the Configure-pinned target.")]
         [SerializeField] private bool liveTargeting;
 
-        [Tooltip("This pilot's temper: its home tactic and how it roams. A pilot with these settings never reads its archetype. Empty flies the archetype alone.")]
+        [Tooltip("This pilot's temper: its home tactic and how it roams. With a squad ring, selects stances instead of the authored tactics. Empty flies the archetype alone.")]
         [SerializeField] private Temper tactics;
 
         [Tooltip("Lean away from and fire the keystone clear of missiles tracking this ship. Off flies the archetype law alone. The Dummy never evades.")]
@@ -89,6 +95,14 @@ namespace AI.Pilots
 
         private bool UsesSquadDmpc => navigator && navigator.mpcSettings && navigator.mpcSettings.wSquadRing > 0f;
 
+        private StanceMemory stanceMemory;
+        private bool stanceInitialized;
+        private FightOutlook lastOutlook;
+
+        internal FightOutlook LastOutlook => lastOutlook;
+        internal StanceMemory StanceState => stanceMemory;
+        internal bool UsesOutlookTactics => UsesSquadDmpc && tactics;
+
         private bool roaming;
         private bool sawHiding;
         private bool roamCircling;
@@ -141,18 +155,22 @@ namespace AI.Pilots
 
         public override void ResetState()
         {
-            base.ResetState();
             ResetFight();
+            base.ResetState();
             steerPoint = null;
         }
 
         private void ResetFight()
         {
+            stanceMemory = default;
+            stanceInitialized = false;
+            lastOutlook = default;
             ResetFlight();
             wounded = false;
             respondingTick = null;
             retreatsTaken = 0;
             leaderLost = false;
+            SetStance(TacticalStance.Engage);
         }
 
         private void ResetFlight()
@@ -174,6 +192,13 @@ namespace AI.Pilots
             sawHiding = false;
             CurrentTactic = null;
             mineDropTick = null;
+            if (!stanceInitialized) return;
+            if (stanceMemory.stance is not (TacticalStance.JumpOut or TacticalStance.LastStand))
+            {
+                stanceMemory.stance = TacticalStance.Engage;
+                stanceMemory.stanceSeconds = tactics ? tactics.minimumHold : 0f;
+            }
+            SetStance(stanceMemory.stance);
         }
 
         public override BrainDecision? Decide(AIContext ctx)
@@ -186,8 +211,7 @@ namespace AI.Pilots
 
         private BrainDecision? Choose(AIContext ctx)
         {
-            // A destroyed leader compares equal to null; the assigned reference is what counts.
-            if (!ReferenceEquals(ctx.Leader, null) && IsGone(ctx.Leader))
+            if (ctx.LeaderState == LeaderState.Lost)
                 leaderLost = true;
 
             if (!borderAnchored)
@@ -206,8 +230,9 @@ namespace AI.Pilots
 
             if (liveTargeting && !IsGone(target)) wreck = target.Kinematics.pos;
 
-            // A minion leaving after its leader died keeps leaving with its target out of sight.
-            if (IsGone(target) && LeavesWithoutLeader() && wreck.HasValue)
+            // A jump-out must survive losing its target.
+            if (IsGone(target) && (UsesSquadDmpc ? CurrentStance == TacticalStance.JumpOut : LeavesWithoutLeader())
+                && wreck.HasValue)
                 return Leave(ctx.Self, wreck.Value);
 
             // Null on a concealed target hands it to the last-seen search until the search gives up.
@@ -312,6 +337,8 @@ namespace AI.Pilots
 
         private BrainDecision FlyTactic(AIContext ctx, in Kinematics self, float maxSpeed)
         {
+            if (UsesSquadDmpc) return FlySquadStance(ctx, in self);
+
             if (leaderLost && tactics.regroupsWithoutLeader)
             {
                 CurrentTactic = Tactic.BreakOff;
@@ -352,14 +379,7 @@ namespace AI.Pilots
             var gunRange = ctx.HoldRange ?? shape.desiredRange;
             var flankSide = flankSign != 0 ? flankSign : (shape.orbitDirection >= 0 ? 1 : -1);
             var id = target.Id;
-            var useSquad = UsesSquadDmpc
-                && tactic is Tactic.AttackRun or Tactic.Flank or Tactic.StandOff or Tactic.FallBack
-                    or Tactic.Ambush or Tactic.MineRun;
-            var flown = useSquad
-                ? new BrainDecision(
-                    NavObjective.Anchored(id).Facing(0f, FreeNose(ctx) ? 0f : 1f),
-                    engagePrimary: true, engageSecondary: true)
-                : tactic switch
+            var flown = tactic switch
             {
                 Tactic.AttackRun => AttackRun.Fly(id, self, them, gunRange, tactics.attackRunMargin, speed),
                 Tactic.Flank => Flank.Fly(id, self, them, gunRange, flankSide, shape.speedFraction, maxSpeed,
@@ -381,6 +401,56 @@ namespace AI.Pilots
                 keepBorder: tactic != Tactic.BreakOff || tactics.wounded != WoundedResponse.JumpOut);
         }
 
+        private BrainDecision FlySquadStance(AIContext ctx, in Kinematics self)
+        {
+            var situation = Situation.Read(ctx, tactics);
+            var outlook = FightOutlook.Evaluate(in situation, tactics);
+            lastOutlook = outlook;
+            var dt = 0f;
+            if (!stanceInitialized)
+            {
+                stanceMemory = StanceMemory.Initial(tactics.minimumHold);
+                stanceInitialized = true;
+            }
+            else
+                dt = RecomputeIntervalTicks * Time.fixedDeltaTime;
+
+            stanceMemory = StanceRules.Next(in stanceMemory, in outlook, tactics, dt);
+            CurrentTactic = stanceMemory.stance switch
+            {
+                TacticalStance.Withdraw or TacticalStance.JumpOut => Tactic.BreakOff,
+                TacticalStance.LastStand => Tactic.Charge,
+                TacticalStance.Engage or TacticalStance.Press => Tactic.AttackRun,
+                _ => throw new ArgumentOutOfRangeException(nameof(stanceMemory.stance), stanceMemory.stance, null),
+            };
+            SetStance(stanceMemory.stance);
+
+            var id = target.Id;
+            var nose = FreeNose(ctx) ? 0f : 1f;
+            var flee = -tactics.escapeAuthority;
+            var flown = stanceMemory.stance switch
+            {
+                TacticalStance.Engage => new BrainDecision(
+                    NavObjective.Anchored(id).Facing(0f, nose),
+                    engagePrimary: true, engageSecondary: true),
+                TacticalStance.Press => new BrainDecision(
+                    NavObjective.Anchored(id).Facing(0f, nose).Squad(SquadMod.Press),
+                    engagePrimary: true, engageSecondary: true),
+                TacticalStance.LastStand => new BrainDecision(
+                    NavObjective.Anchored(id).Facing(0f, nose).Squad(SquadMod.LastStand),
+                    engagePrimary: true, engageSecondary: true),
+                TacticalStance.Withdraw => new BrainDecision(
+                    NavObjective.Anchored(id).Position(0f, 0f, 0f, flee).Facing(0f, 0f).Squad(SquadMod.Withdraw),
+                    engagePrimary: false, engageSecondary: false, keystone: KeystoneUse.Hold),
+                TacticalStance.JumpOut => new BrainDecision(
+                    NavObjective.Anchored(id).Position(0f, 0f, 0f, flee).Facing(0f, 0f).Squad(SquadMod.JumpOut),
+                    engagePrimary: false, engageSecondary: false, keystone: KeystoneUse.Hold,
+                    jump: Vector2.Distance(self.pos, target.Kinematics.pos) > tactics.jumpsBeyond),
+                _ => throw new ArgumentOutOfRangeException(nameof(stanceMemory.stance), stanceMemory.stance, null),
+            };
+            return Reflexes(ctx.Self, flown, keepBorder: stanceMemory.stance != TacticalStance.JumpOut);
+        }
+
         private int NextJuke()
         {
             if (recomputes++ % jukeEveryRecomputes == 0)
@@ -391,16 +461,15 @@ namespace AI.Pilots
         private Vector2 FleeVelocity(Vector2 selfPos, Vector2 threatPos, float speed) =>
             ArchetypeLaws.FleeVelocity(selfPos, threatPos, NextJuke(), speed);
 
-        /// <summary>The pilot's reflexes over whatever job it flies. Missile evasion blends a planar velocity toward the escape and weakens the nose, then the border steer bends the velocity. An aim-only squad job gains a planar velocity only while it is evading or against the border.</summary>
+        // Reflex overrides preserve the intended position and squad costs.
         private BrainDecision Reflexes(IShipStatus status, in BrainDecision job, bool keepBorder)
         {
             var self = status.Kinematics;
             var urgency = Evade(status, out var escapeHeading);
             var hold = 1f - urgency;
             var nav = job.nav;
-            var aim = nav.sentence.aim;
             NavObjective flown;
-            if (!nav.hasPlanarVelocity && nav.TryGetAnchorId(out var squadAnchor))
+            if (!nav.hasPlanarVelocity && nav.TryGetAnchorId(out _))
             {
                 var nearBorder = keepBorder
                     && Vector2.Distance(self.pos, arenaCenter) > borderRadius - ArchetypeSteering.BorderMargin;
@@ -413,14 +482,10 @@ namespace AI.Pilots
                         ? ArchetypeSteering.BorderTangentSteer(self.pos, velocity, arenaCenter, borderRadius,
                             ArchetypeSteering.BorderMargin)
                         : velocity;
-                    var steer = NavObjective.Anchored(squadAnchor).Planar(worldVelocity);
-                    flown = aim.armed ? steer.Facing(aim.offsetRad, aim.weight * hold) : steer;
+                    flown = nav.WithPlanar(worldVelocity).WithAimScale(hold);
                 }
                 else
-                {
-                    var holdNav = NavObjective.Anchored(squadAnchor);
-                    flown = aim.armed ? holdNav.Facing(aim.offsetRad, aim.weight * hold) : holdNav;
-                }
+                    flown = nav.WithAimScale(hold);
             }
             else
             {
@@ -432,13 +497,9 @@ namespace AI.Pilots
                     ? ArchetypeSteering.BorderTangentSteer(self.pos, velocity, arenaCenter, borderRadius,
                         ArchetypeSteering.BorderMargin)
                     : velocity;
-                if (nav.TryGetAnchorId(out var anchor))
-                {
-                    var steer = NavObjective.Anchored(anchor).Planar(worldVelocity);
-                    flown = aim.armed ? steer.Facing(aim.offsetRad, aim.weight * hold) : steer;
-                }
-                else
-                    flown = NavObjective.Planar(worldVelocity);
+                flown = nav.TryGetAnchorId(out _)
+                    ? nav.WithPlanar(worldVelocity).WithAimScale(hold)
+                    : NavObjective.Planar(worldVelocity);
             }
 
             var evade = urgency > 0f && urgency >= EvadeKeystoneUrgency

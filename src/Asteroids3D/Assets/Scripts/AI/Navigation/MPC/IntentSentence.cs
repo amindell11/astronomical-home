@@ -30,12 +30,74 @@ namespace AI.Navigation.MPC
         public ReferentFrame frame;
     }
 
-    /// <summary>An intent sentence: the decision-varying slice of the MPC cost as typed sentence slots, each bound to the anchor and re-resolved against its rolled prediction every rollout step (#485). Default (nothing armed) = the world-plane path, bit-unchanged.</summary>
+    /// <summary>
+    /// Per-decision scales on the squad cost. Inactive (<see cref="Engage"/>) preserves the authored cost.
+    /// Formation scales ring and neighbor terms together; exposure and cover have independent weights.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct SquadMod
+    {
+        public byte active;
+        public float ringScale;
+        public float formationScale;
+        public float exposeScale;
+        public float coverScale;
+        public float coverBonus;
+
+        internal readonly float EffectiveRingScale => active != 0 && ringScale > 0f ? ringScale : 1f;
+
+        public static SquadMod Engage => default;
+
+        public static SquadMod Press => new()
+        {
+            active = 1,
+            ringScale = 0.72f,
+            formationScale = 1f,
+            exposeScale = 0.5f,
+            coverScale = 0.35f,
+            coverBonus = 0f,
+        };
+
+        public static SquadMod LastStand => new()
+        {
+            active = 1,
+            ringScale = 0.42f,
+            formationScale = 0.65f,
+            exposeScale = 0f,
+            coverScale = 0f,
+            coverBonus = 0f,
+        };
+
+        public static SquadMod Withdraw => new()
+        {
+            active = 1,
+            ringScale = 1f,
+            formationScale = 0f,
+            exposeScale = 1.5f,
+            coverScale = 1.5f,
+            coverBonus = 2.5f,
+        };
+
+        public static SquadMod JumpOut => new()
+        {
+            active = 1,
+            ringScale = 1f,
+            formationScale = 0f,
+            exposeScale = 1.35f,
+            coverScale = 0f,
+            coverBonus = 0f,
+        };
+    }
+
+    /// <summary>The decision-varying MPC cost. Aim and position resolve against the rolled anchor
+    /// each step; squad modulation scales the authored squad cost independently of those slots.
+    /// Default leaves the world-plane path and squad costs unchanged (#485).</summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct IntentSentence
     {
         public AimSlot aim;
         public PosSlot pos;
+        public SquadMod squadMod;
 
         /// <summary>An armed slot at weight 0 still counts: "nothing matters" is a sentence, absence of one is not.</summary>
         public bool AnyArmed => aim.armed || pos.armed;
