@@ -6,6 +6,7 @@ using Combat.Projectiles;
 using Movement;
 using Substrate;
 using UnityEngine;
+using Utils;
 using Combat.Weapons.Conditions;
 using Combat.Weapons.Mods;
 using Substrate.Services.Projectiles;
@@ -46,6 +47,22 @@ namespace Combat.Weapons.Arsenal
         [Tooltip("With Limpet held: seconds a charge rides the ship it stuck to before it detonates.")]
         [Stat, SerializeField, Min(0.01f)] private float limpetFuse = 1f;
 
+        [Header("Asteroid Bomb")]
+        [Tooltip("Behaviour key that embeds charges in asteroids and shatters them into radial shrapnel.")]
+        [SerializeField] private WeaponBehaviourMod asteroidBomb;
+        [Tooltip("Seconds an asteroid bomb burns on a rock before shattering it. Range 0.05-2; higher values give the rock longer to drift into position before it bursts.")]
+        [Stat, SerializeField, Min(0.05f)] private float asteroidBombFuse = 0.55f;
+        [Tooltip("Projectile prefab launched outward as glowing rock knives when the asteroid detonates. Required while Asteroid Bomb can be held.")]
+        [SerializeField] private Laser asteroidBombShardPrefab;
+        [Tooltip("Minimum radial rock shards fired when a small asteroid detonates. Range 4-32; higher values fill the ring around small rocks more densely.")]
+        [Stat, SerializeField, Min(4)] private int asteroidBombMinShards = 10;
+        [Tooltip("Maximum radial rock shards fired when a large asteroid detonates. Range 4-48; higher values make big rocks throw a denser hailstorm.")]
+        [Stat, SerializeField, Min(4)] private int asteroidBombMaxShards = 20;
+        [Tooltip("Damage each glowing rock shard deals on impact. Range 1-60; higher values make every shard in the burst hit harder.")]
+        [Stat, SerializeField, Min(1f)] private float asteroidBombShardDamage = 14f;
+        [Tooltip("Glowing fiery tint painted onto rock shards from an asteroid bomb; multiplies the shard bolt's own colour.")]
+        [SerializeField] private Color asteroidBombShardTint = new(1f, 0.58f, 0.16f, 1f);
+
         [Header("Conditions")]
         [Stat, SerializeField] private Rounds rounds;
         [Stat, SerializeField] private Cooldown cooldown;
@@ -73,6 +90,14 @@ namespace Combat.Weapons.Arsenal
             base.Awake();
             if (!rounds) rounds = GetComponent<Rounds>();
             if (!cooldown) cooldown = GetComponent<Cooldown>();
+            if (asteroidBombShardPrefab) SimplePool<Laser>.Warm(asteroidBombShardPrefab);
+        }
+
+        protected override void Prime(Grenade grenade)
+        {
+            if (asteroidBomb && Behaviours.Holds(asteroidBomb))
+                grenade.ArmAsteroidBomb(asteroidBombFuse, asteroidBombShardPrefab, asteroidBombMinShards, asteroidBombMaxShards,
+                    asteroidBombShardDamage, asteroidBombShardTint);
         }
 
         public override bool Supports(WeaponModField field) =>
@@ -163,7 +188,11 @@ namespace Combat.Weapons.Arsenal
 
         private void Track(Grenade charge)
         {
-            Action<MonoBehaviour, Action> onSpawned = (child, _) => TrackBlast((ConcussionWave)child);
+            Action<MonoBehaviour, Action> onSpawned = (child, _) =>
+            {
+                var blast = child as ConcussionWave;
+                if (blast) TrackBlast(blast);
+            };
             Action onEnded = () => Untrack(charge);
             charge.Spawned += onSpawned;
             charge.ReturnedToPool += onEnded;

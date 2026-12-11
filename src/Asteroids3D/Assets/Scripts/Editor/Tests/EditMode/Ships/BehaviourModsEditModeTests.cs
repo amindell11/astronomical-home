@@ -59,6 +59,15 @@ namespace Tests.EditMode.Ships
             return mod;
         }
 
+        private ComboMod ComboKey(string name, WeaponComponent[] weapons, Keystone[] keystones)
+        {
+            var mod = ScriptableObject.CreateInstance<ComboMod>();
+            mod.name = name;
+            mod.Configure(name, $"{name} effect", weapons, keystones);
+            made.Add(mod);
+            return mod;
+        }
+
         private PassiveMod Passive(string name)
         {
             var mod = ScriptableObject.CreateInstance<PassiveMod>();
@@ -92,10 +101,29 @@ namespace Tests.EditMode.Ships
         }
 
         [Test]
+        public void AComboKey_LandsOnBothItsWeaponAndItsKit_AndNothingElse()
+        {
+            var scattergun = Weapon("Scattergun");
+            var blink = Kit("Crimson_Blink");
+            var nova = ComboKey("Arrival Nova", new[] { scattergun }, new[] { blink });
+
+            Assert.IsTrue(nova.LandsOn(scattergun), "the combo's weapon");
+            Assert.IsTrue(nova.LandsOn(blink), "the combo's kit");
+            Assert.IsFalse(nova.LandsOn(Weapon("Lasers")), "an unlisted weapon");
+            Assert.IsFalse(nova.LandsOn(Kit("Vanguard_Dash")), "an unlisted kit");
+            Assert.IsFalse(nova.LandsOn((WeaponComponent)null) || nova.LandsOn((Keystone)null), "empty parts");
+            Assert.IsFalse(nova.LandsOnShip, "a combo lands on its parts, not the ship");
+        }
+
+        [Test]
         public void AKeyListingNoPart_ThrowsWhenAsked()
         {
             Assert.Throws<InvalidOperationException>(() => WeaponKey("Unlisted").LandsOn(Weapon("Lasers")));
             Assert.Throws<InvalidOperationException>(() => KeystoneKey("Unlisted").LandsOn(Kit("Crimson_Blink")));
+            Assert.Throws<InvalidOperationException>(() =>
+                ComboKey("No weapon", Array.Empty<WeaponComponent>(), new[] { Kit("Crimson_Blink") }).LandsOn(Weapon("Scattergun")));
+            Assert.Throws<InvalidOperationException>(() =>
+                ComboKey("No kit", new[] { Weapon("Scattergun") }, Array.Empty<Keystone>()).LandsOn(Kit("Crimson_Blink")));
         }
 
         [Test]
@@ -164,11 +192,15 @@ namespace Tests.EditMode.Ships
                 "Headstrong", "Turret", "Lie in wait", "Duck and load",
                 "Chain ram", "Double dash", "Shield bash", "Relentless", "Silent running", "Quiet ordnance",
                 "Anchor Pin", "Boulder Sling",
+                "Asteroid Bomb", "Cable Scythe", "Arrival Nova",
             }, pool.mods.Select(mod => mod.DisplayName));
 
             var weapons = new[] { "Lasers", "TurboLasers", "Rippers", "Scattergun", "Railgun", "Missiles", "Grenades", "IonMines", "Harpoons" }.Select(Weapon).ToArray();
             var kits = new[] { "Bulwark_Dash", "Nightshade_Stealth", "Crimson_Blink", "Valis_Overdrive", "Vanguard_Dash" }
                 .Select(Kit).ToArray();
+            var nova = pool.mods.OfType<ComboMod>().Single();
+            Assert.IsTrue(nova.LandsOn(Weapon("Scattergun")) && nova.LandsOn(Kit("Crimson_Blink")),
+                "Arrival Nova needs the Scattergun and Crimson's Blink");
             foreach (var mod in pool.mods.Cast<BehaviourMod>())
             {
                 Assert.IsNotEmpty(mod.Effect, $"{mod.name} prints an effect line");

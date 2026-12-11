@@ -66,6 +66,14 @@ MonoBehaviour:
   implosionEnginesOut: 0.85
   limpet: {fileID: 11400000, guid: bb811265802d432a9fc1daa701cda200, type: 2}
   limpetFuse: 1
+  asteroidBomb: {fileID: 11400000, guid: 211a6c3819e1b864291d7ad30784bc0c, type: 2}
+  asteroidBombFuse: 0.55
+  asteroidBombShardPrefab: {fileID: 5408995189547049293, guid: d4f6577bb30c48945a17243a523023ff,
+    type: 3}
+  asteroidBombMinShards: 10
+  asteroidBombMaxShards: 20
+  asteroidBombShardDamage: 14
+  asteroidBombShardTint: {r: 1, g: 0.58, b: 0.16, a: 1}
   rounds: {fileID: 1100000000000000204}
   cooldown: {fileID: 1100000000000000205}
 --- !u!114 &1100000000000000204
