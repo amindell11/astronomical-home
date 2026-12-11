@@ -207,6 +207,10 @@ namespace Combat.Weapons.Arsenal
         internal float YankDelaySeconds => yankDelaySeconds;
         internal float YankImpulse => yankImpulse;
         internal float YankEnginesOutSeconds => yankEnginesOutSeconds;
+        internal float TrawlThrustScale => trawlThrustScale;
+        internal float TrawlThrowSpeed => trawlThrowSpeed;
+        internal float TrawlThrowMaxImpulse => trawlThrowMaxImpulse;
+        internal float TrawlThrowEnginesOutSeconds => trawlThrowEnginesOutSeconds;
         internal float FireAngleTolerance => fireAngleTolerance;
         internal Cooldown CooldownCondition => cooldown;
 
@@ -632,7 +636,7 @@ namespace Combat.Weapons.Arsenal
         private TetherSpec PinSpec => new TetherSpec(pinStiffness, pinDamping, pinMaxForce, pinReelRate, pinMinLength,
             pinMaxStretch, pinMaxSeconds);
 
-        private TetherSpec TrawlSpec => new TetherSpec(trawlStiffness, trawlDamping, trawlMaxForce, trawlReelRate,
+        internal TetherSpec TrawlSpec => new TetherSpec(trawlStiffness, trawlDamping, trawlMaxForce, trawlReelRate,
             trawlMinLength, trawlMaxStretch, trawlMaxSeconds);
 
         private sealed class PendingAnchor

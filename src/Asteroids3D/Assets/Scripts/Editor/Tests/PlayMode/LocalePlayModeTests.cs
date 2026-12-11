@@ -150,6 +150,30 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ShowThenClear_WritesTheLinearBackgroundVeil_AndRestoresTheBootVeilGlobalsExactly()
+        {
+            var veilId = Shader.PropertyToID("_DrawnBackgroundVeilColor");
+            var strengthId = Shader.PropertyToID("_DrawnBackgroundVeilStrength");
+            var bootVeil = new Vector4(0.123f, 0.456f, 0.789f, 0.321f);
+            Shader.SetGlobalVector(veilId, bootVeil);
+            Shader.SetGlobalFloat(strengthId, 0.37f);
+            var authored = new Color(0.9f, 0.3f, 0.1f);
+            var lighting = new SerializedObject(localeA);
+            lighting.FindProperty("lighting.backgroundVeilColor").colorValue = authored;
+            lighting.FindProperty("lighting.backgroundVeilStrength").floatValue = 0.6f;
+            lighting.ApplyModifiedPropertiesWithoutUndo();
+
+            var locales = new LocaleService(root.transform);
+            locales.Show(localeA);
+            Assert.AreEqual((Vector4)authored.linear, Shader.GetGlobalVector(veilId), "The veil is written in linear space.");
+            Assert.AreEqual(0.6f, Shader.GetGlobalFloat(strengthId));
+            locales.Clear();
+            yield return null;
+            Assert.AreEqual(bootVeil, Shader.GetGlobalVector(veilId), "Clear restores the boot veil bit for bit.");
+            Assert.AreEqual(0.37f, Shader.GetGlobalFloat(strengthId), "Clear restores the boot veil strength.");
+        }
+
+        [UnityTest]
         public IEnumerator ShowUnassignedLocale_KeepsTheShownOne()
         {
             var locales = new LocaleService(root.transform);

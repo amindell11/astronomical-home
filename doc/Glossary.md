@@ -694,6 +694,8 @@ Format: **term** — definition. *(authority)*
   for the whole sector. It stays dark through the guided opening of a hunt that
   holds for the mod pick. It relights in each lull and stays
   lit for a grace window into the next phase. Hull carries into the next sector.
+  After the elite dies the cradle stays closed. The crew packs its plates away
+  and leaves, and the pilot extracts through the gate (owner, 2026-12-10).
   The first *station* kind. *(RepairStation, RepairStationFeelProfile,
   `RepairStation.repairStations`)*
 - **beacon cache** — what a lull beacon's claim grants:
