@@ -39,7 +39,7 @@ namespace Combat.Weapons
         protected TProj Launch(Transform muzzle, Vector3 targetPoint, IProjectileService projectiles,
             float yawDegrees = 0f, float damageMultiplier = 1f)
         {
-            var turn = Quaternion.AngleAxis(yawDegrees, GamePlane.Normal);
+            var turn = Quaternion.AngleAxis(yawDegrees + PlayerAimTrimYaw(targetPoint), GamePlane.Normal);
             var proj = SimplePool<TProj>.Get(projectilePrefab, GamePlane.WorldPointOnPlane(muzzle.position), turn * muzzle.rotation);
             proj.Initialize(shooter);
             var grenade = projectilePrefab as Grenade;
@@ -49,7 +49,9 @@ namespace Combat.Weapons
                 : missile
                     ? missile.Damage + missile.SplashDamage
                     : projectilePrefab.Damage;
-            proj.SetDamageScale(ClaimShotDamageFactor(authoredDamage * damageMultiplier, out var shotWord) * damageMultiplier);
+            var baseScale = BaseShotDamageFactor * damageMultiplier;
+            var totalScale = ClaimShotDamageFactor(authoredDamage * damageMultiplier, out var shotWord) * damageMultiplier;
+            proj.SetDamageScale(baseScale, totalScale - baseScale);
             if (shotWord is { } word) proj.PopOnHit(word);
             projectiles.Register(proj, proj.ReturnToPoolImmediate);
             Prime(proj);

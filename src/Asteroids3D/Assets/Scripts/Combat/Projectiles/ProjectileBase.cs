@@ -164,21 +164,26 @@ namespace Combat.Projectiles
             sinceDeath = 0f;
             Shooter = null;
             damageScale = 1f;
+            bonusDamageScale = 0f;
             hitWord = null;
             if (!rb) return;
             rb.linearVelocity = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
         }
 
-        /// <summary>Per-shot multiplier set by the firing weapon after launch (its damage mods); resets to 1 on pool return.</summary>
-        public void SetDamageScale(float scale)
+        /// <summary>Per-shot base and budgeted bonus multipliers set by the firing weapon; both reset on pool return.</summary>
+        public void SetDamageScale(float scale, float bonusScale = 0f)
         {
             damageScale = Mathf.Max(0f, scale);
+            bonusDamageScale = Mathf.Max(0f, bonusScale);
         }
 
-        internal float DamageScale => damageScale;
+        protected void ScaleBaseDamage(float factor) => damageScale *= Mathf.Max(0f, factor);
+
+        internal float DamageScale => damageScale + bonusDamageScale;
 
         private float damageScale = 1f;
+        private float bonusDamageScale;
         private Word? hitWord;
 
         protected Word? HitWord => hitWord;
@@ -189,7 +194,7 @@ namespace Combat.Projectiles
         {
             var impactVelocity = rb ? rb.linearVelocity : Vector3.zero;
             var attackerId = Shooter?.Id ?? Ships.Registry.ShipId.Invalid;
-            other?.TakeDamage(new DamageInfo(damage * damageScale, Kind, attackerId,
+            other?.TakeDamage(new DamageInfo(damage * DamageScale, Kind, attackerId,
                 mass, impactVelocity, transform.position, DirectHitBypassesShield, AttackerShip));
         }
 

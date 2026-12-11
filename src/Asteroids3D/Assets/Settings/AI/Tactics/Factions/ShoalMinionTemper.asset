@@ -16,14 +16,22 @@ MonoBehaviour:
   laneWidth: 4
   home: 0
   attackRunMargin: 5
+  chasesFlatOut: 0
   circlesWreck: 0
   hitWithin: 2
   nerveShield: 0
   standOffMargin: 5
   minimumHold: 2
+  regroupsWithoutLeader: 0
+  ambushes: 0
+  ambushAhead: 15
+  ambushHold: 4
+  dropBehind: 6
+  passBeyond: 6
+  mineHold: 3
   wounded: 5
   woundedBy: 1
-  woundedBelow: 30
+  woundedBelow: 45
   woundedEnds: 1
   shieldBack: 80
   woundedSeconds: 6

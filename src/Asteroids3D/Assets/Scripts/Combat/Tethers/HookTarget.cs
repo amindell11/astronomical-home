@@ -27,6 +27,8 @@ namespace Combat.Tethers
         /// <summary>A rock that breaks under fire, as opposed to a ship or indestructible cover.</summary>
         public bool Breakable => asteroid;
 
+        public AsteroidDamage Asteroid => asteroid;
+
         public bool Alive => Body && Body.gameObject.activeInHierarchy && (!asteroid || asteroid.SpawnEpoch == epoch);
 
         public Vector3 WorldPoint(Vector3 localPoint) => GamePlane.WorldPointOnPlane(Body.transform.TransformPoint(localPoint));

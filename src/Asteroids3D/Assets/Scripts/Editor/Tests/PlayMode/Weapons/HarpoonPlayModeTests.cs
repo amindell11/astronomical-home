@@ -25,15 +25,18 @@ using Object = UnityEngine.Object;
 namespace Tests.PlayMode.Weapons
 {
     /// <summary>
-    /// Harpoons ordnance on one prefab. A shot is never cancelled in flight. Yank is the authored
-    /// default, Anchor Pin switches it to a two-point winch, and Whip is the tether mode.
-    /// Hooking deals no damage. Shooter pulls are at the center of mass, so a side-mounted muzzle does not yaw it.
+    /// Harpoons ordnance on one prefab. A shot is never cancelled in flight. Trawl is the authored
+    /// default: it drags a ship's engines and throws that ship, or slings past an asteroid. Boulder
+    /// Sling throws a loose rock, Anchor Pin switches the mount
+    /// to a two-point winch, and Whip is the tether mode. Hooking deals no damage. Shooter pulls are
+    /// at the center of mass, so a side-mounted muzzle does not yaw it.
     /// </summary>
     [Category("Weapons")]
     public class HarpoonPlayModeTests : PlayModeWorldFixture
     {
         private const string HarpoonPath = "Assets/Prefabs/Weapons/Harpoons.prefab";
         private const string AnchorPinPath = "Assets/Settings/Weapons/Mods/Behaviours/AnchorPin.asset";
+        private const string BoulderSlingPath = "Assets/Settings/Weapons/Mods/Behaviours/BoulderSling.asset";
         private const int FlightSteps = 160;
 
         private readonly List<GameObject> spawned = new();
@@ -281,7 +284,7 @@ namespace Tests.PlayMode.Weapons
             var usage = new HarpoonUsage();
             usage.Bind(weapon);
             usage.Begin();
-            Assert.AreEqual(HarpoonMode.Yank, weapon.Mode, "the prefab stays authored as Yank");
+            Assert.AreEqual(HarpoonMode.Trawl, weapon.Mode, "the prefab stays authored as Trawl");
             Assert.AreEqual(HarpoonMode.Pin, weapon.EffectiveMode);
             var first = Hull("PinA", 90f, shooter.transform.position + weapon.FireDirection * 12f, 0.8f);
             var second = ShipAt(shooter.transform.position + GamePlane.Right * 40f, 90f);
@@ -591,6 +594,253 @@ namespace Tests.PlayMode.Weapons
             yield return AssertRockSlam(shooter, shooter, false);
         }
 
+        [UnityTest]
+        public IEnumerator Trawl_AppliesEngineDrag_ThrowsShipTowardCursor_SnapsOnBlink_AndSlingshotsAsteroids()
+        {
+            var shooter = ShipAt(Vector3.zero, 250f);
+            foreach (var collider in shooter.Colliders) collider.enabled = false;
+            var weapon = Mount(HarpoonMode.Trawl, shooter.transform, Vector3.zero);
+            var thrustScale = Tuned(weapon, "trawlThrustScale");
+            var maxStretch = Tuned(weapon, "trawlMaxStretch");
+            var throwSpeed = Tuned(weapon, "trawlThrowSpeed");
+            Assert.Less(thrustScale, 1f, "test premise: the cable drags engines");
+            Assert.Greater(maxStretch, 0f, "test premise: a blink past the stretch snaps the cable");
+            Assert.Greater(throwSpeed, 0f, "test premise: the second press throws");
+
+            var ship = ShipAt(Ahead(weapon, 40f), 180f);
+            Park(ship, Ahead(weapon, ExtentAlong(ship, -weapon.FireDirection) + 10f));
+            var targetShield = ship.Damage.Shield.CurrentValue;
+            var shooterShield = shooter.Damage.Shield.CurrentValue;
+
+            Press(weapon);
+            yield return Until(() => weapon.Tether != null, FlightSteps, "the trawl hooks the ship");
+            Assert.IsFalse(weapon.HasPendingYank);
+            Assert.IsTrue(weapon.Tether.EndB.Ship == ship);
+            for (var i = 0; i < 6; i++)
+                yield return new WaitForFixedUpdate();
+            Assert.IsNotNull(weapon.Tether, "the cable stays up");
+            Assert.AreEqual(thrustScale, ship.Status.ThrustScale, 1e-4f);
+            Assert.AreEqual(1f, ship.Status.SlamDamageScale, 1e-4f);
+            Assert.AreEqual(targetShield, ship.Damage.Shield.CurrentValue, 1e-3f, "base trawl drains no shield");
+            Assert.AreEqual(shooterShield, shooter.Damage.Shield.CurrentValue, 1e-3f, "base trawl restores no shield");
+
+            var from = GamePlane.WorldPointOnPlane(shooter.Body.worldCenterOfMass);
+            var away = GamePlane.WorldDirOnPlane(ship.Rigidbody.worldCenterOfMass - from);
+            var dist = Vector3.Distance(from, GamePlane.WorldPointOnPlane(ship.Rigidbody.worldCenterOfMass));
+            var dest = GamePlane.WorldPointOnPlane(from + away * (dist + maxStretch + 4f));
+            ship.transform.position = dest;
+            ship.Rigidbody.position = dest;
+            ship.Rigidbody.linearVelocity = Vector3.zero;
+            ship.Rigidbody.angularVelocity = Vector3.zero;
+            Physics.SyncTransforms();
+            yield return new WaitForFixedUpdate();
+            Assert.IsNull(weapon.Tether, "a blink past the stretch snaps the cable");
+            Assert.IsFalse(ship.Status.Has(StatusEffect.EnginesOut), "a snap is not a throw");
+            Assert.AreEqual(1f, ship.Status.SlamDamageScale, 1e-4f);
+
+            yield return Ready(weapon);
+            Park(ship, Ahead(weapon, ExtentAlong(ship, -weapon.FireDirection) + 10f));
+            shooter.Body.linearVelocity = Vector3.zero;
+            shooter.Body.angularVelocity = Vector3.zero;
+            Press(weapon);
+            yield return Until(() => weapon.Tether != null, FlightSteps, "the trawl hooks the ship again");
+            ship.Rigidbody.linearVelocity = Vector3.zero;
+            ship.Rigidbody.angularVelocity = Vector3.zero;
+            shooter.Body.linearVelocity = Vector3.zero;
+            var cursor = GamePlane.WorldPointOnPlane(ship.Rigidbody.worldCenterOfMass + GamePlane.Right * 24f);
+            var before = ship.Rigidbody.linearVelocity;
+            var expected = TetherLaw.WebThrowVelocityChange(weapon.Tether.EndB.CenterOfMass, before,
+                weapon.Tether.EndA.CenterOfMass, cursor, Tuned(weapon, "trawlThrowSpeed"), ship.Rigidbody.mass,
+                Tuned(weapon, "trawlThrowMaxImpulse"));
+            PressAt(weapon, cursor);
+            Assert.IsNull(weapon.Tether, "the second press throws and drops the cable");
+            Assert.Greater(expected.sqrMagnitude, 1f);
+            yield return new WaitForFixedUpdate();
+            Assert.That(Vector3.Distance(ship.Rigidbody.linearVelocity, before + expected), Is.LessThan(0.05f));
+            var aim = GamePlane.WorldDirOnPlane(cursor - ship.Rigidbody.worldCenterOfMass);
+            Assert.That(Vector3.Dot(ship.Rigidbody.linearVelocity.normalized, aim), Is.GreaterThan(0.9f));
+            Assert.IsTrue(ship.Status.Has(StatusEffect.EnginesOut));
+            Assert.AreEqual(1f, ship.Status.SlamDamageScale, 1e-4f, "a ship throw keeps stock slam damage");
+            Assert.AreEqual(targetShield, ship.Damage.Shield.CurrentValue, 1e-3f, "base trawl drains no shield");
+
+            Park(ship, shooter.transform.position + GamePlane.Right * 80f);
+            ship.Rigidbody.linearVelocity = Vector3.zero;
+            yield return Ready(weapon);
+            var clearance = Tuned(weapon, "yankRockClearance");
+            Assert.Greater(clearance, 0f);
+            var rock = Hull("Rock", 10000f, Ahead(weapon, 12f), 2f);
+            rock.gameObject.layer = LayerIds.Asteroid;
+            Physics.SyncTransforms();
+            var radius = Mathf.Max(rock.GetComponent<SphereCollider>().bounds.extents.x,
+                rock.GetComponent<SphereCollider>().bounds.extents.y);
+            shooter.Body.linearVelocity = GamePlane.Right * 4f;
+            shooter.Body.angularVelocity = Vector3.zero;
+            Press(weapon);
+            yield return Until(() => weapon.HasPendingYank, FlightSteps, "an asteroid without Boulder Sling waits to sling");
+            Assert.IsNull(weapon.Tether);
+
+            Vector3 slingFrom = default, slingTo = default, hook = default, preVel = default;
+            var sampled = false;
+            for (var i = 0; i < 40 && weapon.HasPendingYank; i++)
+            {
+                slingFrom = GamePlane.WorldPointOnPlane(shooter.Body.worldCenterOfMass);
+                slingTo = GamePlane.WorldPointOnPlane(rock.Body.worldCenterOfMass);
+                hook = weapon.GetVisualState().To;
+                preVel = shooter.Body.linearVelocity;
+                sampled = true;
+                yield return new WaitForFixedUpdate();
+            }
+
+            Assert.IsTrue(sampled, "the slingshot waited at least one step");
+            Assert.IsFalse(weapon.HasPendingYank, "the slingshot lands");
+            var deltaDir = GamePlane.WorldDirOnPlane(shooter.Body.linearVelocity - preVel);
+            var sling = TetherLaw.SlingshotDirection(slingFrom, preVel, slingTo, hook, radius, clearance);
+            Assert.That(Vector3.Dot(deltaDir, sling.normalized), Is.GreaterThan(0.99f));
+            Assert.AreEqual(0f, rock.DamageTaken);
+            Assert.AreEqual(1f, ship.Status.SlamDamageScale, 1e-4f);
+        }
+
+        [UnityTest]
+        public IEnumerator BoulderSling_ThrowsDynamicAsteroidWithSlamCredit_AndStillSlingshotsFixedCover()
+        {
+            var shooter = ShipAt(Vector3.zero, 220f);
+            foreach (var collider in shooter.Colliders) collider.enabled = false;
+            var weapon = Mount(HarpoonMode.Trawl, shooter.transform, Vector3.zero);
+            Hold(weapon, "boulderSling", BoulderSlingPath);
+            var scale = Tuned(weapon, "slamDamageMultiplier");
+            var throwSpeed = Tuned(weapon, "boulderThrowSpeed");
+            Assert.Greater(scale, 1f, "test premise: boulder slam is above stock");
+            Assert.Greater(throwSpeed, 0f);
+
+            var law = new CollisionDamageLaw(0f, 0.05f, 1f);
+            var boulder = BreakableRock(Ahead(weapon, 12f), 40f, law);
+            var enemy = ShipAt(Ahead(weapon, 12f) + GamePlane.Right * 16f, 200f);
+            if (enemy.Movement) enemy.Movement.enabled = false;
+            DamageInfo? dealt = null;
+            enemy.Damage.OnDamaged += applied => dealt ??= applied.Info;
+            var contact = boulder.gameObject.AddComponent<ContactDelta>();
+
+            Press(weapon);
+            yield return Until(() => weapon.Tether != null, FlightSteps, "Boulder Sling reels the loose rock");
+            Assert.IsFalse(weapon.HasPendingYank);
+            Assert.IsTrue(weapon.Tether.EndB.Body == boulder.GetComponent<Rigidbody>());
+            var cursor = enemy.Body.worldCenterOfMass;
+            var before = boulder.GetComponent<Rigidbody>().linearVelocity;
+            var expected = TetherLaw.WebThrowVelocityChange(weapon.Tether.EndB.CenterOfMass, before,
+                weapon.Tether.EndA.CenterOfMass, cursor, throwSpeed, boulder.GetComponent<Rigidbody>().mass,
+                Tuned(weapon, "boulderThrowMaxImpulse"));
+            PressAt(weapon, cursor);
+            Assert.IsNull(weapon.Tether);
+            Assert.Greater(expected.sqrMagnitude, 1f);
+            yield return new WaitForFixedUpdate();
+            var thrown = boulder.GetComponent<Rigidbody>().linearVelocity;
+            var atEnemy = GamePlane.WorldDirOnPlane(cursor - boulder.transform.position);
+            Assert.That(Vector3.Dot(thrown.normalized, atEnemy), Is.GreaterThan(0.9f), "the rock launches toward the enemy");
+
+            yield return Until(() => dealt.HasValue, 45, "the thrown rock hits the enemy");
+            Assert.Greater(contact.Hits, 0);
+            var unscaled = law.Damage(contact.DeltaV);
+            Assert.AreEqual(DamageKind.HarpoonSlam, dealt.Value.Kind);
+            Assert.AreEqual(shooter.Id, dealt.Value.AttackerId);
+            Assert.AreSame(shooter, dealt.Value.Attacker);
+            Assert.AreEqual(1f, enemy.Status.SlamDamageScale, 1e-4f);
+            Assert.Greater(dealt.Value.Amount, unscaled, "boulder slam is above stock collision damage");
+            Assert.AreEqual(unscaled * scale, dealt.Value.Amount, Mathf.Max(0.05f, unscaled * 0.05f));
+
+            yield return Ready(weapon);
+            shooter.Body.linearVelocity = Vector3.zero;
+            shooter.Body.angularVelocity = Vector3.zero;
+            var clearance = Tuned(weapon, "yankRockClearance");
+            var cover = FixedCoverRock(Ahead(weapon, 12f), 2f);
+            Physics.SyncTransforms();
+            var radius = Mathf.Max(cover.GetComponent<Collider>().bounds.extents.x,
+                cover.GetComponent<Collider>().bounds.extents.y);
+            shooter.Body.linearVelocity = GamePlane.Right * 4f;
+            Press(weapon);
+            yield return Until(() => weapon.HasPendingYank, FlightSteps, "fixed cover still slings the shooter");
+            Assert.IsNull(weapon.Tether);
+
+            Vector3 slingFrom = default, slingTo = default, hook = default, preVel = default;
+            var sampled = false;
+            for (var i = 0; i < 40 && weapon.HasPendingYank; i++)
+            {
+                slingFrom = GamePlane.WorldPointOnPlane(shooter.Body.worldCenterOfMass);
+                slingTo = GamePlane.WorldPointOnPlane(cover.worldCenterOfMass);
+                hook = weapon.GetVisualState().To;
+                preVel = shooter.Body.linearVelocity;
+                sampled = true;
+                yield return new WaitForFixedUpdate();
+            }
+
+            Assert.IsTrue(sampled, "the slingshot waited at least one step");
+            Assert.IsFalse(weapon.HasPendingYank, "the slingshot lands");
+            var deltaDir = GamePlane.WorldDirOnPlane(shooter.Body.linearVelocity - preVel);
+            var sling = TetherLaw.SlingshotDirection(slingFrom, preVel, slingTo, hook, radius, clearance);
+            Assert.That(Vector3.Dot(deltaDir, sling.normalized), Is.GreaterThan(0.99f));
+        }
+
+        [UnityTest]
+        public IEnumerator ThrowCue_PreviewsLooseBoulders_ShowsOnAThrowableHook_AndHidesWhenTheThrowIsSpent()
+        {
+            var shooter = ShipAt(Vector3.zero, 220f);
+            shooter.tag = TagNames.Player;
+            foreach (var collider in shooter.Colliders) collider.enabled = false;
+            var weapon = Mount(HarpoonMode.Trawl, shooter.transform, Vector3.zero);
+            Hold(weapon, "boulderSling", BoulderSlingPath);
+            Assert.Greater(Tuned(weapon, "boulderThrowSpeed"), 0f);
+            var visual = weapon.GetComponent<TetherVisual>();
+            Assert.IsTrue(visual != null, "harpoon prefab carries a tether visual");
+
+            var loose = BreakableRock(Ahead(weapon, 12f), 40f, new CollisionDamageLaw(0f, 0.05f, 1f));
+            AimCursor(weapon, loose.transform.position);
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            Assert.IsTrue(visual.ThrowRingVisible, "a loose rock under the cursor previews the sling");
+            Assert.IsFalse(visual.ThrowArrowVisible, "the arrow waits until the rock is hooked");
+
+            var cover = FixedCoverRock(Ahead(weapon, 12f) + GamePlane.Right * 18f, 2f);
+            AimCursor(weapon, cover.worldCenterOfMass);
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            Assert.IsFalse(visual.ThrowRingVisible, "fixed cover is not a boulder preview");
+            Assert.IsFalse(visual.ThrowArrowVisible);
+
+            Aim(shooter.transform, shooter.Rigidbody, weapon, loose.transform.position);
+            PressAt(weapon, loose.transform.position);
+            yield return Until(() => weapon.Tether != null, FlightSteps, "Boulder Sling hooks the loose rock");
+            yield return null;
+            Assert.IsTrue(visual.ThrowRingVisible, "a hooked loose rock shows the throw ring");
+            Assert.IsTrue(visual.ThrowArrowVisible, "a hooked loose rock shows the throw arrow");
+
+            var away = GamePlane.WorldDirOnPlane(shooter.Body.worldCenterOfMass - loose.transform.position);
+            if (away.sqrMagnitude < 1e-4f) away = GamePlane.Right;
+            var thrownTo = shooter.Body.worldCenterOfMass + away * 40f;
+            PressAt(weapon, thrownTo);
+            Assert.IsNull(weapon.Tether, "the second press throws and drops the cable");
+            yield return null;
+            Assert.IsFalse(visual.ThrowRingVisible, "the throw drops the ring");
+            Assert.IsFalse(visual.ThrowArrowVisible, "the throw drops the arrow");
+
+            loose.gameObject.SetActive(false);
+            cover.gameObject.SetActive(false);
+            weapon.Behaviours.Set(Array.Empty<WeaponBehaviourMod>());
+            shooter.Body.linearVelocity = Vector3.zero;
+            shooter.Body.angularVelocity = Vector3.zero;
+            yield return Ready(weapon);
+            var ship = ShipAt(Ahead(weapon, 40f), 180f);
+            Park(ship, Ahead(weapon, ExtentAlong(ship, -weapon.FireDirection) + 10f));
+            Press(weapon);
+            yield return Until(() => weapon.Tether != null, FlightSteps, "base trawl hooks the ship");
+            yield return null;
+            Assert.IsTrue(visual.ThrowRingVisible, "a trawled ship shows the throw ring");
+            Assert.IsTrue(visual.ThrowArrowVisible, "a trawled ship shows the throw arrow");
+
+            SetTuned(weapon, "trawlThrowSpeed", 0f);
+            yield return null;
+            Assert.IsFalse(visual.ThrowRingVisible, "a trawl with no throw speed draws no ring");
+            Assert.IsFalse(visual.ThrowArrowVisible, "a trawl with no throw speed draws no arrow");
+        }
+
         private IEnumerator AssertRockSlam(Ship shooter, Ship target, bool credited, bool fixedCover = false)
         {
             var dealt = new DamageDealt();
@@ -727,7 +977,11 @@ namespace Tests.PlayMode.Weapons
             weapon.transform.localPosition = localMuzzle;
             switch (mode)
             {
+                case HarpoonMode.Trawl:
+                    Assert.AreEqual(HarpoonMode.Trawl, weapon.EffectiveMode);
+                    break;
                 case HarpoonMode.Yank:
+                    SetAuthoredMode(weapon, HarpoonMode.Yank);
                     Assert.AreEqual(HarpoonMode.Yank, weapon.EffectiveMode);
                     break;
                 case HarpoonMode.Pin:
@@ -778,6 +1032,15 @@ namespace Tests.PlayMode.Weapons
             return property.floatValue;
         }
 
+        private static void SetTuned(Object component, string field, float value)
+        {
+            var serialized = new SerializedObject(component);
+            var property = serialized.FindProperty(field);
+            Assert.IsNotNull(property, field);
+            property.floatValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         private static float ExtentAlong(Ship ship, Vector3 direction)
         {
             Physics.SyncTransforms();
@@ -806,6 +1069,9 @@ namespace Tests.PlayMode.Weapons
 
         private void PressAt(Harpoons weapon, Vector3 targetPoint) =>
             weapon.HandleTrigger(new WeaponCommand { pressed = true, held = true, targetPoint = targetPoint }, Projectiles);
+
+        private void AimCursor(Harpoons weapon, Vector3 targetPoint) =>
+            weapon.HandleTrigger(new WeaponCommand { pressed = false, targetPoint = targetPoint }, Projectiles);
 
         private void Release(Harpoons weapon) =>
             weapon.HandleTrigger(new WeaponCommand { pressed = false, held = false, targetPoint = Ahead(weapon, 30f) }, Projectiles);
@@ -838,6 +1104,84 @@ namespace Tests.PlayMode.Weapons
             for (var i = 0; i < maxSteps && !done(); i++)
                 yield return new WaitForFixedUpdate();
             Assert.IsTrue(done(), label);
+        }
+
+        private static IEnumerator Ready(Harpoons weapon)
+        {
+            for (var i = 0; i < 80 && !weapon.CanFire(); i++)
+                yield return new WaitForFixedUpdate();
+            Assert.IsTrue(weapon.CanFire(), "the harpoon can fire again");
+        }
+
+        private static void Hold(Harpoons weapon, string field, string path)
+        {
+            var mod = AssetDatabase.LoadAssetAtPath<WeaponBehaviourMod>(path);
+            Assert.IsNotNull(mod, path);
+            var serialized = new SerializedObject(weapon);
+            var property = serialized.FindProperty(field);
+            Assert.IsNotNull(property, field);
+            property.objectReferenceValue = mod;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            weapon.Behaviours.Set(new[] { mod });
+            Assert.IsTrue(weapon.Behaviours.Holds(mod));
+        }
+
+        private AsteroidDamage BreakableRock(Vector3 at, float mass, CollisionDamageLaw law)
+        {
+            var rock = new GameObject("Boulder") { layer = LayerIds.Asteroid };
+            spawned.Add(rock);
+            rock.SetActive(false);
+            rock.transform.SetPositionAndRotation(GamePlane.WorldPointOnPlane(at), GamePlane.Rotation);
+            rock.transform.localScale = Vector3.one * 4f;
+            var body = rock.AddComponent<Rigidbody>();
+            Prepare(body, mass);
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            var collider = rock.AddComponent<MeshCollider>();
+            collider.sharedMesh = SphereMesh();
+            collider.convex = true;
+            rock.AddComponent<AsteroidController>();
+            rock.SetActive(true);
+            var damage = rock.GetComponent<AsteroidDamage>();
+            damage.Initialize(100f, law);
+            Physics.SyncTransforms();
+            return damage;
+        }
+
+        private Rigidbody FixedCoverRock(Vector3 at, float radius)
+        {
+            var rock = new GameObject("Cover") { layer = LayerIds.Asteroid };
+            spawned.Add(rock);
+            rock.SetActive(false);
+            rock.transform.SetPositionAndRotation(GamePlane.WorldPointOnPlane(at), GamePlane.Rotation);
+            var body = rock.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
+            rock.AddComponent<BoxCollider>().size = Vector3.one * (radius * 2f);
+            rock.AddComponent<FixedCover>().Initialize(new CollisionDamageLaw(0f, 0f, 1f));
+            rock.SetActive(true);
+            Physics.SyncTransforms();
+            return body;
+        }
+
+        private static Mesh SphereMesh()
+        {
+            var primitive = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            var mesh = primitive.GetComponent<MeshFilter>().sharedMesh;
+            Object.DestroyImmediate(primitive);
+            return mesh;
+        }
+
+        private sealed class ContactDelta : MonoBehaviour
+        {
+            public float DeltaV;
+            public int Hits;
+
+            private void OnCollisionEnter(Collision collision)
+            {
+                if (Hits > 0 || collision.gameObject.layer != LayerIds.Ship || !collision.rigidbody) return;
+                DeltaV = collision.impulse.magnitude / collision.rigidbody.mass;
+                Hits++;
+            }
         }
 
         private sealed class TestShooter : MonoBehaviour, IShooter

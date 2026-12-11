@@ -126,6 +126,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   pointer: {fileID: 3402341719436828489}
+  circle: {fileID: 5136617440364664244}
+  wiredTint: {r: 0.35, g: 0.6, b: 1, a: 1}
 --- !u!1 &9199099616641411645
 GameObject:
   m_ObjectHideFlags: 0

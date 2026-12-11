@@ -29,5 +29,9 @@ namespace Combat
 
         /// <summary>The word each of this shooter's shots pops where it hits, read as each shot leaves; null for none.</summary>
         Word? ShotWord => null;
+
+        bool UsesAimTrim => false;
+
+        float AimTrimShipRadius => 0f;
     }
 }

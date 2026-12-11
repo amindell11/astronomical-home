@@ -16,10 +16,10 @@ namespace Substrate.Sectors
     /// <summary>
     /// Builds Veil's authored field, scenery and gate from the Blender export manifest
     /// (<c>art/scenery/veil-sector/veil_sector_layout.json</c>), then mounts them on <c>VeilSector</c>.
-    /// Every formation and tether is fly-over background below the flight plane; the solid cover is
-    /// the breakable field. The manifest's collision hulls stay on disk, unused, for a landmark to be
-    /// promoted back to cover. Scenery tint, haze and locale tints are seeded from the manifest once,
-    /// then tuned in the asset.
+    /// Every formation is fly-over background. Depths already at or behind world Z 6 stay authored;
+    /// a nearer field is shifted back as a whole so its closest face meets that floor.
+    /// Organ clearings and per-locale scenery tints mount from the manifest. Tint, haze and locale
+    /// tints are seeded once, then tuned in the asset.
     /// </summary>
     public static class VeilSectorBuilder
     {
@@ -30,15 +30,8 @@ namespace Substrate.Sectors
         internal const string SectorPath = "Assets/Prefabs/Sectors/Run/VeilSector.prefab";
         private const string ShoalGatePath = "Assets/Prefabs/Objectives/Shoal Jump Gate.prefab";
         private const string DistantSceneryPath = "Assets/Visuals/Environment/Scenery/Distant Scenery.mat";
-
-        // Veil places two mod stations; the export authors one site, so the second is chosen here.
-        private static readonly Vector2 SecondModSite = new(130f, 15f);
-
-        // Nearest face of the field, past the thickest flown hull (Bulwark spans +-3.55).
         private const float FlyOverFloor = 6f;
-
-        // Keeps field rocks off the Vein Siphon so its machine shows through the flight plane.
-        private static readonly ExclusionVolume SiphonCavern = new() { Center = new Vector2(215f, 62f), Radius = 20f };
+        private const string SpriteFolder = ArtRoot + "/Sprites";
 
         [MenuItem("Tools/Sectors/Rebuild Veil sector field")]
         public static void Rebuild()
@@ -58,12 +51,14 @@ namespace Substrate.Sectors
             var root = new GameObject(Path.GetFileNameWithoutExtension(FieldPath));
             try
             {
-                foreach (var piece in manifest["formations"].Concat(manifest["tethers"]))
+                foreach (var piece in manifest["formations"])
                 {
                     var visual = Model((string)piece["visual"]);
-                    var holder = new GameObject(visual.name);
+                    var holder = new GameObject((string)piece["id"]);
                     holder.transform.SetParent(root.transform, false);
                     holder.transform.localPosition = Vector3Of(piece["position"]);
+                    holder.transform.localRotation = Quaternion.Euler(0f, 0f, (float?)piece["rotation_z"] ?? 0f);
+                    holder.transform.localScale = Vector3.one * ((float?)piece["scale"] ?? 1f);
                     Clone(visual, holder.transform);
                 }
                 DropBelowPlane(root.transform);
@@ -75,12 +70,17 @@ namespace Substrate.Sectors
             }
         }
 
-        // One drop for the whole field keeps the Relay, power lines and Arc aligned.
         private static void DropBelowPlane(Transform field)
         {
-            var drop = FlyOverFloor - field.GetComponentsInChildren<Renderer>().Min(piece => piece.bounds.min.z);
+            var renderers = field.GetComponentsInChildren<Renderer>();
+            if (renderers.Length == 0)
+                throw new System.InvalidOperationException("Veil sector field has no renderers.");
+            var minZ = renderers.Min(piece => piece.bounds.min.z);
+            if (minZ >= FlyOverFloor)
+                return;
+            var lift = FlyOverFloor - minZ;
             foreach (Transform piece in field)
-                piece.localPosition += GamePlane.Normal * drop;
+                piece.localPosition += GamePlane.Normal * lift;
         }
 
         private static SectorScenery BuildScenery(JObject manifest)
@@ -88,18 +88,22 @@ namespace Substrate.Sectors
             var scenery = AssetDatabase.LoadAssetAtPath<SectorScenery>(SceneryPath);
             if (!scenery)
             {
+                var sector = AssetDatabase.LoadAssetAtPath<Sector>(SectorPath);
+                if (!sector)
+                    throw new FileNotFoundException($"Veil sector is missing at {SectorPath}.");
                 scenery = ScriptableObject.CreateInstance<SectorScenery>();
-                scenery.tint = ColorOf(manifest["parallax_tint"]);
-                scenery.haze = ColorOf(manifest["parallax_haze"]);
-                scenery.localeTints = AssetDatabase.LoadAssetAtPath<Sector>(SectorPath).Locales
-                    .Select(locale => new LocaleTint { locale = locale, tint = scenery.tint, haze = scenery.haze })
-                    .ToArray();
+                SeedTints(scenery, sector, manifest);
                 AssetDatabase.CreateAsset(scenery, SceneryPath);
             }
-            scenery.material = AssetDatabase.LoadAssetAtPath<Material>(DistantSceneryPath);
-            scenery.rocks = AssetDatabase.FindAssets("t:Sprite", new[] { $"{ArtRoot}/Sprites" })
+            var material = AssetDatabase.LoadAssetAtPath<Material>(DistantSceneryPath);
+            if (!material)
+                throw new FileNotFoundException($"Veil scenery material is missing at {DistantSceneryPath}.");
+            scenery.material = material;
+            scenery.rocks = AssetDatabase.FindAssets("t:Sprite", new[] { SpriteFolder })
                 .Select(AssetDatabase.GUIDToAssetPath).OrderBy(path => path)
                 .Select(AssetDatabase.LoadAssetAtPath<Sprite>).ToArray();
+            if (scenery.rocks.Length == 0 || scenery.rocks.Any(rock => !rock))
+                throw new System.InvalidOperationException($"Veil scenery has no sprites under {SpriteFolder}.");
             scenery.clusters = manifest["parallax_layers"].SelectMany(layer => layer["clusters"])
                 .Select(cluster => new RockCluster
                 {
@@ -113,10 +117,29 @@ namespace Substrate.Sectors
             return scenery;
         }
 
+        internal static void SeedTints(SectorScenery scenery, Sector sector, JObject manifest)
+        {
+            scenery.tint = ColorOf(manifest["parallax_tint"]);
+            scenery.haze = ColorOf(manifest["parallax_haze"]);
+            scenery.localeTints = sector.Locales.Select(locale =>
+            {
+                var colours = manifest["locale_tints"][locale.name];
+                if (colours is null)
+                    throw new System.InvalidOperationException($"Veil locale tint is missing {locale.name}.");
+                return new LocaleTint
+                {
+                    locale = locale,
+                    tint = ColorOf(colours["tint"]),
+                    haze = ColorOf(colours["haze"])
+                };
+            }).ToArray();
+        }
+
         private static FixedJumpGate BuildGate(JObject manifest)
         {
             var site = Vector2Of(manifest["jump_gate"]);
-            var gate = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(ShoalGatePath));
+            var gate = (GameObject)PrefabUtility.InstantiatePrefab(
+                AssetDatabase.LoadAssetAtPath<GameObject>(ShoalGatePath));
             try
             {
                 gate.name = Path.GetFileNameWithoutExtension(GatePath);
@@ -140,10 +163,16 @@ namespace Substrate.Sectors
                 PrefabUtility.InstantiatePrefab(field, root.transform);
                 var spawner = root.GetComponentInChildren<AsteroidFieldSpawner>(true);
                 Assign(spawner, "scenery", scenery);
-                Clearings(spawner, SiphonCavern);
+                var clearings = manifest["clearings"].Select(clearing => new ExclusionVolume
+                {
+                    Center = Vector2Of(clearing["center"]),
+                    Radius = (float)clearing["radius"]
+                }).ToArray();
+                Clearings(spawner, clearings);
                 Assign(root.GetComponentInChildren<PhaseSpineModule>(true), "jumpGate", gate);
                 Sites(root.GetComponentInChildren<RepairStation>(true), manifest["repair_stations"].Select(Vector2Of));
-                Sites(root.GetComponentInChildren<ModStation>(true), new[] { Vector2Of(manifest["mod_station"]), SecondModSite });
+                Sites(root.GetComponentInChildren<ModStation>(true),
+                    new[] { Vector2Of(manifest["mod_station"]), Vector2Of(manifest["second_mod_station"]) });
                 Sites(root.GetComponentInChildren<Armory>(true), new[] { Vector2Of(manifest["armory"]) });
                 PrefabUtility.SaveAsPrefabAsset(root, SectorPath);
             }

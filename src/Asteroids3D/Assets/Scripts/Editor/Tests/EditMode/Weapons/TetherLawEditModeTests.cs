@@ -137,5 +137,49 @@ namespace Tests.EditMode.Weapons
                 Vector3.zero, 3f, 1f);
             Assert.AreEqual(Vector3.zero, sameOnPlane);
         }
+
+        [Test]
+        public void WebThrow_RedirectsTowardCursor_CapsByImpulse_AndFallsBackAwayFromShooter()
+        {
+            var targetPos = GamePlane.Forward * 10f;
+            var cursor = targetPos + GamePlane.Right * 8f;
+            var sideways = GamePlane.Forward * 12f;
+
+            var delta = TetherLaw.WebThrowVelocityChange(targetPos, sideways, Vector3.zero, cursor, 30f, 500f, 0f);
+            Assert.That(Vector3.Distance(sideways + delta, GamePlane.Right * 30f), Is.LessThan(1e-3f));
+
+            var capped = TetherLaw.WebThrowVelocityChange(targetPos, Vector3.zero, Vector3.zero, cursor, 30f, 2000f, 24000f);
+            Assert.That(capped.magnitude, Is.EqualTo(12f).Within(1e-3f));
+            Assert.That(Vector3.Dot(capped.normalized, GamePlane.Right), Is.EqualTo(1f).Within(1e-3f));
+
+            var fallback = TetherLaw.WebThrowVelocityChange(targetPos, Vector3.zero, Vector3.zero, targetPos, 20f, 500f, 0f);
+            Assert.That(Vector3.Distance(fallback, GamePlane.Forward * 20f), Is.LessThan(1e-3f));
+
+            Assert.AreEqual(Vector3.zero,
+                TetherLaw.WebThrowVelocityChange(targetPos, Vector3.zero, Vector3.zero, cursor, 0f, 500f, 24000f));
+            Assert.AreEqual(Vector3.zero,
+                TetherLaw.WebThrowVelocityChange(targetPos, Vector3.zero, Vector3.zero, cursor, 30f, 0f, 24000f));
+        }
+
+        [Test]
+        public void WebThrowDirection_AimsAtCursor_AndFallsBackAwayFromShooter()
+        {
+            var body = GamePlane.Forward * 10f;
+            var anchor = Vector3.zero;
+            var cursor = body + GamePlane.Right * 8f;
+
+            var toward = TetherLaw.WebThrowDirection(body, anchor, cursor);
+            Assert.That(toward.magnitude, Is.EqualTo(1f).Within(1e-4f));
+            Assert.That(Vector3.Dot(toward, GamePlane.Right), Is.EqualTo(1f).Within(1e-3f));
+            Assert.That(Vector3.Dot(toward, GamePlane.Normal), Is.EqualTo(0f).Within(1e-4f));
+
+            var onBody = TetherLaw.WebThrowDirection(body, anchor, body);
+            Assert.That(Vector3.Distance(onBody, GamePlane.Forward), Is.LessThan(1e-3f));
+
+            var onlyOffPlane = TetherLaw.WebThrowDirection(body, anchor, body + GamePlane.Normal * 6f);
+            Assert.That(Vector3.Distance(onlyOffPlane, GamePlane.Forward), Is.LessThan(1e-3f));
+
+            Assert.AreEqual(Vector3.zero, TetherLaw.WebThrowDirection(body, body, body));
+        }
     }
 }

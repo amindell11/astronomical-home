@@ -189,6 +189,7 @@ Shader "Astronomical/Drawn/Canopy"
                     color = lerp(color, _ReflectionEdgeColor.rgb * light.color, rim * response);
                 #endif
                 color = DrawnDamageFlash(color * _BaseColor.rgb, _BaseColor.rgb * diffuse * illumination, _DamageFlash);
+                color = DrawnBackgroundVeil(color, input.positionWS.z);
                 return DrawnFog(color, input.fog);
             }
             ENDHLSL

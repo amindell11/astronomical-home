@@ -26,7 +26,7 @@ using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode.Factions
 {
-    /// <summary>The shipped roster in flight: each faction's recipe rivals, its recipe minions and the elite its run sector ends at spawn through the unit service with their authored kit mounted, and fire it at a hero chasing them.</summary>
+    /// <summary>The shipped roster in flight: each faction's recipe rivals, its recipe minions and the elite its run sector ends at spawn through the unit service with their authored kit mounted, and fire it at a hero. The Shoal elite fires both its rippers and its trawl; the Veil elite drops its mines without breaking stealth.</summary>
     [TestFixture]
     [Category("AI")]
     public class EnemyRosterPlayModeTests : PlayModeWorldFixture
@@ -82,6 +82,39 @@ namespace Tests.PlayMode.Factions
 
         [UnityTest]
         [Timeout(120000)]
+        public IEnumerator HeatGunCoupledMpc_CoolsAndResumesFiringAfterVenting(
+            [Values("bastion:The Anvil:rival", "shoal:Flush:minion:1")] string spec)
+        {
+            var rank = HeatGun(spec);
+            var hero = SpawnHero();
+            hero.Damage.AlwaysInvulnerable = true;
+            var enemy = SpawnEnemy(rank, rank.Loadout, null);
+
+            var lasers = enemy.Weapons.Primary as Lasers;
+            Assert.IsTrue(lasers, $"{spec} mounts lasers");
+
+            var shots = 0;
+            enemy.Weapons.Fired += firedSlot =>
+            {
+                if (firedSlot == WeaponSlot.Primary) shots++;
+            };
+
+            const float untilVentSeconds = 35f;
+            for (var elapsed = 0f; elapsed < untilVentSeconds && !(shots > 0 && lasers.Venting); elapsed += Time.fixedDeltaTime)
+                yield return new WaitForFixedUpdate();
+            Assert.IsTrue(lasers.Venting, $"{spec} vents after firing");
+            Assert.Greater(shots, 0, $"{spec} fired until venting latched");
+
+            var shotsAtVent = shots;
+            const float resumeSeconds = 15f;
+            for (var resumed = 0f; resumed < resumeSeconds && (lasers.Venting || shots <= shotsAtVent); resumed += Time.fixedDeltaTime)
+                yield return new WaitForFixedUpdate();
+            Assert.IsFalse(lasers.Venting, $"{spec} cleared venting");
+            Assert.Greater(shots, shotsAtVent, $"{spec} resumed firing after the vent");
+        }
+
+        [UnityTest]
+        [Timeout(120000)]
         public IEnumerator SectorElite_SpawnsWithItsProfilesKit_AndFiresItsWeapon(
             [Values("shoal", "bastion", "veil")] string factionId)
         {
@@ -96,6 +129,95 @@ namespace Tests.PlayMode.Factions
             var elite = new FactionRank(faction.EliteShip, profile.Primary, faction.ElitePilot, null);
             yield return FlyAndFire(elite, new ShipLoadout(elite.ship, profile.Primary, profile.Secondary),
                 $"{factionId} elite ({profile.name})", mods);
+        }
+
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator ShoalElite_FiresPrimaryAndHarpoonTrawl()
+        {
+            var dealt = Deal().Single(sector => sector.Faction.id == "shoal");
+            using var director = new SerializedObject(dealt.Layout.Spawners.OfType<WaveDirector>().Single());
+            var profile = (EliteProfile)director.FindProperty("eliteProfile").objectReferenceValue;
+            Assert.IsTrue(profile, "shoal sector ends at an elite");
+            Assert.AreEqual("ShoalElite", profile.name);
+            var primary = WeaponAt("Enemies/Shoal/ShoalAceRippers");
+            var trawl = WeaponAt("Enemies/Shoal/ShoalHarpoonTrawl");
+            Assert.AreSame(primary, profile.Primary, "ShoalElite's weapon");
+            Assert.AreSame(trawl, profile.Secondary, "ShoalElite's ordnance");
+
+            var faction = dealt.Faction;
+            var mods = new LullModStack();
+            foreach (var mod in profile.Mods) mods.Add(mod);
+            var hero = SpawnHero();
+            hero.Damage.AlwaysInvulnerable = true;
+            var elite = SpawnEnemy(new FactionRank(faction.EliteShip, profile.Primary, faction.ElitePilot, null),
+                new ShipLoadout(faction.EliteShip, profile.Primary, profile.Secondary), mods);
+            Assert.AreSame(primary, elite.Weapons.PrimaryMountPrefab, "the elite mounts ShoalAceRippers");
+            Assert.AreSame(trawl, elite.Weapons.SecondaryMountPrefab, "the elite mounts ShoalHarpoonTrawl");
+
+            var primaryFired = false;
+            var secondaryFired = false;
+            elite.Weapons.Fired += slot =>
+            {
+                if (slot == WeaponSlot.Primary) primaryFired = true;
+                if (slot == WeaponSlot.Secondary) secondaryFired = true;
+            };
+            var senses = ((AIFlight)elite.Flight).context.Senses;
+            var sawHero = false;
+            for (var elapsed = 0f; elapsed < FightSeconds && !(primaryFired && secondaryFired);
+                 elapsed += Time.fixedDeltaTime)
+            {
+                yield return new WaitForFixedUpdate();
+                sawHero |= senses.Target == hero;
+            }
+
+            Assert.IsTrue(sawHero, "the Shoal elite acquires the hero");
+            Assert.IsTrue(primaryFired, $"ShoalAceRippers fires within {FightSeconds} s");
+            Assert.IsTrue(secondaryFired, $"ShoalHarpoonTrawl fires within {FightSeconds} s");
+        }
+
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator VeilElite_DropsVeilIonMinesWithoutBreakingStealth()
+        {
+            var dealt = Deal().Single(sector => sector.Faction.id == "veil");
+            using var director = new SerializedObject(dealt.Layout.Spawners.OfType<WaveDirector>().Single());
+            var profile = (EliteProfile)director.FindProperty("eliteProfile").objectReferenceValue;
+            Assert.IsTrue(profile, "veil sector ends at an elite");
+            Assert.AreEqual("VeilElite", profile.name);
+            var mines = WeaponAt("Enemies/Veil/VeilIonMines");
+            Assert.AreSame(mines, profile.Secondary, "VeilElite's ordnance");
+
+            var faction = dealt.Faction;
+            var mods = new LullModStack();
+            foreach (var mod in profile.Mods) mods.Add(mod);
+            var hero = SpawnHero();
+            hero.Damage.AlwaysInvulnerable = true;
+            var elite = SpawnEnemy(new FactionRank(faction.EliteShip, profile.Primary, faction.ElitePilot, null),
+                new ShipLoadout(faction.EliteShip, profile.Primary, profile.Secondary), mods);
+            Assert.AreSame(mines, elite.Weapons.SecondaryMountPrefab, "the elite mounts VeilIonMines");
+            Assert.IsTrue(elite.Keystone, "the Veil elite carries a keystone");
+            elite.Keystone.ActivateOnArrival(elite.Kinematics);
+            Assert.IsTrue(elite.Lock.IsConcealed, "it arrives concealed");
+
+            var secondaryFired = false;
+            var concealedOnShot = false;
+            elite.Weapons.Fired += slot =>
+            {
+                if (slot != WeaponSlot.Secondary || secondaryFired) return;
+                secondaryFired = true;
+                concealedOnShot = elite.Lock.IsConcealed;
+            };
+            for (var elapsed = 0f; elapsed < FightSeconds && !secondaryFired; elapsed += Time.fixedDeltaTime)
+            {
+                Chase(hero, elite);
+                yield return new WaitForFixedUpdate();
+            }
+
+            Assert.IsTrue(secondaryFired, $"VeilIonMines fires within {FightSeconds} s");
+            Assert.IsTrue(concealedOnShot, "the mine leaves while the elite is concealed");
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(elite && elite.Lock.IsConcealed, "the mine does not break stealth on the next fixed step");
         }
 
         [UnityTest]
@@ -188,11 +310,27 @@ namespace Tests.PlayMode.Factions
                 null, loadout, mods);
         }
 
+        private static FactionRank HeatGun(string spec)
+        {
+            var parts = spec.Split(':');
+            var (faction, dealt) = Recipe($"{parts[0]}:{parts[1]}");
+            return parts[2] == "rival"
+                ? faction.Rival.Wielding(dealt.rival.kit)
+                : faction.Minion.Wielding(dealt.minions[int.Parse(parts[3])].kit);
+        }
+
         private static (Faction faction, WaveRecipe recipe) Recipe(string key)
         {
             var parts = key.Split(':');
             var faction = Deal().Select(dealt => dealt.Faction).Single(f => f.id == parts[0]);
             return (faction, faction.waves.Single(recipe => recipe.name == parts[1]));
+        }
+
+        private static WeaponComponent WeaponAt(string name)
+        {
+            var weapon = AssetDatabase.LoadAssetAtPath<WeaponComponent>($"Assets/Prefabs/Weapons/{name}.prefab");
+            Assert.IsNotNull(weapon, name);
+            return weapon;
         }
 
         private static DealtSector[] Deal()

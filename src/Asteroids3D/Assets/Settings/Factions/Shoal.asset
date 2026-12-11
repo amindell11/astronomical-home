@@ -29,7 +29,7 @@ MonoBehaviour:
     palettes: {fileID: 11400000, guid: 474b2b45167640529abd0ad40ab6e46c, type: 2}
   elite:
     ship: {fileID: 1448741880885153620, guid: ccdc8116fc7abea469cd33f5f8a8059a, type: 3}
-    pilot: {fileID: 6527632380461117599, guid: ca90568b3e304e35aad4aa9a5a1352a6, type: 3}
+    pilot: {fileID: 5766001814388361864, guid: 713de0dd513ddf84a85e078ddb6fd891, type: 3}
     hull: []
     palettes: {fileID: 11400000, guid: c388e731d9e142649493e70ca2b15031, type: 2}
     displayName: Shoal Valis
@@ -41,11 +41,11 @@ MonoBehaviour:
     minions:
     - kit: {fileID: 182220705784029489, guid: 05caa4fa1a7524a43be85d96fbfcef83, type: 3}
       role: 0
-    - kit: {fileID: 6048978991015410522, guid: d5fa0a0e9e0c37342b07a6af6a4bac9f, type: 3}
+    - kit: {fileID: 3439793893262220096, guid: b992af2e9e1d4474ca1452daabd9421c, type: 3}
       role: 1
     - kit: {fileID: 182220705784029489, guid: 05caa4fa1a7524a43be85d96fbfcef83, type: 3}
       role: 0
-    - kit: {fileID: 6048978991015410522, guid: d5fa0a0e9e0c37342b07a6af6a4bac9f, type: 3}
+    - kit: {fileID: 3439793893262220096, guid: b992af2e9e1d4474ca1452daabd9421c, type: 3}
       role: 1
   - name: Flush
     rival:
@@ -62,12 +62,12 @@ MonoBehaviour:
       role: 0
   - name: Wolf Pack
     rival:
-      kit: {fileID: 1432079758992853230, guid: 2dd56855a044420b811fc73ba1ea2191, type: 3}
+      kit: {fileID: 320382169699843223, guid: 94be95798d258c84d8f1ef254e4dee79, type: 3}
       role: 1
     minions:
     - kit: {fileID: 182220705784029489, guid: 05caa4fa1a7524a43be85d96fbfcef83, type: 3}
       role: 0
-    - kit: {fileID: 6048978991015410522, guid: d5fa0a0e9e0c37342b07a6af6a4bac9f, type: 3}
+    - kit: {fileID: 3439793893262220096, guid: b992af2e9e1d4474ca1452daabd9421c, type: 3}
       role: 1
     - kit: {fileID: 182220705784029489, guid: 05caa4fa1a7524a43be85d96fbfcef83, type: 3}
       role: 0
