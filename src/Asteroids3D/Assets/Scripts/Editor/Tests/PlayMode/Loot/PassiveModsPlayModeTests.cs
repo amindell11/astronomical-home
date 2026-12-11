@@ -106,6 +106,14 @@ namespace Tests.PlayMode.Loot
             Debug.Log($"[Shrapnel] mean speed away from the breaker: thrown {thrownAway:F2} m/s, ordinary {ordinaryAway:F2} m/s");
             Assert.Greater(thrownAway, ordinaryAway + 6f, "shrapnel flies away from its thrower");
 
+            Assert.That(thrower.ShrapnelRocks.EnemyDamageScale, Is.EqualTo(5f));
+            var trail = thrownFragments[0].GetComponentInChildren<TrailRenderer>(true);
+            Assert.That(trail, Is.Not.Null);
+            Assert.That(trail.enabled && trail.emitting, Is.True);
+            var visual = thrownFragments[0].GetComponent<Asteroids.Visual.AsteroidVisual>();
+            visual.ApplyPresentation(false);
+            Assert.That(trail.emitting || trail.enabled, Is.False);
+            Assert.That(trail.positionCount, Is.Zero);
             var fragmentDamage = thrownFragments[0].Damage;
             Assert.Greater(fragmentDamage.DamageTo(enemy.Damage, 10f), fragmentDamage.DamageTo(thrower.Damage, 10f),
                 "a thrown fragment hits an enemy harder than its thrower");
@@ -213,10 +221,24 @@ namespace Tests.PlayMode.Loot
             Assert.IsTrue(ship.LieInWait.Hiding && ship.Lock.IsConcealed, "the ship can hide again");
         }
 
+        [Test]
+        public void DuckAndLoad_FitsStealthOrLieInWait()
+        {
+            var duck = TestAssets.Load<PassiveMod>(DuckAndLoadPath);
+            var nightshade = TestAssets.Load<Ship>("Assets/Prefabs/Ships/Nightshade.prefab");
+            var vanguard = Object.Instantiate(TestAssets.Load<Ship>("Assets/Prefabs/Ships/Vanguard.prefab"));
+            made.Add(vanguard.gameObject);
+            vanguard.Initialize(0, 0, Projectiles);
+            Assert.That(duck.Fits(nightshade), Is.True);
+            Assert.That(duck.Fits(vanguard), Is.False);
+            vanguard.Behaviours.Set(new[] { TestAssets.Load<PassiveMod>(LieInWaitPath) });
+            Assert.That(duck.Fits(vanguard), Is.True);
+        }
+
         [UnityTest]
         public IEnumerator ADuckAndLoadHolder_CoolsFaster_WhileNothingSightsIt()
         {
-            var ship = SpawnCrimson(Vector3.zero, TestAssets.Load<PassiveMod>(DuckAndLoadPath));
+            var ship = SpawnCrimson(Vector3.zero, TestAssets.Load<PassiveMod>(LieInWaitPath), TestAssets.Load<PassiveMod>(DuckAndLoadPath));
             Assert.IsTrue(ship.DuckAndLoad.Held, "the shipped key reaches the prefab's Duck and load");
             var heat = ship.Weapons.Primary.GetComponent<Heat>();
             Assert.IsTrue(heat, "the Crimson's primary runs on heat");

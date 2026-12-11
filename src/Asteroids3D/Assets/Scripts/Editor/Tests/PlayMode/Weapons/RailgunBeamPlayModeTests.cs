@@ -328,6 +328,9 @@ namespace Tests.PlayMode.Weapons
             CollectionAssert.AreEqual(new IDamageable[] { far, rock }, struck, "farthest first");
             Assert.Less(Vector3.Distance(beamEnd, Aim * 9.5f), 0.01f, "the beam reaches the far target's face");
             Assert.Less(Vector3.Distance(predicted, beamEnd), 0.001f, "the aim line ends where the beam reaches");
+            var line = railgun.GetComponent<LineRenderer>();
+            Assert.Less(Vector3.Distance(line.GetPosition(0), beamEnd + ShotDepth.Offset), 0.001f);
+            Assert.Less(Vector3.Distance(line.GetPosition(1), beamStart + ShotDepth.Offset), 0.001f);
         }
 
         [Test]

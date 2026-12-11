@@ -81,6 +81,7 @@ namespace Combat.Weapons.Arsenal
         public float Damage => damage;
         public float BeamRange => range;
         public float BeamRadius => beamRadius;
+        public bool DeepStrikeHeld => deepStrike && Behaviours.Holds(deepStrike);
 
         public override float ProjectileSpeed => 0f;
 
@@ -197,7 +198,7 @@ namespace Combat.Weapons.Arsenal
             for (var i = count - 1; i >= 0; i--)
                 if (beamHits[i].distance > barrier)
                     beamHits[i] = beamHits[--count];
-            Array.Sort(beamHits, 0, count, Behaviours.Holds(deepStrike) ? farthestFirst : nearestFirst);
+            Array.Sort(beamHits, 0, count, DeepStrikeHeld ? farthestFirst : nearestFirst);
             return count;
         }
 
@@ -224,14 +225,14 @@ namespace Combat.Weapons.Arsenal
         {
             var origin = FireOrigin;
             var direction = AimedDirection(targetPoint);
-            var deep = Behaviours.Holds(deepStrike);
+            var deep = DeepStrikeHeld;
             Vector3? end = null;
             var count = CastBeam(origin, direction);
 
             // The beam starts inside the firing ship, so skip the shooter's own body.
             var shooterBody = shooter?.Body;
             var attackerId = shooter?.Id ?? Ships.Registry.ShipId.Invalid;
-            var remaining = damage * ShotDamageFactor;
+            var remaining = damage * ClaimShotDamageFactor(damage, out var shotWord);
             struck.Clear();
             for (var i = 0; i < count; i++)
             {
@@ -249,6 +250,8 @@ namespace Combat.Weapons.Arsenal
                 }
                 remaining = damageable?.TakeDamage(new DamageInfo(remaining, DamageKind.Railgun, attackerId,
                     impactMass, direction * impactSpeed, point, attacker: shooter as Ships.Ship)) ?? 0f;
+                if (damageable != null && shooter is Ships.Ship ship && ship && shotWord is { } word)
+                    ship.Words.Raise(word, point);
                 Hit?.Invoke(point, damageable);
                 if (remaining > 0f) continue;
 
