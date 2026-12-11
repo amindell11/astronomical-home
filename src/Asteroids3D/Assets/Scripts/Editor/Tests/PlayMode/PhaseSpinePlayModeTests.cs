@@ -332,7 +332,7 @@ namespace Tests.PlayMode
             directorGO.transform.SetParent(sectorGO.transform, false);
             var director = directorGO.AddComponent<WaveDirector>();
             var elite = directorGO.AddComponent<EliteEncounter>();
-            elite.Configure(sectorFaction, pilot);
+            elite.Configure(sectorFaction);
             director.Configure(new[] { new SectorPhase { seconds = 1f } }, lullSeconds: 1f, faction: sectorFaction,
                 elite: elite, eliteProfile: profile);
 

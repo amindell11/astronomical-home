@@ -42,7 +42,8 @@ namespace Substrate.Sectors.Elements
     /// Nothing arrives in a lull. With an elite, a closing lull follows the last phase; without one, the
     /// done table keeps the last phase's waves. It begins its elite, summons it on the tick the table is
     /// done, and ends it at teardown. Nothing arrives for the elite's grace; after it, while the elite
-    /// lives, each beat of the last phase reinforces the elite instead of a rival.
+    /// lives, each beat of the last phase reinforces the elite instead of a rival,
+    /// taking places the elite's live escalation escorts are not already holding.
     /// The opening lull is held for the hunt. Ships arrive facing the hero,
     /// each on its recipe's kit (or baseline kit), rank pilot and faction skin. Dead products and products that ask to
     /// jump despawn on the tick, which idles while the hero is inactive. Nothing spawns in Build, since
@@ -206,7 +207,7 @@ namespace Substrate.Sectors.Elements
             var minionTemper = TemperOf(ctx.Dealt.Faction.Minion.pilot);
             minionsRegroup = minionTemper && minionTemper.regroupsWithoutLeader;
             regrouping = 0;
-            if (elite) elite.Begin(ctx, eliteProfile);
+            if (elite) elite.Begin(ctx, eliteProfile, AddWavePlacesAroundElite);
             products.Clear();
             jumped.Clear();
             jumpHandlers.Clear();
@@ -623,7 +624,19 @@ namespace Substrate.Sectors.Elements
             var taken = new List<int>();
             for (var i = 0; i < products.Count; i++)
                 if (ReferenceEquals(leaders[i], rival)) taken.Add(places[i]);
+            var eliteShip = elite ? elite.Ship : null;
+            if (eliteShip && ReferenceEquals(rival, eliteShip))
+                elite.AddTakenPlaces(taken);
             return taken;
+        }
+
+        private void AddWavePlacesAroundElite(List<int> taken)
+        {
+            var ship = elite ? elite.Ship : null;
+            if (!ship) return;
+            for (var i = 0; i < products.Count; i++)
+                if (ReferenceEquals(leaders[i], ship) && Flying(products[i]) && !jumped.Contains(products[i]))
+                    taken.Add(places[i]);
         }
 
         private void Follow(Ship minion, Ship rival, int place)

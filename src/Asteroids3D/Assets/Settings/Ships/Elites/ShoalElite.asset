@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ShoalElite
   m_EditorClassIdentifier: 
   primary: {fileID: 3179604162352204828, guid: 45e6fe439472d224a98161ea8790872a, type: 3}
-  secondary: {fileID: 650599841245080358, guid: 3436fd29ae3714a4c9015cdc905126a8,
+  secondary: {fileID: 3439793893262220096, guid: b992af2e9e1d4474ca1452daabd9421c,
     type: 3}
   mods:
   - {fileID: 11400000, guid: 6bf807ec046b4a198fcb265b90c43394, type: 2}

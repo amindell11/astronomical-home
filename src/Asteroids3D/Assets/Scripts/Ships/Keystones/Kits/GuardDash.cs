@@ -78,12 +78,19 @@ namespace Ships.Keystones.Kits
 
         public override bool Blocks(in DamageInfo hit) => Guarding;
 
+        public override bool BlocksEffects => Guarding;
+
         public override void NotifyBlocked(DamageInfo hit)
         {
             if (!Guarding) return;
             CreditActivation();
             if (Behaviours.Holds(riposte)) Riposte(in hit);
             if (Behaviours.Holds(shockCounter) && shockCounterActivation != Activations) DischargeCounter();
+        }
+
+        public override void NotifyEffectBlocked()
+        {
+            if (Guarding) CreditActivation();
         }
 
         protected override KeystoneEffect Activate(in Kinematics kinematics, Vector2? target)

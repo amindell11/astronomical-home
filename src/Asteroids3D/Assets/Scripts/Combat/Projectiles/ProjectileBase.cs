@@ -184,13 +184,11 @@ namespace Combat.Projectiles
         /// <summary>Where this shot hits, its shooter pops the word; cleared on pool return.</summary>
         public void PopOnHit(Word word) => hitWord = word;
 
-        private void ApplyDirectDamage(IDamageable other)
-        {
-            var impactVelocity = rb ? rb.linearVelocity : Vector3.zero;
-            var attackerId = Shooter?.Id ?? Ships.Registry.ShipId.Invalid;
-            other?.TakeDamage(new DamageInfo(damage * damageScale, Kind, attackerId,
-                mass, impactVelocity, transform.position, DirectHitBypassesShield, AttackerShip));
-        }
+        private void ApplyDirectDamage(IDamageable other) => other?.TakeDamage(BuildDirectHit());
+
+        protected DamageInfo BuildDirectHit() => new(damage * damageScale, Kind,
+            Shooter?.Id ?? Ships.Registry.ShipId.Invalid, mass, rb ? rb.linearVelocity : Vector3.zero,
+            transform.position, DirectHitBypassesShield, AttackerShip);
 
         /// <summary>The shooter as a ship, whose passives ride its hits; null for a non-ship shooter.</summary>
         protected Ships.Ship AttackerShip => Shooter as Ships.Ship;
