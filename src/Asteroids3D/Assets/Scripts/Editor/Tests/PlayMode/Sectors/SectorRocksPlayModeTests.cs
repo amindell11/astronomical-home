@@ -121,9 +121,9 @@ namespace Tests.PlayMode.Sectors
             var dealt = run.Deal(new System.Random(1681), "veil")[0];
             var veil = AssetDatabase.LoadAssetAtPath<Sector>(VeilPath);
             Assert.That(run.Sectors[0], Is.Not.SameAs(veil), "test premise: Veil is not written first");
-            Assert.That(Count<RepairStation>(VeilPath, "repairStations"),
-                Is.Not.EqualTo(Count<RepairStation>(ShoalPath, "repairStations")),
-                "test premise: Veil places a different number of repair stations from the first-written sector");
+            Assert.That(Count<WaveDirector>(VeilPath, "rivalCap"),
+                Is.Not.EqualTo(Count<WaveDirector>(ShoalPath, "rivalCap")),
+                "test premise: Veil sets a different rival cap from the first-written sector");
             Assert.That(Part<PhaseSpineModule>(VeilPath, "jumpGate"), Is.Not.SameAs(Part<PhaseSpineModule>(ShoalPath, "jumpGate")),
                 "test premise: Veil's fixed jump gate is not the first-written sector's");
             Assert.That(dealt.Layout, Is.SameAs(veil), "the deal names Veil's own prefab");
@@ -160,9 +160,12 @@ namespace Tests.PlayMode.Sectors
                 "Veil's own count places the repairs");
             Assert.AreEqual(Count<Armory>(VeilPath, "armories"), sector.Module<Armory>().Stations.Count,
                 "Veil's own count places the armories");
-            var model = repairs.Stations[0].Body.GetComponentsInChildren<Substrate.Sectors.Elements.Stations.Visual.StationModel>(true).Single();
-            Assert.AreEqual(DressedRepair(VeilPath).name, model.name, "Veil's own dress dresses the repair dock");
-            Assert.AreNotEqual(DressedRepair(ShoalPath).name, model.name);
+            var mods = sector.Module<ModStation>();
+            Assert.AreEqual(Count<ModStation>(VeilPath, "modStations"), mods.Stations.Count,
+                "Veil's own count places the mod stations");
+            var model = mods.Stations[0].Body.GetComponentsInChildren<Substrate.Sectors.Elements.Stations.Visual.StationModel>(true).Single();
+            Assert.AreEqual(DressedMod(VeilPath).name, model.name, "Veil's own dress dresses the mod station");
+            Assert.AreNotEqual(DressedMod(ShoalPath).name, model.name);
 
             var live = sector.Module<SectorFaction>();
             Assert.That(live.Faction, Is.SameAs(AssetDatabase.LoadAssetAtPath<Faction>(VeilFactionPath)), "the sector flies Veil");
@@ -240,10 +243,10 @@ namespace Tests.PlayMode.Sectors
             _ => property.longValue.ToString(),
         };
 
-        private static Object DressedRepair(string path)
+        private static Object DressedMod(string path)
         {
             using var serialized = new SerializedObject(AssetDatabase.LoadAssetAtPath<Sector>(path));
-            return serialized.FindProperty("stationDress.repair").objectReferenceValue;
+            return serialized.FindProperty("stationDress.mod").objectReferenceValue;
         }
 
         private static void Break(AsteroidSpawner spawner, AsteroidSpawnSettings rocks)
