@@ -52,13 +52,13 @@ namespace Combat.Weapons
             var turn = Quaternion.AngleAxis(yawDegrees + PlayerAimTrimYaw(targetPoint), GamePlane.Normal);
             var proj = SimplePool<T>.Get(prefab, GamePlane.WorldPointOnPlane(muzzle.position), turn * muzzle.rotation);
             proj.Initialize(shooter);
-            var grenade = projectilePrefab as Grenade;
-            var missile = projectilePrefab as Missile;
+            var grenade = prefab as Grenade;
+            var missile = prefab as Missile;
             var authoredDamage = grenade
                 ? grenade.WavePrefab.MaxDamage
                 : missile
                     ? missile.Damage + missile.SplashDamage
-                    : projectilePrefab.Damage;
+                    : prefab.Damage;
             var baseScale = BaseShotDamageFactor * damageMultiplier;
             var totalScale = ClaimShotDamageFactor(authoredDamage * damageMultiplier, out var shotWord) * damageMultiplier;
             proj.SetDamageScale(baseScale, totalScale - baseScale);
