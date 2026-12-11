@@ -190,11 +190,11 @@ namespace UI.Hangar.Hardware
                 var weaponNext = Control(parts["WeaponNextButton"],
                     AuthoredUp(parts["WeaponNextButton"]), .28f, camera);
                 var outlineMaterial = ShaderMaterial("ButtonOutline", "Hangar/ButtonOutline");
-                var previousOutline = HoverOutline(parts["PreviousButton"], outlineMaterial, .055f);
-                var nextOutline = HoverOutline(parts["NextButton"], outlineMaterial, .055f);
-                var weaponPreviousOutline = HoverOutline(parts["WeaponPreviousButton"], outlineMaterial, .055f);
-                var weaponNextOutline = HoverOutline(parts["WeaponNextButton"], outlineMaterial, .055f);
-                var launchOutline = HoverOutline(parts["LaunchButton"], outlineMaterial, .075f);
+                var previousOutline = HoverOutline(parts["PreviousButton"], outlineMaterial, .055f, 0f);
+                var nextOutline = HoverOutline(parts["NextButton"], outlineMaterial, .055f, 0f);
+                var weaponPreviousOutline = HoverOutline(parts["WeaponPreviousButton"], outlineMaterial, .055f, 0f);
+                var weaponNextOutline = HoverOutline(parts["WeaponNextButton"], outlineMaterial, .055f, 0f);
+                var launchOutline = HoverOutline(parts["LaunchButton"], outlineMaterial, .11f, .05f);
                 root.AddComponent<HangarConsoleRaycaster>();
                 ConfigureAudio(root);
 
@@ -421,21 +421,22 @@ namespace UI.Hangar.Hardware
             return (weaponLabel, weaponGlow, weaponFan, weaponHalo);
         }
 
-        private static MeshRenderer HoverOutline(MeshRenderer button, Material material, float pad)
+        private static MeshRenderer HoverOutline(MeshRenderer button, Material material, float pad, float lift)
         {
             var mesh = button.GetComponent<MeshFilter>().sharedMesh;
             var bounds = mesh.bounds;
             var size = bounds.size;
+            var scaleY = lift > 0f ? 1f : Mathf.Min(1.06f, (size.y + 2f * pad) / size.y);
             var scale = new Vector3(
                 (size.x + 2f * pad) / size.x,
-                (size.y + 2f * pad) / size.y,
+                scaleY,
                 (size.z + 2f * pad) / size.z);
             var outline = new GameObject("HoverOutline");
             outline.layer = 5;
             outline.transform.SetParent(button.transform, false);
             outline.transform.localRotation = Quaternion.identity;
             outline.transform.localScale = scale;
-            outline.transform.localPosition = Vector3.Scale(bounds.center, Vector3.one - scale);
+            outline.transform.localPosition = Vector3.Scale(bounds.center, Vector3.one - scale) + Vector3.up * lift;
             outline.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = outline.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;

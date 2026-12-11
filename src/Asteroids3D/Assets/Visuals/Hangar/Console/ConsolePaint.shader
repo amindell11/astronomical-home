@@ -88,13 +88,16 @@ Shader "Hangar/ConsolePaint"
                     illumination += color.rgb * saturate(dot(normal, L * rsqrt(max(d2, 1e-4)))) * falloff / (1.0 + d2) * _LightResponse;
                 }
                 half3 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb;
-                if (_RecolorStrength > 0.001)
-                {
-                    half luma = dot(paint, half3(0.299, 0.587, 0.114));
-                    paint = lerp(paint, _RecolorTint.rgb * saturate(luma * 1.45), saturate(_RecolorStrength));
-                }
                 half4 sampledEmission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, input.uv);
                 half3 emission = sampledEmission.rgb * lerp(1, sampledEmission.a, _UseEmissionAlpha);
+                if (_RecolorStrength > 0.001)
+                {
+                    half recolor = saturate(_RecolorStrength);
+                    half paintLuma = dot(paint, half3(0.299, 0.587, 0.114));
+                    paint = lerp(paint, _RecolorTint.rgb * saturate(paintLuma * 1.45), recolor);
+                    half emissionLuma = dot(emission, half3(0.299, 0.587, 0.114));
+                    emission = lerp(emission, _RecolorTint.rgb * (emissionLuma * 1.35), recolor);
+                }
                 return half4(paint * illumination + emission * _EmissionStrength * _EmissionTint.rgb + _ConstantEmission.rgb, 1);
             }
             ENDHLSL
