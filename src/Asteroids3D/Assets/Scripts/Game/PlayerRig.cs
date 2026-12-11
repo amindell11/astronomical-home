@@ -126,10 +126,11 @@ namespace Game
         /// the unit service and therefore cleared by the session's teardown; the overlay is the rig's
         /// own and goes in <see cref="Teardown"/>. The host-supplied <paramref name="onPlayerDeath"/> is stored and
         /// wired onto the player synchronously at spawn (before any yield), so a spawn-frame death
-        /// already has a subscriber.
+        /// already has a subscriber. <paramref name="isCloseUp"/> is observed by the objective banner.
         /// </summary>
         public IEnumerator Build(IUnitService units, IObjectiveService objectives, bool presentationEnabled,
-            ObserverCam observer, Transform uiRoot, SessionFrame frame, Action<ShipId, DamageInfo> onPlayerDeath)
+            ObserverCam observer, Transform uiRoot, SessionFrame frame, Action<ShipId, DamageInfo> onPlayerDeath,
+            Func<bool> isCloseUp = null)
         {
             this.units = units;
             this.observer = observer;
@@ -166,7 +167,8 @@ namespace Game
                 Overlay.ConfigureCameras(uiCam, observer.Cam, projection);
                 Overlay.Initialize(BuildHudBinding());
                 minimapCamera = Instantiate(minimapCamPrefab, observer.transform);
-                Overlay.BindObjectives(objectives, observer.Cam, minimapCamera, units.ActiveRegistry.ActiveShips);
+                Overlay.BindObjectives(objectives, observer.Cam, minimapCamera, units.ActiveRegistry.ActiveShips,
+                    isCloseUp);
                 Overlay.BindShips(units.ActiveRegistry.ActiveShips, observer.Cam);
             }
 

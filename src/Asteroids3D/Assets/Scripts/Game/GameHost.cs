@@ -218,6 +218,7 @@ namespace Game
         private CompanionVoice voice;
         private RunMomentStream moments;
         private Ship closeUpRival;
+        private bool inCloseUp;
 
         private Transform viewport;
         private Transform ui;
@@ -295,7 +296,7 @@ namespace Game
                 // An asset gets no lifecycle, and state parked on it would outlive the session.
                 rigInstance = Instantiate(playerRig, transform);
                 yield return rigInstance.Build(session.Units, session.Objectives, presentation,
-                    observer, ui, session.Frame, BuildDeathCallback());
+                    observer, ui, session.Frame, BuildDeathCallback(), () => inCloseUp);
                 rigInstance.Tally.Killed += RefillPlayerHull;
                 rigInstance.Spawns.EliteKilled += unlocks.Claim;
                 unlocks.Unlocked += OnShipUnlocked;
@@ -1423,11 +1424,13 @@ namespace Game
             rigInstance.SetInputEnabled(false);
             try
             {
+                inCloseUp = true;
                 yield return CloseUp.Run(closeUpFeel, observer, rigInstance.Player.transform, rival,
                     clock.Slow(1f), () => playerDied || sectorEnded || shutdownRequested || quitRun || pauseRequested);
             }
             finally
             {
+                inCloseUp = false;
                 rigInstance.SetInputEnabled(true);
             }
         }
