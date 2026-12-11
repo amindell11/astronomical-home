@@ -21,7 +21,7 @@ namespace Combat.Projectiles
         public IShooter Shooter { get; private set; }
         protected abstract DamageKind Kind { get; }
         public float Damage => damage;
-        public float MaxDistance => maxDistance;
+        public virtual float MaxDistance => maxDistance;
         public float DistanceTraveled => Vector3.Distance(startPosition, transform.position);
 
         public event Action Launched;
@@ -67,7 +67,7 @@ namespace Combat.Projectiles
         protected virtual void FixedUpdate()
         {
             PlaneConstraints.ConstrainPosition(transform);
-            if (DistanceTraveled > maxDistance)
+            if (DistanceTraveled > MaxDistance)
             {
                 Dispose();
                 return;
@@ -190,7 +190,7 @@ namespace Combat.Projectiles
         /// <summary>Where this shot hits, its shooter pops the word; cleared on pool return.</summary>
         public void PopOnHit(Word word) => hitWord = word;
 
-        private void ApplyDirectDamage(IDamageable other) => other?.TakeDamage(BuildDirectHit());
+        protected void ApplyDirectDamage(IDamageable other) => other?.TakeDamage(BuildDirectHit());
 
         protected DamageInfo BuildDirectHit() => new(damage * DamageScale, Kind,
             Shooter?.Id ?? Ships.Registry.ShipId.Invalid, mass, rb ? rb.linearVelocity : Vector3.zero,
