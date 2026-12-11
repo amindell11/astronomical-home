@@ -19,7 +19,7 @@ namespace Tests.PlayMode.PlayerState
     /// <summary>
     /// A find beyond the minimap's range points from the rim toward it with its icon; in range, or closed, it shows no pointer.
     /// A live unconcealed enemy beyond range points from the rim with only an arrowhead; in range, concealed, inactive or gone, it shows none.
-    /// Off the world camera's view, the same finds and enemies get a screen-edge pointer. In view, an enemy, the player, a concealed or destroyed ship, and a find with no closing time get none; a find with a known closing time keeps its icon and ring there, lifted above it, with no arrow.
+    /// Off the world camera's view, the same finds and enemies get a screen-edge pointer. In view, an enemy, the player, a concealed or destroyed ship, and a non-pulsing find with no closing time get none; a find with a known closing time keeps its icon and ring there, lifted above it, with no arrow.
     /// A find the objective line names pulses its icon while its ring holds its size; the rest hold still.
     /// </summary>
     [Category("UI")]
@@ -36,6 +36,7 @@ namespace Tests.PlayMode.PlayerState
         private SubscribedSet<Ship> ships;
         private Ship ship;
         private Ship player;
+        private bool holdOpeningObjective;
 
         [SetUp]
         public void SetUp()
@@ -62,7 +63,7 @@ namespace Tests.PlayMode.PlayerState
             worldCamera.aspect = 1f;
             worldCamera.enabled = false;
             ships = new SubscribedSet<Ship>();
-            FindPointers.Create(minimap).Initialize(service, camera, worldCamera, canvas, ships, EnemyColour);
+            FindPointers.Create(minimap, holdOpeningObjective: () => holdOpeningObjective).Initialize(service, camera, worldCamera, canvas, ships, EnemyColour);
         }
 
         [TearDown]
@@ -312,6 +313,35 @@ namespace Tests.PlayMode.PlayerState
             Assert.IsNull(mapRing.Fill);
             Assert.IsFalse(screenRing.enabled);
             Assert.IsNull(screenRing.Fill);
+        }
+
+        [UnityTest]
+        public IEnumerator OpeningModPointer_WaitsForRevealAndPulsesInView()
+        {
+            holdOpeningObjective = true;
+            service.SetSpineObjective(
+                new MissionDefinition("survive", new Dictionary<string, string>()),
+                new Dictionary<string, Func<ObjectiveState>> { ["survive"] = () => new LullState() },
+                phaseProgress: () => new SectorPhaseProgress(-1, 3, 0f, false, HuntReading.Held));
+            var target = Child("Lead mod station").transform;
+            target.position = new Vector3(200f, 0f, 100f);
+            var icon = TestAssets.Load<Sprite>(IconPath);
+            service.MarkFind(target, icon, Color.yellow, FindOffer.Upgrade);
+            yield return null;
+            Assert.IsEmpty(VisiblePointers().icons);
+            Assert.IsEmpty(VisibleScreenPointers().icons);
+
+            holdOpeningObjective = false;
+            yield return null;
+            Assert.AreEqual(1, VisiblePointers().icons.Count);
+            Assert.AreEqual(1, VisibleScreenPointers().icons.Count);
+
+            target.position = new Vector3(0f, 0f, 100f);
+            yield return null;
+            var shown = VisibleScreenPointers();
+            Assert.AreEqual(1, shown.icons.Count, "The revealed mod icon remains in view.");
+            Assert.IsEmpty(shown.arrows, "In view the icon has no edge arrow.");
+            Assert.AreSame(icon, shown.icons[0].sprite);
         }
 
         [UnityTest]

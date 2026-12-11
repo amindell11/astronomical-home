@@ -231,6 +231,19 @@ namespace Tests.EditMode.Companion
         }
 
         [Test]
+        public void OpeningLine_TransfersTheIconAndReplacesItsInlineToken()
+        {
+            BuildVoice(false, "", OpeningLine.SlotFor(OpeningCue.Destination), true, false, "See the [mod icon] marker?");
+            moments.Raise(new OpeningLine(OpeningCue.Destination, () => true, () => { }, sprite, Color.yellow));
+
+            var radio = (RadioCommView)display.View;
+            Assert.AreSame(sprite, radio.InlineIcon);
+            Assert.AreEqual("See the \u00A0\u00A0\u00A0\u00A0 marker?", radio.Body);
+            display.Clear();
+            Assert.IsNull(radio.InlineIcon);
+        }
+
+        [Test]
         public void FactionSpeaker_ShowsAudioOnlyInTheFactionColour()
         {
             var moment = SectorEntered.SectorSlot;

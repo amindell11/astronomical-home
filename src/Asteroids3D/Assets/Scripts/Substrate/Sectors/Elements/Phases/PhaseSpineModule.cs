@@ -33,6 +33,7 @@ namespace Substrate.Sectors.Elements.Phases
         public const string StepElite = "elite";
         public const string StepExtract = "extract";
         public const string StepCompleted = "completed";
+        private static readonly InteractionPrompt DockPrompt = new("F", "DOCK");
 
         [SerializeField] private WaveDirector director;
         [Tooltip("The sector's opening hunt, read for the HUD's countdown until the hunt releases; unset for none.")]
@@ -129,9 +130,10 @@ namespace Substrate.Sectors.Elements.Phases
                 { StepSurvive, StepExtract },
                 { StepExtract, StepCompleted }
             };
+            var mods = ctx.Sector.Module<ModStation>();
             var builders = new Dictionary<string, Func<ObjectiveState>>
             {
-                [StepSurvive] = () => new SurviveState(director),
+                [StepSurvive] = () => new SurviveState(director, mods ? () => mods.AwaitingDockConfirm ? DockPrompt : null : null),
                 [StepExtract] = () => extraction,
                 [StepCompleted] = () => new CompletedState()
             };
@@ -346,7 +348,15 @@ namespace Substrate.Sectors.Elements.Phases
             private bool shownLull;
             private bool shownClosing;
 
-            public SurviveState(WaveDirector director) => this.director = director;
+            private readonly Func<InteractionPrompt?> prompt;
+
+            public SurviveState(WaveDirector director, Func<InteractionPrompt?> prompt = null)
+            {
+                this.director = director;
+                this.prompt = prompt;
+            }
+
+            public override InteractionPrompt? Prompt => prompt?.Invoke();
 
             public override ObjectiveType StateType => ObjectiveType.Survive;
 

@@ -425,7 +425,7 @@ namespace Game
                     if (index == 0)
                     {
                         if (voice) voice.Initialize(moments, deal.Select(sector => sector.Faction).ToList(),
-                            guided && !openingLessons.HasFlag(TutorialLessons.DestinationLine));
+                            guided);
                         runLoadoutHash = rigInstance ? BeginRun() : null;
                         if (rigInstance)
                         {
@@ -447,7 +447,7 @@ namespace Game
                     if (guided)
                         tutorial = new FirstSectorTutorial(rigInstance.Overlay, spine.Hunt,
                             session.ActiveSector.Module<ModStation>(), rigInstance.Player.transform, moments,
-                            tutorialFeel, openingLessons, TutorialSetting.Learn);
+                            tutorialFeel, TutorialLessons.None, TutorialSetting.Learn);
                     var reloadLesson = presentation && rigInstance && rigInstance.Overlay
                         && !openingLessons.HasFlag(TutorialLessons.ReloadHint)
                         ? new ReloadLesson(rigInstance.Overlay, TutorialSetting.Learn) : null;
@@ -640,8 +640,6 @@ namespace Game
         {
             sectorEndTime = Time.time;
             sectorEnded = true;
-            if (result.Success && activeSectorIndex == 0 && teachFirstSector && sessionProfile.presentation && rigInstance)
-                TutorialSetting.NoteFirstSectorCleared();
             if (!result.Success || !jumpFeel || !sessionProfile.presentation || !rigInstance) return;
             jump = SectorJumpFlight.Begin(transform, rigInstance, session.Units, observer, jumpFeel,
                 jumpFeature, result.DepartureHeading.Value);
