@@ -35,9 +35,8 @@ namespace UI.Screens
         private static readonly Color OnCleared = new(.004f, .02f, .04f);
         private const int BannerSize = 96;
         private const float BannerLineHeight = 118f;
-        // Raised clear of the ship, which every outcome camera centres on screen.
+        // Raised on victory so the centred ship stays clear.
         private static readonly Vector2 IntroCentre = new(0f, 140f);
-        private static readonly Vector2 BannerCentre = IntroCentre + new Vector2(0f, 16f);
         private const int HeadlineSize = 47;
         private const float FlickerFrom = .2f;
         private const float FlickerTo = .6f;
@@ -59,6 +58,8 @@ namespace UI.Screens
         private Button leadButton;
         private Button hangarButton;
         private CanvasGroup banner;
+        private Vector2 introCentre;
+        private Vector2 bannerCentre;
         private GameObject prompt;
         private Text headline;
         private bool interactable;
@@ -155,7 +156,7 @@ namespace UI.Screens
             var shrink = restWidth / headline.preferredWidth;
             var rest = (Vector2)transform.InverseTransformPoint(recap.Body.TransformPoint(new Vector3(
                 HeadlineRest.x + restWidth * .5f, -HeadlineRest.center.y)));
-            rect.localPosition = Vector2.Lerp(BannerCentre, rest, travel);
+            rect.localPosition = Vector2.Lerp(bannerCentre, rest, travel);
             rect.localScale = Vector3.one * Mathf.Lerp(1f, shrink, travel);
             var alpha = state.Phase < RecapPhase.BannerOut ? FlickerIn(state.BannerAlpha, FlickerStrength()) : 1f;
             headline.color = new Color(headline.color.r, headline.color.g, headline.color.b, alpha);
@@ -306,6 +307,8 @@ namespace UI.Screens
                 Choose(true);
             };
             launchKey.Enable();
+            introCentre = victory ? IntroCentre : Vector2.zero;
+            bannerCentre = introCentre + new Vector2(0f, 16f);
             BuildBanner();
         }
 
@@ -337,7 +340,7 @@ namespace UI.Screens
             const float width = 760f;
             var intro = ScreenKit.Box(transform, "OutcomeIntro", 0f, 0f, width, 150f);
             intro.anchorMin = intro.anchorMax = intro.pivot = new Vector2(.5f, .5f);
-            intro.anchoredPosition = IntroCentre;
+            intro.anchoredPosition = introCentre;
             prompt = WindowKit.Label(intro, "ContinueHint", "PRESS ANY KEY", 0f, 122f, width, 20f, 14,
                 WindowKit.Dim, fonts.Label, TextAnchor.MiddleCenter).gameObject;
             prompt.SetActive(false);
