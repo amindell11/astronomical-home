@@ -5,6 +5,7 @@ using Objectives;
 using Substrate;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements.Phases;
+using Substrate.Sectors.Elements.Scenery;
 using Substrate.Sectors.Elements.Stations;
 using UnityEditor;
 using UnityEngine;
@@ -17,6 +18,7 @@ namespace Tests.EditMode.Sectors.Scenery
     {
         private const string FieldPath = "Assets/Prefabs/World/Veil Sector Field.prefab";
         private const string SectorPath = "Assets/Prefabs/Sectors/Run/VeilSector.prefab";
+        private const string SceneryPath = "Assets/Settings/Factions/VeilScenery.asset";
         private const string PlayerHullPath = "Assets/Prefabs/Ships/Crimson.prefab";
         // Bulwark, the thickest flown hull, spans +-3.55 about the plane.
         private const float ThickestHullClearance = 4f;
@@ -74,16 +76,25 @@ namespace Tests.EditMode.Sectors.Scenery
         [Test]
         public void EveryPiece_SitsBehindTheThickestFlownHull()
         {
-            Assert.That(field.GetComponentsInChildren<Renderer>(true).Where(piece => piece.bounds.min.z < ThickestHullClearance)
+            var pieces = field.GetComponentsInChildren<Renderer>(true);
+            Assert.That(pieces, Is.Not.Empty);
+            Assert.That(pieces.Where(piece => piece.bounds.min.z < ThickestHullClearance)
                 .Select(piece => $"{piece.name} {piece.bounds.min.z}"), Is.Empty);
         }
 
-        [TestCase("SW Hint")]
-        [TestCase("Refinery")]
-        [TestCase("Siphon")]
-        [TestCase("North Blade")]
-        [TestCase("Arc Cliff")]
-        [TestCase("Listening Relay")]
+        [Test]
+        public void Field_HoldsAllAuthoredFormations()
+        {
+            Assert.That(field.transform.childCount, Is.EqualTo(152));
+        }
+
+        [TestCase("NE spine")]
+        [TestCase("NW cradle")]
+        [TestCase("SW refinery")]
+        [TestCase("SE arc")]
+        [TestCase("SW spider")]
+        [TestCase("SW Siphon Spider Cables")]
+        [TestCase("Western Depth Diving Spans")]
         public void Formation_LetsAPlayerSizedSweepCrossItsCore(string formation)
         {
             var bounds = field.transform.Find(formation).GetComponentInChildren<Renderer>().bounds;
@@ -96,34 +107,63 @@ namespace Tests.EditMode.Sectors.Scenery
         [Test]
         public void Tethers_AreVisualOnly_AndShipsFlyAcrossTheirSpans()
         {
-            foreach (var name in new[] { "Service Tethers", "Relay Power Lines" })
+            foreach (var name in new[]
+                     {
+                         "SW Siphon Spider Cables",
+                         "SW Siphon Shelf Dive",
+                         "Western Depth Diving Spans",
+                         "NW Cradle Tether Spans",
+                         "NE Spine Tether Spans",
+                         "NE Sunward Tether Spans",
+                         "SE Arc Tether Spans"
+                     })
             {
-                var tether = field.transform.Find(name);
-                Assert.That(tether.GetComponentInChildren<Renderer>(), Is.Not.Null, name);
-                Assert.That(tether.GetComponentsInChildren<Collider>(true), Is.Empty, name);
+                var span = field.transform.Find(name);
+                Assert.That(span, Is.Not.Null, name);
+                Assert.That(span.GetComponentInChildren<Renderer>(), Is.Not.Null, name);
+                Assert.That(span.GetComponentsInChildren<Collider>(true), Is.Empty, name);
             }
 
-            var notch = new Vector3(108.2f, 50.1f, 0f);
-            Assert.That(Clear(new Vector3(108.2f, 25f, 0f), notch), Is.True, "into the Refinery–South Berth notch");
-            Assert.That(Clear(notch, new Vector3(96f, 45.2f, 0f)), Is.True, "under the service tether across the notch");
-            Assert.That(Clear(new Vector3(102.4f, 225f, 0f), new Vector3(102.4f, 195f, 0f)), Is.True,
-                "across the tether between the North Blade and the North Fault");
+            Assert.That(Clear(new Vector3(3f, 62f, 0f), new Vector3(35f, 48f, 0f)), Is.True,
+                "across the SW spider-to-refinery span");
+            var dive = new Vector3(-14.4f, 77.2f, 0f);
+            Assert.That(Clear(dive - Vector3.right * shipRadius, dive + Vector3.right * shipRadius), Is.True,
+                "across the western depth-dive span");
+        }
+
+        [Test]
+        public void Scenery_CarriesSlateSpritesClustersAndBothLocaleTints()
+        {
+            var scenery = AssetDatabase.LoadAssetAtPath<SectorScenery>(SceneryPath);
+            Assert.That(scenery, Is.Not.Null);
+            Assert.That(scenery.rocks, Has.Length.EqualTo(7));
+            foreach (var sprite in scenery.rocks)
+                Assert.That(sprite, Is.Not.Null);
+            Assert.That(scenery.clusters, Has.Length.EqualTo(96));
+            Assert.That(scenery.material, Is.Not.Null);
+            Assert.That(scenery.localeTints, Has.Length.EqualTo(sector.Locales.Count));
+            foreach (var locale in sector.Locales)
+                Assert.That(scenery.localeTints.Count(entry => entry.locale == locale), Is.EqualTo(1), locale.name);
+            var cyan = scenery.localeTints.Single(entry => entry.locale.name == "CyanAurora").tint;
+            var verdant = scenery.localeTints.Single(entry => entry.locale.name == "VerdantGiant").tint;
+            Assert.That(cyan, Is.Not.EqualTo(verdant));
         }
 
         [Test]
         public void EveryAuthoredStationAndGateSite_AdmitsAPlayerSizedApproach()
         {
             var sites = new System.Collections.Generic.List<(string name, Vector3 center, float radius)>();
-            foreach (var station in new FindStation[]
+            foreach (var (station, expected) in new (FindStation, int)[]
                      {
-                         sector.GetComponentInChildren<RepairStation>(true),
-                         sector.GetComponentInChildren<ModStation>(true),
-                         sector.GetComponentInChildren<Armory>(true)
+                         (sector.GetComponentInChildren<RepairStation>(true), 2),
+                         (sector.GetComponentInChildren<ModStation>(true), 2),
+                         (sector.GetComponentInChildren<Armory>(true), 1)
                      })
             {
+                Assert.That(station, Is.Not.Null);
                 using var serialized = new SerializedObject(station);
                 var offsets = serialized.FindProperty("authoredOffsets");
-                Assert.That(offsets.arraySize, Is.GreaterThan(0), station.name);
+                Assert.That(offsets.arraySize, Is.EqualTo(expected), station.name);
                 var body = (FindStationBody)serialized.FindProperty("body").objectReferenceValue;
                 var zone = body.Zone.GetComponent<SphereCollider>();
                 var radius = zone.radius * Mathf.Abs(zone.transform.lossyScale.x);
@@ -136,6 +176,7 @@ namespace Tests.EditMode.Sectors.Scenery
             {
                 var gate = (FixedJumpGate)spine.FindProperty("jumpGate").objectReferenceValue;
                 Assert.That(gate, Is.Not.Null, "Veil sets a fixed jump gate");
+                Assert.That(gate.name, Is.EqualTo("Veil Jump Gate"));
                 var trigger = gate.GetComponent<SphereCollider>();
                 sites.Add((gate.name, OnPlane(sector.transform.TransformPoint(gate.transform.localPosition)),
                     trigger.radius * Mathf.Abs(gate.transform.lossyScale.x)));
