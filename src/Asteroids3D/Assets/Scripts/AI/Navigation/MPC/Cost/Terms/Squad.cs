@@ -69,6 +69,18 @@ namespace AI.Navigation.MPC
         private static float RingFloor(in ActuatorPack actuators, float standoffFloor) =>
             LaysFromTail(in actuators, out var dropReach) ? math.min(standoffFloor, dropReach) : standoffFloor;
 
+        // Short rings scale the curl; an in-reach weapon caps the outward kite.
+        internal static float CurledSquadRingRadius(in Config cfg, in ActuatorPack actuators, float baseTargetR, float cosAhead)
+        {
+            var curlScale = math.min(1f, baseTargetR / math.max(cfg.squadRingRadius, 1f));
+            var curled = math.max(RingFloor(in actuators, 8f),
+                baseTargetR - cfg.squadForwardCurl * curlScale * cosAhead);
+            var lead = actuators.primary.active == 0 ? actuators.secondary : actuators.primary;
+            if (lead.active != 0 && lead.maxRange > 0f && baseTargetR < lead.maxRange)
+                curled = math.min(curled, math.max(baseTargetR, lead.maxRange * 0.95f));
+            return curled;
+        }
+
         internal static float Squad(State s, in EvalContext ctx, in CostInput input, in Config cfg, int step,
             float stepTime = 0f, float exposureScale = 1f, float primaryStress = -1f, int primaryAmmo = -1,
             bool primaryOverheated = false, bool concealed = false)
@@ -105,8 +117,7 @@ namespace AI.Navigation.MPC
             {
                 var targetR = EffectiveSquadRingRadius(in cfg, in input.actuators, primaryStress, primaryAmmo, primaryOverheated, concealed);
                 if (hasVel && cfg.squadForwardCurl != 0f)
-                    targetR = math.max(RingFloor(in input.actuators, 8f),
-                        targetR - cfg.squadForwardCurl * math.cos(ang - escapeAng));
+                    targetR = CurledSquadRingRadius(in cfg, in input.actuators, targetR, math.cos(ang - escapeAng));
                 var ringErr = (rDist - targetR) / 9f;
                 total += cfg.wSquadRing * ringErr * ringErr;
             }

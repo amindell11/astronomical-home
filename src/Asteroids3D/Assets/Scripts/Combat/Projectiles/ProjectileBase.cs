@@ -164,33 +164,37 @@ namespace Combat.Projectiles
             sinceDeath = 0f;
             Shooter = null;
             damageScale = 1f;
+            bonusDamageScale = 0f;
             hitWord = null;
             if (!rb) return;
             rb.linearVelocity = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
         }
 
-        /// <summary>Per-shot multiplier set by the firing weapon after launch (its damage mods); resets to 1 on pool return.</summary>
-        public void SetDamageScale(float scale)
+        /// <summary>Per-shot base and budgeted bonus multipliers set by the firing weapon; both reset on pool return.</summary>
+        public void SetDamageScale(float scale, float bonusScale = 0f)
         {
             damageScale = Mathf.Max(0f, scale);
+            bonusDamageScale = Mathf.Max(0f, bonusScale);
         }
 
-        internal float DamageScale => damageScale;
+        protected void ScaleBaseDamage(float factor) => damageScale *= Mathf.Max(0f, factor);
+
+        internal float DamageScale => damageScale + bonusDamageScale;
 
         private float damageScale = 1f;
+        private float bonusDamageScale;
         private Word? hitWord;
 
+        protected Word? HitWord => hitWord;
         /// <summary>Where this shot hits, its shooter pops the word; cleared on pool return.</summary>
         public void PopOnHit(Word word) => hitWord = word;
 
-        private void ApplyDirectDamage(IDamageable other)
-        {
-            var impactVelocity = rb ? rb.linearVelocity : Vector3.zero;
-            var attackerId = Shooter?.Id ?? Ships.Registry.ShipId.Invalid;
-            other?.TakeDamage(new DamageInfo(damage * damageScale, Kind, attackerId,
-                mass, impactVelocity, transform.position, DirectHitBypassesShield, AttackerShip));
-        }
+        private void ApplyDirectDamage(IDamageable other) => other?.TakeDamage(BuildDirectHit());
+
+        protected DamageInfo BuildDirectHit() => new(damage * DamageScale, Kind,
+            Shooter?.Id ?? Ships.Registry.ShipId.Invalid, mass, rb ? rb.linearVelocity : Vector3.zero,
+            transform.position, DirectHitBypassesShield, AttackerShip);
 
         /// <summary>The shooter as a ship, whose passives ride its hits; null for a non-ship shooter.</summary>
         protected Ships.Ship AttackerShip => Shooter as Ships.Ship;
