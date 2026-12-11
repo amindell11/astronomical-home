@@ -92,6 +92,31 @@ namespace Tests.PlayMode.Weapons
             return soak;
         }
 
+        private Asteroids.AsteroidDamage CreateAbsorbingAsteroid(Vector3 position)
+        {
+            var go = new GameObject("BackgroundRock") { layer = LayerIds.Asteroid };
+            spawned.Add(go);
+            go.SetActive(false);
+            go.transform.position = position;
+            var collider = go.AddComponent<MeshCollider>();
+            collider.sharedMesh = UnitSphereMesh();
+            collider.convex = true;
+            var body = go.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            var damage = go.AddComponent<Asteroids.AsteroidDamage>();
+            go.SetActive(true);
+            damage.Initialize(1_000_000f, new CollisionDamageLaw(0f, 1f, 1f));
+            return damage;
+        }
+
+        private static Mesh UnitSphereMesh()
+        {
+            var primitive = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            var mesh = primitive.GetComponent<MeshFilter>().sharedMesh;
+            Object.DestroyImmediate(primitive);
+            return mesh;
+        }
+
         private DamageController CreateShip(Vector3 position, float health, float shield)
         {
             var go = new GameObject("Ship") { layer = LayerIds.Ship };
@@ -330,7 +355,33 @@ namespace Tests.PlayMode.Weapons
             Assert.Less(Vector3.Distance(predicted, beamEnd), 0.001f, "the aim line ends where the beam reaches");
             var line = railgun.GetComponent<LineRenderer>();
             Assert.Less(Vector3.Distance(line.GetPosition(0), beamEnd + ShotDepth.Offset), 0.001f);
-            Assert.Less(Vector3.Distance(line.GetPosition(1), beamStart + ShotDepth.Offset), 0.001f);
+            var zipStart = Vector3.Lerp(beamEnd, beamStart, 0.08f);
+            Assert.Less(Vector3.Distance(line.GetPosition(1), zipStart + ShotDepth.Offset), 0.001f,
+                "Deep strike starts at the far strike and has only begun zipping back");
+        }
+
+        [Test]
+        public void DeepStrike_DamagesTheShipBeforeARockBehindIt()
+        {
+            var key = AssetDatabase.LoadAssetAtPath<WeaponBehaviourMod>(DeepStrikePath);
+            Assert.IsNotNull(key, DeepStrikePath);
+            railgun.Behaviours.Set(new[] { key });
+            var origin = railgun.FireOrigin;
+            var ship = CreateShip(origin + Aim * 12f, health: 500f, shield: 0f);
+            var rock = CreateAbsorbingAsteroid(origin + Aim * 45f);
+            var shipHealth = ship.Health.CurrentValue;
+            var rockHealth = rock.Health;
+            Physics.SyncTransforms();
+            var predicted = railgun.FirstStrikePoint();
+
+            Fire();
+
+            CollectionAssert.AreEqual(new IDamageable[] { ship }, struck,
+                "the ship is struck; the rock behind does not eat the beam");
+            Assert.AreEqual(shipHealth - railgun.Damage, ship.Health.CurrentValue, 0.001f);
+            Assert.AreEqual(rockHealth, rock.Health, 0.001f);
+            Assert.Less(Vector3.Distance(beamEnd, origin + Aim * 11.5f), 0.01f, "the beam ends on the ship");
+            Assert.Less(Vector3.Distance(predicted, beamEnd), 0.001f, "the aim line ends on that same ship");
         }
 
         [Test]
