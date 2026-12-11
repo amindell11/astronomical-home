@@ -6,17 +6,21 @@ namespace UI.Screens
 {
     public sealed class SettingsRow
     {
-        private enum Kind { Slider, Toggle, Choice }
+        private enum Kind { Slider, Toggle, Choice, Button, Section }
 
         private readonly Kind kind;
         private readonly string label;
         private readonly Action<float> onSlider;
         private readonly Action<bool> onToggle;
         private readonly Action<int> onChoice;
+        private readonly Action onButton;
         private readonly IReadOnlyList<string> options;
+        private readonly string buttonActionText;
+        private readonly string buttonDoneText;
         private float sliderValue;
         private bool toggleOn;
         private int choiceIndex;
+        private bool buttonDone;
 
         private SettingsRow(string label, float value, Action<float> changed)
         {
@@ -43,6 +47,22 @@ namespace UI.Screens
             onChoice = changed;
         }
 
+        private SettingsRow(string label, string actionText, string doneText, bool done, Action pressed)
+        {
+            kind = Kind.Button;
+            this.label = label;
+            buttonActionText = actionText;
+            buttonDoneText = doneText;
+            buttonDone = done;
+            onButton = pressed;
+        }
+
+        private SettingsRow(string label)
+        {
+            kind = Kind.Section;
+            this.label = label;
+        }
+
         public static SettingsRow Slider(string label, float value, Action<float> changed)
         {
             if (changed == null) throw new ArgumentException("A slider needs a callback.", nameof(changed));
@@ -65,9 +85,32 @@ namespace UI.Screens
             return new SettingsRow(label, options, index, changed);
         }
 
+        public static SettingsRow Button(string label, string actionText, string doneText, bool done, Action pressed)
+        {
+            if (pressed == null) throw new ArgumentException("A button needs a callback.", nameof(pressed));
+            if (string.IsNullOrWhiteSpace(actionText))
+                throw new ArgumentException("A button needs action text.", nameof(actionText));
+            if (string.IsNullOrWhiteSpace(doneText))
+                throw new ArgumentException("A button needs done text.", nameof(doneText));
+            return new SettingsRow(label, actionText, doneText, done, pressed);
+        }
+
+        public static SettingsRow Section(string label)
+        {
+            if (string.IsNullOrWhiteSpace(label))
+                throw new ArgumentException("A section needs a label.", nameof(label));
+            return new SettingsRow(label);
+        }
+
         internal string Label => label;
 
         internal bool IsSlider => kind == Kind.Slider;
+
+        internal bool IsSection => kind == Kind.Section;
+
+        internal bool IsButton => kind == Kind.Button;
+
+        internal bool IsDone => kind == Kind.Button && buttonDone;
 
         internal float SliderValue => sliderValue;
 
@@ -75,6 +118,8 @@ namespace UI.Screens
         {
             Kind.Slider => Mathf.RoundToInt(sliderValue * 100f) + "%",
             Kind.Toggle => toggleOn ? "ON" : "OFF",
+            Kind.Button => buttonDone ? buttonDoneText : buttonActionText,
+            Kind.Section => string.Empty,
             _ => options[choiceIndex]
         };
 
@@ -97,11 +142,17 @@ namespace UI.Screens
                     choiceIndex = next;
                     onChoice(choiceIndex);
                     break;
+                case Kind.Button:
+                    if (buttonDone) return;
+                    buttonDone = true;
+                    onButton();
+                    break;
             }
         }
 
         internal void Step(int direction)
         {
+            if (kind == Kind.Button || kind == Kind.Section) return;
             if (kind == Kind.Toggle)
             {
                 if (direction != 0) Flip();

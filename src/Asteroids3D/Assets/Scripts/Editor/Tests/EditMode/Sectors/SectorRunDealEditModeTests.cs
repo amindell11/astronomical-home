@@ -79,6 +79,37 @@ namespace Tests.EditMode.Sectors
         }
 
         [Test]
+        public void Deal_ShuffleOverrideFalse_OnTheShippedRun_FliesStoryOrder_AndLeavesTheRunAlone()
+        {
+            Assert.IsTrue(Shipped.ShuffleOrder, "test premise: the shipped run shuffles");
+            for (var seed = 0; seed < Seeds; seed++)
+            {
+                var dealt = Shipped.Deal(new System.Random(seed), shuffleOrder: false);
+                Assert.That(dealt.Select(sector => sector.Name), Is.EqualTo(StoryOrder), $"seed {seed}");
+                Assert.That(dealt.Select(sector => sector.Position), Is.EqualTo(new[] { 0, 1, 2 }), $"seed {seed}");
+            }
+
+            Assert.IsTrue(Shipped.ShuffleOrder);
+        }
+
+        [Test]
+        public void Deal_ShuffleOverrideTrue_OnAnUnshuffledRun_DealsEveryOrder_AndLeavesTheRunAlone()
+        {
+            var run = Run(Shipped.Sectors.ToArray());
+            Assert.IsFalse(run.ShuffleOrder, "test premise: a scratch run does not shuffle");
+            var orders = new HashSet<string>();
+            for (var seed = 0; seed < Seeds; seed++)
+            {
+                var names = run.Deal(new System.Random(seed), shuffleOrder: true).Select(sector => sector.Name).ToArray();
+                Assert.That(names, Is.EquivalentTo(StoryOrder), $"seed {seed}");
+                orders.Add(string.Join(",", names));
+            }
+
+            Assert.AreEqual(6, orders.Count);
+            Assert.IsFalse(run.ShuffleOrder);
+        }
+
+        [Test]
         public void Deal_GivesEachSectorALocaleFromItsOwnList_AndBothLocalesOfEachTurnUp()
         {
             var seen = Shipped.Sectors.ToDictionary(sector => sector.name, _ => new HashSet<LocaleSky>());

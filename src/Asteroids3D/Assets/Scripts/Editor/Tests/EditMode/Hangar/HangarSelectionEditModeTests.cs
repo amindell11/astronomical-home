@@ -111,6 +111,37 @@ namespace Tests.EditMode.Hangar
         }
 
         [Test]
+        public void Refresh_RaisesChangedOnly_AndClearsTheLockWhenTheShipBecomesEarned()
+        {
+            var earned = false;
+            var selection = LockedOffer(_ => earned, out _, out var valis, out _);
+            selection.StepShip(1);
+            Assert.AreSame(valis, selection.Ship);
+            Assert.IsTrue(selection.ShipLocked);
+            Assert.IsFalse(selection.CanLaunch);
+
+            var changed = 0;
+            var shipChanged = 0;
+            var optionChanged = 0;
+            var weaponChanged = 0;
+            selection.Changed += () => changed++;
+            selection.ShipChanged += (_, _) => shipChanged++;
+            selection.OptionChanged += () => optionChanged++;
+            selection.WeaponChanged += () => weaponChanged++;
+
+            earned = true;
+            selection.Refresh();
+
+            Assert.AreEqual(1, changed);
+            Assert.AreEqual(0, shipChanged);
+            Assert.AreEqual(0, optionChanged);
+            Assert.AreEqual(0, weaponChanged);
+            Assert.IsFalse(selection.ShipLocked);
+            Assert.IsTrue(selection.CanLaunch);
+            Assert.AreSame(valis, selection.Ship);
+        }
+
+        [Test]
         public void EarnedShip_CanLaunch()
         {
             var valis = Load<Ship>(ValisPath);
