@@ -16,6 +16,11 @@ namespace UI.PlayerState
         private const float BannerFadeOut = .45f;
         private const float PausedSpottedOpacity = .25f;
         private const float SpotBarWidth = 160f;
+        private const float BannerAnchorY = .5f;
+        private const float CloseUpAnchorY = .74f;
+        private const float AnchorGlideSeconds = BannerFadeIn;
+        // Exceeds RectTransform's 1e-5 equality deadband so the final snap always lands.
+        private const float AnchorSnapEpsilon = 1e-4f;
         private static readonly Color SpottedRed = new(1f, .25f, .2f);
 
         private enum Banner { None, Opening, Spotted, Coming }
@@ -38,6 +43,11 @@ namespace UI.PlayerState
         private ObjectiveType announcedState;
         private Transform announcedTarget;
         private Image spotBar;
+        private Func<bool> isCloseUp;
+        private float anchorY = BannerAnchorY;
+        private float anchorFrom = BannerAnchorY;
+        private float anchorTo = BannerAnchorY;
+        private float anchorGlideAt = float.NegativeInfinity;
         private Banner banner;
         private float bannerAt;
         private float spottedOpacity = 1f;
@@ -49,7 +59,8 @@ namespace UI.PlayerState
         public event Action RepairObjectiveShown;
 
         public static ObjectiveStatusReadout Create(Transform parent, Font labelFont, Font headingFont, Font timerFont,
-            Font keyFont, Material textMaterial, CanopyProjection projection = null, Func<bool> isVisible = null)
+            Font keyFont, Material textMaterial, CanopyProjection projection = null, Func<bool> isVisible = null,
+            Func<bool> isCloseUp = null)
         {
             var go = new GameObject("ObjectiveStatusReadout", typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -95,6 +106,7 @@ namespace UI.PlayerState
             readout.objectiveLine = objectiveLine;
             readout.announcement = announcement;
             readout.spotBar = spotBar;
+            readout.isCloseUp = isCloseUp;
             readout.keyPrompt = keyPrompt;
             readout.display = display;
             readout.labelFont = labelFont;
@@ -141,6 +153,8 @@ namespace UI.PlayerState
             huntTracker = null;
             banner = Banner.None;
             spottedOpacity = 1f;
+            anchorY = anchorFrom = anchorTo = BannerAnchorY;
+            anchorGlideAt = float.NegativeInfinity;
             ShowLine(ObjectiveCallKind.None);
             enabled = true;
             Apply();
@@ -196,6 +210,7 @@ namespace UI.PlayerState
                 barTint.a = spottedOpacity;
                 spotBar.color = barTint;
             }
+            PlaceAnnouncement();
             var prompt = tracker?.CurrentPrompt;
             if (progress.HasValue && tracker.CurrentState is ObjectiveType.Survive or ObjectiveType.ExtractionChallenge)
             {
@@ -214,6 +229,27 @@ namespace UI.PlayerState
             label.rectTransform.sizeDelta = new Vector2(420f, 28f);
             label.text = tracker?.CurrentStatusLine ?? string.Empty;
             ShowPrompt(prompt, label);
+        }
+
+        private void PlaceAnnouncement()
+        {
+            var target = isCloseUp?.Invoke() == true ? CloseUpAnchorY : BannerAnchorY;
+            if (target != anchorTo)
+            {
+                anchorFrom = anchorY;
+                anchorTo = target;
+                anchorGlideAt = Time.unscaledTime;
+            }
+
+            var elapsed = Time.unscaledTime - anchorGlideAt;
+            anchorY = elapsed >= AnchorGlideSeconds
+                ? anchorTo
+                : Mathf.Lerp(anchorFrom, anchorTo, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / AnchorGlideSeconds)));
+            if (Mathf.Abs(anchorY - anchorTo) < AnchorSnapEpsilon) anchorY = anchorTo;
+            var anchor = new Vector2(.5f, anchorY);
+            var rect = announcement.rectTransform;
+            if (rect.anchorMin.y == anchor.y && rect.anchorMax.y == anchor.y) return;
+            rect.anchorMin = rect.anchorMax = anchor;
         }
 
         private void ShowLine(ObjectiveCallKind line)

@@ -41,6 +41,7 @@ Shader "Astronomical/Drawn/Paint"
         _DamageFlash ("Damage Flash", Range(0,1)) = 0
         _DebrisVisibility ("Debris Visibility", Range(0,1)) = 1
         _InkFadeRadius ("Fade Out Below On-Screen Radius (Pixels, 0 = never)", Float) = 0
+        [ToggleUI] _ContourMaskWrite ("Block Foreground Contours", Float) = 1
         _SootStrength ("Destruction Soot", Range(0,1)) = 0
         [MainColor] _BaseColor ("Hull Color / Hit Flash", Color) = (1,1,1,1)
         _PaperColor ("Surface Palette", Color) = (0.65,0.7,0.75,1)
@@ -84,7 +85,7 @@ Shader "Astronomical/Drawn/Paint"
         Pass
         {
             Name "DrawnPaint"
-            Stencil { Ref 1 WriteMask 1 Comp Always Pass Replace }
+            Stencil { Ref 1 WriteMask [_ContourMaskWrite] Comp Always Pass Replace }
             Tags { "LightMode"="UniversalForwardOnly" }
             HLSLPROGRAM
             #pragma vertex PaintVertex
@@ -213,6 +214,7 @@ Shader "Astronomical/Drawn/Paint"
                 half3 color = albedo * diffuse * DrawnPaletteIllumination(normal, light, _AmbientStrength);
                 color += light.color * highlight * _SpecularStrength * light.shadowAttenuation * (1 - soot);
                 color += SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, input.uv).rgb * _EmissionColor.rgb * _EmissionStrength * (1 - _SootStrength) * (1 - _PaintEmissionBlend);
+                color = DrawnBackgroundVeil(color, input.positionWS.z);
                 return DrawnFog(color, input.fog);
             }
             ENDHLSL

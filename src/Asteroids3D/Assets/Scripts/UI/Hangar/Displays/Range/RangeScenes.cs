@@ -1,20 +1,21 @@
 using System;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
+using Ships;
 using UI.Hangar.Displays.Range.Ordnance;
 
 namespace UI.Hangar.Displays.Range
 {
     internal static class RangeScenes
     {
-        public static RangeScene For(WeaponComponent weapon, RangeLook look, RangeLane lane)
+        public static RangeScene For(WeaponComponent weapon, Ship shooter, RangeLook look, RangeLane lane)
         {
             if (!weapon) throw new ArgumentNullException(nameof(weapon));
             if ((weapon as Lasers) || (weapon as Rippers))
                 return new BoltScene(weapon, look, lane);
             var cannon = weapon as Cannons;
             if (cannon)
-                return new CannonScene(cannon, look, lane);
+                return new CannonScene(cannon, shooter, look, lane);
             if (weapon as Scatterguns)
                 return new ScattergunScene(weapon, look, lane);
             if (weapon as Railguns)

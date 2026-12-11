@@ -73,9 +73,12 @@ namespace UI.Screens.Windows
         internal static void Rule(Transform parent, float x, float y, float width) =>
             ScreenKit.Fill(ScreenKit.Box(parent, "Rule", x, y, width, 1f), Line);
 
-        /// <summary>An outlined button with its caption on the left and its key on the right.</summary>
         internal static Button KeyButton(ScreenLayers layers, RectTransform rect, string caption, string key, Font font,
-            Action press)
+            Action press) =>
+            KeyButton(layers, rect, caption, key, font, press, out _);
+
+        internal static Button KeyButton(ScreenLayers layers, RectTransform rect, string caption, string key, Font font,
+            Action press, out Text label)
         {
             var width = rect.sizeDelta.x;
             var height = rect.sizeDelta.y;
@@ -83,7 +86,7 @@ namespace UI.Screens.Windows
                 layers.Canopy ? Color.black : Body);
             if (layers.Canopy) WindowShade.Create(layers, back, 0f);
             Shape(ScreenKit.Box(rect, "Frame", 0f, 0f, width, height), Ink, 0f, 1.5f);
-            Label(rect, "Label", caption, 14f, 0f, width - 28f, height, 15, Ink, font);
+            label = Label(rect, "Label", caption, 14f, 0f, width - 28f, height, 15, Ink, font);
             Label(rect, "Key", key, 14f, 0f, width - 28f, height, 15, Dim, font, TextAnchor.MiddleRight);
             return ScreenKit.Button(rect, press, Lit(layers, ScreenKit.Hover));
         }
