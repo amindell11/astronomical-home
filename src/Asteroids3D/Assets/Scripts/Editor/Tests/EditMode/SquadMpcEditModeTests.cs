@@ -12,6 +12,7 @@ using Ships.Registry;
 using Ships.Status;
 using Unity.Collections;
 using Unity.Mathematics;
+using UnityEditor;
 using UnityEngine;
 using Utils;
 
@@ -137,6 +138,63 @@ namespace Tests.EditMode
             };
             Assert.That(Squad(At(0f, 4f), cfg, input), Is.EqualTo(0f).Within(1e-3f),
                 "curl never pushes a ready layer's ring out past its trigger radius");
+        }
+
+        [Test]
+        public void ForwardCurl_ScalesOnATightRing_AndStaysInsideAReadyWeaponsReach()
+        {
+            const string veilPath = "Assets/Settings/AI/MPC/MpcSettings_Veil.asset";
+            var veil = AssetDatabase.LoadAssetAtPath<MpcSettings>(veilPath);
+            Assert.IsTrue(veil, veilPath);
+            var cfg = veil.ToConfig();
+            Assert.That(cfg.squadRingRadius, Is.EqualTo(28f));
+            Assert.That(cfg.squadForwardCurl, Is.EqualTo(-5.5f));
+
+            var rippers = new ActuatorPack
+            {
+                primary = new ActuatorSpec
+                {
+                    active = 1,
+                    maxRange = 18f,
+                    resourceKind = ResourceKind.Magazine,
+                    ammoCount = 1,
+                },
+                targetRadius = 1.5f,
+            };
+            var ripperBase = Cost.EffectiveSquadRingRadius(in cfg, in rippers);
+            Assert.That(ripperBase, Is.EqualTo(14.4f).Within(1e-4f));
+            var ahead = Cost.CurledSquadRingRadius(in cfg, in rippers, ripperBase, 1f);
+            Assert.That(ahead, Is.GreaterThan(ripperBase), "a head-on rush still kites the ring back");
+            Assert.That(ahead, Is.EqualTo(18f * 0.95f).Within(1e-3f),
+                "the kite stops inside the ripper's firing envelope");
+            var trailing = Cost.CurledSquadRingRadius(in cfg, in rippers, ripperBase, -1f);
+            Assert.That(trailing, Is.EqualTo(14.4f - 5.5f * (14.4f / 28f)).Within(1e-3f),
+                "behind the rush the curl scales with the tightened ring");
+
+            var rail = new ActuatorPack
+            {
+                primary = new ActuatorSpec { active = 1, maxRange = 50f },
+                targetRadius = 1.5f,
+            };
+            Assert.That(Cost.CurledSquadRingRadius(in cfg, in rail, 28f, 1f), Is.EqualTo(33.5f).Within(1e-4f),
+                "a ship already on the authored ring keeps the full curl");
+
+            var ringOnly = cfg;
+            ringOnly.wSquadSpread = 0f;
+            ringOnly.wSquadRibbon = 0f;
+            ringOnly.wSquadHerd = 0f;
+            ringOnly.squadCommitWeight = 0f;
+            ringOnly.wSquadOrbit = 0f;
+            ringOnly.wSquadAlign = 0f;
+            ringOnly.wSquadExpose = 0f;
+            ringOnly.wSquadCover = 0f;
+            ringOnly.wSquadCoverWounded = 0f;
+            var rushed = Enemy(new float2(0f, 10f));
+            rushed.actuators = rippers;
+            Assert.That(Squad(At(0f, ahead), ringOnly, rushed), Is.EqualTo(0f).Within(1e-3f),
+                "the engagement ring the cost sees is the curled one");
+            Assert.That(Squad(At(0f, 19.9f), ringOnly, rushed), Is.GreaterThan(0.15f),
+                "the old unclamped kite sits outside the curled ring");
         }
 
         [Test]
