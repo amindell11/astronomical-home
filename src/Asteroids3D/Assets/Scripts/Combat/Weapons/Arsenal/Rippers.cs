@@ -209,9 +209,9 @@ namespace Combat.Weapons.Arsenal
                 var to = arcNodes[b].Node;
                 if (Vector3.Distance(from.Position, to.Position) > arcMaxRange) continue;
                 arcLinks.Add((from, to));
-                Shock(from.TargetShip, arcDps * ShotDamageFactor * dt, from.Position);
-                Shock(to.TargetShip, arcDps * ShotDamageFactor * dt, to.Position);
-                Fence(from, to, arcBeamDps * ShotDamageFactor * dt);
+                Shock(from.TargetShip, arcDps * BaseShotDamageFactor * dt, from.Position);
+                Shock(to.TargetShip, arcDps * BaseShotDamageFactor * dt, to.Position);
+                Fence(from, to, arcBeamDps * BaseShotDamageFactor * dt);
             }
         }
 

@@ -213,7 +213,7 @@ namespace Combat.Weapons.Arsenal
         {
             var lance = Focused;
             burnProjectiles = projectiles;
-            burnDamageFactor = ShotDamageFactor;
+            burnDamageFactor = ClaimShotDamageFactor(dragonbreathDps * dragonbreathDuration, out _);
             DragonbreathRemaining = dragonbreathDuration;
             DragonbreathRange = lance ? dragonbreathRange * chokeRangeScale : dragonbreathRange;
             DragonbreathHalfAngle = (lance ? dragonbreathLanceAngleDegrees : dragonbreathAngleDegrees) * 0.5f;
