@@ -70,10 +70,36 @@ namespace Combat.Weapons
         [Tooltip("Radius in world units around the cursor that picks a loose asteroid for the Boulder Sling preview. Range 0.1-8; higher values highlight a rock the cursor is only near. A rock outside this radius is found only when the shot line hits it.")]
         [SerializeField, Min(0.1f)] private float boulderHoverRadius = 2.2f;
 
+        [Header("Cable Scythe")]
+        [Tooltip("Core cable width in world units while Cable Scythe burns. Range 0.1-0.8; higher values draw a heavier blade core over the taut cable.")]
+        [SerializeField, Min(0.01f)] private float scytheCoreWidth = 0.34f;
+
+        [Tooltip("Core cable colour while Cable Scythe burns; a hot near-white reads as the cutting edge.")]
+        [SerializeField] private Color scytheCoreColor = new Color(0.85f, 1f, 1f, 1f);
+
+        [Tooltip("Width in world units of the crackling plasma sheath around a scythe cable. Range 0.3-2; higher values draw a fatter glow, best kept near twice the sheath's cutting half-width.")]
+        [SerializeField, Min(0.05f)] private float scytheSheathWidth = 0.9f;
+
+        [Tooltip("Sheath colour at the shooter's end of the scythe cable.")]
+        [SerializeField] private Color scytheSheathStartColor = new Color(0.35f, 0.95f, 1f, 0.75f);
+
+        [Tooltip("Sheath colour at the hooked end of the scythe cable.")]
+        [SerializeField] private Color scytheSheathEndColor = new Color(1f, 0.82f, 0.45f, 0.75f);
+
+        [Tooltip("Points along the sheath, ends included. Range 6-24; higher values crackle in finer kinks.")]
+        [SerializeField, Min(3)] private int scytheSegments = 11;
+
+        [Tooltip("Largest sideways jitter in world units of a sheath point off the cable. Range 0-0.6; higher values crackle wilder. Zero draws a straight glow.")]
+        [SerializeField, Min(0f)] private float scytheJitter = 0.22f;
+
+        [Tooltip("Times per second the sheath picks a new crackle shape. Range 5-60; higher values flicker faster.")]
+        [SerializeField, Min(1f)] private float scytheCrackleRate = 24f;
+
         private Harpoons weapon;
         private LineRenderer line;
         private LineRenderer ringLine;
         private LineRenderer arrowLine;
+        private LineRenderer sheathLine;
         private int asteroidMask;
         private int shotMask;
         private readonly Collider[] overlapBuffer = new Collider[16];
@@ -81,6 +107,7 @@ namespace Combat.Weapons
 
         internal bool ThrowRingVisible => ringLine && ringLine.enabled;
         internal bool ThrowArrowVisible => arrowLine && arrowLine.enabled;
+        internal bool ScytheSheathVisible => sheathLine && sheathLine.enabled;
 
         private void Awake()
         {
@@ -93,6 +120,7 @@ namespace Combat.Weapons
             shotMask = LayerIds.Mask(LayerIds.Ship, LayerIds.Asteroid);
             ringLine = CreateCueLine("ThrowRing");
             arrowLine = CreateCueLine("ThrowArrow");
+            sheathLine = CreateCueLine("ScytheSheath");
         }
 
         public void ApplyPresentation(bool visible)
@@ -102,12 +130,14 @@ namespace Combat.Weapons
             if (line) line.enabled = false;
             if (ringLine) ringLine.enabled = false;
             if (arrowLine) arrowLine.enabled = false;
+            if (sheathLine) sheathLine.enabled = false;
         }
 
         private void OnDisable()
         {
             if (ringLine) ringLine.enabled = false;
             if (arrowLine) arrowLine.enabled = false;
+            if (sheathLine) sheathLine.enabled = false;
         }
 
         private void LateUpdate()
@@ -121,6 +151,7 @@ namespace Combat.Weapons
             if (!state.Active)
             {
                 line.enabled = false;
+                sheathLine.enabled = false;
                 return;
             }
 
@@ -129,6 +160,7 @@ namespace Combat.Weapons
             {
                 var radius = beaconRadius + Mathf.Sin(Time.time * beaconPulseSpeed) * beaconPulseAmplitude;
                 DrawRing(line, state.To, radius, beaconWidth, beaconColor);
+                sheathLine.enabled = false;
                 return;
             }
 
@@ -138,6 +170,43 @@ namespace Combat.Weapons
             line.SetPosition(1, state.To + ShotDepth.Offset);
             line.widthMultiplier = Mathf.Lerp(baseWidth, tautWidth, state.Tension);
             line.startColor = line.endColor = Color.Lerp(slackColor, tautColor, state.Tension);
+            if (weapon.ScytheActive)
+            {
+                line.widthMultiplier = scytheCoreWidth;
+                line.startColor = line.endColor = scytheCoreColor;
+                DrawSheath(state.From, state.To);
+            }
+            else
+                sheathLine.enabled = false;
+        }
+
+        private void DrawSheath(Vector3 from, Vector3 to)
+        {
+            var planar = GamePlane.WorldDirToPlane(to - from);
+            var perp = planar.sqrMagnitude > 1e-6f
+                ? GamePlane.PlaneDirToWorld(new Vector2(-planar.y, planar.x).normalized)
+                : GamePlane.Right;
+            var seed = Mathf.Floor(Time.time * scytheCrackleRate);
+            var depth = ShotDepth.Offset;
+            var last = scytheSegments - 1;
+            sheathLine.enabled = true;
+            sheathLine.loop = false;
+            sheathLine.positionCount = scytheSegments;
+            sheathLine.widthMultiplier = scytheSheathWidth;
+            sheathLine.startColor = scytheSheathStartColor;
+            sheathLine.endColor = scytheSheathEndColor;
+            for (var i = 0; i <= last; i++)
+            {
+                var t = i / (float)last;
+                var jitter = i == 0 || i == last ? 0f : (Hash(seed, i) * 2f - 1f) * scytheJitter;
+                sheathLine.SetPosition(i, Vector3.Lerp(from, to, t) + perp * jitter + depth);
+            }
+        }
+
+        private static float Hash(float seed, int i)
+        {
+            var x = Mathf.Sin(seed * 12.9898f + i * 78.233f) * 43758.547f;
+            return x - Mathf.Floor(x);
         }
 
         private void DrawThrowCue()

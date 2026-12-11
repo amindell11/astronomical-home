@@ -49,6 +49,7 @@ namespace Ships.Weapons
 
         private WeaponContext context;
         private LullModStack mods;
+        private Predicate<BehaviourMod> modFilter;
         private StatusEffects status;
         private Turret turret;
         private Quaternion centreAuthored, leftAuthored, rightAuthored;
@@ -117,10 +118,11 @@ namespace Ships.Weapons
             }
         }
 
-        /// <summary>Puts the run's weapon mods in force across <see cref="Reequip"/>; the bound ship calls it per change.</summary>
-        public void SetMods(LullModStack stack)
+        /// <summary>Puts the run's weapon mods in force across <see cref="Reequip"/>; the bound ship calls it per change. A behaviour key lands only where <paramref name="filter"/>, when given, also accepts it.</summary>
+        public void SetMods(LullModStack stack, Predicate<BehaviourMod> filter = null)
         {
             mods = stack;
+            modFilter = filter;
             HandMods();
         }
 
@@ -133,19 +135,20 @@ namespace Ships.Weapons
         private void HandMods(WeaponComponent mount, WeaponComponent prefab)
         {
             mount.SetMods(mods?.For(mount, prefab) ?? WeaponMods.None);
-            mount.Behaviours.Set(mods?.Behaviours(mod => mod.LandsOn(prefab)) ?? Array.Empty<BehaviourMod>());
+            mount.Behaviours.Set(mods?.Behaviours(mod => mod.LandsOn(prefab) && (modFilter == null || modFilter(mod)))
+                                 ?? Array.Empty<BehaviourMod>());
         }
 
         public bool Fits(WeaponMod mod) => Lands(mod.Fits);
 
-        public bool Fits(WeaponBehaviourMod mod) => Lands((_, prefab) => mod.LandsOn(prefab));
+        public bool Fits(BehaviourMod mod) => Lands((_, prefab) => mod.LandsOn(prefab));
 
         /// <summary>The mounted weapons <paramref name="mod"/> lands on, by display name, for the pick card.</summary>
         public string LandingNames(WeaponMod mod) => LandingNames(mod.Fits);
 
-        public string LandingNames(WeaponBehaviourMod mod) => LandingNames((_, prefab) => mod.LandsOn(prefab));
+        public string LandingNames(BehaviourMod mod) => LandingNames((_, prefab) => mod.LandsOn(prefab));
 
-        public Sprite LandingIcon(WeaponBehaviourMod mod) =>
+        public Sprite LandingIcon(BehaviourMod mod) =>
             mod.LandsOn(primaryMount) ? Primary.HudIcon : mod.LandsOn(secondaryMount) ? Secondary.HudIcon : null;
 
         private bool Lands(Func<WeaponComponent, WeaponComponent, bool> lands) =>
@@ -249,6 +252,13 @@ namespace Ships.Weapons
             WeaponSlot.Secondary => Secondary,
             _ => null,
         };
+
+        /// <summary>Tells both mounts the ship's keystone has just put it down at <paramref name="arrivalPosition"/>.</summary>
+        public void NotifyKeystoneArrived(Vector3 arrivalPosition, IProjectileService projectiles)
+        {
+            if (Primary) Primary.OnKeystoneArrived(arrivalPosition, projectiles);
+            if (Secondary) Secondary.OnKeystoneArrived(arrivalPosition, projectiles);
+        }
 
         public void ResetSystem()
         {

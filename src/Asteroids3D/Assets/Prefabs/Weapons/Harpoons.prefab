@@ -127,6 +127,10 @@ MonoBehaviour:
   trawlThrowEnginesOutSeconds: 0.9
   boulderThrowSpeed: 28
   boulderThrowMaxImpulse: 150000
+  cableScythe: {fileID: 11400000, guid: 24a1db6dbeb8f99469389dbe6c4daf0a, type: 2}
+  scytheDps: 55
+  scytheHalfWidth: 0.65
+  scytheAsteroidMultiplier: 2
   slamDamageMultiplier: 2.5
   slamWindowSeconds: 1.5
   fireDistance: 30
@@ -271,3 +275,11 @@ MonoBehaviour:
   throwArrowMaxLength: 9
   throwArrowHeadSize: 0.85
   boulderHoverRadius: 2.2
+  scytheCoreWidth: 0.34
+  scytheCoreColor: {r: 0.85, g: 1, b: 1, a: 1}
+  scytheSheathWidth: 0.9
+  scytheSheathStartColor: {r: 0.35, g: 0.95, b: 1, a: 0.75}
+  scytheSheathEndColor: {r: 1, g: 0.82, b: 0.45, a: 0.75}
+  scytheSegments: 11
+  scytheJitter: 0.22
+  scytheCrackleRate: 24

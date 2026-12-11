@@ -4,6 +4,8 @@ using Combat.Projectiles;
 using UnityEngine;
 using Combat.Weapons.Conditions;
 using Combat.Weapons.Mods;
+using Ships.Mods;
+using Substrate;
 using Substrate.Services.Projectiles;
 
 namespace Combat.Weapons.Arsenal
@@ -30,6 +32,12 @@ namespace Combat.Weapons.Arsenal
         [Tooltip("With Stopping power held: extra impulse (N·s) per pellet, times how many of the pull's pellets have landed on that body so far.")]
         [Stat, SerializeField, Min(0f)] private float stoppingShove = 150f;
 
+        [Header("Arrival Nova")]
+        [Tooltip("Combo key that fires a 360-degree pellet starburst wherever a Blink lands while this gun is loaded.")]
+        [SerializeField] private ComboMod arrivalNova;
+        [Tooltip("Number of pellets fired in a 360-degree starburst on Blink arrival. Range 4-48; higher values close the gaps in the ring and spend more damage per blink.")]
+        [Stat, SerializeField, Min(4)] private int arrivalNovaPellets = 16;
+
         [Header("Conditions")]
         [Stat, SerializeField] private Rounds rounds;
         [Stat, SerializeField] private Cooldown cooldown;
@@ -47,6 +55,9 @@ namespace Combat.Weapons.Arsenal
 
         /// <summary>With Stopping power held, per pellet landing: the point, and how many of the pull's pellets that body has taken.</summary>
         public event Action<Vector3, int> PelletLanded;
+
+        /// <summary>An Arrival Nova starburst left from this point.</summary>
+        public event Action<Vector3> ArrivalNovaFired;
         public float? ShotsPerSecond =>
             cooldown && cooldown.SecondsBetweenShots > 0f ? 1f / cooldown.SecondsBetweenShots : (float?)null;
 
@@ -78,6 +89,25 @@ namespace Combat.Weapons.Arsenal
 
             InvokeOnFire();
             return first;
+        }
+
+        // Spends one shell, like a trigger pull, and claims each pellet's damage the same way.
+        public override void OnKeystoneArrived(Vector3 arrivalPosition, IProjectileService projectiles)
+        {
+            if (!arrivalNova || !Behaviours.Holds(arrivalNova) || projectiles == null) return;
+            if (!TrySpendFireConditions()) return;
+
+            var muzzle = Muzzles[0];
+            var step = 360f / arrivalNovaPellets;
+            for (var i = 0; i < arrivalNovaPellets; i++)
+            {
+                var rotation = Quaternion.AngleAxis(step * i, GamePlane.Normal) * muzzle.rotation;
+                LaunchFrom(arrivalPosition, rotation,
+                    arrivalPosition + GamePlane.WorldDirOnPlane(rotation * Vector3.up) * Range, projectiles);
+            }
+
+            ArrivalNovaFired?.Invoke(arrivalPosition);
+            InvokeOnFire();
         }
 
         public override bool InEnvelope(in TargetingContext context) =>

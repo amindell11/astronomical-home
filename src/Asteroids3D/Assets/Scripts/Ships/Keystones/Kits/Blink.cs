@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Balance;
 using Combat.Targeting;
@@ -50,6 +51,9 @@ namespace Ships.Keystones.Kits
         private int recalls;
         private readonly Collider[] overlap = new Collider[8];
         private readonly List<ITrackingMissile> trackedAtJump = new();
+
+        /// <summary>Where each jump or recall lands, on the plane, as it is taken.</summary>
+        public event Action<Vector3> Arrived;
 
         private void Awake() => blockers = LayerMask.GetMask("Ship", "ShipBody", "Asteroid");
 
@@ -128,6 +132,7 @@ namespace Ships.Keystones.Kits
         {
             var jump = ClearJump(from, toward);
             if (Behaviours.Holds(shieldBash)) Bash(from, from + jump);
+            if (jump.sqrMagnitude > 1e-4f) Arrived?.Invoke(GamePlane.PlanePointToWorld(from + jump));
             return new KeystoneEffect(Vector2.zero, jump);
         }
 
