@@ -8,13 +8,16 @@ namespace AI.Navigation.MPC
     {
         /// <summary>Single source of truth for the effective engagement ring radius across Squad cost, autopilot proposals, and sprint aim handover; the ring follows the ordnance when the weapon slot is empty.</summary>
         public static float EffectiveSquadRingRadius(in Config cfg, in ActuatorPack actuators,
-            float primaryStress = -1f, int primaryAmmo = -1, bool primaryOverheated = false, bool concealed = false)
+            float primaryStress = -1f, int primaryAmmo = -1, bool primaryOverheated = false, bool concealed = false,
+            float ringScale = 1f)
         {
             var targetR = cfg.squadRingRadius;
             var ordnanceLeads = actuators.primary.active == 0;
             var lead = ordnanceLeads ? actuators.secondary : actuators.primary;
             if (lead.active == 0 || lead.maxRange <= 0f)
-                return targetR;
+                return ringScale > 0f && ringScale != 1f
+                    ? math.max(RingFloor(in actuators, 6f), targetR * ringScale)
+                    : targetR;
             // The caller's rollout overrides track the primary only: a rollout drop must not buy the ordnance a wider ring.
             if (ordnanceLeads)
             {
@@ -53,6 +56,8 @@ namespace AI.Navigation.MPC
                 readyFactor = 0f;
 
             targetR = math.lerp(targetR, weaponR, readyFactor);
+            if (ringScale > 0f && ringScale != 1f)
+                targetR = math.max(RingFloor(in actuators, 6f), targetR * ringScale);
             if (concealed) targetR = math.max(RingFloor(in actuators, 7f), targetR * 0.72f);
             return targetR;
         }
@@ -70,11 +75,12 @@ namespace AI.Navigation.MPC
             LaysFromTail(in actuators, out var dropReach) ? math.min(standoffFloor, dropReach) : standoffFloor;
 
         // Short rings scale the curl; an in-reach weapon caps the outward kite.
-        internal static float CurledSquadRingRadius(in Config cfg, in ActuatorPack actuators, float baseTargetR, float cosAhead)
+        internal static float CurledSquadRingRadius(in Config cfg, in ActuatorPack actuators, float baseTargetR, float cosAhead, float ringScale = 1f)
         {
             var curlScale = math.min(1f, baseTargetR / math.max(cfg.squadRingRadius, 1f));
-            var curled = math.max(RingFloor(in actuators, 8f),
-                baseTargetR - cfg.squadForwardCurl * curlScale * cosAhead);
+            var floor = RingFloor(in actuators, 8f);
+            if (ringScale != 1f) floor = math.min(baseTargetR, floor);
+            var curled = math.max(floor, baseTargetR - cfg.squadForwardCurl * curlScale * cosAhead);
             var lead = actuators.primary.active == 0 ? actuators.secondary : actuators.primary;
             if (lead.active != 0 && lead.maxRange > 0f && baseTargetR < lead.maxRange)
                 curled = math.min(curled, math.max(baseTargetR, lead.maxRange * 0.95f));
@@ -86,16 +92,23 @@ namespace AI.Navigation.MPC
             bool primaryOverheated = false, bool concealed = false)
         {
             if (!ctx.hasEnemy) return 0f;
-            var hasRing = cfg.wSquadRing > 0f;
-            var hasSpread = cfg.wSquadSpread > 0f;
-            var hasRibbon = cfg.wSquadRibbon > 0f;
-            var hasHerd = cfg.wSquadHerd > 0f;
-            var hasCommit = cfg.squadCommitWeight > 0f;
-            var hasOrbit = cfg.wSquadOrbit > 0f && cfg.squadOrbitSpeed > 0f;
-            var hasAlign = cfg.wSquadAlign > 0f;
-            var effectiveExpose = cfg.wSquadExpose * exposureScale;
+            var mod = input.sentence.squadMod;
+            var hasMod = mod.active != 0;
+            var formScale = hasMod ? math.max(0f, mod.formationScale) : 1f;
+            var ringScale = mod.EffectiveRingScale;
+            var modExpose = hasMod ? math.max(0f, mod.exposeScale) : 1f;
+            var modCover = hasMod ? math.max(0f, mod.coverScale) : 1f;
+            var coverBonus = hasMod ? math.max(0f, mod.coverBonus) : 0f;
+            var hasRing = cfg.wSquadRing > 0f && formScale > 0f;
+            var hasSpread = cfg.wSquadSpread > 0f && formScale > 0f;
+            var hasRibbon = cfg.wSquadRibbon > 0f && formScale > 0f;
+            var hasHerd = cfg.wSquadHerd > 0f && formScale > 0f;
+            var hasCommit = cfg.squadCommitWeight > 0f && formScale > 0f;
+            var hasOrbit = cfg.wSquadOrbit > 0f && cfg.squadOrbitSpeed > 0f && formScale > 0f;
+            var hasAlign = cfg.wSquadAlign > 0f && formScale > 0f;
+            var effectiveExpose = cfg.wSquadExpose * exposureScale * modExpose;
             var hasExpose = effectiveExpose > 0f;
-            var effectiveCover = cfg.wSquadCover + cfg.wSquadCoverWounded * input.hurtFraction;
+            var effectiveCover = (cfg.wSquadCover + cfg.wSquadCoverWounded * input.hurtFraction) * modCover + coverBonus;
             var hasCover = effectiveCover > 0f && input.coverAsteroidCount > 0 && input.coverAsteroids.IsCreated;
             if (!hasRing && !hasSpread && !hasRibbon && !hasHerd && !hasCommit && !hasOrbit && !hasAlign && !hasExpose && !hasCover)
                 return 0f;
@@ -115,11 +128,12 @@ namespace AI.Navigation.MPC
             // 1. Elastic engagement ring: breathes inside real weapon reach when ready/cool, expands back out when hot/reloading.
             if (hasRing)
             {
-                var targetR = EffectiveSquadRingRadius(in cfg, in input.actuators, primaryStress, primaryAmmo, primaryOverheated, concealed);
+                var targetR = EffectiveSquadRingRadius(in cfg, in input.actuators, primaryStress, primaryAmmo,
+                    primaryOverheated, concealed, ringScale);
                 if (hasVel && cfg.squadForwardCurl != 0f)
-                    targetR = CurledSquadRingRadius(in cfg, in input.actuators, targetR, math.cos(ang - escapeAng));
+                    targetR = CurledSquadRingRadius(in cfg, in input.actuators, targetR, math.cos(ang - escapeAng), ringScale);
                 var ringErr = (rDist - targetR) / 9f;
-                total += cfg.wSquadRing * ringErr * ringErr;
+                total += cfg.wSquadRing * ringErr * ringErr * formScale;
             }
 
             // 2. Pairwise angular spread, topological k=2 elastic ribbon, and neighbor velocity alignment over shared mate plans.
@@ -183,7 +197,7 @@ namespace AI.Navigation.MPC
                 }
 
                 if (hasSpread)
-                    total += cfg.wSquadSpread * spreadSum;
+                    total += cfg.wSquadSpread * spreadSum * formScale;
 
                 if (hasRibbon)
                 {
@@ -199,18 +213,18 @@ namespace AI.Navigation.MPC
                         var s2 = math.max(0f, math.sqrt(near2Sq) - maxSpan) / 10f;
                         ribbonSum += s2 * s2;
                     }
-                    total += cfg.wSquadRibbon * ribbonSum;
+                    total += cfg.wSquadRibbon * ribbonSum * formScale;
                 }
 
                 if (alignDen > 1e-4f)
-                    total += cfg.wSquadAlign * (alignNum / alignDen);
+                    total += cfg.wSquadAlign * (alignNum / alignDen) * formScale;
             }
 
             // 3. Forward herding bias pulling the curling arc across the enemy's escape heading.
             if (hasHerd && hasVel)
             {
                 var frontBias = 0.5f * (1f - math.cos(ang - escapeAng));
-                total += cfg.wSquadHerd * frontBias;
+                total += cfg.wSquadHerd * frontBias * formScale;
             }
 
             // 4. Tangential schooling vortex speed preference (handedness emerges from wSquadAlign + initial flow).
@@ -219,7 +233,7 @@ namespace AI.Navigation.MPC
                 var tHat = new float2(-rHat.y, rHat.x);
                 var vTan = math.dot(s.vel - ctx.enemyVel, tHat);
                 var orbErr = (math.abs(vTan) - cfg.squadOrbitSpeed) / math.max(cfg.squadOrbitSpeed, 6f);
-                total += cfg.wSquadOrbit * orbErr * orbErr;
+                total += cfg.wSquadOrbit * orbErr * orbErr * formScale;
             }
 
             // 5. Nose-cone exposure aversion (occluded by scanned asteroids and range-attenuated past 28u).
@@ -239,7 +253,7 @@ namespace AI.Navigation.MPC
             if (hasCommit && !math.isnan(input.initialBearingRad))
             {
                 var drift = WrapRadians(ang - input.initialBearingRad);
-                total += cfg.squadCommitWeight * drift * drift;
+                total += cfg.squadCommitWeight * drift * drift * formScale;
             }
 
             // 7. Asteroid cover affinity (baseline for Veil rock-stalkers + situational hurt boost for wounded Shoal/Veil).

@@ -1,0 +1,13 @@
+{
+ "muzzleSize": 2.6,
+ "muzzleSeconds": 0.18,
+ "muzzleAlpha": 0.95,
+ "streakLength": 1.05,
+ "streakFps": 14,
+ "streakAlpha": 0.8,
+ "streakOverlap": -0.06,
+ "impactSize": 1.8,
+ "impactSeconds": 0.2,
+ "impactAlpha": 0.95,
+ "chunkSize": 0.56
+}
