@@ -90,7 +90,7 @@ namespace Game.Preview.Sectors
                     width + 2 * BufferCells, height + 2 * BufferCells);
                 var bounded = BoundCells(buffered);
                 Limited = bounded.width < width || bounded.height < height;
-                if (cells.width == 0 || !Contains(cells, wanted) && cells != bounded)
+                if (cells != bounded && (rockCount >= MaxRocks || !Contains(cells, wanted)))
                 {
                     cells = bounded;
                     cursor = cells.min;

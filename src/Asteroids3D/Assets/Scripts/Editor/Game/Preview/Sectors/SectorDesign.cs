@@ -39,18 +39,24 @@ namespace Game.Preview.Sectors
             AssemblyReloadEvents.beforeAssemblyReload += RestoreScenery;
         }
 
-        internal static bool IsActive => !EditorApplication.isPlaying &&
-            PrefabStageUtility.GetCurrentPrefabStage() is { } stage && stage.assetPath == path;
+        internal static bool IsActive
+        {
+            get
+            {
+                var stage = PrefabStageUtility.GetCurrentPrefabStage();
+                return !EditorApplication.isPlaying && stage && stage.assetPath == path;
+            }
+        }
 
         internal static void Open(Sector asset)
         {
             var assetPath = AssetDatabase.GetAssetPath(asset);
+            var stage = PrefabStageUtility.GetCurrentPrefabStage();
+            if (stage == null || stage.assetPath != assetPath) stage = PrefabStageUtility.OpenPrefab(assetPath);
+            if (stage == null || stage.assetPath != assetPath) return;
             if (path != assetPath) Select(-1);
             path = assetPath;
             SessionState.SetString(Key + "Path", path);
-            var stage = PrefabStageUtility.GetCurrentPrefabStage();
-            if (stage == null || stage.assetPath != path) stage = PrefabStageUtility.OpenPrefab(path);
-            if (stage == null) return;
             Bind(stage);
             var view = EditorWindow.GetWindow<SceneView>();
             view.Show();
@@ -376,7 +382,7 @@ namespace Game.Preview.Sectors
             if (!IsActive) return;
             Bind(PrefabStageUtility.GetCurrentPrefabStage());
             if (!spawner) return;
-            if (showRocks && Event.current.type == EventType.Repaint)
+            if (showRocks && view == SceneView.lastActiveSceneView && Event.current.type == EventType.Repaint)
                 rocks.Draw(view, sector, spawner, SectorDesignSeed.Get(sector));
 
             using var serialized = new SerializedObject(spawner);

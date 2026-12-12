@@ -53,7 +53,7 @@ namespace Game.Preview
         {
             if (!CanFlyCombat()) return;
             combatSector = sectorIndex;
-            if (asteroidLayoutSeed.HasValue) combatLocale = null;
+            combatLocale = null;
             selectedEntry = PreviewEntry.Combat;
             if (!EditorApplication.isPlaying)
             {

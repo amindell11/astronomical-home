@@ -39,7 +39,7 @@ namespace Substrate.Sectors.Elements
                  "inside, so the radius should reach past the pocket by about one rock radius. Empty → none.")]
         [SerializeField] private ExclusionVolume[] clearings = Array.Empty<ExclusionVolume>();
         [Tooltip("Sector-local polygons, paths, and circles that thin the procedural rocks. Zero density protects the entire shape from intersecting rocks.")]
-        [SerializeField] private FieldShape[] geography = Array.Empty<FieldShape>();
+        [SerializeField, HideInInspector] private FieldShape[] geography = Array.Empty<FieldShape>();
 
         private SceneryParallax parallax;
 

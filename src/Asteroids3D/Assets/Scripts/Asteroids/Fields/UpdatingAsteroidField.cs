@@ -217,12 +217,7 @@ namespace Asteroids.Fields
             return new AsteroidFieldLayout(layoutSeed, genParams, planeToGeography);
         }
 
-        /// <summary>
-        /// The start point is static and authored, so it is safe to bake as a
-        /// generation-time cull (a persistent clearing); host clearings ride the
-        /// same mechanism. Spec positions are field-relative; both sources
-        /// arrive in absolute plane space.
-        /// </summary>
+        // Start and station clearings arrive in absolute coordinates. The layout uses field-relative coordinates.
         private static ExclusionVolume[] BuildExclusionVolumes(Vector2 origin, Vector2? startPoint,
             float startRadius, ExclusionVolume[] host)
         {
