@@ -696,8 +696,9 @@ Format: **term** — definition. *(authority)*
   lit for a grace window into the next phase. Hull carries into the next sector.
   After the elite dies the cradle stays closed. The crew packs its plates away
   and leaves, and the pilot extracts through the gate (owner, 2026-12-10).
-  The first *station* kind. *(RepairStation, RepairStationFeelProfile,
-  `RepairStation.repairStations`)*
+  The first *station* kind. All three *run sectors* currently ship with
+  `repairStations = 0`, because *kill refills* cover combat recovery for now.
+  *(RepairStation, RepairStationFeelProfile, `RepairStation.repairStations`)*
 - **beacon cache** — what a lull beacon's claim grants:
   one roll among the authored mod bonuses that fit the hero (damage, fire
   rate, shield regen), all weighted alike. A bonus claimed during a lull is
@@ -709,7 +710,7 @@ Format: **term** — definition. *(authority)*
   bonus runs on its own clock, and sector teardown takes back any still
   running and drops any still held. The *hull patch* is a further roll that
   ships with a weight of 0, so
-  no claim rolls it and repair stations are the sector's hull repair. Weighted
+  no claim rolls it. Weighted
   in, it restores 30% of a full hull at once, touches no mods, and wastes what
   passes full. A low-hull lean, off by default, multiplies the patch's weight
   while the hero's hull is below a threshold. No beacon, no
@@ -726,7 +727,9 @@ Format: **term** — definition. *(authority)*
   armory part names, spaced from the repair and mod stations. Each fly-in opens
   the *weapon pick*. Taking a weapon spends it; a skip leaves it live to come
   back to. The hunt's release darkens it like any find, and its swap is lost.
-  Headless and harness runs get no pick. *(Armory, `Armory.armories`)*
+  Headless and harness runs get no pick. All three *run sectors* currently ship
+  with `armories = 0` while mid-run weapon switching is disabled.
+  *(Armory, `Armory.armories`)*
 - **find** — a sector object the player goes looking for and uses once:
   repair stations, mod stations and armories. A live find registers
   with the objective service. In range the minimap shows the find's own

@@ -132,7 +132,8 @@ namespace Tests.PlayMode.Sectors
         public IEnumerator ShoalsAuthoredStation_CannotTakeTheFixedGateSite_BeforeTheGateIsPlaced()
         {
             var dealt = TestAssets.Dealt("shoal", 1);
-            var sector = ShoalAt(dealt);
+            var sector = ShoalAt(dealt, copy =>
+                Set<RepairStation>(copy, "repairStations", property => property.intValue = 1));
             var gate = (FixedJumpGate)Field<Substrate.Sectors.Elements.Phases.PhaseSpineModule>(sector, "jumpGate")
                 .objectReferenceValue;
             var position = GamePlane.WorldPointToPlane(sector.transform.TransformPoint(gate.transform.localPosition));
@@ -159,11 +160,13 @@ namespace Tests.PlayMode.Sectors
             var dealt = TestAssets.Dealt("shoal", 0);
             var sector = ShoalAt(dealt, copy =>
             {
+                Set<RepairStation>(copy, "repairStations", property => property.intValue = 1);
                 var stations = copy.Modules.OfType<FindStation>().ToArray();
                 var ordered = stations.OrderBy(station => station.Kind == StationKind.Repair == repairsSetUpFirst ? 0 : 1);
                 copy.SetManifest(null, null, ordered.Concat(copy.Modules.Except(stations)).ToArray());
             });
-            Assert.AreEqual(1, Field<RepairStation>(sector, "repairStations").intValue, "Shoal places one repair station.");
+            Assert.AreEqual(1, Field<RepairStation>(sector, "repairStations").intValue,
+                "test premise: one repair station configured on the copy.");
             Assert.IsTrue(sector.GetComponentInChildren<SectorHunt>(true).WaitsForPick, "Shoal's hunt holds for the mod pick.");
             var repairs = sector.Modules.OfType<RepairStation>().Single();
             var mods = sector.Modules.OfType<ModStation>().Single();
