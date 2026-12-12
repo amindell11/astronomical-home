@@ -74,6 +74,33 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void FullLateralThrust_KeepsMaximumStrafeAtSpeedAndRespectsScaling()
+        {
+            var settings = CreateTestSettings();
+            var kin = CreateKinematics(Vector2.zero, new Vector2(0f, settings.maxSpeed), 0f);
+            var cmd = new FlightInput { strafe = -1f, fullLateralThrust = true };
+
+            var outs = Forces.ComputeOutputs(kin, cmd, settings, strafeScale: 0.5f);
+
+            Assert.AreEqual(-settings.maxStrafeForce * 0.5f, outs.strafe.x, 1e-3f);
+        }
+
+        [TestCase(-3f, -50f)]
+        [TestCase(-10f, -200f)]
+        [TestCase(3f, 200f)]
+        public void CoordinatedStrafe_AddsTurnForceAndClampsToLiveAuthority(float acceleration, float expectedForce)
+        {
+            var settings = CreateTestSettings();
+            var kin = CreateKinematics(Vector2.zero, new Vector2(0f, settings.maxSpeed * 1.5f), 0f);
+            var cmd = new FlightInput { strafe = 0.5f, strafeAssistAcceleration = acceleration };
+
+            var outs = Forces.ComputeOutputs(kin, cmd, settings, speedScale: 1.5f, strafeScale: 0.5f, mass: 50f);
+
+            Assert.AreEqual(expectedForce, outs.strafe.x, 1e-3f);
+            Assert.AreEqual(-expectedForce / 200f * settings.maxBankAngle, outs.bank, 1e-3f);
+        }
+
+        [Test]
         public void ComputeOutputs_ComputesForces_FromCommandAndKinematics()
         {
             var settings = CreateTestSettings();

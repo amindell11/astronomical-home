@@ -12,6 +12,7 @@ using Ships.Command;
 using Tests.Common;
 using Tests.PlayMode.Common;
 using Tests.PlayMode.Common.SimulatedInput;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
@@ -48,9 +49,15 @@ namespace Tests.PlayMode
             input = new PlayModeInputTestFixture();
             input.Setup();
             keyboard = InputSystem.AddDevice<Keyboard>();
-            profile = TestAssets.Load<FlightAssistProfile>(ProfilePath);
+            profile = Object.Instantiate(TestAssets.Load<FlightAssistProfile>(ProfilePath));
+            profile.delay = 0.2f;
+            profile.fullLateralThrust = true;
+            profile.turnCoordination = 0.5f;
             var flight = Object.Instantiate(TestAssets.LoadPlayerPilot());
             flightGo = flight.gameObject;
+            using var serialized = new SerializedObject(flight);
+            serialized.FindProperty("assist").objectReferenceValue = profile;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
             status = new StubShipStatus { transform = flightGo.transform };
             pilot = new RecordingPilot();
             flight.Initialize(new ShipControl(status, pilot, new SeedScope(0)));
@@ -60,6 +67,7 @@ namespace Tests.PlayMode
         public override void TearDown()
         {
             DestroyTestObject(flightGo);
+            if (profile) Object.DestroyImmediate(profile);
             input.TearDown();
             base.TearDown();
         }
@@ -96,6 +104,58 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator HoldingW_CoordinatesTowardTheActualTurn()
+        {
+            const float forwardSpeed = 10f;
+            input.Press(keyboard.wKey);
+            foreach (var yawRate in new[] { -90f, 90f })
+            {
+                Drift(new Vector2(FastDrift, forwardSpeed), yawRate);
+                yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(Held), Timeout, "holding W reached the pilot");
+
+                Assert.That(pilot.Last.strafeAssistAcceleration * yawRate, Is.LessThan(0f));
+                var expectedAcceleration = -Mathf.Sign(yawRate) * forwardSpeed * Mathf.PI / 2f * profile.turnCoordination;
+                Assert.AreEqual(expectedAcceleration, pilot.Last.strafeAssistAcceleration, 1e-5f);
+                Assert.AreEqual(-profile.strength, pilot.Last.strafe, 1e-6f, "reactive drift braking still contributes");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ManualStrafeTakesPrecedenceUntilItsAssistDelayPasses()
+        {
+            Drift(new Vector2(0f, FastDrift), yawRate: -90f);
+            input.Press(keyboard.wKey);
+            input.Press(keyboard.aKey);
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(step => Held(step) && step.cmd.strafe == -1f),
+                Timeout, "manual left strafe reached the pilot");
+
+            Assert.AreEqual(-1f, pilot.Last.strafe);
+            Assert.AreEqual(0f, pilot.Last.strafeAssistAcceleration);
+
+            input.Release(keyboard.aKey);
+            yield return AsyncAssert.WaitUntil(() => pilot.Last.strafeAssistAcceleration > 0f,
+                Timeout + profile.delay, "coordination resumed after releasing strafe");
+
+            var lastManual = pilot.Steps.Last(step => step.cmd.strafe == -1f).at;
+            var firstCoordinated = pilot.Steps.First(step => step.cmd.strafeAssistAcceleration > 0f).at;
+            Assert.That(firstCoordinated - lastManual, Is.GreaterThanOrEqualTo(profile.delay));
+        }
+
+        [UnityTest]
+        public IEnumerator BothOptionsOff_RetainsTheReactiveStrafeCommand()
+        {
+            profile.fullLateralThrust = false;
+            profile.turnCoordination = 0f;
+            Drift(new Vector2(FastDrift, FastDrift), yawRate: 90f);
+            input.Press(keyboard.wKey);
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(Held), Timeout, "holding W reached the pilot");
+
+            Assert.IsFalse(pilot.Last.fullLateralThrust);
+            Assert.AreEqual(0f, pilot.Last.strafeAssistAcceleration);
+            Assert.AreEqual(-profile.strength, pilot.Last.strafe, 1e-6f);
+        }
+
+        [UnityTest]
         public IEnumerator AfterV_ADriftingShipWithNoKeysHeld_GetsNoThrustOrStrafe()
         {
             Drift(new Vector2(FastDrift, FastDrift));
@@ -109,6 +169,16 @@ namespace Tests.PlayMode
 
             Assert.AreEqual(0f, pilot.Last.thrust, "no assist on thrust");
             Assert.AreEqual(0f, pilot.Last.strafe, "no assist on strafe");
+
+            Drift(new Vector2(0f, FastDrift), yawRate: 90f);
+            input.Press(keyboard.wKey);
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(Held), Timeout, "holding W reached the pilot");
+            Assert.AreEqual(0f, pilot.Last.strafeAssistAcceleration, "V also disables turn coordination");
+
+            input.Press(keyboard.dKey);
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(step => step.cmd.strafe == 1f),
+                Timeout, "manual right strafe reached the pilot");
+            Assert.IsTrue(pilot.Last.fullLateralThrust, "manual strafe retains full authority with assist off");
         }
 
         [UnityTest]
@@ -146,9 +216,9 @@ namespace Tests.PlayMode
         // Past fullBrakeSpeed, so a braking axis spends exactly the profile's strength.
         private float FastDrift => 2f * profile.fullBrakeSpeed;
 
-        private void Drift(Vector2 velocity)
+        private void Drift(Vector2 velocity, float yawRate = 0f)
         {
-            status.kinematics = new Kinematics(Vector2.zero, velocity, 0f, 0f, 0f);
+            status.kinematics = new Kinematics(Vector2.zero, velocity, 0f, yawRate, 0f);
             pilot.Steps.Clear();
         }
 

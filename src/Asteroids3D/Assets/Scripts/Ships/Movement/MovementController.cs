@@ -92,6 +92,7 @@ namespace Ships.Movement
             {
                 currentCommand.thrust = 0f;
                 currentCommand.strafe = 0f;
+                currentCommand.strafeAssistAcceleration = 0f;
             }
             if (!status.CanTurn) currentCommand.yawTorque = 0f;
             if (!status.CanKeystone) currentCommand.keystone = 0f;
@@ -109,14 +110,16 @@ namespace Ships.Movement
             {
                 currentCommand.thrust = 0f;
                 currentCommand.strafe = 0f;
+                currentCommand.strafeAssistAcceleration = 0f;
             }
-            var outs = Forces.ComputeOutputs(kinematics, currentCommand, settings, keystone.SpeedScale);
             var thrustDrag = status.ThrustScale;
-            var thrust = (currentCommand.thrust > 0f ? outs.thrust * keystone.ThrustScale : outs.thrust) * thrustDrag;
             var maneuverability = keystone.ManeuverabilityScale;
+            var outs = Forces.ComputeOutputs(kinematics, currentCommand, settings, keystone.SpeedScale,
+                maneuverability * thrustDrag, rb.mass);
+            var thrust = (currentCommand.thrust > 0f ? outs.thrust * keystone.ThrustScale : outs.thrust) * thrustDrag;
             var turn = maneuverability * (status.Slowed ? suppressedTurnScale : 1f);
             rb.maxAngularVelocity = settings.maxYawRate * turn * Mathf.Deg2Rad;
-            ApplyForces(thrust, outs.strafe * (maneuverability * thrustDrag), effect.Impulse, outs.yawTorque * turn, outs.bank,
+            ApplyForces(thrust, outs.strafe, effect.Impulse, outs.yawTorque * turn, outs.bank,
                 effect.Acceleration);
             ConstrainRotation();
         }

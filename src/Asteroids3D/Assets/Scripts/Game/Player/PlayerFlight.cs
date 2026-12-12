@@ -11,11 +11,12 @@ namespace Game.Player
     /// Translates player input into piloting, firing and jump commands, pushed to the injected
     /// <see cref="IThrusters"/>/<see cref="IWeapons"/>/<see cref="IJumpDrive"/> actuators. Reads ship situation through the
     /// narrow <see cref="IShipStatus"/> — it never touches the Ship directly. While the flight assist is on
-    /// (V toggles it), a movement axis with no input counter-thrusts the ship's drift along it on its own engines.
+    /// (V toggles it), released movement axes brake drift and forward thrust coordinates turns using the lateral engines.
     /// </summary>
     [DefaultExecutionOrder(-30)]
     public class PlayerFlight : Flight
     {
+        [Tooltip("Profile that controls the player's drift braking, turn coordination and lateral force at speed.")]
         [SerializeField] private FlightAssistProfile assist;
 
         [Header("Aim Servo")]
@@ -182,11 +183,24 @@ namespace Game.Player
             if (strafeInput != 0f) strafeInputAt = Time.time;
             if (boostInput) boostPressedAt = Time.time;
 
-            var forward = context.Kinematics.Forward;
+            var kin = context.Kinematics;
+            var forward = kin.Forward;
+            var right = new Vector2(forward.y, -forward.x);
+            var assistStrafe = CanAssist(strafeInput, strafeInputAt);
+            var strafeAssistAcceleration = 0f;
+            if (assistStrafe && thrustInput > 0f && assist.turnCoordination > 0f)
+            {
+                var forwardSpeed = Mathf.Max(0f, Vector2.Dot(kin.vel, forward));
+                // Positive yaw rotates the nose toward ship-left.
+                strafeAssistAcceleration = -forwardSpeed * (kin.yawRate * Mathf.Deg2Rad) * assist.turnCoordination;
+            }
+
             var cmd = new FlightInput
             {
-                thrust = Assisted(thrustInput, thrustInputAt, forward),
-                strafe = Assisted(strafeInput, strafeInputAt, new Vector2(forward.y, -forward.x)),
+                thrust = CanAssist(thrustInput, thrustInputAt) ? BrakeDrift(Vector2.Dot(kin.vel, forward)) : thrustInput,
+                strafe = assistStrafe ? BrakeDrift(Vector2.Dot(kin.vel, right)) : strafeInput,
+                fullLateralThrust = assist.fullLateralThrust,
+                strafeAssistAcceleration = strafeAssistAcceleration,
                 keystone = (boostInput && context.KeystoneTakesPress) ? 1f : 0f,
                 yawTorque = wantsRotate && hasScreenProjector ? GetMouseRotationTorque() : 0f,
                 abilityTarget = hasScreenProjector ? (Vector2?)GamePlane.WorldPointToPlane(cursorPoint) : null,
@@ -201,14 +215,14 @@ namespace Game.Player
             }
         }
 
-        private float Assisted(float input, float inputAt, Vector2 axis)
+        private bool CanAssist(float input, float inputAt)
         {
-            if (!assistOn || input != 0f) return input;
-            if (weaponContext != null && weaponContext.AssistPaused) return 0f;
-            if (Time.time - Mathf.Max(inputAt, boostPressedAt) < assist.delay) return 0f;
-            var drift = Vector2.Dot(context.Kinematics.vel, axis);
-            return -Mathf.Clamp(drift / assist.fullBrakeSpeed, -1f, 1f) * assist.strength;
+            if (!assistOn || input != 0f) return false;
+            if (weaponContext != null && weaponContext.AssistPaused) return false;
+            return Time.time - Mathf.Max(inputAt, boostPressedAt) >= assist.delay;
         }
+
+        private float BrakeDrift(float drift) => -Mathf.Clamp(drift / assist.fullBrakeSpeed, -1f, 1f) * assist.strength;
 
         // Raw input facts every step; the weapon interprets its own firing semantics in HandleTrigger.
         private void FireSlot(WeaponSlot slot, bool held, ref bool prevHeld, ref bool reload)

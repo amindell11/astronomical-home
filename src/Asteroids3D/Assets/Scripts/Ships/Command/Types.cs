@@ -28,6 +28,9 @@ namespace Ships.Command
         /// <summary>Normalized strafe input in the range [-1, 1]. Positive is ship-right.</summary>
         public float strafe;
 
+        internal bool fullLateralThrust;
+        internal float strafeAssistAcceleration;
+
         /// <summary>Presses the keystone when positive, in [0, 1]. Default 0.</summary>
         public float keystone;
 
