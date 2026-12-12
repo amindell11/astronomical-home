@@ -198,7 +198,7 @@ namespace Game
         private bool shutdownRequested;
         private bool runOpen;
         private bool randomizeSectorOrder;
-        private bool dealReadSectorOrder;
+        private string dealtSectorOrderTag;
         private readonly LullModPins modPins = new();
         private static readonly string[] ModPinChoices = { "NORMAL", "ALWAYS", "NEVER" };
         private int clearedSectors;
@@ -404,7 +404,10 @@ namespace Game
                 var index = 0;
                 var transferred = false;
                 var random = new System.Random();
-                dealReadSectorOrder = stagedDeal == null && presentation;
+                dealtSectorOrderTag = stagedDeal == null && presentation
+                    && randomizeSectorOrder != sessionProfile.run.ShuffleOrder
+                    ? (randomizeSectorOrder ? "sector-order:shuffled" : "sector-order:written")
+                    : null;
                 deal = stagedDeal != null ? stagedDeal(random) : presentation
                     ? sessionProfile.run.Deal(random, LaunchArgs.FirstFaction(System.Environment.GetCommandLineArgs()),
                         randomizeSectorOrder)
@@ -1037,6 +1040,7 @@ namespace Game
         private void AddModSection(List<SettingsRow> rows, string title, List<LullMod> mods)
         {
             if (mods.Count == 0) return;
+            const string tooltip = "ALWAYS deals it first when it fits; NEVER keeps it out. Resets on restart.";
             rows.Add(SettingsRow.Section(title));
             foreach (var mod in mods)
             {
@@ -1045,7 +1049,7 @@ namespace Game
                 {
                     modPins.Set(pinned, (LullModPin)index);
                     screenAudio.PlayToggle();
-                }));
+                }, tooltip));
             }
         }
 
@@ -1262,8 +1266,7 @@ namespace Game
         private void NoteDevOverrides()
         {
             if (unlocks.AllUnlocked) course.NoteDev("unlock-all-ships");
-            if (dealReadSectorOrder && randomizeSectorOrder != sessionProfile.run.ShuffleOrder)
-                course.NoteDev(randomizeSectorOrder ? "sector-order:shuffled" : "sector-order:written");
+            if (dealtSectorOrderTag != null) course.NoteDev(dealtSectorOrderTag);
             foreach (var tag in modPins.Tags()) course.NoteDev(tag);
         }
 

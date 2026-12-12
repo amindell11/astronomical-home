@@ -24,6 +24,14 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void Choice_ExposesItsTooltip()
+        {
+            const string tooltip = "ALWAYS deals it first when it fits; NEVER keeps it out. Resets on restart.";
+            var row = SettingsRow.Choice("OVERCHARGE", new[] { "NORMAL", "ALWAYS", "NEVER" }, 0, _ => { }, tooltip);
+            Assert.AreEqual(tooltip, row.Tooltip);
+        }
+
+        [Test]
         public void Choice_RejectsAnIndexOutOfRange()
         {
             var options = new[] { "A", "B" };

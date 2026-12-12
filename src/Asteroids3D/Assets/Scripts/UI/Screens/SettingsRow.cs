@@ -40,10 +40,11 @@ namespace UI.Screens
             onToggle = changed;
         }
 
-        private SettingsRow(string label, IReadOnlyList<string> options, int index, Action<int> changed)
+        private SettingsRow(string label, IReadOnlyList<string> options, int index, Action<int> changed, string tooltip)
         {
             kind = Kind.Choice;
             this.label = label;
+            this.tooltip = tooltip;
             this.options = options;
             choiceIndex = index;
             onChoice = changed;
@@ -87,14 +88,15 @@ namespace UI.Screens
             return new SettingsRow(label, value, changed, tooltip);
         }
 
-        public static SettingsRow Choice(string label, IReadOnlyList<string> options, int index, Action<int> changed)
+        public static SettingsRow Choice(string label, IReadOnlyList<string> options, int index, Action<int> changed,
+            string tooltip = null)
         {
             if (changed == null) throw new ArgumentException("A choice needs a callback.", nameof(changed));
             if (options == null || options.Count == 0)
                 throw new ArgumentException("A choice needs at least one option.", nameof(options));
             if (index < 0 || index >= options.Count)
                 throw new ArgumentOutOfRangeException(nameof(index));
-            return new SettingsRow(label, options, index, changed);
+            return new SettingsRow(label, options, index, changed, tooltip);
         }
 
         public static SettingsRow Button(string label, string actionText, string doneText, bool done, Action pressed,
