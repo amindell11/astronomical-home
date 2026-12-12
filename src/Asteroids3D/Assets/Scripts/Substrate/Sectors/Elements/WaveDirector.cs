@@ -11,6 +11,7 @@ using Combat.Weapons;
 using Ships;
 using Ships.Command;
 using Ships.Registry;
+using Substrate.Sectors.Activation;
 using Substrate.Sectors.Elements.Elites;
 using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sectors.Elements.Phases;
@@ -127,6 +128,10 @@ namespace Substrate.Sectors.Elements
         private float nextWaveAt;
         private int observedAlive;
         private float eliteSince;
+        private SectorEventBus relayBus;
+        private PhaseSpineModule relaySpine;
+        private Sector relaySector;
+        private int engagedRelay;
 
         public event Action<int, Ship> WaveSent;
 
@@ -144,6 +149,9 @@ namespace Substrate.Sectors.Elements
 
         /// <summary>True when a lull follows this sector's last phase, before its elite.</summary>
         public bool ClosingLull => schedule != null && schedule.HasClosingLull;
+
+        internal bool SupportsRelays => elite && minionCap > 0 && phases.Length >= RepairRelayRun.Count
+            && phases.Take(RepairRelayRun.Count).All(phase => phase.sendsWaves && phase.fewestMinions > 0);
 
         public IEliteStatus Elite => elite ? elite : null;
 
@@ -229,10 +237,25 @@ namespace Substrate.Sectors.Elements
             hero = ctx.Hero;
             started = false;
             Phase = schedule.At(0f);
+            var spine = ctx.Sector ? ctx.Sector.Module<PhaseSpineModule>() : null;
+            if (spine && spine.RepairRelays)
+            {
+                relayBus = ctx.Bus;
+                relaySpine = spine;
+                relaySector = ctx.Sector;
+                engagedRelay = -1;
+                pending = null;
+                HoldsForClear = false;
+                WaveAhead = false;
+                NextWaveSeconds = 0f;
+            }
         }
 
         protected override IEnumerator OnTeardown(SectorBuildContext ctx)
         {
+            relayBus = null;
+            relaySpine = null;
+            relaySector = null;
             if (elite) elite.End();
             hero = null;
             for (var i = 0; i < products.Count; i++)
@@ -258,6 +281,12 @@ namespace Substrate.Sectors.Elements
 
         internal void Tick(float now)
         {
+            if (relayBus != null)
+            {
+                if (!relayBus.Frozen) TickRelays(now);
+                return;
+            }
+
             if (!started)
             {
                 started = true;
@@ -274,11 +303,43 @@ namespace Substrate.Sectors.Elements
             Observe(now, Alive);
         }
 
-        private bool Send(int drawn)
+        private void TickRelays(float now)
+        {
+            DespawnDead();
+            if (relayBus.Get(RepairRelayRun.BothRestored))
+            {
+                if (!elite.Summoned)
+                {
+                    Phase = new SectorPhaseMark(RepairRelayRun.Count - 1, false, false, true, 0f, 0f, 0f);
+                    elite.Summon(relaySpine.RelayEliteArrival(relaySector));
+                }
+                return;
+            }
+
+            var active = relayBus.Get(RepairRelayRun.Active[1]) ? 1
+                : relayBus.Get(RepairRelayRun.Active[0]) ? 0 : -1;
+            if (active < 0) return;
+            var phase = phases[active];
+            if (engagedRelay != active)
+            {
+                engagedRelay = active;
+                Phase = new SectorPhaseMark(active, false, false, false, 0f, 0f, 0f);
+                pending = null;
+                nextWaveAt = now;
+            }
+            if (now < nextWaveAt) return;
+
+            pending ??= Draw(phase);
+            // Leave room for the second relay's first attackers even if the first group survives.
+            if (Send(pending.Value, active == 0 ? 1 : 0)) Arrived(now);
+        }
+
+        private bool Send(int drawn, int reservedMinionSlots = 0)
         {
             if (WavesOver) return TryReinforce(MinionRoom(drawn, AliveMinions), _ => elite.Ship);
-            if (!RivalRoom(rivals.Count)) return TryReinforce(MinionRoom(drawn, AliveMinions), LeastEscorted);
-            var sent = MinionRoom(drawn + regrouping, AliveMinions);
+            if (!RivalRoom(rivals.Count))
+                return TryReinforce(MinionRoom(drawn, AliveMinions + reservedMinionSlots), LeastEscorted);
+            var sent = MinionRoom(drawn + regrouping, AliveMinions + reservedMinionSlots);
             var rival = TrySend(sent);
             if (!rival) return false;
             regrouping = Rejoined(regrouping, sent);

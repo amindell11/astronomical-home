@@ -518,7 +518,7 @@ namespace Game
                             {
                                 picksOpened++;
                                 yield return RunLullPick(index + 1);
-                                if (spine && spine.Hunt) spine.Hunt.PickClosed();
+                                if (spine) spine.ModPickClosed();
                             }
                             if (armory && armory.Claims > armoryPicks)
                             {

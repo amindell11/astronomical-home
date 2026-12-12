@@ -4,6 +4,7 @@ using System.Linq;
 using Balance;
 using Ships;
 using Substrate.Sectors.Elements.Hunt;
+using Substrate.Sectors.Elements.Phases;
 using Substrate.Sessions;
 using UnityEngine;
 
@@ -26,6 +27,7 @@ namespace Substrate.Sectors.Elements.Stations
         [SerializeField] private bool leadsAhead;
 
         private WaveDirector director;
+        private PhaseSpineModule relaySpine;
         private Ship boundHero;
         private bool dockRequested;
 
@@ -43,9 +45,11 @@ namespace Substrate.Sectors.Elements.Stations
 
         public override bool LeadsOpening => leadsAhead;
 
-        protected override bool Offers(int index) => director && HuntLive ? InWindow(index) : Open;
+        protected override bool Offers(int index) => relaySpine
+            ? relaySpine.OffersRelayMod(index)
+            : director && HuntLive ? InWindow(index) : Open;
 
-        protected override float OpenSecondsLeft(int index) => director && HuntLive
+        protected override float OpenSecondsLeft(int index) => relaySpine ? float.PositiveInfinity : director && HuntLive
             ? Mathf.Max(base.OpenSecondsLeft(index), director.LullWindowSecondsLeft(0f))
             : base.OpenSecondsLeft(index);
 
@@ -55,6 +59,8 @@ namespace Substrate.Sectors.Elements.Stations
 
         public override IEnumerator Setup(SectorBuildContext ctx)
         {
+            var spine = ctx.Sector.Module<PhaseSpineModule>();
+            relaySpine = spine && spine.RepairRelays ? spine : null;
             Claims = 0;
             dockRequested = false;
             boundHero = ctx.Hero;
@@ -66,6 +72,7 @@ namespace Substrate.Sectors.Elements.Stations
         public override IEnumerator Teardown(SectorBuildContext ctx)
         {
             UnbindHero();
+            relaySpine = null;
             dockRequested = false;
             return base.Teardown(ctx);
         }

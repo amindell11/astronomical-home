@@ -13,11 +13,13 @@ using Substrate.Sectors.Factions;
 using Substrate.Services.Units;
 using Substrate.Sessions;
 using UnityEngine;
+using Substrate.Sectors.Activation;
+using Substrate.Sectors.Elements.Phases;
 using Utils;
 
 namespace Substrate.Sectors.Elements.Hunt
 {
-    public enum HuntAlarmReason { Patrol, SearchClock, PickClosed }
+    public enum HuntAlarmReason { Patrol, SearchClock, PickClosed, RelayEntered }
 
     public enum PatrolMode { Route, Chase, Search }
 
@@ -81,6 +83,7 @@ namespace Substrate.Sectors.Elements.Hunt
         private float startTime;
         private float lastNow;
         private float alarmAt;
+        private SectorEventBus relayBus;
 
         /// <summary>A patrol went from not seeing the hero to seeing it: sector index, patrol.</summary>
         public event Action<int, Ship> PatrolSpotted;
@@ -95,6 +98,8 @@ namespace Substrate.Sectors.Elements.Hunt
 
         /// <summary>A hunt that holds for the mod pick: no search clock, and the alarm waits for <see cref="PickClosed"/>.</summary>
         public bool WaitsForPick => holdsForModPick;
+
+        internal bool CanHoldForRelay => WaitsForPick && patrols == 0;
 
         /// <summary>True once <see cref="GraceSecondsLeft"/> has run out after the alarm. The first wave waits for it.</summary>
         public bool Released { get; private set; }
@@ -127,6 +132,12 @@ namespace Substrate.Sectors.Elements.Hunt
             field = ctx.Field;
             hero = ctx.Hero;
             sector = ctx.Sector;
+            var spine = sector ? sector.Module<PhaseSpineModule>() : null;
+            if (spine && spine.RepairRelays && ctx.Bus != null)
+            {
+                relayBus = ctx.Bus;
+                relayBus.Changed += OnRelaySignal;
+            }
             sectorIndex = ctx.Dealt.Position;
             started = false;
             hasTicked = false;
@@ -156,6 +167,8 @@ namespace Substrate.Sectors.Elements.Hunt
                 DestroyWedge(patrol);
             }
             livePatrols.Clear();
+            if (relayBus != null) relayBus.Changed -= OnRelaySignal;
+            relayBus = null;
             hero = null;
             sector = null;
             var teardown = base.OnTeardown(ctx);
@@ -167,7 +180,13 @@ namespace Substrate.Sectors.Elements.Hunt
 
         public void PickClosed()
         {
-            if (WaitsForPick && !Alarmed) Sound(HuntAlarmReason.PickClosed, null, lastNow);
+            if (WaitsForPick && relayBus == null && !Alarmed) Sound(HuntAlarmReason.PickClosed, null, lastNow);
+        }
+
+        private void OnRelaySignal(string token)
+        {
+            if (token == RepairRelayRun.FirstEntered && relayBus.Get(token))
+                Sound(HuntAlarmReason.RelayEntered, null, Time.time, 0f);
         }
 
         private void Update()
@@ -271,11 +290,11 @@ namespace Substrate.Sectors.Elements.Hunt
         private static Vector2 PlanarVelocity(Ship ship) =>
             GamePlane.WorldDirToPlane(ship.Body.linearVelocity);
 
-        private void Sound(HuntAlarmReason reason, Ship caller, float now)
+        private void Sound(HuntAlarmReason reason, Ship caller, float now, float? grace = null)
         {
             Alarmed = true;
             alarmAt = now;
-            GraceSecondsLeft = feel.alarmGraceSeconds;
+            GraceSecondsLeft = grace ?? feel.alarmGraceSeconds;
             Released = GraceSecondsLeft <= 0f;
             foreach (var patrol in livePatrols)
             {

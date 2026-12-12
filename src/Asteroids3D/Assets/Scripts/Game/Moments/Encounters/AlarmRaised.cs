@@ -26,6 +26,7 @@ namespace Game.Moments.Encounters
                 HuntAlarmReason.Patrol => "patrol",
                 HuntAlarmReason.SearchClock => "search-clock",
                 HuntAlarmReason.PickClosed => "pick-closed",
+                HuntAlarmReason.RelayEntered => "relay-entered",
                 _ => throw new ArgumentOutOfRangeException(nameof(reason), reason,
                     $"No line fact for hunt alarm reason '{reason}'.")
             };

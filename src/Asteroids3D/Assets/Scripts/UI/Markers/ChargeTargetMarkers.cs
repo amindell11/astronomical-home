@@ -35,6 +35,8 @@ namespace UI.Markers
         private readonly List<Marker> markers = new();
         private bool visible = true;
 
+        internal Material RingMaterial => ringMaterial;
+
         public void Initialize(IWeaponReadouts weapons)
         {
             Unbind();
