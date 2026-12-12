@@ -16,7 +16,7 @@ namespace Game.Preview.Sectors
     {
         private const string StateKey = "SectorsWindow.";
         private const float DockBreakpoint = 610f;
-        private const float SidebarWidth = 166f;
+        private const float SidebarWidth = 193f;
         private const float MaxPageWidth = 760f;
         private const float Gutter = 10f;
 
@@ -172,19 +172,25 @@ namespace Game.Preview.Sectors
         private void DrawGroup(string label, SectorPages.PageKind kind, SectorPages.Page picked)
         {
             if (!pages.List.Any(page => page.Kind == kind)) return;
-            Heading(label);
+            GUILayout.Space(6f);
+            GUILayout.Label(label, EditorStyles.boldLabel);
             foreach (var page in pages.List)
             {
                 if (page.Kind != kind) continue;
                 var active = picked.Kind == page.Kind && picked.Index == page.Index;
-                var name = kind == SectorPages.PageKind.RunSector ? SectorLabel(page) : page.Name;
-                if (GUILayout.Toggle(active, name, EditorStyles.miniButton, GUILayout.Height(23f)) && !active)
+                var name = kind == SectorPages.PageKind.RunSector ? SectorLabel(page) : DisplayName(page);
+                if (GUILayout.Toggle(active, new GUIContent(name, page.Name), EditorStyles.miniButton,
+                        GUILayout.MaxWidth(SidebarWidth - 16f), GUILayout.Height(23f)) && !active)
                     Select(page);
             }
             GUILayout.Space(5f);
         }
 
-        private static string SectorLabel(SectorPages.Page page) => $"{page.Index + 1}  {page.Name}";
+        private static string DisplayName(SectorPages.Page page) =>
+            ObjectNames.NicifyVariableName(page.Name.Length > 6 && page.Name.EndsWith("Sector", StringComparison.Ordinal)
+                ? page.Name[..^6] : page.Name);
+
+        private static string SectorLabel(SectorPages.Page page) => $"{page.Index + 1}  {DisplayName(page)}";
 
         private void DrawWorkspace(SectorPages.Page page, float width)
         {
@@ -227,7 +233,7 @@ namespace Game.Preview.Sectors
         {
             var isSector = page.Kind == SectorPages.PageKind.RunSector;
             GUILayout.Space(8f);
-            EditorGUILayout.LabelField(page.Name, EditorStyles.largeLabel);
+            EditorGUILayout.LabelField(ObjectNames.NicifyVariableName(page.Name), EditorStyles.largeLabel);
 
             var failures = pages.Checks(page);
             foreach (var message in failures)
