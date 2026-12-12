@@ -53,7 +53,7 @@ namespace Tests.PlayMode.Prompts
         }
 
         [UnityTest]
-        public IEnumerator EachHint_ShowsOneChip_AtTheBottom()
+        public IEnumerator EachHint_ShowsOneChip_BelowCenter()
         {
             ShowChip(KeyHint.Thrust, () => false);
             yield return null;
@@ -245,7 +245,16 @@ namespace Tests.PlayMode.Prompts
             var line = Line(key);
             Assert.IsTrue(line, key);
             Assert.AreEqual(action, line.GetComponent<KeyPrompt>().Action);
-            Assert.AreEqual(90f, Y(line), .01f);
+            var rect = (RectTransform)line.transform;
+            Assert.AreEqual(new Vector2(.5f, .37f), rect.anchorMin);
+            Assert.AreEqual(rect.anchorMin, rect.anchorMax);
+            Assert.AreEqual(Vector2.zero, rect.anchoredPosition);
+            Assert.AreEqual(38f, rect.sizeDelta.y);
+            Assert.That(line.GetComponent<Image>().color.a, Is.GreaterThan(.9f));
+            Assert.AreEqual((Color)new Color32(95, 224, 192, 255),
+                line.transform.Find("Key cap").GetComponent<Image>().color);
+            Assert.That(line.transform.Find("Key cap/Key").GetComponent<Text>().color.grayscale, Is.LessThan(.15f));
+            Assert.AreEqual(16, line.transform.Find("Action").GetComponent<Text>().fontSize);
             Assert.AreEqual(1f, Alpha(line));
         }
 
@@ -260,8 +269,6 @@ namespace Tests.PlayMode.Prompts
         private static FirstRunPrompt[] Lines(GameObject root) => root.GetComponentsInChildren<FirstRunPrompt>(true);
 
         private static float Alpha(FirstRunPrompt line) => line.GetComponent<CanvasGroup>().alpha;
-
-        private static float Y(FirstRunPrompt line) => ((RectTransform)line.transform).anchoredPosition.y;
 
         private sealed class FakeWeapons : IWeaponReadouts
         {

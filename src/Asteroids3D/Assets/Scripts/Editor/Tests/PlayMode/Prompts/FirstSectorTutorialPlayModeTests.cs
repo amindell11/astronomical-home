@@ -9,6 +9,8 @@ using Game.Moments.Encounters;
 using Game.Player;
 using Game.Tutorial;
 using NUnit.Framework;
+using Objectives;
+using Objectives.Presentation;
 using Ships;
 using Substrate;
 using Substrate.Sectors;
@@ -126,6 +128,51 @@ namespace Tests.PlayMode.Prompts
             yield return AsyncAssert.WaitUntil(() => Step(tutorial, () => Keys().Length == 1 && Keys()[0] == "A/D"),
                 Timeout, "travel brings the strafe chip");
             Assert.IsFalse(hunt.Alarmed, "flying toward the station sounds nothing");
+        }
+
+        [UnityTest]
+        public IEnumerator DockPrompt_TakesPriority_WhileEllisSpeaksAndAfterward()
+        {
+            yield return BuildRig();
+            var overlay = rig.Overlay;
+            var chip = overlay.ShowHint(KeyHint.Thrust, () => false);
+            var controlGroup = chip.transform.parent.GetComponent<CanvasGroup>();
+            Assert.AreEqual(1f, controlGroup.alpha);
+
+            InteractionPrompt? prompt = new InteractionPrompt("F", "DOCK");
+            objectives.SetSpineObjective(new MissionDefinition("hold", new Dictionary<string, string>()),
+                new Dictionary<string, System.Func<ObjectiveState>> { ["hold"] = () => new HeldState(() => prompt) },
+                phaseProgress: () => new SectorPhaseProgress(-1, 1, 40f, false, HuntReading.Held));
+            overlay.HoldOpeningObjective = true;
+            overlay.CommLine.Show(new CommMessage("Ellis", Color.white, "Dock when ready."), 5f, .1f);
+            yield return null;
+
+            var dock = overlay.ObjectiveStatus.GetComponentInChildren<KeyPrompt>();
+            Assert.IsTrue(dock);
+            Assert.AreEqual("DOCK", dock.Action);
+            Assert.AreEqual(0f, controlGroup.alpha);
+
+            overlay.CommLine.Clear();
+            yield return null;
+            Assert.IsTrue(dock.gameObject.activeSelf);
+            Assert.AreEqual(0f, controlGroup.alpha, "Ending comms cannot bring back a control hint over dock.");
+
+            prompt = null;
+            yield return null;
+            Assert.IsFalse(dock.gameObject.activeSelf);
+            Assert.AreEqual(1f, controlGroup.alpha);
+            Assert.AreEqual(1f, chip.GetComponent<CanvasGroup>().alpha);
+        }
+
+        private sealed class HeldState : ObjectiveState
+        {
+            private readonly System.Func<InteractionPrompt?> prompt;
+
+            public HeldState(System.Func<InteractionPrompt?> prompt) => this.prompt = prompt;
+            public override ObjectiveType StateType => ObjectiveType.Survive;
+            public override bool IsComplete => false;
+            public override InteractionPrompt? Prompt => prompt();
+            public override void Tick(float deltaTime) { }
         }
 
         [UnityTest]

@@ -165,7 +165,10 @@ namespace Tests.PlayMode.PlayerState
             phase = new SectorPhaseProgress(-1, 1, 44.2f, false, HuntReading.Held);
             yield return null;
             Assert.IsFalse(clock.enabled, "A hunt waiting for the pick shows no search clock.");
-            Assert.AreEqual("FLY TO THE MOD STATION", caption.text, "A hunt waiting for the pick names the mod station.");
+            Assert.IsFalse(caption.enabled);
+            Assert.AreEqual("FLY TO THE MOD STATION",
+                readout.transform.Find("Guided objective/Guided caption").GetComponent<Text>().text,
+                "A hunt waiting for the pick names the mod station.");
             phase = new SectorPhaseProgress(-1, 1, 44.2f, false, HuntReading.Searching);
             yield return null;
             Assert.IsTrue(clock.enabled);
@@ -514,7 +517,7 @@ namespace Tests.PlayMode.PlayerState
         }
 
         [UnityTest]
-        public IEnumerator GuidedOpening_HidesTheBandButShowsDockPrompt_ThenRevealsTheDestination()
+        public IEnumerator GuidedOpening_ShowsDockPrompt_ThenRevealsTheDestination()
         {
             var held = true;
             InteractionPrompt? prompt = null;
@@ -524,9 +527,10 @@ namespace Tests.PlayMode.PlayerState
                 () => prompt);
             yield return null;
             var label = readout.transform.Find("Phase display/Label").GetComponent<Text>();
-            var caption = readout.transform.Find("Phase display/Phase caption").GetComponent<Text>();
+            var panel = readout.transform.Find("Guided objective").GetComponent<Image>();
+            var caption = panel.transform.Find("Guided caption").GetComponent<Text>();
             Assert.IsFalse(label.enabled);
-            Assert.IsFalse(caption.enabled);
+            Assert.IsFalse(panel.gameObject.activeSelf);
             Assert.IsFalse(readout.GetComponentInChildren<KeyPrompt>());
 
             prompt = new InteractionPrompt("F", "DOCK");
@@ -535,21 +539,41 @@ namespace Tests.PlayMode.PlayerState
             Assert.IsTrue(dock);
             Assert.AreEqual("F", dock.Key);
             Assert.AreEqual("DOCK", dock.Action);
+            var dockRect = (RectTransform)dock.transform;
+            Assert.AreEqual(new Vector2(.5f, .37f), dockRect.anchorMin);
+            Assert.AreEqual(dockRect.anchorMin, dockRect.anchorMax);
+            Assert.AreEqual(Vector2.zero, dockRect.anchoredPosition);
+            Assert.That(dock.GetComponent<Image>().color.a, Is.GreaterThan(.9f));
+            Assert.AreEqual((Color)new Color32(255, 210, 122, 255),
+                dock.transform.Find("Key cap").GetComponent<Image>().color);
             Assert.IsFalse(label.enabled, "A fast player sees only the dock prompt.");
 
             held = false;
             prompt = null;
             yield return null;
-            Assert.IsTrue(label.enabled);
-            Assert.IsTrue(caption.enabled);
+            Assert.IsFalse(label.enabled);
+            Assert.IsTrue(panel.gameObject.activeSelf);
+            Assert.AreEqual(new Vector2(0f, 1f), panel.rectTransform.anchorMin);
+            Assert.AreEqual(new Vector2(23f, -37f), panel.rectTransform.anchoredPosition);
+            Assert.That(panel.color.a, Is.GreaterThan(.9f));
             Assert.AreEqual("FLY TO THE MOD STATION", caption.text);
-            Assert.AreEqual(10, caption.fontSize);
+            Assert.AreEqual(22, caption.fontSize);
             Assert.IsFalse(dock.gameObject.activeSelf);
+
+            var icon = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.zero);
+            var gold = (Color)new Color32(255, 210, 122, 255);
+            service.MarkFind(Child("Mod").transform, icon, gold, FindOffer.Upgrade);
+            yield return null;
+            var stationIcon = panel.transform.Find("Mod station icon").GetComponent<Image>();
+            Assert.IsTrue(stationIcon.enabled);
+            Assert.AreSame(icon, stationIcon.sprite);
+            Assert.AreEqual(gold, stationIcon.color);
 
             prompt = new InteractionPrompt("F", "DOCK");
             yield return null;
             Assert.IsTrue(dock.gameObject.activeSelf);
-            Assert.IsFalse(caption.enabled);
+            Assert.IsFalse(panel.gameObject.activeSelf);
+            Object.Destroy(icon);
         }
 
         [UnityTest]
@@ -566,10 +590,9 @@ namespace Tests.PlayMode.PlayerState
             var line = readout.transform.Find("Phase display/Objective line").GetComponent<Text>();
             OpenPhases(null, () => phase);
             yield return null;
-            Assert.IsTrue(label.enabled, "The guided opening shows its objective label.");
-            Assert.AreEqual("OBJECTIVE", label.text);
+            Assert.IsFalse(label.enabled, "The guided callout is the only objective text.");
             Assert.IsFalse(clock.enabled, "The held hunt has no clock.");
-            Assert.AreEqual("FLY TO THE MOD STATION", caption.text);
+            Assert.IsTrue(readout.transform.Find("Guided objective").gameObject.activeSelf);
             Assert.IsFalse(line.enabled, "The guided opening has no lull line.");
 
             var icon = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.zero);
@@ -579,6 +602,7 @@ namespace Tests.PlayMode.PlayerState
             phase = new SectorPhaseProgress(1, 3, 16f, false, caption: PhaseCaption.Lull);
             yield return null;
             Assert.IsFalse(label.enabled);
+            Assert.IsFalse(readout.transform.Find("Guided objective").gameObject.activeSelf);
             Assert.AreEqual("LULL", caption.text);
             Assert.IsTrue(line.enabled);
             Assert.AreEqual("HULL LOW · FLY TO REPAIR STATION", line.text, "A wanted repair leads the lull.");

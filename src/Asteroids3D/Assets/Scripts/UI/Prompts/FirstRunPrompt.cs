@@ -10,7 +10,7 @@ namespace UI.Prompts
     public sealed class FirstRunPrompt : MonoBehaviour
     {
         private const float FadeSeconds = .3f;
-        private const float BottomY = 90f;
+        private static readonly Color32 KeyFill = new(95, 224, 192, 255);
         private const float AimTravelPixels = 60f;
 
         private CanvasGroup group;
@@ -33,8 +33,15 @@ namespace UI.Prompts
                 KeyHint.Keystone => keystoneIcon,
                 _ => null,
             };
-            return Create(parent, keyFont, wordFont, textMaterial, key, action, BottomY,
-                UsedProbe(hint, input), dismissed, waiting, verb, icon);
+            var line = KeyPrompt.Create(parent, keyFont, wordFont, textMaterial, key, action, verb, icon, KeyFill);
+            line.name = "FirstRunPrompt";
+            var prompt = line.gameObject.AddComponent<FirstRunPrompt>();
+            prompt.group = line.gameObject.AddComponent<CanvasGroup>();
+            prompt.used = UsedProbe(hint, input);
+            prompt.dismissed = dismissed;
+            prompt.waiting = waiting;
+            prompt.group.alpha = waiting() ? 0f : 1f;
+            return prompt;
         }
 
         public static Func<bool> UsedProbe(KeyHint hint, IFlightInput input)
@@ -89,26 +96,6 @@ namespace UI.Prompts
                 from ??= at;
                 return (at - from.Value).sqrMagnitude >= AimTravelPixels * AimTravelPixels;
             };
-        }
-
-        private static FirstRunPrompt Create(Transform parent, Font keyFont, Font wordFont, Material textMaterial,
-            string key, string action, float bottomY, Func<bool> used, Func<bool> dismissed, Func<bool> waiting,
-            string verb = "PRESS", Sprite icon = null)
-        {
-            var line = KeyPrompt.Create(parent, keyFont, wordFont, textMaterial, key, action.ToUpperInvariant(), verb, icon);
-            line.name = "FirstRunPrompt";
-            var rect = (RectTransform)line.transform;
-            rect.anchorMin = rect.anchorMax = new Vector2(.5f, 0f);
-            rect.pivot = new Vector2(.5f, 0f);
-            rect.anchoredPosition = new Vector2(0f, bottomY);
-
-            var prompt = line.gameObject.AddComponent<FirstRunPrompt>();
-            prompt.group = line.gameObject.AddComponent<CanvasGroup>();
-            prompt.used = used;
-            prompt.dismissed = dismissed;
-            prompt.waiting = waiting;
-            prompt.group.alpha = waiting() ? 0f : 1f;
-            return prompt;
         }
 
         private void Update()

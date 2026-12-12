@@ -22,6 +22,9 @@ namespace UI.PlayerState
         // Exceeds RectTransform's 1e-5 equality deadband so the final snap always lands.
         private const float AnchorSnapEpsilon = 1e-4f;
         private static readonly Color SpottedRed = new(1f, .25f, .2f);
+        private static readonly Color32 DockKeyFill = new(255, 210, 122, 255);
+        private const float GuidedPadding = 12f;
+        private const float GuidedIconWidth = 26f;
 
         private enum Banner { None, Opening, Spotted, Coming }
 
@@ -34,6 +37,10 @@ namespace UI.PlayerState
         private ObjectiveCallKind shownLine;
         private Text announcement;
         private KeyPrompt keyPrompt;
+        private KeyPrompt dockPrompt;
+        private Image guidedCallout;
+        private Image guidedIcon;
+        private Text guidedCaption;
         private RectTransform display;
         private Font labelFont;
         private Image[] segments = Array.Empty<Image>();
@@ -58,6 +65,7 @@ namespace UI.PlayerState
         public event Action ObjectiveBannerShown;
         public event Action HuntAlarmShown;
         public event Action RepairObjectiveShown;
+        public event Action<bool> DockPromptVisibilityChanged;
 
         public static ObjectiveStatusReadout Create(Transform parent, Font labelFont, Font headingFont, Font timerFont,
             Font keyFont, Material textMaterial, CanopyProjection projection = null, Func<bool> isVisible = null,
@@ -88,6 +96,32 @@ namespace UI.PlayerState
             var keyPromptRect = (RectTransform)keyPrompt.transform;
             keyPromptRect.anchorMin = keyPromptRect.anchorMax = keyPromptRect.pivot = new Vector2(.5f, 1f);
             keyPrompt.gameObject.SetActive(false);
+            var dockPrompt = KeyPrompt.Create(go.transform, keyFont, labelFont, textMaterial, string.Empty, string.Empty,
+                keyFill: DockKeyFill);
+            dockPrompt.gameObject.SetActive(false);
+            var guidedCallout = CreateImage(go.transform, "Guided objective", new Vector2(0f, 42f),
+                KeyPrompt.CalloutBackground);
+            var guidedRect = guidedCallout.rectTransform;
+            guidedRect.anchorMin = guidedRect.anchorMax = guidedRect.pivot = new Vector2(0f, 1f);
+            guidedRect.anchoredPosition = new Vector2(23f, -37f);
+            var guidedIcon = CreateImage(guidedRect, "Mod station icon", new Vector2(18f, 18f), Color.white);
+            guidedIcon.rectTransform.anchorMin = guidedIcon.rectTransform.anchorMax =
+                guidedIcon.rectTransform.pivot = new Vector2(0f, .5f);
+            guidedIcon.rectTransform.anchoredPosition = new Vector2(GuidedPadding, 0f);
+            guidedIcon.preserveAspect = true;
+            guidedIcon.enabled = false;
+            var guidedCaption = CreateText(guidedRect, "Guided caption", labelFont, textMaterial, 22, 0f, Vector2.zero);
+            guidedCaption.rectTransform.anchorMin = guidedCaption.rectTransform.anchorMax =
+                guidedCaption.rectTransform.pivot = new Vector2(0f, .5f);
+            guidedCaption.alignment = TextAnchor.MiddleLeft;
+            guidedCaption.horizontalOverflow = HorizontalWrapMode.Overflow;
+            guidedCaption.verticalOverflow = VerticalWrapMode.Overflow;
+            guidedCaption.text = "FLY TO THE MOD STATION";
+            guidedCaption.rectTransform.anchoredPosition = new Vector2(GuidedPadding, 0f);
+            guidedCaption.rectTransform.sizeDelta = new Vector2(Mathf.Ceil(guidedCaption.preferredWidth), 32f);
+            guidedRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
+                guidedCaption.rectTransform.sizeDelta.x + 2f * GuidedPadding);
+            guidedCallout.gameObject.SetActive(false);
             var announcement = CreateText(go.transform, "Extraction announcement", headingFont, textMaterial, 13, 0f,
                 new Vector2(420f, 28f));
             announcement.rectTransform.anchorMin = announcement.rectTransform.anchorMax = new Vector2(.5f, .5f);
@@ -110,6 +144,10 @@ namespace UI.PlayerState
             readout.isCloseUp = isCloseUp;
             readout.holdOpeningObjective = holdOpeningObjective;
             readout.keyPrompt = keyPrompt;
+            readout.dockPrompt = dockPrompt;
+            readout.guidedCallout = guidedCallout;
+            readout.guidedIcon = guidedIcon;
+            readout.guidedCaption = guidedCaption;
             readout.display = display;
             readout.labelFont = labelFont;
             return readout;
@@ -221,6 +259,8 @@ namespace UI.PlayerState
             }
 
             clock.enabled = caption.enabled = false;
+            ShowDockPrompt(null);
+            guidedCallout.gameObject.SetActive(false);
             ShowLine(ObjectiveCallKind.None);
             display.anchoredPosition = new Vector2(0f, -40f);
             foreach (var segment in segments) segment.enabled = false;
@@ -299,13 +339,44 @@ namespace UI.PlayerState
             return $"{seconds / 60}:{seconds % 60:00}";
         }
 
-        private void ShowPrompt(InteractionPrompt? prompt, Text replaced)
+        private void ShowPrompt(InteractionPrompt? prompt, Text replaced, bool showStatus = true)
         {
-            replaced.enabled = !prompt.HasValue;
+            replaced.enabled = showStatus && !prompt.HasValue;
             keyPrompt.gameObject.SetActive(prompt.HasValue);
             if (!prompt.HasValue) return;
             keyPrompt.Set(prompt.Value.Key, prompt.Value.Action);
             ((RectTransform)keyPrompt.transform).anchoredPosition = replaced.rectTransform.anchoredPosition;
+        }
+
+        private void ShowDockPrompt(InteractionPrompt? prompt)
+        {
+            if (prompt is { } dock) dockPrompt.Set(dock.Key, dock.Action);
+            if (dockPrompt.gameObject.activeSelf == prompt.HasValue) return;
+            dockPrompt.gameObject.SetActive(prompt.HasValue);
+            DockPromptVisibilityChanged?.Invoke(prompt.HasValue);
+        }
+
+        private void ShowGuidedCallout(bool show)
+        {
+            guidedCallout.gameObject.SetActive(show);
+            if (!show) return;
+            FindMarker mod = null;
+            var finds = objectives.Finds;
+            for (var i = 0; i < finds.Count; i++)
+            {
+                if (finds[i].Offer != FindOffer.Upgrade) continue;
+                mod = finds[i];
+                break;
+            }
+            guidedIcon.sprite = mod?.Icon;
+            if (mod != null) guidedIcon.color = mod.Colour;
+            var hasIcon = guidedIcon.sprite != null;
+            if (guidedIcon.enabled == hasIcon) return;
+            guidedIcon.enabled = hasIcon;
+            var inset = hasIcon ? GuidedIconWidth : 0f;
+            guidedCaption.rectTransform.anchoredPosition = new Vector2(GuidedPadding + inset, 0f);
+            guidedCallout.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
+                guidedCaption.rectTransform.sizeDelta.x + 2f * GuidedPadding + inset);
         }
 
         private void ApplyPhase(SectorPhaseProgress phase, string instruction, InteractionPrompt? prompt)
@@ -313,30 +384,27 @@ namespace UI.PlayerState
             display.anchoredPosition = new Vector2(0f, -20f);
             clock.enabled = !phase.ExtractionOpen && phase.Hunt != HuntReading.Held
                 && phase.Caption is not (PhaseCaption.ClearHostiles or PhaseCaption.Extraction);
-            var guided = phase.Hunt == HuntReading.Held;
-            if (guided && (holdOpeningObjective?.Invoke() ?? false))
+            var guided = !phase.ExtractionOpen && phase.Hunt == HuntReading.Held;
+            var held = guided && holdOpeningObjective?.Invoke() == true;
+            ShowDockPrompt(guided ? prompt : null);
+            ShowGuidedCallout(guided && !held && !prompt.HasValue);
+            if (held)
             {
                 label.enabled = clock.enabled = false;
                 foreach (var segment in segments) segment.enabled = false;
                 if (eliteDiamond) eliteDiamond.enabled = false;
                 ShowLine(ObjectiveCallKind.None);
-                caption.fontSize = 10;
-                caption.rectTransform.anchoredPosition = new Vector2(0f, -36f);
-                if (prompt.HasValue) ShowPrompt(prompt, caption);
-                else
-                {
-                    caption.enabled = false;
-                    keyPrompt.gameObject.SetActive(false);
-                }
+                caption.enabled = false;
+                keyPrompt.gameObject.SetActive(false);
                 return;
             }
 
-            label.enabled = phase.ExtractionOpen || guided;
+            label.enabled = phase.ExtractionOpen;
             label.font = labelFont;
             label.fontSize = 10;
             label.alignment = TextAnchor.UpperCenter;
             label.rectTransform.sizeDelta = new Vector2(420f, 28f);
-            label.text = guided ? "OBJECTIVE" : "EXTRACTION OPEN";
+            label.text = "EXTRACTION OPEN";
             var seconds = Mathf.CeilToInt(phase.SecondsLeft);
             if (seconds != clockSeconds)
             {
@@ -351,7 +419,6 @@ namespace UI.PlayerState
                     HuntReading.Searching => "SEARCHING",
                     HuntReading.Spotted => "SPOTTED",
                     HuntReading.Coming => "INCOMING",
-                    HuntReading.Held => "FLY TO THE MOD STATION",
                     _ => string.Empty,
                 };
             }
@@ -367,9 +434,9 @@ namespace UI.PlayerState
                     _ => "EXTRACTION",
                 };
             }
-            caption.fontSize = phase.ExtractionOpen || guided ? 10 : 5;
-            caption.rectTransform.anchoredPosition = new Vector2(0f, phase.ExtractionOpen || guided ? -36f : -41f);
-            ShowPrompt(phase.ExtractionOpen || guided ? prompt : null, caption);
+            caption.fontSize = phase.ExtractionOpen ? 10 : 5;
+            caption.rectTransform.anchoredPosition = new Vector2(0f, phase.ExtractionOpen ? -36f : -41f);
+            ShowPrompt(phase.ExtractionOpen ? prompt : null, caption, showStatus: !guided);
             var call = ObjectiveCall.Of(objectives);
             ShowLine(call is ObjectiveCallKind.Repair or ObjectiveCallKind.Upgrades ? call : ObjectiveCallKind.None);
 
