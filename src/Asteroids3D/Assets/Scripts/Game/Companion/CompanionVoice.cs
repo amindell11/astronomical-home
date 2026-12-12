@@ -137,6 +137,9 @@ namespace Game.Companion
             var text = line.Text;
             foreach (var fact in moment.Facts)
                 text = text.Replace("{" + fact.Key + "}", fact.Value);
+            if (moment is OpeningLine opening && opening.Icon)
+                return new CommMessage(line.Speaker, SpeakerColor(line.Speaker, slot, moment), text,
+                    Portrait(line.Speaker), opening.Icon, opening.IconColor);
             return new CommMessage(line.Speaker, SpeakerColor(line.Speaker, slot, moment), text,
                 Portrait(line.Speaker));
         }

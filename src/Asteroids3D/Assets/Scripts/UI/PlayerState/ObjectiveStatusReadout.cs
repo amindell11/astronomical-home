@@ -44,6 +44,7 @@ namespace UI.PlayerState
         private Transform announcedTarget;
         private Image spotBar;
         private Func<bool> isCloseUp;
+        private Func<bool> holdOpeningObjective;
         private float anchorY = BannerAnchorY;
         private float anchorFrom = BannerAnchorY;
         private float anchorTo = BannerAnchorY;
@@ -60,7 +61,7 @@ namespace UI.PlayerState
 
         public static ObjectiveStatusReadout Create(Transform parent, Font labelFont, Font headingFont, Font timerFont,
             Font keyFont, Material textMaterial, CanopyProjection projection = null, Func<bool> isVisible = null,
-            Func<bool> isCloseUp = null)
+            Func<bool> isCloseUp = null, Func<bool> holdOpeningObjective = null)
         {
             var go = new GameObject("ObjectiveStatusReadout", typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -107,6 +108,7 @@ namespace UI.PlayerState
             readout.announcement = announcement;
             readout.spotBar = spotBar;
             readout.isCloseUp = isCloseUp;
+            readout.holdOpeningObjective = holdOpeningObjective;
             readout.keyPrompt = keyPrompt;
             readout.display = display;
             readout.labelFont = labelFont;
@@ -288,7 +290,7 @@ namespace UI.PlayerState
                 bannerAt = Time.unscaledTime - BannerFadeIn;
             if (hunt == previous) return;
             if (hunt == HuntReading.Spotted) Show(Banner.Spotted, "SPOTTED");
-            else if (hunt == HuntReading.Coming) Show(Banner.Coming, "THEY'RE COMING");
+            else if (hunt == HuntReading.Coming) Show(Banner.Coming, "ENEMIES INCOMING");
         }
 
         private static string Clock(float secondsLeft)
@@ -312,6 +314,23 @@ namespace UI.PlayerState
             clock.enabled = !phase.ExtractionOpen && phase.Hunt != HuntReading.Held
                 && phase.Caption is not (PhaseCaption.ClearHostiles or PhaseCaption.Extraction);
             var guided = phase.Hunt == HuntReading.Held;
+            if (guided && (holdOpeningObjective?.Invoke() ?? false))
+            {
+                label.enabled = clock.enabled = false;
+                foreach (var segment in segments) segment.enabled = false;
+                if (eliteDiamond) eliteDiamond.enabled = false;
+                ShowLine(ObjectiveCallKind.None);
+                caption.fontSize = 10;
+                caption.rectTransform.anchoredPosition = new Vector2(0f, -36f);
+                if (prompt.HasValue) ShowPrompt(prompt, caption);
+                else
+                {
+                    caption.enabled = false;
+                    keyPrompt.gameObject.SetActive(false);
+                }
+                return;
+            }
+
             label.enabled = phase.ExtractionOpen || guided;
             label.font = labelFont;
             label.fontSize = 10;
@@ -348,9 +367,9 @@ namespace UI.PlayerState
                     _ => "EXTRACTION",
                 };
             }
-            caption.fontSize = phase.ExtractionOpen ? 10 : 5;
-            caption.rectTransform.anchoredPosition = new Vector2(0f, phase.ExtractionOpen ? -36f : -41f);
-            ShowPrompt(phase.ExtractionOpen ? prompt : null, caption);
+            caption.fontSize = phase.ExtractionOpen || guided ? 10 : 5;
+            caption.rectTransform.anchoredPosition = new Vector2(0f, phase.ExtractionOpen || guided ? -36f : -41f);
+            ShowPrompt(phase.ExtractionOpen || guided ? prompt : null, caption);
             var call = ObjectiveCall.Of(objectives);
             ShowLine(call is ObjectiveCallKind.Repair or ObjectiveCallKind.Upgrades ? call : ObjectiveCallKind.None);
 

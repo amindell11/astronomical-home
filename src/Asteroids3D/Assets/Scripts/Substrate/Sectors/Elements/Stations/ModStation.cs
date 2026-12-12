@@ -12,7 +12,8 @@ namespace Substrate.Sectors.Elements.Stations
     /// <summary>
     /// A sector's mod stations, each with one claim; <see cref="Claims"/> feeds the host's lull pick. With a live
     /// hunt the wave director windows them: the first through the hunt and every later lull, the rest from the
-    /// lull after phase two, all in the closing lull. A closed window keeps the claim.
+    /// lull after phase two, all in the closing lull. A closed window keeps the claim. The guided
+    /// opening's first station requires a dock confirmation in presented runs.
     /// The rulings: https://github.com/amindell11/astronomical-home/issues/1872
     /// </summary>
     public class ModStation : FindStation, IDealtSectorReader
@@ -20,13 +21,18 @@ namespace Substrate.Sectors.Elements.Stations
         [Tooltip("Mod stations this sector places, each claimed once for one lull pick. 0 places none; " +
                  "each one more is one more mod the run can take in this sector.")]
         [Stat, SerializeField, Min(0)] private int modStations;
-        [Tooltip("Places this sector's first mod station 80 units straight ahead of the arrival point, before any " +
-                 "authored site, and every other station spaces from that point.")]
+        [Tooltip("Places this sector's first mod station 130 world units straight ahead of the arrival point instead of an " +
+                 "authored site; every other station spaces from that point. Disable to use the regular placement sites.")]
         [SerializeField] private bool leadsAhead;
 
         private WaveDirector director;
+        private Ship boundHero;
+        private bool dockRequested;
 
         public override StationKind Kind => StationKind.Mod;
+
+        public bool AwaitingDockConfirm => GuidedOpening && PresentationEnabled && Stations.Count > 0
+            && Offered(0) && Stations[0].Zone.IsPlayerInZone;
 
         /// <summary>Stations claimed this sector; the host opens one lull pick per claim.</summary>
         public int Claims { get; private set; }
@@ -50,8 +56,46 @@ namespace Substrate.Sectors.Elements.Stations
         public override IEnumerator Setup(SectorBuildContext ctx)
         {
             Claims = 0;
+            dockRequested = false;
+            boundHero = ctx.Hero;
+            if (boundHero) boundHero.JumpRequested += OnDockRequested;
             director = ctx.Sector.Spawners.OfType<WaveDirector>().FirstOrDefault();
             return base.Setup(ctx);
+        }
+
+        public override IEnumerator Teardown(SectorBuildContext ctx)
+        {
+            UnbindHero();
+            dockRequested = false;
+            return base.Teardown(ctx);
+        }
+
+        private void OnDestroy() => UnbindHero();
+
+        private void UnbindHero()
+        {
+            if (boundHero) boundHero.JumpRequested -= OnDockRequested;
+            boundHero = null;
+        }
+
+        private void OnDockRequested()
+        {
+            if (AwaitingDockConfirm) dockRequested = true;
+        }
+
+        protected override bool NeedsConfirm(Station station, int index) =>
+            index == 0 && GuidedOpening && PresentationEnabled;
+
+        protected override bool ConsumeConfirm(Station station, int index)
+        {
+            if (!dockRequested) return false;
+            dockRequested = false;
+            return true;
+        }
+
+        protected override void Watch(Station station, float deltaTime)
+        {
+            if (station == Stations[0] && !station.Zone.IsPlayerInZone) dockRequested = false;
         }
 
         private bool InWindow(int index)

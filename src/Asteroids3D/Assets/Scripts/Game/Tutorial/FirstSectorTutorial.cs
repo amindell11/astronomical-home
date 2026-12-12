@@ -12,17 +12,22 @@ using UnityEngine;
 namespace Game.Tutorial
 {
     /// <summary>
-    /// The guided first sector, owned and ticked by the host. Nothing shows until the first tick.
-    /// Beats advance on input, distance to the lead station, a finished companion line, a dock, or the
-    /// hunt's alarm. It only reads the hunt. Learned lessons arrive from outside; this type never
-    /// touches player prefs.
+    /// The guided first sector, owned and ticked by the host. Lines and chips start on the first tick.
+    /// Holds the destination during HUD power-on and the early lessons.
+    /// Early input counts toward later lessons. The player can dock before finishing the kit check;
+    /// the remaining weapon and keystone lessons then wait for combat. Learned lessons arrive from outside.
     /// </summary>
     internal sealed class FirstSectorTutorial
     {
         private static readonly KeyHint[] HintOrder =
         {
-            KeyHint.Thrust, KeyHint.Aim, KeyHint.Strafe, KeyHint.Keystone, KeyHint.Primary, KeyHint.Secondary,
+            KeyHint.Thrust, KeyHint.Aim, KeyHint.Strafe, KeyHint.Primary, KeyHint.Secondary, KeyHint.Keystone,
         };
+
+        private const TutorialLessons OpeningLessons = TutorialLessons.ThrustHint | TutorialLessons.AimHint
+            | TutorialLessons.StrafeHint | TutorialLessons.PrimaryHint | TutorialLessons.SecondaryHint
+            | TutorialLessons.KeystoneHint | TutorialLessons.DestinationLine | TutorialLessons.WrongWayLine
+            | TutorialLessons.AlarmLine;
 
         private readonly Overlay overlay;
         private readonly SectorHunt hunt;
@@ -32,18 +37,34 @@ namespace Game.Tutorial
         private readonly RunMomentStream moments;
         private readonly TutorialFeel feel;
         private readonly Action<TutorialLessons> learn;
+        private readonly bool allLessonsLearned;
         private TutorialLessons learned;
         private TutorialLessons raised;
         private FirstRunPrompt chip;
         private bool subscribed;
         private bool started;
+        private bool arrivalRaised;
         private bool strafeDue;
+        private bool kitEntered;
+        private bool keystoneUsedEarly;
+        private bool kitAckRaised;
+        private bool kitAckHeard;
+        private bool kitAckDone;
+        private bool destinationRevealed;
+        private bool dockLineRaised;
         private bool strayed;
         private bool docked;
         private bool combat;
         private bool alarmed;
         private bool ended;
-        private float startDist;
+        private Vector2 lastPosition;
+        private float arrivalElapsed;
+        private float travelAfterAim;
+        private float timeAfterAim;
+        private float kitAckDelayElapsed;
+        private float revealDist;
+        private float dockDwell;
+        private float alarmElapsed;
 
         public FirstSectorTutorial(Overlay overlay, SectorHunt hunt, ModStation station, Transform player,
             RunMomentStream moments, TutorialFeel feel, TutorialLessons learned, Action<TutorialLessons> learn)
@@ -66,55 +87,156 @@ namespace Game.Tutorial
             this.moments = moments;
             this.feel = feel;
             this.learned = learned;
+            allLessonsLearned = learned.HasFlag(OpeningLessons);
             this.learn = learn;
+            overlay.HoldOpeningObjective = !allLessonsLearned && station.Claims == 0
+                && !hunt.Alarmed && !station.AwaitingDockConfirm;
             moments.Raised += OnMoment;
             subscribed = true;
         }
 
         public void Tick()
         {
-            if (ended) return;
+            if (ended || allLessonsLearned) return;
+            var position = PlanePos();
             if (!started)
             {
                 started = true;
-                startDist = Distance();
-                Raise(OpeningCue.Destination, TutorialLessons.DestinationLine, () => !hunt.Alarmed);
+                lastPosition = position;
             }
 
             foreach (var hint in HintOrder)
                 if (overlay.Used(hint)) Learn(Bit(hint));
+            if (!kitEntered && learned.HasFlag(TutorialLessons.KeystoneHint))
+                keystoneUsedEarly = true;
 
-            var dist = Distance();
-            if (!strafeDue && (startDist <= .01f || 1f - dist / startDist >= feel.strafeProgress))
-                strafeDue = true;
+            var dt = Time.timeScale > 0f ? Time.deltaTime : 0f;
+            var moved = Vector2.Distance(position, lastPosition);
+            lastPosition = position;
 
-            if (!strayed && !docked && !hunt.Alarmed && dist > startDist + feel.wrongWayMargin)
+            if (station.AwaitingDockConfirm)
             {
-                strayed = true;
-                Raise(OpeningCue.WrongWay, TutorialLessons.WrongWayLine, () => !docked && !hunt.Alarmed);
+                overlay.HoldOpeningObjective = false;
+                dockDwell += dt;
+                if (!dockLineRaised && !docked && !hunt.Alarmed && dockDwell >= feel.dockStuckSeconds)
+                {
+                    dockLineRaised = true;
+                    moments.Raise(new OpeningLine(OpeningCue.Dock,
+                        () => station && station.AwaitingDockConfirm && !docked && !hunt.Alarmed, () => { }));
+                }
+            }
+            else dockDwell = 0f;
+
+            if (!docked && station.Claims > 0)
+            {
+                docked = true;
+                overlay.HoldOpeningObjective = false;
+                if (chip && !combat) UnityEngine.Object.Destroy(chip.gameObject);
             }
 
-            if (!docked && station.Claims > 0) docked = true;
-
-            if (!alarmed && hunt.Alarmed)
+            if (hunt.Alarmed)
             {
-                alarmed = true;
-                Raise(OpeningCue.Alarm, TutorialLessons.AlarmLine, () => true);
+                if (!alarmed)
+                {
+                    alarmed = true;
+                    overlay.HoldOpeningObjective = false;
+                    alarmElapsed = 0f;
+                    if (chip && !combat) UnityEngine.Object.Destroy(chip.gameObject);
+                }
+                alarmElapsed += dt;
+                if (alarmElapsed >= feel.alarmLineDelaySeconds)
+                    Raise(OpeningCue.Alarm, TutorialLessons.AlarmLine, () => true);
             }
+
+            if (!docked && !hunt.Alarmed)
+                AdvanceOpening(dt, moved);
 
             if (overlay.HintShowing) return;
             foreach (var hint in HintOrder)
             {
                 var bit = Bit(hint);
                 if (!Due(hint) || learned.HasFlag(bit) || !overlay.Offers(hint)) continue;
-                chip = overlay.ShowHint(hint, () => ended || learned.HasFlag(bit));
+                chip = overlay.ShowHint(hint, () => ended || learned.HasFlag(bit) || !Due(hint));
                 return;
             }
         }
 
+        private void AdvanceOpening(float dt, float moved)
+        {
+            bool StillDue() => !ended && !docked && !hunt.Alarmed;
+
+            arrivalElapsed += dt;
+            if (!arrivalRaised && arrivalElapsed >= feel.arrivalQuietSeconds)
+            {
+                arrivalRaised = true;
+                moments.Raise(new OpeningLine(OpeningCue.Arrival, StillDue, () => { }));
+            }
+
+            if (learned.HasFlag(TutorialLessons.ThrustHint | TutorialLessons.AimHint))
+            {
+                travelAfterAim += moved;
+                timeAfterAim += dt;
+                strafeDue = travelAfterAim >= feel.strafeTravelDistance || timeAfterAim >= feel.strafeDelaySeconds;
+            }
+
+            if (!kitEntered && arrivalRaised && learned.HasFlag(TutorialLessons.ThrustHint
+                | TutorialLessons.AimHint | TutorialLessons.StrafeHint))
+            {
+                kitEntered = true;
+                moments.Raise(new OpeningLine(OpeningCue.Kit, StillDue, () => { }));
+            }
+
+            if (kitEntered && KitLearned && !kitAckDone && !kitAckRaised)
+            {
+                var cue = KeystoneCue(overlay.KeystoneName);
+                if (keystoneUsedEarly || !cue.HasValue) kitAckDone = true;
+                else
+                {
+                    kitAckDelayElapsed += dt;
+                    var delay = cue == OpeningCue.KitDoneStealth ? feel.stealthAckDelaySeconds : 0f;
+                    if (kitAckDelayElapsed >= delay)
+                    {
+                        kitAckRaised = true;
+                        moments.Raise(new OpeningLine(cue.Value, StillDue, () => kitAckHeard = true));
+                    }
+                }
+            }
+
+            if (!destinationRevealed && (kitAckDone || kitAckHeard && !overlay.PromptsWaiting))
+            {
+                destinationRevealed = true;
+                overlay.HoldOpeningObjective = false;
+                revealDist = Distance();
+                Raise(OpeningCue.Destination, TutorialLessons.DestinationLine, StillDue,
+                    station.Icon, FindColours.Of(StationKind.Mod));
+            }
+
+            if (destinationRevealed && !strayed && Distance() > revealDist + feel.wrongWayMargin)
+            {
+                strayed = true;
+                Raise(OpeningCue.WrongWay, TutorialLessons.WrongWayLine, StillDue);
+            }
+        }
+
+        private bool WeaponsLearned => (!overlay.Offers(KeyHint.Primary) || learned.HasFlag(TutorialLessons.PrimaryHint))
+            && (!overlay.Offers(KeyHint.Secondary) || learned.HasFlag(TutorialLessons.SecondaryHint));
+
+        private bool KitLearned => WeaponsLearned && learned.HasFlag(TutorialLessons.KeystoneHint);
+
+        private static OpeningCue? KeystoneCue(string name) => name?.ToUpperInvariant() switch
+        {
+            "DASH" => OpeningCue.KitDoneDash,
+            "BLINK" => OpeningCue.KitDoneBlink,
+            "OVERDRIVE" => OpeningCue.KitDoneOverdrive,
+            "STEALTH" => OpeningCue.KitDoneStealth,
+            "RAM" => OpeningCue.KitDoneRam,
+            _ => null,
+        };
+
         public void End()
         {
             ended = true;
+            overlay.HoldOpeningObjective = false;
             if (chip) UnityEngine.Object.Destroy(chip.gameObject);
             Unsubscribe();
         }
@@ -124,11 +246,12 @@ namespace Game.Tutorial
             if (moment is RivalIntroduced or CombatStarted) combat = true;
         }
 
-        private void Raise(OpeningCue cue, TutorialLessons bit, Func<bool> stillDue)
+        private void Raise(OpeningCue cue, TutorialLessons bit, Func<bool> stillDue,
+            Sprite icon = null, Color iconColor = default)
         {
             if (learned.HasFlag(bit) || raised.HasFlag(bit)) return;
             raised |= bit;
-            moments.Raise(new OpeningLine(cue, stillDue, () => Learn(bit)));
+            moments.Raise(new OpeningLine(cue, stillDue, () => Learn(bit), icon, iconColor));
         }
 
         private void Learn(TutorialLessons bit)
@@ -140,12 +263,13 @@ namespace Game.Tutorial
 
         private bool Due(KeyHint hint) => hint switch
         {
-            KeyHint.Thrust => true,
-            KeyHint.Aim => learned.HasFlag(TutorialLessons.ThrustHint),
-            KeyHint.Strafe => strafeDue,
-            KeyHint.Keystone => docked,
-            KeyHint.Primary => combat,
-            KeyHint.Secondary => combat && learned.HasFlag(TutorialLessons.PrimaryHint),
+            KeyHint.Thrust => !docked && !hunt.Alarmed && arrivalRaised,
+            KeyHint.Aim => !docked && !hunt.Alarmed && arrivalRaised && learned.HasFlag(TutorialLessons.ThrustHint),
+            KeyHint.Strafe => !docked && !hunt.Alarmed && arrivalRaised && strafeDue,
+            KeyHint.Primary => docked || hunt.Alarmed ? combat : kitEntered,
+            KeyHint.Secondary => (docked || hunt.Alarmed ? combat : kitEntered)
+                && (!overlay.Offers(KeyHint.Primary) || learned.HasFlag(TutorialLessons.PrimaryHint)),
+            KeyHint.Keystone => (docked || hunt.Alarmed ? combat : kitEntered) && WeaponsLearned,
             _ => throw new ArgumentOutOfRangeException(nameof(hint), hint, $"No due rule for hint '{hint}'."),
         };
 
@@ -160,9 +284,9 @@ namespace Game.Tutorial
             _ => throw new ArgumentOutOfRangeException(nameof(hint), hint, $"No lesson for hint '{hint}'."),
         };
 
-        private float Distance() => Vector2.Distance(
-            GamePlane.WorldPointToPlane(player.position),
-            GamePlane.WorldPointToPlane(lead.Position));
+        private Vector2 PlanePos() => GamePlane.WorldPointToPlane(player.position);
+
+        private float Distance() => Vector2.Distance(PlanePos(), GamePlane.WorldPointToPlane(lead.Position));
 
         private void Unsubscribe()
         {

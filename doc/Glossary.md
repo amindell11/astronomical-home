@@ -614,13 +614,14 @@ Format: **term** — definition. *(authority)*
   *release* ends it. The wave director holds its opening lull until the release,
   so phase numbering is unchanged, and stations stay lit through the gap.
   *(SectorHunt, HuntFeelProfile, `SectorHunt.searchSeconds`)*
-- **guided opening** — Shoal, on every run. Two settings make it, each on its own part. Shoal's mod station
-  leads ahead: its first station sits straight ahead of the start, and every other station spaces from that point.
-  Shoal's hunt holds for the mod pick: no patrol, no search clock, and the waves start when the first mod pick
-  closes, taken or skipped, so a player who never docks never starts them. With Tutorial prompts on, the companion
-  is the one voice on the flight there (the destination, a wrong-way nudge, the alarm as the waves start), and key
-  chips show one at a time, separate from the lines. The first sector-1 clear turns Tutorial prompts off. Turning
-  them on from off forgets the learned lessons, so the opening plays once more.
+- **guided opening** — Shoal, on every run. Its first mod station leads the arrival point by
+  `OpeningLayout.LeadDistance`, 130 world units, and other stations space from it. Press F inside
+  the ring to dock. The hunt holds for the mod pick, with no patrol or search clock. Closing the
+  pick, taken or skipped, sounds the alarm and shows ENEMIES INCOMING. With TUTORIAL PROMPTS on,
+  the movement lessons and pre-combat kit check run in beats 1 through 3. The top objective band
+  and mod pointer stay quiet until beat 4 reveals the destination, or the player reaches the ring.
+  With prompts off, both show from arrival. Headless runs claim on fly-in. The opening lessons
+  replay every run while prompts are on.
   *(`ModStation.leadsAhead`, `SectorHunt.holdsForModPick`, FirstSectorTutorial, TutorialSetting)*
 - **sight-limited** — a sector ship sees the player within its scout's sight
   range when no rock is between them, and loses the player after the scout's
@@ -741,7 +742,7 @@ Format: **term** — definition. *(authority)*
   both go.
   *(IObjectiveService.MarkFind, FindMarker, FindPointers, FindColours)*
 - **objective line** is the top band's one instruction. In the guided opening it reads
-  OBJECTIVE over FLY TO THE MOD STATION until the first mod pick opens, with Tutorial prompts on or off.
+  OBJECTIVE over FLY TO THE MOD STATION once the destination is visible, or PRESS [F] TO DOCK in the ring.
   In a lull, the closing lull included, it sits under the lull caption and the first match wins.
   HULL LOW · FLY TO REPAIR STATION shows when the hull is under half and a repair station can still
   give this opening's visit. COLLECT UPGRADES shows when a mod station is open for a pick or the

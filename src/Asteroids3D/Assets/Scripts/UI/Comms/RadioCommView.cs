@@ -14,6 +14,7 @@ namespace UI.Comms
         private readonly RectTransform meter;
         private readonly Image[] meterBars;
         private readonly Text body;
+        private readonly Image inlineIcon;
         private string headerPlain = string.Empty;
         private Color accent;
 
@@ -50,6 +51,9 @@ namespace UI.Comms
                 font, textMaterial, 11, TextAnchor.UpperLeft, false);
             body.horizontalOverflow = HorizontalWrapMode.Wrap;
             body.verticalOverflow = VerticalWrapMode.Overflow;
+            inlineIcon = Quad(Nest(root, "Inline icon", Vector2.zero, Vector2.one * 14f, Vector2.one * .5f));
+            inlineIcon.preserveAspect = true;
+            inlineIcon.enabled = false;
         }
 
         internal Sprite Portrait => portrait.enabled ? portrait.sprite : null;
@@ -57,6 +61,7 @@ namespace UI.Comms
         internal string Header => headerPlain;
         internal Color Accent => accent;
         internal string Body => body.text;
+        internal Sprite InlineIcon => inlineIcon.enabled ? inlineIcon.sprite : null;
         internal float MeterHeight(int bar) => meterBars[bar].rectTransform.sizeDelta.y;
 
         public void Show(CommMessage message)
@@ -85,6 +90,40 @@ namespace UI.Comms
             meter.anchoredPosition = new Vector2(127.5f + header.preferredWidth + 4f, 125.5f);
 
             body.text = message.Text;
+            inlineIcon.sprite = message.InlineIcon;
+            inlineIcon.enabled = message.InlineIcon != null;
+            if (!inlineIcon.enabled) return;
+
+            inlineIcon.color = message.InlineIconColor.a > 0f ? message.InlineIconColor : Color.white;
+            inlineIcon.rectTransform.anchoredPosition = new Vector2(meter.anchoredPosition.x + 16f, 125f);
+            const string token = "[mod icon]";
+            const string space = "\u00A0\u00A0\u00A0\u00A0";
+            var index = body.text.IndexOf(token, System.StringComparison.Ordinal);
+            if (index < 0) return;
+            body.text = body.text.Replace(token, space);
+            PlaceInlineIcon(index, space.Length);
+        }
+
+        private void PlaceInlineIcon(int index, int length)
+        {
+            var rect = body.rectTransform;
+            if (rect.rect.width <= 0f || rect.rect.height <= 0f || !body.font) return;
+            var generator = body.cachedTextGenerator;
+            if (!generator.Populate(body.text, body.GetGenerationSettings(rect.rect.size))) return;
+            var characters = generator.characters;
+            var last = index + length - 1;
+            if (characters.Count <= last || generator.lineCount == 0) return;
+            var start = characters[index].cursorPos.x;
+            var end = characters[last].cursorPos.x + characters[last].charWidth;
+            if (end <= start) return;
+
+            var lines = generator.lines;
+            var line = lines[0];
+            for (var i = 1; i < lines.Count && lines[i].startCharIdx <= index; i++)
+                line = lines[i];
+            if (line.height <= 0) return;
+            var centre = new Vector2((start + end) * .5f, line.topY - line.height * .5f) / body.pixelsPerUnit;
+            inlineIcon.rectTransform.anchoredPosition = rect.anchoredPosition + centre;
         }
 
         public void Tick(float playbackTime)
@@ -112,6 +151,8 @@ namespace UI.Comms
             header.text = string.Empty;
             headerPlain = string.Empty;
             body.text = string.Empty;
+            inlineIcon.enabled = false;
+            inlineIcon.sprite = null;
             portrait.sprite = null;
             portrait.enabled = false;
             audioOnly.gameObject.SetActive(false);
