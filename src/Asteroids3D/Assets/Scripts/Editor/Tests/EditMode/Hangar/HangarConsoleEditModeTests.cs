@@ -123,8 +123,8 @@ namespace Tests.EditMode.Hangar
                          "previousButton", "nextButton", "weaponPreviousButton", "weaponNextButton", "launchButton", "launchLegend",
                          "previousSurface", "nextSurface", "weaponPreviousSurface", "weaponNextSurface",
                          "previousLegend", "nextLegend", "weaponPreviousLegend", "weaponNextLegend",
-                         "previousOutline", "nextOutline", "weaponPreviousOutline", "weaponNextOutline", "launchOutline",
-                         "weaponProjectedLabel", "weaponProjectedLabelGlow", "weaponLabelFan", "weaponLabelHalo", "weaponLabelEmitter"
+                         "previousOutline", "nextOutline", "weaponPreviousOutline", "weaponNextOutline", "launchRim",
+                         "weaponProjectedLabel"
                      })
                 Assert.IsTrue(data.FindProperty(name).objectReferenceValue, name);
             Assert.IsTrue(console.GetComponent<HangarConsoleRaycaster>(), "the console raycasts its own pointers");
@@ -274,13 +274,13 @@ namespace Tests.EditMode.Hangar
             Assert.That(weaponBottom, Is.GreaterThan(iconTop), "the name shares the icon's top band");
             Assert.That(-primarySlot.anchoredPosition.y, Is.GreaterThan(weaponBottom),
                 "the slot label sits below the weapon name");
-            Assert.IsNotNull(layout.Find("Content/PrimaryHoverFill"));
-            Assert.IsNotNull(layout.Find("Content/OrdnanceHoverFill"));
+            Assert.IsNotNull(layout.Find("Content/PrimaryPlate"));
+            Assert.IsNotNull(layout.Find("Content/OrdnancePlate"));
             AssertBox(layout, "Content/PrimaryIcon", 56f, 508f, 64f, 64f);
             AssertBox(layout, "Content/PrimaryWeapon", 132f, 504f, 208f, 72f);
             AssertBox(layout, "Content/PrimarySlot", 60f, 598f, 276f, 44f);
-            AssertBox(layout, "Content/PrimaryHoverFill", 36f, 484f, 324f, 186f);
-            AssertBox(layout, "Content/OrdnanceHoverFill", 377f, 484f, 324f, 186f);
+            AssertBox(layout, "Content/PrimaryPlate", 36f, 484f, 324f, 186f);
+            AssertBox(layout, "Content/OrdnancePlate", 377f, 484f, 324f, 186f);
             var primary = layout.Find("Content/PrimaryWeapon").GetComponent<Text>();
             var ordnance = layout.Find("Content/OrdnanceWeapon").GetComponent<Text>();
             Assert.AreEqual(primary.color, ordnance.color);

@@ -114,7 +114,7 @@ namespace UI.Hangar.Hardware
                 launchMaterial.SetTexture("_EmissionMap", paint.GetTexture("_EmissionMap"));
                 launchMaterial.SetFloat("_LightResponse", 0f);
                 launchMaterial.SetFloat("_RecolorStrength", 1f);
-                launchMaterial.SetColor("_RecolorTint", new Color(.14f, .95f, .34f));
+                launchMaterial.SetColor("_RecolorTint", new Color(.05f, .45f, .22f));
                 EditorUtility.SetDirty(launchMaterial);
                 parts["LaunchButton"].sharedMaterial = launchMaterial;
                 var legend = SelfLit("LaunchLegend", new Color(.82f, .90f, 1f));
@@ -148,7 +148,7 @@ namespace UI.Hangar.Hardware
                 var emitter = SelfLit("LabelEmitter", new Color(.40f, .73f, 1f));
                 parts["ShipLabelEmitter"].sharedMaterial = emitter;
                 parts["WeaponLabelEmitter"].sharedMaterial = emitter;
-                var weaponProjection = ProjectedLabels(root.transform, parts, camera);
+                var weaponLabel = ProjectedLabels(root.transform, parts, camera);
                 var composite = new GameObject("Composite", typeof(RectTransform), typeof(Canvas));
                 composite.transform.SetParent(root.transform, false);
                 var canvas = composite.GetComponent<Canvas>();
@@ -190,11 +190,11 @@ namespace UI.Hangar.Hardware
                 var weaponNext = Control(parts["WeaponNextButton"],
                     AuthoredUp(parts["WeaponNextButton"]), .28f, camera);
                 var outlineMaterial = ShaderMaterial("ButtonOutline", "Hangar/ButtonOutline");
-                var previousOutline = HoverOutline(parts["PreviousButton"], outlineMaterial, .055f, 0f);
-                var nextOutline = HoverOutline(parts["NextButton"], outlineMaterial, .055f, 0f);
-                var weaponPreviousOutline = HoverOutline(parts["WeaponPreviousButton"], outlineMaterial, .055f, 0f);
-                var weaponNextOutline = HoverOutline(parts["WeaponNextButton"], outlineMaterial, .055f, 0f);
-                var launchOutline = HoverOutline(parts["LaunchButton"], outlineMaterial, .11f, .05f);
+                var previousOutline = HoverOutline(parts["PreviousButton"], outlineMaterial, .028f, 0f);
+                var nextOutline = HoverOutline(parts["NextButton"], outlineMaterial, .028f, 0f);
+                var weaponPreviousOutline = HoverOutline(parts["WeaponPreviousButton"], outlineMaterial, .028f, 0f);
+                var weaponNextOutline = HoverOutline(parts["WeaponNextButton"], outlineMaterial, .028f, 0f);
+                var launchRim = HoverOutline(parts["LaunchButton"], outlineMaterial, .07f, .05f);
                 root.AddComponent<HangarConsoleRaycaster>();
                 ConfigureAudio(root);
 
@@ -250,13 +250,9 @@ namespace UI.Hangar.Hardware
                 data.FindProperty("nextOutline").objectReferenceValue = nextOutline;
                 data.FindProperty("weaponPreviousOutline").objectReferenceValue = weaponPreviousOutline;
                 data.FindProperty("weaponNextOutline").objectReferenceValue = weaponNextOutline;
-                data.FindProperty("launchOutline").objectReferenceValue = launchOutline;
+                data.FindProperty("launchRim").objectReferenceValue = launchRim;
                 data.FindProperty("launchLegend").objectReferenceValue = parts["LaunchLegend"];
-                data.FindProperty("weaponProjectedLabel").objectReferenceValue = weaponProjection.label;
-                data.FindProperty("weaponProjectedLabelGlow").objectReferenceValue = weaponProjection.glow;
-                data.FindProperty("weaponLabelFan").objectReferenceValue = weaponProjection.fan;
-                data.FindProperty("weaponLabelHalo").objectReferenceValue = weaponProjection.halo;
-                data.FindProperty("weaponLabelEmitter").objectReferenceValue = parts["WeaponLabelEmitter"];
+                data.FindProperty("weaponProjectedLabel").objectReferenceValue = weaponLabel;
                 data.FindProperty("compositeImage").objectReferenceValue = image;
                 data.FindProperty("checklist").objectReferenceValue = checklist;
                 data.FindProperty("commFont").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Font>(LabelFontPath);
@@ -315,7 +311,7 @@ namespace UI.Hangar.Hardware
             AssetDatabase.SaveAssets();
         }
 
-        private static (Text label, ProjectedLabelGlow glow, MeshRenderer fan, MeshRenderer halo) ProjectedLabels(
+        private static Text ProjectedLabels(
             Transform parent, Dictionary<string, MeshRenderer> parts, Camera camera)
         {
             var letters = ShaderMaterial("ProjectedLabel", "Hangar/ProjectedLabel");
@@ -332,9 +328,6 @@ namespace UI.Hangar.Hardware
                 throw new InvalidOperationException("The projected label font has no capital H.");
 
             Text weaponLabel = null;
-            ProjectedLabelGlow weaponGlow = null;
-            MeshRenderer weaponFan = null;
-            MeshRenderer weaponHalo = null;
             foreach (var (name, value, measure, previous, next) in new (string, string, string, string, string)[]
                      {
                          ("Ship", "CHANGE SHIP", "CHANGE SHIP", "PreviousButton", "NextButton"),
@@ -384,7 +377,7 @@ namespace UI.Hangar.Hardware
                 text.material = letters;
                 text.raycastTarget = false;
                 text.text = value;
-                var glyphGlow = text.gameObject.AddComponent<ProjectedLabelGlow>();
+                text.gameObject.AddComponent<ProjectedLabelGlow>();
 
                 var foot = slit + (camera.transform.position - slit).normalized * .014f;
                 var head = location - up * .055f;
@@ -413,12 +406,9 @@ namespace UI.Hangar.Hardware
                 glowRenderer.receiveShadows = false;
                 if (name != "Weapon") continue;
                 weaponLabel = text;
-                weaponGlow = glyphGlow;
-                weaponFan = renderer;
-                weaponHalo = glowRenderer;
             }
 
-            return (weaponLabel, weaponGlow, weaponFan, weaponHalo);
+            return weaponLabel;
         }
 
         private static MeshRenderer HoverOutline(MeshRenderer button, Material material, float pad, float lift)

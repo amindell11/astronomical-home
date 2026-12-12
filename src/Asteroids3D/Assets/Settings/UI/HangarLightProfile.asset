@@ -19,21 +19,17 @@ MonoBehaviour:
   hologramSpillColor: {r: 1, g: 0.78, b: 0.55, a: 1}
   hologramSpill: 60
   launchSpillColor: {r: 0.18, g: 1, b: 0.38, a: 1}
-  launchSpill: 30
-  launchGlow: {r: 0.3, g: 1.45, b: 0.46, a: 1}
-  buttonPulseSpeed: 3.2
-  buttonBaseGlow: 0.38
-  buttonPulseGlow: 0.34
+  launchSpill: 5
+  launchGlow: {r: 0.1, g: 0.5, b: 0.22, a: 1}
+  launchPulseSpeed: 2.4
+  launchPulseDepth: 0.3
+  launchHoverBoost: 0.35
+  launchRimColor: {r: 0.36, g: 1.35, b: 0.58, a: 1}
+  launchHoverRimColor: {r: 0.8, g: 1.7, b: 0.92, a: 1}
+  buttonTint: {r: 0.68, g: 0.92, b: 1, a: 1}
+  buttonGlow: 0.14
   buttonHoverGlow: 0.42
-  buttonLegendPulse: 0.45
-  launchPulseSpeed: 4
-  launchPulseDepth: 0.35
-  launchHoverBoost: 0.45
-  primaryButtonTint: {r: 0.68, g: 0.92, b: 1, a: 1}
-  secondaryButtonTint: {r: 1, g: 0.74, b: 0.24, a: 1}
   buttonHoverOutlineColor: {r: 0.82, g: 0.96, b: 1.3, a: 1}
-  secondaryHoverOutlineColor: {r: 1.3, g: 0.92, b: 0.42, a: 1}
-  launchHoverOutlineColor: {r: 0.55, g: 1.55, b: 0.72, a: 1}
   launchPressedColor: {r: 0.25, g: 0.55, b: 1, a: 1}
   statusLampBlinkSpeed: 2.5
   statusLampLitShare: 0.55

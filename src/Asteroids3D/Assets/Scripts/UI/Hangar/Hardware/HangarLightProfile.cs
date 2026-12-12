@@ -28,49 +28,37 @@ namespace UI.Hangar.Hardware
         [SerializeField] private Color launchSpillColor = new(.18f, 1f, .38f);
 
         [Tooltip("Intensity of the spill light at the launch button, in the console light's units. 0 to 200. Raising it throws more green light onto the console around the button.")]
-        [SerializeField, Range(0f, 200f)] private float launchSpill = 30f;
+        [SerializeField, Range(0f, 200f)] private float launchSpill = 5f;
 
-        [Tooltip("HDR self-glow of the launch button's paint while launch is available. Green. Raising a channel makes that part of the glow hotter.")]
-        [SerializeField, ColorUsage(false, true)] private Color launchGlow = new(.30f, 1.45f, .46f);
+        [Tooltip("HDR self-glow of the launch key's green body while launch is available. Raising a channel makes that part of the glow hotter.")]
+        [SerializeField, ColorUsage(false, true)] private Color launchGlow = new(.10f, .50f, .22f);
 
-        [Tooltip("Angular speed of the arrow-cap pulse, in radians per second. 0.5 to 10. Raising it makes the four arrow caps breathe faster.")]
-        [SerializeField, Range(.5f, 10f)] private float buttonPulseSpeed = 3.2f;
+        [Tooltip("Speed of the slow breath shared by the launch key's body glow and its rim, in radians per second. 0.5 to 10. Raising it makes that breath faster.")]
+        [SerializeField, Range(.5f, 10f)] private float launchPulseSpeed = 2.4f;
 
-        [Tooltip("Resting emission on each arrow cap, as a multiple of its tint. 0 to 1.5. Raising it brightens the caps when the pulse is at its low point.")]
-        [SerializeField, Range(0f, 1.5f)] private float buttonBaseGlow = .38f;
+        [Tooltip("Swing of the launch breath, as a fraction of the rest glow and rim. 0 to 1. Raising it deepens the breath; 0 holds both steady.")]
+        [SerializeField, Range(0f, 1f)] private float launchPulseDepth = .3f;
 
-        [Tooltip("Extra emission added at the peak of the arrow-cap pulse, as a multiple of the tint. 0 to 1.5. Raising it makes the pulse swing brighter.")]
-        [SerializeField, Range(0f, 1.5f)] private float buttonPulseGlow = .34f;
+        [Tooltip("Extra launch-body glow while the pointer is over the key, added to the breath, as a multiple of the rest glow. 0 to 2. Raising it makes a hovered launch key brighter.")]
+        [SerializeField, Range(0f, 2f)] private float launchHoverBoost = .35f;
 
-        [Tooltip("Extra emission on an arrow cap while the pointer is over it, as a multiple of the tint. 0 to 2. Raising it makes a hovered cap brighter.")]
+        [Tooltip("HDR colour of the lit rim around the launch key while launch is available. It breathes with the body. Raising a channel makes that part of the rim hotter.")]
+        [SerializeField, ColorUsage(false, true)] private Color launchRimColor = new(.36f, 1.35f, .58f);
+
+        [Tooltip("HDR colour of the launch key's rim while the pointer is over it. Raising a channel makes that part of the rim hotter.")]
+        [SerializeField, ColorUsage(false, true)] private Color launchHoverRimColor = new(.80f, 1.7f, .92f);
+
+        [Tooltip("Colour of the faint backlight on the four arrow caps. Raising a channel pushes the caps toward that colour.")]
+        [SerializeField] private Color buttonTint = new(.68f, .92f, 1f);
+
+        [Tooltip("Steady strength of the faint backlight on the four arrow caps, as a multiple of their tint. 0 to 1.5. Raising it brightens every cap.")]
+        [SerializeField, Range(0f, 1.5f)] private float buttonGlow = .14f;
+
+        [Tooltip("Extra backlight on an arrow cap while the pointer is over it, as a multiple of its tint. 0 to 2. Raising it makes a hovered cap brighter.")]
         [SerializeField, Range(0f, 2f)] private float buttonHoverGlow = .42f;
 
-        [Tooltip("Extra brightness of an arrow legend at the peak of the pulse, added to its rest brightness of 1. 0 to 2. Raising it makes the arrow glyphs pulse harder.")]
-        [SerializeField, Range(0f, 2f)] private float buttonLegendPulse = .45f;
-
-        [Tooltip("Angular speed of the launch-cap pulse while launch is available, in radians per second. 0.5 to 10. Raising it makes the launch button breathe faster.")]
-        [SerializeField, Range(.5f, 10f)] private float launchPulseSpeed = 4.0f;
-
-        [Tooltip("Peak-to-trough swing of launch glow, as a fraction of the rest glow. 0 to 1. Raising it deepens the pulse; 0 holds the glow steady.")]
-        [SerializeField, Range(0f, 1f)] private float launchPulseDepth = .35f;
-
-        [Tooltip("Extra launch glow while the pointer is over the button, as a multiple of the rest glow. 0 to 2. Raising it makes a hovered launch button brighter.")]
-        [SerializeField, Range(0f, 2f)] private float launchHoverBoost = .45f;
-
-        [Tooltip("Emission tint of the ship arrows, and of the weapon arrows while the primary slot is shown. Raising a channel pushes those caps toward that colour.")]
-        [SerializeField] private Color primaryButtonTint = new(.68f, .92f, 1f);
-
-        [Tooltip("Emission tint of the weapon arrows while the secondary slot is shown. Raising a channel pushes those caps toward that colour.")]
-        [SerializeField] private Color secondaryButtonTint = new(1f, .74f, .24f);
-
-        [Tooltip("HDR colour of the outline around a ship arrow, or a weapon arrow on the primary slot, while the pointer is over it. Brighter channels make a hotter outline.")]
+        [Tooltip("HDR colour of the thin outline around an arrow cap while the pointer is over it. Raising a channel makes that part of the outline hotter.")]
         [SerializeField, ColorUsage(false, true)] private Color buttonHoverOutlineColor = new(.82f, .96f, 1.3f);
-
-        [Tooltip("HDR colour of the outline around a weapon arrow while the secondary slot is shown and the pointer is over it. Brighter channels make a hotter outline.")]
-        [SerializeField, ColorUsage(false, true)] private Color secondaryHoverOutlineColor = new(1.3f, .92f, .42f);
-
-        [Tooltip("HDR colour of the outline around the launch button while the pointer is over it and launch is available. Brighter channels make a hotter outline.")]
-        [SerializeField, ColorUsage(false, true)] private Color launchHoverOutlineColor = new(.55f, 1.45f, .72f);
 
         [Tooltip("Color the launch lamps blink after the button is pressed.")]
         [SerializeField, ColorUsage(false, true)] private Color launchPressedColor = new(.25f, .55f, 1f);
@@ -129,19 +117,15 @@ namespace UI.Hangar.Hardware
         public Color LaunchSpillColor => launchSpillColor;
         public float LaunchSpill => launchSpill;
         public Color LaunchGlow => launchGlow;
-        public float ButtonPulseSpeed => buttonPulseSpeed;
-        public float ButtonBaseGlow => buttonBaseGlow;
-        public float ButtonPulseGlow => buttonPulseGlow;
-        public float ButtonHoverGlow => buttonHoverGlow;
-        public float ButtonLegendPulse => buttonLegendPulse;
         public float LaunchPulseSpeed => launchPulseSpeed;
         public float LaunchPulseDepth => launchPulseDepth;
         public float LaunchHoverBoost => launchHoverBoost;
-        public Color PrimaryButtonTint => primaryButtonTint;
-        public Color SecondaryButtonTint => secondaryButtonTint;
+        public Color LaunchRimColor => launchRimColor;
+        public Color LaunchHoverRimColor => launchHoverRimColor;
+        public Color ButtonTint => buttonTint;
+        public float ButtonGlow => buttonGlow;
+        public float ButtonHoverGlow => buttonHoverGlow;
         public Color ButtonHoverOutlineColor => buttonHoverOutlineColor;
-        public Color SecondaryHoverOutlineColor => secondaryHoverOutlineColor;
-        public Color LaunchHoverOutlineColor => launchHoverOutlineColor;
         public Color LaunchPressedColor => launchPressedColor;
         public float StatusLampBlinkSpeed => statusLampBlinkSpeed;
         public float StatusLampLitShare => statusLampLitShare;

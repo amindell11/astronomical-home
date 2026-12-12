@@ -61,16 +61,14 @@ namespace Tests.PlayMode.Hangar
             Assert.AreEqual("CHANGE PRIMARY", console.WeaponProjectedLabel.text);
             var primaryFrame = weapons.TabFrameColor(WeaponSlot.Primary);
             var primaryIcon = weapons.TabIconColor(WeaponSlot.Primary);
-            var primaryHeader = weapons.HeaderIconColor;
 
             weapons.Tab(WeaponSlot.Secondary).onClick.Invoke();
             Assert.IsFalse(weapons.Lit(WeaponSlot.Primary));
             Assert.IsTrue(weapons.Lit(WeaponSlot.Secondary));
             Assert.AreEqual(WeaponSlot.Secondary, weapons.Shown);
             Assert.AreEqual("CHANGE SECONDARY", console.WeaponProjectedLabel.text);
-            Assert.AreNotEqual(primaryFrame, weapons.TabFrameColor(WeaponSlot.Secondary));
-            Assert.AreNotEqual(primaryIcon, weapons.TabIconColor(WeaponSlot.Secondary));
-            Assert.AreNotEqual(primaryHeader, weapons.HeaderIconColor);
+            Assert.AreEqual(primaryFrame, weapons.TabFrameColor(WeaponSlot.Secondary), "both slots light the same way");
+            Assert.AreEqual(primaryIcon, weapons.TabIconColor(WeaponSlot.Secondary));
             Assert.AreEqual(ship.HangarDescription, main.Description, "the ship screen stays on the hull");
             Assert.IsNull(console.Selection.Weapon);
             Assert.IsNull(console.Selection.Ordnance);
@@ -487,29 +485,42 @@ namespace Tests.PlayMode.Hangar
         }
 
         [UnityTest]
-        public IEnumerator PointerHover_TogglesTheOutlineOnNextAndLaunch()
+        public IEnumerator PointerHover_OutlinesAnArrow_AndLaunchKeepsItsRim()
         {
             Open(_ => true, out _);
             yield return null;
             var eventSystem = new GameObject("TestEventSystem").AddComponent<EventSystem>();
             try
             {
-                foreach (var part in new[] { console.NextButton, console.LaunchButton })
-                {
-                    var control = part.GetComponent<HangarControl>();
-                    var outline = console.HoverOutlineFor(part);
-                    Assert.IsFalse(control.Hovered, part.name);
-                    Assert.IsFalse(outline.activeSelf, part.name);
-                    var pointer = new PointerEventData(eventSystem);
-                    ExecuteEvents.Execute(part.gameObject, pointer, ExecuteEvents.pointerEnterHandler);
-                    Assert.IsTrue(control.Hovered, part.name);
-                    yield return null;
-                    Assert.IsTrue(outline.activeSelf, part.name);
-                    ExecuteEvents.Execute(part.gameObject, pointer, ExecuteEvents.pointerExitHandler);
-                    Assert.IsFalse(control.Hovered, part.name);
-                    yield return null;
-                    Assert.IsFalse(outline.activeSelf, part.name);
-                }
+                var part = console.NextButton;
+                var control = part.GetComponent<HangarControl>();
+                var outline = console.HoverOutlineFor(part);
+                Assert.IsFalse(control.Hovered, part.name);
+                Assert.IsFalse(outline.activeSelf, part.name);
+                var pointer = new PointerEventData(eventSystem);
+                ExecuteEvents.Execute(part.gameObject, pointer, ExecuteEvents.pointerEnterHandler);
+                Assert.IsTrue(control.Hovered, part.name);
+                yield return null;
+                Assert.IsTrue(outline.activeSelf, part.name);
+                ExecuteEvents.Execute(part.gameObject, pointer, ExecuteEvents.pointerExitHandler);
+                Assert.IsFalse(control.Hovered, part.name);
+                yield return null;
+                Assert.IsFalse(outline.activeSelf, part.name);
+
+                var launch = console.LaunchButton;
+                var launchControl = launch.GetComponent<HangarControl>();
+                yield return null;
+                Assert.IsTrue(console.LaunchRim.activeSelf);
+                var launchPointer = new PointerEventData(eventSystem);
+                ExecuteEvents.Execute(launch.gameObject, launchPointer, ExecuteEvents.pointerEnterHandler);
+                Assert.IsTrue(launchControl.Hovered);
+                yield return null;
+                Assert.IsTrue(console.LaunchRim.activeSelf);
+                Assert.IsTrue(launchControl.Hovered);
+                ExecuteEvents.Execute(launch.gameObject, launchPointer, ExecuteEvents.pointerExitHandler);
+                Assert.IsFalse(launchControl.Hovered);
+                yield return null;
+                Assert.IsTrue(console.LaunchRim.activeSelf);
             }
             finally
             {
@@ -518,7 +529,7 @@ namespace Tests.PlayMode.Hangar
         }
 
         [UnityTest]
-        public IEnumerator TabHover_LightsTheFillAndClearsOnExit()
+        public IEnumerator TabHover_BrightensOnlyTheUnshownTab_AndNeverFillsIt()
         {
             Open(_ => true, out _);
             yield return null;
@@ -526,19 +537,22 @@ namespace Tests.PlayMode.Hangar
             var eventSystem = new GameObject("TestEventSystem").AddComponent<EventSystem>();
             try
             {
-                foreach (var slot in new[] { WeaponSlot.Primary, WeaponSlot.Secondary })
-                {
-                    var hover = weapons.TabHover(slot);
-                    Assert.IsFalse(hover.Hovered, slot.ToString());
-                    Assert.AreEqual(0f, weapons.TabHoverFillColor(slot).a, slot.ToString());
-                    var pointer = new PointerEventData(eventSystem);
-                    ExecuteEvents.Execute(hover.gameObject, pointer, ExecuteEvents.pointerEnterHandler);
-                    Assert.IsTrue(hover.Hovered, slot.ToString());
-                    Assert.That(weapons.TabHoverFillColor(slot).a, Is.GreaterThan(0f), slot.ToString());
-                    ExecuteEvents.Execute(hover.gameObject, pointer, ExecuteEvents.pointerExitHandler);
-                    Assert.IsFalse(hover.Hovered, slot.ToString());
-                    Assert.AreEqual(0f, weapons.TabHoverFillColor(slot).a, slot.ToString());
-                }
+                Assert.That(weapons.TabPlateColor(WeaponSlot.Primary).a, Is.GreaterThan(0f));
+                Assert.AreEqual(0f, weapons.TabPlateColor(WeaponSlot.Secondary).a);
+
+                var secondaryRest = weapons.TabFrameColor(WeaponSlot.Secondary);
+                var secondary = weapons.TabHover(WeaponSlot.Secondary);
+                var pointer = new PointerEventData(eventSystem);
+                ExecuteEvents.Execute(secondary.gameObject, pointer, ExecuteEvents.pointerEnterHandler);
+                Assert.AreNotEqual(secondaryRest, weapons.TabFrameColor(WeaponSlot.Secondary));
+                Assert.AreEqual(0f, weapons.TabPlateColor(WeaponSlot.Secondary).a);
+                ExecuteEvents.Execute(secondary.gameObject, pointer, ExecuteEvents.pointerExitHandler);
+                Assert.AreEqual(secondaryRest, weapons.TabFrameColor(WeaponSlot.Secondary));
+
+                var primaryRest = weapons.TabFrameColor(WeaponSlot.Primary);
+                var primary = weapons.TabHover(WeaponSlot.Primary);
+                ExecuteEvents.Execute(primary.gameObject, pointer, ExecuteEvents.pointerEnterHandler);
+                Assert.AreEqual(primaryRest, weapons.TabFrameColor(WeaponSlot.Primary));
             }
             finally
             {

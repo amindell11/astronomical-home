@@ -10,8 +10,8 @@ namespace UI.Hangar.Displays
 {
     /// <summary>
     /// The weapon glass's heading, description and equipped mount tabs. The tabs choose which
-    /// slot is shown without changing either mount. A shown primary reads blue-white; a shown
-    /// secondary reads amber. The tab under the pointer thickens its outline and fills softly.
+    /// slot is shown without changing either mount. The shown tab is a lit plate, the other a
+    /// dim outline that brightens under the pointer.
     /// </summary>
     public sealed class HangarWeaponDisplayView : MonoBehaviour
     {
@@ -48,14 +48,13 @@ namespace UI.Hangar.Displays
         internal string Description => description.text;
         internal WeaponSlot Shown => selection.ShownWeaponSlot;
         internal bool Dimmed => content.alpha < 1f;
-        internal Color HeaderIconColor => icon.color;
 
         internal bool Lit(WeaponSlot slot) => For(slot).Lit;
         internal string TabWeapon(WeaponSlot slot) => For(slot).Weapon;
         internal Button Tab(WeaponSlot slot) => For(slot).Button;
         internal Color TabFrameColor(WeaponSlot slot) => For(slot).FrameColor;
         internal Color TabIconColor(WeaponSlot slot) => For(slot).IconColor;
-        internal Color TabHoverFillColor(WeaponSlot slot) => For(slot).HoverFillColor;
+        internal Color TabPlateColor(WeaponSlot slot) => For(slot).PlateColor;
         internal HangarTabHover TabHover(WeaponSlot slot) => For(slot).Hover;
 
         private SlotTab For(WeaponSlot slot) => slot switch
@@ -94,14 +93,13 @@ namespace UI.Hangar.Displays
         private void Refresh()
         {
             var shown = selection.ShownWeaponSlot;
-            primaryTab.Show(shown == WeaponSlot.Primary, false, selection.Weapon,
+            primaryTab.Show(shown == WeaponSlot.Primary, selection.Weapon,
                 selection.WeaponLabel(WeaponSlot.Primary));
-            ordnanceTab.Show(shown == WeaponSlot.Secondary, true, selection.Ordnance,
+            ordnanceTab.Show(shown == WeaponSlot.Secondary, selection.Ordnance,
                 selection.WeaponLabel(WeaponSlot.Secondary));
 
             var pick = selection.ShownWeapon;
             SetIcon(icon, pick);
-            icon.color = shown == WeaponSlot.Secondary ? HangarPalette.SecondaryIcon : HangarPalette.Ink;
             title.text = pick ? pick.DisplayName.ToUpperInvariant() : "";
             description.text = pick ? pick.HangarDescription : "";
             content.alpha = selection.ShipLocked ? LockedAlpha : 1f;
@@ -117,45 +115,44 @@ namespace UI.Hangar.Displays
         private sealed class SlotTab
         {
             private const float RestStroke = 4f;
-            private const float HoverStroke = 6f;
+            private const float HoverStroke = 5f;
 
             [SerializeField]
             [Tooltip("Clear hit box over the tab. Clicking it shows this slot's weapon on the glass without equipping anything.")]
             private Button button;
 
             [SerializeField]
-            [Tooltip("The tab's chamfered outline. Blue-white while a primary slot is shown, amber while a secondary slot is shown, dim leader ink otherwise. Thickens and brightens to the hover border while the pointer is over the tab.")]
+            [Tooltip("The tab's chamfered outline. Blue-white while this slot is the shown one, dim leader ink otherwise. Brightens to ink and thickens from 4 to 5 while the pointer is over an unshown tab. Hovering the shown tab changes nothing.")]
             private ChamferedShape frame;
 
             [SerializeField]
-            [Tooltip("Pointer hover listener on this slot tab's hit box. Triggers hover highlight on mouseover. Enter lights the outline and fill; exit clears them.")]
+            [Tooltip("Pointer hover listener on this slot tab's hit box. Hovering an unshown tab brightens its outline and weapon name. Hovering the shown tab changes nothing.")]
             private HangarTabHover hover;
 
             [SerializeField]
-            [Tooltip("Filled chamfer backdrop inside the tab outline. Tints softly while hovered, in the slot's hover fill. Clear while the pointer is elsewhere. It does not take clicks.")]
-            private Graphic hoverFill;
+            [Tooltip("Filled chamfer behind the tab. Shows a soft blue-white fill while this slot is the shown one, clear otherwise. Takes no clicks.")]
+            private Graphic plate;
 
             [SerializeField]
-            [Tooltip("HUD icon of the equipped weapon. Full strength while this slot is shown or hovered, half faded otherwise. Hidden while the slot is empty or the weapon has no icon. Primary icons stay ink; secondary icons read amber.")]
+            [Tooltip("HUD icon of the equipped weapon, in ink. Full strength while this slot is shown or the pointer is over an unshown tab, half faded otherwise. Hidden while the slot is empty or the weapon has no icon.")]
             private Image icon;
 
             [SerializeField]
-            [Tooltip("PRIMARY or SECONDARY below the weapon name. Takes the slot's accent while that slot is shown, the hover border while the pointer is over it, and label grey otherwise.")]
+            [Tooltip("PRIMARY or SECONDARY below the weapon name. Blue-white while this slot is shown, label grey otherwise.")]
             private Text slotLabel;
 
             [SerializeField]
-            [Tooltip("The equipped weapon's name, in capitals, beside the icon. Reads NONE while the slot is empty. Full ink while this slot is shown or hovered, label grey otherwise.")]
+            [Tooltip("The equipped weapon's name, in capitals, beside the icon. Reads NONE while the slot is empty. Full ink while this slot is shown or the pointer is over an unshown tab, label grey otherwise.")]
             private Text weapon;
 
             private bool shown;
-            private bool secondary;
 
-            public bool Wired => button && frame && hover && hoverFill && icon && slotLabel && weapon;
+            public bool Wired => button && frame && hover && plate && icon && slotLabel && weapon;
             public Button Button => button;
             public bool Lit => shown;
             public Color FrameColor => frame.color;
             public Color IconColor => icon.color;
-            public Color HoverFillColor => hoverFill.color;
+            public Color PlateColor => plate.color;
             public string Weapon => weapon.text;
             public HangarTabHover Hover => hover;
 
@@ -166,10 +163,9 @@ namespace UI.Hangar.Displays
                 if (hover) hover.HoveredChanged -= ApplyVisuals;
             }
 
-            public void Show(bool shown, bool secondary, WeaponComponent pick, string label)
+            public void Show(bool shown, WeaponComponent pick, string label)
             {
                 this.shown = shown;
-                this.secondary = secondary;
                 weapon.text = label.ToUpperInvariant();
                 SetIcon(icon, pick);
                 ApplyVisuals();
@@ -178,34 +174,14 @@ namespace UI.Hangar.Displays
             private void ApplyVisuals()
             {
                 var hovered = hover.Hovered;
-                Color accent;
-                Color dimFrame;
-                Color iconBase;
-                Color hoverBorder;
-                Color hoverFillColor;
-                if (secondary)
-                {
-                    accent = HangarPalette.SecondaryAccent;
-                    dimFrame = HangarPalette.SecondaryLeaderInk;
-                    iconBase = HangarPalette.SecondaryIcon;
-                    hoverBorder = HangarPalette.HoverBorderSecondary;
-                    hoverFillColor = HangarPalette.HoverFillSecondary;
-                }
-                else
-                {
-                    accent = HangarPalette.BlueWhite;
-                    dimFrame = HangarPalette.LeaderInk;
-                    iconBase = HangarPalette.Ink;
-                    hoverBorder = HangarPalette.HoverBorderPrimary;
-                    hoverFillColor = HangarPalette.HoverFillPrimary;
-                }
-
-                frame.color = hovered ? hoverBorder : (shown ? accent : dimFrame);
-                frame.Stroke = hovered ? HoverStroke : RestStroke;
-                hoverFill.color = hovered ? hoverFillColor : Color.clear;
-                weapon.color = shown || hovered ? HangarPalette.Ink : HangarPalette.Label;
-                slotLabel.color = shown ? accent : (hovered ? hoverBorder : HangarPalette.Label);
-                icon.color = new Color(iconBase.r, iconBase.g, iconBase.b, shown || hovered ? 1f : UnshownIconAlpha);
+                var lift = hovered && !shown;
+                frame.color = shown ? HangarPalette.BlueWhite : lift ? HangarPalette.Ink : HangarPalette.LeaderInk;
+                frame.Stroke = lift ? HoverStroke : RestStroke;
+                plate.color = shown ? HangarPalette.SelectedPlate : Color.clear;
+                weapon.color = shown || lift ? HangarPalette.Ink : HangarPalette.Label;
+                slotLabel.color = shown ? HangarPalette.BlueWhite : HangarPalette.Label;
+                var ink = HangarPalette.Ink;
+                icon.color = new Color(ink.r, ink.g, ink.b, shown || lift ? 1f : UnshownIconAlpha);
             }
         }
     }

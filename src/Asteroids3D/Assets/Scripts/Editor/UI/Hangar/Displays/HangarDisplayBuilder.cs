@@ -3,6 +3,8 @@ using UI.Projection;
 using UI.Screens.Windows;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 using static UI.Hangar.Displays.HangarPalette;
 
@@ -81,6 +83,7 @@ namespace UI.Hangar.Displays
             var cameraObject = new GameObject("Camera");
             cameraObject.transform.SetParent(root.transform, false);
             var camera = cameraObject.AddComponent<Camera>();
+            UseFeaturelessRenderer(camera);
 
             var canvasObject = new GameObject("Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             canvasObject.transform.SetParent(root.transform, false);
@@ -104,6 +107,31 @@ namespace UI.Hangar.Displays
             data.FindProperty("resolution").vector2IntValue = resolution;
             data.ApplyModifiedPropertiesWithoutUndo();
             return display;
+        }
+
+        private static void UseFeaturelessRenderer(Camera camera)
+        {
+            var cameraData = camera.GetUniversalAdditionalCameraData();
+            cameraData.renderShadows = false;
+            cameraData.requiresDepthOption = CameraOverrideOption.Off;
+            cameraData.requiresColorOption = CameraOverrideOption.Off;
+            cameraData.renderPostProcessing = false;
+
+            const string path = "Assets/Settings/Rendering/UiCaptureRenderer.asset";
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(path);
+            if (!renderer)
+                throw new System.InvalidOperationException(path + " is missing.");
+            var pipeline = GraphicsSettings.defaultRenderPipeline;
+            var renderers = pipeline ? new SerializedObject(pipeline).FindProperty("m_RendererDataList") : null;
+            for (var i = 0; renderers != null && i < renderers.arraySize; i++)
+            {
+                if (renderers.GetArrayElementAtIndex(i).objectReferenceValue != renderer) continue;
+                cameraData.SetRenderer(i);
+                return;
+            }
+
+            throw new System.InvalidOperationException(
+                path + " is missing from the default render pipeline's renderer list.");
         }
 
         private static void LayoutMain(RectTransform layout, SerializedObject view)
@@ -290,11 +318,11 @@ namespace UI.Hangar.Displays
         private static void SlotTab(RectTransform parent, SerializedProperty tab, string name, string slot, Rect rect,
             Button button, Font labels)
         {
-            var hoverFill = Box(parent, name + "HoverFill", rect).gameObject.AddComponent<ChamferedShape>();
-            hoverFill.Chamfer = 20f;
-            hoverFill.Stroke = 0f;
-            hoverFill.color = Clear;
-            hoverFill.raycastTarget = false;
+            var plate = Box(parent, name + "Plate", rect).gameObject.AddComponent<ChamferedShape>();
+            plate.Chamfer = 20f;
+            plate.Stroke = 0f;
+            plate.color = Clear;
+            plate.raycastTarget = false;
             var frame = Box(parent, name + "Frame", rect).gameObject.AddComponent<ChamferedShape>();
             frame.Chamfer = 20f;
             frame.Stroke = 4f;
@@ -315,7 +343,7 @@ namespace UI.Hangar.Displays
             tab.FindPropertyRelative("button").objectReferenceValue = button;
             tab.FindPropertyRelative("frame").objectReferenceValue = frame;
             tab.FindPropertyRelative("hover").objectReferenceValue = button.GetComponent<HangarTabHover>();
-            tab.FindPropertyRelative("hoverFill").objectReferenceValue = hoverFill;
+            tab.FindPropertyRelative("plate").objectReferenceValue = plate;
             tab.FindPropertyRelative("icon").objectReferenceValue = icon;
             tab.FindPropertyRelative("slotLabel").objectReferenceValue = slotLabel;
             tab.FindPropertyRelative("weapon").objectReferenceValue = weapon;
