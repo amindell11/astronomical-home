@@ -18,11 +18,6 @@ namespace Ships.Movement
         {
             return input * rotationThrust;
         }
-        
-        private static float Bank(float input, float maxBankAngle)
-        {
-            return -input * maxBankAngle;
-        }
 
         internal static float MaximumStrafeForce(FlightInput cmd, ResolvedShipStats sets) =>
             cmd.lateralThrustMultiplier > 0f ? sets.maxStrafeForce * cmd.lateralThrustMultiplier : sets.maxStrafeForce;
@@ -54,7 +49,7 @@ namespace Ships.Movement
                 Thrust(kin, cmd.thrust, sets.forwardForce, sets.reverseForce),
                 right * (strafe * strafeForce) * strafeScale,
                 YawTorque(kin, cmd.yawTorque, sets.yawTorque),
-                Bank(strafe, sets.maxBankAngle)
+                (cmd.bankInput ?? -strafe) * sets.maxBankAngle
             );
         }
 

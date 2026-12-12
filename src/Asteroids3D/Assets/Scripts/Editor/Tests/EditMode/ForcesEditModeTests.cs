@@ -111,6 +111,20 @@ namespace Tests.EditMode
             Assert.AreEqual(-expectedForce / (forceCap * 0.5f) * settings.maxBankAngle, outs.bank, 1e-3f);
         }
 
+        [TestCase(0f)]
+        [TestCase(0.5f)]
+        public void BankOverride_SetsBankIndependentlyOfStrafe(float bankInput)
+        {
+            var settings = CreateTestSettings();
+            var kin = CreateKinematics(Vector2.zero, Vector2.zero, 0f);
+            var cmd = new FlightInput { strafe = 1f, bankInput = bankInput };
+
+            var outs = Forces.ComputeOutputs(kin, cmd, settings);
+
+            Assert.AreEqual(settings.maxStrafeForce, outs.strafe.x, 1e-3f);
+            Assert.AreEqual(bankInput * settings.maxBankAngle, outs.bank, 1e-3f);
+        }
+
         [Test]
         public void ComputeOutputs_ComputesForces_FromCommandAndKinematics()
         {

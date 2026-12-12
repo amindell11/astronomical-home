@@ -98,6 +98,7 @@ namespace Ships.Movement
                 currentCommand.thrust = 0f;
                 currentCommand.strafe = 0f;
                 currentCommand.strafeAssistAcceleration = 0f;
+                currentCommand.bankInput = null;
             }
             if (!status.CanTurn) currentCommand.yawTorque = 0f;
             if (!status.CanKeystone) currentCommand.keystone = 0f;
@@ -116,6 +117,7 @@ namespace Ships.Movement
                 currentCommand.thrust = 0f;
                 currentCommand.strafe = 0f;
                 currentCommand.strafeAssistAcceleration = 0f;
+                currentCommand.bankInput = null;
             }
             var thrustDrag = status.ThrustScale;
             var maneuverability = keystone.ManeuverabilityScale;
