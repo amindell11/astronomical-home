@@ -177,6 +177,27 @@ namespace Tests.EditMode.Runs
         }
 
         [Test]
+        public void UnlockAll_FlipsAllUnlocked_PersistsAcrossRead_AndWritesNoRecord()
+        {
+            var unlocks = new ShipUnlocks(path, EmptyMap);
+            unlocks.Read();
+            Assert.IsFalse(unlocks.AllUnlocked, "test premise: the session starts locked");
+            Assert.IsFalse(unlocks.Earned(ShipAsset("Valis")));
+            Assert.IsFalse(unlocks.Earned(ShipAsset("Crimson")));
+
+            unlocks.UnlockAll();
+
+            Assert.IsTrue(unlocks.AllUnlocked);
+            Assert.IsTrue(unlocks.Earned(ShipAsset("Valis")), "an unearned ship is earned for the session");
+            Assert.IsTrue(unlocks.Earned(ShipAsset("Crimson")), "a ship no elite earns is earned for the session");
+            unlocks.Read();
+            Assert.IsTrue(unlocks.AllUnlocked, "reading the store does not clear the session unlock");
+            Assert.IsTrue(unlocks.Earned(ShipAsset("Valis")));
+            Assert.IsTrue(unlocks.Earned(ShipAsset("Crimson")));
+            Assert.IsFalse(File.Exists(path), "the session unlock writes no record");
+        }
+
+        [Test]
         public void UnlockAll_EarnsAShipNoRecordEarned()
         {
             var unlocks = new ShipUnlocks(path, EmptyMap);

@@ -15,9 +15,10 @@ namespace UI.Screens
 
         private static readonly Color DimColor = new(.047f, .078f, .153f, .55f);
 
-        internal static void Canvas(GameObject go)
+        internal static void Canvas(GameObject go,
+            CanvasScaler.ScreenMatchMode match = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight)
         {
-            ScaledCanvas(go, CanvasScaler.ScreenMatchMode.MatchWidthOrHeight);
+            ScaledCanvas(go, match);
             go.AddComponent<GraphicRaycaster>();
         }
 
