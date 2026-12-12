@@ -78,14 +78,14 @@ namespace Tests.PlayMode.PlayerState
             Assert.IsFalse(announcement.enabled);
         }
 
-        private ObjectiveStatusReadout CreateReadout(Func<bool> isCloseUp = null) => ObjectiveStatusReadout.Create(
+        private ObjectiveStatusReadout CreateReadout(Func<bool> isCloseUp = null, Func<bool> hold = null) => ObjectiveStatusReadout.Create(
             canvas.transform,
             TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Rajdhani-Medium.ttf"),
             TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Michroma.ttf"),
             TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Orbitron-Medium.ttf"),
             TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Orbitron-Medium.ttf"),
             TestAssets.Load<Material>("Assets/Visuals/Ui/Projection/CanopyText.mat"),
-            isCloseUp: isCloseUp);
+            isCloseUp: isCloseUp, holdOpeningObjective: hold);
 
         private static void AssertShowsJump(ObjectiveStatusReadout readout, Text replaced, string message = null)
         {
@@ -180,12 +180,13 @@ namespace Tests.PlayMode.PlayerState
             Assert.AreEqual("INCOMING", caption.text, "The gap after the alarm reads as incoming.");
         }
 
-        private SpineObjectiveHandle OpenPhases(Transform target, Func<SectorPhaseProgress> progress) =>
+        private SpineObjectiveHandle OpenPhases(Transform target, Func<SectorPhaseProgress> progress,
+            Func<InteractionPrompt?> prompt = null) =>
             service.SetSpineObjective(
                 new MissionDefinition("survive", new Dictionary<string, string> { ["survive"] = "extract" }),
                 new Dictionary<string, Func<ObjectiveState>>
                 {
-                    ["survive"] = () => new SurvivalState(() => progress().ExtractionOpen),
+                    ["survive"] = () => new SurvivalState(() => progress().ExtractionOpen, prompt),
                     ["extract"] = () => new ExtractionState()
                 }, target, progress);
 
@@ -226,8 +227,8 @@ namespace Tests.PlayMode.PlayerState
             phase = new SectorPhaseProgress(-1, 2, 4f, false, HuntReading.Coming);
             yield return null;
             yield return new WaitForSecondsRealtime(2.5f);
-            Assert.IsTrue(announcement.enabled, "THEY'RE COMING holds through the gap.");
-            Assert.AreEqual("THEY'RE COMING", announcement.text);
+            Assert.IsTrue(announcement.enabled, "ENEMIES INCOMING holds through the gap.");
+            Assert.AreEqual("ENEMIES INCOMING", announcement.text);
             Assert.AreEqual(Color.white, new Color(announcement.color.r, announcement.color.g, announcement.color.b));
             Assert.IsFalse(bar.enabled);
 
@@ -235,7 +236,7 @@ namespace Tests.PlayMode.PlayerState
             yield return null;
             yield return new WaitForSecondsRealtime(.3f);
             Assert.IsTrue(announcement.enabled);
-            Assert.AreEqual("THEY'RE COMING", announcement.text);
+            Assert.AreEqual("ENEMIES INCOMING", announcement.text);
             yield return new WaitForSecondsRealtime(2.2f);
             Assert.IsFalse(announcement.enabled, "The alarm banner fades like the other announcements.");
 
@@ -261,7 +262,7 @@ namespace Tests.PlayMode.PlayerState
             OpenPhases(null, () => new SectorPhaseProgress(-1, 1, 4.2f, false, HuntReading.Coming));
             yield return null;
             yield return WaitUnscaled(.3f);
-            Assert.AreEqual("THEY'RE COMING", banner.text);
+            Assert.AreEqual("ENEMIES INCOMING", banner.text);
             Assert.AreEqual(new Vector2(.5f, .5f), idleBanner.rectTransform.anchorMin);
             Assert.AreEqual(new Vector2(.5f, .5f), banner.rectTransform.anchorMin);
             Assert.AreEqual(banner.rectTransform.anchorMin, banner.rectTransform.anchorMax);
@@ -270,7 +271,7 @@ namespace Tests.PlayMode.PlayerState
             closeUp = true;
             yield return null;
             yield return WaitUnscaled(.35f);
-            Assert.AreEqual("THEY'RE COMING", banner.text);
+            Assert.AreEqual("ENEMIES INCOMING", banner.text);
             Assert.AreEqual(new Vector2(.5f, .5f), idleBanner.rectTransform.anchorMin);
             var lifted = banner.rectTransform.anchorMin;
             Assert.AreEqual(.5f, lifted.x);
@@ -513,6 +514,45 @@ namespace Tests.PlayMode.PlayerState
         }
 
         [UnityTest]
+        public IEnumerator GuidedOpening_HidesTheBandButShowsDockPrompt_ThenRevealsTheDestination()
+        {
+            var held = true;
+            InteractionPrompt? prompt = null;
+            var readout = CreateReadout(hold: () => held);
+            readout.Initialize(service);
+            OpenPhases(null, () => new SectorPhaseProgress(-1, 3, 40f, false, HuntReading.Held),
+                () => prompt);
+            yield return null;
+            var label = readout.transform.Find("Phase display/Label").GetComponent<Text>();
+            var caption = readout.transform.Find("Phase display/Phase caption").GetComponent<Text>();
+            Assert.IsFalse(label.enabled);
+            Assert.IsFalse(caption.enabled);
+            Assert.IsFalse(readout.GetComponentInChildren<KeyPrompt>());
+
+            prompt = new InteractionPrompt("F", "DOCK");
+            yield return null;
+            var dock = readout.GetComponentInChildren<KeyPrompt>();
+            Assert.IsTrue(dock);
+            Assert.AreEqual("F", dock.Key);
+            Assert.AreEqual("DOCK", dock.Action);
+            Assert.IsFalse(label.enabled, "A fast player sees only the dock prompt.");
+
+            held = false;
+            prompt = null;
+            yield return null;
+            Assert.IsTrue(label.enabled);
+            Assert.IsTrue(caption.enabled);
+            Assert.AreEqual("FLY TO THE MOD STATION", caption.text);
+            Assert.AreEqual(10, caption.fontSize);
+            Assert.IsFalse(dock.gameObject.activeSelf);
+
+            prompt = new InteractionPrompt("F", "DOCK");
+            yield return null;
+            Assert.IsTrue(dock.gameObject.activeSelf);
+            Assert.IsFalse(caption.enabled);
+        }
+
+        [UnityTest]
         public IEnumerator ObjectiveLine_NamesTheGuidedOpening_ThenTheLullsCall_AndRaisesRepairOncePerTurnOn()
         {
             var phase = new SectorPhaseProgress(-1, 3, 40f, false, HuntReading.Held);
@@ -575,7 +615,13 @@ namespace Tests.PlayMode.PlayerState
         private sealed class SurvivalState : ObjectiveState
         {
             private readonly Func<bool> complete;
-            public SurvivalState(Func<bool> complete) => this.complete = complete;
+            private readonly Func<InteractionPrompt?> prompt;
+            public SurvivalState(Func<bool> complete, Func<InteractionPrompt?> prompt)
+            {
+                this.complete = complete;
+                this.prompt = prompt;
+            }
+            public override InteractionPrompt? Prompt => prompt?.Invoke();
             public override ObjectiveType StateType => ObjectiveType.Survive;
             public override bool IsComplete => complete();
             public override void Tick(float deltaTime) { }

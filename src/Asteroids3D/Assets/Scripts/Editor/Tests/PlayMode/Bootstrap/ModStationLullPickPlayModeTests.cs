@@ -13,6 +13,7 @@ using Game.Player;
 using Game.Runs;
 using Loot;
 using NUnit.Framework;
+using Ships.Command;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Elements.Stations;
@@ -22,7 +23,6 @@ using Substrate.Sessions;
 using Tests.PlayMode.Common;
 #if ASTRO_FMOD
 using Tests.PlayMode.Audio;
-using UnityEngine.InputSystem;
 #endif
 using Tests.PlayMode.Common.SimulatedInput;
 using UI.Audio;
@@ -31,6 +31,7 @@ using UI.Screens;
 using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
@@ -117,7 +118,7 @@ namespace Tests.PlayMode.Bootstrap
                 "both mod stations are placed");
             Assert.IsFalse(Card(), "no card before a claim");
 
-            yield return FlyInto(stations.Stations[0]);
+            yield return Claim(stations.Stations[0]);
             yield return WaitFor(() => Card(), "the first claim opens the card");
             Assert.AreEqual(0f, Time.timeScale, "the card stops time");
             AssertMenuMix(true);
@@ -182,6 +183,7 @@ namespace Tests.PlayMode.Bootstrap
 
             yield return FlyInto(stations.Stations[0]);
             yield return WaitFor(() => stations.Claims == 1, "the headless player claims the station");
+            Assert.IsFalse(stations.AwaitingDockConfirm);
             Assert.IsFalse(Card(), "headless runs never open the card");
             Assert.AreEqual(1f, Time.timeScale, "headless runs never stop time");
         }
@@ -196,7 +198,7 @@ namespace Tests.PlayMode.Bootstrap
             yield return WaitFor(() => stations.Stations.Count == 2 && stations.Stations[1].Body.activeSelf,
                 "both mod stations are placed");
 
-            yield return FlyInto(stations.Stations[0]);
+            yield return Claim(stations.Stations[0]);
             yield return WaitFor(() => Card(), "the first claim opens the card");
             Card().Choose(0);
             yield return WaitFor(() => !Card(), "the taken pick closes");
@@ -247,7 +249,26 @@ namespace Tests.PlayMode.Bootstrap
                 "the lead station is placed");
 
             yield return FlyInto(stations.Stations[0]);
-            yield return WaitFor(() => Card(), "the dock opens the pick");
+            yield return WaitFor(() => stations.AwaitingDockConfirm, "the lead station awaits F");
+            Assert.AreEqual(0, stations.Claims, "Entering the ring does not claim the station.");
+            Assert.IsFalse(Card());
+            Assert.IsFalse(Moments().Any(moment => moment.Slot == StationArrived.ModSlot));
+            var prompt = hostGo.GetComponent<Substrate.Services.Objectives.ObjectiveService>().SpineTracker.CurrentPrompt;
+            Assert.AreEqual("F", prompt?.Key);
+            Assert.AreEqual("DOCK", prompt?.Action);
+            Assert.IsFalse(rig.Overlay.HoldOpeningObjective, "Being in the ring reveals the objective.");
+            if (tutorialOn)
+            {
+                yield return WaitFor(() => Moments().Any(moment => moment.Slot == "opening.dock"),
+                    "lingering in the ring brings the dock reminder");
+                Assert.AreEqual(0, stations.Claims);
+            }
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            input.Press(keyboard.fKey);
+            yield return WaitFor(() => Card(), "F docks and opens the pick");
+            input.Release(keyboard.fKey);
+            Assert.AreEqual(1, stations.Claims);
+            Assert.AreEqual(1, Moments().Count(moment => moment.Slot == StationArrived.ModSlot));
             yield return Settle();
             Assert.IsFalse(hunt.Alarmed, "the alarm waits out the pick");
             Assert.AreEqual(0, alarmLines);
@@ -255,9 +276,14 @@ namespace Tests.PlayMode.Bootstrap
             Card().Choose(tutorialOn ? 0 : LullPickScreen.Skip);
             yield return WaitFor(() => hunt.Alarmed, "closing the pick, taken or skipped, sounds the alarm");
             Assert.Greater(Time.timeScale, 0f, "the pick has given the clock back");
-            yield return Settle();
-            Assert.AreEqual(tutorialOn ? 1 : 0, alarmLines, "the alarm line is the tutorial's alone");
-            if (!tutorialOn) yield break;
+            Assert.AreEqual(0, alarmLines, "the alarm line waits after the banner");
+            if (!tutorialOn)
+            {
+                yield return new WaitForSeconds(2.5f);
+                Assert.AreEqual(0, alarmLines, "the alarm line is the tutorial's alone");
+                yield break;
+            }
+            yield return WaitFor(() => alarmLines == 1, "the alarm line follows the delay");
             Assert.IsTrue(alarmedAtLine, "the alarm line comes with the alarm");
             Assert.IsFalse(commPausedAtLine, "the alarm line comes after the pick screen gives the comm line back");
         }
@@ -281,7 +307,7 @@ namespace Tests.PlayMode.Bootstrap
             Assert.That(FmodCapture.Instances(ThrusterEvent), Is.Positive, "held strafe holds thruster instances");
             Assert.That(FmodCapture.Sounding(EngineEvent), Is.Positive, "the engine sounds");
             yield return FmodCapture.Phase("before-pick-hold", 1.7f);
-            yield return FlyInto(stations.Stations[0]);
+            yield return Claim(stations.Stations[0]);
             yield return WaitFor(() => Card(), "the claim opens the card");
             yield return FmodCapture.Phase("pick", 3f);
             AssertMenuMix(true);
@@ -376,6 +402,13 @@ namespace Tests.PlayMode.Bootstrap
         }
 
         private LullPickScreen Card() => hostGo.GetComponentInChildren<LullPickScreen>();
+
+        private IEnumerator Claim(ModStation.Station station)
+        {
+            yield return FlyInto(station);
+            if (StationsPlaced().AwaitingDockConfirm)
+                ((IJumpDrive)rig.Player).RequestJump();
+        }
 
         private IEnumerator FlyInto(ModStation.Station station)
         {

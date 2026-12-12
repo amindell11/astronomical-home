@@ -155,7 +155,17 @@ namespace UI.Hangar.Hardware
                 !Wired(statusLamps, statusLampGlows) || overheadGlows == null || !lensGlow.card)
                 throw new InvalidOperationException(
                     "HangarConsole needs its camera, two screen glasses, controls, launch legend, displays, weapon panel, range view, display profile, light profile, projector lens, composite image, checklist, comm font, projector, painted parts, launch surface, lamp glows, launch lamps, launch lamp glows, status lamps, status lamp glows, overhead glows and lens glow.");
-            commLine = CommLine.CreateInPerson(checklist.transform, commFont, commMaterial);
+            var commCanvas = new GameObject("HangarCommCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+            commCanvas.transform.SetParent(transform, false);
+            var canvas = commCanvas.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = CompositeSortingOrder + 2;
+            var scaler = commCanvas.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(800f, 600f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0f;
+            commLine = CommLine.CreateInPerson(commCanvas.transform, commFont, commMaterial);
             raycaster = GetComponent<HangarConsoleRaycaster>();
             if (!raycaster)
                 throw new InvalidOperationException("HangarConsole needs its raycaster on the same object.");
@@ -218,6 +228,7 @@ namespace UI.Hangar.Hardware
                 return;
             }
             launching = true;
+            commLine.Clear();
             launchPressedAt = Time.unscaledTime;
             SetInputEnabled(false);
             launchButton.Move();
@@ -232,6 +243,7 @@ namespace UI.Hangar.Hardware
             SetInputEnabled(!paused);
             checklist.gameObject.SetActive(tutorial);
             checklist.alpha = paused ? 0f : 1f;
+            commLine.SetPaused(paused);
         }
 
         private void SetInputEnabled(bool enabled)

@@ -87,7 +87,12 @@ MonoBehaviour:
     closeSize: 7
   teachFirstSector: 1
   tutorialFeel:
-    strafeProgress: 0.3
+    arrivalQuietSeconds: 1.8
+    strafeTravelDistance: 35
+    strafeDelaySeconds: 2.5
+    stealthAckDelaySeconds: 1.5
+    dockStuckSeconds: 4
+    alarmLineDelaySeconds: 2
     wrongWayMargin: 25
 --- !u!114 &7632041640955592545
 MonoBehaviour:

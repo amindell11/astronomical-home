@@ -162,3 +162,35 @@ MonoBehaviour:
     speaker: 
     mustSay: 1
     oncePerRun: 0
+  - moment: opening.arrival
+    speaker: 
+    mustSay: 1
+    oncePerRun: 0
+  - moment: opening.kit
+    speaker: 
+    mustSay: 1
+    oncePerRun: 0
+  - moment: opening.kit-done.dash
+    speaker: 
+    mustSay: 1
+    oncePerRun: 0
+  - moment: opening.kit-done.blink
+    speaker: 
+    mustSay: 1
+    oncePerRun: 0
+  - moment: opening.kit-done.overdrive
+    speaker: 
+    mustSay: 1
+    oncePerRun: 0
+  - moment: opening.kit-done.stealth
+    speaker: 
+    mustSay: 1
+    oncePerRun: 0
+  - moment: opening.kit-done.ram
+    speaker: 
+    mustSay: 1
+    oncePerRun: 0
+  - moment: opening.dock
+    speaker: 
+    mustSay: 0
+    oncePerRun: 0

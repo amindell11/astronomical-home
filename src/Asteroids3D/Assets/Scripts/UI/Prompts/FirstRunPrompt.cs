@@ -22,12 +22,19 @@ namespace UI.Prompts
 
         public static FirstRunPrompt Show(Transform parent, Font keyFont, Font wordFont, Material textMaterial,
             KeyHint hint, string keystone, IWeaponReadouts weapons, IFlightInput input, Func<bool> dismissed,
-            Func<bool> waiting)
+            Func<bool> waiting, Sprite keystoneIcon = null)
         {
             Check(input, dismissed, waiting);
             var (key, action, verb) = Label(hint, keystone, weapons);
+            var icon = hint switch
+            {
+                KeyHint.Primary => weapons?.Icon(WeaponSlot.Primary),
+                KeyHint.Secondary => weapons?.Icon(WeaponSlot.Secondary),
+                KeyHint.Keystone => keystoneIcon,
+                _ => null,
+            };
             return Create(parent, keyFont, wordFont, textMaterial, key, action, BottomY,
-                UsedProbe(hint, input), dismissed, waiting, verb);
+                UsedProbe(hint, input), dismissed, waiting, verb, icon);
         }
 
         public static Func<bool> UsedProbe(KeyHint hint, IFlightInput input)
@@ -86,9 +93,9 @@ namespace UI.Prompts
 
         private static FirstRunPrompt Create(Transform parent, Font keyFont, Font wordFont, Material textMaterial,
             string key, string action, float bottomY, Func<bool> used, Func<bool> dismissed, Func<bool> waiting,
-            string verb = "PRESS")
+            string verb = "PRESS", Sprite icon = null)
         {
-            var line = KeyPrompt.Create(parent, keyFont, wordFont, textMaterial, key, action.ToUpperInvariant(), verb);
+            var line = KeyPrompt.Create(parent, keyFont, wordFont, textMaterial, key, action.ToUpperInvariant(), verb, icon);
             line.name = "FirstRunPrompt";
             var rect = (RectTransform)line.transform;
             rect.anchorMin = rect.anchorMax = new Vector2(.5f, 0f);

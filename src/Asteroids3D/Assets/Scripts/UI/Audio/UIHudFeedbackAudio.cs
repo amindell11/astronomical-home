@@ -19,7 +19,7 @@ namespace UI.Audio
         [SerializeField] private EventReference shipUnlockedEvent;
         [Tooltip("One-shot played when a MOD BEACON or EXTRACTION OPEN center banner appears.")]
         [SerializeField] private EventReference objectiveBannerEvent;
-        [Tooltip("One-shot alert played when SPOTTED or THEY'RE COMING hunt banners trigger.")]
+        [Tooltip("One-shot alert played when SPOTTED or ENEMIES INCOMING hunt banners trigger.")]
         [SerializeField] private EventReference huntAlarmEvent;
 
         private readonly List<IRecoveryReadout> recoveries = new();
