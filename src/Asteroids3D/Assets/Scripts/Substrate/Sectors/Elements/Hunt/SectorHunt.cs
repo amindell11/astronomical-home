@@ -13,11 +13,13 @@ using Substrate.Sectors.Factions;
 using Substrate.Services.Units;
 using Substrate.Sessions;
 using UnityEngine;
+using Substrate.Sectors.Activation;
+using Substrate.Sectors.Elements.Phases;
 using Utils;
 
 namespace Substrate.Sectors.Elements.Hunt
 {
-    public enum HuntAlarmReason { Patrol, SearchClock, PickClosed }
+    public enum HuntAlarmReason { Patrol, SearchClock, PickClosed, RelayEntered }
 
     public enum PatrolMode { Route, Chase, Search }
 
@@ -29,8 +31,8 @@ namespace Substrate.Sectors.Elements.Hunt
     /// that patrol off its route to chase. Losing the hero, it follows the last heading and circles there until
     /// the meter empties, then takes the nearest waypoint of its own route. The alarm sounds when the meter
     /// fills or the search clock runs out, and every live patrol wakes and hunts the hero by sight. A hunt
-    /// that holds for the mod pick runs no search clock: its alarm waits for <see cref="PickClosed"/>, the
-    /// host's word that the first mod pick closed. The marker pulses while a patrol sees the hero. The sight
+    /// that holds for the mod pick runs no search clock. Its alarm waits for the pick to close or, in Shoal,
+    /// for the first relay repair to start. The marker pulses while a patrol sees the hero. The sight
     /// wedge, on the minimap and in the play view, is faint on the route, red while it sees, and amber while it
     /// chases or searches blind. The wave director holds its opening lull until <see cref="Released"/> and counts
     /// <see cref="LivePatrols"/> as enemies alive. A patrol's sight stamps the hero's
@@ -81,6 +83,7 @@ namespace Substrate.Sectors.Elements.Hunt
         private float startTime;
         private float lastNow;
         private float alarmAt;
+        private SectorEventBus relayBus;
 
         /// <summary>A patrol went from not seeing the hero to seeing it: sector index, patrol.</summary>
         public event Action<int, Ship> PatrolSpotted;
@@ -93,8 +96,10 @@ namespace Substrate.Sectors.Elements.Hunt
 
         public bool Alarmed { get; private set; }
 
-        /// <summary>A hunt that holds for the mod pick: no search clock, and the alarm waits for <see cref="PickClosed"/>.</summary>
+        /// <summary>The player must close the first mod pick before the hunt can sound its alarm.</summary>
         public bool WaitsForPick => holdsForModPick;
+
+        internal bool CanHoldForRelay => WaitsForPick && patrols == 0;
 
         /// <summary>True once <see cref="GraceSecondsLeft"/> has run out after the alarm. The first wave waits for it.</summary>
         public bool Released { get; private set; }
@@ -127,6 +132,12 @@ namespace Substrate.Sectors.Elements.Hunt
             field = ctx.Field;
             hero = ctx.Hero;
             sector = ctx.Sector;
+            var spine = sector ? sector.Module<PhaseSpineModule>() : null;
+            if (spine && spine.RepairRelays && ctx.Bus != null)
+            {
+                relayBus = ctx.Bus;
+                relayBus.Changed += OnRelaySignal;
+            }
             sectorIndex = ctx.Dealt.Position;
             started = false;
             hasTicked = false;
@@ -156,6 +167,8 @@ namespace Substrate.Sectors.Elements.Hunt
                 DestroyWedge(patrol);
             }
             livePatrols.Clear();
+            if (relayBus != null) relayBus.Changed -= OnRelaySignal;
+            relayBus = null;
             hero = null;
             sector = null;
             var teardown = base.OnTeardown(ctx);
@@ -167,7 +180,13 @@ namespace Substrate.Sectors.Elements.Hunt
 
         public void PickClosed()
         {
-            if (WaitsForPick && !Alarmed) Sound(HuntAlarmReason.PickClosed, null, lastNow);
+            if (WaitsForPick && relayBus == null && !Alarmed) Sound(HuntAlarmReason.PickClosed, null, lastNow);
+        }
+
+        private void OnRelaySignal(string token)
+        {
+            if (token == RepairRelayRun.FirstEntered && relayBus.Get(token))
+                Sound(HuntAlarmReason.RelayEntered, null, Time.time, 0f);
         }
 
         private void Update()
@@ -271,11 +290,11 @@ namespace Substrate.Sectors.Elements.Hunt
         private static Vector2 PlanarVelocity(Ship ship) =>
             GamePlane.WorldDirToPlane(ship.Body.linearVelocity);
 
-        private void Sound(HuntAlarmReason reason, Ship caller, float now)
+        private void Sound(HuntAlarmReason reason, Ship caller, float now, float? grace = null)
         {
             Alarmed = true;
             alarmAt = now;
-            GraceSecondsLeft = feel.alarmGraceSeconds;
+            GraceSecondsLeft = grace ?? feel.alarmGraceSeconds;
             Released = GraceSecondsLeft <= 0f;
             foreach (var patrol in livePatrols)
             {

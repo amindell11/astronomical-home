@@ -214,7 +214,8 @@ namespace UI
             if (!objectiveMarkers || !minimapRect || !enemyMarker)
                 throw new InvalidOperationException(
                     $"Overlay on '{name}' needs its objective markers, minimap and enemy marker material wired.");
-            objectiveMarkers.Initialize(objectives, worldCamera, minimapCamera, minimapRect, canvases[0], projection, () => IsVisible);
+            objectiveMarkers.Initialize(objectives, worldCamera, minimapCamera, minimapRect, canvases[0],
+                projection, () => IsVisible, chargeMarkers ? chargeMarkers.RingMaterial : null);
             FindPointers.Create(minimapRect, projection, () => IsVisible, () => HoldOpeningObjective)
                 .Initialize(objectives, minimapCamera, worldCamera, canvases[0], ships, enemyMarker.color);
             ObjectiveStatus = ObjectiveStatusReadout.Create(transform, labelFont, headingFont, timerFont, readoutFont,

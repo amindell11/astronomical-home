@@ -89,8 +89,11 @@ namespace Substrate.Sectors.Elements
             if (armories)
                 foreach (var station in armories.Stations)
                     volumes.Add(Clearing(station.Position, armories.ClearRadius));
-            if (spine && spine.FixedGateClearing(sector) is { } gate)
-                volumes.Add(gate);
+            if (spine)
+            {
+                if (spine.FixedGateClearing(sector) is { } gate) volumes.Add(gate);
+                volumes.AddRange(spine.RelayClearings(sector));
+            }
             if (sector)
                 foreach (var clearing in clearings)
                     volumes.Add(Clearing(sector.transform.TransformPoint(clearing.Center), clearing.Radius));

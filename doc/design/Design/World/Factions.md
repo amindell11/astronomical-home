@@ -18,6 +18,12 @@ Salvage crews ("clan" is the Bastion's word; owner, 2026-12-05). Fast scavengers
   - The cat always ejects in its own pod and never dies (owner, lines pass, 2026-11).
 - **Voice:** almost like a space country accent, something like Han Solo.
 
+### The Shoal sector
+
+Shoal salvagers stripped parts from the jump gate's two power relays. Ellis repairs each relay remotely while the pilot stays in range and fights. The start of each repair draws Shoal ships right away. There is no alarm countdown.
+
+Owner ruling, 2026-12-12.
+
 ## Veil
 
 A secretive order of outlaws who prey on unsuspecting ships that pass through unknown space. Kind of like technology accelerator people. The Bastion is conservative and wary of technological advancement, so the Veil began as an underground tech black market (Blade Runner style) for robots and advanced stealth tech. They have paid the price for this by sacrificing some of their humanity.
