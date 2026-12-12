@@ -107,7 +107,10 @@ namespace Tests.EditMode.Runs
         {
             StringAssert.DoesNotContain("\n", json);
             StringAssert.Contains("\"schema\":\"" + RunRecord.SchemaId + "\"", json);
-            Assert.AreEqual(RunRecord.SchemaId, JsonUtility.FromJson<RunRecord>(json).schema);
+            var read = JsonUtility.FromJson<RunRecord>(json);
+            Assert.AreEqual(RunRecord.SchemaId, read.schema);
+            Assert.IsNotNull(read.dev);
+            Assert.IsEmpty(read.dev);
         }
 
         [Test]
@@ -372,12 +375,47 @@ namespace Tests.EditMode.Runs
         }
 
         [Test]
-        public void Counts_AcceptsV2ThroughV5_AndSkipsAbandoned()
+        public void NoteDev_Dedupes_AndSortsOrdinal()
+        {
+            var course = new RunCourse();
+            Assert.IsEmpty(course.Dev);
+            course.NoteDev("unlock-all-ships");
+            course.NoteDev("mod:zeta=never");
+            course.NoteDev("unlock-all-ships");
+            course.NoteDev("sector-order:shuffled");
+            CollectionAssert.AreEqual(
+                new[] { "mod:zeta=never", "sector-order:shuffled", "unlock-all-ships" },
+                course.Dev);
+        }
+
+        [Test]
+        public void DevTags_RoundTripInOrdinalOrder()
+        {
+            var course = new RunCourse();
+            course.NoteDev("mod:zeta=never");
+            course.NoteDev("unlock-all-ships");
+            course.NoteDev("mod:zeta=never");
+            var line = RunRecord.Compose(
+                new DateTime(2026, 10, 1, 12, 34, 56, DateTimeKind.Utc), 0, 0, null,
+                new BuildIdentity { commit = "abc123" }, Fingerprint,
+                new ShipLoadout(offer.ships[0], offer.weapons[0], null), PlayerHash,
+                new FixedTally(), new DamageLedger(), EmptySpawns(), null,
+                course, default, new List<string>(), default, RunRecord.OriginEditor,
+                new List<DealtRow>(), new List<HarpoonRow>(), true).ToJsonLine();
+
+            var read = JsonUtility.FromJson<RunRecord>(line);
+            CollectionAssert.AreEqual(new[] { "mod:zeta=never", "unlock-all-ships" }, read.dev);
+            CollectionAssert.AreEqual(read.dev, JsonUtility.FromJson<RunRecord>(read.ToJsonLine()).dev);
+        }
+
+        [Test]
+        public void Counts_AcceptsV2ThroughV7_AndSkipsAbandoned()
         {
             Assert.IsTrue(RunRecord.Counts(RunRecord.SchemaV2, RunRecord.Died));
             Assert.IsTrue(RunRecord.Counts(RunRecord.SchemaV3, RunRecord.Extracted));
             Assert.IsTrue(RunRecord.Counts(RunRecord.SchemaV4, RunRecord.Extracted));
             Assert.IsTrue(RunRecord.Counts(RunRecord.SchemaV5, RunRecord.Extracted));
+            Assert.IsTrue(RunRecord.Counts(RunRecord.SchemaV6, RunRecord.Extracted));
             Assert.IsTrue(RunRecord.Counts(RunRecord.SchemaId, RunRecord.Died));
             Assert.IsFalse(RunRecord.Counts(RunRecord.SchemaV3, RunRecord.Abandoned));
             Assert.IsFalse(RunRecord.Counts("run-record-v1", RunRecord.Died));

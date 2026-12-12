@@ -48,7 +48,7 @@ namespace Tests.PlayMode.Screens
         private void Open(float slider, bool toggle, int choice)
         {
             sliderCalls = toggleCalls = choiceCalls = 0;
-            screen = SettingsScreen.Create(root.transform, LoadFont(), new SettingsRow[]
+            screen = SettingsScreen.Create(root.transform, LoadFont(), "SETTINGS", new SettingsRow[]
             {
                 SettingsRow.Slider("MASTER", slider, v =>
                 {
@@ -71,9 +71,9 @@ namespace Tests.PlayMode.Screens
         private static Font LoadFont() =>
             TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Rajdhani-Medium.ttf");
 
-        private string Text(string path) => screen.transform.Find(path).GetComponent<Text>().text;
+        private string Text(string path) => Find(path).GetComponent<Text>().text;
 
-        private RectTransform Rect(string path) => screen.transform.Find(path).GetComponent<RectTransform>();
+        private RectTransform Rect(string path) => Find(path).GetComponent<RectTransform>();
 
         [UnityTest]
         public IEnumerator Create_ShowsTheRows_WithoutNotifying()
@@ -93,8 +93,8 @@ namespace Tests.PlayMode.Screens
             Assert.AreEqual(0, sliderCalls + toggleCalls + choiceCalls, "the given values do not notify");
             Assert.IsFalse(screen.Closed);
             Assert.AreEqual(0, screen.Selected);
-            Assert.IsTrue(screen.transform.Find("Row0/Marker").gameObject.activeSelf);
-            Assert.IsFalse(screen.transform.Find("Row1/Marker").gameObject.activeSelf);
+            Assert.IsTrue(Find("Row0/Marker").gameObject.activeSelf);
+            Assert.IsFalse(Find("Row1/Marker").gameObject.activeSelf);
 
             Assert.AreEqual(new Vector2(0f, 250f), Rect("Title").anchoredPosition);
             Assert.AreEqual(new Vector2(0f, 180f), Rect("Row0").anchoredPosition);
@@ -107,8 +107,8 @@ namespace Tests.PlayMode.Screens
             Assert.AreEqual(new Vector2(130f, 0f), Rect("Row2/Value").anchoredPosition);
             Assert.AreEqual(new Vector2(276f, 38f), Rect("Row2/Value").sizeDelta);
             Assert.AreEqual(TextAnchor.MiddleRight, Rect("Row2/Value").GetComponent<Text>().alignment);
-            Assert.IsNotNull(screen.transform.Find("Row0/Slider"));
-            Assert.IsNull(screen.transform.Find("Row0/Control"));
+            Assert.IsNotNull(Find("Row0/Slider"));
+            Assert.IsNull(Find("Row0/Control"));
             Assert.AreEqual(new Vector2(130f, 0f), Rect("Row1/Control").anchoredPosition);
             Assert.AreEqual(new Vector2(276f, 38f), Rect("Row1/Control").sizeDelta);
         }
@@ -121,7 +121,7 @@ namespace Tests.PlayMode.Screens
             yield return null;
 
             Assert.AreEqual("50%", Text("Row0/Value"));
-            screen.transform.Find("Row0/Slider").GetComponent<Slider>().value = .4f;
+            Find("Row0/Slider").GetComponent<Slider>().value = .4f;
             Assert.AreEqual(1, sliderCalls);
             Assert.AreEqual(.4f, sliderSeen, 1e-4f);
             Assert.AreEqual("40%", Text("Row0/Value"));
@@ -134,7 +134,7 @@ namespace Tests.PlayMode.Screens
             Assert.AreEqual(Mathf.Clamp01(.4f + .1f), sliderSeen, 1e-4f);
             Assert.AreEqual("50%", Text("Row0/Value"));
 
-            screen.transform.Find("Row0/Slider").GetComponent<Slider>().value = 1f;
+            Find("Row0/Slider").GetComponent<Slider>().value = 1f;
             Assert.AreEqual(3, sliderCalls);
             input.Press(keyboard.rightArrowKey);
             yield return null;
@@ -143,7 +143,7 @@ namespace Tests.PlayMode.Screens
             Assert.AreEqual(3, sliderCalls, "a step that cannot move does not notify");
             Assert.AreEqual("100%", Text("Row0/Value"));
 
-            screen.transform.Find("Row0/Slider").GetComponent<Slider>().value = 0f;
+            Find("Row0/Slider").GetComponent<Slider>().value = 0f;
             Assert.AreEqual(4, sliderCalls);
             input.Press(keyboard.leftArrowKey);
             yield return null;
@@ -163,7 +163,7 @@ namespace Tests.PlayMode.Screens
 
             Assert.AreEqual("ON", Text("Row1/Value"));
             Assert.AreEqual(0, toggleCalls);
-            screen.transform.Find("Row1/Control").GetComponent<Button>().onClick.Invoke();
+            Find("Row1/Control").GetComponent<Button>().onClick.Invoke();
             Assert.AreEqual(1, toggleCalls);
             Assert.IsFalse(toggleSeen);
             Assert.AreEqual("OFF", Text("Row1/Value"));
@@ -228,12 +228,12 @@ namespace Tests.PlayMode.Screens
             Assert.AreEqual(2, choiceCalls, "right on the last option does not wrap");
             Assert.AreEqual("2560 x 1440", Text("Row2/Value"));
 
-            screen.transform.Find("Row2/Control").GetComponent<Button>().onClick.Invoke();
+            Find("Row2/Control").GetComponent<Button>().onClick.Invoke();
             Assert.AreEqual(3, choiceCalls);
             Assert.AreEqual(0, choiceSeen);
             Assert.AreEqual("800 x 600", Text("Row2/Value"));
 
-            screen.transform.Find("Row2/Control").GetComponent<Button>().onClick.Invoke();
+            Find("Row2/Control").GetComponent<Button>().onClick.Invoke();
             Assert.AreEqual(4, choiceCalls);
             Assert.AreEqual(1, choiceSeen);
             Assert.AreEqual("1920 x 1080", Text("Row2/Value"));
@@ -247,8 +247,8 @@ namespace Tests.PlayMode.Screens
             Open(1f, true, 0);
             yield return null;
 
-            Assert.IsTrue(screen.transform.Find("Row0/Marker").gameObject.activeSelf);
-            Assert.IsFalse(screen.transform.Find("Row1/Marker").gameObject.activeSelf);
+            Assert.IsTrue(Find("Row0/Marker").gameObject.activeSelf);
+            Assert.IsFalse(Find("Row1/Marker").gameObject.activeSelf);
 
             input.Press(keyboard.downArrowKey);
             yield return null;
@@ -256,8 +256,8 @@ namespace Tests.PlayMode.Screens
             InputSystem.Update();
 
             Assert.AreEqual(1, screen.Selected);
-            Assert.IsFalse(screen.transform.Find("Row0/Marker").gameObject.activeSelf);
-            Assert.IsTrue(screen.transform.Find("Row1/Marker").gameObject.activeSelf);
+            Assert.IsFalse(Find("Row0/Marker").gameObject.activeSelf);
+            Assert.IsTrue(Find("Row1/Marker").gameObject.activeSelf);
             Assert.AreEqual(0, sliderCalls + toggleCalls + choiceCalls, "moving the selection does not change a value");
         }
 
@@ -279,13 +279,13 @@ namespace Tests.PlayMode.Screens
         [UnityTest]
         public IEnumerator Section_IsNotASelectableRow_AndOnlySectionsThrow()
         {
-            Assert.Throws<ArgumentException>(() => SettingsScreen.Create(root.transform, LoadFont(),
+            Assert.Throws<ArgumentException>(() => SettingsScreen.Create(root.transform, LoadFont(), "SETTINGS",
                 new[] { SettingsRow.Section("DEVELOPER OPTIONS") }));
-            Assert.Throws<ArgumentException>(() => SettingsScreen.Create(root.transform, LoadFont(),
+            Assert.Throws<ArgumentException>(() => SettingsScreen.Create(root.transform, LoadFont(), "SETTINGS",
                 new[] { SettingsRow.Section("A"), SettingsRow.Section("B") }));
 
             var keyboard = InputSystem.AddDevice<Keyboard>();
-            screen = SettingsScreen.Create(root.transform, LoadFont(), new[]
+            screen = SettingsScreen.Create(root.transform, LoadFont(), "SETTINGS", new[]
             {
                 SettingsRow.Toggle("FLIGHT ASSIST", false, _ => { }),
                 SettingsRow.Section("DEVELOPER OPTIONS"),
@@ -294,10 +294,10 @@ namespace Tests.PlayMode.Screens
             yield return null;
 
             Assert.AreEqual("DEVELOPER OPTIONS", Text("Section0/Label"));
-            Assert.AreEqual(ScreenKit.Muted, screen.transform.Find("Section0/Label").GetComponent<Text>().color);
-            Assert.IsNotNull(screen.transform.Find("Section0/Divider"));
-            Assert.IsNull(screen.transform.Find("Section0/Marker"));
-            Assert.IsNull(screen.transform.Find("Row2"));
+            Assert.AreEqual(ScreenKit.Muted, Find("Section0/Label").GetComponent<Text>().color);
+            Assert.IsNotNull(Find("Section0/Divider"));
+            Assert.IsNull(Find("Section0/Marker"));
+            Assert.IsNull(Find("Row2"));
             Assert.AreEqual(new Vector2(0f, 180f), Rect("Row0").anchoredPosition);
             Assert.AreEqual(new Vector2(420f, 22f), Rect("Section0").sizeDelta);
             Assert.AreEqual(new Vector2(0f, 140f), Rect("Section0").anchoredPosition);
@@ -307,15 +307,15 @@ namespace Tests.PlayMode.Screens
 
             yield return Tap(keyboard.downArrowKey);
             Assert.AreEqual(1, screen.Selected);
-            Assert.IsTrue(screen.transform.Find("Row1/Marker").gameObject.activeSelf);
-            Assert.IsFalse(screen.transform.Find("Row0/Marker").gameObject.activeSelf);
+            Assert.IsTrue(Find("Row1/Marker").gameObject.activeSelf);
+            Assert.IsFalse(Find("Row0/Marker").gameObject.activeSelf);
             screen.Select(8);
             Assert.AreEqual(1, screen.Selected);
             yield return Tap(keyboard.enterKey);
             Assert.AreEqual("ON", Text("Row1/Value"));
 
             Object.DestroyImmediate(screen.gameObject);
-            screen = SettingsScreen.Create(root.transform, LoadFont(), new[]
+            screen = SettingsScreen.Create(root.transform, LoadFont(), "SETTINGS", new[]
             {
                 SettingsRow.Section("DEVELOPER OPTIONS"),
                 SettingsRow.Toggle("FLIGHT ASSIST", false, _ => { }),
@@ -325,7 +325,7 @@ namespace Tests.PlayMode.Screens
             Assert.AreEqual(new Vector2(0f, 180f), Rect("Section0").anchoredPosition);
             Assert.AreEqual(new Vector2(0f, 142f), Rect("Row0").anchoredPosition);
             Assert.AreEqual(new Vector2(0f, 74f), Rect("Back").anchoredPosition);
-            Assert.IsNull(screen.transform.Find("Row1"));
+            Assert.IsNull(Find("Row1"));
             Assert.AreEqual(0, screen.Selected);
         }
 
@@ -333,7 +333,7 @@ namespace Tests.PlayMode.Screens
         public IEnumerator DeveloperRows_ShowTheirTooltipOnHover()
         {
             const string description = "Until the game restarts.";
-            screen = SettingsScreen.Create(root.transform, LoadFont(), new[]
+            screen = SettingsScreen.Create(root.transform, LoadFont(), "SETTINGS", new[]
             {
                 SettingsRow.Section("DEVELOPER OPTIONS"),
                 SettingsRow.Button("UNLOCK ALL SHIPS", "UNLOCK", "UNLOCKED", false, () => { }, description),
@@ -344,7 +344,7 @@ namespace Tests.PlayMode.Screens
             Assert.AreEqual(CanvasScaler.ScreenMatchMode.Expand, screen.GetComponent<CanvasScaler>().screenMatchMode);
             for (var i = 0; i < 2; i++)
             {
-                var row = screen.transform.Find("Row" + i);
+                var row = Find("Row" + i);
                 var tooltip = row.Find("Tooltip").gameObject;
                 var hover = row.GetComponent<EventTrigger>();
                 Assert.IsFalse(tooltip.activeSelf);
@@ -362,7 +362,7 @@ namespace Tests.PlayMode.Screens
             var keyboard = InputSystem.AddDevice<Keyboard>();
             var gamepad = InputSystem.AddDevice<Gamepad>();
             var calls = new int[5];
-            screen = SettingsScreen.Create(root.transform, LoadFont(), new[]
+            screen = SettingsScreen.Create(root.transform, LoadFont(), "SETTINGS", new[]
             {
                 SettingsRow.Button("CLICK", "UNLOCK", "UNLOCKED", false, () => calls[0]++),
                 SettingsRow.Button("ENTER", "UNLOCK", "UNLOCKED", false, () => calls[1]++),
@@ -373,7 +373,7 @@ namespace Tests.PlayMode.Screens
             yield return null;
 
             Assert.AreEqual("UNLOCK", Text("Row0/Value"));
-            Assert.AreEqual(ScreenKit.Ink, screen.transform.Find("Row0/Value").GetComponent<Text>().color);
+            Assert.AreEqual(ScreenKit.Ink, Find("Row0/Value").GetComponent<Text>().color);
             Assert.AreEqual(new Vector2(130f, 0f), Rect("Row0/Control").anchoredPosition);
             Assert.AreEqual(new Vector2(276f, 38f), Rect("Row0/Control").sizeDelta);
             Assert.AreEqual(new Vector2(130f, 0f), Rect("Row0/Value").anchoredPosition);
@@ -384,7 +384,7 @@ namespace Tests.PlayMode.Screens
             Assert.AreEqual(0, calls[0]);
             Assert.AreEqual("UNLOCK", Text("Row0/Value"));
 
-            var clicked = screen.transform.Find("Row0/Control").GetComponent<Button>();
+            var clicked = Find("Row0/Control").GetComponent<Button>();
             clicked.onClick.Invoke();
             Assert.AreEqual(1, calls[0]);
             AssertUnlocked(0);
@@ -420,15 +420,15 @@ namespace Tests.PlayMode.Screens
         {
             var calls = 0;
             var keyboard = InputSystem.AddDevice<Keyboard>();
-            screen = SettingsScreen.Create(root.transform, LoadFont(), new[]
+            screen = SettingsScreen.Create(root.transform, LoadFont(), "SETTINGS", new[]
             {
                 SettingsRow.Button("UNLOCK ALL SHIPS", "UNLOCK", "UNLOCKED", true, () => calls++),
             });
             yield return null;
 
-            var button = screen.transform.Find("Row0/Control").GetComponent<Button>();
+            var button = Find("Row0/Control").GetComponent<Button>();
             Assert.AreEqual("UNLOCKED", Text("Row0/Value"));
-            Assert.AreEqual(ScreenKit.Muted, screen.transform.Find("Row0/Value").GetComponent<Text>().color);
+            Assert.AreEqual(ScreenKit.Muted, Find("Row0/Value").GetComponent<Text>().color);
             Assert.IsFalse(button.interactable);
             button.onClick.Invoke();
             yield return Tap(keyboard.enterKey);
@@ -436,6 +436,85 @@ namespace Tests.PlayMode.Screens
             yield return Tap(keyboard.leftArrowKey);
             Assert.AreEqual(0, calls);
             Assert.AreEqual("UNLOCKED", Text("Row0/Value"));
+        }
+
+        [UnityTest]
+        public IEnumerator LongList_DownKeepsTheLastRowInView_AndShowsTheTitle()
+        {
+            const int count = 30;
+            var rows = new SettingsRow[count + 3];
+            rows[0] = SettingsRow.Section("WEAPON");
+            rows[11] = SettingsRow.Section("KEYSTONE");
+            rows[22] = SettingsRow.Section("PASSIVE");
+            var choice = 0;
+            for (var i = 0; i < rows.Length; i++)
+            {
+                if (rows[i] != null) continue;
+                var index = choice++;
+                rows[i] = SettingsRow.Choice("MOD " + index, new[] { "NORMAL", "ALWAYS", "NEVER" }, 0, _ => { });
+            }
+
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            screen = SettingsScreen.Create(root.transform, LoadFont(), "MOD OFFERS", rows);
+            yield return null;
+
+            Assert.AreEqual("MOD OFFERS", Text("Title"));
+            for (var i = 0; i < count - 1; i++)
+                yield return Tap(keyboard.downArrowKey);
+            yield return null;
+
+            Assert.AreEqual(count - 1, screen.Selected);
+            VerticalSpan(Find("Viewport").GetComponent<RectTransform>(), out var viewBottom, out var viewTop);
+            VerticalSpan(Find("Row" + (count - 1)).GetComponent<RectTransform>(), out var rowBottom, out var rowTop);
+            Assert.LessOrEqual(viewBottom, rowBottom + 1f);
+            Assert.GreaterOrEqual(viewTop, rowTop - 1f);
+        }
+
+        [UnityTest]
+        public IEnumerator Link_InvokesOnEveryEnter_AndKeepsItsActionText()
+        {
+            var calls = 0;
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            screen = SettingsScreen.Create(root.transform, LoadFont(), "SETTINGS", new[]
+            {
+                SettingsRow.Link("MOD OFFERS", "EDIT", () => calls++),
+            });
+            yield return null;
+
+            Assert.AreEqual("EDIT", Text("Row0/Value"));
+            Assert.AreEqual(ScreenKit.Ink, Find("Row0/Value").GetComponent<Text>().color);
+            yield return Tap(keyboard.enterKey);
+            yield return Tap(keyboard.enterKey);
+            Assert.AreEqual(2, calls);
+            Assert.AreEqual("EDIT", Text("Row0/Value"));
+            Assert.IsTrue(Find("Row0/Control").GetComponent<Button>().interactable);
+        }
+
+        private Transform Find(string path)
+        {
+            var slash = path.IndexOf('/');
+            var head = slash < 0 ? path : path.Substring(0, slash);
+            var node = Named(screen.transform, head);
+            return node == null || slash < 0 ? node : node.Find(path.Substring(slash + 1));
+        }
+
+        private static Transform Named(Transform root, string name)
+        {
+            if (root.name == name) return root;
+            for (var i = 0; i < root.childCount; i++)
+            {
+                var found = Named(root.GetChild(i), name);
+                if (found) return found;
+            }
+            return null;
+        }
+
+        private static void VerticalSpan(RectTransform rect, out float bottom, out float top)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            bottom = corners[0].y;
+            top = corners[1].y;
         }
 
         private IEnumerator Activate(int row, ButtonControl control)
@@ -448,8 +527,8 @@ namespace Tests.PlayMode.Screens
         private void AssertUnlocked(int row)
         {
             Assert.AreEqual("UNLOCKED", Text("Row" + row + "/Value"));
-            Assert.AreEqual(ScreenKit.Muted, screen.transform.Find("Row" + row + "/Value").GetComponent<Text>().color);
-            Assert.IsFalse(screen.transform.Find("Row" + row + "/Control").GetComponent<Button>().interactable);
+            Assert.AreEqual(ScreenKit.Muted, Find("Row" + row + "/Value").GetComponent<Text>().color);
+            Assert.IsFalse(Find("Row" + row + "/Control").GetComponent<Button>().interactable);
         }
 
         private IEnumerator Tap(ButtonControl control)

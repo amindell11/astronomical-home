@@ -4,11 +4,13 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using Cameras;
 using Game;
 using Game.Player;
 using Game.Runs;
+using Loot;
 using NUnit.Framework;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
@@ -49,6 +51,7 @@ namespace Tests.PlayMode.Bootstrap
         private const string GameHostPrefabPath = "Assets/Prefabs/Game/GameHost.prefab";
         private const string ObserverCamPrefabPath = "Assets/Prefabs/Cameras/Main Camera.prefab";
         private const string LocalePath = "Assets/Prefabs/Locales/IllustratedBlue.prefab";
+        private const string LullModsPath = "Assets/Settings/Weapons/Mods/LullMods.asset";
         private const string RecapFeelPath = "Assets/Settings/UI/RecapFeel.asset";
         private const float StepTimeoutSec = 30f;
 
@@ -355,7 +358,7 @@ namespace Tests.PlayMode.Bootstrap
                 && !hostGo.GetComponentInChildren<PauseScreen>(), "settings replaces pause");
 
             var settings = hostGo.GetComponentInChildren<SettingsScreen>();
-            Assert.IsNull(settings.transform.Find("Section0"));
+            Assert.IsNull(SettingsContent(settings).Find("Section0"));
             Assert.IsNull(SettingsLabel(settings, "DEVELOPER OPTIONS"));
             Assert.IsNull(SettingsLabel(settings, "UNLOCK ALL SHIPS"));
             Assert.IsNull(SettingsLabel(settings, "RANDOMIZE SECTOR ORDER"));
@@ -374,7 +377,7 @@ namespace Tests.PlayMode.Bootstrap
                 && !hostGo.GetComponentInChildren<PauseScreen>(), "settings replaces pause");
 
             var settings = hostGo.GetComponentInChildren<SettingsScreen>();
-            Assert.AreEqual("DEVELOPER OPTIONS", settings.transform.Find("Section0/Label").GetComponent<Text>().text);
+            Assert.AreEqual("DEVELOPER OPTIONS", SettingsContent(settings).Find("Section0/Label").GetComponent<Text>().text);
             var unlock = SettingsLabel(settings, "UNLOCK ALL SHIPS");
             var randomize = SettingsLabel(settings, "RANDOMIZE SECTOR ORDER");
             Assert.IsNotNull(unlock);
@@ -398,6 +401,44 @@ namespace Tests.PlayMode.Bootstrap
             Assert.AreEqual("UNLOCKED", reopened.Find("Value").GetComponent<Text>().text);
             Assert.IsFalse(reopened.Find("Control").GetComponent<Button>().interactable);
             Assert.IsTrue(host.unlocks.AllUnlocked);
+        }
+
+        [UnityTest]
+        public IEnumerator PlaytestSettings_ModOffers_OpensThePinList_AndReturnsToSettings()
+        {
+            yield return BootToFlight(playtest: true);
+            host.lullMods = AssetDatabase.LoadAssetAtPath<LullModPool>(LullModsPath);
+            TapEscape();
+            yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "escape opens pause");
+            hostGo.GetComponentInChildren<PauseScreen>().transform.Find("Settings").GetComponent<Button>().onClick.Invoke();
+            yield return WaitFor(() => hostGo.GetComponentInChildren<SettingsScreen>()
+                && !hostGo.GetComponentInChildren<PauseScreen>(), "settings replaces pause");
+
+            var settings = hostGo.GetComponentInChildren<SettingsScreen>();
+            var link = SettingsLabel(settings, "MOD OFFERS");
+            Assert.IsNotNull(link);
+            Assert.AreEqual("EDIT", link.Find("Value").GetComponent<Text>().text);
+            link.Find("Control").GetComponent<Button>().onClick.Invoke();
+            yield return WaitFor(() => ScreenTitled("MOD OFFERS"), "MOD OFFERS opens the pin list");
+
+            var offers = ScreenTitled("MOD OFFERS");
+            var firstMod = host.lullMods.mods.First(mod => mod).DisplayName;
+            var pin = SettingsLabel(offers, firstMod);
+            Assert.IsNotNull(pin);
+            Assert.AreEqual("NORMAL", pin.Find("Value").GetComponent<Text>().text);
+            pin.Find("Control").GetComponent<Button>().onClick.Invoke();
+            Assert.AreEqual("ALWAYS", pin.Find("Value").GetComponent<Text>().text);
+
+            offers.Close();
+            yield return WaitFor(() => ScreenTitled("SETTINGS"), "closing the pin list returns to settings");
+            var back = ScreenTitled("SETTINGS");
+            Assert.AreEqual("MOD OFFERS",
+                SettingsContent(back).Find("Row" + back.Selected + "/Label").GetComponent<Text>().text);
+
+            SettingsLabel(back, "MOD OFFERS").Find("Control").GetComponent<Button>().onClick.Invoke();
+            yield return WaitFor(() => ScreenTitled("MOD OFFERS"), "the pin list reopens");
+            Assert.AreEqual("ALWAYS",
+                SettingsLabel(ScreenTitled("MOD OFFERS"), firstMod).Find("Value").GetComponent<Text>().text);
         }
 
         [UnityTest]
@@ -455,11 +496,20 @@ namespace Tests.PlayMode.Bootstrap
             Assert.IsFalse(RandomizeSectorOrder());
         }
 
+        private static Transform SettingsContent(SettingsScreen settings) =>
+            settings.transform.Find("Viewport/Content");
+
+        private SettingsScreen ScreenTitled(string title)
+        {
+            var screen = hostGo.GetComponentInChildren<SettingsScreen>();
+            return screen && screen.transform.Find("Title").GetComponent<Text>().text == title ? screen : null;
+        }
+
         private static Transform FlightAssistRow(SettingsScreen settings)
         {
             for (var i = 0; ; i++)
             {
-                var row = settings.transform.Find("Row" + i);
+                var row = SettingsContent(settings).Find("Row" + i);
                 if (!row) return null;
                 if (row.Find("Label").GetComponent<Text>().text == "FLIGHT ASSIST") return row;
             }
