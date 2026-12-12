@@ -1,4 +1,5 @@
 using System;
+using AI.Tactics;
 using Movement;
 using Ships;
 using Ships.Command;
@@ -11,7 +12,8 @@ namespace AI.Context
     /// (<see cref="Self"/>, <see cref="Senses"/>) over the sensing tier
     /// (<see cref="Scout"/>), plus the distance its primary weapon asks it to hold
     /// (<see cref="HoldRange"/>), how long since the ship was last hit
-    /// (<see cref="SecondsSinceHit"/>), and the <see cref="Leader"/> and <see cref="Place"/>
+    /// (<see cref="SecondsSinceHit"/>), how long a lost leader has been gone
+    /// (<see cref="SecondsSinceLeaderLost"/>), and the <see cref="Leader"/> and <see cref="Place"/>
     /// a minion was given. Holds no actuators (navigator/gunner). Those are
     /// owned by the host that acts on the context.
     /// </summary>
@@ -25,6 +27,14 @@ namespace AI.Context
         public float? HoldRange { get; private set; }
 
         public float SecondsSinceHit { get; private set; } = float.PositiveInfinity;
+
+        public float SecondsSinceLeaderLost { get; private set; } = float.PositiveInfinity;
+
+        public LeaderState LeaderState => ReferenceEquals(Leader, null)
+            ? AI.Tactics.LeaderState.None
+            : Leader && Leader.gameObject.activeInHierarchy
+                ? AI.Tactics.LeaderState.Alive
+                : AI.Tactics.LeaderState.Lost;
 
         /// <summary>The ship the flight bound the last decision's anchor to; null when it bound none.</summary>
         internal ShipId? Anchor { get; private set; }
@@ -59,11 +69,18 @@ namespace AI.Context
             SecondsSinceHit = health < lastHealthPct || shield < lastShieldPct ? 0f : SecondsSinceHit + deltaTime;
             lastHealthPct = health;
             lastShieldPct = shield;
+            if (LeaderState == AI.Tactics.LeaderState.Lost)
+                SecondsSinceLeaderLost = float.IsPositiveInfinity(SecondsSinceLeaderLost)
+                    ? 0f
+                    : SecondsSinceLeaderLost + deltaTime;
+            else
+                SecondsSinceLeaderLost = float.PositiveInfinity;
         }
 
         internal void FollowLeader(Ship leader, int place)
         {
             if (leader == null) throw new ArgumentNullException(nameof(leader));
+            if (!ReferenceEquals(Leader, leader)) SecondsSinceLeaderLost = float.PositiveInfinity;
             Leader = leader;
             Place = place;
         }

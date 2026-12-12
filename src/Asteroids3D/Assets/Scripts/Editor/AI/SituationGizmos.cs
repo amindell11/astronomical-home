@@ -17,8 +17,8 @@ namespace AI
         static SituationGizmos() =>
             GizmoView.Register(typeof(AIFlight), "situation", "Situation",
                 "that ship's firing lane to the target (red, with a count, when allies are in it); exposed (red) or " +
-                "clear (green) ring; dotted line to the target's open side; the temper and tactic it flies " +
-                "(orange while wounded), and whether it is waiting, retreating, cautious, or committed", "Combat");
+                "clear (green) ring; dotted line to the target's open side; the temper and tactic or stance " +
+                "(orange while wounded or breaking). Squad pilots also show the outlook score and seconds spent withdrawing.", "Combat");
 
         private const float MarkRadius = 2.5f;
         private const float OpenSideRadius = 1.2f;
@@ -64,12 +64,19 @@ namespace AI
             Ring(me, MarkRadius, situation.exposed ? Exposed : Clear, 3f);
             if (flight.Brain && flight.Brain.CurrentTactic is { } tactic)
             {
+                var outlookPilot = archetype && archetype.UsesOutlookTactics;
+                var breaking = outlookPilot && archetype.CurrentStance is TacticalStance.Withdraw
+                    or TacticalStance.JumpOut or TacticalStance.LastStand;
                 var wounded = temper && archetype.Wounded;
-                Handles.Label(GamePlane.PlanePointToWorld(me + Vector2.up * (MarkRadius + 1f)),
-                    Label(temper ? temper.name : null, tactic, temper, wounded,
+                var text = outlookPilot
+                    ? StanceLabel(temper ? temper.name : null, archetype.CurrentStance, archetype.LastOutlook,
+                        archetype.StanceState)
+                    : Label(temper ? temper.name : null, tactic, temper, wounded,
                         temper ? archetype.RespondingSeconds : null,
-                        temper ? archetype.RetreatsTaken : 0),
-                    new GUIStyle { normal = { textColor = wounded ? WoundedLabel : TacticLabel }, fontSize = 12 });
+                        temper ? archetype.RetreatsTaken : 0);
+                Handles.Label(GamePlane.PlanePointToWorld(me + Vector2.up * (MarkRadius + 1f)),
+                    text,
+                    new GUIStyle { normal = { textColor = breaking || wounded ? WoundedLabel : TacticLabel }, fontSize = 12 });
             }
             if (situation.openSide == Vector2.zero) return;
 
@@ -77,6 +84,17 @@ namespace AI
             Handles.color = OpenSide;
             Handles.DrawDottedLine(GamePlane.PlanePointToWorld(me), GamePlane.PlanePointToWorld(flank), DottedScreenSize);
             Ring(flank, OpenSideRadius, OpenSide, 2f);
+        }
+
+        internal static string StanceLabel(string temperName, TacticalStance stance, in FightOutlook outlook,
+            in StanceMemory memory)
+        {
+            var stanceName = ObjectNames.NicifyVariableName(stance.ToString());
+            var shown = ShownTemper(temperName);
+            var head = shown == null ? stanceName : $"{shown} · {stanceName}";
+            var line = head + "\noutlook " + outlook.score.ToString("0.00", CultureInfo.InvariantCulture);
+            if (stance != TacticalStance.Withdraw) return line;
+            return line + "\nwithdrawing " + OneDecimal(memory.stanceSeconds) + " s";
         }
 
         internal static string Label(string temperName, Tactic tactic, Temper temper, bool wounded,
