@@ -44,6 +44,8 @@ namespace Asteroids.Fields.Core
         // Static authored solids (field-relative): culled by hull reach, not center, so no rock starts inside one.
         public ExclusionFootprint[] ExclusionFootprints;
 
+        public FieldShape[] Geography;
+
         public float[] MeshVolumes;
         // Farthest collider vertex from each mesh's pivot; any spin keeps the hull within it.
         public float[] MeshReaches;
@@ -113,6 +115,7 @@ namespace Asteroids.Fields.Core
     {
         private const int MaxOctaves = 8;
         private const int BreakStreamSalt = 233;
+        private const int GeographyStreamSalt = 731;
 
         private readonly int seed;
         private readonly FieldGenerationParams p;
@@ -124,14 +127,41 @@ namespace Asteroids.Fields.Core
         private readonly float persistence;
         private readonly float contrast;
         private readonly bool rejectOverlaps;
+        private readonly FieldShape.Geometry[] geography;
+        private readonly Matrix4x4 planeToGeography;
+        private readonly float geographyReachScale;
 
         public float CellSize => p.CellSize;
         public float FieldRadius => p.FieldRadius;
 
         public AsteroidFieldLayout(int seed, in FieldGenerationParams generationParams)
+            : this(seed, generationParams, Matrix4x4.identity)
+        {
+        }
+
+        internal AsteroidFieldLayout(int seed, in FieldGenerationParams generationParams, Matrix4x4 planeToGeography)
         {
             this.seed = seed;
             p = generationParams;
+            this.planeToGeography = planeToGeography;
+            if (p.Geography is { Length: > 0 })
+            {
+                var shapes = new List<FieldShape.Geometry>(p.Geography.Length);
+                foreach (var shape in p.Geography)
+                {
+                    var geometry = shape.Parse();
+                    if (geometry.Density < 1f) shapes.Add(geometry);
+                }
+                geography = shapes.ToArray();
+
+                // A world-space hull circle must fit within its sector-local reach.
+                Vector2 x = planeToGeography.MultiplyVector(Vector3.right);
+                Vector2 y = planeToGeography.MultiplyVector(Vector3.up);
+                var sum = x.sqrMagnitude + y.sqrMagnitude;
+                var difference = x.sqrMagnitude - y.sqrMagnitude;
+                var cross = Vector2.Dot(x, y);
+                geographyReachScale = Mathf.Sqrt(0.5f * (sum + Mathf.Sqrt(difference * difference + 4f * cross * cross)));
+            }
 
             // Normalize struct-default (zeroed) profile values to the neutral profile.
             octaves = Mathf.Clamp(p.NoiseOctaves < 1 ? 1 : p.NoiseOctaves, 1, MaxOctaves);
@@ -246,16 +276,36 @@ namespace Asteroids.Fields.Core
                 var spec = GenerateAsteroid(id);
                 if (spec.PlanePosition.sqrMagnitude <= p.FieldRadius * p.FieldRadius
                     && !InsideExclusionVolume(spec.PlanePosition)
-                    && !ReachesExclusionFootprint(spec))
+                    && !ReachesExclusionFootprint(spec)
+                    && GeographyAllows(spec))
                     results.Add(spec);
             }
         }
+
+        private bool GeographyAllows(in FieldAsteroidSpec spec)
+        {
+            if (geography is not { Length: > 0 }) return true;
+
+            Vector2 point = planeToGeography.MultiplyPoint3x4(spec.PlanePosition);
+            var reach = HullReach(spec) * geographyReachScale;
+            var density = 1f;
+            foreach (var shape in geography)
+            {
+                density = Mathf.Min(density, shape.DensityAt(point, reach));
+                if (density == 0f) return false;
+            }
+            if (density == 1f) return true;
+            var random = new DeterministicRandom(DeterministicRandom.Hash(seed, spec.Id.GetHashCode(), GeographyStreamSalt));
+            return random.NextFloat() < density;
+        }
+
+        public float HullReach(in FieldAsteroidSpec spec) => (p.MeshReaches?[spec.MeshIndex] ?? 0f) * spec.Scale;
 
         private bool ReachesExclusionFootprint(in FieldAsteroidSpec spec)
         {
             var footprints = p.ExclusionFootprints;
             if (footprints == null) return false;
-            var reach = p.MeshReaches[spec.MeshIndex] * spec.Scale;
+            var reach = HullReach(spec);
             for (var i = 0; i < footprints.Length; i++)
                 if (footprints[i].Within(spec.PlanePosition, reach)) return true;
             return false;

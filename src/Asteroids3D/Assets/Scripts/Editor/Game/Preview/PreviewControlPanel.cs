@@ -37,31 +37,33 @@ namespace Game.Preview
 
         internal static bool CanFlyCombat()
         {
-            if (!EditorApplication.isPlaying) return true;
+            if (!EditorApplication.isPlaying) return !EditorApplication.isPlayingOrWillChangePlaymode;
             var live = UnityEngine.Object.FindFirstObjectByType<PreviewHost>();
             return live && live.Fault == null && live.IsReady;
         }
 
-        internal static void FlyCombat(int sectorIndex)
+        internal static void FlyCombat(int sectorIndex, int? asteroidLayoutSeed = null)
         {
             var open = Resources.FindObjectsOfTypeAll<PreviewControlPanel>();
-            var panel = open.Length > 0 ? open[0] : GetWindow<PreviewControlPanel>("Preview Host");
-            panel.Fly(sectorIndex);
+            var panel = open.Length > 0 ? open[0] : GetWindow<PreviewControlPanel>("Preview Host", false);
+            panel.Fly(sectorIndex, asteroidLayoutSeed);
         }
 
-        private void Fly(int sectorIndex)
+        private void Fly(int sectorIndex, int? asteroidLayoutSeed)
         {
             if (!CanFlyCombat()) return;
             combatSector = sectorIndex;
+            if (asteroidLayoutSeed.HasValue) combatLocale = null;
             selectedEntry = PreviewEntry.Combat;
             if (!EditorApplication.isPlaying)
             {
-                PreviewHostBootstrap.EnterPlayMode(PreviewEntry.Combat, combatSector, combatLocale, playerInvulnerable);
+                PreviewHostBootstrap.EnterPlayMode(PreviewEntry.Combat, combatSector, combatLocale, playerInvulnerable, asteroidLayoutSeed);
                 return;
             }
             var live = UnityEngine.Object.FindFirstObjectByType<PreviewHost>();
             live.combatSector = combatSector;
             live.combatLocale = combatLocale;
+            live.CombatAsteroidLayoutSeed = asteroidLayoutSeed;
             live.playerInvulnerable = playerInvulnerable;
             if (live.Entry == PreviewEntry.Combat) live.RestartPlaytest();
             else live.Select(PreviewEntry.Combat);
@@ -116,6 +118,7 @@ namespace Game.Preview
                     return;
                 }
                 var chosen = DrawSections(host.Entry, game.sessionProfile.run);
+                if (host.combatSector != combatSector) host.CombatAsteroidLayoutSeed = null;
                 host.combatSector = combatSector;
                 host.combatLocale = combatLocale;
                 host.playerInvulnerable = playerInvulnerable;

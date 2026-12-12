@@ -38,6 +38,8 @@ namespace Substrate.Sectors.Elements
                  "loose rocks would bury (a cavern open at the flight plane). A rock is culled when its centre lands " +
                  "inside, so the radius should reach past the pocket by about one rock radius. Empty → none.")]
         [SerializeField] private ExclusionVolume[] clearings = Array.Empty<ExclusionVolume>();
+        [Tooltip("Sector-local polygons, paths, and circles that thin the procedural rocks. Zero density protects the entire shape from intersecting rocks.")]
+        [SerializeField] private FieldShape[] geography = Array.Empty<FieldShape>();
 
         private SceneryParallax parallax;
 
@@ -58,13 +60,14 @@ namespace Substrate.Sectors.Elements
             if (field) field.SetPresentation(ctx.PresentationEnabled);
             if (field is Asteroids.Fields.UpdatingAsteroidField updating)
             {
+                if (ctx.Dealt?.AsteroidLayoutSeed is { } layoutSeed) updating.SetLayoutSeed(layoutSeed);
                 // Unity lifetime check, NOT `?.` — the context can hold a destroyed ship and `?.` would pass it through to .transform.
                 updating.SetAnchor(ctx.Hero ? ctx.Hero.transform : null);
                 // Declared even in spectator/headless runs so the layout is identical regardless of who is flying.
                 if (ctx.Sector) updating.SetStartPoint(ctx.Sector.StartPoint);
-                var spine = ctx.Sector ? ctx.Sector.Module<PhaseSpineModule>() : null;
                 var sector = ctx.Sector;
-                updating.SetExclusionVolumes(() => SectorClearings(sector, spine));
+                updating.SetExclusionVolumes(() => SectorClearings(sector, includeStations: true));
+                updating.SetGeography(geography, sector ? sector.transform : null);
                 RaiseScenery(ctx, updating);
             }
             yield break;
@@ -77,23 +80,23 @@ namespace Substrate.Sectors.Elements
                 updating.transform.position);
         }
 
-        private ExclusionVolume[] SectorClearings(Sector sector, PhaseSpineModule spine)
+        private ExclusionVolume[] SectorClearings(Sector sector, bool includeStations)
         {
             var volumes = new List<ExclusionVolume>();
-            if (repairs)
+            if (includeStations && repairs)
                 foreach (var station in repairs.Stations)
                     volumes.Add(Clearing(station.Position, repairs.ClearRadius));
-            if (mods)
+            if (includeStations && mods)
                 foreach (var station in mods.Stations)
                     volumes.Add(Clearing(station.Position, mods.ClearRadius));
-            if (armories)
+            if (includeStations && armories)
                 foreach (var station in armories.Stations)
                     volumes.Add(Clearing(station.Position, armories.ClearRadius));
-            if (spine && spine.FixedGateClearing(sector) is { } gate)
-                volumes.Add(gate);
-            if (sector)
-                foreach (var clearing in clearings)
-                    volumes.Add(Clearing(sector.transform.TransformPoint(clearing.Center), clearing.Radius));
+            if (!sector) return volumes.ToArray();
+            var spine = sector.Module<PhaseSpineModule>();
+            if (spine && spine.FixedGateClearing(sector) is { } gate) volumes.Add(gate);
+            foreach (var clearing in clearings)
+                volumes.Add(Clearing(sector.transform.TransformPoint(clearing.Center), clearing.Radius));
             return volumes.ToArray();
         }
 
@@ -109,6 +112,48 @@ namespace Substrate.Sectors.Elements
         }
 
 #if UNITY_EDITOR
+        internal const string GeographyField = nameof(geography);
+
+        public int PreviewSeed(Sector sector)
+        {
+            var updating = PreviewField(sector);
+            return updating ? updating.seed : 0;
+        }
+
+        public Vector2 PreviewOrigin(Sector sector)
+        {
+            var updating = PreviewField(sector);
+            if (!updating) return Vector2.zero;
+            var world = GamePlane.WorldPointOnPlane(updating.transform.position);
+            return sector.transform.InverseTransformPoint(world);
+        }
+
+        /// <summary>Builds the authored layout without session-dependent station placements.</summary>
+        public AsteroidFieldLayout PreviewLayout(Sector sector, int seed)
+        {
+            var updating = PreviewField(sector);
+            if (!updating) return null;
+            var fieldSettings = preset ? preset : updating.settings;
+            var spawnSettings = rocks;
+            if (!spawnSettings && updating.TryGetComponent<AsteroidSpawner>(out var stock))
+                spawnSettings = stock.Settings;
+            if (!fieldSettings || !spawnSettings || spawnSettings.meshInfos is not { Length: > 0 }) return null;
+
+            var cover = ReferenceEquals(updating, sector.ObstacleField)
+                ? sector.GetComponentsInChildren<Asteroids.FixedCover>(true)
+                : Array.Empty<Asteroids.FixedCover>();
+            return updating.BuildLayout(seed, fieldSettings, spawnSettings, sector.StartPoint,
+                SectorClearings(sector, includeStations: false), cover, geography, sector.transform, preview: true);
+        }
+
+        private Asteroids.Fields.UpdatingAsteroidField PreviewField(Sector sector)
+        {
+            var updating = field as Asteroids.Fields.UpdatingAsteroidField;
+            if (field) return updating;
+            var obstacle = sector.ObstacleField as Asteroids.Fields.UpdatingAsteroidField;
+            return obstacle && obstacle.gameObject == gameObject ? obstacle : null;
+        }
+
         internal void SetLook(AsteroidSpawnSettings rocks, SectorScenery scenery)
         {
             this.rocks = rocks;
