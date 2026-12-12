@@ -133,7 +133,7 @@ namespace Tests.PlayMode.Prompts
         }
 
         [UnityTest]
-        public IEnumerator ControlInputs_ReplaceHeldEllisLinesInLessonOrder()
+        public IEnumerator CompletedControlGroups_ReplaceHeldEllisLines()
         {
             yield return BuildRig();
             yield return BuildHunt();
@@ -145,56 +145,78 @@ namespace Tests.PlayMode.Prompts
             var lines = sheet.LoadLines();
             var tutorial = Open(strafe: 35f, strafeDelay: 0f);
 
-            void AssertLesson(string slot, string key)
+            void AssertSpoken(string slot)
             {
                 var line = Lines().Last();
                 Assert.AreEqual(slot, line.Slot);
                 var text = lines.Pick(slot, line.Facts, _ => 0, false, _ => false)[0].Text;
                 Assert.IsTrue(comm.Speaking);
                 StringAssert.EndsWith(text, comm.Line);
-                CollectionAssert.AreEqual(new[] { key }, Keys());
             }
 
-            IEnumerator WaitForLesson(string slot, string key)
+            IEnumerator WaitForChip(string key) => AsyncAssert.WaitUntil(
+                () => Step(tutorial, () => Keys().SequenceEqual(new[] { key })), Timeout, $"{key} appears");
+
+            IEnumerator WaitForReplacement(string slot)
             {
                 var previous = comm.Line;
                 yield return AsyncAssert.WaitUntil(() =>
                 {
                     var previousStillSpeaking = comm.Speaking && comm.Line == previous;
                     tutorial.Tick();
-                    if (!Keys().SequenceEqual(new[] { key })) return false;
-                    Assert.IsTrue(previousStillSpeaking, "The previous Ellis line still holds as the lesson advances.");
-                    AssertLesson(slot, key);
+                    if (Lines().Last().Slot != slot) return false;
+                    Assert.IsTrue(previousStillSpeaking, "Ellis advances while the previous line is still held.");
+                    AssertSpoken(slot);
                     return true;
-                }, Timeout, $"{key} appears with {slot}");
+                }, Timeout, $"Ellis advances to {slot}");
             }
 
             input.Set(mouse.position, new Vector2(300f, 300f));
             yield return null;
             tutorial.Tick();
-            AssertLesson("opening.arrival", "W/S");
-
-            input.Press(keyboard.wKey);
-            yield return WaitForLesson("opening.aim", "MOUSE");
-            input.Release(keyboard.wKey);
-
-            input.Set(mouse.position, new Vector2(500f, 300f));
-            yield return WaitForLesson("opening.strafe", "A/D");
-
-            input.Press(keyboard.dKey);
-            yield return WaitForLesson("opening.kit", "LMB");
-            input.Release(keyboard.dKey);
-
-            input.Press(mouse.leftButton);
-            yield return WaitForLesson("opening.secondary", "RMB");
-            input.Release(mouse.leftButton);
+            AssertSpoken("opening.arrival");
+            CollectionAssert.AreEqual(new[] { "W/S" }, Keys());
 
             input.Press(mouse.rightButton);
-            yield return WaitForLesson("opening.keystone", "SPACE");
+            yield return AsyncAssert.WaitUntil(() => Step(tutorial, () => learned.HasFlag(TutorialLessons.SecondaryHint)),
+                Timeout, "Early secondary fire counts toward the kit group.");
+            input.Release(mouse.rightButton);
+
+            input.Press(keyboard.wKey);
+            yield return WaitForChip("MOUSE");
+            input.Release(keyboard.wKey);
+            AssertSpoken("opening.arrival");
+
+            input.Set(mouse.position, new Vector2(500f, 300f));
+            yield return WaitForChip("A/D");
+            AssertSpoken("opening.arrival");
+
+            input.Press(keyboard.dKey);
+            yield return WaitForReplacement("opening.kit");
+            input.Release(keyboard.dKey);
+            Assert.IsFalse(Lines().First().StillDue, "The completed movement group cannot speak later.");
+            yield return WaitForChip("LMB");
+
+            input.Press(mouse.leftButton);
+            yield return WaitForChip("SPACE");
+            input.Release(mouse.leftButton);
+            AssertSpoken("opening.kit");
+
+            input.Press(keyboard.spaceKey);
+            var ackSlot = $"opening.kit-done.{rig.Overlay.KeystoneName.ToLowerInvariant()}";
+            yield return WaitForReplacement(ackSlot);
+            Assert.IsFalse(Lines().Single(line => line.Slot == "opening.kit").StillDue,
+                "The completed kit group cannot speak later.");
             tutorial.Tick();
-            CollectionAssert.AreEqual(new[] { "opening.arrival", "opening.aim", "opening.strafe", "opening.kit",
-                "opening.secondary", "opening.keystone" }, Lines().Select(line => line.Slot));
-            Assert.IsFalse(Lines().First().StillDue, "A completed lesson cannot be played later.");
+            Assert.IsTrue(rig.Overlay.HoldOpeningObjective);
+            AssertSpoken(ackSlot);
+
+            comm.Clear();
+            tutorial.Tick();
+            Assert.IsFalse(rig.Overlay.HoldOpeningObjective);
+            AssertSpoken("opening.destination");
+            CollectionAssert.AreEqual(new[] { "opening.arrival", "opening.kit", ackSlot, "opening.destination" },
+                Lines().Select(line => line.Slot));
             tutorial.End();
         }
 

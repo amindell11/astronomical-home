@@ -24,8 +24,9 @@ namespace Game.Tutorial
             KeyHint.Thrust, KeyHint.Aim, KeyHint.Strafe, KeyHint.Primary, KeyHint.Secondary, KeyHint.Keystone,
         };
 
-        private const TutorialLessons OpeningLessons = TutorialLessons.ThrustHint | TutorialLessons.AimHint
-            | TutorialLessons.StrafeHint | TutorialLessons.PrimaryHint | TutorialLessons.SecondaryHint
+        private const TutorialLessons MovementLessons = TutorialLessons.ThrustHint | TutorialLessons.AimHint
+            | TutorialLessons.StrafeHint;
+        private const TutorialLessons OpeningLessons = MovementLessons | TutorialLessons.PrimaryHint | TutorialLessons.SecondaryHint
             | TutorialLessons.KeystoneHint | TutorialLessons.DestinationLine | TutorialLessons.WrongWayLine
             | TutorialLessons.AlarmLine;
 
@@ -156,12 +157,7 @@ namespace Game.Tutorial
             {
                 var bit = Bit(hint);
                 if (!Due(hint) || learned.HasFlag(bit) || !overlay.Offers(hint)) continue;
-                bool LessonActive() => !ended && !learned.HasFlag(bit) && Due(hint);
-                bool TeachingLineDue() => !docked && !combat && !hunt.Alarmed && station
-                    && !station.AwaitingDockConfirm && LessonActive() && !overlay.Used(hint);
-                chip = overlay.ShowHint(hint, () => !LessonActive());
-                if (TeachingLineDue())
-                    moments.Raise(new OpeningLine(TeachingCue(hint), TeachingLineDue, () => { }));
+                chip = overlay.ShowHint(hint, () => ended || learned.HasFlag(bit) || !Due(hint));
                 return;
             }
         }
@@ -169,11 +165,19 @@ namespace Game.Tutorial
         private void AdvanceOpening(float dt, float moved)
         {
             bool StillDue() => !ended && !docked && !hunt.Alarmed;
+            bool TeachingDue() => StillDue() && !combat && station && !station.AwaitingDockConfirm;
+            bool MovementLineDue() => TeachingDue() && !learned.HasFlag(MovementLessons);
+            bool KitLineDue() => TeachingDue() && !KitLearned;
 
             if (!arrivalReady)
             {
                 arrivalElapsed += dt;
-                arrivalReady = arrivalElapsed >= feel.arrivalQuietSeconds;
+                if (arrivalElapsed >= feel.arrivalQuietSeconds && !station.AwaitingDockConfirm)
+                {
+                    arrivalReady = true;
+                    if (MovementLineDue())
+                        moments.Raise(new OpeningLine(OpeningCue.Arrival, MovementLineDue, () => { }));
+                }
             }
 
             if (learned.HasFlag(TutorialLessons.ThrustHint | TutorialLessons.AimHint))
@@ -183,9 +187,12 @@ namespace Game.Tutorial
                 strafeDue = travelAfterAim >= feel.strafeTravelDistance || timeAfterAim >= feel.strafeDelaySeconds;
             }
 
-            if (!kitEntered && arrivalReady && learned.HasFlag(TutorialLessons.ThrustHint
-                | TutorialLessons.AimHint | TutorialLessons.StrafeHint))
+            if (!kitEntered && arrivalReady && learned.HasFlag(MovementLessons) && !station.AwaitingDockConfirm)
+            {
                 kitEntered = true;
+                if (KitLineDue())
+                    moments.Raise(new OpeningLine(OpeningCue.Kit, KitLineDue, () => { }));
+            }
 
             if (kitEntered && KitLearned && !kitAckDone && !kitAckRaised)
             {
@@ -272,17 +279,6 @@ namespace Game.Tutorial
                 && (!overlay.Offers(KeyHint.Primary) || learned.HasFlag(TutorialLessons.PrimaryHint)),
             KeyHint.Keystone => (docked || hunt.Alarmed ? combat : kitEntered) && WeaponsLearned,
             _ => throw new ArgumentOutOfRangeException(nameof(hint), hint, $"No due rule for hint '{hint}'."),
-        };
-
-        private static OpeningCue TeachingCue(KeyHint hint) => hint switch
-        {
-            KeyHint.Thrust => OpeningCue.Arrival,
-            KeyHint.Aim => OpeningCue.Aim,
-            KeyHint.Strafe => OpeningCue.Strafe,
-            KeyHint.Primary => OpeningCue.Kit,
-            KeyHint.Secondary => OpeningCue.Secondary,
-            KeyHint.Keystone => OpeningCue.Keystone,
-            _ => throw new ArgumentOutOfRangeException(nameof(hint), hint, $"No teaching cue for hint '{hint}'."),
         };
 
         private static TutorialLessons Bit(KeyHint hint) => hint switch
