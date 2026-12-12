@@ -9,13 +9,14 @@ namespace Game.Player
 {
     /// <summary>
     /// Translates player input into piloting, firing and jump commands, pushed to the injected
-    /// <see cref="IThrusters"/>/<see cref="IWeapons"/>/<see cref="IJumpDrive"/> actuators. Reads ship situation through the
-    /// narrow <see cref="IShipStatus"/> — it never touches the Ship directly. While the flight assist is on
-    /// (V toggles it), a movement axis with no input counter-thrusts the ship's drift along it on its own engines.
+    /// <see cref="IThrusters"/>/<see cref="IWeapons"/>/<see cref="IJumpDrive"/> actuators. Reads ship situation through
+    /// <see cref="IShipStatus"/>. With flight assist on, released movement axes brake drift.
+    /// When thrusting forward, lateral corrections ease off as aim moves farther from the direction of travel.
     /// </summary>
     [DefaultExecutionOrder(-30)]
     public class PlayerFlight : Flight
     {
+        [Tooltip("Profile that controls the player's drift braking, turn coordination and lateral force at speed.")]
         [SerializeField] private FlightAssistProfile assist;
 
         [Header("Aim Servo")]
@@ -92,6 +93,10 @@ namespace Game.Player
         // Past any weapon's range: with no cursor the shot aims down the nose and the weapon clamps it.
         private const float NoseAimDistance = 1000f;
         private const float CursorVelSmoothTau = 0.04f;
+        private const float FullTurnAssistAngle = 45f;
+        private const float FreeTurnAngle = 120f;
+        private const float FullTravelDirectionSpeed = 4f;
+        private const float FullBankYawRate = 90f;
 
         private void Update()
         {
@@ -182,14 +187,42 @@ namespace Game.Player
             if (strafeInput != 0f) strafeInputAt = Time.time;
             if (boostInput) boostPressedAt = Time.time;
 
-            var forward = context.Kinematics.Forward;
+            var kin = context.Kinematics;
+            var forward = kin.Forward;
+            var right = new Vector2(forward.y, -forward.x);
+            var forwardSpeed = Vector2.Dot(kin.vel, forward);
+            var abilityTarget = hasScreenProjector ? (Vector2?)GamePlane.WorldPointToPlane(cursorPoint) : null;
+            var cursorSteering = wantsRotate && abilityTarget.HasValue;
+            var toCursor = abilityTarget.GetValueOrDefault() - kin.pos;
+            var cursorHeadingRad = cursorSteering ? GetCursorHeadingRad(toCursor) : 0f;
+            var assistStrafe = CanAssist(strafeInput, strafeInputAt);
+            var strafe = assistStrafe ? BrakeDrift(Vector2.Dot(kin.vel, right)) : strafeInput;
+            var strafeAssistAcceleration = 0f;
+            var bank = -strafeInput;
+            if (assistStrafe && thrustInput > 0f)
+            {
+                var turnAssistWeight = cursorSteering ? TurnAssistWeight(kin.vel, cursorHeadingRad) : 1f;
+                strafe *= turnAssistWeight;
+                // Positive yaw rotates the nose toward ship-left.
+                strafeAssistAcceleration = -Mathf.Max(0f, forwardSpeed) * (kin.yawRate * Mathf.Deg2Rad)
+                    * assist.turnCoordination * turnAssistWeight;
+                if (cursorSteering)
+                {
+                    var forwardWeight = Mathf.SmoothStep(0f, 1f, forwardSpeed / FullTravelDirectionSpeed);
+                    bank = Mathf.Clamp(kin.yawRate / FullBankYawRate, -1f, 1f) * turnAssistWeight * forwardWeight;
+                }
+            }
+
             var cmd = new FlightInput
             {
-                thrust = Assisted(thrustInput, thrustInputAt, forward),
-                strafe = Assisted(strafeInput, strafeInputAt, new Vector2(forward.y, -forward.x)),
+                thrust = CanAssist(thrustInput, thrustInputAt) ? BrakeDrift(forwardSpeed) : thrustInput,
+                strafe = strafe,
+                lateralThrustMultiplier = assist.fullLateralThrust ? assist.lateralThrustMultiplier : 0f,
+                strafeAssistAcceleration = strafeAssistAcceleration,
+                bankInput = bank,
                 keystone = (boostInput && context.KeystoneTakesPress) ? 1f : 0f,
-                yawTorque = wantsRotate && hasScreenProjector ? GetMouseRotationTorque() : 0f,
-                abilityTarget = hasScreenProjector ? (Vector2?)GamePlane.WorldPointToPlane(cursorPoint) : null,
+                yawTorque = cursorSteering ? GetMouseRotationTorque(in kin, toCursor, cursorHeadingRad) : 0f,
+                abilityTarget = abilityTarget,
             };
             boostInput = false;
             thrusters.Drive(cmd);
@@ -201,14 +234,14 @@ namespace Game.Player
             }
         }
 
-        private float Assisted(float input, float inputAt, Vector2 axis)
+        private bool CanAssist(float input, float inputAt)
         {
-            if (!assistOn || input != 0f) return input;
-            if (weaponContext != null && weaponContext.AssistPaused) return 0f;
-            if (Time.time - Mathf.Max(inputAt, boostPressedAt) < assist.delay) return 0f;
-            var drift = Vector2.Dot(context.Kinematics.vel, axis);
-            return -Mathf.Clamp(drift / assist.fullBrakeSpeed, -1f, 1f) * assist.strength;
+            if (!assistOn || input != 0f) return false;
+            if (weaponContext != null && weaponContext.AssistPaused) return false;
+            return Time.time - Mathf.Max(inputAt, boostPressedAt) >= assist.delay;
         }
+
+        private float BrakeDrift(float drift) => -Mathf.Clamp(drift / assist.fullBrakeSpeed, -1f, 1f) * assist.strength;
 
         // Raw input facts every step; the weapon interprets its own firing semantics in HandleTrigger.
         private void FireSlot(WeaponSlot slot, bool held, ref bool prevHeld, ref bool reload)
@@ -223,15 +256,23 @@ namespace Game.Player
             ? cursorPoint
             : context.Transform.position + GamePlane.PlaneDirToWorld(context.Kinematics.Forward) * NoseAimDistance;
 
-        private float GetMouseRotationTorque()
+        private static float TurnAssistWeight(Vector2 velocity, float cursorHeadingRad)
         {
-            var kin = context.Kinematics;
+            var cursorHeading = new Vector2(-Mathf.Sin(cursorHeadingRad), Mathf.Cos(cursorHeadingRad));
+            var angle = Vector2.Angle(velocity, cursorHeading);
+            var angleWeight = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(FullTurnAssistAngle, FreeTurnAngle, angle));
+            var speedWeight = Mathf.SmoothStep(0f, 1f, velocity.magnitude / FullTravelDirectionSpeed);
+            return Mathf.Lerp(1f, angleWeight, speedWeight);
+        }
+
+        private float GetCursorHeadingRad(Vector2 toCursor) =>
+            toCursor.sqrMagnitude > 1e-6f ? Mathf.Atan2(-toCursor.x, toCursor.y) : targetAngle * Mathf.Deg2Rad;
+
+        private float GetMouseRotationTorque(in Kinematics kin, Vector2 toCursor, float targetHeadingRad)
+        {
             var dynamics = context.Dynamics;
-            var toCursor = GamePlane.WorldPointToPlane(cursorPoint) - kin.pos;
-            var distSqr = toCursor.sqrMagnitude;
-            var targetHeadingRad = distSqr > 1e-6f ? Mathf.Atan2(-toCursor.x, toCursor.y) : targetAngle * Mathf.Deg2Rad;
             var minDist = Mathf.Max(dynamics.shipRadius, 0.5f);
-            var denom = Mathf.Max(distSqr, minDist * minDist);
+            var denom = Mathf.Max(toCursor.sqrMagnitude, minDist * minDist);
             var relVel = smoothedCursorVel - kin.vel;
             var targetRateRad = (toCursor.x * relVel.y - toCursor.y * relVel.x) / denom;
             return YawServo.YawTorque(kin.yaw * Mathf.Deg2Rad, kin.yawRate * Mathf.Deg2Rad,

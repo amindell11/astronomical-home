@@ -15,3 +15,6 @@ MonoBehaviour:
   strength: 1
   fullBrakeSpeed: 8
   delay: 0.2
+  fullLateralThrust: 1
+  lateralThrustMultiplier: 1
+  turnCoordination: 1
