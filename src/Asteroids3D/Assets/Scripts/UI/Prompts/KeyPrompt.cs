@@ -15,7 +15,6 @@ namespace UI.Prompts
         private const float CalloutPadding = 12f;
         private const float CalloutHeight = 38f;
         private const float CalloutLineHeight = 24f;
-        internal static readonly Color32 CalloutBackground = new(13, 19, 25, 245);
         private static readonly Color32 KeyInk = new(13, 19, 25, 255);
 
         private Text press;
@@ -42,7 +41,6 @@ namespace UI.Prompts
                 rect.anchorMin = rect.anchorMax = new Vector2(.5f, .37f);
                 rect.pivot = new Vector2(.5f, .5f);
                 rect.anchoredPosition = Vector2.zero;
-                Fill(go, CalloutBackground);
             }
 
             var wordSize = prompt.callout ? 16 : WordSize;

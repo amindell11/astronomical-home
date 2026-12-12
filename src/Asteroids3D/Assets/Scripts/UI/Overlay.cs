@@ -257,7 +257,7 @@ namespace UI
 
         public FirstRunPrompt ShowHint(KeyHint hint, Func<bool> dismissed) =>
             this.hint = FirstRunPrompt.Show(controlHints.transform, readoutFont, labelFont, textMaterial, hint, keystoneName, weapons,
-                flightInput, dismissed, () => PromptsWaiting, keystoneIcon);
+                flightInput, dismissed, () => hint == KeyHint.Reload && PromptsWaiting, keystoneIcon);
 
         public bool Offers(KeyHint hint) => hint switch
         {

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Cameras;
 using Game;
+using Game.Companion;
 using Game.Moments;
 using Game.Moments.Encounters;
 using Game.Player;
@@ -18,6 +19,7 @@ using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sectors.Elements.Placement;
 using Substrate.Sectors.Elements.Stations;
+using Substrate.Sectors.Factions;
 using Substrate.Services;
 using Substrate.Services.Objectives;
 using Substrate.Services.Units;
@@ -131,29 +133,111 @@ namespace Tests.PlayMode.Prompts
         }
 
         [UnityTest]
-        public IEnumerator DockPrompt_TakesPriority_WhileEllisSpeaksAndAfterward()
+        public IEnumerator ControlInputs_ReplaceHeldEllisLinesInLessonOrder()
+        {
+            yield return BuildRig();
+            yield return BuildHunt();
+            var sheet = TestAssets.Load<CompanionLineSheet>("Assets/Settings/Game/Companion/CompanionLines.asset");
+            var companionFeel = TestAssets.Load<CompanionFeelProfile>("Assets/Settings/Game/Companion/CompanionFeel.asset");
+            var comm = rig.Overlay.CommLine;
+            var voice = CompanionVoice.Create(rig.transform, sheet, companionFeel, comm, () => true, false);
+            voice.Initialize(moments, System.Array.Empty<Faction>(), guidedOpening: true);
+            var lines = sheet.LoadLines();
+            var tutorial = Open(strafe: 35f, strafeDelay: 0f);
+
+            void AssertLesson(string slot, string key)
+            {
+                var line = Lines().Last();
+                Assert.AreEqual(slot, line.Slot);
+                var text = lines.Pick(slot, line.Facts, _ => 0, false, _ => false)[0].Text;
+                Assert.IsTrue(comm.Speaking);
+                StringAssert.EndsWith(text, comm.Line);
+                CollectionAssert.AreEqual(new[] { key }, Keys());
+            }
+
+            IEnumerator WaitForLesson(string slot, string key)
+            {
+                var previous = comm.Line;
+                yield return AsyncAssert.WaitUntil(() =>
+                {
+                    var previousStillSpeaking = comm.Speaking && comm.Line == previous;
+                    tutorial.Tick();
+                    if (!Keys().SequenceEqual(new[] { key })) return false;
+                    Assert.IsTrue(previousStillSpeaking, "The previous Ellis line still holds as the lesson advances.");
+                    AssertLesson(slot, key);
+                    return true;
+                }, Timeout, $"{key} appears with {slot}");
+            }
+
+            input.Set(mouse.position, new Vector2(300f, 300f));
+            yield return null;
+            tutorial.Tick();
+            AssertLesson("opening.arrival", "W/S");
+
+            input.Press(keyboard.wKey);
+            yield return WaitForLesson("opening.aim", "MOUSE");
+            input.Release(keyboard.wKey);
+
+            input.Set(mouse.position, new Vector2(500f, 300f));
+            yield return WaitForLesson("opening.strafe", "A/D");
+
+            input.Press(keyboard.dKey);
+            yield return WaitForLesson("opening.kit", "LMB");
+            input.Release(keyboard.dKey);
+
+            input.Press(mouse.leftButton);
+            yield return WaitForLesson("opening.secondary", "RMB");
+            input.Release(mouse.leftButton);
+
+            input.Press(mouse.rightButton);
+            yield return WaitForLesson("opening.keystone", "SPACE");
+            tutorial.Tick();
+            CollectionAssert.AreEqual(new[] { "opening.arrival", "opening.aim", "opening.strafe", "opening.kit",
+                "opening.secondary", "opening.keystone" }, Lines().Select(line => line.Slot));
+            Assert.IsFalse(Lines().First().StillDue, "A completed lesson cannot be played later.");
+            tutorial.End();
+        }
+
+        [UnityTest]
+        public IEnumerator ControlPrompt_ShowsDuringEllisSpeech_ExceptWhenDockPromptHasPriority()
         {
             yield return BuildRig();
             var overlay = rig.Overlay;
+            overlay.CommLine.Show(new CommMessage("Ellis", Color.white, "Dock when ready."), 5f, .1f);
             var chip = overlay.ShowHint(KeyHint.Thrust, () => false);
+            var chipGroup = chip.GetComponent<CanvasGroup>();
             var controlGroup = chip.transform.parent.GetComponent<CanvasGroup>();
+            yield return null;
+            Assert.IsTrue(overlay.CommLine.Speaking);
             Assert.AreEqual(1f, controlGroup.alpha);
+            Assert.AreEqual(1f, chipGroup.alpha);
 
             InteractionPrompt? prompt = new InteractionPrompt("F", "DOCK");
             objectives.SetSpineObjective(new MissionDefinition("hold", new Dictionary<string, string>()),
                 new Dictionary<string, System.Func<ObjectiveState>> { ["hold"] = () => new HeldState(() => prompt) },
                 phaseProgress: () => new SectorPhaseProgress(-1, 1, 40f, false, HuntReading.Held));
             overlay.HoldOpeningObjective = true;
-            overlay.CommLine.Show(new CommMessage("Ellis", Color.white, "Dock when ready."), 5f, .1f);
             yield return null;
 
             var dock = overlay.ObjectiveStatus.GetComponentInChildren<KeyPrompt>();
+            Assert.IsTrue(overlay.CommLine.Speaking);
             Assert.IsTrue(dock);
             Assert.AreEqual("DOCK", dock.Action);
             Assert.AreEqual(0f, controlGroup.alpha);
+            Assert.AreEqual(1f, chipGroup.alpha);
 
+            prompt = null;
+            yield return null;
+            Assert.IsTrue(overlay.CommLine.Speaking);
+            Assert.IsFalse(dock.gameObject.activeSelf);
+            Assert.AreEqual(1f, controlGroup.alpha);
+            Assert.AreEqual(1f, chipGroup.alpha);
+
+            prompt = new InteractionPrompt("F", "DOCK");
+            yield return null;
             overlay.CommLine.Clear();
             yield return null;
+            Assert.IsFalse(overlay.CommLine.Speaking);
             Assert.IsTrue(dock.gameObject.activeSelf);
             Assert.AreEqual(0f, controlGroup.alpha, "Ending comms cannot bring back a control hint over dock.");
 
@@ -161,7 +245,24 @@ namespace Tests.PlayMode.Prompts
             yield return null;
             Assert.IsFalse(dock.gameObject.activeSelf);
             Assert.AreEqual(1f, controlGroup.alpha);
-            Assert.AreEqual(1f, chip.GetComponent<CanvasGroup>().alpha);
+            Assert.AreEqual(1f, chipGroup.alpha);
+        }
+
+        [UnityTest]
+        public IEnumerator ReloadPrompt_WaitsForEllisToFinishSpeaking()
+        {
+            yield return BuildRig();
+            var overlay = rig.Overlay;
+            overlay.CommLine.Show(new CommMessage("Ellis", Color.white, "Keep flying."), 5f, .1f);
+            var chip = overlay.ShowHint(KeyHint.Reload, () => false);
+            var group = chip.GetComponent<CanvasGroup>();
+            yield return null;
+            Assert.IsTrue(overlay.CommLine.Speaking);
+            Assert.AreEqual(0f, group.alpha);
+
+            overlay.CommLine.Clear();
+            yield return null;
+            Assert.AreEqual(1f, group.alpha);
         }
 
         private sealed class HeldState : ObjectiveState
@@ -207,7 +308,7 @@ namespace Tests.PlayMode.Prompts
             tutorial.Tick();
             CollectionAssert.AreEqual(new[] { "LMB" }, Keys());
             Assert.IsTrue(rig.Overlay.HoldOpeningObjective);
-            Assert.AreEqual("opening.kit", Lines().Last().Slot);
+            Assert.AreEqual("opening.kit", Lines().Single().Slot, "Learned movement lessons skip their lines.");
 
             input.Press(mouse.leftButton);
             yield return AsyncAssert.WaitUntil(() => Step(tutorial, () => Keys().SequenceEqual(new[] { "RMB" })),
@@ -308,6 +409,7 @@ namespace Tests.PlayMode.Prompts
             moments.Raise(new CombatStarted(1, "shoal", false));
             tutorial.Tick();
             CollectionAssert.AreEqual(new[] { "LMB" }, Keys());
+            Assert.IsFalse(Lines().Any(line => line.Slot == "opening.kit"), "Deferred combat chips are silent.");
         }
 
         [UnityTest]

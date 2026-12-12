@@ -250,7 +250,7 @@ namespace Tests.PlayMode.Prompts
             Assert.AreEqual(rect.anchorMin, rect.anchorMax);
             Assert.AreEqual(Vector2.zero, rect.anchoredPosition);
             Assert.AreEqual(38f, rect.sizeDelta.y);
-            Assert.That(line.GetComponent<Image>().color.a, Is.GreaterThan(.9f));
+            Assert.IsFalse(line.GetComponent<Image>());
             Assert.AreEqual((Color)new Color32(95, 224, 192, 255),
                 line.transform.Find("Key cap").GetComponent<Image>().color);
             Assert.That(line.transform.Find("Key cap/Key").GetComponent<Text>().color.grayscale, Is.LessThan(.15f));

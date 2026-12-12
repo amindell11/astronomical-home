@@ -89,7 +89,7 @@ MonoBehaviour:
   tutorialFeel:
     arrivalQuietSeconds: 1.8
     strafeTravelDistance: 35
-    strafeDelaySeconds: 2.5
+    strafeDelaySeconds: 0
     stealthAckDelaySeconds: 1.5
     dockStuckSeconds: 4
     alarmLineDelaySeconds: 2

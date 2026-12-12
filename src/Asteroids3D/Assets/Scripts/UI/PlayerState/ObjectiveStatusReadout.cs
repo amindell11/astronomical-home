@@ -38,7 +38,7 @@ namespace UI.PlayerState
         private Text announcement;
         private KeyPrompt keyPrompt;
         private KeyPrompt dockPrompt;
-        private Image guidedCallout;
+        private RectTransform guidedCallout;
         private Image guidedIcon;
         private Text guidedCaption;
         private RectTransform display;
@@ -99,18 +99,20 @@ namespace UI.PlayerState
             var dockPrompt = KeyPrompt.Create(go.transform, keyFont, labelFont, textMaterial, string.Empty, string.Empty,
                 keyFill: DockKeyFill);
             dockPrompt.gameObject.SetActive(false);
-            var guidedCallout = CreateImage(go.transform, "Guided objective", new Vector2(0f, 42f),
-                KeyPrompt.CalloutBackground);
-            var guidedRect = guidedCallout.rectTransform;
-            guidedRect.anchorMin = guidedRect.anchorMax = guidedRect.pivot = new Vector2(0f, 1f);
-            guidedRect.anchoredPosition = new Vector2(23f, -37f);
-            var guidedIcon = CreateImage(guidedRect, "Mod station icon", new Vector2(18f, 18f), Color.white);
+            var guidedObject = new GameObject("Guided objective", typeof(RectTransform));
+            guidedObject.layer = go.layer;
+            var guidedCallout = (RectTransform)guidedObject.transform;
+            guidedCallout.SetParent(go.transform, false);
+            guidedCallout.anchorMin = guidedCallout.anchorMax = guidedCallout.pivot = new Vector2(0f, 1f);
+            guidedCallout.anchoredPosition = new Vector2(23f, -37f);
+            guidedCallout.sizeDelta = new Vector2(0f, 42f);
+            var guidedIcon = CreateImage(guidedCallout, "Mod station icon", new Vector2(18f, 18f), Color.white);
             guidedIcon.rectTransform.anchorMin = guidedIcon.rectTransform.anchorMax =
                 guidedIcon.rectTransform.pivot = new Vector2(0f, .5f);
             guidedIcon.rectTransform.anchoredPosition = new Vector2(GuidedPadding, 0f);
             guidedIcon.preserveAspect = true;
             guidedIcon.enabled = false;
-            var guidedCaption = CreateText(guidedRect, "Guided caption", labelFont, textMaterial, 22, 0f, Vector2.zero);
+            var guidedCaption = CreateText(guidedCallout, "Guided caption", labelFont, textMaterial, 22, 0f, Vector2.zero);
             guidedCaption.rectTransform.anchorMin = guidedCaption.rectTransform.anchorMax =
                 guidedCaption.rectTransform.pivot = new Vector2(0f, .5f);
             guidedCaption.alignment = TextAnchor.MiddleLeft;
@@ -119,7 +121,7 @@ namespace UI.PlayerState
             guidedCaption.text = "FLY TO THE MOD STATION";
             guidedCaption.rectTransform.anchoredPosition = new Vector2(GuidedPadding, 0f);
             guidedCaption.rectTransform.sizeDelta = new Vector2(Mathf.Ceil(guidedCaption.preferredWidth), 32f);
-            guidedRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
+            guidedCallout.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
                 guidedCaption.rectTransform.sizeDelta.x + 2f * GuidedPadding);
             guidedCallout.gameObject.SetActive(false);
             var announcement = CreateText(go.transform, "Extraction announcement", headingFont, textMaterial, 13, 0f,
@@ -375,7 +377,7 @@ namespace UI.PlayerState
             guidedIcon.enabled = hasIcon;
             var inset = hasIcon ? GuidedIconWidth : 0f;
             guidedCaption.rectTransform.anchoredPosition = new Vector2(GuidedPadding + inset, 0f);
-            guidedCallout.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
+            guidedCallout.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
                 guidedCaption.rectTransform.sizeDelta.x + 2f * GuidedPadding + inset);
         }
 

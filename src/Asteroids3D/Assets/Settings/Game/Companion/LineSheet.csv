@@ -150,8 +150,12 @@ OP4,Opening,opening.wrong-way,,Ellis,,"Easy mistake, it all looks like rocks and
 OP4b,Opening,opening.wrong-way,,Ellis,,"Hey, we're drifting away from the station. Turn us around when you can.",Draft,,,"Plays once if the player flies farther from the station than they started, before any claim and before the alarm. Muse's alternate for OP4, 2026-12-02."
 OP6,Opening,opening.alarm,,Ellis,,"Meet the Shoal, the local scrappers. They'd love to take this ship apart, so let's disappoint them.",In game,,,Plays after the hunt alarm during the guided opening.
 OP6b,Opening,opening.alarm,,Ellis,,"That's the alarm. Waves are coming, so fight through to extraction.",Draft,,,"Plays once when the hunt alarms during the guided opening. Muse's alternate for OP6, 2026-12-02."
-OP7,Opening,opening.arrival,,Ellis,,"Okay, we're out! Nobody's shooting at us yet, which I'm choosing to enjoy. Fly around a little and get comfy.",In game,,,"After the quiet arrival, before the movement chips."
-OP8,Opening,opening.kit,,Ellis,,Go ahead and test everything on a rock before trouble shows up. Rocks almost never shoot back.,In game,,,"After learning to strafe, before the kit check chips."
+OP7,Opening,opening.arrival,,Ellis,,"Okay, we're out! Give us a little thrust.",In game,,,First thrust prompt after the quiet arrival.
+OP15,Opening,opening.aim,,Ellis,,Move the mouse. See how the nose follows it?,In game,,,Aim prompt after thrust.
+OP16,Opening,opening.strafe,,Ellis,,Try sliding sideways. Handy around all these rocks.,In game,,,Strafe prompt after aiming.
+OP8,Opening,opening.kit,,Ellis,,Try your main gun on a rock. It won't mind.,In game,,,Primary fire prompt.
+OP17,Opening,opening.secondary,,Ellis,,Give your secondary a try on a rock nearby.,In game,,,Secondary fire prompt.
+OP18,Opening,opening.keystone,,Ellis,,"Try your keystone. Whatever it does, I'm braced.",In game,,,Keystone prompt before the ship-specific response.
 OP9,Opening,opening.dock,,Ellis,,"This is the spot, by the way. Dock us in whenever you're ready.",In game,,,If the player lingers inside the lead mod station's ring without docking.
 OP10,Opening,opening.kit-done.dash,,Ellis,,"Nice! Nothing can touch us mid-dash, briefly, so save that for when something is actively trying.",In game,,,After testing Dash during the kit check.
 OP11,Opening,opening.kit-done.blink,,Ellis,,"Blink works! My insides are still catching up, but the important parts made it.",In game,,,After testing Blink during the kit check.

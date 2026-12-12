@@ -527,10 +527,10 @@ namespace Tests.PlayMode.PlayerState
                 () => prompt);
             yield return null;
             var label = readout.transform.Find("Phase display/Label").GetComponent<Text>();
-            var panel = readout.transform.Find("Guided objective").GetComponent<Image>();
-            var caption = panel.transform.Find("Guided caption").GetComponent<Text>();
+            var guided = (RectTransform)readout.transform.Find("Guided objective");
+            var caption = guided.Find("Guided caption").GetComponent<Text>();
             Assert.IsFalse(label.enabled);
-            Assert.IsFalse(panel.gameObject.activeSelf);
+            Assert.IsFalse(guided.gameObject.activeSelf);
             Assert.IsFalse(readout.GetComponentInChildren<KeyPrompt>());
 
             prompt = new InteractionPrompt("F", "DOCK");
@@ -543,7 +543,7 @@ namespace Tests.PlayMode.PlayerState
             Assert.AreEqual(new Vector2(.5f, .37f), dockRect.anchorMin);
             Assert.AreEqual(dockRect.anchorMin, dockRect.anchorMax);
             Assert.AreEqual(Vector2.zero, dockRect.anchoredPosition);
-            Assert.That(dock.GetComponent<Image>().color.a, Is.GreaterThan(.9f));
+            Assert.IsFalse(dock.GetComponent<Image>());
             Assert.AreEqual((Color)new Color32(255, 210, 122, 255),
                 dock.transform.Find("Key cap").GetComponent<Image>().color);
             Assert.IsFalse(label.enabled, "A fast player sees only the dock prompt.");
@@ -552,10 +552,10 @@ namespace Tests.PlayMode.PlayerState
             prompt = null;
             yield return null;
             Assert.IsFalse(label.enabled);
-            Assert.IsTrue(panel.gameObject.activeSelf);
-            Assert.AreEqual(new Vector2(0f, 1f), panel.rectTransform.anchorMin);
-            Assert.AreEqual(new Vector2(23f, -37f), panel.rectTransform.anchoredPosition);
-            Assert.That(panel.color.a, Is.GreaterThan(.9f));
+            Assert.IsTrue(guided.gameObject.activeSelf);
+            Assert.AreEqual(new Vector2(0f, 1f), guided.anchorMin);
+            Assert.AreEqual(new Vector2(23f, -37f), guided.anchoredPosition);
+            Assert.IsFalse(guided.GetComponent<Image>());
             Assert.AreEqual("FLY TO THE MOD STATION", caption.text);
             Assert.AreEqual(22, caption.fontSize);
             Assert.IsFalse(dock.gameObject.activeSelf);
@@ -564,7 +564,7 @@ namespace Tests.PlayMode.PlayerState
             var gold = (Color)new Color32(255, 210, 122, 255);
             service.MarkFind(Child("Mod").transform, icon, gold, FindOffer.Upgrade);
             yield return null;
-            var stationIcon = panel.transform.Find("Mod station icon").GetComponent<Image>();
+            var stationIcon = guided.Find("Mod station icon").GetComponent<Image>();
             Assert.IsTrue(stationIcon.enabled);
             Assert.AreSame(icon, stationIcon.sprite);
             Assert.AreEqual(gold, stationIcon.color);
@@ -572,7 +572,7 @@ namespace Tests.PlayMode.PlayerState
             prompt = new InteractionPrompt("F", "DOCK");
             yield return null;
             Assert.IsTrue(dock.gameObject.activeSelf);
-            Assert.IsFalse(panel.gameObject.activeSelf);
+            Assert.IsFalse(guided.gameObject.activeSelf);
             Object.Destroy(icon);
         }
 

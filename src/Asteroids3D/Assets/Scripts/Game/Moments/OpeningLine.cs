@@ -7,7 +7,7 @@ namespace Game.Moments
     public enum OpeningCue
     {
         Arrival, Kit, KitDoneDash, KitDoneBlink, KitDoneOverdrive, KitDoneStealth, KitDoneRam,
-        Destination, WrongWay, Dock, Alarm,
+        Destination, WrongWay, Dock, Alarm, Aim, Strafe, Secondary, Keystone,
     }
 
     /// <summary>
@@ -42,7 +42,11 @@ namespace Game.Moments
         public static string SlotFor(OpeningCue cue) => cue switch
         {
             OpeningCue.Arrival => "opening.arrival",
+            OpeningCue.Aim => "opening.aim",
+            OpeningCue.Strafe => "opening.strafe",
             OpeningCue.Kit => "opening.kit",
+            OpeningCue.Secondary => "opening.secondary",
+            OpeningCue.Keystone => "opening.keystone",
             OpeningCue.KitDoneDash => "opening.kit-done.dash",
             OpeningCue.KitDoneBlink => "opening.kit-done.blink",
             OpeningCue.KitDoneOverdrive => "opening.kit-done.overdrive",

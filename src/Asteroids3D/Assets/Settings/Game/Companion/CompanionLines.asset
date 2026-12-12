@@ -194,3 +194,19 @@ MonoBehaviour:
     speaker: 
     mustSay: 0
     oncePerRun: 0
+  - moment: opening.aim
+    speaker: 
+    mustSay: 1
+    oncePerRun: 0
+  - moment: opening.strafe
+    speaker: 
+    mustSay: 1
+    oncePerRun: 0
+  - moment: opening.secondary
+    speaker: 
+    mustSay: 1
+    oncePerRun: 0
+  - moment: opening.keystone
+    speaker: 
+    mustSay: 1
+    oncePerRun: 0
