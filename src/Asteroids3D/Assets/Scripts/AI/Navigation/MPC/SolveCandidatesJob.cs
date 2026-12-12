@@ -116,7 +116,8 @@ namespace AI.Navigation.MPC
                 if (stealth.active != 0 && stealth.exposureScale < 0.05f
                     && (stealth.canTriggerNow != 0 || stealth.isActiveNow != 0) && cfg.wSquadRing > 0f)
                 {
-                    var ring = Cost.EffectiveSquadRingRadius(in cfg, in costInput.actuators, concealed: true);
+                    var ring = Cost.EffectiveSquadRingRadius(in cfg, in costInput.actuators, concealed: true,
+                        ringScale: costInput.sentence.squadMod.EffectiveRingScale);
                     var toSelf = initialState.pos - costInput.enemyPos;
                     approach = costInput.enemyPos + math.normalizesafe(toSelf) * math.min(math.length(toSelf), ring);
                 }
@@ -339,7 +340,8 @@ namespace AI.Navigation.MPC
                 if (dist > 1e-3f)
                 {
                     var dir = toEnemy / dist;
-                    var ringR = Cost.EffectiveSquadRingRadius(in cfg, in costInput.actuators);
+                    var ringR = Cost.EffectiveSquadRingRadius(in cfg, in costInput.actuators,
+                        ringScale: costInput.sentence.squadMod.EffectiveRingScale);
                     var radialErr = dist - ringR;
                     var brakeAccel = math.max(dynamics.minStrafeAcc / mass, 1f);
                     var speed = math.min(math.sqrt(2f * brakeAccel * math.abs(radialErr)), maxSpeed);

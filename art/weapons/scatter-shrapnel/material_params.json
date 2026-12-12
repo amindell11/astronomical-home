@@ -1,0 +1,60 @@
+{
+  "shader": "Astronomical/Drawn/Paint",
+  "shaderGuid": "d6e7df444cf744afba34adb40bc36875",
+  "uv": "TEXCOORD0",
+  "textures": {
+    "_BaseMap": {
+      "file": "Finish.png",
+      "sRGB": true
+    },
+    "_PaintInkMap": {
+      "file": "Ink.png",
+      "sRGB": false
+    },
+    "_PaintLightMap": {
+      "file": "Light.png",
+      "sRGB": false
+    },
+    "_PaintShadowMap": {
+      "file": "Shadow.png",
+      "sRGB": false
+    },
+    "_EmissionMap": {
+      "file": "Emission.png",
+      "sRGB": false
+    }
+  },
+  "sampling": {
+    "wrap": "Clamp",
+    "filter": "Bilinear",
+    "mipmaps": true
+  },
+  "floats": {
+    "_PaintRegionCount": 0,
+    "_LightDrivenPaint": 0,
+    "_PaintShadowStrength": 0.85,
+    "_PaintLightStrength": 0.72,
+    "_PaintInkStrength": 0.82,
+    "_PaintSaturation": 1,
+    "_PaintEmissionBlend": 0,
+    "_EmissionStrength": 1,
+    "_ShadowThreshold": 0.22,
+    "_ShadowSoftness": 0.16,
+    "_AmbientStrength": 0.35,
+    "_CastShadowStrength": 0.6,
+    "_LineStrength": 0,
+    "_SpecularStrength": 0,
+    "_SootStrength": 0
+  },
+  "colorsLinear": {
+    "_PaperColor": [1, 1, 1, 1],
+    "_BaseColor": [1, 1, 1, 1],
+    "_PaintLightColor": [0.76, 0.82, 0.88, 1],
+    "_PaintInkColor": [0.009, 0.008, 0.012, 1],
+    "_ShadowColor": [0.66, 0.71, 0.80, 1],
+    "_EmissionColor": [1.04, 0.48, 0.19, 1]
+  },
+  "colorEncoding": "colorsLinear are target shader RGB values in linear space. Convert to the baker's authoring color space once. Emission is HDR.",
+  "maskEncoding": "Ink, Light and Shadow use linear red coverage. Emission uses equal linear RGB channels multiplied by the HDR apricot-amber. Black is zero.",
+  "paintLayers": "_PaintLayers is serialized on older materials but is absent from this shader's Properties and passes."
+}

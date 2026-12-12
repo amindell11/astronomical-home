@@ -112,11 +112,6 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7190434448910481471, guid: 35f72eeaa8adb4c43832be646409d034,
         type: 3}
-      propertyPath: repairStations
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 7190434448910481471, guid: 35f72eeaa8adb4c43832be646409d034,
-        type: 3}
       propertyPath: authoredOffsets.Array.size
       value: 2
       objectReference: {fileID: 0}
@@ -232,11 +227,6 @@ PrefabInstance:
         type: 3}
       propertyPath: clearings.Array.data[3].Center.y
       value: 48
-      objectReference: {fileID: 0}
-    - target: {fileID: 9041246990621863037, guid: 35f72eeaa8adb4c43832be646409d034,
-        type: 3}
-      propertyPath: armories
-      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 9041246990621863037, guid: 35f72eeaa8adb4c43832be646409d034,
         type: 3}
