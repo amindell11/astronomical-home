@@ -154,6 +154,11 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 5352182534769315356, guid: a6e864017ac4eb444b865a6068292d9f,
         type: 3}
+    - target: {fileID: 1227466035045939097, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: guardedSites
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 2422736579073048381, guid: 35f72eeaa8adb4c43832be646409d034,
         type: 3}
       propertyPath: authoredOffsets.Array.size

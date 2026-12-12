@@ -462,6 +462,55 @@ namespace Tests.PlayMode.PlayerState
         }
 
         [UnityTest]
+        public IEnumerator GuardedSites_ShowProgressAndTrackTheLeaderBeforeEliteAndExtraction()
+        {
+            var (markers, legacy, camera, exit, _) = CreateMarkers();
+            camera.orthographicSize = 8f;
+            var readout = CreateReadout();
+            readout.Initialize(service);
+            var label = readout.transform.Find("Phase display/Label").GetComponent<Text>();
+            var caption = readout.transform.Find("Phase display/Phase caption").GetComponent<Text>();
+            var clock = readout.transform.Find("Phase display/Phase clock").GetComponent<Text>();
+            var announcement = readout.transform.Find("Extraction announcement").GetComponent<Text>();
+            var screen = canvas.transform.Find("Extraction direction").GetComponent<Image>();
+            var arrow = screen.GetComponentInChildren<NavTab>();
+            var gate = Child("Jump gate").transform;
+            gate.position = new Vector3(-400f, 300f, 0f);
+            var site = new GuardedSiteObjectiveProgress(GuardedSiteObjectiveStage.Approach, new Vector3(2f, 1f, 0f));
+            var cleared = 0;
+            OpenPhases(null, () => new SectorPhaseProgress(cleared, 3, 0f, false, guardedSite: site));
+            yield return null;
+            Assert.AreEqual("BREAK THE BASTION DEFENSES · 0/3", label.text);
+            Assert.IsTrue(label.enabled && screen.enabled);
+            Assert.IsFalse(caption.enabled || clock.enabled || announcement.enabled || legacy.enabled || arrow.enabled);
+
+            site = new GuardedSiteObjectiveProgress(GuardedSiteObjectiveStage.Fight, new Vector3(400f, 300f, 0f));
+            yield return null;
+            Assert.IsTrue(caption.enabled && screen.enabled && arrow.enabled);
+            Assert.AreEqual("DESTROY THE STRONGPOINT LEADER", caption.text);
+            var leaderPointer = screen.rectTransform.anchoredPosition;
+
+            cleared = 1;
+            site = new GuardedSiteObjectiveProgress(GuardedSiteObjectiveStage.Approach, new Vector3(1f, 2f, 0f));
+            yield return null;
+            Assert.AreEqual("BREAK THE BASTION DEFENSES · 1/3", label.text);
+            Assert.IsFalse(caption.enabled || arrow.enabled);
+
+            cleared = 2;
+            site = new GuardedSiteObjectiveProgress(GuardedSiteObjectiveStage.Elite, gate.position);
+            yield return null;
+            Assert.AreEqual("DEFEAT THE BASTION ELITE", label.text);
+            Assert.IsTrue(screen.enabled && arrow.enabled);
+            Assert.AreSame(exit, screen.sprite);
+            Assert.Less(screen.rectTransform.anchoredPosition.x, leaderPointer.x);
+            Assert.IsFalse(clock.enabled || announcement.enabled || markers.GetComponentInChildren<LineRenderer>());
+
+            Open(gate);
+            yield return null;
+            AssertShowsJump(readout, label);
+        }
+
+        [UnityTest]
         public IEnumerator Markers_StaySmallAcrossZoom_AndHideWhenTheTargetIsDestroyed()
         {
             var (_, icon, camera, _, _) = CreateMarkers();

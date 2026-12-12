@@ -21,8 +21,8 @@ namespace Substrate.Sectors.Elements.Phases
 {
     /// <summary>
     /// The wave director, hunt and elite supply the sector objective and its HUD countdown.
-    /// A repair relay sector advances by restoring two sites before its elite arrives.
-    /// Extraction opens after the phases or repairs and any elite fight. A set fixed jump gate arms where it
+    /// Repair relay sectors restore two sites. Guarded sectors defeat three squad leaders in order.
+    /// Extraction opens after the route objective and any elite fight. A set fixed jump gate arms where it
     /// stands from arrival. Other sectors place the exit near the hero when it opens.
     /// A jump request inside commits extraction. Flying into a lull beacon claims it instead.
     /// Each unclaimed beacon stays through the lull and its grace into the next phase or elite fight.
@@ -34,6 +34,8 @@ namespace Substrate.Sectors.Elements.Phases
         public const string StepElite = "elite";
         public const string StepExtract = "extract";
         public const string StepCompleted = "completed";
+        internal const int GuardedSiteCount = 3;
+        private static readonly Vector2 LastGuardedSiteOffset = new(174f, 69f);
         private static readonly InteractionPrompt DockPrompt = new("F", "DOCK");
 
         [SerializeField] private WaveDirector director;
@@ -48,10 +50,14 @@ namespace Substrate.Sectors.Elements.Phases
                  "The lead mod pick reveals the first relay. The second relay summons the elite at the fixed jump gate.")]
         [SerializeField] private bool repairRelays;
 
+        [Tooltip("Start with three occupied sites instead of an opening hunt or timed waves. Approaching each site starts its fight. " +
+                 "Defeating each of the first two leaders opens a mod station, and defeating the third summons the elite at the fixed jump gate.")]
+        [SerializeField] private bool guardedSites;
+
         [Header("Zone placement")]
         [Tooltip("Plane distance from the hero the zone appears at when extraction opens.")]
         [SerializeField, Min(0f)] private float zoneDistance = 150f;
-        [Tooltip("Asteroid clearance in world units for exit and beacon placement. A fixed jump gate reserves this radius in the field layout.")]
+        [Tooltip("Asteroid clearance in world units for extraction, beacons, and guarded sites. Larger values keep more rocks away from these points.")]
         [SerializeField, Min(0f)] private float zoneClearance = 35f;
         [Tooltip("Random angles tried for a clear point; the last one tried is used when none is clear.")]
         [SerializeField, Min(1)] private int placementAttempts = 8;
@@ -69,6 +75,12 @@ namespace Substrate.Sectors.Elements.Phases
         private RepairRelayRun relays;
 
         internal bool RepairRelays => repairRelays;
+        internal bool GuardedSites => guardedSites;
+
+        internal Vector2 GuardedSitePosition(Sector sector, int index) => sector.StartPoint +
+            (index == GuardedSiteCount - 1 ? LastGuardedSiteOffset : sector.Module<ModStation>().GuardedSiteOffset(index));
+
+        internal bool OffersGuardedSiteMod(int index) => director.GuardedSitesCleared > index;
 
         internal bool OffersRelayMod(int index) => index == 0
             ? relays == null || !relays.PickClosed
@@ -77,28 +89,39 @@ namespace Substrate.Sectors.Elements.Phases
         public void ModPickClosed()
         {
             if (relays != null) relays.PickClosed = true;
-            else if (hunt) hunt.PickClosed();
+            else if (Hunt) Hunt.PickClosed();
         }
 
-        internal IEnumerable<ExclusionVolume> RelayClearings(Sector sector)
+        internal IEnumerable<ExclusionVolume> RouteClearings(Sector sector)
         {
-            if (!repairRelays) yield break;
-            for (var i = 0; i < RepairRelayRun.Count; i++)
-                yield return RepairRelayRun.Clearing(sector.StartPoint, i, zoneClearance);
+            if (guardedSites)
+            {
+                for (var i = 0; i < GuardedSiteCount; i++)
+                    yield return new ExclusionVolume { Center = GuardedSitePosition(sector, i), Radius = zoneClearance };
+            }
+            else if (repairRelays)
+            {
+                for (var i = 0; i < RepairRelayRun.Count; i++)
+                    yield return RepairRelayRun.Clearing(sector.StartPoint, i, zoneClearance);
+            }
+            else yield break;
+
             yield return new ExclusionVolume
             {
-                Center = GamePlane.WorldPointToPlane(RelayEliteArrival(sector)),
+                Center = GamePlane.WorldPointToPlane(EliteArrivalAtFixedGate(sector)),
                 Radius = zoneClearance
             };
         }
 
-        internal Vector3 RelayEliteArrival(Sector sector)
+        internal Vector3 EliteArrivalAtFixedGate(Sector sector)
         {
             var gate = sector.transform.TransformPoint(jumpGate.transform.localPosition);
             var outbound = sector.transform.rotation * jumpGate.transform.localRotation * Vector3.up;
             var direction = GamePlane.WorldDirToPlane(outbound).normalized;
             return GamePlane.PlanePointToWorld(GamePlane.WorldPointToPlane(gate) - 30f * direction);
         }
+
+        private Sector sector;
         private Ship hero;
         private IObstacleField field;
         private ExtractionJumpState extraction;
@@ -113,7 +136,7 @@ namespace Substrate.Sectors.Elements.Phases
 
         public IEliteStatus Elite => director.Elite;
 
-        public SectorHunt Hunt => hunt ? hunt : null;
+        public SectorHunt Hunt => !guardedSites && hunt ? hunt : null;
 
         public IWaveSignal Waves => director;
 
@@ -146,13 +169,18 @@ namespace Substrate.Sectors.Elements.Phases
                 throw new InvalidOperationException(
                     $"PhaseSpineModule on '{name}' needs a fixed jump gate, a guided hunt without patrols, mod stations and two wave rows with an elite for repair relays.");
 
+            if (guardedSites && (repairRelays || !jumpGate || !mods || !director.SupportsGuardedSites || ctx.Bus == null))
+                throw new InvalidOperationException(
+                    $"PhaseSpineModule on '{name}' needs guarded sites as its only route, a fixed jump gate, mod stations, and an elite with minion reinforcements.");
+
+            sector = ctx.Sector;
             hero = ctx.Hero;
             field = ctx.Field;
             stationKinds = ctx.Sector.Modules.OfType<FindStation>().ToArray();
             extractionZone.gameObject.SetActive(false);
             beaconZone.BindPlayer(hero ? hero.Body : null);
             beaconZone.gameObject.SetActive(false);
-            beaconsEnabled = !repairRelays && ctx.PresentationEnabled && hero;
+            beaconsEnabled = !repairRelays && !guardedSites && ctx.PresentationEnabled && hero;
             beaconLull = -1;
             beaconOpen = false;
             BeaconClaimed = false;
@@ -182,7 +210,9 @@ namespace Substrate.Sectors.Elements.Phases
                     ctx.PresentationEnabled ? null : () => mods.Claims > 0);
             var builders = new Dictionary<string, Func<ObjectiveState>>
             {
-                [StepSurvive] = () => (ObjectiveState)relays ?? new SurviveState(director, Prompt),
+                [StepSurvive] = () => guardedSites
+                    ? new GuardedSitesState(director)
+                    : (ObjectiveState)relays ?? new SurviveState(director, Prompt),
                 [StepExtract] = () => extraction,
                 [StepCompleted] = () => new CompletedState()
             };
@@ -214,6 +244,7 @@ namespace Substrate.Sectors.Elements.Phases
             spine?.Close();
             spine = null;
             relays = null;
+            sector = null;
             hero = null;
             field = null;
             stationKinds = null;
@@ -293,6 +324,7 @@ namespace Substrate.Sectors.Elements.Phases
 
         private SectorPhaseProgress ReadPhaseProgress()
         {
+            if (guardedSites) return ReadGuardedSiteProgress();
             if (relays != null) return ReadRelayProgress();
             var mark = director.Phase;
             if (hunt && mark.InOpeningLull)
@@ -319,6 +351,24 @@ namespace Substrate.Sectors.Elements.Phases
                 director.PhaseCount, captionSeconds, mark.Done,
                 beaconFill: beaconFill, beaconExpiring: beaconExpiring,
                 caption: caption, elite: director.Elite != null);
+        }
+
+        private SectorPhaseProgress ReadGuardedSiteProgress()
+        {
+            var cleared = director.GuardedSitesCleared;
+            var index = Mathf.Min(cleared, GuardedSiteCount - 1);
+            if (director.Elite.IsBeaten)
+                return new SectorPhaseProgress(index, GuardedSiteCount, 0f, true,
+                    caption: PhaseCaption.Extraction, elite: true);
+
+            var leader = director.GuardedSiteLeader;
+            var target = cleared == GuardedSiteCount ? fixedGate.transform.position
+                : leader ? leader.transform.position
+                : GamePlane.PlanePointToWorld(GuardedSitePosition(sector, cleared));
+            var stage = cleared == GuardedSiteCount ? GuardedSiteObjectiveStage.Elite
+                : leader ? GuardedSiteObjectiveStage.Fight : GuardedSiteObjectiveStage.Approach;
+            return new SectorPhaseProgress(index, GuardedSiteCount, 0f, false, elite: true,
+                guardedSite: new GuardedSiteObjectiveProgress(stage, target));
         }
 
         private SectorPhaseProgress ReadRelayProgress()
@@ -393,6 +443,19 @@ namespace Substrate.Sectors.Elements.Phases
         }
 
         private static string Clock(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
+
+        private sealed class GuardedSitesState : ObjectiveState
+        {
+            private readonly WaveDirector director;
+
+            public GuardedSitesState(WaveDirector director) => this.director = director;
+
+            public override ObjectiveType StateType => ObjectiveType.ClearHostiles;
+
+            public override void Tick(float deltaTime) { }
+
+            public override bool IsComplete => director.GuardedSitesCleared == GuardedSiteCount;
+        }
 
         private sealed class EliteState : ObjectiveState
         {

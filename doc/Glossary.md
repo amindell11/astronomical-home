@@ -660,8 +660,9 @@ Format: **term** — definition. *(authority)*
   *(Faction.Rival, Faction.Minion, Faction.EliteShip, FactionRank, SectorFaction, `Sector.Faction`)*
 - **elite** — a sector's end-of-sector enemy: its faction's elite chassis, with
   a heavy weapon pair and stacked run mods. In Shoal, it arrives at the jump gate
-  when the second power relay comes back online. In Bastion and Veil, it arrives
-  when the lull after the last phase ends. Extraction opens
+  when the second power relay comes back online. In Bastion, it arrives at the
+  jump gate when the third strongpoint's leader dies. In Veil, it arrives when
+  the lull after the last phase ends. Extraction opens
   on its death. Veil's elite is the boss: its wave director's elite profile
   escalates at hull thresholds (escorts, heavier fire). Past its grace, every elite draws
   reinforcements on the last sector phase's beat.
@@ -718,10 +719,15 @@ Format: **term** — definition. *(authority)*
   while the hero's hull is below a threshold. No beacon, no
   cache: headless and harness sectors never grant one. *(BeaconCache,
   BeaconCacheFeelProfile, IObjectiveService.ShowBoost, IObjectiveService.HoldBoost)*
+- **strongpoint** is one of Bastion's three defended sites. From arrival, the
+  sector spine points to the first site, then to each in order. Killing the
+  marked leader clears the site even if its escorts are still alive.
+  *(PhaseSpineModule, WaveDirector)*
 - **mod station** gives one *lull pick* on the first fly-in. Taking a mod or
   skipping spends the station. Shoal offers the first station in the guided
   opening and unlocks an optional second station after the first power relay
-  repair. In Bastion and Veil, the opening hunt offers the first station
+  repair. Bastion unlocks an optional station after clearing each of its
+  first two strongpoints. In Veil, the opening hunt offers the first station
   through the alarm grace. The lull after phase two reveals the others.
   A missed station reopens at the same spot in each later lull. The closing
   lull offers every unclaimed station before the elite.
@@ -1284,7 +1290,7 @@ Format: **term** — definition. *(authority)*
   closes unclaimed; a new beacon's opening closes the one
   before it, so beacons never stack. The lull before the elite gets one too,
   and that one stays its grace into the elite fight. The sector's opening lull
-  gets none. Shoal has no lull beacons.
+  gets none. Only Veil has lull beacons among the run sectors.
   *(PhaseSpineModule, ExtractionZone)*
 - **weapon pick** — the *armory*'s choice of one weapon or ordnance the player
   does not carry, from up to three, or a skip; the pick replaces the mount in the

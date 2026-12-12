@@ -95,15 +95,18 @@ namespace UI.Objectives
             var target = objectives.SpineTarget;
             var phase = objectives.SpineTracker?.PhaseProgress;
             var relay = phase?.Relay ?? default;
+            var guarded = phase?.GuardedSite ?? default;
+            var guardedTarget = guarded.Stage != GuardedSiteObjectiveStage.None;
             var repair = relay.Stage == RelayObjectiveStage.Repair;
             var relayTarget = repair || relay.Stage == RelayObjectiveStage.Elite;
-            var normal = relay.Stage == RelayObjectiveStage.None;
-            var berth = relayTarget
+            var normal = !guardedTarget && relay.Stage == RelayObjectiveStage.None;
+            var berth = guardedTarget || relayTarget
                 || normal && (state == ObjectiveType.ExtractionChallenge || state == ObjectiveType.Survive) && target;
             var generic = normal && (state == ObjectiveType.Explore || state == ObjectiveType.KeyAcquired) && target;
             var lull = normal && state == ObjectiveType.Survive;
             var sprite = repair || lull ? lullIcon : exitIcon;
-            var colour = repair ? RelayColour : relayTarget ? EliteColour : lull ? lullColour : exitColour;
+            var threat = guarded.Stage is GuardedSiteObjectiveStage.Fight or GuardedSiteObjectiveStage.Elite;
+            var colour = repair ? RelayColour : relayTarget || threat ? EliteColour : lull ? lullColour : exitColour;
             var reach = lull ? NavTab.LullReach : NavTab.ExitReach;
             ShowRelayRing(relay);
             screenBerth.sprite = minimapBerth.sprite = sprite;
@@ -130,7 +133,7 @@ namespace UI.Objectives
             icon.enabled = generic;
             if (!berth && !generic) return;
 
-            var position = relayTarget ? relay.Center : target.position;
+            var position = guardedTarget ? guarded.Target : relayTarget ? relay.Center : target.position;
             var mapPoint = minimapCamera.WorldToViewportPoint(position);
             var mapOffset = new Vector2(mapPoint.x - .5f, mapPoint.y - .5f);
             if (generic)
