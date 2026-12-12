@@ -180,8 +180,10 @@ namespace Game.Runs
         public List<HarpoonRow> harpoons;
         public EndPhaseRow endPhase;
         public string origin;
+        public List<string> dev;
 
-        public const string SchemaId = "run-record-v6";
+        public const string SchemaId = "run-record-v7";
+        public const string SchemaV6 = "run-record-v6";
         public const string SchemaV5 = "run-record-v5";
         public const string SchemaV4 = "run-record-v4";
         public const string SchemaV3 = "run-record-v3";
@@ -198,7 +200,8 @@ namespace Game.Runs
 
         /// <summary>Abandoned lines stay in the file but off every reader.</summary>
         public static bool Counts(string schema, string outcome) =>
-            (schema == SchemaId || schema == SchemaV5 || schema == SchemaV4 || schema == SchemaV3 || schema == SchemaV2)
+            (schema == SchemaId || schema == SchemaV6 || schema == SchemaV5 || schema == SchemaV4
+                || schema == SchemaV3 || schema == SchemaV2)
             && outcome != Abandoned;
 
         public string ToJsonLine() => JsonUtility.ToJson(this);
@@ -249,6 +252,7 @@ namespace Game.Runs
                 harpoons = new List<HarpoonRow>(harpoons),
                 endPhase = endPhase,
                 origin = origin,
+                dev = new List<string>(course.Dev),
             };
 
             // Re-aggregated from the hits, because a ledger row spans every life of its attacker.

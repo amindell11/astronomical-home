@@ -6,6 +6,7 @@ using System.Runtime.ExceptionServices;
 using Balance;
 using Cameras;
 using Combat.Weapons;
+using Combat.Weapons.Mods;
 using Damage;
 using Game.Audio;
 using Game.CloseUps;
@@ -30,6 +31,7 @@ using Substrate.Sectors.Factions;
 using Substrate.Sessions;
 using Ships;
 using Ships.Command;
+using Ships.Mods;
 using Ships.Keystones.Kits;
 using Ships.Loadout;
 using Ships.Weapons;
@@ -196,6 +198,9 @@ namespace Game
         private bool shutdownRequested;
         private bool runOpen;
         private bool randomizeSectorOrder;
+        private bool dealReadSectorOrder;
+        private readonly LullModPins modPins = new();
+        private static readonly string[] ModPinChoices = { "NORMAL", "ALWAYS", "NEVER" };
         private int clearedSectors;
         private RunCourse course;
         private string runLoadoutHash;
@@ -399,6 +404,7 @@ namespace Game
                 var index = 0;
                 var transferred = false;
                 var random = new System.Random();
+                dealReadSectorOrder = stagedDeal == null && presentation;
                 deal = stagedDeal != null ? stagedDeal(random) : presentation
                     ? sessionProfile.run.Deal(random, LaunchArgs.FirstFaction(System.Environment.GetCommandLineArgs()),
                         randomizeSectorOrder)
@@ -886,6 +892,60 @@ namespace Game
 
         private IEnumerator RunSettings()
         {
+            var returnToModOffers = false;
+            try
+            {
+                while (!shutdownRequested)
+                {
+                    SettingsScreen screen = null;
+                    var editOffers = false;
+                    var rows = SettingsRows(() =>
+                    {
+                        editOffers = true;
+                        screen.Close();
+                    });
+                    screen = SettingsScreen.Create(ui, titleLabelFont, "SETTINGS", rows);
+                    try
+                    {
+                        if (returnToModOffers)
+                        {
+                            returnToModOffers = false;
+                            screen.Select(RowIndex(rows, "MOD OFFERS"));
+                        }
+                        while (!screen.Closed && !shutdownRequested) yield return null;
+                        if (!editOffers || !screen.Closed || shutdownRequested)
+                        {
+                            if (screen.Closed && !shutdownRequested) screenAudio.PlayBack();
+                            yield break;
+                        }
+                    }
+                    finally
+                    {
+                        Destroy(screen.gameObject);
+                    }
+
+                    var offers = SettingsScreen.Create(ui, titleLabelFont, "MOD OFFERS", ModOfferRows());
+                    try
+                    {
+                        while (!offers.Closed && !shutdownRequested) yield return null;
+                        if (offers.Closed && !shutdownRequested) screenAudio.PlayBack();
+                    }
+                    finally
+                    {
+                        Destroy(offers.gameObject);
+                    }
+                    if (shutdownRequested) yield break;
+                    returnToModOffers = true;
+                }
+            }
+            finally
+            {
+                PlayerPrefs.Save();
+            }
+        }
+
+        private List<SettingsRow> SettingsRows(Action editOffers)
+        {
             var resolutions = DisplaySettings.Resolutions();
             var rows = new List<SettingsRow>();
             foreach (var channel in VolumeSettings.Channels)
@@ -931,18 +991,59 @@ namespace Game
                     randomizeSectorOrder = on;
                     screenAudio.PlayToggle();
                 }, "On shuffles each new run; Off follows the written order. Resets on restart."));
+                if (lullMods)
+                    rows.Add(SettingsRow.Link("MOD OFFERS", "EDIT", editOffers,
+                        "Choose mods that every mod station always offers or never offers. Resets on restart."));
+            }
+            return rows;
+        }
+
+        private static int RowIndex(List<SettingsRow> rows, string label)
+        {
+            var index = 0;
+            for (var i = 0; i < rows.Count; i++)
+            {
+                if (rows[i].IsSection) continue;
+                if (rows[i].Label == label) return index;
+                index++;
+            }
+            throw new InvalidOperationException($"Settings has no {label} row.");
+        }
+
+        private List<SettingsRow> ModOfferRows()
+        {
+            var weapon = new List<LullMod>();
+            var keystone = new List<LullMod>();
+            var passive = new List<LullMod>();
+            foreach (var mod in lullMods.mods)
+            {
+                if (!mod) continue;
+                if (mod is WeaponBehaviourMod or WeaponMod) weapon.Add(mod);
+                else if (mod is KeystoneMod) keystone.Add(mod);
+                else if (mod is PassiveMod or ShipMod) passive.Add(mod);
+                else throw new InvalidOperationException(
+                    $"'{mod.name}' is a {mod.GetType().Name}, which a mod offer cannot pin.");
             }
 
-            var screen = SettingsScreen.Create(ui, titleLabelFont, rows);
-            try
+            var rows = new List<SettingsRow>();
+            AddModSection(rows, "WEAPON", weapon);
+            AddModSection(rows, "KEYSTONE", keystone);
+            AddModSection(rows, "PASSIVE", passive);
+            return rows;
+        }
+
+        private void AddModSection(List<SettingsRow> rows, string title, List<LullMod> mods)
+        {
+            if (mods.Count == 0) return;
+            rows.Add(SettingsRow.Section(title));
+            foreach (var mod in mods)
             {
-                while (!screen.Closed && !shutdownRequested) yield return null;
-                if (screen.Closed && !shutdownRequested) screenAudio.PlayBack();
-            }
-            finally
-            {
-                Destroy(screen.gameObject);
-                PlayerPrefs.Save();
+                var pinned = mod;
+                rows.Add(SettingsRow.Choice(pinned.DisplayName, ModPinChoices, (int)modPins.Get(pinned), index =>
+                {
+                    modPins.Set(pinned, (LullModPin)index);
+                    screenAudio.PlayToggle();
+                }));
             }
         }
 
@@ -1014,8 +1115,9 @@ namespace Game
         // The clock stops for the pick and runs on after it; a claim can land mid-phase.
         private IEnumerator RunLullPick(int sector)
         {
+            NoteDevOverrides();
             var player = rigInstance.Player;
-            var offers = LootOffers.Draw(lullMods.mods, mod => rigInstance.Mods.Offers(mod, player), LullPickScreen.MaxOffers,
+            var offers = modPins.Offer(lullMods.mods, mod => rigInstance.Mods.Offers(mod, player), LullPickScreen.MaxOffers,
                 n => UnityEngine.Random.Range(0, n));
             if (offers.Count == 0) yield break;
 
@@ -1151,7 +1253,16 @@ namespace Game
             clearedSectors = 0;
             runOpen = true;
             rigInstance.SetAssist(AssistSetting.On);
+            NoteDevOverrides();
             return StatHash.OfLoadout(rigInstance.Player);
+        }
+
+        private void NoteDevOverrides()
+        {
+            if (unlocks.AllUnlocked) course.NoteDev("unlock-all-ships");
+            if (dealReadSectorOrder && randomizeSectorOrder != sessionProfile.run.ShuffleOrder)
+                course.NoteDev(randomizeSectorOrder ? "sector-order:shuffled" : "sector-order:written");
+            foreach (var tag in modPins.Tags()) course.NoteDev(tag);
         }
 
         private void EndRun()

@@ -8,8 +8,9 @@ using UnityEngine.UI;
 namespace UI.Screens
 {
     /// <summary>
-    /// The settings' uGUI: the rows it was given and Back, keyed. It owns only its controls; the host
-    /// owns each setting; the controls apply changes through the row callbacks.
+    /// A titled uGUI list of the rows it was given, plus a pinned Back, keyed. Rows scroll in a viewport
+    /// when they outgrow it. It owns only its controls; the host owns each setting; the controls apply
+    /// changes through the row callbacks.
     /// </summary>
     public sealed class SettingsScreen : MonoBehaviour
     {
@@ -19,13 +20,31 @@ namespace UI.Screens
         private Button[] rowButtons = Array.Empty<Button>();
         private Text[] values = Array.Empty<Text>();
         private GameObject[] markers = Array.Empty<GameObject>();
+        private float[] rowCenter = Array.Empty<float>();
+        private RectTransform viewport;
+        private RectTransform content;
+        private ScrollRect scroll;
+        private float viewTop;
+        private float viewBottom;
+        private float restContentY;
         private Font font;
+
+        private const float TitleCenter = 250f;
+        private const float TitleHeight = 72f;
+        private const float TitleBottom = TitleCenter - TitleHeight * 0.5f;
+        private const float TitleTop = TitleCenter + TitleHeight * 0.5f;
+        private const float BackHeight = 38f;
+        private const float CanvasHalfHeight = 360f;
+        private const float PinnedBackY = -CanvasHalfHeight + (CanvasHalfHeight - TitleTop) + BackHeight * 0.5f;
+        private const float ViewportWidth = 1100f;
+        private const float RowWidth = 420f;
+        private const float RowHeight = 38f;
 
         public bool Closed { get; private set; }
 
         public int Selected { get; private set; }
 
-        public static SettingsScreen Create(Transform parent, Font font, IReadOnlyList<SettingsRow> rows)
+        public static SettingsScreen Create(Transform parent, Font font, string title, IReadOnlyList<SettingsRow> rows)
         {
             if (rows == null || CountInteractive(rows) == 0)
                 throw new ArgumentException("At least one interactive row is required.", nameof(rows));
@@ -36,7 +55,7 @@ namespace UI.Screens
                 : CanvasScaler.ScreenMatchMode.MatchWidthOrHeight);
             var screen = go.AddComponent<SettingsScreen>();
             screen.font = font;
-            screen.Build(rows);
+            screen.Build(title, rows);
             screen.BindKeys();
             return screen;
         }
@@ -45,7 +64,7 @@ namespace UI.Screens
 
         private void Activate()
         {
-            if (!rows[Selected].IsButton) return;
+            if (!rows[Selected].IsAction) return;
             ActivateRow(Selected);
         }
 
@@ -76,6 +95,7 @@ namespace UI.Screens
             Selected = Mathf.Clamp(row, 0, rows.Length - 1);
             for (var i = 0; i < markers.Length; i++)
                 markers[i].SetActive(i == Selected);
+            Reveal(Selected);
         }
 
         private void OnDestroy()
@@ -84,11 +104,60 @@ namespace UI.Screens
             actions.Clear();
         }
 
-        private void Build(IReadOnlyList<SettingsRow> specs)
+        private void Reveal(int index)
+        {
+            if (!scroll.vertical) return;
+            var half = RowHeight * 0.5f;
+            var canvasY = rowCenter[index] + (content.anchoredPosition.y - restContentY);
+            var shift = 0f;
+            if (canvasY + half > viewTop) shift = canvasY + half - viewTop;
+            else if (canvasY - half < viewBottom) shift = canvasY - half - viewBottom;
+            if (Mathf.Abs(shift) < 0.5f) return;
+            var pos = content.anchoredPosition;
+            pos.y -= shift;
+            content.anchoredPosition = pos;
+        }
+
+        private void Build(string title, IReadOnlyList<SettingsRow> specs)
         {
             ScreenKit.Dim(transform);
-            ScreenKit.Label(ScreenKit.Centered(transform, "Title", 1000f, 72f, 250f), "SETTINGS", 40,
+            ScreenKit.Label(ScreenKit.Centered(transform, "Title", 1000f, TitleHeight, TitleCenter), title, 40,
                 ScreenKit.Paint, font, TextAnchor.MiddleCenter);
+
+            var slots = Layout(specs, out var lastRowY, out var childBottom);
+            var naturalBack = lastRowY - BackHeight - 30f;
+            var backY = Mathf.Max(naturalBack, PinnedBackY);
+            viewTop = TitleBottom;
+            viewBottom = backY + BackHeight * 0.5f;
+            var viewHeight = viewTop - viewBottom;
+            var viewCenter = (viewTop + viewBottom) * 0.5f;
+            viewport = ScreenKit.Centered(transform, "Viewport", ViewportWidth, viewHeight, viewCenter);
+            var hit = viewport.gameObject.AddComponent<Image>();
+            hit.color = Color.clear;
+            hit.raycastTarget = true;
+            viewport.gameObject.AddComponent<RectMask2D>();
+
+            var contentTop = viewTop;
+            var contentBottom = Mathf.Min(childBottom, viewBottom);
+            var contentHeight = Mathf.Max(1f, contentTop - contentBottom);
+            var anchorY = -contentBottom / contentHeight;
+            content = (RectTransform)new GameObject("Content", typeof(RectTransform)).transform;
+            content.SetParent(viewport, false);
+            content.gameObject.layer = gameObject.layer;
+            content.anchorMin = content.anchorMax = new Vector2(.5f, .5f);
+            content.pivot = new Vector2(.5f, anchorY);
+            content.sizeDelta = new Vector2(ViewportWidth, contentHeight);
+            restContentY = -viewCenter;
+            content.anchoredPosition = new Vector2(0f, restContentY);
+
+            scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = viewport;
+            scroll.content = content;
+            scroll.horizontal = false;
+            scroll.vertical = naturalBack < PinnedBackY;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.inertia = false;
+            scroll.scrollSensitivity = 35f;
 
             var interactiveCount = CountInteractive(specs);
             rows = new SettingsRow[interactiveCount];
@@ -96,42 +165,40 @@ namespace UI.Screens
             rowButtons = new Button[interactiveCount];
             values = new Text[interactiveCount];
             markers = new GameObject[interactiveCount];
-            var cursorY = 180f;
-            var lastRowY = 0f;
+            rowCenter = new float[interactiveCount];
             var interactiveIndex = 0;
             var sectionIndex = 0;
-            for (var i = 0; i < specs.Count; i++)
+            for (var i = 0; i < slots.Count; i++)
             {
-                var spec = specs[i];
-                if (spec.IsSection)
+                var slot = slots[i];
+                var spec = slot.Spec;
+                if (slot.Section)
                 {
-                    var headerY = interactiveIndex > 0 ? cursorY + 4f : cursorY;
-                    var header = ScreenKit.Centered(transform, "Section" + sectionIndex, 420f, 22f, headerY);
-                    ScreenKit.Label(ScreenKit.Box(header, "Label", 0, 0, 420, 22), spec.Label, 11, ScreenKit.Muted,
+                    var header = Placed(content, "Section" + sectionIndex, RowWidth, 22f, slot.Y, anchorY);
+                    ScreenKit.Label(ScreenKit.Box(header, "Label", 0, 0, RowWidth, 22), spec.Label, 11, ScreenKit.Muted,
                         font, TextAnchor.MiddleLeft);
-                    ScreenKit.Fill(ScreenKit.Box(header, "Divider", 0, 21, 420, 1), ScreenKit.Line);
-                    cursorY = headerY - 38f;
+                    ScreenKit.Fill(ScreenKit.Box(header, "Divider", 0, 21, RowWidth, 1), ScreenKit.Line);
                     sectionIndex++;
                     continue;
                 }
 
                 rows[interactiveIndex] = spec;
-                var row = ScreenKit.Centered(transform, "Row" + interactiveIndex, 420f, 38f, cursorY);
-                lastRowY = cursorY;
-                cursorY -= 44f;
+                rowCenter[interactiveIndex] = slot.Y;
+                var row = Placed(content, "Row" + interactiveIndex, RowWidth, RowHeight, slot.Y, anchorY);
                 ScreenKit.Fill(row, ScreenKit.Backing).raycastTarget = !string.IsNullOrEmpty(spec.Tooltip);
-                var marker = ScreenKit.Box(row, "Marker", 0, 0, 2, 38);
+                var marker = ScreenKit.Box(row, "Marker", 0, 0, 2, RowHeight);
                 ScreenKit.Fill(marker, ScreenKit.Paint);
                 marker.gameObject.SetActive(interactiveIndex == 0);
                 markers[interactiveIndex] = marker.gameObject;
                 var labelWidth = spec.IsSlider ? 110f : 220f;
-                ScreenKit.Label(ScreenKit.Box(row, "Label", 14, 0, labelWidth, 38), spec.Label, 11, ScreenKit.Ink, font);
+                ScreenKit.Label(ScreenKit.Box(row, "Label", 14, 0, labelWidth, RowHeight), spec.Label, 11,
+                    ScreenKit.Ink, font);
 
                 var rowIndex = interactiveIndex;
                 Text valueText;
                 if (spec.IsSlider)
                 {
-                    valueText = ScreenKit.Label(ScreenKit.Box(row, "Value", 340, 0, 66, 38), spec.ValueText,
+                    valueText = ScreenKit.Label(ScreenKit.Box(row, "Value", 340, 0, 66, RowHeight), spec.ValueText,
                         11, ScreenKit.Muted, font, TextAnchor.MiddleRight);
                     rowSliders[rowIndex] = BuildSlider(row, spec.SliderValue, value =>
                     {
@@ -141,9 +208,9 @@ namespace UI.Screens
                 }
                 else
                 {
-                    var control = ScreenKit.Box(row, "Control", 130, 0, 276, 38);
-                    var valueColor = spec.IsButton && !spec.IsDone ? ScreenKit.Ink : ScreenKit.Muted;
-                    valueText = ScreenKit.Label(ScreenKit.Box(row, "Value", 130, 0, 276, 38), spec.ValueText,
+                    var control = ScreenKit.Box(row, "Control", 130, 0, 276, RowHeight);
+                    var valueColor = spec.IsAction && !spec.IsDone ? ScreenKit.Ink : ScreenKit.Muted;
+                    valueText = ScreenKit.Label(ScreenKit.Box(row, "Value", 130, 0, 276, RowHeight), spec.ValueText,
                         11, valueColor, font, TextAnchor.MiddleRight);
                     rowButtons[rowIndex] = ScreenKit.Button(control, () => ActivateRow(rowIndex));
                     if (spec.IsDone) rowButtons[rowIndex].interactable = false;
@@ -153,13 +220,68 @@ namespace UI.Screens
                 values[rowIndex] = valueText;
                 interactiveIndex++;
             }
-            var back = ScreenKit.Centered(transform, "Back", 216f, 38f, lastRowY - 38f - 30f);
+            var back = ScreenKit.Centered(transform, "Back", 216f, BackHeight, backY);
             ScreenKit.Fill(back, ScreenKit.Backing);
             ScreenKit.Button(back, Close);
             ScreenKit.Frame(back);
-            ScreenKit.Label(ScreenKit.Box(back, "Option", 14, 0, 140, 38), "BACK", 11, ScreenKit.Ink, font);
-            ScreenKit.Label(ScreenKit.Box(back, "Key", 140, 0, 62, 38), "ESC", 11, ScreenKit.Muted, font,
+            ScreenKit.Label(ScreenKit.Box(back, "Option", 14, 0, 140, BackHeight), "BACK", 11, ScreenKit.Ink, font);
+            ScreenKit.Label(ScreenKit.Box(back, "Key", 140, 0, 62, BackHeight), "ESC", 11, ScreenKit.Muted, font,
                 TextAnchor.MiddleRight);
+        }
+
+        private readonly struct Slot
+        {
+            public readonly bool Section;
+            public readonly float Y;
+            public readonly SettingsRow Spec;
+
+            public Slot(bool section, float y, SettingsRow spec)
+            {
+                Section = section;
+                Y = y;
+                Spec = spec;
+            }
+        }
+
+        private static List<Slot> Layout(IReadOnlyList<SettingsRow> specs, out float lastRowY, out float childBottom)
+        {
+            var slots = new List<Slot>(specs.Count);
+            var cursorY = 180f;
+            lastRowY = 0f;
+            childBottom = float.PositiveInfinity;
+            var interactive = 0;
+            for (var i = 0; i < specs.Count; i++)
+            {
+                var spec = specs[i];
+                if (spec.IsSection)
+                {
+                    var headerY = interactive > 0 ? cursorY + 4f : cursorY;
+                    slots.Add(new Slot(true, headerY, spec));
+                    childBottom = Mathf.Min(childBottom, headerY - 11f);
+                    cursorY = headerY - 38f;
+                    continue;
+                }
+
+                slots.Add(new Slot(false, cursorY, spec));
+                childBottom = Mathf.Min(childBottom, cursorY - RowHeight * 0.5f);
+                lastRowY = cursorY;
+                cursorY -= 44f;
+                interactive++;
+            }
+            return slots;
+        }
+
+        private static RectTransform Placed(Transform parent, string name, float width, float height, float y,
+            float anchorY)
+        {
+            var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+            rect.SetParent(parent, false);
+            rect.gameObject.layer = parent.gameObject.layer;
+            rect.anchorMin = rect.anchorMax = new Vector2(.5f, anchorY);
+            rect.pivot = new Vector2(.5f, .5f);
+            rect.anchoredPosition = new Vector2(0f, y);
+            rect.sizeDelta = new Vector2(width, height);
+            return rect;
         }
 
         private void BuildTooltip(RectTransform row, string description)

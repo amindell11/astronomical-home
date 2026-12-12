@@ -6,7 +6,7 @@ namespace UI.Screens
 {
     public sealed class SettingsRow
     {
-        private enum Kind { Slider, Toggle, Choice, Button, Section }
+        private enum Kind { Slider, Toggle, Choice, Button, Link, Section }
 
         private readonly Kind kind;
         private readonly string label;
@@ -60,6 +60,15 @@ namespace UI.Screens
             onButton = pressed;
         }
 
+        private SettingsRow(string label, string actionText, Action pressed, string tooltip)
+        {
+            kind = Kind.Link;
+            this.label = label;
+            this.tooltip = tooltip;
+            buttonActionText = actionText;
+            onButton = pressed;
+        }
+
         private SettingsRow(string label)
         {
             kind = Kind.Section;
@@ -99,6 +108,14 @@ namespace UI.Screens
             return new SettingsRow(label, actionText, doneText, done, pressed, tooltip);
         }
 
+        public static SettingsRow Link(string label, string actionText, Action pressed, string tooltip = null)
+        {
+            if (pressed == null) throw new ArgumentException("A link needs a callback.", nameof(pressed));
+            if (string.IsNullOrWhiteSpace(actionText))
+                throw new ArgumentException("A link needs action text.", nameof(actionText));
+            return new SettingsRow(label, actionText, pressed, tooltip);
+        }
+
         public static SettingsRow Section(string label)
         {
             if (string.IsNullOrWhiteSpace(label))
@@ -116,6 +133,8 @@ namespace UI.Screens
 
         internal bool IsButton => kind == Kind.Button;
 
+        internal bool IsAction => kind == Kind.Button || kind == Kind.Link;
+
         internal bool IsDone => kind == Kind.Button && buttonDone;
 
         internal float SliderValue => sliderValue;
@@ -125,6 +144,7 @@ namespace UI.Screens
             Kind.Slider => Mathf.RoundToInt(sliderValue * 100f) + "%",
             Kind.Toggle => toggleOn ? "ON" : "OFF",
             Kind.Button => buttonDone ? buttonDoneText : buttonActionText,
+            Kind.Link => buttonActionText,
             Kind.Section => string.Empty,
             _ => options[choiceIndex]
         };
@@ -153,12 +173,15 @@ namespace UI.Screens
                     buttonDone = true;
                     onButton();
                     break;
+                case Kind.Link:
+                    onButton();
+                    break;
             }
         }
 
         internal void Step(int direction)
         {
-            if (kind == Kind.Button || kind == Kind.Section) return;
+            if (kind == Kind.Button || kind == Kind.Link || kind == Kind.Section) return;
             if (kind == Kind.Toggle)
             {
                 if (direction != 0) Flip();
