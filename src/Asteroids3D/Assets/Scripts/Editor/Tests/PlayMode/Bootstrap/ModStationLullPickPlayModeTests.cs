@@ -366,6 +366,19 @@ namespace Tests.PlayMode.Bootstrap
             var gate = RelayProgress().Center;
             Assert.That(Vector3.Distance(gate, elite.Ship.transform.position), Is.InRange(20f, 40f));
 
+            var shipsAtSummon = director.Spawned.ToArray();
+            var minion = shipsAtSummon.First(ship => !director.IsRival(ship.Id));
+            TestDamage.Kill(minion, rig.Player);
+            director.Tick(Time.time + 1f);
+            var shipsDuringGrace = director.Spawned.ToArray();
+            CollectionAssert.AreEquivalent(shipsAtSummon.Where(ship => ship != minion), shipsDuringGrace,
+                "the elite's grace leaves a free minion slot unfilled");
+            yield return WaitFor(() =>
+            {
+                director.Tick(Time.time + 120f);
+                return director.Spawned.Except(shipsDuringGrace).Any();
+            }, "the elite calls reinforcements after its grace");
+
             TestDamage.Kill(elite.Ship, rig.Player);
             yield return WaitFor(() => objectives.SpineStep == PhaseSpineModule.StepExtract, "the elite's defeat arms the fixed exit");
             Assert.AreEqual(gate, objectives.SpineTarget.position);

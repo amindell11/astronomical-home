@@ -44,7 +44,7 @@ namespace Substrate.Sectors.Elements.Phases
                  "It arms in place and launches along local +Y. Empty uses the sector's usual extraction zone.")]
         [SerializeField] private FixedJumpGate jumpGate;
 
-        [Tooltip("Use two ordered 25-unit repair circles held for 10 seconds each instead of timed phases. " +
+        [Tooltip("Use two ordered repair circles with a radius of 25 world units and 10 seconds of accumulated time in range per relay. " +
                  "The lead mod pick reveals the first relay. The second relay summons the elite at the fixed jump gate.")]
         [SerializeField] private bool repairRelays;
 

@@ -297,9 +297,7 @@ namespace Substrate.Sectors.Elements
             HoldForHunt(now);
             Advance(now, Alive);
             SummonElite(now);
-            var minions = WaveDue(now);
-            if (minions != null && Send(minions.Value))
-                Arrived(now);
+            SendDueWave(now);
             Observe(now, Alive);
         }
 
@@ -310,9 +308,12 @@ namespace Substrate.Sectors.Elements
             {
                 if (!elite.Summoned)
                 {
-                    Phase = new SectorPhaseMark(RepairRelayRun.Count - 1, false, false, true, 0f, 0f, 0f);
-                    elite.Summon(relaySpine.RelayEliteArrival(relaySector));
+                    Phase = new SectorPhaseMark(phases.Length - 1, false, false, true, 0f, 0f, 0f);
+                    pending = null;
+                    nextWaveAt = now;
+                    SummonElite(now, relaySpine.RelayEliteArrival(relaySector));
                 }
+                SendDueWave(now);
                 return;
             }
 
@@ -439,10 +440,10 @@ namespace Substrate.Sectors.Elements
             nextWaveAt = adjusted;
         }
 
-        private void SummonElite(float now)
+        private void SummonElite(float now, Vector3? arrival = null)
         {
             if (!WavesOver || elite.Summoned) return;
-            elite.Summon();
+            elite.Summon(arrival);
             eliteSince = now;
         }
 
@@ -457,6 +458,13 @@ namespace Substrate.Sectors.Elements
         private bool WavesOver => elite && Phase.Done;
 
         private bool EliteCallsMinions(float now) => elite.Present && now >= eliteSince + eliteGraceSeconds;
+
+        private void SendDueWave(float now)
+        {
+            var minions = WaveDue(now);
+            if (minions != null && Send(minions.Value))
+                Arrived(now);
+        }
 
         internal int? WaveDue(float now)
         {

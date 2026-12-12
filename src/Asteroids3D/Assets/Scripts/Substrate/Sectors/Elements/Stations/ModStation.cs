@@ -13,7 +13,8 @@ namespace Substrate.Sectors.Elements.Stations
     /// <summary>
     /// A sector's mod stations, each with one claim; <see cref="Claims"/> feeds the host's lull pick. With a live
     /// hunt the wave director windows them: the first through the hunt and every later lull, the rest from the
-    /// lull after phase two, all in the closing lull. A closed window keeps the claim. The guided
+    /// lull after phase two, all in the closing lull. Shoal opens its second station between relay completions.
+    /// A closed window keeps the claim. The guided
     /// opening's first station requires a dock confirmation in presented runs.
     /// The rulings: https://github.com/amindell11/astronomical-home/issues/1872
     /// </summary>
