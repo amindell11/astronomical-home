@@ -22,16 +22,12 @@ namespace UI.Hangar.Displays.Range
         private RangeInk laneInk;
 
         [SerializeField]
-        [Tooltip("Ink for live readouts and caution triangle, in the band below the demo.")]
+        [Tooltip("Ink for live readouts in the band below the demo.")]
         private RangeInk frameInk;
 
         [SerializeField]
         [Tooltip("The readout's name, to the left of its cells. HEAT, ROUNDS, CHARGE or the weapon's rack.")]
         private Text readoutName;
-
-        [SerializeField]
-        [Tooltip("The caution word beside the red triangle. Cleared while nothing is locked out.")]
-        private Text cautionWord;
 
         [SerializeField]
         [Tooltip("The whole picture. Fades to 35% while the browsed ship is locked.")]
@@ -53,10 +49,9 @@ namespace UI.Hangar.Displays.Range
 
         private void Awake()
         {
-            if (!look || !laneInk || !frameInk || !readoutName || !cautionWord || !content ||
-                designWidth <= 0f)
+            if (!look || !laneInk || !frameInk || !readoutName || !content || designWidth <= 0f)
                 throw new InvalidOperationException(
-                    "HangarRangeView needs its look, range-lane ink, frame ink, readout name, caution word, content and design width.");
+                    "HangarRangeView needs its look, range-lane ink, frame ink, readout name, content and design width.");
             readouts = new RangeReadouts(frameInk, look, designWidth);
         }
 
@@ -94,7 +89,6 @@ namespace UI.Hangar.Displays.Range
             if (scene == null)
             {
                 readoutName.text = "";
-                cautionWord.text = "";
                 return;
             }
 
@@ -113,15 +107,6 @@ namespace UI.Hangar.Displays.Range
                 rect.pivot = new Vector2(1f, 1f);
                 rect.sizeDelta = new Vector2(360f, 34f);
                 rect.anchoredPosition = new Vector2(readouts.NameRight, -8f);
-            }
-
-            var word = scene.Caution(t);
-            if (word == null)
-                cautionWord.text = "";
-            else
-            {
-                cautionWord.text = word;
-                RangeShapes.CautionTriangle(frameInk, new Vector2(look.Pad, 14f), look.Caution);
             }
         }
     }

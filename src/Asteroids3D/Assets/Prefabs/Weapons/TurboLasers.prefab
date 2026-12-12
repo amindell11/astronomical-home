@@ -43,7 +43,8 @@ PrefabInstance:
     - target: {fileID: -8301958025146036882, guid: a17b4473baa216a4eba58800a76acfc3,
         type: 3}
       propertyPath: hangarDescription
-      value: Twin-linked lasers. Two bolts leave the guns on every shot.
+      value: Two bolts at once, very fast once it gets going. It starts slow and
+        heats up fast.
       objectReference: {fileID: 0}
     - target: {fileID: -8301958025146036882, guid: a17b4473baa216a4eba58800a76acfc3,
         type: 3}

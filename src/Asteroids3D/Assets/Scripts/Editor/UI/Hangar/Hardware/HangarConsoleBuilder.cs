@@ -113,19 +113,20 @@ namespace UI.Hangar.Hardware
                 launchMaterial.SetTexture("_BaseMap", paint.GetTexture("_BaseMap"));
                 launchMaterial.SetTexture("_EmissionMap", paint.GetTexture("_EmissionMap"));
                 launchMaterial.SetFloat("_LightResponse", 0f);
+                launchMaterial.SetFloat("_RecolorStrength", 1f);
+                launchMaterial.SetColor("_RecolorTint", new Color(.05f, .45f, .22f));
                 EditorUtility.SetDirty(launchMaterial);
                 parts["LaunchButton"].sharedMaterial = launchMaterial;
                 var legend = SelfLit("LaunchLegend", new Color(.82f, .90f, 1f));
-                foreach (var control in new[]
-                         {
-                             "Launch", "Previous", "Next", "Primary", "Secondary", "WeaponPrevious", "WeaponNext"
-                         })
+                foreach (var control in new[] { "Launch", "Previous", "Next", "WeaponPrevious", "WeaponNext" })
                 {
                     parts[control + "Legend"].sharedMaterial = legend;
                     parts[control + "Legend"].transform.SetParent(parts[control + "Button"].transform, true);
                 }
+                parts["PrimaryLegend"].gameObject.SetActive(false);
+                parts["SecondaryLegend"].gameObject.SetActive(false);
                 var launchLamps = LampParts(parts, new[] { "LaunchLampLeft", "LaunchLampRight" },
-                    SelfLit("LaunchLamp", new Color(1f, .06f, .03f)));
+                    SelfLit("LaunchLamp", new Color(.10f, 1f, .30f)));
                 var statusLamps = LampParts(parts, Enumerable.Range(1, 6).Select(i => "StatusLamp" + i).ToArray(),
                     SelfLit("StatusLamp", Color.black));
 
@@ -147,7 +148,7 @@ namespace UI.Hangar.Hardware
                 var emitter = SelfLit("LabelEmitter", new Color(.40f, .73f, 1f));
                 parts["ShipLabelEmitter"].sharedMaterial = emitter;
                 parts["WeaponLabelEmitter"].sharedMaterial = emitter;
-                ProjectedLabels(root.transform, parts, camera);
+                var weaponLabel = ProjectedLabels(root.transform, parts, camera);
                 var composite = new GameObject("Composite", typeof(RectTransform), typeof(Canvas));
                 composite.transform.SetParent(root.transform, false);
                 var canvas = composite.GetComponent<Canvas>();
@@ -181,8 +182,6 @@ namespace UI.Hangar.Hardware
                 var weaponDisplay = weaponView.GetComponent<HangarDisplay>();
                 PlaceLight(mainView.GetComponent<HangarDisplay>(), 1.4f, 8f);
                 PlaceLight(weaponDisplay, .5f, 4f);
-                var primary = Control(parts["PrimaryButton"], AuthoredUp(parts["PrimaryButton"]), .28f, camera);
-                var secondary = Control(parts["SecondaryButton"], AuthoredUp(parts["SecondaryButton"]), .28f, camera);
                 var previous = Control(parts["PreviousButton"], AuthoredUp(parts["PreviousButton"]), .28f, camera);
                 var next = Control(parts["NextButton"], AuthoredUp(parts["NextButton"]), .28f, camera);
                 var launch = Control(parts["LaunchButton"], AuthoredUp(parts["LaunchButton"]), .35f, camera);
@@ -190,6 +189,12 @@ namespace UI.Hangar.Hardware
                     AuthoredUp(parts["WeaponPreviousButton"]), .28f, camera);
                 var weaponNext = Control(parts["WeaponNextButton"],
                     AuthoredUp(parts["WeaponNextButton"]), .28f, camera);
+                var outlineMaterial = ShaderMaterial("ButtonOutline", "Hangar/ButtonOutline");
+                var previousOutline = HoverOutline(parts["PreviousButton"], outlineMaterial, .028f, 0f);
+                var nextOutline = HoverOutline(parts["NextButton"], outlineMaterial, .028f, 0f);
+                var weaponPreviousOutline = HoverOutline(parts["WeaponPreviousButton"], outlineMaterial, .028f, 0f);
+                var weaponNextOutline = HoverOutline(parts["WeaponNextButton"], outlineMaterial, .028f, 0f);
+                var launchRim = HoverOutline(parts["LaunchButton"], outlineMaterial, .07f, .05f);
                 root.AddComponent<HangarConsoleRaycaster>();
                 ConfigureAudio(root);
 
@@ -199,6 +204,8 @@ namespace UI.Hangar.Hardware
                 var quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
                 var bodyLamps = new List<ExportLamp>(manifest.lamps);
                 var launchEntries = TakeLamps(bodyLamps, "Left Launch armed red lens", "Right Launch armed red lens");
+                for (var i = 0; i < launchEntries.Length; i++)
+                    launchEntries[i].color = new[] { .10f, 1f, .30f };
                 var statusEntries = TakeLamps(bodyLamps,
                     "Left status 1 green lens", "Left status 2 green lens", "Left status 3 amber lens",
                     "Right status 1 green lens", "Right status 2 green lens", "Right status 3 amber lens");
@@ -226,14 +233,26 @@ namespace UI.Hangar.Hardware
                              "ProjectorLens"
                          })
                     data.FindProperty(char.ToLowerInvariant(name[0]) + name.Substring(1)).objectReferenceValue = parts[name];
-                data.FindProperty("primaryButton").objectReferenceValue = primary;
-                data.FindProperty("secondaryButton").objectReferenceValue = secondary;
                 data.FindProperty("previousButton").objectReferenceValue = previous;
                 data.FindProperty("nextButton").objectReferenceValue = next;
                 data.FindProperty("weaponPreviousButton").objectReferenceValue = weaponPrevious;
                 data.FindProperty("weaponNextButton").objectReferenceValue = weaponNext;
                 data.FindProperty("launchButton").objectReferenceValue = launch;
+                data.FindProperty("previousSurface").objectReferenceValue = parts["PreviousButton"];
+                data.FindProperty("nextSurface").objectReferenceValue = parts["NextButton"];
+                data.FindProperty("weaponPreviousSurface").objectReferenceValue = parts["WeaponPreviousButton"];
+                data.FindProperty("weaponNextSurface").objectReferenceValue = parts["WeaponNextButton"];
+                data.FindProperty("previousLegend").objectReferenceValue = parts["PreviousLegend"];
+                data.FindProperty("nextLegend").objectReferenceValue = parts["NextLegend"];
+                data.FindProperty("weaponPreviousLegend").objectReferenceValue = parts["WeaponPreviousLegend"];
+                data.FindProperty("weaponNextLegend").objectReferenceValue = parts["WeaponNextLegend"];
+                data.FindProperty("previousOutline").objectReferenceValue = previousOutline;
+                data.FindProperty("nextOutline").objectReferenceValue = nextOutline;
+                data.FindProperty("weaponPreviousOutline").objectReferenceValue = weaponPreviousOutline;
+                data.FindProperty("weaponNextOutline").objectReferenceValue = weaponNextOutline;
+                data.FindProperty("launchRim").objectReferenceValue = launchRim;
                 data.FindProperty("launchLegend").objectReferenceValue = parts["LaunchLegend"];
+                data.FindProperty("weaponProjectedLabel").objectReferenceValue = weaponLabel;
                 data.FindProperty("compositeImage").objectReferenceValue = image;
                 data.FindProperty("checklist").objectReferenceValue = checklist;
                 data.FindProperty("commFont").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Font>(LabelFontPath);
@@ -247,7 +266,7 @@ namespace UI.Hangar.Hardware
                 data.FindProperty("rangeView").objectReferenceValue = rangeView;
                 data.FindProperty("displayProfile").objectReferenceValue = DisplayProfile();
                 data.FindProperty("lightProfile").objectReferenceValue = LightProfile();
-                var painted = parts.Values.Where(renderer => renderer.sharedMaterial == paint).ToArray();
+                var painted = parts.Values.Where(renderer => renderer.sharedMaterial == paint && renderer.gameObject.activeSelf).ToArray();
                 var paintedProperty = data.FindProperty("paintedParts");
                 paintedProperty.arraySize = painted.Length;
                 for (var i = 0; i < painted.Length; i++)
@@ -292,7 +311,8 @@ namespace UI.Hangar.Hardware
             AssetDatabase.SaveAssets();
         }
 
-        private static void ProjectedLabels(Transform parent, Dictionary<string, MeshRenderer> parts, Camera camera)
+        private static Text ProjectedLabels(
+            Transform parent, Dictionary<string, MeshRenderer> parts, Camera camera)
         {
             var letters = ShaderMaterial("ProjectedLabel", "Hangar/ProjectedLabel");
             var fan = ShaderMaterial("ProjectedLabelFan", "Hangar/ProjectedLabel");
@@ -303,14 +323,15 @@ namespace UI.Hangar.Hardware
             EditorUtility.SetDirty(halo);
             var font = Require<Font>(TitleFontPath);
             const int fontSize = 80;
-            font.RequestCharactersInTexture("CHANGE SHIPWON", fontSize);
+            font.RequestCharactersInTexture("CHANGE SHIPRMYCOND", fontSize);
             if (!font.GetCharacterInfo('H', out var cap, fontSize))
                 throw new InvalidOperationException("The projected label font has no capital H.");
 
-            foreach (var (name, value, previous, next) in new[]
+            Text weaponLabel = null;
+            foreach (var (name, value, measure, previous, next) in new (string, string, string, string, string)[]
                      {
-                         ("Ship", "CHANGE SHIP", "PreviousButton", "NextButton"),
-                         ("Weapon", "CHANGE WEAPON", "WeaponPreviousButton", "WeaponNextButton")
+                         ("Ship", "CHANGE SHIP", "CHANGE SHIP", "PreviousButton", "NextButton"),
+                         ("Weapon", "CHANGE PRIMARY", "CHANGE SECONDARY", "WeaponPreviousButton", "WeaponNextButton")
                      })
             {
                 var source = parts[name + "LabelEmitter"];
@@ -323,7 +344,7 @@ namespace UI.Hangar.Hardware
                 var location = camera.ViewportToWorldPoint(new Vector3(point.x, point.y + 22f / 1080f, point.z - .26f));
 
                 var width = 0f;
-                foreach (var character in value)
+                foreach (var character in measure)
                 {
                     if (!font.GetCharacterInfo(character, out var glyph, fontSize))
                         throw new InvalidOperationException($"The projected label font has no glyph '{character}'.");
@@ -383,7 +404,36 @@ namespace UI.Hangar.Hardware
                 glowRenderer.sharedMaterial = halo;
                 glowRenderer.shadowCastingMode = ShadowCastingMode.Off;
                 glowRenderer.receiveShadows = false;
+                if (name != "Weapon") continue;
+                weaponLabel = text;
             }
+
+            return weaponLabel;
+        }
+
+        private static MeshRenderer HoverOutline(MeshRenderer button, Material material, float pad, float lift)
+        {
+            var mesh = button.GetComponent<MeshFilter>().sharedMesh;
+            var bounds = mesh.bounds;
+            var size = bounds.size;
+            var scaleY = lift > 0f ? 1f : Mathf.Min(1.06f, (size.y + 2f * pad) / size.y);
+            var scale = new Vector3(
+                (size.x + 2f * pad) / size.x,
+                scaleY,
+                (size.z + 2f * pad) / size.z);
+            var outline = new GameObject("HoverOutline");
+            outline.layer = 5;
+            outline.transform.SetParent(button.transform, false);
+            outline.transform.localRotation = Quaternion.identity;
+            outline.transform.localScale = scale;
+            outline.transform.localPosition = Vector3.Scale(bounds.center, Vector3.one - scale) + Vector3.up * lift;
+            outline.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = outline.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            outline.SetActive(false);
+            return renderer;
         }
 
         private static void ConfigureAudio(GameObject root)

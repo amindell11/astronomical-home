@@ -7,8 +7,9 @@ namespace UI.Hangar.Hardware
     /// <summary>
     /// One physical control on the console. A click or its key presses it: it raises
     /// <see cref="Pressed"/>, travels along its own axis and springs back with a small bounce.
+    /// The console reads <see cref="Hovered"/> to light the control independently of press travel.
     /// </summary>
-    public sealed class HangarControl : MonoBehaviour, IPointerClickHandler
+    public sealed class HangarControl : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler
     {
         private const float InSeconds = .05f;
         private const float HoldSeconds = .06f;
@@ -26,6 +27,7 @@ namespace UI.Hangar.Hardware
 
         public event Action Pressed;
 
+        public bool Hovered { get; private set; }
         public float Travel => travel;
         internal Vector3 RestPosition => transform.parent.TransformPoint(rest);
         internal bool Moving => since < float.PositiveInfinity;
@@ -42,6 +44,14 @@ namespace UI.Hangar.Hardware
             if (eventData.button != PointerEventData.InputButton.Left) return;
             Press();
         }
+
+        public void OnPointerEnter(PointerEventData eventData) => Hovered = true;
+
+        public void OnPointerExit(PointerEventData eventData) => ClearHover();
+
+        internal void ClearHover() => Hovered = false;
+
+        private void OnDisable() => ClearHover();
 
         public void Press()
         {

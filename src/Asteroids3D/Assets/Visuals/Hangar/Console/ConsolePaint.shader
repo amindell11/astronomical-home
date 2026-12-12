@@ -10,6 +10,8 @@ Shader "Hangar/ConsolePaint"
         _EmissionTint("Emission tint", Color) = (1, 1, 1, 1)
         _ConstantEmission("Backlit lettering", Color) = (0, 0, 0, 1)
         _UseEmissionAlpha("Use display alpha", Float) = 0
+        _RecolorStrength("Recolor strength", Float) = 0
+        _RecolorTint("Recolor tint", Color) = (1, 1, 1, 1)
     }
     SubShader
     {
@@ -34,6 +36,8 @@ Shader "Hangar/ConsolePaint"
                 half4 _EmissionTint;
                 half4 _ConstantEmission;
                 half _UseEmissionAlpha;
+                half _RecolorStrength;
+                half4 _RecolorTint;
             CBUFFER_END
             float4 _HangarLightPositions[8];
             float4 _HangarLightColors[8];
@@ -86,6 +90,14 @@ Shader "Hangar/ConsolePaint"
                 half3 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb;
                 half4 sampledEmission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, input.uv);
                 half3 emission = sampledEmission.rgb * lerp(1, sampledEmission.a, _UseEmissionAlpha);
+                if (_RecolorStrength > 0.001)
+                {
+                    half recolor = saturate(_RecolorStrength);
+                    half paintLuma = dot(paint, half3(0.299, 0.587, 0.114));
+                    paint = lerp(paint, _RecolorTint.rgb * saturate(paintLuma * 1.45), recolor);
+                    half emissionLuma = dot(emission, half3(0.299, 0.587, 0.114));
+                    emission = lerp(emission, _RecolorTint.rgb * (emissionLuma * 1.35), recolor);
+                }
                 return half4(paint * illumination + emission * _EmissionStrength * _EmissionTint.rgb + _ConstantEmission.rgb, 1);
             }
             ENDHLSL

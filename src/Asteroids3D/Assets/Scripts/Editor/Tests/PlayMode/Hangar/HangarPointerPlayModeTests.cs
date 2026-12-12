@@ -55,12 +55,18 @@ namespace Tests.PlayMode.Hangar
 
             foreach (var control in new[]
                      {
-                         console.PrimaryButton, console.SecondaryButton, console.PreviousButton, console.NextButton,
+                         console.PreviousButton, console.NextButton,
                          console.WeaponPreviousButton, console.WeaponNextButton, console.LaunchButton
                      })
             {
                 var viewport = console.HardwareCamera.WorldToViewportPoint(control.GetComponent<Renderer>().bounds.center);
                 Assert.AreEqual(control.gameObject, raycaster.HitAt(new Vector2(viewport.x, viewport.y)), control.name);
+            }
+            foreach (var name in new[] { "PrimaryButton", "SecondaryButton" })
+            {
+                var part = console.GetComponentsInChildren<Renderer>(true).Single(renderer => renderer.name == name);
+                var viewport = console.HardwareCamera.WorldToViewportPoint(part.bounds.center);
+                Assert.IsNull(raycaster.HitAt(new Vector2(viewport.x, viewport.y)), name);
             }
 
             Assert.IsTrue(BodyMisses(console, raycaster), "a viewport point on the console body maps to nothing");
@@ -106,7 +112,7 @@ namespace Tests.PlayMode.Hangar
         }
 
         [UnityTest]
-        public IEnumerator TabAndPhysicalSlotClicks_SelectOnlyTheRequestedWeaponSlot(
+        public IEnumerator TabClicks_SelectOnlyTheRequestedWeaponSlot_AndPhysicalSlotKeysAreNotRaycastTargets(
             [ValueSource(nameof(Views))] Vector2Int pixels)
         {
             var offer = AssetDatabase.LoadAssetAtPath<Game.GameHost>("Assets/Prefabs/Game/GameHost.prefab").hangarOffer;
@@ -133,20 +139,11 @@ namespace Tests.PlayMode.Hangar
                 Assert.AreSame(starter, console.Selection.Ship);
             }
 
-            foreach (var (button, slot) in new[]
-                     {
-                         (console.SecondaryButton, WeaponSlot.Secondary),
-                         (console.PrimaryButton, WeaponSlot.Primary)
-                     })
+            foreach (var name in new[] { "PrimaryButton", "SecondaryButton" })
             {
-                for (var i = 0; i < 2; i++)
-                {
-                    ClickControl(eventSystem, button);
-                    Assert.AreEqual(slot, console.Selection.ShownWeaponSlot, button.name);
-                    Assert.AreSame(primary, console.Selection.Weapon);
-                    Assert.AreSame(ordnance, console.Selection.Ordnance);
-                    Assert.AreSame(starter, console.Selection.Ship);
-                }
+                var part = console.GetComponentsInChildren<Renderer>(true).Single(renderer => renderer.name == name);
+                var viewport = console.HardwareCamera.WorldToViewportPoint(part.bounds.center);
+                Assert.IsNull(console.GetComponent<HangarConsoleRaycaster>().HitAt(new Vector2(viewport.x, viewport.y)), name);
             }
         }
 

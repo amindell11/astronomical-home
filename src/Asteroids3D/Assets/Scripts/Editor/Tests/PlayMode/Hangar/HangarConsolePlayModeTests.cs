@@ -13,6 +13,7 @@ using UI.Hangar.Displays.Range;
 using UI.Hangar.Hardware;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
@@ -40,7 +41,7 @@ namespace Tests.PlayMode.Hangar
         }
 
         [UnityTest]
-        public IEnumerator Show_FillsTheDisplays_AndTheSlotKeysPressAndReturnToRest()
+        public IEnumerator Show_FillsTheDisplays_AndTabsSelectOnlyTheShownSlot()
         {
             var ship = Open(_ => true, out _);
             yield return null;
@@ -57,19 +58,26 @@ namespace Tests.PlayMode.Hangar
             Assert.AreEqual("NONE", weapons.TabWeapon(WeaponSlot.Primary));
             Assert.AreEqual("NONE", weapons.TabWeapon(WeaponSlot.Secondary));
             Assert.AreEqual("", weapons.Title);
-            yield return PressSlotKey(console.SecondaryButton, WeaponSlot.Secondary);
+            Assert.AreEqual("CHANGE PRIMARY", console.WeaponProjectedLabel.text);
+            var primaryFrame = weapons.TabFrameColor(WeaponSlot.Primary);
+            var primaryIcon = weapons.TabIconColor(WeaponSlot.Primary);
+
+            weapons.Tab(WeaponSlot.Secondary).onClick.Invoke();
             Assert.IsFalse(weapons.Lit(WeaponSlot.Primary));
             Assert.IsTrue(weapons.Lit(WeaponSlot.Secondary));
             Assert.AreEqual(WeaponSlot.Secondary, weapons.Shown);
+            Assert.AreEqual("CHANGE SECONDARY", console.WeaponProjectedLabel.text);
+            Assert.AreEqual(primaryFrame, weapons.TabFrameColor(WeaponSlot.Secondary), "both slots light the same way");
+            Assert.AreEqual(primaryIcon, weapons.TabIconColor(WeaponSlot.Secondary));
             Assert.AreEqual(ship.HangarDescription, main.Description, "the ship screen stays on the hull");
             Assert.IsNull(console.Selection.Weapon);
             Assert.IsNull(console.Selection.Ordnance);
-
-            yield return PressSlotKey(console.PrimaryButton, WeaponSlot.Primary);
             weapons.Tab(WeaponSlot.Secondary).onClick.Invoke();
-            Assert.AreEqual(WeaponSlot.Secondary, console.Selection.ShownWeaponSlot);
+            Assert.AreEqual(WeaponSlot.Secondary, console.Selection.ShownWeaponSlot, "selecting again does not toggle");
+
             weapons.Tab(WeaponSlot.Primary).onClick.Invoke();
             Assert.AreEqual(WeaponSlot.Primary, console.Selection.ShownWeaponSlot);
+            Assert.AreEqual("CHANGE PRIMARY", console.WeaponProjectedLabel.text);
             Assert.IsTrue(weapons.Lit(WeaponSlot.Primary));
             Assert.IsFalse(weapons.Lit(WeaponSlot.Secondary));
             Assert.AreEqual(ship.HangarDescription, main.Description);
@@ -300,7 +308,8 @@ namespace Tests.PlayMode.Hangar
             Press(console.WeaponPreviousButton);
             Assert.AreSame(primaries[0], console.Selection.Weapon);
 
-            Press(console.SecondaryButton);
+            console.WeaponDisplay.GetComponent<HangarWeaponDisplayView>()
+                .Tab(WeaponSlot.Secondary).onClick.Invoke();
             Assert.AreEqual(WeaponSlot.Secondary, console.Selection.ShownWeaponSlot);
             Press(console.WeaponNextButton);
             Assert.AreSame(ordnance[0], console.Selection.Ordnance);
@@ -475,19 +484,80 @@ namespace Tests.PlayMode.Hangar
             return catalog;
         }
 
-        private IEnumerator PressSlotKey(Transform part, WeaponSlot slot)
+        [UnityTest]
+        public IEnumerator PointerHover_OutlinesAnArrow_AndLaunchKeepsItsRim()
         {
-            var button = part.GetComponent<HangarControl>();
-            var rest = part.localPosition;
-            button.Press();
-            Assert.AreEqual(slot, console.Selection.ShownWeaponSlot);
-            Assert.IsTrue(button.Moving);
-            yield return Settled(() => Vector3.Distance(part.localPosition, rest) > button.Travel * .5f);
-            yield return Settled(() => !button.Moving);
-            Assert.That(Vector3.Distance(part.localPosition, rest), Is.LessThan(1e-4f));
-            button.Press();
-            Assert.AreEqual(slot, console.Selection.ShownWeaponSlot, "pressing again does not toggle");
-            yield return Settled(() => !button.Moving);
+            Open(_ => true, out _);
+            yield return null;
+            var eventSystem = new GameObject("TestEventSystem").AddComponent<EventSystem>();
+            try
+            {
+                var part = console.NextButton;
+                var control = part.GetComponent<HangarControl>();
+                var outline = console.HoverOutlineFor(part);
+                Assert.IsFalse(control.Hovered, part.name);
+                Assert.IsFalse(outline.activeSelf, part.name);
+                var pointer = new PointerEventData(eventSystem);
+                ExecuteEvents.Execute(part.gameObject, pointer, ExecuteEvents.pointerEnterHandler);
+                Assert.IsTrue(control.Hovered, part.name);
+                yield return null;
+                Assert.IsTrue(outline.activeSelf, part.name);
+                ExecuteEvents.Execute(part.gameObject, pointer, ExecuteEvents.pointerExitHandler);
+                Assert.IsFalse(control.Hovered, part.name);
+                yield return null;
+                Assert.IsFalse(outline.activeSelf, part.name);
+
+                var launch = console.LaunchButton;
+                var launchControl = launch.GetComponent<HangarControl>();
+                yield return null;
+                Assert.IsTrue(console.LaunchRim.activeSelf);
+                var launchPointer = new PointerEventData(eventSystem);
+                ExecuteEvents.Execute(launch.gameObject, launchPointer, ExecuteEvents.pointerEnterHandler);
+                Assert.IsTrue(launchControl.Hovered);
+                yield return null;
+                Assert.IsTrue(console.LaunchRim.activeSelf);
+                Assert.IsTrue(launchControl.Hovered);
+                ExecuteEvents.Execute(launch.gameObject, launchPointer, ExecuteEvents.pointerExitHandler);
+                Assert.IsFalse(launchControl.Hovered);
+                yield return null;
+                Assert.IsTrue(console.LaunchRim.activeSelf);
+            }
+            finally
+            {
+                Object.Destroy(eventSystem.gameObject);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TabHover_BrightensOnlyTheUnshownTab_AndNeverFillsIt()
+        {
+            Open(_ => true, out _);
+            yield return null;
+            var weapons = console.WeaponDisplay.GetComponent<HangarWeaponDisplayView>();
+            var eventSystem = new GameObject("TestEventSystem").AddComponent<EventSystem>();
+            try
+            {
+                Assert.That(weapons.TabPlateColor(WeaponSlot.Primary).a, Is.GreaterThan(0f));
+                Assert.AreEqual(0f, weapons.TabPlateColor(WeaponSlot.Secondary).a);
+
+                var secondaryRest = weapons.TabFrameColor(WeaponSlot.Secondary);
+                var secondary = weapons.TabHover(WeaponSlot.Secondary);
+                var pointer = new PointerEventData(eventSystem);
+                ExecuteEvents.Execute(secondary.gameObject, pointer, ExecuteEvents.pointerEnterHandler);
+                Assert.AreNotEqual(secondaryRest, weapons.TabFrameColor(WeaponSlot.Secondary));
+                Assert.AreEqual(0f, weapons.TabPlateColor(WeaponSlot.Secondary).a);
+                ExecuteEvents.Execute(secondary.gameObject, pointer, ExecuteEvents.pointerExitHandler);
+                Assert.AreEqual(secondaryRest, weapons.TabFrameColor(WeaponSlot.Secondary));
+
+                var primaryRest = weapons.TabFrameColor(WeaponSlot.Primary);
+                var primary = weapons.TabHover(WeaponSlot.Primary);
+                ExecuteEvents.Execute(primary.gameObject, pointer, ExecuteEvents.pointerEnterHandler);
+                Assert.AreEqual(primaryRest, weapons.TabFrameColor(WeaponSlot.Primary));
+            }
+            finally
+            {
+                Object.Destroy(eventSystem.gameObject);
+            }
         }
 
         private static void Press(Transform part) => part.GetComponent<HangarControl>().Press();

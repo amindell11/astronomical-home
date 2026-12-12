@@ -3,6 +3,8 @@ using UI.Projection;
 using UI.Screens.Windows;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 using static UI.Hangar.Displays.HangarPalette;
 
@@ -81,6 +83,7 @@ namespace UI.Hangar.Displays
             var cameraObject = new GameObject("Camera");
             cameraObject.transform.SetParent(root.transform, false);
             var camera = cameraObject.AddComponent<Camera>();
+            UseFeaturelessRenderer(camera);
 
             var canvasObject = new GameObject("Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             canvasObject.transform.SetParent(root.transform, false);
@@ -104,6 +107,31 @@ namespace UI.Hangar.Displays
             data.FindProperty("resolution").vector2IntValue = resolution;
             data.ApplyModifiedPropertiesWithoutUndo();
             return display;
+        }
+
+        private static void UseFeaturelessRenderer(Camera camera)
+        {
+            var cameraData = camera.GetUniversalAdditionalCameraData();
+            cameraData.renderShadows = false;
+            cameraData.requiresDepthOption = CameraOverrideOption.Off;
+            cameraData.requiresColorOption = CameraOverrideOption.Off;
+            cameraData.renderPostProcessing = false;
+
+            const string path = "Assets/Settings/Rendering/UiCaptureRenderer.asset";
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(path);
+            if (!renderer)
+                throw new System.InvalidOperationException(path + " is missing.");
+            var pipeline = GraphicsSettings.defaultRenderPipeline;
+            var renderers = pipeline ? new SerializedObject(pipeline).FindProperty("m_RendererDataList") : null;
+            for (var i = 0; renderers != null && i < renderers.arraySize; i++)
+            {
+                if (renderers.GetArrayElementAtIndex(i).objectReferenceValue != renderer) continue;
+                cameraData.SetRenderer(i);
+                return;
+            }
+
+            throw new System.InvalidOperationException(
+                path + " is missing from the default render pipeline's renderer list.");
         }
 
         private static void LayoutMain(RectTransform layout, SerializedObject view)
@@ -217,13 +245,8 @@ namespace UI.Hangar.Displays
             group.blocksRaycasts = false;
 
             const float readoutHeight = 49f;
-            const float bracketInset = 8f;
-            var bracketed = new Rect(WeaponMargin, look.LaneTop, WeaponDesignWidth - 2f * WeaponMargin,
-                look.FloorY + readoutHeight - look.LaneTop);
-            CornerBrackets(content, "Brackets", bracketed, 28f, 4f, LeaderInk);
-
-            var maskRect = new Rect(bracketed.x + bracketInset, bracketed.y + bracketInset,
-                bracketed.width - 2f * bracketInset, look.FloorY - bracketed.y - bracketInset);
+            var maskRect = new Rect(WeaponMargin + 8f, look.LaneTop + 8f,
+                WeaponDesignWidth - 2f * WeaponMargin - 16f, look.FloorY - look.LaneTop - 8f);
             var mask = Box(content, "LaneMask", maskRect);
             mask.gameObject.AddComponent<RectMask2D>();
             var laneInk = InkLayer(mask, "Lane",
@@ -233,15 +256,12 @@ namespace UI.Hangar.Displays
             var frameInk = InkLayer(band, "Frame", new Rect(0f, 0f, WeaponDesignWidth, readoutHeight));
             var readout = Text(band, "Readout", labels, 27, TextAnchor.MiddleRight, Label,
                 new Rect(WeaponDesignWidth - 360f, 8f, 360f, 34f));
-            var caution = Text(band, "CautionWord", labels, 27, TextAnchor.MiddleLeft, Locked,
-                new Rect(look.Pad + 30f, 8f, 420f, 34f));
-            readout.horizontalOverflow = caution.horizontalOverflow = HorizontalWrapMode.Overflow;
+            readout.horizontalOverflow = HorizontalWrapMode.Overflow;
 
             view.FindProperty("look").objectReferenceValue = look;
             view.FindProperty("laneInk").objectReferenceValue = laneInk;
             view.FindProperty("frameInk").objectReferenceValue = frameInk;
             view.FindProperty("readoutName").objectReferenceValue = readout;
-            view.FindProperty("cautionWord").objectReferenceValue = caution;
             view.FindProperty("content").objectReferenceValue = group;
             view.FindProperty("designWidth").floatValue = WeaponDesignWidth;
             view.ApplyModifiedPropertiesWithoutUndo();
@@ -269,7 +289,7 @@ namespace UI.Hangar.Displays
             var group = content.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;
             SlotTab(content, view.FindProperty("primaryTab"), "Primary", "PRIMARY", primary, primaryButton, labels);
-            SlotTab(content, view.FindProperty("ordnanceTab"), "Ordnance", "ORDNANCE", ordnance, ordnanceButton,
+            SlotTab(content, view.FindProperty("ordnanceTab"), "Ordnance", "SECONDARY", ordnance, ordnanceButton,
                 labels);
 
             var icon = WeaponIcon(content, "Icon", new Rect(132f, 25f, 54f, 54f));
@@ -298,24 +318,32 @@ namespace UI.Hangar.Displays
         private static void SlotTab(RectTransform parent, SerializedProperty tab, string name, string slot, Rect rect,
             Button button, Font labels)
         {
+            var plate = Box(parent, name + "Plate", rect).gameObject.AddComponent<ChamferedShape>();
+            plate.Chamfer = 20f;
+            plate.Stroke = 0f;
+            plate.color = Clear;
+            plate.raycastTarget = false;
             var frame = Box(parent, name + "Frame", rect).gameObject.AddComponent<ChamferedShape>();
             frame.Chamfer = 20f;
             frame.Stroke = 4f;
             frame.color = LeaderInk;
             frame.raycastTarget = false;
-            var icon = WeaponIcon(parent, name + "Icon", new Rect(rect.x + 24f, rect.y + 24f, 64f, 64f));
-            var slotLabel = Text(parent, name + "Slot", labels, 27, TextAnchor.MiddleLeft, Label,
-                new Rect(rect.x + 104f, rect.y + 39f, rect.width - 128f, 34f));
-            slotLabel.text = slot;
-            var weapon = Text(parent, name + "Weapon", labels, 46, TextAnchor.MiddleLeft, Ink,
-                new Rect(rect.x + 24f, rect.y + 104f, rect.width - 48f, 60f));
+            var icon = WeaponIcon(parent, name + "Icon", new Rect(rect.x + 20f, rect.y + 24f, 64f, 64f));
+            var weapon = Text(parent, name + "Weapon", labels, 36, TextAnchor.MiddleLeft, Ink,
+                new Rect(rect.x + 96f, rect.y + 20f, rect.width - 116f, 72f));
             weapon.resizeTextForBestFit = true;
-            weapon.resizeTextMinSize = 32;
-            weapon.resizeTextMaxSize = 46;
+            weapon.resizeTextMinSize = 22;
+            weapon.resizeTextMaxSize = 36;
+            weapon.horizontalOverflow = HorizontalWrapMode.Wrap;
             weapon.verticalOverflow = VerticalWrapMode.Truncate;
+            var slotLabel = Text(parent, name + "Slot", labels, 27, TextAnchor.MiddleLeft, Label,
+                new Rect(rect.x + 24f, rect.y + 114f, rect.width - 48f, 44f));
+            slotLabel.text = slot;
 
             tab.FindPropertyRelative("button").objectReferenceValue = button;
             tab.FindPropertyRelative("frame").objectReferenceValue = frame;
+            tab.FindPropertyRelative("hover").objectReferenceValue = button.GetComponent<HangarTabHover>();
+            tab.FindPropertyRelative("plate").objectReferenceValue = plate;
             tab.FindPropertyRelative("icon").objectReferenceValue = icon;
             tab.FindPropertyRelative("slotLabel").objectReferenceValue = slotLabel;
             tab.FindPropertyRelative("weapon").objectReferenceValue = weapon;
@@ -340,6 +368,7 @@ namespace UI.Hangar.Displays
             var button = box.AddComponent<Button>();
             button.targetGraphic = face;
             button.transition = Selectable.Transition.None;
+            box.AddComponent<HangarTabHover>();
             return button;
         }
 
@@ -364,27 +393,6 @@ namespace UI.Hangar.Displays
             Assign(data.FindProperty("segments"), segments);
             data.ApplyModifiedPropertiesWithoutUndo();
             return component;
-        }
-
-        private static void CornerBrackets(RectTransform parent, string name, Rect rect, float arm, float thickness,
-            Color color)
-        {
-            var root = Box(parent, name, rect);
-            foreach (var (cx, cy) in new[] { (0f, 0f), (1f, 0f), (0f, 1f), (1f, 1f) })
-            {
-                var x = cx * (rect.width - thickness);
-                var y = cy * (rect.height - thickness);
-                foreach (var armRect in new[]
-                         {
-                             new Rect(cx * (rect.width - arm), y, arm, thickness),
-                             new Rect(x, cy * (rect.height - arm), thickness, arm)
-                         })
-                {
-                    var image = Box(root, "Arm", armRect).gameObject.AddComponent<Image>();
-                    image.color = color;
-                    image.raycastTarget = false;
-                }
-            }
         }
 
         private static void Leader(RectTransform parent, string name, Vector2 from, Vector2 elbow, Vector2 hull)
