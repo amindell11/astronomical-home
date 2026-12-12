@@ -14,10 +14,10 @@ namespace Combat.Weapons.Arsenal
 {
     /// <summary>
     /// Charged hitscan railgun (<see cref="ProjectileSpeed"/> 0 — AI gunners aim with no intercept lead).
-    /// The beam is a capsule swept along the game plane that pierces: it strikes targets nearest-first
-    /// (farthest-first with Deep strike held), and each kill's overkill (the return of
-    /// <see cref="IDamageable.TakeDamage"/>) carries on to the next target until a survivor, or a
-    /// collider that takes no damage, stops it. While it holds any
+    /// The beam is a capsule swept along the game plane that pierces: it strikes targets nearest-first,
+    /// or with Deep strike held ships before asteroids and farthest-first within each group. Each kill's
+    /// overkill (the return of <see cref="IDamageable.TakeDamage"/>) carries on to the next target until
+    /// a survivor, or a collider that takes no damage, stops it. While it holds any
     /// charge it cuts its ship's engines (<see cref="CutsEngines"/>), so a shot costs the shooter its mobility.
     /// Its cooldown is a recovery: no charge builds until it ends, and its end is the railgun's
     /// <see cref="IRecoveryReadout.Recovered"/>.
@@ -63,7 +63,7 @@ namespace Combat.Weapons.Arsenal
         /// <summary>Per beam hit: the point and what it struck, null when the collider takes no damage.</summary>
         public event Action<Vector3, IDamageable> Hit;
 
-        /// <summary>With Deep strike held, the point of the beam's first strike, its farthest.</summary>
+        /// <summary>With Deep strike held, the beam's first strike: the farthest ship, or the farthest rock when no ship is on the line.</summary>
         public event Action<Vector3> DeepStruck;
 
         [Header("Conditions")]
@@ -165,8 +165,13 @@ namespace Combat.Weapons.Arsenal
         private static RaycastHit[] beamHits = new RaycastHit[32];
         private static readonly IComparer<RaycastHit> nearestFirst =
             Comparer<RaycastHit>.Create((a, b) => a.distance.CompareTo(b.distance));
-        private static readonly IComparer<RaycastHit> farthestFirst =
-            Comparer<RaycastHit>.Create((a, b) => b.distance.CompareTo(a.distance));
+        // A rock behind a ship must not eat the shot.
+        private static readonly IComparer<RaycastHit> shipsBeforeAsteroids =
+            Comparer<RaycastHit>.Create((a, b) =>
+            {
+                var rank = AsteroidRank(a).CompareTo(AsteroidRank(b));
+                return rank != 0 ? rank : b.distance.CompareTo(a.distance);
+            });
         private static readonly HashSet<IDamageable> struck = new();
 
         /// <summary>Projected onto the beam's line; the full-range end on a clear path.</summary>
@@ -193,13 +198,19 @@ namespace Combat.Weapons.Arsenal
             // Deep strike cannot reach past opaque landmarks.
             var barrier = float.PositiveInfinity;
             for (var i = 0; i < count; i++)
-                if (DamageableColliders.TryGet(beamHits[i].collider, out var target) && target is FixedCover)
+                if (DamageableColliders.TryGet(beamHits[i].collider, out var target) && target as FixedCover)
                     barrier = Mathf.Min(barrier, beamHits[i].distance);
             for (var i = count - 1; i >= 0; i--)
                 if (beamHits[i].distance > barrier)
                     beamHits[i] = beamHits[--count];
-            Array.Sort(beamHits, 0, count, DeepStrikeHeld ? farthestFirst : nearestFirst);
+            Array.Sort(beamHits, 0, count, DeepStrikeHeld ? shipsBeforeAsteroids : nearestFirst);
             return count;
+        }
+
+        private static int AsteroidRank(RaycastHit hit)
+        {
+            if (!DamageableColliders.TryGet(hit.collider, out var target)) return 0;
+            return (target as AsteroidDamage) != null ? 1 : 0;
         }
 
         // A collider already overlapping the sphere at the origin reports distance 0 and a zero point.
@@ -242,7 +253,7 @@ namespace Combat.Weapons.Arsenal
                 if (damageable != null && !struck.Add(damageable)) continue;
 
                 var point = StrikePoint(hit, origin);
-                // Farthest-first, the beam reaches its first strike whatever stops it after.
+                // First struck target: the farthest ship, or the farthest rock when the line holds no ship.
                 if (deep && end == null)
                 {
                     end = OnBeamLine(origin, direction, point);
