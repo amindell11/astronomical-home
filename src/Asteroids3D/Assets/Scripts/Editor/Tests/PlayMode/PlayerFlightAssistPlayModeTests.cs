@@ -9,6 +9,7 @@ using Game.Player;
 using Movement;
 using NUnit.Framework;
 using Ships.Command;
+using Substrate;
 using Tests.Common;
 using Tests.PlayMode.Common;
 using Tests.PlayMode.Common.SimulatedInput;
@@ -52,7 +53,8 @@ namespace Tests.PlayMode
             profile = Object.Instantiate(TestAssets.Load<FlightAssistProfile>(ProfilePath));
             profile.delay = 0.2f;
             profile.fullLateralThrust = true;
-            profile.turnCoordination = 0.5f;
+            profile.lateralThrustMultiplier = 3f;
+            profile.turnCoordination = 1f;
             var flight = Object.Instantiate(TestAssets.LoadPlayerPilot());
             flightGo = flight.gameObject;
             using var serialized = new SerializedObject(flight);
@@ -150,7 +152,7 @@ namespace Tests.PlayMode
             input.Press(keyboard.wKey);
             yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(Held), Timeout, "holding W reached the pilot");
 
-            Assert.IsFalse(pilot.Last.fullLateralThrust);
+            Assert.AreEqual(0f, pilot.Last.lateralThrustMultiplier);
             Assert.AreEqual(0f, pilot.Last.strafeAssistAcceleration);
             Assert.AreEqual(-profile.strength, pilot.Last.strafe, 1e-6f);
         }
@@ -178,7 +180,28 @@ namespace Tests.PlayMode
             input.Press(keyboard.dKey);
             yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(step => step.cmd.strafe == 1f),
                 Timeout, "manual right strafe reached the pilot");
-            Assert.IsTrue(pilot.Last.fullLateralThrust, "manual strafe retains full authority with assist off");
+            Assert.AreEqual(3f, pilot.Last.lateralThrustMultiplier, "manual strafe keeps the multiplier with assist off");
+        }
+
+        [UnityTest]
+        public IEnumerator FullManualStrafe_NormalizesAppliedThrustAgainstTheMultipliedMaximum()
+        {
+            var ship = Object.Instantiate(TestAssets.LoadCrimsonPrefab(), Vector3.zero, GamePlane.Rotation);
+            try
+            {
+                ship.Initialize(0, 0, Projectiles);
+                yield return null;
+
+                ship.Movement.Drive(new FlightInput { strafe = 1f, lateralThrustMultiplier = 3f });
+                yield return new WaitForFixedUpdate();
+
+                Assert.AreEqual(ship.Stats.maxStrafeForce * 3f, ship.Movement.dbgStrafe.x, 1e-3f);
+                Assert.AreEqual(1f, ship.Movement.Applied.Force.x, 1e-3f);
+            }
+            finally
+            {
+                DestroyTestObject(ship);
+            }
         }
 
         [UnityTest]

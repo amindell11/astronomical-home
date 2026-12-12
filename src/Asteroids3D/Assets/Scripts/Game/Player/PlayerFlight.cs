@@ -199,7 +199,7 @@ namespace Game.Player
             {
                 thrust = CanAssist(thrustInput, thrustInputAt) ? BrakeDrift(Vector2.Dot(kin.vel, forward)) : thrustInput,
                 strafe = assistStrafe ? BrakeDrift(Vector2.Dot(kin.vel, right)) : strafeInput,
-                fullLateralThrust = assist.fullLateralThrust,
+                lateralThrustMultiplier = assist.fullLateralThrust ? assist.lateralThrustMultiplier : 0f,
                 strafeAssistAcceleration = strafeAssistAcceleration,
                 keystone = (boostInput && context.KeystoneTakesPress) ? 1f : 0f,
                 yawTorque = wantsRotate && hasScreenProjector ? GetMouseRotationTorque() : 0f,

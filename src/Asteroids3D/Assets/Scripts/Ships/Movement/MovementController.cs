@@ -87,7 +87,12 @@ namespace Ships.Movement
         private void FixedUpdate()
         {
             if (weapons && weapons.EnginesCut)
-                currentCommand = new FlightInput { yawTorque = currentCommand.yawTorque, abilityTarget = currentCommand.abilityTarget };
+                currentCommand = new FlightInput
+                {
+                    yawTorque = currentCommand.yawTorque,
+                    abilityTarget = currentCommand.abilityTarget,
+                    lateralThrustMultiplier = currentCommand.lateralThrustMultiplier,
+                };
             if (!status.CanThrust || (weapons && weapons.ThrustersStalled))
             {
                 currentCommand.thrust = 0f;
@@ -160,8 +165,9 @@ namespace Ships.Movement
 
             var world = GamePlane.PlaneDirToWorld(thrust + strafe + boost / Time.fixedDeltaTime + acceleration * rb.mass);
             var local = transform.InverseTransformDirection(world);
+            var maxStrafeForce = Forces.MaximumStrafeForce(currentCommand, settings);
             Applied = new AppliedThrust(
-                new Vector2(local.x / settings.maxStrafeForce, local.y / (local.y >= 0f ? settings.forwardForce : settings.reverseForce)),
+                new Vector2(local.x / maxStrafeForce, local.y / (local.y >= 0f ? settings.forwardForce : settings.reverseForce)),
                 yawTorque / settings.yawTorque,
                 bankTorqueApplied / (settings.bankTorque * settings.maxBankAngle * Mathf.Deg2Rad));
 

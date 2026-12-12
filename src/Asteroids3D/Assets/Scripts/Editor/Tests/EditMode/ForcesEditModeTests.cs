@@ -73,31 +73,42 @@ namespace Tests.EditMode
             Assert.Greater(raisedStrafe, baseStrafe, "with the cap raised, the same speed keeps more strafe authority");
         }
 
-        [Test]
-        public void FullLateralThrust_KeepsMaximumStrafeAtSpeedAndRespectsScaling()
+        [TestCase(1f)]
+        [TestCase(3f)]
+        public void FullLateralThrust_ScalesMaximumStrafeAtSpeed(float multiplier)
         {
             var settings = CreateTestSettings();
             var kin = CreateKinematics(Vector2.zero, new Vector2(0f, settings.maxSpeed), 0f);
-            var cmd = new FlightInput { strafe = -1f, fullLateralThrust = true };
+            var cmd = new FlightInput { strafe = -1f, lateralThrustMultiplier = multiplier };
 
             var outs = Forces.ComputeOutputs(kin, cmd, settings, strafeScale: 0.5f);
 
-            Assert.AreEqual(-settings.maxStrafeForce * 0.5f, outs.strafe.x, 1e-3f);
+            Assert.AreEqual(-settings.maxStrafeForce * multiplier * 0.5f, outs.strafe.x, 1e-3f);
         }
 
-        [TestCase(-3f, -50f)]
-        [TestCase(-10f, -200f)]
-        [TestCase(3f, 200f)]
-        public void CoordinatedStrafe_AddsTurnForceAndClampsToLiveAuthority(float acceleration, float expectedForce)
+        [TestCase(0f, -3f, -50f)]
+        [TestCase(0f, -10f, -200f)]
+        [TestCase(0f, 3f, 200f)]
+        [TestCase(3f, -14f, -100f)]
+        [TestCase(3f, -60f, -1200f)]
+        [TestCase(3f, 14f, 1200f)]
+        public void CoordinatedStrafe_AddsTurnForceAndClampsToLiveAuthority(float multiplier, float acceleration,
+            float expectedForce)
         {
             var settings = CreateTestSettings();
             var kin = CreateKinematics(Vector2.zero, new Vector2(0f, settings.maxSpeed * 1.5f), 0f);
-            var cmd = new FlightInput { strafe = 0.5f, strafeAssistAcceleration = acceleration };
+            var cmd = new FlightInput
+            {
+                strafe = 0.5f,
+                lateralThrustMultiplier = multiplier,
+                strafeAssistAcceleration = acceleration,
+            };
 
             var outs = Forces.ComputeOutputs(kin, cmd, settings, speedScale: 1.5f, strafeScale: 0.5f, mass: 50f);
 
             Assert.AreEqual(expectedForce, outs.strafe.x, 1e-3f);
-            Assert.AreEqual(-expectedForce / 200f * settings.maxBankAngle, outs.bank, 1e-3f);
+            var forceCap = multiplier > 0f ? settings.maxStrafeForce * multiplier : settings.minStrafeForce;
+            Assert.AreEqual(-expectedForce / (forceCap * 0.5f) * settings.maxBankAngle, outs.bank, 1e-3f);
         }
 
         [Test]
