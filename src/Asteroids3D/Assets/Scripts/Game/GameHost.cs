@@ -1018,9 +1018,11 @@ namespace Game
             foreach (var mod in lullMods.mods)
             {
                 if (!mod) continue;
-                if (mod is WeaponBehaviourMod or WeaponMod) weapon.Add(mod);
-                else if (mod is KeystoneMod) keystone.Add(mod);
-                else if (mod is PassiveMod or ShipMod) passive.Add(mod);
+                if (typeof(WeaponBehaviourMod).IsInstanceOfType(mod) || typeof(WeaponMod).IsInstanceOfType(mod))
+                    weapon.Add(mod);
+                else if (typeof(KeystoneMod).IsInstanceOfType(mod)) keystone.Add(mod);
+                else if (typeof(PassiveMod).IsInstanceOfType(mod) || typeof(ShipMod).IsInstanceOfType(mod))
+                    passive.Add(mod);
                 else throw new InvalidOperationException(
                     $"'{mod.name}' is a {mod.GetType().Name}, which a mod offer cannot pin.");
             }
