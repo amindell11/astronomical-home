@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -8,13 +9,14 @@ namespace UI.Screens
 {
     /// <summary>
     /// The settings' uGUI: the rows it was given and Back, keyed. It owns only its controls; the host
-    /// persists and applies each value through that row's callback.
+    /// owns each setting; the controls apply changes through the row callbacks.
     /// </summary>
     public sealed class SettingsScreen : MonoBehaviour
     {
         private readonly List<InputAction> actions = new();
         private SettingsRow[] rows = Array.Empty<SettingsRow>();
         private Slider[] rowSliders = Array.Empty<Slider>();
+        private Button[] rowButtons = Array.Empty<Button>();
         private Text[] values = Array.Empty<Text>();
         private GameObject[] markers = Array.Empty<GameObject>();
         private Font font;
@@ -25,12 +27,13 @@ namespace UI.Screens
 
         public static SettingsScreen Create(Transform parent, Font font, IReadOnlyList<SettingsRow> rows)
         {
-            if (rows == null || rows.Count == 0)
-                throw new ArgumentException("At least one row is required.", nameof(rows));
+            if (rows == null || CountInteractive(rows) == 0)
+                throw new ArgumentException("At least one interactive row is required.", nameof(rows));
 
             var go = new GameObject("SettingsScreen", typeof(RectTransform));
             go.transform.SetParent(parent, false);
-            ScreenKit.Canvas(go);
+            ScreenKit.Canvas(go, CountInteractive(rows) < rows.Count ? CanvasScaler.ScreenMatchMode.Expand
+                : CanvasScaler.ScreenMatchMode.MatchWidthOrHeight);
             var screen = go.AddComponent<SettingsScreen>();
             screen.font = font;
             screen.Build(rows);
@@ -39,6 +42,12 @@ namespace UI.Screens
         }
 
         public void Close() => Closed = true;
+
+        private void Activate()
+        {
+            if (!rows[Selected].IsButton) return;
+            ActivateRow(Selected);
+        }
 
         public void Step(int direction)
         {
@@ -51,6 +60,15 @@ namespace UI.Screens
 
             rows[Selected].Step(direction);
             values[Selected].text = rows[Selected].ValueText;
+        }
+
+        private void ActivateRow(int index)
+        {
+            rows[index].Click();
+            values[index].text = rows[index].ValueText;
+            if (!rows[index].IsDone) return;
+            values[index].color = ScreenKit.Muted;
+            rowButtons[index].interactable = false;
         }
 
         public void Select(int row)
@@ -72,29 +90,50 @@ namespace UI.Screens
             ScreenKit.Label(ScreenKit.Centered(transform, "Title", 1000f, 72f, 250f), "SETTINGS", 40,
                 ScreenKit.Paint, font, TextAnchor.MiddleCenter);
 
-            var count = specs.Count;
-            rows = new SettingsRow[count];
-            rowSliders = new Slider[count];
-            values = new Text[count];
-            markers = new GameObject[count];
-            for (var i = 0; i < count; i++)
+            var interactiveCount = CountInteractive(specs);
+            rows = new SettingsRow[interactiveCount];
+            rowSliders = new Slider[interactiveCount];
+            rowButtons = new Button[interactiveCount];
+            values = new Text[interactiveCount];
+            markers = new GameObject[interactiveCount];
+            var cursorY = 180f;
+            var lastRowY = 0f;
+            var interactiveIndex = 0;
+            var sectionIndex = 0;
+            for (var i = 0; i < specs.Count; i++)
             {
                 var spec = specs[i];
-                rows[i] = spec;
-                var row = ScreenKit.Centered(transform, "Row" + i, 420f, 38f, 180f - i * 44f);
-                ScreenKit.Fill(row, ScreenKit.Backing);
+                if (spec.IsSection)
+                {
+                    var headerY = interactiveIndex > 0 ? cursorY + 4f : cursorY;
+                    var header = ScreenKit.Centered(transform, "Section" + sectionIndex, 420f, 22f, headerY);
+                    ScreenKit.Label(ScreenKit.Box(header, "Label", 0, 0, 420, 22), spec.Label, 11, ScreenKit.Muted,
+                        font, TextAnchor.MiddleLeft);
+                    ScreenKit.Fill(ScreenKit.Box(header, "Divider", 0, 21, 420, 1), ScreenKit.Line);
+                    cursorY = headerY - 38f;
+                    sectionIndex++;
+                    continue;
+                }
+
+                rows[interactiveIndex] = spec;
+                var row = ScreenKit.Centered(transform, "Row" + interactiveIndex, 420f, 38f, cursorY);
+                lastRowY = cursorY;
+                cursorY -= 44f;
+                ScreenKit.Fill(row, ScreenKit.Backing).raycastTarget = !string.IsNullOrEmpty(spec.Tooltip);
                 var marker = ScreenKit.Box(row, "Marker", 0, 0, 2, 38);
                 ScreenKit.Fill(marker, ScreenKit.Paint);
-                marker.gameObject.SetActive(i == 0);
-                markers[i] = marker.gameObject;
-                ScreenKit.Label(ScreenKit.Box(row, "Label", 14, 0, 110, 38), spec.Label, 11, ScreenKit.Ink, font);
+                marker.gameObject.SetActive(interactiveIndex == 0);
+                markers[interactiveIndex] = marker.gameObject;
+                var labelWidth = spec.IsSlider ? 110f : 220f;
+                ScreenKit.Label(ScreenKit.Box(row, "Label", 14, 0, labelWidth, 38), spec.Label, 11, ScreenKit.Ink, font);
 
+                var rowIndex = interactiveIndex;
                 Text valueText;
                 if (spec.IsSlider)
                 {
                     valueText = ScreenKit.Label(ScreenKit.Box(row, "Value", 340, 0, 66, 38), spec.ValueText,
                         11, ScreenKit.Muted, font, TextAnchor.MiddleRight);
-                    rowSliders[i] = BuildSlider(row, spec.SliderValue, value =>
+                    rowSliders[rowIndex] = BuildSlider(row, spec.SliderValue, value =>
                     {
                         spec.OnSlider(value);
                         valueText.text = spec.ValueText;
@@ -103,19 +142,17 @@ namespace UI.Screens
                 else
                 {
                     var control = ScreenKit.Box(row, "Control", 130, 0, 276, 38);
+                    var valueColor = spec.IsButton && !spec.IsDone ? ScreenKit.Ink : ScreenKit.Muted;
                     valueText = ScreenKit.Label(ScreenKit.Box(row, "Value", 130, 0, 276, 38), spec.ValueText,
-                        11, ScreenKit.Muted, font, TextAnchor.MiddleRight);
-                    ScreenKit.Button(control, () =>
-                    {
-                        spec.Click();
-                        valueText.text = spec.ValueText;
-                    });
+                        11, valueColor, font, TextAnchor.MiddleRight);
+                    rowButtons[rowIndex] = ScreenKit.Button(control, () => ActivateRow(rowIndex));
+                    if (spec.IsDone) rowButtons[rowIndex].interactable = false;
                 }
 
-                values[i] = valueText;
+                if (!string.IsNullOrEmpty(spec.Tooltip)) BuildTooltip(row, spec.Tooltip);
+                values[rowIndex] = valueText;
+                interactiveIndex++;
             }
-
-            var lastRowY = 180f - (count - 1) * 44f;
             var back = ScreenKit.Centered(transform, "Back", 216f, 38f, lastRowY - 38f - 30f);
             ScreenKit.Fill(back, ScreenKit.Backing);
             ScreenKit.Button(back, Close);
@@ -123,6 +160,23 @@ namespace UI.Screens
             ScreenKit.Label(ScreenKit.Box(back, "Option", 14, 0, 140, 38), "BACK", 11, ScreenKit.Ink, font);
             ScreenKit.Label(ScreenKit.Box(back, "Key", 140, 0, 62, 38), "ESC", 11, ScreenKit.Muted, font,
                 TextAnchor.MiddleRight);
+        }
+
+        private void BuildTooltip(RectTransform row, string description)
+        {
+            var tooltip = ScreenKit.Box(row, "Tooltip", 430, 0, 300, 38);
+            ScreenKit.Fill(tooltip, ScreenKit.Backing);
+            ScreenKit.Frame(tooltip);
+            ScreenKit.Label(ScreenKit.Box(tooltip, "Text", 8, 0, 284, 38), description, 11, ScreenKit.Ink, font);
+            tooltip.gameObject.SetActive(false);
+
+            var hover = row.gameObject.AddComponent<EventTrigger>();
+            var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            enter.callback.AddListener(_ => tooltip.gameObject.SetActive(true));
+            hover.triggers.Add(enter);
+            var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+            exit.callback.AddListener(_ => tooltip.gameObject.SetActive(false));
+            hover.triggers.Add(exit);
         }
 
         private static Slider BuildSlider(RectTransform row, float value, Action<float> onChanged)
@@ -168,6 +222,16 @@ namespace UI.Screens
             Listen("Down", "<Keyboard>/downArrow", () => Select(Selected + 1), "<Gamepad>/dpad/down");
             Listen("Left", "<Keyboard>/leftArrow", () => Step(-1), "<Gamepad>/dpad/left");
             Listen("Right", "<Keyboard>/rightArrow", () => Step(1), "<Gamepad>/dpad/right");
+            Listen("Activate", "<Keyboard>/enter", Activate, "<Keyboard>/numpadEnter", "<Keyboard>/space",
+                "<Gamepad>/buttonSouth");
+        }
+
+        private static int CountInteractive(IReadOnlyList<SettingsRow> rows)
+        {
+            var count = 0;
+            for (var i = 0; i < rows.Count; i++)
+                if (!rows[i].IsSection) count++;
+            return count;
         }
 
         private void Listen(string name, string binding, Action onPerformed, params string[] more)

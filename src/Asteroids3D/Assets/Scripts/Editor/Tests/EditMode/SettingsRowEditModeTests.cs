@@ -30,5 +30,25 @@ namespace Tests.EditMode
             Assert.Throws<ArgumentOutOfRangeException>(() => SettingsRow.Choice("RESOLUTION", options, -1, _ => { }));
             Assert.Throws<ArgumentOutOfRangeException>(() => SettingsRow.Choice("RESOLUTION", options, 2, _ => { }));
         }
+
+        [Test]
+        public void Section_RejectsABlankLabel()
+        {
+            Assert.Throws<ArgumentException>(() => SettingsRow.Section(null));
+            Assert.Throws<ArgumentException>(() => SettingsRow.Section(""));
+            Assert.Throws<ArgumentException>(() => SettingsRow.Section("   "));
+        }
+
+        [Test]
+        public void Button_RejectsANullCallback_AndBlankActionOrDoneText()
+        {
+            Assert.Throws<ArgumentException>(() => SettingsRow.Button("UNLOCK ALL SHIPS", "UNLOCK", "UNLOCKED", false, null));
+            Assert.Throws<ArgumentException>(() => SettingsRow.Button("UNLOCK ALL SHIPS", null, "UNLOCKED", false, () => { }));
+            Assert.Throws<ArgumentException>(() => SettingsRow.Button("UNLOCK ALL SHIPS", "", "UNLOCKED", false, () => { }));
+            Assert.Throws<ArgumentException>(() => SettingsRow.Button("UNLOCK ALL SHIPS", "   ", "UNLOCKED", false, () => { }));
+            Assert.Throws<ArgumentException>(() => SettingsRow.Button("UNLOCK ALL SHIPS", "UNLOCK", null, false, () => { }));
+            Assert.Throws<ArgumentException>(() => SettingsRow.Button("UNLOCK ALL SHIPS", "UNLOCK", "", false, () => { }));
+            Assert.Throws<ArgumentException>(() => SettingsRow.Button("UNLOCK ALL SHIPS", "UNLOCK", "   ", false, () => { }));
+        }
     }
 }

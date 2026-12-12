@@ -195,6 +195,7 @@ namespace Game
         private bool quitToMainMenu;
         private bool shutdownRequested;
         private bool runOpen;
+        private bool randomizeSectorOrder;
         private int clearedSectors;
         private RunCourse course;
         private string runLoadoutHash;
@@ -239,6 +240,7 @@ namespace Game
             buildIdentity ??= BuildIdentity.Source();
             runRecords = new RunRecordStore(runRecordPath);
             sessionProfile.run.Check();
+            randomizeSectorOrder = sessionProfile.run.ShuffleOrder;
             var unlockedByElite = new Dictionary<string, string>();
             foreach (var sector in sessionProfile.run.Sectors)
                 unlockedByElite.TryAdd(sector.Faction.EliteShip.name, sector.Faction.Unlocks.name);
@@ -398,7 +400,8 @@ namespace Game
                 var transferred = false;
                 var random = new System.Random();
                 deal = stagedDeal != null ? stagedDeal(random) : presentation
-                    ? sessionProfile.run.Deal(random, LaunchArgs.FirstFaction(System.Environment.GetCommandLineArgs()))
+                    ? sessionProfile.run.Deal(random, LaunchArgs.FirstFaction(System.Environment.GetCommandLineArgs()),
+                        randomizeSectorOrder)
                     : sessionProfile.run.InOrder();
                 for (var i = 0; i < deal.Count; i++)
                     if (deal[i].Position != i)
@@ -909,6 +912,24 @@ namespace Game
                     DisplaySettings.Set(resolutions[i], DisplaySettings.Fullscreen);
                     screenAudio.PlayToggle();
                 }));
+
+            var identityRead = buildIdentity(out var identity, out var failure);
+            if (!identityRead)
+                Debug.LogError($"Developer options unavailable, build identity unreadable: {failure}", this);
+            if (identityRead && identity.playtest)
+            {
+                rows.Add(SettingsRow.Section("DEVELOPER OPTIONS"));
+                rows.Add(SettingsRow.Button("UNLOCK ALL SHIPS", "UNLOCK", "UNLOCKED", unlocks.AllUnlocked, () =>
+                {
+                    unlocks.UnlockAll();
+                    screenAudio.PlayConfirm();
+                }, "Lets you fly every ship until you restart the game. Does not earn permanent unlocks."));
+                rows.Add(SettingsRow.Toggle("RANDOMIZE SECTOR ORDER", randomizeSectorOrder, on =>
+                {
+                    randomizeSectorOrder = on;
+                    screenAudio.PlayToggle();
+                }, "On shuffles each new run; Off follows the written order. Resets on restart."));
+            }
 
             var screen = SettingsScreen.Create(ui, titleLabelFont, rows);
             try

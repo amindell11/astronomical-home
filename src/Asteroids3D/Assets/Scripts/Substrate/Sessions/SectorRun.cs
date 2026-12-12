@@ -31,7 +31,8 @@ namespace Substrate.Sessions
             return run;
         }
 
-        public IReadOnlyList<DealtSector> Deal(System.Random random, string firstFactionId = null)
+        public IReadOnlyList<DealtSector> Deal(System.Random random, string firstFactionId = null,
+            bool? shuffleOrder = null)
         {
             if (random == null) throw new ArgumentNullException(nameof(random));
             Check();
@@ -48,7 +49,7 @@ namespace Substrate.Sessions
                 order.RemoveAt(index);
                 order.Insert(0, first);
             }
-            if (shuffleOrder)
+            if (shuffleOrder ?? this.shuffleOrder)
             {
                 var start = string.IsNullOrEmpty(firstFactionId) ? 0 : 1;
                 for (var i = order.Count - 1; i > start; i--)
