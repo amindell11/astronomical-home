@@ -39,6 +39,22 @@ namespace Combat.Projectiles
             Shooter = shooter;
         }
 
+        public virtual bool DeflectOutward(Vector3 origin, IShooter by, Color? tint = null) => false;
+
+        protected Vector3 OutwardOnPlane(Vector3 origin)
+        {
+            var outward = GamePlane.WorldDirOnPlane(transform.position - origin);
+            if (outward.sqrMagnitude > 1e-8f) return outward.normalized;
+            if (rb)
+            {
+                outward = GamePlane.WorldDirOnPlane(-rb.linearVelocity);
+                if (outward.sqrMagnitude > 1e-8f) return outward.normalized;
+            }
+
+            outward = GamePlane.WorldDirOnPlane(transform.up);
+            return outward.sqrMagnitude > 1e-8f ? outward.normalized : GamePlane.Forward;
+        }
+
         protected virtual void Awake()
         {
             rb = GetComponent<Rigidbody>();
