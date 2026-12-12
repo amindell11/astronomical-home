@@ -170,6 +170,76 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
         type: 3}
+      propertyPath: geography.Array.size
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[0].kind
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[0].name
+      value: Refinery approach
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[1].kind
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[1].name
+      value: Cradle passage
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[2].name
+      value: Siphon shelf
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[3].kind
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[3].name
+      value: Cradle shelf
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[4].kind
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[4].name
+      value: Listening Arc approach
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[5].name
+      value: Listening Arc span
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[6].kind
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[6].name
+      value: Spine approach
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[7].name
+      value: Sleeper Spine shelf
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
       propertyPath: clearings.Array.data[0].Radius
       value: 22
       objectReference: {fileID: 0}
@@ -187,6 +257,86 @@ PrefabInstance:
         type: 3}
       propertyPath: clearings.Array.data[3].Radius
       value: 22
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[0].radius
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[1].radius
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[3].radius
+      value: 27
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[4].radius
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[6].radius
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[0].feather
+      value: 11
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[1].feather
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[2].density
+      value: 0.22
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[2].feather
+      value: 14
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[3].feather
+      value: 14
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[4].feather
+      value: 12
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[5].density
+      value: 0.16
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[5].feather
+      value: 12
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[6].feather
+      value: 11
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[7].density
+      value: 0.18
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[7].feather
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
         type: 3}
@@ -227,6 +377,426 @@ PrefabInstance:
         type: 3}
       propertyPath: clearings.Array.data[3].Center.y
       value: 48
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[0].points.Array.size
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[1].points.Array.size
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[2].points.Array.size
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[3].points.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[4].points.Array.size
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[5].points.Array.size
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[6].points.Array.size
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[7].points.Array.size
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[0].points.Array.data[1].x
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[0].points.Array.data[1].y
+      value: 22
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[0].points.Array.data[2].x
+      value: 35
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[0].points.Array.data[2].y
+      value: 48
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[0].points.Array.data[3].x
+      value: 64
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[0].points.Array.data[3].y
+      value: 43
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[0].points.Array.data[4].x
+      value: 85
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[0].points.Array.data[4].y
+      value: 15
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[1].points.Array.data[0].x
+      value: 35
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[1].points.Array.data[0].y
+      value: 48
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[1].points.Array.data[1].x
+      value: 39
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[1].points.Array.data[1].y
+      value: 86
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[1].points.Array.data[2].x
+      value: 28
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[1].points.Array.data[2].y
+      value: 132
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[1].points.Array.data[3].x
+      value: 40
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[1].points.Array.data[3].y
+      value: 164
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[1].points.Array.data[4].x
+      value: 56
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[1].points.Array.data[4].y
+      value: 187
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[2].points.Array.data[0].x
+      value: -12
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[2].points.Array.data[0].y
+      value: 49
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[2].points.Array.data[1].x
+      value: 24
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[2].points.Array.data[1].y
+      value: 21
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[2].points.Array.data[2].x
+      value: 66
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[2].points.Array.data[2].y
+      value: 31
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[2].points.Array.data[3].x
+      value: 91
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[2].points.Array.data[3].y
+      value: 73
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[2].points.Array.data[4].x
+      value: 47
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[2].points.Array.data[4].y
+      value: 81
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[2].points.Array.data[5].x
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[2].points.Array.data[5].y
+      value: 79
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[3].points.Array.data[0].x
+      value: 56
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[3].points.Array.data[0].y
+      value: 187
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[4].points.Array.data[0].x
+      value: 85
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[4].points.Array.data[0].y
+      value: 15
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[4].points.Array.data[1].x
+      value: 125
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[4].points.Array.data[1].y
+      value: 32
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[4].points.Array.data[2].x
+      value: 149
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[4].points.Array.data[2].y
+      value: 22
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[4].points.Array.data[3].x
+      value: 179
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[4].points.Array.data[3].y
+      value: 27
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[4].points.Array.data[4].x
+      value: 213
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[4].points.Array.data[4].y
+      value: 48
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[5].points.Array.data[0].x
+      value: 176
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[5].points.Array.data[0].y
+      value: 42
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[5].points.Array.data[1].x
+      value: 199
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[5].points.Array.data[1].y
+      value: 17
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[5].points.Array.data[2].x
+      value: 242
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[5].points.Array.data[2].y
+      value: 29
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[5].points.Array.data[3].x
+      value: 265
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[5].points.Array.data[3].y
+      value: 76
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[5].points.Array.data[4].x
+      value: 218
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[5].points.Array.data[4].y
+      value: 81
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[6].points.Array.data[0].x
+      value: 213
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[6].points.Array.data[0].y
+      value: 48
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[6].points.Array.data[1].x
+      value: 201
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[6].points.Array.data[1].y
+      value: 83
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[6].points.Array.data[2].x
+      value: 206
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[6].points.Array.data[2].y
+      value: 115
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[6].points.Array.data[3].x
+      value: 226
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[6].points.Array.data[3].y
+      value: 153
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[6].points.Array.data[4].x
+      value: 230
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[6].points.Array.data[4].y
+      value: 188
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[6].points.Array.data[5].x
+      value: 255
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[6].points.Array.data[5].y
+      value: 211
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[6].points.Array.data[6].x
+      value: 284
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[6].points.Array.data[6].y
+      value: 236
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[7].points.Array.data[0].x
+      value: 184
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[7].points.Array.data[0].y
+      value: 202
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[7].points.Array.data[1].x
+      value: 222
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[7].points.Array.data[1].y
+      value: 152
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[7].points.Array.data[2].x
+      value: 268
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[7].points.Array.data[2].y
+      value: 172
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[7].points.Array.data[3].x
+      value: 252
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[7].points.Array.data[3].y
+      value: 214
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[7].points.Array.data[4].x
+      value: 206
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[7].points.Array.data[4].y
+      value: 222
       objectReference: {fileID: 0}
     - target: {fileID: 9041246990621863037, guid: 35f72eeaa8adb4c43832be646409d034,
         type: 3}

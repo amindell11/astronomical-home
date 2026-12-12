@@ -87,6 +87,93 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void Geography_ThinsDeterministicallyAndKeepsPackingAndAttributesStable()
+        {
+            var parameters = DefaultParams();
+            parameters.PackingMargin = 1f;
+            var baseline = new AsteroidFieldLayout(Seed, parameters);
+            var weaker = new FieldShape
+            {
+                kind = FieldShapeKind.Region, density = 0.75f,
+                points = new[] { new Vector2(-40, -40), new Vector2(80, -40),
+                    new Vector2(80, 80), new Vector2(-40, 80) }
+            };
+            var stronger = weaker;
+            stronger.density = 0.3f;
+            parameters.Geography = new[] { stronger };
+            var single = new AsteroidFieldLayout(Seed, parameters);
+            parameters.Geography = new[] { weaker, stronger };
+            var combined = new AsteroidFieldLayout(Seed, parameters);
+            parameters.Geography = new[] { stronger, weaker };
+            var reversed = new AsteroidFieldLayout(Seed, parameters);
+
+            var unshaped = Generate(baseline, 0, 0);
+            var thinned = Generate(single, 0, 0);
+            Assert.That(thinned.Count, Is.LessThan(unshaped.Count));
+            CollectionAssert.AreEqual(thinned, Generate(combined, 0, 0));
+            CollectionAssert.AreEqual(thinned, Generate(reversed, 0, 0));
+            foreach (var rock in thinned)
+                AssertSpecsEqual(unshaped.Single(spec => spec.Id.Equals(rock.Id)), rock);
+            CollectionAssert.AreEqual(Generate(baseline, 2, 0), Generate(combined, 2, 0));
+        }
+
+        [Test]
+        public void Geography_ZeroDensityRejectsHullOutsideClearingCenterAndKeepsDistantRocks()
+        {
+            var parameters = DefaultParams();
+            parameters.AverageAsteroidsPerCell = 30f;
+            parameters.MeshReaches = new[] { 5f, 5f, 5f };
+            var baseline = new AsteroidFieldLayout(Seed, parameters);
+            var original = Generate(baseline, 0, 0);
+            var rock = original[0];
+            var reach = baseline.HullReach(rock);
+            var clearing = new FieldShape
+            {
+                kind = FieldShapeKind.Clearing, density = 0f, radius = 1f,
+                points = new[] { rock.PlanePosition + Vector2.right * (1f + reach / 2f) }
+            };
+            parameters.Geography = new[] { clearing };
+            var shaped = new AsteroidFieldLayout(Seed, parameters);
+            var survivors = Generate(shaped, 0, 0);
+
+            Assert.That(survivors.Count, Is.GreaterThan(0));
+            Assert.That(survivors.Any(spec => spec.Id.Equals(rock.Id)), Is.False);
+            foreach (var survivor in survivors)
+                Assert.That(Vector2.Distance(survivor.PlanePosition, clearing.points[0]),
+                    Is.GreaterThan(clearing.radius + shaped.HullReach(survivor)));
+        }
+
+        [Test]
+        public void Geography_PathFeathersItsEdgesAndStaysOpen()
+        {
+            var path = new FieldShape
+            {
+                kind = FieldShapeKind.Path, density = 0.25f, radius = 2f, feather = 4f,
+                points = new[] { Vector2.zero, new Vector2(20, 0), new Vector2(20, 20) }
+            }.Parse();
+
+            Assert.That(path.DensityAt(new Vector2(10, 1), 0f), Is.EqualTo(0.25f));
+            Assert.That(path.DensityAt(new Vector2(10, 4), 0f), Is.EqualTo(0.625f));
+            Assert.That(path.DensityAt(new Vector2(10, 10), 0f), Is.EqualTo(1f));
+            Assert.That(path.DensityAt(new Vector2(-4, 0), 0f), Is.EqualTo(0.625f));
+        }
+
+        [Test]
+        public void Geography_ConcaveRegionPreservesItsNotchAndProtectsHullAtItsBoundary()
+        {
+            var region = new FieldShape
+            {
+                kind = FieldShapeKind.Region, density = 0f,
+                points = new[] { Vector2.zero, new Vector2(12, 0), new Vector2(12, 4),
+                    new Vector2(4, 4), new Vector2(4, 12), new Vector2(0, 12) }
+            }.Parse();
+
+            Assert.That(region.DensityAt(new Vector2(2, 8), 0f), Is.Zero);
+            Assert.That(region.DensityAt(new Vector2(8, 8), 0f), Is.EqualTo(1f));
+            Assert.That(region.DensityAt(new Vector2(5, 8), 1f), Is.Zero);
+        }
+
+        [Test]
         public void GenerateAsteroid_FromIdAlone_MatchesCellGeneration()
         {
             var layout = NewLayout();

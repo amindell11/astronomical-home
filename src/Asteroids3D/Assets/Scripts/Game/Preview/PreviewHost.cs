@@ -65,14 +65,32 @@ namespace Game.Preview
         [SerializeField] internal PreviewFixture sector2EliteSector;
         [SerializeField] internal PreviewFixture crowdedFightSector;
         [SerializeField] internal LocaleSky jumpDestination;
+        [Tooltip("Preview to start when the host activates. Combat opens a playable run.")]
         [SerializeField] internal PreviewEntry entry;
+        [Tooltip("Zero-based run position to play alone. Use -1 for the full run.")]
         [SerializeField] internal int combatSector = WholeRun;
+        [Tooltip("Sky override for the combat preview. Leave empty to let the sector choose.")]
         [SerializeField] internal LocaleSky combatLocale;
+        [Tooltip("On, use the supplied asteroid layout seed for the picked sector. Off, fly the prefab’s authored layout.")]
+        [SerializeField] private bool useCombatAsteroidLayoutSeed;
+        [Tooltip("Integer seed for the picked sector’s asteroid positions. Every integer produces a repeatable layout.")]
+        [SerializeField] private int combatAsteroidLayoutSeed;
+        [Tooltip("Prevent damage to the player during playtests. Disable to test normal survival.")]
         [SerializeField] internal bool playerInvulnerable;
         [Tooltip("Faction whose flame colour the RCS jets replay's ship wears; none keeps the ship's own flame. Read again at each restart.")]
         [SerializeField] internal Faction rcsJetLivery;
         [Tooltip("On, the RCS jets replay frames its ship close up; off, it keeps the game's own zoom. Read again at each restart.")]
         [SerializeField] internal bool rcsJetCloseUp = true;
+
+        internal int? CombatAsteroidLayoutSeed
+        {
+            get => useCombatAsteroidLayoutSeed ? combatAsteroidLayoutSeed : null;
+            set
+            {
+                useCombatAsteroidLayoutSeed = value.HasValue;
+                combatAsteroidLayoutSeed = value.GetValueOrDefault();
+            }
+        }
 
         private UnitService unitService;
         private ObjectiveService objectiveService;
@@ -217,9 +235,10 @@ namespace Game.Preview
             }
             run.Check();
             var picked = run.Sectors[combatSector];
+            var asteroidLayoutSeed = CombatAsteroidLayoutSeed;
             return random => new[]
             {
-                SectorRun.Stage(picked, 0, locale ? locale : picked.Locales[random.Next(picked.Locales.Count)])
+                SectorRun.Stage(picked, 0, locale ? locale : picked.Locales[random.Next(picked.Locales.Count)], asteroidLayoutSeed)
             };
         }
 
