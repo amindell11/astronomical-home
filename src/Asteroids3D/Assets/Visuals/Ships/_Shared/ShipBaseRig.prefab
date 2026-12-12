@@ -539,6 +539,47 @@ MonoBehaviour:
   - {fileID: 8104695474871296931}
   - {fileID: 1968083522229413789}
   - {fileID: 1758294724636528485}
+  rcsFits:
+  - ridesOn: {fileID: 0}
+    ridePosition: {x: 0, y: 0, z: 0}
+    rideRotation: {x: 0, y: 0, z: 0, w: 0}
+    startDepth: 0
+  - ridesOn: {fileID: 0}
+    ridePosition: {x: 0, y: 0, z: 0}
+    rideRotation: {x: 0, y: 0, z: 0, w: 0}
+    startDepth: 0
+  - ridesOn: {fileID: 0}
+    ridePosition: {x: 0, y: 0, z: 0}
+    rideRotation: {x: 0, y: 0, z: 0, w: 0}
+    startDepth: 0
+  - ridesOn: {fileID: 0}
+    ridePosition: {x: 0, y: 0, z: 0}
+    rideRotation: {x: 0, y: 0, z: 0, w: 0}
+    startDepth: 0
+  - ridesOn: {fileID: 0}
+    ridePosition: {x: 0, y: 0, z: 0}
+    rideRotation: {x: 0, y: 0, z: 0, w: 0}
+    startDepth: 0
+  - ridesOn: {fileID: 0}
+    ridePosition: {x: 0, y: 0, z: 0}
+    rideRotation: {x: 0, y: 0, z: 0, w: 0}
+    startDepth: 0
+  - ridesOn: {fileID: 0}
+    ridePosition: {x: 0, y: 0, z: 0}
+    rideRotation: {x: 0, y: 0, z: 0, w: 0}
+    startDepth: 0
+  - ridesOn: {fileID: 0}
+    ridePosition: {x: 0, y: 0, z: 0}
+    rideRotation: {x: 0, y: 0, z: 0, w: 0}
+    startDepth: 0
+  - ridesOn: {fileID: 0}
+    ridePosition: {x: 0, y: 0, z: 0}
+    rideRotation: {x: 0, y: 0, z: 0, w: 0}
+    startDepth: 0
+  - ridesOn: {fileID: 0}
+    ridePosition: {x: 0, y: 0, z: 0}
+    rideRotation: {x: 0, y: 0, z: 0, w: 0}
+    startDepth: 0
   rcsFeel: {fileID: 11400000, guid: eb6957b901521d14780a7e2edd4a0c54, type: 2}
   authoredFlame: {fileID: 2100000, guid: 40d86d2c9404ae442abac4a5217b501b, type: 2}
   fireThreshold: 0.05
