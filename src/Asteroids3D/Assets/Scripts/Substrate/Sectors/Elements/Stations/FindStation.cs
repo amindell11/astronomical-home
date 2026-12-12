@@ -72,6 +72,10 @@ namespace Substrate.Sectors.Elements.Stations
 
         protected abstract int StationsPerSector { get; }
 
+        protected virtual bool PinAuthoredSites => false;
+
+        protected Vector2 AuthoredOffset(int index) => authoredOffsets[index];
+
         /// <summary>This kind's first station takes the guided opening's lead point; every other kind spaces from it.</summary>
         public virtual bool LeadsOpening => false;
 
@@ -94,11 +98,11 @@ namespace Substrate.Sectors.Elements.Stations
         /// <summary>The player should go get this offered, lit station now; written to its find marker each tick.</summary>
         protected virtual bool Wanted(Station station, Ship hero) => false;
 
-        protected void CheckPlacement(DealtSector dealt, int count)
+        protected void CheckPlacement(DealtSector dealt, int count, bool pinAuthoredSites = false)
         {
             if (count > 0)
                 _ = DressOf(dealt.Layout);
-            if (authoredOffsets.Length > 0 && authoredOffsets.Length < count)
+            if (pinAuthoredSites ? authoredOffsets.Length != count : authoredOffsets.Length > 0 && authoredOffsets.Length < count)
                 throw new InvalidOperationException(
                     $"{GetType().Name} on '{name}' in sector '{dealt.Layout.name}': it places {count} stations of kind {Kind}, but the authored site count is {authoredOffsets.Length}.");
         }
@@ -211,6 +215,7 @@ namespace Substrate.Sectors.Elements.Stations
         // Shuffle a copy to preserve authored offsets between visits.
         private Vector2[] DrawSites(int count, int firstSiteToDraw)
         {
+            if (PinAuthoredSites) return authoredOffsets;
             if (authoredOffsets.Length == 0) return null;
             var sites = (Vector2[])authoredOffsets.Clone();
             for (var i = firstSiteToDraw; i < count; i++)

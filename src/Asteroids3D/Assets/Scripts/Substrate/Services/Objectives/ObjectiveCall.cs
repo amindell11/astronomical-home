@@ -14,6 +14,7 @@ namespace Substrate.Services.Objectives
         {
             var progress = objectives.SpineTracker?.PhaseProgress;
             if (progress is not { } phase) return ObjectiveCallKind.None;
+            if (phase.GuardedSite.Stage != GuardedSiteObjectiveStage.None) return ObjectiveCallKind.None;
             if (phase.Relay.Stage is RelayObjectiveStage.Repair or RelayObjectiveStage.Elite)
                 return ObjectiveCallKind.None;
             if (phase.Hunt == HuntReading.Held) return ObjectiveCallKind.FlyToModStation;

@@ -29,12 +29,13 @@ namespace Substrate.Sectors.Elements.Stations
 
         private WaveDirector director;
         private PhaseSpineModule relaySpine;
+        private PhaseSpineModule guardedSpine;
         private Ship boundHero;
         private bool dockRequested;
 
         public override StationKind Kind => StationKind.Mod;
 
-        public bool AwaitingDockConfirm => GuidedOpening && PresentationEnabled && Stations.Count > 0
+        public bool AwaitingDockConfirm => !guardedSpine && GuidedOpening && PresentationEnabled && Stations.Count > 0
             && Offered(0) && Stations[0].Zone.IsPlayerInZone;
 
         /// <summary>Stations claimed this sector; the host opens one lull pick per claim.</summary>
@@ -46,11 +47,17 @@ namespace Substrate.Sectors.Elements.Stations
 
         public override bool LeadsOpening => leadsAhead;
 
-        protected override bool Offers(int index) => relaySpine
+        protected override bool PinAuthoredSites => guardedSpine;
+
+        internal Vector2 GuardedSiteOffset(int index) => AuthoredOffset(index);
+
+        protected override bool Offers(int index) => guardedSpine
+            ? guardedSpine.OffersGuardedSiteMod(index)
+            : relaySpine
             ? relaySpine.OffersRelayMod(index)
             : director && HuntLive ? InWindow(index) : Open;
 
-        protected override float OpenSecondsLeft(int index) => relaySpine ? float.PositiveInfinity : director && HuntLive
+        protected override float OpenSecondsLeft(int index) => relaySpine || guardedSpine ? float.PositiveInfinity : director && HuntLive
             ? Mathf.Max(base.OpenSecondsLeft(index), director.LullWindowSecondsLeft(0f))
             : base.OpenSecondsLeft(index);
 
@@ -62,6 +69,8 @@ namespace Substrate.Sectors.Elements.Stations
         {
             var spine = ctx.Sector.Module<PhaseSpineModule>();
             relaySpine = spine && spine.RepairRelays ? spine : null;
+            guardedSpine = spine && spine.GuardedSites ? spine : null;
+            if (guardedSpine) CheckDealt(ctx.Dealt);
             Claims = 0;
             dockRequested = false;
             boundHero = ctx.Hero;
@@ -74,6 +83,7 @@ namespace Substrate.Sectors.Elements.Stations
         {
             UnbindHero();
             relaySpine = null;
+            guardedSpine = null;
             dockRequested = false;
             return base.Teardown(ctx);
         }
@@ -92,7 +102,7 @@ namespace Substrate.Sectors.Elements.Stations
         }
 
         protected override bool NeedsConfirm(Station station, int index) =>
-            index == 0 && GuidedOpening && PresentationEnabled;
+            !guardedSpine && index == 0 && GuidedOpening && PresentationEnabled;
 
         protected override bool ConsumeConfirm(Station station, int index)
         {
@@ -120,7 +130,11 @@ namespace Substrate.Sectors.Elements.Stations
         {
             if (modStations < 0)
                 throw new InvalidOperationException($"ModStation on '{name}' asks for {modStations} mod stations.");
-            CheckPlacement(dealt, modStations);
+            var spine = dealt.Layout.Module<PhaseSpineModule>();
+            var guardedSites = spine && spine.GuardedSites;
+            if (guardedSites && modStations != PhaseSpineModule.GuardedSiteCount - 1)
+                throw new InvalidOperationException($"ModStation on '{name}' needs one station at each guarded site before the last.");
+            CheckPlacement(dealt, modStations, guardedSites);
         }
 
         protected override void Visit(Station station, Ship hero, float deltaTime)

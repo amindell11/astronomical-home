@@ -27,11 +27,12 @@ namespace Objectives.Presentation
         public PhaseCaption Caption { get; }
         public bool Elite { get; }
         public RelayObjectiveProgress Relay { get; }
+        public GuardedSiteObjectiveProgress GuardedSite { get; }
 
         public SectorPhaseProgress(int index, int count, float secondsLeft, bool extractionOpen,
             HuntReading hunt = HuntReading.None, float spottedFill = 0f, float beaconFill = 1f,
             bool beaconExpiring = false, PhaseCaption caption = PhaseCaption.NextWave, bool elite = false,
-            RelayObjectiveProgress relay = default)
+            RelayObjectiveProgress relay = default, GuardedSiteObjectiveProgress guardedSite = default)
         {
             Index = index;
             Count = count;
@@ -44,6 +45,7 @@ namespace Objectives.Presentation
             Caption = caption;
             Elite = elite;
             Relay = relay;
+            GuardedSite = guardedSite;
         }
     }
 }

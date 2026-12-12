@@ -119,6 +119,13 @@ namespace Substrate.Sectors.Elements.Hunt
             products.Clear();
             livePatrols.Clear();
             Spawned = products;
+            sector = ctx.Sector;
+            var spine = sector ? sector.Module<PhaseSpineModule>() : null;
+            if (spine && spine.GuardedSites)
+            {
+                hero = null;
+                yield break;
+            }
             if (!feel)
                 throw new InvalidOperationException($"SectorHunt on '{name}' needs its feel profile.");
             if (patrols > 0 && (!faction || !ctx.Sector))
@@ -131,8 +138,6 @@ namespace Substrate.Sectors.Elements.Hunt
             units = ctx.Units;
             field = ctx.Field;
             hero = ctx.Hero;
-            sector = ctx.Sector;
-            var spine = sector ? sector.Module<PhaseSpineModule>() : null;
             if (spine && spine.RepairRelays && ctx.Bus != null)
             {
                 relayBus = ctx.Bus;
