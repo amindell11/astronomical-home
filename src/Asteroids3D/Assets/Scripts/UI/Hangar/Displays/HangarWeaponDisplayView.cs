@@ -138,7 +138,7 @@ namespace UI.Hangar.Displays
             private Image icon;
 
             [SerializeField]
-            [Tooltip("PRIMARY or SECONDARY below the weapon name. Blue-white while this slot is shown, label grey otherwise.")]
+            [Tooltip("PRIMARY or SECONDARY above the weapon name. Blue-white while this slot is shown, label grey otherwise.")]
             private Text slotLabel;
 
             [SerializeField]

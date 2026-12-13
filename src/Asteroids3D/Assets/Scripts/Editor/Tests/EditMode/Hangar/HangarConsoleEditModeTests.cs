@@ -181,6 +181,30 @@ namespace Tests.EditMode.Hangar
                          (console.WeaponPreviousButton, "WeaponPreviousLegend"), (console.WeaponNextButton, "WeaponNextLegend")
                      })
                 Assert.IsNotNull(button.Find(legend), legend + " moves with its keycap");
+            var launchLegend = Named(console, "LaunchLegend");
+            var legendMaterial = launchLegend.GetComponent<MeshRenderer>().sharedMaterial;
+            var nextMesh = Named(console, "NextLegend").GetComponent<MeshFilter>().sharedMesh;
+            var previousMesh = Named(console, "PreviousLegend").GetComponent<MeshFilter>().sharedMesh;
+            var chevrons = new SerializedObject(console).FindProperty("launchChevrons");
+            Assert.AreEqual(4, chevrons.arraySize);
+            var expected = new[]
+            {
+                (mesh: nextMesh, x: .68f),
+                (mesh: nextMesh, x: .80f),
+                (mesh: previousMesh, x: -.68f),
+                (mesh: previousMesh, x: -.80f)
+            };
+            for (var i = 0; i < expected.Length; i++)
+            {
+                var renderer = chevrons.GetArrayElementAtIndex(i).objectReferenceValue as MeshRenderer;
+                Assert.IsTrue(renderer, "launch chevron " + i);
+                Assert.AreSame(launchLegend, renderer.transform.parent, renderer.name);
+                Assert.AreSame(expected[i].mesh, renderer.GetComponent<MeshFilter>().sharedMesh, renderer.name);
+                Assert.AreSame(legendMaterial, renderer.sharedMaterial, renderer.name);
+                Assert.That(Vector3.Distance(renderer.transform.localPosition, new Vector3(expected[i].x, .005f, 0f)),
+                    Is.LessThan(.0001f), renderer.name);
+                Assert.IsNull(renderer.GetComponent<Collider>(), renderer.name);
+            }
         }
 
         [TestCase("Ship", "CHANGE SHIP")]
@@ -261,24 +285,25 @@ namespace Tests.EditMode.Hangar
             Assert.IsNull(layout.Find("Demo/ReadoutBand/CautionWord"));
             Assert.AreEqual("SECONDARY", layout.Find("Content/OrdnanceSlot").GetComponent<Text>().text);
             Assert.AreEqual("PRIMARY", layout.Find("Content/PrimarySlot").GetComponent<Text>().text);
+            var primaryTab = (RectTransform)layout.Find("PrimaryTab");
             var primaryIcon = (RectTransform)layout.Find("Content/PrimaryIcon");
             var primaryWeapon = (RectTransform)layout.Find("Content/PrimaryWeapon");
             var primarySlot = (RectTransform)layout.Find("Content/PrimarySlot");
+            var iconMid = -primaryIcon.anchoredPosition.y + primaryIcon.sizeDelta.y * .5f;
+            var tabMid = -primaryTab.anchoredPosition.y + primaryTab.sizeDelta.y * .5f;
+            Assert.That(iconMid, Is.EqualTo(tabMid).Within(.01f), "the icon is centered in the tab");
             Assert.That(primaryWeapon.anchoredPosition.x, Is.GreaterThan(primaryIcon.anchoredPosition.x),
                 "the weapon name sits to the right of the icon");
-            var iconTop = -primaryIcon.anchoredPosition.y;
-            var iconBottom = iconTop + primaryIcon.sizeDelta.y;
-            var weaponTop = -primaryWeapon.anchoredPosition.y;
-            var weaponBottom = weaponTop + primaryWeapon.sizeDelta.y;
-            Assert.That(weaponTop, Is.LessThan(iconBottom), "the name shares the icon's top band");
-            Assert.That(weaponBottom, Is.GreaterThan(iconTop), "the name shares the icon's top band");
-            Assert.That(-primarySlot.anchoredPosition.y, Is.GreaterThan(weaponBottom),
-                "the slot label sits below the weapon name");
+            Assert.AreEqual(primarySlot.anchoredPosition.x, primaryWeapon.anchoredPosition.x,
+                "the slot label and weapon name align left");
+            Assert.That(-primarySlot.anchoredPosition.y + primarySlot.sizeDelta.y,
+                Is.LessThanOrEqualTo(-primaryWeapon.anchoredPosition.y),
+                "the slot label sits above the weapon name");
             Assert.IsNotNull(layout.Find("Content/PrimaryPlate"));
             Assert.IsNotNull(layout.Find("Content/OrdnancePlate"));
-            AssertBox(layout, "Content/PrimaryIcon", 56f, 508f, 64f, 64f);
-            AssertBox(layout, "Content/PrimaryWeapon", 132f, 504f, 208f, 72f);
-            AssertBox(layout, "Content/PrimarySlot", 60f, 598f, 276f, 44f);
+            AssertBox(layout, "Content/PrimaryIcon", 52f, 537f, 80f, 80f);
+            AssertBox(layout, "Content/PrimaryWeapon", 140f, 559f, 206f, 80f);
+            AssertBox(layout, "Content/PrimarySlot", 140f, 515f, 206f, 44f);
             AssertBox(layout, "Content/PrimaryPlate", 36f, 484f, 324f, 186f);
             AssertBox(layout, "Content/OrdnancePlate", 377f, 484f, 324f, 186f);
             var primary = layout.Find("Content/PrimaryWeapon").GetComponent<Text>();

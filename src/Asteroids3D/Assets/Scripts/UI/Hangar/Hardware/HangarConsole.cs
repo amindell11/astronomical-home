@@ -99,6 +99,8 @@ namespace UI.Hangar.Hardware
         private MeshRenderer launchRim;
         [SerializeField, Tooltip("Backlit launch glyph. Holds steady while launch is available, brightens under the pointer, and dims to 10% when launch is unavailable.")]
         private MeshRenderer launchLegend;
+        [SerializeField, Tooltip("Four backlit chevrons flanking the launch glyph, two pointing inward on each side. They hold steady while launch is available, brighten under the pointer, and dim to 10% with the launch legend.")]
+        private MeshRenderer[] launchChevrons;
         [SerializeField] private MeshRenderer projectorLens;
         [SerializeField] private RawImage compositeImage;
         [SerializeField] private CanvasGroup checklist;
@@ -180,14 +182,14 @@ namespace UI.Hangar.Hardware
                 !previousSurface || !nextSurface || !weaponPreviousSurface || !weaponNextSurface ||
                 !previousLegend || !nextLegend || !weaponPreviousLegend || !weaponNextLegend ||
                 !previousOutline || !nextOutline || !weaponPreviousOutline || !weaponNextOutline || !launchRim ||
-                !launchLegend || !projectorLens || !compositeImage || !checklist || !commFont || !projector ||
+                !launchLegend || !Wired(launchChevrons, 4) || !projectorLens || !compositeImage || !checklist || !commFont || !projector ||
                 !mainDisplay || !weaponDisplay || !mainView || !weaponView || !rangeView ||
                 !displayProfile || !lightProfile || paintedParts == null || paintedParts.Length == 0 ||
                 !launchSurface || !weaponProjectedLabel ||
                 lampGlows == null || !Wired(launchLamps, launchLampGlows) ||
                 !Wired(statusLamps, statusLampGlows) || overheadGlows == null || !lensGlow.card)
                 throw new InvalidOperationException(
-                    "HangarConsole needs its camera, two screen glasses, controls, arrow caps, legends and outlines, launch legend, displays, weapon panel, range view, weapon label, display profile, light profile, projector lens, composite image, checklist, comm font, projector, painted parts, launch surface, lamp glows, launch lamps, launch lamp glows, status lamps, status lamp glows, overhead glows and lens glow.");
+                    "HangarConsole needs its camera, two screen glasses, controls, arrow caps, legends and outlines, launch legend, launch chevrons, displays, weapon panel, range view, weapon label, display profile, light profile, projector lens, composite image, checklist, comm font, projector, painted parts, launch surface, lamp glows, launch lamps, launch lamp glows, status lamps, status lamp glows, overhead glows and lens glow.");
             commLine = CommLine.CreateInPerson(checklist.transform, commFont, commMaterial);
             raycaster = GetComponent<HangarConsoleRaycaster>();
             if (!raycaster)
@@ -478,6 +480,8 @@ namespace UI.Hangar.Hardware
             launchSurface.SetPropertyBlock(lightBlock);
             legendBlock.SetColor(ConstantEmissionId, legendLit * legendScale);
             launchLegend.SetPropertyBlock(legendBlock);
+            for (var i = 0; i < launchChevrons.Length; i++)
+                launchChevrons[i].SetPropertyBlock(legendBlock);
             launchRim.gameObject.SetActive(rimLit);
             if (!rimLit) return;
             launchRim.GetPropertyBlock(lightBlock);
@@ -525,6 +529,14 @@ namespace UI.Hangar.Hardware
             if (lamps == null || glows == null || lamps.Length == 0 || lamps.Length != glows.Length) return false;
             for (var i = 0; i < lamps.Length; i++)
                 if (!lamps[i] || !glows[i].card) return false;
+            return true;
+        }
+
+        private static bool Wired(MeshRenderer[] renderers, int count)
+        {
+            if (renderers == null || renderers.Length != count) return false;
+            for (var i = 0; i < renderers.Length; i++)
+                if (!renderers[i]) return false;
             return true;
         }
 

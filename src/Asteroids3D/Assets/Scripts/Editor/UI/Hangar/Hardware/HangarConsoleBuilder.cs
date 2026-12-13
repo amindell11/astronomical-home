@@ -123,6 +123,17 @@ namespace UI.Hangar.Hardware
                     parts[control + "Legend"].sharedMaterial = legend;
                     parts[control + "Legend"].transform.SetParent(parts[control + "Button"].transform, true);
                 }
+                // Legend mesh local +X points screen left, so +X next-chevrons point inward.
+                var launchLegend = parts["LaunchLegend"].transform;
+                var nextMesh = parts["NextLegend"].GetComponent<MeshFilter>().sharedMesh;
+                var previousMesh = parts["PreviousLegend"].GetComponent<MeshFilter>().sharedMesh;
+                var launchChevrons = new[]
+                {
+                    Chevron(launchLegend, "LaunchChevronNextInner", nextMesh, legend, .68f),
+                    Chevron(launchLegend, "LaunchChevronNextOuter", nextMesh, legend, .80f),
+                    Chevron(launchLegend, "LaunchChevronPreviousInner", previousMesh, legend, -.68f),
+                    Chevron(launchLegend, "LaunchChevronPreviousOuter", previousMesh, legend, -.80f)
+                };
                 parts["PrimaryLegend"].gameObject.SetActive(false);
                 parts["SecondaryLegend"].gameObject.SetActive(false);
                 var launchLamps = LampParts(parts, new[] { "LaunchLampLeft", "LaunchLampRight" },
@@ -252,6 +263,7 @@ namespace UI.Hangar.Hardware
                 data.FindProperty("weaponNextOutline").objectReferenceValue = weaponNextOutline;
                 data.FindProperty("launchRim").objectReferenceValue = launchRim;
                 data.FindProperty("launchLegend").objectReferenceValue = parts["LaunchLegend"];
+                AssignRenderers(data.FindProperty("launchChevrons"), launchChevrons);
                 data.FindProperty("weaponProjectedLabel").objectReferenceValue = weaponLabel;
                 data.FindProperty("compositeImage").objectReferenceValue = image;
                 data.FindProperty("checklist").objectReferenceValue = checklist;
@@ -409,6 +421,22 @@ namespace UI.Hangar.Hardware
             }
 
             return weaponLabel;
+        }
+
+        private static MeshRenderer Chevron(Transform parent, string name, Mesh mesh, Material material, float x)
+        {
+            var chevron = new GameObject(name);
+            chevron.layer = parent.gameObject.layer;
+            chevron.transform.SetParent(parent, false);
+            chevron.transform.localRotation = Quaternion.identity;
+            chevron.transform.localScale = Vector3.one;
+            chevron.transform.localPosition = new Vector3(x, .005f, 0f);
+            chevron.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = chevron.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            return renderer;
         }
 
         private static MeshRenderer HoverOutline(MeshRenderer button, Material material, float pad, float lift)

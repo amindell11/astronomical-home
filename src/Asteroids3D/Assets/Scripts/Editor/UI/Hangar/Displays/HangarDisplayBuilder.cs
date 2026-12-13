@@ -328,17 +328,19 @@ namespace UI.Hangar.Displays
             frame.Stroke = 4f;
             frame.color = LeaderInk;
             frame.raycastTarget = false;
-            var icon = WeaponIcon(parent, name + "Icon", new Rect(rect.x + 20f, rect.y + 24f, 64f, 64f));
-            var weapon = Text(parent, name + "Weapon", labels, 36, TextAnchor.MiddleLeft, Ink,
-                new Rect(rect.x + 96f, rect.y + 20f, rect.width - 116f, 72f));
+            var icon = WeaponIcon(parent, name + "Icon", new Rect(rect.x + 16f, rect.y + 53f, 80f, 80f));
+            var columnX = rect.x + 104f;
+            var columnWidth = rect.width - 118f;
+            var slotLabel = Text(parent, name + "Slot", labels, 27, TextAnchor.MiddleLeft, Label,
+                new Rect(columnX, rect.y + 31f, columnWidth, 44f));
+            slotLabel.text = slot;
+            var weapon = Text(parent, name + "Weapon", labels, 40, TextAnchor.MiddleLeft, Ink,
+                new Rect(columnX, rect.y + 75f, columnWidth, 80f));
             weapon.resizeTextForBestFit = true;
             weapon.resizeTextMinSize = 22;
-            weapon.resizeTextMaxSize = 36;
+            weapon.resizeTextMaxSize = 40;
             weapon.horizontalOverflow = HorizontalWrapMode.Wrap;
             weapon.verticalOverflow = VerticalWrapMode.Truncate;
-            var slotLabel = Text(parent, name + "Slot", labels, 27, TextAnchor.MiddleLeft, Label,
-                new Rect(rect.x + 24f, rect.y + 114f, rect.width - 48f, 44f));
-            slotLabel.text = slot;
 
             tab.FindPropertyRelative("button").objectReferenceValue = button;
             tab.FindPropertyRelative("frame").objectReferenceValue = frame;
