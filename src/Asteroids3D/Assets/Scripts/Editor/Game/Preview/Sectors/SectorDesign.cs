@@ -145,6 +145,7 @@ namespace Game.Preview.Sectors
         private static void StageClosing(PrefabStage stage)
         {
             if (stage.assetPath != path) return;
+            EditorApplication.hierarchyChanged -= Changed;
             RestoreSceneLighting();
             RestoreScenery();
             terrain.Reset();
@@ -161,6 +162,7 @@ namespace Game.Preview.Sectors
             terrain.Reset();
             stage.prefabContentsRoot.TryGetComponent(out sector);
             spawner = FindField(sector);
+            EditorApplication.hierarchyChanged += Changed;
             SetScenery();
             Changed();
         }

@@ -113,7 +113,7 @@ namespace Game.Preview.Sectors
                 .Concat(formations.Select(item => new GUIContent(item.name))).ToArray();
             var current = creatingFormation ? 0 : System.Array.FindIndex(formations, item => item.name == formation) + 1;
             var choice = EditorGUILayout.Popup(new GUIContent("Formation",
-                "Choose the parent for new rocks. Its transform moves, rotates, or scales the entire formation."), current, options);
+                "Choose the parent for new rocks. Move or rotate the formation. Keep its scale positive and uniform."), current, options);
             creatingFormation = choice == 0;
             if (!creatingFormation) formation = formations[choice - 1].name;
             if (choice == 0)

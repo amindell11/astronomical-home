@@ -36,15 +36,17 @@ namespace Game.Preview.Sectors.Guides
                 }
             }
 
-            var warnings = new Dictionary<(Component, string), Vector2>();
+            var warnings = new List<(string Message, Vector2 At)>();
+            var reportedSites = new HashSet<(Component, string, Vector2)>();
             var pairs = new HashSet<(Component, Component)>();
             for (var i = 0; i < bodies.Count; i++)
             {
                 var body = bodies[i];
                 foreach (var site in sites)
                 {
-                    if (body.Footprint.Within(site.Clearing.Center, site.Clearing.Radius))
-                        warnings.TryAdd((body.Owner, $"{body.Owner.name} overlaps {site.Label} clearance"), body.Footprint.Bounds.center);
+                    if (body.Footprint.Within(site.Clearing.Center, site.Clearing.Radius) &&
+                        reportedSites.Add((body.Owner, site.Label, site.Clearing.Center)))
+                        warnings.Add(($"{body.Owner.name} overlaps {site.Label} clearance", body.Footprint.Bounds.center));
                 }
 
                 for (var j = 0; j < i; j++)
@@ -57,11 +59,11 @@ namespace Game.Preview.Sectors.Guides
                     var b = other.Footprint.Bounds;
                     var center = new Vector2((Mathf.Max(a.xMin, b.xMin) + Mathf.Min(a.xMax, b.xMax)) * 0.5f,
                         (Mathf.Max(a.yMin, b.yMin) + Mathf.Min(a.yMax, b.yMax)) * 0.5f);
-                    warnings.TryAdd((body.Owner, $"{body.Owner.name} overlaps {other.Owner.name}"), center);
+                    warnings.Add(($"{body.Owner.name} overlaps {other.Owner.name}", center));
                 }
             }
 
-            return warnings.Select(warning => (warning.Key.Item2, warning.Value)).ToArray();
+            return warnings;
         }
 
         internal static Vector2[] MeshOutline(Mesh mesh, Matrix4x4 pose)
