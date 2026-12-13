@@ -16,7 +16,7 @@ using UnityEngine.TestTools;
 using Utils;
 using Object = UnityEngine.Object;
 
-namespace Tests.PlayMode
+namespace Tests.PlayMode.Piloting
 {
     [Category("Core")]
     public class PlayerFlightTurnPlayModeTests : PlayModeWorldFixture
