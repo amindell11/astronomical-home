@@ -55,7 +55,7 @@ namespace Tests.PlayMode.Screens
                     sliderCalls++;
                     sliderSeen = v;
                 }),
-                SettingsRow.Toggle("FLIGHT ASSIST", toggle, on =>
+                SettingsRow.Toggle("TUTORIAL PROMPTS", toggle, on =>
                 {
                     toggleCalls++;
                     toggleSeen = on;
@@ -83,7 +83,7 @@ namespace Tests.PlayMode.Screens
 
             Assert.AreEqual("SETTINGS", Text("Title"));
             Assert.AreEqual("MASTER", Text("Row0/Label"));
-            Assert.AreEqual("FLIGHT ASSIST", Text("Row1/Label"));
+            Assert.AreEqual("TUTORIAL PROMPTS", Text("Row1/Label"));
             Assert.AreEqual("RESOLUTION", Text("Row2/Label"));
             Assert.AreEqual("50%", Text("Row0/Value"));
             Assert.AreEqual("OFF", Text("Row1/Value"));
@@ -287,7 +287,7 @@ namespace Tests.PlayMode.Screens
             var keyboard = InputSystem.AddDevice<Keyboard>();
             screen = SettingsScreen.Create(root.transform, LoadFont(), new[]
             {
-                SettingsRow.Toggle("FLIGHT ASSIST", false, _ => { }),
+                SettingsRow.Toggle("TUTORIAL PROMPTS", false, _ => { }),
                 SettingsRow.Section("DEVELOPER OPTIONS"),
                 SettingsRow.Toggle("TUTORIAL PROMPTS", true, _ => { }),
             });
@@ -318,7 +318,7 @@ namespace Tests.PlayMode.Screens
             screen = SettingsScreen.Create(root.transform, LoadFont(), new[]
             {
                 SettingsRow.Section("DEVELOPER OPTIONS"),
-                SettingsRow.Toggle("FLIGHT ASSIST", false, _ => { }),
+                SettingsRow.Toggle("TUTORIAL PROMPTS", false, _ => { }),
             });
             yield return null;
 

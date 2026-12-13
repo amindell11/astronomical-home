@@ -28,8 +28,8 @@ namespace Ships.Command
         /// <summary>Normalized strafe input in the range [-1, 1]. Positive is ship-right.</summary>
         public float strafe;
 
-        // Carving acceleration in the game plane, in units/s^2.
-        internal Vector2 carveAcceleration;
+        internal bool useFullStrafeForce;
+        internal float turnCarryRadians;
         // Null keeps the bank coupled to strafe. Positive banks left.
         internal float? bankInput;
 
@@ -148,9 +148,6 @@ namespace Ships.Command
 
         /// <summary>Whether the weapons controller and ship status currently permit firing.</summary>
         bool CanFire => true;
-
-        /// <summary>True while a mounted weapon pauses flight-assist auto-braking on released movement axes.</summary>
-        bool AssistPaused => false;
 
         /// <summary>The mounted weapon component in the given slot, or null if empty.</summary>
         WeaponComponent Mount(WeaponSlot slot) => null;

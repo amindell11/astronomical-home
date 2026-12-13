@@ -14,7 +14,7 @@ namespace Game.Preview.Targets
         internal static readonly TuningTarget[] All =
         {
             new SectorJumpTarget(), new RunRecapTarget(), new HudTarget(), new ShipDeathTarget(), new FlightCameraTarget(),
-            new AsteroidsTarget(), new FlightAssistTarget(), new HuntTarget(),
+            new AsteroidsTarget(), new HuntTarget(),
             new EliteTarget("Sector 1 elite", PreviewEntry.Sector1Elite, "EliteSector1"),
             new EliteTarget("Sector 2 elite", PreviewEntry.Sector2Elite, "EliteSector2"),
             new EliteTarget("Boss", PreviewEntry.Boss, "BossSector"),

@@ -20,8 +20,6 @@ namespace Combat.Weapons.Arsenal
         [Stat, SerializeField, Min(0f)] private float recoil = 1500f;
         [Tooltip("Seconds after each shot that thrust and strafe stay stalled while turning and the keystone still respond. 0 disables the stall. Raising it makes the ship drift longer before the engines catch; a typical value is a fraction of a second.")]
         [Stat, SerializeField, Min(0f)] private float thrustStall = 0.12f;
-        [Tooltip("Seconds after each shot that flight assist does not counter-brake drift on released movement axes. 0 lets assist brake immediately. Raising it lengthens the unassisted coast; a typical value is a fraction of a second.")]
-        [Stat, SerializeField, Min(0f)] private float assistPause = 0.35f;
 
         [Header("Conditions")]
         [Tooltip("Cooldown condition that spaces shots; its seconds-between-shots sets the fire rate. Unwired, Awake takes the one on this object.")]
@@ -34,14 +32,11 @@ namespace Combat.Weapons.Arsenal
         public float Damage => projectilePrefab.Damage;
         public float Recoil => recoil;
         public float ThrustStall => thrustStall;
-        public float AssistPause => assistPause;
 
         public override bool StallsThrusters => thrustStallRemaining > 0f;
-        public override bool PausesFlightAssist => assistPauseRemaining > 0f;
         public override float SpeedCapBoost => recoilCapSteps > 0 ? recoilCapBoost : 0f;
 
         private float thrustStallRemaining;
-        private float assistPauseRemaining;
         private float recoilCapBoost;
         private int recoilCapSteps;
 
@@ -55,8 +50,6 @@ namespace Combat.Weapons.Arsenal
         {
             if (thrustStallRemaining > 0f)
                 thrustStallRemaining = Mathf.Max(0f, thrustStallRemaining - Time.fixedDeltaTime);
-            if (assistPauseRemaining > 0f)
-                assistPauseRemaining = Mathf.Max(0f, assistPauseRemaining - Time.fixedDeltaTime);
             if (recoilCapSteps <= 0) return;
             recoilCapSteps--;
             if (recoilCapSteps == 0)
@@ -72,7 +65,6 @@ namespace Combat.Weapons.Arsenal
             {
                 body.AddForceAtPosition(-FireDirection * recoil, FireOrigin, ForceMode.Impulse);
                 thrustStallRemaining = thrustStall;
-                assistPauseRemaining = assistPause;
                 recoilCapBoost = body.mass > 0f ? recoil / body.mass : 0f;
                 // Two steps guarantee order-50 movement reads the boost before drag bleed starts.
                 recoilCapSteps = recoilCapBoost > 0f ? 2 : 0;
@@ -84,7 +76,6 @@ namespace Combat.Weapons.Arsenal
         {
             base.Reset();
             thrustStallRemaining = 0f;
-            assistPauseRemaining = 0f;
             recoilCapBoost = 0f;
             recoilCapSteps = 0;
         }

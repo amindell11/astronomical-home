@@ -13,7 +13,6 @@ namespace Ships.Mods
     [Serializable]
     public sealed class LieInWait
     {
-        // Flight assist braking a ship that is already still stays under this.
         private const float DeliberateThrottle = 0.5f;
 
         [Tooltip("The Lie in wait passive key this ship reads. Required on a ship that binds run mods.")]

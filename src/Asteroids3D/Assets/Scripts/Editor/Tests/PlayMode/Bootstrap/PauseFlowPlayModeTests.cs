@@ -62,8 +62,6 @@ namespace Tests.PlayMode.Bootstrap
         private string dir;
         private string recordPath;
         private LightingSnapshot bootLighting;
-        private bool assistHad;
-        private int assistStored;
         private int? tutorialStored;
         private int? learnedStored;
         private bool hadUnlockAll;
@@ -76,8 +74,6 @@ namespace Tests.PlayMode.Bootstrap
             hadUnlockAll = EditorPrefs.HasKey(ShipUnlocks.UnlockAllPref);
             unlockAllPref = EditorPrefs.GetBool(ShipUnlocks.UnlockAllPref, false);
             EditorPrefs.SetBool(ShipUnlocks.UnlockAllPref, false);
-            assistHad = PlayerPrefs.HasKey("flight.assist");
-            if (assistHad) assistStored = PlayerPrefs.GetInt("flight.assist");
             tutorialStored = PlayerPrefs.HasKey("tutorial.prompts") ? PlayerPrefs.GetInt("tutorial.prompts") : null;
             learnedStored = PlayerPrefs.HasKey(TutorialSetting.LearnedKey) ? PlayerPrefs.GetInt(TutorialSetting.LearnedKey) : null;
             input.Setup();
@@ -92,8 +88,6 @@ namespace Tests.PlayMode.Bootstrap
         {
             if (hadUnlockAll) EditorPrefs.SetBool(ShipUnlocks.UnlockAllPref, unlockAllPref);
             else EditorPrefs.DeleteKey(ShipUnlocks.UnlockAllPref);
-            if (assistHad) PlayerPrefs.SetInt("flight.assist", assistStored);
-            else PlayerPrefs.DeleteKey("flight.assist");
             if (tutorialStored.HasValue) PlayerPrefs.SetInt("tutorial.prompts", tutorialStored.Value);
             else PlayerPrefs.DeleteKey("tutorial.prompts");
             if (learnedStored.HasValue) PlayerPrefs.SetInt(TutorialSetting.LearnedKey, learnedStored.Value);
@@ -309,39 +303,12 @@ namespace Tests.PlayMode.Bootstrap
             yield return WaitFor(() => hostGo.GetComponentInChildren<SettingsScreen>()
                 && !hostGo.GetComponentInChildren<PauseScreen>(), "settings replaces pause");
             Assert.AreEqual(0f, Time.timeScale);
-            hostGo.GetComponentInChildren<SettingsScreen>().Close();
+            var settings = hostGo.GetComponentInChildren<SettingsScreen>();
+            Assert.IsNull(SettingsLabel(settings, "FLIGHT ASSIST"));
+            settings.Close();
 
             yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "closing settings returns to pause");
             Assert.AreEqual(0f, Time.timeScale);
-        }
-
-        [UnityTest]
-        public IEnumerator AssistToggle_InSettings_SetsTheLiveShip()
-        {
-            AssistSetting.Set(true);
-            yield return BootToFlight();
-
-            TapEscape();
-            yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "escape opens pause");
-            hostGo.GetComponentInChildren<PauseScreen>().transform.Find("Settings").GetComponent<Button>().onClick.Invoke();
-            yield return WaitFor(() => hostGo.GetComponentInChildren<SettingsScreen>()
-                && !hostGo.GetComponentInChildren<PauseScreen>(), "settings replaces pause");
-
-            var row = FlightAssistRow(hostGo.GetComponentInChildren<SettingsScreen>());
-            Assert.IsNotNull(row);
-            Assert.AreEqual("ON", row.Find("Value").GetComponent<Text>().text);
-            Assert.IsTrue(AssistOn(rig));
-            row.Find("Control").GetComponent<Button>().onClick.Invoke();
-            Assert.AreEqual("OFF", row.Find("Value").GetComponent<Text>().text);
-            Assert.IsFalse(AssistOn(rig));
-        }
-
-        [UnityTest]
-        public IEnumerator AssistOff_BeforeBoot_StartsTheFirstSectorOff()
-        {
-            AssistSetting.Set(false);
-            yield return BootToFlight();
-            Assert.IsFalse(AssistOn(rig));
         }
 
         [UnityTest]
@@ -453,25 +420,6 @@ namespace Tests.PlayMode.Bootstrap
             Assert.AreEqual(6, orders.Count, "the run still shuffles when a deal asks it to");
             Assert.IsTrue(orderRun.ShuffleOrder);
             Assert.IsFalse(RandomizeSectorOrder());
-        }
-
-        private static Transform FlightAssistRow(SettingsScreen settings)
-        {
-            for (var i = 0; ; i++)
-            {
-                var row = settings.transform.Find("Row" + i);
-                if (!row) return null;
-                if (row.Find("Label").GetComponent<Text>().text == "FLIGHT ASSIST") return row;
-            }
-        }
-
-        private static bool AssistOn(PlayerRig playerRig)
-        {
-            var flight = playerRig.Player.Flight as PlayerFlight;
-            Assert.IsNotNull(flight);
-            return (bool)typeof(PlayerFlight)
-                .GetField("assistOn", BindingFlags.Instance | BindingFlags.NonPublic)
-                .GetValue(flight);
         }
 
         private void TapEscape() => TapKey(keyboard.escapeKey);

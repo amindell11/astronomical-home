@@ -99,20 +99,19 @@ namespace Tests.EditMode.Hangar
             var gun = PictureGun<Cannons>(CannonPath);
             SetAuthored(gun, "recoil", 3000f);
             SetAuthored(gun, "thrustStall", 0.12f);
-            SetAuthored(gun, "assistPause", 0.35f);
             SetAuthored(gun.GetComponent<Cooldown>(), "fireRate", 1.5f);
             var scene = CannonPicture(gun);
             var fired = scene.Fired(0);
-            var drifted = StagedHull.Coast(scene.KickSpeed, shooter.Engine.linearDrag, 0.35f);
+            var drifted = StagedHull.Coast(scene.KickSpeed, shooter.Engine.linearDrag, gun.ThrustStall);
 
             Assert.That(scene.KickSpeed, Is.EqualTo(3000f / shooter.mass).Within(1e-3f));
             Assert.That(scene.Shooter(fired), Is.EqualTo(0f).Within(1e-4f), "on station as it fires");
-            Assert.That(scene.Shooter(fired + 0.35f), Is.EqualTo(-drifted).Within(1e-3f), "drifts back unassisted");
+            Assert.That(scene.Shooter(fired + gun.ThrustStall), Is.EqualTo(-drifted).Within(1e-3f), "drifts during the thrust stall");
             Assert.That(scene.Shooter(fired + 1.5f), Is.EqualTo(0f).Within(1e-3f), "home by the next shot");
             Assert.That(scene.Shooter(scene.SimLength), Is.EqualTo(0f).Within(1e-3f), "home as the loop closes");
             Assert.IsNull(scene.Caution(fired - 0.01f));
             Assert.AreEqual("RECOIL", scene.Caution(fired + 0.01f));
-            Assert.IsNull(scene.Caution(fired + 0.36f));
+            Assert.IsNull(scene.Caution(fired + gun.ThrustStall + 0.01f));
         }
 
         [Test]

@@ -14,15 +14,6 @@ namespace Ships.Movement
             return thrust;
         }
 
-        private static Vector2 Strafe(Kinematics kin, float input, float maxStrafeForce, float minStrafeForce, float maxSpeed)
-        {
-            var speedPct = kin.vel.magnitude / maxSpeed;
-            var mag = Mathf.Lerp(maxStrafeForce, minStrafeForce, speedPct);
-            var right = new Vector2(kin.Forward.y, -kin.Forward.x);
-            var strafeV = right * (input * mag);
-            return strafeV;
-        }
-
         private static float YawTorque(Kinematics kin, float input, float rotationThrust)
         {
             return input * rotationThrust;
@@ -36,9 +27,14 @@ namespace Ships.Movement
                 return Outputs.Zero;
             }
 
+            var strafeForce = cmd.useFullStrafeForce
+                ? sets.maxStrafeForce
+                : Mathf.Lerp(sets.maxStrafeForce, sets.minStrafeForce, kin.Speed / (sets.maxSpeed * speedScale));
+            var forward = kin.Forward;
+            var right = new Vector2(forward.y, -forward.x);
             return new Outputs(
                 Thrust(kin, cmd.thrust, sets.forwardForce, sets.reverseForce),
-                Strafe(kin, cmd.strafe, sets.maxStrafeForce, sets.minStrafeForce, sets.maxSpeed * speedScale),
+                right * (cmd.strafe * strafeForce),
                 YawTorque(kin, cmd.yawTorque, sets.yawTorque),
                 (cmd.bankInput ?? -cmd.strafe) * sets.maxBankAngle
             );

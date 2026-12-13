@@ -9,7 +9,6 @@ using Cameras;
 using Cameras.Shake;
 using Game;
 using Game.Companion;
-using Game.Player;
 using Game.Preview;
 using Game.Preview.Targets;
 using NUnit.Framework;
@@ -64,8 +63,6 @@ namespace Tests.EditMode.Preview
             var fields = new[] { "SparseField", "MediumField", "DenseField" }.Select(field =>
                 AssetDatabase.LoadAssetAtPath<AsteroidFieldSettings>($"Assets/Settings/Asteroids/{field}.asset"));
             AssertTarget(Target<AsteroidsTarget>(), new[] { PreviewEntry.Combat }, fields.ToArray());
-            AssertTarget(Target<FlightAssistTarget>(), new[] { PreviewEntry.Combat },
-                AssetDatabase.LoadAssetAtPath<FlightAssistProfile>("Assets/Settings/Game/FlightAssist.asset"));
             AssertTarget(Target<HuntTarget>(), new[] { PreviewEntry.Combat },
                 AssetDatabase.LoadAssetAtPath<HuntFeelProfile>("Assets/Settings/Game/HuntFeel.asset"),
                 AssetDatabase.LoadAssetAtPath<RepairStationFeelProfile>("Assets/Settings/Game/RepairStationFeel.asset"),

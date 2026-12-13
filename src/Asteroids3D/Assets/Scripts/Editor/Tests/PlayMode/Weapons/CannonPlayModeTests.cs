@@ -150,7 +150,7 @@ namespace Tests.PlayMode.Weapons
             var body = shooter.Body;
             body.linearVelocity = Vector3.zero;
             var back = -gun.FireDirection;
-            shooter.Movement.Drive(new FlightInput { thrust = 1f });
+            shooter.Movement.Drive(new FlightInput { thrust = 1f, turnCarryRadians = 0.1f });
             Assert.IsNotNull(gun.Fire(Ahead(gun), Projectiles));
             Assert.IsTrue(shooter.Weapons.ThrustersStalled);
 
@@ -158,6 +158,7 @@ namespace Tests.PlayMode.Weapons
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(expected, Vector3.Dot(body.linearVelocity, back), expected * 0.05f,
                 "forward thrust did not eat the backward recoil while thrusters were stalled");
+            Assert.AreEqual(0f, shooter.Movement.CurrentCommand.turnCarryRadians);
 
             var steps = Mathf.CeilToInt(gun.ThrustStall / Time.fixedDeltaTime) + 2;
             for (var i = 1; i < steps; i++)
@@ -170,24 +171,6 @@ namespace Tests.PlayMode.Weapons
             yield return new WaitForFixedUpdate();
             Assert.Less(Vector3.Dot(body.linearVelocity, back), beforeResume - 0.1f,
                 "forward thrust resumes once the stall ends");
-        }
-
-        [UnityTest]
-        public IEnumerator Fire_PausesFlightAssistBriefly_ThenResumes()
-        {
-            var shooter = MountCrimson();
-            var gun = (Cannons)shooter.Weapons.Primary;
-            yield return null;
-
-            Assert.IsNotNull(gun.Fire(Ahead(gun), Projectiles));
-            Assert.IsTrue(shooter.Weapons.AssistPaused);
-            Assert.IsTrue(shooter.Weapons.Context.AssistPaused);
-
-            var steps = Mathf.CeilToInt(gun.AssistPause / Time.fixedDeltaTime) + 2;
-            for (var i = 0; i < steps; i++)
-                yield return new WaitForFixedUpdate();
-            Assert.IsFalse(shooter.Weapons.AssistPaused);
-            Assert.IsFalse(shooter.Weapons.Context.AssistPaused);
         }
 
         [UnityTest]

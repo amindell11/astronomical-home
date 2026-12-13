@@ -92,7 +92,7 @@ namespace Ships.Movement
             {
                 currentCommand.thrust = 0f;
                 currentCommand.strafe = 0f;
-                currentCommand.carveAcceleration = Vector2.zero;
+                currentCommand.turnCarryRadians = 0f;
                 currentCommand.bankInput = null;
             }
             if (!status.CanTurn) currentCommand.yawTorque = 0f;
@@ -111,21 +111,30 @@ namespace Ships.Movement
             {
                 currentCommand.thrust = 0f;
                 currentCommand.strafe = 0f;
-                currentCommand.carveAcceleration = Vector2.zero;
+                currentCommand.turnCarryRadians = 0f;
                 currentCommand.bankInput = null;
             }
             var outs = Forces.ComputeOutputs(kinematics, currentCommand, settings, keystone.SpeedScale);
             var thrustDrag = status.ThrustScale;
             var thrust = (currentCommand.thrust > 0f ? outs.thrust * keystone.ThrustScale : outs.thrust) * thrustDrag;
             var maneuverability = keystone.ManeuverabilityScale;
-            var carveForce = currentCommand.carveAcceleration * (rb.mass * maneuverability * thrustDrag);
+            var carryForce = TurnCarryForce(kinematics.vel, currentCommand.turnCarryRadians * thrustDrag);
             var turn = maneuverability * (status.Slowed ? suppressedTurnScale : 1f);
             rb.maxAngularVelocity = settings.maxYawRate * turn * Mathf.Deg2Rad;
             ApplyForces(thrust, outs.strafe * (maneuverability * thrustDrag), effect.Impulse, outs.yawTorque * turn, outs.bank,
-                effect.Acceleration, carveForce);
+                effect.Acceleration, carryForce);
             ConstrainRotation();
         }
 
+        private Vector2 TurnCarryForce(Vector2 velocity, float angle)
+        {
+            if (angle == 0f) return Vector2.zero;
+
+            var cos = Mathf.Cos(angle);
+            var sin = Mathf.Sin(angle);
+            var rotated = new Vector2(velocity.x * cos - velocity.y * sin, velocity.x * sin + velocity.y * cos);
+            return (rotated - velocity) * (rb.mass / Time.fixedDeltaTime);
+        }
 
         // The respawn teleport, keeping velocity: sync the transform for same-step queries, then write the body with interpolation off so it doesn't smear the jump.
         private void Jump(Vector2 displacement)
@@ -147,13 +156,13 @@ namespace Ships.Movement
             rb.maxLinearVelocity = speedCap;
         }
 
-        private void ApplyForces(Vector2 thrust, Vector2 strafe, Vector2 boost, float yawTorque, float targetBank, Vector2 acceleration, Vector2 carveForce)
+        private void ApplyForces(Vector2 thrust, Vector2 strafe, Vector2 boost, float yawTorque, float targetBank, Vector2 acceleration, Vector2 carryForce)
         {
             rb.AddForce(GamePlane.PlaneDirToWorld(thrust), ForceMode.Force);
             rb.AddForce(GamePlane.PlaneDirToWorld(strafe), ForceMode.Force);
             rb.AddForce(GamePlane.PlaneDirToWorld(boost), ForceMode.Impulse);
             rb.AddForce(GamePlane.PlaneDirToWorld(acceleration), ForceMode.Acceleration);
-            rb.AddForce(GamePlane.PlaneDirToWorld(carveForce), ForceMode.Force);
+            rb.AddForce(GamePlane.PlaneDirToWorld(carryForce), ForceMode.Force);
             rb.AddTorque(GamePlane.Normal * yawTorque, ForceMode.Force);
 
             var bankError = (targetBank - Kinematics.bank) * Mathf.Deg2Rad;
@@ -169,7 +178,7 @@ namespace Ships.Movement
                 bankTorqueApplied / (settings.bankTorque * settings.maxBankAngle * Mathf.Deg2Rad));
 
 #if UNITY_EDITOR
-            DebugForces(thrust, strafe, boost, yawTorque, carveForce);
+            DebugForces(thrust, strafe, boost, yawTorque, carryForce);
 #endif
         }
         private void ConstrainRotation()
@@ -197,16 +206,16 @@ namespace Ships.Movement
         }
 
 #if UNITY_EDITOR
-        internal Vector2 dbgThrust, dbgStrafe, dbgBoost, dbgCarve;
+        internal Vector2 dbgThrust, dbgStrafe, dbgBoost, dbgCarry;
         internal float dbgYaw;
 
-        private void DebugForces(Vector2 thrust, Vector2 strafe, Vector2 boost, float yaw, Vector2 carve)
+        private void DebugForces(Vector2 thrust, Vector2 strafe, Vector2 boost, float yaw, Vector2 carry)
         {
             dbgThrust = thrust;
             dbgStrafe = strafe;
             dbgBoost = boost;
             dbgYaw = yaw;
-            dbgCarve = carve;
+            dbgCarry = carry;
         }
 #endif
     }

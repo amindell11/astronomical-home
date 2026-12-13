@@ -53,7 +53,6 @@ namespace UI.Hangar.Displays.Range
         private readonly float mark;
         private readonly float interval;
         private readonly float stall;
-        private readonly float drift;
         private readonly float recover;
         private readonly float drifted;
         private readonly float driftRate;
@@ -81,15 +80,13 @@ namespace UI.Hangar.Displays.Range
             interval = cooldown.SecondsBetweenShots;
             Compress = look.DeadCompress(weapon.FirePattern);
 
-            // The gun stalls thrust and pauses flight assist only on a shot that kicks.
             var kicks = weapon.Recoil > 0f;
             KickSpeed = weapon.Recoil / kicked.Mass;
             shooterDrag = kicked.Drag;
             stall = kicks ? weapon.ThrustStall : 0f;
-            drift = kicks ? Mathf.Max(weapon.ThrustStall, weapon.AssistPause) : 0f;
-            recover = Mathf.Max(interval - drift, interval * .5f);
-            drifted = StagedHull.Coast(KickSpeed, shooterDrag, drift);
-            driftRate = KickSpeed * Mathf.Exp(-shooterDrag * drift);
+            recover = Mathf.Max(interval - stall, interval * .5f);
+            drifted = StagedHull.Coast(KickSpeed, shooterDrag, stall);
+            driftRate = KickSpeed * Mathf.Exp(-shooterDrag * stall);
 
             var shove = slug as Pellet;
             PushSpeed = shove ? shove.Knockback / target.Mass : 0f;
@@ -133,7 +130,7 @@ namespace UI.Hangar.Displays.Range
                 ? Mathf.Max(sinks, ImpactFlash, last.Kills ? look.BreakTime : look.HitHold)
                 : sinks;
             Dead0 = last.Ends + shows + Clear;
-            SimLength = Mathf.Max(Dead0, last.Fired + drift + recover);
+            SimLength = Mathf.Max(Dead0, last.Fired + stall + recover);
         }
 
         public override float SimLength { get; }
@@ -215,7 +212,7 @@ namespace UI.Hangar.Displays.Range
             readouts.Bar("COOLDOWN", left, false);
         }
 
-        public override string Caution(float t) => Since(t, drift) ? "RECOIL" : null;
+        public override string Caution(float t) => Since(t, stall) ? "RECOIL" : null;
 
         private void DrawTarget(RangeInk ink, Vector2 nose, float shown, float t, float tau)
         {
@@ -287,8 +284,8 @@ namespace UI.Hangar.Displays.Range
         private float Kicked(float age)
         {
             if (age <= 0f) return 0f;
-            if (age < drift) return StagedHull.Coast(KickSpeed, shooterDrag, age);
-            var s = (age - drift) / recover;
+            if (age < stall) return StagedHull.Coast(KickSpeed, shooterDrag, age);
+            var s = (age - stall) / recover;
             if (s >= 1f) return 0f;
             return drifted * (2f * s * s * s - 3f * s * s + 1f) + driftRate * recover * s * (1f - s) * (1f - s);
         }

@@ -10,14 +10,13 @@ namespace Game.Player
     /// <summary>
     /// Translates player input into piloting, firing and jump commands, pushed to the injected
     /// <see cref="IThrusters"/>/<see cref="IWeapons"/>/<see cref="IJumpDrive"/> actuators. Reads ship situation through
-    /// <see cref="IShipStatus"/>. With flight assist on, a released movement axis brakes drift, and holding forward
-    /// thrust with no manual strafe bends that forward momentum toward the nose.
+    /// <see cref="IShipStatus"/>.
     /// </summary>
     [DefaultExecutionOrder(-30)]
     public class PlayerFlight : Flight
     {
-        [Tooltip("Profile for the player's flight assist. It sets how a released movement axis brakes drift, and how hard holding forward thrust carves forward momentum toward the nose when no manual strafe is held.")]
-        [SerializeField] private FlightAssistProfile assist;
+        [Tooltip("Fraction of each yaw step carried into the direction of forward momentum while thrusting forward. Unitless, from 0 to 1. At 0 the ship turns without carrying its velocity. Higher values make forward motion follow the turn more closely. Sideways drift reduces the effect, and backward motion receives none.")]
+        [SerializeField, Range(0f, 1f)] private float turnCarry = 0.95f;
 
         [Header("Aim Servo")]
         [Tooltip("Fraction of the engine's full yaw acceleration the servo spends planning how fast the nose swings onto the cursor. Unitless, from 0.05 to 1. The rest stays as torque headroom for the rate loop. Raising it commits more acceleration to the swing, so the nose comes around faster and has less spare torque to kill a spin; lowering it plans a gentler approach.")]
@@ -30,7 +29,6 @@ namespace Game.Player
         private IShipStatus context;
         private IThrusters thrusters;
         private IWeapons weapons;
-        private IWeaponContext weaponContext;
         private IJumpDrive jump;
         internal PlayerInputReader playerInput;
         private bool hasScreenProjector;
@@ -45,7 +43,6 @@ namespace Game.Player
 
         private void Awake()
         {
-            if (!assist) throw new InvalidOperationException($"{name} has no {nameof(FlightAssistProfile)} assigned.");
             playerInput = new PlayerInputReader(_ => throw new InvalidOperationException("Screen-to-game-plane projector has not been configured."));
             playerInput.JumpPressed += RequestJump;
         }
@@ -58,14 +55,11 @@ namespace Game.Player
             smoothedCursorVel = Vector2.zero;
         }
 
-        public void SetAssist(bool on) => assistOn = on;
-
         public override void Initialize(in ShipControl control)
         {
             context = control.Ship;
             thrusters = control.Thrusters;
             weapons = control.WeaponActuator;
-            weaponContext = control.Weapons;
             jump = control.Jump;
             hasPrevCursor = false;
             smoothedCursorVel = Vector2.zero;
@@ -85,15 +79,11 @@ namespace Game.Player
         private Vector2 prevCursorPlane;
         private Vector2 smoothedCursorVel;
         private bool hasPrevCursor;
-        private bool assistOn = true;
-        private float thrustInputAt = float.NegativeInfinity;
-        private float strafeInputAt = float.NegativeInfinity;
-        private float boostPressedAt = float.NegativeInfinity;
 
         // Past any weapon's range: with no cursor the shot aims down the nose and the weapon clamps it.
         private const float NoseAimDistance = 1000f;
         private const float CursorVelSmoothTau = 0.04f;
-        private const float FullCarveSpeed = 4f;
+        private const float FullBankSpeed = 4f;
         private const float FullBankYawRate = 90f;
 
         private void Update()
@@ -108,7 +98,6 @@ namespace Game.Player
             primaryReload |= playerInput.PrimaryReload;
             secondaryReload |= playerInput.SecondaryReload;
             wantsRotate = playerInput.WantsToRotate;
-            if (playerInput.AssistTogglePressed) assistOn = !assistOn;
             if (hasScreenProjector)
             {
                 cursorPoint = playerInput.GetMouseWorldPosition();
@@ -181,38 +170,27 @@ namespace Game.Player
         {
             if (context == null) return;
 
-            if (thrustInput != 0f) thrustInputAt = Time.time;
-            if (strafeInput != 0f) strafeInputAt = Time.time;
-            if (boostInput) boostPressedAt = Time.time;
-
             var kin = context.Kinematics;
             var forward = kin.Forward;
-            var right = new Vector2(forward.y, -forward.x);
-            var forwardSpeed = Vector2.Dot(kin.vel, forward);
+            var forwardAlignment = Mathf.Clamp01(Vector2.Dot(kin.vel.normalized, forward));
             var abilityTarget = hasScreenProjector ? (Vector2?)GamePlane.WorldPointToPlane(cursorPoint) : null;
             var cursorSteering = wantsRotate && abilityTarget.HasValue;
-            var assistStrafe = CanAssist(strafeInput, strafeInputAt);
-            var strafe = assistStrafe ? BrakeDrift(Vector2.Dot(kin.vel, right)) : strafeInput;
-            var carveAcceleration = Vector2.zero;
-            if (assistStrafe && thrustInput > 0f)
-            {
-                carveAcceleration = ComputeCarveAcceleration(
-                    kin.vel, forward, assist.carveGrip, assist.maxCarveAccel, Time.fixedDeltaTime);
-            }
-
             var bank = -strafeInput;
             if (strafeInput == 0f && thrustInput > 0f && cursorSteering && kin.Speed > 1e-3f)
             {
-                var forwardAlignment = Mathf.Clamp01(forwardSpeed / kin.Speed);
-                var forwardWeight = Mathf.SmoothStep(0f, 1f, forwardSpeed / FullCarveSpeed);
+                var forwardSpeed = Vector2.Dot(kin.vel, forward);
+                var forwardWeight = Mathf.SmoothStep(0f, 1f, forwardSpeed / FullBankSpeed);
                 bank = Mathf.Clamp(kin.yawRate / FullBankYawRate, -1f, 1f) * forwardAlignment * forwardWeight;
             }
 
             var cmd = new FlightInput
             {
-                thrust = CanAssist(thrustInput, thrustInputAt) ? BrakeDrift(forwardSpeed) : thrustInput,
-                strafe = strafe,
-                carveAcceleration = carveAcceleration,
+                thrust = thrustInput,
+                strafe = strafeInput,
+                useFullStrafeForce = true,
+                turnCarryRadians = thrustInput > 0f
+                    ? kin.yawRate * Mathf.Deg2Rad * Time.fixedDeltaTime * turnCarry * forwardAlignment
+                    : 0f,
                 bankInput = bank,
                 keystone = (boostInput && context.KeystoneTakesPress) ? 1f : 0f,
                 yawTorque = cursorSteering ? GetMouseRotationTorque() : 0f,
@@ -226,35 +204,6 @@ namespace Game.Player
                 FireSlot(WeaponSlot.Primary, primaryHeld, ref prevPrimaryHeld, ref primaryReload);
                 FireSlot(WeaponSlot.Secondary, secondaryHeld, ref prevSecondaryHeld, ref secondaryReload);
             }
-        }
-
-        private bool CanAssist(float input, float inputAt)
-        {
-            if (!assistOn || input != 0f) return false;
-            if (weaponContext != null && weaponContext.AssistPaused) return false;
-            return Time.time - Mathf.Max(inputAt, boostPressedAt) >= assist.delay;
-        }
-
-        private float BrakeDrift(float drift) => -Mathf.Clamp(drift / assist.fullBrakeSpeed, -1f, 1f) * assist.strength;
-
-        internal static Vector2 ComputeCarveAcceleration(Vector2 velocity, Vector2 forward, float carveGrip, float maxCarveAccel, float dt)
-        {
-            if (carveGrip <= 0f || maxCarveAccel <= 0f || dt <= 0f) return Vector2.zero;
-            var speed = velocity.magnitude;
-            if (speed <= 1e-3f) return Vector2.zero;
-            var velDir = velocity / speed;
-            var forwardAlignment = Mathf.Clamp01(Vector2.Dot(velDir, forward));
-            if (forwardAlignment <= 0f) return Vector2.zero;
-            var slipAngleRad = Vector2.SignedAngle(velDir, forward) * Mathf.Deg2Rad;
-            var absSlip = Mathf.Abs(slipAngleRad);
-            if (absSlip <= 1e-5f) return Vector2.zero;
-            var desiredStep = absSlip * carveGrip * forwardAlignment * dt;
-            var maxStepFromAccel = maxCarveAccel * dt / speed;
-            var stepRad = Mathf.Min(Mathf.Min(desiredStep, maxStepFromAccel), absSlip) * Mathf.Sign(slipAngleRad);
-            var cos = Mathf.Cos(stepRad);
-            var sin = Mathf.Sin(stepRad);
-            var rotatedVel = new Vector2(velocity.x * cos - velocity.y * sin, velocity.x * sin + velocity.y * cos);
-            return (rotatedVel - velocity) / dt;
         }
 
         // Raw input facts every step; the weapon interprets its own firing semantics in HandleTrigger.

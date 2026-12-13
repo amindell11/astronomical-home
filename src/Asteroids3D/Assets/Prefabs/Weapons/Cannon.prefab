@@ -101,7 +101,6 @@ MonoBehaviour:
   fireAngleTolerance: 4
   recoil: 3000
   thrustStall: 0.12
-  assistPause: 0.35
   cooldown: {fileID: 8105349543242701031}
 --- !u!114 &8546350982852087632
 MonoBehaviour:
