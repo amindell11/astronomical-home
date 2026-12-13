@@ -13,6 +13,7 @@ using UI.Prompts;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
 namespace Tests.PlayMode.Prompts
 {
@@ -201,6 +202,38 @@ namespace Tests.PlayMode.Prompts
             Assert.IsEmpty(Lines(hud), "a chip dismissed while it waits goes without showing");
         }
 
+        [UnityTest]
+        public IEnumerator KitChips_ShowTheOfferedIcon_AndOtherChipsDoNot()
+        {
+            var icon = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.one * .5f);
+            try
+            {
+                foreach (var hint in new[] { KeyHint.Primary, KeyHint.Secondary, KeyHint.Keystone, KeyHint.Thrust })
+                {
+                    var chip = FirstRunPrompt.Show(hud.transform, TestAssets.Load<Font>(KeyFontPath),
+                        TestAssets.Load<Font>(WordFontPath), null, hint, "Blink",
+                        new FakeWeapons(WeaponSlot.Primary, WeaponSlot.Secondary) { Sprite = icon },
+                        reader, () => false, () => false, icon);
+                    yield return null;
+                    var image = chip.transform.Find("Icon").GetComponent<Image>();
+                    Assert.AreEqual(hint != KeyHint.Thrust, image.enabled);
+                    if (image.enabled)
+                    {
+                        Assert.AreSame(icon, image.sprite);
+                        Assert.AreEqual(new Vector2(18f, 18f), image.rectTransform.sizeDelta);
+                        Assert.That(image.rectTransform.anchoredPosition.x,
+                            Is.LessThan(((RectTransform)chip.transform.Find("Press")).anchoredPosition.x));
+                    }
+                    Clear();
+                    yield return null;
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.Destroy(icon);
+            }
+        }
+
         private void ShowChip(KeyHint hint, Func<bool> dismissed, Func<bool> waiting = null) =>
             FirstRunPrompt.Show(hud.transform, TestAssets.Load<Font>(KeyFontPath), TestAssets.Load<Font>(WordFontPath),
                 null, hint, "Blink", new FakeWeapons(WeaponSlot.Primary, WeaponSlot.Secondary), reader, dismissed,
@@ -240,7 +273,9 @@ namespace Tests.PlayMode.Prompts
 
             public string DisplayName(WeaponSlot slot) => slot == WeaponSlot.Primary ? "Lasers" : "Missiles";
 
-            public Sprite Icon(WeaponSlot slot) => null;
+            public Sprite Sprite { get; set; }
+
+            public Sprite Icon(WeaponSlot slot) => Sprite;
 
             public IReadOnlyList<IWeaponReadout> Readouts(WeaponSlot slot) => Array.Empty<IWeaponReadout>();
         }

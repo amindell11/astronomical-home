@@ -94,7 +94,11 @@ namespace Substrate.Sectors.Elements
                     volumes.Add(Clearing(station.Position, armories.ClearRadius));
             if (!sector) return volumes.ToArray();
             var spine = sector.Module<PhaseSpineModule>();
-            if (spine && spine.FixedGateClearing(sector) is { } gate) volumes.Add(gate);
+            if (spine)
+            {
+                if (spine.FixedGateClearing(sector) is { } gate) volumes.Add(gate);
+                volumes.AddRange(spine.RouteClearings(sector));
+            }
             foreach (var clearing in clearings)
                 volumes.Add(Clearing(sector.transform.TransformPoint(clearing.Center), clearing.Radius));
             return volumes.ToArray();

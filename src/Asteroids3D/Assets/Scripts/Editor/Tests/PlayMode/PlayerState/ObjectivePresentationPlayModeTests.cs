@@ -78,14 +78,14 @@ namespace Tests.PlayMode.PlayerState
             Assert.IsFalse(announcement.enabled);
         }
 
-        private ObjectiveStatusReadout CreateReadout(Func<bool> isCloseUp = null) => ObjectiveStatusReadout.Create(
+        private ObjectiveStatusReadout CreateReadout(Func<bool> isCloseUp = null, Func<bool> hold = null) => ObjectiveStatusReadout.Create(
             canvas.transform,
             TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Rajdhani-Medium.ttf"),
             TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Michroma.ttf"),
             TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Orbitron-Medium.ttf"),
             TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Orbitron-Medium.ttf"),
             TestAssets.Load<Material>("Assets/Visuals/Ui/Projection/CanopyText.mat"),
-            isCloseUp: isCloseUp);
+            isCloseUp: isCloseUp, holdOpeningObjective: hold);
 
         private static void AssertShowsJump(ObjectiveStatusReadout readout, Text replaced, string message = null)
         {
@@ -180,12 +180,13 @@ namespace Tests.PlayMode.PlayerState
             Assert.AreEqual("INCOMING", caption.text, "The gap after the alarm reads as incoming.");
         }
 
-        private SpineObjectiveHandle OpenPhases(Transform target, Func<SectorPhaseProgress> progress) =>
+        private SpineObjectiveHandle OpenPhases(Transform target, Func<SectorPhaseProgress> progress,
+            Func<InteractionPrompt?> prompt = null) =>
             service.SetSpineObjective(
                 new MissionDefinition("survive", new Dictionary<string, string> { ["survive"] = "extract" }),
                 new Dictionary<string, Func<ObjectiveState>>
                 {
-                    ["survive"] = () => new SurvivalState(() => progress().ExtractionOpen),
+                    ["survive"] = () => new SurvivalState(() => progress().ExtractionOpen, prompt),
                     ["extract"] = () => new ExtractionState()
                 }, target, progress);
 
@@ -226,8 +227,8 @@ namespace Tests.PlayMode.PlayerState
             phase = new SectorPhaseProgress(-1, 2, 4f, false, HuntReading.Coming);
             yield return null;
             yield return new WaitForSecondsRealtime(2.5f);
-            Assert.IsTrue(announcement.enabled, "THEY'RE COMING holds through the gap.");
-            Assert.AreEqual("THEY'RE COMING", announcement.text);
+            Assert.IsTrue(announcement.enabled, "ENEMIES INCOMING holds through the gap.");
+            Assert.AreEqual("ENEMIES INCOMING", announcement.text);
             Assert.AreEqual(Color.white, new Color(announcement.color.r, announcement.color.g, announcement.color.b));
             Assert.IsFalse(bar.enabled);
 
@@ -235,7 +236,7 @@ namespace Tests.PlayMode.PlayerState
             yield return null;
             yield return new WaitForSecondsRealtime(.3f);
             Assert.IsTrue(announcement.enabled);
-            Assert.AreEqual("THEY'RE COMING", announcement.text);
+            Assert.AreEqual("ENEMIES INCOMING", announcement.text);
             yield return new WaitForSecondsRealtime(2.2f);
             Assert.IsFalse(announcement.enabled, "The alarm banner fades like the other announcements.");
 
@@ -261,7 +262,7 @@ namespace Tests.PlayMode.PlayerState
             OpenPhases(null, () => new SectorPhaseProgress(-1, 1, 4.2f, false, HuntReading.Coming));
             yield return null;
             yield return WaitUnscaled(.3f);
-            Assert.AreEqual("THEY'RE COMING", banner.text);
+            Assert.AreEqual("ENEMIES INCOMING", banner.text);
             Assert.AreEqual(new Vector2(.5f, .5f), idleBanner.rectTransform.anchorMin);
             Assert.AreEqual(new Vector2(.5f, .5f), banner.rectTransform.anchorMin);
             Assert.AreEqual(banner.rectTransform.anchorMin, banner.rectTransform.anchorMax);
@@ -270,7 +271,7 @@ namespace Tests.PlayMode.PlayerState
             closeUp = true;
             yield return null;
             yield return WaitUnscaled(.35f);
-            Assert.AreEqual("THEY'RE COMING", banner.text);
+            Assert.AreEqual("ENEMIES INCOMING", banner.text);
             Assert.AreEqual(new Vector2(.5f, .5f), idleBanner.rectTransform.anchorMin);
             var lifted = banner.rectTransform.anchorMin;
             Assert.AreEqual(.5f, lifted.x);
@@ -361,7 +362,8 @@ namespace Tests.PlayMode.PlayerState
             Assert.IsTrue(announcement.enabled, "The next beacon announces again.");
         }
 
-        private (ObjectiveMarkers markers, Image icon, Camera camera, Sprite exit, Sprite lull) CreateMarkers()
+        private (ObjectiveMarkers markers, Image icon, Camera camera, Sprite exit, Sprite lull) CreateMarkers(
+            Material relayRingMaterial = null)
         {
             var camera = Child("World camera").AddComponent<Camera>();
             camera.transform.position = new Vector3(0, 0, -50);
@@ -384,8 +386,128 @@ namespace Tests.PlayMode.PlayerState
             typeof(ObjectiveMarkers).GetField("icon", flags).SetValue(markers, icon);
             typeof(ObjectiveMarkers).GetField("exitIcon", flags).SetValue(markers, exit);
             typeof(ObjectiveMarkers).GetField("lullIcon", flags).SetValue(markers, lull);
-            markers.Initialize(service, camera, camera, minimap, canvas);
+            markers.Initialize(service, camera, camera, minimap, canvas, relayRingMaterial: relayRingMaterial);
             return (markers, icon, camera, exit, lull);
+        }
+
+        [UnityTest]
+        public IEnumerator RelayObjective_ReplacesTheClockAndPointsOnlyAtTheActiveSite()
+        {
+            var ringMaterial = new Material(Shader.Find("Sprites/Default"));
+            try
+            {
+                var (markers, _, camera, exit, lull) = CreateMarkers(ringMaterial);
+                var readout = CreateReadout();
+                readout.Initialize(service);
+                var label = readout.transform.Find("Phase display/Label").GetComponent<Text>();
+                var caption = readout.transform.Find("Phase display/Phase caption").GetComponent<Text>();
+                var clock = readout.transform.Find("Phase display/Phase clock").GetComponent<Text>();
+                var announcement = readout.transform.Find("Extraction announcement").GetComponent<Text>();
+                var screen = canvas.transform.Find("Extraction direction").GetComponent<Image>();
+                var arrow = screen.GetComponentInChildren<NavTab>();
+                var first = new Vector3(2f, 1f, 0f);
+                var second = new Vector3(400f, 300f, 0f);
+                var relay = new RelayObjectiveProgress(RelayObjectiveStage.Held);
+                OpenPhases(null, () => new SectorPhaseProgress(-1, 3, 2f, false,
+                    relay.Stage == RelayObjectiveStage.Held ? HuntReading.Held : HuntReading.Coming, relay: relay));
+                yield return null;
+                Assert.AreEqual("FLY TO THE MOD STATION", caption.text);
+                Assert.IsFalse(screen.enabled);
+                Assert.IsFalse(markers.GetComponentInChildren<LineRenderer>());
+
+                relay = new RelayObjectiveProgress(RelayObjectiveStage.Repair, 0, first, 25f);
+                camera.orthographicSize = 8f;
+                yield return null;
+                Assert.AreEqual("RESTORE POWER TO THE JUMP GATE · 0/2", label.text);
+                Assert.IsTrue(screen.enabled);
+                Assert.AreSame(lull, screen.sprite);
+                Assert.IsFalse(arrow.enabled, "The center stays marked when the repair boundary is outside the view.");
+                Assert.IsFalse(clock.enabled || announcement.enabled);
+                Assert.AreEqual("ENTER RELAY RANGE", caption.text);
+                var ring = markers.GetComponentInChildren<LineRenderer>();
+                Assert.IsTrue(ring && ring.enabled);
+                Assert.AreEqual(25f, Vector3.Distance(first, ring.GetPosition(0)), .001f);
+
+                relay = new RelayObjectiveProgress(RelayObjectiveStage.Repair, 0, first, 25f, .385f, true);
+                yield return null;
+                Assert.IsTrue(caption.enabled);
+                Assert.AreEqual("ELLIS REPAIRING RELAY · 38%", caption.text);
+
+                relay = new RelayObjectiveProgress(RelayObjectiveStage.Repair, 0, first, 25f, .385f);
+                yield return null;
+                Assert.AreEqual("REPAIR PAUSED · RETURN TO RELAY", caption.text);
+
+                relay = new RelayObjectiveProgress(RelayObjectiveStage.Repair, 1, second, 25f);
+                yield return null;
+                Assert.AreEqual("RESTORE POWER TO THE JUMP GATE · 1/2", label.text);
+                Assert.AreEqual("ENTER RELAY RANGE", caption.text);
+                Assert.IsTrue(arrow.enabled);
+                Assert.AreEqual(25f, Vector3.Distance(second, ring.GetPosition(0)), .001f);
+
+                relay = new RelayObjectiveProgress(RelayObjectiveStage.Elite, 2, second);
+                yield return null;
+                Assert.AreEqual("DEFEAT THE SHOAL ELITE", label.text);
+                Assert.IsTrue(screen.enabled && arrow.enabled);
+                Assert.AreSame(exit, screen.sprite);
+                Assert.IsFalse(clock.enabled || announcement.enabled || ring.enabled);
+
+                Open(Child("Jump gate").transform);
+                yield return null;
+                AssertShowsJump(readout, label);
+            }
+            finally
+            {
+                Object.Destroy(ringMaterial);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator GuardedSites_ShowProgressAndTrackTheLeaderBeforeEliteAndExtraction()
+        {
+            var (markers, legacy, camera, exit, _) = CreateMarkers();
+            camera.orthographicSize = 8f;
+            var readout = CreateReadout();
+            readout.Initialize(service);
+            var label = readout.transform.Find("Phase display/Label").GetComponent<Text>();
+            var caption = readout.transform.Find("Phase display/Phase caption").GetComponent<Text>();
+            var clock = readout.transform.Find("Phase display/Phase clock").GetComponent<Text>();
+            var announcement = readout.transform.Find("Extraction announcement").GetComponent<Text>();
+            var screen = canvas.transform.Find("Extraction direction").GetComponent<Image>();
+            var arrow = screen.GetComponentInChildren<NavTab>();
+            var gate = Child("Jump gate").transform;
+            gate.position = new Vector3(-400f, 300f, 0f);
+            var site = new GuardedSiteObjectiveProgress(GuardedSiteObjectiveStage.Approach, new Vector3(2f, 1f, 0f));
+            var cleared = 0;
+            OpenPhases(null, () => new SectorPhaseProgress(cleared, 3, 0f, false, guardedSite: site));
+            yield return null;
+            Assert.AreEqual("BREAK THE BASTION DEFENSES · 0/3", label.text);
+            Assert.IsTrue(label.enabled && screen.enabled);
+            Assert.IsFalse(caption.enabled || clock.enabled || announcement.enabled || legacy.enabled || arrow.enabled);
+
+            site = new GuardedSiteObjectiveProgress(GuardedSiteObjectiveStage.Fight, new Vector3(400f, 300f, 0f));
+            yield return null;
+            Assert.IsTrue(caption.enabled && screen.enabled && arrow.enabled);
+            Assert.AreEqual("DESTROY THE STRONGPOINT LEADER", caption.text);
+            var leaderPointer = screen.rectTransform.anchoredPosition;
+
+            cleared = 1;
+            site = new GuardedSiteObjectiveProgress(GuardedSiteObjectiveStage.Approach, new Vector3(1f, 2f, 0f));
+            yield return null;
+            Assert.AreEqual("BREAK THE BASTION DEFENSES · 1/3", label.text);
+            Assert.IsFalse(caption.enabled || arrow.enabled);
+
+            cleared = 2;
+            site = new GuardedSiteObjectiveProgress(GuardedSiteObjectiveStage.Elite, gate.position);
+            yield return null;
+            Assert.AreEqual("DEFEAT THE BASTION ELITE", label.text);
+            Assert.IsTrue(screen.enabled && arrow.enabled);
+            Assert.AreSame(exit, screen.sprite);
+            Assert.Less(screen.rectTransform.anchoredPosition.x, leaderPointer.x);
+            Assert.IsFalse(clock.enabled || announcement.enabled || markers.GetComponentInChildren<LineRenderer>());
+
+            Open(gate);
+            yield return null;
+            AssertShowsJump(readout, label);
         }
 
         [UnityTest]
@@ -513,6 +635,45 @@ namespace Tests.PlayMode.PlayerState
         }
 
         [UnityTest]
+        public IEnumerator GuidedOpening_HidesTheBandButShowsDockPrompt_ThenRevealsTheDestination()
+        {
+            var held = true;
+            InteractionPrompt? prompt = null;
+            var readout = CreateReadout(hold: () => held);
+            readout.Initialize(service);
+            OpenPhases(null, () => new SectorPhaseProgress(-1, 3, 40f, false, HuntReading.Held),
+                () => prompt);
+            yield return null;
+            var label = readout.transform.Find("Phase display/Label").GetComponent<Text>();
+            var caption = readout.transform.Find("Phase display/Phase caption").GetComponent<Text>();
+            Assert.IsFalse(label.enabled);
+            Assert.IsFalse(caption.enabled);
+            Assert.IsFalse(readout.GetComponentInChildren<KeyPrompt>());
+
+            prompt = new InteractionPrompt("F", "DOCK");
+            yield return null;
+            var dock = readout.GetComponentInChildren<KeyPrompt>();
+            Assert.IsTrue(dock);
+            Assert.AreEqual("F", dock.Key);
+            Assert.AreEqual("DOCK", dock.Action);
+            Assert.IsFalse(label.enabled, "A fast player sees only the dock prompt.");
+
+            held = false;
+            prompt = null;
+            yield return null;
+            Assert.IsTrue(label.enabled);
+            Assert.IsTrue(caption.enabled);
+            Assert.AreEqual("FLY TO THE MOD STATION", caption.text);
+            Assert.AreEqual(10, caption.fontSize);
+            Assert.IsFalse(dock.gameObject.activeSelf);
+
+            prompt = new InteractionPrompt("F", "DOCK");
+            yield return null;
+            Assert.IsTrue(dock.gameObject.activeSelf);
+            Assert.IsFalse(caption.enabled);
+        }
+
+        [UnityTest]
         public IEnumerator ObjectiveLine_NamesTheGuidedOpening_ThenTheLullsCall_AndRaisesRepairOncePerTurnOn()
         {
             var phase = new SectorPhaseProgress(-1, 3, 40f, false, HuntReading.Held);
@@ -575,7 +736,13 @@ namespace Tests.PlayMode.PlayerState
         private sealed class SurvivalState : ObjectiveState
         {
             private readonly Func<bool> complete;
-            public SurvivalState(Func<bool> complete) => this.complete = complete;
+            private readonly Func<InteractionPrompt?> prompt;
+            public SurvivalState(Func<bool> complete, Func<InteractionPrompt?> prompt)
+            {
+                this.complete = complete;
+                this.prompt = prompt;
+            }
+            public override InteractionPrompt? Prompt => prompt?.Invoke();
             public override ObjectiveType StateType => ObjectiveType.Survive;
             public override bool IsComplete => complete();
             public override void Tick(float deltaTime) { }

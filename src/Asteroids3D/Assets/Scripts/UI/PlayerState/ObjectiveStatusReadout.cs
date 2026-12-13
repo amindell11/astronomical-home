@@ -44,6 +44,7 @@ namespace UI.PlayerState
         private Transform announcedTarget;
         private Image spotBar;
         private Func<bool> isCloseUp;
+        private Func<bool> holdOpeningObjective;
         private float anchorY = BannerAnchorY;
         private float anchorFrom = BannerAnchorY;
         private float anchorTo = BannerAnchorY;
@@ -60,7 +61,7 @@ namespace UI.PlayerState
 
         public static ObjectiveStatusReadout Create(Transform parent, Font labelFont, Font headingFont, Font timerFont,
             Font keyFont, Material textMaterial, CanopyProjection projection = null, Func<bool> isVisible = null,
-            Func<bool> isCloseUp = null)
+            Func<bool> isCloseUp = null, Func<bool> holdOpeningObjective = null)
         {
             var go = new GameObject("ObjectiveStatusReadout", typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -107,6 +108,7 @@ namespace UI.PlayerState
             readout.announcement = announcement;
             readout.spotBar = spotBar;
             readout.isCloseUp = isCloseUp;
+            readout.holdOpeningObjective = holdOpeningObjective;
             readout.keyPrompt = keyPrompt;
             readout.display = display;
             readout.labelFont = labelFont;
@@ -166,10 +168,13 @@ namespace UI.PlayerState
         {
             var tracker = objectives.SpineTracker;
             var progress = tracker?.PhaseProgress;
+            var relay = progress?.Relay ?? default;
+            var guarded = progress.HasValue && progress.Value.GuardedSite.Stage != GuardedSiteObjectiveStage.None;
             var state = objectives.SpineState;
             var target = objectives.SpineTarget;
             // A survive-state target is a lull beacon; extraction retargets without replaying its opening.
-            var open = target && (state is ObjectiveType.Survive or ObjectiveType.ExtractionChallenge);
+            var open = !guarded && relay.Stage == RelayObjectiveStage.None && target
+                && (state is ObjectiveType.Survive or ObjectiveType.ExtractionChallenge);
             if (!open)
             {
                 announcedTracker = null;
@@ -184,7 +189,9 @@ namespace UI.PlayerState
                 Show(Banner.Opening, state == ObjectiveType.Survive ? "MOD BEACON" : "EXTRACTION OPEN");
             }
 
-            ReadHunt(tracker, progress);
+            if (guarded || relay.Stage != RelayObjectiveStage.None)
+                banner = Banner.None;
+            ReadHunt(tracker, !guarded && relay.Stage == RelayObjectiveStage.None ? progress : null);
             var hunt = progress?.Hunt ?? HuntReading.None;
             var elapsed = Time.unscaledTime - bannerAt;
             var spotted = banner == Banner.Spotted;
@@ -212,6 +219,16 @@ namespace UI.PlayerState
             }
             PlaceAnnouncement();
             var prompt = tracker?.CurrentPrompt;
+            if (guarded)
+            {
+                ApplyGuardedSite(progress.Value);
+                return;
+            }
+            if (relay.Stage is RelayObjectiveStage.Repair or RelayObjectiveStage.Elite)
+            {
+                ApplyRelay(relay, prompt);
+                return;
+            }
             if (progress.HasValue && tracker.CurrentState is ObjectiveType.Survive or ObjectiveType.ExtractionChallenge)
             {
                 ApplyPhase(progress.Value, tracker.CurrentStatusLine, prompt);
@@ -229,6 +246,49 @@ namespace UI.PlayerState
             label.rectTransform.sizeDelta = new Vector2(420f, 28f);
             label.text = tracker?.CurrentStatusLine ?? string.Empty;
             ShowPrompt(prompt, label);
+        }
+
+        private void ApplyGuardedSite(SectorPhaseProgress phase)
+        {
+            PrepareSiteReadout();
+            var stage = phase.GuardedSite.Stage;
+            label.text = stage == GuardedSiteObjectiveStage.Elite
+                ? "DEFEAT THE BASTION ELITE"
+                : $"BREAK THE BASTION DEFENSES · {phase.Index}/{phase.Count}";
+            caption.text = stage == GuardedSiteObjectiveStage.Fight ? "DESTROY THE STRONGPOINT LEADER" : string.Empty;
+            caption.enabled = stage == GuardedSiteObjectiveStage.Fight;
+            keyPrompt.gameObject.SetActive(false);
+        }
+
+        private void ApplyRelay(RelayObjectiveProgress relay, InteractionPrompt? prompt)
+        {
+            PrepareSiteReadout();
+
+            var repairing = relay.Stage == RelayObjectiveStage.Repair;
+            label.text = repairing
+                ? $"RESTORE POWER TO THE JUMP GATE · {relay.Completed}/2"
+                : "DEFEAT THE SHOAL ELITE";
+            caption.text = relay.Inside
+                ? $"ELLIS REPAIRING RELAY · {Mathf.FloorToInt(relay.Fill * 100f)}%"
+                : relay.Fill > 0f ? "REPAIR PAUSED · RETURN TO RELAY" : "ENTER RELAY RANGE";
+            caption.enabled = repairing;
+            ShowPrompt(repairing ? prompt : null, objectiveLine);
+            objectiveLine.enabled = false;
+        }
+
+        private void PrepareSiteReadout()
+        {
+            display.anchoredPosition = new Vector2(0f, -20f);
+            clock.enabled = false;
+            foreach (var segment in segments) segment.enabled = false;
+            if (eliteDiamond) eliteDiamond.enabled = false;
+            ShowLine(ObjectiveCallKind.None);
+
+            label.enabled = true;
+            label.fontSize = 10;
+            shownCaption = null;
+            caption.fontSize = 10;
+            caption.rectTransform.anchoredPosition = new Vector2(0f, -20f);
         }
 
         private void PlaceAnnouncement()
@@ -288,7 +348,7 @@ namespace UI.PlayerState
                 bannerAt = Time.unscaledTime - BannerFadeIn;
             if (hunt == previous) return;
             if (hunt == HuntReading.Spotted) Show(Banner.Spotted, "SPOTTED");
-            else if (hunt == HuntReading.Coming) Show(Banner.Coming, "THEY'RE COMING");
+            else if (hunt == HuntReading.Coming) Show(Banner.Coming, "ENEMIES INCOMING");
         }
 
         private static string Clock(float secondsLeft)
@@ -312,6 +372,23 @@ namespace UI.PlayerState
             clock.enabled = !phase.ExtractionOpen && phase.Hunt != HuntReading.Held
                 && phase.Caption is not (PhaseCaption.ClearHostiles or PhaseCaption.Extraction);
             var guided = phase.Hunt == HuntReading.Held;
+            if (guided && (holdOpeningObjective?.Invoke() ?? false))
+            {
+                label.enabled = clock.enabled = false;
+                foreach (var segment in segments) segment.enabled = false;
+                if (eliteDiamond) eliteDiamond.enabled = false;
+                ShowLine(ObjectiveCallKind.None);
+                caption.fontSize = 10;
+                caption.rectTransform.anchoredPosition = new Vector2(0f, -36f);
+                if (prompt.HasValue) ShowPrompt(prompt, caption);
+                else
+                {
+                    caption.enabled = false;
+                    keyPrompt.gameObject.SetActive(false);
+                }
+                return;
+            }
+
             label.enabled = phase.ExtractionOpen || guided;
             label.font = labelFont;
             label.fontSize = 10;
@@ -348,9 +425,9 @@ namespace UI.PlayerState
                     _ => "EXTRACTION",
                 };
             }
-            caption.fontSize = phase.ExtractionOpen ? 10 : 5;
-            caption.rectTransform.anchoredPosition = new Vector2(0f, phase.ExtractionOpen ? -36f : -41f);
-            ShowPrompt(phase.ExtractionOpen ? prompt : null, caption);
+            caption.fontSize = phase.ExtractionOpen || guided ? 10 : 5;
+            caption.rectTransform.anchoredPosition = new Vector2(0f, phase.ExtractionOpen || guided ? -36f : -41f);
+            ShowPrompt(phase.ExtractionOpen || guided ? prompt : null, caption);
             var call = ObjectiveCall.Of(objectives);
             ShowLine(call is ObjectiveCallKind.Repair or ObjectiveCallKind.Upgrades ? call : ObjectiveCallKind.None);
 

@@ -17,12 +17,13 @@ namespace UI.Prompts
         private Text key;
         private Text action;
         private RectTransform cap;
+        private Image icon;
 
         public string Key => key.text;
         public string Action { get; private set; }
 
         public static KeyPrompt Create(Transform parent, Font keyFont, Font wordFont, Material textMaterial,
-            string key, string action, string verb = "PRESS")
+            string key, string action, string verb = "PRESS", Sprite icon = null)
         {
             var go = new GameObject("KeyPrompt", typeof(RectTransform));
             go.layer = parent.gameObject.layer;
@@ -44,13 +45,22 @@ namespace UI.Prompts
             prompt.key.rectTransform.sizeDelta = Vector2.zero;
 
             prompt.action = CreateText(go.transform, "Action", wordFont, textMaterial, WordSize);
-            prompt.Set(key, action);
+            prompt.icon = new GameObject("Icon", typeof(RectTransform)).AddComponent<Image>();
+            prompt.icon.gameObject.layer = go.layer;
+            prompt.icon.transform.SetParent(go.transform, false);
+            prompt.icon.rectTransform.sizeDelta = Vector2.one * Height;
+            prompt.icon.preserveAspect = true;
+            prompt.icon.raycastTarget = false;
+            prompt.icon.enabled = false;
+            prompt.Set(key, action, icon);
             return prompt;
         }
 
-        public void Set(string key, string action)
+        public void Set(string key, string action, Sprite icon = null)
         {
-            if (key == Key && action == Action) return;
+            if (key == Key && action == Action && icon == this.icon.sprite) return;
+            this.icon.sprite = icon;
+            this.icon.enabled = icon != null;
             this.key.text = key;
             Action = action;
             this.action.text = $"TO {action}";
@@ -58,9 +68,10 @@ namespace UI.Prompts
             var pressWidth = press.preferredWidth;
             var capWidth = this.key.preferredWidth + 2f * CapPadding;
             var actionWidth = this.action.preferredWidth;
-            var width = pressWidth + capWidth + actionWidth + 2f * Gap;
+            var width = pressWidth + capWidth + actionWidth + 2f * Gap + (icon ? Height + Gap : 0f);
             ((RectTransform)transform).sizeDelta = new Vector2(width, Height);
             var x = -width / 2f;
+            if (icon) Place(this.icon.rectTransform, ref x, Height, Height);
             Place(press.rectTransform, ref x, pressWidth, Height);
             Place(cap, ref x, capWidth, CapHeight);
             Place(this.action.rectTransform, ref x, actionWidth, Height);

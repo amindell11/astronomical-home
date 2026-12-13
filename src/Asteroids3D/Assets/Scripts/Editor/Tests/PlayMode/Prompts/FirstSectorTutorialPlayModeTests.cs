@@ -14,6 +14,7 @@ using Substrate;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Hunt;
+using Substrate.Sectors.Elements.Placement;
 using Substrate.Sectors.Elements.Stations;
 using Substrate.Services;
 using Substrate.Services.Objectives;
@@ -22,6 +23,7 @@ using Substrate.Sessions;
 using Tests.PlayMode.Common;
 using Tests.PlayMode.Common.SimulatedInput;
 using UI.Prompts;
+using UI.Comms;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
@@ -97,31 +99,104 @@ namespace Tests.PlayMode.Prompts
         }
 
         [UnityTest]
-        public IEnumerator Chips_ArriveOneAtATime_AndStrafeWaitsForProgressTowardTheStation()
+        public IEnumerator Chips_ArriveOneAtATime_AndStrafeWaitsForTravel()
         {
             yield return BuildRig();
             yield return BuildHunt();
-            var tutorial = Open(strafe: 0.3f);
+            var tutorial = Open(strafe: 35f, strafeDelay: 60f);
             yield return null;
             tutorial.Tick();
             CollectionAssert.AreEqual(new[] { "W/S" }, Keys());
-            Assert.AreEqual("opening.destination", Lines().Single().Slot);
+            Assert.AreEqual("opening.arrival", Lines().Single().Slot);
+            Assert.IsTrue(rig.Overlay.HoldOpeningObjective);
 
             input.Press(keyboard.wKey);
             yield return AsyncAssert.WaitUntil(() => Step(tutorial, () => Keys().Length == 1 && Keys()[0] == "MOUSE"),
                 Timeout, "using thrust brings the aim chip alone");
             Assert.IsTrue(learned.HasFlag(TutorialLessons.ThrustHint));
+            input.Release(keyboard.wKey);
 
             input.Set(mouse.position, new Vector2(300f, 300f));
             yield return null;
             input.Set(mouse.position, new Vector2(500f, 300f));
             yield return AsyncAssert.WaitUntil(() => Step(tutorial, () => Keys().Length == 0), Timeout,
-                "aim is learned and strafe waits for progress toward the station");
+                "aim is learned and strafe waits for flight travel");
 
             MoveTowardStation(0.4f);
             yield return AsyncAssert.WaitUntil(() => Step(tutorial, () => Keys().Length == 1 && Keys()[0] == "A/D"),
-                Timeout, "closing part of the gap brings the strafe chip");
+                Timeout, "travel brings the strafe chip");
             Assert.IsFalse(hunt.Alarmed, "flying toward the station sounds nothing");
+        }
+
+        [UnityTest]
+        public IEnumerator Arrival_HoldsTheObjectiveAndWaitsBeforeTheFirstChip()
+        {
+            yield return BuildRig();
+            yield return BuildHunt();
+            var tutorial = Open(strafe: 35f, arrivalDelay: .6f);
+            Assert.IsTrue(rig.Overlay.HoldOpeningObjective, "The objective waits before HUD power-on.");
+            tutorial.Tick();
+            Assert.IsTrue(rig.Overlay.HoldOpeningObjective);
+            Assert.IsEmpty(Keys());
+            Assert.IsEmpty(Lines());
+            MoveAway(40f);
+            tutorial.Tick();
+            Assert.IsFalse(Lines().Any(line => line.Slot == "opening.wrong-way"));
+            yield return AsyncAssert.WaitUntil(() => Step(tutorial, () => Lines().Any()), Timeout,
+                "the arrival line follows quiet flight");
+            Assert.AreEqual("opening.arrival", Lines().Single().Slot);
+            CollectionAssert.AreEqual(new[] { "W/S" }, Keys());
+            tutorial.End();
+            Assert.IsFalse(rig.Overlay.HoldOpeningObjective);
+        }
+
+        [UnityTest]
+        public IEnumerator KitCheck_TeachesWeaponsBeforeKeystone_AndRevealsAfterAcknowledgement()
+        {
+            yield return BuildRig();
+            yield return BuildHunt();
+            learned = TutorialLessons.ThrustHint | TutorialLessons.AimHint | TutorialLessons.StrafeHint;
+            var tutorial = Open(strafe: 0f);
+            tutorial.Tick();
+            CollectionAssert.AreEqual(new[] { "LMB" }, Keys());
+            Assert.IsTrue(rig.Overlay.HoldOpeningObjective);
+            Assert.AreEqual("opening.kit", Lines().Last().Slot);
+
+            input.Press(mouse.leftButton);
+            yield return AsyncAssert.WaitUntil(() => Step(tutorial, () => Keys().SequenceEqual(new[] { "RMB" })),
+                Timeout, "primary fire brings the secondary chip");
+            input.Release(mouse.leftButton);
+            input.Press(mouse.rightButton);
+            yield return AsyncAssert.WaitUntil(() => Step(tutorial, () => Keys().SequenceEqual(new[] { "SPACE" })),
+                Timeout, "secondary fire brings the keystone chip");
+            input.Release(mouse.rightButton);
+            input.Press(keyboard.spaceKey);
+            var ackSlot = $"opening.kit-done.{rig.Overlay.KeystoneName.ToLowerInvariant()}";
+            yield return AsyncAssert.WaitUntil(() => Step(tutorial, () => Lines().Any(line => line.Slot == ackSlot)),
+                Timeout, "the keystone ack follows its use");
+            Assert.IsTrue(rig.Overlay.HoldOpeningObjective, "The destination waits for the ack.");
+            Assert.IsFalse(Lines().Any(line => line.Slot == "opening.destination"));
+            rig.Overlay.CommLine.Show(new CommMessage("Ellis", Color.white, "Acknowledgement"), 1f, .1f);
+            Lines().Single(line => line.Slot == ackSlot).Heard(1f);
+            tutorial.Tick();
+            Assert.IsTrue(rig.Overlay.HoldOpeningObjective, "The acknowledgement must finish speaking.");
+            rig.Overlay.CommLine.Clear();
+            tutorial.Tick();
+            Assert.IsFalse(rig.Overlay.HoldOpeningObjective);
+            Assert.AreEqual("opening.destination", Lines().Last().Slot);
+        }
+
+        [UnityTest]
+        public IEnumerator StrafingEarly_DoesNotEnterTheKitCheckBeforeThrustAndAim()
+        {
+            yield return BuildRig();
+            yield return BuildHunt();
+            input.Press(keyboard.dKey);
+            var tutorial = Open(strafe: 0f);
+            yield return AsyncAssert.WaitUntil(() => Step(tutorial,
+                () => learned.HasFlag(TutorialLessons.StrafeHint)), Timeout, "early strafe counts");
+            Assert.IsFalse(Lines().Any(line => line.Slot == "opening.kit"));
+            Assert.IsTrue(rig.Overlay.HoldOpeningObjective);
         }
 
         [UnityTest]
@@ -151,7 +226,7 @@ namespace Tests.PlayMode.Prompts
         {
             yield return BuildRig();
             yield return BuildHunt();
-            var tutorial = Open(strafe: 1f);
+            var tutorial = Open(strafe: 1000f);
             yield return null;
             tutorial.Tick();
 
@@ -167,6 +242,28 @@ namespace Tests.PlayMode.Prompts
         }
 
         [UnityTest]
+        public IEnumerator DockingEarly_ClearsMovementChips_AndDefersRemainingKitChipsToCombat()
+        {
+            yield return BuildRig();
+            yield return BuildHunt();
+            var tutorial = Open(strafe: 35f);
+            tutorial.Tick();
+            CollectionAssert.AreEqual(new[] { "W/S" }, Keys());
+            station.NoteClaim();
+            tutorial.Tick();
+            yield return null;
+            Assert.IsEmpty(Keys());
+            Assert.IsFalse(rig.Overlay.HoldOpeningObjective);
+
+            hunt.PickClosed();
+            tutorial.Tick();
+            Assert.IsEmpty(Keys(), "The pick closing does not start the kit chips before combat.");
+            moments.Raise(new CombatStarted(1, "shoal", false));
+            tutorial.Tick();
+            CollectionAssert.AreEqual(new[] { "LMB" }, Keys());
+        }
+
+        [UnityTest]
         public IEnumerator AllLessonsLearned_ShowsNothing()
         {
             yield return BuildRig();
@@ -178,6 +275,7 @@ namespace Tests.PlayMode.Prompts
             tutorial.Tick();
             Assert.IsEmpty(Keys());
             Assert.IsEmpty(Lines());
+            Assert.IsFalse(rig.Overlay.HoldOpeningObjective);
         }
 
         [UnityTest]
@@ -185,7 +283,7 @@ namespace Tests.PlayMode.Prompts
         {
             yield return BuildRig();
             yield return BuildHunt();
-            var tutorial = Open(strafe: 0f);
+            var tutorial = Open(strafe: 0f, alarmDelay: .6f);
             tutorial.Tick();
             yield return null;
             tutorial.Tick();
@@ -198,9 +296,13 @@ namespace Tests.PlayMode.Prompts
             hunt.PickClosed();
             tutorial.Tick();
             Assert.IsTrue(hunt.Alarmed);
-            Assert.AreEqual(1, Lines().Count(line => line.Slot == "opening.alarm"));
-            Assert.IsFalse(Lines().Single(line => line.Slot == "opening.destination").StillDue,
-                "the alarm drops the destination line");
+            Assert.IsEmpty(Lines().Where(line => line.Slot == "opening.alarm"), "The alarm line waits.");
+            Assert.IsFalse(Lines().Single(line => line.Slot == "opening.arrival").StillDue,
+                "The dock drops pre-dock lines.");
+            Assert.IsFalse(rig.Overlay.HoldOpeningObjective);
+            yield return AsyncAssert.WaitUntil(() => Step(tutorial,
+                () => Lines().Count(line => line.Slot == "opening.alarm") == 1), Timeout,
+                "the alarm line follows the delay");
 
             hunt.PickClosed();
             tutorial.Tick();
@@ -212,8 +314,10 @@ namespace Tests.PlayMode.Prompts
         {
             yield return BuildRig();
             yield return BuildHunt();
-            var tutorial = Open(strafe: 1f, margin: 25f);
+            learned = MovementAndKitLessons();
+            var tutorial = Open(strafe: 1000f, margin: 25f, arrivalDelay: 0f);
             tutorial.Tick();
+            Assert.IsFalse(rig.Overlay.HoldOpeningObjective);
             MoveAway(40f);
             tutorial.Tick();
             Assert.AreEqual(1, Lines().Count(line => line.Slot == "opening.wrong-way"));
@@ -230,10 +334,10 @@ namespace Tests.PlayMode.Prompts
         {
             yield return BuildRig();
             yield return BuildHunt();
-            var tutorial = Open(strafe: 1f);
+            learned = MovementAndKitLessons();
+            var tutorial = Open(strafe: 1000f);
             tutorial.Tick();
-            var line = Lines().Single();
-            Assert.AreEqual("opening.destination", line.Slot);
+            var line = Lines().Single(line => line.Slot == "opening.destination");
             Assert.IsFalse(learned.HasFlag(TutorialLessons.DestinationLine));
             Assert.IsEmpty(recorded);
 
@@ -253,6 +357,7 @@ namespace Tests.PlayMode.Prompts
             var tutorial = Open(strafe: 0f);
             tutorial.Tick();
             tutorial.End();
+            yield return null;
 
             moments.Raise(new CombatStarted(1, "shoal", false));
             tutorial.Tick();
@@ -271,7 +376,7 @@ namespace Tests.PlayMode.Prompts
                 new SessionFrame(Vector2.zero), onPlayerDeath: null);
             rig.Player.gameObject.SetActive(true);
             station = new GameObject("Mod stations").AddComponent<ModStation>();
-            station.PlaceLead(rig.Player.transform.position + GamePlane.Right * 80f);
+            station.PlaceLead(rig.Player.transform.position + GamePlane.Right * OpeningLayout.LeadDistance);
         }
 
         private IEnumerator BuildHunt()
@@ -286,9 +391,17 @@ namespace Tests.PlayMode.Prompts
                 dealt: TestAssets.Dealt(0).Restaged(layout)));
         }
 
-        private FirstSectorTutorial Open(float strafe, float margin = 25f)
+        private FirstSectorTutorial Open(float strafe, float margin = 25f, float strafeDelay = 2.5f,
+            float arrivalDelay = 0f, float alarmDelay = 0f)
         {
-            var opening = new TutorialFeel { strafeProgress = strafe, wrongWayMargin = margin };
+            var opening = new TutorialFeel
+            {
+                strafeTravelDistance = strafe,
+                strafeDelaySeconds = strafeDelay,
+                arrivalQuietSeconds = arrivalDelay,
+                alarmLineDelaySeconds = alarmDelay,
+                wrongWayMargin = margin,
+            };
             return new FirstSectorTutorial(rig.Overlay, hunt, station, rig.Player.transform, moments, opening,
                 learned, Learn);
         }
@@ -334,6 +447,10 @@ namespace Tests.PlayMode.Prompts
                 .Select(line => line.GetComponent<KeyPrompt>().Key).ToArray();
 
         private IEnumerable<OpeningLine> Lines() => moments.Moments.OfType<OpeningLine>();
+
+        private static TutorialLessons MovementAndKitLessons() =>
+            TutorialLessons.ThrustHint | TutorialLessons.AimHint | TutorialLessons.StrafeHint
+            | TutorialLessons.PrimaryHint | TutorialLessons.SecondaryHint | TutorialLessons.KeystoneHint;
 
         private static TutorialLessons AllLessons()
         {

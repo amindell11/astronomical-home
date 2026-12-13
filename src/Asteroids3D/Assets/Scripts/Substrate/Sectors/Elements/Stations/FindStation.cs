@@ -21,7 +21,7 @@ namespace Substrate.Sectors.Elements.Stations
     /// its asteroid clearing and palette. A station shows on the first tick its kind offers it, marked as a find, until it closes:
     /// when its supply is spent, or when the kind stops offering it, by default at the sector's hunt release.
     /// Closing spends the supply unless the kind keeps it and opens again. A sector with no hunt keeps them
-    /// live. The arrival events are plain C#, raised once per station on its first arrival. A kind supplies
+    /// live. Arrival events wait for confirmation when the station requires it. A kind supplies
     /// its effect and may also watch every shown station, dark ones included.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1319
     /// </summary>
@@ -55,6 +55,8 @@ namespace Substrate.Sectors.Elements.Stations
         private IObjectiveService objectives;
 
         protected IObjectiveService Objectives => objectives;
+        protected bool PresentationEnabled { get; private set; }
+        public Sprite Icon => icon;
 
         /// <summary>The hero reached a station for the first time: station kind.</summary>
         public event Action<StationKind> Arrived;
@@ -70,6 +72,10 @@ namespace Substrate.Sectors.Elements.Stations
 
         protected abstract int StationsPerSector { get; }
 
+        protected virtual bool PinAuthoredSites => false;
+
+        protected Vector2 AuthoredOffset(int index) => authoredOffsets[index];
+
         /// <summary>This kind's first station takes the guided opening's lead point; every other kind spaces from it.</summary>
         public virtual bool LeadsOpening => false;
 
@@ -78,6 +84,10 @@ namespace Substrate.Sectors.Elements.Stations
 
         /// <summary>The hero flew into a live station this tick, the first time or back again, before its visit.</summary>
         protected virtual void Enter(Station station) { }
+
+        protected virtual bool NeedsConfirm(Station station, int index) => false;
+
+        protected virtual bool ConsumeConfirm(Station station, int index) => false;
 
         /// <summary>The hero sits in a live station this tick, after its arrival events.</summary>
         protected abstract void Visit(Station station, Ship hero, float deltaTime);
@@ -88,11 +98,11 @@ namespace Substrate.Sectors.Elements.Stations
         /// <summary>The player should go get this offered, lit station now; written to its find marker each tick.</summary>
         protected virtual bool Wanted(Station station, Ship hero) => false;
 
-        protected void CheckPlacement(DealtSector dealt, int count)
+        protected void CheckPlacement(DealtSector dealt, int count, bool pinAuthoredSites = false)
         {
             if (count > 0)
                 _ = DressOf(dealt.Layout);
-            if (authoredOffsets.Length > 0 && authoredOffsets.Length < count)
+            if (pinAuthoredSites ? authoredOffsets.Length != count : authoredOffsets.Length > 0 && authoredOffsets.Length < count)
                 throw new InvalidOperationException(
                     $"{GetType().Name} on '{name}' in sector '{dealt.Layout.name}': it places {count} stations of kind {Kind}, but the authored site count is {authoredOffsets.Length}.");
         }
@@ -143,6 +153,7 @@ namespace Substrate.Sectors.Elements.Stations
             CheckAuthoredGateSites(ctx.Sector.StartPoint, lead, reservations);
 
             hero = ctx.Hero;
+            PresentationEnabled = ctx.PresentationEnabled;
             objectives = ctx.Objectives;
             ClearStations();
             body.gameObject.SetActive(false);
@@ -204,6 +215,7 @@ namespace Substrate.Sectors.Elements.Stations
         // Shuffle a copy to preserve authored offsets between visits.
         private Vector2[] DrawSites(int count, int firstSiteToDraw)
         {
+            if (PinAuthoredSites) return authoredOffsets;
             if (authoredOffsets.Length == 0) return null;
             var sites = (Vector2[])authoredOffsets.Clone();
             for (var i = firstSiteToDraw; i < count; i++)
@@ -219,6 +231,7 @@ namespace Substrate.Sectors.Elements.Stations
             ClearStations();
             body.gameObject.SetActive(false);
             hero = null;
+            PresentationEnabled = false;
             objectives = null;
             yield break;
         }
@@ -252,6 +265,11 @@ namespace Substrate.Sectors.Elements.Stations
                 var entered = station.Zone.IsPlayerInZone && !station.Inside;
                 station.Inside = station.Zone.IsPlayerInZone;
                 if (!station.Inside) continue;
+                if (NeedsConfirm(station, i))
+                {
+                    if (!ConsumeConfirm(station, i)) continue;
+                    entered = true;
+                }
 
                 if (!station.HasArrived)
                 {
