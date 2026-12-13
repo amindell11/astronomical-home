@@ -67,7 +67,7 @@ namespace Tests.EditMode.Preview
                 AddCover("Rock C", new Vector3(3f, 0f, 0f));
 
                 var warnings = SectorTerrainGuides.OverlapWarnings(sector);
-                Assert.That(warnings, Has.Count.EqualTo(2));
+                Assert.That(warnings.Count, Is.EqualTo(2));
                 Assert.That(warnings, Has.Member("Rock A overlaps Player start clearance"));
                 Assert.That(warnings.Any(warning => warning == "Rock B overlaps Rock A" || warning == "Rock A overlaps Rock B"), Is.True);
             }

@@ -4,6 +4,7 @@ using Asteroids.Fields.Core;
 using Substrate;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
+using Substrate.Sectors.Elements.Stations;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -122,11 +123,12 @@ namespace Game.Preview.Sectors
                 RestoreSceneLighting();
             }
             if (state != PlayModeStateChange.EnteredEditMode) return;
-            EditorApplication.delayCall += RestoreAfterPlay;
+            EditorApplication.update += RestoreAfterPlay;
         }
 
         private static void RestoreAfterPlay()
         {
+            EditorApplication.update -= RestoreAfterPlay;
             var resume = SessionState.GetString(Key + "Resume", "");
             if (string.IsNullOrEmpty(resume)) return;
             SessionState.EraseString(Key + "Resume");
@@ -169,16 +171,19 @@ namespace Game.Preview.Sectors
         private static void SetScenery()
         {
             RestoreScenery();
-            if (showScenery || !sector) return;
+            if (!sector) return;
             var visibility = SceneVisibilityManager.instance;
             var terrainRoot = sector.transform.Find(TerrainAuthoring.RootName);
             foreach (var renderer in sector.GetComponentsInChildren<Renderer>(true))
             {
                 var item = renderer.gameObject;
                 if (visibility.IsHidden(item) || (terrainRoot && renderer.transform.IsChildOf(terrainRoot))) continue;
-                visibility.Hide(item, false);
+                // Station and extraction templates move to their actual sites during setup.
+                if (showScenery && !renderer.GetComponentInParent<FindStation>(true) &&
+                    !renderer.GetComponentInParent<Objectives.ExtractionZone>(true)) continue;
                 hidden.Add(item);
             }
+            if (hidden.Count > 0) visibility.Hide(hidden.ToArray(), false);
         }
 
         private static void UseDesignLighting(SceneView view)
@@ -198,9 +203,7 @@ namespace Game.Preview.Sectors
         private static void RestoreScenery()
         {
             if (hidden.Count == 0) return;
-            var visibility = SceneVisibilityManager.instance;
-            foreach (var item in hidden)
-                if (item) visibility.Show(item, false);
+            SceneVisibilityManager.instance.Show(hidden.Where(item => item).ToArray(), false);
             hidden.Clear();
         }
 
