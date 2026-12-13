@@ -87,17 +87,12 @@ namespace Ships.Movement
         private void FixedUpdate()
         {
             if (weapons && weapons.EnginesCut)
-                currentCommand = new FlightInput
-                {
-                    yawTorque = currentCommand.yawTorque,
-                    abilityTarget = currentCommand.abilityTarget,
-                    lateralThrustMultiplier = currentCommand.lateralThrustMultiplier,
-                };
+                currentCommand = new FlightInput { yawTorque = currentCommand.yawTorque, abilityTarget = currentCommand.abilityTarget };
             if (!status.CanThrust || (weapons && weapons.ThrustersStalled))
             {
                 currentCommand.thrust = 0f;
                 currentCommand.strafe = 0f;
-                currentCommand.strafeAssistAcceleration = 0f;
+                currentCommand.carveAcceleration = Vector2.zero;
                 currentCommand.bankInput = null;
             }
             if (!status.CanTurn) currentCommand.yawTorque = 0f;
@@ -116,18 +111,18 @@ namespace Ships.Movement
             {
                 currentCommand.thrust = 0f;
                 currentCommand.strafe = 0f;
-                currentCommand.strafeAssistAcceleration = 0f;
+                currentCommand.carveAcceleration = Vector2.zero;
                 currentCommand.bankInput = null;
             }
+            var outs = Forces.ComputeOutputs(kinematics, currentCommand, settings, keystone.SpeedScale);
             var thrustDrag = status.ThrustScale;
-            var maneuverability = keystone.ManeuverabilityScale;
-            var outs = Forces.ComputeOutputs(kinematics, currentCommand, settings, keystone.SpeedScale,
-                maneuverability * thrustDrag, rb.mass);
             var thrust = (currentCommand.thrust > 0f ? outs.thrust * keystone.ThrustScale : outs.thrust) * thrustDrag;
+            var maneuverability = keystone.ManeuverabilityScale;
+            var carveForce = currentCommand.carveAcceleration * (rb.mass * maneuverability * thrustDrag);
             var turn = maneuverability * (status.Slowed ? suppressedTurnScale : 1f);
             rb.maxAngularVelocity = settings.maxYawRate * turn * Mathf.Deg2Rad;
-            ApplyForces(thrust, outs.strafe, effect.Impulse, outs.yawTorque * turn, outs.bank,
-                effect.Acceleration);
+            ApplyForces(thrust, outs.strafe * (maneuverability * thrustDrag), effect.Impulse, outs.yawTorque * turn, outs.bank,
+                effect.Acceleration, carveForce);
             ConstrainRotation();
         }
 
@@ -152,12 +147,13 @@ namespace Ships.Movement
             rb.maxLinearVelocity = speedCap;
         }
 
-        private void ApplyForces(Vector2 thrust, Vector2 strafe, Vector2 boost, float yawTorque, float targetBank, Vector2 acceleration)
+        private void ApplyForces(Vector2 thrust, Vector2 strafe, Vector2 boost, float yawTorque, float targetBank, Vector2 acceleration, Vector2 carveForce)
         {
             rb.AddForce(GamePlane.PlaneDirToWorld(thrust), ForceMode.Force);
             rb.AddForce(GamePlane.PlaneDirToWorld(strafe), ForceMode.Force);
             rb.AddForce(GamePlane.PlaneDirToWorld(boost), ForceMode.Impulse);
             rb.AddForce(GamePlane.PlaneDirToWorld(acceleration), ForceMode.Acceleration);
+            rb.AddForce(GamePlane.PlaneDirToWorld(carveForce), ForceMode.Force);
             rb.AddTorque(GamePlane.Normal * yawTorque, ForceMode.Force);
 
             var bankError = (targetBank - Kinematics.bank) * Mathf.Deg2Rad;
@@ -167,14 +163,13 @@ namespace Ships.Movement
 
             var world = GamePlane.PlaneDirToWorld(thrust + strafe + boost / Time.fixedDeltaTime + acceleration * rb.mass);
             var local = transform.InverseTransformDirection(world);
-            var maxStrafeForce = Forces.MaximumStrafeForce(currentCommand, settings);
             Applied = new AppliedThrust(
-                new Vector2(local.x / maxStrafeForce, local.y / (local.y >= 0f ? settings.forwardForce : settings.reverseForce)),
+                new Vector2(local.x / settings.maxStrafeForce, local.y / (local.y >= 0f ? settings.forwardForce : settings.reverseForce)),
                 yawTorque / settings.yawTorque,
                 bankTorqueApplied / (settings.bankTorque * settings.maxBankAngle * Mathf.Deg2Rad));
 
 #if UNITY_EDITOR
-            DebugForces(thrust, strafe, boost, yawTorque);
+            DebugForces(thrust, strafe, boost, yawTorque, carveForce);
 #endif
         }
         private void ConstrainRotation()
@@ -202,15 +197,16 @@ namespace Ships.Movement
         }
 
 #if UNITY_EDITOR
-        internal Vector2 dbgThrust, dbgStrafe, dbgBoost;
+        internal Vector2 dbgThrust, dbgStrafe, dbgBoost, dbgCarve;
         internal float dbgYaw;
 
-        private void DebugForces(Vector2 thrust, Vector2 strafe, Vector2 boost, float yaw)
+        private void DebugForces(Vector2 thrust, Vector2 strafe, Vector2 boost, float yaw, Vector2 carve)
         {
             dbgThrust = thrust;
             dbgStrafe = strafe;
             dbgBoost = boost;
             dbgYaw = yaw;
+            dbgCarve = carve;
         }
 #endif
     }

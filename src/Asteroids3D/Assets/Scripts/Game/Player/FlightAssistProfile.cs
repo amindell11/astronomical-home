@@ -14,13 +14,10 @@ namespace Game.Player
         [Tooltip("Seconds after a key on an axis is released, or after a boost, before the assist brakes that axis.")]
         [Min(0f)] public float delay = 0.2f;
 
-        [Tooltip("Keeps the player's maximum lateral force at all speeds and enables the lateral thrust multiplier, including with flight assist off. Turn off to restore the reduction in lateral force as speed rises.")]
-        public bool fullLateralThrust = true;
+        [Tooltip("How fast forward velocity bends toward the ship's nose while holding forward thrust with flight assist on and no manual strafe, in 1/s. Sensible range is 0 to 8. 0 disables carving. Raising it tracks the nose tighter through curves; lowering it lets the ship slide wider into drifts.")]
+        [Min(0f)] public float carveGrip = 3.5f;
 
-        [Tooltip("Factor on the player's maximum lateral force while Full Lateral Thrust is enabled. Use 1 for stock maximum force. A value of 3 triples the force available for manual strafe, drift braking and coordinated turns.")]
-        [Min(1f)] public float lateralThrustMultiplier = 1f;
-
-        [Tooltip("Share of the sideways acceleration needed to carry forward velocity through a turn, from 0 to 1. Applies while holding forward thrust with flight assist active and no strafe input. Raise it for less sideways drift in turns, or set it to 0 for drift braking alone.")]
-        [Range(0f, 1f)] public float turnCoordination = 0.5f;
+        [Tooltip("Maximum carving acceleration the ship can pull while bending momentum into a turn, in units per second squared. Sensible range is 0 to 60. 0 disables carving. Raising it tightens the minimum turning radius at high speed; lowering it makes fast or sharp turns break traction into a wider drift.")]
+        [Min(0f)] public float maxCarveAccel = 35f;
     }
 }

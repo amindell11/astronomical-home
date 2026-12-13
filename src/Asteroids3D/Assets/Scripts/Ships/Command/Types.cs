@@ -28,9 +28,8 @@ namespace Ships.Command
         /// <summary>Normalized strafe input in the range [-1, 1]. Positive is ship-right.</summary>
         public float strafe;
 
-        // Zero selects the stock speed-dependent strafe force.
-        internal float lateralThrustMultiplier;
-        internal float strafeAssistAcceleration;
+        // Carving acceleration in the game plane, in units/s^2.
+        internal Vector2 carveAcceleration;
         // Null keeps the bank coupled to strafe. Positive banks left.
         internal float? bankInput;
 

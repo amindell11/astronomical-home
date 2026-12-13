@@ -14,42 +14,33 @@ namespace Ships.Movement
             return thrust;
         }
 
+        private static Vector2 Strafe(Kinematics kin, float input, float maxStrafeForce, float minStrafeForce, float maxSpeed)
+        {
+            var speedPct = kin.vel.magnitude / maxSpeed;
+            var mag = Mathf.Lerp(maxStrafeForce, minStrafeForce, speedPct);
+            var right = new Vector2(kin.Forward.y, -kin.Forward.x);
+            var strafeV = right * (input * mag);
+            return strafeV;
+        }
+
         private static float YawTorque(Kinematics kin, float input, float rotationThrust)
         {
             return input * rotationThrust;
         }
 
-        internal static float MaximumStrafeForce(FlightInput cmd, ResolvedShipStats sets) =>
-            cmd.lateralThrustMultiplier > 0f ? sets.maxStrafeForce * cmd.lateralThrustMultiplier : sets.maxStrafeForce;
-
         /// <param name="speedScale">A keystone's live multiplier on the cap, so strafe authority falls off against the cap the solver plans with.</param>
-        public static Outputs ComputeOutputs(Kinematics kin, FlightInput cmd, ResolvedShipStats sets,
-            float speedScale = 1f, float strafeScale = 1f, float? mass = null)
+        public static Outputs ComputeOutputs(Kinematics kin, FlightInput cmd, ResolvedShipStats sets, float speedScale = 1f)
         {
             if (sets == null)
             {
                 return Outputs.Zero;
             }
 
-            var maxStrafeForce = MaximumStrafeForce(cmd, sets);
-            var strafeForce = cmd.lateralThrustMultiplier > 0f
-                ? maxStrafeForce
-                : Mathf.Lerp(maxStrafeForce, sets.minStrafeForce, kin.Speed / (sets.maxSpeed * speedScale));
-            var availableStrafeForce = strafeForce * strafeScale;
-            var strafe = cmd.strafe;
-            if (cmd.strafeAssistAcceleration != 0f && availableStrafeForce > 0f)
-            {
-                var turnForce = cmd.strafeAssistAcceleration * (mass ?? sets.mass);
-                strafe = Mathf.Clamp(strafe + turnForce / availableStrafeForce, -1f, 1f);
-            }
-
-            var forward = kin.Forward;
-            var right = new Vector2(forward.y, -forward.x);
             return new Outputs(
                 Thrust(kin, cmd.thrust, sets.forwardForce, sets.reverseForce),
-                right * (strafe * strafeForce) * strafeScale,
+                Strafe(kin, cmd.strafe, sets.maxStrafeForce, sets.minStrafeForce, sets.maxSpeed * speedScale),
                 YawTorque(kin, cmd.yawTorque, sets.yawTorque),
-                (cmd.bankInput ?? -strafe) * sets.maxBankAngle
+                (cmd.bankInput ?? -cmd.strafe) * sets.maxBankAngle
             );
         }
 

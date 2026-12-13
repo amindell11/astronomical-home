@@ -51,9 +51,8 @@ namespace Tests.PlayMode
             keyboard = InputSystem.AddDevice<Keyboard>();
             profile = Object.Instantiate(TestAssets.Load<FlightAssistProfile>(ProfilePath));
             profile.delay = 0.2f;
-            profile.fullLateralThrust = true;
-            profile.lateralThrustMultiplier = 1f;
-            profile.turnCoordination = 1f;
+            profile.carveGrip = 3.5f;
+            profile.maxCarveAccel = 35f;
             flight = Object.Instantiate(TestAssets.LoadPlayerPilot());
             using var serialized = new SerializedObject(flight);
             serialized.FindProperty("assist").objectReferenceValue = profile;
@@ -106,129 +105,123 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator HoldingW_CoordinatesTowardTheActualTurn()
+        public IEnumerator HoldingW_CarvesForwardSlipTowardNose_WithoutChangingSpeed()
         {
-            const float forwardSpeed = 10f;
+            const float speed = 40f;
             input.Press(keyboard.wKey);
-            foreach (var yawRate in new[] { -90f, 90f })
+            foreach (var slipDeg in new[] { 30f, -30f })
             {
-                Drift(new Vector2(FastDrift, forwardSpeed), yawRate);
+                var velocity = Slipped(slipDeg, speed);
+                Drift(velocity);
                 yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(Held), Timeout, "holding W reached the pilot");
 
-                Assert.That(pilot.Last.strafeAssistAcceleration * yawRate, Is.LessThan(0f));
-                var expectedAcceleration = -Mathf.Sign(yawRate) * forwardSpeed * Mathf.PI / 2f * profile.turnCoordination;
-                Assert.AreEqual(expectedAcceleration, pilot.Last.strafeAssistAcceleration, 1e-5f);
-                Assert.AreEqual(-profile.strength, pilot.Last.strafe, 1e-6f, "reactive drift braking still contributes");
+                var carve = pilot.Last.carveAcceleration;
+                var dt = Time.fixedDeltaTime;
+                var next = velocity + carve * dt;
+                var forward = Vector2.up;
+
+                Assert.That(carve.sqrMagnitude, Is.GreaterThan(0f), $"slip {slipDeg}° produces a carve");
+                Assert.AreEqual(velocity.magnitude, next.magnitude, 1e-4f, $"slip {slipDeg}° keeps speed");
+                Assert.That(Vector2.Angle(next, forward), Is.LessThan(Vector2.Angle(velocity, forward)),
+                    $"slip {slipDeg}° bends velocity toward the nose");
+                Assert.That(carve.magnitude, Is.LessThanOrEqualTo(profile.maxCarveAccel + 1e-3f));
+                Assert.That(carve.magnitude, Is.EqualTo(profile.maxCarveAccel).Within(0.05f),
+                    $"slip {slipDeg}° clamps to the carving acceleration cap");
+                Assert.That(Mathf.Sign(velocity.x * next.y - velocity.y * next.x), Is.EqualTo(Mathf.Sign(slipDeg)));
             }
         }
 
         [UnityTest]
-        public IEnumerator CursorSteering_ReducesLateralCorrectionsAndBankAsTheTurnWidens(
-            [Values(45f, 90f, 120f)] float turnAngle)
-        {
-            const float yawRate = 45f;
-            AimAt(Heading(-45f + turnAngle));
-            Drift(new Vector2(FastDrift, FastDrift), yawRate);
-            input.Press(keyboard.wKey);
-            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(Held), Timeout, "holding W reached the pilot");
-
-            var expectedWeight = turnAngle switch { 45f => 1f, 90f => 0.352f, _ => 0f };
-            Assert.AreEqual(1f, pilot.Last.lateralThrustMultiplier);
-            Assert.AreEqual(-profile.strength * expectedWeight, pilot.Last.strafe, 1e-5f);
-            var turnAcceleration = -FastDrift * (yawRate * Mathf.Deg2Rad) * profile.turnCoordination;
-            Assert.AreEqual(turnAcceleration * expectedWeight, pilot.Last.strafeAssistAcceleration, 1e-5f);
-            Assert.That(pilot.Last.bankInput, Is.EqualTo(0.5f * expectedWeight).Within(1e-5f));
-        }
-
-        [UnityTest]
-        public IEnumerator AimingBehindTravel_KeepsTheFlipFreeAfterTheNoseReachesTheCursor()
-        {
-            const float cursorHeading = 170f;
-            AimAt(Heading(cursorHeading));
-            input.Press(keyboard.wKey);
-            foreach (var (yaw, yawRate) in new[] { (30f, 90f), (90f, 90f), (cursorHeading, 0f) })
-            {
-                Drift(new Vector2(0f, FastDrift), yawRate, yaw);
-                yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(Held), Timeout, "holding W reached the pilot");
-
-                Assert.AreEqual(0f, pilot.Last.strafe, 1e-6f);
-                Assert.AreEqual(0f, pilot.Last.strafeAssistAcceleration, 1e-6f);
-                Assert.AreEqual(0f, pilot.Last.bankInput);
-            }
-
-            const float slowForwardSpeed = 0.1f;
-            const float slowSidewaysSpeed = 0.01f;
-            Drift(new Vector2(slowSidewaysSpeed, slowForwardSpeed), yawRate: 45f);
-            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(Held), Timeout, "the pilot sampled the slow drift");
-
-            var driftBraking = slowSidewaysSpeed / profile.fullBrakeSpeed * profile.strength;
-            var turnAcceleration = slowForwardSpeed * (45f * Mathf.Deg2Rad) * profile.turnCoordination;
-            Assert.That(-pilot.Last.strafe, Is.GreaterThan(driftBraking * 0.99f));
-            Assert.That(-pilot.Last.strafeAssistAcceleration, Is.GreaterThan(turnAcceleration * 0.99f));
-        }
-
-        [UnityTest]
-        public IEnumerator HeadingLock_KeepsLateralCorrectionWithTheCursorBehindTravel()
-        {
-            AimAt(Vector2.down);
-            const float yawRate = 90f;
-            Drift(new Vector2(FastDrift, FastDrift), yawRate);
-            input.Press(keyboard.leftShiftKey);
-            input.Press(keyboard.wKey);
-            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(step => Held(step) && step.cmd.yawTorque == 0f),
-                Timeout, "holding W with heading lock reached the pilot");
-
-            Assert.AreEqual(-profile.strength, pilot.Last.strafe, 1e-6f);
-            var turnAcceleration = -FastDrift * (yawRate * Mathf.Deg2Rad) * profile.turnCoordination;
-            Assert.AreEqual(turnAcceleration, pilot.Last.strafeAssistAcceleration, 1e-5f);
-            Assert.AreEqual(0f, pilot.Last.bankInput);
-        }
-
-        [UnityTest]
-        public IEnumerator ManualStrafeOwnsTheBankUntilItsAssistDelayPasses()
+        public IEnumerator FlipAndBurn_DropsCarvingAndBank_PastNinetyDegrees()
         {
             AimAt(Vector2.up);
-            Drift(new Vector2(0f, FastDrift), yawRate: -135f);
+            input.Press(keyboard.wKey);
+            foreach (var slipDeg in new[] { 95f, 170f })
+            {
+                Drift(Slipped(slipDeg, 12f), yawRate: 90f);
+                yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(Held), Timeout, "holding W reached the pilot");
+
+                Assert.AreEqual(Vector2.zero, pilot.Last.carveAcceleration, $"slip {slipDeg}°");
+                Assert.AreEqual(0f, pilot.Last.bankInput, $"slip {slipDeg}°");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator HoldingW_WithCursorSteering_BanksIntoForwardTurn()
+        {
+            AimAt(Vector2.up);
+            input.Press(keyboard.wKey);
+
+            Drift(new Vector2(0f, 10f), yawRate: 90f);
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(Held), Timeout, "holding W reached the pilot");
+            Assert.That(pilot.Last.bankInput, Is.EqualTo(1f).Within(1e-5f));
+
+            Drift(new Vector2(0f, 10f), yawRate: -45f);
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(Held), Timeout, "holding W reached the pilot");
+            Assert.That(pilot.Last.bankInput, Is.EqualTo(-0.5f).Within(1e-5f));
+
+            Drift(new Vector2(0f, 2f), yawRate: 90f);
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(Held), Timeout, "holding W reached the pilot");
+            Assert.That(pilot.Last.bankInput, Is.EqualTo(0.5f).Within(1e-5f));
+
+            Drift(Slipped(60f, 10f), yawRate: 90f);
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(Held), Timeout, "holding W reached the pilot");
+            Assert.That(pilot.Last.bankInput, Is.EqualTo(0.5f).Within(1e-4f));
+
+            Drift(Slipped(-60f, 10f), yawRate: -90f);
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(Held), Timeout, "holding W reached the pilot");
+            Assert.That(pilot.Last.bankInput, Is.EqualTo(-0.5f).Within(1e-4f));
+        }
+
+        [UnityTest]
+        public IEnumerator ManualStrafe_DisablesCarvingAndOwnsBank_UntilAssistDelayPasses()
+        {
+            Drift(Slipped(25f, 20f));
             input.Press(keyboard.wKey);
             input.Press(keyboard.aKey);
             yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(step => Held(step) && step.cmd.strafe == -1f),
                 Timeout, "manual left strafe reached the pilot");
 
-            Assert.AreEqual(-1f, pilot.Last.strafe);
-            Assert.AreEqual(0f, pilot.Last.strafeAssistAcceleration);
+            Assert.AreEqual(Vector2.zero, pilot.Last.carveAcceleration);
             Assert.AreEqual(1f, pilot.Last.bankInput);
 
             input.Release(keyboard.aKey);
-            yield return AsyncAssert.WaitUntil(() => pilot.Last.strafeAssistAcceleration > 0f,
-                Timeout + profile.delay, "coordination resumed after releasing strafe");
+            yield return AsyncAssert.WaitUntil(() => pilot.Last.carveAcceleration.sqrMagnitude > 0f,
+                Timeout + profile.delay, "carving resumed after releasing strafe");
 
-            var lastManual = pilot.Steps.Last(step => step.cmd.strafe == -1f).at;
-            var firstCoordinated = pilot.Steps.First(step => step.cmd.strafeAssistAcceleration > 0f).at;
-            Assert.That(firstCoordinated - lastManual, Is.GreaterThanOrEqualTo(profile.delay));
-            Assert.AreEqual(-1f, pilot.Last.bankInput);
+            var lastManual = pilot.Steps.Last(step => step.cmd.bankInput == 1f).at;
+            foreach (var (at, cmd) in pilot.Steps.Where(step => step.at > lastManual))
+            {
+                if (at - lastManual < profile.delay)
+                    Assert.AreEqual(Vector2.zero, cmd.carveAcceleration, $"carve {at - lastManual:F2}s after A was released");
+                else
+                    Assert.That(cmd.carveAcceleration.sqrMagnitude, Is.GreaterThan(0f),
+                        $"carve {at - lastManual:F2}s after A was released");
+            }
         }
 
         [UnityTest]
-        public IEnumerator BothOptionsOff_RetainsTheReactiveStrafeCommand()
+        public IEnumerator ZeroCarveSetting_DisablesCarving_WhileKeepingDriftBraking([Values(true, false)] bool zeroGrip)
         {
-            profile.fullLateralThrust = false;
-            profile.turnCoordination = 0f;
-            Drift(new Vector2(FastDrift, FastDrift), yawRate: 90f);
+            if (zeroGrip) profile.carveGrip = 0f;
+            else profile.maxCarveAccel = 0f;
+
+            Drift(new Vector2(FastDrift, FastDrift));
             input.Press(keyboard.wKey);
             yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(Held), Timeout, "holding W reached the pilot");
 
-            Assert.AreEqual(0f, pilot.Last.lateralThrustMultiplier);
-            Assert.AreEqual(0f, pilot.Last.strafeAssistAcceleration);
+            Assert.AreEqual(Vector2.zero, pilot.Last.carveAcceleration);
             Assert.AreEqual(-profile.strength, pilot.Last.strafe, 1e-6f);
+            Assert.AreEqual(1f, pilot.Last.thrust);
         }
 
         [UnityTest]
-        public IEnumerator AfterV_ADriftingShipWithNoKeysHeld_GetsNoThrustOrStrafe()
+        public IEnumerator AfterV_ADriftingShipWithNoKeysHeld_GetsNoThrustStrafeOrCarve()
         {
-            profile.lateralThrustMultiplier = 3f;
             Drift(new Vector2(FastDrift, FastDrift));
             yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0, Timeout, "the flight drove the pilot");
             Assert.AreEqual(-profile.strength, pilot.Last.thrust, 1e-6f, "test premise: the assist starts on and brakes");
+            Assert.AreEqual(Vector2.zero, pilot.Last.carveAcceleration);
 
             input.Press(keyboard.vKey);
             yield return null;
@@ -237,23 +230,24 @@ namespace Tests.PlayMode
 
             Assert.AreEqual(0f, pilot.Last.thrust, "no assist on thrust");
             Assert.AreEqual(0f, pilot.Last.strafe, "no assist on strafe");
+            Assert.AreEqual(Vector2.zero, pilot.Last.carveAcceleration);
 
             AimAt(Vector2.up);
-            Drift(new Vector2(0f, FastDrift), yawRate: 90f);
+            Drift(Slipped(20f, FastDrift), yawRate: 90f);
             input.Press(keyboard.wKey);
             yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(Held), Timeout, "holding W reached the pilot");
-            Assert.AreEqual(0f, pilot.Last.strafeAssistAcceleration, "V also disables turn coordination");
-            Assert.AreEqual(0f, pilot.Last.bankInput);
+            Assert.AreEqual(Vector2.zero, pilot.Last.carveAcceleration);
+            Assert.That(pilot.Last.bankInput, Is.GreaterThan(0f), "forward-turn banking still tracks yaw with assist off");
 
             input.Press(keyboard.dKey);
             yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(step => step.cmd.strafe == 1f),
                 Timeout, "manual right strafe reached the pilot");
-            Assert.AreEqual(3f, pilot.Last.lateralThrustMultiplier, "manual strafe keeps the multiplier with assist off");
+            Assert.AreEqual(Vector2.zero, pilot.Last.carveAcceleration);
             Assert.AreEqual(-1f, pilot.Last.bankInput);
         }
 
         [UnityTest]
-        public IEnumerator FullManualStrafe_NormalizesAppliedThrustAgainstItsMaximum([Values(1f, 3f)] float multiplier)
+        public IEnumerator CarveAcceleration_AppliesMassScaledForce_WithoutEnteringAppliedThrust()
         {
             var ship = Object.Instantiate(TestAssets.LoadCrimsonPrefab(), Vector3.zero, GamePlane.Rotation);
             try
@@ -261,11 +255,21 @@ namespace Tests.PlayMode
                 ship.Initialize(0, 0, Projectiles);
                 yield return null;
 
-                ship.Movement.Drive(new FlightInput { strafe = 1f, lateralThrustMultiplier = multiplier });
+                var carve = new Vector2(12f, -5f);
+                ship.Movement.Drive(new FlightInput { carveAcceleration = carve });
                 yield return new WaitForFixedUpdate();
 
-                Assert.AreEqual(ship.Stats.maxStrafeForce * multiplier, ship.Movement.dbgStrafe.x, 1e-3f);
-                Assert.AreEqual(1f, ship.Movement.Applied.Force.x, 1e-3f);
+                var expected = carve * ship.Stats.mass;
+                Assert.AreEqual(expected.x, ship.Movement.dbgCarve.x, 1e-3f);
+                Assert.AreEqual(expected.y, ship.Movement.dbgCarve.y, 1e-3f);
+                Assert.AreEqual(Vector2.zero, ship.Movement.Applied.Force);
+
+                ship.Movement.Drive(default);
+                yield return new WaitForFixedUpdate();
+
+                var expectedVel = carve * Time.fixedDeltaTime;
+                Assert.AreEqual(expectedVel.x, ship.Kinematics.vel.x, 0.02f);
+                Assert.AreEqual(expectedVel.y, ship.Kinematics.vel.y, 0.02f);
             }
             finally
             {
@@ -274,7 +278,7 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator WhileWeaponPausesAssist_DriftingShipWithNoKeysHeld_GetsNoAssistBraking()
+        public IEnumerator WhileWeaponPausesAssist_DisablesBrakingAndCarving()
         {
             var weapons = new PausingWeapons { AssistPaused = true };
             flight.Initialize(new ShipControl(status, pilot, new SeedScope(0), weapons));
@@ -284,6 +288,7 @@ namespace Tests.PlayMode
 
             Assert.AreEqual(0f, pilot.Last.thrust, "paused assist does not brake thrust");
             Assert.AreEqual(0f, pilot.Last.strafe, "paused assist does not brake strafe");
+            Assert.AreEqual(Vector2.zero, pilot.Last.carveAcceleration);
 
             weapons.AssistPaused = false;
             pilot.Steps.Clear();
@@ -292,6 +297,25 @@ namespace Tests.PlayMode
 
             Assert.AreEqual(-profile.strength, pilot.Last.thrust, 1e-6f, "assist brakes thrust again");
             Assert.AreEqual(-profile.strength, pilot.Last.strafe, 1e-6f, "assist brakes strafe again");
+            Assert.AreEqual(Vector2.zero, pilot.Last.carveAcceleration, "idle drift does not carve");
+
+            weapons.AssistPaused = true;
+            input.Press(keyboard.wKey);
+            pilot.Steps.Clear();
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(Held), Timeout, "holding W reached the pilot");
+
+            Assert.AreEqual(1f, pilot.Last.thrust);
+            Assert.AreEqual(0f, pilot.Last.strafe, "paused assist does not brake the drift");
+            Assert.AreEqual(Vector2.zero, pilot.Last.carveAcceleration);
+
+            weapons.AssistPaused = false;
+            pilot.Steps.Clear();
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(Held), Timeout,
+                "the flight drove the pilot after assist resumed while holding W");
+
+            Assert.AreEqual(1f, pilot.Last.thrust);
+            Assert.AreEqual(-profile.strength, pilot.Last.strafe, 1e-6f);
+            Assert.That(pilot.Last.carveAcceleration.sqrMagnitude, Is.GreaterThan(0f));
         }
 
         private sealed class PausingWeapons : IWeaponContext
@@ -314,10 +338,10 @@ namespace Tests.PlayMode
             flight.SetScreenToGamePlane(_ => GamePlane.PlaneDirToWorld(heading) * 200f);
         }
 
-        private static Vector2 Heading(float yaw)
+        private static Vector2 Slipped(float slipDeg, float speed)
         {
-            var radians = yaw * Mathf.Deg2Rad;
-            return new Vector2(-Mathf.Sin(radians), Mathf.Cos(radians));
+            var rad = slipDeg * Mathf.Deg2Rad;
+            return speed * new Vector2(Mathf.Sin(rad), Mathf.Cos(rad));
         }
 
         private void Drift(Vector2 velocity, float yawRate = 0f, float yaw = 0f)

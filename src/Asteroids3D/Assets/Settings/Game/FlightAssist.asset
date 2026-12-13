@@ -11,10 +11,9 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bfde8091c3604cb59c38a803783b5fa8, type: 3}
   m_Name: FlightAssist
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   strength: 1
   fullBrakeSpeed: 8
   delay: 0.2
-  fullLateralThrust: 1
-  lateralThrustMultiplier: 1
-  turnCoordination: 1
+  carveGrip: 3.5
+  maxCarveAccel: 35
