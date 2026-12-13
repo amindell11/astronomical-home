@@ -51,6 +51,25 @@ namespace Tests.PlayMode.Sectors
             base.TearDown();
         }
 
+        [Test]
+        public void VeilActivation_HidesStreamedRockProxiesAndKeepsFixedRocksActive()
+        {
+            var holder = Track(new GameObject("Veil sector holder"));
+            holder.SetActive(false);
+            var prefab = AssetDatabase.LoadAssetAtPath<Sector>(VeilPath);
+            var sector = Object.Instantiate(prefab, holder.transform);
+            var rocks = sector.GetComponentsInChildren<PlacedRock>(true);
+            var streamed = rocks.Where(rock => rock.motion != RockMotion.Fixed).ToArray();
+            var fixedRocks = rocks.Where(rock => rock.motion == RockMotion.Fixed).ToArray();
+            Assert.That(streamed, Is.Not.Empty);
+            Assert.That(fixedRocks, Is.Not.Empty);
+
+            holder.SetActive(true);
+
+            Assert.That(streamed.Where(rock => rock.gameObject.activeInHierarchy), Is.Empty);
+            Assert.That(fixedRocks.Where(rock => !rock.gameObject.activeInHierarchy), Is.Empty);
+        }
+
         [UnityTest]
         [TestCase(VeilPath, ExpectedResult = null)]
         [TestCase(BastionPath, ExpectedResult = null)]

@@ -20,7 +20,9 @@ namespace Game.Preview.Sectors
         private static bool showRocks = SessionState.GetBool(Key + "Rocks", true);
         private static bool showScenery = SessionState.GetBool(Key + "Scenery", true);
         private static readonly List<GameObject> hidden = new();
+        private static readonly Dictionary<SceneView, bool> previousSceneLighting = new();
         private static readonly SectorDesignRockPreview rocks = new();
+        private static readonly SectorTerrainBrush terrain = new();
         private static Sector sector;
         private static AsteroidFieldSpawner spawner;
         private static FieldShapeKind? placeShape;
@@ -37,6 +39,7 @@ namespace Game.Preview.Sectors
             Undo.postprocessModifications += PropertyChanged;
             EditorApplication.projectChanged += Changed;
             AssemblyReloadEvents.beforeAssemblyReload += RestoreScenery;
+            AssemblyReloadEvents.beforeAssemblyReload += RestoreSceneLighting;
         }
 
         internal static bool IsActive
@@ -61,6 +64,7 @@ namespace Game.Preview.Sectors
             var view = EditorWindow.GetWindow<SceneView>();
             view.Show();
             view.Focus();
+            UseDesignLighting(view);
             Frame(view);
         }
 
@@ -111,7 +115,12 @@ namespace Game.Preview.Sectors
 
         private static void PlayModeChanged(PlayModeStateChange state)
         {
-            if (state == PlayModeStateChange.ExitingEditMode) RememberBeforePlay();
+            if (state == PlayModeStateChange.ExitingEditMode)
+            {
+                CancelTerrainTool();
+                RememberBeforePlay();
+                RestoreSceneLighting();
+            }
             if (state != PlayModeStateChange.EnteredEditMode) return;
             EditorApplication.delayCall += RestoreAfterPlay;
         }
@@ -134,7 +143,9 @@ namespace Game.Preview.Sectors
         private static void StageClosing(PrefabStage stage)
         {
             if (stage.assetPath != path) return;
+            RestoreSceneLighting();
             RestoreScenery();
+            terrain.Reset();
             sector = null;
             spawner = null;
             placeShape = null;
@@ -145,6 +156,7 @@ namespace Game.Preview.Sectors
         private static void Bind(PrefabStage stage)
         {
             if (sector && sector.gameObject == stage.prefabContentsRoot) return;
+            terrain.Reset();
             stage.prefabContentsRoot.TryGetComponent(out sector);
             spawner = FindField(sector);
             SetScenery();
@@ -159,13 +171,28 @@ namespace Game.Preview.Sectors
             RestoreScenery();
             if (showScenery || !sector) return;
             var visibility = SceneVisibilityManager.instance;
+            var terrainRoot = sector.transform.Find(TerrainAuthoring.RootName);
             foreach (var renderer in sector.GetComponentsInChildren<Renderer>(true))
             {
                 var item = renderer.gameObject;
-                if (visibility.IsHidden(item)) continue;
+                if (visibility.IsHidden(item) || (terrainRoot && renderer.transform.IsChildOf(terrainRoot))) continue;
                 visibility.Hide(item, false);
                 hidden.Add(item);
             }
+        }
+
+        private static void UseDesignLighting(SceneView view)
+        {
+            if (previousSceneLighting.ContainsKey(view)) return;
+            previousSceneLighting.Add(view, view.sceneLighting);
+            view.sceneLighting = false;
+        }
+
+        private static void RestoreSceneLighting()
+        {
+            foreach (var (view, sceneLighting) in previousSceneLighting)
+                if (view) view.sceneLighting = sceneLighting;
+            previousSceneLighting.Clear();
         }
 
         private static void RestoreScenery()
@@ -208,17 +235,41 @@ namespace Game.Preview.Sectors
 
             if (!IsActive || AssetDatabase.GetAssetPath(asset) != path)
             {
-                EditorGUILayout.LabelField("Open Design Sector to place shapes on the flight plane.",
+                EditorGUILayout.LabelField("Open Design Sector to place terrain and edit field shapes on the flight plane.",
                     EditorStyles.wordWrappedLabel);
                 return;
             }
             Bind(PrefabStageUtility.GetCurrentPrefabStage());
-            if (spawner) DrawControls();
+            if (!spawner) return;
+            terrain.DrawControls(sector);
+            if (terrain.Active && (placeShape.HasValue || placeVertex)) CancelPlacement();
+            SectorTerrainGuides.DrawControls(sector);
+
+            EditorGUILayout.Space(8f);
+            EditorGUILayout.LabelField("Procedural field", EditorStyles.boldLabel);
+            DrawControls();
             EditorGUILayout.LabelField("Generated rocks preview the baseline field. Station clearings are applied during play.",
                 EditorStyles.wordWrappedMiniLabel);
         }
 
-        internal static void DrawControls()
+        internal static void CancelTerrainTool()
+        {
+            if (terrain.Active) terrain.Cancel();
+        }
+
+        internal static void DrawOverlay()
+        {
+            if (!IsActive) return;
+            Bind(PrefabStageUtility.GetCurrentPrefabStage());
+            if (terrain.Active) EditorGUILayout.LabelField(terrain.Hint, EditorStyles.miniLabel);
+            else if (placeShape.HasValue || placeVertex)
+                EditorGUILayout.LabelField("Click the flight plane · Esc to cancel", EditorStyles.miniLabel);
+            if (GUILayout.Button(new GUIContent("Frame Sector", "Fit sector terrain and geography in a top-down view."),
+                    EditorStyles.miniButton) && SceneView.lastActiveSceneView)
+                Frame(SceneView.lastActiveSceneView);
+        }
+
+        private static void DrawControls()
         {
             if (!IsActive) return;
             Bind(PrefabStageUtility.GetCurrentPrefabStage());
@@ -241,7 +292,7 @@ namespace Game.Preview.Sectors
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                var scenery = Toggle("Scenery", "Show the sector's authored renderers in this prefab stage.", showScenery);
+                var scenery = Toggle("Scenery", "Show authored scenery outside the Terrain hierarchy in this prefab stage.", showScenery);
                 if (scenery != showScenery)
                 {
                     showScenery = scenery;
@@ -314,6 +365,7 @@ namespace Game.Preview.Sectors
                 if (kind != FieldShapeKind.Clearing && GUILayout.Button(new GUIContent("Add point",
                         "Click the Scene view to extend a path or insert a region vertex.")))
                 {
+                    terrain.Cancel();
                     placeShape = null;
                     placeVertex = !placeVertex;
                 }
@@ -365,6 +417,7 @@ namespace Game.Preview.Sectors
         {
             var placing = placeShape == kind;
             if (Toggle(label, $"Click the flight plane to place a {label.ToLowerInvariant()}.", placing) == placing) return;
+            terrain.Cancel();
             placeShape = placing ? null : kind;
             placeVertex = false;
             SceneView.RepaintAll();
@@ -379,9 +432,12 @@ namespace Game.Preview.Sectors
 
         private static void DrawScene(SceneView view)
         {
-            if (!IsActive) return;
+            if (!IsActive || EditorApplication.isPlayingOrWillChangePlaymode) return;
+            UseDesignLighting(view);
             Bind(PrefabStageUtility.GetCurrentPrefabStage());
             if (!spawner) return;
+            SectorTerrainGuides.DrawScene(view, sector);
+            if (SectorTerrainGuides.ShowScale && Event.current.type == EventType.MouseMove) view.Repaint();
             if (showRocks && view == SceneView.lastActiveSceneView && Event.current.type == EventType.Repaint)
                 rocks.Draw(view, sector, spawner, SectorDesignSeed.Get(sector));
 
@@ -403,10 +459,11 @@ namespace Game.Preview.Sectors
                 using (new Handles.DrawingScope(ShapeColor(SectorDesignShapes.Kind(shape), active)))
                 {
                     if (showGuides && e.type == EventType.Repaint) DrawGuides(shape, points);
-                    DrawHandles(shape, points, i, active);
+                    if (!terrain.Active) DrawHandles(shape, points, i, active);
                 }
             }
 
+            terrain.DrawScene(view, sector);
             if (serialized.ApplyModifiedProperties()) Changed();
             if (dragGroup >= 0 && GUIUtility.hotControl == 0)
             {

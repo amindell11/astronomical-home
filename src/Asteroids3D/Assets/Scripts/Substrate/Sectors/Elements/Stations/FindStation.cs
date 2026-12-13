@@ -301,6 +301,19 @@ namespace Substrate.Sectors.Elements.Stations
         }
 
 #if UNITY_EDITOR
+        internal IEnumerable<Vector2> AuthoredSites(Sector sector, OpeningLayout? opening)
+        {
+            var count = StationsPerSector;
+            if (count == 0) yield break;
+            var lead = LeadsOpening ? opening : null;
+            if (lead is { } guided) yield return guided.Station;
+            var first = lead.HasValue ? 1 : 0;
+            // Random order still visits every site when the draw exhausts the list.
+            if (authoredOffsets.Length != count) yield break;
+            for (var i = first; i < count; i++)
+                yield return sector.StartPoint + authoredOffsets[i];
+        }
+
         internal void PlaceLead(Vector3 position)
         {
             var root = new GameObject("Lead station");

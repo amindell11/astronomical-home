@@ -57,6 +57,44 @@ namespace Tests.EditMode
         // ── Determinism ──────────────────────────────────────────────────────────
 
         [Test]
+        public void PlacedRocks_KeepTheirPoseThroughProceduralSuppressionAndShareTheBaselineOverlay()
+        {
+            var parameters = DefaultParams(drift: false);
+            parameters.ExclusionVolumes = new[] { new ExclusionVolume { Center = Vector2.zero, Radius = 100f } };
+            var layout = new AsteroidFieldLayout(Seed, parameters);
+            var rotation = Quaternion.Euler(30f, 45f, 60f);
+            var point = new Vector2(5f, 8f);
+            layout.AddPlacement(point, rotation, 1, 2f, loose: false);
+            layout.AddPlacement(new Vector2(20f, 8f), Quaternion.identity, 2, 1f, loose: true);
+
+            var initial = Generate(layout, 0, 0);
+            Assert.That(initial.Count, Is.EqualTo(2));
+            var stationary = initial[0];
+            var loose = initial[1];
+            Assert.That(stationary.PlanePosition, Is.EqualTo(point));
+            Assert.That(stationary.Rotation, Is.EqualTo(rotation));
+            Assert.That(stationary.MeshIndex, Is.EqualTo(1));
+            Assert.That(stationary.Scale, Is.EqualTo(2f));
+            Assert.That(stationary.Mass, Is.EqualTo(48f));
+            Assert.That(stationary.PlaneVelocity, Is.EqualTo(Vector2.zero));
+            Assert.That(stationary.AngularVelocity, Is.EqualTo(Vector3.zero));
+            Assert.That(loose.PlaneVelocity, Is.Not.EqualTo(Vector2.zero));
+            Assert.That(loose.AngularVelocity, Is.Not.EqualTo(Vector3.zero));
+            Assert.That(loose.Id, Is.Not.EqualTo(stationary.Id));
+            AssertSpecsEqual(loose, layout.GenerateAsteroid(loose.Id));
+            AssertSpecsEqual(loose, Generate(layout, 0, 0)[1]);
+
+            var model = new AsteroidFieldModel(layout);
+            model.Overlay.Tombstone(stationary.Id);
+            model.Overlay.RecordDamage(loose.Id, 0.5f);
+            var reloaded = new List<FieldAsteroidSpec>();
+            model.GetChunkContents(Vector2Int.zero, reloaded);
+            Assert.That(reloaded.Count, Is.EqualTo(1));
+            AssertSpecsEqual(loose, reloaded[0]);
+            Assert.That(reloaded[0].HealthFraction, Is.EqualTo(0.5f));
+        }
+
+        [Test]
         public void SameSeedAndCell_TwoIndependentGenerations_AreIdentical()
         {
             for (var cx = -2; cx <= 2; cx++)

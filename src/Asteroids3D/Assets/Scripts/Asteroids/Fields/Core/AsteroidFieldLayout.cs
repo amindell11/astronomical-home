@@ -131,6 +131,8 @@ namespace Asteroids.Fields.Core
         private readonly Matrix4x4 planeToGeography;
         private readonly float geographyReachScale;
 
+        private readonly Dictionary<Vector2Int, List<FieldAsteroidSpec>> placedByCell = new();
+
         public float CellSize => p.CellSize;
         public float FieldRadius => p.FieldRadius;
 
@@ -184,6 +186,37 @@ namespace Asteroids.Fields.Core
         public Vector2Int CellOf(Vector2 planePos) => new(
             Mathf.FloorToInt(planePos.x / p.CellSize),
             Mathf.FloorToInt(planePos.y / p.CellSize));
+
+        internal void AddPlacement(Vector2 position, Quaternion rotation, int meshIndex, float scale, bool loose)
+        {
+            var cell = CellOf(position);
+            if (!placedByCell.TryGetValue(cell, out var rocks))
+            {
+                rocks = new List<FieldAsteroidSpec>();
+                placedByCell.Add(cell, rocks);
+            }
+
+            // Negative indices keep placements independent of procedural density.
+            var id = AsteroidId.Baseline(cell.x, cell.y, ~rocks.Count);
+            var mass = p.MeshVolumes[meshIndex] * p.MeshDensity * scale * scale * scale;
+            var random = RngFor(id);
+            var velocity = Vector2.zero;
+            var spin = Vector3.zero;
+            if (loose) RollKinematics(mass, ref random, out velocity, out spin);
+
+            rocks.Add(new FieldAsteroidSpec
+            {
+                Id = id,
+                PlanePosition = position,
+                Rotation = rotation,
+                MeshIndex = meshIndex,
+                Mass = mass,
+                Scale = scale,
+                PlaneVelocity = velocity,
+                AngularVelocity = spin,
+                HealthFraction = 1f
+            });
+        }
 
         /// <summary>
         /// Density multiplier sampled at the cell. Shaped noise below the
@@ -280,6 +313,8 @@ namespace Asteroids.Fields.Core
                     && GeographyAllows(spec))
                     results.Add(spec);
             }
+            if (placedByCell.TryGetValue(new Vector2Int(cellX, cellY), out var rocks))
+                results.AddRange(rocks);
         }
 
         private bool GeographyAllows(in FieldAsteroidSpec spec)
@@ -419,6 +454,8 @@ namespace Asteroids.Fields.Core
         /// </summary>
         public FieldAsteroidSpec GenerateAsteroid(AsteroidId id)
         {
+            if (id.Index < 0)
+                return placedByCell[new Vector2Int(id.CellX, id.CellY)][~id.Index];
             var rng = RngFor(id);
             var candidate = GenerateCandidate(id, ref rng);
             var position = candidate.Position;
@@ -436,12 +473,7 @@ namespace Asteroids.Fields.Core
             // Kinematics keep the old inverse-cube-root mass scaling. Drawn from
             // the stream even when drift is disabled so toggling AmbientDrift
             // never changes positions/orientations.
-            var velocityScale = mass > 0f ? 1f / Mathf.Pow(mass, 1f / 3f) : 1f;
-            var velocity = rng.Direction2() * (rng.Range(p.VelocityRange.x, p.VelocityRange.y) * velocityScale);
-            var spin = new Vector3(
-                rng.Range(p.SpinRange.x, p.SpinRange.y) * velocityScale,
-                rng.Range(p.SpinRange.x, p.SpinRange.y) * velocityScale,
-                rng.Range(p.SpinRange.x, p.SpinRange.y) * velocityScale);
+            RollKinematics(mass, ref rng, out var velocity, out var spin);
             if (!p.AmbientDrift)
             {
                 velocity = Vector2.zero;
@@ -460,6 +492,16 @@ namespace Asteroids.Fields.Core
                 AngularVelocity = spin,
                 HealthFraction = 1f
             };
+        }
+
+        private void RollKinematics(float mass, ref DeterministicRandom rng, out Vector2 velocity, out Vector3 spin)
+        {
+            var velocityScale = mass > 0f ? 1f / Mathf.Pow(mass, 1f / 3f) : 1f;
+            velocity = rng.Direction2() * (rng.Range(p.VelocityRange.x, p.VelocityRange.y) * velocityScale);
+            spin = new Vector3(
+                rng.Range(p.SpinRange.x, p.SpinRange.y) * velocityScale,
+                rng.Range(p.SpinRange.x, p.SpinRange.y) * velocityScale,
+                rng.Range(p.SpinRange.x, p.SpinRange.y) * velocityScale);
         }
     }
 }

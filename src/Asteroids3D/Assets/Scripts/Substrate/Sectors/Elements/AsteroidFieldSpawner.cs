@@ -137,10 +137,8 @@ namespace Substrate.Sectors.Elements
         {
             var updating = PreviewField(sector);
             if (!updating) return null;
-            var fieldSettings = preset ? preset : updating.settings;
-            var spawnSettings = rocks;
-            if (!spawnSettings && updating.TryGetComponent<AsteroidSpawner>(out var stock))
-                spawnSettings = stock.Settings;
+            var fieldSettings = PreviewPreset(updating);
+            var spawnSettings = PreviewRocks(sector);
             if (!fieldSettings || !spawnSettings || spawnSettings.meshInfos is not { Length: > 0 }) return null;
 
             var cover = ReferenceEquals(updating, sector.ObstacleField)
@@ -148,6 +146,22 @@ namespace Substrate.Sectors.Elements
                 : Array.Empty<Asteroids.FixedCover>();
             return updating.BuildLayout(seed, fieldSettings, spawnSettings, sector.StartPoint,
                 SectorClearings(sector, includeStations: false), cover, geography, sector.transform, preview: true);
+        }
+
+        internal float PreviewStartClearRadius(Sector sector)
+        {
+            var settings = PreviewPreset(PreviewField(sector));
+            return settings ? settings.startClearRadius : 0f;
+        }
+
+        private Asteroids.Fields.AsteroidFieldSettings PreviewPreset(Asteroids.Fields.UpdatingAsteroidField updating) =>
+            preset ? preset : updating ? updating.settings : null;
+
+        public AsteroidSpawnSettings PreviewRocks(Sector sector)
+        {
+            if (rocks) return rocks;
+            var updating = PreviewField(sector);
+            return updating && updating.TryGetComponent<AsteroidSpawner>(out var stock) ? stock.Settings : null;
         }
 
         private Asteroids.Fields.UpdatingAsteroidField PreviewField(Sector sector)

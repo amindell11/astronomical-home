@@ -57,6 +57,7 @@ namespace Game.Preview.Sectors
         private void OnDisable()
         {
             Undo.undoRedoPerformed -= Invalidate;
+            SectorDesign.CancelTerrainTool();
             Release();
         }
 
@@ -148,6 +149,7 @@ namespace Game.Preview.Sectors
         private void Select(SectorPages.Page page)
         {
             if (selectedKind == page.Kind && selectedIndex == page.Index && selectedLayout == page.Layout) return;
+            SectorDesign.CancelTerrainTool();
             selectedLayout = page.Layout;
             selectedKind = page.Kind;
             selectedIndex = page.Index;
@@ -221,9 +223,15 @@ namespace Game.Preview.Sectors
             var next = width < 425f
                 ? EditorGUILayout.Popup((int)section, Sections, EditorStyles.toolbarPopup)
                 : GUILayout.Toolbar((int)section, Sections, EditorStyles.toolbarButton);
-            if (next == (int)section) return;
-            section = (SectorPages.Section)next;
-            SessionState.SetInt(StateKey + "Section", next);
+            OpenSection((SectorPages.Section)next);
+        }
+
+        private void OpenSection(SectorPages.Section next)
+        {
+            if (next == section) return;
+            SectorDesign.CancelTerrainTool();
+            section = next;
+            SessionState.SetInt(StateKey + "Section", (int)next);
             pageScroll = Vector2.zero;
             openUse = null;
             GUI.FocusControl(null);
@@ -249,9 +257,12 @@ namespace Game.Preview.Sectors
             var sector = page.Layout;
             if (!sector) return;
             using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
-                if (GUILayout.Button(new GUIContent("Design Sector", "Open this sector prefab for spatial editing in Scene view."),
+                if (GUILayout.Button(new GUIContent("Design Sector", "Open Geography and this sector prefab for spatial editing in Scene view."),
                         GUILayout.Height(29f)))
+                {
+                    OpenSection(SectorPages.Section.Geography);
                     SectorDesign.Open(sector);
+                }
 
             switch (section)
             {

@@ -5,8 +5,10 @@ using AI.Scanning;
 using Asteroids;
 using Asteroids.Fields;
 using Asteroids.Fields.Core;
+using Asteroids.Spawning;
 using NUnit.Framework;
 using Substrate;
+using Substrate.Sectors;
 using Substrate.Sectors.Elements.Placement;
 using Tests.PlayMode.Common;
 using UnityEditor;
@@ -22,6 +24,7 @@ namespace Tests.PlayMode.Sectors
 
         private GameObject fieldGo;
         private GameObject anchorGo;
+        private AsteroidFieldSettings placementSettings;
 
         [TearDown]
         public override void TearDown()
@@ -30,11 +33,67 @@ namespace Tests.PlayMode.Sectors
             {
                 if (fieldGo) Object.DestroyImmediate(fieldGo);
                 if (anchorGo) Object.DestroyImmediate(anchorGo);
+                if (placementSettings) Object.DestroyImmediate(placementSettings);
             }
             finally
             {
                 base.TearDown();
             }
+        }
+
+        [UnityTest]
+        public IEnumerator SectorPlacements_StreamAtAuthoredPosesWithTheirChosenMotion()
+        {
+            fieldGo = new GameObject("Placement sector");
+            fieldGo.SetActive(false);
+            var sector = fieldGo.AddComponent<Sector>();
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FieldPrefabPath);
+            var fieldObject = Object.Instantiate(prefab, fieldGo.transform);
+            var field = fieldObject.GetComponent<UpdatingAsteroidField>();
+            field.transform.position = GamePlane.PlanePointToWorld(new Vector2(11f, 3f));
+            sector.SetManifest(null, null, null, field);
+            placementSettings = ScriptableObject.CreateInstance<AsteroidFieldSettings>();
+            placementSettings.averageAsteroidsPerCell = 0f;
+            placementSettings.ambientDrift = false;
+            field.settings = placementSettings;
+
+            var point = new Vector2(-15f, -5f);
+            var rotation = Quaternion.Euler(17f, 37f, 53f);
+            var stationary = AddRock(point, rotation, 1.5f, RockMotion.Stationary);
+            var loose = AddRock(new Vector2(43f, 17f), Quaternion.identity, 1f, RockMotion.Loose);
+            fieldGo.SetActive(true);
+            yield return null;
+
+            var rocks = fieldObject.GetComponentsInChildren<AsteroidController>();
+            Assert.That(stationary.gameObject.activeInHierarchy, Is.False);
+            Assert.That(loose.gameObject.activeInHierarchy, Is.False);
+            Assert.That(rocks.Length, Is.EqualTo(2));
+            var atRest = System.Array.Find(rocks, rock => rock.Rb.linearVelocity == Vector3.zero);
+            Assert.That(atRest, Is.Not.Null);
+            Assert.That(Vector3.Distance(atRest.transform.position, GamePlane.PlanePointToWorld(point)),
+                Is.LessThan(0.001f));
+            Assert.That(Quaternion.Angle(atRest.transform.rotation, rotation), Is.LessThan(0.01f));
+            Assert.That(atRest.transform.lossyScale.x, Is.EqualTo(1.5f).Within(0.001f));
+            Assert.That(atRest.Rb.angularVelocity, Is.EqualTo(Vector3.zero));
+            var settings = fieldObject.GetComponent<AsteroidSpawner>().Settings;
+            var mass = settings.meshInfos[0].cachedVolume * settings.density * 1.5f * 1.5f * 1.5f;
+            Assert.That(atRest.Mass, Is.EqualTo(mass).Within(0.001f));
+
+            var drifting = rocks[0] == atRest ? rocks[1] : rocks[0];
+            Assert.That(drifting.Rb.linearVelocity.sqrMagnitude, Is.GreaterThan(0f));
+            Assert.That(drifting.Rb.angularVelocity.sqrMagnitude, Is.GreaterThan(0f));
+            Assert.That(field.AnyObstacleWithin(point, 0.1f), Is.True);
+        }
+
+        private PlacedRock AddRock(Vector2 position, Quaternion rotation, float scale, RockMotion motion)
+        {
+            var proxy = new GameObject(motion.ToString(), typeof(MeshFilter), typeof(MeshRenderer));
+            proxy.transform.SetParent(fieldGo.transform);
+            proxy.transform.SetPositionAndRotation(GamePlane.PlanePointToWorld(position), rotation);
+            proxy.transform.localScale = Vector3.one * scale;
+            var marker = proxy.AddComponent<PlacedRock>();
+            marker.motion = motion;
+            return marker;
         }
 
         [UnityTest]

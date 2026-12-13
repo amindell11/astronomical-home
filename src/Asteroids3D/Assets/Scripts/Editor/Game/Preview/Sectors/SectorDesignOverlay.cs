@@ -8,6 +8,6 @@ namespace Game.Preview.Sectors
     {
         public bool visible => SectorDesign.IsActive;
 
-        public override void OnGUI() => SectorDesign.DrawControls();
+        public override void OnGUI() => SectorDesign.DrawOverlay();
     }
 }
