@@ -8,6 +8,7 @@ using Asteroids.Spawning;
 using Damage;
 using NUnit.Framework;
 using Ships.Registry;
+using Substrate;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Hunt;
@@ -172,8 +173,10 @@ namespace Tests.PlayMode.Sectors
             var field = (UpdatingAsteroidField)sector.ObstacleField;
             Assert.That(field.GetComponent<AsteroidSpawner>().Settings, Is.SameAs(Part<AsteroidFieldSpawner>(VeilPath, "rocks")),
                 "Veil's rocks spawn");
-            StringAssert.StartsWith("Veil Jump Gate", sector.GetComponentInChildren<Objectives.FixedJumpGate>().name,
-                "Veil places its own fixed jump gate");
+            var gate = sector.GetComponentInChildren<Objectives.FixedJumpGate>();
+            StringAssert.StartsWith("Veil Jump Gate", gate.name, "Veil places its own fixed jump gate");
+            Assert.That(GamePlane.WorldPointToPlane(gate.transform.position), Is.EqualTo(new Vector2(568f, 472f)),
+                "Veil places the jump gate at its authored site");
             var repairs = sector.Module<RepairStation>();
             Assert.AreEqual(Count<RepairStation>(VeilPath, "repairStations"), repairs.Stations.Count,
                 "Veil's own count places the repairs");
@@ -182,6 +185,9 @@ namespace Tests.PlayMode.Sectors
             var mods = sector.Module<ModStation>();
             Assert.AreEqual(Count<ModStation>(VeilPath, "modStations"), mods.Stations.Count,
                 "Veil's own count places the mod stations");
+            Assert.That(mods.Stations.Select(station => GamePlane.WorldPointToPlane(station.Position)),
+                Is.EquivalentTo(new[] { new Vector2(164f, 218f), new Vector2(298f, 44f) }),
+                "Veil places both mod stations at their authored sites");
             var model = mods.Stations[0].Body.GetComponentsInChildren<Substrate.Sectors.Elements.Stations.Visual.StationModel>(true).Single();
             Assert.AreEqual(DressedMod(VeilPath).name, model.name, "Veil's own dress dresses the mod station");
             Assert.AreNotEqual(DressedMod(ShoalPath).name, model.name);
@@ -196,11 +202,13 @@ namespace Tests.PlayMode.Sectors
         [UnityTest, Category("RequiresLfsPng")]
         public IEnumerator VeilSiphonCavern_LaysNoRockOverItsMachine()
         {
-            var machine = new Vector2(215f, 62.6f);
             const float machineReach = 12f;
             var holder = Track(new GameObject("Veil sector"));
             holder.SetActive(false);
             var sector = Object.Instantiate(AssetDatabase.LoadAssetAtPath<Sector>(VeilPath), holder.transform);
+            var refinery = sector.transform.Find("Veil Sector Field/SW refinery");
+            Assert.That(refinery, Is.Not.Null, "Veil has the named refinery artwork");
+            var machine = GamePlane.WorldPointToPlane(refinery.position);
             var units = Track(new GameObject("Units")).AddComponent<UnitService>();
             Substrate.Services.ShipServices.Compose(units, units.transform, false);
             var hero = ShipTestFactory.CreateKinematicPrimitiveShipAt(machine);
@@ -212,9 +220,10 @@ namespace Tests.PlayMode.Sectors
             yield return null;
 
             var near = ((UpdatingAsteroidField)sector.ObstacleField).GetComponentsInChildren<AsteroidController>()
-                .Select(rock => (rock, distance: Vector2.Distance(Substrate.GamePlane.WorldPointToPlane(rock.transform.position), machine)))
-                .Where(pair => pair.distance < 45f).ToArray();
-            Assert.That(near, Is.Not.Empty, "test premise: the field lays out rocks around the cavern");
+                .Select(rock => (rock, distance: Vector2.Distance(GamePlane.WorldPointToPlane(rock.transform.position), machine)))
+                .Where(pair => pair.distance <= 45f).ToArray();
+            Assert.That(near.Where(pair => pair.distance >= machineReach), Is.Not.Empty,
+                "the field lays out rocks between 12 and 45 units from the machine");
             Assert.That(near.Where(pair => pair.distance - pair.rock.Radius < machineReach).Select(pair => pair.rock.name),
                 Is.Empty, "no Veil rock lays out over the Vein Siphon machine in its open cavern");
         }

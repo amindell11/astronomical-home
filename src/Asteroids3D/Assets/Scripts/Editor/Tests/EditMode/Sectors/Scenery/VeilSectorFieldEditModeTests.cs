@@ -85,7 +85,7 @@ namespace Tests.EditMode.Sectors.Scenery
         [Test]
         public void Field_HoldsAllAuthoredFormations()
         {
-            Assert.That(field.transform.childCount, Is.EqualTo(152));
+            Assert.That(field.transform.childCount, Is.EqualTo(176));
         }
 
         [TestCase("NE spine")]
@@ -124,9 +124,10 @@ namespace Tests.EditMode.Sectors.Scenery
                 Assert.That(span.GetComponentsInChildren<Collider>(true), Is.Empty, name);
             }
 
-            Assert.That(Clear(new Vector3(3f, 62f, 0f), new Vector3(35f, 48f, 0f)), Is.True,
-                "across the SW spider-to-refinery span");
-            var dive = new Vector3(-14.4f, 77.2f, 0f);
+            var spider = OnPlane(field.transform.Find("SW spider").position);
+            var refinery = OnPlane(field.transform.Find("SW refinery").position);
+            Assert.That(Clear(spider, refinery), Is.True, "across the SW spider-to-refinery span");
+            var dive = OnPlane(field.transform.Find("Western Depth Diving Spans").position);
             Assert.That(Clear(dive - Vector3.right * shipRadius, dive + Vector3.right * shipRadius), Is.True,
                 "across the western depth-dive span");
         }

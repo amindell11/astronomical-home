@@ -9,29 +9,29 @@
   ],
   "repair_stations": [
     [
-      85,
-      15
+      170,
+      30
     ],
     [
-      28,
-      132
+      56,
+      264
     ]
   ],
   "mod_station": [
-    82,
-    109
+    164,
+    218
   ],
   "second_mod_station": [
-    149,
-    22
+    298,
+    44
   ],
   "armory": [
-    206,
-    115
+    412,
+    230
   ],
   "jump_gate": [
-    284,
-    236
+    568,
+    472
   ],
   "clearance_world_units": {
     "Start": 27.9281,
@@ -88,32 +88,32 @@
     {
       "id": "Sleeper Spine",
       "center": [
-        230,
-        188
+        460,
+        376
       ],
       "radius": 22
     },
     {
       "id": "Joining Cradle",
       "center": [
-        56,
-        187
+        112,
+        374
       ],
       "radius": 24
     },
     {
       "id": "Vein Siphon Refinery",
       "center": [
-        35,
-        48
+        70,
+        96
       ],
       "radius": 21
     },
     {
       "id": "Listening Arc",
       "center": [
-        213,
-        48
+        426,
+        96
       ],
       "radius": 22
     }
@@ -124,8 +124,8 @@
       "asset": "Organs/Sleeper Spine.fbx",
       "visual": "Organs/Sleeper Spine.fbx",
       "position": [
-        230,
-        188,
+        460,
+        376,
         10.1191244
       ],
       "rotation_z": -18,
@@ -147,8 +147,8 @@
       "asset": "Organs/Joining Cradle.fbx",
       "visual": "Organs/Joining Cradle.fbx",
       "position": [
-        56,
-        187,
+        112,
+        374,
         11.966321
       ],
       "rotation_z": 18,
@@ -170,8 +170,8 @@
       "asset": "Organs/Vein Siphon Refinery.fbx",
       "visual": "Organs/Vein Siphon Refinery.fbx",
       "position": [
-        35,
-        48,
+        70,
+        96,
         10.9404177
       ],
       "rotation_z": 12,
@@ -193,8 +193,8 @@
       "asset": "Organs/Listening Arc.fbx",
       "visual": "Organs/Listening Arc.fbx",
       "position": [
-        213,
-        48,
+        426,
+        96,
         11.5165289
       ],
       "rotation_z": 21,
@@ -216,8 +216,8 @@
       "asset": "HardwareKit/Spider Hub Rock.fbx",
       "visual": "HardwareKit/Spider Hub Rock.fbx",
       "position": [
-        3,
-        62,
+        38,
+        110,
         10.5312531
       ],
       "rotation_z": 30,
@@ -239,8 +239,8 @@
       "asset": "RockKit/Elongated Slate Ridge.fbx",
       "visual": "RockKit/Elongated Slate Ridge.fbx",
       "position": [
-        -32,
-        90,
+        3,
+        138,
         21.5195639
       ],
       "rotation_z": 32,
@@ -262,8 +262,8 @@
       "asset": "RockKit/Split Cleft Slab.fbx",
       "visual": "RockKit/Split Cleft Slab.fbx",
       "position": [
-        72,
-        68,
+        107,
+        116,
         17.9761766
       ],
       "rotation_z": 27,
@@ -285,8 +285,8 @@
       "asset": "RockKit/Large Sheared Slab.fbx",
       "visual": "RockKit/Large Sheared Slab.fbx",
       "position": [
-        99,
-        211,
+        155,
+        398,
         21.6431423
       ],
       "rotation_z": 26,
@@ -308,8 +308,8 @@
       "asset": "RockKit/Split Cleft Slab.fbx",
       "visual": "RockKit/Split Cleft Slab.fbx",
       "position": [
-        273,
-        164,
+        503,
+        352,
         20.7015688
       ],
       "rotation_z": 30,
@@ -331,8 +331,8 @@
       "asset": "RockKit/Elongated Slate Ridge.fbx",
       "visual": "RockKit/Elongated Slate Ridge.fbx",
       "position": [
-        256,
-        75,
+        469,
+        123,
         21.6195639
       ],
       "rotation_z": 34,
@@ -354,8 +354,8 @@
       "asset": "RockKit/Elongated Slate Ridge.fbx",
       "visual": "RockKit/Elongated Slate Ridge.fbx",
       "position": [
-        195,
-        205,
+        425,
+        393,
         11.5412319
       ],
       "rotation_z": 31,
@@ -377,8 +377,8 @@
       "asset": "RockKit/Large Sheared Slab.fbx",
       "visual": "RockKit/Large Sheared Slab.fbx",
       "position": [
-        145,
-        164,
+        290,
+        328,
         10.168014395719721
       ],
       "rotation_z": 24,
@@ -400,8 +400,8 @@
       "asset": "RockKit/Large Sheared Slab.fbx",
       "visual": "RockKit/Large Sheared Slab.fbx",
       "position": [
+        280,
         140,
-        70,
         13.0659844
       ],
       "rotation_z": 24,
@@ -423,8 +423,8 @@
       "asset": "RockKit/Split Cleft Slab.fbx",
       "visual": "RockKit/Split Cleft Slab.fbx",
       "position": [
-        62,
-        149,
+        124,
+        298,
         11.3108623
       ],
       "rotation_z": 33,
@@ -446,8 +446,8 @@
       "asset": "RockKit/Large Sheared Slab.fbx",
       "visual": "RockKit/Large Sheared Slab.fbx",
       "position": [
-        247,
-        134,
+        494,
+        268,
         12.6357814
       ],
       "rotation_z": 29,
@@ -469,8 +469,8 @@
       "asset": "HardwareKit/Monolith Housing Rock.fbx",
       "visual": "HardwareKit/Monolith Housing Rock.fbx",
       "position": [
-        194.326,
-        249.647,
+        388.652,
+        499.294,
         20.5661651
       ],
       "rotation_z": 32.76,
@@ -492,8 +492,8 @@
       "asset": "HardwareKit/Baffle Spine Rock.fbx",
       "visual": "HardwareKit/Baffle Spine Rock.fbx",
       "position": [
-        220.949,
-        -8.687,
+        441.898,
+        -17.374,
         16.068853
       ],
       "rotation_z": 208.56,
@@ -515,8 +515,8 @@
       "asset": "HardwareKit/Collector Radiator Rock.fbx",
       "visual": "HardwareKit/Collector Radiator Rock.fbx",
       "position": [
-        286.907,
-        40.164,
+        573.814,
+        80.328,
         14.467539
       ],
       "rotation_z": 28.16,
@@ -538,8 +538,8 @@
       "asset": "HardwareKit/Collector Relay Slab.fbx",
       "visual": "HardwareKit/Collector Relay Slab.fbx",
       "position": [
-        47.925,
-        220.241,
+        95.850,
+        440.482,
         19.1668505
       ],
       "rotation_z": 32.89,
@@ -561,8 +561,8 @@
       "asset": "HardwareKit/Baffle Radiator Ridge.fbx",
       "visual": "HardwareKit/Baffle Radiator Ridge.fbx",
       "position": [
-        -31.719,
-        31.146,
+        -63.438,
+        62.292,
         19.2786495
       ],
       "rotation_z": 210.51,
@@ -584,8 +584,8 @@
       "asset": "HardwareKit/Cantilever Berth Rock.fbx",
       "visual": "HardwareKit/Cantilever Berth Rock.fbx",
       "position": [
-        277.004,
-        59.77,
+        554.008,
+        119.54,
         19.4022857
       ],
       "rotation_z": 206.97,
@@ -607,8 +607,8 @@
       "asset": "HardwareKit/Monolith Housing Rock.fbx",
       "visual": "HardwareKit/Monolith Housing Rock.fbx",
       "position": [
-        -22.111,
-        113.664,
+        -44.222,
+        227.328,
         20.4873634
       ],
       "rotation_z": 206.31,
@@ -630,8 +630,8 @@
       "asset": "HardwareKit/Baffle Spine Rock.fbx",
       "visual": "HardwareKit/Baffle Spine Rock.fbx",
       "position": [
-        120.285,
-        246.232,
+        240.570,
+        492.464,
         20.2918799
       ],
       "rotation_z": 26.31,
@@ -653,8 +653,8 @@
       "asset": "HardwareKit/Collector Radiator Rock.fbx",
       "visual": "HardwareKit/Collector Radiator Rock.fbx",
       "position": [
-        179.159,
-        241.276,
+        358.318,
+        482.552,
         16.25579
       ],
       "rotation_z": 31.59,
@@ -676,8 +676,8 @@
       "asset": "HardwareKit/Collector Relay Slab.fbx",
       "visual": "HardwareKit/Collector Relay Slab.fbx",
       "position": [
-        75.881,
-        237.718,
+        151.762,
+        475.436,
         20.8670401
       ],
       "rotation_z": 31.72,
@@ -699,8 +699,8 @@
       "asset": "HardwareKit/Baffle Radiator Ridge.fbx",
       "visual": "HardwareKit/Baffle Radiator Ridge.fbx",
       "position": [
-        -38.154,
-        67.831,
+        -76.308,
+        135.662,
         17.9678926
       ],
       "rotation_z": 29.46,
@@ -722,8 +722,8 @@
       "asset": "HardwareKit/Cantilever Berth Rock.fbx",
       "visual": "HardwareKit/Cantilever Berth Rock.fbx",
       "position": [
-        320.001,
-        170.157,
+        640.002,
+        340.314,
         19.1470972
       ],
       "rotation_z": 215.99,
@@ -745,8 +745,8 @@
       "asset": "RockKit/Large Sheared Slab.fbx",
       "visual": "RockKit/Large Sheared Slab.fbx",
       "position": [
-        299.816,
-        172.052,
+        599.632,
+        344.104,
         17.7897522
       ],
       "rotation_z": 211.03,
@@ -768,8 +768,8 @@
       "asset": "RockKit/Elongated Slate Ridge.fbx",
       "visual": "RockKit/Elongated Slate Ridge.fbx",
       "position": [
-        313.951,
-        46.271,
+        627.902,
+        92.542,
         20.6306068
       ],
       "rotation_z": 206.46,
@@ -791,8 +791,8 @@
       "asset": "RockKit/Split Cleft Slab.fbx",
       "visual": "RockKit/Split Cleft Slab.fbx",
       "position": [
-        -12.906,
-        31.001,
+        -25.812,
+        62.002,
         27.3746633
       ],
       "rotation_z": 29.01,
@@ -814,8 +814,8 @@
       "asset": "RockKit/Large Sheared Slab.fbx",
       "visual": "RockKit/Large Sheared Slab.fbx",
       "position": [
-        303.472,
-        94.694,
+        606.944,
+        189.388,
         18.4737769
       ],
       "rotation_z": 206.2,
@@ -837,8 +837,8 @@
       "asset": "RockKit/Elongated Slate Ridge.fbx",
       "visual": "RockKit/Elongated Slate Ridge.fbx",
       "position": [
-        15.535,
-        161.106,
+        31.070,
+        322.212,
         14.8435295
       ],
       "rotation_z": 208.18,
@@ -860,8 +860,8 @@
       "asset": "RockKit/Split Cleft Slab.fbx",
       "visual": "RockKit/Split Cleft Slab.fbx",
       "position": [
-        96.199,
-        232.835,
+        192.398,
+        465.670,
         12.4827127
       ],
       "rotation_z": 28.58,
@@ -883,8 +883,8 @@
       "asset": "RockKit/Large Sheared Slab.fbx",
       "visual": "RockKit/Large Sheared Slab.fbx",
       "position": [
-        174.312,
-        186.269,
+        348.624,
+        372.538,
         27.8893673
       ],
       "rotation_z": 34.41,
@@ -906,8 +906,8 @@
       "asset": "RockKit/Elongated Slate Ridge.fbx",
       "visual": "RockKit/Elongated Slate Ridge.fbx",
       "position": [
-        173.866,
-        -1.613,
+        347.732,
+        -3.226,
         18.9708103
       ],
       "rotation_z": 27.04,
@@ -929,8 +929,8 @@
       "asset": "RockKit/Split Cleft Slab.fbx",
       "visual": "RockKit/Split Cleft Slab.fbx",
       "position": [
-        -26.018,
-        148.418,
+        -52.036,
+        296.836,
         23.7773522
       ],
       "rotation_z": 24.0,
@@ -952,8 +952,8 @@
       "asset": "RockKit/Large Sheared Slab.fbx",
       "visual": "RockKit/Large Sheared Slab.fbx",
       "position": [
-        -45.613,
-        10.719,
+        -91.226,
+        21.438,
         15.8044318
       ],
       "rotation_z": 24.38,
@@ -975,8 +975,8 @@
       "asset": "RockKit/Elongated Slate Ridge.fbx",
       "visual": "RockKit/Elongated Slate Ridge.fbx",
       "position": [
-        327.115,
-        215.671,
+        654.230,
+        431.342,
         14.1588608
       ],
       "rotation_z": 215.12,
@@ -998,8 +998,8 @@
       "asset": "RockKit/Split Cleft Slab.fbx",
       "visual": "RockKit/Split Cleft Slab.fbx",
       "position": [
-        277.676,
-        144.057,
+        555.352,
+        288.114,
         27.375347
       ],
       "rotation_z": 34.92,
@@ -1021,8 +1021,8 @@
       "asset": "RockKit/Large Sheared Slab.fbx",
       "visual": "RockKit/Large Sheared Slab.fbx",
       "position": [
-        113.251,
-        -8.579,
+        226.502,
+        -17.158,
         16.6459905
       ],
       "rotation_z": 25.19,
@@ -1044,8 +1044,8 @@
       "asset": "RockKit/Elongated Slate Ridge.fbx",
       "visual": "RockKit/Elongated Slate Ridge.fbx",
       "position": [
-        26.482,
-        183.669,
+        52.964,
+        367.338,
         15.4372778
       ],
       "rotation_z": 25.05,
@@ -1067,8 +1067,8 @@
       "asset": "RockKit/Split Cleft Slab.fbx",
       "visual": "RockKit/Split Cleft Slab.fbx",
       "position": [
-        179.487,
-        256.21,
+        358.974,
+        512.42,
         19.0698675
       ],
       "rotation_z": 25.88,
@@ -1090,8 +1090,8 @@
       "asset": "RockKit/Large Sheared Slab.fbx",
       "visual": "RockKit/Large Sheared Slab.fbx",
       "position": [
-        172.281,
-        58.862,
+        344.562,
+        117.724,
         11.4220603
       ],
       "rotation_z": 32.29,
@@ -1113,8 +1113,8 @@
       "asset": "RockKit/Elongated Slate Ridge.fbx",
       "visual": "RockKit/Elongated Slate Ridge.fbx",
       "position": [
-        143.322,
-        251.871,
+        286.644,
+        503.742,
         11.6642319
       ],
       "rotation_z": 208.06,
@@ -1136,8 +1136,8 @@
       "asset": "RockKit/Split Cleft Slab.fbx",
       "visual": "RockKit/Split Cleft Slab.fbx",
       "position": [
-        -8.987,
-        163.241,
+        -17.974,
+        326.482,
         20.0217527
       ],
       "rotation_z": 213.91,
@@ -1159,8 +1159,8 @@
       "asset": "RockKit/Medium Drift Plate.fbx",
       "visual": "RockKit/Medium Drift Plate.fbx",
       "position": [
-        182.52,
-        -16.22,
+        365.04,
+        -32.44,
         27.9438889
       ],
       "rotation_z": 24.72,
@@ -1182,8 +1182,8 @@
       "asset": "RockKit/Medium Drift Plate.fbx",
       "visual": "RockKit/Medium Drift Plate.fbx",
       "position": [
-        327.227,
-        80.071,
+        654.454,
+        160.142,
         24.8714088
       ],
       "rotation_z": 212.78,
@@ -1205,8 +1205,8 @@
       "asset": "RockKit/Medium Drift Plate.fbx",
       "visual": "RockKit/Medium Drift Plate.fbx",
       "position": [
-        100.244,
-        65.951,
+        200.488,
+        131.902,
         20.5650936
       ],
       "rotation_z": 29.82,
@@ -1228,8 +1228,8 @@
       "asset": "RockKit/Medium Drift Plate.fbx",
       "visual": "RockKit/Medium Drift Plate.fbx",
       "position": [
-        194.381,
-        -2.546,
+        388.762,
+        -5.092,
         19.3701337
       ],
       "rotation_z": 24.71,
@@ -1251,8 +1251,8 @@
       "asset": "RockKit/Medium Drift Plate.fbx",
       "visual": "RockKit/Medium Drift Plate.fbx",
       "position": [
-        120.045,
-        -19.846,
+        240.090,
+        -39.692,
         19.9502815
       ],
       "rotation_z": 205.5,
@@ -1274,8 +1274,8 @@
       "asset": "RockKit/Medium Drift Plate.fbx",
       "visual": "RockKit/Medium Drift Plate.fbx",
       "position": [
-        243.347,
-        209.201,
+        486.694,
+        418.402,
         16.8650534
       ],
       "rotation_z": 214.18,
@@ -1297,8 +1297,8 @@
       "asset": "RockKit/Medium Drift Plate.fbx",
       "visual": "RockKit/Medium Drift Plate.fbx",
       "position": [
-        290.376,
-        30.469,
+        580.752,
+        60.938,
         16.1838889
       ],
       "rotation_z": 25.09,
@@ -1320,8 +1320,8 @@
       "asset": "RockKit/Medium Drift Plate.fbx",
       "visual": "RockKit/Medium Drift Plate.fbx",
       "position": [
-        269.398,
-        21.533,
+        538.796,
+        43.066,
         21.2929793
       ],
       "rotation_z": 206.08,
@@ -1343,8 +1343,8 @@
       "asset": "RockKit/Medium Drift Plate.fbx",
       "visual": "RockKit/Medium Drift Plate.fbx",
       "position": [
-        52.808,
-        246.907,
+        105.616,
+        493.814,
         14.4109828
       ],
       "rotation_z": 211.12,
@@ -1366,8 +1366,8 @@
       "asset": "RockKit/Medium Drift Plate.fbx",
       "visual": "RockKit/Medium Drift Plate.fbx",
       "position": [
-        287.474,
-        136.199,
+        574.948,
+        272.398,
         20.1662209
       ],
       "rotation_z": 208.73,
@@ -1389,8 +1389,8 @@
       "asset": "RockKit/Medium Drift Plate.fbx",
       "visual": "RockKit/Medium Drift Plate.fbx",
       "position": [
-        222.775,
-        13.633,
+        445.550,
+        27.266,
         19.1010196
       ],
       "rotation_z": 29.08,
@@ -1412,8 +1412,8 @@
       "asset": "RockKit/Medium Drift Plate.fbx",
       "visual": "RockKit/Medium Drift Plate.fbx",
       "position": [
-        316.513,
-        65.566,
+        633.026,
+        131.132,
         13.8248117
       ],
       "rotation_z": 32.76,
@@ -1435,8 +1435,8 @@
       "asset": "RockKit/Medium Drift Plate.fbx",
       "visual": "RockKit/Medium Drift Plate.fbx",
       "position": [
-        299.551,
-        52.378,
+        599.102,
+        104.756,
         17.4996272
       ],
       "rotation_z": 210.32,
@@ -1458,8 +1458,8 @@
       "asset": "RockKit/Medium Drift Plate.fbx",
       "visual": "RockKit/Medium Drift Plate.fbx",
       "position": [
-        199.536,
-        24.543,
+        399.072,
+        49.086,
         19.3573721
       ],
       "rotation_z": 34.05,
@@ -1481,8 +1481,8 @@
       "asset": "RockKit/Medium Drift Plate.fbx",
       "visual": "RockKit/Medium Drift Plate.fbx",
       "position": [
-        -8.538,
-        97.99,
+        -17.076,
+        195.98,
         14.9422276
       ],
       "rotation_z": 30.14,
@@ -1504,8 +1504,8 @@
       "asset": "RockKit/Medium Drift Plate.fbx",
       "visual": "RockKit/Medium Drift Plate.fbx",
       "position": [
-        20.824,
-        192.44,
+        41.648,
+        384.88,
         15.7333184
       ],
       "rotation_z": 209.13,
@@ -1527,8 +1527,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        2.243,
-        174.148,
+        4.486,
+        348.296,
         27.142393
       ],
       "rotation_z": 28.96,
@@ -1550,8 +1550,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        -49.598,
-        21.763,
+        -99.196,
+        43.526,
         22.7361596
       ],
       "rotation_z": 207.79,
@@ -1573,8 +1573,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        159.13,
-        63.139,
+        318.26,
+        126.278,
         27.2562555
       ],
       "rotation_z": 204.9,
@@ -1596,8 +1596,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        159.111,
-        243.875,
+        318.222,
+        487.750,
         30.5509273
       ],
       "rotation_z": 31.45,
@@ -1619,8 +1619,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        291.224,
-        156.012,
+        582.448,
+        312.024,
         26.4550946
       ],
       "rotation_z": 34.68,
@@ -1642,8 +1642,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        268.704,
-        40.054,
+        537.408,
+        80.108,
         21.8276106
       ],
       "rotation_z": 26.9,
@@ -1665,8 +1665,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        177.697,
-        40.563,
+        355.394,
+        81.126,
         25.8148364
       ],
       "rotation_z": 209.49,
@@ -1688,8 +1688,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        124.524,
-        217.007,
+        249.048,
+        434.014,
         28.7753523
       ],
       "rotation_z": 209.04,
@@ -1711,8 +1711,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        -20.061,
-        143.36,
+        -40.122,
+        286.72,
         28.367837
       ],
       "rotation_z": 26.95,
@@ -1734,8 +1734,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        -23.003,
-        128.656,
+        -46.006,
+        257.312,
         28.7876759
       ],
       "rotation_z": 33.16,
@@ -1757,8 +1757,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        -14.7,
-        135.807,
+        -29.4,
+        271.614,
         28.697966
       ],
       "rotation_z": 32.87,
@@ -1780,8 +1780,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        132.775,
-        81.24,
+        265.550,
+        162.48,
         23.2186436
       ],
       "rotation_z": 28.95,
@@ -1803,8 +1803,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        259.754,
-        193.671,
+        519.508,
+        387.342,
         23.1992076
       ],
       "rotation_z": 210.46,
@@ -1826,8 +1826,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        -48.018,
-        53.002,
+        -96.036,
+        106.004,
         23.7395785
       ],
       "rotation_z": 30.02,
@@ -1849,8 +1849,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        250.347,
-        52.7,
+        500.694,
+        105.4,
         21.0447403
       ],
       "rotation_z": 205.57,
@@ -1872,8 +1872,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        192.523,
-        64.65,
+        385.046,
+        129.30,
         25.6277216
       ],
       "rotation_z": 210.96,
@@ -1895,8 +1895,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        1.083,
-        84.914,
+        2.166,
+        169.828,
         26.7783209
       ],
       "rotation_z": 33.59,
@@ -1918,8 +1918,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        125.641,
-        235.306,
+        251.282,
+        470.612,
         30.3412232
       ],
       "rotation_z": 35.75,
@@ -1941,8 +1941,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        91.979,
-        69.788,
+        183.958,
+        139.576,
         32.340102
       ],
       "rotation_z": 206.86,
@@ -1964,8 +1964,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        57.071,
-        235.332,
+        114.142,
+        470.664,
         25.4506753
       ],
       "rotation_z": 205.03,
@@ -1987,8 +1987,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        165.561,
-        74.608,
+        331.122,
+        149.216,
         26.9241271
       ],
       "rotation_z": 208.46,
@@ -2010,8 +2010,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        313.138,
-        147.725,
+        626.276,
+        295.450,
         23.2440802
       ],
       "rotation_z": 204.19,
@@ -2033,8 +2033,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        121.752,
-        222.581,
+        243.504,
+        445.162,
         29.4619662
       ],
       "rotation_z": 213.91,
@@ -2056,8 +2056,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        -25.896,
-        70.416,
+        -51.792,
+        140.832,
         22.5034499
       ],
       "rotation_z": 210.85,
@@ -2079,8 +2079,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        329.049,
-        65.071,
+        658.098,
+        130.142,
         25.8959181
       ],
       "rotation_z": 29.39,
@@ -2102,8 +2102,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        116.676,
-        62.323,
+        233.352,
+        124.646,
         29.2709016
       ],
       "rotation_z": 27.85,
@@ -2125,8 +2125,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        -7.962,
-        50.407,
+        -15.924,
+        100.814,
         22.241933
       ],
       "rotation_z": 33.7,
@@ -2148,8 +2148,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        71.462,
-        214.193,
+        142.924,
+        428.386,
         30.3211203
       ],
       "rotation_z": 32.57,
@@ -2171,8 +2171,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        -53.479,
-        57.573,
+        -106.958,
+        115.146,
         23.7100952
       ],
       "rotation_z": 208.67,
@@ -2194,8 +2194,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        190.164,
-        17.589,
+        380.328,
+        35.178,
         29.3849017
       ],
       "rotation_z": 214.95,
@@ -2217,8 +2217,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        191.314,
-        41.598,
+        382.628,
+        83.196,
         31.0431742
       ],
       "rotation_z": 209.64,
@@ -2240,8 +2240,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        -2.305,
-        158.701,
+        -4.610,
+        317.402,
         26.867417
       ],
       "rotation_z": 35.01,
@@ -2263,8 +2263,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        329.182,
-        179.377,
+        658.364,
+        358.754,
         30.0404493
       ],
       "rotation_z": 30.3,
@@ -2286,8 +2286,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        91.733,
-        -26.784,
+        183.466,
+        -53.568,
         29.1231701
       ],
       "rotation_z": 209.59,
@@ -2309,8 +2309,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        173.006,
-        80.666,
+        346.012,
+        161.332,
         22.166837
       ],
       "rotation_z": 206.25,
@@ -2332,8 +2332,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        147.684,
-        -14.725,
+        295.368,
+        -29.450,
         27.0115143
       ],
       "rotation_z": 29.63,
@@ -2355,8 +2355,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        239.27,
-        15.621,
+        478.54,
+        31.242,
         30.0643565
       ],
       "rotation_z": 35.47,
@@ -2378,8 +2378,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        296.158,
-        67.684,
+        592.316,
+        135.368,
         24.7341919
       ],
       "rotation_z": 207.54,
@@ -2401,8 +2401,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        155.546,
-        183.199,
+        311.092,
+        366.398,
         22.7305139
       ],
       "rotation_z": 210.86,
@@ -2424,8 +2424,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        256.09,
-        6.416,
+        512.18,
+        12.832,
         29.6544712
       ],
       "rotation_z": 31.03,
@@ -2447,8 +2447,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        305.811,
-        49.69,
+        611.622,
+        99.38,
         27.2244177
       ],
       "rotation_z": 30.71,
@@ -2470,8 +2470,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        207.303,
-        261.683,
+        414.606,
+        523.366,
         26.6435145
       ],
       "rotation_z": 28.33,
@@ -2493,8 +2493,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        140.096,
-        260.428,
+        280.192,
+        520.856,
         26.9219964
       ],
       "rotation_z": 25.3,
@@ -2516,8 +2516,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        124.362,
-        259.674,
+        248.724,
+        519.348,
         21.7274821
       ],
       "rotation_z": 204.95,
@@ -2539,8 +2539,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        66.938,
-        240.546,
+        133.876,
+        481.092,
         29.8894502
       ],
       "rotation_z": 215.04,
@@ -2562,8 +2562,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        -36.126,
-        58.541,
+        -72.252,
+        117.082,
         24.0584088
       ],
       "rotation_z": 34.1,
@@ -2585,8 +2585,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        146.764,
-        241.357,
+        293.528,
+        482.714,
         27.7033211
       ],
       "rotation_z": 207.85,
@@ -2608,8 +2608,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        199.022,
-        234.609,
+        398.044,
+        469.218,
         26.6126755
       ],
       "rotation_z": 204.13,
@@ -2631,8 +2631,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        101.785,
-        -27.762,
+        203.570,
+        -55.524,
         25.6672584
       ],
       "rotation_z": 205.42,
@@ -2654,8 +2654,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        286.451,
-        80.704,
+        572.902,
+        161.408,
         28.8576438
       ],
       "rotation_z": 24.77,
@@ -2677,8 +2677,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        110.359,
-        65.024,
+        220.718,
+        130.048,
         21.6249662
       ],
       "rotation_z": 27.12,
@@ -2700,8 +2700,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        277.003,
-        73.523,
+        554.006,
+        147.046,
         27.1088491
       ],
       "rotation_z": 210.66,
@@ -2723,8 +2723,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        263.777,
-        63.369,
+        527.554,
+        126.738,
         25.4132887
       ],
       "rotation_z": 31.33,
@@ -2746,8 +2746,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        213.264,
-        249.104,
+        426.528,
+        498.208,
         30.6694175
       ],
       "rotation_z": 29.92,
@@ -2769,8 +2769,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        139.044,
-        177.637,
+        278.088,
+        355.274,
         27.7941742
       ],
       "rotation_z": 211.78,
@@ -2792,8 +2792,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        280.804,
-        90.795,
+        561.608,
+        181.590,
         27.8722565
       ],
       "rotation_z": 214.81,
@@ -2815,8 +2815,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        39.45,
-        197.995,
+        78.90,
+        395.990,
         25.5857403
       ],
       "rotation_z": 214.53,
@@ -2838,8 +2838,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        302.574,
-        65.369,
+        605.148,
+        130.738,
         22.3583747
       ],
       "rotation_z": 204.14,
@@ -2861,8 +2861,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        207.481,
-        19.161,
+        414.962,
+        38.322,
         28.900675
       ],
       "rotation_z": 24.25,
@@ -2884,8 +2884,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        266.9,
-        147.74,
+        533.8,
+        295.48,
         21.6251598
       ],
       "rotation_z": 33.22,
@@ -2907,8 +2907,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        187.581,
-        232.956,
+        375.162,
+        465.912,
         22.2935586
       ],
       "rotation_z": 35.21,
@@ -2930,8 +2930,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        134.236,
-        -18.533,
+        268.472,
+        -37.066,
         28.0110952
       ],
       "rotation_z": 35.97,
@@ -2953,8 +2953,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        318.357,
-        58.819,
+        636.714,
+        117.638,
         28.9145791
       ],
       "rotation_z": 206.85,
@@ -2976,8 +2976,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        328.9,
-        159.656,
+        657.8,
+        319.312,
         22.701458
       ],
       "rotation_z": 27.42,
@@ -2999,8 +2999,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        123.537,
-        178.635,
+        247.074,
+        357.270,
         25.3392243
       ],
       "rotation_z": 215.79,
@@ -3022,8 +3022,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        -1.618,
-        183.36,
+        -3.236,
+        366.72,
         28.2697728
       ],
       "rotation_z": 208.2,
@@ -3045,8 +3045,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        328.161,
-        203.404,
+        656.322,
+        406.808,
         28.3342376
       ],
       "rotation_z": 32.43,
@@ -3068,8 +3068,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        325.176,
-        191.346,
+        650.352,
+        382.692,
         30.0342232
       ],
       "rotation_z": 27.54,
@@ -3091,8 +3091,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        129.132,
-        -10.931,
+        258.264,
+        -21.862,
         23.1012562
       ],
       "rotation_z": 207.58,
@@ -3114,8 +3114,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        258.263,
-        209.571,
+        516.526,
+        419.142,
         25.8308323
       ],
       "rotation_z": 27.06,
@@ -3137,8 +3137,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        4.448,
-        166.424,
+        8.896,
+        332.848,
         28.0710632
       ],
       "rotation_z": 34.75,
@@ -3160,8 +3160,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        12.976,
-        34.346,
+        25.952,
+        68.692,
         22.0674822
       ],
       "rotation_z": 30.72,
@@ -3183,8 +3183,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        147.507,
-        190.847,
+        295.014,
+        381.694,
         25.7650487
       ],
       "rotation_z": 31.75,
@@ -3206,8 +3206,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        169.754,
-        200.815,
+        339.508,
+        401.630,
         30.0590297
       ],
       "rotation_z": 28.37,
@@ -3229,8 +3229,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        179.73,
-        79.095,
+        359.46,
+        158.190,
         24.3404499
       ],
       "rotation_z": 209.64,
@@ -3252,8 +3252,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        196.199,
-        179.042,
+        392.398,
+        358.084,
         27.9936835
       ],
       "rotation_z": 214.93,
@@ -3275,8 +3275,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        272.593,
-        10.784,
+        545.186,
+        21.568,
         24.20632
       ],
       "rotation_z": 205.34,
@@ -3298,8 +3298,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        239.786,
-        47.168,
+        479.572,
+        94.336,
         22.0072235
       ],
       "rotation_z": 208.56,
@@ -3321,8 +3321,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        257.539,
-        123.652,
+        515.078,
+        247.304,
         25.4584047
       ],
       "rotation_z": 27.17,
@@ -3344,8 +3344,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        90.981,
-        81.936,
+        181.962,
+        163.872,
         29.4984173
       ],
       "rotation_z": 31.35,
@@ -3367,8 +3367,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        302.81,
-        159.449,
+        605.62,
+        318.898,
         28.5787077
       ],
       "rotation_z": 30.35,
@@ -3390,8 +3390,8 @@
       "asset": "RockKit/Outer Wedge Shard.fbx",
       "visual": "RockKit/Outer Wedge Shard.fbx",
       "position": [
-        -24.043,
-        51.76,
+        -48.086,
+        103.52,
         23.9430121
       ],
       "rotation_z": 28.27,
@@ -3413,8 +3413,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        -29.571,
-        167.205,
+        -59.142,
+        334.410,
         25.9651265
       ],
       "rotation_z": 215.4,
@@ -3436,8 +3436,8 @@
       "asset": "RockKit/Small Scatter Cluster.fbx",
       "visual": "RockKit/Small Scatter Cluster.fbx",
       "position": [
-        330.414,
-        234.55,
+        660.828,
+        469.10,
         22.7048048
       ],
       "rotation_z": 33.8,
@@ -3459,8 +3459,8 @@
       "asset": "Cables/NE Spine Tether Spans.fbx",
       "visual": "Cables/NE Spine Tether Spans.fbx",
       "position": [
-        255.29519653320312,
-        172.74069213867188,
+        485.29519653320312,
+        360.74069213867188,
         14.252097129821777
       ],
       "rotation_z": 0,
@@ -3482,8 +3482,8 @@
       "asset": "Cables/NE Sunward Tether Spans.fbx",
       "visual": "Cables/NE Sunward Tether Spans.fbx",
       "position": [
-        206.03060913085938,
-        199.08602905273438,
+        436.03060913085938,
+        387.08602905273438,
         9.275922775268555
       ],
       "rotation_z": 0,
@@ -3505,8 +3505,8 @@
       "asset": "Cables/NW Cradle Tether Spans.fbx",
       "visual": "Cables/NW Cradle Tether Spans.fbx",
       "position": [
-        76.09806823730469,
-        198.74716186523438,
+        132.09806823730469,
+        385.74716186523438,
         16.111398696899414
       ],
       "rotation_z": 0,
@@ -3528,8 +3528,8 @@
       "asset": "Cables/SE Arc Tether Spans.fbx",
       "visual": "Cables/SE Arc Tether Spans.fbx",
       "position": [
-        235.79151916503906,
-        59.901397705078125,
+        448.79151916503906,
+        107.901397705078125,
         15.910232543945312
       ],
       "rotation_z": 0,
@@ -3551,8 +3551,8 @@
       "asset": "Cables/SW Siphon Shelf Dive.fbx",
       "visual": "Cables/SW Siphon Shelf Dive.fbx",
       "position": [
-        51.75732421875,
-        57.056983947753906,
+        86.75732421875,
+        105.056983947753906,
         13.153823852539062
       ],
       "rotation_z": 0,
@@ -3574,8 +3574,8 @@
       "asset": "Cables/SW Siphon Spider Cables.fbx",
       "visual": "Cables/SW Siphon Spider Cables.fbx",
       "position": [
-        13.5285005569458,
-        56.15375900268555,
+        48.5285005569458,
+        104.15375900268555,
         9.782102584838867
       ],
       "rotation_z": 0,
@@ -3597,8 +3597,8 @@
       "asset": "Cables/Western Depth Diving Spans.fbx",
       "visual": "Cables/Western Depth Diving Spans.fbx",
       "position": [
-        -14.431163787841797,
-        77.22698211669922,
+        20.568836212158203,
+        125.22698211669922,
         16.100244522094727
       ],
       "rotation_z": 0,
@@ -3614,6 +3614,558 @@
         9.227143,
         22.973346
       ]
+    },
+    {
+      "id": "Startward ridge",
+      "asset": "RockKit/Elongated Slate Ridge.fbx",
+      "visual": "RockKit/Elongated Slate Ridge.fbx",
+      "position": [
+        25,
+        23,
+        14.8435295
+      ],
+      "rotation_z": 208.18,
+      "scale": 0.766,
+      "zone": "Startward",
+      "tier": 2,
+      "dimensions": [
+        23.7690639,
+        8.6020955,
+        4.4583014
+      ],
+      "world_z": [
+        13.136,
+        16.551059
+      ]
+    },
+    {
+      "id": "Startward drift plate",
+      "asset": "RockKit/Medium Drift Plate.fbx",
+      "visual": "RockKit/Medium Drift Plate.fbx",
+      "position": [
+        41,
+        35,
+        16.1838889
+      ],
+      "rotation_z": 25.09,
+      "scale": 0.829,
+      "zone": "Startward",
+      "tier": 2,
+      "dimensions": [
+        13.163147,
+        7.1670078,
+        3.818791
+      ],
+      "world_z": [
+        14.601,
+        17.766778
+      ]
+    },
+    {
+      "id": "Siphon approach drift plate",
+      "asset": "RockKit/Medium Drift Plate.fbx",
+      "visual": "RockKit/Medium Drift Plate.fbx",
+      "position": [
+        146,
+        132,
+        13.8248117
+      ],
+      "rotation_z": 32.76,
+      "scale": 0.874,
+      "zone": "Siphon approach",
+      "tier": 2,
+      "dimensions": [
+        13.163147,
+        7.1670078,
+        3.818791
+      ],
+      "world_z": [
+        12.156,
+        15.493623
+      ]
+    },
+    {
+      "id": "Siphon approach ridge",
+      "asset": "RockKit/Split Cleft Slab.fbx",
+      "visual": "RockKit/Split Cleft Slab.fbx",
+      "position": [
+        164,
+        142,
+        20.0217527
+      ],
+      "rotation_z": 213.91,
+      "scale": 0.882,
+      "zone": "Siphon approach",
+      "tier": 2,
+      "dimensions": [
+        19.28899,
+        9.9447249,
+        4.2670129
+      ],
+      "world_z": [
+        18.14,
+        21.903505
+      ]
+    },
+    {
+      "id": "West passage ridge",
+      "asset": "RockKit/Elongated Slate Ridge.fbx",
+      "visual": "RockKit/Elongated Slate Ridge.fbx",
+      "position": [
+        27,
+        240,
+        15.4372778
+      ],
+      "rotation_z": 25.05,
+      "scale": 0.874,
+      "zone": "West passage",
+      "tier": 2,
+      "dimensions": [
+        23.7690639,
+        8.6020955,
+        4.4583014
+      ],
+      "world_z": [
+        13.489,
+        17.385555
+      ]
+    },
+    {
+      "id": "West passage drift plate",
+      "asset": "RockKit/Medium Drift Plate.fbx",
+      "visual": "RockKit/Medium Drift Plate.fbx",
+      "position": [
+        47,
+        250,
+        14.4109828
+      ],
+      "rotation_z": 211.12,
+      "scale": 1.137,
+      "zone": "West passage",
+      "tier": 2,
+      "dimensions": [
+        13.163147,
+        7.1670078,
+        3.818791
+      ],
+      "world_z": [
+        12.24,
+        16.581965
+      ]
+    },
+    {
+      "id": "Cradleward drift plate",
+      "asset": "RockKit/Medium Drift Plate.fbx",
+      "visual": "RockKit/Medium Drift Plate.fbx",
+      "position": [
+        176,
+        411,
+        15.7333184
+      ],
+      "rotation_z": 209.13,
+      "scale": 1.045,
+      "zone": "Cradleward",
+      "tier": 2,
+      "dimensions": [
+        13.163147,
+        7.1670078,
+        3.818791
+      ],
+      "world_z": [
+        13.738,
+        17.728637
+      ]
+    },
+    {
+      "id": "Cradleward ridge",
+      "asset": "RockKit/Split Cleft Slab.fbx",
+      "visual": "RockKit/Split Cleft Slab.fbx",
+      "position": [
+        188,
+        423,
+        27.375347
+      ],
+      "rotation_z": 34.92,
+      "scale": 0.849,
+      "zone": "Cradleward",
+      "tier": 3,
+      "dimensions": [
+        19.28899,
+        9.9447249,
+        4.2670129
+      ],
+      "world_z": [
+        25.564,
+        29.186694
+      ]
+    },
+    {
+      "id": "Lower basin drift plate",
+      "asset": "RockKit/Medium Drift Plate.fbx",
+      "visual": "RockKit/Medium Drift Plate.fbx",
+      "position": [
+        231,
+        118,
+        16.8650534
+      ],
+      "rotation_z": 214.18,
+      "scale": 0.772,
+      "zone": "Lower basin",
+      "tier": 2,
+      "dimensions": [
+        13.163147,
+        7.1670078,
+        3.818791
+      ],
+      "world_z": [
+        15.391,
+        18.339107
+      ]
+    },
+    {
+      "id": "Lower basin ridge",
+      "asset": "RockKit/Elongated Slate Ridge.fbx",
+      "visual": "RockKit/Elongated Slate Ridge.fbx",
+      "position": [
+        253,
+        142,
+        14.1588608
+      ],
+      "rotation_z": 215.12,
+      "scale": 0.894,
+      "zone": "Lower basin",
+      "tier": 2,
+      "dimensions": [
+        23.7690639,
+        8.6020955,
+        4.4583014
+      ],
+      "world_z": [
+        12.166,
+        16.151721
+      ]
+    },
+    {
+      "id": "Northern basin ridge",
+      "asset": "RockKit/Split Cleft Slab.fbx",
+      "visual": "RockKit/Split Cleft Slab.fbx",
+      "position": [
+        325,
+        334,
+        11.3108623
+      ],
+      "rotation_z": 33,
+      "scale": 1.13,
+      "zone": "Northern basin",
+      "tier": 1,
+      "dimensions": [
+        19.28899,
+        9.9447249,
+        4.2670129
+      ],
+      "world_z": [
+        8.9,
+        13.721725
+      ]
+    },
+    {
+      "id": "Northern basin drift plate",
+      "asset": "RockKit/Medium Drift Plate.fbx",
+      "visual": "RockKit/Medium Drift Plate.fbx",
+      "position": [
+        347,
+        346,
+        19.9502815
+      ],
+      "rotation_z": 205.5,
+      "scale": 0.924,
+      "zone": "Northern basin",
+      "tier": 2,
+      "dimensions": [
+        13.163147,
+        7.1670078,
+        3.818791
+      ],
+      "world_z": [
+        18.186,
+        21.714563
+      ]
+    },
+    {
+      "id": "Central basin ridge",
+      "asset": "RockKit/Elongated Slate Ridge.fbx",
+      "visual": "RockKit/Elongated Slate Ridge.fbx",
+      "position": [
+        365,
+        240,
+        14.8435295
+      ],
+      "rotation_z": 208.18,
+      "scale": 0.766,
+      "zone": "Central basin",
+      "tier": 2,
+      "dimensions": [
+        23.7690639,
+        8.6020955,
+        4.4583014
+      ],
+      "world_z": [
+        13.136,
+        16.551059
+      ]
+    },
+    {
+      "id": "Central basin drift plate",
+      "asset": "RockKit/Medium Drift Plate.fbx",
+      "visual": "RockKit/Medium Drift Plate.fbx",
+      "position": [
+        383,
+        248,
+        20.5650936
+      ],
+      "rotation_z": 29.82,
+      "scale": 0.904,
+      "zone": "Central basin",
+      "tier": 2,
+      "dimensions": [
+        13.163147,
+        7.1670078,
+        3.818791
+      ],
+      "world_z": [
+        18.839,
+        22.291187
+      ]
+    },
+    {
+      "id": "Listening approach drift plate",
+      "asset": "RockKit/Medium Drift Plate.fbx",
+      "visual": "RockKit/Medium Drift Plate.fbx",
+      "position": [
+        485,
+        180,
+        19.3573721
+      ],
+      "rotation_z": 34.05,
+      "scale": 0.923,
+      "zone": "Listening approach",
+      "tier": 2,
+      "dimensions": [
+        13.163147,
+        7.1670078,
+        3.818791
+      ],
+      "world_z": [
+        17.595,
+        21.119744
+      ]
+    },
+    {
+      "id": "Listening approach ridge",
+      "asset": "RockKit/Split Cleft Slab.fbx",
+      "visual": "RockKit/Split Cleft Slab.fbx",
+      "position": [
+        505,
+        192,
+        20.0217527
+      ],
+      "rotation_z": 213.91,
+      "scale": 0.882,
+      "zone": "Listening approach",
+      "tier": 2,
+      "dimensions": [
+        19.28899,
+        9.9447249,
+        4.2670129
+      ],
+      "world_z": [
+        18.14,
+        21.903505
+      ]
+    },
+    {
+      "id": "Sleeper approach ridge",
+      "asset": "RockKit/Elongated Slate Ridge.fbx",
+      "visual": "RockKit/Elongated Slate Ridge.fbx",
+      "position": [
+        523,
+        318,
+        15.4372778
+      ],
+      "rotation_z": 25.05,
+      "scale": 0.874,
+      "zone": "Sleeper approach",
+      "tier": 2,
+      "dimensions": [
+        23.7690639,
+        8.6020955,
+        4.4583014
+      ],
+      "world_z": [
+        13.489,
+        17.385555
+      ]
+    },
+    {
+      "id": "Sleeper approach drift plate",
+      "asset": "RockKit/Medium Drift Plate.fbx",
+      "visual": "RockKit/Medium Drift Plate.fbx",
+      "position": [
+        543,
+        328,
+        17.4996272
+      ],
+      "rotation_z": 210.32,
+      "scale": 0.865,
+      "zone": "Sleeper approach",
+      "tier": 2,
+      "dimensions": [
+        13.163147,
+        7.1670078,
+        3.818791
+      ],
+      "world_z": [
+        15.848,
+        19.151254
+      ]
+    },
+    {
+      "id": "Upper basin drift plate",
+      "asset": "RockKit/Medium Drift Plate.fbx",
+      "visual": "RockKit/Medium Drift Plate.fbx",
+      "position": [
+        386,
+        411,
+        13.8248117
+      ],
+      "rotation_z": 32.76,
+      "scale": 0.874,
+      "zone": "Upper basin",
+      "tier": 2,
+      "dimensions": [
+        13.163147,
+        7.1670078,
+        3.818791
+      ],
+      "world_z": [
+        12.156,
+        15.493623
+      ]
+    },
+    {
+      "id": "Upper basin ridge",
+      "asset": "RockKit/Split Cleft Slab.fbx",
+      "visual": "RockKit/Split Cleft Slab.fbx",
+      "position": [
+        404,
+        421,
+        27.375347
+      ],
+      "rotation_z": 34.92,
+      "scale": 0.849,
+      "zone": "Upper basin",
+      "tier": 3,
+      "dimensions": [
+        19.28899,
+        9.9447249,
+        4.2670129
+      ],
+      "world_z": [
+        25.564,
+        29.186694
+      ]
+    },
+    {
+      "id": "Eastern passage ridge",
+      "asset": "RockKit/Elongated Slate Ridge.fbx",
+      "visual": "RockKit/Elongated Slate Ridge.fbx",
+      "position": [
+        568,
+        311,
+        14.1588608
+      ],
+      "rotation_z": 215.12,
+      "scale": 0.894,
+      "zone": "Eastern passage",
+      "tier": 2,
+      "dimensions": [
+        23.7690639,
+        8.6020955,
+        4.4583014
+      ],
+      "world_z": [
+        12.166,
+        16.151721
+      ]
+    },
+    {
+      "id": "Eastern passage drift plate",
+      "asset": "RockKit/Medium Drift Plate.fbx",
+      "visual": "RockKit/Medium Drift Plate.fbx",
+      "position": [
+        592,
+        319,
+        16.1838889
+      ],
+      "rotation_z": 25.09,
+      "scale": 0.829,
+      "zone": "Eastern passage",
+      "tier": 2,
+      "dimensions": [
+        13.163147,
+        7.1670078,
+        3.818791
+      ],
+      "world_z": [
+        14.601,
+        17.766778
+      ]
+    },
+    {
+      "id": "South rim drift plate",
+      "asset": "RockKit/Medium Drift Plate.fbx",
+      "visual": "RockKit/Medium Drift Plate.fbx",
+      "position": [
+        444,
+        8,
+        16.8650534
+      ],
+      "rotation_z": 214.18,
+      "scale": 0.772,
+      "zone": "South rim",
+      "tier": 2,
+      "dimensions": [
+        13.163147,
+        7.1670078,
+        3.818791
+      ],
+      "world_z": [
+        15.391,
+        18.339107
+      ]
+    },
+    {
+      "id": "South rim ridge",
+      "asset": "RockKit/Elongated Slate Ridge.fbx",
+      "visual": "RockKit/Elongated Slate Ridge.fbx",
+      "position": [
+        460,
+        20,
+        15.4372778
+      ],
+      "rotation_z": 25.05,
+      "scale": 0.874,
+      "zone": "South rim",
+      "tier": 2,
+      "dimensions": [
+        23.7690639,
+        8.6020955,
+        4.4583014
+      ],
+      "world_z": [
+        13.489,
+        17.385555
+      ]
     }
   ],
   "parallax_layers": [
@@ -3623,8 +4175,8 @@
       "clusters": [
         {
           "center": [
-            186.666,
-            143.974
+            373.332,
+            287.948
           ],
           "radius": 2.694,
           "count": 4,
@@ -3634,15 +4186,15 @@
             4.1
           ],
           "appears_over": [
-            227.642,
-            175.578
+            455.284,
+            351.156
           ],
           "feature": "Sleeper shelf"
         },
         {
           "center": [
-            121.588,
-            213.555
+            243.176,
+            427.110
           ],
           "radius": 5.171,
           "count": 5,
@@ -3652,15 +4204,15 @@
             4.1
           ],
           "appears_over": [
-            148.279,
-            260.432
+            296.558,
+            520.864
           ],
           "feature": "Northern drift"
         },
         {
           "center": [
-            113.254,
-            49.738
+            226.508,
+            99.476
           ],
           "radius": 4.792,
           "count": 3,
@@ -3670,15 +4222,15 @@
             4.1
           ],
           "appears_over": [
-            138.114,
-            60.656
+            276.228,
+            121.312
           ],
           "feature": "Basin rim"
         },
         {
           "center": [
-            8.277,
-            38.214
+            16.554,
+            76.428
           ],
           "radius": 2.72,
           "count": 5,
@@ -3688,15 +4240,15 @@
             4.1
           ],
           "appears_over": [
-            10.094,
-            46.602
+            20.188,
+            93.204
           ],
           "feature": "Siphon shelf"
         },
         {
           "center": [
-            272.522,
-            163.708
+            545.044,
+            327.416
           ],
           "radius": 2.478,
           "count": 5,
@@ -3706,15 +4258,15 @@
             4.1
           ],
           "appears_over": [
-            332.343,
-            199.644
+            664.686,
+            399.288
           ],
           "feature": "Far eastern drift"
         },
         {
           "center": [
-            102.948,
-            -23.569
+            205.896,
+            -47.138
           ],
           "radius": 4.351,
           "count": 2,
@@ -3724,15 +4276,15 @@
             4.1
           ],
           "appears_over": [
-            125.547,
-            -28.742
+            251.094,
+            -57.484
           ],
           "feature": "Southern drift"
         },
         {
           "center": [
-            150.48,
-            -10.596
+            300.96,
+            -21.192
           ],
           "radius": 4.229,
           "count": 5,
@@ -3742,15 +4294,15 @@
             4.1
           ],
           "appears_over": [
-            183.512,
-            -12.922
+            367.024,
+            -25.844
           ],
           "feature": "Southern drift"
         },
         {
           "center": [
-            178.664,
-            153.643
+            357.328,
+            307.286
           ],
           "radius": 4.023,
           "count": 5,
@@ -3760,15 +4312,15 @@
             4.1
           ],
           "appears_over": [
-            217.883,
-            187.369
+            435.766,
+            374.738
           ],
           "feature": "Sleeper shelf"
         },
         {
           "center": [
-            -48.478,
-            11.41
+            -96.956,
+            22.82
           ],
           "radius": 3.018,
           "count": 2,
@@ -3778,15 +4330,15 @@
             4.1
           ],
           "appears_over": [
-            -59.119,
-            13.914
+            -118.238,
+            27.828
           ],
           "feature": "Siphon shelf"
         },
         {
           "center": [
-            165.512,
-            207.35
+            331.024,
+            414.70
           ],
           "radius": 3.764,
           "count": 3,
@@ -3796,15 +4348,15 @@
             4.1
           ],
           "appears_over": [
-            201.843,
-            252.866
+            403.686,
+            505.732
           ],
           "feature": "Northern drift"
         },
         {
           "center": [
-            90.502,
-            211.081
+            181.004,
+            422.162
           ],
           "radius": 3.818,
           "count": 5,
@@ -3814,15 +4366,15 @@
             4.1
           ],
           "appears_over": [
-            110.368,
-            257.416
+            220.736,
+            514.832
           ],
           "feature": "Northern drift"
         },
         {
           "center": [
-            241.755,
-            33.181
+            483.510,
+            66.362
           ],
           "radius": 3.73,
           "count": 5,
@@ -3832,15 +4384,15 @@
             4.1
           ],
           "appears_over": [
-            294.823,
-            40.464
+            589.646,
+            80.928
           ],
           "feature": "Outer shard drift"
         },
         {
           "center": [
-            225.8,
-            117.958
+            451.6,
+            235.916
           ],
           "radius": 5.034,
           "count": 3,
@@ -3850,15 +4402,15 @@
             4.1
           ],
           "appears_over": [
-            275.366,
-            143.851
+            550.732,
+            287.702
           ],
           "feature": "Far eastern drift"
         },
         {
           "center": [
-            263.831,
-            144.502
+            527.662,
+            289.004
           ],
           "radius": 2.484,
           "count": 3,
@@ -3868,15 +4420,15 @@
             4.1
           ],
           "appears_over": [
-            321.745,
-            176.221
+            643.490,
+            352.442
           ],
           "feature": "Far eastern drift"
         },
         {
           "center": [
-            102.614,
-            141.124
+            205.228,
+            282.248
           ],
           "radius": 5.349,
           "count": 2,
@@ -3886,15 +4438,15 @@
             4.1
           ],
           "appears_over": [
-            125.139,
-            172.102
+            250.278,
+            344.204
           ],
           "feature": "Sleeper shelf"
         },
         {
           "center": [
-            74.869,
-            54.461
+            149.738,
+            108.922
           ],
           "radius": 5.036,
           "count": 3,
@@ -3904,15 +4456,15 @@
             4.1
           ],
           "appears_over": [
-            91.304,
-            66.416
+            182.608,
+            132.832
           ],
           "feature": "Siphon shelf"
         },
         {
           "center": [
-            235.624,
-            76.612
+            471.248,
+            153.224
           ],
           "radius": 2.605,
           "count": 4,
@@ -3922,15 +4474,15 @@
             4.1
           ],
           "appears_over": [
-            287.346,
-            93.429
+            574.692,
+            186.858
           ],
           "feature": "Listening shelf"
         },
         {
           "center": [
-            257.532,
-            154.085
+            515.064,
+            308.170
           ],
           "radius": 2.742,
           "count": 3,
@@ -3940,15 +4492,15 @@
             4.1
           ],
           "appears_over": [
-            314.063,
-            187.908
+            628.126,
+            375.816
           ],
           "feature": "Far eastern drift"
         },
         {
           "center": [
-            74.437,
-            211.52
+            148.874,
+            423.04
           ],
           "radius": 5.233,
           "count": 3,
@@ -3958,15 +4510,15 @@
             4.1
           ],
           "appears_over": [
-            90.777,
-            257.951
+            181.554,
+            515.902
           ],
           "feature": "Northern drift"
         },
         {
           "center": [
-            128.312,
-            -11.662
+            256.624,
+            -23.324
           ],
           "radius": 3.974,
           "count": 4,
@@ -3976,15 +4528,15 @@
             4.1
           ],
           "appears_over": [
-            156.479,
-            -14.222
+            312.958,
+            -28.444
           ],
           "feature": "Southern drift"
         },
         {
           "center": [
-            157.828,
-            151.959
+            315.656,
+            303.918
           ],
           "radius": 4.586,
           "count": 4,
@@ -3994,15 +4546,15 @@
             4.1
           ],
           "appears_over": [
-            192.474,
-            185.316
+            384.948,
+            370.632
           ],
           "feature": "Sleeper shelf"
         },
         {
           "center": [
-            208.181,
-            16.001
+            416.362,
+            32.002
           ],
           "radius": 2.465,
           "count": 4,
@@ -4012,15 +4564,15 @@
             4.1
           ],
           "appears_over": [
-            253.879,
-            19.514
+            507.758,
+            39.028
           ],
           "feature": "Outer shard drift"
         },
         {
           "center": [
-            133.699,
-            45.389
+            267.398,
+            90.778
           ],
           "radius": 2.747,
           "count": 4,
@@ -4030,15 +4582,15 @@
             4.1
           ],
           "appears_over": [
-            163.047,
-            55.353
+            326.094,
+            110.706
           ],
           "feature": "Basin rim"
         },
         {
           "center": [
-            169.781,
-            159.2
+            339.562,
+            318.4
           ],
           "radius": 5.342,
           "count": 3,
@@ -4048,15 +4600,15 @@
             4.1
           ],
           "appears_over": [
-            207.05,
-            194.147
+            414.10,
+            388.294
           ],
           "feature": "Sleeper shelf"
         },
         {
           "center": [
-            59.364,
-            163.167
+            118.728,
+            326.334
           ],
           "radius": 5.382,
           "count": 5,
@@ -4066,15 +4618,15 @@
             4.1
           ],
           "appears_over": [
-            72.395,
-            198.984
+            144.790,
+            397.968
           ],
           "feature": "Cradle shelf"
         },
         {
           "center": [
-            281.289,
-            176.385
+            562.578,
+            352.770
           ],
           "radius": 2.734,
           "count": 5,
@@ -4084,15 +4636,15 @@
             4.1
           ],
           "appears_over": [
-            343.036,
-            215.104
+            686.072,
+            430.208
           ],
           "feature": "Far eastern drift"
         },
         {
           "center": [
-            169.628,
-            168.469
+            339.256,
+            336.938
           ],
           "radius": 3.208,
           "count": 2,
@@ -4102,15 +4654,15 @@
             4.1
           ],
           "appears_over": [
-            206.864,
-            205.45
+            413.728,
+            410.90
           ],
           "feature": "Sleeper shelf"
         },
         {
           "center": [
-            190.463,
-            40.524
+            380.926,
+            81.048
           ],
           "radius": 3.979,
           "count": 3,
@@ -4120,15 +4672,15 @@
             4.1
           ],
           "appears_over": [
-            232.272,
-            49.419
+            464.544,
+            98.838
           ],
           "feature": "Listening shelf"
         },
         {
           "center": [
-            272.903,
-            40.736
+            545.806,
+            81.472
           ],
           "radius": 4.923,
           "count": 5,
@@ -4138,15 +4690,15 @@
             4.1
           ],
           "appears_over": [
-            332.808,
-            49.677
+            665.616,
+            99.354
           ],
           "feature": "Outer shard drift"
         },
         {
           "center": [
-            283.9,
-            191.846
+            567.8,
+            383.692
           ],
           "radius": 2.952,
           "count": 2,
@@ -4156,15 +4708,15 @@
             4.1
           ],
           "appears_over": [
-            346.219,
-            233.958
+            692.438,
+            467.916
           ],
           "feature": "Far eastern drift"
         },
         {
           "center": [
-            152.574,
-            56.942
+            305.148,
+            113.884
           ],
           "radius": 5.294,
           "count": 2,
@@ -4174,15 +4726,15 @@
             4.1
           ],
           "appears_over": [
-            186.065,
-            69.442
+            372.130,
+            138.884
           ],
           "feature": "Basin rim"
         },
         {
           "center": [
-            241.463,
-            130.501
+            482.926,
+            261.002
           ],
           "radius": 2.891,
           "count": 5,
@@ -4192,8 +4744,8 @@
             4.1
           ],
           "appears_over": [
-            294.467,
-            159.147
+            588.934,
+            318.294
           ],
           "feature": "Far eastern drift"
         }
@@ -4205,8 +4757,8 @@
       "clusters": [
         {
           "center": [
-            138.712,
-            18.821
+            277.424,
+            37.642
           ],
           "radius": 3.97,
           "count": 5,
@@ -4216,15 +4768,15 @@
             4.62
           ],
           "appears_over": [
-            227.396,
-            30.853
+            454.792,
+            61.706
           ],
           "feature": "Listening shelf"
         },
         {
           "center": [
-            133.426,
-            5.824
+            266.852,
+            11.648
           ],
           "radius": 2.055,
           "count": 4,
@@ -4234,15 +4786,15 @@
             4.62
           ],
           "appears_over": [
-            218.731,
-            9.548
+            437.462,
+            19.096
           ],
           "feature": "Southern drift"
         },
         {
           "center": [
-            111.945,
-            157.584
+            223.890,
+            315.168
           ],
           "radius": 2.828,
           "count": 3,
@@ -4252,15 +4804,15 @@
             4.62
           ],
           "appears_over": [
-            183.516,
-            258.334
+            367.032,
+            516.668
           ],
           "feature": "Northern drift"
         },
         {
           "center": [
-            106.18,
-            124.582
+            212.36,
+            249.164
           ],
           "radius": 3.698,
           "count": 3,
@@ -4270,15 +4822,15 @@
             4.62
           ],
           "appears_over": [
-            174.066,
-            204.233
+            348.132,
+            408.466
           ],
           "feature": "Sleeper shelf"
         },
         {
           "center": [
-            59.085,
-            136.092
+            118.170,
+            272.184
           ],
           "radius": 2.511,
           "count": 2,
@@ -4288,15 +4840,15 @@
             4.62
           ],
           "appears_over": [
-            96.861,
-            223.101
+            193.722,
+            446.202
           ],
           "feature": "Cradle shelf"
         },
         {
           "center": [
-            174.12,
-            25.504
+            348.24,
+            51.008
           ],
           "radius": 1.917,
           "count": 2,
@@ -4306,15 +4858,15 @@
             4.62
           ],
           "appears_over": [
-            285.442,
-            41.811
+            570.884,
+            83.622
           ],
           "feature": "Outer shard drift"
         },
         {
           "center": [
-            135.021,
-            22.82
+            270.042,
+            45.64
           ],
           "radius": 2.031,
           "count": 4,
@@ -4324,15 +4876,15 @@
             4.62
           ],
           "appears_over": [
-            221.345,
-            37.41
+            442.690,
+            74.82
           ],
           "feature": "Listening shelf"
         },
         {
           "center": [
-            153.479,
-            121.892
+            306.958,
+            243.784
           ],
           "radius": 4.082,
           "count": 4,
@@ -4342,15 +4894,15 @@
             4.62
           ],
           "appears_over": [
-            251.605,
-            199.824
+            503.210,
+            399.648
           ],
           "feature": "Sleeper shelf"
         },
         {
           "center": [
-            35.987,
-            31.654
+            71.974,
+            63.308
           ],
           "radius": 2.428,
           "count": 2,
@@ -4360,15 +4912,15 @@
             4.62
           ],
           "appears_over": [
-            58.995,
-            51.892
+            117.990,
+            103.784
           ],
           "feature": "Siphon shelf"
         },
         {
           "center": [
-            -23.212,
-            49.739
+            -46.424,
+            99.478
           ],
           "radius": 2.396,
           "count": 2,
@@ -4378,15 +4930,15 @@
             4.62
           ],
           "appears_over": [
-            -38.052,
-            81.539
+            -76.104,
+            163.078
           ],
           "feature": "Western drift"
         },
         {
           "center": [
-            60.013,
-            33.008
+            120.026,
+            66.016
           ],
           "radius": 3.686,
           "count": 4,
@@ -4396,15 +4948,15 @@
             4.62
           ],
           "appears_over": [
-            98.382,
-            54.111
+            196.764,
+            108.222
           ],
           "feature": "Siphon shelf"
         },
         {
           "center": [
-            17.313,
-            33.397
+            34.626,
+            66.794
           ],
           "radius": 1.902,
           "count": 5,
@@ -4414,15 +4966,15 @@
             4.62
           ],
           "appears_over": [
-            28.382,
-            54.75
+            56.764,
+            109.50
           ],
           "feature": "Siphon shelf"
         },
         {
           "center": [
-            -15.175,
-            60.612
+            -30.350,
+            121.224
           ],
           "radius": 2.794,
           "count": 2,
@@ -4432,15 +4984,15 @@
             4.62
           ],
           "appears_over": [
-            -24.878,
-            99.363
+            -49.756,
+            198.726
           ],
           "feature": "Western drift"
         },
         {
           "center": [
-            0.793,
-            97.109
+            1.586,
+            194.218
           ],
           "radius": 4.1,
           "count": 5,
@@ -4450,15 +5002,15 @@
             4.62
           ],
           "appears_over": [
-            1.301,
-            159.195
+            2.602,
+            318.390
           ],
           "feature": "Western drift"
         },
         {
           "center": [
-            27.11,
-            125.745
+            54.22,
+            251.490
           ],
           "radius": 3.29,
           "count": 4,
@@ -4468,15 +5020,15 @@
             4.62
           ],
           "appears_over": [
-            44.442,
-            206.14
+            88.884,
+            412.28
           ],
           "feature": "Cradle shelf"
         },
         {
           "center": [
-            83.82,
-            162.248
+            167.64,
+            324.496
           ],
           "radius": 3.899,
           "count": 3,
@@ -4486,15 +5038,15 @@
             4.62
           ],
           "appears_over": [
-            137.41,
-            265.98
+            274.82,
+            531.96
           ],
           "feature": "Northern drift"
         },
         {
           "center": [
-            172.988,
-            43.453
+            345.976,
+            86.906
           ],
           "radius": 3.403,
           "count": 2,
@@ -4504,15 +5056,15 @@
             4.62
           ],
           "appears_over": [
-            283.586,
-            71.235
+            567.172,
+            142.470
           ],
           "feature": "Listening shelf"
         },
         {
           "center": [
-            -21.977,
-            56.315
+            -43.954,
+            112.630
           ],
           "radius": 1.818,
           "count": 5,
@@ -4522,15 +5074,15 @@
             4.62
           ],
           "appears_over": [
-            -36.027,
-            92.319
+            -72.054,
+            184.638
           ],
           "feature": "Western drift"
         },
         {
           "center": [
-            178.983,
-            29.579
+            357.966,
+            59.158
           ],
           "radius": 3.603,
           "count": 3,
@@ -4540,15 +5092,15 @@
             4.62
           ],
           "appears_over": [
-            293.415,
-            48.491
+            586.830,
+            96.982
           ],
           "feature": "Outer shard drift"
         },
         {
           "center": [
-            93.158,
-            119.017
+            186.316,
+            238.034
           ],
           "radius": 3.023,
           "count": 5,
@@ -4558,15 +5110,15 @@
             4.62
           ],
           "appears_over": [
-            152.718,
-            195.111
+            305.436,
+            390.222
           ],
           "feature": "Sleeper shelf"
         },
         {
           "center": [
-            -14.981,
-            20.218
+            -29.962,
+            40.436
           ],
           "radius": 3.522,
           "count": 5,
@@ -4576,15 +5128,15 @@
             4.62
           ],
           "appears_over": [
-            -24.558,
-            33.144
+            -49.116,
+            66.288
           ],
           "feature": "Siphon shelf"
         },
         {
           "center": [
-            31.527,
-            117.254
+            63.054,
+            234.508
           ],
           "radius": 3.883,
           "count": 2,
@@ -4594,15 +5146,15 @@
             4.62
           ],
           "appears_over": [
-            51.683,
-            192.22
+            103.366,
+            384.44
           ],
           "feature": "Cradle shelf"
         },
         {
           "center": [
-            164.716,
-            86.469
+            329.432,
+            172.938
           ],
           "radius": 1.764,
           "count": 4,
@@ -4612,15 +5164,15 @@
             4.62
           ],
           "appears_over": [
-            270.027,
-            141.752
+            540.054,
+            283.504
           ],
           "feature": "Far eastern drift"
         },
         {
           "center": [
-            196.929,
-            112.716
+            393.858,
+            225.432
           ],
           "radius": 3.679,
           "count": 2,
@@ -4630,15 +5182,15 @@
             4.62
           ],
           "appears_over": [
-            322.835,
-            184.781
+            645.670,
+            369.562
           ],
           "feature": "Far eastern drift"
         },
         {
           "center": [
-            31.77,
-            115.431
+            63.54,
+            230.862
           ],
           "radius": 3.391,
           "count": 2,
@@ -4648,15 +5200,15 @@
             4.62
           ],
           "appears_over": [
-            52.082,
-            189.232
+            104.164,
+            378.464
           ],
           "feature": "Cradle shelf"
         },
         {
           "center": [
-            130.048,
-            24.911
+            260.096,
+            49.822
           ],
           "radius": 3.832,
           "count": 2,
@@ -4666,15 +5218,15 @@
             4.62
           ],
           "appears_over": [
-            213.193,
-            40.838
+            426.386,
+            81.676
           ],
           "feature": "Listening shelf"
         },
         {
           "center": [
-            172.622,
-            45.027
+            345.244,
+            90.054
           ],
           "radius": 1.882,
           "count": 3,
@@ -4684,15 +5236,15 @@
             4.62
           ],
           "appears_over": [
-            282.986,
-            73.815
+            565.972,
+            147.630
           ],
           "feature": "Listening shelf"
         },
         {
           "center": [
-            59.187,
-            -13.095
+            118.374,
+            -26.190
           ],
           "radius": 3.311,
           "count": 4,
@@ -4702,15 +5254,15 @@
             4.62
           ],
           "appears_over": [
-            97.028,
-            -21.468
+            194.056,
+            -42.936
           ],
           "feature": "Southern drift"
         },
         {
           "center": [
-            -14.482,
-            57.327
+            -28.964,
+            114.654
           ],
           "radius": 2.984,
           "count": 3,
@@ -4720,15 +5272,15 @@
             4.62
           ],
           "appears_over": [
-            -23.741,
-            93.979
+            -47.482,
+            187.958
           ],
           "feature": "Western drift"
         },
         {
           "center": [
-            -8.631,
-            93.831
+            -17.262,
+            187.662
           ],
           "radius": 3.602,
           "count": 4,
@@ -4738,15 +5290,15 @@
             4.62
           ],
           "appears_over": [
-            -14.149,
-            153.822
+            -28.298,
+            307.644
           ],
           "feature": "Western drift"
         },
         {
           "center": [
-            191.53,
-            92.869
+            383.06,
+            185.738
           ],
           "radius": 2.885,
           "count": 5,
@@ -4756,15 +5308,15 @@
             4.62
           ],
           "appears_over": [
-            313.983,
-            152.244
+            627.966,
+            304.488
           ],
           "feature": "Far eastern drift"
         },
         {
           "center": [
-            39.322,
-            131.146
+            78.644,
+            262.292
           ],
           "radius": 3.332,
           "count": 3,
@@ -4774,15 +5326,15 @@
             4.62
           ],
           "appears_over": [
-            64.462,
-            214.994
+            128.924,
+            429.988
           ],
           "feature": "Cradle shelf"
         },
         {
           "center": [
-            103.858,
-            -0.756
+            207.716,
+            -1.512
           ],
           "radius": 2.162,
           "count": 5,
@@ -4792,15 +5344,15 @@
             4.62
           ],
           "appears_over": [
-            170.259,
-            -1.239
+            340.518,
+            -2.478
           ],
           "feature": "Southern drift"
         },
         {
           "center": [
-            111.012,
-            39.043
+            222.024,
+            78.086
           ],
           "radius": 2.423,
           "count": 3,
@@ -4810,8 +5362,8 @@
             4.62
           ],
           "appears_over": [
-            181.987,
-            64.006
+            363.974,
+            128.012
           ],
           "feature": "Basin rim"
         }
@@ -4823,8 +5375,8 @@
       "clusters": [
         {
           "center": [
-            29.899,
-            93.548
+            59.798,
+            187.096
           ],
           "radius": 1.821,
           "count": 4,
@@ -4834,15 +5386,15 @@
             5.14
           ],
           "appears_over": [
-            78.683,
-            246.179
+            157.366,
+            492.358
           ],
           "feature": "Northern drift"
         },
         {
           "center": [
-            24.01,
-            77.007
+            48.02,
+            154.014
           ],
           "radius": 1.544,
           "count": 5,
@@ -4852,15 +5404,15 @@
             5.14
           ],
           "appears_over": [
-            63.184,
-            202.651
+            126.368,
+            405.302
           ],
           "feature": "Cradle shelf"
         },
         {
           "center": [
-            18.834,
-            78.694
+            37.668,
+            157.388
           ],
           "radius": 2.408,
           "count": 4,
@@ -4870,15 +5422,15 @@
             5.14
           ],
           "appears_over": [
-            49.563,
-            207.089
+            99.126,
+            414.178
           ],
           "feature": "Cradle shelf"
         },
         {
           "center": [
-            -11.884,
-            36.764
+            -23.768,
+            73.528
           ],
           "radius": 2.422,
           "count": 5,
@@ -4888,15 +5440,15 @@
             5.14
           ],
           "appears_over": [
-            -31.273,
-            96.748
+            -62.546,
+            193.496
           ],
           "feature": "Western drift"
         },
         {
           "center": [
-            38.695,
-            -6.546
+            77.390,
+            -13.092
           ],
           "radius": 1.834,
           "count": 4,
@@ -4906,15 +5458,15 @@
             5.14
           ],
           "appears_over": [
-            101.83,
-            -17.226
+            203.66,
+            -34.452
           ],
           "feature": "Southern drift"
         },
         {
           "center": [
-            128.951,
-            91.917
+            257.902,
+            183.834
           ],
           "radius": 2.573,
           "count": 5,
@@ -4924,15 +5476,15 @@
             5.14
           ],
           "appears_over": [
-            339.346,
-            241.886
+            678.692,
+            483.772
           ],
           "feature": "Far eastern drift"
         },
         {
           "center": [
-            67.937,
-            91.974
+            135.874,
+            183.948
           ],
           "radius": 2.236,
           "count": 5,
@@ -4942,15 +5494,15 @@
             5.14
           ],
           "appears_over": [
-            178.781,
-            242.036
+            357.562,
+            484.072
           ],
           "feature": "Northern drift"
         },
         {
           "center": [
-            10.335,
-            72.807
+            20.670,
+            145.614
           ],
           "radius": 1.949,
           "count": 5,
@@ -4960,15 +5512,15 @@
             5.14
           ],
           "appears_over": [
-            27.198,
-            191.597
+            54.396,
+            383.194
           ],
           "feature": "Cradle shelf"
         },
         {
           "center": [
-            18.324,
-            72.058
+            36.648,
+            144.116
           ],
           "radius": 1.589,
           "count": 3,
@@ -4978,15 +5530,15 @@
             5.14
           ],
           "appears_over": [
-            48.22,
-            189.627
+            96.44,
+            379.254
           ],
           "feature": "Cradle shelf"
         },
         {
           "center": [
-            -1.7,
-            62.408
+            -3.4,
+            124.816
           ],
           "radius": 1.815,
           "count": 3,
@@ -4996,15 +5548,15 @@
             5.14
           ],
           "appears_over": [
-            -4.474,
-            164.233
+            -8.948,
+            328.466
           ],
           "feature": "Western drift"
         },
         {
           "center": [
-            83.835,
-            6.847
+            167.670,
+            13.694
           ],
           "radius": 2.181,
           "count": 4,
@@ -5014,15 +5566,15 @@
             5.14
           ],
           "appears_over": [
-            220.618,
-            18.019
+            441.236,
+            36.038
           ],
           "feature": "Southern drift"
         },
         {
           "center": [
-            95.685,
-            81.902
+            191.370,
+            163.804
           ],
           "radius": 1.543,
           "count": 2,
@@ -5032,15 +5584,15 @@
             5.14
           ],
           "appears_over": [
-            251.803,
-            215.532
+            503.606,
+            431.064
           ],
           "feature": "Sleeper shelf"
         },
         {
           "center": [
-            11.47,
-            67.845
+            22.94,
+            135.690
           ],
           "radius": 2.071,
           "count": 2,
@@ -5050,15 +5602,15 @@
             5.14
           ],
           "appears_over": [
-            30.185,
-            178.538
+            60.370,
+            357.076
           ],
           "feature": "Cradle shelf"
         },
         {
           "center": [
-            127.182,
-            82.403
+            254.364,
+            164.806
           ],
           "radius": 1.929,
           "count": 2,
@@ -5068,15 +5620,15 @@
             5.14
           ],
           "appears_over": [
-            334.689,
-            216.85
+            669.378,
+            433.70
           ],
           "feature": "Far eastern drift"
         },
         {
           "center": [
-            87.132,
-            71.359
+            174.264,
+            142.718
           ],
           "radius": 2.216,
           "count": 2,
@@ -5086,15 +5638,15 @@
             5.14
           ],
           "appears_over": [
-            229.296,
-            187.787
+            458.592,
+            375.574
           ],
           "feature": "Sleeper shelf"
         },
         {
           "center": [
-            6.0,
-            66.624
+            12.0,
+            133.248
           ],
           "radius": 1.497,
           "count": 3,
@@ -5104,15 +5656,15 @@
             5.14
           ],
           "appears_over": [
-            15.789,
-            175.326
+            31.578,
+            350.652
           ],
           "feature": "Cradle shelf"
         },
         {
           "center": [
-            107.026,
-            12.945
+            214.052,
+            25.890
           ],
           "radius": 1.396,
           "count": 5,
@@ -5122,15 +5674,15 @@
             5.14
           ],
           "appears_over": [
-            281.646,
-            34.065
+            563.292,
+            68.130
           ],
           "feature": "Outer shard drift"
         },
         {
           "center": [
-            73.213,
-            15.901
+            146.426,
+            31.802
           ],
           "radius": 2.528,
           "count": 2,
@@ -5140,15 +5692,15 @@
             5.14
           ],
           "appears_over": [
-            192.667,
-            41.846
+            385.334,
+            83.692
           ],
           "feature": "Listening shelf"
         },
         {
           "center": [
-            117.924,
-            20.839
+            235.848,
+            41.678
           ],
           "radius": 1.774,
           "count": 3,
@@ -5158,15 +5710,15 @@
             5.14
           ],
           "appears_over": [
-            310.325,
-            54.84
+            620.650,
+            109.68
           ],
           "feature": "Outer shard drift"
         },
         {
           "center": [
-            133.261,
-            95.777
+            266.522,
+            191.554
           ],
           "radius": 2.498,
           "count": 3,
@@ -5176,15 +5728,15 @@
             5.14
           ],
           "appears_over": [
-            350.687,
-            252.044
+            701.374,
+            504.088
           ],
           "feature": "Far eastern drift"
         },
         {
           "center": [
-            16.161,
-            70.017
+            32.322,
+            140.034
           ],
           "radius": 2.594,
           "count": 5,
@@ -5194,15 +5746,15 @@
             5.14
           ],
           "appears_over": [
-            42.529,
-            184.255
+            85.058,
+            368.510
           ],
           "feature": "Cradle shelf"
         },
         {
           "center": [
-            96.053,
-            77.643
+            192.106,
+            155.286
           ],
           "radius": 1.924,
           "count": 2,
@@ -5212,15 +5764,15 @@
             5.14
           ],
           "appears_over": [
-            252.77,
-            204.324
+            505.54,
+            408.648
           ],
           "feature": "Sleeper shelf"
         },
         {
           "center": [
-            123.077,
-            56.443
+            246.154,
+            112.886
           ],
           "radius": 2.069,
           "count": 5,
@@ -5230,15 +5782,15 @@
             5.14
           ],
           "appears_over": [
-            323.888,
-            148.534
+            647.776,
+            297.068
           ],
           "feature": "Far eastern drift"
         },
         {
           "center": [
-            75.11,
-            95.159
+            150.22,
+            190.318
           ],
           "radius": 2.585,
           "count": 4,
@@ -5248,15 +5800,15 @@
             5.14
           ],
           "appears_over": [
-            197.658,
-            250.419
+            395.316,
+            500.838
           ],
           "feature": "Northern drift"
         },
         {
           "center": [
-            12.501,
-            20.091
+            25.002,
+            40.182
           ],
           "radius": 2.548,
           "count": 2,
@@ -5266,15 +5818,15 @@
             5.14
           ],
           "appears_over": [
-            32.898,
-            52.87
+            65.796,
+            105.74
           ],
           "feature": "Siphon shelf"
         },
         {
           "center": [
-            45.567,
-            23.812
+            91.134,
+            47.624
           ],
           "radius": 2.17,
           "count": 4,
@@ -5284,15 +5836,15 @@
             5.14
           ],
           "appears_over": [
-            119.913,
-            62.663
+            239.826,
+            125.326
           ],
           "feature": "Basin rim"
         },
         {
           "center": [
-            124.614,
-            28.866
+            249.228,
+            57.732
           ],
           "radius": 1.544,
           "count": 5,
@@ -5302,15 +5854,15 @@
             5.14
           ],
           "appears_over": [
-            327.931,
-            75.962
+            655.862,
+            151.924
           ],
           "feature": "Outer shard drift"
         },
         {
           "center": [
-            96.76,
-            51.806
+            193.52,
+            103.612
           ],
           "radius": 1.201,
           "count": 3,
@@ -5320,15 +5872,15 @@
             5.14
           ],
           "appears_over": [
-            254.633,
-            136.331
+            509.266,
+            272.662
           ],
           "feature": "Far eastern drift"
         },
         {
           "center": [
-            -5.707,
-            42.375
+            -11.414,
+            84.750
           ],
           "radius": 1.174,
           "count": 2,
@@ -5338,15 +5890,15 @@
             5.14
           ],
           "appears_over": [
-            -15.017,
-            111.513
+            -30.034,
+            223.026
           ],
           "feature": "Western drift"
         },
         {
           "center": [
-            35.128,
-            -7.721
+            70.256,
+            -15.442
           ],
           "radius": 1.129,
           "count": 4,
@@ -5356,8 +5908,8 @@
             5.14
           ],
           "appears_over": [
-            92.442,
-            -20.319
+            184.884,
+            -40.638
           ],
           "feature": "Southern drift"
         }
