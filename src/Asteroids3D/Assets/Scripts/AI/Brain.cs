@@ -8,11 +8,25 @@ using Ships.Registry;
 
 namespace AI
 {
-    /// <summary>The swappable decision unit: maps the per-tick world model to a <see cref="BrainDecision"/>. It decides, never actuates — the hosting <see cref="AIFlight"/> routes each lane to its own consumer. Installed through <see cref="AIFlight.InstallBrain{T}"/> or authored on the pilot prefab.</summary>
+    /// <summary>The swappable decision unit: maps the per-tick world model to a <see cref="BrainDecision"/>.
+    /// The hosting <see cref="AIFlight"/> routes each lane to its own consumer.
+    /// A tactics pilot publishes stance changes; other brains stay on Engage.</summary>
     public abstract class Brain : MonoBehaviour
     {
         /// <summary>Null for a brain that picks no tactic.</summary>
         public Tactic? CurrentTactic { get; protected set; }
+
+        public TacticalStance CurrentStance { get; private set; } = TacticalStance.Engage;
+
+        public event Action<TacticalStance, TacticalStance> StanceChanged;
+
+        protected void SetStance(TacticalStance next)
+        {
+            if (next == CurrentStance) return;
+            var prev = CurrentStance;
+            CurrentStance = next;
+            StanceChanged?.Invoke(prev, next);
+        }
 
         /// <summary>While true the flight leaves the senses still: an owner's route never sights a target.</summary>
         internal virtual bool SensesHeld => false;
@@ -73,7 +87,10 @@ namespace AI
             !nav.TryGetAnchorId(out var id)
             || id != concealed && registry.TryGetShip(id, out var ship) && ship && !ship.Lock.IsConcealed;
 
-        /// <summary>Discard accumulated decision state so the next Decide behaves as freshly initialized.</summary>
-        public virtual void ResetState() => search?.End();
+        public virtual void ResetState()
+        {
+            search?.End();
+            SetStance(TacticalStance.Engage);
+        }
     }
 }
