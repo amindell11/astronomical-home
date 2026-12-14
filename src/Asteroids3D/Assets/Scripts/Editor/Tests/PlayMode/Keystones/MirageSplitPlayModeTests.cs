@@ -130,6 +130,33 @@ namespace Tests.PlayMode.Keystones
         }
 
         [UnityTest]
+        public IEnumerator MirageSplit_ArmedGrenadeHitsDecoyAndTriggersIonBlast()
+        {
+            yield return SpawnConcealed();
+            yield return new WaitForSeconds(1f);
+            var decoy = stealth.ActiveDecoy;
+            var direction = -decoy.transform.up;
+            var prefab = TestAssets.Load<Grenade>("Assets/Prefabs/Weapons/Projectiles/GrenadeCharge.prefab");
+            var grenade = Object.Instantiate(prefab, decoy.transform.position - direction * 4f,
+                GamePlane.PlanePose(GamePlane.Normal, direction));
+            spawned.Add(grenade.gameObject);
+            grenade.Initialize(SpawnExtra(new Vector3(40f, 0f, 0f), team: 0));
+            grenade.armingTime = 0f;
+            grenade.Spawned += Projectiles.Register;
+            IDamageable struck = null;
+            grenade.Hit += (_, target) => struck = target;
+            grenade.Launch(direction, decoy.transform.position + direction * 10f);
+            for (var i = 0; i < 10 && grenade.gameObject.activeSelf; i++)
+                yield return new WaitForFixedUpdate();
+
+            Assert.That(struck, Is.SameAs(decoy));
+            yield return new WaitForFixedUpdate();
+            Assert.That(LiveBlasts(), Is.EqualTo(1));
+            Assert.That(stealth.ActiveDecoy, Is.Null);
+            Assert.That(stealth.Active, Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator MirageSplit_HarpoonShattersDecoyWithoutAttaching()
         {
             yield return SpawnConcealed();
