@@ -29,6 +29,7 @@ namespace Tests.PlayMode.Weapons
             public Vector3 Velocity => Vector3.zero;
             public Rigidbody Body => null;
             public Ships.Registry.ShipId Id => Ships.Registry.ShipId.Invalid;
+            public float ShotDamageScale { get; set; } = 1f;
         }
 
         private sealed class DamageRecorder : MonoBehaviour, IDamageable
@@ -141,6 +142,21 @@ namespace Tests.PlayMode.Weapons
             Assert.Greater(straightDamage, 0f, "the straight bolt lands");
             Assert.AreEqual(0f, first.Total, "the bank does not hurt the rock");
             Assert.AreEqual(2f * straightDamage, second.Total, 1e-3f, "the banked bolt deals double");
+        }
+
+        [UnityTest]
+        public IEnumerator BankShot_DoesNotAmplifyClaimedShotBonusDamage()
+        {
+            var lasers = MountLasers(bankShot: true);
+            lasers.GetComponentInParent<StubShooter>().ShotDamageScale = 2f;
+            var first = CreateRock(lasers.FireOrigin + lasers.FireDirection * 6f);
+            var second = CreateRock(lasers.FireOrigin - lasers.FireDirection * 6f);
+            Physics.SyncTransforms();
+
+            yield return Fly(lasers.Fire(first.transform.position, Projectiles), 120);
+
+            Assert.AreEqual(0f, first.Total, "the bank does not hurt the rock");
+            Assert.AreEqual(3f * lasers.Damage, second.Total, 1e-3f, "bank doubles base damage while keeping claimed bonus fixed");
         }
     }
 }

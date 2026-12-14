@@ -36,6 +36,11 @@ namespace Combat.Weapons.Arsenal
         [Tooltip("With Implosion held: the blast's pull toward its centre, as a fraction of its usual push.")]
         [Stat, SerializeField, Min(0f)] private float implosionPull = 1f;
 
+        [Tooltip("Implosion radius multiplier, at least 1; larger values pull targets from further away.")]
+        [Stat, SerializeField, Min(1f)] private float implosionRadiusScale = 1.45f;
+        [Tooltip("Seconds an enemy loses thrust when pulled by Implosion; 0 disables the effect, larger values delay escape.")]
+        [Stat, SerializeField, Min(0f)] private float implosionEnginesOut = 0.85f;
+
         [Header("Limpet")]
         [SerializeField] private WeaponBehaviourMod limpet;
         [Tooltip("With Limpet held: seconds a charge rides the ship it stuck to before it detonates.")]
@@ -57,7 +62,9 @@ namespace Combat.Weapons.Arsenal
         public float BlastDamage => projectilePrefab.WavePrefab.MaxDamage;
         public float BlastRadius => projectilePrefab.WavePrefab.MaxRadius;
         public float Range => projectilePrefab.MaxDistance;
-        internal float MinLobDistance => BlastRadius + blastMargin;
+        private float EffectiveBlastRadius => BlastRadius * Mods.Factor(WeaponModField.BlastRadius) *
+            (implosion && Behaviours.Holds(implosion) ? implosionRadiusScale : 1f);
+        internal float MinLobDistance => EffectiveBlastRadius + blastMargin;
 
         public event Action<IChargeFlight> Launched;
 
@@ -75,8 +82,10 @@ namespace Combat.Weapons.Arsenal
         {
             var charge = (Grenade)base.Fire(targetPoint, projectiles);
             if (!charge) return null;
-            charge.SetBlastRadiusScale(Mods.Factor(WeaponModField.BlastRadius));
-            charge.SetBlastPush(Behaviours.Holds(implosion) ? -implosionPull : 1f);
+            var pulls = Behaviours.Holds(implosion);
+            charge.SetBlastRadiusScale(Mods.Factor(WeaponModField.BlastRadius) * (pulls ? implosionRadiusScale : 1f));
+            charge.SetBlastPush(pulls ? -implosionPull : 1f);
+            charge.SetBlastEnginesOut(pulls ? implosionEnginesOut : 0f);
             if (Behaviours.Holds(limpet)) charge.Limpet(limpetFuse);
             Track(charge);
             Launched?.Invoke(charge);
@@ -114,7 +123,7 @@ namespace Combat.Weapons.Arsenal
                 var charge = transient as Grenade;
                 circles[count++] = charge
                     ? new DetectedObstacle.PlaneCircle(GamePlane.WorldPointToPlane(charge.TargetPoint), MinLobDistance)
-                    : new DetectedObstacle.PlaneCircle(GamePlane.WorldPointToPlane(transient.transform.position), BlastRadius);
+                    : new DetectedObstacle.PlaneCircle(GamePlane.WorldPointToPlane(transient.transform.position), ((ConcussionWave)transient).MaxRadius);
             }
             return count;
         }

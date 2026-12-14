@@ -117,6 +117,28 @@ namespace Tests.EditMode.Ships
         }
 
         [Test]
+        public void GuardDash_BlocksEffectsWhileGuarding_AndPaysWithoutARiposte()
+        {
+            var guard = NewKit<GuardDash>();
+            guard.Behaviours.Set(new BehaviourMod[] { Key("Riposte") });
+            var kin = Facing(0f);
+            Assert.That(guard.BlocksEffects, Is.False, "effects land before the dash");
+
+            guard.Step(in kin, 1f, Dt, out _);
+            Assert.That(guard.BlocksEffects, Is.EqualTo(guard.Guarding));
+            guard.NotifyEffectBlocked();
+            guard.NotifyEffectBlocked();
+            Assert.That(guard.PaidActivations, Is.EqualTo(1), "a blocked effect pays the dash once");
+            Assert.That(guard.Ripostes, Is.EqualTo(0), "a blocked effect fires no shot back");
+
+            while (guard.Guarding)
+                guard.Step(in kin, 0f, Dt, out _);
+            Assert.That(guard.BlocksEffects, Is.False);
+            guard.NotifyEffectBlocked();
+            Assert.That(guard.PaidActivations, Is.EqualTo(1), "an effect after the window pays nothing more");
+        }
+
+        [Test]
         public void RamDash_AbsorbsEveryFrontalHit_ThroughTheBrakeAndTheLiveRam()
         {
             var ram = NewRam();
@@ -125,11 +147,13 @@ namespace Tests.EditMode.Ships
 
             ram.Step(in kin, 1f, Dt, out _);
             Assert.That(ram.Braking, Is.True);
+            Assert.That(ram.BlocksEffects, Is.False, "effects stay open during the brake");
             AssertBracesOnlyTheFront("during the brake");
 
             while (ram.Braking)
                 ram.Step(in kin, 0f, Dt, out _);
             Assert.That(ram.RamLive, Is.True);
+            Assert.That(ram.BlocksEffects, Is.False, "effects stay open while the ram is live");
             AssertBracesOnlyTheFront("while the ram is live");
 
             while (ram.RamLive)
@@ -744,7 +768,8 @@ namespace Tests.EditMode.Ships
             Assert.That(stealth.PeakThrustScale, Is.EqualTo(1.3f));
             using var serialized = new SerializedObject(stealth);
             Assert.That(serialized.FindProperty("ambushDamageScale").floatValue, Is.EqualTo(2f));
-            Assert.That(serialized.FindProperty("ambushWindow").floatValue, Is.EqualTo(1f));
+            Assert.That(serialized.FindProperty("ambushWindow").floatValue, Is.EqualTo(1.5f));
+            Assert.That(serialized.FindProperty("ambushBonusBudget").floatValue, Is.EqualTo(45f));
             Assert.That(stealth.GetComponent<StealthVeil>(), Is.Not.Null, "the kit carries its tell");
         }
 

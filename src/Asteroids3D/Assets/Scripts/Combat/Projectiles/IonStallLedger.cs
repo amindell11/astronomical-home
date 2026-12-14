@@ -47,6 +47,8 @@ namespace Combat.Projectiles
         public bool TryStall(Ship ship)
         {
             if (caught.Contains(ship)) return false;
+            // A blocked ship stays uncaught, so a later sweep can still stall it.
+            if (ship.Damage && ship.Damage.TryBlockEffect()) return false;
             ship.Status.ApplyDiminishing(StatusEffect.Stalled, stallSeconds * ship.StallDurationScale, repeatWindow, repeatScale);
             if (carrier) carrier.Words.Raise(StalledWord, ship.transform.position);
             caught.Add(ship);

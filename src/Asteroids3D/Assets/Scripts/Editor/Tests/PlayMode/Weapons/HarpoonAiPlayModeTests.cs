@@ -24,7 +24,7 @@ using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode.Weapons
 {
-    /// <summary>A Veil minion on a tether, spawned through the unit service: pinned to a breakable rock it shoots itself free and then fights on, pinned to indestructible cover it never wastes fire on it, and carrying harpoons it fires a yank when its solver calls the shot. A Shoal minion with the trawl cable fires, hooks the hero, and drags the hero's engines.</summary>
+    /// <summary>A Veil minion on a tether, spawned through the unit service: pinned to a breakable rock it shoots itself free and then fights on, pinned to indestructible cover it never wastes fire on it, and carrying harpoons it fires a yank when its solver calls the shot. A Shoal minion with the trawl cable fires when its solver calls the shot, hooks the hero, and drags the hero's engines.</summary>
     [TestFixture]
     [Category("AI")]
     public class HarpoonAiPlayModeTests : PlayModeWorldFixture
@@ -211,8 +211,16 @@ namespace Tests.PlayMode.Weapons
             Assert.IsTrue(harpoons, "the trawl fills the ordnance slot");
             Assert.AreEqual(HarpoonMode.Trawl, harpoons.EffectiveMode);
 
+            var flight = (AIFlight)enemy.Flight;
             var shots = 0;
-            enemy.Weapons.Fired += slot => shots += slot == WeaponSlot.Secondary ? 1 : 0;
+            var commanded = false;
+            enemy.Weapons.Fired += slot =>
+            {
+                if (slot != WeaponSlot.Secondary) return;
+                if (shots++ > 0) return;
+                var solve = flight.Navigator.LastResult;
+                commanded = solve.actuatorControlled != 0 && solve.engageSecondary != 0;
+            };
             var hooked = false;
             for (var t = 0f; t < 20f && !hooked; t += Time.fixedDeltaTime)
             {
@@ -223,6 +231,7 @@ namespace Tests.PlayMode.Weapons
             }
 
             Assert.That(shots, Is.GreaterThan(0), "the trawler fires within 20 s");
+            Assert.IsTrue(commanded, "the solver called the shot on the tick it fired");
             Assert.IsNotNull(harpoons.Tether, "the cable is live on the hero");
             Assert.IsTrue(harpoons.Tether.EndB.Ship == hero);
             Assert.Less(hero.Status.ThrustScale, 1f);

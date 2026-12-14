@@ -1,5 +1,7 @@
 using Balance;
 using System;
+using System.Collections.Generic;
+using Ships;
 using UnityEngine;
 using Utils;
 using Substrate;
@@ -24,6 +26,7 @@ namespace Combat.Projectiles
         [Tooltip("Seconds a dead missile, charge or mine drifts before it fizzles out.")]
         [Stat, SerializeField, Min(0.01f)] private float fizzleSeconds = 1.5f;
 
+        private readonly HashSet<Ship> swept = new();
         private IonStallLedger ledger;
         private bool open;
         private float radius;
@@ -47,6 +50,7 @@ namespace Combat.Projectiles
             ledger.Open();
             open = true;
             radius = 0f;
+            swept.Clear();
             Begun?.Invoke();
         }
 
@@ -60,6 +64,7 @@ namespace Combat.Projectiles
 
         public void ReturnToPoolImmediate()
         {
+            swept.Clear();
             Released?.Invoke();
             if (open)
             {
@@ -84,6 +89,8 @@ namespace Combat.Projectiles
             for (var i = 0; i < hitCount; i++)
             {
                 if (!IonStallLedger.TryEnemy(buffer[i], ledger.Team, out var ship)) continue;
+                // The sphere meets each ship once, on the expanding front.
+                if (!swept.Add(ship)) continue;
                 ledger.TryStall(ship);
             }
 

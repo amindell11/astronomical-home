@@ -55,12 +55,15 @@ MonoBehaviour:
   - Blast
   - Friendly fire
   hudIcon: {fileID: 21300000, guid: 87385cf094ca7ce41b87ed1dfff9e060, type: 3}
+  aimSettingsOverride: {fileID: 0}
   projectilePrefab: {fileID: 1100000000000000005, guid: 219de1e2c5fa437b915e10f477114d2c,
     type: 3}
   holdRange: 18
   blastMargin: 4
   implosion: {fileID: 11400000, guid: 68945bddf50c43f19ca81abb4b104ac7, type: 2}
   implosionPull: 1
+  implosionRadiusScale: 1.45
+  implosionEnginesOut: 0.85
   limpet: {fileID: 11400000, guid: bb811265802d432a9fc1daa701cda200, type: 2}
   limpetFuse: 1
   rounds: {fileID: 1100000000000000204}

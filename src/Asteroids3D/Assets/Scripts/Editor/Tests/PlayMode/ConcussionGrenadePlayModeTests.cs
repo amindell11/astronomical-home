@@ -498,6 +498,8 @@ namespace Tests.PlayMode
 
             var grenade = weapon.Fire(origin + Plane(0f, -20f), Projectiles) as Grenade;
             grenade.TakeDamage(Shot(origin));
+            var wave = weapon.LiveTransients.OfType<ConcussionWave>().Single();
+            Assert.That(wave.MaxRadius, Is.EqualTo(weapon.BlastRadius * 1.45f).Within(1e-4f));
             yield return SweepFullWave();
 
             Assert.Less(Vector3.Dot(ship.linearVelocity, Plane(1f, 0f)), -0.1f, "the ship is pulled toward the blast");
@@ -506,6 +508,47 @@ namespace Tests.PlayMode
             Assert.Ignore("Requires Unity Editor assets.");
             yield break;
 #endif
+        }
+
+        [UnityTest]
+        public IEnumerator Implosion_OnlyCutsEnemyEngines()
+        {
+            yield return CheckEnginesOut(true);
+        }
+
+        [UnityTest]
+        public IEnumerator NormalConcussion_DoesNotCutEngines()
+        {
+            yield return CheckEnginesOut(false);
+        }
+
+        private IEnumerator CheckEnginesOut(bool implosion)
+        {
+            var shooter = SpawnShip(Plane(-40f, 40f), 0);
+            var weapon = Mount<Grenades>(GrenadesPrefabPath, shooter.gameObject);
+            if (implosion) weapon.Behaviours.Set(new[] { TestAssets.Load<WeaponBehaviourMod>(ImplosionPath) });
+            var origin = weapon.firePoint.position;
+            var enemy = SpawnShip(origin + Plane(5f, 0f), 1);
+            var ally = SpawnShip(origin + Plane(-5f, 0f), 0);
+
+            Physics.SyncTransforms();
+            var charge = (Grenade)weapon.Fire(origin + Plane(0f, 20f), Projectiles);
+            Assert.IsNotNull(charge);
+            charge.TakeDamage(Shot(origin));
+            for (var i = 0; i < 20; i++)
+                yield return new WaitForFixedUpdate();
+
+            Assert.That(enemy.Status.Has(Ships.Status.StatusEffect.EnginesOut), Is.EqualTo(implosion));
+            Assert.IsFalse(shooter.Status.Has(Ships.Status.StatusEffect.EnginesOut));
+            Assert.IsFalse(ally.Status.Has(Ships.Status.StatusEffect.EnginesOut));
+        }
+
+        private Ships.Ship SpawnShip(Vector3 position, int team)
+        {
+            var ship = Object.Instantiate(TestAssets.LoadCrimsonPrefab(), position, GamePlane.Rotation);
+            spawned.Add(ship.gameObject);
+            ship.Initialize(team, 0, Projectiles);
+            return ship;
         }
 
         [UnityTest]

@@ -106,8 +106,9 @@ namespace Ships.Keystones
         /// <summary>Widest gap between hull and rock surface that counts as an Orbit skim.</summary>
         public virtual float OrbitReach => 0f;
 
-        /// <summary>Multiplier on every hit the ship's own shots deal, fixed as each shot leaves.</summary>
+        /// <summary>Available shot damage multiplier, observed without spending any limited bonus.</summary>
         public virtual float ShotDamageScale => 1f;
+        public virtual float ClaimShotDamageScale(float baseDamage) => ShotDamageScale;
 
         /// <summary>The word each of the ship's own shots pops where it hits, fixed as each shot leaves; null for none.</summary>
         public virtual Word? ShotWord => null;
@@ -177,6 +178,8 @@ namespace Ships.Keystones
 
         public virtual bool Blocks(in DamageInfo hit) => false;
 
+        public virtual bool BlocksEffects => false;
+
         /// <summary>Multiplier the kit puts on a hit it doesn't block.</summary>
         public virtual float DamageScale(in DamageInfo hit) => 1f;
 
@@ -184,6 +187,8 @@ namespace Ships.Keystones
         public virtual bool ShouldActivate(in KeystoneContext context) => false;
 
         public virtual void NotifyBlocked(DamageInfo hit) { }
+
+        public virtual void NotifyEffectBlocked() { }
 
         public virtual void NotifyFired(WeaponSlot slot) { }
 

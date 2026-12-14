@@ -2,9 +2,13 @@ using Balance;
 using System;
 using System.Collections.Generic;
 using Damage;
+using Ships.Damage;
 using UnityEngine;
 using Utils;
 using Substrate;
+using Ships.Damage;
+using Ships.Status;
+using Ships.Presentation;
 
 namespace Combat.Projectiles
 {
@@ -36,6 +40,8 @@ namespace Combat.Projectiles
         private float damageScale = 1f;
         private float radiusScale = 1f;
         private float pushScale = 1f;
+        private float enginesOutSeconds;
+        private Word? shotWord;
 
         public float Radius => radius;
 
@@ -62,7 +68,7 @@ namespace Combat.Projectiles
 
         /// <summary>Starts a sweep from this transform's position, attributing damage to <paramref name="attackerId"/>, with the shooter's damage, reach and push multipliers; a negative push pulls toward the centre.</summary>
         public void Begin(Ships.Registry.ShipId attackerId, float damageScale = 1f, float radiusScale = 1f, float pushScale = 1f,
-            Ships.Ship attacker = null, IShooter source = null)
+            Ships.Ship attacker = null, IShooter source = null, float enginesOutSeconds = 0f, Word? shotWord = null)
         {
             this.attackerId = attackerId;
             this.attacker = attacker;
@@ -70,6 +76,8 @@ namespace Combat.Projectiles
             this.damageScale = Mathf.Max(0f, damageScale);
             this.radiusScale = Mathf.Max(0f, radiusScale);
             this.pushScale = pushScale;
+            this.enginesOutSeconds = enginesOutSeconds;
+            this.shotWord = shotWord;
             radius = 0f;
             resolved.Clear();
             swept.Clear();
@@ -88,6 +96,8 @@ namespace Combat.Projectiles
         /// <summary>Immediately returns this wave to its pool, ending the sweep (episode/scene flush).</summary>
         public void ReturnToPoolImmediate()
         {
+            enginesOutSeconds = 0f;
+            shotWord = null;
             Released?.Invoke();
             SimplePool<ConcussionWave>.Release(this);
         }
@@ -119,9 +129,20 @@ namespace Combat.Projectiles
 
                 var hitPoint = buffer[i].ClosestPoint(transform.position);
                 var along = OutwardDirection(hitPoint, target.gameObject.transform.position) * Mathf.Sign(pushScale);
-                Push(buffer[i].attachedRigidbody, along, hitPoint, impulseFalloff * Mathf.Abs(pushScale));
-                target.TakeDamage(new DamageInfo(MaxDamage * damageFalloff, DamageKind.ConcussionWave, attackerId,
-                    waveMass, along * expandSpeed, hitPoint, attacker: attacker));
+                var hit = new DamageInfo(MaxDamage * damageFalloff, DamageKind.ConcussionWave, attackerId,
+                    waveMass, along * expandSpeed, hitPoint, attacker: attacker);
+                var hull = target as DamageController;
+                var blocked = hull && hull.BlocksHitEffect(in hit);
+                if (!blocked)
+                    Push(buffer[i].attachedRigidbody, along, hitPoint, impulseFalloff * Mathf.Abs(pushScale));
+                target.TakeDamage(in hit);
+                if (attacker && shotWord is { } word) attacker.Words.Raise(word, hitPoint);
+                if (!blocked && enginesOutSeconds > 0f && hull && hull.Ship &&
+                    hull.Ship != attacker && (!attacker || hull.Ship.teamNumber != attacker.teamNumber))
+                {
+                    hull.Ship.Status.Apply(StatusEffect.EnginesOut, enginesOutSeconds);
+                    if (attacker) attacker.Words.Raise(new Word("ENGINES OUT", StatusTint.Stalled), hitPoint);
+                }
             }
         }
 

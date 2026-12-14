@@ -1,4 +1,4 @@
-"""Builds the Veil's seven loose field rocks and exports each as painted (+ collider), drawing and contour FBXs.
+"""Builds the Veil's seven loose field rocks and exports each as painted, drawing and contour FBXs.
 
 Run headless:  blender -b --factory-startup -P build_veil_field_rocks.py -- <out-dir> [--blend <path>] [rock-names...]
 
@@ -27,11 +27,11 @@ broad satin lobe, moving highlight and light-facing edge roll smoothly across la
 while preserving crisp crease breaks between plates.
 
 Units are Unity units. +Z faces the game camera at rest; field rocks tumble, so the paint holds no light.
-Every rock is re-centred on its volume centroid and scaled to its target base volume across the stock
-field spread (Boulder smallest to Chunk/Lobes largest).
+The original FBXs drive collision and volume. The visible plates have more shear, taller steps and deeper
+grooves. Projecting their outer vertices onto the collision hull keeps the silhouette within bounds.
 
 Exports per rock under <out-dir>/<ShortName>/:
-  <Rock>.fbx          painted surface (atlas UVs, curved split plate normals) + convex Collider sub-mesh.
+  <Rock> Slate.fbx    painted surface (atlas UVs, curved split plate normals).
   <Rock> Drawing.fbx  ink ribbons on the long cleft lips.
   <Rock> Contour.fbx  the painted surface with continuous smoothed normals for the DrawnContour shell.
 """
@@ -493,7 +493,7 @@ def srgb(code):
 
 
 ROLE_PALETTE = np.array([srgb(c) for c in (
-    "#282439", "#464361", "#464361", "#43415e", "#303046", "#38354b", "#464460", "#454261",
+    "#181a26", "#62617c", "#484b64", "#504f6c", "#292b3e", "#3e4058", "#73748b", "#555570",
 )])
 
 
@@ -726,8 +726,18 @@ def paint_atlas(obj, atlas, spec, to_build, chip_cuts, path):
     broad = np.isin(R, (ROLE_CLEAVE, ROLE_TERRACE))
     chipped = np.isin(R, (ROLE_CHIP, ROLE_NICK, ROLE_BEVEL))
     cloud = fbm(P * 0.90, seed, octaves=2)
-    pigment = 1.0 + 0.15 * (cloud - 0.5) + 0.06 * (hash3(F, C, 0, seed) - 0.5)
+    cleavage = np.array(Vector(spec["cleavage"]).normalized())
+    across = np.cross(cleavage, np.eye(3)[np.argmax(np.ptp(P, axis=0))])
+    across /= np.linalg.norm(across)
+    grain = P * 0.48 + (P @ cleavage)[:, None] * cleavage * 12 + (P @ across)[:, None] * across * 6
+    streak = fbm(grain, seed + 13, octaves=2)
+    pigment = 0.78 + 0.30 * cloud + 0.14 * hash3(F, C, 0, seed)
+    pigment += np.where(broad, 0.36, 0.30) * (streak - 0.5)
     colour = ROLE_PALETTE[R] * pigment[:, None]
+    wear = (1 - smooth(0.008, 0.055, E)) * smooth(0.38, 0.66, streak)
+    colour *= (0.48 + 0.52 * smooth(0.002, 0.027, E))[:, None]
+    colour += wear[:, None] * np.array([0.14, 0.14, 0.17])
+    colour *= (0.56 + 0.44 * smooth(0.015, 0.075, Cd))[:, None]
     ao = bake_ao(obj, W, H)[I[:, 0], I[:, 1]]
     floor = np.maximum(R == ROLE_CLEFT, 1.0 - smooth(0.03, 0.18, Cd))
     shade = 1.0 - 0.42 * floor * smooth(AO_FLOOR, AO_CEIL, 1 - ao)
@@ -768,8 +778,8 @@ def paint_atlas(obj, atlas, spec, to_build, chip_cuts, path):
     norm_final[~filled_dil] = np.array([0.5, 0.5, 1.0])
     normal_img = save_png(f"{spec['name']} Normal", norm_final, path.replace(" Paint.png", " Normal.png"), non_color=True)
 
-    satin = np.choose(R, [0.02, 0.32, 0.32, 0.56, 0.02, 0.18, 0.36, 0.56])
-    satin += np.where(broad, 0.24, np.where(R == ROLE_SKIN, 0.10, 0.02)) * cloud
+    satin = np.choose(R, [0.01, 0.18, 0.12, 0.17, 0.01, 0.06, 0.24, 0.18])
+    satin += np.where(broad, 0.09, np.where(R == ROLE_SKIN, 0.04, 0.01)) * cloud
     mask = np.zeros((H, W, 3))
     mask[I[:, 0], I[:, 1], 0] = satin
     mask_img = save_png(f"{spec['name']} Mask", dilate(mask, filled, 10),
@@ -981,6 +991,38 @@ ROCKS = [
     },
 ]
 
+# Visible multipliers: plate shear, terrace height, groove depth, added tilt in degrees.
+SLAB_RELIEF = {
+    "Veil Splinter": (1.65, 1.50, 1.25, 4),
+    "Veil Wedge": (1.32, 1.2112, 1.1024, 2),
+    "Veil Chunk": (1.48, 1.3168, 1.1536, 2),
+    "Veil Fan": (1.40, 1.25, 1.18, 2),
+    "Veil Saddle": (1.32, 1.2112, 1.1024, 2),
+    "Veil Lobes": (1.45, 1.35, 1.48, 2),
+    "Veil Boulder": (1.55, 1.45, 1.32, 4),
+}
+
+
+def slab_spec(spec):
+    spec = spec.copy()
+    shear, step, groove, tilt = SLAB_RELIEF[spec["name"]]
+    spec["overhang"] = spec.get("overhang", 0.0) * shear
+    lo, hi = spec.get("terrace", (0.0, 0.0))
+    spec["terrace"] = (lo * step, hi * step)
+    spec["terrace_tilt"] = spec.get("terrace_tilt", 10) + tilt
+
+    def deepen(g):
+        depth, inset = g
+        return (depth * groove, inset)
+
+    spec["plates"] = [(offset, deepen(g)) for offset, g in spec["plates"]]
+    spec["joints"] = [(co, no, deepen(g)) for co, no, g in spec["joints"]]
+    if "waist" in spec:
+        co, no, g = spec["waist"]
+        spec["waist"] = (co, no, deepen(g))
+    return spec
+
+
 # Hand-checked stock mesh slot each rock stands in for, in the scenario's appearance table (see README).
 
 
@@ -1127,6 +1169,22 @@ def parse_args():
     return out, blend_path, (only or None)
 
 
+def fit_to_collider(surface, lips, collider, scale):
+    # PhysX convexifies the vertices again after shallow edges dissolve.
+    bm = hull([v.co / scale for v in collider.data.vertices])
+    bm.normal_update()
+    planes = [f.normal / f.normal.dot(f.verts[0].co) for f in bm.faces]
+    bm.free()
+
+    def fit(point):
+        return point / max(1.0, max(n.dot(point) for n in planes) * 1.0001)
+
+    for v in surface.data.vertices:
+        v.co = fit(v.co)
+    surface.data.update()
+    return [(fit(a), fit(b), n) for a, b, n in lips]
+
+
 def main():
     out, blend_path, only = parse_args()
     os.makedirs(out, exist_ok=True)
@@ -1139,7 +1197,20 @@ def main():
         short = spec["name"].replace("Veil ", "")
         rock_dir = os.path.join(out, short)
         os.makedirs(rock_dir, exist_ok=True)
-        surface, lips, cells, to_build, chip_cuts = build_rock(spec)
+        original, _, _, _, _ = build_rock(spec)
+        bm_vol = bmesh.new()
+        bm_vol.from_mesh(original.data)
+        cur_vol = abs(bm_vol.calc_volume())
+        bm_vol.free()
+        scale = (spec["target_volume"] / cur_vol) ** (1.0 / 3.0)
+        scale_mesh(original, scale)
+        collider_obj = build_collider(original, f"{spec['name']} Collider")
+        orphan = original.data
+        bpy.data.objects.remove(original, do_unlink=True)
+        bpy.data.meshes.remove(orphan)
+
+        surface, lips, cells, to_build, chip_cuts = build_rock(slab_spec(spec))
+        lips = fit_to_collider(surface, lips, collider_obj, scale)
         roles = [a.value for a in surface.data.attributes["role"].data]
         atlas = unwrap(surface)
         image, normal_img, mask_img, cover = paint_atlas(
@@ -1148,20 +1219,12 @@ def main():
         painted = image_material(f"{spec['name']} Paint", image, normal_img, mask_img)
         ink_obj = drawing(f"{spec['name']} Drawing", lips, random.Random(spec["seed"] + 100))
         ink_obj.data.materials.append(ink)
-
-        # Scale uniformly about the volume centroid to match the stock asteroid field's volume spread.
-        bm_vol = bmesh.new()
-        bm_vol.from_mesh(surface.data)
-        cur_vol = abs(bm_vol.calc_volume())
-        bm_vol.free()
-        scale = (spec["target_volume"] / cur_vol) ** (1.0 / 3.0)
         scale_mesh(surface, scale)
         scale_mesh(ink_obj, scale)
 
         surface.name = surface.data.name = f"{spec['name']} Source"
-        main_obj = variant(surface, spec["name"], "Atlas", painted)
+        main_obj = variant(surface, spec["name"] + " Slate", "Atlas", painted)
         apply_plate_curvature(main_obj, roles)
-        collider_obj = build_collider(main_obj, f"{spec['name']} Collider")
         contour_obj = variant(surface, f"{spec['name']} Contour", "Atlas", painted)
         # The contour shell pushes out along vertex normals; continuous smoothed normals prevent edge cracks.
         for poly in contour_obj.data.polygons:
@@ -1173,7 +1236,7 @@ def main():
         report.append(row)
         print("ROCK " + json.dumps(row))
 
-        export([main_obj, collider_obj], os.path.join(rock_dir, f"{spec['name']}.fbx"), smooth_type="OFF")
+        export([main_obj], os.path.join(rock_dir, f"{spec['name']} Slate.fbx"), smooth_type="OFF")
         export([ink_obj], os.path.join(rock_dir, f"{spec['name']} Drawing.fbx"), smooth_type="FACE")
         export([contour_obj], os.path.join(rock_dir, f"{spec['name']} Contour.fbx"), smooth_type="FACE")
 

@@ -40,6 +40,11 @@ namespace Combat.Projectiles
         {
             if ((hookableLayers & (1 << collider.gameObject.layer)) == 0 || !collider.attachedRigidbody) return;
             var damageController = other as DamageController;
+            if (damageController && damageController.TryBlockEffect())
+            {
+                Dispose();
+                return;
+            }
             var ship = damageController ? damageController.Ship : null;
             var asteroid = other as AsteroidDamage;
             var radius = asteroid ? 0f : Mathf.Max(collider.bounds.extents.x, collider.bounds.extents.y);

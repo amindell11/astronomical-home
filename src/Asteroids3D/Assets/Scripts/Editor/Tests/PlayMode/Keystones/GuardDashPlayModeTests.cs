@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using Combat;
 using Combat.Projectiles;
+using Combat.Weapons;
+using Combat.Weapons.Arsenal;
+using Combat.Weapons.Mods;
 using Damage;
 using Loot;
 using NUnit.Framework;
@@ -10,10 +13,12 @@ using Ships.Command;
 using Ships.Keystones;
 using Ships.Keystones.Kits;
 using Ships.Mods;
+using Ships.Status;
 using Substrate;
 using Tests.PlayMode.Common;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Utils;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -26,12 +31,23 @@ namespace Tests.PlayMode.Keystones
         private const string VanguardPrefabPath = "Assets/Prefabs/Ships/Vanguard.prefab";
         private const string MissilePrefabPath = "Assets/Prefabs/Weapons/Projectiles/MissileProjectile.prefab";
         private const string RipostePath = "Assets/Settings/Ships/Keystones/Mods/Riposte.asset";
+        private const string IonBlastPath = "Assets/Prefabs/Weapons/Projectiles/IonBlast.prefab";
+        private const string IonFieldPath = "Assets/Prefabs/Weapons/Projectiles/IonStaticField.prefab";
+        private const string WavePath = "Assets/Prefabs/Weapons/Projectiles/ConcussionWave.prefab";
+        private const string HarpoonPath = "Assets/Prefabs/Weapons/Harpoons.prefab";
+        private const string MissilesPath = "Assets/Prefabs/Weapons/Missiles.prefab";
+        private const string RippersPath = "Assets/Prefabs/Weapons/Rippers.prefab";
+        private const string BehaviourPath = "Assets/Settings/Weapons/Mods/Behaviours/";
         private const float TargetAlong = 4f;
         private const int MaxSteps = 60;
 
         private static readonly Vector3 WorldAim = GamePlane.PlaneDirToWorld(Vector2.up);
 
         private readonly List<GameObject> spawned = new();
+        private readonly List<Ship> extras = new();
+        private readonly List<IonBlast> blasts = new();
+        private readonly List<IonStaticField> fields = new();
+        private readonly List<ConcussionWave> waves = new();
         private Ship ship;
         private Ship rival;
 
@@ -44,9 +60,21 @@ namespace Tests.PlayMode.Keystones
 
         public override void TearDown()
         {
+            foreach (var blast in blasts)
+                if (blast && blast.gameObject.activeSelf) blast.ReturnToPoolImmediate();
+            foreach (var field in fields)
+                if (field && field.gameObject.activeSelf) field.ReturnToPoolImmediate();
+            foreach (var wave in waves)
+                if (wave && wave.gameObject.activeSelf) wave.ReturnToPoolImmediate();
+            blasts.Clear();
+            fields.Clear();
+            waves.Clear();
             foreach (var go in spawned)
                 if (go) Object.DestroyImmediate(go);
             spawned.Clear();
+            foreach (var extra in extras)
+                ShipTestFactory.DestroyShip(extra);
+            extras.Clear();
             ShipTestFactory.DestroyShip(ship);
             ShipTestFactory.DestroyShip(rival);
             base.TearDown();
@@ -185,6 +213,208 @@ namespace Tests.PlayMode.Keystones
             }
         }
 
+        [UnityTest]
+        public IEnumerator IonBlast_DodgedWhileGuarding_DoesNotStallAfterTheWindow()
+        {
+            yield return SpawnVanguard();
+            yield return Dash();
+            var guard = (GuardDash)ship.Keystone;
+            LockAt(WorldAim * TargetAlong);
+            var blast = BeginBlast(ship.Rigidbody.position + GamePlane.Right * 2f);
+
+            var met = false;
+            while (guard.Guarding)
+            {
+                yield return new WaitForFixedUpdate();
+                if (!guard.Guarding) break;
+                Assert.IsFalse(ship.Status.Has(StatusEffect.Stalled), "the front does not stall a guarding ship");
+                if (guard.PaidActivations == 1) met = true;
+            }
+
+            Assert.IsTrue(met, "the expanding front reached the ship inside the window");
+            Assert.AreEqual(1, guard.PaidActivations);
+            Assert.IsTrue(blast.gameObject.activeSelf, "the same blast is still expanding");
+            Assert.Less(blast.Radius, blast.MaxRadius);
+            var held = 0;
+            while (blast.gameObject.activeSelf && held < 40)
+            {
+                Assert.IsFalse(ship.Status.Has(StatusEffect.Stalled), "a front already met does not stall once the guard drops");
+                yield return new WaitForFixedUpdate();
+                held++;
+            }
+            Assert.Greater(held, 0, "the blast kept expanding after the window");
+        }
+
+        [UnityTest]
+        public IEnumerator IonStaticField_GuardingSkipsTheField_ThenTheFieldCatches()
+        {
+            yield return SpawnVanguard();
+            yield return Dash();
+            var guard = (GuardDash)ship.Keystone;
+            LockAt(WorldAim * TargetAlong);
+            var field = BeginField(ship.Rigidbody.position);
+
+            var clean = 0;
+            while (guard.Guarding)
+            {
+                yield return new WaitForFixedUpdate();
+                if (!guard.Guarding) break;
+                Assert.IsFalse(ship.Status.Has(StatusEffect.Stalled));
+                Assert.IsFalse(ship.Status.Has(StatusEffect.Exposed));
+                clean++;
+            }
+
+            Assert.Greater(clean, 0, "the ship stood in the field while guarding");
+            Assert.AreEqual(1, guard.PaidActivations);
+            Assert.IsTrue(field.gameObject.activeSelf, "the field outlasts the guard");
+            for (var i = 0; i < 5 && !ship.Status.Has(StatusEffect.Stalled); i++)
+                yield return new WaitForFixedUpdate();
+            Assert.IsTrue(ship.Status.Has(StatusEffect.Stalled), "the field catches a ship once the guard drops");
+            Assert.IsTrue(ship.Status.Has(StatusEffect.Exposed));
+        }
+
+        [UnityTest]
+        public IEnumerator Harpoon_AGuardedHullDropsTheDart_AndTheShootersOwnGuardKeepsItsTrawl()
+        {
+            yield return SpawnVanguard();
+            yield return Dash();
+            var guard = (GuardDash)ship.Keystone;
+            var shooter = SpawnExtra(1, Vector3.zero, GamePlane.Rotation);
+            var weapon = MountHarpoons(shooter);
+            var aim = weapon.FireOrigin + weapon.FireDirection * (ship.ShipRadius + 8f);
+            LockAt(aim);
+            Press(weapon, aim);
+
+            for (var i = 0; i < 40 && weapon.InFlight && guard.Guarding; i++)
+                yield return new WaitForFixedUpdate();
+
+            Assert.IsTrue(guard.Guarding, "the dart arrived inside the window");
+            Assert.IsFalse(weapon.InFlight, "the dart disposed");
+            Assert.IsNull(weapon.Tether, "the dart never hooked");
+            Assert.IsEmpty(ship.LiveTethers);
+            Assert.AreEqual(1, guard.PaidActivations);
+            Assert.IsFalse(ship.Status.Has(StatusEffect.EnginesOut));
+
+            Object.DestroyImmediate(ship.gameObject);
+            ship = null;
+            yield return SpawnVanguard();
+            guard = (GuardDash)ship.Keystone;
+            var trawl = MountHarpoons(ship);
+            var enemy = SpawnExtra(1, trawl.FireOrigin + trawl.FireDirection * 24f, GamePlane.Rotation);
+            Park(enemy, trawl.FireOrigin + trawl.FireDirection * (enemy.ShipRadius + 12f));
+            LockAt(ship.Rigidbody.position);
+            Press(trawl, enemy.Rigidbody.position);
+            for (var i = 0; i < 40 && trawl.Tether == null; i++)
+                yield return new WaitForFixedUpdate();
+            Assert.IsNotNull(trawl.Tether, "the trawl hooked the enemy");
+            Assert.AreSame(enemy, trawl.Tether.EndB.Ship);
+            yield return Dash();
+            Assert.IsTrue(guard.Guarding);
+            for (var i = 0; i < 8; i++)
+            {
+                Assert.IsNotNull(trawl.Tether, "the shooter's own guard leaves its trawl up");
+                Assert.Less(enemy.Status.ThrustScale, 1f);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.AreEqual(0, guard.PaidActivations, "keeping its own cable pays nothing");
+        }
+
+        [UnityTest]
+        public IEnumerator Harpoon_GuardingWhileHooked_SnapsTheTrawlWithoutAThrow()
+        {
+            yield return SpawnVanguard();
+            var guard = (GuardDash)ship.Keystone;
+            var shooter = SpawnExtra(1, Vector3.zero, GamePlane.Rotation);
+            var weapon = MountHarpoons(shooter);
+            LockAt(weapon.FireOrigin + weapon.FireDirection * (ship.ShipRadius + 8f));
+            Press(weapon, ship.Rigidbody.position);
+            for (var i = 0; i < 40 && weapon.Tether == null; i++)
+                yield return new WaitForFixedUpdate();
+            Assert.IsNotNull(weapon.Tether, "the trawl hooked");
+            yield return new WaitForFixedUpdate();
+            Assert.Less(ship.Status.ThrustScale, 1f, "test premise: the cable is dragging");
+
+            yield return Dash();
+            for (var i = 0; i < 3 && weapon.Tether != null; i++)
+                yield return new WaitForFixedUpdate();
+            Assert.IsNull(weapon.Tether, "guarding snaps the cable");
+            Assert.IsFalse(ship.Status.Has(StatusEffect.EnginesOut), "the snap is not a throw");
+            Assert.AreEqual(1, guard.PaidActivations);
+            for (var i = 0; i < 4; i++)
+                yield return new WaitForFixedUpdate();
+            Assert.AreEqual(1f, ship.Status.ThrustScale, 1e-4f, "the drag ends with the cable");
+        }
+
+        [UnityTest]
+        public IEnumerator EmpWarhead_BlockedDuringTheWindow_DoesNotJam()
+        {
+            yield return SpawnVanguard();
+            yield return Dash();
+            var guard = (GuardDash)ship.Keystone;
+            LockAt(ship.Rigidbody.position);
+            var launcher = MountAimed<Missiles>(MissilesPath, ship, 1.2f, "EmpWarhead");
+            var missile = (Missile)launcher.Fire(ship.Rigidbody.position, Projectiles);
+            Assert.IsNotNull(missile);
+
+            for (var i = 0; i < 40 && missile.gameObject.activeSelf && guard.Guarding; i++)
+                yield return new WaitForFixedUpdate();
+
+            Assert.IsFalse(missile.gameObject.activeSelf, "the missile hit");
+            Assert.IsTrue(guard.Guarding, "the hit landed inside the window");
+            Assert.IsFalse(ship.Status.Has(StatusEffect.WeaponsJammed));
+            Assert.AreEqual(1, guard.PaidActivations);
+        }
+
+        [UnityTest]
+        public IEnumerator ConcussionWave_BlockedDuringTheWindow_DealsNoDamage_AndDoesNotShove()
+        {
+            yield return SpawnVanguard();
+            yield return Dash();
+            var guard = (GuardDash)ship.Keystone;
+            ship.Movement.enabled = false;
+            ship.Rigidbody.constraints = GamePlane.PositionConstraint;
+            ship.Rigidbody.linearVelocity = Vector3.zero;
+            ship.Rigidbody.angularVelocity = Vector3.zero;
+            var health = ship.Damage.Health.CurrentValue;
+            var shield = ship.Damage.Shield.CurrentValue;
+            var wave = BeginWave(ship.Rigidbody.position);
+
+            var blocked = false;
+            for (var i = 0; i < 40 && guard.Guarding; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                Assert.That(ship.Rigidbody.linearVelocity.magnitude, Is.LessThan(0.25f), "no knockback");
+                if (guard.PaidActivations == 1) blocked = true;
+                if (blocked && wave && wave.Radius > ship.ShipRadius + 0.5f) break;
+            }
+
+            Assert.IsTrue(guard.Guarding, "the wave met the ship inside the window");
+            Assert.IsTrue(blocked);
+            Assert.AreEqual(health, ship.Damage.Health.CurrentValue);
+            Assert.AreEqual(shield, ship.Damage.Shield.CurrentValue);
+        }
+
+        [UnityTest]
+        public IEnumerator SuppressingRippers_BlockedDuringTheWindow_DoNotSuppress()
+        {
+            yield return SpawnVanguard();
+            yield return Dash();
+            var guard = (GuardDash)ship.Keystone;
+            LockAt(ship.Rigidbody.position);
+            var blocked = 0;
+            ship.Damage.OnBlocked += _ => blocked++;
+            var guns = MountAimed<Rippers>(RippersPath, ship, 0.75f, "Suppression");
+
+            while (guard.Guarding)
+            {
+                guns.HandleTrigger(new WeaponCommand { held = true, pressed = true, targetPoint = ship.Rigidbody.position }, Projectiles);
+                yield return new WaitForFixedUpdate();
+            }
+
+            Assert.That(blocked, Is.GreaterThanOrEqualTo(5), "enough blocked slugs to have been steady fire");
+            Assert.IsFalse(ship.Status.Has(StatusEffect.Suppressed));
+        }
+
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         private static readonly int DamageFlash = Shader.PropertyToID("_DamageFlash");
 
@@ -236,6 +466,96 @@ namespace Tests.PlayMode.Keystones
             Assert.Ignore("Requires Unity Editor assets.");
             return null;
 #endif
+        }
+
+        private void LockAt(Vector3 at)
+        {
+            var onPlane = GamePlane.WorldPointOnPlane(at);
+            ship.Movement.Drive(default);
+            ship.Rigidbody.linearVelocity = Vector3.zero;
+            ship.Rigidbody.angularVelocity = Vector3.zero;
+            ship.Rigidbody.position = onPlane;
+            ship.transform.position = onPlane;
+            ship.Rigidbody.constraints |= RigidbodyConstraints.FreezePosition;
+            Physics.SyncTransforms();
+        }
+
+        private static void Park(Ship target, Vector3 at)
+        {
+            var onPlane = GamePlane.WorldPointOnPlane(at);
+            target.Movement.enabled = false;
+            target.Rigidbody.linearVelocity = Vector3.zero;
+            target.Rigidbody.angularVelocity = Vector3.zero;
+            target.Rigidbody.position = onPlane;
+            target.transform.position = onPlane;
+            Physics.SyncTransforms();
+        }
+
+        private Ship SpawnExtra(int team, Vector3 at, Quaternion rotation)
+        {
+            var extra = Object.Instantiate(TestAssets.LoadCrimsonPrefab(), GamePlane.WorldPointOnPlane(at), rotation);
+            extra.Initialize(team, 0, Projectiles);
+            extra.Movement.enabled = false;
+            extra.Rigidbody.linearVelocity = Vector3.zero;
+            extra.Rigidbody.interpolation = RigidbodyInterpolation.None;
+            extras.Add(extra);
+            return extra;
+        }
+
+        private Harpoons MountHarpoons(Ship owner)
+        {
+            var weapon = Object.Instantiate(TestAssets.Load<Harpoons>(HarpoonPath), owner.transform);
+            weapon.transform.localPosition = Vector3.zero;
+            weapon.transform.localRotation = Quaternion.identity;
+            foreach (var collider in owner.Colliders)
+                if (collider) collider.enabled = false;
+            return weapon;
+        }
+
+        private void Press(Harpoons weapon, Vector3 targetPoint) =>
+            weapon.HandleTrigger(new WeaponCommand { pressed = true, held = true, targetPoint = targetPoint }, Projectiles);
+
+        private T MountAimed<T>(string path, Ship target, float gap, string key) where T : WeaponComponent
+        {
+            var root = new GameObject("Shooter") { layer = LayerIds.Ship };
+            spawned.Add(root);
+            root.transform.SetPositionAndRotation(target.Rigidbody.position, GamePlane.PlanePose(GamePlane.Normal, WorldAim));
+            root.AddComponent<StubShooter>();
+            var weapon = Object.Instantiate(TestAssets.Load<T>(path), root.transform);
+            if (key != null)
+                weapon.Behaviours.Set(new[] { TestAssets.Load<WeaponBehaviourMod>(BehaviourPath + key + ".asset") });
+            var desired = target.Rigidbody.position - weapon.FireDirection * (target.ShipRadius + gap);
+            root.transform.position += desired - weapon.FireOrigin;
+            Physics.SyncTransforms();
+            return weapon;
+        }
+
+        private IonBlast BeginBlast(Vector3 at)
+        {
+            var prefab = TestAssets.Load<IonBlast>(IonBlastPath);
+            var blast = SimplePool<IonBlast>.Get(prefab, GamePlane.WorldPointOnPlane(at), Quaternion.identity);
+            blast.Begin(new IonStallLedger(1, null, blast.StallSeconds, blast.RepeatWindow, blast.RepeatScale, blast.FizzleSeconds));
+            blasts.Add(blast);
+            return blast;
+        }
+
+        private IonStaticField BeginField(Vector3 at)
+        {
+            var spec = TestAssets.Load<IonBlast>(IonBlastPath);
+            var field = SimplePool<IonStaticField>.Get(TestAssets.Load<IonStaticField>(IonFieldPath),
+                GamePlane.WorldPointOnPlane(at), Quaternion.identity);
+            field.Begin(new IonStallLedger(1, null, spec.StallSeconds, spec.RepeatWindow, spec.RepeatScale, spec.FizzleSeconds));
+            fields.Add(field);
+            return field;
+        }
+
+        private ConcussionWave BeginWave(Vector3 at)
+        {
+            var wave = SimplePool<ConcussionWave>.Get(TestAssets.Load<ConcussionWave>(WavePath),
+                GamePlane.WorldPointOnPlane(at), Quaternion.identity);
+            wave.Begin(global::Ships.Registry.ShipId.Invalid);
+            waves.Add(wave);
+            return wave;
         }
     }
 }

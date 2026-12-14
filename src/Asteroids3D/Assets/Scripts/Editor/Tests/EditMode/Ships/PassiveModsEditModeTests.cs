@@ -115,7 +115,7 @@ namespace Tests.EditMode.Ships
         public void ShrapnelRocks_ThrowsFragmentsAwayFromTheThrower_WithMoreSpread()
         {
             var shrapnel = new ShrapnelRocks();
-            shrapnel.Configure(Passive("Shrapnel rocks"), spreadScale: 2f, throwSpeed: 10f, enemyDamageScale: 3f);
+            shrapnel.Configure(Passive("Shrapnel rocks"), spreadScale: 2f, throwSpeed: 10f, enemyDamageScale: 5f);
             var rock = new Vector3(1f, 0f, 0f);
             var frags = new[]
             {
@@ -130,11 +130,29 @@ namespace Tests.EditMode.Ships
         }
 
         [Test]
+        public void ShrapnelRocks_BiasesScatterTowardANearbyEnemyInTheForwardCone()
+        {
+            var shrapnel = new ShrapnelRocks();
+            var ordinary = new[] { new Frag(1f, Vector3.zero, Quaternion.identity) };
+            var aimed = (Frag[])ordinary.Clone();
+            var ignored = (Frag[])ordinary.Clone();
+            shrapnel.Throw(ordinary, Vector3.zero, Vector3.up);
+            shrapnel.Throw(aimed, Vector3.zero, Vector3.up, Vector3.zero,
+                new[] { new Vector3(5f, 10f, 0f), Vector3.down });
+            shrapnel.Throw(ignored, Vector3.zero, Vector3.up, Vector3.zero,
+                new[] { Vector3.down, new Vector3(0f, 29f, 0f) });
+            Assert.That(aimed[0].Velocity.x, Is.GreaterThan(0f));
+            Assert.That(aimed[0].Velocity.magnitude, Is.EqualTo(ordinary[0].Velocity.magnitude).Within(1e-4f));
+            Assert.That(ignored[0].Velocity, Is.EqualTo(ordinary[0].Velocity));
+            Assert.That(shrapnel.EnemyDamageScale, Is.EqualTo(5f));
+        }
+
+        [Test]
         public void AThrownFragment_HitsOtherShipsHarder_ButNotItsThrower()
         {
             var key = Passive("Shrapnel rocks");
             var thrower = BareShip(Vector3.zero);
-            thrower.ShrapnelRocks.Configure(key, 2f, 10f, 3f);
+            thrower.ShrapnelRocks.Configure(key, 2f, 10f, 5f);
             var enemy = BareShip(new Vector3(0f, 20f, 0f));
             var fragment = TestRocks.Spawn(Vector2.zero);
             made.Add(fragment.gameObject);
@@ -144,7 +162,7 @@ namespace Tests.EditMode.Ships
             Assert.AreEqual(15f, fragment.Damage.DamageTo(enemy.Damage, 10f), 1e-4f, "an ordinary rock");
 
             fragment.Damage.ThrownBy(thrower);
-            Assert.AreEqual(45f, fragment.Damage.DamageTo(enemy.Damage, 10f), 1e-4f, "thrown at an enemy");
+            Assert.AreEqual(75f, fragment.Damage.DamageTo(enemy.Damage, 10f), 1e-4f, "thrown at an enemy");
             Assert.AreEqual(15f, fragment.Damage.DamageTo(thrower.Damage, 10f), 1e-4f, "the thrower takes the plain knock");
 
             fragment.Damage.Initialize(10f, law);

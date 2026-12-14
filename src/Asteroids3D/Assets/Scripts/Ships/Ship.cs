@@ -171,6 +171,7 @@ namespace Ships
         public Vector3 Velocity => Movement ? Movement.Kinematics.WorldVel : Vector3.zero;
         public Rigidbody Body => Rigidbody;
         public float ShotDamageScale => Keystone ? Keystone.ShotDamageScale : 1f;
+        public virtual float ClaimShotDamageScale(float baseDamage) => Keystone ? Keystone.ClaimShotDamageScale(baseDamage) : 1f;
         public Word? ShotWord => Keystone ? Keystone.ShotWord : null;
         public float RecoveryScale => duckAndLoad.RecoveryScale(Lock, Time.time);
         bool IShooter.UsesAimTrim => Flight && Flight.IsPlayer;
@@ -339,6 +340,7 @@ namespace Ships
             Movement.Initialize(Stats, ()=>KinematicsPoller.Kinematics, Keystone, Weapons, Status);
             Damage.Initialize(Keystone);
             Damage.OnBlocked += Keystone.NotifyBlocked;
+            Damage.OnEffectBlocked += Keystone.NotifyEffectBlocked;
             Keystone.Popped += Words.Raise;
             if (Weapons) Weapons.Fired += Keystone.NotifyFired;
             if (Weapons) Weapons.Fired += lieInWait.NotifyFired;

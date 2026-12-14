@@ -256,7 +256,7 @@ namespace Combat.Projectiles
 
         protected override void OnHit(IDamageable other)
         {
-            if (jamSeconds > 0f && other is DamageController hull && hull.Ship)
+            if (jamSeconds > 0f && other is DamageController hull && hull.Ship && !hull.BlocksHitEffect(BuildDirectHit()))
             {
                 hull.Ship.Status.Apply(StatusEffect.WeaponsJammed, jamSeconds);
                 if (AttackerShip) AttackerShip.Words.Raise(JammedWord, hull.Ship.transform.position);
