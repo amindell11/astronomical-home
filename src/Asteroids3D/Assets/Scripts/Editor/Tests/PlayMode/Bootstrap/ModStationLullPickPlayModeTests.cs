@@ -47,7 +47,7 @@ namespace Tests.PlayMode.Bootstrap
     /// a taken pick raises mod-pick, a lull beacon claim opens none and raises one cache-claimed with its
     /// bonus key, and a headless host claims stations with no pick. The rig is built without its HUD, so
     /// the presenting host needs no graphics device, except in the guided opening, whose alarm waits out the
-    /// first dock's pick and starts when the player enters the first relay.
+    /// first dock's pick and introduces the wave that the player clears before repairing the first relay.
     /// </summary>
     [Category("Bootstrap")]
     [Category("RequiresLfsPng")]
@@ -232,7 +232,7 @@ namespace Tests.PlayMode.Bootstrap
         [UnityTest]
         [Timeout(180000)]
         [Category("RequiresGraphics")]
-        public IEnumerator OpeningSector_SoundsTheAlarmOnFirstRelayEntryAfterThePick([Values(true, false)] bool tutorialOn)
+        public IEnumerator OpeningSector_ClosingThePickIntroducesTheWaveBeforeTheRelays([Values(true, false)] bool tutorialOn)
         {
             TutorialSetting.Set(tutorialOn);
             yield return BootToTheTrialSector(presentation: true, guided: true, authoredRelays: true);
@@ -280,15 +280,14 @@ namespace Tests.PlayMode.Bootstrap
             Assert.AreEqual(0, alarmLines);
 
             Card().Choose(tutorialOn ? 0 : LullPickScreen.Skip);
-            yield return WaitFor(() => RelayProgress().Stage == RelayObjectiveStage.Repair,
-                "closing the pick, taken or skipped, reveals the first relay");
+            yield return WaitFor(() => hunt.Alarmed, "closing the pick, taken or skipped, sounds the opening alarm");
             Assert.Greater(Time.timeScale, 0f, "the pick has given the clock back");
-            Assert.IsFalse(hunt.Alarmed, "closing the pick leaves the hunt held");
-            Assert.IsEmpty(ActiveSector().Spawners.OfType<WaveDirector>().Single().Spawned);
-            MovePlayer(RelayProgress().Center);
-            yield return WaitFor(() => hunt.Alarmed, "entering the first relay sounds the alarm");
-            Assert.IsTrue(hunt.Released, "the alarm has no grace delay");
+            Assert.AreEqual(RelayObjectiveStage.None, RelayProgress().Stage, "The alarm introduces the wave with no relay objective.");
             Assert.AreEqual(0, alarmLines, "the alarm line waits after the banner");
+            var director = ActiveSector().Spawners.OfType<WaveDirector>().Single();
+            yield return WaitFor(() => director.Spawned.Count > 0, "the opening wave arrives after the alarm");
+            Assert.IsTrue(hunt.Released);
+            Assert.AreEqual(RelayObjectiveStage.None, RelayProgress().Stage, "The relay stays hidden while the wave is alive.");
             if (!tutorialOn)
             {
                 yield return new WaitForSeconds(2.5f);
@@ -316,21 +315,40 @@ namespace Tests.PlayMode.Bootstrap
             var second = GamePlane.PlanePointToWorld(sector.StartPoint + new Vector2(222f, -55f));
 
             yield return FlyInto(stations.Stations[0]);
-            yield return WaitFor(() => RelayProgress().Stage == RelayObjectiveStage.Repair, "headless mod claim reveals the relay");
+            yield return WaitFor(() => director.Spawned.Count > 0, "the headless claim introduces the opening wave");
+            Assert.IsTrue(spine.Hunt.Alarmed && spine.Hunt.Released);
+            var opening = director.Spawned.ToArray();
+            Assert.That(opening.Length, Is.GreaterThan(1), "The opening wave has a leader and escorts.");
+
+            MovePlayer(first);
+            objectives.Tick(30f);
+            Assert.AreEqual(RelayObjectiveStage.None, RelayProgress().Stage, "The relay has no HUD reading during the opening wave.");
+            Assert.IsNull(objectives.SpineTarget, "The relay has no target during the wave.");
+            director.Tick(Time.time + 120f);
+            CollectionAssert.AreEquivalent(opening, director.Spawned, "Moving onto the relay during the opening fight sends no additional attackers.");
+
+            TestDamage.Kill(opening[0], rig.Player);
+            director.Tick(Time.time);
+            Assert.AreEqual(RelayObjectiveStage.None, RelayProgress().Stage, "The whole opening wave must clear.");
+            foreach (var ship in opening.Skip(1).SkipLast(1)) TestDamage.Kill(ship, rig.Player);
+            ((IJumpDrive)opening[^1]).RequestJump();
+            director.Tick(Time.time);
+            Assert.AreEqual(RelayObjectiveStage.Repair, RelayProgress().Stage, "Deaths and departures both clear the opening wave.");
             Assert.AreEqual(first, RelayProgress().Center);
             Assert.AreEqual(25f, RelayProgress().Radius);
+            Assert.AreEqual(0f, RelayProgress().Fill);
             Assert.IsFalse(stations.Offered(1));
 
             MovePlayer(second);
             objectives.Tick(30f);
-            Assert.IsFalse(spine.Hunt.Alarmed, "the second relay cannot trigger out of order");
-            Assert.AreEqual(0f, RelayProgress().Fill);
+            director.Tick(Time.time + 120f);
+            Assert.IsEmpty(director.Spawned, "The route sends no timed follow-ups before the first relay.");
+            Assert.AreEqual(0f, RelayProgress().Fill, "The second relay cannot trigger out of order.");
 
             MovePlayer(first);
             objectives.Tick(0f);
-            Assert.IsFalse(spine.Hunt.Alarmed, "paused time cannot trigger repair");
+            Assert.IsFalse(RelayProgress().Inside, "Paused time cannot trigger repair.");
             objectives.Tick(4f);
-            Assert.IsTrue(spine.Hunt.Alarmed && spine.Hunt.Released);
             yield return WaitFor(() => director.Spawned.Count > 0, "the first relay sends a wave immediately");
             var originalRival = director.Spawned.First(ship => director.IsRival(ship.Id));
             var fill = RelayProgress().Fill;

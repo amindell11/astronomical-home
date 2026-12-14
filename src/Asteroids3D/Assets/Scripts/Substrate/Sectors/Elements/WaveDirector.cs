@@ -117,6 +117,7 @@ namespace Substrate.Sectors.Elements
         private Sector fixedSector;
         private int engagedRelay;
         private (Ship ship, RigidbodyConstraints constraints)[][] guardedSquads;
+        private bool relayOpeningSent;
 
         public event Action<int, Ship> WaveSent;
 
@@ -238,6 +239,7 @@ namespace Substrate.Sectors.Elements
                 fixedSpine = spine;
                 fixedSector = ctx.Sector;
                 engagedRelay = -1;
+                relayOpeningSent = false;
                 pending = null;
                 HoldsForClear = false;
                 WaveAhead = false;
@@ -302,6 +304,11 @@ namespace Substrate.Sectors.Elements
         private void TickRelays(float now)
         {
             DespawnDead();
+            if (!sectorBus.Get(RepairRelayRun.OpeningWaveCleared))
+            {
+                TickRelayOpening(now);
+                return;
+            }
             if (sectorBus.Get(RepairRelayRun.BothRestored))
             {
                 if (!elite.Summoned)
@@ -409,6 +416,28 @@ namespace Substrate.Sectors.Elements
             ship.Damage.SetInvulnerability(float.PositiveInfinity);
             ship.Flight.enabled = false;
             return (ship, constraints);
+        }
+
+        private void TickRelayOpening(float now)
+        {
+            if (relayOpeningSent)
+            {
+                if (Alive == 0)
+                {
+                    HoldsForClear = false;
+                    sectorBus.Latch(RepairRelayRun.OpeningWaveCleared);
+                }
+                return;
+            }
+
+            if (!fixedSpine.Hunt.Released) return;
+            Phase = new SectorPhaseMark(0, false, false, false, 0f, 0f, 0f);
+            pending ??= Draw(phases[0]);
+            if (!Send(pending.Value)) return;
+
+            Arrived(now);
+            relayOpeningSent = true;
+            HoldsForClear = true;
         }
 
         private bool Send(int drawn, int reservedMinionSlots = 0)

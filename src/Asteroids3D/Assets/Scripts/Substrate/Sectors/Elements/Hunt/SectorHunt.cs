@@ -31,8 +31,8 @@ namespace Substrate.Sectors.Elements.Hunt
     /// that patrol off its route to chase. Losing the hero, it follows the last heading and circles there until
     /// the meter empties, then takes the nearest waypoint of its own route. The alarm sounds when the meter
     /// fills or the search clock runs out, and every live patrol wakes and hunts the hero by sight. A hunt
-    /// that holds for the mod pick runs no search clock. Its alarm waits for the pick to close or, in Shoal,
-    /// for the first relay repair to start. The marker pulses while a patrol sees the hero. The sight
+    /// that holds for the mod pick runs no search clock. Its alarm waits for the pick to close.
+    /// The marker pulses while a patrol sees the hero. The sight
     /// wedge, on the minimap and in the play view, is faint on the route, red while it sees, and amber while it
     /// chases or searches blind. The wave director holds its opening lull until <see cref="Released"/> and counts
     /// <see cref="LivePatrols"/> as enemies alive. A patrol's sight stamps the hero's
@@ -185,13 +185,13 @@ namespace Substrate.Sectors.Elements.Hunt
 
         public void PickClosed()
         {
-            if (WaitsForPick && relayBus == null && !Alarmed) Sound(HuntAlarmReason.PickClosed, null, lastNow);
+            if (WaitsForPick && !Alarmed) Sound(HuntAlarmReason.PickClosed, null, lastNow);
         }
 
         private void OnRelaySignal(string token)
         {
-            if (token == RepairRelayRun.FirstEntered && relayBus.Get(token))
-                Sound(HuntAlarmReason.RelayEntered, null, Time.time, 0f);
+            if (token == RepairRelayRun.OpeningPickClosed && relayBus.Get(token))
+                PickClosed();
         }
 
         private void Update()
@@ -295,11 +295,11 @@ namespace Substrate.Sectors.Elements.Hunt
         private static Vector2 PlanarVelocity(Ship ship) =>
             GamePlane.WorldDirToPlane(ship.Body.linearVelocity);
 
-        private void Sound(HuntAlarmReason reason, Ship caller, float now, float? grace = null)
+        private void Sound(HuntAlarmReason reason, Ship caller, float now)
         {
             Alarmed = true;
             alarmAt = now;
-            GraceSecondsLeft = grace ?? feel.alarmGraceSeconds;
+            GraceSecondsLeft = feel.alarmGraceSeconds;
             Released = GraceSecondsLeft <= 0f;
             foreach (var patrol in livePatrols)
             {

@@ -12,7 +12,8 @@ namespace Substrate.Sectors.Elements.Phases
         internal const int Count = 2;
         internal const float Radius = 25f;
         internal const float Seconds = 10f;
-        internal const string FirstEntered = "relay.first.entered";
+        internal const string OpeningPickClosed = "relay.opening-pick.closed";
+        internal const string OpeningWaveCleared = "relay.opening-wave.cleared";
         internal const string BothRestored = "relay.both.restored";
         internal static readonly string[] Active = { "relay.first.active", "relay.second.active" };
 
@@ -41,6 +42,7 @@ namespace Substrate.Sectors.Elements.Phases
             get => pickClosed || autoClosePick?.Invoke() == true;
             set => pickClosed = value;
         }
+        internal bool OpeningCleared => bus.Get(OpeningWaveCleared);
         internal int Completed { get; private set; }
         internal float Fill => elapsed / Seconds;
         internal bool Inside { get; private set; }
@@ -53,11 +55,15 @@ namespace Substrate.Sectors.Elements.Phases
         public override void Tick(float deltaTime)
         {
             if (bus.Frozen || !PickClosed || IsComplete || deltaTime <= 0f) return;
+            if (!OpeningCleared)
+            {
+                bus.Latch(OpeningPickClosed);
+                return;
+            }
 
             Inside = readHero() is { } hero && (hero - start - Offsets[Completed]).sqrMagnitude <= Radius * Radius;
             if (!Inside) return;
 
-            if (Completed == 0) bus.Latch(FirstEntered);
             bus.Set(Active[Completed], true);
             elapsed += deltaTime;
             if (elapsed < Seconds) return;
