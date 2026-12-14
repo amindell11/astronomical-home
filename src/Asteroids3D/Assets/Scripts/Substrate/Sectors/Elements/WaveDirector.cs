@@ -132,6 +132,7 @@ namespace Substrate.Sectors.Elements
         private PhaseSpineModule relaySpine;
         private Sector relaySector;
         private int engagedRelay;
+        private bool relayOpeningSent;
 
         public event Action<int, Ship> WaveSent;
 
@@ -244,6 +245,7 @@ namespace Substrate.Sectors.Elements
                 relaySpine = spine;
                 relaySector = ctx.Sector;
                 engagedRelay = -1;
+                relayOpeningSent = false;
                 pending = null;
                 HoldsForClear = false;
                 WaveAhead = false;
@@ -304,6 +306,11 @@ namespace Substrate.Sectors.Elements
         private void TickRelays(float now)
         {
             DespawnDead();
+            if (!relayBus.Get(RepairRelayRun.OpeningWaveCleared))
+            {
+                TickRelayOpening(now);
+                return;
+            }
             if (relayBus.Get(RepairRelayRun.BothRestored))
             {
                 if (!elite.Summoned)
@@ -333,6 +340,28 @@ namespace Substrate.Sectors.Elements
             pending ??= Draw(phase);
             // Leave room for the second relay's first attackers even if the first group survives.
             if (Send(pending.Value, active == 0 ? 1 : 0)) Arrived(now);
+        }
+
+        private void TickRelayOpening(float now)
+        {
+            if (relayOpeningSent)
+            {
+                if (Alive == 0)
+                {
+                    HoldsForClear = false;
+                    relayBus.Latch(RepairRelayRun.OpeningWaveCleared);
+                }
+                return;
+            }
+
+            if (!relaySpine.Hunt.Released) return;
+            Phase = new SectorPhaseMark(0, false, false, false, 0f, 0f, 0f);
+            pending ??= Draw(phases[0]);
+            if (!Send(pending.Value)) return;
+
+            Arrived(now);
+            relayOpeningSent = true;
+            HoldsForClear = true;
         }
 
         private bool Send(int drawn, int reservedMinionSlots = 0)

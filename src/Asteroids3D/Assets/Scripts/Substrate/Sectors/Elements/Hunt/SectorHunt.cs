@@ -180,13 +180,13 @@ namespace Substrate.Sectors.Elements.Hunt
 
         public void PickClosed()
         {
-            if (WaitsForPick && relayBus == null && !Alarmed) Sound(HuntAlarmReason.PickClosed, null, lastNow);
+            if (WaitsForPick && !Alarmed) Sound(HuntAlarmReason.PickClosed, null, lastNow);
         }
 
         private void OnRelaySignal(string token)
         {
-            if (token == RepairRelayRun.FirstEntered && relayBus.Get(token))
-                Sound(HuntAlarmReason.RelayEntered, null, Time.time, 0f);
+            if (token == RepairRelayRun.OpeningPickClosed && relayBus.Get(token))
+                PickClosed();
         }
 
         private void Update()
@@ -290,11 +290,11 @@ namespace Substrate.Sectors.Elements.Hunt
         private static Vector2 PlanarVelocity(Ship ship) =>
             GamePlane.WorldDirToPlane(ship.Body.linearVelocity);
 
-        private void Sound(HuntAlarmReason reason, Ship caller, float now, float? grace = null)
+        private void Sound(HuntAlarmReason reason, Ship caller, float now)
         {
             Alarmed = true;
             alarmAt = now;
-            GraceSecondsLeft = grace ?? feel.alarmGraceSeconds;
+            GraceSecondsLeft = feel.alarmGraceSeconds;
             Released = GraceSecondsLeft <= 0f;
             foreach (var patrol in livePatrols)
             {

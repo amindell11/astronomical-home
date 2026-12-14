@@ -21,7 +21,7 @@ namespace Substrate.Sectors.Elements.Phases
 {
     /// <summary>
     /// The wave director, hunt and elite supply the sector objective and its HUD countdown.
-    /// A repair relay sector advances by restoring two sites before its elite arrives.
+    /// A repair relay sector clears its opening wave and restores two sites before its elite arrives.
     /// Extraction opens after the phases or repairs and any elite fight. A set fixed jump gate arms where it
     /// stands from arrival. Other sectors place the exit near the hero when it opens.
     /// A jump request inside commits extraction. Flying into a lull beacon claims it instead.
@@ -45,7 +45,7 @@ namespace Substrate.Sectors.Elements.Phases
         [SerializeField] private FixedJumpGate jumpGate;
 
         [Tooltip("Use two ordered repair circles with a radius of 25 world units and 10 seconds of accumulated time in range per relay. " +
-                 "The lead mod pick reveals the first relay. The second relay summons the elite at the fixed jump gate.")]
+                 "The lead mod pick starts the opening wave. Clearing it reveals the first relay. The second relay summons the elite at the fixed jump gate.")]
         [SerializeField] private bool repairRelays;
 
         [Header("Zone placement")]
@@ -293,9 +293,9 @@ namespace Substrate.Sectors.Elements.Phases
 
         private SectorPhaseProgress ReadPhaseProgress()
         {
-            if (relays != null) return ReadRelayProgress();
+            if (relays != null && relays.OpeningCleared) return ReadRelayProgress();
             var mark = director.Phase;
-            if (hunt && mark.InOpeningLull)
+            if (hunt && (mark.InOpeningLull || relays != null))
             {
                 if (!hunt.Alarmed)
                 {
@@ -323,9 +323,6 @@ namespace Substrate.Sectors.Elements.Phases
 
         private SectorPhaseProgress ReadRelayProgress()
         {
-            if (!relays.PickClosed)
-                return new SectorPhaseProgress(-1, RepairRelayRun.Count, 0f, false, HuntReading.Held,
-                    elite: true, relay: new RelayObjectiveProgress(RelayObjectiveStage.Held));
             if (!relays.IsComplete)
                 return new SectorPhaseProgress(relays.Completed, RepairRelayRun.Count, 0f, false,
                     elite: true, relay: new RelayObjectiveProgress(RelayObjectiveStage.Repair, relays.Completed,
