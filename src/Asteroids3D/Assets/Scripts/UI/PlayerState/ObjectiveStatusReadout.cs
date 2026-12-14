@@ -258,20 +258,26 @@ namespace UI.PlayerState
             }
             PlaceAnnouncement();
             var prompt = tracker?.CurrentPrompt;
-            if (relay.Stage is RelayObjectiveStage.Repair or RelayObjectiveStage.Elite)
+            var showRelay = relay.Stage is RelayObjectiveStage.Repair or RelayObjectiveStage.Elite;
+            var phase = !showRelay && tracker?.CurrentState is ObjectiveType.Survive or ObjectiveType.ExtractionChallenge
+                ? progress : null;
+            var guided = phase is { ExtractionOpen: false, Hunt: HuntReading.Held };
+            var holdGuided = guided && holdOpeningObjective?.Invoke() == true;
+            ShowDockPrompt(guided ? prompt : null);
+            ShowGuidedCallout(guided && !holdGuided && !prompt.HasValue);
+
+            if (showRelay)
             {
                 ApplyRelay(relay, prompt);
                 return;
             }
-            if (progress.HasValue && tracker.CurrentState is ObjectiveType.Survive or ObjectiveType.ExtractionChallenge)
+            if (phase is { } phaseProgress)
             {
-                ApplyPhase(progress.Value, tracker.CurrentStatusLine, prompt);
+                ApplyPhase(phaseProgress, tracker.CurrentStatusLine, prompt, guided, holdGuided);
                 return;
             }
 
             clock.enabled = caption.enabled = false;
-            ShowDockPrompt(null);
-            guidedCallout.gameObject.SetActive(false);
             ShowLine(ObjectiveCallKind.None);
             display.anchoredPosition = new Vector2(0f, -40f);
             foreach (var segment in segments) segment.enabled = false;
@@ -415,16 +421,13 @@ namespace UI.PlayerState
                 guidedCaption.rectTransform.sizeDelta.x + 2f * GuidedPadding + inset);
         }
 
-        private void ApplyPhase(SectorPhaseProgress phase, string instruction, InteractionPrompt? prompt)
+        private void ApplyPhase(SectorPhaseProgress phase, string instruction, InteractionPrompt? prompt,
+            bool guided, bool holdGuided)
         {
             display.anchoredPosition = new Vector2(0f, -20f);
             clock.enabled = !phase.ExtractionOpen && phase.Hunt != HuntReading.Held
                 && phase.Caption is not (PhaseCaption.ClearHostiles or PhaseCaption.Extraction);
-            var guided = !phase.ExtractionOpen && phase.Hunt == HuntReading.Held;
-            var held = guided && holdOpeningObjective?.Invoke() == true;
-            ShowDockPrompt(guided ? prompt : null);
-            ShowGuidedCallout(guided && !held && !prompt.HasValue);
-            if (held)
+            if (holdGuided)
             {
                 label.enabled = clock.enabled = false;
                 foreach (var segment in segments) segment.enabled = false;

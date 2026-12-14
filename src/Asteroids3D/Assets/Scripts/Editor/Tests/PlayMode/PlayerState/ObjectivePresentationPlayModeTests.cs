@@ -410,17 +410,35 @@ namespace Tests.PlayMode.PlayerState
                 var arrow = screen.GetComponentInChildren<NavTab>();
                 var first = new Vector3(2f, 1f, 0f);
                 var second = new Vector3(400f, 300f, 0f);
+                var guided = readout.transform.Find("Guided objective");
+                var guidedCaption = guided.Find("Guided caption").GetComponent<Text>();
+                InteractionPrompt? prompt = null;
                 var relay = new RelayObjectiveProgress(RelayObjectiveStage.Held);
                 OpenPhases(null, () => new SectorPhaseProgress(-1, 3, 2f, false,
-                    relay.Stage == RelayObjectiveStage.Held ? HuntReading.Held : HuntReading.Coming, relay: relay));
+                    relay.Stage == RelayObjectiveStage.Held ? HuntReading.Held : HuntReading.Coming, relay: relay),
+                    () => prompt);
                 yield return null;
-                Assert.AreEqual("FLY TO THE MOD STATION", caption.text);
+                Assert.IsTrue(guided.gameObject.activeSelf);
+                Assert.AreEqual("FLY TO THE MOD STATION", guidedCaption.text);
                 Assert.IsFalse(screen.enabled);
                 Assert.IsFalse(markers.GetComponentInChildren<LineRenderer>());
 
                 relay = new RelayObjectiveProgress(RelayObjectiveStage.Repair, 0, first, 25f);
+                yield return null;
+                Assert.IsFalse(guided.gameObject.activeSelf, "Repair replaces the guided callout.");
+
+                relay = new RelayObjectiveProgress(RelayObjectiveStage.Held);
+                prompt = new InteractionPrompt("F", "DOCK");
+                yield return null;
+                var dock = readout.transform.Find("KeyPrompt").GetComponent<KeyPrompt>();
+                Assert.IsTrue(dock.gameObject.activeSelf);
+                Assert.AreEqual("DOCK", dock.Action);
+
+                relay = new RelayObjectiveProgress(RelayObjectiveStage.Repair, 0, first, 25f);
+                prompt = null;
                 camera.orthographicSize = 8f;
                 yield return null;
+                Assert.IsFalse(dock.gameObject.activeSelf, "Repair clears the docking prompt.");
                 Assert.AreEqual("RESTORE POWER TO THE JUMP GATE · 0/2", label.text);
                 Assert.IsTrue(screen.enabled);
                 Assert.AreSame(lull, screen.sprite);
