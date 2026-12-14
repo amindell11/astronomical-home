@@ -9,6 +9,7 @@ using Loot;
 using NUnit.Framework;
 using Ships;
 using Ships.Command;
+using Ships.Keystones.Kits;
 using Ships.Loadout;
 using Ships.Weapons;
 using Substrate;
@@ -196,9 +197,11 @@ namespace Tests.PlayMode.Factions
             var elite = SpawnEnemy(new FactionRank(faction.EliteShip, profile.Primary, faction.ElitePilot, null),
                 new ShipLoadout(faction.EliteShip, profile.Primary, profile.Secondary), mods);
             Assert.AreSame(mines, elite.Weapons.SecondaryMountPrefab, "the elite mounts VeilIonMines");
-            Assert.IsTrue(elite.Keystone, "the Veil elite carries a keystone");
-            elite.Keystone.ActivateOnArrival(elite.Kinematics);
-            Assert.IsTrue(elite.Lock.IsConcealed, "it arrives concealed");
+            var stealth = elite.Keystone as Stealth;
+            Assert.IsTrue(stealth && stealth.HasMirage, "the Veil elite carries Mirage Split");
+            Assert.IsFalse(elite.Lock.IsConcealed, "the elite arrives visible");
+            stealth.TriggerMirage(elite.Kinematics);
+            Assert.IsTrue(elite.Lock.IsConcealed, "Mirage Split conceals the elite");
 
             var secondaryFired = false;
             var concealedOnShot = false;

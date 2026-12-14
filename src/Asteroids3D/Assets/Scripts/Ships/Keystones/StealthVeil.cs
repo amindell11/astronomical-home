@@ -11,15 +11,17 @@ namespace Ships.Keystones
 {
     /// <summary>
     /// Stealth's tell: while the kit is active the hull dithers out through the hull shader's dissolve,
-    /// to half for the pilot's own ship and nearly gone for an enemy. Over the kit's tell the hull
-    /// shimmers between that concealed value and a brighter one, and a one-shot plays as the shimmer
-    /// starts, unless the sound is unset. With Ambush, the hull holds a tint through the window after
-    /// the ship shows. An enemy's minimap marker and
-    /// status bars hide themselves off the same concealment flag.
+    /// to half for the pilot's own ship and nearly gone for an enemy. While Mirage split is up the hull
+    /// instead flickers between two brighter values and holds a tint, the same look the hologram uses.
+    /// Over the ordinary tell the hull shimmers, and a one-shot plays as that shimmer starts, unless
+    /// the sound is unset. With Ambush, the hull holds a tint after the ship shows. An enemy's minimap
+    /// marker and status bars hide off the same concealment flag.
     /// </summary>
     public sealed class StealthVeil : MonoBehaviour, IPresentationPart
     {
         private static readonly int Visibility = Shader.PropertyToID("_DebrisVisibility");
+
+        private enum TintKind { None, Mirage, Ambush }
 
         [SerializeField] private Stealth keystone;
 
@@ -44,13 +46,30 @@ namespace Ships.Keystones
         [Tooltip("How far the hull shades toward the Ambush tint, 0 to 1.")]
         [SerializeField, Range(0f, 1f)] private float ambushTintStrength = 0.6f;
 
+        [Tooltip("How much of the hull draws on the dim half of the Mirage split flicker, 0 to 1. Lower hides more of the hologram.")]
+        [SerializeField, Range(0f, 1f)] private float mirageLowVisibility = 0.45f;
+
+        [Tooltip("How much of the hull draws on the bright half of the Mirage split flicker, 0 to 1. Higher makes the hologram flash more solid.")]
+        [SerializeField, Range(0f, 1f)] private float mirageHighVisibility = 0.85f;
+
+        [Tooltip("Times per second the Mirage split hologram swaps between its dim and bright visibility. Higher flickers faster.")]
+        [SerializeField, Min(0f)] private float mirageFlickerHz = 10f;
+
+        [Tooltip("Hull colour held on the real ship and its hologram while Mirage split is up.")]
+        [SerializeField] private Color mirageTint = new(0.55f, 0.35f, 1f);
+
+        [Tooltip("How far the hull shades toward the Mirage split tint, 0 to 1. 0 leaves the paint, 1 replaces it.")]
+        [SerializeField, Range(0f, 1f)] private float mirageTintStrength = 0.35f;
+
         private Ship ship;
         private IReadOnlyList<Renderer> hull = Array.Empty<Renderer>();
         private MaterialPropertyBlock block;
         private bool telling;
         private float drawn = 1f;
         private HullVisuals hullVisuals;
-        private bool tinted;
+        private TintKind tintKind;
+
+        internal IReadOnlyList<(Renderer Renderer, Mesh Mesh)> MirageHull { get; private set; }
 
         private void Awake()
         {
@@ -59,6 +78,15 @@ namespace Ships.Keystones
             if (!ship || !ship.VisualRig) return;
             hull = ship.VisualRig.Silhouette;
             hullVisuals = ship.VisualRig.GetComponentInChildren<HullVisuals>(true);
+            var meshes = new List<(Renderer, Mesh)>(hull.Count);
+            foreach (var surface in hull)
+            {
+                if (surface is SkinnedMeshRenderer skinned && skinned)
+                    meshes.Add((surface, skinned.sharedMesh));
+                else if (surface && surface.TryGetComponent<MeshFilter>(out var filter))
+                    meshes.Add((surface, filter.sharedMesh));
+            }
+            MirageHull = meshes;
         }
 
         public void ApplyPresentation(bool visible) => enabled = visible;
@@ -67,7 +95,8 @@ namespace Ships.Keystones
         {
             telling = false;
             Draw(1f);
-            Tint(false);
+            if (tintKind != TintKind.None && hullVisuals) hullVisuals.ReleaseFlash(this);
+            tintKind = TintKind.None;
         }
 
         private void LateUpdate()
@@ -77,12 +106,14 @@ namespace Ships.Keystones
             if (now && !telling) PlayTell();
             telling = now;
             Draw(HullVisibility(now));
-            Tint(keystone.AmbushLingering);
+            ApplyTint();
         }
 
         private float HullVisibility(bool tellingNow)
         {
             if (!keystone.Active) return 1f;
+            if (keystone.Miraging)
+                return Mathf.Repeat(Time.time * mirageFlickerHz, 1f) < 0.5f ? mirageHighVisibility : mirageLowVisibility;
             var concealed = ship.CompareTag(TagNames.Player) ? ownVisibility : enemyVisibility;
             if (!tellingNow) return concealed;
             var bright = Mathf.Repeat(Time.time * tellHz, 1f) < 0.5f;
@@ -102,12 +133,17 @@ namespace Ships.Keystones
             }
         }
 
-        private void Tint(bool on)
+        private void ApplyTint()
         {
-            if (on == tinted || !hullVisuals) return;
-            tinted = on;
-            if (on) hullVisuals.HoldFlash(this, ambushTint, ambushTintStrength);
-            else hullVisuals.ReleaseFlash(this);
+            if (!hullVisuals) return;
+            var kind = keystone.Miraging ? TintKind.Mirage
+                : keystone.AmbushLingering ? TintKind.Ambush
+                : TintKind.None;
+            if (kind == tintKind) return;
+            if (tintKind != TintKind.None) hullVisuals.ReleaseFlash(this);
+            tintKind = kind;
+            if (kind == TintKind.Mirage) hullVisuals.HoldFlash(this, mirageTint, mirageTintStrength);
+            else if (kind == TintKind.Ambush) hullVisuals.HoldFlash(this, ambushTint, ambushTintStrength);
         }
 
         private void PlayTell()

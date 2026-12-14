@@ -1,28 +1,28 @@
+using System;
 using Balance;
+using Combat.Projectiles;
+using Damage;
 using Movement;
 using Ships.Command;
 using Ships.Mods;
 using Ships.Status;
 using UnityEngine;
 using Ships.Presentation;
+using Utils;
 
 namespace Ships.Keystones.Kits
 {
     /// <summary>
-    /// Nightshade's kit: no impulse, a window in which the ship is concealed, ended early by its own
-    /// first shot. Concealment is one flag on the ship's lock channel, raised as an event, so every
-    /// lock and seeker on the ship lets go on the step it starts. An exposed ship cannot stay concealed.
-    /// Projectiles still hit; stealth hides the ship, it does not dodge, but it raises the cap and
-    /// thrust like Overdrive so the ship can leave where it was last seen. It pays when it breaks a
-    /// missile's track.
-    /// Over the last moments of the window the hull tells that the ship is about to show. With Ambush,
-    /// the ship's shots share a limited bonus damage budget from concealment until shortly after it shows. With Silent
-    /// running the window counts only the time the pilot thrusts, under a hard cap on the time hidden;
-    /// with Quiet ordnance only the primary weapon's shots break stealth.
+    /// Nightshade's concealment breaks locks and raises the ship's speed cap and thrust until it
+    /// fires or the window ends. An exposed ship cannot stay concealed. Ambush budgets extra shot
+    /// damage, Silent running counts thrust time under a cap, and Quiet ordnance lets secondary fire
+    /// preserve concealment. Mirage Split replaces pilot activation with an elite escalation that
+    /// forks the ship and a hologram. The real ship reveals if either hull takes a hit.
     /// </summary>
     public sealed class Stealth : Keystone
     {
         private static readonly Color AmbushInk = new(.8f, .45f, 1f);
+        private const float MirageFireHoldSeconds = 0.5f;
 
         [Tooltip("Seconds the ship stays concealed unless it fires first.")]
         [Stat, SerializeField] private float window = 3f;
@@ -57,10 +57,35 @@ namespace Ships.Keystones.Kits
         [Tooltip("The Quiet ordnance keystone mod, whose holding lets ordnance fire without breaking stealth.")]
         [SerializeField] private KeystoneMod quietOrdnance;
 
+        [Tooltip("Mirage Split keystone mod. While held, only elite escalation starts concealment and forks the ship from its hologram.")]
+        [SerializeField] private KeystoneMod mirageSplit;
+
+        [Tooltip("Required when Mirage Split is assigned. The hologram flies the other branch of the fork and shatters on enemy fire.")]
+        [SerializeField] private CloakDecoy decoyPrefab;
+
+        [Tooltip("Required when Mirage Split is assigned. The hologram detonates this ion blast when an enemy hit shatters it.")]
+        [SerializeField] private IonBlast decoyIonBlastPrefab;
+
+        [Tooltip("Degrees the real ship and the hologram each peel away from the heading at the split. 5 is a narrow fork, 75 a wide one.")]
+        [SerializeField, Range(5f, 75f)] private float mirageSplitAngleDegrees = 35f;
+
+        [Tooltip("Seconds for the hologram to settle onto its heading and the real ship to take the split kick. 0 snaps the hologram across and skips the kick.")]
+        [SerializeField, Min(0f)] private float mirageSplitKickSeconds = 0.25f;
+
+        [Tooltip("Total impulse, in newton-seconds, applied to the real ship along its split heading. 0 leaves it unpushed; higher kicks a given mass faster.")]
+        [SerializeField, Min(0f)] private float mirageSplitImpulse = 600f;
+
+        [Tooltip("Slowest speed, in meters per second, the hologram cruises at. Higher makes a slow ship still leave a fast clone.")]
+        [SerializeField, Min(0f)] private float mirageDecoyMinSpeed = 12f;
+
         private bool concealed;
         private float ambushBudgetRemaining;
         private float thrustedFor;
         private float revealedAt = float.NegativeInfinity;
+        private CloakDecoy activeDecoy;
+        private float mirageKickRemaining;
+        private Vector2 mirageKickDir;
+        private StealthVeil veil;
 
         public override string DisplayName => "Stealth";
         public float Window => window;
@@ -78,6 +103,12 @@ namespace Ships.Keystones.Kits
 
         public override Word? ShotWord => Ambushing ? new Word("AMBUSH", AmbushInk) : (Word?)null;
 
+        public bool HasMirage => mirageSplit && Behaviours.Holds(mirageSplit);
+        public bool Miraging => concealed && HasMirage;
+        protected override bool AcceptsPilotActivation => !HasMirage;
+        internal override bool HoldsFire => HasMirage && SinceActivation < MirageFireHoldSeconds;
+        internal CloakDecoy ActiveDecoy => activeDecoy;
+
         public override float ClaimShotDamageScale(float baseDamage)
         {
             if (!Ambushing || baseDamage <= 0f) return 1f;
@@ -92,10 +123,44 @@ namespace Ships.Keystones.Kits
         internal float AmbushDamageScale => Behaviours.Holds(ambush) ? ambushDamageScale : 1f;
         internal bool BreaksConcealment(WeaponSlot slot) => !(slot == WeaponSlot.Secondary && Behaviours.Holds(quietOrdnance));
 
+        private void Awake()
+        {
+            veil = GetComponent<StealthVeil>();
+            if (mirageSplit && (!decoyPrefab || !decoyIonBlastPrefab || !veil))
+                throw new InvalidOperationException($"{name} needs a decoy, an ion blast, and a stealth veil for Mirage Split.");
+        }
+
         public override void NotifyFired(WeaponSlot slot)
         {
-            if (!concealed || (slot == WeaponSlot.Secondary && Behaviours.Holds(quietOrdnance))) return;
+            if (!concealed || !BreaksConcealment(slot)) return;
             Reveal();
+        }
+
+        public override void NotifyDamaged(AppliedDamage hit)
+        {
+            if (!Miraging) return;
+            if (hit.Hull <= 0f && hit.Shield <= 0f) return;
+            Reveal();
+        }
+
+        internal void TriggerMirage(in Kinematics kinematics)
+        {
+            if (!Host.Ship || Host.Projectiles == null)
+                throw new InvalidOperationException($"{name} needs a ship and a projectile service to start Mirage Split.");
+            DismissDecoy();
+            Commit(in kinematics, null);
+
+            var sign = UnityEngine.Random.value < 0.5f ? 1 : -1;
+            var splitAngle = sign * mirageSplitAngleDegrees;
+            var decoyHeading = Quaternion.Euler(0f, 0f, -splitAngle) * kinematics.Forward;
+            mirageKickDir = Quaternion.Euler(0f, 0f, splitAngle) * kinematics.Forward;
+            mirageKickRemaining = mirageSplitKickSeconds;
+            var cruise = (Vector2)decoyHeading * Mathf.Max(mirageDecoyMinSpeed, kinematics.Speed);
+            var ship = Host.Ship;
+            activeDecoy = SimplePool<CloakDecoy>.Get(decoyPrefab, ship.transform.position, ship.transform.rotation);
+            Host.Projectiles.Register(activeDecoy, activeDecoy.ReturnToPoolImmediate);
+            activeDecoy.Launch(ship, Host.Projectiles, decoyIonBlastPrefab, Host.Radius, veil.MirageHull,
+                kinematics.vel, cruise, -splitAngle, mirageSplitKickSeconds, OnDecoyEnded);
         }
 
         protected override KeystoneEffect Activate(in Kinematics kinematics, Vector2? target)
@@ -118,7 +183,10 @@ namespace Ships.Keystones.Kits
             }
             if (Thrusting) thrustedFor += dt;
             if (Left <= 0f) Reveal();
-            return default;
+            if (mirageKickRemaining <= 0f) return default;
+            var slice = Mathf.Min(dt, mirageKickRemaining);
+            mirageKickRemaining -= slice;
+            return mirageKickDir * (mirageSplitImpulse * (slice / mirageSplitKickSeconds));
         }
 
         // Seconds until the window ends, as the pilot flies now.
@@ -133,11 +201,29 @@ namespace Ships.Keystones.Kits
             revealedAt = float.NegativeInfinity;
         }
 
+        private void OnDisable()
+        {
+            if (Miraging) Reveal();
+        }
+
+        private void OnDecoyEnded(bool shattered)
+        {
+            activeDecoy = null;
+            if (shattered) Reveal();
+        }
+
         private void Reveal()
         {
             concealed = false;
             revealedAt = SinceActivation;
+            DismissDecoy();
             Host.Lock.Reveal();
+        }
+
+        private void DismissDecoy()
+        {
+            if (activeDecoy) activeDecoy.ReturnToPoolImmediate();
+            mirageKickRemaining = 0f;
         }
     }
 }

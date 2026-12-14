@@ -9,6 +9,7 @@ using Combat.Weapons.Mods;
 using Loot;
 using Movement;
 using Ships.Command;
+using Ships.Keystones;
 using Ships.Loadout;
 using Ships.Mods;
 using Ships.Status;
@@ -50,8 +51,10 @@ namespace Ships.Weapons
         private WeaponContext context;
         private LullModStack mods;
         private StatusEffects status;
+        private Keystone keystone;
         private Turret turret;
         private Quaternion centreAuthored, leftAuthored, rightAuthored;
+        private bool CanFire => status.CanFire && (!keystone || !keystone.HoldsFire);
 
         private void Awake()
         {
@@ -180,7 +183,7 @@ namespace Ships.Weapons
                 if (!owner || !owner.enabled) return;
                 var mount = owner.Mount(slot);
                 if (!mount) return;
-                if (!owner.status.CanFire)
+                if (!owner.CanFire)
                 {
                     // A frozen charge would keep the engines cut and resume after the block.
                     if (mount.Charge) mount.Charge.Reset();
@@ -230,10 +233,11 @@ namespace Ships.Weapons
         }
 
         /// <summary>Supplies the ship pose used to build each slot's firing solution, the status that gates firing, and the Turret passive that swings the sockets to the aim point.</summary>
-        public void Initialize(Func<Kinematics> pose, StatusEffects status, Turret turret)
+        public void Initialize(Func<Kinematics> pose, StatusEffects status, Turret turret, Keystone keystone = null)
         {
             this.status = status ?? throw new ArgumentNullException(nameof(status));
             this.turret = turret ?? throw new ArgumentNullException(nameof(turret));
+            this.keystone = keystone;
             context = new WeaponContext(this, pose);
         }
 
@@ -319,7 +323,7 @@ namespace Ships.Weapons
                 return mount ? mount.KeepOutCircles(circles) : 0;
             }
 
-            public bool CanFire => owner && owner.enabled && owner.status.CanFire;
+            public bool CanFire => owner && owner.enabled && owner.CanFire;
 
             public bool AssistPaused => owner && owner.AssistPaused;
 
