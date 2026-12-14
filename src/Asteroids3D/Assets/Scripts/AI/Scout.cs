@@ -126,7 +126,8 @@ namespace AI
                             isFriendly: isFriendly, shipId: id);
 
                     if (!isFriendly || squadMateCount >= MaxSquadMates) continue;
-                    if (usesSquadRibbon && ship.Flight is AIFlight flight && flight
+                    var flight = ship.Flight as AIFlight;
+                    if (usesSquadRibbon && flight
                         && (!flight.enabled || (ship.Kinematics.pos - GamePlane.WorldPointToPlane(Origin)).sqrMagnitude > sightRange * sightRange))
                         continue;
                     RecordSquadMatePlan(ship);
