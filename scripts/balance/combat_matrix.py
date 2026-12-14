@@ -840,8 +840,7 @@ def harpoon_text(doc, name):
             f", throw {fmt(throw_speed)}u/s (engines out {value('trawlThrowEnginesOutSeconds')}s)"
             if throw_speed > 0 else ", no throw")
         return (f"Trawl, 0 direct; drag thrust x{value('trawlThrustScale')} up to {value('trawlMaxSeconds')}s, "
-                f"force {value('trawlMaxForce')}, reel {value('trawlReelRate')}/s{throw_part}; "
-                f"slam x{value('slamDamageMultiplier')} for {value('slamWindowSeconds')}s")
+                f"force {value('trawlMaxForce')}, reel {value('trawlReelRate')}/s{throw_part}")
 
     return (f"{modes[mode]}, 0 direct; yank {value('yankDelaySeconds')}s, "
             f"impulse {value('yankImpulse')}, engines out {value('yankEnginesOutSeconds')}s; "

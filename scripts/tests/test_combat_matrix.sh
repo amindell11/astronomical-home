@@ -113,11 +113,11 @@ trawl_doc = {"1": {"mode": "3", "trawlThrustScale": "0.5", "trawlMaxSeconds": "6
     "trawlThrowEnginesOutSeconds": "0.9", "slamDamageMultiplier": "2.5", "slamWindowSeconds": "1.5"}}
 assert cm.harpoon_text(trawl_doc, "Harpoons") == (
     "Trawl, 0 direct; drag thrust x0.5 up to 6.5s, force 14000, reel 3.5/s, "
-    "throw 30u/s (engines out 0.9s); slam x2.5 for 1.5s")
+    "throw 30u/s (engines out 0.9s)")
 trawl_no_throw = {"1": {**trawl_doc["1"], "trawlThrowSpeed": "0"}}
 assert cm.harpoon_text(trawl_no_throw, "ShoalHarpoonTrawl") == (
     "Trawl, 0 direct; drag thrust x0.5 up to 6.5s, force 14000, reel 3.5/s, "
-    "no throw; slam x2.5 for 1.5s")
+    "no throw")
 
 # The first shot is cold, partial spin interpolates heat, and full spin uses the authored cost.
 D = cm.Decimal
