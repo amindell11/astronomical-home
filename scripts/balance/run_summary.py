@@ -6,8 +6,8 @@ append, and this script never looks for the store itself.
 
     python scripts/balance/run_summary.py <run-records.jsonl> [<more.jsonl> ...]
 
-Accepted schemas: "run-record-v6" (RunRecord.SchemaId), "run-record-v5", "run-record-v4", "run-record-v3",
-"run-record-v2", and "run-record-v1", one JSON object per line. A v1 record predates multi-sector
+Accepted schemas: "run-record-v7" (RunRecord.SchemaId), "run-record-v6", "run-record-v5", "run-record-v4",
+"run-record-v3", "run-record-v2", and "run-record-v1", one JSON object per line. A v1 record predates multi-sector
 runs and reads as a death with no sector cleared. A v2 or v1 record has none of the v3 fields. A
 record older than v4 has no shield recovery fields on its sector rows. A v3 or v4 record has its
 phase named from the mark's fields, which reads a closing lull as the lull before the last phase.
@@ -42,7 +42,7 @@ import statistics
 import sys
 from collections import defaultdict
 
-SCHEMAS = ("run-record-v6", "run-record-v5", "run-record-v4", "run-record-v3", "run-record-v2", "run-record-v1")
+SCHEMAS = ("run-record-v7", "run-record-v6", "run-record-v5", "run-record-v4", "run-record-v3", "run-record-v2", "run-record-v1")
 V1 = "run-record-v1"
 EXTRACTED = "extracted"
 DIED = "died"

@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 7985871129484166944}
   - component: {fileID: 8394956787872104069}
   - component: {fileID: 2147225984877757095}
-  - component: {fileID: 911297076197210316}
+  - component: {fileID: 7083921360852150800}
   m_Layer: 0
   m_Name: Scattergun
   m_TagString: Untagged
@@ -99,8 +99,6 @@ MonoBehaviour:
   holdRange: 8
   stoppingPower: {fileID: 11400000, guid: 4460a27d14144b7caa19ea7f13a59420, type: 2}
   stoppingShove: 150
-  arrivalNova: {fileID: 11400000, guid: 3f0d1e8bf58c7d04c84c4e9e1db21b50, type: 2}
-  arrivalNovaPellets: 16
   rounds: {fileID: 7617100545363093338}
   cooldown: {fileID: 528377684098802016}
 --- !u!114 &8394956787872104069
@@ -135,9 +133,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   profile: {fileID: 11400000, guid: 1c750f7ce3e493b4fb910db5e9fd9bff, type: 2}
-  spark: {fileID: 3106640619505725824, guid: ed105f9d58ca9b64d8653e00530a9d9f, type: 3}
+  spark: {fileID: 4082875011219387124, guid: dd1e34efd4deb3641a089347890335e8, type: 3}
   sparkGrowth: 0.35
---- !u!114 &911297076197210316
+--- !u!114 &7083921360852150800
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -146,13 +144,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 4181607342585582469}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 11b56d7e31644e32a366724cec08075a, type: 3}
+  m_Script: {fileID: 11500000, guid: 1277d05d43d2195419913583764f106c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  lineMaterial: {fileID: 2100000, guid: 1af5c6cc713c400eb7d4f6f649b7847e, type: 2}
-  duration: 0.26
-  startRadius: 0.6
-  endRadius: 6.5
-  startWidth: 0.42
-  color: {r: 1, g: 0.78, b: 0.28, a: 1}
-  segments: 40
+  muzzleEffect: {fileID: 7537533873857611175, guid: a9d1b8446707a9649aa7cfcf2b571985,
+    type: 3}
+  scale: 1
+  depth: 0.6
