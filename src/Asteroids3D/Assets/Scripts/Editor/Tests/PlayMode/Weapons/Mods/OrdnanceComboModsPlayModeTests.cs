@@ -6,6 +6,7 @@ using Asteroids;
 using Asteroids.Fragnetics;
 using Asteroids.Spawning;
 using Combat.Projectiles;
+using Combat.Projectiles.Visual;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
 using Combat.Weapons.Mods;
@@ -17,6 +18,7 @@ using Ships;
 using Ships.Command;
 using Ships.Keystones;
 using Ships.Mods;
+using Ships.Status;
 using Substrate;
 using Tests.PlayMode.Common;
 using UnityEditor;
@@ -27,9 +29,10 @@ using Object = UnityEngine.Object;
 namespace Tests.PlayMode.Weapons.Mods
 {
     /// <summary>
-    /// The ordnance and combo keys on shipped prefabs: an Asteroid Bomb charge rides the rock it hits,
-    /// then shatters it into a ring of glowing shards; a Cable Scythe harpoon anchors on a rock and its
-    /// taut cable cuts an enemy laid across it; Arrival Nova fits only with both the Scattergun and
+    /// The ordnance and combo keys on shipped prefabs: an Asteroid Bomb charge latches onto a rock it
+    /// arrives near, then shatters it into a ring of glowing shards under an enlarged blast; a Cable
+    /// Scythe harpoon anchors on a rock and its taut cable cuts and ion-stalls an enemy laid across it,
+    /// bursting once per slice cooldown; Arrival Nova fits only with both the Scattergun and
     /// Blink carried, idles when either leaves, and a blink with a loaded Scattergun fires a full ring.
     /// </summary>
     [Category("Weapons")]
@@ -56,7 +59,7 @@ namespace Tests.PlayMode.Weapons.Mods
         }
 
         [UnityTest]
-        public IEnumerator AsteroidBomb_EmbedsInRock_ShattersItAndFiresRadialShards()
+        public IEnumerator AsteroidBomb_LatchesOntoNearbyRock_ShattersItAndFiresRadialShards()
         {
             var shooter = SpawnCrimson(new Vector3(-20f, 0f, 0f), 0, Key<WeaponBehaviourMod>("AsteroidBomb"),
                 secondary: TestAssets.Load<WeaponComponent>(GrenadesPath));
@@ -68,26 +71,47 @@ namespace Tests.PlayMode.Weapons.Mods
             rock.OnDestroyed += _ => broken = true;
             var center = GamePlane.WorldPointOnPlane(rock.transform.position);
             var radius = Mathf.Max(0.5f, rock.Damage.Radius);
-            var charge = (Grenade)launcher.Fire(center, Projectiles);
+            var serialized = new SerializedObject(launcher);
+            var attachRadius = serialized.FindProperty("asteroidBombAttachRadius").floatValue;
+            Assert.Greater(attachRadius, 1f, "the bomb latches from a generous distance");
+            // Aimed to stop off the rock's edge, inside the latch radius.
+            var aim = center + GamePlane.Forward * (radius + attachRadius * 0.5f);
+            var charge = (Grenade)launcher.Fire(aim, Projectiles);
             Assert.IsNotNull(charge, "the launcher fires");
+            var visual = charge.GetComponent<AsteroidBombVisual>();
+            Assert.IsNotNull(visual, "the charge carries the overload tell");
             var shards = new List<(Color? tint, Vector3 at)>();
+            ConcussionWave wave = null;
             charge.Spawned += (child, _) =>
             {
                 var shard = child as Laser;
                 if (shard) shards.Add((shard.Tint, shard.transform.position));
+                var blast = child as ConcussionWave;
+                if (blast) wave = blast;
             };
 
-            yield return Until(() => charge.EmbeddedInRock, 120, "the charge embeds in the rock it hits");
+            yield return Until(() => charge.EmbeddedInRock, 120, "the charge latches onto the rock it stops beside");
             Assert.IsFalse(broken, "the rock holds while the fuse burns");
+            yield return null;
+            yield return new WaitForFixedUpdate();
+            Assert.Greater(charge.RockFuseProgress, 0f, "the rock fuse advances");
+            Assert.Less(charge.RockFuseProgress, 1f, "the rock fuse has not yet run out");
+            yield return null;
+            Assert.IsTrue(visual.RingVisible, "the overload ring hugs the rock while the fuse burns");
+            var waveRadius = charge.WavePrefab.MaxRadius;
             yield return Until(() => broken, 120, "the fuse shatters the rock");
 
-            var serialized = new SerializedObject(launcher);
             var min = serialized.FindProperty("asteroidBombMinShards").intValue;
             var max = serialized.FindProperty("asteroidBombMaxShards").intValue;
             var tint = serialized.FindProperty("asteroidBombShardTint").colorValue;
+            var blastScale = serialized.FindProperty("asteroidBombBlastScale").floatValue;
+            Assert.GreaterOrEqual(min, 18, "a rock throws a dense ring of shards");
             var expected = Mathf.RoundToInt(Mathf.Lerp(min, max, Mathf.InverseLerp(1.2f, 5.5f, radius)));
             Assert.AreEqual(expected, shards.Count, "the rock's size sets the shard count");
             Assert.IsTrue(shards.All(entry => entry.tint == tint), "every shard glows in the bomb's tint");
+            Assert.IsNotNull(wave, "the rock blast spawns its concussion wave");
+            Assert.Greater(blastScale, 1f, "the rock blast outgrows a plain charge");
+            Assert.AreEqual(waveRadius * blastScale, wave.MaxRadius, 1e-3f, "the rock blast scales the wave's reach");
 
             var quadrants = new HashSet<int>();
             foreach (var (_, at) in shards)
@@ -100,7 +124,7 @@ namespace Tests.PlayMode.Weapons.Mods
         }
 
         [UnityTest]
-        public IEnumerator CableScythe_TautTetherSlicesEnemyShipCrossedByCable()
+        public IEnumerator CableScythe_TautTetherSlicesAndStallsEnemyShipCrossedByCable()
         {
             var shooter = SpawnCrimson(new Vector3(-30f, 0f, 0f), 0, Key<WeaponBehaviourMod>("CableScythe"),
                 secondary: TestAssets.Load<WeaponComponent>(HarpoonsPath));
@@ -130,6 +154,11 @@ namespace Tests.PlayMode.Weapons.Mods
             Assert.IsNotEmpty(dealt, "the cable cuts the enemy lying across it");
             Assert.IsTrue(dealt.All(hit => hit.Kind == DamageKind.Laser && hit.Attacker == shooter),
                 "the cut is the shooter's plasma");
+            var entryDamage = new SerializedObject(harpoons).FindProperty("scytheEntryDamage").floatValue;
+            Assert.Greater(entryDamage, 0f, "a fresh slice bursts");
+            Assert.AreEqual(1, dealt.Count(hit => Mathf.Approximately(hit.Amount, entryDamage)),
+                "the slice cooldown holds the entry burst to one per pass");
+            Assert.IsTrue(enemy.Status.Has(StatusEffect.Stalled), "the slice ion-stalls the enemy");
             Assert.AreEqual(rockHealth, rock.Damage.Health, "the anchor rock is never cut");
         }
 

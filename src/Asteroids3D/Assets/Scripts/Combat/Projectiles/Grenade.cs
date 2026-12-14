@@ -56,6 +56,8 @@ namespace Combat.Projectiles
         private int rockMaxShards;
         private float rockShardDamage;
         private Color rockShardTint;
+        private float rockAttachRadius;
+        private float rockBlastScale = 1f;
         private Asteroids.AsteroidDamage carriedRock;
         private int carriedRockEpoch;
         private bool embeddedInRock;
@@ -97,6 +99,10 @@ namespace Combat.Projectiles
         /// <summary>True while an Asteroid Bomb charge rides the rock it embedded in.</summary>
         public bool EmbeddedInRock => embeddedInRock;
 
+        public float RockFuseProgress => embeddedInRock && rockFuse > 0f ? Mathf.Clamp01(sinceStuck / rockFuse) : 0f;
+        public Vector3 CarriedRockCenter => carriedRock ? GamePlane.WorldPointOnPlane(carriedRock.transform.position) : transform.position;
+        public float CarriedRockRadius => carriedRock ? Mathf.Max(0.5f, carriedRock.Radius) : 1f;
+
         /// <summary>True while the braking thrust is pushing on the charge.</summary>
         public bool Burning { get; private set; }
 
@@ -129,8 +135,12 @@ namespace Combat.Projectiles
 
         public void Limpet(float fuse) => limpetFuse = fuse;
 
-        /// <summary>The first asteroid this charge touches carries it for <paramref name="fuse"/> seconds, then shatters into radial shards.</summary>
-        public void ArmAsteroidBomb(float fuse, Laser shardPrefab, int minShards, int maxShards, float shardDamage, Color shardTint)
+        /// <summary>
+        /// The first asteroid this charge touches, or the nearest within <paramref name="attachRadius"/> when it would
+        /// otherwise detonate, carries it for <paramref name="fuse"/> seconds, then shatters into radial shards.
+        /// </summary>
+        public void ArmAsteroidBomb(float fuse, float attachRadius, Laser shardPrefab, int minShards, int maxShards,
+            float shardDamage, Color shardTint, float blastScale)
         {
             if (!shardPrefab)
                 throw new ArgumentNullException(nameof(shardPrefab), "Asteroid Bomb needs its shard projectile prefab.");
@@ -143,6 +153,8 @@ namespace Combat.Projectiles
             rockMaxShards = Mathf.Max(minShards, maxShards);
             rockShardDamage = shardDamage;
             rockShardTint = shardTint;
+            rockAttachRadius = Mathf.Max(0f, attachRadius);
+            rockBlastScale = Mathf.Max(0f, blastScale);
         }
 
         event Action IChargeFlight.Ended
@@ -199,7 +211,13 @@ namespace Combat.Projectiles
             var remaining = Vector3.Dot(targetPoint - transform.position, heading);
             var closingSpeed = Vector3.Dot(rb.linearVelocity, heading);
             var arrived = remaining <= 0f || closingSpeed <= 0f;
-            if (Armed && (arrived || (limpetFuse <= 0f && ShipInProximity())))
+            var proximityFuse = Armed && (arrived || (limpetFuse <= 0f && ShipInProximity()));
+            if (asteroidBomb && (arrived || proximityFuse) && TryFindNearbyRock(rockAttachRadius, out var nearbyRock))
+            {
+                Embed(nearbyRock);
+                return;
+            }
+            if (proximityFuse)
             {
                 Detonate();
                 return;
@@ -231,6 +249,27 @@ namespace Combat.Projectiles
             for (var i = 0; i < hitCount; i++)
                 if (TryGetHitTarget(buffer[i], out _)) return true;
             return false;
+        }
+
+        private bool TryFindNearbyRock(float radius, out Asteroids.AsteroidDamage rock)
+        {
+            rock = null;
+            if (radius <= 0f) return false;
+            var buffer = PhysicsBuffers.GetColliderBuffer();
+            var hitCount = Physics.OverlapSphereNonAlloc(transform.position, radius, buffer,
+                LayerIds.Mask(LayerIds.Asteroid), QueryTriggerInteraction.Ignore);
+            var closest = float.PositiveInfinity;
+            for (var i = 0; i < hitCount; i++)
+            {
+                if (!DamageableColliders.TryGet(buffer[i], out var target)) continue;
+                var candidate = target as Asteroids.AsteroidDamage;
+                if (!candidate || !candidate.gameObject.activeInHierarchy) continue;
+                var distance = Vector3.Distance(candidate.transform.position, transform.position) - candidate.Radius;
+                if (distance >= closest) continue;
+                closest = distance;
+                rock = candidate;
+            }
+            return rock;
         }
 
         protected override void OnHit(IDamageable other)
@@ -329,10 +368,12 @@ namespace Combat.Projectiles
             if (detonated) return;
             detonated = true;
 
-            if (embeddedInRock && CarriedRockAlive) Shatter(carriedRock);
+            var rockBlast = embeddedInRock && CarriedRockAlive;
+            if (rockBlast) Shatter(carriedRock);
 
+            var radiusScale = rockBlast ? blastRadiusScale * rockBlastScale : blastRadiusScale;
             var wave = SimplePool<ConcussionWave>.Get(wavePrefab, transform.position, Quaternion.identity);
-            wave.Begin(Shooter?.Id ?? Ships.Registry.ShipId.Invalid, DamageScale, blastRadiusScale, blastPush,
+            wave.Begin(Shooter?.Id ?? Ships.Registry.ShipId.Invalid, DamageScale, radiusScale, blastPush,
                 AttackerShip, Shooter, blastEnginesOut, HitWord);
             Spawned?.Invoke(wave, wave.ReturnToPoolImmediate);
 
@@ -383,6 +424,8 @@ namespace Combat.Projectiles
             rockMaxShards = 0;
             rockShardDamage = 0f;
             rockShardTint = default;
+            rockAttachRadius = 0f;
+            rockBlastScale = 1f;
             carriedRock = null;
             carriedRockEpoch = 0;
             embeddedInRock = false;

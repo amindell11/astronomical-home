@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Cable Scythe
   icon: {fileID: 0}
-  effect: Taut harpoon cables ignite in a plasma sheath that slices ships and rocks
-    swept by the line
+  effect: Taut harpoon cables ignite in a plasma blade that slices and ion-stalls
+    ships you sweep across
   fits:
   - {fileID: 7044038971587669627, guid: a30ed5b0b5de83846bfff763625eccc5, type: 3}

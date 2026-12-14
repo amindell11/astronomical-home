@@ -128,7 +128,12 @@ MonoBehaviour:
   boulderThrowSpeed: 28
   boulderThrowMaxImpulse: 150000
   cableScythe: {fileID: 11400000, guid: 24a1db6dbeb8f99469389dbe6c4daf0a, type: 2}
-  scytheDps: 55
+  scytheDps: 85
+  scytheEntryDamage: 20
+  scytheStallSeconds: 1.4
+  scytheStallRepeatWindow: 4
+  scytheStallRepeatScale: 0.5
+  scytheSliceCooldown: 1.5
   scytheHalfWidth: 0.65
   scytheAsteroidMultiplier: 2
   slamDamageMultiplier: 2.5

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Asteroid Bomb
   icon: {fileID: 0}
-  effect: Charges embed in asteroids and detonate them into a glowing hailstorm of
-    shrapnel
+  effect: Charges latch onto nearby asteroids, superheating and shattering them into
+    a massive 360-degree shrapnel blast
   fits:
   - {fileID: 1100000000000000202, guid: 4c9a03fda4724848a895b5640634048a, type: 3}
