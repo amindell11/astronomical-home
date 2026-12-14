@@ -232,7 +232,6 @@ namespace Ships.Weapons
             return null;
         }
 
-        /// <summary>Supplies the ship pose used to build each slot's firing solution, the status that gates firing, and the Turret passive that swings the sockets to the aim point.</summary>
         public void Initialize(Func<Kinematics> pose, StatusEffects status, Turret turret, Keystone keystone = null)
         {
             this.status = status ?? throw new ArgumentNullException(nameof(status));

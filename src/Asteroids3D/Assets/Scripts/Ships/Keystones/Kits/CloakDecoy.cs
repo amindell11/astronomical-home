@@ -80,15 +80,19 @@ namespace Ships.Keystones.Kits
 
         public float TakeDamage(in DamageInfo hit)
         {
-            if (!live || hit.Amount <= 0f) return 0f;
-            if (hit.Attacker && hit.Attacker.teamNumber == owner.teamNumber) return 0f;
+            if (hit.Amount > 0f) Shatter(hit.Attacker);
+            return 0f;
+        }
+
+        internal void Shatter(Ship attacker)
+        {
+            if (!live || (attacker && attacker.teamNumber == owner.teamNumber)) return;
 
             var blast = SimplePool<IonBlast>.Get(blastPrefab, transform.position, GamePlane.Rotation);
             projectiles.Register(blast, blast.ReturnToPoolImmediate);
             blast.Begin(new IonStallLedger(owner.teamNumber, owner, blastPrefab.StallSeconds, blastPrefab.RepeatWindow,
                 blastPrefab.RepeatScale, blastPrefab.FizzleSeconds));
             End(shattered: true);
-            return 0f;
         }
 
         private void End(bool shattered)

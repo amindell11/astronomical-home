@@ -130,6 +130,29 @@ namespace Tests.PlayMode.Keystones
         }
 
         [UnityTest]
+        public IEnumerator MirageSplit_HarpoonShattersDecoyWithoutAttaching()
+        {
+            yield return SpawnConcealed();
+            yield return new WaitForSeconds(0.5f);
+            var decoy = stealth.ActiveDecoy;
+            var direction = -decoy.transform.up;
+            var prefab = TestAssets.Load<Harpoon>("Assets/Prefabs/Weapons/Projectiles/HarpoonProjectile.prefab");
+            var hook = Object.Instantiate(prefab, decoy.transform.position - direction * 4f,
+                GamePlane.PlanePose(GamePlane.Normal, direction));
+            spawned.Add(hook.gameObject);
+            var latched = false;
+            hook.Hooked += (_, _) => latched = true;
+            hook.Initialize(SpawnExtra(new Vector3(40f, 0f, 0f), team: 0));
+            hook.Launch(direction, decoy.transform.position);
+            for (var i = 0; i < 10 && hook.gameObject.activeSelf; i++)
+                yield return new WaitForFixedUpdate();
+
+            Assert.That(latched, Is.False);
+            Assert.That(stealth.ActiveDecoy, Is.Null);
+            Assert.That(LiveBlasts(), Is.EqualTo(1));
+        }
+
+        [UnityTest]
         public IEnumerator MirageSplit_ShootingRealOwner_DismissesDecoyWithoutIonBlast()
         {
             yield return SpawnConcealed();

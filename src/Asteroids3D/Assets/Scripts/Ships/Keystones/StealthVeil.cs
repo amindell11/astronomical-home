@@ -52,7 +52,7 @@ namespace Ships.Keystones
         [Tooltip("How much of the hull draws on the bright half of the Mirage split flicker, 0 to 1. Higher makes the hologram flash more solid.")]
         [SerializeField, Range(0f, 1f)] private float mirageHighVisibility = 0.85f;
 
-        [Tooltip("Times per second the Mirage split hologram swaps between its dim and bright visibility. Higher flickers faster.")]
+        [Tooltip("Mirage Split flicker cycles per second. Higher flickers faster. Zero holds both ships at bright visibility.")]
         [SerializeField, Min(0f)] private float mirageFlickerHz = 10f;
 
         [Tooltip("Hull colour held on the real ship and its hologram while Mirage split is up.")]
@@ -81,7 +81,8 @@ namespace Ships.Keystones
             var meshes = new List<(Renderer, Mesh)>(hull.Count);
             foreach (var surface in hull)
             {
-                if (surface is SkinnedMeshRenderer skinned && skinned)
+                var skinned = surface as SkinnedMeshRenderer;
+                if (skinned)
                     meshes.Add((surface, skinned.sharedMesh));
                 else if (surface && surface.TryGetComponent<MeshFilter>(out var filter))
                     meshes.Add((surface, filter.sharedMesh));
