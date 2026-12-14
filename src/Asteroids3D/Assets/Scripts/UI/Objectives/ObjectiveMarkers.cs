@@ -1,5 +1,7 @@
 using System;
 using Objectives;
+using Objectives.Presentation;
+using Substrate;
 using Substrate.Services.Objectives;
 using UnityEngine;
 using UnityEngine.UI;
@@ -21,6 +23,9 @@ namespace UI.Objectives
 
         private const float ScreenIconSize = 22f;
         private const float MapIconSize = 13.75f;
+        private const int RelayRingSegments = 96;
+        private static readonly Color RelayColour = new Color32(0x7D, 0xFF, 0xDB, 0xFF);
+        private static readonly Color EliteColour = new Color32(0xFF, 0x89, 0x6F, 0xFF);
 
         private readonly Vector3[] corners = new Vector3[4];
         private IObjectiveService objectives;
@@ -35,11 +40,16 @@ namespace UI.Objectives
         private NavRing screenRing;
         private NavRing mapRing;
         private Graphic[] blinkParts;
+        private LineRenderer relayRing;
+        private Material relayRingMaterial;
+        private Func<bool> isVisible;
+        private Vector3 ringCenter;
+        private float ringRadius;
 
         private void Awake() => enabled = false;
 
         public void Initialize(IObjectiveService source, Camera world, Camera map, RectTransform minimap, Canvas hud,
-            CanopyProjection projection = null, Func<bool> isVisible = null)
+            CanopyProjection projection = null, Func<bool> isVisible = null, Material relayRingMaterial = null)
         {
             if (source == null || !world || !map || !minimap || !hud || !icon)
                 throw new InvalidOperationException($"ObjectiveMarkers on '{name}' needs its objective source, cameras, minimap, canvas and icon.");
@@ -50,6 +60,8 @@ namespace UI.Objectives
             minimapCamera = map;
             minimapRect = minimap;
             canvas = hud;
+            this.isVisible = isVisible;
+            this.relayRingMaterial = relayRingMaterial;
             screenBerth = Beacon(hud.transform, "Extraction direction", ScreenIconSize, out screenTab);
             minimapBerth = Beacon(hud.transform, "Extraction minimap", MapIconSize, out mapTab);
             screenRing = NavRing.Create(screenBerth.rectTransform, NavTab.LullReach);
@@ -81,12 +93,19 @@ namespace UI.Objectives
         {
             var state = objectives.SpineState;
             var target = objectives.SpineTarget;
-            var berth = (state == ObjectiveType.ExtractionChallenge || state == ObjectiveType.Survive) && target;
-            var generic = (state == ObjectiveType.Explore || state == ObjectiveType.KeyAcquired) && target;
-            var lull = state == ObjectiveType.Survive;
-            var sprite = lull ? lullIcon : exitIcon;
-            var colour = lull ? lullColour : exitColour;
+            var phase = objectives.SpineTracker?.PhaseProgress;
+            var relay = phase?.Relay ?? default;
+            var repair = relay.Stage == RelayObjectiveStage.Repair;
+            var relayTarget = repair || relay.Stage == RelayObjectiveStage.Elite;
+            var normal = relay.Stage == RelayObjectiveStage.None;
+            var berth = relayTarget
+                || normal && (state == ObjectiveType.ExtractionChallenge || state == ObjectiveType.Survive) && target;
+            var generic = normal && (state == ObjectiveType.Explore || state == ObjectiveType.KeyAcquired) && target;
+            var lull = normal && state == ObjectiveType.Survive;
+            var sprite = repair || lull ? lullIcon : exitIcon;
+            var colour = repair ? RelayColour : relayTarget ? EliteColour : lull ? lullColour : exitColour;
             var reach = lull ? NavTab.LullReach : NavTab.ExitReach;
+            ShowRelayRing(relay);
             screenBerth.sprite = minimapBerth.sprite = sprite;
             var beaconPulse = berth && lull && ObjectiveCall.Of(objectives) == ObjectiveCallKind.Upgrades;
             var wave = beaconPulse ? Mathf.Sin(Time.time * pulseSpeed) : 0f;
@@ -101,8 +120,8 @@ namespace UI.Objectives
             if (!berth)
                 screenTab.enabled = mapTab.enabled = false;
             screenRing.enabled = mapRing.enabled = berth;
-            var progress = lull && target ? objectives.SpineTracker?.PhaseProgress : null;
-            screenRing.Fill = mapRing.Fill = progress?.BeaconFill;
+            var progress = lull && target ? phase : null;
+            screenRing.Fill = mapRing.Fill = repair ? relay.Fill : progress?.BeaconFill;
             screenRing.color = mapRing.color = colour;
             var expiring = progress?.BeaconExpiring == true;
             var alpha = !expiring || Mathf.Repeat(Time.time * expiryBlinkRate, 1f) < .5f ? 1f : 0f;
@@ -111,7 +130,8 @@ namespace UI.Objectives
             icon.enabled = generic;
             if (!berth && !generic) return;
 
-            var mapPoint = minimapCamera.WorldToViewportPoint(target.position);
+            var position = relayTarget ? relay.Center : target.position;
+            var mapPoint = minimapCamera.WorldToViewportPoint(position);
             var mapOffset = new Vector2(mapPoint.x - .5f, mapPoint.y - .5f);
             if (generic)
             {
@@ -139,7 +159,7 @@ namespace UI.Objectives
                 mapTab.enabled = false;
             }
 
-            var projected = worldCamera.WorldToScreenPoint(target.position);
+            var projected = worldCamera.WorldToScreenPoint(position);
             screenBerth.enabled = projected.z > 0f;
             var viewport = worldCamera.pixelRect;
             var offScreen = PinToScreenEdge(projected, viewport, canvas, mapBounds, out var canvasPosition);
@@ -151,6 +171,47 @@ namespace UI.Objectives
                 screenTab.enabled = false;
             screenRing.enabled = screenBerth.enabled;
             mapRing.enabled = minimapBerth.enabled;
+        }
+
+        private void ShowRelayRing(RelayObjectiveProgress relay)
+        {
+            var show = relay.Stage == RelayObjectiveStage.Repair && (isVisible?.Invoke() ?? true);
+            if (!show)
+            {
+                if (relayRing) relayRing.enabled = false;
+                return;
+            }
+            if (!relayRing)
+            {
+                if (!relayRingMaterial)
+                    throw new InvalidOperationException($"ObjectiveMarkers on '{name}' needs the world ring material.");
+                var root = new GameObject("Relay repair radius");
+                root.transform.SetParent(transform, false);
+                relayRing = root.AddComponent<LineRenderer>();
+                relayRing.sharedMaterial = relayRingMaterial;
+                relayRing.useWorldSpace = true;
+                relayRing.loop = true;
+                relayRing.widthMultiplier = .24f;
+                relayRing.positionCount = RelayRingSegments;
+            }
+            relayRing.enabled = true;
+            var colour = RelayColour;
+            colour.a = relay.Inside ? .8f : .55f;
+            relayRing.startColor = relayRing.endColor = colour;
+            if (ringCenter == relay.Center && ringRadius == relay.Radius) return;
+            ringCenter = relay.Center;
+            ringRadius = relay.Radius;
+            for (var i = 0; i < RelayRingSegments; i++)
+            {
+                var angle = i * Mathf.PI * 2f / RelayRingSegments;
+                relayRing.SetPosition(i, ringCenter + ringRadius *
+                    GamePlane.PlaneDirToWorld(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle))));
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (relayRing) relayRing.enabled = false;
         }
 
         internal static Rect MapBounds(RectTransform minimap, Canvas canvas, Vector3[] corners)

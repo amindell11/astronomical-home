@@ -168,10 +168,12 @@ namespace UI.PlayerState
         {
             var tracker = objectives.SpineTracker;
             var progress = tracker?.PhaseProgress;
+            var relay = progress?.Relay ?? default;
             var state = objectives.SpineState;
             var target = objectives.SpineTarget;
             // A survive-state target is a lull beacon; extraction retargets without replaying its opening.
-            var open = target && (state is ObjectiveType.Survive or ObjectiveType.ExtractionChallenge);
+            var open = relay.Stage == RelayObjectiveStage.None && target
+                && (state is ObjectiveType.Survive or ObjectiveType.ExtractionChallenge);
             if (!open)
             {
                 announcedTracker = null;
@@ -186,7 +188,9 @@ namespace UI.PlayerState
                 Show(Banner.Opening, state == ObjectiveType.Survive ? "MOD BEACON" : "EXTRACTION OPEN");
             }
 
-            ReadHunt(tracker, progress);
+            if (relay.Stage != RelayObjectiveStage.None)
+                banner = Banner.None;
+            ReadHunt(tracker, relay.Stage == RelayObjectiveStage.None ? progress : null);
             var hunt = progress?.Hunt ?? HuntReading.None;
             var elapsed = Time.unscaledTime - bannerAt;
             var spotted = banner == Banner.Spotted;
@@ -214,6 +218,11 @@ namespace UI.PlayerState
             }
             PlaceAnnouncement();
             var prompt = tracker?.CurrentPrompt;
+            if (relay.Stage is RelayObjectiveStage.Repair or RelayObjectiveStage.Elite)
+            {
+                ApplyRelay(relay, prompt);
+                return;
+            }
             if (progress.HasValue && tracker.CurrentState is ObjectiveType.Survive or ObjectiveType.ExtractionChallenge)
             {
                 ApplyPhase(progress.Value, tracker.CurrentStatusLine, prompt);
@@ -231,6 +240,31 @@ namespace UI.PlayerState
             label.rectTransform.sizeDelta = new Vector2(420f, 28f);
             label.text = tracker?.CurrentStatusLine ?? string.Empty;
             ShowPrompt(prompt, label);
+        }
+
+        private void ApplyRelay(RelayObjectiveProgress relay, InteractionPrompt? prompt)
+        {
+            display.anchoredPosition = new Vector2(0f, -20f);
+            clock.enabled = false;
+            foreach (var segment in segments) segment.enabled = false;
+            if (eliteDiamond) eliteDiamond.enabled = false;
+            ShowLine(ObjectiveCallKind.None);
+
+            var repairing = relay.Stage == RelayObjectiveStage.Repair;
+            label.enabled = true;
+            label.fontSize = 10;
+            label.text = repairing
+                ? $"RESTORE POWER TO THE JUMP GATE · {relay.Completed}/2"
+                : "DEFEAT THE SHOAL ELITE";
+            shownCaption = null;
+            caption.fontSize = 10;
+            caption.rectTransform.anchoredPosition = new Vector2(0f, -20f);
+            caption.text = relay.Inside
+                ? $"ELLIS REPAIRING RELAY · {Mathf.FloorToInt(relay.Fill * 100f)}%"
+                : relay.Fill > 0f ? "REPAIR PAUSED · RETURN TO RELAY" : "ENTER RELAY RANGE";
+            caption.enabled = repairing;
+            ShowPrompt(repairing ? prompt : null, objectiveLine);
+            objectiveLine.enabled = false;
         }
 
         private void PlaceAnnouncement()

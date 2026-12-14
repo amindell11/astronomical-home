@@ -362,7 +362,8 @@ namespace Tests.PlayMode.PlayerState
             Assert.IsTrue(announcement.enabled, "The next beacon announces again.");
         }
 
-        private (ObjectiveMarkers markers, Image icon, Camera camera, Sprite exit, Sprite lull) CreateMarkers()
+        private (ObjectiveMarkers markers, Image icon, Camera camera, Sprite exit, Sprite lull) CreateMarkers(
+            Material relayRingMaterial = null)
         {
             var camera = Child("World camera").AddComponent<Camera>();
             camera.transform.position = new Vector3(0, 0, -50);
@@ -385,8 +386,79 @@ namespace Tests.PlayMode.PlayerState
             typeof(ObjectiveMarkers).GetField("icon", flags).SetValue(markers, icon);
             typeof(ObjectiveMarkers).GetField("exitIcon", flags).SetValue(markers, exit);
             typeof(ObjectiveMarkers).GetField("lullIcon", flags).SetValue(markers, lull);
-            markers.Initialize(service, camera, camera, minimap, canvas);
+            markers.Initialize(service, camera, camera, minimap, canvas, relayRingMaterial: relayRingMaterial);
             return (markers, icon, camera, exit, lull);
+        }
+
+        [UnityTest]
+        public IEnumerator RelayObjective_ReplacesTheClockAndPointsOnlyAtTheActiveSite()
+        {
+            var ringMaterial = new Material(Shader.Find("Sprites/Default"));
+            try
+            {
+                var (markers, _, camera, exit, lull) = CreateMarkers(ringMaterial);
+                var readout = CreateReadout();
+                readout.Initialize(service);
+                var label = readout.transform.Find("Phase display/Label").GetComponent<Text>();
+                var caption = readout.transform.Find("Phase display/Phase caption").GetComponent<Text>();
+                var clock = readout.transform.Find("Phase display/Phase clock").GetComponent<Text>();
+                var announcement = readout.transform.Find("Extraction announcement").GetComponent<Text>();
+                var screen = canvas.transform.Find("Extraction direction").GetComponent<Image>();
+                var arrow = screen.GetComponentInChildren<NavTab>();
+                var first = new Vector3(2f, 1f, 0f);
+                var second = new Vector3(400f, 300f, 0f);
+                var relay = new RelayObjectiveProgress(RelayObjectiveStage.Held);
+                OpenPhases(null, () => new SectorPhaseProgress(-1, 3, 2f, false,
+                    relay.Stage == RelayObjectiveStage.Held ? HuntReading.Held : HuntReading.Coming, relay: relay));
+                yield return null;
+                Assert.AreEqual("FLY TO THE MOD STATION", caption.text);
+                Assert.IsFalse(screen.enabled);
+                Assert.IsFalse(markers.GetComponentInChildren<LineRenderer>());
+
+                relay = new RelayObjectiveProgress(RelayObjectiveStage.Repair, 0, first, 25f);
+                camera.orthographicSize = 8f;
+                yield return null;
+                Assert.AreEqual("RESTORE POWER TO THE JUMP GATE · 0/2", label.text);
+                Assert.IsTrue(screen.enabled);
+                Assert.AreSame(lull, screen.sprite);
+                Assert.IsFalse(arrow.enabled, "The center stays marked when the repair boundary is outside the view.");
+                Assert.IsFalse(clock.enabled || announcement.enabled);
+                Assert.AreEqual("ENTER RELAY RANGE", caption.text);
+                var ring = markers.GetComponentInChildren<LineRenderer>();
+                Assert.IsTrue(ring && ring.enabled);
+                Assert.AreEqual(25f, Vector3.Distance(first, ring.GetPosition(0)), .001f);
+
+                relay = new RelayObjectiveProgress(RelayObjectiveStage.Repair, 0, first, 25f, .385f, true);
+                yield return null;
+                Assert.IsTrue(caption.enabled);
+                Assert.AreEqual("ELLIS REPAIRING RELAY · 38%", caption.text);
+
+                relay = new RelayObjectiveProgress(RelayObjectiveStage.Repair, 0, first, 25f, .385f);
+                yield return null;
+                Assert.AreEqual("REPAIR PAUSED · RETURN TO RELAY", caption.text);
+
+                relay = new RelayObjectiveProgress(RelayObjectiveStage.Repair, 1, second, 25f);
+                yield return null;
+                Assert.AreEqual("RESTORE POWER TO THE JUMP GATE · 1/2", label.text);
+                Assert.AreEqual("ENTER RELAY RANGE", caption.text);
+                Assert.IsTrue(arrow.enabled);
+                Assert.AreEqual(25f, Vector3.Distance(second, ring.GetPosition(0)), .001f);
+
+                relay = new RelayObjectiveProgress(RelayObjectiveStage.Elite, 2, second);
+                yield return null;
+                Assert.AreEqual("DEFEAT THE SHOAL ELITE", label.text);
+                Assert.IsTrue(screen.enabled && arrow.enabled);
+                Assert.AreSame(exit, screen.sprite);
+                Assert.IsFalse(clock.enabled || announcement.enabled || ring.enabled);
+
+                Open(Child("Jump gate").transform);
+                yield return null;
+                AssertShowsJump(readout, label);
+            }
+            finally
+            {
+                Object.Destroy(ringMaterial);
+            }
         }
 
         [UnityTest]
