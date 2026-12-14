@@ -127,7 +127,9 @@ namespace AI
             var seed = control.DecisionSeed;
 
             // Dynamics is captured by value: an AI ship cannot live-re-equip.
-            Scout.Initialize(self.Transform, self.Id, PeakDynamics(self), registry, field, control.Weapons);
+            var mpcSettings = Navigator.mpcSettings;
+            Scout.Initialize(self.Transform, self.Id, PeakDynamics(self), registry, field, control.Weapons,
+                usesSquadRibbon: mpcSettings && mpcSettings.wSquadRibbon > 0f);
             Navigator.Initialize(limpingHull, limpingHull.Dynamics, Scout, seed.Derive(NavStream),
                 control.Weapons?.ProjectileSpeed(control.Weapons.AimSlot) ?? 0f);
             Gunner = control.IsArmed ? gunnerComponent : null;

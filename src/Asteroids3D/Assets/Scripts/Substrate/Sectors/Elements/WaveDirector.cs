@@ -405,7 +405,7 @@ namespace Substrate.Sectors.Elements
         private static (Ship ship, RigidbodyConstraints constraints) HoldAtSite(Ship ship)
         {
             var constraints = ship.Body.constraints;
-            ship.Body.constraints = RigidbodyConstraints.FreezeAll;
+            ship.Body.constraints = constraints | RigidbodyConstraints.FreezePosition;
             ship.Damage.SetInvulnerability(float.PositiveInfinity);
             ship.Flight.enabled = false;
             return (ship, constraints);

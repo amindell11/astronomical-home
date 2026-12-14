@@ -18,7 +18,7 @@ namespace AI
         [Header("Ship Scanning")]
         public float nearbyShipRadius = 30f;
 
-        [Tooltip("Units within which a ship limited to sight sees its enemy, when no rock blocks the line.")]
+        [Tooltip("Sight radius in world units for seeing an enemy without cover and including active AI allies in ribbon-based formation planning. Larger values include ships farther away.")]
         public float sightRange = 70f;
 
         [Tooltip("Seconds out of sight after which a ship limited to sight loses its enemy.")]
@@ -43,6 +43,7 @@ namespace AI
         internal IWeaponContext Weapons => weapons;
         private Dynamics shipDynamics;
         private IWeaponContext weapons;
+        private bool usesSquadRibbon;
 
         public const int MaxSquadMates = 6;
         public const int MaxSquadHorizon = 32;
@@ -57,13 +58,14 @@ namespace AI
         private int squadMateCount;
 
         public void Initialize(Transform origin, ShipId shipId, Dynamics shipDynamics,
-            IShipRegistry registry, IObstacleField field, IWeaponContext weapons)
+            IShipRegistry registry, IObstacleField field, IWeaponContext weapons, bool usesSquadRibbon = false)
         {
             this.shipId = shipId;
             this.shipDynamics = shipDynamics;
             this.origin = origin;
             Registry = registry;
             this.weapons = weapons;
+            this.usesSquadRibbon = usesSquadRibbon;
             shipScanner = new ShipScanner(origin, nearbyShipRadius, shipId, registry);
             var maxAccel = Mathf.Sqrt(shipDynamics.forwardAcc * shipDynamics.forwardAcc + shipDynamics.maxStrafeAcc * shipDynamics.maxStrafeAcc) / shipDynamics.mass;
             obstacleScanner = new ObstacleScanner(origin, shipDynamics.maxSpeed, maxAccel, obstacleLookaheadTime, field);
@@ -123,8 +125,11 @@ namespace AI
                         new DetectedObstacle(ship.transform.position, radius, col, ship.Kinematics.vel,
                             isFriendly: isFriendly, shipId: id);
 
-                    if (isFriendly && squadMateCount < MaxSquadMates)
-                        RecordSquadMatePlan(ship);
+                    if (!isFriendly || squadMateCount >= MaxSquadMates) continue;
+                    if (usesSquadRibbon && ship.Flight is AIFlight flight && flight
+                        && (!flight.enabled || (ship.Kinematics.pos - GamePlane.WorldPointToPlane(Origin)).sqrMagnitude > sightRange * sightRange))
+                        continue;
+                    RecordSquadMatePlan(ship);
                 }
             }
         }

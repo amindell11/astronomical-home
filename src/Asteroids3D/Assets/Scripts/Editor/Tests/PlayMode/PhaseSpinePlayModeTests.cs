@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using AI;
 using NUnit.Framework;
 using UnityEditor;
 using Objectives;
@@ -272,6 +273,16 @@ namespace Tests.PlayMode
                 Assert.IsTrue(director.GuardedSiteEngaged);
                 Assert.AreSame(leaders[i], director.GuardedSiteLeader);
                 Assert.IsTrue(leaders[i].Flight.enabled);
+                yield return new WaitForFixedUpdate();
+                foreach (var defender in director.Spawned.Where(ship => ship.Flight.enabled))
+                    Assert.That(defender.Body.inertiaTensor.z, Is.Positive, $"Released defender {defender.Id} can turn.");
+                if (i < 2)
+                {
+                    var leaderFlight = (AIFlight)leaders[i].Flight;
+                    Assert.AreSame(player, leaderFlight.context.Senses.Target);
+                    Assert.AreEqual(i + 1, leaderFlight.Scout.SquadPlanScan.mateCount,
+                        "Only nearby active escorts should influence the formation.");
+                }
                 leaders[i].transform.position += Vector3.right;
                 Assert.AreEqual(GuardedSiteObjectiveStage.Fight, Progress().Stage);
                 Assert.AreEqual(leaders[i].transform.position, Progress().Target);
