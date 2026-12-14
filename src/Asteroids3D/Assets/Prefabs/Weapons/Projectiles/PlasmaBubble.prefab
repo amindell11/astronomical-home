@@ -240,10 +240,13 @@ MonoBehaviour:
   damage: 14
   maxDistance: 60
   mass: 0.1
-  bubbleSpeed: 7.5
+  bubbleSpeed: 8.5
   inheritVelocity: 0.35
-  bubbleDrag: 0.55
+  bubbleDrag: 0.22
   bubbleLifetime: 3.4
+  seekRadius: 7.5
+  seekAccel: 18
+  maxSeekSpeed: 13.5
 --- !u!114 &8402230915225458014
 MonoBehaviour:
   m_ObjectHideFlags: 0

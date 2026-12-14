@@ -46,8 +46,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b779f4c00cb1b15478e4646a879c2d6b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  radius: 0.85
+  radius: 1.25
   missileExposure: 0.06
+  burstDamageFraction: 0.65
+  dpsMultiplier: 2.2
+  slowThrustScale: 0.35
+  slowHoldSeconds: 0.45
+  linearDrag: 3.2
 --- !u!120 &8458377647888944461
 LineRenderer:
   serializedVersion: 2

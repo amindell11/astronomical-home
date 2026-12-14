@@ -13,6 +13,7 @@ using Substrate;
 using Tests.PlayMode.Common;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Utils;
 
 namespace Tests.PlayMode.Weapons.Mods
 {
@@ -98,6 +99,44 @@ namespace Tests.PlayMode.Weapons.Mods
             Projectiles.ReturnAllToPool();
             Assert.AreEqual(0, Projectiles.ActiveCount);
             Assert.IsTrue(wall.All(cloud => !cloud.gameObject.activeSelf));
+        }
+
+        [UnityTest]
+        public IEnumerator FlakCurtain_OpeningPopSlowsAndShredsACrossingShip()
+        {
+            var shooter = ShipAt(Vector3.zero, 0);
+            var gun = Mount<Scatterguns>(shooter, "Scattergun", "FlakCurtain");
+            yield return null;
+            var enemy = ShipAt(gun.FireOrigin + gun.FireDirection * 8f, 1);
+            yield return null;
+
+            var side = Vector3.Cross(gun.FireDirection, GamePlane.Normal).normalized;
+            enemy.Body.linearVelocity = side * 4f;
+            var crossing = enemy.Body.linearVelocity.magnitude;
+            var taken = TrackLaserDamage(enemy);
+            var cloud = SimplePool<FlakCloud>.Get(
+                TestAssets.Load<FlakCloud>("Assets/Prefabs/Weapons/Projectiles/FlakCloud.prefab"),
+                enemy.transform.position, GamePlane.Rotation);
+            Projectiles.Register(cloud, cloud.ReturnToPoolImmediate);
+            const float pelletDamage = 40f;
+            const float seconds = 1.5f;
+            cloud.Begin(shooter, seconds, pelletDamage);
+            Assert.Greater(taken[enemy], 0f, "the cloud pops damage the moment it opens on a ship inside it");
+
+            for (var i = 0; i < 6; i++) yield return new WaitForFixedUpdate();
+            Assert.Less(enemy.Status.ThrustScale, 1f, "a ship inside the cloud loses thrust");
+            Assert.Less(enemy.Body.linearVelocity.magnitude, crossing * 0.8f, "the cloud damps a crossing ship's speed");
+
+            enemy.Body.linearVelocity = Vector3.zero;
+            enemy.Body.position = cloud.transform.position;
+            enemy.transform.position = cloud.transform.position;
+            Physics.SyncTransforms();
+            var burned = taken[enemy];
+            const int burnSteps = 8;
+            for (var i = 0; i < burnSteps; i++) yield return new WaitForFixedUpdate();
+            var sustained = (taken[enemy] - burned) / (burnSteps * Time.fixedDeltaTime);
+            Assert.Greater(sustained, pelletDamage / seconds * 2f,
+                "lingering damage is stronger than spreading the pellet across the cloud's life");
         }
 
         [UnityTest]
@@ -187,15 +226,42 @@ namespace Tests.PlayMode.Weapons.Mods
             gun.Reset();
             var bubble = (PlasmaBubble)gun.Fire(Ahead(gun), Projectiles);
             Assert.GreaterOrEqual(bubble.Radius, 0.9f, "the hitbox is far larger than a slug's");
-            Assert.That(bubble.rb.linearVelocity.magnitude, Is.EqualTo(7.5f).Within(0.5f));
+            var glide = bubble.rb.linearVelocity.magnitude;
+            Assert.That(glide, Is.EqualTo(8.5f).Within(0.5f));
             for (var i = 0; i < 50; i++) yield return new WaitForFixedUpdate();
             Assert.IsTrue(bubble.gameObject.activeSelf, "the bubble still lingers after a second");
-            Assert.Less(bubble.rb.linearVelocity.magnitude, 7f, "drag slows the bubble so it hangs in its lane");
+            var eased = bubble.rb.linearVelocity.magnitude;
+            Assert.Less(eased, glide, "drag eases the bubble as it glides");
+            Assert.Greater(eased, 5f, "light drag leaves the bubble moving through the lane");
             var steps = Mathf.CeilToInt(bubble.Lifetime / Time.fixedDeltaTime) + 10;
             for (var i = 0; i < steps && bubble.gameObject.activeSelf; i++)
                 yield return new WaitForFixedUpdate();
             Assert.IsFalse(bubble.gameObject.activeSelf, "the bubble expires by time");
             Assert.AreEqual(0, Projectiles.ActiveCount);
+        }
+
+        [UnityTest]
+        public IEnumerator PlasmaLoom_CurvesInOnANearbyEnemy()
+        {
+            var shooter = ShipAt(Vector3.zero, 0);
+            var gun = Mount<Rippers>(shooter, "Rippers", "PlasmaLoom");
+            yield return null;
+            shooter.Body.linearVelocity = Vector3.zero;
+            var bubble = (PlasmaBubble)gun.Fire(gun.FireOrigin + gun.FireDirection * 40f, Projectiles);
+            Assert.IsFalse(bubble.Seeking);
+            var launch = bubble.rb.linearVelocity;
+            var side = Vector3.Cross(gun.FireDirection, GamePlane.Normal).normalized;
+            var enemy = ShipAt(bubble.transform.position + gun.FireDirection * 4f + side * 4f, 1);
+            Physics.SyncTransforms();
+            for (var i = 0; i < 8 && bubble.gameObject.activeSelf; i++)
+                yield return new WaitForFixedUpdate();
+            Assert.IsTrue(bubble.gameObject.activeSelf, "the bubble is still drifting when it starts to curve");
+            Assert.IsTrue(bubble.Seeking, "a bubble inside seek range wakes toward an enemy ship");
+            var toward = GamePlane.WorldDirOnPlane(enemy.transform.position - bubble.transform.position);
+            var steered = GamePlane.WorldDirOnPlane(bubble.rb.linearVelocity);
+            var launched = GamePlane.WorldDirOnPlane(launch);
+            Assert.Greater(Vector3.Dot(steered, toward), Vector3.Dot(launched, toward),
+                "the bubble curves its velocity toward the enemy ship");
         }
 
         [UnityTest]

@@ -57,20 +57,28 @@ namespace Combat.Projectiles.Visual
             var age = bubble.Age;
             var pop = Mathf.SmoothStep(0f, 1f, age / popInSeconds);
             var fade = Mathf.Clamp01((bubble.Lifetime - age) / fadeOutSeconds);
-            var size = pop * Mathf.Lerp(0.55f, 1f, fade) * (1f + breathe * Mathf.Sin(Time.time * 7f));
-            var radius = bubble.Radius * size;
+            var seeking = bubble.Seeking;
+            var size = pop * Mathf.Lerp(0.55f, 1f, fade) * (1f + breathe * Mathf.Sin(Time.time * (seeking ? 14f : 7f)));
+            var radius = bubble.Radius * size * (seeking ? 1.16f : 1f);
             var centre = transform.position - GamePlane.Normal * 0.08f;
             Show(true);
 
-            membrane.widthMultiplier = 0.13f * Mathf.Lerp(0.4f, 1f, fade);
-            membrane.startColor = Color.Lerp(Cyan, Magenta, 0.5f + 0.5f * Mathf.Sin(Time.time * 3f)) * new Color(1f, 1f, 1f, fade);
-            membrane.endColor = membrane.startColor;
-            Draw(membrane, centre, radius, Time.time * 0.6f, 0.04f);
+            var membraneRate = seeking ? 9f : 3f;
+            var membraneColor = seeking
+                ? Color.Lerp(new Color(0.7f, 1f, 1f), Color.white, 0.5f + 0.5f * Mathf.Sin(Time.time * membraneRate))
+                : Color.Lerp(Cyan, Magenta, 0.5f + 0.5f * Mathf.Sin(Time.time * membraneRate));
+            membrane.widthMultiplier = (seeking ? 0.2f : 0.13f) * Mathf.Lerp(0.4f, 1f, fade);
+            membrane.startColor = membrane.endColor = membraneColor * new Color(1f, 1f, 1f, fade);
+            Draw(membrane, centre, radius, Time.time * (seeking ? 1.4f : 0.6f), seeking ? 0.07f : 0.04f);
 
-            var throb = 0.5f + 0.5f * Mathf.Sin(Time.time * 13f);
-            core.widthMultiplier = 0.08f * Mathf.Lerp(0.7f, 1.3f, throb) * fade;
-            core.startColor = core.endColor = Color.Lerp(Magenta, Color.white, 0.4f + 0.4f * throb) * new Color(1f, 1f, 1f, fade);
-            Draw(core, centre, radius * Mathf.Lerp(0.38f, 0.5f, throb), -Time.time * 2.1f, 0.12f);
+            var throbRate = seeking ? 22f : 13f;
+            var throb = 0.5f + 0.5f * Mathf.Sin(Time.time * throbRate);
+            core.widthMultiplier = (seeking ? 0.12f : 0.08f) * Mathf.Lerp(0.7f, 1.3f, throb) * fade;
+            var coreColor = seeking
+                ? Color.Lerp(new Color(0.75f, 1f, 1f), Color.white, 0.55f + 0.45f * throb)
+                : Color.Lerp(Magenta, Color.white, 0.4f + 0.4f * throb);
+            core.startColor = core.endColor = coreColor * new Color(1f, 1f, 1f, fade);
+            Draw(core, centre, radius * Mathf.Lerp(0.38f, 0.5f, throb), -Time.time * (seeking ? 3.4f : 2.1f), seeking ? 0.16f : 0.12f);
         }
 
         private static void Draw(LineRenderer ring, Vector3 centre, float radius, float phase, float wobble)

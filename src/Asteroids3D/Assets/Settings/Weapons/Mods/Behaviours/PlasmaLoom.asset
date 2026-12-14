@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Plasma Loom
   icon: {fileID: 0}
-  effect: Slow, oversized plasma bubbles drift and linger in space
+  effect: Oversized plasma bubbles drift through lanes and curve in on nearby enemies
   fits:
   - {fileID: -8301958025146036882, guid: a8d8040d4d414a15a9db015021e2bed2, type: 3}
