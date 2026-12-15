@@ -171,6 +171,7 @@ namespace Ships
         public Vector3 Velocity => Movement ? Movement.Kinematics.WorldVel : Vector3.zero;
         public Rigidbody Body => Rigidbody;
         public float ShotDamageScale => Keystone ? Keystone.ShotDamageScale : 1f;
+        public virtual float ClaimShotDamageScale(float baseDamage) => Keystone ? Keystone.ClaimShotDamageScale(baseDamage) : 1f;
         public Word? ShotWord => Keystone ? Keystone.ShotWord : null;
         public float RecoveryScale => duckAndLoad.RecoveryScale(Lock, Time.time);
         bool IShooter.UsesAimTrim => Flight && Flight.IsPlayer;

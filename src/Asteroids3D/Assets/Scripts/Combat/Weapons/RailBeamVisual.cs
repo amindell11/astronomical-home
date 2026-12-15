@@ -138,7 +138,8 @@ namespace Combat.Weapons
         {
             properties.SetFloat(ShotId, 1f);
             properties.SetFloat(ShotAgeId, 0f);
-            Draw(start, end, beamWidth * 1.54f, 1f);
+            if (weapon.DeepStrikeHeld) Draw(end, start, beamWidth * 1.54f, 1f);
+            else Draw(start, end, beamWidth * 1.54f, 1f);
             line.enabled = true;
 
             if (fade != null) StopCoroutine(fade);

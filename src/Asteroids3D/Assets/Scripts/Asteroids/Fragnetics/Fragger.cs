@@ -1,5 +1,8 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using Damage;
+using Ships.Damage;
 using Asteroids.Spawning;
 using JetBrains.Annotations;
 using Ships;
@@ -43,6 +46,7 @@ namespace Asteroids.Fragnetics
             // OnFragmentSpawned can destroy the thrower before settle applies Throw.
             var shrapnel = shrapnelThrower ? shrapnelThrower.ShrapnelRocks : null;
             var away = shrapnelThrower ? GamePlane.WorldDirOnPlane(ast.Position - shrapnelThrower.transform.position) : Vector3.zero;
+            var enemies = shrapnelThrower ? NearbyEnemies(ast.Position, shrapnelThrower, shrapnel.AimRange) : null;
             var placeholders = SpawnPlaceholderFragments(frags, spawn, shrapnelThrower, ref rng);
             onFragment += OnFrag;
             yield return null;
@@ -57,9 +61,28 @@ namespace Asteroids.Fragnetics
 
             void OnFrag(Frag[] f)
             {
-                shrapnel?.Throw(f, ast.Velocity, away);
+                shrapnel?.Throw(f, ast.Velocity, away, ast.Position, enemies);
                 UpdatePlaceholderFragments(placeholders, f);
             }
+        }
+
+        private static List<Vector3> NearbyEnemies(Vector3 position, Ship thrower, float range)
+        {
+            var buffer = PhysicsBuffers.GetColliderBuffer();
+            var mask = LayerIds.Mask(LayerIds.Ship);
+            var count = Physics.OverlapSphereNonAlloc(position, range, buffer, mask, QueryTriggerInteraction.Ignore);
+            while (count == buffer.Length)
+            {
+                buffer = PhysicsBuffers.GetColliderBuffer(buffer.Length * 2);
+                count = Physics.OverlapSphereNonAlloc(position, range, buffer, mask, QueryTriggerInteraction.Ignore);
+            }
+
+            var enemies = new List<Vector3>();
+            for (var i = 0; i < count; i++)
+                if (DamageableColliders.TryGet(buffer[i], out var target) && target is DamageController hull &&
+                    hull.Ship && hull.Ship.teamNumber != thrower.teamNumber && !hull.Ship.Lock.IsConcealed)
+                    enemies.Add(GamePlane.WorldPointOnPlane(hull.Ship.transform.position));
+            return enemies;
         }
 
         private static (AsteroidController rock, int epoch)[] SpawnPlaceholderFragments(Frag[] frags, AsteroidSpawner spawn,

@@ -14,4 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Duck and load
   icon: {fileID: 0}
-  effect: 'Weapons reload and cool much faster while no enemy can see you'
+  effect: Weapons reload and cool much faster while no enemy can see you
+  requiresAnyKeystone:
+  - {fileID: 5512903418735166201, guid: a80b5c5a9a734c9b9e87bfc9d0cf0c1f, type: 3}
+  requiresAnyBehaviour:
+  - {fileID: 11400000, guid: 3acb648cc8ef45a58f8ef0eeabdb6ea7, type: 2}

@@ -26,6 +26,7 @@ namespace Combat.Projectiles.Visual
         private MaterialPropertyBlock discProperties;
         private Gradient pushColors;
         private Gradient pullColors;
+        private float pushWidth;
 
         private void Awake()
         {
@@ -39,8 +40,9 @@ namespace Combat.Projectiles.Visual
             ring.useWorldSpace = false;
             ring.positionCount = segments;
             pushColors = ring.colorGradient;
+            pushWidth = ring.widthMultiplier;
             pullColors = new Gradient();
-            pullColors.SetKeys(new[] { new GradientColorKey(pullTint, 0f), new GradientColorKey(pullTint, 1f) },
+            pullColors.SetKeys(new[] { new GradientColorKey(Color.Lerp(pullTint, Color.white, 0.35f), 0f), new GradientColorKey(Color.Lerp(pullTint, Color.white, 0.35f), 1f) },
                 pushColors.alphaKeys);
             for (var i = 0; i < segments; i++)
             {
@@ -67,6 +69,7 @@ namespace Combat.Projectiles.Visual
         private void SpawnBurst()
         {
             ring.colorGradient = wave.Pulls ? pullColors : pushColors;
+            ring.widthMultiplier = pushWidth * (wave.Pulls ? 2f : 1f);
             if (burstPrefab)
                 SimplePool<PooledVFX>.Get(burstPrefab, transform.position, Quaternion.identity);
         }
