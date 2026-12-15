@@ -274,6 +274,9 @@ namespace Combat.Weapons
             return false;
         }
 
+        /// <summary>The ship's keystone just put it down at <paramref name="arrivalPosition"/>; a combo behaviour may fire from there.</summary>
+        public virtual void OnKeystoneArrived(Vector3 arrivalPosition, IProjectileService projectiles) { }
+
         public virtual void Reset()
         {
             // Null before Awake (a mount instantiated under an inactive ship): nothing live to reset.

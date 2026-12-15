@@ -269,10 +269,16 @@ namespace Ships
 
         private void OnModsChanged()
         {
-            if (Weapons) Weapons.SetMods(mods);
-            if (Keystone) Keystone.Behaviours.Set(mods.Behaviours(mod => mod.LandsOn(keystone)));
+            if (Weapons) Weapons.SetMods(mods, mod => mod.Fits(this));
+            HandKeystoneMods();
             Behaviours.Set(mods.Behaviours(mod => mod.LandsOnShip));
             ReResolve(Vitals.Rescale);
+        }
+
+        // A combo key fits only while its weapon is carried too, so a weapon swap re-hands the kit's keys.
+        private void HandKeystoneMods()
+        {
+            if (Keystone) Keystone.Behaviours.Set(mods.Behaviours(mod => mod.LandsOn(keystone) && mod.Fits(this)));
         }
 
         private void OnDestroy()
@@ -285,6 +291,7 @@ namespace Ships
         {
             if (Weapons)
                 Weapons.Reequip(newPrimaryWeapon, newSecondaryWeapon);
+            if (mods != null) HandKeystoneMods();
 
             if (!isInitialized) return;
 
@@ -344,6 +351,8 @@ namespace Ships
             Keystone.Popped += Words.Raise;
             if (Weapons) Weapons.Fired += Keystone.NotifyFired;
             if (Weapons) Weapons.Fired += lieInWait.NotifyFired;
+            var blink = Keystone as Keystones.Kits.Blink;
+            if (blink && Weapons) blink.Arrived += position => Weapons.NotifyKeystoneArrived(position, projectiles);
             Damage?.PopulateSettings(Stats);
             Subscribe();
 

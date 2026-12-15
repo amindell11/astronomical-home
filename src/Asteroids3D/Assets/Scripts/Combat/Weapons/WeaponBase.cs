@@ -50,7 +50,25 @@ namespace Combat.Weapons
             float yawDegrees, float damageMultiplier, out Vector3 direction) where T : ProjectileBase
         {
             var turn = Quaternion.AngleAxis(yawDegrees + PlayerAimTrimYaw(targetPoint), GamePlane.Normal);
-            var proj = SimplePool<T>.Get(prefab, GamePlane.WorldPointOnPlane(muzzle.position), turn * muzzle.rotation);
+            var proj = ReadyFrom(prefab, muzzle.position, turn * muzzle.rotation, projectiles, damageMultiplier);
+            direction = GamePlane.WorldDirOnPlane(turn * muzzle.up);
+            return proj;
+        }
+
+        /// <summary>Launches one projectile from <paramref name="position"/> along <paramref name="rotation"/>'s up axis, claiming its shot damage like a muzzle shot.</summary>
+        protected TProj LaunchFrom(Vector3 position, Quaternion rotation, Vector3 targetPoint, IProjectileService projectiles,
+            float damageMultiplier = 1f)
+        {
+            var proj = ReadyFrom(projectilePrefab, position, rotation, projectiles, damageMultiplier);
+            Prime(proj);
+            proj.Launch(GamePlane.WorldDirOnPlane(rotation * Vector3.up), targetPoint);
+            return proj;
+        }
+
+        private T ReadyFrom<T>(T prefab, Vector3 position, Quaternion rotation, IProjectileService projectiles,
+            float damageMultiplier) where T : ProjectileBase
+        {
+            var proj = SimplePool<T>.Get(prefab, GamePlane.WorldPointOnPlane(position), rotation);
             proj.Initialize(shooter);
             var grenade = prefab as Grenade;
             var missile = prefab as Missile;
@@ -64,7 +82,6 @@ namespace Combat.Weapons
             proj.SetDamageScale(baseScale, totalScale - baseScale);
             if (shotWord is { } word) proj.PopOnHit(word);
             projectiles.Register(proj, proj.ReturnToPoolImmediate);
-            direction = GamePlane.WorldDirOnPlane(turn * muzzle.up);
             return proj;
         }
 

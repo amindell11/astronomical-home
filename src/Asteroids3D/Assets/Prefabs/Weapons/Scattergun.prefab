@@ -156,6 +156,7 @@ GameObject:
   - component: {fileID: 7083921360852150800}
   - component: {fileID: 7390521263978662244}
   - component: {fileID: 8384803325871342656}
+  - component: {fileID: 315374456234956698}
   m_Layer: 0
   m_Name: Scattergun
   m_TagString: Untagged
@@ -244,6 +245,8 @@ MonoBehaviour:
   holdRange: 8
   stoppingPower: {fileID: 11400000, guid: 4460a27d14144b7caa19ea7f13a59420, type: 2}
   stoppingShove: 150
+  arrivalNova: {fileID: 11400000, guid: 3f0d1e8bf58c7d04c84c4e9e1db21b50, type: 2}
+  arrivalNovaPellets: 16
   flakCurtain: {fileID: 11400000, guid: 15413457579d16948bd6d7a863b07330, type: 2}
   flakCloud: {fileID: 424059594709910068, guid: 40185593ff6a1574e866366f0d1c3854,
     type: 3}
@@ -348,6 +351,25 @@ MonoBehaviour:
   coreTongues: 3
   tonguePoints: 7
   billow: 0.6
+--- !u!114 &315374456234956698
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4181607342585582469}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11b56d7e31644e32a366724cec08075a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  lineMaterial: {fileID: 2100000, guid: 164b20608eb1175439c3b346f3e410c3, type: 2}
+  duration: 0.26
+  startRadius: 0.6
+  endRadius: 6.5
+  startWidth: 0.42
+  color: {r: 1, g: 0.78, b: 0.28, a: 1}
+  segments: 40
 --- !u!1 &6878436157214588028
 GameObject:
   m_ObjectHideFlags: 0
