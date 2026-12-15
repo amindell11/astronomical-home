@@ -53,7 +53,7 @@ namespace Tests.PlayMode.Sectors
         }
 
         [Test]
-        public void VeilActivation_HidesStreamedRockProxiesAndKeepsFixedRocksActive()
+        public void VeilActivation_HidesStreamedRockProxiesAndKeepsFixedCoverActive()
         {
             var holder = Track(new GameObject("Veil sector holder"));
             holder.SetActive(false);
@@ -61,14 +61,14 @@ namespace Tests.PlayMode.Sectors
             var sector = Object.Instantiate(prefab, holder.transform);
             var rocks = sector.GetComponentsInChildren<PlacedRock>(true);
             var streamed = rocks.Where(rock => rock.motion != RockMotion.Fixed).ToArray();
-            var fixedRocks = rocks.Where(rock => rock.motion == RockMotion.Fixed).ToArray();
+            var cover = sector.GetComponentsInChildren<FixedCover>(true);
             Assert.That(streamed, Is.Not.Empty);
-            Assert.That(fixedRocks, Is.Not.Empty);
+            Assert.That(cover, Is.Not.Empty);
 
             holder.SetActive(true);
 
             Assert.That(streamed.Where(rock => rock.gameObject.activeInHierarchy), Is.Empty);
-            Assert.That(fixedRocks.Where(rock => !rock.gameObject.activeInHierarchy), Is.Empty);
+            Assert.That(cover.Where(ridge => !ridge.gameObject.activeInHierarchy), Is.Empty);
         }
 
         [UnityTest]
@@ -175,7 +175,7 @@ namespace Tests.PlayMode.Sectors
                 "Veil's rocks spawn");
             var gate = sector.GetComponentInChildren<Objectives.FixedJumpGate>();
             StringAssert.StartsWith("Veil Jump Gate", gate.name, "Veil places its own fixed jump gate");
-            Assert.That(GamePlane.WorldPointToPlane(gate.transform.position), Is.EqualTo(new Vector2(568f, 472f)),
+            Assert.That(GamePlane.WorldPointToPlane(gate.transform.position), Is.EqualTo(new Vector2(412f, 342f)),
                 "Veil places the jump gate at its authored site");
             var repairs = sector.Module<RepairStation>();
             Assert.AreEqual(Count<RepairStation>(VeilPath, "repairStations"), repairs.Stations.Count,
@@ -186,7 +186,7 @@ namespace Tests.PlayMode.Sectors
             Assert.AreEqual(Count<ModStation>(VeilPath, "modStations"), mods.Stations.Count,
                 "Veil's own count places the mod stations");
             Assert.That(mods.Stations.Select(station => GamePlane.WorldPointToPlane(station.Position)),
-                Is.EquivalentTo(new[] { new Vector2(164f, 218f), new Vector2(298f, 44f) }),
+                Is.EquivalentTo(new[] { new Vector2(72f, 192f), new Vector2(154f, 19f) }),
                 "Veil places both mod stations at their authored sites");
             var model = mods.Stations[0].Body.GetComponentsInChildren<Substrate.Sectors.Elements.Stations.Visual.StationModel>(true).Single();
             Assert.AreEqual(DressedMod(VeilPath).name, model.name, "Veil's own dress dresses the mod station");

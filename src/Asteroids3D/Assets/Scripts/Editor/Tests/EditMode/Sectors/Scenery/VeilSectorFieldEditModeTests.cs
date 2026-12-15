@@ -85,7 +85,7 @@ namespace Tests.EditMode.Sectors.Scenery
         [Test]
         public void Field_HoldsAllAuthoredFormations()
         {
-            Assert.That(field.transform.childCount, Is.EqualTo(176));
+            Assert.That(field.transform.childCount, Is.EqualTo(200));
         }
 
         [TestCase("NE spine")]
@@ -140,7 +140,14 @@ namespace Tests.EditMode.Sectors.Scenery
             Assert.That(scenery.rocks, Has.Length.EqualTo(7));
             foreach (var sprite in scenery.rocks)
                 Assert.That(sprite, Is.Not.Null);
-            Assert.That(scenery.clusters, Has.Length.EqualTo(96));
+            Assert.That(scenery.clusters, Has.Length.EqualTo(130));
+            Assert.That(scenery.wrecks, Has.Length.EqualTo(20));
+            Assert.That(scenery.wrecks.All(wreck => wreck.sprite && !wreck.useSpriteColours), Is.True);
+            Assert.That(scenery.wrecks.Select(wreck => wreck.sprite).Distinct().Count(), Is.EqualTo(6));
+            Assert.That(scenery.wrecks.Any(wreck => scenery.rocks.Contains(wreck.sprite)), Is.False);
+            Assert.That(scenery.clusters.Select(cluster => cluster.depth)
+                .Concat(scenery.wrecks.Select(wreck => wreck.depth)).Distinct(),
+                Is.EquivalentTo(new[] { 0.18f, 0.34f, 0.5f, 0.66f, 0.82f }));
             Assert.That(scenery.material, Is.Not.Null);
             Assert.That(scenery.localeTints, Has.Length.EqualTo(sector.Locales.Count));
             foreach (var locale in sector.Locales)
