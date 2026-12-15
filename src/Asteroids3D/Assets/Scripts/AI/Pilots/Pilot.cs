@@ -125,6 +125,8 @@ namespace AI.Pilots
 
         internal Temper AuthoredTemper => tactics;
 
+        internal bool LiveTargeting => liveTargeting;
+
         internal void ReplaceTemper(Temper replacement) => tactics = replacement;
 
         internal bool Steered => steerPoint.HasValue;
