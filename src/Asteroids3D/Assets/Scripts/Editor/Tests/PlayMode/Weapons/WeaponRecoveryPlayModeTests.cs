@@ -115,25 +115,15 @@ namespace Tests.PlayMode.Weapons
             var railgun = Object.Instantiate(prefab);
             spawned.Add(railgun.gameObject);
             var cooldown = railgun.GetComponent<Cooldown>();
-            using (var serialized = new SerializedObject(cooldown))
-            {
-                serialized.FindProperty("fireRate").floatValue = .1f;
-                serialized.ApplyModifiedPropertiesWithoutUndo();
-            }
+            cooldown.Configure(.1f);
             var recovery = railgun.Readouts.OfType<IRecoveryReadout>().Single();
             Assert.AreSame(railgun, recovery);
             recovery.Recovered += () => recoveries++;
 
             cooldown.ProcessFire();
-            var until = Time.realtimeSinceStartup + .4f;
-            while (Time.realtimeSinceStartup < until)
-            {
-                yield return null;
-                Assert.That(recoveries, Is.LessThanOrEqualTo(1));
-            }
-            Assert.That(recoveries, Is.EqualTo(1));
-            yield return null;
-            yield return null;
+            yield return new WaitForSeconds(.06f);
+            Assert.That(recoveries, Is.Zero, "no cue while it still recharges");
+            yield return new WaitForSeconds(.2f);
             Assert.That(recoveries, Is.EqualTo(1));
         }
     }
