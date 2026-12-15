@@ -83,8 +83,10 @@ namespace UI.PlayerState
             Refresh();
         }
 
-        public IEnumerator Arrive(LullMod mod, Vector2 from)
+        public IEnumerator Arrive(LullMod mod, Vector2 from, Func<float> clock = null)
         {
+            // A pick stops the scaled clock.
+            clock ??= () => Time.unscaledTime;
             if (!byMod.TryGetValue(mod, out var badge))
                 throw new InvalidOperationException($"No badge is held for {mod.DisplayName}.");
 
@@ -93,11 +95,11 @@ namespace UI.PlayerState
             var start = ghost.transform.localPosition;
             badge.SetActive(false);
 
-            var began = Time.unscaledTime;
-            while (Time.unscaledTime - began < FlightSeconds)
+            var began = clock();
+            while (clock() - began < FlightSeconds)
             {
                 if (!InFlight(mod, badge)) yield break;
-                var t = Mathf.Clamp01((Time.unscaledTime - began) / FlightSeconds);
+                var t = Mathf.Clamp01((clock() - began) / FlightSeconds);
                 var eased = Mathf.SmoothStep(0f, 1f, t);
                 ghost.transform.localScale = Vector3.one * Mathf.Lerp(StartScale, 1f, eased);
                 ghost.transform.localPosition = Vector3.Lerp(start, goal, eased);
@@ -108,11 +110,11 @@ namespace UI.PlayerState
             if (!InFlight(mod, badge)) yield break;
             DismissGhost();
             badge.SetActive(true);
-            var landed = Time.unscaledTime;
-            while (Time.unscaledTime - landed < LandSeconds)
+            var landed = clock();
+            while (clock() - landed < LandSeconds)
             {
                 if (!Showing(mod, badge)) yield break;
-                var u = Mathf.Clamp01((Time.unscaledTime - landed) / LandSeconds);
+                var u = Mathf.Clamp01((clock() - landed) / LandSeconds);
                 badge.transform.localScale = Vector3.one * Mathf.Lerp(LandScale, 1f, Mathf.SmoothStep(0f, 1f, u));
                 yield return null;
             }

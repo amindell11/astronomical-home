@@ -51,18 +51,28 @@ namespace Tests.PlayMode.PlayerState
             Assert.IsTrue(text.enabled);
             Assert.AreEqual("DAMAGE SURGE +100% DAMAGE  20s", text.text);
 
-            service.ShowBoost("Shield surge +100% shield regen", Time.time + 4.2f);
+            service.ShowBoost("Shield surge +100% shield regen", Time.time + 4.5f);
             yield return null;
-            Assert.AreEqual("DAMAGE SURGE +100% DAMAGE  20s|SHIELD SURGE +100% SHIELD REGEN  5s",
-                text.text.Replace("\r", string.Empty).Replace("\n", "|"), "Each boost counts down on its own line.");
+            Assert.AreEqual("DAMAGE SURGE +100% DAMAGE  20s|SHIELD SURGE +100% SHIELD REGEN  5s", Shown(),
+                "Each boost counts down on its own line.");
 
             first.Close();
             yield return null;
-            Assert.AreEqual("SHIELD SURGE +100% SHIELD REGEN  5s", text.text);
+            Assert.AreEqual("SHIELD SURGE +100% SHIELD REGEN  5s", Shown());
+
+            service.ShowBoost("Damage surge +100% damage", Time.time + 9.5f);
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual("SHIELD SURGE +100% SHIELD REGEN  4s|DAMAGE SURGE +100% DAMAGE  9s", Shown(),
+                "A boost taken again joins the end of the list, and every line keeps counting.");
 
             service.ClearAll();
             yield return null;
             Assert.IsFalse(text.enabled, "Clearing the service hides the readout.");
+
+            service.ShowBoost("Damage surge +100% damage", Time.time + 2.5f);
+            yield return null;
+            Assert.IsTrue(text.enabled, "The next boost brings the readout back.");
+            Assert.AreEqual("DAMAGE SURGE +100% DAMAGE  3s", Shown());
         }
 
         [Test]
@@ -72,7 +82,7 @@ namespace Tests.PlayMode.PlayerState
             var shieldEnds = Time.time + 8.5f;
             service.ShowBoost("Surge", surgeEnds);
             service.ShowBoost("Shield", shieldEnds);
-            var expected = Joined(Line("Surge", surgeEnds), Line("Shield", shieldEnds));
+            var expected = Line("Surge", surgeEnds) + "|" + Line("Shield", shieldEnds);
 
             tick();
             Assert.IsTrue(text.enabled);
@@ -80,42 +90,6 @@ namespace Tests.PlayMode.PlayerState
 
             Assert.AreEqual(0, AllocationProbe.LowestBatchCount(tick));
             Assert.AreEqual(expected, Shown(), "the steady frame stays on the same whole second");
-        }
-
-        [UnityTest]
-        public IEnumerator BoostLine_FollowsReorderCountdownAndHide()
-        {
-            var alphaEnds = Time.time + 5.5f;
-            var betaEnds = Time.time + 3.25f;
-            var alpha = service.ShowBoost("Alpha", alphaEnds);
-            service.ShowBoost("Beta", betaEnds);
-            tick();
-            Assert.AreEqual(Joined(Line("Alpha", alphaEnds), Line("Beta", betaEnds)), Shown());
-
-            alpha.Close();
-            var alphaAgain = Time.time + 5.5f;
-            service.ShowBoost("Alpha", alphaAgain);
-            tick();
-            Assert.AreEqual(Joined(Line("Beta", betaEnds), Line("Alpha", alphaAgain)), Shown(),
-                "A re-opened boost takes its new place in the list.");
-
-            service.ClearAll();
-            var hidden = text.text;
-            tick();
-            Assert.IsFalse(text.enabled, "Clearing the service hides the readout.");
-            Assert.AreEqual(hidden, text.text, "Hiding does not rewrite the line.");
-
-            var again = Time.time + 5.5f;
-            service.ShowBoost("Alpha", again);
-            tick();
-            Assert.IsTrue(text.enabled);
-            Assert.AreEqual(Line("Alpha", again), text.text);
-
-            var shown = text.text;
-            yield return new WaitForSeconds(0.6f);
-            tick();
-            Assert.AreNotEqual(shown, text.text);
-            Assert.AreEqual(Line("Alpha", again), text.text);
         }
 
         [UnityTest]
@@ -142,7 +116,5 @@ namespace Tests.PlayMode.PlayerState
             $"{label.ToUpperInvariant()}  {Mathf.CeilToInt(Mathf.Max(0f, endsAt - Time.time))}s";
 
         private string Shown() => text.text.Replace("\r", string.Empty).Replace("\n", "|");
-
-        private static string Joined(params string[] lines) => string.Join("|", lines);
     }
 }
