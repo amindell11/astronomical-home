@@ -79,17 +79,18 @@ namespace Tests.PlayMode
             }
 
             input.Press(keyboard.wKey);
-            yield return DrivePose(new Vector2(-10f, 16f), 0f);
+            status.kinematics = new Kinematics(Vector2.zero, new Vector2(-10f, 16f), 0f, 0f, 0f);
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0 && pilot.Last.thrust == 1f, Timeout,
+                "holding W reached the pilot");
             Assert.AreEqual(1f, pilot.Last.thrust, "W establishes forward thrust");
             Assert.AreEqual(1f, pilot.Last.strafe, "sideways slip establishes lateral trim");
 
             input.Release(keyboard.wKey);
             yield return null;
-            var sampled = pilot.Steps.Count;
-            yield return new WaitForFixedUpdate();
-            Assert.Greater(pilot.Steps.Count, sampled, "a step ran after releasing W");
-            Assert.AreEqual(0f, pilot.Steps[sampled].thrust, "releasing W stops thrust on the next step");
-            Assert.AreEqual(0f, pilot.Steps[sampled].strafe, "releasing W stops lateral trim on the next step");
+            pilot.Steps.Clear();
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0, Timeout, "a step ran after releasing W");
+            Assert.AreEqual(0f, pilot.Steps[0].thrust, "releasing W stops thrust on the next step");
+            Assert.AreEqual(0f, pilot.Steps[0].strafe, "releasing W stops lateral trim on the next step");
         }
 
         [UnityTest]
@@ -122,6 +123,8 @@ namespace Tests.PlayMode
         public IEnumerator HoldingW_TrimsSidewaysSlipWithLateralStrafe_AndStaysQuietWhenAligned()
         {
             input.Press(keyboard.wKey);
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0 && pilot.Last.thrust == 1f, Timeout,
+                "holding W reached the pilot");
 
             yield return DrivePose(new Vector2(0f, 16f), 0f);
             Assert.AreEqual(0f, pilot.Last.strafe, "straight ahead applies no lateral trim");
@@ -143,7 +146,9 @@ namespace Tests.PlayMode
         public IEnumerator ManualStrafe_OverridesAutoLateralTrim_AndKeepsFullLateralThrust()
         {
             input.Press(keyboard.wKey);
-            yield return DrivePose(new Vector2(-10f, 16f), 0f);
+            status.kinematics = new Kinematics(Vector2.zero, new Vector2(-10f, 16f), 0f, 0f, 0f);
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0 && pilot.Last.thrust == 1f, Timeout,
+                "holding W reached the pilot");
             Assert.Greater(pilot.Last.strafe, 0.9f, "test premise: leftward slip establishes a rightward auto-trim");
 
             input.Press(keyboard.aKey);
