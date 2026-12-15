@@ -492,18 +492,23 @@ namespace Tests.PlayMode
             var weapon = MountWeapon(Plane(-60f, 60f));
             weapon.Behaviours.Set(new[] { key });
             var origin = weapon.firePoint.position;
+            var reach = weapon.BlastRadius * 1.9f;
             var ship = AddBody(CreateTarget(origin + Plane(4f, 0f), "Ship"));
             var rock = AddBody(CreateRock(origin + Plane(0f, 5f)));
-            ship.mass = rock.mass = 800f;
+            var rimRecorder = CreateTarget(origin + Plane(1f, 0f) * (reach * 0.88f), "RimShip");
+            var rim = AddBody(rimRecorder);
+            ship.mass = rock.mass = rim.mass = 800f;
 
             var grenade = weapon.Fire(origin + Plane(0f, -20f), Projectiles) as Grenade;
             grenade.TakeDamage(Shot(origin));
             var wave = weapon.LiveTransients.OfType<ConcussionWave>().Single();
-            Assert.That(wave.MaxRadius, Is.EqualTo(weapon.BlastRadius * 1.45f).Within(1e-4f));
+            Assert.That(wave.MaxRadius, Is.EqualTo(reach).Within(1e-4f));
             yield return SweepFullWave();
 
             Assert.Less(Vector3.Dot(ship.linearVelocity, Plane(1f, 0f)), -0.1f, "the ship is pulled toward the blast");
             Assert.Less(Vector3.Dot(rock.linearVelocity, Plane(0f, 1f)), -0.1f, "the rock is pulled toward the blast");
+            Assert.Greater(rimRecorder.TotalDamage, 0f, "the widened ring reaches a ship near its outer rim");
+            Assert.Less(Vector3.Dot(rim.linearVelocity, Plane(1f, 0f)), -5f, "a ship near the outer rim is yanked inward");
 #else
             Assert.Ignore("Requires Unity Editor assets.");
             yield break;
@@ -511,18 +516,18 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Implosion_OnlyCutsEnemyEngines()
+        public IEnumerator Implosion_DoesNotCutEngines()
         {
-            yield return CheckEnginesOut(true);
+            yield return CheckEngines(true);
         }
 
         [UnityTest]
         public IEnumerator NormalConcussion_DoesNotCutEngines()
         {
-            yield return CheckEnginesOut(false);
+            yield return CheckEngines(false);
         }
 
-        private IEnumerator CheckEnginesOut(bool implosion)
+        private IEnumerator CheckEngines(bool implosion)
         {
             var shooter = SpawnShip(Plane(-40f, 40f), 0);
             var weapon = Mount<Grenades>(GrenadesPrefabPath, shooter.gameObject);
@@ -530,6 +535,7 @@ namespace Tests.PlayMode
             var origin = weapon.firePoint.position;
             var enemy = SpawnShip(origin + Plane(5f, 0f), 1);
             var ally = SpawnShip(origin + Plane(-5f, 0f), 0);
+            var before = enemy.Damage.Health.CurrentValue + enemy.Damage.Shield.CurrentValue;
 
             Physics.SyncTransforms();
             var charge = (Grenade)weapon.Fire(origin + Plane(0f, 20f), Projectiles);
@@ -538,7 +544,9 @@ namespace Tests.PlayMode
             for (var i = 0; i < 20; i++)
                 yield return new WaitForFixedUpdate();
 
-            Assert.That(enemy.Status.Has(Ships.Status.StatusEffect.EnginesOut), Is.EqualTo(implosion));
+            var after = enemy.Damage.Health.CurrentValue + enemy.Damage.Shield.CurrentValue;
+            Assert.Less(after, before, "the wave reached the enemy");
+            Assert.IsFalse(enemy.Status.Has(Ships.Status.StatusEffect.EnginesOut));
             Assert.IsFalse(shooter.Status.Has(Ships.Status.StatusEffect.EnginesOut));
             Assert.IsFalse(ally.Status.Has(Ships.Status.StatusEffect.EnginesOut));
         }

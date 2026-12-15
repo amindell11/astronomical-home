@@ -186,16 +186,16 @@ namespace Tests.EditMode.Ships
 
             CollectionAssert.AreEquivalent(new[]
             {
-                "Bank shot", "Stopping power", "Deep strike", "Shrapnel rocks", "Wire guided", "Implosion",
-                "Battering ram", "Ambush", "Recall", "Orbit", "Riposte", "Backstab",
-                "Point defence", "Suppression", "EMP warhead", "Limpet", "Virus", "Static field",
+                "Bank shot", "Flak curtain", "Choke focus", "Deep strike", "Shrapnel rocks", "Wire guided", "Implosion",
+                "Battering ram", "Ambush", "Recall", "Orbit", "Shock counter", "Backstab",
+                "Point defence", "Airburst detonator", "Siege brace", "EMP warhead", "Limpet", "Virus", "Static field",
                 "Headstrong", "Turret", "Lie in wait", "Duck and load",
-                "Chain ram", "Double dash", "Shield bash", "Relentless", "Silent running", "Quiet ordnance",
-                "Anchor Pin", "Boulder Sling",
+                "Chain ram", "Double dash", "Shield bash", "Afterburner ribbon", "Silent running", "Quiet ordnance",
+                "Anchor Pin", "Boulder Sling", "Plasma Loom", "Arc Web", "Dragonbreath Sweep",
                 "Asteroid Bomb", "Cable Scythe", "Arrival Nova",
             }, pool.mods.Select(mod => mod.DisplayName));
 
-            var weapons = new[] { "Lasers", "TurboLasers", "Rippers", "Scattergun", "Railgun", "Missiles", "Grenades", "IonMines", "Harpoons" }.Select(Weapon).ToArray();
+            var weapons = new[] { "Lasers", "TurboLasers", "Rippers", "Scattergun", "Cannon", "Railgun", "Missiles", "Grenades", "IonMines", "Harpoons" }.Select(Weapon).ToArray();
             var kits = new[] { "Bulwark_Dash", "Nightshade_Stealth", "Crimson_Blink", "Valis_Overdrive", "Vanguard_Dash" }
                 .Select(Kit).ToArray();
             var nova = pool.mods.OfType<ComboMod>().Single();

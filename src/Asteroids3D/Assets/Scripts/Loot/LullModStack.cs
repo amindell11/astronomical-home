@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Combat.Weapons;
 using Combat.Weapons.Mods;
 using Ships;
+using Ships.Loadout;
 using Ships.Mods;
 
 namespace Loot
@@ -111,6 +112,11 @@ namespace Loot
             }
             return any ? new ShipMods(bonus) : ShipMods.None;
         }
+
+        internal static bool FitsLoadout(LullMod mod, ShipLoadout loadout) =>
+            (mod as WeaponMod) || (mod as WeaponBehaviourMod)
+                ? Fits(mod, loadout.PrimaryWeapon) || Fits(mod, loadout.SecondaryWeapon)
+                : mod.Fits(loadout.Ship);
 
         private static bool Fits(LullMod pick, WeaponComponent weapon)
         {

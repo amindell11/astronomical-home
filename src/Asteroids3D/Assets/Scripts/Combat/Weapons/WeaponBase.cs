@@ -39,30 +39,49 @@ namespace Combat.Weapons
         protected TProj Launch(Transform muzzle, Vector3 targetPoint, IProjectileService projectiles,
             float yawDegrees = 0f, float damageMultiplier = 1f)
         {
+            var proj = Ready(projectilePrefab, muzzle, targetPoint, projectiles, yawDegrees, damageMultiplier, out var direction);
+            Prime(proj);
+            proj.Launch(direction, targetPoint);
+            return proj;
+        }
+
+        /// <summary>Checks out, scales and registers a shot of any projectile type; the caller primes and launches it along <paramref name="direction"/>.</summary>
+        protected T Ready<T>(T prefab, Transform muzzle, Vector3 targetPoint, IProjectileService projectiles,
+            float yawDegrees, float damageMultiplier, out Vector3 direction) where T : ProjectileBase
+        {
             var turn = Quaternion.AngleAxis(yawDegrees + PlayerAimTrimYaw(targetPoint), GamePlane.Normal);
-            return LaunchFrom(muzzle.position, turn * muzzle.rotation, targetPoint, projectiles, damageMultiplier);
+            var proj = ReadyFrom(prefab, muzzle.position, turn * muzzle.rotation, projectiles, damageMultiplier);
+            direction = GamePlane.WorldDirOnPlane(turn * muzzle.up);
+            return proj;
         }
 
         /// <summary>Launches one projectile from <paramref name="position"/> along <paramref name="rotation"/>'s up axis, claiming its shot damage like a muzzle shot.</summary>
         protected TProj LaunchFrom(Vector3 position, Quaternion rotation, Vector3 targetPoint, IProjectileService projectiles,
             float damageMultiplier = 1f)
         {
-            var proj = SimplePool<TProj>.Get(projectilePrefab, GamePlane.WorldPointOnPlane(position), rotation);
+            var proj = ReadyFrom(projectilePrefab, position, rotation, projectiles, damageMultiplier);
+            Prime(proj);
+            proj.Launch(GamePlane.WorldDirOnPlane(rotation * Vector3.up), targetPoint);
+            return proj;
+        }
+
+        private T ReadyFrom<T>(T prefab, Vector3 position, Quaternion rotation, IProjectileService projectiles,
+            float damageMultiplier) where T : ProjectileBase
+        {
+            var proj = SimplePool<T>.Get(prefab, GamePlane.WorldPointOnPlane(position), rotation);
             proj.Initialize(shooter);
-            var grenade = projectilePrefab as Grenade;
-            var missile = projectilePrefab as Missile;
+            var grenade = prefab as Grenade;
+            var missile = prefab as Missile;
             var authoredDamage = grenade
                 ? grenade.WavePrefab.MaxDamage
                 : missile
                     ? missile.Damage + missile.SplashDamage
-                    : projectilePrefab.Damage;
+                    : prefab.Damage;
             var baseScale = BaseShotDamageFactor * damageMultiplier;
             var totalScale = ClaimShotDamageFactor(authoredDamage * damageMultiplier, out var shotWord) * damageMultiplier;
             proj.SetDamageScale(baseScale, totalScale - baseScale);
             if (shotWord is { } word) proj.PopOnHit(word);
             projectiles.Register(proj, proj.ReturnToPoolImmediate);
-            Prime(proj);
-            proj.Launch(GamePlane.WorldDirOnPlane(rotation * Vector3.up), targetPoint);
             return proj;
         }
 
