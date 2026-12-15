@@ -93,7 +93,8 @@ namespace UI.Screens
             launchKey?.Dispose();
         }
 
-        public static RunRecapScreen Create(Transform parent, RecapOutcomeContext context, ScreenCameras cameras)
+        public static RunRecapScreen Create(Transform parent, RecapOutcomeContext context, ScreenCameras cameras,
+            bool canReturnToHangar = true)
         {
             var go = new GameObject("RunRecapScreen", typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -103,7 +104,7 @@ namespace UI.Screens
             screen.layers = layers;
             screen.sector = context.Outcome == RecapOutcome.Extraction;
             if (screen.sector) screen.BuildSector(context);
-            else screen.BuildRun(context);
+            else screen.BuildRun(context, canReturnToHangar);
             return screen;
         }
 
@@ -244,7 +245,7 @@ namespace UI.Screens
                 253f, 41f), "NEXT SECTOR", "ENTER ›", fonts.Label, () => Choose(false));
         }
 
-        private void BuildRun(RecapOutcomeContext context)
+        private void BuildRun(RecapOutcomeContext context, bool canReturnToHangar)
         {
             var victory = context.Outcome == RecapOutcome.Victory;
             var outcomeColor = victory ? WindowKit.Good : WindowKit.Threat;
@@ -273,17 +274,19 @@ namespace UI.Screens
             const float scoreboardWidth = 236f;
             const float hangarWidth = 180f;
             const float launchWidth = 400f;
-            var rowWidth = scoreboardWidth + hangarWidth + launchWidth + gap * 2f;
+            var hangarSpace = canReturnToHangar ? hangarWidth + gap : 0f;
+            var rowWidth = scoreboardWidth + launchWidth + gap + hangarSpace;
             var rowX = (stageWidth - rowWidth) * .5f;
             WindowKit.KeyButton(layers, ScreenKit.Box(actions.transform, "ScoreboardButton", rowX, rowY,
                 scoreboardWidth, rowHeight), "SCOREBOARD", "TAB", fonts.Label, ToggleScoreboard);
-            hangarButton = WindowKit.KeyButton(layers, ScreenKit.Box(actions.transform, "Continue",
-                rowX + scoreboardWidth + gap, rowY, hangarWidth, rowHeight), "HANGAR", "ESC", fonts.Label,
-                () => Choose(false));
+            if (canReturnToHangar)
+                hangarButton = WindowKit.KeyButton(layers, ScreenKit.Box(actions.transform, "Continue",
+                    rowX + scoreboardWidth + gap, rowY, hangarWidth, rowHeight), "HANGAR", "ESC", fonts.Label,
+                    () => Choose(false));
             var launch = ScreenKit.Box(actions.transform, "LaunchAgain",
-                rowX + scoreboardWidth + hangarWidth + gap * 2f, rowY, launchWidth, rowHeight);
-            leadButton = WindowKit.KeyButton(layers, launch, "LAUNCH AGAIN", "ENTER ›", fonts.Label,
-                () => Choose(true), out var launchLabel);
+                rowX + scoreboardWidth + gap + hangarSpace, rowY, launchWidth, rowHeight);
+            leadButton = WindowKit.KeyButton(layers, launch, canReturnToHangar ? "LAUNCH AGAIN" : "RESTART",
+                "ENTER ›", fonts.Label, () => Choose(true), out var launchLabel);
             AddLoadoutIcons(launch, launchLabel, context);
             boardKey = new InputAction("Scoreboard", InputActionType.Button, "<Keyboard>/tab");
             boardKey.AddBinding("<Gamepad>/buttonNorth");
@@ -295,7 +298,7 @@ namespace UI.Screens
             {
                 if (!interactable) return;
                 if (ScoreboardShown) ToggleScoreboard();
-                else Choose(false);
+                else if (canReturnToHangar) Choose(false);
             };
             hangarKey.Enable();
             launchKey = new InputAction("LaunchAgain", InputActionType.Button, "<Keyboard>/enter");

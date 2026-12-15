@@ -141,9 +141,8 @@ namespace Tests.PlayMode.Projectiles
         {
             string[] names =
             {
-                "Laser", "TurboLaser", "RipperSlug", "ScatterPellet",
+                "Laser", "TurboLaser", "RipperSlug",
                 "Enemies/BastionTurboLaser", "Enemies/LightLaser", "Enemies/LightRipperSlug",
-                "Enemies/ShoalScatterPellet",
             };
             var block = new MaterialPropertyBlock();
             var baseColor = Shader.PropertyToID("_BaseColor");

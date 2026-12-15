@@ -614,13 +614,14 @@ Format: **term** — definition. *(authority)*
   *release* ends it. The wave director holds its opening lull until the release,
   so phase numbering is unchanged, and stations stay lit through the gap.
   *(SectorHunt, HuntFeelProfile, `SectorHunt.searchSeconds`)*
-- **guided opening** — Shoal, on every run. Two settings make it, each on its own part. Shoal's mod station
-  leads ahead: its first station sits straight ahead of the start, and every other station spaces from that point.
-  Shoal's hunt holds for the mod pick: no patrol, no search clock, and the waves start when the first mod pick
-  closes, taken or skipped, so a player who never docks never starts them. With Tutorial prompts on, the companion
-  is the one voice on the flight there (the destination, a wrong-way nudge, the alarm as the waves start), and key
-  chips show one at a time, separate from the lines. The first sector-1 clear turns Tutorial prompts off. Turning
-  them on from off forgets the learned lessons, so the opening plays once more.
+- **guided opening** — Shoal, on every run. Its first mod station leads the arrival point by
+  `OpeningLayout.LeadDistance`, 130 world units, and other stations space from it. Press F inside
+  the ring to dock. Closing the pick, taken or skipped, starts the opening wave; clearing it points
+  to the first power relay. Starting each relay repair draws Shoal ships. With TUTORIAL PROMPTS on,
+  the movement lessons and pre-combat kit check run in beats 1 through 3. The upper-left objective
+  callout and mod pointer stay quiet until beat 4 reveals the destination, or the player reaches the
+  ring. With prompts off, both show from arrival. Headless runs claim on fly-in. The opening lessons
+  replay every run while prompts are on.
   *(`ModStation.leadsAhead`, `SectorHunt.holdsForModPick`, FirstSectorTutorial, TutorialSetting)*
 - **sight-limited** — a sector ship sees the player within its scout's sight
   range when no rock is between them, and loses the player after the scout's
@@ -658,8 +659,9 @@ Format: **term** — definition. *(authority)*
   paint, which is valid, never a load error.
   *(Faction.Rival, Faction.Minion, Faction.EliteShip, FactionRank, SectorFaction, `Sector.Faction`)*
 - **elite** — a sector's end-of-sector enemy: its faction's elite chassis, with
-  a heavy weapon pair and stacked run mods. A lull follows the
-  last phase, and the elite is summoned when that lull ends. Extraction opens
+  a heavy weapon pair and stacked run mods. In Shoal, it arrives at the jump gate
+  when the pilot approaches the gate after both power relays come back online. In Bastion and Veil,
+  it arrives when the lull after the last phase ends. Extraction opens
   on its death. Veil's elite is the boss: its wave director's elite profile
   escalates at hull thresholds (escorts, heavier fire). Past its grace, every elite draws
   reinforcements on the last sector phase's beat.
@@ -696,8 +698,9 @@ Format: **term** — definition. *(authority)*
   lit for a grace window into the next phase. Hull carries into the next sector.
   After the elite dies the cradle stays closed. The crew packs its plates away
   and leaves, and the pilot extracts through the gate (owner, 2026-12-10).
-  The first *station* kind. *(RepairStation, RepairStationFeelProfile,
-  `RepairStation.repairStations`)*
+  The first *station* kind. All three *run sectors* currently ship with
+  `repairStations = 0`, because *kill refills* cover combat recovery for now.
+  *(RepairStation, RepairStationFeelProfile, `RepairStation.repairStations`)*
 - **beacon cache** — what a lull beacon's claim grants:
   one roll among the authored mod bonuses that fit the hero (damage, fire
   rate, shield regen), all weighted alike. A bonus claimed during a lull is
@@ -709,14 +712,16 @@ Format: **term** — definition. *(authority)*
   bonus runs on its own clock, and sector teardown takes back any still
   running and drops any still held. The *hull patch* is a further roll that
   ships with a weight of 0, so
-  no claim rolls it and repair stations are the sector's hull repair. Weighted
+  no claim rolls it. Weighted
   in, it restores 30% of a full hull at once, touches no mods, and wastes what
   passes full. A low-hull lean, off by default, multiplies the patch's weight
   while the hero's hull is below a threshold. No beacon, no
   cache: headless and harness sectors never grant one. *(BeaconCache,
   BeaconCacheFeelProfile, IObjectiveService.ShowBoost, IObjectiveService.HoldBoost)*
 - **mod station** gives one *lull pick* on the first fly-in. Taking a mod or
-  skipping spends the station. The opening hunt offers the first station
+  skipping spends the station. Shoal offers the first station in the guided
+  opening and unlocks an optional second station after the first power relay
+  repair. In Bastion and Veil, the opening hunt offers the first station
   through the alarm grace. The lull after phase two reveals the others.
   A missed station reopens at the same spot in each later lull. The closing
   lull offers every unclaimed station before the elite.
@@ -726,7 +731,9 @@ Format: **term** — definition. *(authority)*
   armory part names, spaced from the repair and mod stations. Each fly-in opens
   the *weapon pick*. Taking a weapon spends it; a skip leaves it live to come
   back to. The hunt's release darkens it like any find, and its swap is lost.
-  Headless and harness runs get no pick. *(Armory, `Armory.armories`)*
+  Headless and harness runs get no pick. All three *run sectors* currently ship
+  with `armories = 0` while mid-run weapon switching is disabled.
+  *(Armory, `Armory.armories`)*
 - **find** — a sector object the player goes looking for and uses once:
   repair stations, mod stations and armories. A live find registers
   with the objective service. In range the minimap shows the find's own
@@ -737,9 +744,10 @@ Format: **term** — definition. *(authority)*
   white and take it as a tint. Spent or shut, it closes its registration and
   both go.
   *(IObjectiveService.MarkFind, FindMarker, FindPointers, FindColours)*
-- **objective line** is the top band's one instruction. In the guided opening it reads
-  OBJECTIVE over FLY TO THE MOD STATION until the first mod pick opens, with Tutorial prompts on or off.
-  In a lull, the closing lull included, it sits under the lull caption and the first match wins.
+- **objective line** is the upper-left objective callout's instruction (no top-center phase strip).
+  In the guided opening it reads FLY TO THE MOD STATION once the destination is visible, while the
+  lower-center key prompt shows F DOCK in the ring.
+  In a lull, the closing lull included, the first match wins:
   HULL LOW · FLY TO REPAIR STATION shows when the hull is under half and a repair station can still
   give this opening's visit. COLLECT UPGRADES shows when a mod station is open for a pick or the
   lull beacon is open and unclaimed; the armory never counts. Otherwise the lull clock stands alone.
@@ -1167,20 +1175,27 @@ Format: **term** — definition. *(authority)*
   *(Faction.Rival, Faction.Minion, Faction.ElitePilot; Settings/AI/Tactics/Factions; EliteTemper, EscortTemper)*
 - **leader**. The ship a minion flies with: its wave's rival, or the rival or elite its reinforcement joined. The
   minion observes that ship's position and velocity and nothing of its brain. When the temper's MPC settings carry
-  *squad* weights, each ship coordinates from its mates' predicted trajectories. When the leader is gone, the
-  minion flies its wounded response, or regroups.
-  *(AIContext.Leader, AIFlight.FollowLeader, Cost.Squad)*
+  *squad* weights, each ship coordinates from its mates' predicted trajectories and weighs leader loss as one decaying
+  term in its *fight outlook* rather than an unconditional break.
+  *(AIContext.Leader, AIContext.LeaderState, AIFlight.FollowLeader, Cost.Squad)*
+- **fight outlook**. One squad ship's sensor-only read of how its fight is going, scored from -1 to +1 across its own
+  vitals, target vitals, nearby friendly count, and leader status with decaying shock, weighted by its temper. Only
+  local sensors feed it, never wave-director totals. *(FightOutlook, Situation)*
+- **tactical stance**. One of five readable states a squad pilot steps through from *fight outlook*: `Engage`,
+  `Press`, `LastStand`, `Withdraw`, and `JumpOut`. Each stance modulates the MPC sentence through `SquadMod` instead of
+  a scripted velocity law. `Withdraw` is reversible through hysteresis and flips the nose away via zero aim authority
+  and negative `Position` repulsion while keeping exposure aversion and asteroid cover active. A rout floor, dwell cap,
+  and cumulative withdraw budget guarantee `JumpOut` is always reachable without oscillating, and `JumpOut` drops cover
+  so committed runners clear jump distance. Elites never withdraw or jump out. *(TacticalStance, StanceRules, SquadMod)*
 - **squad** — continuous coordination on a faction's MPC settings (`MpcSettings` squad weights, `Cost.Squad`).
   Each ship solves its own plan from mates' predicted trajectories lagged one tick. Bastion curls a ring across
   the target's escape, Shoal orbits and matches neighbors' velocity, and Veil stays off the nose and near rock
   cover. Zero weights leave the solve unchanged. *(Cost.Squad, Scout.SquadPlanScan)*
-- **regroup**. What a minion whose temper says so does when its leader dies: it
-  flees with guns cold and leaves past the temper's jump distance, and the wave
-  director sends it again with the sector's next rival's wave (never with a
-  reinforcement), on top of that wave's drawn minions and still under the minion
-  cap. Unlike a jump out it comes back. Held
-  minions are lost when the sector ends. Only Veil minions regroup: the Veil
-  can't cloak a minion, so they withdraw in plain sight.
+- **regroup**. What happens when a minion whose temper sets `regroupsWithoutLeader` jumps out of the sector: the wave
+  director holds it and sends it again with the sector's next rival's wave, never with a reinforcement, on top of that
+  wave's drawn minions and still under the minion cap. Unlike a plain jump out it comes back. Held minions are lost when
+  the sector ends. Only Veil minions regroup: when their leader dies they weigh the fight outlook first, staying to
+  finish a weak target and withdrawing to jump out only when the trade is lost.
   *(Temper.regroupsWithoutLeader, WaveDirector.Rejoined)*
 - **place**. A minion's signed index beside its leader on the spawn arc
   (..., -2, -1, +1, +2, ...). *(AIContext.Place, AIFlight.FollowLeader)*
@@ -1270,7 +1285,7 @@ Format: **term** — definition. *(authority)*
   closes unclaimed; a new beacon's opening closes the one
   before it, so beacons never stack. The lull before the elite gets one too,
   and that one stays its grace into the elite fight. The sector's opening lull
-  gets none.
+  gets none. Shoal has no lull beacons.
   *(PhaseSpineModule, ExtractionZone)*
 - **weapon pick** — the *armory*'s choice of one weapon or ordnance the player
   does not carry, from up to three, or a skip; the pick replaces the mount in the

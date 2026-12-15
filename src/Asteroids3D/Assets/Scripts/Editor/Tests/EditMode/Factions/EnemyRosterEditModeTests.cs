@@ -155,9 +155,15 @@ namespace Tests.EditMode.Factions
             var remainingHullPct = (maxHealth - laserDamage) / maxHealth;
             Assert.That(remainingHullPct, Is.GreaterThan(0f), "one cold player laser leaves the minion alive");
 
-            var situation = new Situation(shieldPct: 0f, hullPct: remainingHullPct, secondsSinceHit: 0f, hasTarget: true);
+            var situation = new Situation(shieldPct: 0f, hullPct: remainingHullPct, secondsSinceHit: 0f, hasTarget: true,
+                targetHullPct: 1f, targetShieldPct: 1f, selfHasShield: false, targetHasShield: true, nearbyAllies: 2,
+                leaderState: LeaderState.Alive);
             Assert.IsTrue(WoundedRules.Starts(in situation, temper, retreatsTaken: 0),
                 "one cold player laser starts the minion's wounded response");
+            var outlook = FightOutlook.Evaluate(in situation, temper);
+            var stance = StanceRules.Next(StanceMemory.Initial(temper.minimumHold), in outlook, temper, 0f);
+            Assert.AreEqual(TacticalStance.Withdraw, stance.stance,
+                "one cold player laser withdraws the minion even with allies beside a full shielded hero");
 
             using var serialized = new SerializedObject(pilot);
             var limpBelowHull = serialized.FindProperty("limpBelowHull").floatValue;

@@ -23,6 +23,23 @@ MonoBehaviour:
   standOffMargin: 5
   minimumHold: 2
   regroupsWithoutLeader: 0
+  breakBehavior: 3
+  outlookSelfWeight: 1
+  outlookTargetWeight: 0.2
+  outlookAllyWeight: 0.35
+  outlookLeaderWeight: 0.3
+  outlookNerveBias: 0
+  leaderShockDecaySeconds: 12
+  criticalHullPct: 20
+  breakBelow: -0.15
+  routBelow: -0.65
+  reengageAbove: 0.15
+  pressAbove: 0.55
+  pressExitBelow: 0.25
+  withdrawMaxSeconds: 3.5
+  withdrawBudgetSeconds: 6
+  maxWithdraws: 2
+  escapeAuthority: 5
   ambushes: 0
   ambushAhead: 15
   ambushHold: 4

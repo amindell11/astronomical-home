@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Balance;
 using Combat.Projectiles;
 using Damage;
@@ -15,7 +16,8 @@ namespace Ships.Keystones.Kits
     /// Vanguard's kit: a dash whose window drops every hit on the ship. With Riposte, each shot the
     /// guard drops fires back down the line it came in on, as the ship's own shot carrying the
     /// dropped damage. With Double dash, a fresh press soon after the dash fires a second one, and the
-    /// cooldown starts from the second, or from when its chance runs out.
+    /// cooldown starts from the second, or from when its chance runs out. Shock Counter discharges
+    /// on the first blocked hit of each dash, shoving nearby enemies and blasting incoming shots away.
     /// </summary>
     public sealed class GuardDash : Dash
     {
@@ -39,6 +41,28 @@ namespace Ships.Keystones.Kits
         [Tooltip("With Double dash, seconds after the first dash during which a fresh press fires the second.")]
         [Stat, SerializeField] private float doubleDashWindow = 3f;
 
+        [Tooltip("The Shock counter keystone mod; its first blocked hit each dash shoves nearby enemies and blasts incoming shots away.")]
+        [SerializeField] private KeystoneMod shockCounter;
+
+        [Tooltip("Shock counter's reach in world units. Larger radii catch more distant enemies and shots; positive values only.")]
+        [Stat, SerializeField, Min(0.01f)] private float shockCounterRadius = 11f;
+
+        [Tooltip("Maximum outward impulse in N*s at the discharge centre, falling to zero at the radius. Raise for a stronger shove.")]
+        [Stat, SerializeField, Min(0f)] private float shockCounterImpulse = 9000f;
+
+        [Tooltip("Maximum added outward speed in units per second per discharge. Lower values limit the kick on light ships.")]
+        [Stat, SerializeField, Min(0f)] private float shockCounterMaxKnockbackSpeed = 12f;
+
+        [Tooltip("Gold tint painted onto enemy shots blasted away by Shock counter.")]
+        [SerializeField] private Color shockCounterTint = new(1f, 0.85f, 0.35f, 1f);
+
+        private readonly Collider[] counterHulls = new Collider[128];
+        private readonly Collider[] counterProjectiles = new Collider[128];
+        private readonly HashSet<Ship> counterEnemies = new();
+        private readonly List<ProjectileBase> counterShots = new();
+        private readonly HashSet<ProjectileBase> counterSeen = new();
+        private int shockCounterActivation;
+
         // The first dash fired with Double dash: pending until the press is released, then armed.
         private bool secondPending;
         private bool secondArmed;
@@ -47,6 +71,9 @@ namespace Ships.Keystones.Kits
         public float Window => window;
         public bool Guarding => SinceActivation < window;
         public int Ripostes { get; private set; }
+        public int ShockCounters { get; private set; }
+        public int ShockDeflectedShots { get; private set; }
+        public event Action<Vector3, float> ShockCountered;
 
         public override bool Active => Guarding;
         public override bool FollowUpOpen => secondPending || secondArmed;
@@ -61,6 +88,7 @@ namespace Ships.Keystones.Kits
             if (!Guarding) return;
             CreditActivation();
             if (Behaviours.Holds(riposte)) Riposte(in hit);
+            if (Behaviours.Holds(shockCounter) && shockCounterActivation != Activations) DischargeCounter();
         }
 
         public override void NotifyEffectBlocked()
@@ -98,8 +126,72 @@ namespace Ships.Keystones.Kits
         protected override void OnReset()
         {
             Ripostes = 0;
+            ShockCounters = 0;
+            ShockDeflectedShots = 0;
+            shockCounterActivation = 0;
             secondPending = false;
             secondArmed = false;
+        }
+
+        private void DischargeCounter()
+        {
+            shockCounterActivation = Activations;
+            ShockCounters++;
+            var center = GamePlane.WorldPointOnPlane(Body.worldCenterOfMass);
+            counterEnemies.Clear();
+            var count = Physics.OverlapSphereNonAlloc(center, shockCounterRadius, counterHulls,
+                1 << LayerIds.Ship, QueryTriggerInteraction.Ignore);
+            for (var i = 0; i < count; i++)
+            {
+                if (!TryEnemy(counterHulls[i], out var enemy) || !counterEnemies.Add(enemy)) continue;
+                var body = enemy.Rigidbody;
+                var outward = GamePlane.WorldPointOnPlane(body.worldCenterOfMass) - center;
+                var distance = outward.magnitude;
+                if (distance > shockCounterRadius) continue;
+                var impulse = Mathf.Min(shockCounterImpulse * (1f - distance / shockCounterRadius),
+                    body.mass * shockCounterMaxKnockbackSpeed);
+                body.AddForce(outward.normalized * impulse, ForceMode.Impulse);
+            }
+
+            // ForEachLive walks the live set, so deflect only after the copy.
+            counterShots.Clear();
+            counterSeen.Clear();
+            if (Host.Projectiles != null)
+                Host.Projectiles.ForEachLive(CollectLive);
+            var hits = Physics.OverlapSphereNonAlloc(center, shockCounterRadius, counterProjectiles,
+                LayerIds.Mask(LayerIds.Projectile, LayerIds.Missile), QueryTriggerInteraction.Collide);
+            for (var i = 0; i < hits; i++)
+            {
+                var collider = counterProjectiles[i];
+                if (!collider) continue;
+                CollectLive(collider.GetComponentInParent<ProjectileBase>());
+            }
+
+            for (var i = 0; i < counterShots.Count; i++)
+            {
+                var proj = counterShots[i];
+                if (counterSeen.Add(proj) && TryBlast(proj, center))
+                    ShockDeflectedShots++;
+            }
+
+            ShockCountered?.Invoke(center, shockCounterRadius);
+        }
+
+        private void CollectLive(MonoBehaviour live)
+        {
+            var shot = live as ProjectileBase;
+            if (shot) counterShots.Add(shot);
+        }
+
+        private bool TryBlast(ProjectileBase proj, Vector3 center)
+        {
+            if (!proj || !proj.gameObject.activeInHierarchy || proj.Dead) return false;
+            if (Host.Shooter != null && proj.Shooter == Host.Shooter) return false;
+            var owner = proj.Shooter as Ship;
+            if (owner && Host.Ship && owner.teamNumber == Host.Ship.teamNumber) return false;
+            var offset = GamePlane.WorldPointOnPlane(proj.transform.position) - center;
+            if (offset.sqrMagnitude > shockCounterRadius * shockCounterRadius) return false;
+            return proj.DeflectOutward(center, Host.Shooter, shockCounterTint);
         }
 
         // A blast's or a collision's velocity points away from its source, not back along a shot.

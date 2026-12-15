@@ -9,7 +9,6 @@ using UnityEngine;
 
 namespace Tests.EditMode.Sectors
 {
-    /// <summary>The trial sector, which every survival trial run sector is a variant of, carries one armory module, set up after its repair and mod stations, reading the sector's own hunt and spaced from both, with its own find icon and a find-layer minimap marker among the parts that go dark. The trial run's sectors, in written order, place no armory, then one, then one.</summary>
     [TestFixture]
     [Category("Sectors")]
     [Category("RequiresLfsPng")]
@@ -51,12 +50,12 @@ namespace Tests.EditMode.Sectors
         }
 
         [Test]
-        public void TheTrialRun_PlacesNoneInShoal_AndOneInBastionAndVeil()
+        public void TheTrialRun_PlacesNoArmoriesInAnyRunSector()
         {
             var sectors = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors;
             Assert.That(sectors.Select(sector => sector.name),
                 Is.EqualTo(new[] { "ShoalSector", "BastionSector", "VeilSector" }), "test premise: the written order");
-            CollectionAssert.AreEqual(new[] { 0, 1, 1 }, sectors.Select(Armories).ToArray());
+            CollectionAssert.AreEqual(new[] { 0, 0, 0 }, sectors.Select(Armories).ToArray());
         }
 
         private static int Armories(Sector sector)

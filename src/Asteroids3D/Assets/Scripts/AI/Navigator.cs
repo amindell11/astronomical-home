@@ -126,7 +126,8 @@ namespace AI
             var effectiveSentence = sentence;
             if (effectiveSentence.aim.armed && mpcSettings && mpcSettings.squadSprintAimRelax > 0f && !float.IsNaN(enemyYaw))
             {
-                var ringRadius = Cost.EffectiveSquadRingRadius(mpcSettings.ToConfig(), in actuators);
+                var ringRadius = Cost.EffectiveSquadRingRadius(mpcSettings.ToConfig(), in actuators,
+                    ringScale: effectiveSentence.squadMod.EffectiveRingScale);
                 effectiveSentence.aim.weight = SquadSprintAimWeight(effectiveSentence.aim.weight,
                     mpcSettings.squadSprintAimRelax, ringRadius, kin.pos,
                     new Vector2(enemyPos.x, enemyPos.y));

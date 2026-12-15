@@ -16,6 +16,8 @@ namespace Combat.Weapons
     {
         [Tooltip("Seconds the beam takes to fade out after a shot.")]
         [SerializeField, Min(0.01f)] private float fadeTime = 0.34f;
+        [Tooltip("Seconds the Deep strike beam takes to zip backward from the far strike to the muzzle. Shorter values feel snappier.")]
+        [SerializeField, Min(0.01f)] private float reverseZipTime = 0.11f;
 
         internal float FadeTime => fadeTime;
         [SerializeField, Min(0f)] private float flashTime = 0.06f;
@@ -49,6 +51,9 @@ namespace Combat.Weapons
         private float streakPhase;
         private MaterialPropertyBlock properties;
         private Coroutine fade;
+        private bool zipBackward;
+        private Vector3 zipFrom;
+        private Vector3 zipTo;
 
         private void Awake()
         {
@@ -69,7 +74,7 @@ namespace Combat.Weapons
 
         private void ValidateSettings()
         {
-            if (!(fadeTime > 0f && flashTime >= 0f && flashTime < fadeTime && aimWidth > 0f &&
+            if (!(fadeTime > 0f && reverseZipTime > 0f && flashTime >= 0f && flashTime < fadeTime && aimWidth > 0f &&
                   aimOpacityAtFull >= 0f && aimOpacityAtFull <= 1f && aimOpacityPower >= 1f &&
                   streakSpacing > 0f && streakLength > 0f && streakLength < streakSpacing &&
                   streakSpeedAtStart >= 0f && streakSpeedAtFull > streakSpeedAtStart))
@@ -138,8 +143,15 @@ namespace Combat.Weapons
         {
             properties.SetFloat(ShotId, 1f);
             properties.SetFloat(ShotAgeId, 0f);
-            if (weapon.DeepStrikeHeld) Draw(end, start, beamWidth * 1.54f, 1f);
-            else Draw(start, end, beamWidth * 1.54f, 1f);
+            zipBackward = weapon.DeepStrikeHeld;
+            if (zipBackward)
+            {
+                zipFrom = end;
+                zipTo = start;
+                Draw(end, Vector3.Lerp(end, start, 0.08f), beamWidth * 1.54f, 1f);
+            }
+            else
+                Draw(start, end, beamWidth * 1.54f, 1f);
             line.enabled = true;
 
             if (fade != null) StopCoroutine(fade);
@@ -168,10 +180,19 @@ namespace Combat.Weapons
         private IEnumerator FadeOut()
         {
             var elapsed = 0f;
+            var reverse = zipBackward;
+            var from = zipFrom;
+            var to = zipTo;
             while (elapsed < fadeTime)
             {
                 yield return null;
                 elapsed += Time.deltaTime;
+                if (reverse)
+                {
+                    var tip = Vector3.Lerp(from, to, Mathf.Clamp01(elapsed / reverseZipTime));
+                    line.SetPosition(1, tip + ShotDepth.Offset);
+                    properties.SetFloat(BeamLengthId, Vector3.Distance(from, tip));
+                }
                 var decay = Mathf.InverseLerp(flashTime, fadeTime, elapsed);
                 var collapse = Mathf.SmoothStep(0f, 1f, decay);
                 line.widthMultiplier = beamWidth * (1f + 0.54f * Mathf.Exp(-elapsed * 40f)) *
