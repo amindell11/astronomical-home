@@ -1090,6 +1090,7 @@ namespace Game
         {
             var weapon = new List<LullMod>();
             var keystone = new List<LullMod>();
+            var combo = new List<LullMod>();
             var passive = new List<LullMod>();
             foreach (var mod in lullMods.mods)
             {
@@ -1097,6 +1098,7 @@ namespace Game
                 if (typeof(WeaponBehaviourMod).IsInstanceOfType(mod) || typeof(WeaponMod).IsInstanceOfType(mod))
                     weapon.Add(mod);
                 else if (typeof(KeystoneMod).IsInstanceOfType(mod)) keystone.Add(mod);
+                else if (typeof(ComboMod).IsInstanceOfType(mod)) combo.Add(mod);
                 else if (typeof(PassiveMod).IsInstanceOfType(mod) || typeof(ShipMod).IsInstanceOfType(mod))
                     passive.Add(mod);
                 else throw new InvalidOperationException(
@@ -1106,6 +1108,7 @@ namespace Game
             var rows = new List<SettingsRow>();
             AddModSection(rows, "WEAPON", weapon);
             AddModSection(rows, "KEYSTONE", keystone);
+            AddModSection(rows, "COMBO", combo);
             AddModSection(rows, "PASSIVE", passive);
             return rows;
         }
