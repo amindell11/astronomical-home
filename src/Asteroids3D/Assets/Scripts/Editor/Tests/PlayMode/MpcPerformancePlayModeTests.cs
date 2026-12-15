@@ -48,6 +48,7 @@ public class MpcPerformancePlayModeTests : PlayModeWorldFixture
             Assert.That(cmdr, Is.Not.Null, $"Ship {i} flight should be an AIFlight");
 
             cmdr.Navigator.mpcSettings = flown;
+            cmdr.Navigator.ResetState();
             cmdr.SetSensing(new StubShipRegistry(), Field);
 
             var navigator = cmdr.Navigator as Navigator;

@@ -136,7 +136,8 @@ namespace Tests.PlayMode.Tactics
 
             Assert.That(pilot.SearchSpent, Is.True, "the empty sweep gives up inside its time");
             Assert.That(sweeping, Is.True, "it comes in to the press point");
-            Assert.That(slowestSweep, Is.GreaterThan(2f), "the sweep never parks");
+            Assert.That(slowestSweep, Is.GreaterThan(2f).And.LessThan(float.PositiveInfinity),
+                "it flies through the hide, and never parks");
             Assert.That(bearingMax - bearingMin, Is.GreaterThanOrEqualTo(180f),
                 "the sweep covers at least a half turn around the press point");
             Assert.That(gunsHot, Is.False, "guns stay cold through the sweep");
