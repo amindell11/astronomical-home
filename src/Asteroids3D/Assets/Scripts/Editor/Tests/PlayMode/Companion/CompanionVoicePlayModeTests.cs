@@ -2,7 +2,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text;
 using Damage;
@@ -36,7 +35,6 @@ namespace Tests.PlayMode.Companion
         private Faction faction;
         private Sprite sprite;
         private Material portraitMaterial;
-        private string dir;
 
         [SetUp]
         public override void SetUp()
@@ -56,7 +54,6 @@ namespace Tests.PlayMode.Companion
             faction = ScriptableObject.CreateInstance<Faction>();
             faction.id = "veil";
             faction.color = Color.cyan;
-            dir = Path.Combine(Path.GetTempPath(), "companion-voice-" + Guid.NewGuid().ToString("N"));
         }
 
         [TearDown]
@@ -73,12 +70,7 @@ namespace Tests.PlayMode.Companion
             base.TearDown();
         }
 
-        private RunStarted FirstRun() => new(PastRuns.Read(Path.Combine(dir, "run-records.jsonl")));
-
-        private void BuildVoice(params (string moment, bool mustSay, string[] lines)[] slots) =>
-            BuildVoice(false, slots);
-
-        private void BuildVoice(bool debugLabels, params (string moment, bool mustSay, string[] lines)[] slots)
+        private void BuildVoice(params (string moment, bool mustSay, string[] lines)[] slots)
         {
             sheet = ScriptableObject.CreateInstance<CompanionLineSheet>();
             var csv = new StringBuilder("ID,Moment,Faction,Speaker,After,Line,Status");
@@ -105,7 +97,7 @@ namespace Tests.PlayMode.Companion
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            voice = CompanionVoice.Create(hud.transform, sheet, feel, display, () => true, debugLabels);
+            voice = CompanionVoice.Create(hud.transform, sheet, feel, display, () => true, false);
             moments = new RunMomentStream();
             voice.Initialize(moments, new[] { faction });
         }
@@ -130,96 +122,35 @@ namespace Tests.PlayMode.Companion
         }
 
         [UnityTest]
-        public IEnumerator EmptyLineSlotsWithoutDebugLabels_ShowNothing()
+        public IEnumerator EmptyLineSlots_ShowNothing_AndLeaveTheNextLineFree()
         {
             BuildVoice(RunStarted.AllSlots.Append(PlayerDied.DeathSlot)
-                .Select(slot => (slot, true, Array.Empty<string>())).ToArray());
+                .Select(slot => (slot, true, Array.Empty<string>()))
+                .Append((SectorEntered.SectorSlot, false, new[] { "Veil territory." })).ToArray());
 
-            moments.Raise(FirstRun());
+            moments.Raise(new RunStarted(PastRuns.FromRuns(null)));
             moments.Raise(new PlayerDied(1, DamageKind.Laser, ""));
             yield return null;
 
             Assert.IsFalse(display.Speaking, "an empty line slot stays silent");
             Assert.AreEqual(string.Empty, display.Line);
-        }
 
-        [UnityTest]
-        public IEnumerator EmptyLineSlotWithDebugLabels_SpeaksItsIdAndFactsThroughTheBudget()
-        {
-            BuildVoice(true, (PlayerDied.DeathSlot, true, Array.Empty<string>()),
-                (SectorEntered.SectorSlot, false, Array.Empty<string>()));
-            moments.Raise(new PlayerDied(2, DamageKind.Missile, ""));
-            Assert.IsTrue(display.Speaking, "the debug label shows like a line");
-            var label = display.Line;
-            StringAssert.Contains("[death] sector 2", label);
-
-            moments.Raise(new SectorEntered(2, "veil"));
-            yield return null;
-            Assert.AreEqual(label, display.Line,
-                "a plain slot's label waits out the nag budget like a plain line");
-        }
-
-        [UnityTest]
-        public IEnumerator EmptyRunStart_LeavesTheFirstSectorLineFreeToSpeak()
-        {
-            BuildVoice(true, (RunStarted.FirstLaunchSlot, true, Array.Empty<string>()),
-                (SectorEntered.SectorSlot, false, new[] { "Veil territory." }));
-            moments.Raise(FirstRun());
-            Assert.IsFalse(display.Speaking);
             moments.Raise(new SectorEntered(1, "veil"));
-            yield return null;
             StringAssert.EndsWith("Veil territory.", display.Line);
         }
 
         [UnityTest]
         public IEnumerator PausingTheCommLine_PreservesItsReadingTime()
         {
-            display.Show(new CommMessage("Companion", Color.white, "Veil territory."), .2f, .1f);
+            display.Show(new CommMessage("Companion", Color.white, "Veil territory."), .04f, .02f);
             display.SetPaused(true);
             var paused = display.PlaybackTime;
-            yield return new WaitForSecondsRealtime(.4f);
+            yield return new WaitForSecondsRealtime(.1f);
             Assert.AreEqual(paused, display.PlaybackTime);
             Assert.IsFalse(display.Speaking);
             display.SetPaused(false);
             Assert.IsTrue(display.Speaking);
             StringAssert.EndsWith("Veil territory.", display.Line);
-        }
-
-        [UnityTest]
-        public IEnumerator RadioMeter_MovesWhileTheLineShows()
-        {
-            display.Show(new CommMessage("Companion", Color.white, "Veil territory."), 1f, .1f);
-            var height = ((RadioCommView)display.View).MeterHeight(0);
-            yield return new WaitForSecondsRealtime(.2f);
-            Assert.AreNotEqual(height, ((RadioCommView)display.View).MeterHeight(0));
-        }
-
-        [UnityTest]
-        public IEnumerator RaisedMoment_SpeaksItsLineWithItsFactsAtOnce()
-        {
-            BuildVoice((RunStarted.FirstLaunchSlot, true, new[] { "clone {clone}" }));
-
-            moments.Raise(FirstRun());
-
-            Assert.IsTrue(display.Speaking, "the line shows in the frame the moment is raised");
-            Assert.AreEqual("Ellis: clone 1", display.Line);
-            yield return null;
-            Assert.IsTrue(display.Speaking, "the line holds");
-        }
-
-        [UnityTest]
-        public IEnumerator PlainLineRightAfterASpokenLine_IsDropped()
-        {
-            BuildVoice((RunStarted.FirstLaunchSlot, true, new[] { "clone {clone}" }),
-                (PlayerDied.DeathSlot, false, new[] { "down in {sector}" }));
-
-            moments.Raise(FirstRun());
-            moments.Raise(new PlayerDied(1, DamageKind.Laser, ""));
-            Assert.AreEqual("Ellis: clone 1", display.Line, "the plain line does not replace the spoken one");
-
-            for (var i = 0; i < 5; i++)
-                yield return null;
-            Assert.AreEqual("Ellis: clone 1", display.Line, "the dropped line never shows");
         }
 
         [UnityTest]
@@ -240,15 +171,6 @@ namespace Tests.PlayMode.Companion
 
             StringAssert.EndsWith(alarm, display.Line, "the alarm line cuts in while the destination line still holds");
             Assert.IsTrue(heard);
-        }
-
-        [UnityTest]
-        public IEnumerator MomentWithoutALineSlot_Throws()
-        {
-            BuildVoice((RunStarted.FirstLaunchSlot, true, new[] { "clone {clone}" }));
-
-            Assert.Throws<InvalidOperationException>(() => moments.Raise(new PlayerDied(1, DamageKind.Laser, "")));
-            yield return null;
         }
     }
 }

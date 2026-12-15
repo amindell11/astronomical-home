@@ -21,6 +21,7 @@ namespace Substrate.Services.Locales
         private bool[] followerEnabled;
 
         internal bool Shown { get; private set; }
+        internal LocaleLighting Lighting => lighting;
 
         private void Awake()
         {

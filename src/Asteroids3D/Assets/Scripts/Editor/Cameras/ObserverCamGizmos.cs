@@ -137,7 +137,7 @@ namespace Cameras
 
         private static bool ShowsLocked(ObserverCam cam, string key) =>
             GizmoView.IsOn(typeof(ObserverCam), key) && GizmoView.InScope(cam) && Application.isPlaying
-            && cam.LockCameraToSubject && cam.Subject && !cam.ManualCenter.HasValue;
+            && cam.Subject && !cam.ManualCenter.HasValue;
 
         private static void Rect(Vector2 center, Vector2 half, Color color)
         {

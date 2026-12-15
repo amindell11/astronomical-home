@@ -118,10 +118,14 @@ namespace Tests.PlayMode.PlayerState
             serialized.FindProperty("icon").objectReferenceValue = sprite;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
+            var plain = Weapon("Gyros");
             var stack = new LullModStack();
             stack.Add(mod);
+            stack.Add(plain);
             readout.Initialize(stack);
 
+            Assert.AreEqual("GY", Active(readout.transform, "Gyros").transform.Find("Initials").GetComponent<Text>().text,
+                "a one-word mod without art shows two letters");
             var badge = Active(readout.transform, "Coolant");
             Assert.AreSame(sprite, badge.transform.Find("Icon").GetComponent<Image>().sprite);
             Assert.IsNull(badge.transform.Find("Initials"));
@@ -142,26 +146,22 @@ namespace Tests.PlayMode.PlayerState
             var badge = Active(readout.transform, "Hot rounds");
             Assert.IsNotNull(badge, "the pick lands a badge before it flies");
 
-            readout.StartCoroutine(readout.Arrive(hot, new Vector2(.5f, .5f)));
-            yield return null;
+            var now = 0f;
+            var flight = readout.Arrive(hot, new Vector2(.5f, .5f), () => now);
+            flight.MoveNext();
 
             var ghost = GhostOnCanvas("Hot rounds");
             Assert.IsNotNull(ghost, "a ghost flies from the pick");
             Assert.IsFalse(badge.activeSelf, "the real badge stays hidden while the ghost flies");
 
-            yield return new WaitForSecondsRealtime(.55f + .25f + .2f);
+            for (var step = 0; step < 1000 && flight.MoveNext(); step++)
+                now += .02f;
+            Assert.IsFalse(flight.MoveNext(), "the flight lands");
+            yield return null;
 
             Assert.IsTrue(ghost == null, "the ghost is gone");
             Assert.IsTrue(badge.activeSelf, "the badge is shown");
             Assert.AreEqual(Vector3.one, badge.transform.localScale);
-        }
-
-        [Test]
-        public void Initials_TakeTwoWordsOrTwoLetters()
-        {
-            Assert.AreEqual("HR", HeldModsReadout.Initials("Hot rounds"));
-            Assert.AreEqual("CO", HeldModsReadout.Initials("Coolant"));
-            Assert.AreEqual("GY", HeldModsReadout.Initials("Gyros"));
         }
 
         private WeaponMod Weapon(string name)

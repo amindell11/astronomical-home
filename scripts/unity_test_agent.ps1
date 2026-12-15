@@ -116,8 +116,8 @@ $memoryProcesses = @()
 # ---- Parameter validation --------------------------------------------------
 
 if ($WithGraphics.IsPresent) {
-    if ($Mode -ne "PlayMode") {
-        throw "-WithGraphics requires -Mode PlayMode: graphics runs are for filtered capture/render tests, never the merge-gate suite."
+    if ($Mode -eq "Both") {
+        throw "-WithGraphics requires -Mode EditMode or PlayMode: graphics runs are for filtered capture/render tests, never the merge-gate suite."
     }
     if ([string]::IsNullOrWhiteSpace($TestFilter)) {
         throw "-WithGraphics requires an explicit -TestFilter so a graphics run can never widen into the full suite."

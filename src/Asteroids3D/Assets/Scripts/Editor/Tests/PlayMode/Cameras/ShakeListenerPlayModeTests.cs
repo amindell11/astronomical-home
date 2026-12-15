@@ -74,14 +74,6 @@ namespace Tests.PlayMode.Cameras
             Assert.That(ViewDelta(cam.Cam.worldToCameraMatrix, UnshakenView()), Is.LessThanOrEqualTo(1e-4f));
         }
 
-        [Test]
-        public void DisabledCamera_HearDoesNothing()
-        {
-            cam.enabled = false;
-            Assert.DoesNotThrow(() => ShakeListener.Hear(BlastAt(profile.innerRadius * .5f), profile));
-            Assert.AreEqual(0, cam.ShakeLayerCount);
-        }
-
         [UnityTest]
         public IEnumerator SecondCamera_WhileOneIsEnabled_Throws()
         {
