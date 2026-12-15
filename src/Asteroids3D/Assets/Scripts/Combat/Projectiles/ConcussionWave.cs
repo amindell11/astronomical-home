@@ -6,8 +6,6 @@ using Ships.Damage;
 using UnityEngine;
 using Utils;
 using Substrate;
-using Ships.Damage;
-using Ships.Status;
 using Ships.Presentation;
 
 namespace Combat.Projectiles
@@ -40,7 +38,6 @@ namespace Combat.Projectiles
         private float damageScale = 1f;
         private float radiusScale = 1f;
         private float pushScale = 1f;
-        private float enginesOutSeconds;
         private Word? shotWord;
 
         public float Radius => radius;
@@ -68,7 +65,7 @@ namespace Combat.Projectiles
 
         /// <summary>Starts a sweep from this transform's position, attributing damage to <paramref name="attackerId"/>, with the shooter's damage, reach and push multipliers; a negative push pulls toward the centre.</summary>
         public void Begin(Ships.Registry.ShipId attackerId, float damageScale = 1f, float radiusScale = 1f, float pushScale = 1f,
-            Ships.Ship attacker = null, IShooter source = null, float enginesOutSeconds = 0f, Word? shotWord = null)
+            Ships.Ship attacker = null, IShooter source = null, Word? shotWord = null)
         {
             this.attackerId = attackerId;
             this.attacker = attacker;
@@ -76,7 +73,6 @@ namespace Combat.Projectiles
             this.damageScale = Mathf.Max(0f, damageScale);
             this.radiusScale = Mathf.Max(0f, radiusScale);
             this.pushScale = pushScale;
-            this.enginesOutSeconds = enginesOutSeconds;
             this.shotWord = shotWord;
             radius = 0f;
             resolved.Clear();
@@ -96,7 +92,6 @@ namespace Combat.Projectiles
         /// <summary>Immediately returns this wave to its pool, ending the sweep (episode/scene flush).</summary>
         public void ReturnToPoolImmediate()
         {
-            enginesOutSeconds = 0f;
             shotWord = null;
             Released?.Invoke();
             SimplePool<ConcussionWave>.Release(this);
@@ -106,6 +101,8 @@ namespace Combat.Projectiles
         {
             var damageFalloff = Falloff(radius, MaxRadius, damageFalloffPower);
             var impulseFalloff = Falloff(radius, MaxRadius, impulseFalloffPower);
+            // Floor so a wide pull still yanks at the rim, where falloff would otherwise die.
+            var effectiveImpulseFalloff = Pulls ? Mathf.Max(0.35f, impulseFalloff) : impulseFalloff;
 
             // Already-swept inner colliders would crowd a fixed-size result and starve newly reached outer targets — regrow until the query fits.
             var buffer = PhysicsBuffers.GetColliderBuffer(64);
@@ -134,15 +131,9 @@ namespace Combat.Projectiles
                 var hull = target as DamageController;
                 var blocked = hull && hull.BlocksHitEffect(in hit);
                 if (!blocked)
-                    Push(buffer[i].attachedRigidbody, along, hitPoint, impulseFalloff * Mathf.Abs(pushScale));
+                    Push(buffer[i].attachedRigidbody, along, hitPoint, effectiveImpulseFalloff * Mathf.Abs(pushScale));
                 target.TakeDamage(in hit);
                 if (attacker && shotWord is { } word) attacker.Words.Raise(word, hitPoint);
-                if (!blocked && enginesOutSeconds > 0f && hull && hull.Ship &&
-                    hull.Ship != attacker && (!attacker || hull.Ship.teamNumber != attacker.teamNumber))
-                {
-                    hull.Ship.Status.Apply(StatusEffect.EnginesOut, enginesOutSeconds);
-                    if (attacker) attacker.Words.Raise(new Word("ENGINES OUT", StatusTint.Stalled), hitPoint);
-                }
             }
         }
 
