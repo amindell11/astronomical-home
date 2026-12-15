@@ -614,13 +614,14 @@ Format: **term** — definition. *(authority)*
   *release* ends it. The wave director holds its opening lull until the release,
   so phase numbering is unchanged, and stations stay lit through the gap.
   *(SectorHunt, HuntFeelProfile, `SectorHunt.searchSeconds`)*
-- **guided opening** — Shoal, on every run. Two settings make it, each on its own part. Shoal's mod station
-  leads ahead: its first station sits straight ahead of the start, and every other station spaces from that point.
-  Shoal's hunt holds for the mod pick: no patrol, no search clock, and the waves start when the first mod pick
-  closes, taken or skipped, so a player who never docks never starts them. With Tutorial prompts on, the companion
-  is the one voice on the flight there (the destination, a wrong-way nudge, the alarm as the waves start), and key
-  chips show one at a time, separate from the lines. The first sector-1 clear turns Tutorial prompts off. Turning
-  them on from off forgets the learned lessons, so the opening plays once more.
+- **guided opening** — Shoal, on every run. Its first mod station leads the arrival point by
+  `OpeningLayout.LeadDistance`, 130 world units, and other stations space from it. Press F inside
+  the ring to dock. Closing the pick, taken or skipped, starts the opening wave; clearing it points
+  to the first power relay. Starting each relay repair draws Shoal ships. With TUTORIAL PROMPTS on,
+  the movement lessons and pre-combat kit check run in beats 1 through 3. The upper-left objective
+  callout and mod pointer stay quiet until beat 4 reveals the destination, or the player reaches the
+  ring. With prompts off, both show from arrival. Headless runs claim on fly-in. The opening lessons
+  replay every run while prompts are on.
   *(`ModStation.leadsAhead`, `SectorHunt.holdsForModPick`, FirstSectorTutorial, TutorialSetting)*
 - **sight-limited** — a sector ship sees the player within its scout's sight
   range when no rock is between them, and loses the player after the scout's
@@ -658,8 +659,9 @@ Format: **term** — definition. *(authority)*
   paint, which is valid, never a load error.
   *(Faction.Rival, Faction.Minion, Faction.EliteShip, FactionRank, SectorFaction, `Sector.Faction`)*
 - **elite** — a sector's end-of-sector enemy: its faction's elite chassis, with
-  a heavy weapon pair and stacked run mods. A lull follows the
-  last phase, and the elite is summoned when that lull ends. Extraction opens
+  a heavy weapon pair and stacked run mods. In Shoal, it arrives at the jump gate
+  when the pilot approaches the gate after both power relays come back online. In Bastion and Veil,
+  it arrives when the lull after the last phase ends. Extraction opens
   on its death. Veil's elite is the boss: its wave director's elite profile
   escalates at hull thresholds (escorts, heavier fire). Past its grace, every elite draws
   reinforcements on the last sector phase's beat.
@@ -717,7 +719,9 @@ Format: **term** — definition. *(authority)*
   cache: headless and harness sectors never grant one. *(BeaconCache,
   BeaconCacheFeelProfile, IObjectiveService.ShowBoost, IObjectiveService.HoldBoost)*
 - **mod station** gives one *lull pick* on the first fly-in. Taking a mod or
-  skipping spends the station. The opening hunt offers the first station
+  skipping spends the station. Shoal offers the first station in the guided
+  opening and unlocks an optional second station after the first power relay
+  repair. In Bastion and Veil, the opening hunt offers the first station
   through the alarm grace. The lull after phase two reveals the others.
   A missed station reopens at the same spot in each later lull. The closing
   lull offers every unclaimed station before the elite.
@@ -740,9 +744,10 @@ Format: **term** — definition. *(authority)*
   white and take it as a tint. Spent or shut, it closes its registration and
   both go.
   *(IObjectiveService.MarkFind, FindMarker, FindPointers, FindColours)*
-- **objective line** is the top band's one instruction. In the guided opening it reads
-  OBJECTIVE over FLY TO THE MOD STATION until the first mod pick opens, with Tutorial prompts on or off.
-  In a lull, the closing lull included, it sits under the lull caption and the first match wins.
+- **objective line** is the upper-left objective callout's instruction (no top-center phase strip).
+  In the guided opening it reads FLY TO THE MOD STATION once the destination is visible, while the
+  lower-center key prompt shows F DOCK in the ring.
+  In a lull, the closing lull included, the first match wins:
   HULL LOW · FLY TO REPAIR STATION shows when the hull is under half and a repair station can still
   give this opening's visit. COLLECT UPGRADES shows when a mod station is open for a pick or the
   lull beacon is open and unclaimed; the armory never counts. Otherwise the lull clock stands alone.
@@ -1280,7 +1285,7 @@ Format: **term** — definition. *(authority)*
   closes unclaimed; a new beacon's opening closes the one
   before it, so beacons never stack. The lull before the elite gets one too,
   and that one stays its grace into the elite fight. The sector's opening lull
-  gets none.
+  gets none. Shoal has no lull beacons.
   *(PhaseSpineModule, ExtractionZone)*
 - **weapon pick** — the *armory*'s choice of one weapon or ordnance the player
   does not carry, from up to three, or a skip; the pick replaces the mount in the

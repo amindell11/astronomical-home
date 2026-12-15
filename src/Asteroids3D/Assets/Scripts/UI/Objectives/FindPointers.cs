@@ -16,7 +16,7 @@ namespace UI.Objectives
     /// A find shows its icon and arrow tab in the find's own colour; an enemy shows only an arrow tab
     /// in the minimap's enemy colour. A find the objective line names pulses its icon.
     /// A find with a known closing time wears a ring that drains as it runs out, also over the find
-    /// itself while it is on screen, lifted above it.
+    /// itself while it is on screen, lifted above it. A pulsing find also keeps its icon in view.
     /// </summary>
     public sealed class FindPointers : MonoBehaviour
     {
@@ -38,11 +38,12 @@ namespace UI.Objectives
         private Color enemyColour;
         private CanopyProjection projection;
         private Func<bool> isVisible;
+        private Func<bool> holdOpeningObjective;
         private int shown;
         private int screenShown;
 
         public static FindPointers Create(RectTransform minimap, CanopyProjection projection = null,
-            Func<bool> isVisible = null)
+            Func<bool> isVisible = null, Func<bool> holdOpeningObjective = null)
         {
             var go = new GameObject("Find pointers", typeof(RectTransform));
             go.layer = minimap.gameObject.layer;
@@ -55,6 +56,7 @@ namespace UI.Objectives
             pointers.minimap = minimap;
             pointers.projection = projection;
             pointers.isVisible = isVisible;
+            pointers.holdOpeningObjective = holdOpeningObjective;
             InstrumentAppear.Attach(go, projection, () => pointers.shown > 0 && (isVisible?.Invoke() ?? true));
             return pointers;
         }
@@ -95,6 +97,9 @@ namespace UI.Objectives
             for (var i = 0; i < finds.Count; i++)
             {
                 var find = finds[i];
+                if (call == ObjectiveCallKind.FlyToModStation && (holdOpeningObjective?.Invoke() ?? false)
+                    && find.Offer == FindOffer.Upgrade)
+                    continue;
                 var pulse = ObjectiveCall.Pulses(call, find) ? 1f : 0f;
                 PointAt(find.Target.position, find.Icon, find.Colour, pulse, radius, mapBounds, find.Fill);
             }
@@ -144,7 +149,7 @@ namespace UI.Objectives
             }
 
             var onScreen = !ObjectiveMarkers.PinToScreenEdge(point, viewport, hud, mapBounds, out var centre);
-            if (onScreen && fill == null)
+            if (onScreen && fill == null && pulse <= 0f)
                 return;
             if (screenShown == screenPointers.Count)
                 screenPointers.Add(Pointer.Create(screenHolder, screen: true));
