@@ -114,7 +114,7 @@ namespace Loot
         }
 
         internal static bool FitsLoadout(LullMod mod, ShipLoadout loadout) =>
-            mod is WeaponMod or WeaponBehaviourMod
+            (mod as WeaponMod) || (mod as WeaponBehaviourMod)
                 ? Fits(mod, loadout.PrimaryWeapon) || Fits(mod, loadout.SecondaryWeapon)
                 : mod.Fits(loadout.Ship);
 
