@@ -31,27 +31,27 @@ namespace Combat.Weapons.Arsenal
         [Tooltip("Behaviour key that allows a second trigger press to split a flying shell.")]
         [SerializeField] private WeaponBehaviourMod airburstDetonator;
         [Tooltip("Pooled hot shrapnel projectile used when the shell splits.")]
-        [SerializeField] private Laser airburstShrapnel;
+        [Stat, SerializeField] private Laser airburstShrapnel;
         [Tooltip("Number of fragments in the airburst fan; more fragments divide the shell's damage into smaller hits.")]
-        [SerializeField, Min(1)] private int airburstShrapnelCount = 7;
+        [Stat, SerializeField, Min(1)] private int airburstShrapnelCount = 7;
         [Tooltip("Full forward cone width in degrees; increase for wider coverage.")]
-        [SerializeField, Range(0f, 90f)] private float airburstConeDegrees = 40f;
+        [Stat, SerializeField, Range(0f, 90f)] private float airburstConeDegrees = 40f;
         [Tooltip("Fraction of the original shell damage shared among the fragments; 1 preserves total damage.")]
-        [SerializeField, Range(0f, 1f)] private float airburstDamageShare = 0.85f;
+        [Stat, SerializeField, Range(0f, 1f)] private float airburstDamageShare = 0.85f;
         [Tooltip("Fragment impact impulse multiplier; lower values keep shrapnel from shoving like full shells.")]
-        [SerializeField, Range(0f, 1f)] private float airburstShoveScale = 0.25f;
+        [Stat, SerializeField, Range(0f, 1f)] private float airburstShoveScale = 0.25f;
 
         [Header("Siege Brace")]
         [Tooltip("Behaviour key that braces the cannon while the hull moves slowly.")]
         [SerializeField] private WeaponBehaviourMod siegeBrace;
         [Tooltip("Maximum planar hull speed in m/s at which the brace engages; raise to brace while drifting faster.")]
-        [SerializeField, Min(0f)] private float siegeSpeedThreshold = 3f;
+        [Stat, SerializeField, Min(0f)] private float siegeSpeedThreshold = 3f;
         [Tooltip("Launch speed multiplier for braced slugs; 1 leaves speed unchanged.")]
-        [SerializeField, Min(1f)] private float siegeSpeedScale = 1.85f;
+        [Stat, SerializeField, Min(1f)] private float siegeSpeedScale = 1.85f;
         [Tooltip("Target shove multiplier for braced slugs; 1 leaves impulse unchanged.")]
-        [SerializeField, Min(1f)] private float siegeShoveScale = 1.6f;
+        [Stat, SerializeField, Min(1f)] private float siegeShoveScale = 1.6f;
         [Tooltip("Maximum breakable rock mass in kg that a braced slug pierces once; larger allows bigger rocks.")]
-        [SerializeField, Min(0f)] private float maxPierceAsteroidMass = 250f;
+        [Stat, SerializeField, Min(0f)] private float maxPierceAsteroidMass = 250f;
 
         private Laser liveShell;
         private bool releasedSinceShot;

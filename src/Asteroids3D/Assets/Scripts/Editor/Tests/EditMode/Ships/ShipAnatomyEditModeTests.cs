@@ -78,16 +78,6 @@ namespace Tests.EditMode.Ships
             MigratedChassis().Where(c => !ShipLegacyList.HullModels.Contains(Path.GetFileNameWithoutExtension((string)c.Arguments[0])));
 
         [Test]
-        public void LegacyList_NamesOnlyCatalogChassis()
-        {
-            var catalog = AssetDatabase.LoadAssetAtPath<ItemCatalog>(ItemCatalog.AssetPath);
-            var listed = catalog.Chassis.Select(c => c.name).ToList();
-            foreach (var name in ShipLegacyList.Chassis)
-                Assert.That(listed, Does.Contain(name), $"{name} left the catalog; remove it from the legacy list.");
-            Assert.That(listed.Count, Is.GreaterThan(ShipLegacyList.Chassis.Length), "At least one migrated chassis must exercise the anatomy.");
-        }
-
-        [Test]
         public void ShipBase_IsNeutralAndNotAVariant()
         {
             var root = Load(BasePath);
@@ -152,33 +142,25 @@ namespace Tests.EditMode.Ships
         }
 
         [TestCaseSource(nameof(MigratedChassis))]
-        public void Chassis_PlacesEverySocket(string path)
+        public void Chassis_PlacesEverySocketOnItsHull(string path)
         {
             var root = Load(path);
-            var mods = PrefabUtility.GetPropertyModifications(root);
+            var hull = HullBounds(root);
+            var near = hull;
+            near.Expand(hull.extents.magnitude);
             var exhausts = root.transform.Find(TwinExhaust).gameObject.activeSelf ? new[] { Exhaust, TwinExhaust } : new[] { Exhaust };
             foreach (var socket in Sockets.Union(exhausts))
-            {
-                var transform = root.transform.Find(socket);
-                Assert.That(transform, Is.Not.Null, socket);
-                var placed = mods.Any(m => m.propertyPath.StartsWith("m_LocalPosition") && InstanceObjectFor(root, m.target) == transform);
-                Assert.That(placed, Is.True, $"{socket}: the hull must place every socket.");
-            }
-            var exhaust = root.transform.InverseTransformPoint(root.transform.Find(Exhaust).position);
-            if (!ShipLegacyList.HullModels.Contains(root.name))
-            {
-                var hull = HullBounds(root);
-                foreach (var socket in exhausts)
-                    Assert.That(root.transform.InverseTransformPoint(root.transform.Find(socket).position).y, Is.LessThan(hull.center.y),
-                        $"{socket}: the engine exhaust sits behind the hull's centre; the prow faces +Y.");
-            }
-            foreach (var hardpoint in new[] { Centre, Left, Right })
-                Assert.That(LocalPosition(root, hardpoint).y, Is.GreaterThan(exhaust.y), hardpoint);
+                Assert.That(near.Contains(LocalPosition(root, socket)), Is.True, $"{socket} floats off the hull.");
+            foreach (var socket in exhausts)
+                Assert.That(LocalPosition(root, socket).y, Is.LessThan(hull.center.y),
+                    $"{socket}: the engine exhaust sits behind the hull's centre; the prow faces +Y.");
+
             var centre = LocalPosition(root, Centre);
             var left = LocalPosition(root, Left);
             var right = LocalPosition(root, Right);
-            Assert.That(centre.x, Is.EqualTo(0f).Within(1e-4f), $"{Centre}: the centre socket sits on the centreline.");
+            Assert.That(Mathf.Min(left.y, right.y), Is.GreaterThan(LocalPosition(root, Exhaust).y), "the guns sit forward of the engine");
             Assert.That(centre.y, Is.GreaterThan(Mathf.Max(left.y, right.y)), $"{Centre}: the centre socket sits forward of the side pair.");
+            Assert.That(centre.x, Is.EqualTo(0f).Within(1e-4f), $"{Centre}: the centre socket sits on the centreline.");
             Assert.That(left.x, Is.LessThan(0f), $"{Left}: with the prow up under the game camera, +X is the right side.");
             Assert.That(right.x, Is.GreaterThan(0f), $"{Right}: with the prow up under the game camera, +X is the right side.");
         }

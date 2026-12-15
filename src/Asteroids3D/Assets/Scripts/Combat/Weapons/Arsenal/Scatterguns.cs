@@ -48,44 +48,44 @@ namespace Combat.Weapons.Arsenal
         [Tooltip("Behaviour key that replaces pellets with lingering flak clouds.")]
         [SerializeField] private WeaponBehaviourMod flakCurtain;
         [Tooltip("Pooled cloud left behind by each pellet when the flak curtain opens.")]
-        [SerializeField] private FlakCloud flakCloud;
+        [Stat, SerializeField] private FlakCloud flakCloud;
         [Tooltip("Closest curtain distance from the muzzle, in metres; increase to keep clouds further from the shooter.")]
-        [SerializeField, Min(0f)] private float flakMinDistance = 4f;
+        [Stat, SerializeField, Min(0f)] private float flakMinDistance = 4f;
         [Tooltip("Cloud lifetime in seconds. Longer holds the area closed for more time.")]
-        [SerializeField, Min(0.01f)] private float flakDuration = 1.5f;
+        [Stat, SerializeField, Min(0.01f)] private float flakDuration = 1.5f;
 
         [Tooltip("With Choke focus also held at 80 percent focus or more: radius multiplier of the single merged flak cloud. 1 matches a normal cloud; higher opens a wider, denser burst.")]
-        [SerializeField, Min(1f)] private float chokeFlakRadiusScale = 2.15f;
+        [Stat, SerializeField, Min(1f)] private float chokeFlakRadiusScale = 2.15f;
 
         [Header("Dragonbreath Sweep")]
         [Tooltip("Behaviour key that swaps the pellet volley for a nose-anchored flame cone.")]
         [SerializeField] private WeaponBehaviourMod dragonbreathSweep;
         [Tooltip("Seconds each trigger pull keeps the flame burning. Longer burns sweep more space per shell; around 0.4 to 0.8 reads as a roar rather than a beam.")]
-        [SerializeField, Min(0.05f)] private float dragonbreathDuration = 0.55f;
+        [Stat, SerializeField, Min(0.05f)] private float dragonbreathDuration = 0.55f;
         [Tooltip("Reach of the flame cone from the muzzle in metres. Raising it lets the flame catch targets further out; around 8 to 12 keeps it a close-range weapon.")]
-        [SerializeField, Min(0.5f)] private float dragonbreathRange = 9.5f;
+        [Stat, SerializeField, Min(0.5f)] private float dragonbreathRange = 9.5f;
         [Tooltip("Full width of the flame cone in degrees. Wider catches more targets per sweep but makes aim matter less.")]
-        [SerializeField, Range(1f, 120f)] private float dragonbreathAngleDegrees = 46f;
+        [Stat, SerializeField, Range(1f, 120f)] private float dragonbreathAngleDegrees = 46f;
         [Tooltip("With Choke focus held at 80 percent focus or more: full width of the narrowed blowtorch lance in degrees; its reach also stretches by the choke range multiplier.")]
-        [SerializeField, Range(1f, 120f)] private float dragonbreathLanceAngleDegrees = 18f;
+        [Stat, SerializeField, Range(1f, 120f)] private float dragonbreathLanceAngleDegrees = 18f;
         [Tooltip("Damage per second to each target inside the cone, before damage mods. 90 over a 0.55 second burn is about 50 per target.")]
-        [SerializeField, Min(0f)] private float dragonbreathDps = 90f;
+        [Stat, SerializeField, Min(0f)] private float dragonbreathDps = 90f;
         [Tooltip("Seconds an enemy missile must sit in the flame before it is destroyed. Lower makes the flame a stronger missile screen.")]
-        [SerializeField, Min(0.01f)] private float dragonbreathMissileBurn = 0.05f;
+        [Stat, SerializeField, Min(0.01f)] private float dragonbreathMissileBurn = 0.05f;
 
         [Header("Choke Focus")]
         [Tooltip("Behaviour key that changes the trigger to hold-to-focus, release-to-fire.")]
         [SerializeField] private WeaponBehaviourMod chokeFocus;
         [Tooltip("Seconds to narrow the fan fully; larger values require holding the trigger longer.")]
-        [SerializeField, Min(0.01f)] private float chokeFocusTime = 0.65f;
+        [Stat, SerializeField, Min(0.01f)] private float chokeFocusTime = 0.65f;
         [Tooltip("Full pellet fan width in degrees at the start of focus.")]
-        [SerializeField, Range(0f, 90f)] private float chokeWideSpread = 28f;
+        [Stat, SerializeField, Range(0f, 90f)] private float chokeWideSpread = 28f;
         [Tooltip("Full pellet fan width in degrees when fully focused; smaller is tighter.")]
-        [SerializeField, Range(0f, 90f)] private float chokeTightSpread = 4f;
+        [Stat, SerializeField, Range(0f, 90f)] private float chokeTightSpread = 4f;
         [Tooltip("Travel range multiplier at 80 percent focus or more; 1 leaves range unchanged.")]
-        [SerializeField, Min(1f)] private float chokeRangeScale = 1.55f;
+        [Stat, SerializeField, Min(1f)] private float chokeRangeScale = 1.55f;
         [Tooltip("Maximum breakable asteroid mass in kg a focused pellet can pierce once; larger admits bigger rocks.")]
-        [SerializeField, Min(0f)] private float maxPierceAsteroidMass = 150f;
+        [Stat, SerializeField, Min(0f)] private float maxPierceAsteroidMass = 150f;
 
         private const float FocusedThreshold = 0.8f;
         private const float PointBlank = 1.2f;

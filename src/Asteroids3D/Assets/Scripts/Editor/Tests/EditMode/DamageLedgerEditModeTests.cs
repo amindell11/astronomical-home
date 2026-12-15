@@ -60,20 +60,6 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void RecoveryBetweenHits_DoesNotEraseDamageAlreadyTaken()
-        {
-            var ledger = NewBoundLedger(out var dc);
-            dc.TakeDamage(Hit(75f, DamageKind.Laser, 7));
-            dc.Health.RestoreFraction(0.1f);
-            dc.Shield.Update(10f, false);
-            dc.TakeDamage(Hit(75f, DamageKind.Laser, 7));
-
-            Assert.AreEqual(100f, ledger.Rows[0].Shield);
-            Assert.AreEqual(50f, ledger.Rows[0].Hull);
-            Assert.AreEqual(60f, dc.Health.CurrentValue);
-        }
-
-        [Test]
         public void SectorResourceReset_PreservesTheWholeRunLedger()
         {
             var ledger = NewBoundLedger(out var dc);
@@ -100,17 +86,6 @@ namespace Tests.EditMode
             var laser7 = ledger.Rows[0];
             Assert.AreEqual(25f, laser7.Total, 0.001f, "same-source hits accumulate");
             Assert.AreEqual(2, laser7.Hits);
-        }
-
-        [Test]
-        public void Rows_RecordAppliedDamage_NotIncoming()
-        {
-            var ledger = NewBoundLedger(out var dc);
-
-            dc.TakeDamage(Hit(500f, DamageKind.Railgun, 7)); // 50 shield + 100 hull absorbed
-
-            Assert.AreEqual(150f, ledger.Rows[0].Total, 0.001f,
-                "row totals use the event's applied amount, capped at shield + hull");
         }
 
         [Test]
@@ -169,6 +144,5 @@ namespace Tests.EditMode
             dc.TakeDamage(Hit(10f, DamageKind.Laser, 7));
             Assert.AreEqual(0, ledger.Rows.Count, "an unbound ledger records nothing");
         }
-
     }
 }

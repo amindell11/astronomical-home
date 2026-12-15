@@ -124,18 +124,9 @@ namespace Tests.EditMode.Weapons
             Assert.That(Vector3.Dot(dir, GamePlane.Right), Is.EqualTo(sinTheta).Within(1e-4f));
             Assert.That(Vector3.Dot(dir, GamePlane.Forward), Is.EqualTo(cosTheta).Within(1e-4f));
             Assert.Greater(Vector3.Dot(dir, GamePlane.Forward), 0f);
-        }
 
-        [Test]
-        public void Slingshot_ReturnsZeroWhenTheShooterAndTargetCoincide()
-        {
-            var point = new Vector3(3f, -2f, 4f);
-            Assert.AreEqual(Vector3.zero,
-                TetherLaw.SlingshotDirection(point, GamePlane.Right, point, point + GamePlane.Right, 2f, 1f));
-
-            var sameOnPlane = TetherLaw.SlingshotDirection(new Vector3(1f, 2f, 8f), Vector3.up, new Vector3(1f, 2f, -5f),
-                Vector3.zero, 3f, 1f);
-            Assert.AreEqual(Vector3.zero, sameOnPlane);
+            Assert.AreEqual(Vector3.zero, TetherLaw.SlingshotDirection(center, GamePlane.Right,
+                center + GamePlane.Normal * 6f, center + GamePlane.Right, 2f, 1f), "overlapping bodies");
         }
 
         [Test]
@@ -154,32 +145,16 @@ namespace Tests.EditMode.Weapons
 
             var fallback = TetherLaw.WebThrowVelocityChange(targetPos, Vector3.zero, Vector3.zero, targetPos, 20f, 500f, 0f);
             Assert.That(Vector3.Distance(fallback, GamePlane.Forward * 20f), Is.LessThan(1e-3f));
+            var offPlane = TetherLaw.WebThrowVelocityChange(targetPos, Vector3.zero, Vector3.zero,
+                targetPos + GamePlane.Normal * 6f, 20f, 500f, 0f);
+            Assert.That(Vector3.Distance(offPlane, GamePlane.Forward * 20f), Is.LessThan(1e-3f));
+            Assert.AreEqual(Vector3.zero,
+                TetherLaw.WebThrowVelocityChange(targetPos, Vector3.zero, targetPos, targetPos, 20f, 500f, 0f));
 
             Assert.AreEqual(Vector3.zero,
                 TetherLaw.WebThrowVelocityChange(targetPos, Vector3.zero, Vector3.zero, cursor, 0f, 500f, 24000f));
             Assert.AreEqual(Vector3.zero,
                 TetherLaw.WebThrowVelocityChange(targetPos, Vector3.zero, Vector3.zero, cursor, 30f, 0f, 24000f));
-        }
-
-        [Test]
-        public void WebThrowDirection_AimsAtCursor_AndFallsBackAwayFromShooter()
-        {
-            var body = GamePlane.Forward * 10f;
-            var anchor = Vector3.zero;
-            var cursor = body + GamePlane.Right * 8f;
-
-            var toward = TetherLaw.WebThrowDirection(body, anchor, cursor);
-            Assert.That(toward.magnitude, Is.EqualTo(1f).Within(1e-4f));
-            Assert.That(Vector3.Dot(toward, GamePlane.Right), Is.EqualTo(1f).Within(1e-3f));
-            Assert.That(Vector3.Dot(toward, GamePlane.Normal), Is.EqualTo(0f).Within(1e-4f));
-
-            var onBody = TetherLaw.WebThrowDirection(body, anchor, body);
-            Assert.That(Vector3.Distance(onBody, GamePlane.Forward), Is.LessThan(1e-3f));
-
-            var onlyOffPlane = TetherLaw.WebThrowDirection(body, anchor, body + GamePlane.Normal * 6f);
-            Assert.That(Vector3.Distance(onlyOffPlane, GamePlane.Forward), Is.LessThan(1e-3f));
-
-            Assert.AreEqual(Vector3.zero, TetherLaw.WebThrowDirection(body, body, body));
         }
     }
 }

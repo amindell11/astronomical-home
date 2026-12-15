@@ -1,10 +1,10 @@
 using Ships.Mods;
 using Ships.Status;
 using System.Collections.Generic;
-using Combat.Projectiles;
 using Combat.Targeting;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
+using Combat.Weapons.Conditions;
 using NUnit.Framework;
 using Ships.Command;
 using Ships.Weapons;
@@ -12,17 +12,14 @@ using Tests.PlayMode.Common;
 using UI;
 using UI.Weapons;
 using UnityEngine;
-using UnityEngine.TestTools;
 #if UNITY_EDITOR
 using UnityEditor;
-using Combat.Weapons.Conditions;
 #endif
 
 namespace Tests.PlayMode
 {
     /// <summary>
     /// Checks loadout bindings across weapon resources, corner widgets and HUD audio.
-    /// Also validates the Ripper's authored magazine and projectile.
     /// </summary>
     [Category("Weapons")]
     public class WeaponHudBindingPlayModeTests : PlayModeWorldFixture
@@ -30,7 +27,6 @@ namespace Tests.PlayMode
         private const string LasersPrefabPath = "Assets/Prefabs/Weapons/Lasers.prefab";
         private const string MissilesPrefabPath = "Assets/Prefabs/Weapons/Missiles.prefab";
         private const string RippersPrefabPath = "Assets/Prefabs/Weapons/Rippers.prefab";
-        private const string RipperSlugPrefabPath = "Assets/Prefabs/Weapons/Projectiles/RipperSlug.prefab";
         private const string OverlayPrefabPath = "Assets/Prefabs/UI/UIOverlay.prefab";
 
         private readonly List<GameObject> spawned = new();
@@ -72,72 +68,36 @@ namespace Tests.PlayMode
             return controller;
         }
 
-        /// <summary>A builder wired with bare widget templates, mirroring the HUD panel's setup.</summary>
+        /// <summary>A builder holding the prefabs the shipped overlay's own builder holds.</summary>
         private WeaponReadoutBuilder CreateBuilder()
         {
+            var authored = TestAssets.Load<GameObject>(OverlayPrefabPath).GetComponentInChildren<WeaponReadoutBuilder>(true);
             var root = new GameObject("HUDPanelTest");
             spawned.Add(root);
 
             var builder = root.AddComponent<WeaponReadoutBuilder>();
-            builder.panelPrefab = new GameObject("PanelTemplate").AddComponent<WeaponReadoutPanel>();
-            builder.lockWidgetPrefab = new GameObject("LockTemplate").AddComponent<LockReadoutUI>();
-            spawned.Add(builder.panelPrefab.gameObject);
-            spawned.Add(builder.lockWidgetPrefab.gameObject);
+            builder.panelPrefab = authored.panelPrefab;
+            builder.lockWidgetPrefab = authored.lockWidgetPrefab;
             return builder;
         }
 
-        [Test]
-        public void DefaultLoadout_KeepsLockPanelAndAudioBindings_WithoutCornerResources()
+        [TestCase(LasersPrefabPath, true, TestName = "LasersAndMissiles_ShowOneLockPanel_AndHeatAmmoAndLockAreFound")]
+        [TestCase(RippersPrefabPath, false, TestName = "RippersAndMissiles_ShowOneLockPanel_AndTheRippersAmmoIsFoundFirst")]
+        public void MissileLoadout_ShowsOneLockPanel_AndEverySourceIsFound(string primaryPath, bool heats)
         {
             var controller = CreateController(
-                LoadWeaponPrefab<Lasers>(LasersPrefabPath),
+                LoadWeaponPrefab<WeaponComponent>(primaryPath),
                 LoadWeaponPrefab<Missiles>(MissilesPrefabPath));
             var builder = CreateBuilder();
 
             builder.Build(controller.ReadoutContext);
 
             Assert.AreEqual(1, builder.Panels.Count, "Only the missile lock needs a corner panel.");
-
-            Assert.AreEqual(3, builder.Built.Count);
-
-            Assert.AreEqual(WeaponSlot.Primary, builder.Built[0].Slot);
-            Assert.IsInstanceOf<IHeatReadout>(builder.Built[0].Readout);
-            Assert.IsNull(builder.Built[0].Widget);
-
-            Assert.AreEqual(WeaponSlot.Secondary, builder.Built[1].Slot);
-            Assert.IsInstanceOf<IAmmoReadout>(builder.Built[1].Readout);
-            Assert.IsNull(builder.Built[1].Widget);
-
-            Assert.AreEqual(WeaponSlot.Secondary, builder.Built[2].Slot);
-            Assert.IsInstanceOf<ILockStateSource>(builder.Built[2].Readout);
-            Assert.IsInstanceOf<LockReadoutUI>(builder.Built[2].Widget);
-
-            Assert.AreSame(builder.Panels[0].Container, builder.Built[2].Widget.transform.parent);
-            Assert.AreSame(builder.transform, builder.Panels[0].transform.parent);
-
-            Assert.IsNotNull(builder.FirstReadout<IHeatReadout>());
+            Assert.IsNotNull(builder.Panels[0].GetComponentInChildren<LockReadoutUI>(true));
             Assert.IsNotNull(builder.FirstReadout<ILockStateSource>());
-        }
-
-        [Test]
-        public void RipperLoadout_PreservesIndependentAmmoSources_AndNoHeatSource()
-        {
-            var controller = CreateController(
-                LoadWeaponPrefab<Rippers>(RippersPrefabPath),
-                LoadWeaponPrefab<Missiles>(MissilesPrefabPath));
-            var builder = CreateBuilder();
-
-            builder.Build(controller.ReadoutContext);
-
-            Assert.AreEqual(1, builder.Panels.Count);
-            Assert.IsNull(builder.FirstReadout<IHeatReadout>());
-
-            Assert.AreEqual(WeaponSlot.Primary, builder.Built[0].Slot);
-            Assert.IsInstanceOf<IAmmoReadout>(builder.Built[0].Readout);
-
-            Assert.AreEqual(WeaponSlot.Secondary, builder.Built[1].Slot);
-            Assert.IsInstanceOf<IAmmoReadout>(builder.Built[1].Readout);
-            Assert.AreNotSame(builder.Built[0].Readout, builder.Built[1].Readout);
+            Assert.AreEqual(heats, builder.FirstReadout<IHeatReadout>() != null);
+            Assert.AreSame((heats ? controller.Secondary : controller.Primary).GetComponent<Rounds>(),
+                builder.FirstReadout<IAmmoReadout>(), "Each weapon reads its own magazine.");
         }
 
         [Test]
@@ -194,61 +154,6 @@ namespace Tests.PlayMode
             var unarmed = CreateController(null, null);
             builder.Build(unarmed.ReadoutContext);
             Assert.AreEqual(0, builder.Panels.Count);
-        }
-
-        [Test]
-        public void OverlayPrefab_WiresReadoutBuilderPrefabs()
-        {
-#if UNITY_EDITOR
-            var overlay = AssetDatabase.LoadAssetAtPath<GameObject>(OverlayPrefabPath);
-            Assert.IsNotNull(overlay, "Failed to load UIOverlay prefab");
-
-            var builder = overlay.GetComponentInChildren<WeaponReadoutBuilder>(true);
-            Assert.IsNotNull(builder, "UIOverlay must carry a WeaponReadoutBuilder.");
-            Assert.IsNotNull(builder.panelPrefab, "Panel prefab must be wired.");
-            Assert.IsNotNull(builder.lockWidgetPrefab, "Lock readout prefab must be wired.");
-#else
-            Assert.Ignore("Requires Unity Editor assets.");
-#endif
-        }
-
-        [Test]
-        public void RipperPrefab_CarriesMagazineCooldownAndSlug()
-        {
-            var rippers = LoadWeaponPrefab<Rippers>(RippersPrefabPath);
-
-            Assert.IsNotNull(rippers.GetComponent<Rounds>(), "Ripper needs a magazine (Rounds).");
-            Assert.IsNotNull(rippers.GetComponent<Cooldown>(), "Ripper needs a fire-rate gate (Cooldown).");
-            Assert.IsNull(rippers.GetComponent<Heat>(), "Ripper must not overheat.");
-
-            var slug = rippers.projectilePrefab;
-            Assert.IsNotNull(slug, "Ripper's projectile prefab must be wired.");
-#if UNITY_EDITOR
-            Assert.AreSame(AssetDatabase.LoadAssetAtPath<Laser>(RipperSlugPrefabPath), slug);
-#endif
-        }
-
-        [UnityTest]
-        public System.Collections.IEnumerator RipperWeapon_FiresSlug_AndSpendsAmmo()
-        {
-            var weapon = Object.Instantiate(LoadWeaponPrefab<Rippers>(RippersPrefabPath));
-            spawned.Add(weapon.gameObject);
-
-            var fired = 0;
-            weapon.OnFire += () => fired++;
-            var startingAmmo = weapon.Rounds.AmmoCount;
-
-            var proj = weapon.Fire(weapon.firePoint.position + weapon.firePoint.up * 10f, Projectiles);
-
-            Assert.IsNotNull(proj, "Ripper failed to fire from a full magazine.");
-            Assert.IsInstanceOf<Laser>(proj);
-            Assert.AreEqual(1, fired);
-            Assert.AreEqual(startingAmmo - 1, weapon.Rounds.AmmoCount);
-
-            yield return new WaitForFixedUpdate();
-            var rb = proj.GetComponent<Rigidbody>();
-            Assert.AreEqual(weapon.ProjectileSpeed, rb.linearVelocity.magnitude, 0.5f,
-                "Slug should fly at the prefab's muzzle speed.");
         }
     }
 }

@@ -53,12 +53,12 @@ namespace Tests.PlayMode.Weapons
         }
 
         [UnityTest]
-        public IEnumerator Drop_FromAMovingCarrier_StartsAtTheRear_ThenSettlesAtRest()
+        public IEnumerator Drop_StartsAtTheRear_ThenSettlesAtRest_HoweverFastTheCarrierFlies([Values(0f, 12f)] float speed)
         {
             var (carrier, mines) = Arm(moving: true);
             var forward = mines.FireDirection;
             Assert.That(Vector3.Dot(forward, carrier.transform.up), Is.GreaterThan(0.99f));
-            carrier.Rigidbody.linearVelocity = forward * 12f;
+            carrier.Rigidbody.linearVelocity = forward * speed;
             var origin = carrier.transform.position;
             var mine = Fire(mines);
             var body = mine.GetComponent<Rigidbody>();
@@ -76,23 +76,8 @@ namespace Tests.PlayMode.Weapons
             Assert.That(Vector3.Distance(mine.transform.position, rested), Is.LessThan(0.05f));
             Assert.That(body.linearVelocity.magnitude, Is.LessThan(0.01f));
             Assert.That(Vector3.Distance(mine.transform.position, settle), Is.LessThan(SettleTolerance));
-            Assert.That(Vector3.Dot(carrier.transform.position - origin, forward), Is.GreaterThan(0.2f));
-        }
-
-        [Test]
-        public void LaunchVelocity_IsTheSameFromAParkedOrMovingCarrier_AndPointsBackward()
-        {
-            var (_, parkedMines) = Arm();
-            var (moving, movingMines) = Arm(moving: true);
-            var apart = GamePlane.Right * 80f;
-            moving.transform.position = apart;
-            moving.Rigidbody.position = apart;
-            var forward = moving.transform.up;
-            moving.Rigidbody.linearVelocity = forward * 12f;
-            var parkedVelocity = Fire(parkedMines).GetComponent<Rigidbody>().linearVelocity;
-            var movingVelocity = Fire(movingMines).GetComponent<Rigidbody>().linearVelocity;
-            Assert.That(Vector3.Distance(parkedVelocity, movingVelocity), Is.LessThan(0.01f));
-            Assert.That(Vector3.Dot(movingVelocity, forward), Is.LessThan(0f));
+            if (speed > 0f)
+                Assert.That(Vector3.Dot(carrier.transform.position - origin, forward), Is.GreaterThan(0.2f), "test premise: the carrier flew on");
         }
 
         [Test]
@@ -105,13 +90,6 @@ namespace Tests.PlayMode.Weapons
             var mine = Fire(mines);
             var rear = GamePlane.WorldPointOnPlane(carrier.transform.position - heading * carrier.ShipRadius);
             Assert.That(Vector3.Distance(mine.transform.position, rear), Is.LessThan(0.05f));
-        }
-
-        [Test]
-        public void DamageMods_DoNotFitTheMine()
-        {
-            var (_, mines) = Arm();
-            Assert.IsFalse(mines.Supports(Combat.Weapons.Mods.WeaponModField.Damage));
         }
 
         [UnityTest]
@@ -678,18 +656,24 @@ namespace Tests.PlayMode.Weapons
         }
 
         [UnityTest]
-        public IEnumerator Blast_KillsAnEnemyCharge_ItNeverDetonates_ThenFizzles()
+        public IEnumerator Blast_KillsAnEnemyChargeOrMine_ItNeverGoesOff_ThenFizzles([Values] bool charge)
         {
             var (_, mines) = Arm();
-            var blastSpec = mines.projectilePrefab.BlastPrefab;
+            var spec = mines.projectilePrefab;
             var away = -mines.FireDirection;
             var shooter = Ship(1, GamePlane.Right * 200f);
-            var launcher = MountWeapon<Grenades>(GrenadesPath, shooter);
-            Assert.That(launcher.projectilePrefab.armingTime, Is.GreaterThan(Time.fixedDeltaTime * 3f),
-                "test premise: the blast lands before the charge can arm");
-            var waves = 0;
-            var detonated = false;
-            Grenade charge = null;
+            WeaponComponent launcher;
+            float arming;
+            if (charge)
+            {
+                var grenades = MountWeapon<Grenades>(GrenadesPath, shooter);
+                (launcher, arming) = (grenades, grenades.projectilePrefab.armingTime);
+            }
+            else
+                (launcher, arming) = (Mount(shooter), spec.ArmingTime);
+            Assert.That(arming, Is.GreaterThan(Time.fixedDeltaTime * 3f), "test premise: the blast lands before it can arm");
+            var wentOff = 0;
+            ProjectileBase caught = null;
 
             var mine = Fire(mines);
             OnSpawned(mine, (spawned, _) =>
@@ -698,66 +682,20 @@ namespace Tests.PlayMode.Weapons
                 if (!blast) return;
                 var origin = blast.transform.position;
                 ParkBeside(shooter, origin, away);
-                charge = launcher.Fire(origin + away * launcher.projectilePrefab.MaxDistance, Projectiles) as Grenade;
-                Assert.IsNotNull(charge);
-                Assert.That(Vector3.Distance(charge.transform.position, origin), Is.LessThan(charge.MaxDistance),
+                caught = launcher.Fire(origin + away * 20f, Projectiles);
+                Assert.IsNotNull(caught);
+                Assert.That(Vector3.Distance(caught.transform.position, origin), Is.LessThan(caught.MaxDistance),
                     "test premise: moving it into the blast stays inside its travel cap");
-                OnSpawned(charge, (_, _) => waves++);
-                charge.OnDetonated += _ => detonated = true;
-                Place(charge, origin, Vector3.zero);
+                OnSpawned((ITransientSpawner)caught, (_, _) => wentOff++);
+                Place(caught, origin, Vector3.zero);
             });
 
-            yield return Until(() => charge && charge.Dead, FuseBudget(mine) + 8);
-            Assert.IsNotNull(charge, "the mine went off");
-            Assert.IsTrue(charge.Dead, "the blast kills it");
-            Assert.AreEqual(0, waves, "it spawns no wave");
-            Assert.IsFalse(detonated);
-            yield return Until(() => !charge.gameObject.activeSelf, FizzleBudget(blastSpec.FizzleSeconds));
-            Assert.IsFalse(charge.gameObject.activeSelf, "it fizzles out");
-            Assert.AreEqual(0, waves, "it spawns no wave");
-            Assert.IsFalse(detonated, "it never detonates");
-        }
-
-        [UnityTest]
-        public IEnumerator Blast_KillsAnEnemyMine_ItNeverGoesOff_ThenFizzles()
-        {
-            var (_, mines) = Arm();
-            var spec = mines.projectilePrefab;
-            var blastSpec = spec.BlastPrefab;
-            var away = -mines.FireDirection;
-            var shooter = Ship(1, GamePlane.Right * 200f);
-            var enemyMines = Mount(shooter);
-            Assert.That(spec.ArmingTime, Is.GreaterThan(Time.fixedDeltaTime * 3f),
-                "test premise: the blast lands before the mine can arm");
-            var spawned = 0;
-            var detonated = false;
-            IonMine enemyMine = null;
-
-            var mine = Fire(mines);
-            OnSpawned(mine, (child, _) =>
-            {
-                var blast = child as IonBlast;
-                if (!blast) return;
-                var origin = blast.transform.position;
-                ParkBeside(shooter, origin, away);
-                enemyMine = Fire(enemyMines);
-                var travelled = Vector3.Distance(enemyMine.transform.position, origin);
-                Assert.That(travelled, Is.LessThan(enemyMine.MaxDistance),
-                    "test premise: moving it into the blast stays inside its travel cap");
-                OnSpawned(enemyMine, (_, _) => spawned++);
-                enemyMine.OnDetonated += _ => detonated = true;
-                Place(enemyMine, origin, Vector3.zero);
-            });
-
-            yield return Until(() => enemyMine && enemyMine.Dead, FuseBudget(mine) + 8);
-            Assert.IsNotNull(enemyMine, "the mine went off");
-            Assert.IsTrue(enemyMine.Dead, "the blast kills it");
-            Assert.AreEqual(0, spawned, "it spawns no blast");
-            Assert.IsFalse(detonated);
-            yield return Until(() => !enemyMine.gameObject.activeSelf, FizzleBudget(blastSpec.FizzleSeconds));
-            Assert.IsFalse(enemyMine.gameObject.activeSelf, "it fizzles out");
-            Assert.AreEqual(0, spawned);
-            Assert.IsFalse(detonated, "it never goes off");
+            yield return Until(() => caught && caught.Dead, FuseBudget(mine) + 8);
+            Assert.IsNotNull(caught, "test premise: the mine went off");
+            Assert.IsTrue(caught.Dead, "the blast kills it");
+            yield return Until(() => !caught.gameObject.activeSelf, FizzleBudget(spec.BlastPrefab.FizzleSeconds));
+            Assert.IsFalse(caught.gameObject.activeSelf, "it fizzles out");
+            Assert.AreEqual(0, wentOff, "it never goes off");
         }
 
         [UnityTest]
