@@ -19,15 +19,16 @@ namespace UI.Screens
         /// <summary>Null until answered; the first answer stands.</summary>
         public Option? Choice { get; private set; }
 
-        public static PauseScreen Create(Transform parent, Font font, bool playtest = false, bool runActive = true)
+        public static PauseScreen Create(Transform parent, Font font, bool playtest = false, bool runActive = true,
+            bool canQuit = true)
         {
             var go = new GameObject("PauseScreen", typeof(RectTransform));
             go.transform.SetParent(parent, false);
             ScreenKit.Canvas(go);
             var screen = go.AddComponent<PauseScreen>();
             screen.font = font;
-            screen.Build(playtest, runActive);
-            screen.BindKeys(playtest, runActive);
+            screen.Build(playtest, runActive, canQuit);
+            screen.BindKeys(playtest, runActive, canQuit);
             return screen;
         }
 
@@ -39,7 +40,7 @@ namespace UI.Screens
             actions.Clear();
         }
 
-        private void Build(bool playtest, bool runActive)
+        private void Build(bool playtest, bool runActive, bool canQuit)
         {
             ScreenKit.Dim(transform);
             ScreenKit.Label(ScreenKit.Centered(transform, "Title", 1000f, 72f, 110f), "PAUSED", 40,
@@ -47,6 +48,7 @@ namespace UI.Screens
             BuildOption("Resume", "RESUME", "ESC", 20f, Option.Resume);
             BuildOption("Settings", "SETTINGS", "S", -30f, Option.Settings);
             if (playtest) BuildOption("LeaveFeedback", "LEAVE FEEDBACK", "F", -80f, Option.LeaveFeedback);
+            if (!canQuit) return;
             if (runActive) BuildOption("QuitRun", "QUIT RUN", "Q", playtest ? -130f : -80f, Option.QuitRun);
             else BuildOption("QuitToMainMenu", "QUIT TO MAIN MENU", "Q", playtest ? -130f : -80f, Option.QuitToMainMenu);
         }
@@ -62,16 +64,17 @@ namespace UI.Screens
                 TextAnchor.MiddleRight);
         }
 
-        private void BindKeys(bool playtest, bool runActive)
+        private void BindKeys(bool playtest, bool runActive, bool canQuit)
         {
             Listen(nameof(Option.Resume), "<Keyboard>/escape", () => Choose(Option.Resume),
                 "<Gamepad>/start", "<Gamepad>/buttonEast");
             Listen(nameof(Option.Settings), "<Keyboard>/s", () => Choose(Option.Settings),
                 "<Gamepad>/buttonNorth");
-            if (runActive) Listen(nameof(Option.QuitRun), "<Keyboard>/q", () => Choose(Option.QuitRun),
-                "<Gamepad>/buttonWest");
-            else Listen(nameof(Option.QuitToMainMenu), "<Keyboard>/q", () => Choose(Option.QuitToMainMenu),
-                "<Gamepad>/buttonWest");
+            if (canQuit)
+            {
+                var quit = runActive ? Option.QuitRun : Option.QuitToMainMenu;
+                Listen(quit.ToString(), "<Keyboard>/q", () => Choose(quit), "<Gamepad>/buttonWest");
+            }
             if (playtest)
                 Listen(nameof(Option.LeaveFeedback), "<Keyboard>/f", () => Choose(Option.LeaveFeedback),
                     "<Gamepad>/buttonSouth");
