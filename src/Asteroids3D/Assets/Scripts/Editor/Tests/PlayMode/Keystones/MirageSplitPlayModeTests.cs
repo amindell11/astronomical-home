@@ -248,7 +248,9 @@ namespace Tests.PlayMode.Keystones
             nightshade.Weapons.Fired += _ => fired++;
 
             yield return null;
-            Assert.That(nightshade.VisualRig.gameObject.activeSelf, Is.False);
+            Assert.That(nightshade.VisualRig.gameObject.activeSelf, Is.True);
+            foreach (var surface in nightshade.VisualRig.Silhouette)
+                Assert.That(surface.forceRenderingOff, Is.True);
             Assert.That(decoy.GetComponentsInChildren<Renderer>(), Is.Empty);
             while (stealth.Vanishing && Time.fixedTime - startedAt < 0.6f)
             {
@@ -260,7 +262,8 @@ namespace Tests.PlayMode.Keystones
             Assert.That(Time.fixedTime - startedAt, Is.EqualTo(0.5f).Within(Time.fixedDeltaTime + 0.002f));
 
             yield return null;
-            Assert.That(nightshade.VisualRig.gameObject.activeSelf, Is.True);
+            foreach (var surface in nightshade.VisualRig.Silhouette)
+                Assert.That(surface.forceRenderingOff, Is.False);
             Assert.That(decoy.GetComponentsInChildren<Renderer>(), Is.Not.Empty);
             Assert.That(Vector3.Distance(decoy.transform.position, nightshade.transform.position), Is.GreaterThan(1f));
             while (Time.fixedTime - startedAt < 0.95f)

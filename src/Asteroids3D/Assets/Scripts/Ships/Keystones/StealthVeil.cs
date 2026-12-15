@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using FMODUnity;
 using Ships.Keystones.Kits;
-using Ships.Presentation;
 using Ships.Visuals;
 using Substrate;
 using Substrate.Presentation;
@@ -63,7 +62,8 @@ namespace Ships.Keystones
         [SerializeField, Range(0f, 1f)] private float mirageTintStrength = 0.35f;
 
         private Ship ship;
-        private ShipVisualRig rig;
+        private Renderer[] rigRenderers = Array.Empty<Renderer>();
+        private bool hidden;
         private IReadOnlyList<Renderer> hull = Array.Empty<Renderer>();
         private MaterialPropertyBlock block;
         private bool telling;
@@ -78,7 +78,8 @@ namespace Ships.Keystones
             block = new MaterialPropertyBlock();
             ship = GetComponentInParent<Ship>();
             if (!ship || !ship.VisualRig) return;
-            rig = ship.VisualRig;
+            var rig = ship.VisualRig;
+            rigRenderers = rig.GetComponentsInChildren<Renderer>(true);
             hull = rig.Silhouette;
             hullVisuals = rig.GetComponentInChildren<HullVisuals>(true);
             var meshes = new List<(Renderer, Mesh)>(hull.Count);
@@ -98,7 +99,7 @@ namespace Ships.Keystones
         private void OnDisable()
         {
             telling = false;
-            if (rig) rig.SetStealthHidden(false);
+            HideRig(false);
             Draw(1f);
             if (tintKind != TintKind.None && hullVisuals) hullVisuals.ReleaseFlash(this);
             tintKind = TintKind.None;
@@ -108,12 +109,21 @@ namespace Ships.Keystones
         {
             if (!ship) return;
             var vanishing = keystone.Vanishing;
-            if (rig) rig.SetStealthHidden(vanishing);
+            HideRig(vanishing);
             var now = !vanishing && keystone.Telling;
             if (now && !telling) PlayTell();
             telling = now;
             Draw(HullVisibility(now));
             ApplyTint();
+        }
+
+        private void HideRig(bool hide)
+        {
+            if (hidden == hide) return;
+            hidden = hide;
+            // The rig must still receive death events from collisions during a dodge.
+            foreach (var surface in rigRenderers)
+                if (surface) surface.forceRenderingOff = hide;
         }
 
         private float HullVisibility(bool tellingNow)

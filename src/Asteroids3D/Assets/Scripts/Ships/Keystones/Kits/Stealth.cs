@@ -14,7 +14,7 @@ namespace Ships.Keystones.Kits
 {
     /// <summary>
     /// Nightshade's concealment breaks locks and raises the ship's speed cap and thrust until it
-    /// fires or the window ends. An exposed ship cannot stay concealed. Ambush budgets extra shot
+    /// fires or the window ends. Exposure reveals it outside the dodge. Ambush budgets extra shot
     /// damage, Silent running counts thrust time under a cap, and Quiet ordnance lets secondary fire
     /// preserve concealment. Mirage Split replaces pilot activation with an elite escalation that
     /// forks the ship and a hologram while both vanish. Once they return, a hit on either hull
@@ -115,7 +115,7 @@ namespace Ships.Keystones.Kits
         internal CloakDecoy ActiveDecoy => activeDecoy;
 
         public override bool Blocks(in DamageInfo hit) => Vanishing &&
-            hit.Kind is not (DamageKind.Collision or DamageKind.FixedCoverCollision);
+            hit.Kind is not (DamageKind.Collision or DamageKind.FixedCoverCollision or DamageKind.HarpoonSlam);
 
         public override float ClaimShotDamageScale(float baseDamage)
         {
