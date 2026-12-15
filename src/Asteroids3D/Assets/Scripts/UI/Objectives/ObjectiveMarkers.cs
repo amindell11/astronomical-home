@@ -101,14 +101,15 @@ namespace UI.Objectives
             var phase = objectives.SpineTracker?.PhaseProgress;
             var relay = phase?.Relay ?? default;
             var repair = relay.Stage == RelayObjectiveStage.Repair;
-            var relayTarget = repair || relay.Stage == RelayObjectiveStage.Elite;
+            var relayElite = relay.Stage == RelayObjectiveStage.Elite;
+            var relayTarget = repair || relay.Stage == RelayObjectiveStage.ApproachGate || relayElite;
             var normal = relay.Stage == RelayObjectiveStage.None;
             var berth = relayTarget
                 || normal && (state == ObjectiveType.ExtractionChallenge || state == ObjectiveType.Survive) && target;
             var generic = normal && (state == ObjectiveType.Explore || state == ObjectiveType.KeyAcquired) && target;
             var lull = normal && state == ObjectiveType.Survive;
             var sprite = repair || lull ? lullIcon : exitIcon;
-            var colour = repair ? RelayColour : relayTarget ? EliteColour : lull ? lullColour : exitColour;
+            var colour = repair ? RelayColour : relayElite ? EliteColour : lull ? lullColour : exitColour;
             var reach = lull ? NavTab.LullReach : NavTab.ExitReach;
             ShowRelayRing(relay);
             screenBerth.sprite = minimapBerth.sprite = sprite;

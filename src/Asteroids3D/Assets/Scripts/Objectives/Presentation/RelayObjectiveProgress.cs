@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Objectives.Presentation
 {
-    public enum RelayObjectiveStage { None, Held, Repair, Elite }
+    public enum RelayObjectiveStage { None, Held, Repair, ApproachGate, Elite }
 
     public readonly struct RelayObjectiveProgress
     {

@@ -378,10 +378,20 @@ namespace Tests.PlayMode.Bootstrap
             CollectionAssert.Contains(director.Spawned, originalRival, "survivors stay in play");
             Assert.IsFalse(elite.Summoned);
             objectives.Tick(9f);
-            yield return WaitFor(() => elite.Present, "restoring the second relay summons the elite");
+            Assert.AreEqual(RelayObjectiveStage.ApproachGate, RelayProgress().Stage);
             Assert.IsFalse(stations.Offered(1));
-            Assert.AreEqual(RelayObjectiveStage.Elite, RelayProgress().Stage);
+            Assert.IsFalse(elite.Summoned);
             var gate = RelayProgress().Center;
+            var shipsBeforeGate = director.Spawned.ToArray();
+            director.Tick(Time.time + 120f);
+            CollectionAssert.AreEquivalent(shipsBeforeGate, director.Spawned,
+                "standing off the jump gate sends no new ships");
+            Assert.IsFalse(elite.Summoned, "the elite waits until the jump gate is approached");
+
+            MovePlayer(gate);
+            objectives.Tick(0.1f);
+            yield return WaitFor(() => elite.Present, "approaching the jump gate summons the elite");
+            Assert.AreEqual(RelayObjectiveStage.Elite, RelayProgress().Stage);
             Assert.That(Vector3.Distance(gate, elite.Ship.transform.position), Is.InRange(20f, 40f));
 
             var shipsAtSummon = director.Spawned.ToArray();

@@ -67,14 +67,14 @@ namespace Tests.PlayMode.PlayerState
             Assert.AreEqual(new Vector2(.5f, .5f), announcement.rectTransform.anchorMin);
             Assert.AreEqual(1f, announcement.color.a, .01f);
             Assert.IsTrue(callout.gameObject.activeSelf);
-            Assert.AreEqual("EXTRACTION OPEN", title.text);
+            Assert.AreEqual("ACTIVATE THE JUMP GATE", title.text);
             Assert.IsTrue(icon.enabled);
             Assert.AreSame(exit, icon.sprite);
             Assert.AreEqual(exitColour, icon.color);
             AssertShowsJump(readout);
             yield return new WaitForSecondsRealtime(2.2f);
             AssertShowsJump(readout, "Contextual interaction survives the announcement");
-            Assert.AreEqual("EXTRACTION OPEN", title.text);
+            Assert.AreEqual("ACTIVATE THE JUMP GATE", title.text);
             Assert.IsFalse(announcement.enabled);
             handle.Target = Child("Replacement destination").transform;
             yield return null;
@@ -192,7 +192,7 @@ namespace Tests.PlayMode.PlayerState
             yield return new WaitForSecondsRealtime(2.2f);
             Assert.IsFalse(announcement.enabled);
             Assert.IsTrue(callout.gameObject.activeSelf);
-            Assert.AreEqual("EXTRACTION OPEN", title.text);
+            Assert.AreEqual("ACTIVATE THE JUMP GATE", title.text);
             Assert.IsTrue(icon.enabled);
             Assert.AreSame(exit, icon.sprite);
             Assert.AreEqual(exitColour, icon.color);
@@ -210,7 +210,7 @@ namespace Tests.PlayMode.PlayerState
             yield return null;
             yield return new WaitForSecondsRealtime(.3f);
             Assert.IsTrue(announcement.enabled, "A new sector replays the extraction announcement.");
-            Assert.AreEqual("EXTRACTION OPEN", title.text);
+            Assert.AreEqual("ACTIVATE THE JUMP GATE", title.text);
             AssertShowsJump(readout);
             Object.Destroy(exit);
         }
@@ -506,6 +506,19 @@ namespace Tests.PlayMode.PlayerState
                 Assert.IsTrue(arrow.enabled);
                 Assert.AreEqual(25f, Vector3.Distance(second, ring.GetPosition(0)), .001f);
 
+                relay = new RelayObjectiveProgress(RelayObjectiveStage.ApproachGate, 2, second);
+                yield return null;
+                Assert.AreEqual("GET TO THE JUMP GATE", title.text);
+                Assert.IsFalse(subtitle.enabled);
+                Assert.IsEmpty(subtitle.text);
+                Assert.IsTrue(icon.enabled);
+                Assert.AreSame(exit, icon.sprite);
+                Assert.AreEqual(markers.ExitColour, icon.color);
+                Assert.IsTrue(screen.enabled);
+                Assert.AreSame(exit, screen.sprite);
+                Assert.AreEqual(markers.ExitColour, screen.color);
+                Assert.IsFalse(ring.enabled);
+
                 relay = new RelayObjectiveProgress(RelayObjectiveStage.Elite, 2, second);
                 yield return null;
                 Assert.AreEqual("DEFEAT THE SHOAL ELITE", title.text);
@@ -520,7 +533,7 @@ namespace Tests.PlayMode.PlayerState
 
                 Open(Child("Jump gate").transform);
                 yield return null;
-                Assert.AreEqual("EXTRACTION OPEN", title.text);
+                Assert.AreEqual("ACTIVATE THE JUMP GATE", title.text);
                 Assert.AreSame(exit, icon.sprite);
                 Assert.AreEqual(markers.ExitColour, icon.color);
                 AssertShowsJump(readout);

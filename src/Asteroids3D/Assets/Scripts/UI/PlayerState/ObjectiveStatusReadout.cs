@@ -250,7 +250,7 @@ namespace UI.PlayerState
                 return;
             }
 
-            var showRelay = relay.Stage is RelayObjectiveStage.Repair or RelayObjectiveStage.Elite;
+            var showRelay = relay.Stage is RelayObjectiveStage.Repair or RelayObjectiveStage.ApproachGate or RelayObjectiveStage.Elite;
             var phase = !showRelay && tracker.CurrentState is ObjectiveType.Survive or ObjectiveType.ExtractionChallenge
                 ? progress : null;
             if (relay.Stage == RelayObjectiveStage.Repair)
@@ -261,6 +261,13 @@ namespace UI.PlayerState
                     : relay.Fill > 0f ? "REPAIR PAUSED · RETURN TO RELAY" : "ENTER RELAY RANGE";
                 ShowCallout($"RESTORE POWER TO THE JUMP GATE · {relay.Completed}/2", subtitle, relayIcon,
                     ObjectiveMarkers.RelayColour);
+                return;
+            }
+
+            if (relay.Stage == RelayObjectiveStage.ApproachGate)
+            {
+                NoteCall(ObjectiveCallKind.None);
+                ShowCallout("GET TO THE JUMP GATE", null, exitIcon, exitColour);
                 return;
             }
 
@@ -277,8 +284,9 @@ namespace UI.PlayerState
                 var status = tracker.CurrentStatusLine;
                 var subtitle = !prompt.HasValue && !string.IsNullOrWhiteSpace(status)
                     && !string.Equals(status, "EXTRACTION OPEN", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(status, "ACTIVATE THE JUMP GATE", StringComparison.OrdinalIgnoreCase)
                     ? status.ToUpperInvariant() : null;
-                ShowCallout("EXTRACTION OPEN", subtitle, exitIcon, exitColour);
+                ShowCallout("ACTIVATE THE JUMP GATE", subtitle, exitIcon, exitColour);
                 return;
             }
 

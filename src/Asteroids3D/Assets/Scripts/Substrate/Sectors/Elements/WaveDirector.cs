@@ -313,6 +313,7 @@ namespace Substrate.Sectors.Elements
             }
             if (relayBus.Get(RepairRelayRun.BothRestored))
             {
+                if (!relayBus.Get(RepairRelayRun.GateApproached)) return;
                 if (!elite.Summoned)
                 {
                     Phase = new SectorPhaseMark(phases.Length - 1, false, false, true, 0f, 0f, 0f);

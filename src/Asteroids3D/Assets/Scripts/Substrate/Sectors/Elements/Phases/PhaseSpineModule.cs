@@ -21,7 +21,7 @@ namespace Substrate.Sectors.Elements.Phases
 {
     /// <summary>
     /// The wave director, hunt and elite supply the sector objective and its HUD countdown.
-    /// A repair relay sector clears its opening wave and restores two sites before its elite arrives.
+    /// A repair relay sector clears its opening wave and restores two sites; its elite arrives when the hero approaches the fixed jump gate.
     /// Extraction opens after the phases or repairs and any elite fight. A set fixed jump gate arms where it
     /// stands from arrival. Other sectors place the exit near the hero when it opens.
     /// A jump request inside commits extraction. Flying into a lull beacon claims it instead.
@@ -45,7 +45,7 @@ namespace Substrate.Sectors.Elements.Phases
         [SerializeField] private FixedJumpGate jumpGate;
 
         [Tooltip("Use two ordered repair circles with a radius of 25 world units and 10 seconds of accumulated time in range per relay. " +
-                 "The lead mod pick starts the opening wave. Clearing it reveals the first relay. The second relay summons the elite at the fixed jump gate.")]
+                 "The lead mod pick starts the opening wave. Clearing it reveals the first relay. Approaching the fixed jump gate after both relays summons the elite there.")]
         [SerializeField] private bool repairRelays;
 
         [Header("Zone placement")]
@@ -176,6 +176,7 @@ namespace Substrate.Sectors.Elements.Phases
             InteractionPrompt? Prompt() => mods && mods.AwaitingDockConfirm ? DockPrompt : null;
             if (repairRelays)
                 relays = new RepairRelayRun(ctx.Bus, ctx.Sector.StartPoint,
+                    GamePlane.WorldPointToPlane(fixedGate.transform.position),
                     () => hero && hero.gameObject.activeInHierarchy
                         ? GamePlane.WorldPointToPlane(hero.Body.position)
                         : (Vector2?)null, Prompt,
@@ -323,10 +324,14 @@ namespace Substrate.Sectors.Elements.Phases
 
         private SectorPhaseProgress ReadRelayProgress()
         {
-            if (!relays.IsComplete)
+            if (!relays.RelaysRestored)
                 return new SectorPhaseProgress(relays.Completed, RepairRelayRun.Count, 0f, false,
                     elite: true, relay: new RelayObjectiveProgress(RelayObjectiveStage.Repair, relays.Completed,
                         relays.Center, RepairRelayRun.Radius, relays.Fill, relays.Inside));
+            if (!relays.GateReached)
+                return new SectorPhaseProgress(RepairRelayRun.Count - 1, RepairRelayRun.Count, 0f, false,
+                    elite: true, relay: new RelayObjectiveProgress(RelayObjectiveStage.ApproachGate, relays.Completed,
+                        fixedGate.transform.position));
             if (director.Elite.IsBeaten)
                 return new SectorPhaseProgress(RepairRelayRun.Count - 1, RepairRelayRun.Count, 0f, true,
                     caption: PhaseCaption.Extraction, elite: true);
