@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using Balance;
+using Damage;
 using Movement;
 using Ships.Mods;
 using Substrate;
@@ -16,7 +18,8 @@ namespace Ships.Keystones.Kits
     /// speed and thrust until the stacks lapse; inside the window the hull passes through rocks and the
     /// course bends around one the pilot turns toward, and a hull the window leaves inside a rock keeps
     /// passing through while it is eased out, then goes solid. Relentless makes the window a charge: forward
-    /// thrust grows as the nose points at the nearest enemy and shrinks as it points away.
+    /// thrust grows as the nose points at the nearest enemy and shrinks as it points away. Afterburner
+    /// ribbon leaves a short-lived wake that drags and burns enemies crossing it.
     /// </summary>
     public sealed class Overdrive : Keystone
     {
@@ -70,6 +73,31 @@ namespace Ships.Keystones.Kits
         [Tooltip("With Relentless, the farthest an enemy may be, in units, to count as the nearest.")]
         [Stat, SerializeField] private float relentlessRange = 60f;
 
+        [Tooltip("The Afterburner ribbon keystone mod; Overdrive leaves a hot wake that slows and burns enemy ships.")]
+        [SerializeField] private KeystoneMod afterburnerRibbon;
+
+        [Tooltip("Seconds each wake point stays hot after being laid. Longer lifetimes leave longer hazardous trails.")]
+        [Stat, SerializeField, Min(0.01f)] private float ribbonLifetime = 2.5f;
+
+        [Tooltip("Minimum distance in world units between wake points. Smaller spacing follows tighter curves at higher cost.")]
+        [Stat, SerializeField, Min(0.01f)] private float ribbonSpacing = 1.25f;
+
+        [Tooltip("Wake half-width in world units, measured from its centreline. Raise to make crossing harder to avoid.")]
+        [Stat, SerializeField, Min(0.01f)] private float ribbonHalfWidth = 1.6f;
+
+        [Tooltip("Damage per discrete burn tick on an enemy inside the wake. Higher values increase damage per second.")]
+        [Stat, SerializeField, Min(0f)] private float ribbonBurnDamage = 4.5f;
+
+        [Tooltip("Seconds between burn ticks on the same enemy. Shorter intervals deal damage and trigger hit feedback more often.")]
+        [Stat, SerializeField, Min(0.01f)] private float ribbonBurnTickSeconds = 0.25f;
+
+        [Tooltip("Acceleration opposing an enemy's motion inside the wake, in units per second squared. Raise for stronger braking.")]
+        [Stat, SerializeField, Min(0f)] private float ribbonDragAcceleration = 10f;
+
+        private readonly AfterburnerRibbonWake ribbon = new();
+        private readonly Collider[] ribbonHulls = new Collider[128];
+        private readonly HashSet<Ship> ribbonEnemies = new();
+        private readonly Dictionary<Ship, float> nextBurn = new();
         private readonly Collider[] nearby = new Collider[16];
         private float charge = 1f;
         private int skims;
@@ -90,6 +118,10 @@ namespace Ships.Keystones.Kits
             thrustScale * (Behaviours.Holds(relentless) ? 1f + relentlessGain : 1f) * PeakSkimScale;
         public bool GhostTelling => Behaviours.Holds(orbit) && Active && window - SinceActivation <= ghostTellLead;
         public int SkimStacks => skims;
+        public IReadOnlyList<AfterburnerRibbonWake.Node> RibbonNodes => ribbon.Nodes;
+        public float RibbonLifetime => ribbonLifetime;
+        public float RibbonHalfWidth => ribbonHalfWidth;
+        public float RibbonAge(AfterburnerRibbonWake.Node node) => Clock - node.LaidAt;
         private float SkimScale => 1f + skimGain * skims;
         private float PeakSkimScale => Behaviours.Holds(orbit) ? 1f + skimGain * skimMaxStacks : 1f;
 
@@ -102,6 +134,7 @@ namespace Ships.Keystones.Kits
 
         protected override KeystoneEffect Sustain(in Kinematics kinematics, float dt, float baseMaxSpeed)
         {
+            StepRibbon(in kinematics, dt);
             charge = Active && Behaviours.Holds(relentless) ? Charge(in kinematics) : 1f;
             var orbiting = Behaviours.Holds(orbit);
             Skim(in kinematics, dt, orbiting);
@@ -116,12 +149,45 @@ namespace Ships.Keystones.Kits
 
         protected override void OnReset()
         {
+            ribbon.Clear();
+            nextBurn.Clear();
             charge = 1f;
             skims = 0;
             skimmed = null;
             sinceSkim = 0f;
             embedded = false;
             ghosted = false;
+        }
+
+        private void StepRibbon(in Kinematics kinematics, float dt)
+        {
+            ribbon.Prune(Clock - ribbonLifetime);
+            if (Active && Behaviours.Holds(afterburnerRibbon))
+                ribbon.Record(kinematics.pos, Clock, Activations, ribbonSpacing);
+            if (!ribbon.TryBounds(ribbonHalfWidth, out var centre, out var radius))
+            {
+                nextBurn.Clear();
+                return;
+            }
+
+            ribbonEnemies.Clear();
+            var count = Physics.OverlapSphereNonAlloc(GamePlane.PlanePointToWorld(centre), radius,
+                ribbonHulls, 1 << LayerIds.Ship, QueryTriggerInteraction.Ignore);
+            for (var i = 0; i < count; i++)
+            {
+                if (!TryEnemy(ribbonHulls[i], out var enemy) || !ribbonEnemies.Add(enemy)) continue;
+                var body = enemy.Rigidbody;
+                var at = GamePlane.WorldPointToPlane(body.worldCenterOfMass);
+                if (!ribbon.Contains(at, ribbonHalfWidth)) continue;
+
+                var velocity = GamePlane.PlaneDirToWorld(GamePlane.WorldDirToPlane(body.linearVelocity));
+                var acceleration = Mathf.Min(ribbonDragAcceleration, velocity.magnitude / dt);
+                body.AddForce(-velocity.normalized * acceleration, ForceMode.Acceleration);
+                if (nextBurn.TryGetValue(enemy, out var due) && Clock < due) continue;
+                nextBurn[enemy] = Clock + ribbonBurnTickSeconds;
+                enemy.Damage.TakeDamage(new DamageInfo(ribbonBurnDamage, DamageKind.ConcussionWave, Host.Ship.Id,
+                    0f, Vector3.zero, GamePlane.PlanePointToWorld(at), attacker: Host.Ship));
+            }
         }
 
         // Each new nearest rock in reach adds a stack; staying in reach holds them, leaving every rock lets them lapse.

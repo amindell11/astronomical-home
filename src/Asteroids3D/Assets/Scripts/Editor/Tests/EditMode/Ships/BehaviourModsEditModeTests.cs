@@ -159,10 +159,10 @@ namespace Tests.EditMode.Ships
             CollectionAssert.AreEquivalent(new[]
             {
                 "Bank shot", "Flak curtain", "Choke focus", "Deep strike", "Shrapnel rocks", "Wire guided", "Implosion",
-                "Battering ram", "Ambush", "Recall", "Orbit", "Riposte", "Backstab",
+                "Battering ram", "Ambush", "Recall", "Orbit", "Shock counter", "Backstab",
                 "Point defence", "Airburst detonator", "Siege brace", "EMP warhead", "Limpet", "Virus", "Static field",
                 "Headstrong", "Turret", "Lie in wait", "Duck and load",
-                "Chain ram", "Double dash", "Shield bash", "Relentless", "Silent running", "Quiet ordnance",
+                "Chain ram", "Double dash", "Shield bash", "Afterburner ribbon", "Silent running", "Quiet ordnance",
                 "Anchor Pin", "Boulder Sling", "Plasma Loom", "Arc Web", "Dragonbreath Sweep",
             }, pool.mods.Select(mod => mod.DisplayName));
 
