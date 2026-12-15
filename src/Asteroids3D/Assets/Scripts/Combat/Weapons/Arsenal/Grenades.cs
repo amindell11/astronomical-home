@@ -53,7 +53,7 @@ namespace Combat.Weapons.Arsenal
         [Tooltip("Radius around an asteroid-bomb charge where arriving or passing near an asteroid snaps it onto the rock. Range 0-8; higher values latch onto rocks from farther off.")]
         [Stat, SerializeField, Min(0f)] private float asteroidBombAttachRadius = 3.2f;
         [Tooltip("Projectile prefab launched outward as glowing rock knives when the asteroid detonates. Required while Asteroid Bomb can be held.")]
-        [SerializeField] private Laser asteroidBombShardPrefab;
+        [Stat, SerializeField] private Laser asteroidBombShardPrefab;
         [Tooltip("Minimum radial rock shards fired when a small asteroid detonates. Range 4-32; higher values fill the ring around small rocks more densely.")]
         [Stat, SerializeField, Min(4)] private int asteroidBombMinShards = 18;
         [Tooltip("Maximum radial rock shards fired when a large asteroid detonates. Range 4-48; higher values make big rocks throw a denser hailstorm.")]

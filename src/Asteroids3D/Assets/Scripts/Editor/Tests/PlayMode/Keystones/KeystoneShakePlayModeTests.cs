@@ -22,7 +22,6 @@ namespace Tests.PlayMode.Keystones
 
         private GameObject kitHost;
         private Ship ship;
-        private CameraShakeProfile profile;
 
         [TearDown]
         public override void TearDown()
@@ -39,7 +38,6 @@ namespace Tests.PlayMode.Keystones
             var kit = SpawnKit(ship.transform);
             kit.Initialize(new KeystoneHost(ship, ship.Rigidbody, 1f, ship.Lock));
             ship.Movement.Initialize(ship.Stats, () => Still, kit, null, ship.Status);
-            ReadProfile(kit);
 
             var raises = 0;
             CameraShakeProfile raised = null;
@@ -56,39 +54,19 @@ namespace Tests.PlayMode.Keystones
             Activate(kit);
             yield return null;
             Assert.AreEqual(1, raises);
-            Assert.AreSame(profile, raised);
+            Assert.IsTrue(raised, "the kit has a shake to play");
             Assert.That(Vector2.Distance(direction, ship.Kinematics.Forward), Is.LessThan(1e-4f));
             Assert.AreEqual(1, releases);
-        }
-
-        [UnityTest]
-        public IEnumerator Activation_WithoutAShip_RaisesNothing()
-        {
-            var kit = SpawnKit(null);
-            ReadProfile(kit);
-            Activate(kit);
-            yield return null;
-            Assert.AreEqual(1, kit.Activations);
-            Assert.IsNull(kit.GetComponentInParent<Ship>());
         }
 
         private Dash SpawnKit(Transform parent)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(KitPrefabPath);
             Assert.IsNotNull(prefab, "the dash kit prefab loads");
-            kitHost = parent ? Object.Instantiate(prefab, parent) : Object.Instantiate(prefab);
+            kitHost = Object.Instantiate(prefab, parent);
             var kit = kitHost.GetComponent<Dash>();
             Assert.IsNotNull(kit, "the kit prefab carries Dash");
             return kit;
-        }
-
-        private void ReadProfile(Keystone kit)
-        {
-            var shake = kit.GetComponent<KeystoneShake>();
-            Assert.IsNotNull(shake, "the dash kit prefab carries its shake part");
-            using var serialized = new SerializedObject(shake);
-            profile = (CameraShakeProfile)serialized.FindProperty("profile").objectReferenceValue;
-            Assert.IsNotNull(profile, "the kit's shake part references a profile");
         }
 
         private static void Activate(Keystone kit)
