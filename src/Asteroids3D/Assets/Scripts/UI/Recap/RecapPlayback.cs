@@ -18,9 +18,9 @@ namespace UI.Recap
             Action<RecapState> applyWorld = null, Func<bool> cancelled = null,
             Func<bool> ready = null, Action onContinue = null, Action onBannerAdvance = null,
             Action onScoreboardClosed = null, Action onPageChanged = null,
-            Action<RunRecapScreen> onDismissed = null)
+            Action<RunRecapScreen> onDismissed = null, bool canReturnToHangar = true)
         {
-            var screen = RunRecapScreen.Create(parent, sequence.Context, cameras);
+            var screen = RunRecapScreen.Create(parent, sequence.Context, cameras, canReturnToHangar);
             if (onScoreboardClosed != null) screen.ScoreboardClosed += onScoreboardClosed;
             if (onPageChanged != null) screen.PageChanged += onPageChanged;
             try
