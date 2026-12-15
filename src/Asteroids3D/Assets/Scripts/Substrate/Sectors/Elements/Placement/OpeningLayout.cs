@@ -10,7 +10,7 @@ namespace Substrate.Sectors.Elements.Placement
     /// </summary>
     public readonly struct OpeningLayout
     {
-        public const float LeadDistance = 80f;
+        public const float LeadDistance = 130f;
 
         public readonly Vector2 Start;
 

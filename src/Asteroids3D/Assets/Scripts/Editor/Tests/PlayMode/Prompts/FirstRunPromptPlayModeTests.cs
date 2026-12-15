@@ -13,6 +13,7 @@ using UI.Prompts;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
 namespace Tests.PlayMode.Prompts
 {
@@ -52,7 +53,7 @@ namespace Tests.PlayMode.Prompts
         }
 
         [UnityTest]
-        public IEnumerator EachHint_ShowsOneChip_AtTheBottom()
+        public IEnumerator EachHint_ShowsOneChip_BelowCenter()
         {
             ShowChip(KeyHint.Thrust, () => false);
             yield return null;
@@ -201,6 +202,38 @@ namespace Tests.PlayMode.Prompts
             Assert.IsEmpty(Lines(hud), "a chip dismissed while it waits goes without showing");
         }
 
+        [UnityTest]
+        public IEnumerator KitChips_ShowTheOfferedIcon_AndOtherChipsDoNot()
+        {
+            var icon = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.one * .5f);
+            try
+            {
+                foreach (var hint in new[] { KeyHint.Primary, KeyHint.Secondary, KeyHint.Keystone, KeyHint.Thrust })
+                {
+                    var chip = FirstRunPrompt.Show(hud.transform, TestAssets.Load<Font>(KeyFontPath),
+                        TestAssets.Load<Font>(WordFontPath), null, hint, "Blink",
+                        new FakeWeapons(WeaponSlot.Primary, WeaponSlot.Secondary) { Sprite = icon },
+                        reader, () => false, () => false, icon);
+                    yield return null;
+                    var image = chip.transform.Find("Icon").GetComponent<Image>();
+                    Assert.AreEqual(hint != KeyHint.Thrust, image.enabled);
+                    if (image.enabled)
+                    {
+                        Assert.AreSame(icon, image.sprite);
+                        Assert.AreEqual(new Vector2(18f, 18f), image.rectTransform.sizeDelta);
+                        Assert.That(image.rectTransform.anchoredPosition.x,
+                            Is.LessThan(((RectTransform)chip.transform.Find("Press")).anchoredPosition.x));
+                    }
+                    Clear();
+                    yield return null;
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.Destroy(icon);
+            }
+        }
+
         private void ShowChip(KeyHint hint, Func<bool> dismissed, Func<bool> waiting = null) =>
             FirstRunPrompt.Show(hud.transform, TestAssets.Load<Font>(KeyFontPath), TestAssets.Load<Font>(WordFontPath),
                 null, hint, "Blink", new FakeWeapons(WeaponSlot.Primary, WeaponSlot.Secondary), reader, dismissed,
@@ -212,7 +245,16 @@ namespace Tests.PlayMode.Prompts
             var line = Line(key);
             Assert.IsTrue(line, key);
             Assert.AreEqual(action, line.GetComponent<KeyPrompt>().Action);
-            Assert.AreEqual(90f, Y(line), .01f);
+            var rect = (RectTransform)line.transform;
+            Assert.AreEqual(new Vector2(.5f, .37f), rect.anchorMin);
+            Assert.AreEqual(rect.anchorMin, rect.anchorMax);
+            Assert.AreEqual(Vector2.zero, rect.anchoredPosition);
+            Assert.AreEqual(38f, rect.sizeDelta.y);
+            Assert.IsFalse(line.GetComponent<Image>());
+            Assert.AreEqual((Color)new Color32(95, 224, 192, 255),
+                line.transform.Find("Key cap").GetComponent<Image>().color);
+            Assert.That(line.transform.Find("Key cap/Key").GetComponent<Text>().color.grayscale, Is.LessThan(.15f));
+            Assert.AreEqual(16, line.transform.Find("Action").GetComponent<Text>().fontSize);
             Assert.AreEqual(1f, Alpha(line));
         }
 
@@ -228,8 +270,6 @@ namespace Tests.PlayMode.Prompts
 
         private static float Alpha(FirstRunPrompt line) => line.GetComponent<CanvasGroup>().alpha;
 
-        private static float Y(FirstRunPrompt line) => ((RectTransform)line.transform).anchoredPosition.y;
-
         private sealed class FakeWeapons : IWeaponReadouts
         {
             private readonly WeaponSlot[] slots;
@@ -240,7 +280,9 @@ namespace Tests.PlayMode.Prompts
 
             public string DisplayName(WeaponSlot slot) => slot == WeaponSlot.Primary ? "Lasers" : "Missiles";
 
-            public Sprite Icon(WeaponSlot slot) => null;
+            public Sprite Sprite { get; set; }
+
+            public Sprite Icon(WeaponSlot slot) => Sprite;
 
             public IReadOnlyList<IWeaponReadout> Readouts(WeaponSlot slot) => Array.Empty<IWeaponReadout>();
         }
