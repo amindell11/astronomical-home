@@ -196,6 +196,36 @@ public class CameraFollowPlayModeTests : PlayModeWorldFixture
     }
 
     [UnityTest]
+    public IEnumerator Locked_CursorAtScreenEdge_WidensAMovingShip_AndLeavesAParkedShip()
+    {
+        Assume.That(feel.cursorZoomOut, Is.GreaterThan(SizeTolerance), "this tuning turns the cursor zoom off");
+        var hullSpeed = feel.referenceHullSpeed;
+        var body = GiveSubjectVelocity(Vector3.zero);
+        cam.SetSubject(subject.transform, body, newHull: new HullStub(hullSpeed));
+        cam.SetCursor(cam.Cam.ViewportToScreenPoint(new Vector3(.5f, .5f)));
+        yield return ZoomSettlesOn(cam.BaseZoom);
+
+        cam.SetCursor(cam.Cam.ViewportToScreenPoint(new Vector3(1f, .5f)));
+        yield return ZoomHolds(cam.BaseZoom, "a parked ship widened when the cursor moved to the screen edge");
+        Assert.That(cam.CursorZoom, Is.EqualTo(0f).Within(1e-4f));
+
+        body.linearVelocity = GamePlane.Right * hullSpeed;
+        cam.SetCursor(cam.Cam.ViewportToScreenPoint(new Vector3(.5f, .5f)));
+        var centered = Mathf.Min(
+            Mathf.Clamp(cam.SpeedZoom, cam.BaseZoom, cam.BaseZoom + feel.maxWiden),
+            feel.maxZoomOut);
+        yield return ZoomSettlesOn(centered);
+
+        cam.SetCursor(cam.Cam.ViewportToScreenPoint(new Vector3(1f, .5f)));
+        var edged = Mathf.Min(
+            Mathf.Clamp(cam.SpeedZoom + cam.CursorZoom, cam.BaseZoom, cam.BaseZoom + feel.maxWiden + feel.cursorZoomOut),
+            feel.maxZoomOut);
+        Assume.That(edged, Is.GreaterThan(centered + SizeTolerance), "this tuning never lets the cursor widen a moving ship");
+        yield return ZoomSettlesOn(edged);
+        Assert.That(cam.CursorZoom, Is.GreaterThan(0f));
+    }
+
+    [UnityTest]
     public IEnumerator Locked_ZoomWidensWithSpeed()
     {
         Assume.That(feel.zoomPerSpeed, Is.GreaterThan(0f), "this tuning turns the speed zoom off");
@@ -223,13 +253,17 @@ public class CameraFollowPlayModeTests : PlayModeWorldFixture
     public IEnumerator Locked_PastTheHullsTopSpeed_ZoomsOutBeyondTheUsualLimit()
     {
         Assume.That(feel.overspeedZoomOut, Is.GreaterThan(0f), "this tuning turns the overspeed headroom off");
-        var hullSpeed = feel.referenceHullSpeed;
+        var slope = feel.zoomPerHullSpeed + feel.zoomPerSpeed * (1f + feel.overspeedRange);
+        var minHullSpeed = slope > 0f
+            ? (feel.maxZoomOut + SizeTolerance + 1f - feel.zoom + feel.zoomPerHullSpeed * feel.referenceHullSpeed) / slope
+            : feel.referenceHullSpeed;
+        var hullSpeed = Mathf.Max(feel.referenceHullSpeed, minHullSpeed);
         var speed = hullSpeed * (1f + feel.overspeedRange);
         var body = GiveSubjectVelocity(GamePlane.Right * speed);
         cam.SetSubject(subject.transform, body, newHull: new HullStub(hullSpeed));
 
-        var widened = Mathf.Min(feel.zoom + feel.zoomPerSpeed * speed,
-            feel.zoom + feel.maxWiden + feel.overspeedZoomOut, feel.maxZoomOut + feel.overspeedZoomOut);
+        var widened = Mathf.Min(cam.SpeedZoom,
+            cam.BaseZoom + feel.maxWiden + feel.overspeedZoomOut, feel.maxZoomOut + feel.overspeedZoomOut);
         Assume.That(widened, Is.GreaterThan(feel.maxZoomOut + SizeTolerance), "this tuning never reaches the usual limit");
         yield return ZoomSettlesOn(widened);
 

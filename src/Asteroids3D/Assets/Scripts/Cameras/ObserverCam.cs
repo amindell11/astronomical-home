@@ -269,8 +269,8 @@ namespace Cameras
             if (kitBleeding && Overspeed <= 0f) kitBleeding = false;
             var overspeed = live ? 1f : kitBleeding ? 0f : Overspeed;
             var headroom = feel.overspeedZoomOut * overspeed;
-            var target = Mathf.Min(Mathf.Max(Mathf.Clamp(SpeedZoom, BaseZoom, BaseZoom + feel.maxWiden + headroom),
-                FightZoom(center)), feel.maxZoomOut + headroom);
+            var speedZoom = Mathf.Clamp(SpeedZoom, BaseZoom, BaseZoom + feel.maxWiden + headroom);
+            var target = Mathf.Min(Mathf.Max(speedZoom + CursorZoom, FightZoom(center)), feel.maxZoomOut + headroom);
             if (live)
             {
                 target = Mathf.Max(target, Mathf.Min(BaseZoom + feel.maxWiden + headroom, feel.maxZoomOut + headroom));
@@ -387,6 +387,19 @@ namespace Cameras
             : feel.zoom;
 
         internal float SpeedZoom => BaseZoom + feel.zoomPerSpeed * LeadBodyVelocity.magnitude;
+
+        internal float CursorZoom
+        {
+            get
+            {
+                if (!cursor.HasValue || feel.cursorZoomOut <= 0f)
+                    return 0f;
+                var speedRef = hull != null && hull.MaxSpeed > 0f ? hull.MaxSpeed : feel.referenceHullSpeed;
+                var speedFrac = speedRef > 0f ? Mathf.Clamp01(LeadBodyVelocity.magnitude / speedRef) : 0f;
+                return CameraUtils.CursorReach(Cam.ScreenToViewportPoint(cursor.Value), feel.cursorDeadZone)
+                    * speedFrac * feel.cursorZoomOut;
+            }
+        }
 
         // 0 at or below the hull's top speed, 1 once it is overspeedRange past it.
         internal float Overspeed => hull != null && hull.MaxSpeed > 0f

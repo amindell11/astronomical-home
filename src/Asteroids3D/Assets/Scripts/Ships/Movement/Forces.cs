@@ -14,23 +14,18 @@ namespace Ships.Movement
             return thrust;
         }
 
-        private static Vector2 Strafe(Kinematics kin, float input, float maxStrafeForce, float minStrafeForce, float maxSpeed)
+        private static Vector2 Strafe(Kinematics kin, float input, float maxStrafeForce, float minStrafeForce, float maxSpeed, bool fullLateral)
         {
-            var speedPct = kin.vel.magnitude / maxSpeed;
-            var mag = Mathf.Lerp(maxStrafeForce, minStrafeForce, speedPct);
+            var mag = fullLateral
+                ? maxStrafeForce
+                : Mathf.Lerp(maxStrafeForce, minStrafeForce, kin.vel.magnitude / maxSpeed);
             var right = new Vector2(kin.Forward.y, -kin.Forward.x);
-            var strafeV = right * (input * mag);
-            return strafeV;
+            return right * (input * mag);
         }
 
         private static float YawTorque(Kinematics kin, float input, float rotationThrust)
         {
             return input * rotationThrust;
-        }
-        
-        private static float Bank(float input, float maxBankAngle)
-        {
-            return -input * maxBankAngle;
         }
 
         /// <param name="speedScale">A keystone's live multiplier on the cap, so strafe authority falls off against the cap the solver plans with.</param>
@@ -43,9 +38,9 @@ namespace Ships.Movement
 
             return new Outputs(
                 Thrust(kin, cmd.thrust, sets.forwardForce, sets.reverseForce),
-                Strafe(kin, cmd.strafe, sets.maxStrafeForce, sets.minStrafeForce, sets.maxSpeed * speedScale),
+                Strafe(kin, cmd.strafe, sets.maxStrafeForce, sets.minStrafeForce, sets.maxSpeed * speedScale, cmd.fullLateralThrust),
                 YawTorque(kin, cmd.yawTorque, sets.yawTorque),
-                Bank(cmd.strafe, sets.maxBankAngle)
+                -cmd.strafe * sets.maxBankAngle
             );
         }
 

@@ -15,12 +15,12 @@ MonoBehaviour:
   displayName: Crimson Engine
   maxSpeed: 28
   maxYawRate: 265
-  forwardForce: 5040
+  forwardForce: 5544
   reverseForce: 1150
   yawTorque: 14354.167
   angularDrag: 3
   bankTorque: 14000
   bankDamping: 1400
-  minStrafeForce: 3632.4324
-  maxStrafeForce: 4480
+  minStrafeForce: 3995.6756
+  maxStrafeForce: 4928
   linearDrag: 0.3
