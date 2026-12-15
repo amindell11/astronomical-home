@@ -54,7 +54,7 @@ namespace Tests.EditMode.Sectors
         }
 
         [Test]
-        public void TheTrialRun_OpensShoalWithNoSearchClockAndOneRepair_AndPlacesTwoModStationsInEach()
+        public void TheTrialRun_OpensShoalWithNoSearchClock_AndPlacesTwoModStationsAndNoRepairsInEach()
         {
             var sectors = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors;
             Assert.That(sectors.Select(sector => sector.name),
@@ -67,7 +67,7 @@ namespace Tests.EditMode.Sectors
                 sectors.Select(sector => Field<SectorHunt>(sector, "searchSeconds").floatValue).ToArray());
             CollectionAssert.AreEqual(new[] { 2, 2, 2 },
                 sectors.Select(sector => Field<ModStation>(sector, "modStations").intValue).ToArray());
-            CollectionAssert.AreEqual(new[] { 1, 2, 2 },
+            CollectionAssert.AreEqual(new[] { 0, 0, 0 },
                 sectors.Select(sector => Field<RepairStation>(sector, "repairStations").intValue).ToArray());
         }
 

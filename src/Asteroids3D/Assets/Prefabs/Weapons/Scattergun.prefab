@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 7985871129484166944}
   - component: {fileID: 8394956787872104069}
   - component: {fileID: 2147225984877757095}
+  - component: {fileID: 7083921360852150800}
   m_Layer: 0
   m_Name: Scattergun
   m_TagString: Untagged
@@ -88,6 +89,7 @@ MonoBehaviour:
   - Magazine
   - Knockback
   hudIcon: {fileID: 21300000, guid: f4237c4fe83c49f3ac9147dac71cc7e1, type: 3}
+  aimSettingsOverride: {fileID: 0}
   projectilePrefab: {fileID: 5408995189547049293, guid: 1c67325f5d64b01428639f9c79b05139,
     type: 3}
   pellets: 8
@@ -131,5 +133,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   profile: {fileID: 11400000, guid: 1c750f7ce3e493b4fb910db5e9fd9bff, type: 2}
-  spark: {fileID: 3106640619505725824, guid: ed105f9d58ca9b64d8653e00530a9d9f, type: 3}
+  spark: {fileID: 4082875011219387124, guid: dd1e34efd4deb3641a089347890335e8, type: 3}
   sparkGrowth: 0.35
+--- !u!114 &7083921360852150800
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4181607342585582469}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1277d05d43d2195419913583764f106c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  muzzleEffect: {fileID: 7537533873857611175, guid: a9d1b8446707a9649aa7cfcf2b571985,
+    type: 3}
+  scale: 1
+  depth: 0.6

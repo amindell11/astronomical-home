@@ -50,6 +50,16 @@ namespace Tests.EditMode.Sectors
         }
 
         [Test]
+        public void FactionTempers_BreakOnTheOutlookProfile()
+        {
+            AssertBreak("Shoal", minion: BreakBehavior.WithdrawThenJumpOut, rival: BreakBehavior.WithdrawThenJumpOut);
+            AssertBreak("Veil", minion: BreakBehavior.WithdrawThenJumpOut, rival: BreakBehavior.None);
+            AssertBreak("Bastion", minion: BreakBehavior.LastStand, rival: BreakBehavior.LastStand);
+            foreach (var id in new[] { "Shoal", "Veil", "Bastion" })
+                Assert.AreEqual(BreakBehavior.None, TemperOf(Load(id).ElitePilot).breakBehavior, $"{id} elite");
+        }
+
+        [Test]
         public void OnlyVeilsMinion_RegroupsWithoutItsLeader()
         {
             foreach (var id in new[] { "Shoal", "Veil", "Bastion" })
@@ -83,6 +93,13 @@ namespace Tests.EditMode.Sectors
             var brain = pilot.GetComponent<Pilot>();
             Assert.IsTrue(brain, $"{label} flies an archetype brain");
             Assert.IsTrue(TemperOf(pilot), $"{label}'s pilot carries a temper");
+        }
+
+        private static void AssertBreak(string id, BreakBehavior minion, BreakBehavior rival)
+        {
+            var faction = Load(id);
+            Assert.AreEqual(minion, TemperOf(faction.Minion.pilot).breakBehavior, $"{id} minion");
+            Assert.AreEqual(rival, TemperOf(faction.Rival.pilot).breakBehavior, $"{id} rival");
         }
 
         private static void AssertResponse(string id, WoundedResponse response)

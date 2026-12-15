@@ -16,12 +16,36 @@ MonoBehaviour:
   laneWidth: 4
   home: 0
   attackRunMargin: 0
+  chasesFlatOut: 0
   circlesWreck: 1
   hitWithin: 2
   nerveShield: 0
   standOffMargin: 5
   minimumHold: 2
   regroupsWithoutLeader: 1
+  breakBehavior: 3
+  outlookSelfWeight: 0.1
+  outlookTargetWeight: 0.55
+  outlookAllyWeight: 0.45
+  outlookLeaderWeight: 0.9
+  outlookNerveBias: 0.55
+  leaderShockDecaySeconds: 12
+  criticalHullPct: 0
+  breakBelow: -0.15
+  routBelow: -0.65
+  reengageAbove: 0.15
+  pressAbove: 0.65
+  pressExitBelow: 0.35
+  withdrawMaxSeconds: 3.5
+  withdrawBudgetSeconds: 6
+  maxWithdraws: 2
+  escapeAuthority: 5
+  ambushes: 0
+  ambushAhead: 15
+  ambushHold: 4
+  dropBehind: 6
+  passBeyond: 6
+  mineHold: 3
   wounded: 0
   woundedBy: 1
   woundedBelow: 25

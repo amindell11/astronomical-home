@@ -56,6 +56,8 @@ namespace UI.Hangar.Selection
         public event Action OptionChanged;
         public event Action WeaponChanged;
 
+        public void Refresh() => Changed?.Invoke();
+
         public void SelectWeapon(WeaponSlot slot)
         {
             if (slot == ShownWeaponSlot) return;

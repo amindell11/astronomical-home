@@ -3,8 +3,8 @@ using UnityEngine;
 
 namespace AI.Tactics
 {
-    /// <summary>Every setting of the pilot that picks tactics. Each pilot flies its own asset, its temper:
-    /// Aggressor, Orbiter, Kiter, Lurker, the elite, its escorts.</summary>
+    /// <summary>An authored pilot's policy. Squad-ring pilots use its outlook weights and stance
+    /// thresholds; other pilots use its tactic and wounded-response settings.</summary>
     [CreateAssetMenu(fileName = "Temper", menuName = "AI/Temper")]
     public class Temper : ScriptableObject
     {
@@ -32,10 +32,48 @@ namespace AI.Tactics
         [Range(0f, 100f)] public float nerveShield = 50f;
         [Tooltip("Units outside the target's primary gun range at which a ship standing off waits.")]
         [Min(0f)] public float standOffMargin = 5f;
-        [Tooltip("Seconds a ship holds every tactic it picks, break off included, before it can pick again.")]
+        [Tooltip("Seconds a ship holds its tactic or stance before a normal transition. Longer makes decisions more persistent; a rout or critical hull can interrupt a stance hold. Range 0 or more.")]
         [Min(0f)] public float minimumHold = 2f;
-        [Tooltip("With its leader dead, flies straight away guns cold and leaves past 'jumps beyond', to arrive again with the sector's next wave. Off, it flies its wounded response.")]
+        [Tooltip("With its leader dead, a pilot that is not flying the squad ring leaves the sector past 'jumps beyond', guns cold, instead of its wounded response. When this minion jumps out of the sector, WaveDirector holds it to rejoin the next rival's wave.")]
         public bool regroupsWithoutLeader;
+
+        [Header("Fight Outlook")]
+        [Tooltip("What a bad outlook may become. None stays in the fight and may only press. Last stand closes and never leaves. Withdraw only falls back, guns cold, and can return. Withdraw then jump out falls back and, once routed or out of withdraws, leaves the sector.")]
+        public BreakBehavior breakBehavior = BreakBehavior.None;
+        [Tooltip("Weight on this ship's own vitals in the outlook score. Shielded ships average shield and hull; unshielded ships read hull alone. The signal runs from -1 at empty to +1 at full. 0 ignores its own damage. Raising it makes a hurt ship break sooner. Range 0 to 2.")]
+        [Range(0f, 2f)] public float outlookSelfWeight = 0.5f;
+        [Tooltip("Weight on the target's vitals. A healthy target pulls the score down; a near-dead target pulls it up. 0 ignores how hurt the target is. Raising it makes a ship stay on a weak target and break off a healthy one. Range 0 to 2.")]
+        [Range(0f, 2f)] public float outlookTargetWeight = 0.35f;
+        [Tooltip("Weight on allies this ship's own scan can see. None nearby pulls the score down; each extra ally raises it, capped at +1. 0 ignores the pack. Raising it makes a lone ship break and a packed one stay. Range 0 to 2.")]
+        [Range(0f, 2f)] public float outlookAllyWeight = 0.35f;
+        [Tooltip("Weight on the leader. Alive adds a quarter of this weight. Lost subtracts from a full weight down toward 0.4 as the shock decays. None adds nothing. Raising it makes a lost leader break the ship harder, and an alive leader hold it. Range 0 to 2.")]
+        [Range(0f, 2f)] public float outlookLeaderWeight = 0.4f;
+        [Tooltip("Constant added to the outlook score after the four weights, in score points from -1 to +1. Positive nerve keeps a ship fighting; negative nerve makes it break. 0 adds nothing.")]
+        [Range(-1f, 1f)] public float outlookNerveBias = 0.2f;
+        [Tooltip("Seconds the shock of a lost leader takes to fade from a full penalty toward 0.4 of that penalty. Shorter makes the ship recover its nerve sooner after the leader dies. Longer keeps the break pressure on. At least 0.1.")]
+        [Min(0.1f)] public float leaderShockDecaySeconds = 12f;
+        [Tooltip("Hull percent below which the ship treats the fight as critical and may break without waiting out its hold, unless the target is already near death (combined vitals at or under 0.15). 0 disables the override. Raising it makes a still-healthy hull count as critical. Range 0 to 100.")]
+        [Range(0f, 100f)] public float criticalHullPct;
+
+        [Header("Stance Transitions")]
+        [Tooltip("Outlook score at or under which the ship wants to break, from -1 to +1. Raising it makes the ship break while the fight still looks even. Lowering it waits for a worse read. A rout sits at or under this.")]
+        [Range(-1f, 1f)] public float breakBelow = -0.2f;
+        [Tooltip("Outlook score at or under which a withdraw-then-jump-out ship skips the withdraw and leaves, or leaves from a withdraw already in progress. Deeper (lower) than break below. Raising it makes a mild break into a rout. Range -1 to +1.")]
+        [Range(-1f, 1f)] public float routBelow = -0.65f;
+        [Tooltip("Outlook score at or over which a withdrawing ship returns to the fight, once it has held and its hull is not critical. Must sit at or above break below, so a score between them holds the withdraw. Raising it makes the return harder. Range -1 to +1.")]
+        [Range(-1f, 1f)] public float reengageAbove = 0.1f;
+        [Tooltip("Outlook score at or over which an engaging ship starts to press, once it has held. Higher than the exit below, so the band between them holds the current press. Raising it makes pressing rarer; above 1 disables press. Range -1 to 1.5.")]
+        [Range(-1f, 1.5f)] public float pressAbove = 0.6f;
+        [Tooltip("Outlook score at or under which a pressing ship drops back to engage, once it has held. Lower than press above. Raising it makes the ship drop the press sooner. Range -1 to 1.5.")]
+        [Range(-1f, 1.5f)] public float pressExitBelow = 0.3f;
+        [Tooltip("Seconds one withdraw may last before a withdraw-then-jump-out ship leaves the sector. Shorter cuts the fall-back short. Longer lets it kite. At least 0.5.")]
+        [Min(0.5f)] public float withdrawMaxSeconds = 3.5f;
+        [Tooltip("Seconds of withdraw, summed across every fall-back this fight. A withdraw-then-jump-out ship jumps out once it spends this budget. Shorter spends the budget faster. At least 0.5.")]
+        [Min(0.5f)] public float withdrawBudgetSeconds = 6f;
+        [Tooltip("Withdraws a withdraw-then-jump-out ship may take before the next break leaves the sector. 1 allows a single fall-back. Raising it allows more returns before the jump. At least 1.")]
+        [Min(1)] public int maxWithdraws = 2;
+        [Tooltip("Position authority, in the navigator's weight units, when withdrawing or jumping out. Higher pushes harder away from the target. The sentence stores it negative. At least 0.5.")]
+        [Min(0.5f)] public float escapeAuthority = 5f;
 
         [Header("Ambush")]
         [Tooltip("Each time its keystone is ready it fires it, flies hidden with guns cold to a point ahead of the target's nose, and fires once it shows. With an ion mine mounted and ready, it spends that hiding on a mine run instead. Off, a mine carrier flies the same pass in the open, then away from its mine.")]
@@ -87,6 +125,13 @@ namespace AI.Tactics
                 throw new InvalidOperationException($"{name}: a ship cannot make ambushing its home tactic");
             if (home == Tactic.MineRun)
                 throw new InvalidOperationException($"{name}: a ship cannot make its mine run its home tactic");
+            if (breakBehavior is not (BreakBehavior.WithdrawOnly or BreakBehavior.WithdrawThenJumpOut)) return;
+            if (reengageAbove < breakBelow)
+                throw new InvalidOperationException(
+                    $"{name}: reengage above sits under break below, so break and return scores overlap");
+            if (routBelow > breakBelow)
+                throw new InvalidOperationException(
+                    $"{name}: rout below sits above break below, so a rout is not a deeper break");
         }
     }
 }
