@@ -5,6 +5,7 @@ using Ships.Damage;
 using Ships.Presentation;
 using Ships.Status;
 using UnityEngine;
+using Utils;
 
 namespace Ships.Visuals
 {
@@ -29,6 +30,10 @@ namespace Ships.Visuals
         [Tooltip("Hull blinks per second as its fuse runs out.")]
         [SerializeField, Min(0.1f)] private float blinkRateAtFuse = 12f;
 
+        [Header("Scrape")]
+        [Tooltip("Pooled spark VFX spawned at the wingtip contact point when an outer hull scrapes an asteroid without hitting the inner bumper. Leave empty to suppress scrape sparks.")]
+        [SerializeField] private PooledVFX scrapeSparksPrefab;
+
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         private static readonly int DamageFlash = Shader.PropertyToID("_DamageFlash");
         private static readonly int ContourColor = Shader.PropertyToID("_ContourColor");
@@ -45,6 +50,7 @@ namespace Ships.Visuals
         private IDamageEvents source;
         private StatusEffects status;
         private LockChannel carried;
+        private CollisionChannel collisions;
         private float blinkPhase;
         private bool blinkLit;
         private Color? shownTint;
@@ -94,7 +100,10 @@ namespace Ships.Visuals
             source = view.Damage;
             status = view.Status;
             carried = view.Lock;
-            if (isActiveAndEnabled) Subscribe();
+            collisions = view.Collisions;
+            if (!isActiveAndEnabled) return;
+            if (scrapeSparksPrefab) SimplePool<PooledVFX>.Warm(scrapeSparksPrefab, 4);
+            Subscribe();
         }
 
         private void OnEnable()
@@ -114,13 +123,14 @@ namespace Ships.Visuals
 
         private void Subscribe()
         {
-            if (subscribed || (source == null && carried == null)) return;
+            if (subscribed || (source == null && carried == null && collisions == null)) return;
             if (source != null)
             {
                 source.OnDamaged += TriggerFlash;
                 source.Health.OnValueChanged += OnHealthChanged;
             }
             if (carried != null) carried.Carried += Carry;
+            if (collisions != null) collisions.Occurred += OnCollision;
             subscribed = true;
         }
 
@@ -133,7 +143,14 @@ namespace Ships.Visuals
                 source.Health.OnValueChanged -= OnHealthChanged;
             }
             if (carried != null) carried.Carried -= Carry;
+            if (collisions != null) collisions.Occurred -= OnCollision;
             subscribed = false;
+        }
+
+        private void OnCollision(ShipCollision collision)
+        {
+            if (collision.IsScrape && scrapeSparksPrefab)
+                SimplePool<PooledVFX>.Get(scrapeSparksPrefab, collision.Point, Quaternion.identity);
         }
 
         private void Carry(ICarriedCharge charge)
