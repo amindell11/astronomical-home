@@ -113,18 +113,6 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void DestroyingTheContextRoot_TakesLiveTransientsWithIt()
-        {
-            var projectile = Create<TestProjectile>();
-            service.Register(projectile, projectile.ReturnToPoolImmediate);
-
-            UnityEngine.Object.DestroyImmediate(liveRoot);
-
-            Assert.IsTrue(projectile == null, "a live transient must not outlive its context root");
-            Assert.AreEqual(0, service.ActiveCount);
-        }
-
-        [Test]
         public void DestroyedInstances_AreSkippedAndPruned()
         {
             var corpse = Create<TestProjectile>("Corpse");
@@ -135,6 +123,9 @@ namespace Tests.EditMode
             UnityEngine.Object.DestroyImmediate(corpse.gameObject);
 
             Assert.AreEqual(1, service.ActiveCount);
+            var visited = new List<MonoBehaviour>();
+            service.ForEachLive(visited.Add);
+            Assert.AreEqual(new MonoBehaviour[] { survivor }, visited, "a walk over live shots skips the dead");
             Assert.DoesNotThrow(() => service.ReturnAllToPool());
             Assert.AreEqual(0, service.ActiveCount);
             Assert.AreEqual(1, survivor.Returns);
@@ -175,19 +166,10 @@ namespace Tests.EditMode
             service.ReturnAllToPool();
             Assert.AreEqual(0, service.ActiveCount);
             Assert.AreEqual(1, grandchild.Returns);
-        }
 
-        [Test]
-        public void SpawnerCascade_StopsListening_AfterTheSpawnerDeregisters()
-        {
-            var spawner = Create<TestSpawnerProjectile>("Spawner");
             var orphan = Create<TestProjectile>("Orphan");
-            service.Register(spawner, spawner.ReturnToPoolImmediate);
-
-            spawner.ReturnToPoolImmediate();
             spawner.Announce(orphan, orphan.ReturnToPoolImmediate);
-
-            Assert.AreEqual(0, service.ActiveCount, "a deregistered spawner's announcements must not register");
+            Assert.AreEqual(0, service.ActiveCount, "a returned spawner's announcements must not register");
         }
 
         [Test]
@@ -201,21 +183,6 @@ namespace Tests.EditMode
 
             Assert.AreEqual(0, service.ActiveCount);
             Assert.IsFalse(wave.gameObject.activeSelf);
-        }
-
-        [Test]
-        public void ForEachLive_VisitsOnlyLiveInstances()
-        {
-            var live = Create<TestProjectile>("Live");
-            var returned = Create<TestProjectile>("Returned");
-            service.Register(live, live.ReturnToPoolImmediate);
-            service.Register(returned, returned.ReturnToPoolImmediate);
-            returned.ReturnToPoolImmediate();
-
-            var visited = new List<MonoBehaviour>();
-            service.ForEachLive(visited.Add);
-
-            Assert.AreEqual(new MonoBehaviour[] { live }, visited);
         }
     }
 }

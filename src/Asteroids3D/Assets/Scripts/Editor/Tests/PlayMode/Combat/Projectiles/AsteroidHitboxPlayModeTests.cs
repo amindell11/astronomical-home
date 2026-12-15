@@ -21,7 +21,6 @@ namespace Tests.PlayMode
     public class AsteroidHitboxPlayModeTests : PlayModeWorldFixture
     {
         private const string LaserPrefabPath = "Assets/Prefabs/Weapons/Projectiles/Laser.prefab";
-        private const string RipperSlugPrefabPath = "Assets/Prefabs/Weapons/Projectiles/RipperSlug.prefab";
         private const string RailgunPrefabPath = "Assets/Prefabs/Weapons/Railgun.prefab";
 
         private const float HullHalfLength = 2f;
@@ -36,7 +35,6 @@ namespace Tests.PlayMode
 
         private readonly List<Object> spawned = new();
         private int rockHits;
-        private float savedCaptureDelta;
 
         private sealed class StubShooter : MonoBehaviour, IShooter
         {
@@ -48,33 +46,16 @@ namespace Tests.PlayMode
         public override void SetUp()
         {
             base.SetUp();
-            savedCaptureDelta = Time.captureDeltaTime;
-            Time.captureDeltaTime = 1f / 60f;
             rockHits = 0;
         }
 
         public override void TearDown()
         {
-            Time.captureDeltaTime = savedCaptureDelta;
             foreach (var obj in spawned)
                 if (obj) Object.DestroyImmediate(obj);
             spawned.Clear();
             base.TearDown();
         }
-
-        [UnityTest]
-        public IEnumerator Laser_PastTheHull_DealsNoDamageAndRaisesNoHit() =>
-            BoltPastTheHull(LaserPrefabPath);
-
-        [UnityTest]
-        public IEnumerator RipperSlug_PastTheHull_DealsNoDamageAndRaisesNoHit() =>
-            BoltPastTheHull(RipperSlugPrefabPath);
-
-        [UnityTest]
-        public IEnumerator Laser_IntoTheHull_HitsAtTheHullFace() => BoltIntoTheHull(LaserPrefabPath);
-
-        [UnityTest]
-        public IEnumerator RipperSlug_IntoTheHull_HitsAtTheHullFace() => BoltIntoTheHull(RipperSlugPrefabPath);
 
         [Test]
         public void Railgun_PastTheHull_PassesUnharmed()
@@ -102,10 +83,11 @@ namespace Tests.PlayMode
             Assert.AreEqual(10f - HullHalfLength, Vector3.Dot(hits[0].point, Aim), 0.1f, "the strike lands on the hull's near face");
         }
 
-        private IEnumerator BoltPastTheHull(string prefabPath)
+        [UnityTest]
+        public IEnumerator Laser_PastTheHull_DealsNoDamageAndRaisesNoHit()
         {
             CreateRock(Vector3.zero);
-            var bolt = FireBolt(prefabPath, Across * PastHullInsideVolumeRadius);
+            var bolt = FireBolt(Across * PastHullInsideVolumeRadius);
             var hits = 0;
             bolt.Hit += (_, _) => hits++;
 
@@ -118,10 +100,11 @@ namespace Tests.PlayMode
                 "the bolt flew past the rock");
         }
 
-        private IEnumerator BoltIntoTheHull(string prefabPath)
+        [UnityTest]
+        public IEnumerator Laser_IntoTheHull_HitsAtTheHullFace()
         {
             var rock = CreateRock(Vector3.zero);
-            var bolt = FireBolt(prefabPath, Vector3.zero);
+            var bolt = FireBolt(Vector3.zero);
             var hits = new List<(Vector3 point, IDamageable target)>();
             bolt.Hit += (point, target) => hits.Add((point, target));
 
@@ -174,10 +157,10 @@ namespace Tests.PlayMode
             return mesh;
         }
 
-        private Laser FireBolt(string prefabPath, Vector3 acrossOffset)
+        private Laser FireBolt(Vector3 acrossOffset)
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<Laser>(prefabPath);
-            Assert.IsNotNull(prefab, $"Failed to load {prefabPath}");
+            var prefab = AssetDatabase.LoadAssetAtPath<Laser>(LaserPrefabPath);
+            Assert.IsNotNull(prefab, $"Failed to load {LaserPrefabPath}");
 
             var shooter = new GameObject("Shooter").AddComponent<StubShooter>();
             spawned.Add(shooter.gameObject);

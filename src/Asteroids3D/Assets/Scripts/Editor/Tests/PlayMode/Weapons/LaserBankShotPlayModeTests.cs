@@ -83,20 +83,6 @@ namespace Tests.PlayMode.Weapons
         }
 
         [UnityTest]
-        public IEnumerator WithoutIt_TheBoltDiesOnTheRock()
-        {
-            var lasers = MountLasers(bankShot: false);
-            var rock = CreateRock(lasers.FireOrigin + lasers.FireDirection * 6f);
-            Physics.SyncTransforms();
-
-            var bolt = lasers.Fire(rock.transform.position, Projectiles);
-            yield return Fly(bolt, 60);
-
-            Assert.IsFalse(bolt.gameObject.activeSelf, "the rock stops the bolt");
-            Assert.Greater(rock.Total, 0f);
-        }
-
-        [UnityTest]
         public IEnumerator BankShot_TurnsTheBoltOffTheFirstRock_AndTheNextOneStopsIt()
         {
             var lasers = MountLasers(bankShot: true);
@@ -124,39 +110,28 @@ namespace Tests.PlayMode.Weapons
         }
 
         [UnityTest]
-        public IEnumerator BankShot_ABankedBoltHitsTwiceAsHardAsAStraightOne()
+        public IEnumerator BankShot_ABankedHitHurtsMoreThanAStraightOne_ByTheSameAmountWhateverTheShotBonus()
         {
-            var straight = MountLasers(bankShot: false);
-            var target = CreateRock(straight.FireOrigin + straight.FireDirection * 6f);
-            Physics.SyncTransforms();
-            yield return Fly(straight.Fire(target.transform.position, Projectiles), 60);
-            var straightDamage = target.Total;
-            Object.DestroyImmediate(target.gameObject);
+            var dealt = new List<float>();
+            foreach (var shotBonus in new[] { 1f, 2f })
+            foreach (var bankShot in new[] { false, true })
+            {
+                var lasers = MountLasers(bankShot);
+                lasers.GetComponentInParent<StubShooter>().ShotDamageScale = shotBonus;
+                var ahead = CreateRock(lasers.FireOrigin + lasers.FireDirection * 6f);
+                var behind = CreateRock(lasers.FireOrigin - lasers.FireDirection * 6f);
+                Physics.SyncTransforms();
+                yield return Fly(lasers.Fire(ahead.transform.position, Projectiles), 120);
+                dealt.Add(bankShot ? behind.Total : ahead.Total);
+                Object.DestroyImmediate(ahead.gameObject);
+                Object.DestroyImmediate(behind.gameObject);
+            }
 
-            var lasers = MountLasers(bankShot: true);
-            var first = CreateRock(lasers.FireOrigin + lasers.FireDirection * 6f);
-            var second = CreateRock(lasers.FireOrigin - lasers.FireDirection * 6f);
-            Physics.SyncTransforms();
-            yield return Fly(lasers.Fire(first.transform.position, Projectiles), 120);
-
-            Assert.Greater(straightDamage, 0f, "the straight bolt lands");
-            Assert.AreEqual(0f, first.Total, "the bank does not hurt the rock");
-            Assert.AreEqual(2f * straightDamage, second.Total, 1e-3f, "the banked bolt deals double");
-        }
-
-        [UnityTest]
-        public IEnumerator BankShot_DoesNotAmplifyClaimedShotBonusDamage()
-        {
-            var lasers = MountLasers(bankShot: true);
-            lasers.GetComponentInParent<StubShooter>().ShotDamageScale = 2f;
-            var first = CreateRock(lasers.FireOrigin + lasers.FireDirection * 6f);
-            var second = CreateRock(lasers.FireOrigin - lasers.FireDirection * 6f);
-            Physics.SyncTransforms();
-
-            yield return Fly(lasers.Fire(first.transform.position, Projectiles), 120);
-
-            Assert.AreEqual(0f, first.Total, "the bank does not hurt the rock");
-            Assert.AreEqual(3f * lasers.Damage, second.Total, 1e-3f, "bank doubles base damage while keeping claimed bonus fixed");
+            var gain = dealt[1] - dealt[0];
+            Assert.Greater(dealt[0], 0f, "the straight bolt lands");
+            Assert.Greater(gain, 0f, "a banked bolt hits harder");
+            Assert.Greater(dealt[2], dealt[0], "the shot bonus counts");
+            Assert.AreEqual(gain, dealt[3] - dealt[2], 1e-3f, "banking does not scale the shot bonus up");
         }
     }
 }

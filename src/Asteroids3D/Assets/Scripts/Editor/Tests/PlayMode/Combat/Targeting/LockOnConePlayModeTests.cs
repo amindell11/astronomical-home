@@ -1,4 +1,5 @@
 using System.Collections;
+using Combat.Projectiles;
 using Combat.Targeting;
 using Combat.Weapons;
 using NUnit.Framework;
@@ -66,34 +67,22 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator AJamOrStun_DropsALockInProgress_AndHoldsOffANewOne()
+        public IEnumerator AJamOrStun_DropsALockInProgress_AndHoldsOffANewOne([Values] bool acquiredThenStunned)
         {
             var sensor = SpawnInCone(shooterTeam: 0, targetTeam: 1);
             sensor.SetRegistry(registry);
             yield return new WaitForFixedUpdate();
             yield return new WaitForFixedUpdate();
-            Assert.AreEqual(LockState.Locking, sensor.State, "test premise: a lock is in progress");
+            if (acquiredThenStunned) yield return UntilLocked(sensor);
+            Assert.AreEqual(acquiredThenStunned ? LockState.Locked : LockState.Locking, sensor.State, "test premise");
 
-            shooter.Status.Apply(StatusEffect.WeaponsJammed, 5f);
+            shooter.Status.Apply(acquiredThenStunned ? StatusEffect.Stunned : StatusEffect.WeaponsJammed, 5f);
             yield return new WaitForFixedUpdate();
-            Assert.AreEqual(LockState.Idle, sensor.State, "the jam drops the lock in progress");
+            Assert.AreEqual(LockState.Idle, sensor.State, "the lock drops");
+            Assert.IsNull(sensor.CurrentTarget);
 
             for (var i = 0; i < 10; i++) yield return new WaitForFixedUpdate();
-            Assert.AreEqual(LockState.Idle, sensor.State, "no new lock starts while jammed");
-        }
-
-        [UnityTest]
-        public IEnumerator AStun_DropsAnAcquiredLock()
-        {
-            var sensor = SpawnInCone(shooterTeam: 0, targetTeam: 1);
-            sensor.SetRegistry(registry);
-            for (var i = 0; i < 200 && sensor.State != LockState.Locked; i++) yield return new WaitForFixedUpdate();
-            Assert.AreEqual(LockState.Locked, sensor.State, "test premise: the lock is acquired");
-
-            shooter.Status.Apply(StatusEffect.Stunned, 5f);
-            yield return new WaitForFixedUpdate();
-            Assert.AreEqual(LockState.Idle, sensor.State, "the stun drops the acquired lock");
-            Assert.IsNull(sensor.CurrentTarget);
+            Assert.AreEqual(LockState.Idle, sensor.State, "no new lock starts while it lasts");
         }
 
         [UnityTest]
@@ -162,6 +151,42 @@ namespace Tests.PlayMode
             yield return UntilLocked(sensor);
 
             Assert.AreEqual(LockState.Locked, sensor.State, "a lock started on screen completes after its locker leaves the screen");
+        }
+
+        [UnityTest]
+        public IEnumerator AMissileFiredOnALock_TracksTheLockedShip_AndSpendsTheLock()
+        {
+            var sensor = SpawnInCone(shooterTeam: 0, targetTeam: 1);
+            sensor.SetRegistry(registry);
+            yield return UntilLocked(sensor);
+            Assert.AreEqual(LockState.Locked, sensor.State, "test premise: the lock is acquired");
+
+            var missile = FireAhead(sensor);
+
+            Assert.That(target.TrackingMissiles, Is.EqualTo(new[] { missile }), "the missile homes on the locked ship");
+            Assert.AreNotEqual(LockState.Locked, sensor.State, "one lock guides one missile");
+        }
+
+        [UnityTest]
+        public IEnumerator APlayerMissileFiredInsideTheGrace_KeepsATargetOutsideItsSeeker()
+        {
+            var sensor = SpawnPlayerInCone();
+            sensor.SetRegistry(registry);
+            yield return UntilLocked(sensor);
+            PlaceTargetOutsideTheCone(sensor);
+
+            var missile = FireAhead(sensor);
+            for (var i = 0; i < 5; i++) yield return new WaitForFixedUpdate();
+
+            Assert.IsTrue(missile.IsTracking, "the grace left on the lock rides with the missile");
+        }
+
+        private Missile FireAhead(LockOnSensor sensor)
+        {
+            var launcher = sensor.GetComponent<WeaponComponent>();
+            var missile = launcher.Fire(launcher.FireOrigin + shooter.transform.up * 20f, Projectiles) as Missile;
+            Assert.IsNotNull(missile, "the missile launched");
+            return missile;
         }
 
         private LockOnSensor SpawnPlayerInCone()
