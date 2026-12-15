@@ -8,6 +8,8 @@
     given -BuildLabel, playtest when it was given -Playtest, and liveUpdate when it
     was given -LiveUpdate. buildLabel is forwarded to Unity as -gameBuildLabel,
     playtest as -gamePlaytest and liveUpdate as -gameLiveUpdate, beside -gameBuildDir.
+    When the config includes an evidence object, -gameEvidenceConfig gives Unity
+    the config path to read the evidence setup.
 
     Runs Game.GamePlayerBuild.Build in one Unity batch boot, then exits with Unity's exit code.
 
@@ -38,10 +40,10 @@ $arguments = @(
     "-batchmode",
     "-nographics",
     "-quit",
-    "-projectPath", [string]$config.projectPath,
+    "-projectPath", ('"{0}"' -f $config.projectPath),
     "-executeMethod", "Game.GamePlayerBuild.Build",
-    "-gameBuildDir", [string]$config.buildDir,
-    "-logFile", [string]$config.logPath
+    "-gameBuildDir", ('"{0}"' -f $config.buildDir),
+    "-logFile", ('"{0}"' -f $config.logPath)
 )
 if ($null -ne $config.PSObject.Properties["buildLabel"]) {
     # Quoted so a space or an empty label arrives whole and the stamp refuses it.
@@ -52,6 +54,9 @@ if ($null -ne $config.PSObject.Properties["playtest"] -and $config.playtest) {
 }
 if ($null -ne $config.PSObject.Properties["liveUpdate"] -and $config.liveUpdate) {
     $arguments += "-gameLiveUpdate"
+}
+if ($null -ne $config.PSObject.Properties["evidence"]) {
+    $arguments += @("-gameEvidenceConfig", ('"{0}"' -f $ConfigPath))
 }
 $process = Start-Process -FilePath $unity -ArgumentList $arguments -NoNewWindow -PassThru
 [void]$process.Handle

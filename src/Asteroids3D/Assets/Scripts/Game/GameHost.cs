@@ -173,6 +173,7 @@ namespace Game
         [SerializeField] internal bool teachFirstSector;
         [SerializeField] internal TutorialFeel tutorialFeel = new TutorialFeel();
 
+        internal EvidenceSetup evidenceSetup;
         internal string runRecordPath;
         internal BuildIdentitySource buildIdentity;
         internal string runExportFolder;
@@ -196,6 +197,9 @@ namespace Game
         private bool quitRun;
         private bool quitToMainMenu;
         private bool shutdownRequested;
+        private bool restartRequested;
+        private EvidenceSetup.Resolved evidence;
+        private bool StoppingRun => shutdownRequested || restartRequested;
         private bool runOpen;
         private bool randomizeSectorOrder;
         private string dealtSectorOrderTag;
@@ -241,6 +245,15 @@ namespace Game
 
             viewport = NewRoot("Viewport");
             ui = NewRoot("UI");
+
+            evidenceSetup ??= EvidenceSetup.ReadPlayerFile();
+            if (evidenceSetup != null)
+            {
+                evidence = evidenceSetup.Resolve(this);
+                var visits = new[] { evidence.Visit };
+                stagedDeal = _ => visits;
+                runRecordPath = evidenceSetup.NewRecordPath();
+            }
 
             buildIdentity ??= BuildIdentity.Source();
             runRecords = new RunRecordStore(runRecordPath);
@@ -305,8 +318,11 @@ namespace Game
                 yield return rigInstance.Build(session.Units, session.Objectives, presentation,
                     observer, ui, session.Frame, BuildDeathCallback(), () => inCloseUp);
                 rigInstance.Tally.Killed += RefillPlayerHull;
-                rigInstance.Spawns.EliteKilled += unlocks.Claim;
-                unlocks.Unlocked += OnShipUnlocked;
+                if (evidence == null)
+                {
+                    rigInstance.Spawns.EliteKilled += unlocks.Claim;
+                    unlocks.Unlocked += OnShipUnlocked;
+                }
                 if (presentation && rigInstance.Screens != null)
                     rigInstance.Screens.WindowOpened += screenAudio.PlayCrtWindowOpen;
             }
@@ -321,10 +337,13 @@ namespace Game
                 voice = CompanionVoice.Create(transform, companionLines, companionFeel, rigInstance.Overlay.CommLine,
                     () => rigInstance.Overlay.IsVisible, Debug.isDebugBuild);
 
-            if (openOnTitle && presentation)
+            var evidenceOverlay = evidence != null
+                ? EvidenceOverlay.Create(ui, evidenceSetup, RequestEvidenceRestart) : null;
+            if (openOnTitle && presentation && evidence == null)
                 yield return RunTitle();
 
             yield return PlayRuns(presentation);
+            if (evidenceOverlay) Destroy(evidenceOverlay.gameObject);
             RecordAbandonedRun();
 
             if (jump)
@@ -342,6 +361,7 @@ namespace Game
                 if (presentation && rigInstance.Screens != null)
                     rigInstance.Screens.WindowOpened -= screenAudio.PlayCrtWindowOpen;
                 rigInstance.Tally.Killed -= RefillPlayerHull;
+                rigInstance.Spawns.EliteKilled -= unlocks.Claim;
                 unlocks.Unlocked -= OnShipUnlocked;
                 rigInstance.Teardown();
             }
@@ -365,13 +385,21 @@ namespace Game
             }
         }
 
+        internal void RequestEvidenceRestart() => restartRequested = true;
+
         private IEnumerator PlayRuns(bool presentation)
         {
             launchAgain = false;
             while (!shutdownRequested)
             {
                 SetSplashVisible(false);
-                if (rigInstance)
+                if (evidence != null)
+                {
+                    restartRequested = false;
+                    evidence.ApplyLoadout(rigInstance);
+                    if (evidence.StartingMod) rigInstance.PickMod(evidence.StartingMod);
+                }
+                else if (rigInstance)
                 {
                     if (launchAgain)
                     {
@@ -398,6 +426,7 @@ namespace Game
                 }
 
                 playerDied = false;
+                if (moments != null) moments.Raised -= OnMomentRaised;
                 moments = new RunMomentStream();
                 moments.Raised += OnMomentRaised;
                 var hull = 1f;
@@ -431,9 +460,14 @@ namespace Game
                     }
                     transferred = false;
                     if (shutdownRequested) yield break;
+                    var modStations = presentation && lullMods && rigInstance
+                        ? session.ActiveSector.Module<ModStation>() : null;
+                    if (evidence != null && evidence.StationOffer && !StoppingRun)
+                        yield return EnterAtEvidenceStation(modStations);
+                    if (shutdownRequested) yield break;
                     var spine = session.ActiveSector.Module<PhaseSpineModule>();
                     var guided = Teaches(index, presentation, spine);
-                    var openingLessons = TutorialSetting.Learned;
+                    var openingLessons = evidence == null ? TutorialSetting.Learned : TutorialLessons.None;
                     if (index == 0)
                     {
                         if (voice) voice.Initialize(moments, deal.Select(sector => sector.Faction).ToList(),
@@ -460,14 +494,13 @@ namespace Game
                         tutorial = new FirstSectorTutorial(rigInstance.Overlay, spine.Hunt,
                             session.ActiveSector.Module<ModStation>(), rigInstance.Player.transform, moments,
                             tutorialFeel, TutorialLessons.None, TutorialSetting.Learn);
-                    var reloadLesson = presentation && rigInstance && rigInstance.Overlay
+                    var reloadLesson = evidence == null && presentation && rigInstance && rigInstance.Overlay
                         && !openingLessons.HasFlag(TutorialLessons.ReloadHint)
                         ? new ReloadLesson(rigInstance.Overlay, TutorialSetting.Learn) : null;
                     var sectorStartTime = Time.time;
                     OpenSector(index);
-                    var modStations = presentation && lullMods && rigInstance
-                        ? session.ActiveSector.Module<ModStation>() : null;
                     var picksOpened = 0;
+                    var evidenceOfferUsed = false;
                     var armory = presentation && hangarOffer && rigInstance
                         ? session.ActiveSector.Module<Armory>() : null;
                     var armoryPicks = 0;
@@ -494,7 +527,7 @@ namespace Game
                     foreach (var station in findStations)
                         if (station) station.Arrived += onStationArrived;
                     if (repairs) repairs.CrewCalled += onRepairCall;
-                    var objectiveStatus = presentation && rigInstance && rigInstance.Overlay
+                    var objectiveStatus = evidence == null && presentation && rigInstance && rigInstance.Overlay
                         && PlayerPrefs.GetInt(RepairIntroKey, 0) == 0 ? rigInstance.Overlay.ObjectiveStatus : null;
                     var repairIntroRaised = false;
                     Action onRepairObjective = () =>
@@ -512,12 +545,12 @@ namespace Game
                     if (objectiveStatus) objectiveStatus.RepairObjectiveShown += onRepairObjective;
                     var sectorMoments = new SectorMoments(moments, faction, spine ? spine.Hunt : null,
                         spine ? spine.Elite : null, spine ? spine.Waves : null, Introduces,
-                        factionModule && unlocks.Earned(factionModule.Faction.Unlocks));
+                        evidence == null && factionModule && unlocks.Earned(factionModule.Faction.Unlocks));
                     closeUpRival = null;
 
                     pauseRequested = false;
                     if (launch) yield return RevealFlightHud();
-                    while (!playerDied && !sectorEnded && !shutdownRequested && !quitRun)
+                    while (!playerDied && !sectorEnded && !StoppingRun && !quitRun)
                     {
                         if (pauseRequested)
                             yield return tutorial != null ? PauseOpening(rigInstance.Overlay.CommLine) : RunPause();
@@ -526,13 +559,22 @@ namespace Game
                             if (modStations && modStations.Claims > picksOpened)
                             {
                                 picksOpened++;
-                                yield return RunLullPick(index + 1);
+                                LullMod guaranteed = null;
+                                if (evidence != null && evidence.StationOffer && !evidenceOfferUsed
+                                    && modStations.Stations[0].Spent)
+                                {
+                                    guaranteed = evidence.StationOffer;
+                                    evidenceOfferUsed = true;
+                                }
+                                yield return RunLullPick(index + 1, guaranteed);
+                                if (StoppingRun) break;
                                 if (spine) spine.ModPickClosed();
                             }
                             if (armory && armory.Claims > armoryPicks)
                             {
                                 armoryPicks++;
                                 yield return RunWeaponPick(armory, index);
+                                if (StoppingRun) break;
                             }
                             if (caches && caches.Claims > cachesClaimed)
                             {
@@ -567,7 +609,7 @@ namespace Game
                     if (shutdownRequested) yield break;
                     CloseOpenSector();
 
-                    if (playerDied || quitRun || index == deal.Count - 1) break;
+                    if (playerDied || quitRun || restartRequested || index == deal.Count - 1) break;
 
                     // The unload despawns this sector's ships, and the next load resets the player's hull.
                     if (rigInstance)
@@ -598,10 +640,11 @@ namespace Game
                 {
                     if (!playerDied) EndRun();
                     runOpen = false;
+                    var abandoned = quitRun || restartRequested;
                     var board = AppendRunRecord(runLoadoutHash, index,
-                        quitRun || !playerDied ? (DamageInfo?)null : lastKillingBlow, RunLocales(), quitRun,
+                        abandoned || !playerDied ? (DamageInfo?)null : lastKillingBlow, RunLocales(), abandoned,
                         out var record);
-                    if (!quitRun)
+                    if (!abandoned)
                     {
                         // Victory has no cue of its own in Studio, so the sector's cue plays on under it.
                         if (playerDied) SetMusic(GameMusic.State.Defeat);
@@ -611,7 +654,7 @@ namespace Game
                             var parked = !playerDied && !victoryJump;
                             IEnumerator Feedback()
                             {
-                                if (!shutdownRequested && record is { buildIdentity: { playtest: true } } run)
+                                if (evidence == null && !shutdownRequested && record is { buildIdentity: { playtest: true } } run)
                                     yield return AskFeedback(RunFeedbackScreen.Create(ui, rigInstance.Screens, victory: !playerDied),
                                         note => RunFeedback.Of(run, DateTime.UtcNow, note));
                             }
@@ -646,6 +689,32 @@ namespace Game
                     if (openOnTitle && presentation) yield return RunTitle();
                 }
             }
+        }
+
+        private IEnumerator EnterAtEvidenceStation(ModStation station)
+        {
+            var sector = session.ActiveSector;
+            var lead = station.Stations[0];
+            if (!station.Offered(0))
+                throw new InvalidOperationException($"Evidence sector '{sector.name}' has no open lead mod station.");
+
+            rigInstance.SetInputEnabled(false);
+            try
+            {
+                while (!lead.Body.activeInHierarchy && !StoppingRun) yield return null;
+                if (StoppingRun) yield break;
+
+                Physics.SyncTransforms();
+                var zone = lead.Zone.TriggerBounds;
+                var centre = GamePlane.WorldPointToPlane(zone.center);
+                var heading = (centre - sector.StartPoint).normalized;
+                if (heading == Vector2.zero) heading = Vector2.up;
+                var radius = Mathf.Max(zone.extents.x, zone.extents.y);
+                var distance = radius + rigInstance.Player.ShipRadius + 5f;
+                session.Units.RespawnShip(rigInstance.Player.Id, centre - heading * distance,
+                    Vector2.SignedAngle(Vector2.up, heading));
+            }
+            finally { rigInstance.SetInputEnabled(true); }
         }
 
         private void OnSectorComplete(SectorResult result)
@@ -737,24 +806,25 @@ namespace Game
             {
                 backdrop = session.PrepareTravelBackdrop(
                     sessionProfile.idleLocale ? sessionProfile.idleLocale : deal[activeSectorIndex].Locale, transform);
-                if (!shutdownRequested)
+                if (!StoppingRun)
                 {
                     jump.BindBackdrop(ui, backdrop);
-                    while ((!jump.Holding || jump.State.LocaleBlend < .9f) && !shutdownRequested) yield return null;
+                    while ((!jump.Holding || jump.State.LocaleBlend < .9f) && !StoppingRun) yield return null;
                 }
-                if (!shutdownRequested)
+                if (!StoppingRun)
                 {
                     stop = clock.Hold();
                     yield return RecapPlayback.RunScreen(new RecapOutcomeSequence(recapFeel, context), ui,
                         rigInstance.Screens,
-                        cancelled: () => shutdownRequested,
+                        cancelled: () => StoppingRun,
                         onContinue: screenAudio.PlayCrtConfirm,
                         onBannerAdvance: screenAudio.PlayCrtConfirm,
                         onScoreboardClosed: screenAudio.PlayCrtWindowClose,
                         onPageChanged: screenAudio.PlayCrtConfirm,
-                        onDismissed: screen => relaunched?.Invoke(screen.Relaunched));
+                        onDismissed: screen => relaunched?.Invoke(screen.Relaunched),
+                        canReturnToHangar: evidence == null);
                 }
-                if (!shutdownRequested) yield return afterRecap;
+                if (!StoppingRun) yield return afterRecap;
             }
             finally
             {
@@ -853,13 +923,15 @@ namespace Game
                 if (!identityRead)
                     Debug.LogError($"Pause feedback unavailable, build identity unreadable: {failure}", this);
 
-                while (!shutdownRequested)
+                while (!StoppingRun)
                 {
-                    var screen = PauseScreen.Create(ui, titleLabelFont, identityRead && identity.playtest, runActive);
+                    var screen = PauseScreen.Create(ui, titleLabelFont,
+                        evidence == null && identityRead && identity.playtest, runActive, canQuit: evidence == null);
                     PauseScreen.Option? choice;
                     try
                     {
-                        while (!screen.Choice.HasValue && !shutdownRequested) yield return null;
+                        while (!screen.Choice.HasValue && !StoppingRun) yield return null;
+                        if (StoppingRun) yield break;
                         choice = screen.Choice;
                         if (choice.HasValue)
                         {
@@ -896,7 +968,7 @@ namespace Game
             var returnToModOffers = false;
             try
             {
-                while (!shutdownRequested)
+                while (!StoppingRun)
                 {
                     SettingsScreen screen = null;
                     var editOffers = false;
@@ -913,10 +985,10 @@ namespace Game
                             returnToModOffers = false;
                             screen.Select(RowIndex(rows, "MOD OFFERS"));
                         }
-                        while (!screen.Closed && !shutdownRequested) yield return null;
-                        if (!editOffers || !screen.Closed || shutdownRequested)
+                        while (!screen.Closed && !StoppingRun) yield return null;
+                        if (!editOffers || !screen.Closed || StoppingRun)
                         {
-                            if (screen.Closed && !shutdownRequested) screenAudio.PlayBack();
+                            if (screen.Closed && !StoppingRun) screenAudio.PlayBack();
                             yield break;
                         }
                     }
@@ -958,11 +1030,12 @@ namespace Game
                 if (rigInstance) rigInstance.SetAssist(on);
                 screenAudio.PlayToggle();
             }));
-            rows.Add(SettingsRow.Toggle("TUTORIAL PROMPTS", TutorialSetting.On, on =>
-            {
-                TutorialSetting.Set(on);
-                screenAudio.PlayToggle();
-            }));
+            if (evidence == null)
+                rows.Add(SettingsRow.Toggle("TUTORIAL PROMPTS", TutorialSetting.On, on =>
+                {
+                    TutorialSetting.Set(on);
+                    screenAudio.PlayToggle();
+                }));
             rows.Add(SettingsRow.Slider("SCREEN SHAKE", CameraSettings.ShakeScale, v => CameraSettings.ShakeScale = v));
             rows.Add(SettingsRow.Toggle("FULLSCREEN", DisplaySettings.Fullscreen, on =>
             {
@@ -975,6 +1048,8 @@ namespace Game
                     DisplaySettings.Set(resolutions[i], DisplaySettings.Fullscreen);
                     screenAudio.PlayToggle();
                 }));
+
+            if (evidence != null) return rows;
 
             var identityRead = buildIdentity(out var identity, out var failure);
             if (!identityRead)
@@ -1083,8 +1158,8 @@ namespace Game
                 rigInstance.Screens);
             try
             {
-                while (!screen.Choice.HasValue && !shutdownRequested) yield return null;
-                if (!screen.Choice.HasValue) yield break;
+                while (!screen.Choice.HasValue && !StoppingRun) yield return null;
+                if (StoppingRun) yield break;
                 var pick = screen.Choice.Value;
                 if (pick == WeaponPickScreen.Skip) screenAudio.PlayCrtBack();
                 else screenAudio.PlayCrtConfirm();
@@ -1117,11 +1192,17 @@ namespace Game
         }
 
         // The clock stops for the pick and runs on after it; a claim can land mid-phase.
-        private IEnumerator RunLullPick(int sector)
+        private IEnumerator RunLullPick(int sector, LullMod guaranteed)
         {
             NoteDevOverrides();
             var player = rigInstance.Player;
-            var offers = modPins.Offer(lullMods.mods, mod => rigInstance.Mods.Offers(mod, player), LullPickScreen.MaxOffers,
+            var pins = modPins;
+            if (guaranteed)
+            {
+                pins = new LullModPins();
+                pins.Set(guaranteed, LullModPin.Always);
+            }
+            var offers = pins.Offer(lullMods.mods, mod => rigInstance.Mods.Offers(mod, player), LullPickScreen.MaxOffers,
                 n => UnityEngine.Random.Range(0, n));
             if (offers.Count == 0) yield break;
 
@@ -1137,8 +1218,8 @@ namespace Game
                 mod => mod.LandingIcon(player), rigInstance.Screens);
             try
             {
-                while (!screen.Choice.HasValue && !shutdownRequested) yield return null;
-                if (!screen.Choice.HasValue) yield break;
+                while (!screen.Choice.HasValue && !StoppingRun) yield return null;
+                if (StoppingRun) yield break;
                 var pick = screen.Choice.Value;
                 if (pick == LullPickScreen.Skip) screenAudio.PlayCrtBack();
                 else screenAudio.PlayCrtConfirm();
@@ -1263,7 +1344,8 @@ namespace Game
 
         private void NoteDevOverrides()
         {
-            if (unlocks.AllUnlocked) course.NoteDev("unlock-all-ships");
+            if (evidence != null) course.NoteDev("evidence:" + evidenceSetup.id);
+            else if (unlocks.AllUnlocked) course.NoteDev("unlock-all-ships");
             if (dealtSectorOrderTag != null) course.NoteDev(dealtSectorOrderTag);
             foreach (var tag in modPins.Tags()) course.NoteDev(tag);
         }
@@ -1302,7 +1384,7 @@ namespace Game
         private void CloseOpenSector()
         {
             if (course == null || !course.IsOpen) return;
-            if (sectorEnded && !playerDied && !quitRun) clearedSectors = activeSectorIndex + 1;
+            if (sectorEnded && !playerDied && !quitRun && !restartRequested) clearedSectors = activeSectorIndex + 1;
             var damage = rigInstance.Player.Damage;
             course.End(sectorEnded ? sectorEndTime : Time.time, rigInstance.Spawns.KillsSinceSectorStart(),
                 damage.Health.Pct, damage.Shield.Pct, rigInstance.Spawns.EliteMet(activeSectorIndex),
@@ -1508,12 +1590,13 @@ namespace Game
                     {
                         presenter.Apply(state);
                         SetRecapClock(state.SimulationFrozen);
-                    }, () => shutdownRequested,
+                    }, () => StoppingRun,
                     onContinue: screenAudio.PlayCrtConfirm,
                     onBannerAdvance: screenAudio.PlayCrtConfirm,
                     onScoreboardClosed: screenAudio.PlayCrtWindowClose,
                     onPageChanged: screenAudio.PlayCrtConfirm,
-                    onDismissed: screen => relaunched?.Invoke(screen.Relaunched));
+                    onDismissed: screen => relaunched?.Invoke(screen.Relaunched),
+                    canReturnToHangar: evidence == null);
             }
             finally
             {
@@ -1531,7 +1614,7 @@ namespace Game
         }
 
         private bool Teaches(int sectorIndex, bool presentation, PhaseSpineModule spine) =>
-            sectorIndex == 0 && teachFirstSector && presentation && TutorialSetting.On && rigInstance &&
+            evidence == null && sectorIndex == 0 && teachFirstSector && presentation && TutorialSetting.On && rigInstance &&
             rigInstance.Overlay && spine && spine.Hunt;
 
         private IEnumerator RevealFlightHud()
@@ -1561,7 +1644,7 @@ namespace Game
             {
                 inCloseUp = true;
                 yield return CloseUp.Run(closeUpFeel, observer, rigInstance.Player.transform, rival,
-                    clock.Slow(1f), () => playerDied || sectorEnded || shutdownRequested || quitRun || pauseRequested);
+                    clock.Slow(1f), () => playerDied || sectorEnded || StoppingRun || quitRun || pauseRequested);
             }
             finally
             {

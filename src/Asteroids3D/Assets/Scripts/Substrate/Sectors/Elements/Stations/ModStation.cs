@@ -40,6 +40,8 @@ namespace Substrate.Sectors.Elements.Stations
         /// <summary>Stations claimed this sector; the host opens one lull pick per claim.</summary>
         public int Claims { get; private set; }
 
+        internal int AuthoredCount => modStations;
+
         protected override int StationsPerSector => modStations;
 
         protected override float Supply => 1f;
