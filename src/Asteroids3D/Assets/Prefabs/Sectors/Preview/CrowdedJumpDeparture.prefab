@@ -661,7 +661,7 @@ PrefabInstance:
     - target: {fileID: 9197210455983140796, guid: 2198c10e93bde5f42b7b9a44dbff3e6a,
         type: 3}
       propertyPath: m_Name
-      value: Enemy 4
+      value: Valis
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -756,7 +756,7 @@ PrefabInstance:
     - target: {fileID: 9019692503019240084, guid: c3c15225cb3a8fd42a87c756c1d2d884,
         type: 3}
       propertyPath: m_Name
-      value: Enemy 3
+      value: Vanguard
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -925,7 +925,7 @@ PrefabInstance:
     - target: {fileID: 9197210455983140796, guid: 2198c10e93bde5f42b7b9a44dbff3e6a,
         type: 3}
       propertyPath: m_Name
-      value: Enemy 2
+      value: Valis
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -1111,7 +1111,7 @@ PrefabInstance:
     - target: {fileID: 9019692503019240084, guid: c3c15225cb3a8fd42a87c756c1d2d884,
         type: 3}
       propertyPath: m_Name
-      value: Enemy 1
+      value: Vanguard
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
