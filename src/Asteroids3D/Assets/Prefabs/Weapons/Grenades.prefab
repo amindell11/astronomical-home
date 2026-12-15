@@ -61,9 +61,8 @@ MonoBehaviour:
   holdRange: 18
   blastMargin: 4
   implosion: {fileID: 11400000, guid: 68945bddf50c43f19ca81abb4b104ac7, type: 2}
-  implosionPull: 1
-  implosionRadiusScale: 1.45
-  implosionEnginesOut: 0.85
+  implosionPull: 2.4
+  implosionRadiusScale: 1.9
   limpet: {fileID: 11400000, guid: bb811265802d432a9fc1daa701cda200, type: 2}
   limpetFuse: 1
   rounds: {fileID: 1100000000000000204}
