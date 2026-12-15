@@ -63,7 +63,7 @@ namespace Combat.Weapons.Arsenal
         [Stat, SerializeField] private Cooldown cooldown;
 
         public override FirePattern FirePattern => FirePattern.Single;
-        public override float ProjectileSpeed => projectilePrefab.LaserSpeed;
+        public override float ProjectileSpeed => projectilePrefab.LaserSpeed * (SiegeBraced ? siegeSpeedScale : 1f);
         public override float FireRange => fireDistance;
         protected override WeaponCondition[] AuthoredConditions => new WeaponCondition[] { cooldown };
         public float Damage => projectilePrefab.Damage;

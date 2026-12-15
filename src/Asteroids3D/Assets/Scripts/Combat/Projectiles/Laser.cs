@@ -63,6 +63,7 @@ namespace Combat.Projectiles
         {
             if (flakPrefab && DistanceTraveled + rb.linearVelocity.magnitude * Time.fixedDeltaTime >= flakDistance)
             {
+                if (SweepStep(Mathf.Max(0f, flakDistance - DistanceTraveled)) || Dead) return;
                 transform.position = startPosition + rb.linearVelocity.normalized * flakDistance;
                 BurstFlak();
                 return;

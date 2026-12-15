@@ -93,18 +93,21 @@ namespace Combat.Projectiles
         }
 
         // Trigger-collider callbacks see only end-of-step overlaps; a fast shot can cross a thin target unseen.
-        private void SweepStep()
+        private void SweepStep() => SweepStep(rb.linearVelocity.magnitude * Time.fixedDeltaTime);
+
+        protected bool SweepStep(float maxDistance)
         {
             var velocity = rb.linearVelocity;
             var speed = velocity.magnitude;
-            if (speed <= 0f) return;
+            if (speed <= 0f || maxDistance <= 0f) return false;
 
             var direction = velocity / speed;
-            if (!rb.SweepTest(direction, out var hit, speed * Time.fixedDeltaTime, QueryTriggerInteraction.Collide)) return;
-            if (!TryGetHitTarget(hit.collider, out var target)) return;
+            if (!rb.SweepTest(direction, out var hit, maxDistance, QueryTriggerInteraction.Collide)) return false;
+            if (!TryGetHitTarget(hit.collider, out var target)) return false;
 
             transform.position += direction * hit.distance;
             OnHit(target, hit.collider);
+            return true;
         }
 
         protected virtual void OnHit(IDamageable other, Collider collider) => OnHit(other);
