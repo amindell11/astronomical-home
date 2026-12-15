@@ -231,6 +231,28 @@ namespace Tests.PlayMode.Weapons.Mods
             Assert.IsTrue(tell.RingVisible, "the shock ring shows on arrival");
         }
 
+        [UnityTest]
+        public IEnumerator ArrivalNova_DoesNotFireOrSpendAmmo_WhileWeaponsJammed()
+        {
+            var ship = SpawnCrimson(Vector3.zero, 0, Key<ComboMod>("ArrivalNova"),
+                primary: TestAssets.Load<WeaponComponent>(ScattergunPath));
+            var gun = (Scatterguns)ship.Weapons.Primary;
+            var shells = gun.Rounds.AmmoCount;
+            yield return new WaitForFixedUpdate();
+
+            var fired = false;
+            gun.ArrivalNovaFired += _ => fired = true;
+            ship.Status.Apply(StatusEffect.WeaponsJammed, 2f);
+            var start = GamePlane.WorldPointToPlane(ship.Rigidbody.position);
+            ship.Movement.Drive(new FlightInput { keystone = 1f, abilityTarget = start + new Vector2(10f, 0f) });
+            yield return new WaitForFixedUpdate();
+
+            Assert.Greater(GamePlane.WorldPointToPlane(ship.Rigidbody.position).x - start.x, 5f,
+                "Blink still fires while weapons are jammed");
+            Assert.IsFalse(fired, "Arrival Nova respects WeaponsJammed and does not fire");
+            Assert.AreEqual(shells, gun.Rounds.AmmoCount, "a blocked Arrival Nova spends no ammo");
+        }
+
         private Ship SpawnCrimson(Vector3 at, int team, LullMod pick = null, WeaponComponent primary = null,
             WeaponComponent secondary = null)
         {

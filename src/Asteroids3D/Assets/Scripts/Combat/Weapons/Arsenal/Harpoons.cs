@@ -161,7 +161,7 @@ namespace Combat.Weapons.Arsenal
         [Stat, SerializeField, Min(0f)] private float boulderThrowMaxImpulse = 150000f;
 
         [Header("Cable Scythe")]
-        [Tooltip("Behaviour key that ignites taut harpoon cables in a slicing plasma sheath. Held in Trawl, a hooked asteroid becomes a live anchor instead of a slingshot.")]
+        [Tooltip("Behaviour key that ignites live harpoon cables in a slicing plasma sheath. Held in Trawl, a hooked asteroid becomes a live anchor instead of a slingshot.")]
         [SerializeField] private WeaponBehaviourMod cableScythe;
 
         [Tooltip("Damage per second dealt to enemy ships swept by the plasma cable. Range 10-200; higher values cut through hulls faster as the line drags across them.")]

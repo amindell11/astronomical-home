@@ -256,6 +256,7 @@ namespace Ships.Weapons
         /// <summary>Tells both mounts the ship's keystone has just put it down at <paramref name="arrivalPosition"/>.</summary>
         public void NotifyKeystoneArrived(Vector3 arrivalPosition, IProjectileService projectiles)
         {
+            if (!status.CanFire) return;
             if (Primary) Primary.OnKeystoneArrived(arrivalPosition, projectiles);
             if (Secondary) Secondary.OnKeystoneArrived(arrivalPosition, projectiles);
         }
