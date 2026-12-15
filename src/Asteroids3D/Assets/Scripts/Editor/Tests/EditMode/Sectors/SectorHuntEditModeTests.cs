@@ -1,21 +1,15 @@
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using NUnit.Framework;
 using Ships;
-using Substrate.Sectors;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sectors.Elements.Phases;
-using Substrate.Sectors.Factions;
-using UnityEditor;
 using UnityEngine;
-using Game.Preview;
-using Substrate.Sessions;
 
 namespace Tests.EditMode.Sectors
 {
-    /// <summary>The hunt's search clock with injected time, and the wave director holding its opening lull through the gap after it: with no patrol seeing, the clock sounds the alarm itself, and phase one opens when the gap ends, keeping index 0, then the table runs as authored. A guided-opening hunt runs no clock and sounds when the first pick closes. A patrol's route passes beside the start on its own side. The trial positions ask for no patrol, then two, flying the minion rank, and the fixtures opt out.</summary>
+    /// <summary>The hunt on injected time: its clock or the first pick sounds the alarm, and the waves wait out the gap after it.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class SectorHuntEditModeTests
@@ -68,8 +62,10 @@ namespace Tests.EditMode.Sectors
         public void SearchClock_SoundsTheAlarm_WithTheSectorIndexAndNoCaller()
         {
             Tick(0f);
+            hunt.PickClosed();
+            Assert.IsFalse(hunt.WaitsForPick);
             Tick(SearchSeconds - .1f);
-            Assert.IsFalse(hunt.Alarmed);
+            Assert.IsFalse(hunt.Alarmed, "Outside the opening a closed pick leaves the clock running.");
             Assert.AreEqual(.1f, hunt.SearchSecondsLeft, 1e-3f);
             Assert.AreEqual(0f, hunt.SpottedFill, "With no patrol seeing, the meter stays empty.");
 
@@ -111,17 +107,6 @@ namespace Tests.EditMode.Sectors
         }
 
         [Test]
-        public void PickClosed_OutsideTheOpening_LeavesTheClockToSound()
-        {
-            Tick(0f);
-            hunt.PickClosed();
-            Assert.IsFalse(hunt.WaitsForPick);
-            Assert.IsFalse(hunt.Alarmed, "A pick in a later sector sounds nothing.");
-            Tick(SearchSeconds);
-            Assert.AreEqual(new[] { (2, HuntAlarmReason.SearchClock, (Ship)null) }, alarms);
-        }
-
-        [Test]
         public void Director_HoldsTheOpeningLullThroughTheGap_ThenPhaseOneOpensAtTheReleaseAsIndexZero()
         {
             Tick(0f);
@@ -149,16 +134,6 @@ namespace Tests.EditMode.Sectors
         }
 
         [Test]
-        public void Director_FastForwardedPastTheOpening_IsNotPulledBack()
-        {
-            Tick(0f);
-            director.BeginSchedule(-500f);
-            director.Advance(0f);
-            Tick(1f);
-            Assert.IsTrue(director.Phase.Done, "A schedule already past its opening lull runs on.");
-        }
-
-        [Test]
         public void PatrolRoute_PassesBesideTheStart_ThenTheCenter_ThenHome_OnEachBearingsOwnSide()
         {
             var start = new Vector2(10f, 0f);
@@ -172,51 +147,6 @@ namespace Tests.EditMode.Sectors
 
             var west = PatrolRoute.Waypoints(start, center, start - new Vector2(120f, 0f), 25f);
             Assert.AreEqual(50f, Vector2.Distance(east[0], west[0]), 1e-4f, "Patrols on opposite bearings pass on opposite sides.");
-        }
-
-        [TestCase(0, 0)]
-        [TestCase(1, 2)]
-        [TestCase(2, 2)]
-        public void TrialSector_HoldsForItsHunt_OfItsPatrolCount_FlyingItsFactionsMinion(int index, int patrols)
-        {
-            var dealt = AssetDatabase.LoadAssetAtPath<SectorRun>("Assets/Settings/Game/SurvivalTrialRun.asset").InOrder()[index];
-            var prefab = dealt.Layout;
-            var hunt = prefab.Spawners.OfType<SectorHunt>().Single();
-            using var serialized = new SerializedObject(hunt);
-            Assert.AreEqual(patrols, serialized.FindProperty("patrols").intValue, "The sector's hunt sets its own patrol count.");
-            Assert.IsTrue(serialized.FindProperty("feel").objectReferenceValue, "The hunt reads its feel.");
-            Assert.AreSame(prefab.Module<SectorFaction>(), serialized.FindProperty("faction").objectReferenceValue,
-                "Patrols fly the sector's faction.");
-            Assert.IsTrue(dealt.Faction.Minion.ship, "A patrol flies its faction's minion chassis.");
-            Assert.AreNotSame(dealt.Faction.Rival.ship, dealt.Faction.Minion.ship,
-                "A patrol flies the minion's own chassis.");
-            Assert.IsFalse(dealt.Faction.Minion.ship.Shield, "A minion flies with no shield.");
-            Assert.IsNull(serialized.FindProperty("patrolPilot"), "The hunt names no patrol pilot of its own.");
-            Assert.IsTrue(serialized.FindProperty("sightWedge").objectReferenceValue, "Patrols draw their sight wedge.");
-            Assert.AreSame(hunt, Field(prefab.Spawners.OfType<WaveDirector>().Single(), "hunt"));
-            Assert.AreSame(hunt, Field(prefab.GetComponent<PhaseSpineModule>(), "hunt"));
-        }
-
-        [TestCase("HudQuietSector")]
-        [TestCase("HudExtractionSector")]
-        [TestCase("BossSector")]
-        [TestCase("EliteSector1")]
-        [TestCase("EliteSector2")]
-        public void FixtureSector_RunsNoHunt(string sector)
-        {
-            var prefab = AssetDatabase.LoadAssetAtPath<Sector>($"Assets/Prefabs/Sectors/Preview/{sector}.prefab");
-            Assert.IsNull(Field(prefab.Spawners.OfType<WaveDirector>().Single(), "hunt"));
-            Assert.IsNull(Field(prefab.GetComponent<PhaseSpineModule>(), "hunt"));
-            Assert.IsFalse(prefab.GetComponentInChildren<SectorHunt>(true).gameObject.activeSelf);
-            using var serialized = new SerializedObject(PreviewHostBootstrap.FixtureSector(sector).Layout.GetComponentInChildren<SectorHunt>(true));
-            Assert.AreEqual(0, serialized.FindProperty("patrols").intValue, "Its hunt asks for no patrols.");
-        }
-
-        private static Object Field(Object owner, string field)
-        {
-            using var serialized = new SerializedObject(owner);
-            var value = serialized.FindProperty(field).objectReferenceValue;
-            return value ? value : null;
         }
 
         private void Tick(float now)

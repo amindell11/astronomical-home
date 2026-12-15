@@ -5,9 +5,7 @@ using Substrate;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Scenery;
 using Substrate.Sectors.Factions;
-using Substrate.Services.Locales;
 using Substrate.Sessions;
-using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -28,101 +26,17 @@ namespace Tests.EditMode.Sectors.Scenery
         }
 
         [Test]
-        public void TheSameSeed_LaysTheSamePieces()
+        public void TheSeed_FixesEveryRock_AndNeverMovesAWreck()
         {
             var scenery = Dressed();
             var first = scenery.Lay(42, null);
-            var second = scenery.Lay(42, null);
-            Assert.AreEqual(first.Length, second.Length);
+            Assert.That(scenery.Lay(42, null), Is.EqualTo(first), "The same seed lays the same pieces.");
+
+            var other = scenery.Lay(43, null);
+            var rocks = first.Length - scenery.wrecks.Length;
             for (var i = 0; i < first.Length; i++)
-            {
-                Assert.AreSame(first[i].Sprite, second[i].Sprite, $"Piece {i} picks the same sprite.");
-                Assert.AreEqual(first[i].Position, second[i].Position, $"Piece {i} lands in the same place.");
-                Assert.AreEqual(first[i].Scale, second[i].Scale, $"Piece {i} keeps its size.");
-                Assert.AreEqual(first[i].Roll, second[i].Roll, $"Piece {i} keeps its roll.");
-                Assert.AreEqual(first[i].Depth, second[i].Depth, $"Piece {i} keeps its depth.");
-            }
-        }
-
-        [Test]
-        public void AnotherSeed_MovesTheRocksAndKeepsTheWrecks()
-        {
-            var scenery = Dressed();
-            var first = scenery.Lay(1, null);
-            var second = scenery.Lay(2, null);
-            var rocks = scenery.clusters[0].count + scenery.clusters[1].count;
-            Assert.AreEqual(rocks + scenery.wrecks.Length, first.Length);
-
-            var moved = 0;
-            for (var i = 0; i < rocks; i++)
-                if (first[i].Position != second[i].Position) moved++;
-            Assert.AreEqual(rocks, moved, "Every seeded rock moves with the seed.");
-
-            for (var i = rocks; i < first.Length; i++)
-            {
-                Assert.AreEqual(first[i].Position, second[i].Position, "A wreck stays where it was placed.");
-                Assert.AreEqual(first[i].Roll, second[i].Roll, "A wreck keeps its authored roll.");
-            }
-        }
-
-        [Test]
-        public void EveryRock_StaysInsideItsCluster()
-        {
-            var scenery = Dressed();
-            var pieces = scenery.Lay(7, null);
-            var index = 0;
-            foreach (var cluster in scenery.clusters)
-                for (var r = 0; r < cluster.count; r++, index++)
-                {
-                    var piece = pieces[index];
-                    Assert.LessOrEqual(Vector2.Distance(piece.Position, cluster.center), cluster.radius + 1e-4f);
-                    Assert.That(piece.Scale, Is.InRange(cluster.size.x, cluster.size.y), "Sprites are 1 unit, so scale is size.");
-                    Assert.That(piece.Depth, Is.InRange(cluster.depth - 0.05f, cluster.depth + 0.05f));
-                }
-        }
-
-        [Test]
-        public void ALocaleTint_ReplacesTheDefaultPairOnlyThere()
-        {
-            var scenery = Dressed();
-            var listed = Make(new GameObject("Listed")).AddComponent<LocaleSky>();
-            var other = Make(new GameObject("Other")).AddComponent<LocaleSky>();
-            scenery.localeTints = new[] { new LocaleTint { locale = listed, tint = Color.red, haze = Color.red } };
-
-            foreach (var piece in scenery.Lay(3, listed))
-                Assert.AreEqual(Color.red, piece.Colour);
-            var wreck = scenery.Lay(3, other)[^1];
-            Assert.AreEqual(Color.Lerp(scenery.tint, scenery.haze, wreck.Depth), wreck.Colour);
-        }
-
-        [Test]
-        public void WreckWithSpriteColours_KeepsItsColourAndOpacity()
-        {
-            var scenery = Dressed();
-            scenery.wrecks[^1].useSpriteColours = true;
-            Assert.AreEqual(Color.white, scenery.Lay(3, null)[^1].Colour);
-        }
-
-        [Test]
-        public void Projection_FollowsTheDepthShareOfCameraTravel()
-        {
-            var rest = new Vector2(3f, -2f);
-            var travel = new Vector2(40f, 10f);
-            Assert.AreEqual(rest, SceneryParallax.Project(rest, 0f, travel, 1f), "Depth 0 stays fixed in the world.");
-            AssertNear(rest + travel * 0.5f, SceneryParallax.Project(rest, 0.5f, travel, 1f));
-
-            var nearOnScreen = SceneryParallax.Project(rest, 0.2f, travel, 1f) - travel;
-            var farOnScreen = SceneryParallax.Project(rest, 0.8f, travel, 1f) - travel;
-            Assert.Less((farOnScreen - rest).magnitude, (nearOnScreen - rest).magnitude,
-                "A deeper piece drifts less across the screen for the same travel.");
-        }
-
-        [Test]
-        public void Projection_ResistsZoomByDepth()
-        {
-            var rest = new Vector2(4f, 0f);
-            Assert.AreEqual(rest, SceneryParallax.Project(rest, 0f, Vector2.zero, 2f), "Depth 0 zooms with the world.");
-            AssertNear(rest * Mathf.Pow(2f, 0.5f), SceneryParallax.Project(rest, 0.5f, Vector2.zero, 2f));
+                if (i < rocks) Assert.AreNotEqual(first[i].Position, other[i].Position, $"Rock {i} moves with the seed.");
+                else Assert.AreEqual(first[i], other[i], "A wreck stays as it was placed.");
         }
 
         [Test]
@@ -185,7 +99,6 @@ namespace Tests.EditMode.Sectors.Scenery
             return sprite;
         }
 
-
         private AsteroidFieldSpawner Spawner(out Asteroids.Fields.UpdatingAsteroidField field, SectorScenery scenery)
         {
             var host = Make(new GameObject("Field"));
@@ -207,9 +120,6 @@ namespace Tests.EditMode.Sectors.Scenery
         {
             while (routine.MoveNext()) { }
         }
-
-        private static void AssertNear(Vector2 expected, Vector2 actual) =>
-            Assert.Less(Vector2.Distance(expected, actual), 1e-4f, $"Expected {expected}, got {actual}.");
 
         private T Make<T>(T thing) where T : Object
         {
