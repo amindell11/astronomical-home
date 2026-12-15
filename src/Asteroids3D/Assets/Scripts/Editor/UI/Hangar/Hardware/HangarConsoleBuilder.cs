@@ -201,11 +201,13 @@ namespace UI.Hangar.Hardware
                 var weaponNext = Control(parts["WeaponNextButton"],
                     AuthoredUp(parts["WeaponNextButton"]), .28f, camera);
                 var outlineMaterial = ShaderMaterial("ButtonOutline", "Hangar/ButtonOutline");
-                var previousOutline = HoverOutline(parts["PreviousButton"], outlineMaterial, .028f, 0f);
-                var nextOutline = HoverOutline(parts["NextButton"], outlineMaterial, .028f, 0f);
-                var weaponPreviousOutline = HoverOutline(parts["WeaponPreviousButton"], outlineMaterial, .028f, 0f);
-                var weaponNextOutline = HoverOutline(parts["WeaponNextButton"], outlineMaterial, .028f, 0f);
-                var launchRim = HoverOutline(parts["LaunchButton"], outlineMaterial, .07f, .05f);
+                var previousOutline = HoverOutline(parts["PreviousButton"], outlineMaterial);
+                var nextOutline = HoverOutline(parts["NextButton"], outlineMaterial);
+                var weaponPreviousOutline = HoverOutline(parts["WeaponPreviousButton"], outlineMaterial);
+                var weaponNextOutline = HoverOutline(parts["WeaponNextButton"], outlineMaterial);
+                var rimMesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{VisualsPath}/LaunchRim.asset");
+                if (!rimMesh) throw new InvalidOperationException("Launch needs its open LaunchRim mesh.");
+                var launchRim = Outline(parts["LaunchButton"], outlineMaterial, rimMesh);
                 root.AddComponent<HangarConsoleRaycaster>();
                 ConfigureAudio(root);
 
@@ -439,22 +441,28 @@ namespace UI.Hangar.Hardware
             return renderer;
         }
 
-        private static MeshRenderer HoverOutline(MeshRenderer button, Material material, float pad, float lift)
+        private static MeshRenderer HoverOutline(MeshRenderer button, Material material)
         {
+            const float pad = .028f;
             var mesh = button.GetComponent<MeshFilter>().sharedMesh;
             var bounds = mesh.bounds;
             var size = bounds.size;
-            var scaleY = lift > 0f ? 1f : Mathf.Min(1.06f, (size.y + 2f * pad) / size.y);
+            var scaleY = Mathf.Min(1.06f, (size.y + 2f * pad) / size.y);
             var scale = new Vector3(
                 (size.x + 2f * pad) / size.x,
                 scaleY,
                 (size.z + 2f * pad) / size.z);
+            var renderer = Outline(button, material, mesh);
+            renderer.transform.localScale = scale;
+            renderer.transform.localPosition = Vector3.Scale(bounds.center, Vector3.one - scale);
+            return renderer;
+        }
+
+        private static MeshRenderer Outline(MeshRenderer button, Material material, Mesh mesh)
+        {
             var outline = new GameObject("HoverOutline");
             outline.layer = 5;
             outline.transform.SetParent(button.transform, false);
-            outline.transform.localRotation = Quaternion.identity;
-            outline.transform.localScale = scale;
-            outline.transform.localPosition = Vector3.Scale(bounds.center, Vector3.one - scale) + Vector3.up * lift;
             outline.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = outline.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;

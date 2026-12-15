@@ -95,7 +95,7 @@ namespace UI.Hangar.Hardware
         private MeshRenderer weaponPreviousOutline;
         [SerializeField, Tooltip("Inverted-hull outline around the weapon-next arrow. Shown only while the pointer is over that key and the console is live.")]
         private MeshRenderer weaponNextOutline;
-        [SerializeField, Tooltip("Inverted-hull rim around the launch key. Lit and breathing while launch is available, brighter under the pointer, hidden while launch is unavailable.")]
+        [SerializeField, Tooltip("Rim around the launch key. Lit and breathing while launch is available, brighter under the pointer, hidden while launch is unavailable.")]
         private MeshRenderer launchRim;
         [SerializeField, Tooltip("Backlit launch glyph. Holds steady while launch is available, brightens under the pointer, and dims to 10% when launch is unavailable.")]
         private MeshRenderer launchLegend;

@@ -181,11 +181,15 @@ namespace Tests.EditMode.Hangar
                          (console.WeaponPreviousButton, "WeaponPreviousLegend"), (console.WeaponNextButton, "WeaponNextLegend")
                      })
                 Assert.IsNotNull(button.Find(legend), legend + " moves with its keycap");
+            var data = new SerializedObject(console);
+            var rim = (MeshRenderer)data.FindProperty("launchRim").objectReferenceValue;
+            Assert.AreNotSame(console.LaunchButton.GetComponent<MeshFilter>().sharedMesh,
+                rim.GetComponent<MeshFilter>().sharedMesh, "An enlarged key projects its engraving across LAUNCH.");
             var launchLegend = Named(console, "LaunchLegend");
             var legendMaterial = launchLegend.GetComponent<MeshRenderer>().sharedMaterial;
             var nextMesh = Named(console, "NextLegend").GetComponent<MeshFilter>().sharedMesh;
             var previousMesh = Named(console, "PreviousLegend").GetComponent<MeshFilter>().sharedMesh;
-            var chevrons = new SerializedObject(console).FindProperty("launchChevrons");
+            var chevrons = data.FindProperty("launchChevrons");
             Assert.AreEqual(4, chevrons.arraySize);
             var expected = new[]
             {
