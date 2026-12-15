@@ -24,6 +24,14 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void Choice_ExposesItsTooltip()
+        {
+            const string tooltip = "ALWAYS deals it first when it fits; NEVER keeps it out. Resets on restart.";
+            var row = SettingsRow.Choice("OVERCHARGE", new[] { "NORMAL", "ALWAYS", "NEVER" }, 0, _ => { }, tooltip);
+            Assert.AreEqual(tooltip, row.Tooltip);
+        }
+
+        [Test]
         public void Choice_RejectsAnIndexOutOfRange()
         {
             var options = new[] { "A", "B" };
@@ -49,6 +57,28 @@ namespace Tests.EditMode
             Assert.Throws<ArgumentException>(() => SettingsRow.Button("UNLOCK ALL SHIPS", "UNLOCK", null, false, () => { }));
             Assert.Throws<ArgumentException>(() => SettingsRow.Button("UNLOCK ALL SHIPS", "UNLOCK", "", false, () => { }));
             Assert.Throws<ArgumentException>(() => SettingsRow.Button("UNLOCK ALL SHIPS", "UNLOCK", "   ", false, () => { }));
+        }
+
+        [Test]
+        public void Link_RejectsANullCallback_AndBlankActionText()
+        {
+            Assert.Throws<ArgumentException>(() => SettingsRow.Link("MOD OFFERS", "EDIT", null));
+            Assert.Throws<ArgumentException>(() => SettingsRow.Link("MOD OFFERS", null, () => { }));
+            Assert.Throws<ArgumentException>(() => SettingsRow.Link("MOD OFFERS", "", () => { }));
+            Assert.Throws<ArgumentException>(() => SettingsRow.Link("MOD OFFERS", "   ", () => { }));
+        }
+
+        [Test]
+        public void Link_InvokesOnEveryClick_AndKeepsTheActionText()
+        {
+            var calls = 0;
+            var row = SettingsRow.Link("MOD OFFERS", "EDIT", () => calls++);
+
+            Assert.AreEqual("EDIT", row.ValueText);
+            row.Click();
+            row.Click();
+            Assert.AreEqual(2, calls);
+            Assert.AreEqual("EDIT", row.ValueText);
         }
     }
 }
