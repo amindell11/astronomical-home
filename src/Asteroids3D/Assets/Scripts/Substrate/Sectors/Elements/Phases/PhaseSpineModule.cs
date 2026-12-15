@@ -21,7 +21,7 @@ namespace Substrate.Sectors.Elements.Phases
 {
     /// <summary>
     /// The wave director, hunt and elite supply the sector objective and its HUD countdown.
-    /// Repair relay sectors clear one wave and restore two sites. Guarded sectors defeat three squad leaders in order.
+    /// The stronghold elite only enters the objective sequence after both shield pylons fall.
     /// Extraction opens after the route objective and any elite fight. A set fixed jump gate arms where it
     /// stands from arrival. Other sectors place the exit near the hero when it opens.
     /// A jump request inside commits extraction. Flying into a lull beacon claims it instead.
@@ -34,8 +34,8 @@ namespace Substrate.Sectors.Elements.Phases
         public const string StepElite = "elite";
         public const string StepExtract = "extract";
         public const string StepCompleted = "completed";
-        internal const int GuardedSiteCount = 3;
-        private static readonly Vector2 LastGuardedSiteOffset = new(174f, 69f);
+        internal const int GuardedSiteCount = 2;
+        private static readonly Vector2 StrongholdOffset = new(174f, 69f);
         private static readonly InteractionPrompt DockPrompt = new("F", "DOCK");
 
         [SerializeField] private WaveDirector director;
@@ -50,8 +50,8 @@ namespace Substrate.Sectors.Elements.Phases
                  "The lead mod pick starts the opening wave. Clearing it reveals the first relay. The second relay summons the elite at the fixed jump gate.")]
         [SerializeField] private bool repairRelays;
 
-        [Tooltip("Start with three occupied sites instead of an opening hunt or timed waves. Approaching each site starts its fight. " +
-                 "Defeating each of the first two leaders opens a mod station, and defeating the third summons the elite at the fixed jump gate.")]
+        [Tooltip("Start with two shield pylons and their patrols. Each destroyed pylon opens its mod station. " +
+                 "Destroy both to summon the elite at the stronghold.")]
         [SerializeField] private bool guardedSites;
 
         [Header("Zone placement")]
@@ -77,10 +77,12 @@ namespace Substrate.Sectors.Elements.Phases
         internal bool RepairRelays => repairRelays;
         internal bool GuardedSites => guardedSites;
 
-        internal Vector2 GuardedSitePosition(Sector sector, int index) => sector.StartPoint +
-            (index == GuardedSiteCount - 1 ? LastGuardedSiteOffset : sector.Module<ModStation>().GuardedSiteOffset(index));
+        internal Vector2 GuardedSitePosition(Sector sector, int index) =>
+            sector.StartPoint + sector.Module<ModStation>().GuardedSiteOffset(index);
 
-        internal bool OffersGuardedSiteMod(int index) => director.GuardedSitesCleared > index;
+        internal Vector2 StrongholdPosition(Sector sector) => sector.StartPoint + StrongholdOffset;
+
+        internal bool OffersGuardedSiteMod(int index) => director.IsGuardedSiteCleared(index);
 
         internal bool OffersRelayMod(int index) => index == 0
             ? relays == null || !relays.PickClosed
@@ -98,6 +100,8 @@ namespace Substrate.Sectors.Elements.Phases
             {
                 for (var i = 0; i < GuardedSiteCount; i++)
                     yield return new ExclusionVolume { Center = GuardedSitePosition(sector, i), Radius = zoneClearance };
+                yield return new ExclusionVolume { Center = StrongholdPosition(sector), Radius = zoneClearance };
+                yield break;
             }
             else if (repairRelays)
             {
@@ -171,7 +175,7 @@ namespace Substrate.Sectors.Elements.Phases
 
             if (guardedSites && (repairRelays || !jumpGate || !mods || !director.SupportsGuardedSites || ctx.Bus == null))
                 throw new InvalidOperationException(
-                    $"PhaseSpineModule on '{name}' needs guarded sites as its only route, a fixed jump gate, mod stations, and an elite with minion reinforcements.");
+                    $"PhaseSpineModule on '{name}' needs guarded sites as its only route, patrol sight settings, a fixed jump gate, mod stations, and an elite with minion reinforcements.");
 
             sector = ctx.Sector;
             hero = ctx.Hero;
@@ -356,19 +360,38 @@ namespace Substrate.Sectors.Elements.Phases
         private SectorPhaseProgress ReadGuardedSiteProgress()
         {
             var cleared = director.GuardedSitesCleared;
-            var index = Mathf.Min(cleared, GuardedSiteCount - 1);
             if (director.Elite.IsBeaten)
-                return new SectorPhaseProgress(index, GuardedSiteCount, 0f, true,
+                return new SectorPhaseProgress(cleared, GuardedSiteCount, 0f, true,
                     caption: PhaseCaption.Extraction, elite: true);
 
-            var leader = director.GuardedSiteLeader;
-            var target = cleared == GuardedSiteCount ? fixedGate.transform.position
-                : leader ? leader.transform.position
-                : GamePlane.PlanePointToWorld(GuardedSitePosition(sector, cleared));
-            var stage = cleared == GuardedSiteCount ? GuardedSiteObjectiveStage.Elite
-                : leader ? GuardedSiteObjectiveStage.Fight : GuardedSiteObjectiveStage.Approach;
-            return new SectorPhaseProgress(index, GuardedSiteCount, 0f, false, elite: true,
-                guardedSite: new GuardedSiteObjectiveProgress(stage, target));
+            GuardedSiteObjectiveProgress progress;
+            if (cleared == GuardedSiteCount)
+            {
+                var eliteShip = director.GuardedElite;
+                var target = eliteShip ? eliteShip.transform.position
+                    : GamePlane.PlanePointToWorld(StrongholdPosition(sector));
+                progress = new GuardedSiteObjectiveProgress(GuardedSiteObjectiveStage.Elite, target);
+            }
+            else
+            {
+                var first = GamePlane.PlanePointToWorld(GuardedSitePosition(sector, 0));
+                var second = GamePlane.PlanePointToWorld(GuardedSitePosition(sector, 1));
+                if (cleared == 1)
+                {
+                    progress = new GuardedSiteObjectiveProgress(GuardedSiteObjectiveStage.Approach,
+                        director.IsGuardedSiteCleared(0) ? second : first);
+                }
+                else
+                {
+                    var from = hero ? hero.transform.position : GamePlane.PlanePointToWorld(sector.StartPoint);
+                    if ((second - from).sqrMagnitude < (first - from).sqrMagnitude)
+                        (first, second) = (second, first);
+                    progress = new GuardedSiteObjectiveProgress(GuardedSiteObjectiveStage.Approach, first, second);
+                }
+            }
+
+            return new SectorPhaseProgress(cleared, GuardedSiteCount, 0f, false, elite: true,
+                guardedSite: progress);
         }
 
         private SectorPhaseProgress ReadRelayProgress()

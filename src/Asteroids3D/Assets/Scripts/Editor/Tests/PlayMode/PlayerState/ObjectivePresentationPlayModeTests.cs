@@ -462,7 +462,7 @@ namespace Tests.PlayMode.PlayerState
         }
 
         [UnityTest]
-        public IEnumerator GuardedSites_ShowProgressAndTrackTheLeaderBeforeEliteAndExtraction()
+        public IEnumerator GuardedSites_ShowBothPylonsThenTrackTheEliteAndExtraction()
         {
             var (markers, legacy, camera, exit, _) = CreateMarkers();
             camera.orthographicSize = 8f;
@@ -476,33 +476,40 @@ namespace Tests.PlayMode.PlayerState
             var arrow = screen.GetComponentInChildren<NavTab>();
             var gate = Child("Jump gate").transform;
             gate.position = new Vector3(-400f, 300f, 0f);
-            var site = new GuardedSiteObjectiveProgress(GuardedSiteObjectiveStage.Approach, new Vector3(2f, 1f, 0f));
+            var secondaryScreen = canvas.transform.Find("Second pylon direction").GetComponent<Image>();
+            var secondaryMap = canvas.transform.Find("Second pylon minimap").GetComponent<Image>();
+            var secondaryArrow = secondaryScreen.GetComponentInChildren<NavTab>();
+            var map = canvas.transform.Find("Extraction minimap").GetComponent<Image>();
+            var site = new GuardedSiteObjectiveProgress(GuardedSiteObjectiveStage.Approach,
+                new Vector3(2f, 1f, 0f), new Vector3(400f, 300f, 0f));
             var cleared = 0;
-            OpenPhases(null, () => new SectorPhaseProgress(cleared, 3, 0f, false, guardedSite: site));
+            OpenPhases(null, () => new SectorPhaseProgress(cleared, 2, 0f, false, guardedSite: site));
             yield return null;
-            Assert.AreEqual("BREAK THE BASTION DEFENSES · 0/3", label.text);
-            Assert.IsTrue(label.enabled && screen.enabled);
-            Assert.IsFalse(caption.enabled || clock.enabled || announcement.enabled || legacy.enabled || arrow.enabled);
-
-            site = new GuardedSiteObjectiveProgress(GuardedSiteObjectiveStage.Fight, new Vector3(400f, 300f, 0f));
-            yield return null;
-            Assert.IsTrue(caption.enabled && screen.enabled && arrow.enabled);
-            Assert.AreEqual("DESTROY THE STRONGPOINT LEADER", caption.text);
-            var leaderPointer = screen.rectTransform.anchoredPosition;
+            Assert.AreEqual("BREAK THE BASTION DEFENSES · 0/2", label.text);
+            Assert.AreEqual("DESTROY THE SHIELD PYLONS", caption.text);
+            Assert.IsTrue(label.enabled && caption.enabled && screen.enabled && map.enabled);
+            Assert.IsTrue(secondaryScreen.enabled && secondaryMap.enabled && secondaryArrow.enabled);
+            Assert.AreSame(exit, secondaryScreen.sprite);
+            Assert.AreEqual(screen.color, secondaryScreen.color);
+            Assert.AreNotEqual(map.rectTransform.anchoredPosition, secondaryMap.rectTransform.anchoredPosition);
+            Assert.IsFalse(clock.enabled || announcement.enabled || legacy.enabled || arrow.enabled);
 
             cleared = 1;
-            site = new GuardedSiteObjectiveProgress(GuardedSiteObjectiveStage.Approach, new Vector3(1f, 2f, 0f));
+            site = new GuardedSiteObjectiveProgress(GuardedSiteObjectiveStage.Approach, site.SecondaryTarget.Value);
             yield return null;
-            Assert.AreEqual("BREAK THE BASTION DEFENSES · 1/3", label.text);
-            Assert.IsFalse(caption.enabled || arrow.enabled);
+            Assert.AreEqual("BREAK THE BASTION DEFENSES · 1/2", label.text);
+            Assert.IsTrue(caption.enabled && screen.enabled && arrow.enabled);
+            Assert.IsFalse(secondaryScreen.enabled || secondaryMap.enabled || secondaryArrow.enabled);
+            var pylonPointer = screen.rectTransform.anchoredPosition;
 
             cleared = 2;
-            site = new GuardedSiteObjectiveProgress(GuardedSiteObjectiveStage.Elite, gate.position);
+            site = new GuardedSiteObjectiveProgress(GuardedSiteObjectiveStage.Elite, new Vector3(-300f, 200f, 0f));
             yield return null;
             Assert.AreEqual("DEFEAT THE BASTION ELITE", label.text);
             Assert.IsTrue(screen.enabled && arrow.enabled);
             Assert.AreSame(exit, screen.sprite);
-            Assert.Less(screen.rectTransform.anchoredPosition.x, leaderPointer.x);
+            Assert.Less(screen.rectTransform.anchoredPosition.x, pylonPointer.x);
+            Assert.IsFalse(caption.enabled || secondaryScreen.enabled || secondaryMap.enabled);
             Assert.IsFalse(clock.enabled || announcement.enabled || markers.GetComponentInChildren<LineRenderer>());
 
             Open(gate);

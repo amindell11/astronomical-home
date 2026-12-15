@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using AI;
+using Damage;
 using NUnit.Framework;
 using UnityEditor;
 using Objectives;
@@ -210,7 +211,7 @@ namespace Tests.PlayMode
         }
         [UnityTest]
         [Category("RequiresLfsPng")]
-        public IEnumerator Bastion_ClearsGuardedSitesInOrder_ThenJumpsFromTheFixedGate()
+        public IEnumerator Bastion_BreaksPylonsInEitherOrder_ThenJumpsFromTheFixedGate()
         {
             var dealt = TestAssets.Dealt(1);
             Assert.AreEqual("bastion", dealt.Faction.id);
@@ -246,70 +247,78 @@ namespace Tests.PlayMode
             Assert.AreEqual(sites[0], mods.Stations[0].Position);
             Assert.AreEqual(sites[1], mods.Stations[1].Position);
 
+            Assert.AreEqual(GamePlane.PlanePointToWorld(sector.StartPoint + new Vector2(284f, 236f)), gate);
             var shipsAtArrival = director.Spawned.ToArray();
-            var leaders = sites.Select(site => shipsAtArrival.Single(ship =>
-                director.IsRival(ship.Id) && Vector3.Distance(site, ship.Body.position) < .1f)).ToArray();
-            Assert.That(shipsAtArrival.Length, Is.GreaterThan(leaders.Length), "The leaders already have escorts on arrival.");
-            Assert.That(shipsAtArrival.All(ship => ship.gameObject.activeInHierarchy && !ship.Flight.enabled), Is.True);
+            var squads = sites.Take(2).Select(site => shipsAtArrival
+                .Where(ship => Vector3.Distance(site, ship.Body.position) < 35f).ToArray()).ToArray();
+            Assert.That(squads[0], Has.Length.EqualTo(2));
+            Assert.That(squads[1], Has.Length.EqualTo(3));
+            var leaders = squads.Select(squad => squad.Single(ship => director.IsRival(ship.Id))).ToArray();
+            Assert.That(leaders.All(ship => ship.Headstrong.Held), Is.True);
+            Assert.That(shipsAtArrival.All(ship => ship.gameObject.activeInHierarchy
+                && ship.Flight.enabled && ((AIFlight)ship.Flight).Scout.Unaware), Is.True);
+
+            var sitePylons = sector.GetComponentsInChildren<StrongpointPylon>();
+            var pylons = sites.Take(2)
+                .Select(site => sitePylons.Single(pylon => pylon.transform.position == site)).ToArray();
             Assert.IsFalse(mods.Offered(0));
             Assert.IsFalse(mods.Offered(1));
             GuardedSiteObjectiveProgress Progress() => _objectives.SpineTracker.PhaseProgress.Value.GuardedSite;
             Assert.AreEqual(GuardedSiteObjectiveStage.Approach, Progress().Stage);
             Assert.AreEqual(sites[0], Progress().Target);
+            Assert.AreEqual((Vector3?)sites[1], Progress().SecondaryTarget);
 
-            ShipTestFactory.MoveKinematicShip(player, sites[2]);
-            yield return new WaitForFixedUpdate();
-            director.Tick(Time.time + 120f);
-            Assert.IsFalse(director.GuardedSiteEngaged, "Entering a later site first does not start its fight.");
-            CollectionAssert.AreEquivalent(shipsAtArrival, director.Spawned);
+            var alerts = new List<Ship>();
+            director.WaveSent += (_, ship) => alerts.Add(ship);
+            ShipTestFactory.MoveKinematicShip(player, leaders[1].Body.position);
+            var now = Time.time;
+            director.Tick(now);
+            Assert.AreEqual(sites[1], Progress().Target);
+            Assert.AreEqual((Vector3?)sites[0], Progress().SecondaryTarget);
+            pylons[1].TakeDamage(new DamageInfo(1000f, DamageKind.Laser, player.Id, 0f,
+                Vector3.zero, sites[1], attacker: player));
+            director.Tick(now + 5f);
+            Assert.That(pylons[1].IsDestroyed, Is.True);
+            Assert.AreEqual(1, director.GuardedSitesCleared);
+            Assert.IsFalse(mods.Offered(0));
+            Assert.IsTrue(mods.Offered(1));
+            Assert.That(squads[1].All(ship => !((AIFlight)ship.Flight).Scout.Unaware), Is.True);
+            Assert.AreSame(player, ((AIFlight)leaders[1].Flight).context.Senses.Target);
+            Assert.AreEqual(sites[0], Progress().Target);
+            Assert.IsFalse(Progress().SecondaryTarget.HasValue);
             Assert.IsFalse(elite.Summoned);
-            Assert.IsFalse(spine.BeaconClaimed);
 
-            for (var i = 0; i < sites.Length; i++)
-            {
-                ShipTestFactory.MoveKinematicShip(player, sites[i]);
-                yield return new WaitForFixedUpdate();
-                director.Tick(Time.time);
-                Assert.IsTrue(director.GuardedSiteEngaged);
-                Assert.AreSame(leaders[i], director.GuardedSiteLeader);
-                Assert.IsTrue(leaders[i].Flight.enabled);
-                yield return new WaitForFixedUpdate();
-                foreach (var defender in director.Spawned.Where(ship => ship.Flight.enabled))
-                    Assert.That(defender.Body.inertiaTensor.z, Is.Positive, $"Released defender {defender.Id} can turn.");
-                if (i < 2)
-                {
-                    var leaderFlight = (AIFlight)leaders[i].Flight;
-                    Assert.AreSame(player, leaderFlight.context.Senses.Target);
-                    Assert.AreEqual(i + 1, leaderFlight.Scout.SquadPlanScan.mateCount,
-                        "Only nearby active escorts should influence the formation.");
-                }
-                leaders[i].transform.position += Vector3.right;
-                Assert.AreEqual(GuardedSiteObjectiveStage.Fight, Progress().Stage);
-                Assert.AreEqual(leaders[i].transform.position, Progress().Target);
-                Assert.That(leaders.Skip(i + 1).All(leader => !leader.Flight.enabled), Is.True);
-                if (i < mods.Stations.Count) Assert.IsFalse(mods.Offered(i));
-                Assert.IsFalse(elite.Summoned);
+            ShipTestFactory.MoveKinematicShip(player, GamePlane.PlanePointToWorld(sector.StartPoint - new Vector2(200f, 0f)));
+            director.Tick(now + 10f);
+            Assert.That(squads[1].All(ship => ((AIFlight)ship.Flight).Scout.Unaware), Is.True);
+            Assert.That(squads[1].All(ship => !((AIFlight)ship.Flight).context.Senses.HasTarget), Is.True);
 
-                TestDamage.Kill(leaders[i], player);
-                director.Tick(Time.time);
-                _objectives.Tick(0f);
-                Assert.AreEqual(i + 1, director.GuardedSitesCleared);
-                if (i < mods.Stations.Count)
-                {
-                    Assert.IsTrue(mods.Offered(i));
-                    Assert.AreEqual(GuardedSiteObjectiveStage.Approach, Progress().Stage);
-                    Assert.AreEqual(sites[i + 1], Progress().Target);
-                }
-                Assert.That(director.Spawned.Any(ship => ship.Flight.enabled), Is.True,
-                    "Surviving escorts stay active after their leader falls.");
-            }
+            ShipTestFactory.MoveKinematicShip(player, leaders[0].Body.position);
+            director.Tick(now + 11f);
+            Assert.That(squads[0].All(ship => !((AIFlight)ship.Flight).Scout.Unaware), Is.True);
+            Assert.That(squads[1].All(ship => ((AIFlight)ship.Flight).Scout.Unaware), Is.True);
+            CollectionAssert.AreEqual(new[] { leaders[1], leaders[0] }, alerts);
 
-            Assert.AreEqual(0, mods.Claims, "Skipping the optional upgrades leaves the route open.");
+            var pastLeash = sites[0] + GamePlane.PlaneDirToWorld(new Vector2(-95f, 0f));
+            ShipTestFactory.MoveKinematicShip(player, pastLeash);
+            director.Tick(now + 13f);
+            Assert.That(squads[0].All(ship => !((AIFlight)ship.Flight).Scout.Unaware), Is.True);
+            director.Tick(now + 15f);
+            Assert.That(squads[0].All(ship => ((AIFlight)ship.Flight).Scout.Unaware), Is.True);
+            Assert.That(squads[0].All(ship => !((AIFlight)ship.Flight).context.Senses.HasTarget), Is.True);
+
+            pylons[0].TakeDamage(new DamageInfo(1000f, DamageKind.Laser, player.Id, 0f,
+                Vector3.zero, sites[0], attacker: player));
+            _objectives.Tick(0f);
+            Assert.IsTrue(mods.Offered(0));
+            Assert.AreEqual(2, director.GuardedSitesCleared);
+            Assert.AreEqual(0, mods.Claims);
             Assert.AreEqual(PhaseSpineModule.StepElite, _objectives.SpineStep);
             Assert.IsTrue(elite.Present);
+            Assert.That(Vector3.Distance(sites[2], elite.Ship.Body.position), Is.LessThan(.1f));
             Assert.AreEqual(GuardedSiteObjectiveStage.Elite, Progress().Stage);
-            Assert.AreEqual(gate, Progress().Target);
-            Assert.That(Vector3.Distance(gate, elite.Ship.Body.position), Is.InRange(20f, 40f));
+            Assert.AreEqual(elite.Ship.transform.position, Progress().Target);
+            Assert.IsFalse(Progress().SecondaryTarget.HasValue);
 
             ShipTestFactory.MoveKinematicShip(player, gate);
             yield return new WaitForFixedUpdate();

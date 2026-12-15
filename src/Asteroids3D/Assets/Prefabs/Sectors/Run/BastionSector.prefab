@@ -140,6 +140,12 @@ PrefabInstance:
         type: 2}
     - target: {fileID: 1116166669378757183, guid: 35f72eeaa8adb4c43832be646409d034,
         type: 3}
+      propertyPath: guardedRivalMod
+      value: 
+      objectReference: {fileID: 11400000, guid: 14402d58878949528c70107cc255371e,
+        type: 2}
+    - target: {fileID: 1116166669378757183, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
       propertyPath: phases.Array.data[2].mostMinions
       value: 3
       objectReference: {fileID: 0}

@@ -121,13 +121,15 @@ namespace Substrate.Sectors.Elements.Hunt
             Spawned = products;
             sector = ctx.Sector;
             var spine = sector ? sector.Module<PhaseSpineModule>() : null;
+            if (!feel)
+                throw new InvalidOperationException($"SectorHunt on '{name}' needs its feel profile.");
             if (spine && spine.GuardedSites)
             {
+                if (ctx.PresentationEnabled && !sightWedge)
+                    throw new InvalidOperationException($"SectorHunt on '{name}' needs its sight wedge for guarded sites.");
                 hero = null;
                 yield break;
             }
-            if (!feel)
-                throw new InvalidOperationException($"SectorHunt on '{name}' needs its feel profile.");
             if (patrols > 0 && (!faction || !ctx.Sector))
                 throw new InvalidOperationException(
                     $"SectorHunt on '{name}' needs a faction and sector when it spawns patrols.");
@@ -260,8 +262,10 @@ namespace Substrate.Sectors.Elements.Hunt
             if (SearchSecondsLeft <= 0f) Sound(HuntAlarmReason.SearchClock, null, now);
         }
 
-        private bool Sees(Ship patrol) =>
-            !hero.Lock.IsConcealed && Sees(patrol, hero.transform.position, hero.transform);
+        private bool Sees(Ship patrol) => Sees(patrol, hero);
+
+        internal bool Sees(Ship patrol, Ship target) =>
+            !target.Lock.IsConcealed && Sees(patrol, target.transform.position, target.transform);
 
         private bool Sees(Ship patrol, Vector3 to, Transform target)
         {
@@ -345,7 +349,7 @@ namespace Substrate.Sectors.Elements.Hunt
             }
         }
 
-        private PatrolSightWedge SpawnWedge(Ship ship)
+        internal PatrolSightWedge SpawnWedge(Ship ship)
         {
             var wedgeObject = new GameObject("Patrol sight");
             wedgeObject.transform.SetParent(ship.transform, false);

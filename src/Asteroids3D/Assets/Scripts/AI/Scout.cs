@@ -128,7 +128,8 @@ namespace AI
                     if (!isFriendly || squadMateCount >= MaxSquadMates) continue;
                     var flight = ship.Flight as AIFlight;
                     if (usesSquadRibbon && flight
-                        && (!flight.enabled || (ship.Kinematics.pos - GamePlane.WorldPointToPlane(Origin)).sqrMagnitude > sightRange * sightRange))
+                        && (!flight.enabled || flight.Scout.Unaware
+                            || (ship.Kinematics.pos - GamePlane.WorldPointToPlane(Origin)).sqrMagnitude > sightRange * sightRange))
                         continue;
                     RecordSquadMatePlan(ship);
                 }

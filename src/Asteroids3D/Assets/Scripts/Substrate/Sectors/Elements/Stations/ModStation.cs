@@ -132,8 +132,8 @@ namespace Substrate.Sectors.Elements.Stations
                 throw new InvalidOperationException($"ModStation on '{name}' asks for {modStations} mod stations.");
             var spine = dealt.Layout.Module<PhaseSpineModule>();
             var guardedSites = spine && spine.GuardedSites;
-            if (guardedSites && modStations != PhaseSpineModule.GuardedSiteCount - 1)
-                throw new InvalidOperationException($"ModStation on '{name}' needs one station at each guarded site before the last.");
+            if (guardedSites && modStations != PhaseSpineModule.GuardedSiteCount)
+                throw new InvalidOperationException($"ModStation on '{name}' needs one station at each outer strongpoint.");
             CheckPlacement(dealt, modStations, guardedSites);
         }
 

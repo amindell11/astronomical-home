@@ -255,8 +255,8 @@ namespace UI.PlayerState
             label.text = stage == GuardedSiteObjectiveStage.Elite
                 ? "DEFEAT THE BASTION ELITE"
                 : $"BREAK THE BASTION DEFENSES · {phase.Index}/{phase.Count}";
-            caption.text = stage == GuardedSiteObjectiveStage.Fight ? "DESTROY THE STRONGPOINT LEADER" : string.Empty;
-            caption.enabled = stage == GuardedSiteObjectiveStage.Fight;
+            caption.text = stage == GuardedSiteObjectiveStage.Approach ? "DESTROY THE SHIELD PYLONS" : string.Empty;
+            caption.enabled = stage == GuardedSiteObjectiveStage.Approach;
             keyPrompt.gameObject.SetActive(false);
         }
 

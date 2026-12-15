@@ -101,6 +101,8 @@ namespace AI
             context.Senses.LimitToSight(known);
         }
 
+        internal void DropTarget() => context.Senses.ClearTarget();
+
         /// <summary>What this ship senses: the registry it scans for ships and the obstacle field it scans for rocks (null for none). Set by the unit service at wiring, before the systems initialise.</summary>
         public void SetSensing(IShipRegistry shipRegistry, IObstacleField obstacleField)
         {

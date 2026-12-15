@@ -658,18 +658,17 @@ Format: **term** — definition. *(authority)*
   Locale palettes are a sparse override: a locale the faction doesn't list gets each chassis's own
   paint, which is valid, never a load error.
   *(Faction.Rival, Faction.Minion, Faction.EliteShip, FactionRank, SectorFaction, `Sector.Faction`)*
-- **elite** — a sector's end-of-sector enemy: its faction's elite chassis, with
-  a heavy weapon pair and stacked run mods. In Shoal, it arrives at the jump gate
-  when the second power relay comes back online. In Bastion, it arrives at the
-  jump gate when the third strongpoint's leader dies. In Veil, it arrives when
-  the lull after the last phase ends. Extraction opens
-  on its death. Veil's elite is the boss: its wave director's elite profile
-  escalates at hull thresholds (escorts, heavier fire). Past its grace, every elite draws
-  reinforcements on the last sector phase's beat.
-  An escalation step stacks weapon mods only, so the dynamics the AI captured at
-  spawn stay true. Not an *encounter*: no activation rule arms it; the wave
-  director owns it and drives it. *(EliteEncounter, EliteProfile,
-  PhaseSpineModule.StepElite)*
+- **elite** is a sector's final enemy, with its faction's elite chassis, a
+  heavy weapon pair and stacked run mods. In Shoal, the second restored power
+  relay summons the elite at the jump gate. In Bastion, the two outer shield
+  pylons hold back the stronghold elite until both fall. In Veil, the elite arrives when
+  the lull after the last phase ends. The elite's death opens extraction.
+  Veil's elite is the boss. Its elite profile adds escorts and heavier fire at
+  hull thresholds. An escalation step stacks weapon mods only, so the AI's
+  flight dynamics stay as captured at spawn. After its grace period, each
+  elite draws reinforcements on the last sector phase's beat. The wave director
+  runs the fight outside the encounter activation rules.
+  *(EliteEncounter, EliteProfile, PhaseSpineModule.StepElite)*
 - **unlocked ship** — a ship the hangar lets the player fly: the starter plus
   the ship each faction names as its elite's unlock, once a died or extracted run
   record shows the player killing that elite (ruled on #868, 2026-11-21). No save
@@ -719,15 +718,17 @@ Format: **term** — definition. *(authority)*
   while the hero's hull is below a threshold. No beacon, no
   cache: headless and harness sectors never grant one. *(BeaconCache,
   BeaconCacheFeelProfile, IObjectiveService.ShowBoost, IObjectiveService.HoldBoost)*
-- **strongpoint** is one of Bastion's three defended sites. From arrival, the
-  sector spine points to the first site, then to each in order. Killing the
-  marked leader clears the site even if its escorts are still alive.
-  *(PhaseSpineModule, WaveDirector)*
+- **strongpoint** is one of Bastion's three defended sites. Both outer sites
+  are marked from arrival. Each has a shield pylon and a patrol that responds
+  to sight or damage at its own site. A destroyed pylon unlocks its site's mod
+  station. Both pylons must fall to summon the elite at the third strongpoint,
+  the Bastion stronghold. Defeating that elite arms the fixed jump gate.
+  *(PhaseSpineModule, WaveDirector, StrongpointPylon)*
 - **mod station** gives one *lull pick* on the first fly-in. Taking a mod or
   skipping spends the station. Shoal offers the first station in the guided
   opening and unlocks an optional second station after the first power relay
-  repair. Bastion unlocks an optional station after clearing each of its
-  first two strongpoints. In Veil, the opening hunt offers the first station
+  repair. Each Bastion shield pylon unlocks its own optional station when
+  destroyed. In Veil, the opening hunt offers the first station
   through the alarm grace. The lull after phase two reveals the others.
   A missed station reopens at the same spot in each later lull. The closing
   lull offers every unclaimed station before the elite.

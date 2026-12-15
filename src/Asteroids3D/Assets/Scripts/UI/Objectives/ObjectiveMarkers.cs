@@ -35,6 +35,10 @@ namespace UI.Objectives
         private Canvas canvas;
         private Image screenBerth;
         private Image minimapBerth;
+        private Image secondaryScreen;
+        private Image secondaryMap;
+        private NavTab secondaryScreenTab;
+        private NavTab secondaryMapTab;
         private NavTab screenTab;
         private NavTab mapTab;
         private NavRing screenRing;
@@ -71,6 +75,14 @@ namespace UI.Objectives
                 () => screenBerth.enabled && (isVisible?.Invoke() ?? true));
             InstrumentAppear.Attach(minimapBerth.gameObject, projection,
                 () => minimapBerth.enabled && (isVisible?.Invoke() ?? true));
+            secondaryScreen = Beacon(hud.transform, "Second pylon direction", ScreenIconSize, out secondaryScreenTab);
+            secondaryMap = Beacon(hud.transform, "Second pylon minimap", MapIconSize, out secondaryMapTab);
+            secondaryScreen.sprite = secondaryMap.sprite = exitIcon;
+            secondaryScreen.color = secondaryMap.color = EliteColour;
+            InstrumentAppear.Attach(secondaryScreen.gameObject, projection,
+                () => secondaryScreen.enabled && (isVisible?.Invoke() ?? true));
+            InstrumentAppear.Attach(secondaryMap.gameObject, projection,
+                () => secondaryMap.enabled && (isVisible?.Invoke() ?? true));
             icon.enabled = false;
             enabled = true;
         }
@@ -105,8 +117,7 @@ namespace UI.Objectives
             var generic = normal && (state == ObjectiveType.Explore || state == ObjectiveType.KeyAcquired) && target;
             var lull = normal && state == ObjectiveType.Survive;
             var sprite = repair || lull ? lullIcon : exitIcon;
-            var threat = guarded.Stage is GuardedSiteObjectiveStage.Fight or GuardedSiteObjectiveStage.Elite;
-            var colour = repair ? RelayColour : relayTarget || threat ? EliteColour : lull ? lullColour : exitColour;
+            var colour = repair ? RelayColour : relayTarget || guardedTarget ? EliteColour : lull ? lullColour : exitColour;
             var reach = lull ? NavTab.LullReach : NavTab.ExitReach;
             ShowRelayRing(relay);
             screenBerth.sprite = minimapBerth.sprite = sprite;
@@ -131,6 +142,9 @@ namespace UI.Objectives
             foreach (var part in blinkParts)
                 part.canvasRenderer.SetAlpha(alpha);
             icon.enabled = generic;
+            var secondary = guarded.SecondaryTarget;
+            secondaryScreen.enabled = secondaryMap.enabled = secondary.HasValue;
+            if (!secondary.HasValue) secondaryScreenTab.enabled = secondaryMapTab.enabled = false;
             if (!berth && !generic) return;
 
             var position = guardedTarget ? guarded.Target : relayTarget ? relay.Center : target.position;
@@ -146,34 +160,48 @@ namespace UI.Objectives
             if (!berth) return;
 
             var mapBounds = MapBounds(minimapRect, canvas, corners);
+            PlaceBeacon(position, mapOffset, mapBounds, screenBerth, minimapBerth, screenTab, mapTab, reach, colour);
+            screenRing.enabled = screenBerth.enabled;
+            mapRing.enabled = minimapBerth.enabled;
+
+            if (secondary.HasValue)
+            {
+                var other = minimapCamera.WorldToViewportPoint(secondary.Value);
+                var otherOffset = new Vector2(other.x - .5f, other.y - .5f);
+                PlaceBeacon(secondary.Value, otherOffset, mapBounds, secondaryScreen, secondaryMap,
+                    secondaryScreenTab, secondaryMapTab, reach, colour);
+            }
+        }
+
+        private void PlaceBeacon(Vector3 position, Vector2 mapOffset, Rect mapBounds, Image screen,
+            Image map, NavTab edgeTab, NavTab minimapTab, float reach, Color colour)
+        {
             var radius = Mathf.Min(mapBounds.width, mapBounds.height) * .5f;
             var offset = mapOffset * radius * 2f;
             var inset = MapIconSize * .5f + 1f;
             if (offset.magnitude > radius - inset)
             {
                 var dir = offset.normalized;
-                minimapBerth.rectTransform.anchoredPosition =
+                map.rectTransform.anchoredPosition =
                     mapBounds.center + dir * (radius - 1f - NavTab.Extent(MapIconSize, reach));
-                mapTab.Aim(Vector2.zero, dir, MapIconSize, reach, colour);
+                minimapTab.Aim(Vector2.zero, dir, MapIconSize, reach, colour);
             }
             else
             {
-                minimapBerth.rectTransform.anchoredPosition = mapBounds.center + offset;
-                mapTab.enabled = false;
+                map.rectTransform.anchoredPosition = mapBounds.center + offset;
+                minimapTab.enabled = false;
             }
 
             var projected = worldCamera.WorldToScreenPoint(position);
-            screenBerth.enabled = projected.z > 0f;
+            screen.enabled = projected.z > 0f;
             var viewport = worldCamera.pixelRect;
             var offScreen = PinToScreenEdge(projected, viewport, canvas, mapBounds, out var canvasPosition);
-            screenBerth.rectTransform.anchoredPosition = canvasPosition;
-            if (screenBerth.enabled && offScreen)
-                screenTab.Aim(Vector2.zero, ((Vector2)projected - viewport.center).normalized,
+            screen.rectTransform.anchoredPosition = canvasPosition;
+            if (screen.enabled && offScreen)
+                edgeTab.Aim(Vector2.zero, ((Vector2)projected - viewport.center).normalized,
                     ScreenIconSize, reach, colour);
             else
-                screenTab.enabled = false;
-            screenRing.enabled = screenBerth.enabled;
-            mapRing.enabled = minimapBerth.enabled;
+                edgeTab.enabled = false;
         }
 
         private void ShowRelayRing(RelayObjectiveProgress relay)
