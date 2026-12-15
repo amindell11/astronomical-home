@@ -106,7 +106,9 @@ namespace Substrate.Sectors.Elements.Elites
             sectorIndex = ctx.Dealt.Position;
         }
 
-        public void Summon()
+        public void Summon() => Summon(null);
+
+        internal void Summon(Vector3? arrival)
         {
             if (Summoned)
                 throw new InvalidOperationException($"EliteEncounter on '{name}' already summoned its elite this sector.");
@@ -115,7 +117,7 @@ namespace Substrate.Sectors.Elements.Elites
             Summoned = true;
 
             var center = GamePlane.WorldPointToPlane(hero.transform.position);
-            var position = ClearPoint(center, spawnRadius, clearanceRadius);
+            var position = arrival ?? ClearPoint(center, spawnRadius, clearanceRadius);
             stack = new LullModStack();
             foreach (var mod in profile.Mods) stack.Add(mod);
             var ship = faction.Faction.EliteShip;

@@ -19,6 +19,12 @@ Salvage crews ("clan" is the Bastion's word; owner, 2026-12-05). Fast scavengers
 - **Voice:** almost like a space country accent, something like Han Solo.
 - **Jump gate (owner, 2026-12-13).** Shoal crews build scaffolding around the inherited core where they stripped the power relays, along with twin winch towers and sliding dust covers on local generator power. Relays power the universal core only. Ellis restores the stripped relays in the field, lighting relay sockets and one rail in amber per repair, and the Shoal elite comes to the powered jump gate. Winches strain on the final jump to haul dust covers clear and steady the rails.
 
+### The Shoal sector
+
+Shoal salvagers stripped parts from the jump gate's two power relays. Ellis repairs each relay remotely while the pilot stays in range and fights. The start of each repair draws Shoal ships right away. There is no alarm countdown.
+
+Owner ruling, 2026-12-12.
+
 ## Veil
 
 A secretive order of outlaws who prey on unsuspecting ships that pass through unknown space. Kind of like technology accelerator people. The Bastion is conservative and wary of technological advancement, so the Veil began as an underground tech black market (Blade Runner style) for robots and advanced stealth tech. They have paid the price for this by sacrificing some of their humanity.
