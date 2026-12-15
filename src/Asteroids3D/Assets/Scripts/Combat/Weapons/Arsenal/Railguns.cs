@@ -165,13 +165,8 @@ namespace Combat.Weapons.Arsenal
         private static RaycastHit[] beamHits = new RaycastHit[32];
         private static readonly IComparer<RaycastHit> nearestFirst =
             Comparer<RaycastHit>.Create((a, b) => a.distance.CompareTo(b.distance));
-        // A rock behind a ship must not eat the shot.
-        private static readonly IComparer<RaycastHit> shipsBeforeAsteroids =
-            Comparer<RaycastHit>.Create((a, b) =>
-            {
-                var rank = AsteroidRank(a).CompareTo(AsteroidRank(b));
-                return rank != 0 ? rank : b.distance.CompareTo(a.distance);
-            });
+        private static readonly IComparer<RaycastHit> farthestFirst =
+            Comparer<RaycastHit>.Create((a, b) => b.distance.CompareTo(a.distance));
         private static readonly HashSet<IDamageable> struck = new();
 
         /// <summary>Projected onto the beam's line; the full-range end on a clear path.</summary>
@@ -203,14 +198,32 @@ namespace Combat.Weapons.Arsenal
             for (var i = count - 1; i >= 0; i--)
                 if (beamHits[i].distance > barrier)
                     beamHits[i] = beamHits[--count];
-            Array.Sort(beamHits, 0, count, DeepStrikeHeld ? shipsBeforeAsteroids : nearestFirst);
+            if (DeepStrikeHeld)
+            {
+                // Trim rocks and cover beyond the farthest ship so overkill stays inside the reverse beam.
+                var shooterBody = shooter?.Body;
+                var farthestTarget = -1f;
+                for (var i = 0; i < count; i++)
+                {
+                    if (shooterBody && beamHits[i].rigidbody == shooterBody) continue;
+                    if (IsDeepStrikeAnchor(beamHits[i]))
+                        farthestTarget = Mathf.Max(farthestTarget, beamHits[i].distance);
+                }
+                if (farthestTarget >= 0f)
+                {
+                    for (var i = count - 1; i >= 0; i--)
+                        if (beamHits[i].distance > farthestTarget)
+                            beamHits[i] = beamHits[--count];
+                }
+            }
+            Array.Sort(beamHits, 0, count, DeepStrikeHeld ? farthestFirst : nearestFirst);
             return count;
         }
 
-        private static int AsteroidRank(RaycastHit hit)
+        private static bool IsDeepStrikeAnchor(RaycastHit hit)
         {
-            if (!DamageableColliders.TryGet(hit.collider, out var target)) return 0;
-            return (target as AsteroidDamage) != null ? 1 : 0;
+            if (!DamageableColliders.TryGet(hit.collider, out var target) || target == null) return false;
+            return !(target as AsteroidDamage) && !(target as FixedCover);
         }
 
         // A collider already overlapping the sphere at the origin reports distance 0 and a zero point.

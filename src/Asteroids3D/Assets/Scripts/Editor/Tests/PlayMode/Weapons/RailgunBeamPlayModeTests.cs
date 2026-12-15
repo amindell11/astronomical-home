@@ -385,6 +385,28 @@ namespace Tests.PlayMode.Weapons
         }
 
         [Test]
+        public void DeepStrike_OverkillFromKillingAShip_TravelsBackIntoNearCover_NotBehindTheBeam()
+        {
+            var key = AssetDatabase.LoadAssetAtPath<WeaponBehaviourMod>(DeepStrikePath);
+            Assert.IsNotNull(key, DeepStrikePath);
+            railgun.Behaviours.Set(new[] { key });
+            var origin = railgun.FireOrigin;
+            var nearRock = CreateAbsorbingAsteroid(origin + Aim * 6f);
+            var ship = CreateShip(origin + Aim * 12f, health: 10f, shield: 0f);
+            var farRock = CreateAbsorbingAsteroid(origin + Aim * 45f);
+            var nearHealth = nearRock.Health;
+            var farHealth = farRock.Health;
+            Physics.SyncTransforms();
+
+            Fire();
+
+            CollectionAssert.AreEqual(new IDamageable[] { ship, nearRock }, struck,
+                "overkill travels back along the rendered beam into near cover, never behind the strike");
+            Assert.AreEqual(nearHealth - (railgun.Damage - 10f), nearRock.Health, 0.001f);
+            Assert.AreEqual(farHealth, farRock.Health, 0.001f, "rock beyond the ship is untouched");
+        }
+
+        [Test]
         public void FirstStrikePoint_IsWhereASurvivorEndsTheShot()
         {
             CreateSoak(Aim * 5f);
