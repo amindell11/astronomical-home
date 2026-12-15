@@ -25,25 +25,10 @@ namespace Tests.PlayMode.Weapons
     {
         private static readonly float[] SustainedIntervals = { 0.1f, 0.05f, 0.075f };
         private readonly List<GameObject> spawned = new();
-        private float savedTimeScale;
-        private float savedCaptureDelta;
-
-        [SetUp]
-        public override void SetUp()
-        {
-            base.SetUp();
-            savedTimeScale = Time.timeScale;
-            savedCaptureDelta = Time.captureDeltaTime;
-            // One Update per fixed step, so Update-ticked conditions advance in step with the trigger.
-            Time.timeScale = 1f;
-            Time.captureDeltaTime = Time.fixedDeltaTime;
-        }
 
         [TearDown]
         public override void TearDown()
         {
-            Time.timeScale = savedTimeScale;
-            Time.captureDeltaTime = savedCaptureDelta;
             foreach (var go in spawned)
                 if (go) Object.DestroyImmediate(go);
             spawned.Clear();
@@ -52,13 +37,6 @@ namespace Tests.PlayMode.Weapons
 
         // Tighter than one step, so a timed event landing a step off fails.
         private static float HalfStep => Time.fixedDeltaTime * 0.5f;
-
-        private static void SetFloat(Object target, string field, float value)
-        {
-            var serialized = new SerializedObject(target);
-            serialized.FindProperty(field).floatValue = value;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
 
         // Inactive, so nothing on it wakes until its configured clone does.
         private T Template<T>() where T : Component
@@ -85,7 +63,7 @@ namespace Tests.PlayMode.Weapons
         }
 
         private static void AddCooldown(Component weapon, float secondsBetweenShots) =>
-            SetFloat(weapon.gameObject.AddComponent<Cooldown>(), "fireRate", secondsBetweenShots);
+            weapon.gameObject.AddComponent<Cooldown>().Configure(secondsBetweenShots);
 
         private IEnumerator Fire(WeaponComponent template, Func<WeaponComponent, bool> held, float seconds,
             List<float> launches)
@@ -183,6 +161,30 @@ namespace Tests.PlayMode.Weapons
             Assert.That(launches.Count, Is.GreaterThanOrEqualTo(5), "one overheating burst and the first shot after it");
             Assert.AreEqual(0.3f, launches[3] - launches[0], HalfStep, "30, 60, 90, then the overheating fourth shot");
             Assert.AreEqual(1.5f, launches[4] - launches[3], HalfStep, "0.5 s overheat penalty, then 100 heat at 100/s");
+        }
+
+        [UnityTest]
+        public IEnumerator HeldTurboLasers_SpeedUp_LockOut_ThenFireAgainFromCold()
+        {
+            var gun = Object.Instantiate(TestAssets.Load<Lasers>("Assets/Prefabs/Weapons/TurboLasers.prefab"));
+            spawned.Add(gun.gameObject);
+            var shots = new List<float>();
+            var last = -1;
+            gun.OnFire += () => shots.Add(Time.fixedTime);
+            gun.Heat.OnOverheat += () => last = shots.Count;
+
+            for (var step = 0; step < 1000 && (last < 0 || shots.Count < last + 3); step++)
+            {
+                yield return new WaitForFixedUpdate();
+                gun.HandleTrigger(new WeaponCommand { pressed = true, held = true, targetPoint = gun.firePoint.position + gun.firePoint.up * 10f }, Projectiles);
+            }
+
+            Assert.That(last, Is.GreaterThan(1), "a held burst overheats");
+            Assert.That(shots.Count, Is.EqualTo(last + 3), "the gun fires again after the lockout");
+            var cold = shots[1] - shots[0];
+            Assert.Less(shots[last] - shots[last - 1], cold, "the burst speeds up");
+            Assert.Greater(shots[last + 1] - shots[last], cold, "the overheat locks the gun");
+            Assert.AreEqual(cold, shots[last + 2] - shots[last + 1], HalfStep, "the lockout winds the spin down");
         }
     }
 }

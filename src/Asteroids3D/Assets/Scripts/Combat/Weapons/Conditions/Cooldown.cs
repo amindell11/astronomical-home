@@ -96,5 +96,15 @@ namespace Combat.Weapons.Conditions
             StartsNewCadence = false;
             Spin = spinUpTime > 0f ? 0f : 1f;
         }
+
+        /// <summary>Resets to ready. Both fire rates are seconds between shots.</summary>
+        public void Configure(float fireRate, float spinUpTime = 0f, float coldFireRate = 0f, float spinDownTime = 0f)
+        {
+            this.fireRate = fireRate;
+            this.spinUpTime = spinUpTime;
+            this.coldFireRate = coldFireRate;
+            this.spinDownTime = spinDownTime;
+            Reset();
+        }
     }
 }
