@@ -20,7 +20,7 @@ using UnityEngine;
 namespace Substrate.Sectors.Elements.Phases
 {
     /// <summary>
-    /// The wave director, hunt and elite supply the sector objective and its HUD countdown.
+    /// The wave director, hunt and elite supply the sector objective and phase progress.
     /// A repair relay sector clears its opening wave and restores two sites; its elite arrives when the hero approaches the fixed jump gate.
     /// Extraction opens after the phases or repairs and any elite fight. A set fixed jump gate arms where it
     /// stands from arrival. Other sectors place the exit near the hero when it opens.

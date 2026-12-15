@@ -250,9 +250,6 @@ namespace UI.PlayerState
                 return;
             }
 
-            var showRelay = relay.Stage is RelayObjectiveStage.Repair or RelayObjectiveStage.ApproachGate or RelayObjectiveStage.Elite;
-            var phase = !showRelay && tracker.CurrentState is ObjectiveType.Survive or ObjectiveType.ExtractionChallenge
-                ? progress : null;
             if (relay.Stage == RelayObjectiveStage.Repair)
             {
                 NoteCall(ObjectiveCallKind.None);
@@ -277,6 +274,9 @@ namespace UI.PlayerState
                 ShowCallout("DEFEAT THE SHOAL ELITE", null, exitIcon, ObjectiveMarkers.EliteColour);
                 return;
             }
+
+            var phase = tracker.CurrentState is ObjectiveType.Survive or ObjectiveType.ExtractionChallenge
+                ? progress : null;
 
             if (phase is { ExtractionOpen: true } || (phase == null && state == ObjectiveType.ExtractionChallenge))
             {
@@ -399,16 +399,26 @@ namespace UI.PlayerState
 
         private void ShowCallout(string title, string subtitle, Sprite icon, Color color)
         {
+            var normalizedSubtitle = subtitle ?? string.Empty;
+            var hasIcon = (bool)icon;
+            if (callout.gameObject.activeSelf
+                && calloutTitle.text == title
+                && calloutSubtitle.text == normalizedSubtitle
+                && calloutIcon.enabled == hasIcon
+                && calloutIcon.sprite == icon
+                && (!hasIcon || calloutIcon.color == color))
+                return;
+
             callout.gameObject.SetActive(true);
             calloutIcon.sprite = icon;
             calloutIcon.color = color;
-            calloutIcon.enabled = icon != null;
-            var inset = icon != null ? CalloutIconWidth : 0f;
+            calloutIcon.enabled = hasIcon;
+            var inset = hasIcon ? CalloutIconWidth : 0f;
             calloutTitle.text = title;
             calloutTitle.rectTransform.anchoredPosition = new Vector2(CalloutPadding + inset, -21f);
             calloutTitle.rectTransform.sizeDelta = new Vector2(Mathf.Ceil(calloutTitle.preferredWidth), 32f);
             var width = calloutTitle.rectTransform.sizeDelta.x;
-            if (string.IsNullOrEmpty(subtitle))
+            if (normalizedSubtitle.Length == 0)
             {
                 calloutSubtitle.enabled = false;
                 calloutSubtitle.text = string.Empty;
@@ -416,7 +426,7 @@ namespace UI.PlayerState
             else
             {
                 calloutSubtitle.enabled = true;
-                calloutSubtitle.text = subtitle;
+                calloutSubtitle.text = normalizedSubtitle;
                 calloutSubtitle.rectTransform.anchoredPosition = new Vector2(CalloutPadding + inset, -38f);
                 calloutSubtitle.rectTransform.sizeDelta = new Vector2(Mathf.Ceil(calloutSubtitle.preferredWidth), 20f);
                 width = Mathf.Max(width, calloutSubtitle.rectTransform.sizeDelta.x);

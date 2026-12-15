@@ -24,7 +24,6 @@ namespace UI.Objectives
         internal Sprite ExitIcon => exitIcon;
         internal Sprite LullIcon => lullIcon;
         internal Color ExitColour => exitColour;
-        internal Color LullColour => lullColour;
 
         private const float ScreenIconSize = 22f;
         private const float MapIconSize = 13.75f;
