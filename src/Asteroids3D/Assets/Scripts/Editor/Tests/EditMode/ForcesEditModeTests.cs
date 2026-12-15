@@ -101,21 +101,6 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void BankOverride_SetsBankIndependentlyOfStrafe()
-        {
-            var settings = CreateTestSettings();
-            var kin = CreateKinematics(Vector2.zero, Vector2.zero, 0f);
-            var overridden = CreateCommand(strafe: 1f);
-            overridden.bankInput = 0.5f;
-
-            var bank = Forces.ComputeOutputs(kin, overridden, settings).bank;
-            var coupled = Forces.ComputeOutputs(kin, CreateCommand(strafe: 1f), settings).bank;
-
-            Assert.AreEqual(0.5f * settings.maxBankAngle, bank, 1e-3f, "an explicit bank ignores strafe");
-            Assert.AreEqual(-settings.maxBankAngle, coupled, 1e-3f, "a null bank stays coupled to strafe, positive strafe banks right");
-        }
-
-        [Test]
         public void SpaceBrake_OpposesVelocityAndClampsToZeroStop()
         {
             var diagonal = new Vector2(3f, 4f);

@@ -41,9 +41,6 @@ namespace Ships.Command
         internal float spaceBrakeForceScale;
 
         internal bool fullLateralThrust;
-
-        // Null keeps bank coupled to strafe. Positive banks left.
-        internal float? bankInput;
     }
 
     /// <summary>Identifies a single weapon mount on a ship.</summary>

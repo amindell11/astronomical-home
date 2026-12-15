@@ -18,7 +18,7 @@ using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode
 {
-    /// <summary>Player flight commands for the unified scheme: coast, space brake, yaw-rate bank, and manual strafe.</summary>
+    /// <summary>Player flight commands for the unified scheme: coast, space brake, W-gated auto-lateral-RCS, and manual strafe override.</summary>
     [Category("Core")]
     public class PlayerFlightAssistPlayModeTests : PlayModeWorldFixture
     {
@@ -76,7 +76,6 @@ namespace Tests.PlayMode
                 Assert.AreEqual(0f, cmd.thrust, $"assist {assist}: released keys do not thrust");
                 Assert.AreEqual(0f, cmd.strafe, $"assist {assist}: released keys do not strafe");
                 Assert.AreEqual(0f, cmd.spaceBrakeForceScale, $"assist {assist}: released keys do not brake");
-                Assert.AreEqual(0f, BankOf(cmd), 1e-4f, $"assist {assist}: released keys hold the wings level");
             }
         }
 
@@ -89,52 +88,43 @@ namespace Tests.PlayMode
 
             Assert.AreEqual(0f, pilot.Last.thrust, "S does not reverse the main engines");
             Assert.Greater(pilot.Last.spaceBrakeForceScale, 0f, "S engages the space brake");
-            Assert.AreEqual(1.75f, pilot.Last.spaceBrakeForceScale, 1e-4f, "a full S press uses the handling multiplier");
+            Assert.AreEqual(0.85f, pilot.Last.spaceBrakeForceScale, 1e-4f, "a full S press uses the handling multiplier");
             Assert.IsTrue(pilot.Last.fullLateralThrust);
         }
 
         [UnityTest]
-        public IEnumerator HoldingW_WithCursorSteering_BanksIntoForwardTurn_AndLevelsPastNinetyDegrees()
+        public IEnumerator HoldingW_TrimsSidewaysSlipWithLateralStrafe_AndStaysQuietWhenAligned()
         {
-            flight.SetScreenToGamePlane(_ => new Vector3(0f, 30f, 0f));
             input.Press(keyboard.wKey);
 
-            yield return DrivePose(new Vector2(0f, 16f), 90f);
-            var intoLeft = BankOf(pilot.Last);
-            Assert.Greater(intoLeft, 0.9f, "a positive yaw rate banks left into the turn");
+            yield return DrivePose(new Vector2(0f, 16f), 0f);
+            Assert.AreEqual(0f, pilot.Last.strafe, "straight ahead applies no lateral trim");
 
-            yield return DrivePose(new Vector2(0f, 16f), -90f);
-            Assert.Less(BankOf(pilot.Last), -0.9f, "a negative yaw rate banks right into the turn");
+            yield return DrivePose(new Vector2(-10f, 16f), 0f);
+            Assert.AreEqual(1f, pilot.Last.strafe, "sliding left trims with full right strafe");
 
-            yield return DrivePose(new Vector2(0f, 1f), 90f);
-            var slow = BankOf(pilot.Last);
-            Assert.Greater(slow, 0f, "slow forward flight still banks into the turn");
-            Assert.Less(slow, intoLeft * 0.5f, "the bank fades at low forward speed");
+            yield return DrivePose(new Vector2(10f, 16f), 0f);
+            Assert.AreEqual(-1f, pilot.Last.strafe, "sliding right trims with full left strafe");
 
-            yield return DrivePose(new Vector2(16f, 0.5f), 90f);
-            var slip = BankOf(pilot.Last);
-            Assert.GreaterOrEqual(slip, 0f, "a slipping turn still banks with the yaw");
-            Assert.Less(slip, intoLeft * 0.5f, "the bank fades when velocity slips off the nose");
+            yield return DrivePose(new Vector2(2f, 16f), 0f);
+            Assert.AreEqual(-0.5f, pilot.Last.strafe, 1e-4f, "mild right slip ramps the trim");
 
-            yield return DrivePose(new Vector2(0f, -16f), 90f);
-            Assert.AreEqual(0f, BankOf(pilot.Last), 1e-4f, "moving backward past ninety degrees levels the wings");
+            yield return DrivePose(new Vector2(5e-4f, 16f), 0f);
+            Assert.AreEqual(0f, pilot.Last.strafe, "slip inside the deadband stays quiet");
         }
 
         [UnityTest]
-        public IEnumerator ManualStrafe_OwnsBankImmediately_AndKeepsFullLateralThrust()
+        public IEnumerator ManualStrafe_OverridesAutoLateralTrim_AndKeepsFullLateralThrust()
         {
-            flight.SetScreenToGamePlane(_ => new Vector3(0f, 30f, 0f));
             input.Press(keyboard.wKey);
-            yield return DrivePose(new Vector2(0f, 16f), -90f);
-            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0 && pilot.Last.thrust == 1f, Timeout,
-                "W turning right reached the pilot");
-            Assert.Less(BankOf(pilot.Last), -0.5f, "test premise: turning right establishes a right yaw-rate bank");
+            yield return DrivePose(new Vector2(-10f, 16f), 0f);
+            Assert.Greater(pilot.Last.strafe, 0.9f, "test premise: leftward slip establishes a rightward auto-trim");
 
             input.Press(keyboard.aKey);
             pilot.Steps.Clear();
             yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0 && pilot.Last.thrust == 1f && pilot.Last.strafe < 0f, Timeout,
                 "W and A reached the pilot");
-            Assert.AreEqual(-pilot.Last.strafe, BankOf(pilot.Last), 1e-4f, "W+A immediately overrides yaw bank with strafe bank");
+            Assert.AreEqual(-1f, pilot.Last.strafe, 1e-4f, "A overrides the auto-trim with full left strafe");
             Assert.IsTrue(pilot.Last.fullLateralThrust, "W+A keeps full lateral thrust");
 
             input.Release(keyboard.wKey);
@@ -148,7 +138,9 @@ namespace Tests.PlayMode
             yield return AsyncAssert.WaitUntil(
                 () => pilot.Steps.Count > 0 && pilot.Last.strafe > 0f && pilot.Last.thrust == 0f && pilot.Last.spaceBrakeForceScale > 0f, Timeout,
                 "S and D reached the pilot");
-            Assert.AreEqual(-pilot.Last.strafe, BankOf(pilot.Last), 1e-4f, "S+D banks with the strafe");
+            Assert.Greater(pilot.Last.strafe, 0f, "S+D strafes right");
+            Assert.AreEqual(0f, pilot.Last.thrust, "S+D does not thrust");
+            Assert.Greater(pilot.Last.spaceBrakeForceScale, 0f, "S+D keeps the space brake");
             Assert.IsTrue(pilot.Last.fullLateralThrust, "S+D keeps full lateral thrust");
         }
 
@@ -163,7 +155,7 @@ namespace Tests.PlayMode
             var direction = velocity.normalized;
             ship.Rigidbody.linearVelocity = GamePlane.PlaneDirToWorld(velocity);
             ship.Rigidbody.WakeUp();
-            var brake = new FlightInput { spaceBrakeForceScale = 1.75f };
+            var brake = new FlightInput { spaceBrakeForceScale = 0.85f };
             ship.Movement.Drive(brake);
             yield return new WaitForFixedUpdate();
 
@@ -205,8 +197,6 @@ namespace Tests.PlayMode
             status.kinematics = new Kinematics(Vector2.zero, velocity, 0f, 0f, 0f);
             pilot.Steps.Clear();
         }
-
-        private static float BankOf(FlightInput cmd) => cmd.bankInput ?? float.NaN;
     }
 }
 #endif

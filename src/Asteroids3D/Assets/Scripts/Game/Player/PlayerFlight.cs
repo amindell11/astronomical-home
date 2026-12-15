@@ -10,10 +10,10 @@ namespace Game.Player
     /// <summary>
     /// Translates player input into piloting, firing and jump commands, pushed to the injected
     /// <see cref="IThrusters"/>, <see cref="IWeapons"/> and <see cref="IJumpDrive"/>. Reads the ship
-    /// through <see cref="IShipStatus"/>. W thrusts forward. S is an omni-directional space brake
-    /// that stops the ship without reversing. A and D strafe at full lateral force at any speed.
-    /// Under forward thrust, with the nose steering to the cursor, the ship banks with its yaw
-    /// rate. Releasing the keys leaves a Newtonian coast.
+    /// through <see cref="IShipStatus"/>. W thrusts forward and automatically trims sideways slip
+    /// using the ship's real lateral thrusters, driving bank naturally. S is an omni-directional
+    /// space brake without reversing. A and D strafe at full lateral force and override the
+    /// auto-trim immediately. Releasing the keys leaves a Newtonian coast.
     /// </summary>
     [DefaultExecutionOrder(-30)]
     public class PlayerFlight : Flight
@@ -23,7 +23,9 @@ namespace Game.Player
 
         [Header("Handling")]
         [Tooltip("Multiplier on the ship's forward force used by the omni-directional space brake (S), unitless. Sensible range is 0.5 to 3. Raising it shortens stopping distance from top speed; lowering it makes braking slower and more drift-heavy.")]
-        [SerializeField, Min(0f)] private float spaceBrakeMultiplier = 1.75f;
+        [SerializeField, Min(0f)] private float spaceBrakeMultiplier = 0.85f;
+        [Tooltip("Sideways drift speed, in units per second, at which W-gated auto-lateral-RCS applies full strafe force to trim lateral slip. Below this speed the trim ramps linearly to zero so straight flight stays steady. Sensible range is 1 to 10; lowering it makes turns bite harder and raising it makes turns gentler.")]
+        [SerializeField, Min(0.1f)] private float lateralTrimSpeed = 4f;
 
         [Header("Aim Servo")]
         [Tooltip("Fraction of the engine's full yaw acceleration the servo spends planning how fast the nose swings onto the cursor. Unitless, from 0.05 to 1. The rest stays as torque headroom for the rate loop. Raising it commits more acceleration to the swing, so the nose comes around faster and has less spare torque to kill a spin; lowering it plans a gentler approach.")]
@@ -96,8 +98,6 @@ namespace Game.Player
         // Past any weapon's range: with no cursor the shot aims down the nose and the weapon clamps it.
         private const float NoseAimDistance = 1000f;
         private const float CursorVelSmoothTau = 0.04f;
-        private const float FullBankSpeed = 4f;
-        private const float FullBankYawRate = 90f;
 
         private void Update()
         {
@@ -185,24 +185,23 @@ namespace Game.Player
 
             var kin = context.Kinematics;
             var forward = kin.Forward;
-            var forwardSpeed = Vector2.Dot(kin.vel, forward);
             var abilityTarget = hasScreenProjector ? (Vector2?)GamePlane.WorldPointToPlane(cursorPoint) : null;
             var cursorSteering = wantsRotate && abilityTarget.HasValue;
-            var bank = -strafeInput;
-            if (strafeInput == 0f && thrustInput > 0f && cursorSteering && kin.Speed > 1e-3f)
+            var effectiveStrafe = strafeInput;
+            if (strafeInput == 0f && thrustInput > 0f)
             {
-                var forwardAlignment = Mathf.Clamp01(forwardSpeed / kin.Speed);
-                var forwardWeight = Mathf.SmoothStep(0f, 1f, forwardSpeed / FullBankSpeed);
-                bank = Mathf.Clamp(kin.yawRate / FullBankYawRate, -1f, 1f) * forwardAlignment * forwardWeight;
+                var right = new Vector2(forward.y, -forward.x);
+                var lateralSpeed = Vector2.Dot(kin.vel, right);
+                if (Mathf.Abs(lateralSpeed) > 1e-3f)
+                    effectiveStrafe = Mathf.Clamp(-lateralSpeed / lateralTrimSpeed, -1f, 1f);
             }
 
             var cmd = new FlightInput
             {
                 thrust = thrustInput > 0f ? thrustInput : 0f,
-                strafe = strafeInput,
+                strafe = effectiveStrafe,
                 spaceBrakeForceScale = thrustInput < 0f ? -thrustInput * spaceBrakeMultiplier : 0f,
                 fullLateralThrust = true,
-                bankInput = bank,
                 keystone = (boostInput && context.KeystoneTakesPress) ? 1f : 0f,
                 yawTorque = cursorSteering ? GetMouseRotationTorque() : 0f,
                 abilityTarget = abilityTarget,

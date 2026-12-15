@@ -15,12 +15,12 @@ MonoBehaviour:
   displayName: Vanguard Engine
   maxSpeed: 25
   maxYawRate: 185
-  forwardForce: 7000
+  forwardForce: 8750
   reverseForce: 1600
   yawTorque: 15417
   angularDrag: 3
   bankTorque: 20000
   bankDamping: 2000
-  minStrafeForce: 3520
-  maxStrafeForce: 4400
+  minStrafeForce: 4400
+  maxStrafeForce: 5500
   linearDrag: 0.3

@@ -15,12 +15,12 @@ MonoBehaviour:
   displayName: Valis Engine
   maxSpeed: 32
   maxYawRate: 220
-  forwardForce: 8125
+  forwardForce: 10156.25
   reverseForce: 1300
   yawTorque: 12000
   angularDrag: 3
   bankTorque: 16500
   bankDamping: 1650
-  minStrafeForce: 2600
-  maxStrafeForce: 3250
+  minStrafeForce: 3250
+  maxStrafeForce: 4062.5
   linearDrag: 0.3

@@ -25,9 +25,9 @@ MonoBehaviour:
   fightShiftTime: 0.8
   widenTime: 0.4
   narrowTime: 1.2
-  leadSeconds: 0.3
-  maxLead: 8
-  leadSmoothTime: 0.8
+  leadSeconds: 0.45
+  maxLead: 12
+  leadSmoothTime: 0.35
   cursorLead: 6
   cursorDeadZone: 0.4
   cursorLeadSmoothTime: 0.4

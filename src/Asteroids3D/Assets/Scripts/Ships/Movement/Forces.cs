@@ -40,7 +40,7 @@ namespace Ships.Movement
                 Thrust(kin, cmd.thrust, sets.forwardForce, sets.reverseForce),
                 Strafe(kin, cmd.strafe, sets.maxStrafeForce, sets.minStrafeForce, sets.maxSpeed * speedScale, cmd.fullLateralThrust),
                 YawTorque(kin, cmd.yawTorque, sets.yawTorque),
-                (cmd.bankInput ?? -cmd.strafe) * sets.maxBankAngle
+                -cmd.strafe * sets.maxBankAngle
             );
         }
 

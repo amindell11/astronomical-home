@@ -93,7 +93,6 @@ namespace Ships.Movement
                 currentCommand.thrust = 0f;
                 currentCommand.strafe = 0f;
                 currentCommand.spaceBrakeForceScale = 0f;
-                currentCommand.bankInput = null;
             }
             if (!status.CanTurn) currentCommand.yawTorque = 0f;
             if (!status.CanKeystone) currentCommand.keystone = 0f;
@@ -113,7 +112,6 @@ namespace Ships.Movement
                 currentCommand.thrust = 0f;
                 currentCommand.strafe = 0f;
                 currentCommand.spaceBrakeForceScale = 0f;
-                currentCommand.bankInput = null;
             }
             var outs = Forces.ComputeOutputs(kinematics, currentCommand, settings, keystone.SpeedScale);
             var thrustDrag = status.ThrustScale;
