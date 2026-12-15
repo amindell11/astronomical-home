@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
+using System.Linq;
 using Asteroids.Spawning;
 using NUnit.Framework;
 using UnityEditor;
@@ -7,250 +8,144 @@ using UnityEngine;
 
 namespace Tests.EditMode.Rendering
 {
-    [Category("Camera"), Category("RequiresGraphics")]
+    [Category("Camera")]
     public sealed class DrawnContourEditModeTests
     {
         private const int Size = 768;
+        private const int Layer = 31;
 
-        [TestCase(0.3403712f, 0.5011027f, 0.1985515f, -0.7704679f)]
-        [TestCase(0.05013389f, 0.07380714f, 0.02924529f, -0.9955822f)]
-        [TestCase(-0.2176847f, -0.3204816f, -0.1269832f, -0.9131157f)]
-        public void AsteroidContour_LeavesSurfaceInteriorClear(float x, float y, float z, float w)
+        private readonly List<Object> resources = new();
+        private RenderTexture priorTarget;
+        private bool priorAsync;
+
+        [SetUp]
+        public void SetUp()
         {
-            var priorTarget = RenderTexture.active;
-            var root = new GameObject("Contour test");
-            var resources = new List<Object>();
-            try
-            {
-                var settings = AssetDatabase.LoadAssetAtPath<AsteroidSpawnSettings>(
-                    "Assets/Settings/Asteroids/SpawnSettings.asset");
-                var subject = new GameObject("Surface", typeof(MeshFilter), typeof(MeshRenderer));
-                subject.transform.SetParent(root.transform, false);
-                subject.transform.rotation = new Quaternion(x, y, z, w);
-                subject.layer = 31;
-                subject.GetComponent<MeshFilter>().sharedMesh = settings.meshInfos[0].mesh;
-                var surface = new Material(Shader.Find("Astronomical/Drawn/Paint"));
-                resources.Add(surface);
-                surface.SetColor("_BaseColor", Color.white);
-                surface.SetTexture("_EmissionMap", Texture2D.whiteTexture);
-                surface.SetColor("_EmissionColor", Color.white);
-                surface.SetFloat("_EmissionStrength", 1);
-                subject.GetComponent<MeshRenderer>().sharedMaterial = surface;
-
-                var outline = new GameObject("Contour", typeof(MeshFilter), typeof(MeshRenderer));
-                outline.transform.SetParent(subject.transform, false);
-                outline.layer = 31;
-                outline.GetComponent<MeshFilter>().sharedMesh = settings.meshInfos[0].mesh;
-                var ink = new Material(Shader.Find("Astronomical/Drawn/Contour"));
-                resources.Add(ink);
-                ink.SetColor("_ContourColor", Color.black);
-                ink.SetFloat("_ContourMinimum", 1);
-                ink.SetFloat("_ContourPixels", 3.2f);
-                outline.GetComponent<MeshRenderer>().sharedMaterial = ink;
-
-                var camera = new GameObject("Contour camera", typeof(Camera)).GetComponent<Camera>();
-                camera.transform.SetParent(root.transform, false);
-                camera.transform.position = new Vector3(0, 0, 6);
-                camera.transform.LookAt(Vector3.zero);
-                camera.cullingMask = 1 << 31;
-                camera.clearFlags = CameraClearFlags.SolidColor;
-                camera.backgroundColor = new Color(0.4f, 0.4f, 0.4f);
-                camera.allowHDR = false;
-                camera.allowMSAA = false;
-                var target = new RenderTexture(Size, Size, 24);
-                resources.Add(target);
-                camera.targetTexture = target;
-                var image = new Texture2D(Size, Size, TextureFormat.RGB24, false);
-                resources.Add(image);
-
-                outline.SetActive(false);
-                var surfacePixels = ReadPixels(camera, target, image);
-                outline.SetActive(true);
-                var contourPixels = ReadPixels(camera, target, image);
-                var whiteSums = new int[(Size + 1) * (Size + 1)];
-                for (var row = 0; row < Size; row++)
-                {
-                    var rowSum = 0;
-                    for (var column = 0; column < Size; column++)
-                    {
-                        var pixel = surfacePixels[row * Size + column];
-                        if (pixel.r > 240 && pixel.g > 240 && pixel.b > 240)
-                            rowSum++;
-                        whiteSums[(row + 1) * (Size + 1) + column + 1] =
-                            whiteSums[row * (Size + 1) + column + 1] + rowSum;
-                    }
-                }
-
-                var totalInk = 0;
-                var interiorInk = 0;
-                for (var row = 0; row < Size; row++)
-                {
-                    for (var column = 0; column < Size; column++)
-                    {
-                        var pixel = contourPixels[row * Size + column];
-                        if (pixel.r >= 35 || pixel.g >= 35 || pixel.b >= 35)
-                            continue;
-                        totalInk++;
-                        if (row < 8 || row >= Size - 8 || column < 8 || column >= Size - 8)
-                            continue;
-                        var top = (row - 8) * (Size + 1);
-                        var bottom = (row + 9) * (Size + 1);
-                        var whiteCount = whiteSums[bottom + column + 9] - whiteSums[bottom + column - 8]
-                            - whiteSums[top + column + 9] + whiteSums[top + column - 8];
-                        if (whiteCount == 17 * 17)
-                            interiorInk++;
-                    }
-                }
-
-                Assert.That(whiteSums[whiteSums.Length - 1], Is.GreaterThan(10000), "Surface must render white.");
-                Assert.That(totalInk, Is.GreaterThan(200), "Contour must remain visible.");
-                Assert.That(interiorInk, Is.Zero, "Contour must not paint fragmented marks inside the surface.");
-            }
-            finally
-            {
-                RenderTexture.active = priorTarget;
-                Object.DestroyImmediate(root);
-                foreach (var resource in resources)
-                    Object.DestroyImmediate(resource);
-            }
+            priorTarget = RenderTexture.active;
+            priorAsync = ShaderUtil.allowAsyncCompilation;
+            ShaderUtil.allowAsyncCompilation = false;
         }
 
-        [Test]
-        public void Contour_SurvivesOverPaintedBackdropWhenMaskWriteIsOff()
+        [TearDown]
+        public void TearDown()
         {
-            var priorTarget = RenderTexture.active;
-            var priorAsync = ShaderUtil.allowAsyncCompilation;
-            var root = new GameObject("Contour backdrop test");
-            var resources = new List<Object>();
-            try
-            {
-                ShaderUtil.allowAsyncCompilation = false;
-                var settings = AssetDatabase.LoadAssetAtPath<AsteroidSpawnSettings>(
-                    "Assets/Settings/Asteroids/SpawnSettings.asset");
-                var subject = new GameObject("Surface", typeof(MeshFilter), typeof(MeshRenderer));
-                subject.transform.SetParent(root.transform, false);
-                subject.layer = 31;
-                subject.GetComponent<MeshFilter>().sharedMesh = settings.meshInfos[0].mesh;
-                var surface = new Material(Shader.Find("Astronomical/Drawn/Paint"));
-                resources.Add(surface);
-                surface.SetColor("_BaseColor", Color.white);
-                surface.SetTexture("_EmissionMap", Texture2D.whiteTexture);
-                surface.SetColor("_EmissionColor", Color.white);
-                surface.SetFloat("_EmissionStrength", 1);
-                subject.GetComponent<MeshRenderer>().sharedMaterial = surface;
-
-                var outline = new GameObject("Contour", typeof(MeshFilter), typeof(MeshRenderer));
-                outline.transform.SetParent(subject.transform, false);
-                outline.layer = 31;
-                outline.GetComponent<MeshFilter>().sharedMesh = settings.meshInfos[0].mesh;
-                var ink = new Material(Shader.Find("Astronomical/Drawn/Contour"));
-                resources.Add(ink);
-                ink.SetColor("_ContourColor", Color.black);
-                ink.SetFloat("_ContourMinimum", 1);
-                ink.SetFloat("_ContourPixels", 3.2f);
-                outline.GetComponent<MeshRenderer>().sharedMaterial = ink;
-
-                var backdrop = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                backdrop.transform.SetParent(root.transform, false);
-                backdrop.transform.position = new Vector3(0, 0, 6);
-                backdrop.transform.localScale = new Vector3(40, 40, 1);
-                backdrop.layer = 31;
-                var backdropMaterial = new Material(Shader.Find("Astronomical/Drawn/Paint"));
-                resources.Add(backdropMaterial);
-                backdropMaterial.SetColor("_BaseColor", Color.black);
-                backdropMaterial.SetTexture("_EmissionMap", Texture2D.whiteTexture);
-                backdropMaterial.SetColor("_EmissionColor", new Color(0.35f, 0.35f, 0.35f, 1f));
-                backdropMaterial.SetFloat("_EmissionStrength", 1);
-                backdrop.GetComponent<MeshRenderer>().sharedMaterial = backdropMaterial;
-
-                var camera = new GameObject("Contour camera", typeof(Camera)).GetComponent<Camera>();
-                camera.transform.SetParent(root.transform, false);
-                camera.transform.position = new Vector3(0, 0, -6);
-                camera.transform.LookAt(Vector3.zero);
-                camera.cullingMask = 1 << 31;
-                camera.clearFlags = CameraClearFlags.SolidColor;
-                camera.backgroundColor = new Color(0.4f, 0.4f, 0.4f);
-                camera.allowHDR = false;
-                camera.allowMSAA = false;
-                var target = new RenderTexture(Size, Size, 24);
-                resources.Add(target);
-                camera.targetTexture = target;
-                var image = new Texture2D(Size, Size, TextureFormat.RGB24, false);
-                resources.Add(image);
-
-                Assert.That(CountDark(ReadPixels(camera, target, image)), Is.Zero,
-                    "A backdrop that writes the contour mask erases the foreground outline.");
-
-                backdropMaterial.SetFloat("_ContourMaskWrite", 0f);
-                outline.SetActive(false);
-                var surfacePixels = ReadPixels(camera, target, image);
-                outline.SetActive(true);
-                var contourPixels = ReadPixels(camera, target, image);
-                var whiteSums = new int[(Size + 1) * (Size + 1)];
-                for (var row = 0; row < Size; row++)
-                {
-                    var rowSum = 0;
-                    for (var column = 0; column < Size; column++)
-                    {
-                        var pixel = surfacePixels[row * Size + column];
-                        if (pixel.r > 240 && pixel.g > 240 && pixel.b > 240)
-                            rowSum++;
-                        whiteSums[(row + 1) * (Size + 1) + column + 1] =
-                            whiteSums[row * (Size + 1) + column + 1] + rowSum;
-                    }
-                }
-
-                var totalInk = 0;
-                var interiorInk = 0;
-                for (var row = 0; row < Size; row++)
-                {
-                    for (var column = 0; column < Size; column++)
-                    {
-                        var pixel = contourPixels[row * Size + column];
-                        if (pixel.r >= 35 || pixel.g >= 35 || pixel.b >= 35)
-                            continue;
-                        totalInk++;
-                        if (row < 8 || row >= Size - 8 || column < 8 || column >= Size - 8)
-                            continue;
-                        var top = (row - 8) * (Size + 1);
-                        var bottom = (row + 9) * (Size + 1);
-                        var whiteCount = whiteSums[bottom + column + 9] - whiteSums[bottom + column - 8]
-                            - whiteSums[top + column + 9] + whiteSums[top + column - 8];
-                        if (whiteCount == 17 * 17)
-                            interiorInk++;
-                    }
-                }
-
-                Assert.That(whiteSums[whiteSums.Length - 1], Is.GreaterThan(10000), "Surface must render white.");
-                Assert.That(totalInk, Is.GreaterThan(200), "Contour must survive a backdrop that leaves the mask clear.");
-                Assert.That(interiorInk, Is.Zero, "Contour must not paint fragmented marks inside the surface.");
-            }
-            finally
-            {
-                RenderTexture.active = priorTarget;
-                ShaderUtil.allowAsyncCompilation = priorAsync;
-                Object.DestroyImmediate(root);
-                foreach (var resource in resources)
-                    Object.DestroyImmediate(resource);
-            }
+            RenderTexture.active = priorTarget;
+            ShaderUtil.allowAsyncCompilation = priorAsync;
+            foreach (var resource in resources)
+                Object.DestroyImmediate(resource);
+            resources.Clear();
         }
 
-        private static int CountDark(Color32[] pixels)
+        [TestCase("Paint", 0.3403712f, 0.5011027f, 0.1985515f, -0.7704679f, false)]
+        [TestCase("Paint", 0.05013389f, 0.07380714f, 0.02924529f, -0.9955822f, false)]
+        [TestCase("Paint", -0.2176847f, -0.3204816f, -0.1269832f, -0.9131157f, false)]
+        [TestCase("Form", 0.3403712f, 0.5011027f, 0.1985515f, -0.7704679f, false)]
+        [TestCase("Paint", 0.3403712f, 0.5011027f, 0.1985515f, -0.7704679f, true)]
+        [Category("RequiresGraphics")]
+        public void AsteroidContour_RingsTheSurface_AndLeavesItsInteriorClear(
+            string shader, float x, float y, float z, float w, bool overScenery)
         {
-            var dark = 0;
-            foreach (var pixel in pixels)
-                if (pixel.r < 35 && pixel.g < 35 && pixel.b < 35)
-                    dark++;
-            return dark;
+            var mesh = AssetDatabase.LoadAssetAtPath<AsteroidSpawnSettings>(
+                "Assets/Settings/Asteroids/SpawnSettings.asset").meshInfos[0].mesh;
+            var rotation = new Quaternion(x, y, z, w);
+            var surface = Draw("Surface", mesh, shader == "Paint" ? GlowingPaint(Color.white) : NewMaterial(shader), rotation);
+            var ink = NewMaterial("Contour");
+            ink.SetColor("_ContourColor", Color.black);
+            ink.SetFloat("_ContourMinimum", 1);
+            ink.SetFloat("_ContourPixels", 3.2f);
+            var outline = Draw("Contour", mesh, ink, rotation);
+            if (overScenery)
+            {
+                var scenery = GlowingPaint(Color.gray);
+                scenery.SetColor("_BaseColor", Color.black);
+                scenery.SetFloat("_SpecularStrength", 0);
+                scenery.SetFloat("_ContourMaskWrite", 0);
+                var backdrop = Draw("Scenery", Resources.GetBuiltinResource<Mesh>("Quad.fbx"), scenery,
+                    Quaternion.Euler(0, 180, 0));
+                backdrop.transform.position = Vector3.back * 6;
+                backdrop.transform.localScale = Vector3.one * 40;
+            }
+
+            outline.SetActive(false);
+            surface.SetActive(false);
+            var read = Viewer();
+            var empty = read();
+            surface.SetActive(true);
+            var filled = read();
+            outline.SetActive(true);
+            var contoured = read();
+
+            var surfacePixels = Enumerable.Range(0, Size * Size).Select(i => !filled[i].Equals(empty[i])).ToArray();
+            var inkPixels = Enumerable.Range(0, Size * Size).Where(i => !contoured[i].Equals(filled[i])).ToArray();
+            Assert.That(surfacePixels.Count(drawn => drawn), Is.GreaterThan(10000), "The surface must render.");
+            Assert.That(inkPixels.Length, Is.GreaterThan(200), "The contour must remain visible.");
+            Assert.That(inkPixels.Where(i => IsInterior(surfacePixels, i)), Is.Empty,
+                "The contour must not paint fragmented marks inside the surface.");
         }
 
-        private static Color32[] ReadPixels(Camera camera, RenderTexture target, Texture2D image)
+        private static bool IsInterior(bool[] surfacePixels, int pixel)
         {
-            camera.Render();
-            RenderTexture.active = target;
-            image.ReadPixels(new Rect(0, 0, Size, Size), 0, 0);
-            image.Apply();
-            return image.GetPixels32();
+            const int margin = 8;
+            int row = pixel / Size, column = pixel % Size;
+            if (row < margin || row >= Size - margin || column < margin || column >= Size - margin) return false;
+            for (var y = row - margin; y <= row + margin; y++)
+            for (var x = column - margin; x <= column + margin; x++)
+                if (!surfacePixels[y * Size + x]) return false;
+            return true;
+        }
+
+        private GameObject Draw(string name, Mesh mesh, Material material, Quaternion rotation)
+        {
+            var subject = Keep(new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer)));
+            subject.layer = Layer;
+            subject.transform.rotation = rotation;
+            subject.GetComponent<MeshFilter>().sharedMesh = mesh;
+            subject.GetComponent<MeshRenderer>().sharedMaterial = material;
+            return subject;
+        }
+
+        private Material GlowingPaint(Color color)
+        {
+            var material = NewMaterial("Paint");
+            material.SetTexture("_EmissionMap", Texture2D.whiteTexture);
+            material.SetColor("_EmissionColor", color);
+            material.SetFloat("_EmissionStrength", 1);
+            return material;
+        }
+
+        private Material NewMaterial(string shader) => Keep(new Material(Shader.Find("Astronomical/Drawn/" + shader)));
+
+        private System.Func<Color32[]> Viewer()
+        {
+            var camera = Keep(new GameObject("Contour camera", typeof(Camera))).GetComponent<Camera>();
+            camera.transform.position = new Vector3(0, 0, 6);
+            camera.transform.LookAt(Vector3.zero);
+            camera.cullingMask = 1 << Layer;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Color.magenta;
+            camera.allowHDR = false;
+            camera.allowMSAA = false;
+            var key = Keep(new GameObject("Key", typeof(Light))).GetComponent<Light>();
+            key.type = LightType.Directional;
+            key.cullingMask = 1 << Layer;
+            key.transform.rotation = camera.transform.rotation;
+            var target = Keep(new RenderTexture(Size, Size, 24));
+            camera.targetTexture = target;
+            var image = Keep(new Texture2D(Size, Size, TextureFormat.RGB24, false));
+            return () =>
+            {
+                camera.Render();
+                RenderTexture.active = target;
+                image.ReadPixels(new Rect(0, 0, Size, Size), 0, 0);
+                image.Apply();
+                return image.GetPixels32();
+            };
+        }
+
+        private T Keep<T>(T resource) where T : Object
+        {
+            resources.Add(resource);
+            return resource;
         }
     }
 }

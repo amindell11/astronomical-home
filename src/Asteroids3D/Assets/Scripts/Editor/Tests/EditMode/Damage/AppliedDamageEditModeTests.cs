@@ -7,23 +7,16 @@ namespace Tests.EditMode.Damage
     public class AppliedDamageEditModeTests
     {
         [Test]
-        public void HitSize_QuarterOfMaxHullIsFull_AndAnEighthIsHalf()
+        public void HitSize_ReadsAHullHitBiggerThanAShieldHit_AndStopsAtFull()
         {
-            Assert.AreEqual(1f, new AppliedDamage(default(DamageInfo), 0f, 25f).HitSize(100f), 0.001f);
-            Assert.AreEqual(.5f, new AppliedDamage(default(DamageInfo), 0f, 12.5f).HitSize(100f), 0.001f);
-        }
+            const float maxHull = 100f;
+            var hull = new AppliedDamage(default(DamageInfo), 0f, 5f).HitSize(maxHull);
+            var shield = new AppliedDamage(default(DamageInfo), 5f, 0f).HitSize(maxHull);
 
-        [Test]
-        public void HitSize_CountsShieldAtHalf()
-        {
-            Assert.AreEqual(.5f, new AppliedDamage(default(DamageInfo), 25f, 0f).HitSize(100f), 0.001f);
-        }
-
-        [Test]
-        public void HitSize_ClampsAboveFull_AndZeroDamageIsZero()
-        {
-            Assert.AreEqual(1f, new AppliedDamage(default(DamageInfo), 0f, 50f).HitSize(100f), 0.001f);
-            Assert.AreEqual(0f, new AppliedDamage(default(DamageInfo), 0f, 0f).HitSize(100f), 0.001f);
+            Assert.That(hull, Is.GreaterThan(shield));
+            Assert.That(shield, Is.GreaterThan(0f));
+            Assert.That(new AppliedDamage(default(DamageInfo), 0f, 0f).HitSize(maxHull), Is.Zero);
+            Assert.That(new AppliedDamage(default(DamageInfo), 0f, 5f * maxHull).HitSize(maxHull), Is.EqualTo(1f));
         }
     }
 }

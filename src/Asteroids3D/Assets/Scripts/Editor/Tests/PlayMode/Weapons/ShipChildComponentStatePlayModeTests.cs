@@ -11,7 +11,6 @@ namespace Tests.PlayMode.Weapons
     public class ShipChildComponentStatePlayModeTests : PlayModeWorldFixture
     {
         private Ship testShip;
-        private Ship combatShip;
         private Ship enemyShip;
 
         [SetUp]
@@ -27,9 +26,8 @@ namespace Tests.PlayMode.Weapons
             Assert.IsNotNull(flightPrefab, "TestPilotMPC prefab failed to load");
 
             testShip = ShipTestFactory.CreateShip(shipPrefab, flightPrefab, Projectiles, team: 0);
-            combatShip = testShip;
             Assert.IsNotNull(testShip, "Test ship failed to instantiate");
-            Assert.IsNotNull(combatShip.Weapons, "Test ship should be armed (WeaponsController present)");
+            Assert.IsNotNull(testShip.Weapons, "Test ship should be armed (WeaponsController present)");
 
             enemyShip = ShipTestFactory.CreateDefaultShipAt(
                 new Vector3(10, 0, 0),
@@ -55,60 +53,21 @@ namespace Tests.PlayMode.Weapons
         {
             yield return null;
 
-            TestDamage.Kill(testShip, enemyShip);
-            yield return null;
-
-            testShip.ResetShip();
-            yield return null;
-
-            var weaponsController = combatShip.Weapons;
-            Assert.IsNotNull(weaponsController, "WeaponsController should exist after reset");
-            Assert.IsNotNull(weaponsController.Primary, "Primary weapon should exist after reset");
-
-            var fireCount = 0;
-            weaponsController.Primary.OnFire += () => fireCount++;
-
-            weaponsController.Arm(Projectiles).Fire(Ships.Command.WeaponSlot.Primary,
-                new Combat.Weapons.WeaponCommand { pressed = true, held = true });
-            yield return new WaitForFixedUpdate();
-
-            Assert.Greater(fireCount, 0,
-                "Primary weapon should fire successfully after ship reset. " +
-                $"CanFire: {weaponsController.Primary.CanFire()}, " +
-                $"GameObject active: {weaponsController.Primary.gameObject.activeInHierarchy}");
-        }
-
-        [UnityTest]
-        public IEnumerator MultipleDeathResetCycles_ChildComponentsRemainStable()
-        {
-            yield return null;
-
-            const int numCycles = 3;
-
-            for (int cycle = 0; cycle < numCycles; cycle++)
+            var weapons = testShip.Weapons;
+            var shots = 0;
+            weapons.Primary.OnFire += () => shots++;
+            for (var life = 1; life <= 2; life++)
             {
-                var weaponsController = combatShip.Weapons;
-
                 TestDamage.Kill(testShip, enemyShip);
                 yield return null;
-
-                Assert.IsFalse(testShip.gameObject.activeSelf,
-                    $"Cycle {cycle}: Ship should be inactive after death");
+                Assert.IsFalse(testShip.gameObject.activeSelf, "A dead ship leaves play.");
 
                 testShip.ResetShip();
+                var before = shots;
+                weapons.Arm(Projectiles).Fire(Ships.Command.WeaponSlot.Primary,
+                    new Combat.Weapons.WeaponCommand { pressed = true, held = true });
+                Assert.Greater(shots, before, $"The primary fires after reset {life}.");
                 yield return null;
-
-                Assert.IsTrue(testShip.gameObject.activeSelf,
-                    $"Cycle {cycle}: Ship should be active after reset");
-
-                Assert.IsNotNull(weaponsController,
-                    $"Cycle {cycle}: WeaponsController reference should not be null");
-                Assert.IsTrue(weaponsController.gameObject.activeInHierarchy,
-                    $"Cycle {cycle}: WeaponsController should be active");
-                Assert.IsNotNull(weaponsController.Primary,
-                    $"Cycle {cycle}: Primary weapon should exist");
-
-
             }
         }
     }

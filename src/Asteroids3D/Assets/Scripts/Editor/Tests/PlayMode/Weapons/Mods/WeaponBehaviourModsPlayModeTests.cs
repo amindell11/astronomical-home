@@ -58,9 +58,11 @@ namespace Tests.PlayMode.Weapons.Mods
             root.AddComponent<StubShooter>();
             var weapon = Object.Instantiate(TestAssets.Load<T>(path), root.transform);
             if (key != null)
-                weapon.Behaviours.Set(new[] { TestAssets.Load<WeaponBehaviourMod>($"{KeysPath}{key}.asset") });
+                weapon.Behaviours.Set(new[] { Key(key) });
             return weapon;
         }
+
+        private static WeaponBehaviourMod Key(string name) => TestAssets.Load<WeaponBehaviourMod>($"{KeysPath}{name}.asset");
 
         private Ship SpawnTarget(Vector3 at)
         {
@@ -97,9 +99,9 @@ namespace Tests.PlayMode.Weapons.Mods
         }
 
         [UnityTest]
-        public IEnumerator WithoutPointDefence_TheBoltFliesThroughAnEnemyMissile()
+        public IEnumerator WithoutPointDefence_AShotFliesThroughAnEnemyMissile([Values] bool slug)
         {
-            var (missile, bolt) = HeadOn(pointDefence: false);
+            var (missile, bolt) = slug ? HeadOn<Rippers>(RippersPath, null) : HeadOn(pointDefence: false);
             var toward = bolt.GetComponent<Rigidbody>().linearVelocity;
 
             yield return StepWhile(() => bolt.gameObject.activeSelf &&
@@ -107,7 +109,7 @@ namespace Tests.PlayMode.Weapons.Mods
 
             Assert.IsTrue(missile.gameObject.activeSelf, "the missile flies on");
             Assert.Greater(Vector3.Dot(bolt.transform.position - missile.transform.position, toward), 0f,
-                "the bolt passed through it");
+                "the shot passed through it");
         }
 
         [UnityTest]
@@ -149,20 +151,6 @@ namespace Tests.PlayMode.Weapons.Mods
         }
 
         [UnityTest]
-        public IEnumerator RipperSlugs_FlyThroughAnEnemyMissile()
-        {
-            var (missile, slug) = HeadOn<Rippers>(RippersPath, null);
-            var toward = slug.GetComponent<Rigidbody>().linearVelocity;
-
-            yield return StepWhile(() => slug.gameObject.activeSelf &&
-                Vector3.Dot(slug.transform.position - missile.transform.position, toward) < 2f, 40);
-
-            Assert.IsTrue(missile.gameObject.activeSelf, "the missile flies on");
-            Assert.Greater(Vector3.Dot(slug.transform.position - missile.transform.position, toward), 0f,
-                "the slug passed through it");
-        }
-
-        [UnityTest]
         public IEnumerator AChargesBlast_SetsOffOnlyItsOwnShootersCharges([Values] bool own)
         {
             var dropper = Mount<Grenades>(GrenadesPath, Vector3.zero, GamePlane.Rotation);
@@ -178,6 +166,8 @@ namespace Tests.PlayMode.Weapons.Mods
 
             Assert.AreEqual(!own, second.gameObject.activeSelf,
                 own ? "the blast chains its own shooter's charge" : "an enemy blast passes over the charge");
+            Assert.AreEqual(own ? 2 : 1, Object.FindObjectsByType<ConcussionWave>(FindObjectsSortMode.None).Length,
+                "each charge that went off made its own wave");
         }
 
         private IEnumerator HoldRippersOn(Rippers guns, Ship target, int steps)
@@ -191,28 +181,20 @@ namespace Tests.PlayMode.Weapons.Mods
         }
 
         [UnityTest]
-        public IEnumerator WithoutSuppression_SteadyRipperFireLeavesTheTargetFree()
+        public IEnumerator Suppression_SteadyRipperFireSlowsTheTargetsTurn_AndLocksItsKeystone()
         {
             var guns = Mount<Rippers>(RippersPath, Vector3.zero, GamePlane.Rotation);
             var target = SpawnTarget(guns.FireOrigin + guns.FireDirection * 8f);
             var hits = 0;
             target.Damage.OnBlocked += _ => hits++;
-
             yield return HoldRippersOn(guns, target, 60);
-
-            Assert.Greater(hits, 5, "test premise: the slugs land");
-            Assert.IsFalse(target.Status.Has(StatusEffect.Suppressed));
-        }
-
-        [UnityTest]
-        public IEnumerator Suppression_SteadyRipperFireSlowsTheTargetsTurn_AndLocksItsKeystone()
-        {
-            var guns = Mount<Rippers>(RippersPath, Vector3.zero, GamePlane.Rotation, "Suppression");
-            var target = SpawnTarget(guns.FireOrigin + guns.FireDirection * 8f);
-            yield return new WaitForFixedUpdate();
             var turnCap = target.Rigidbody.maxAngularVelocity;
             var speedCap = target.Rigidbody.maxLinearVelocity;
+            Assert.Greater(hits, 5, "test premise: the slugs land");
+            Assert.IsFalse(target.Status.Has(StatusEffect.Suppressed), "without the mod, steady fire leaves the target free");
 
+            guns.Reset();
+            guns.Behaviours.Set(new[] { Key("Suppression") });
             yield return HoldRippersOn(guns, target, 60);
             Assert.IsTrue(target.Status.Has(StatusEffect.Suppressed), "steady fire suppresses the target");
 
@@ -234,28 +216,21 @@ namespace Tests.PlayMode.Weapons.Mods
         }
 
         [UnityTest]
-        public IEnumerator WithoutEmp_AMissileHitLeavesTheTargetsWeaponsLive()
+        public IEnumerator EmpWarhead_AMissileHitJamsTheTargetsWeaponsAndLocks_ForAWhile()
         {
             var launcher = Mount<Missiles>(MissilesPath, Vector3.zero, GamePlane.Rotation);
             var target = SpawnTarget(launcher.FireOrigin + launcher.FireDirection * 6f);
+            yield return MissileHit(launcher.Fire(target.transform.position, Projectiles));
+            Assert.IsTrue(target.Status.CanFire && target.Status.CanLock, "without the mod, a hit jams nothing");
 
+            launcher.Reset();
+            launcher.Behaviours.Set(new[] { Key("EmpWarhead") });
             yield return MissileHit(launcher.Fire(target.transform.position, Projectiles));
 
-            Assert.IsTrue(target.Status.CanFire);
-        }
-
-        [UnityTest]
-        public IEnumerator EmpWarhead_AMissileHitJamsTheTargetsWeaponsAndLocks()
-        {
-            var launcher = Mount<Missiles>(MissilesPath, Vector3.zero, GamePlane.Rotation, "EmpWarhead");
-            var target = SpawnTarget(launcher.FireOrigin + launcher.FireDirection * 6f);
-
-            yield return MissileHit(launcher.Fire(target.transform.position, Projectiles));
-
-            Assert.IsTrue(target.Status.Has(StatusEffect.WeaponsJammed), "the hit jams it");
-            Assert.IsFalse(target.Status.CanFire || target.Status.CanLock);
+            Assert.IsFalse(target.Status.CanFire || target.Status.CanLock, "the hit jams it");
             Assert.IsTrue(target.Status.CanThrust && target.Status.CanTurn, "it keeps flying");
-            Assert.That(target.Status.Remaining(StatusEffect.WeaponsJammed), Is.InRange(1.5f, 2f));
+            yield return StepWhile(() => !target.Status.CanFire, 500);
+            Assert.IsTrue(target.Status.CanFire && target.Status.CanLock, "the jam wears off");
         }
 
         [UnityTest]

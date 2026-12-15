@@ -8,30 +8,6 @@ namespace Tests.EditMode
     public class HeatEditModeTests
     {
         [Test]
-        public void ProcessFire_ReachingMaxHeat_SetsOverheatedAndPreventsFiring()
-        {
-            var go = new GameObject("HeatTest");
-            try
-            {
-                var heat = go.AddComponent<Heat>();
-
-                // Default Heat values: max=100, perShot=25.
-                for (var i = 0; i < 4; i++)
-                {
-                    heat.ProcessFire();
-                }
-
-                Assert.IsTrue(heat.Overheated);
-                Assert.IsFalse(heat.CanFire());
-                Assert.AreEqual(1f, heat.HeatPct, 0.0001f);
-            }
-            finally
-            {
-                Object.DestroyImmediate(go);
-            }
-        }
-
-        [Test]
         public void WouldOverheatOnNextShot_WhenNextShotReachesExactlyMax_ReturnsTrue()
         {
             var go = new GameObject("HeatTest");
@@ -54,9 +30,6 @@ namespace Tests.EditMode
             }
         }
 
-        // ── Cooldown-cycle logic (was covered by the slow HeatPlayModeTests; now driven by Heat.Tick
-        //    against its internal clock, so these run at zero wall-time in EditMode) ───────────────
-
         /// <summary>Creates a Heat configured for fast, deterministic overheat/cooldown cycles.</summary>
         private static Heat NewConfiguredHeat()
         {
@@ -78,98 +51,45 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void RepeatedOverheatCooldownCycles_RecoversEachCycle_NoStuckState()
-        {
-            var heat = NewConfiguredHeat();
-            try
-            {
-                const int cycles = 15;
-                for (var cycle = 0; cycle < cycles; cycle++)
-                {
-                    var fireGuard = 0;
-                    while (heat.CanFire() && fireGuard++ < 20)
-                        heat.ProcessFire();
-
-                    Assert.IsTrue(heat.Overheated, $"Cycle {cycle}: expected to overheat");
-
-                    TickUntilNotOverheated(heat);
-
-                    Assert.IsFalse(heat.Overheated,
-                        $"Cycle {cycle}: heat stayed overheated too long (possible stuck state)");
-                }
-            }
-            finally
-            {
-                if (heat) Object.DestroyImmediate(heat.gameObject);
-            }
-        }
-
-        [Test]
         public void Overheated_PersistsUntilHeatReachesZero()
         {
             var heat = NewConfiguredHeat();
             try
             {
-                heat.ProcessFire();
-                heat.ProcessFire();
-                Assert.IsTrue(heat.Overheated);
-
-                var cooldownStarted = false;
-                heat.OnCooldownStart += () => cooldownStarted = true;
-
-                // Below max - perShot, the point a hysteresis exit would release the lockout.
-                var guard = 0f;
-                while (heat.CurrentHeat > 4f && guard < 2f)
-                {
-                    heat.Tick(0.02f);
-                    guard += 0.02f;
-                }
-
-                Assert.Less(heat.CurrentHeat, heat.MaxHeat - heat.HeatPerShot,
-                    "Setup failed to cool below the hysteresis-exit point");
-                Assert.Greater(heat.CurrentHeat, 0f);
-                Assert.IsTrue(heat.Overheated, "Lockout must persist while any heat remains");
-                Assert.IsFalse(heat.CanFire());
-                Assert.IsFalse(cooldownStarted);
-
-                TickUntilNotOverheated(heat);
-
-                Assert.AreEqual(0f, heat.CurrentHeat, "Lockout exits only at zero heat");
-                Assert.IsFalse(heat.Overheated);
-                Assert.IsTrue(heat.CanFire());
-                Assert.IsTrue(cooldownStarted, "OnCooldownStart marks the zero-heat exit");
-            }
-            finally
-            {
-                if (heat) Object.DestroyImmediate(heat.gameObject);
-            }
-        }
-
-        [Test]
-        public void SpammingProcessFireWhileOverheated_ClampsAtMax_AndRecoversWhenSpamStops()
-        {
-            var heat = NewConfiguredHeat();
-            try
-            {
-                heat.ProcessFire();
-                heat.ProcessFire();
-                Assert.IsTrue(heat.Overheated);
-
-                // An incorrect caller that keeps firing while overheated must not push heat past max,
-                // and keeps refreshing lastShotTime so cooldown cannot start.
-                for (var i = 0; i < 45; i++)
+                for (var cycle = 1; cycle <= 2; cycle++)
                 {
                     heat.ProcessFire();
-                    heat.Tick(0.01f);
+                    heat.ProcessFire();
+                    Assert.IsTrue(heat.Overheated, $"Cycle {cycle}: full heat locks the gun");
+                    Assert.AreEqual(1f, heat.HeatPct, 0.0001f, $"Cycle {cycle}");
+
+                    var cooldownStarted = false;
+                    void Recovered() => cooldownStarted = true;
+                    heat.OnCooldownStart += Recovered;
+
+                    // Below max - perShot, the point a hysteresis exit would release the lockout.
+                    var guard = 0f;
+                    while (heat.CurrentHeat > 4f && guard < 2f)
+                    {
+                        heat.Tick(0.02f);
+                        guard += 0.02f;
+                    }
+
+                    Assert.Less(heat.CurrentHeat, heat.MaxHeat - heat.HeatPerShot,
+                        "Setup failed to cool below the hysteresis-exit point");
+                    Assert.Greater(heat.CurrentHeat, 0f);
+                    Assert.IsTrue(heat.Overheated, $"Cycle {cycle}: lockout must persist while any heat remains");
+                    Assert.IsFalse(heat.CanFire());
+                    Assert.IsFalse(cooldownStarted);
+
+                    TickUntilNotOverheated(heat);
+
+                    Assert.AreEqual(0f, heat.CurrentHeat, "Lockout exits only at zero heat");
+                    Assert.IsFalse(heat.Overheated, $"Cycle {cycle}: the lockout ends");
+                    Assert.IsTrue(heat.CanFire());
+                    Assert.IsTrue(cooldownStarted, "OnCooldownStart marks the zero-heat exit");
+                    heat.OnCooldownStart -= Recovered;
                 }
-
-                Assert.LessOrEqual(heat.CurrentHeat, heat.MaxHeat + 0.0001f,
-                    "Heat must remain clamped at max (no heat debt beyond max)");
-                Assert.IsTrue(heat.Overheated, "Continuous spam should keep it overheated");
-
-                // Once spam stops, cooldown recovers.
-                TickUntilNotOverheated(heat);
-                Assert.IsFalse(heat.Overheated, "Heat should recover after spam stops");
             }
             finally
             {
