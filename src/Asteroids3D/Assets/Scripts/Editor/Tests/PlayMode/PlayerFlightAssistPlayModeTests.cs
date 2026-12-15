@@ -77,6 +77,32 @@ namespace Tests.PlayMode
                 Assert.AreEqual(0f, cmd.strafe, $"assist {assist}: released keys do not strafe");
                 Assert.AreEqual(0f, cmd.spaceBrakeForceScale, $"assist {assist}: released keys do not brake");
             }
+
+            input.Press(keyboard.wKey);
+            yield return DrivePose(new Vector2(-10f, 16f), 0f);
+            Assert.AreEqual(1f, pilot.Last.thrust, "W establishes forward thrust");
+            Assert.AreEqual(1f, pilot.Last.strafe, "sideways slip establishes lateral trim");
+
+            input.Release(keyboard.wKey);
+            yield return null;
+            var sampled = pilot.Steps.Count;
+            yield return new WaitForFixedUpdate();
+            Assert.Greater(pilot.Steps.Count, sampled, "a step ran after releasing W");
+            Assert.AreEqual(0f, pilot.Steps[sampled].thrust, "releasing W stops thrust on the next step");
+            Assert.AreEqual(0f, pilot.Steps[sampled].strafe, "releasing W stops lateral trim on the next step");
+        }
+
+        [UnityTest]
+        public IEnumerator AsteroidCollisions_RouteOntoShipBody()
+        {
+            var shipBody = LayerMask.NameToLayer("ShipBody");
+            Assert.IsTrue(Physics.GetIgnoreLayerCollision(LayerIds.Ship, LayerIds.Asteroid),
+                "the ship hull ignores asteroids");
+            Assert.IsFalse(Physics.GetIgnoreLayerCollision(shipBody, LayerIds.Asteroid),
+                "asteroids meet the ship-body bumper");
+            Assert.IsTrue(Physics.GetIgnoreLayerCollision(LayerIds.Projectile, shipBody),
+                "projectiles still ignore the ship-body bumper");
+            yield break;
         }
 
         [UnityTest]

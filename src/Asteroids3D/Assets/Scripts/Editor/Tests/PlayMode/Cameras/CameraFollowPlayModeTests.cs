@@ -196,6 +196,36 @@ public class CameraFollowPlayModeTests : PlayModeWorldFixture
     }
 
     [UnityTest]
+    public IEnumerator Locked_CursorAtScreenEdge_WidensAMovingShip_AndLeavesAParkedShip()
+    {
+        Assume.That(feel.cursorZoomOut, Is.GreaterThan(SizeTolerance), "this tuning turns the cursor zoom off");
+        var hullSpeed = feel.referenceHullSpeed;
+        var body = GiveSubjectVelocity(Vector3.zero);
+        cam.SetSubject(subject.transform, body, newHull: new HullStub(hullSpeed));
+        cam.SetCursor(cam.Cam.ViewportToScreenPoint(new Vector3(.5f, .5f)));
+        yield return ZoomSettlesOn(cam.BaseZoom);
+
+        cam.SetCursor(cam.Cam.ViewportToScreenPoint(new Vector3(1f, .5f)));
+        yield return ZoomHolds(cam.BaseZoom, "a parked ship widened when the cursor moved to the screen edge");
+        Assert.That(cam.CursorZoom, Is.EqualTo(0f).Within(1e-4f));
+
+        body.linearVelocity = GamePlane.Right * hullSpeed;
+        cam.SetCursor(cam.Cam.ViewportToScreenPoint(new Vector3(.5f, .5f)));
+        var centered = Mathf.Min(
+            Mathf.Clamp(cam.SpeedZoom, cam.BaseZoom, cam.BaseZoom + feel.maxWiden),
+            feel.maxZoomOut);
+        yield return ZoomSettlesOn(centered);
+
+        cam.SetCursor(cam.Cam.ViewportToScreenPoint(new Vector3(1f, .5f)));
+        var edged = Mathf.Min(
+            Mathf.Clamp(cam.SpeedZoom + cam.CursorZoom, cam.BaseZoom, cam.BaseZoom + feel.maxWiden + feel.cursorZoomOut),
+            feel.maxZoomOut);
+        Assume.That(edged, Is.GreaterThan(centered + SizeTolerance), "this tuning never lets the cursor widen a moving ship");
+        yield return ZoomSettlesOn(edged);
+        Assert.That(cam.CursorZoom, Is.GreaterThan(0f));
+    }
+
+    [UnityTest]
     public IEnumerator Locked_ZoomWidensWithSpeed()
     {
         Assume.That(feel.zoomPerSpeed, Is.GreaterThan(0f), "this tuning turns the speed zoom off");

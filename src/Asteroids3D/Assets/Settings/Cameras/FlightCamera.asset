@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: FlightCamera
   m_EditorClassIdentifier: 
   zoom: 15
-  maxWiden: 10
+  maxWiden: 14
   zoomPerSpeed: 0.35
   referenceHullSpeed: 25
   zoomPerHullSpeed: 0.2
   fightRadius: 30
   releaseMargin: 10
   fightCount: 3
-  maxZoomOut: 25
+  maxZoomOut: 29
   fightCenterBias: 0.5
   fightShiftTime: 0.8
   widenTime: 0.4
@@ -28,9 +28,10 @@ MonoBehaviour:
   leadSeconds: 0.45
   maxLead: 12
   leadSmoothTime: 0.35
-  cursorLead: 6
-  cursorDeadZone: 0.4
+  cursorLead: 9
+  cursorDeadZone: 0.2
   cursorLeadSmoothTime: 0.4
+  cursorZoomOut: 3.5
   overspeedRange: 0.3
   overspeedZoomOut: 6
   overspeedLead: 6

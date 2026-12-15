@@ -95,9 +95,11 @@ namespace Tests.EditMode
             var cmd = CreateCommand(strafe: 1f);
             cmd.fullLateralThrust = true;
 
-            var strafe = Forces.ComputeOutputs(atCap, cmd, settings).strafe.magnitude;
+            var outs = Forces.ComputeOutputs(atCap, cmd, settings);
 
-            Assert.AreEqual(settings.maxStrafeForce, strafe, 1e-3f, "full lateral thrust stays at max strafe force at the cap");
+            Assert.AreEqual(settings.maxStrafeForce, outs.strafe.magnitude, 1e-3f, "full lateral thrust stays at max strafe force at the cap");
+            Assert.Greater(outs.strafe.x, 0f, "positive strafe at yaw 0 pushes along +x");
+            Assert.Less(outs.bank, 0f, "positive strafe banks the other way");
         }
 
         [Test]
