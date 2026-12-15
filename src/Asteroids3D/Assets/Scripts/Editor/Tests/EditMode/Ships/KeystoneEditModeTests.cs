@@ -59,6 +59,7 @@ namespace Tests.EditMode.Ships
             var window = so.FindProperty("window");
             if (window != null) window.floatValue = Window;
             WireKey(so, "riposte", "Riposte");
+            WireKey(so, "shockCounter", "ShockCounter");
             WireKey(so, "batteringRam", "BatteringRam");
             WireKey(so, "chainRam", "ChainRam");
             WireKey(so, "doubleDash", "DoubleDash");
@@ -701,6 +702,7 @@ namespace Tests.EditMode.Ships
             so.FindProperty("maneuverabilityScale").floatValue = 1.5f;
             WireKey(so, "orbit", "Orbit");
             WireKey(so, "relentless", "Relentless");
+            WireKey(so, "afterburnerRibbon", "AfterburnerRibbon");
             so.ApplyModifiedPropertiesWithoutUndo();
             return kit;
         }

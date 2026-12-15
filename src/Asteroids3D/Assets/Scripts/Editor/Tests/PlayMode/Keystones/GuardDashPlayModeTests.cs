@@ -14,6 +14,7 @@ using Ships.Keystones;
 using Ships.Keystones.Kits;
 using Ships.Mods;
 using Ships.Status;
+using Ships.Keystones.Tells;
 using Substrate;
 using Tests.PlayMode.Common;
 using UnityEngine;
@@ -30,7 +31,10 @@ namespace Tests.PlayMode.Keystones
     {
         private const string VanguardPrefabPath = "Assets/Prefabs/Ships/Vanguard.prefab";
         private const string MissilePrefabPath = "Assets/Prefabs/Weapons/Projectiles/MissileProjectile.prefab";
+        private const string LaserPrefabPath = "Assets/Prefabs/Weapons/Projectiles/Laser.prefab";
         private const string RipostePath = "Assets/Settings/Ships/Keystones/Mods/Riposte.asset";
+        private const string ShockCounterPath = "Assets/Settings/Ships/Keystones/Mods/ShockCounter.asset";
+        private const string DoubleDashPath = "Assets/Settings/Ships/Keystones/Mods/DoubleDash.asset";
         private const string IonBlastPath = "Assets/Prefabs/Weapons/Projectiles/IonBlast.prefab";
         private const string IonFieldPath = "Assets/Prefabs/Weapons/Projectiles/IonStaticField.prefab";
         private const string WavePath = "Assets/Prefabs/Weapons/Projectiles/ConcussionWave.prefab";
@@ -172,6 +176,98 @@ namespace Tests.PlayMode.Keystones
             Assert.That(struck, Has.Count.EqualTo(1), "the reflected shot flies back into its shooter");
             Assert.That(struck[0].Info.AttackerId, Is.EqualTo(ship.Id), "as the Vanguard's own shot");
             Assert.That(struck[0].Info.Amount, Is.EqualTo(amount).Within(1e-3f), "carrying the blocked damage");
+        }
+
+        [UnityTest]
+        public IEnumerator ShockCounter_ShovesAndBlastsShotsOncePerDash_OnlyWhileHeld([Values] bool held)
+        {
+            yield return SpawnVanguard();
+            var guard = (GuardDash)ship.Keystone;
+            var keys = new List<BehaviourMod> { TestAssets.Load<KeystoneMod>(DoubleDashPath) };
+            if (held) keys.Add(TestAssets.Load<KeystoneMod>(ShockCounterPath));
+            guard.Behaviours.Set(keys);
+            ship.Movement.enabled = false;
+            var center = GamePlane.WorldPointOnPlane(ship.Rigidbody.worldCenterOfMass);
+            var outward = GamePlane.Right;
+            var shotAway = GamePlane.Forward;
+            rival = Object.Instantiate(TestAssets.LoadCrimsonPrefab(), center + outward * 8f, GamePlane.Rotation);
+            rival.Initialize(1, 0, Projectiles);
+            yield return new WaitForFixedUpdate();
+            rival.Movement.enabled = false;
+            rival.Rigidbody.linearDamping = 0f;
+            rival.Rigidbody.linearVelocity = Vector3.zero;
+            var laser = SpawnIncomingLaser(center + shotAway * 4f, -shotAway);
+            var missile = SpawnIncomingMissile(center + shotAway * 6f, -shotAway);
+            Physics.SyncTransforms();
+
+            var discharges = 0;
+            guard.ShockCountered += (at, radius) =>
+            {
+                discharges++;
+                Assert.That(Vector3.Distance(at, center), Is.LessThan(0.1f));
+                Assert.That(radius, Is.EqualTo(11f));
+            };
+            var hit = new DamageInfo(10f, DamageKind.Laser, rival.Id, 0.1f, -outward * 60f, center);
+            var kin = ship.Kinematics;
+            var dt = Time.fixedDeltaTime;
+            guard.Step(in kin, 1f, dt, out _);
+            ship.Damage.TakeDamage(in hit);
+            ship.Damage.TakeDamage(in hit);
+
+            Assert.That(guard.ShockCounters, Is.EqualTo(held ? 1 : 0));
+            Assert.That(discharges, Is.EqualTo(held ? 1 : 0), "repeated blocked hits do not discharge twice");
+            Assert.That(rival.Status.Has(StatusEffect.WeaponsJammed), Is.False);
+            Assert.That(guard.ShockDeflectedShots, Is.EqualTo(held ? 2 : 0));
+            if (held)
+            {
+                Assert.That(Vector3.Dot(laser.GetComponent<Rigidbody>().linearVelocity.normalized, shotAway), Is.GreaterThan(0.9f),
+                    "the laser flies outward");
+                Assert.That(laser.Shooter, Is.SameAs(ship), "the laser is now Vanguard's");
+                Assert.That(laser.Tint.HasValue, Is.True);
+                Assert.That(laser.Tint.Value, Is.EqualTo(new Color(1f, 0.85f, 0.35f, 1f)));
+                Assert.That(missile.Dead, Is.True);
+                Assert.That(Vector3.Dot(missile.GetComponent<Rigidbody>().linearVelocity.normalized, shotAway), Is.GreaterThan(0.9f),
+                    "the missile is swatted outward");
+            }
+            else
+            {
+                Assert.That(Vector3.Dot(laser.GetComponent<Rigidbody>().linearVelocity.normalized, shotAway), Is.LessThan(-0.9f));
+                Assert.That(laser.Shooter, Is.SameAs(rival));
+                Assert.That(laser.Tint.HasValue, Is.False);
+                Assert.That(missile.Dead, Is.False);
+            }
+
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            var shove = Vector3.Dot(rival.Rigidbody.linearVelocity, outward);
+            if (held) Assert.That(shove, Is.GreaterThan(0.1f));
+            else Assert.That(shove, Is.EqualTo(0f).Within(0.01f));
+            Assert.That(shove, Is.LessThanOrEqualTo(12.01f), "even light ships receive a bounded kick");
+
+            rival.Rigidbody.position = center + outward * 8f;
+            rival.Rigidbody.linearVelocity = Vector3.zero;
+            rival.Status.Clear();
+            Physics.SyncTransforms();
+            guard.Step(in kin, 0f, dt, out _);
+            guard.Step(in kin, 1f, dt, out _);
+            Assert.That(guard.Activations, Is.EqualTo(2), "Double dash opens a distinct activation");
+            ship.Damage.TakeDamage(in hit);
+            ship.Damage.TakeDamage(in hit);
+            Assert.That(guard.ShockCounters, Is.EqualTo(held ? 2 : 0));
+            Assert.That(discharges, Is.EqualTo(held ? 2 : 0));
+            Assert.That(rival.Status.Has(StatusEffect.WeaponsJammed), Is.False);
+            Assert.That(guard.ShockDeflectedShots, Is.EqualTo(held ? 2 : 0), "spent shots are not blasted twice");
+
+            var tell = guard.GetComponent<ShockCounterTell>();
+            Assert.That(tell, Is.Not.Null);
+            tell.ApplyPresentation(false);
+            guard.ResetKeystone();
+            Assert.That(guard.ShockCounters, Is.Zero);
+            Assert.That(guard.ShockDeflectedShots, Is.Zero);
+            guard.Step(in kin, 1f, dt, out _);
+            ship.Damage.TakeDamage(in hit);
+            Assert.That(guard.ShockCounters, Is.EqualTo(held ? 1 : 0), "presentation-off and reset don't suppress gameplay");
+            Assert.That(guard.ShockDeflectedShots, Is.Zero, "spent shots stay spent after reset");
         }
 
         [UnityTest]
@@ -442,6 +538,26 @@ namespace Tests.PlayMode.Keystones
             ship.Movement.Drive(default);
             ship.Rigidbody.linearVelocity = Vector3.zero;
             ship.Rigidbody.position = WorldAim * TargetAlong;
+        }
+
+        private Laser SpawnIncomingLaser(Vector3 at, Vector3 inward)
+        {
+            var laser = Object.Instantiate(TestAssets.Load<Laser>(LaserPrefabPath), at,
+                GamePlane.PlanePose(GamePlane.Normal, inward));
+            spawned.Add(laser.gameObject);
+            laser.Initialize(rival);
+            laser.GetComponent<Rigidbody>().linearVelocity = inward * laser.LaserSpeed;
+            return laser;
+        }
+
+        private Missile SpawnIncomingMissile(Vector3 at, Vector3 inward)
+        {
+            var missile = Object.Instantiate(TestAssets.Load<Missile>(MissilePrefabPath), at,
+                GamePlane.PlanePose(GamePlane.Normal, inward));
+            spawned.Add(missile.gameObject);
+            missile.Initialize(rival);
+            missile.GetComponent<Rigidbody>().linearVelocity = inward * 15f;
+            return missile;
         }
 
         private Missile LaunchMissileAtShip()
