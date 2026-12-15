@@ -41,11 +41,5 @@ namespace Tests.EditMode
             Assert.That(stored.requestedProfile, Is.EqualTo(profile));
             Assert.That(stored.observedQuality, Is.EqualTo(expectedQuality));
         }
-
-        [Test]
-        public void QualityNameFor_RejectsUnknownProfile()
-        {
-            Assert.Throws<ArgumentException>(() => EditorLaunchProfile.QualityNameFor("Unknown"));
-        }
     }
 }

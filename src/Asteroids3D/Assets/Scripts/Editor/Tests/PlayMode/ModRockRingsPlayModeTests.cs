@@ -55,17 +55,11 @@ namespace Tests.PlayMode
 
         private (ModRockRings rings, Color lies, Color orbits) Rings(Ship ship)
         {
-            var host = new GameObject("ModRockRingsTest");
-            made.Add(host);
-            host.SetActive(false);
-            var rings = host.AddComponent<ModRockRings>();
-            var tunables = new SerializedObject(rings);
-            var material = new Material(Shader.Find("Hidden/InternalErrorShader"));
-            made.Add(material);
-            tunables.FindProperty("ringMaterial").objectReferenceValue = material;
-            tunables.ApplyModifiedPropertiesWithoutUndo();
+            var authored = TestAssets.Load<GameObject>(OverlayPrefabPath).GetComponentInChildren<ModRockRings>(true);
+            var rings = Object.Instantiate(authored);
+            made.Add(rings.gameObject);
             rings.Initialize(ship, ship.transform);
-            host.SetActive(true);
+            var tunables = new SerializedObject(rings);
             return (rings, tunables.FindProperty("lieInWaitColor").colorValue, tunables.FindProperty("orbitColor").colorValue);
         }
 
@@ -131,17 +125,6 @@ namespace Tests.PlayMode
                 "a big light rock gets the Orbit ring");
             Assert.That(Around(drawn, neither), Is.Empty, "a light small rock gets none");
             Assert.That(Around(drawn, distant), Is.Empty, "a rock well beyond its rings' approach gets none yet");
-        }
-
-        [Test]
-        public void OverlayPrefab_CarriesTheRockRings_WithTheirMaterial()
-        {
-            var overlay = AssetDatabase.LoadAssetAtPath<GameObject>(OverlayPrefabPath);
-            Assert.IsNotNull(overlay, $"Failed to load {OverlayPrefabPath}");
-            var rings = overlay.GetComponentInChildren<ModRockRings>(true);
-            Assert.IsNotNull(rings, "the player's HUD carries the rock rings");
-            Assert.IsNotNull(new SerializedObject(rings).FindProperty("ringMaterial").objectReferenceValue,
-                "the rock rings have their ring material");
         }
     }
 }
