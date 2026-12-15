@@ -226,8 +226,6 @@ namespace Tests.PlayMode.Weapons.Mods
                 .Append(headings[0] + 360f - headings[headings.Count - 1])
                 .Max();
             Assert.Less(widestGap, 360f / pellets * 2f, "the pellets fan all the way round");
-
-            yield return null;
             Assert.IsTrue(tell.RingVisible, "the shock ring shows on arrival");
         }
 
