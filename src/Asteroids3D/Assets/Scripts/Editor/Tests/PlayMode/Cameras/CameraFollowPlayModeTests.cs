@@ -253,13 +253,17 @@ public class CameraFollowPlayModeTests : PlayModeWorldFixture
     public IEnumerator Locked_PastTheHullsTopSpeed_ZoomsOutBeyondTheUsualLimit()
     {
         Assume.That(feel.overspeedZoomOut, Is.GreaterThan(0f), "this tuning turns the overspeed headroom off");
-        var hullSpeed = feel.referenceHullSpeed;
+        var slope = feel.zoomPerHullSpeed + feel.zoomPerSpeed * (1f + feel.overspeedRange);
+        var minHullSpeed = slope > 0f
+            ? (feel.maxZoomOut + SizeTolerance + 1f - feel.zoom + feel.zoomPerHullSpeed * feel.referenceHullSpeed) / slope
+            : feel.referenceHullSpeed;
+        var hullSpeed = Mathf.Max(feel.referenceHullSpeed, minHullSpeed);
         var speed = hullSpeed * (1f + feel.overspeedRange);
         var body = GiveSubjectVelocity(GamePlane.Right * speed);
         cam.SetSubject(subject.transform, body, newHull: new HullStub(hullSpeed));
 
-        var widened = Mathf.Min(feel.zoom + feel.zoomPerSpeed * speed,
-            feel.zoom + feel.maxWiden + feel.overspeedZoomOut, feel.maxZoomOut + feel.overspeedZoomOut);
+        var widened = Mathf.Min(cam.SpeedZoom,
+            cam.BaseZoom + feel.maxWiden + feel.overspeedZoomOut, feel.maxZoomOut + feel.overspeedZoomOut);
         Assume.That(widened, Is.GreaterThan(feel.maxZoomOut + SizeTolerance), "this tuning never reaches the usual limit");
         yield return ZoomSettlesOn(widened);
 
