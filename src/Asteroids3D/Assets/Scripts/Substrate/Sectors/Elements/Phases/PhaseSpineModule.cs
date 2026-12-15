@@ -20,8 +20,9 @@ using UnityEngine;
 namespace Substrate.Sectors.Elements.Phases
 {
     /// <summary>
-    /// The wave director, hunt and elite supply the sector objective and its HUD countdown.
-    /// Extraction opens after the phases and any elite fight. A set fixed jump gate arms where it
+    /// The wave director, hunt and elite supply the sector objective and phase progress.
+    /// A repair relay sector clears its opening wave and restores two sites; its elite arrives when the hero approaches the fixed jump gate.
+    /// Extraction opens after the phases or repairs and any elite fight. A set fixed jump gate arms where it
     /// stands from arrival. Other sectors place the exit near the hero when it opens.
     /// A jump request inside commits extraction. Flying into a lull beacon claims it instead.
     /// Each unclaimed beacon stays through the lull and its grace into the next phase or elite fight.
@@ -33,6 +34,7 @@ namespace Substrate.Sectors.Elements.Phases
         public const string StepElite = "elite";
         public const string StepExtract = "extract";
         public const string StepCompleted = "completed";
+        private static readonly InteractionPrompt DockPrompt = new("F", "DOCK");
 
         [SerializeField] private WaveDirector director;
         [Tooltip("The sector's opening hunt, read for the HUD's countdown until the hunt releases; unset for none.")]
@@ -41,6 +43,10 @@ namespace Substrate.Sectors.Elements.Phases
         [Tooltip("Optional jump gate placed at its prefab pose under the sector on arrival. " +
                  "It arms in place and launches along local +Y. Empty uses the sector's usual extraction zone.")]
         [SerializeField] private FixedJumpGate jumpGate;
+
+        [Tooltip("Use two ordered repair circles with a radius of 25 world units and 10 seconds of accumulated time in range per relay. " +
+                 "The lead mod pick starts the opening wave. Clearing it reveals the first relay. Approaching the fixed jump gate after both relays summons the elite there.")]
+        [SerializeField] private bool repairRelays;
 
         [Header("Zone placement")]
         [Tooltip("Plane distance from the hero the zone appears at when extraction opens.")]
@@ -60,6 +66,39 @@ namespace Substrate.Sectors.Elements.Phases
         [SerializeField, Min(0f)] private float beaconWarningSeconds = 3f;
 
         private SpineObjectiveHandle spine;
+        private RepairRelayRun relays;
+
+        internal bool RepairRelays => repairRelays;
+
+        internal bool OffersRelayMod(int index) => index == 0
+            ? relays == null || !relays.PickClosed
+            : relays?.Completed == 1;
+
+        public void ModPickClosed()
+        {
+            if (relays != null) relays.PickClosed = true;
+            else if (hunt) hunt.PickClosed();
+        }
+
+        internal IEnumerable<ExclusionVolume> RelayClearings(Sector sector)
+        {
+            if (!repairRelays) yield break;
+            for (var i = 0; i < RepairRelayRun.Count; i++)
+                yield return RepairRelayRun.Clearing(sector.StartPoint, i, zoneClearance);
+            yield return new ExclusionVolume
+            {
+                Center = GamePlane.WorldPointToPlane(RelayEliteArrival(sector)),
+                Radius = zoneClearance
+            };
+        }
+
+        internal Vector3 RelayEliteArrival(Sector sector)
+        {
+            var gate = sector.transform.TransformPoint(jumpGate.transform.localPosition);
+            var outbound = sector.transform.rotation * jumpGate.transform.localRotation * Vector3.up;
+            var direction = GamePlane.WorldDirToPlane(outbound).normalized;
+            return GamePlane.PlanePointToWorld(GamePlane.WorldPointToPlane(gate) - 30f * direction);
+        }
         private Ship hero;
         private IObstacleField field;
         private ExtractionJumpState extraction;
@@ -102,13 +141,18 @@ namespace Substrate.Sectors.Elements.Phases
                 throw new InvalidOperationException(
                     $"PhaseSpineModule on '{name}' needs its wave director, extraction zone and beacon zone wired.");
 
+            var mods = ctx.Sector.Module<ModStation>();
+            if (repairRelays && (!jumpGate || !hunt || !hunt.CanHoldForRelay || !mods || !director.SupportsRelays || ctx.Bus == null))
+                throw new InvalidOperationException(
+                    $"PhaseSpineModule on '{name}' needs a fixed jump gate, a guided hunt without patrols, mod stations and two wave rows with an elite for repair relays.");
+
             hero = ctx.Hero;
             field = ctx.Field;
             stationKinds = ctx.Sector.Modules.OfType<FindStation>().ToArray();
             extractionZone.gameObject.SetActive(false);
             beaconZone.BindPlayer(hero ? hero.Body : null);
             beaconZone.gameObject.SetActive(false);
-            beaconsEnabled = ctx.PresentationEnabled && hero;
+            beaconsEnabled = !repairRelays && ctx.PresentationEnabled && hero;
             beaconLull = -1;
             beaconOpen = false;
             BeaconClaimed = false;
@@ -129,9 +173,17 @@ namespace Substrate.Sectors.Elements.Phases
                 { StepSurvive, StepExtract },
                 { StepExtract, StepCompleted }
             };
+            InteractionPrompt? Prompt() => mods && mods.AwaitingDockConfirm ? DockPrompt : null;
+            if (repairRelays)
+                relays = new RepairRelayRun(ctx.Bus, ctx.Sector.StartPoint,
+                    GamePlane.WorldPointToPlane(fixedGate.transform.position),
+                    () => hero && hero.gameObject.activeInHierarchy
+                        ? GamePlane.WorldPointToPlane(hero.Body.position)
+                        : (Vector2?)null, Prompt,
+                    ctx.PresentationEnabled ? null : () => mods.Claims > 0);
             var builders = new Dictionary<string, Func<ObjectiveState>>
             {
-                [StepSurvive] = () => new SurviveState(director),
+                [StepSurvive] = () => (ObjectiveState)relays ?? new SurviveState(director, Prompt),
                 [StepExtract] = () => extraction,
                 [StepCompleted] = () => new CompletedState()
             };
@@ -162,6 +214,7 @@ namespace Substrate.Sectors.Elements.Phases
             if (beaconOpen) CloseBeacon();
             spine?.Close();
             spine = null;
+            relays = null;
             hero = null;
             field = null;
             stationKinds = null;
@@ -241,8 +294,9 @@ namespace Substrate.Sectors.Elements.Phases
 
         private SectorPhaseProgress ReadPhaseProgress()
         {
+            if (relays != null && relays.OpeningCleared) return ReadRelayProgress();
             var mark = director.Phase;
-            if (hunt && mark.InOpeningLull)
+            if (hunt && (mark.InOpeningLull || relays != null))
             {
                 if (!hunt.Alarmed)
                 {
@@ -266,6 +320,24 @@ namespace Substrate.Sectors.Elements.Phases
                 director.PhaseCount, captionSeconds, mark.Done,
                 beaconFill: beaconFill, beaconExpiring: beaconExpiring,
                 caption: caption, elite: director.Elite != null);
+        }
+
+        private SectorPhaseProgress ReadRelayProgress()
+        {
+            if (!relays.RelaysRestored)
+                return new SectorPhaseProgress(relays.Completed, RepairRelayRun.Count, 0f, false,
+                    elite: true, relay: new RelayObjectiveProgress(RelayObjectiveStage.Repair, relays.Completed,
+                        relays.Center, RepairRelayRun.Radius, relays.Fill, relays.Inside));
+            if (!relays.GateReached)
+                return new SectorPhaseProgress(RepairRelayRun.Count - 1, RepairRelayRun.Count, 0f, false,
+                    elite: true, relay: new RelayObjectiveProgress(RelayObjectiveStage.ApproachGate, relays.Completed,
+                        fixedGate.transform.position));
+            if (director.Elite.IsBeaten)
+                return new SectorPhaseProgress(RepairRelayRun.Count - 1, RepairRelayRun.Count, 0f, true,
+                    caption: PhaseCaption.Extraction, elite: true);
+            return new SectorPhaseProgress(RepairRelayRun.Count - 1, RepairRelayRun.Count, 0f, false,
+                elite: true, relay: new RelayObjectiveProgress(RelayObjectiveStage.Elite, relays.Completed,
+                    fixedGate.transform.position));
         }
 
         private void ReadCaption(SectorPhaseMark mark, out PhaseCaption caption, out float seconds)
@@ -346,7 +418,15 @@ namespace Substrate.Sectors.Elements.Phases
             private bool shownLull;
             private bool shownClosing;
 
-            public SurviveState(WaveDirector director) => this.director = director;
+            private readonly Func<InteractionPrompt?> prompt;
+
+            public SurviveState(WaveDirector director, Func<InteractionPrompt?> prompt = null)
+            {
+                this.director = director;
+                this.prompt = prompt;
+            }
+
+            public override InteractionPrompt? Prompt => prompt?.Invoke();
 
             public override ObjectiveType StateType => ObjectiveType.Survive;
 

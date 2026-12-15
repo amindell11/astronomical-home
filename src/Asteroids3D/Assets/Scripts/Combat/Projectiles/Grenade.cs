@@ -44,7 +44,6 @@ namespace Combat.Projectiles
         private int shipLayers;
         private float blastRadiusScale = 1f;
         private float blastPush = 1f;
-        private float blastEnginesOut;
         private float limpetFuse;
         private Transform carrier;
         private Vector3 carriedAt;
@@ -109,8 +108,6 @@ namespace Combat.Projectiles
 
         /// <summary>Per-shot multiplier on the wave's push, negative to pull, set by the launcher after launch; resets to 1 on pool return.</summary>
         public void SetBlastPush(float scale) => blastPush = scale;
-
-        public void SetBlastEnginesOut(float seconds) => blastEnginesOut = seconds;
 
         public void Limpet(float fuse) => limpetFuse = fuse;
 
@@ -253,7 +250,7 @@ namespace Combat.Projectiles
 
             var wave = SimplePool<ConcussionWave>.Get(wavePrefab, transform.position, Quaternion.identity);
             wave.Begin(Shooter?.Id ?? Ships.Registry.ShipId.Invalid, DamageScale, blastRadiusScale, blastPush,
-                AttackerShip, Shooter, blastEnginesOut, HitWord);
+                AttackerShip, Shooter, HitWord);
             Spawned?.Invoke(wave, wave.ReturnToPoolImmediate);
 
             OnDetonated?.Invoke(transform.position);
@@ -267,7 +264,6 @@ namespace Combat.Projectiles
             sinceLaunch = 0f;
             blastRadiusScale = 1f;
             blastPush = 1f;
-            blastEnginesOut = 0f;
             limpetFuse = 0f;
             carrier = null;
             Carrier = null;

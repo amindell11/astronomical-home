@@ -33,13 +33,11 @@ namespace Combat.Weapons.Arsenal
 
         [Header("Implosion")]
         [SerializeField] private WeaponBehaviourMod implosion;
-        [Tooltip("With Implosion held: the blast's pull toward its centre, as a fraction of its usual push.")]
-        [Stat, SerializeField, Min(0f)] private float implosionPull = 1f;
+        [Tooltip("With Implosion held: inward pull as a multiple of the blast's usual push. 1 matches a normal shove; raising it yanks harder.")]
+        [Stat, SerializeField, Min(0f)] private float implosionPull = 2.4f;
 
-        [Tooltip("Implosion radius multiplier, at least 1; larger values pull targets from further away.")]
-        [Stat, SerializeField, Min(1f)] private float implosionRadiusScale = 1.45f;
-        [Tooltip("Seconds an enemy loses thrust when pulled by Implosion; 0 disables the effect, larger values delay escape.")]
-        [Stat, SerializeField, Min(0f)] private float implosionEnginesOut = 0.85f;
+        [Tooltip("Implosion radius multiplier, at least 1. Raising it pulls ships and rocks in from farther out.")]
+        [Stat, SerializeField, Min(1f)] private float implosionRadiusScale = 1.9f;
 
         [Header("Limpet")]
         [SerializeField] private WeaponBehaviourMod limpet;
@@ -85,7 +83,6 @@ namespace Combat.Weapons.Arsenal
             var pulls = Behaviours.Holds(implosion);
             charge.SetBlastRadiusScale(Mods.Factor(WeaponModField.BlastRadius) * (pulls ? implosionRadiusScale : 1f));
             charge.SetBlastPush(pulls ? -implosionPull : 1f);
-            charge.SetBlastEnginesOut(pulls ? implosionEnginesOut : 0f);
             if (Behaviours.Holds(limpet)) charge.Limpet(limpetFuse);
             Track(charge);
             Launched?.Invoke(charge);
