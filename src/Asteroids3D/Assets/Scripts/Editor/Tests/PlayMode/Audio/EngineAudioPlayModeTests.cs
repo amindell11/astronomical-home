@@ -54,6 +54,9 @@ namespace Tests.PlayMode.Audio
         {
             var description = Fresh(EngineEvent);
             var engine = NewEngine();
+            yield return Flush();
+            Assert.AreEqual(0, Instances(description).Length, "an unbound engine starts nothing");
+
             command = new FlightInput { thrust = -0.6f, strafe = -0.4f };
             engine.Bind(View());
             yield return null;
@@ -68,16 +71,6 @@ namespace Tests.PlayMode.Audio
             Debug.Log($"[FMOD] thrust={thrust} strafe={strafe} state={State(instances[0])}");
             Assert.AreEqual(-0.6f, thrust, 1e-4f, "Thrust is the signed command");
             Assert.AreEqual(0.4f, strafe, 1e-4f, "Strafe is the strafe magnitude");
-        }
-
-        [UnityTest]
-        public IEnumerator UnboundEngine_StaysSilent()
-        {
-            var description = Fresh(EngineEvent);
-            NewEngine();
-            yield return Flush();
-
-            Assert.AreEqual(0, Instances(description).Length, "an unbound engine starts nothing");
         }
 
         [UnityTest]

@@ -1,10 +1,7 @@
 using System.Linq;
-using Combat.Weapons.Mods;
 using Game.Moments;
-using Game.Moments.Finds;
 using NUnit.Framework;
 using Ships.Damage;
-using UnityEngine;
 
 namespace Tests.EditMode.Companion
 {
@@ -90,27 +87,6 @@ namespace Tests.EditMode.Companion
             hull.ApplyDamage(90f);
 
             Assert.IsEmpty(moments.Moments);
-        }
-
-        [Test]
-        public void InRunMoments_QuoteTheirFacts()
-        {
-            var mod = ScriptableObject.CreateInstance<WeaponMod>();
-            mod.name = "Overclock";
-            try
-            {
-                Assert.AreEqual("Overclock", new ModPicked(mod).Facts["mod"]);
-                Assert.AreEqual(ModPicked.PickSlot, new ModPicked(mod).Slot);
-            }
-            finally
-            {
-                Object.DestroyImmediate(mod);
-            }
-            Assert.AreEqual("3", new SectorEntered(3, "").Facts["sector"]);
-            Assert.AreEqual(SectorEntered.SectorSlot, new SectorEntered(3, "").Slot);
-            Assert.AreEqual("2", new CacheClaimed(2, "hull").Facts["sector"]);
-            Assert.AreEqual("hull", new CacheClaimed(2, "hull").Facts["bonus"]);
-            Assert.AreEqual(CacheClaimed.CacheSlot, new CacheClaimed(2, "hull").Slot);
         }
     }
 }

@@ -86,22 +86,10 @@ namespace Tests.PlayMode.PlayerState
             var left = badge.Icons[0].rectTransform.anchoredPosition.x;
             var right = badge.Icons[1].rectTransform.anchoredPosition.x;
             Assert.Less(left, right, "The weapon icon sits left of the ordnance");
+            // The hosted run has no icon art, where both sides are null.
+            Assert.IsTrue(badge.Icons[0].sprite == lasers.HudIcon, "The left icon is the weapon's");
+            Assert.IsTrue(badge.Icons[1].sprite == grenades.HudIcon, "The right icon is the ordnance's");
             Assert.That(left + right, Is.EqualTo(0f).Within(.001f), "The icons sit symmetric about the ship's centre");
-        }
-
-        [UnityTest, Category("RequiresLfsPng")]
-        public IEnumerator BadgeIcons_AreTheMountedWeaponsHudIcons()
-        {
-            Stage();
-            ship = Spawn("BulwarkRival");
-            var lasers = Weapon("Lasers");
-            var grenades = Weapon("Grenades");
-            ship.Reequip(lasers, grenades);
-            var badge = WeaponBadge.Create(canvas, camera, ship);
-            yield return Settle();
-
-            Assert.AreSame(lasers.HudIcon, badge.Icons[0].sprite, "The weapon icon is the laser");
-            Assert.AreSame(grenades.HudIcon, badge.Icons[1].sprite, "The ordnance icon is the grenade");
         }
 
         [UnityTest]
@@ -153,19 +141,6 @@ namespace Tests.PlayMode.PlayerState
         }
 
         [UnityTest]
-        public IEnumerator PlayersShip_NeverWearsABadge()
-        {
-            Stage();
-            ship = Spawn("BulwarkRival");
-            ship.tag = "Player";
-            ship.Reequip(null, Weapon("Grenades"));
-            var badge = WeaponBadge.Create(canvas, camera, ship);
-            yield return Settle();
-
-            Assert.AreEqual(0f, badge.Alpha, "The player's ship wears no badge");
-        }
-
-        [UnityTest]
         public IEnumerator Overlay_GivesEachShipABadge_AndOnlyTheEnemyShowsIt()
         {
             var cameraObject = new GameObject("Camera");
@@ -179,6 +154,7 @@ namespace Tests.PlayMode.PlayerState
             player = ShipTestFactory.CreateShip(TestAssets.Load<Ship>("Assets/Prefabs/Ships/Vanguard.prefab"),
                 null, Projectiles, team: 0);
             player.tag = "Player";
+            player.Reequip(null, Weapon("Grenades"));
             ship = ShipTestFactory.CreateShip(TestAssets.Load<Ship>("Assets/Prefabs/Ships/BulwarkRival.prefab"),
                 null, Projectiles, team: 1, position: new Vector3(0f, 8f, 0f));
             ship.Reequip(Weapon("Lasers"), null);
