@@ -20,8 +20,6 @@ namespace Tests.PlayMode
         private GameObject rock;
         private StubShooter shooter;
 
-        protected override bool AccelerateTime => true;
-
         private class StubShooter : MonoBehaviour, IShooter
         {
             public Vector3 Velocity => Vector3.zero;

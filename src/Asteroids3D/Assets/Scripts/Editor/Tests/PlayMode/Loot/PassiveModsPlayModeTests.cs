@@ -212,7 +212,7 @@ namespace Tests.PlayMode.Loot
             Assert.IsFalse(ship.Lock.IsConcealed, "the ship no longer owns any concealment");
 
             rock.UpdateKinematics(Vector3.zero, Vector3.zero);
-            rock.Rb.position = beside;
+            rock.transform.position = beside;
             Physics.SyncTransforms();
             yield return new WaitForSeconds(0.5f);
             Assert.IsTrue(BesideRock(), "the asteroid is beside the ship again");

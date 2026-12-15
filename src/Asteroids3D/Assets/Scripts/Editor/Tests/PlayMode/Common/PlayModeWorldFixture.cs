@@ -15,12 +15,7 @@ public abstract class PlayModeWorldFixture
     /// <summary>Override false if a test needs audio.</summary>
     protected virtual bool PauseAudio => true;
 
-    /// <summary>Override true for accelerated simulation; test time budgets must be simulated-time, not wall-clock.</summary>
-    protected virtual bool AccelerateTime => false;
-
     private GameObject arenaHost;
-    private float savedTimeScale;
-    private float savedMaxDelta;
 
     /// <summary>The obstacle field wired into AI ships; defaults to <see cref="ObstacleField"/>, and a test may point it elsewhere before wiring.</summary>
     protected IObstacleField Field { get; set; }
@@ -38,14 +33,6 @@ public abstract class PlayModeWorldFixture
         if (PauseAudio)
             AudioListener.pause = true;
 
-        if (AccelerateTime)
-        {
-            savedTimeScale = Time.timeScale;
-            savedMaxDelta = Time.maximumDeltaTime;
-            Time.timeScale = 20f;
-            Time.maximumDeltaTime = 1f;
-        }
-
         arenaHost = new GameObject("[TestArena]");
         ObstacleField = new SwappableField();
         Field = ObstacleField;
@@ -61,12 +48,6 @@ public abstract class PlayModeWorldFixture
         Field = null;
         ObstacleField = null;
         Projectiles = null;
-
-        if (AccelerateTime)
-        {
-            Time.timeScale = savedTimeScale;
-            Time.maximumDeltaTime = savedMaxDelta;
-        }
 
         if (PauseAudio)
             AudioListener.pause = false;

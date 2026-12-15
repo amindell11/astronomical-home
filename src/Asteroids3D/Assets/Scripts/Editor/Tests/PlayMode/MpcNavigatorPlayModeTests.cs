@@ -27,8 +27,6 @@ public class MpcNavigatorPlayModeTests : PlayModeWorldFixture
     private const float YawTimeoutSec  = 8f;
     private const float NavTimeoutSec  = 20f;
 
-    protected override bool AccelerateTime => true;
-
     [SetUp]
     public override void SetUp()
     {
