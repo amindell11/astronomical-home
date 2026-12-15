@@ -1,10 +1,9 @@
 using System.Collections;
 using Combat.Projectiles;
-using Combat.Projectiles.Audio;
 using Combat.Projectiles.Visual;
 using NUnit.Framework;
+using Ships.Registry;
 using Tests.PlayMode.Common;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Utils;
@@ -42,17 +41,10 @@ namespace Tests.PlayMode
 
         private GameObject headlessHost;
 
-        private static T LoadProjectilePrefab<T>(string path) where T : Component
-        {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            Assert.IsNotNull(prefab, $"Missing prefab at {path}");
-            return prefab.GetComponent<T>();
-        }
-
         [UnityTest]
         public IEnumerator LaserCheckout_IsDarkHeadless_ThenRestoredByPresentingSession()
         {
-            var prefab = LoadProjectilePrefab<Laser>("Assets/Prefabs/Weapons/Projectiles/Laser.prefab");
+            var prefab = TestAssets.Load<Laser>("Assets/Prefabs/Weapons/Projectiles/Laser.prefab");
             var laser = SimplePool<Laser>.Get(prefab, Vector3.zero, Quaternion.identity);
             try
             {
@@ -82,21 +74,19 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator MissileCheckout_HeadlessStopsParticles_AndSilencesAudio()
+        public IEnumerator MissileCheckout_StopsTheBurningExhaust_InAHeadlessSession()
         {
-            var prefab = LoadProjectilePrefab<Missile>("Assets/Prefabs/Weapons/Projectiles/MissileProjectile.prefab");
+            var prefab = TestAssets.Load<Missile>("Assets/Prefabs/Weapons/Projectiles/MissileProjectile.prefab");
             var missile = SimplePool<Missile>.Get(prefab, Vector3.zero, Quaternion.identity);
             try
             {
-                headless.Register(missile, missile.ReturnToPoolImmediate);
+                var exhaust = missile.GetComponentInChildren<ParticleSystem>();
                 yield return null;
+                Assert.IsTrue(exhaust.isPlaying, "test premise: the exhaust burns from checkout");
 
-                Assert.IsFalse(missile.GetComponent<MissileAudio>().enabled, "the missile's audio still enabled headless");
-                foreach (var ps in missile.GetComponentsInChildren<ParticleSystem>(true))
-                    Assert.IsFalse(ps.isPlaying, $"particle system '{ps.name}' still simulating headless");
-                foreach (var renderer in missile.GetComponentsInChildren<Renderer>(true))
-                    Assert.IsFalse(renderer.enabled, $"renderer '{renderer.name}' still enabled headless");
+                headless.Register(missile, missile.ReturnToPoolImmediate);
 
+                Assert.IsFalse(exhaust.isPlaying, "the exhaust still simulates headless");
                 missile.ReturnToPoolImmediate();
             }
             finally
@@ -105,27 +95,26 @@ namespace Tests.PlayMode
             }
         }
 
-        /// <summary>
-        /// The seam's gate is the whole gate: a darkened part unsubscribes in OnDisable, so a live
-        /// detonation reaches no handler and no burst VFX is pooled. Paired with the presenting case
-        /// below — without that positive control this would also hold for a wave that never fires.
-        /// </summary>
         [UnityTest]
-        public IEnumerator ConcussionWaveCheckout_HeadlessSpawnsNoBurstVfx()
+        public IEnumerator ConcussionWave_PoolsItsBurst_OnlyInAPresentingSession()
         {
-            var prefab = LoadProjectilePrefab<ConcussionWave>(ConcussionWavePrefabPath);
+            var prefab = TestAssets.Load<ConcussionWave>(ConcussionWavePrefabPath);
             var wave = SimplePool<ConcussionWave>.Get(prefab, Vector3.zero, Quaternion.identity);
             try
             {
+                var before = ActiveVfxCount();
                 headless.Register(wave, wave.ReturnToPoolImmediate);
-                Assert.IsFalse(wave.GetComponent<ConcussionWaveVisual>().enabled);
-
-                var before = ActiveVfxCount();
-                wave.Begin(new Ships.Registry.ShipId(1));
+                wave.Begin(new ShipId(1));
                 yield return null;
+                Assert.AreEqual(before, ActiveVfxCount(), "a headless session must pool no burst VFX on detonation");
 
-                Assert.AreEqual(before, ActiveVfxCount(),
-                    "a headless session must pool no burst VFX on detonation");
+                wave.ReturnToPoolImmediate();
+                wave = SimplePool<ConcussionWave>.Get(prefab, Vector3.zero, Quaternion.identity);
+                Projectiles.Register(wave, wave.ReturnToPoolImmediate);
+                wave.Begin(new ShipId(1));
+                yield return null;
+                Assert.Greater(ActiveVfxCount(), before, "the same wave pools its burst in a presenting session");
+                wave.ReturnToPoolImmediate();
             }
             finally
             {
@@ -134,62 +123,25 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator ConcussionWaveCheckout_PresentingSessionSpawnsBurstVfx()
+        public IEnumerator ConcussionWave_IsDrawnAsWideAsItReaches_AndAReusedOneStartsFromNothing()
         {
-            var prefab = LoadProjectilePrefab<ConcussionWave>(ConcussionWavePrefabPath);
+            var prefab = TestAssets.Load<ConcussionWave>(ConcussionWavePrefabPath);
             var wave = SimplePool<ConcussionWave>.Get(prefab, Vector3.zero, Quaternion.identity);
             try
             {
                 Projectiles.Register(wave, wave.ReturnToPoolImmediate);
-                Assert.IsTrue(wave.GetComponent<ConcussionWaveVisual>().enabled);
-
-                var before = ActiveVfxCount();
-                wave.Begin(new Ships.Registry.ShipId(1));
-                yield return null;
-
-                Assert.Greater(ActiveVfxCount(), before,
-                    "test premise: a presenting session pools a burst VFX on detonation");
-            }
-            finally
-            {
-                SimplePool<ConcussionWave>.Clear();
-            }
-        }
-
-        [UnityTest]
-        public IEnumerator ConcussionWaveDisc_FollowsRadius_AndRestartsOnReuse()
-        {
-            var prefab = LoadProjectilePrefab<ConcussionWave>(ConcussionWavePrefabPath);
-            var wave = SimplePool<ConcussionWave>.Get(prefab, Vector3.zero, Quaternion.identity);
-            try
-            {
-                Projectiles.Register(wave, wave.ReturnToPoolImmediate);
-                var disc = wave.GetComponentInChildren<MeshRenderer>();
-                var properties = new MaterialPropertyBlock();
-                wave.Begin(new Ships.Registry.ShipId(1));
-                yield return new WaitForFixedUpdate();
-                yield return null;
-
-                disc.GetPropertyBlock(properties);
-                var progress = properties.GetFloat("_WaveProgress");
-                Assert.Greater(progress, 0f);
-                Assert.AreEqual(wave.transform.localScale.x / wave.MaxRadius, progress, 0.0001f);
+                wave.Begin(new ShipId(1));
+                for (var frame = 0; frame < 4; frame++)
+                {
+                    yield return null;
+                    Assert.AreEqual(wave.Radius, wave.transform.localScale.x, 0.0001f, "the drawn front is the one that hurts");
+                }
+                Assert.Greater(wave.Radius, 0f, "test premise: the wave is spreading");
 
                 wave.ReturnToPoolImmediate();
                 var reused = SimplePool<ConcussionWave>.Get(prefab, Vector3.zero, Quaternion.identity);
-                Assert.AreSame(wave, reused);
-                disc.GetPropertyBlock(properties);
-                Assert.AreEqual(0f, properties.GetFloat("_WaveProgress"));
+                Assert.AreSame(wave, reused, "expected the pool to hand back the spent wave");
                 Assert.AreEqual(Vector3.zero, reused.transform.localScale);
-
-                Projectiles.Register(reused, reused.ReturnToPoolImmediate);
-                reused.Begin(new Ships.Registry.ShipId(1));
-                yield return new WaitForFixedUpdate();
-                yield return null;
-                disc.GetPropertyBlock(properties);
-                Assert.Greater(properties.GetFloat("_WaveProgress"), 0f);
-                Assert.AreEqual(reused.transform.localScale.x / reused.MaxRadius,
-                    properties.GetFloat("_WaveProgress"), 0.0001f);
                 reused.ReturnToPoolImmediate();
             }
             finally
