@@ -331,6 +331,40 @@ namespace Tests.PlayMode.Weapons.Mods
         }
 
         [UnityTest]
+        public IEnumerator DragonbreathSweep_HeldTriggerWaitsForBurnToFinish_BeforeSpendingNextShell()
+        {
+            var shooter = ShipAt(Vector3.zero, 0);
+            var gun = Mount<Scatterguns>(shooter, "Scattergun", "DragonbreathSweep", "FlakCurtain");
+            yield return null;
+            var startAmmo = gun.Rounds.AmmoCount;
+            var hold = new WeaponCommand { held = true, pressed = true, targetPoint = Ahead(gun) };
+
+            gun.HandleTrigger(in hold, Projectiles);
+            Assert.IsTrue(gun.DragonbreathActive);
+            Assert.AreEqual(startAmmo - 1, gun.Rounds.AmmoCount);
+
+            var elapsed = 0f;
+            while (elapsed < 0.50f)
+            {
+                yield return new WaitForFixedUpdate();
+                elapsed += Time.fixedDeltaTime;
+                gun.HandleTrigger(in hold, Projectiles);
+                Assert.IsTrue(gun.DragonbreathActive, "the first burn stays active past the scattergun cooldown");
+                Assert.AreEqual(startAmmo - 1, gun.Rounds.AmmoCount, "holding fire does not spend another shell mid-burn");
+            }
+
+            var safety = 0;
+            while (gun.DragonbreathActive && safety++ < 20)
+                yield return new WaitForFixedUpdate();
+            Assert.IsFalse(gun.DragonbreathActive, "the first burn completes cleanly");
+            Assert.AreEqual(3, Live<FlakCloud>().Count, "completing the burn spawns its flak curtain clouds");
+
+            gun.HandleTrigger(in hold, Projectiles);
+            Assert.IsTrue(gun.DragonbreathActive, "holding fire starts the next burn once the first ends");
+            Assert.AreEqual(startAmmo - 2, gun.Rounds.AmmoCount);
+        }
+
+        [UnityTest]
         public IEnumerator AirburstDetonator_RequiresReleaseAndSplitsTheLiveShellWithoutAnotherShot()
         {
             var shooter = ShipAt(Vector3.zero, 0);

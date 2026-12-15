@@ -166,6 +166,8 @@ namespace Combat.Weapons.Arsenal
                 pellet.TuneFlight(1f, chokeRangeScale, 1f, maxPierceAsteroidMass);
         }
 
+        public override bool CanFire() => !DragonbreathActive && base.CanFire();
+
         public override void Reset()
         {
             base.Reset();
