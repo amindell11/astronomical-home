@@ -398,7 +398,7 @@ namespace Tests.PlayMode.PlayerState
         }
 
         private (ObjectiveMarkers markers, Image icon, Camera camera, Sprite exit, Sprite lull) CreateMarkers(
-            Material relayRingMaterial = null)
+            Material areaRingMaterial = null)
         {
             var camera = Child("World camera").AddComponent<Camera>();
             camera.transform.position = new Vector3(0, 0, -50);
@@ -421,7 +421,7 @@ namespace Tests.PlayMode.PlayerState
             typeof(ObjectiveMarkers).GetField("icon", flags).SetValue(markers, icon);
             typeof(ObjectiveMarkers).GetField("exitIcon", flags).SetValue(markers, exit);
             typeof(ObjectiveMarkers).GetField("lullIcon", flags).SetValue(markers, lull);
-            markers.Initialize(service, camera, camera, minimap, canvas, relayRingMaterial: relayRingMaterial);
+            markers.Initialize(service, camera, camera, minimap, canvas, areaRingMaterial: areaRingMaterial);
             return (markers, icon, camera, exit, lull);
         }
 

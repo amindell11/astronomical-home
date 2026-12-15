@@ -57,7 +57,7 @@ namespace UI.Objectives
         private void Awake() => enabled = false;
 
         public void Initialize(IObjectiveService source, Camera world, Camera map, RectTransform minimap, Canvas hud,
-            CanopyProjection projection = null, Func<bool> isVisible = null, Material relayRingMaterial = null)
+            CanopyProjection projection = null, Func<bool> isVisible = null, Material areaRingMaterial = null)
         {
             if (source == null || !world || !map || !minimap || !hud || !icon)
                 throw new InvalidOperationException($"ObjectiveMarkers on '{name}' needs its objective source, cameras, minimap, canvas and icon.");
@@ -69,7 +69,7 @@ namespace UI.Objectives
             minimapRect = minimap;
             canvas = hud;
             this.isVisible = isVisible;
-            areaRingMaterial = relayRingMaterial;
+            this.areaRingMaterial = areaRingMaterial;
             screenBerth = Beacon(hud.transform, "Extraction direction", ScreenIconSize, out screenTab);
             minimapBerth = Beacon(hud.transform, "Extraction minimap", MapIconSize, out mapTab);
             secondaryScreen = Beacon(hud.transform, "Secondary objective direction", ScreenIconSize, out secondaryScreenTab);
