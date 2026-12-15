@@ -36,8 +36,6 @@ namespace Tests.PlayMode.Tactics
         private int reactionStep;
         private BrainDecision evading;
 
-        protected override bool AccelerateTime => true;
-
         public override void TearDown()
         {
             DestroyTestObject(missile);

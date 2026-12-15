@@ -18,8 +18,6 @@ namespace Tests.PlayMode
         private const int HoldSteps = 25;
         private const float HoldToleranceDeg = 3f;
 
-        protected override bool AccelerateTime => true;
-
         [UnityTest]
         public IEnumerator FullAuthorityAim_HoldsTheNoseOnAStillTarget_WithinASecond()
         {

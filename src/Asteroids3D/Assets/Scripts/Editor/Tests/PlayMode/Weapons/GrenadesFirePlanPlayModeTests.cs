@@ -26,8 +26,6 @@ namespace Tests.PlayMode.Weapons
         private const string GrenadesPrefabPath = "Assets/Prefabs/Weapons/Grenades.prefab";
         private const int MaxSteps = 500;
 
-        protected override bool AccelerateTime => true;
-
         private readonly List<GameObject> spawned = new();
         private bool prevHeld;
 

@@ -26,8 +26,6 @@ namespace Tests.PlayMode.Weapons
         private const string TurboLasersPrefabPath = "Assets/Prefabs/Weapons/TurboLasers.prefab";
         private const int MaxSteps = 1000;
 
-        protected override bool AccelerateTime => true;
-
         private readonly List<GameObject> spawned = new();
 
         [TearDown]

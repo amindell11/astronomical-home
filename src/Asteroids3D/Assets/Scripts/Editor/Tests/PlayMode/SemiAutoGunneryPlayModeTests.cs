@@ -31,8 +31,6 @@ namespace Tests.PlayMode
     {
         private const string MissilesPrefabPath = "Assets/Prefabs/Weapons/Missiles.prefab";
 
-        protected override bool AccelerateTime => true;
-
         private readonly List<GameObject> spawned = new();
 
         [TearDown]

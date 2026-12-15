@@ -39,8 +39,6 @@ namespace Tests.PlayMode
         private StubShooter shooter;
         private Missiles weapon;
 
-        protected override bool AccelerateTime => true;
-
         private sealed class StubShooter : MonoBehaviour, IShooter
         {
             private Rigidbody body;
@@ -133,10 +131,8 @@ namespace Tests.PlayMode
         public IEnumerator Cruise_AdvancesEvenlyBetweenPhysicsSteps()
         {
             var savedCaptureDelta = Time.captureDeltaTime;
-            var savedTimeScale = Time.timeScale;
             try
             {
-                Time.timeScale = 1f;
                 Time.captureDeltaTime = Time.fixedDeltaTime / 2f;
                 Fire(0f, 0f);
                 yield return new WaitForFixedUpdate();
@@ -166,7 +162,6 @@ namespace Tests.PlayMode
             finally
             {
                 Time.captureDeltaTime = savedCaptureDelta;
-                Time.timeScale = savedTimeScale;
             }
         }
 
