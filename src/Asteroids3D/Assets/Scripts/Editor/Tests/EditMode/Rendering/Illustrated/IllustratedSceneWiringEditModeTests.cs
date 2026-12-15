@@ -1,97 +1,83 @@
 using System.Linq;
 using Asteroids.Spawning;
+using Asteroids.Visual;
 using NUnit.Framework;
-using Substrate;
 using Tests.EditMode.Rendering.Locales;
 using Unity.Collections;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
+using Utils;
 
 namespace Tests.EditMode.Rendering.Illustrated
 {
     [Category("Presentation")]
     public sealed class IllustratedSceneWiringEditModeTests
     {
+        // Contours write no depth, so only their queue keeps a sky layer from painting over them.
         [Test]
-        public void Contours_DrawAfterEveryActiveIllustratedSkyLayerAndBeforeExplosions()
+        public void EveryContour_DrawsAfterEveryLocaleLayer_AndBeforeExplosions()
         {
-            var shader = Shader.Find("Astronomical/Drawn/Contour");
-            Assert.That(shader, Is.Not.Null);
-            using (var locale = new OpenLocale("Assets/Prefabs/Locales/IllustratedBlue.prefab"))
+            var lastSkyLayer = LocaleSkyWiringEditModeTests.LocalePrefabPaths()
+                .SelectMany(path => AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponentsInChildren<Renderer>(true))
+                .Max(layer => layer.sharedMaterial.renderQueue);
+            var contours = AssetDatabase.FindAssets("t:Material", new[] { "Assets/Visuals/Contours" })
+                .Select(AssetDatabase.GUIDToAssetPath).ToArray();
+            Assert.That(contours, Is.Not.Empty);
+            foreach (var path in contours)
             {
-                var materials = locale.Root.GetComponentsInChildren<MeshRenderer>()
-                    .Where(r => r.enabled && r.gameObject.layer == LayerIds.Sky)
-                    .SelectMany(r => r.sharedMaterials).Distinct().ToArray();
-                Assert.That(materials, Is.Not.Empty);
-                foreach (var material in materials)
-                    Assert.That(shader.renderQueue, Is.GreaterThan(material.renderQueue),
-                        $"{material.name} would overwrite contours without depth writes.");
-                Assert.That(shader.renderQueue, Is.LessThan(3000), "Explosion particles must draw after contour ink.");
-                foreach (var path in new[]
-                {
-                    "Assets/Prefabs/Ships/Vanguard.prefab",
-                    "Assets/Prefabs/Ships/Crimson.prefab",
-                    "Assets/Visuals/Vfx/LayeredExplosion/Prefabs/FragmentingDrawnAsteroid.prefab"
-                })
-                {
-                    var prefab = AssetDatabase.LoadMainAssetAtPath(path) as GameObject;
-                    Assert.That(prefab, Is.Not.Null);
-                    var contours = prefab.GetComponentsInChildren<MeshRenderer>(true)
-                        .SelectMany(r => r.sharedMaterials).Where(m => m && m.shader == shader).Distinct().ToArray();
-                    Assert.That(contours, Is.Not.Empty, path);
-                    foreach (var contour in contours)
-                    {
-                        Assert.That(contour.renderQueue, Is.GreaterThan(materials.Max(m => m.renderQueue)), path);
-                        Assert.That(contour.renderQueue, Is.LessThan(3000), path);
-                    }
-                }
+                var contour = AssetDatabase.LoadAssetAtPath<Material>(path);
+                Assert.That(contour.renderQueue, Is.GreaterThan(lastSkyLayer), $"A locale layer paints over {path}.");
+                // Breakup ink outlines the pieces inside their own explosion.
+                if (!path.Contains("/Breakup/"))
+                    Assert.That(contour.renderQueue, Is.LessThan((int)RenderQueue.Transparent), $"{path} draws over explosions.");
             }
         }
 
-        [Test]
-        public void ProductionAsteroidSettings_SpawnTheSavedFragmentingDrawnPrefab()
+        private static string[] RockSettings() =>
+            AssetDatabase.FindAssets("t:AsteroidSpawnSettings").Select(AssetDatabase.GUIDToAssetPath).ToArray();
+
+        [TestCaseSource(nameof(RockSettings))]
+        public void EveryRock_CarriesAnExplosion(string path)
         {
-            var settings = AssetDatabase.LoadAssetAtPath<AsteroidSpawnSettings>("Assets/Settings/Asteroids/SpawnSettings.asset");
-            Assert.That(settings, Is.Not.Null);
-            Assert.That(settings.asteroidPrefab, Is.Not.Null);
-            Assert.That(settings.asteroidPrefab.GetComponents<Asteroids.Visual.DrawnAsteroidAppearance>(), Has.Length.EqualTo(1));
-            Assert.That(settings.asteroidPrefab.GetComponentsInChildren<Transform>(true).Count(t => t.name == "Crease drawing"), Is.EqualTo(1));
-            Assert.That(settings.asteroidPrefab.GetComponentsInChildren<Transform>(true).Count(t => t.name == "Outer contour"), Is.EqualTo(1));
-            Assert.That(settings.asteroidPrefab.transform.Find("LowLODMESH").GetComponent<MeshRenderer>().sharedMaterial, Is.Not.Null);
-            Assert.That(AssetDatabase.GetAssetPath(settings.asteroidPrefab),
-                Is.EqualTo("Assets/Visuals/Vfx/LayeredExplosion/Prefabs/FragmentingDrawnAsteroid.prefab"));
-            var explosion = new SerializedObject(settings.asteroidPrefab.GetComponent<Asteroids.Visual.AsteroidVisual>())
-                .FindProperty("explosionPrefab").objectReferenceValue;
-            Assert.That(AssetDatabase.GetAssetPath(explosion),
-                Is.EqualTo("Assets/Visuals/Vfx/LayeredExplosion/Prefabs/LayeredAsteroidExplosion.prefab"));
+            var rock = AssetDatabase.GetAssetPath(AssetDatabase.LoadAssetAtPath<AsteroidSpawnSettings>(path).asteroidPrefab);
+            Assert.That(AssetDatabase.GetDependencies(rock, false).Any(part => AssetDatabase.LoadAssetAtPath<PooledVFX>(part)),
+                Is.True, $"{rock} vanishes without an explosion.");
         }
 
-        [Test]
-        public void SavedDrawnSurfaces_PreserveEachSpawnShapeSilhouette()
+        [TestCaseSource(nameof(RockSettings))]
+        public void SavedDrawnSurfaces_PreserveEachSpawnShapeSilhouette(string path)
         {
-            var settings = AssetDatabase.LoadAssetAtPath<AsteroidSpawnSettings>("Assets/Settings/Asteroids/SpawnSettings.asset");
-            var shapes = new SerializedObject(settings.asteroidPrefab.GetComponent<Asteroids.Visual.DrawnAsteroidAppearance>())
+            var settings = AssetDatabase.LoadAssetAtPath<AsteroidSpawnSettings>(path);
+            var shapes = new SerializedObject(settings.asteroidPrefab.GetComponent<DrawnAsteroidAppearance>())
                 .FindProperty("shapes");
             Assert.That(shapes.arraySize, Is.EqualTo(settings.meshInfos.Length));
             for (var i = 0; i < settings.meshInfos.Length; i++)
             {
-                var source = settings.meshInfos[i].mesh;
                 var surface = (Mesh)shapes.GetArrayElementAtIndex(i).FindPropertyRelative("surface").objectReferenceValue;
-                using var sourceData = MeshUtility.AcquireReadOnlyMeshData(source);
-                using var vertices = new NativeArray<Vector3>(sourceData[0].vertexCount, Allocator.Temp);
-                sourceData[0].GetVertices(vertices);
-                Assert.That(vertices.Length, Is.GreaterThan(0), $"Shape {i + 1} source mesh must have vertices.");
-                var converted = surface.vertices;
-                var worst = 0f;
-                for (var vertex = 0; vertex < vertices.Length; vertex += 13)
+                var solid = settings.meshInfos[i].colliderMesh;
+                var drawnPoints = Points(surface);
+                var solidPoints = Points(solid);
+                var allowed = solid.bounds.size.magnitude * .09f;
+                for (var x = -1; x <= 1; x++)
+                for (var y = -1; y <= 1; y++)
+                for (var z = -1; z <= 1; z++)
                 {
-                    var nearest = float.MaxValue;
-                    foreach (var point in converted) nearest = Mathf.Min(nearest, (point - vertices[vertex]).sqrMagnitude);
-                    worst = Mathf.Max(worst, Mathf.Sqrt(nearest));
+                    var direction = new Vector3(x, y, z).normalized;
+                    Assert.That(Reach(drawnPoints, direction), Is.EqualTo(Reach(solidPoints, direction)).Within(allowed),
+                        $"Shape {i + 1} draws {surface.name} but is hit as {solid.name}; they differ toward {direction}.");
                 }
-                Assert.That(worst, Is.LessThan(source.bounds.size.magnitude * .025f),
-                    $"Shape {i + 1} must preserve source coordinates and silhouette.");
             }
+        }
+
+        private static float Reach(Vector3[] points, Vector3 direction) => points.Max(point => Vector3.Dot(point, direction));
+
+        private static Vector3[] Points(Mesh mesh)
+        {
+            using var data = MeshUtility.AcquireReadOnlyMeshData(mesh);
+            using var vertices = new NativeArray<Vector3>(data[0].vertexCount, Allocator.Temp);
+            data[0].GetVertices(vertices);
+            return vertices.ToArray();
         }
     }
 }

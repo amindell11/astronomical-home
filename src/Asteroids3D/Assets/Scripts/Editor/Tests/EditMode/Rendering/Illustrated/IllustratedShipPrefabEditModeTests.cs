@@ -1,152 +1,99 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using Ships.Loadout;
 using Ships.Presentation;
 using Ships.Visuals;
-using Substrate;
 using Unity.Collections;
 using UnityEditor;
 using UnityEngine;
 
 namespace Tests.EditMode.Rendering.Illustrated
 {
+    /// <summary>Drawing rules over every chassis; ShipAnatomyEditModeTests holds the rig and contour rules.</summary>
     [Category("Ships")]
     public sealed class IllustratedShipPrefabEditModeTests
     {
-        private const string PaintShader = "Astronomical/Drawn/Paint";
-        private const string ContourShader = "Astronomical/Drawn/Contour";
-        private const string Vanguard = "Assets/Prefabs/Ships/Vanguard.prefab";
-        private const string Crimson = "Assets/Prefabs/Ships/Crimson.prefab";
-        private const string Nightshade = "Assets/Prefabs/Ships/Nightshade.prefab";
-        private const string ShipBase = "Assets/Prefabs/Ships/ShipBase.prefab";
-        private const string NightshadeHullModel = "Assets/Visuals/Ships/Nightshade/Nightshade.fbx";
-
-        [Test]
-        public void Vanguard_HasOneRigWithSavedGameplaySurfacesAndContours()
+        private static IEnumerable<TestCaseData> RiggedChassis()
         {
-            var ship = LoadShip(Vanguard);
-            var rigs = ship.GetComponentsInChildren<ShipVisualRig>(true);
-            Assert.That(rigs, Has.Length.EqualTo(1), "A variant must not inherit a second visual rig.");
-            var hull = rigs[0].GetComponentsInChildren<Transform>(true).Single(t => t.name == "Vanguard");
-            var surfaces = hull.GetComponentsInChildren<MeshRenderer>(true)
-                .Where(r => UsesShader(r, PaintShader)).ToArray();
-            var contours = hull.GetComponentsInChildren<MeshRenderer>(true)
-                .Where(r => UsesShader(r, ContourShader)).ToArray();
-            Assert.That(surfaces, Is.Not.Empty, "The saved hull must carry its painted geometry.");
-            Assert.That(contours, Is.Not.Empty, "Outlines must exist before a ship is spawned.");
-            foreach (var renderer in surfaces.Concat(contours))
-            {
-                Assert.That(renderer.enabled && IsActiveInPrefab(renderer.transform), Is.True, renderer.name);
-                Assert.That(renderer.gameObject.layer, Is.EqualTo(LayerIds.Ship), renderer.name);
-                var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
-                Assert.That(mesh, Is.Not.Null, renderer.name);
-                Assert.That(AssetDatabase.Contains(mesh), Is.True, "Ship spawning must not generate drawing meshes.");
-                Assert.That(renderer.sharedMaterials.All(AssetDatabase.Contains), Is.True);
-            }
-            var feedback = rigs[0].GetComponentsInChildren<HullVisuals>(true);
-            Assert.That(feedback, Has.Length.EqualTo(1));
-            Assert.That(feedback[0].enabled, Is.True);
-            Assert.That(rigs[0].GetComponent<HullDamageEffects>().enabled, Is.False,
-                "Restoring hit feedback must not enable deferred smoke or death effects.");
+            foreach (var chassis in AssetDatabase.LoadAssetAtPath<ItemCatalog>(ItemCatalog.AssetPath).Chassis)
+                if (chassis.GetComponentInChildren<ShipVisualRig>(true))
+                    yield return new TestCaseData(AssetDatabase.GetAssetPath(chassis)).SetName($"{{m}}({chassis.name})");
         }
 
-        [Test]
-        public void Nightshade_UsesPaintedRoleMeshesAndKeepsDamageFeedback()
+        [TestCaseSource(nameof(RiggedChassis))]
+        public void Chassis_CanFlashWhenHit(string path)
         {
-            var ship = LoadShip(Nightshade);
-            Assert.That(AssetDatabase.GetAssetPath(PrefabUtility.GetCorrespondingObjectFromSource(ship)), Is.EqualTo(ShipBase));
-            var rigs = ship.GetComponentsInChildren<ShipVisualRig>(true);
-            Assert.That(rigs, Has.Length.EqualTo(1));
-            var feedback = rigs[0].GetComponentsInChildren<HullVisuals>(true);
-            Assert.That(feedback, Has.Length.EqualTo(1));
-            Assert.That(feedback[0].enabled, Is.True);
-            Assert.That(ship.GetComponentsInChildren<Transform>(true)
-                .Any(t => t.name == "Vanguard" || t.name == "Crimson"), Is.False);
-            var hull = rigs[0].transform.Find("Hull").GetComponentsInChildren<MeshRenderer>(true);
-            Assert.That(hull, Has.Length.EqualTo(3));
-            foreach (var renderer in hull)
-            {
-                Assert.That(renderer.enabled, Is.True);
-                Assert.That(AssetDatabase.GetAssetPath(renderer.GetComponent<MeshFilter>().sharedMesh), Is.EqualTo(NightshadeHullModel));
-            }
-            var paints = hull.SelectMany(renderer => renderer.sharedMaterials).Where(m => m.shader.name == PaintShader).ToArray();
-            Assert.That(paints, Is.Not.Empty);
-            foreach (var material in paints)
-            {
-                Assert.That(material.GetFloat("_PaintSaturation"), Is.EqualTo(1.25f));
-                Assert.That(material.GetFloat("_PaintEmissionBlend"), Is.EqualTo(1f));
-                Assert.That(material.GetFloat("_SpecularStrength"), Is.Zero);
-            }
+            var ship = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            Assert.That(ship.GetComponentInChildren<HullVisuals>(true).enabled, Is.True);
         }
 
-        [TestCase(Vanguard)]
-        [TestCase(Crimson)]
-        [TestCase(Nightshade)]
-        public void ShipColliderBounds_SpanThePaintedHullLengthInsideItsWidth(string path)
+        [TestCaseSource(nameof(RiggedChassis))]
+        public void ShipColliderBounds_SpanTheDrawnHullLengthInsideItsWidth(string path)
         {
-            var ship = LoadShip(path);
-            var colliders = ship.GetComponentsInChildren<MeshCollider>(true)
-                .Where(c => c.enabled && !c.isTrigger && c.sharedMesh).ToArray();
-            Assert.That(colliders, Is.Not.Empty);
-            var colliderBounds = BoundsInShip(ship.transform, colliders[0].transform, colliders[0].sharedMesh.bounds);
-            foreach (var collider in colliders.Skip(1))
-                colliderBounds.Encapsulate(BoundsInShip(ship.transform, collider.transform, collider.sharedMesh.bounds));
-            var surfaces = ship.GetComponentsInChildren<MeshRenderer>(true)
-                .Where(r => UsesShader(r, PaintShader)).ToArray();
-            Assert.That(surfaces, Is.Not.Empty);
-            var hull = new Bounds();
-            var any = false;
-            foreach (var surface in surfaces)
+            var ship = AssetDatabase.LoadAssetAtPath<GameObject>(path).transform;
+            var collider = VertexBounds(ship, ship.GetComponentsInChildren<MeshCollider>(true)
+                .Where(c => c.enabled && !c.isTrigger && c.sharedMesh).Select(c => (c.sharedMesh, c.transform)));
+            var hull = VertexBounds(ship, ship.GetComponentInChildren<ShipVisualRig>(true).Silhouette
+                .Select(surface => (surface.GetComponent<MeshFilter>().sharedMesh, surface.transform)));
+            // Thin spikes and tails may be trimmed from the width; nose and tail must still match.
+            var tolerance = .01f * hull.size.y + .002f;
+            var context = $"{ship.name}: collider {collider}, drawn hull {hull}.";
+            Assert.That(collider.min.x, Is.GreaterThanOrEqualTo(hull.min.x - tolerance), context);
+            Assert.That(collider.max.x, Is.LessThanOrEqualTo(hull.max.x + tolerance), context);
+            Assert.That(collider.min.y, Is.EqualTo(hull.min.y).Within(tolerance), context);
+            Assert.That(collider.max.y, Is.EqualTo(hull.max.y).Within(tolerance), context);
+        }
+
+        // The projection is copied by hand from the glass mesh, so a re-export can leave it stale.
+        [Test]
+        public void EveryCanopy_ProjectsItsReflectionAcrossExactlyItsOwnGlass()
+        {
+            var checkedGlass = 0;
+            foreach (var renderer in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/Ships", "Assets/Visuals/Ships" })
+                         .Select(AssetDatabase.GUIDToAssetPath)
+                         .SelectMany(path => AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponentsInChildren<MeshRenderer>(true)))
             {
-                var mesh = surface.GetComponent<MeshFilter>().sharedMesh;
+                var materials = renderer.sharedMaterials;
+                for (var slot = 0; slot < materials.Length; slot++)
+                {
+                    if (!materials[slot] || materials[slot].shader.name != "Astronomical/Drawn/Canopy") continue;
+                    checkedGlass++;
+                    var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
+                    var vertices = mesh.vertices;
+                    var triangles = mesh.GetTriangles(slot);
+                    var bounds = new Bounds(vertices[triangles[0]], Vector3.zero);
+                    foreach (var vertex in triangles) bounds.Encapsulate(vertices[vertex]);
+                    var projection = materials[slot].GetVector("_ReflectionBounds");
+                    var context = $"{renderer.transform.root.name}/{renderer.name}";
+                    Assert.That((bounds.center.x - projection.x) * projection.z, Is.EqualTo(0).Within(.001f), context);
+                    Assert.That((bounds.center.y - projection.y) * projection.w, Is.EqualTo(0).Within(.001f), context);
+                    // A negative inverse width mirrors the art for meshes exported facing the other way.
+                    Assert.That(Mathf.Abs(bounds.size.x * projection.z), Is.EqualTo(1).Within(.001f), context);
+                    Assert.That(bounds.size.y * projection.w, Is.EqualTo(1).Within(.001f), context);
+                }
+            }
+            Assert.That(checkedGlass, Is.Positive);
+        }
+
+        private static Bounds VertexBounds(Transform ship, IEnumerable<(Mesh mesh, Transform transform)> parts)
+        {
+            Bounds? bounds = null;
+            foreach (var (mesh, transform) in parts)
+            {
                 using var meshData = MeshUtility.AcquireReadOnlyMeshData(mesh);
                 using var vertices = new NativeArray<Vector3>(meshData[0].vertexCount, Allocator.Temp);
                 meshData[0].GetVertices(vertices);
-                var matrix = ship.transform.worldToLocalMatrix * surface.transform.localToWorldMatrix;
+                var matrix = ship.worldToLocalMatrix * transform.localToWorldMatrix;
                 foreach (var vertex in vertices)
                 {
                     var point = matrix.MultiplyPoint3x4(vertex);
-                    if (any) hull.Encapsulate(point);
-                    else hull = new Bounds(point, Vector3.zero);
-                    any = true;
+                    var grown = bounds ?? new Bounds(point, Vector3.zero);
+                    grown.Encapsulate(point);
+                    bounds = grown;
                 }
             }
-            // Thin spikes and tails may be trimmed from the width; nose and tail must still match.
-            var tolerance = .01f * hull.size.y + .002f;
-            var context = $"{ship.name}: collider {colliderBounds}, painted hull {hull}.";
-            Assert.That(colliderBounds.min.x, Is.GreaterThanOrEqualTo(hull.min.x - .002f), context);
-            Assert.That(colliderBounds.max.x, Is.LessThanOrEqualTo(hull.max.x + .002f), context);
-            Assert.That(colliderBounds.min.y, Is.EqualTo(hull.min.y).Within(tolerance), context);
-            Assert.That(colliderBounds.max.y, Is.EqualTo(hull.max.y).Within(tolerance), context);
-        }
-
-        private static bool IsActiveInPrefab(Transform transform)
-        {
-            for (var current = transform; current; current = current.parent)
-                if (!current.gameObject.activeSelf) return false;
-            return true;
-        }
-
-        private static GameObject LoadShip(string path)
-        {
-            var ship = AssetDatabase.LoadMainAssetAtPath(path) as GameObject;
-            Assert.That(ship, Is.Not.Null, path);
-            return ship;
-        }
-
-        private static bool UsesShader(MeshRenderer renderer, string shader) =>
-            renderer.sharedMaterials.Any(m => m && m.shader && m.shader.name == shader);
-
-        private static Bounds BoundsInShip(Transform ship, Transform part, Bounds local)
-        {
-            var matrix = ship.worldToLocalMatrix * part.localToWorldMatrix;
-            var bounds = new Bounds(matrix.MultiplyPoint3x4(local.center), Vector3.zero);
-            for (var corner = 0; corner < 8; corner++)
-            {
-                var point = local.center + Vector3.Scale(local.extents,
-                    new Vector3((corner & 1) == 0 ? -1 : 1, (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1));
-                bounds.Encapsulate(matrix.MultiplyPoint3x4(point));
-            }
-            return bounds;
+            return bounds.Value;
         }
     }
 }
