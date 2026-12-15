@@ -56,7 +56,7 @@ namespace Tests.EditMode.Ships
                 Assert.That(instance.GetComponentsInChildren<Collider>().Any(c =>
                     c.enabled && !c.isTrigger && c.attachedRigidbody == body
                     && !Physics.GetIgnoreLayerCollision(0, c.gameObject.layer)
-                    && (!(c is MeshCollider) || ((MeshCollider)c).sharedMesh)), Is.True);
+                    && (!(c as MeshCollider) || ((MeshCollider)c).sharedMesh)), Is.True);
             }
             finally
             {
