@@ -36,6 +36,14 @@ namespace Ships.Command
 
         /// <summary>Where the pilot points the keystone, as a plane point; null aims straight ahead.</summary>
         public Vector2? abilityTarget;
+
+        // Scale on forwardForce for the omni-directional space brake; 0 disables it.
+        internal float spaceBrakeForceScale;
+
+        internal bool fullLateralThrust;
+
+        // Null keeps bank coupled to strafe. Positive banks left.
+        internal float? bankInput;
     }
 
     /// <summary>Identifies a single weapon mount on a ship.</summary>
