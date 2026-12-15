@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using FMODUnity;
 using Ships.Keystones.Kits;
+using Ships.Presentation;
 using Ships.Visuals;
 using Substrate;
 using Substrate.Presentation;
@@ -12,7 +13,7 @@ namespace Ships.Keystones
     /// <summary>
     /// Stealth's tell: while the kit is active the hull dithers out through the hull shader's dissolve,
     /// to half for the pilot's own ship and nearly gone for an enemy. While Mirage split is up the hull
-    /// instead flickers between two brighter values and holds a tint, the same look the hologram uses.
+    /// first vanishes with the rest of the rig, then the hull flickers and holds a tint that the hologram copies.
     /// Over the ordinary tell the hull shimmers, and a one-shot plays as that shimmer starts, unless
     /// the sound is unset. With Ambush, the hull holds a tint after the ship shows. An enemy's minimap
     /// marker and status bars hide off the same concealment flag.
@@ -62,6 +63,7 @@ namespace Ships.Keystones
         [SerializeField, Range(0f, 1f)] private float mirageTintStrength = 0.35f;
 
         private Ship ship;
+        private ShipVisualRig rig;
         private IReadOnlyList<Renderer> hull = Array.Empty<Renderer>();
         private MaterialPropertyBlock block;
         private bool telling;
@@ -76,8 +78,9 @@ namespace Ships.Keystones
             block = new MaterialPropertyBlock();
             ship = GetComponentInParent<Ship>();
             if (!ship || !ship.VisualRig) return;
-            hull = ship.VisualRig.Silhouette;
-            hullVisuals = ship.VisualRig.GetComponentInChildren<HullVisuals>(true);
+            rig = ship.VisualRig;
+            hull = rig.Silhouette;
+            hullVisuals = rig.GetComponentInChildren<HullVisuals>(true);
             var meshes = new List<(Renderer, Mesh)>(hull.Count);
             foreach (var surface in hull)
             {
@@ -95,6 +98,7 @@ namespace Ships.Keystones
         private void OnDisable()
         {
             telling = false;
+            if (rig) rig.SetStealthHidden(false);
             Draw(1f);
             if (tintKind != TintKind.None && hullVisuals) hullVisuals.ReleaseFlash(this);
             tintKind = TintKind.None;
@@ -103,7 +107,9 @@ namespace Ships.Keystones
         private void LateUpdate()
         {
             if (!ship) return;
-            var now = keystone.Telling;
+            var vanishing = keystone.Vanishing;
+            if (rig) rig.SetStealthHidden(vanishing);
+            var now = !vanishing && keystone.Telling;
             if (now && !telling) PlayTell();
             telling = now;
             Draw(HullVisibility(now));

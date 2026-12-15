@@ -24,6 +24,8 @@ namespace Ships.Presentation
         private Ship ship;
         private CanvasGroup hud;
         private MinimapShipMarker minimapMarker;
+        private bool presentationVisible = true;
+        private bool stealthHidden;
 
         public IReadOnlyList<Renderer> Silhouette => silhouette;
 
@@ -91,7 +93,18 @@ namespace Ships.Presentation
             }
         }
 
-        public void ApplyPresentation(bool visible) => gameObject.SetActive(visible);
+        public void ApplyPresentation(bool visible)
+        {
+            presentationVisible = visible;
+            gameObject.SetActive(presentationVisible && !stealthHidden);
+        }
+
+        internal void SetStealthHidden(bool hidden)
+        {
+            if (hidden == stealthHidden) return;
+            stealthHidden = hidden;
+            gameObject.SetActive(presentationVisible && !stealthHidden);
+        }
 
         private void Start()
         {

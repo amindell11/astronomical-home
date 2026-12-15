@@ -38,6 +38,8 @@ namespace Ships.Keystones.Kits
 
         public event Action Released;
 
+        public bool LetsShotsPass => live && owner.Keystone.LetsShotsPass;
+
         private void Awake()
         {
             block = new MaterialPropertyBlock();
@@ -86,7 +88,7 @@ namespace Ships.Keystones.Kits
 
         internal void Shatter(Ship attacker)
         {
-            if (!live || (attacker && attacker.teamNumber == owner.teamNumber)) return;
+            if (!live || LetsShotsPass || (attacker && attacker.teamNumber == owner.teamNumber)) return;
 
             var blast = SimplePool<IonBlast>.Get(blastPrefab, transform.position, GamePlane.Rotation);
             projectiles.Register(blast, blast.ReturnToPoolImmediate);
@@ -135,7 +137,7 @@ namespace Ships.Keystones.Kits
 
         private void LateUpdate()
         {
-            if (!live || !presentationVisible) return;
+            if (!live || !presentationVisible || LetsShotsPass) return;
             if (!visualRoot) BuildVisuals();
             foreach (var (source, copy) in surfaces)
             {

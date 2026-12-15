@@ -17,11 +17,13 @@ namespace Ships.Keystones.Kits
     /// fires or the window ends. An exposed ship cannot stay concealed. Ambush budgets extra shot
     /// damage, Silent running counts thrust time under a cap, and Quiet ordnance lets secondary fire
     /// preserve concealment. Mirage Split replaces pilot activation with an elite escalation that
-    /// forks the ship and a hologram. The real ship reveals if either hull takes a hit.
+    /// forks the ship and a hologram while both vanish. Once they return, a hit on either hull
+    /// reveals the real ship.
     /// </summary>
     public sealed class Stealth : Keystone
     {
         private static readonly Color AmbushInk = new(.8f, .45f, 1f);
+        private const float MirageVanishSeconds = 0.5f;
         private const float MirageFireHoldSeconds = 0.5f;
 
         [Tooltip("Seconds the ship stays concealed unless it fires first.")]
@@ -105,9 +107,15 @@ namespace Ships.Keystones.Kits
 
         public bool HasMirage => mirageSplit && Behaviours.Holds(mirageSplit);
         public bool Miraging => concealed && HasMirage;
+        internal bool Vanishing => Miraging && SinceActivation < MirageVanishSeconds;
         protected override bool AcceptsPilotActivation => !HasMirage;
-        internal override bool HoldsFire => HasMirage && SinceActivation < MirageFireHoldSeconds;
+        internal override bool HoldsFire => HasMirage && SinceActivation < MirageVanishSeconds + MirageFireHoldSeconds;
+        internal override bool LetsShotsPass => Vanishing;
+        public override bool BlocksEffects => Vanishing;
         internal CloakDecoy ActiveDecoy => activeDecoy;
+
+        public override bool Blocks(in DamageInfo hit) => Vanishing &&
+            hit.Kind is not (DamageKind.Collision or DamageKind.FixedCoverCollision);
 
         public override float ClaimShotDamageScale(float baseDamage)
         {
@@ -138,7 +146,7 @@ namespace Ships.Keystones.Kits
 
         public override void NotifyDamaged(AppliedDamage hit)
         {
-            if (!Miraging) return;
+            if (!Miraging || Vanishing) return;
             if (hit.Hull <= 0f && hit.Shield <= 0f) return;
             Reveal();
         }
@@ -176,13 +184,16 @@ namespace Ships.Keystones.Kits
         protected override KeystoneEffect Sustain(in Kinematics kinematics, float dt, float baseMaxSpeed)
         {
             if (!concealed) return default;
-            if (Host.Ship && Host.Ship.Status.Has(StatusEffect.Exposed))
+            if (!Vanishing)
             {
-                Reveal();
-                return default;
+                if (Host.Ship && Host.Ship.Status.Has(StatusEffect.Exposed))
+                {
+                    Reveal();
+                    return default;
+                }
+                if (Thrusting) thrustedFor += dt;
+                if (Left <= 0f) Reveal();
             }
-            if (Thrusting) thrustedFor += dt;
-            if (Left <= 0f) Reveal();
             if (mirageKickRemaining <= 0f) return default;
             var slice = Mathf.Min(dt, mirageKickRemaining);
             mirageKickRemaining -= slice;
@@ -190,9 +201,16 @@ namespace Ships.Keystones.Kits
         }
 
         // Seconds until the window ends, as the pilot flies now.
-        private float Left => Behaviours.Holds(silentRunning)
-            ? Mathf.Min(window - thrustedFor, silentRunningCap - SinceActivation)
-            : window - SinceActivation;
+        private float Left
+        {
+            get
+            {
+                var elapsed = HasMirage ? Mathf.Max(0f, SinceActivation - MirageVanishSeconds) : SinceActivation;
+                return Behaviours.Holds(silentRunning)
+                    ? Mathf.Min(window - thrustedFor, silentRunningCap - elapsed)
+                    : window - elapsed;
+            }
+        }
 
         protected override void OnReset()
         {

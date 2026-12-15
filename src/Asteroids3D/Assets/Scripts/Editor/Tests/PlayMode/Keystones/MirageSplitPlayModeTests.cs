@@ -113,6 +113,7 @@ namespace Tests.PlayMode.Keystones
         public IEnumerator MirageSplit_ShootingDecoy_ShattersDetonatesIonBlastAndRevealsOwner()
         {
             yield return SpawnConcealed();
+            yield return WaitForVisibleSplit();
             var decoy = stealth.ActiveDecoy;
             var ally = SpawnExtra(new Vector3(40f, 0f, 0f), team: 1);
             Assert.That(decoy.TakeDamage(Hit(ally, 40f)), Is.EqualTo(0f));
@@ -133,7 +134,7 @@ namespace Tests.PlayMode.Keystones
         public IEnumerator MirageSplit_ArmedGrenadeHitsDecoyAndTriggersIonBlast()
         {
             yield return SpawnConcealed();
-            yield return new WaitForSeconds(1f);
+            yield return WaitForVisibleSplit();
             var decoy = stealth.ActiveDecoy;
             var direction = -decoy.transform.up;
             var prefab = TestAssets.Load<Grenade>("Assets/Prefabs/Weapons/Projectiles/GrenadeCharge.prefab");
@@ -160,7 +161,7 @@ namespace Tests.PlayMode.Keystones
         public IEnumerator MirageSplit_HarpoonShattersDecoyWithoutAttaching()
         {
             yield return SpawnConcealed();
-            yield return new WaitForSeconds(0.5f);
+            yield return WaitForVisibleSplit();
             var decoy = stealth.ActiveDecoy;
             var direction = -decoy.transform.up;
             var prefab = TestAssets.Load<Harpoon>("Assets/Prefabs/Weapons/Projectiles/HarpoonProjectile.prefab");
@@ -183,6 +184,7 @@ namespace Tests.PlayMode.Keystones
         public IEnumerator MirageSplit_ShootingRealOwner_DismissesDecoyWithoutIonBlast()
         {
             yield return SpawnConcealed();
+            yield return WaitForVisibleSplit();
             var decoy = stealth.ActiveDecoy;
             DealDamage(nightshade, 40f);
 
@@ -194,9 +196,49 @@ namespace Tests.PlayMode.Keystones
         }
 
         [UnityTest]
-        public IEnumerator MirageSplit_HoldsFireForHalfASecond_ThenPrimaryFireDismissesDecoy()
+        public IEnumerator MirageSplit_PassesIncomingFireAndBlocksHitEffectsWhileVanished()
         {
             yield return SpawnConcealed();
+            var decoy = stealth.ActiveDecoy;
+            var foe = SpawnExtra(new Vector3(40f, 0f, 0f), team: 0);
+            var hull = nightshade.Damage.Health.CurrentValue;
+            var shield = nightshade.Damage.Shield.CurrentValue;
+            var hit = Hit(foe, 40f);
+            nightshade.Damage.TakeDamage(hit);
+            decoy.TakeDamage(hit);
+            Assert.That(nightshade.Damage.TryBlockEffect(), Is.True);
+
+            var origin = nightshade.transform.position;
+            var direction = nightshade.transform.up;
+            var prefab = TestAssets.Load<Laser>("Assets/Prefabs/Weapons/Projectiles/Laser.prefab");
+            var bolt = Object.Instantiate(prefab, origin - direction * 4f,
+                GamePlane.PlanePose(GamePlane.Normal, direction));
+            spawned.Add(bolt.gameObject);
+            bolt.Initialize(foe);
+            bolt.Launch(direction, origin + direction * 10f);
+            var crossingSteps = Mathf.CeilToInt(0.3f / Time.fixedDeltaTime);
+            for (var i = 0; i < crossingSteps && bolt.gameObject.activeSelf; i++)
+                yield return new WaitForFixedUpdate();
+
+            Assert.That(bolt.gameObject.activeSelf, Is.True);
+            Assert.That(Vector3.Dot(bolt.transform.position - origin, direction), Is.GreaterThan(2f),
+                "the bolt travels through the fork's starting point");
+            Assert.That(stealth.Vanishing, Is.True);
+            Assert.That(nightshade.Damage.Health.CurrentValue, Is.EqualTo(hull));
+            Assert.That(nightshade.Damage.Shield.CurrentValue, Is.EqualTo(shield));
+            Assert.That(stealth.ActiveDecoy, Is.SameAs(decoy));
+            Assert.That(LiveBlasts(), Is.Zero);
+
+            yield return WaitForVisibleSplit();
+            Assert.That(nightshade.Damage.TryBlockEffect(), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator MirageSplit_VanishesThenHoldsFireForHalfASecondAfterTheForkAppears()
+        {
+            yield return SpawnConcealed();
+            var startedAt = Time.fixedTime;
+            var decoy = stealth.ActiveDecoy;
             var primary = TestAssets.Load<WeaponComponent>("Assets/Prefabs/Weapons/Rippers.prefab");
             nightshade.Reequip(primary, nightshade.Weapons.SecondaryMountPrefab);
             var weapons = nightshade.Weapons.Arm(Projectiles);
@@ -204,22 +246,36 @@ namespace Tests.PlayMode.Keystones
             var command = new WeaponCommand { held = true, pressed = true, targetPoint = aim };
             var fired = 0;
             nightshade.Weapons.Fired += _ => fired++;
-            var elapsed = 0f;
-            while (elapsed < 0.45f)
+
+            yield return null;
+            Assert.That(nightshade.VisualRig.gameObject.activeSelf, Is.False);
+            Assert.That(decoy.GetComponentsInChildren<Renderer>(), Is.Empty);
+            while (stealth.Vanishing && Time.fixedTime - startedAt < 0.6f)
             {
                 Assert.That(nightshade.Weapons.Context.CanFire, Is.False);
                 weapons.Fire(WeaponSlot.Primary, command);
                 yield return new WaitForFixedUpdate();
-                elapsed += Time.fixedDeltaTime;
+            }
+            Assert.That(stealth.Vanishing, Is.False);
+            Assert.That(Time.fixedTime - startedAt, Is.EqualTo(0.5f).Within(Time.fixedDeltaTime + 0.002f));
+
+            yield return null;
+            Assert.That(nightshade.VisualRig.gameObject.activeSelf, Is.True);
+            Assert.That(decoy.GetComponentsInChildren<Renderer>(), Is.Not.Empty);
+            Assert.That(Vector3.Distance(decoy.transform.position, nightshade.transform.position), Is.GreaterThan(1f));
+            while (Time.fixedTime - startedAt < 0.95f)
+            {
+                Assert.That(nightshade.Weapons.Context.CanFire, Is.False);
+                weapons.Fire(WeaponSlot.Primary, command);
+                yield return new WaitForFixedUpdate();
             }
             Assert.That(fired, Is.Zero);
-            Assert.That(stealth.ActiveDecoy, Is.Not.Null);
+            Assert.That(stealth.ActiveDecoy, Is.SameAs(decoy));
 
-            while (elapsed < 0.6f && fired == 0)
+            while (Time.fixedTime - startedAt < 1.1f && fired == 0)
             {
                 weapons.Fire(WeaponSlot.Primary, command);
                 yield return new WaitForFixedUpdate();
-                elapsed += Time.fixedDeltaTime;
             }
 
             Assert.That(nightshade.Weapons.Context.CanFire, Is.True);
@@ -233,8 +289,12 @@ namespace Tests.PlayMode.Keystones
         public IEnumerator MirageSplit_WindowExpiry_DismissesDecoyWithoutIonBlast()
         {
             yield return SpawnConcealed();
+            yield return WaitForVisibleSplit();
             var steps = Mathf.CeilToInt(stealth.Window / Time.fixedDeltaTime) + 3;
-            for (var i = 0; i < steps; i++)
+            for (var i = 0; i < steps - 6; i++)
+                yield return new WaitForFixedUpdate();
+            Assert.That(stealth.ActiveDecoy, Is.Not.Null, "the visible split keeps its full window");
+            for (var i = 0; i < 6; i++)
                 yield return new WaitForFixedUpdate();
             Assert.That(stealth.Active, Is.False, "an unfired window ends on its own");
             Assert.That(stealth.ActiveDecoy, Is.Null);
@@ -275,6 +335,14 @@ namespace Tests.PlayMode.Keystones
             stealth.TriggerMirage(nightshade.Kinematics);
             Assert.That(stealth.Active, Is.True, "Mirage split conceals on escalation");
             Assert.That(stealth.ActiveDecoy, Is.Not.Null, "and leaves a hologram");
+        }
+
+        private IEnumerator WaitForVisibleSplit()
+        {
+            var steps = Mathf.CeilToInt(0.6f / Time.fixedDeltaTime);
+            for (var i = 0; i < steps && stealth.Vanishing; i++)
+                yield return new WaitForFixedUpdate();
+            Assert.That(stealth.Vanishing, Is.False);
         }
 
         private void HoldMirage()

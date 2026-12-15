@@ -184,6 +184,8 @@ namespace Ships.Keystones
 
         public virtual bool BlocksEffects => false;
 
+        internal virtual bool LetsShotsPass => false;
+
         /// <summary>Multiplier the kit puts on a hit it doesn't block.</summary>
         public virtual float DamageScale(in DamageInfo hit) => 1f;
 

@@ -118,7 +118,8 @@ namespace Combat.Projectiles
             {
                 // The disc re-overlaps every swept collider each step; resolve each only once.
                 if (!resolved.Add(buffer[i])) continue;
-                if (!DamageableColliders.TryGet(buffer[i], out var target) || ProjectileBase.IsOthersOrdnance(target, source)) continue;
+                if (!DamageableColliders.TryGet(buffer[i], out var target) || target.LetsShotsPass ||
+                    ProjectileBase.IsOthersOrdnance(target, source)) continue;
                 // The decoy's trigger is its entire hull. Other hull triggers are broadphase volumes.
                 if (buffer[i].isTrigger && (hullLayers & (1 << buffer[i].gameObject.layer)) != 0 && !(target as CloakDecoy)) continue;
                 var ordnance = target as ProjectileBase;

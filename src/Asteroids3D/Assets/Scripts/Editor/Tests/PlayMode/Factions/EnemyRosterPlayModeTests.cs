@@ -203,13 +203,16 @@ namespace Tests.PlayMode.Factions
             stealth.TriggerMirage(elite.Kinematics);
             Assert.IsTrue(elite.Lock.IsConcealed, "Mirage Split conceals the elite");
 
+            var splitAt = Time.fixedTime;
             var secondaryFired = false;
             var concealedOnShot = false;
+            var secondsToMine = 0f;
             elite.Weapons.Fired += slot =>
             {
                 if (slot != WeaponSlot.Secondary || secondaryFired) return;
                 secondaryFired = true;
                 concealedOnShot = elite.Lock.IsConcealed;
+                secondsToMine = Time.fixedTime - splitAt;
             };
             for (var elapsed = 0f; elapsed < FightSeconds && !secondaryFired; elapsed += Time.fixedDeltaTime)
             {
@@ -218,6 +221,7 @@ namespace Tests.PlayMode.Factions
             }
 
             Assert.IsTrue(secondaryFired, $"VeilIonMines fires within {FightSeconds} s");
+            Assert.That(secondsToMine, Is.GreaterThanOrEqualTo(1f - Time.fixedDeltaTime));
             Assert.IsTrue(concealedOnShot, "the mine leaves while the elite is concealed");
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(elite && elite.Lock.IsConcealed, "the mine does not break stealth on the next fixed step");

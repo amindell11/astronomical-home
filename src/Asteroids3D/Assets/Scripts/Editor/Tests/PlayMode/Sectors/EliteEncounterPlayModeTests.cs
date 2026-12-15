@@ -185,6 +185,8 @@ namespace Tests.PlayMode.Sectors
             Assert.That(stealth.Activations, Is.EqualTo(1));
             Assert.That(elite.Lock.IsConcealed, Is.True);
             Assert.That(stealth.ActiveDecoy, Is.Not.Null);
+            Assert.That(stealth.Vanishing, Is.True);
+            yield return AsyncAssert.WaitUntil(() => !stealth.Vanishing, 1f, "the first fork appears");
 
             StagedMoments.BringHullTo(elite, 0.31f);
             yield return null;
@@ -199,6 +201,7 @@ namespace Tests.PlayMode.Sectors
             Assert.That(stealth.Activations, Is.EqualTo(2));
             Assert.That(elite.Lock.IsConcealed, Is.True);
             Assert.That(stealth.ActiveDecoy, Is.Not.Null);
+            Assert.That(stealth.Vanishing, Is.True);
             encounter.End();
             yield return null;
         }
