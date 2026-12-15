@@ -317,12 +317,13 @@ namespace Substrate.Sectors.Elements
             }
             if (sectorBus.Get(RepairRelayRun.BothRestored))
             {
+                if (!sectorBus.Get(RepairRelayRun.GateApproached)) return;
                 if (!elite.Summoned)
                 {
                     Phase = new SectorPhaseMark(phases.Length - 1, false, false, true, 0f, 0f, 0f);
                     pending = null;
                     nextWaveAt = now;
-                    SummonElite(now, fixedSpine.EliteArrivalAtFixedGate(fixedSector));
+                    SummonElite(now, fixedSpine.RelayEliteArrival(fixedSector));
                 }
                 SendDueWave(now);
                 return;

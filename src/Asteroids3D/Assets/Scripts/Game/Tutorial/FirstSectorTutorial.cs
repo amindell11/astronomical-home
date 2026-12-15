@@ -24,8 +24,9 @@ namespace Game.Tutorial
             KeyHint.Thrust, KeyHint.Aim, KeyHint.Strafe, KeyHint.Primary, KeyHint.Secondary, KeyHint.Keystone,
         };
 
-        private const TutorialLessons OpeningLessons = TutorialLessons.ThrustHint | TutorialLessons.AimHint
-            | TutorialLessons.StrafeHint | TutorialLessons.PrimaryHint | TutorialLessons.SecondaryHint
+        private const TutorialLessons MovementLessons = TutorialLessons.ThrustHint | TutorialLessons.AimHint
+            | TutorialLessons.StrafeHint;
+        private const TutorialLessons OpeningLessons = MovementLessons | TutorialLessons.PrimaryHint | TutorialLessons.SecondaryHint
             | TutorialLessons.KeystoneHint | TutorialLessons.DestinationLine | TutorialLessons.WrongWayLine
             | TutorialLessons.AlarmLine;
 
@@ -43,7 +44,7 @@ namespace Game.Tutorial
         private FirstRunPrompt chip;
         private bool subscribed;
         private bool started;
-        private bool arrivalRaised;
+        private bool arrivalReady;
         private bool strafeDue;
         private bool kitEntered;
         private bool keystoneUsedEarly;
@@ -151,7 +152,7 @@ namespace Game.Tutorial
             if (!docked && !hunt.Alarmed)
                 AdvanceOpening(dt, moved);
 
-            if (overlay.HintShowing) return;
+            if (overlay.HintShowing || station.AwaitingDockConfirm) return;
             foreach (var hint in HintOrder)
             {
                 var bit = Bit(hint);
@@ -164,12 +165,19 @@ namespace Game.Tutorial
         private void AdvanceOpening(float dt, float moved)
         {
             bool StillDue() => !ended && !docked && !hunt.Alarmed;
+            bool TeachingDue() => StillDue() && !combat && station && !station.AwaitingDockConfirm;
+            bool MovementLineDue() => TeachingDue() && !learned.HasFlag(MovementLessons);
+            bool KitLineDue() => TeachingDue() && !KitLearned;
 
-            arrivalElapsed += dt;
-            if (!arrivalRaised && arrivalElapsed >= feel.arrivalQuietSeconds)
+            if (!arrivalReady)
             {
-                arrivalRaised = true;
-                moments.Raise(new OpeningLine(OpeningCue.Arrival, StillDue, () => { }));
+                arrivalElapsed += dt;
+                if (arrivalElapsed >= feel.arrivalQuietSeconds && !station.AwaitingDockConfirm)
+                {
+                    arrivalReady = true;
+                    if (MovementLineDue())
+                        moments.Raise(new OpeningLine(OpeningCue.Arrival, MovementLineDue, () => { }));
+                }
             }
 
             if (learned.HasFlag(TutorialLessons.ThrustHint | TutorialLessons.AimHint))
@@ -179,11 +187,11 @@ namespace Game.Tutorial
                 strafeDue = travelAfterAim >= feel.strafeTravelDistance || timeAfterAim >= feel.strafeDelaySeconds;
             }
 
-            if (!kitEntered && arrivalRaised && learned.HasFlag(TutorialLessons.ThrustHint
-                | TutorialLessons.AimHint | TutorialLessons.StrafeHint))
+            if (!kitEntered && arrivalReady && learned.HasFlag(MovementLessons) && !station.AwaitingDockConfirm)
             {
                 kitEntered = true;
-                moments.Raise(new OpeningLine(OpeningCue.Kit, StillDue, () => { }));
+                if (KitLineDue())
+                    moments.Raise(new OpeningLine(OpeningCue.Kit, KitLineDue, () => { }));
             }
 
             if (kitEntered && KitLearned && !kitAckDone && !kitAckRaised)
@@ -263,9 +271,9 @@ namespace Game.Tutorial
 
         private bool Due(KeyHint hint) => hint switch
         {
-            KeyHint.Thrust => !docked && !hunt.Alarmed && arrivalRaised,
-            KeyHint.Aim => !docked && !hunt.Alarmed && arrivalRaised && learned.HasFlag(TutorialLessons.ThrustHint),
-            KeyHint.Strafe => !docked && !hunt.Alarmed && arrivalRaised && strafeDue,
+            KeyHint.Thrust => !docked && !hunt.Alarmed && arrivalReady,
+            KeyHint.Aim => !docked && !hunt.Alarmed && arrivalReady && learned.HasFlag(TutorialLessons.ThrustHint),
+            KeyHint.Strafe => !docked && !hunt.Alarmed && arrivalReady && strafeDue,
             KeyHint.Primary => docked || hunt.Alarmed ? combat : kitEntered,
             KeyHint.Secondary => (docked || hunt.Alarmed ? combat : kitEntered)
                 && (!overlay.Offers(KeyHint.Primary) || learned.HasFlag(TutorialLessons.PrimaryHint)),

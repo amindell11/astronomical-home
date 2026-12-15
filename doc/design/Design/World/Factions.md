@@ -17,6 +17,7 @@ Salvage crews ("clan" is the Bastion's word; owner, 2026-12-05). Fast scavengers
 - **Off duty:** they have space pets (like alien cats, and maybe some other weird aliens), they mine, and they have their own music style and games they like to play.
   - The cat always ejects in its own pod and never dies (owner, lines pass, 2026-11).
 - **Voice:** almost like a space country accent, something like Han Solo.
+- **Jump gate (owner, 2026-12-13).** Shoal crews build scaffolding around the inherited core where they stripped the power relays, along with twin winch towers and sliding dust covers on local generator power. Relays power the universal core only. Ellis restores the stripped relays in the field, lighting relay sockets and one rail in amber per repair, and the Shoal elite comes to the powered jump gate. Winches strain on the final jump to haul dust covers clear and steady the rails.
 
 ### The Shoal sector
 
@@ -62,6 +63,7 @@ From the Veil sector interview with Muse Wonder (2026-12-03 to 05). The owner sa
 - **They mine and recycle their own field.**
 - **The companion keeps a secret here.** He warns you about the ambush but keeps quiet that he was recognized. He leaves one passive receiver cracked open.
 - **Lines wanted:** the Veil are fascinated when an unfused pair beats them (owner's request, not yet drafted).
+- **Jump gate (owner, 2026-12-13).** The Veil wire the untouched core into the network and hide the rails under lashed slate slabs, with thick cable bundles running from the relay sockets to nearby organs. Locked means the network starves the core dark so it blends with the rock. On elite death, green power floods back along the cables, then the rails and mouth outline, revealing the jump gate. Veil arrival keeps the same lashed slabs and slack cables in darkness, with one distant listening vane that turns to track the player.
 
 ## Bastion
 
@@ -101,6 +103,7 @@ From the Bastion sector interview with Muse Wonder (2026-12-06). The owner confi
 - **A normal day.** Ships drill the shield wall, locals duel in a loose ring of watchers, work ships feed sorted relics to the melt, and crews use the armoury. Rare ships from other Bastion clans visit only as far as the armoury, with grudges audible under polite comms.
 - **Fringe trade.** Shoal traders stop at the sector edge under a watchtower and never move inward. A Bastion ship meets them with plain cleaned metal from the melt. The Shoal bring food, medicine, and daily supplies. No robot parts, trophies, or working weapons are traded. Both sides need the meeting and neither says so plainly.
 - **Passage and growth.** The need in this sector is the champion's passage, approved for now, with one hint at the melt where Ellis recognises an old relic too fast and covers it. The champion demands a fight without the robot. The pilot keeps Ellis and faces the fight in full view, and both grow from that choice together. The champion names his loss before his people, orders them to stand down, and lets the pair pass without warming to Ellis.
+- **Jump gate (owner, 2026-12-13).** The Bastion fortify around a working core that stays lit and still. A pale shield arc on standoff posts covers the approach lane, red beacons mark the live lane, and white-and-cobalt turret platforms and mines hold the perimeter. After the champion stands down, the shield drops post by post, red beacons go dark, and one white lane lights to the mouth. Bastion arrival drops into a watch arc flanked by two manned watchtowers that sweep once and announce the player with guns cold during arrival grace.
 
 ## Between factions
 
@@ -122,6 +125,7 @@ A good robot, likely one of the last free ones: the Shoal dismantled robots for 
 - The stakes are bigger than one pilot for him. If this pairing fails, his kind's last argument for existing fails with it (owner: "love this", 2026-12-03).
 - M1: no reveals. Everything above shows only as reactions in ordinary lines. No pilot voice needed yet — the player's flying with him, and never switching him off, is the choice.
 - Hints the owner approved for those reactions (2026-12-03): after the Bastion champion fight, one line noticing he was never switched off; translating a Veil phrase a little too fast, then covering with a joke; going quiet a line too long in the Nightshade; hating the Veil with more heat than the fight calls for. Rejected: a Veil ship calling him by an old name.
+- Jump gate cores run the same era of hardware as sleeper ships. In M1 this shows only as plain familiarity with relay sockets, charge order, and fault calls, covered with jokes and no line naming his past (owner, 2026-12-13).
 
 Look (for image-gen): face and body on comms when he talks, unmistakably a mechanical robot; not obviously a person until he speaks or reacts. Pale, warm, matte waker face, preserved original and carefully kept — unexpectedly gentle and calming, made to be the first face a woken sleeper sees. Lens eyes carry the expression through gaze and stills, not animation; a static speaker grille sits where a mouth would be; nothing on the face moves. The body around it is dark and accumulated: armor, dings, replaced parts. Asymmetric silhouette — one side close to the original watchkeeper, the other heavier with survivor repairs. Not a soldier, not a domestic android, not a sleek Veil machine.
 

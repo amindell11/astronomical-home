@@ -20,9 +20,10 @@ using UnityEngine;
 namespace Substrate.Sectors.Elements.Phases
 {
     /// <summary>
-    /// The wave director, hunt and elite supply the sector objective and its HUD countdown.
+    /// The wave director, hunt and elite supply the sector objective and phase progress.
+    /// A repair relay sector clears its opening wave and restores two sites; its elite arrives when the hero approaches the fixed jump gate.
     /// The stronghold elite only enters the objective sequence after both shield pylons fall.
-    /// Extraction opens after the route objective and any elite fight. A set fixed jump gate arms where it
+    /// Extraction opens after the sector objective and any elite fight. A set fixed jump gate arms where it
     /// stands from arrival. Other sectors place the exit near the hero when it opens.
     /// A jump request inside commits extraction. Flying into a lull beacon claims it instead.
     /// Each unclaimed beacon stays through the lull and its grace into the next phase or elite fight.
@@ -47,8 +48,9 @@ namespace Substrate.Sectors.Elements.Phases
         [SerializeField] private FixedJumpGate jumpGate;
 
         [Tooltip("Use two ordered repair circles with a radius of 25 world units and 10 seconds of accumulated time in range per relay. " +
-                 "The lead mod pick starts the opening wave. Clearing it reveals the first relay. The second relay summons the elite at the fixed jump gate.")]
+                 "The lead mod pick starts the opening wave. Clearing it reveals the first relay. Approaching the fixed jump gate after both relays summons the elite there.")]
         [SerializeField] private bool repairRelays;
+
 
         [Tooltip("Start with two shield pylons and their patrols. Each destroyed pylon opens its mod station. " +
                  "Destroy both to summon the elite at the stronghold.")]
@@ -91,7 +93,7 @@ namespace Substrate.Sectors.Elements.Phases
         public void ModPickClosed()
         {
             if (relays != null) relays.PickClosed = true;
-            else if (Hunt) Hunt.PickClosed();
+            else if (hunt) hunt.PickClosed();
         }
 
         internal IEnumerable<ExclusionVolume> RouteClearings(Sector sector)
@@ -103,21 +105,18 @@ namespace Substrate.Sectors.Elements.Phases
                 yield return new ExclusionVolume { Center = StrongholdPosition(sector), Radius = zoneClearance };
                 yield break;
             }
-            else if (repairRelays)
-            {
-                for (var i = 0; i < RepairRelayRun.Count; i++)
-                    yield return RepairRelayRun.Clearing(sector.StartPoint, i, zoneClearance);
-            }
-            else yield break;
+            if (!repairRelays) yield break;
+            for (var i = 0; i < RepairRelayRun.Count; i++)
+                yield return RepairRelayRun.Clearing(sector.StartPoint, i, zoneClearance);
 
             yield return new ExclusionVolume
             {
-                Center = GamePlane.WorldPointToPlane(EliteArrivalAtFixedGate(sector)),
+                Center = GamePlane.WorldPointToPlane(RelayEliteArrival(sector)),
                 Radius = zoneClearance
             };
         }
 
-        internal Vector3 EliteArrivalAtFixedGate(Sector sector)
+        internal Vector3 RelayEliteArrival(Sector sector)
         {
             var gate = sector.transform.TransformPoint(jumpGate.transform.localPosition);
             var outbound = sector.transform.rotation * jumpGate.transform.localRotation * Vector3.up;
@@ -208,6 +207,7 @@ namespace Substrate.Sectors.Elements.Phases
             InteractionPrompt? Prompt() => mods && mods.AwaitingDockConfirm ? DockPrompt : null;
             if (repairRelays)
                 relays = new RepairRelayRun(ctx.Bus, ctx.Sector.StartPoint,
+                    GamePlane.WorldPointToPlane(fixedGate.transform.position),
                     () => hero && hero.gameObject.activeInHierarchy
                         ? GamePlane.WorldPointToPlane(hero.Body.position)
                         : (Vector2?)null, Prompt,
@@ -396,10 +396,14 @@ namespace Substrate.Sectors.Elements.Phases
 
         private SectorPhaseProgress ReadRelayProgress()
         {
-            if (!relays.IsComplete)
+            if (!relays.RelaysRestored)
                 return new SectorPhaseProgress(relays.Completed, RepairRelayRun.Count, 0f, false,
                     elite: true, relay: new RelayObjectiveProgress(RelayObjectiveStage.Repair, relays.Completed,
                         relays.Center, RepairRelayRun.Radius, relays.Fill, relays.Inside));
+            if (!relays.GateReached)
+                return new SectorPhaseProgress(RepairRelayRun.Count - 1, RepairRelayRun.Count, 0f, false,
+                    elite: true, relay: new RelayObjectiveProgress(RelayObjectiveStage.ApproachGate, relays.Completed,
+                        fixedGate.transform.position));
             if (director.Elite.IsBeaten)
                 return new SectorPhaseProgress(RepairRelayRun.Count - 1, RepairRelayRun.Count, 0f, true,
                     caption: PhaseCaption.Extraction, elite: true);

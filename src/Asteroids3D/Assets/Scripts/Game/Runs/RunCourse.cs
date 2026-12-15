@@ -5,13 +5,14 @@ using Game.Player.Recorders;
 namespace Game.Runs
 {
     /// <summary>
-    /// The pick screens and sector rows of one open run. The host notes them as they close
-    /// and reads them once into the run record.
+    /// The pick screens, sector rows and dev-override tags of one open run. The host notes them
+    /// as the run goes and reads them once into the run record. Dev tags dedupe and read in ordinal order.
     /// </summary>
     public sealed class RunCourse
     {
         private readonly List<PickRow> picks = new();
         private readonly List<SectorRow> sectors = new();
+        private readonly SortedSet<string> dev = new(StringComparer.Ordinal);
         private bool open;
         private int sector;
         private float start;
@@ -23,6 +24,10 @@ namespace Game.Runs
         public IReadOnlyList<PickRow> Picks => picks;
 
         public IReadOnlyList<SectorRow> Sectors => sectors;
+
+        public IReadOnlyCollection<string> Dev => dev;
+
+        public void NoteDev(string tag) => dev.Add(tag);
 
         public void NotePick(string kind, int sectorNumber, float seconds, IReadOnlyList<string> offered,
             string taken, string replaced)
