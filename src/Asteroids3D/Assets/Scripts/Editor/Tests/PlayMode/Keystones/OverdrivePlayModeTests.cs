@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Collections.Generic;
+using Damage;
 using Combat.Targeting;
 using Loot;
 using Movement;
@@ -24,6 +26,7 @@ namespace Tests.PlayMode.Keystones
         private const string KitPath = "Assets/Prefabs/Keystones/Valis_Overdrive.prefab";
         private const string OrbitPath = "Assets/Settings/Ships/Keystones/Mods/Orbit.asset";
         private const string RelentlessPath = "Assets/Settings/Ships/Keystones/Mods/Relentless.asset";
+        private const string RibbonPath = "Assets/Settings/Ships/Keystones/Mods/AfterburnerRibbon.asset";
         private const float RockRadius = 4f;
         private const float Speed = 30f;
         private Ship valis;
@@ -269,6 +272,115 @@ namespace Tests.PlayMode.Keystones
             Assert.That(towardScale, Is.EqualTo(thrustScale * (1f + gain)).Within(0.02f), "nose on the enemy");
             Assert.That(awayScale, Is.EqualTo(thrustScale * (1f - gain)).Within(0.02f), "nose away from it");
             Assert.That(away / toward, Is.EqualTo((1f - gain) / (1f + gain)).Within(0.05f), "the engines push as the scale says");
+        }
+
+        [UnityTest]
+        public IEnumerator AfterburnerRibbon_LaysWake_BurnsAndSlowsCrossingEnemies_OnlyWhileHeld([Values] bool held)
+        {
+            valis = Object.Instantiate(TestAssets.Load<Ship>(ValisPath), -GamePlane.Right * 100f, GamePlane.Rotation);
+            valis.Initialize(0, 0, Projectiles);
+            rival = Object.Instantiate(TestAssets.LoadCrimsonPrefab(), GamePlane.Right * 100f, GamePlane.Rotation);
+            rival.Initialize(1, 0, Projectiles);
+            yield return new WaitForFixedUpdate();
+            valis.Movement.enabled = false;
+            rival.Movement.enabled = false;
+            rival.Rigidbody.linearDamping = 0f;
+            var kit = (Overdrive)valis.Keystone;
+            if (held) kit.Behaviours.Set(new BehaviourMod[] { TestAssets.Load<KeystoneMod>(RibbonPath) });
+
+            var dt = Time.fixedDeltaTime;
+            void Step(Vector2 at, float press = 0f, float elapsed = 0f)
+            {
+                var kin = new Kinematics(at, Vector2.right * 30f, -90f, 0f, 0f);
+                kit.Step(in kin, press, elapsed > 0f ? elapsed : dt, out _);
+            }
+
+            Step(new Vector2(-10f, 0f), 1f);
+            Step(new Vector2(-9.5f, 0f));
+            Assert.That(kit.RibbonNodes.Count, Is.EqualTo(held ? 1 : 0), "sub-spacing travel does not lay a new point");
+            Step(new Vector2(10f, 0f));
+            Assert.That(kit.Active, Is.True);
+            Assert.That(kit.RibbonNodes.Count, Is.EqualTo(held ? 2 : 0));
+            if (held)
+                Assert.That(kit.RibbonAge(kit.RibbonNodes[0]), Is.EqualTo(2f * dt).Within(1e-4f));
+
+            var hits = new List<AppliedDamage>();
+            rival.Damage.OnDamaged += hits.Add;
+            rival.Rigidbody.position = GamePlane.PlanePointToWorld(new Vector2(0f, 0.5f));
+            rival.transform.position = rival.Rigidbody.position;
+            rival.Rigidbody.linearVelocity = GamePlane.Forward * 5f;
+            Physics.SyncTransforms();
+
+            Step(new Vector2(10f, 0f));
+            Assert.That(hits.Count, Is.EqualTo(held ? 1 : 0), "crossing the middle of a segment burns, not only near its nodes");
+            if (held)
+            {
+                Assert.That(hits[0].Info.Amount, Is.EqualTo(4.5f).Within(0.01f));
+                Assert.That(hits[0].Info.Attacker, Is.EqualTo(valis));
+            }
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            var speed = Vector3.Dot(rival.Rigidbody.linearVelocity, GamePlane.Forward);
+            if (held) Assert.That(speed, Is.LessThan(4.95f));
+            else Assert.That(speed, Is.EqualTo(5f).Within(0.01f));
+
+            rival.Rigidbody.position = Vector3.zero;
+            rival.transform.position = Vector3.zero;
+            rival.Rigidbody.linearVelocity = Vector3.zero;
+            Physics.SyncTransforms();
+            Step(new Vector2(10f, 0f), elapsed: 0.1f);
+            Assert.That(hits.Count, Is.EqualTo(held ? 1 : 0), "no per-step burn");
+            Step(new Vector2(10f, 0f), elapsed: 0.16f);
+            Assert.That(hits.Count, Is.EqualTo(held ? 2 : 0), "burn ticks again once its interval elapses");
+
+            var tell = kit.GetComponent<AfterburnerRibbonTell>();
+            Assert.That(tell, Is.Not.Null);
+            tell.ApplyPresentation(false);
+            kit.ResetKeystone();
+            Assert.That(kit.RibbonNodes, Is.Empty);
+            Step(new Vector2(10f, 0f), 1f);
+            Assert.That(kit.RibbonNodes.Count, Is.EqualTo(held ? 1 : 0), "a reset begins a new stroke even with presentation off");
+        }
+
+        [UnityTest]
+        public IEnumerator AfterburnerRibbon_PersistsAfterWindow_AndExpiresOnTheFixedStepClock()
+        {
+            valis = Object.Instantiate(TestAssets.Load<Ship>(ValisPath), -GamePlane.Right * 100f, GamePlane.Rotation);
+            valis.Initialize(0, 0, Projectiles);
+            yield return new WaitForFixedUpdate();
+            valis.Movement.enabled = false;
+            var kit = (Overdrive)valis.Keystone;
+            kit.Behaviours.Set(new BehaviourMod[] { TestAssets.Load<KeystoneMod>(RibbonPath) });
+
+            var dt = Time.fixedDeltaTime;
+            var kin = new Kinematics(Vector2.zero, Vector2.right * 30f, -90f, 0f, 0f);
+            kit.Step(in kin, 1f, dt, out _);
+            for (var t = dt; t < kit.Window - 2f * dt; t += dt)
+                kit.Step(in kin, 0f, dt, out _);
+            var last = new Kinematics(Vector2.right * 30f, Vector2.right * 30f, -90f, 0f, 0f);
+            kit.Step(in last, 0f, dt, out _);
+            Assert.That(kit.Active, Is.True);
+            while (kit.Active) kit.Step(in last, 0f, dt, out _);
+            Assert.That(kit.RibbonNodes, Is.Not.Empty, "the last wake outlives the active window");
+            var tail = kit.RibbonNodes[kit.RibbonNodes.Count - 1];
+            Assert.That(tail.Position, Is.EqualTo(last.pos));
+            rival = Object.Instantiate(TestAssets.LoadCrimsonPrefab(), GamePlane.PlanePointToWorld(tail.Position), GamePlane.Rotation);
+            rival.Initialize(1, 0, Projectiles);
+            yield return new WaitForFixedUpdate();
+            rival.Movement.enabled = false;
+            var hits = new List<AppliedDamage>();
+            rival.Damage.OnDamaged += hits.Add;
+            Physics.SyncTransforms();
+            kit.Step(in last, 0f, dt, out _);
+            Assert.That(hits, Has.Count.EqualTo(1), "wake still burns after Overdrive ends");
+            while (kit.RibbonAge(tail) < kit.RibbonLifetime - dt)
+                kit.Step(in last, 0f, dt, out _);
+            Assert.That(kit.RibbonNodes, Is.Not.Empty, "the wake remains until its own age expires");
+            kit.Step(in last, 0f, 2f * dt, out _);
+            Assert.That(kit.RibbonNodes, Is.Empty);
+            var finalHits = hits.Count;
+            kit.Step(in last, 0f, 0.3f, out _);
+            Assert.That(hits.Count, Is.EqualTo(finalHits), "expired wake no longer burns");
         }
 
         [UnityTest]
