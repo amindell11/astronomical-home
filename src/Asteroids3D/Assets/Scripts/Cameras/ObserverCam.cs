@@ -15,7 +15,7 @@ namespace Cameras
     /// <summary>
     /// Follows the player (the flight camera), framing the nearest enemies being fought
     /// unless the player chose the manual camera (<see cref="CameraSettings"/>).
-    /// Fits all active ships when unlocked or without a subject.
+    /// Centres on all active ships without a subject.
     /// Manual framing remains available after the last ship deactivates.
     /// Shakes its view on the subject's hits, death, own shakes and nearby blasts without moving its transform.
     /// Holds the rendered world briefly on its subject's visible Concussion detonations.
@@ -25,14 +25,8 @@ namespace Cameras
     public class ObserverCam : SmoothCamera
     {
         [Header("Focus Behavior")]
-        [SerializeField] private bool lockCameraToSubject;
-        [SerializeField] private bool lockZoomToSubject;
-        [Tooltip("Adaptive zoom, velocity lead, cursor lead and fight framing while locked on the subject.")]
+        [Tooltip("Adaptive zoom, velocity lead, cursor lead and fight framing.")]
         [SerializeField] private FlightCameraProfile feel;
-
-        [Header("Player Tracking")]
-        [Tooltip("If true, camera will shift to keep the player within the view frustum.")]
-        [SerializeField] private bool keepSubjectInView = true;
 
         [Header("Player Zoom")]
         [Tooltip("Factor the manual camera's framing scales by per scroll-wheel notch.")]
@@ -71,7 +65,6 @@ namespace Cameras
         private float? manualZoom;
         private float zoomScale = 1f;
 
-        public bool LockCameraToSubject => lockCameraToSubject;
         public Transform Subject => subject;
         public Vector2? ManualCenter => manualCenter;
         public float? ManualZoom => manualZoom;
@@ -110,15 +103,15 @@ namespace Cameras
             BindShake(null);
         }
 
-        protected override void Update()
+        public override void Step(float seconds)
         {
-            base.Update();
-            ApplyShake();
+            base.Step(seconds);
+            ApplyShake(seconds);
         }
 
-        private void ApplyShake()
+        private void ApplyShake(float seconds)
         {
-            trauma = Mathf.Max(0f, trauma - feel.traumaDecay * Time.unscaledDeltaTime);
+            trauma = Mathf.Max(0f, trauma - feel.traumaDecay * seconds);
             Cam.ResetWorldToCameraMatrix();
             var time = Time.unscaledTime;
             var amount = Mathf.Pow(trauma, feel.shakeExponent);
@@ -172,7 +165,8 @@ namespace Cameras
             layers.StartStronger(profile, profile, direction, strength, Time.unscaledTime);
         }
 
-        protected override void ComputeDesiredCameraState(out Vector2? desiredCenter, out float? desiredSize)
+        protected override void ComputeDesiredCameraState(float seconds,
+            out Vector2? desiredCenter, out float? desiredSize)
         {
             if (manualCenter.HasValue)
             {
@@ -186,48 +180,48 @@ namespace Cameras
                 desiredSize = null;
                 return;
             }
-            // Outside the locked branch, so the set empties once the subject is destroyed.
+            // Steps without a subject too, so the set empties once the subject is destroyed.
             StepEngaged();
-            var center2D = ComputeFocusCenter(min2D, max2D);
-            desiredSize = ComputeDesiredZoom(center2D, min2D, max2D);
-            desiredCenter = ApplyViewConstraints(center2D, desiredSize.Value);
+            var center2D = ComputeFocusCenter(min2D, max2D, seconds);
+            desiredSize = manualZoom ?? StepLockedZoom(center2D, seconds) * AppliedZoomScale;
+            desiredCenter = center2D;
         }
 
-        private Vector2 ComputeFocusCenter(Vector2 boundsMin, Vector2 boundsMax)
+        private Vector2 ComputeFocusCenter(Vector2 boundsMin, Vector2 boundsMax, float seconds)
         {
-            if (!lockCameraToSubject || !subject)
+            if (!subject)
                 return CameraUtils.BoundsCenter(boundsMin, boundsMax);
-            var center = GamePlane.WorldPointToPlane(subject.position) + StepLead() + StepCursorLead();
-            return center + StepFightShift(center);
+            var center = GamePlane.WorldPointToPlane(subject.position) + StepLead(seconds) + StepCursorLead(seconds);
+            return center + StepFightShift(center, seconds);
         }
 
-        private Vector2 StepLead()
+        private Vector2 StepLead(float seconds)
         {
             var maxLead = feel.maxLead + feel.overspeedLead * Overspeed;
             var target = Vector2.ClampMagnitude(LeadBodyVelocity * feel.leadSeconds, maxLead);
             lead = Vector2.SmoothDamp(lead, target, ref leadVelocity,
                 KitLive ? feel.kitLeadSmoothTime : feel.leadSmoothTime,
-                float.PositiveInfinity, Time.unscaledDeltaTime);
+                float.PositiveInfinity, seconds);
             return lead;
         }
 
-        private Vector2 StepCursorLead()
+        private Vector2 StepCursorLead(float seconds)
         {
             var target = cursor.HasValue
                 ? CameraUtils.CursorLead(Cam.ScreenToViewportPoint(cursor.Value), feel.cursorDeadZone, feel.cursorLead)
                 : Vector2.zero;
             cursorLead = Vector2.SmoothDamp(cursorLead, target, ref cursorLeadVelocity, feel.cursorLeadSmoothTime,
-                float.PositiveInfinity, Time.unscaledDeltaTime);
+                float.PositiveInfinity, seconds);
             return cursorLead;
         }
 
-        private Vector2 StepFightShift(Vector2 center)
+        private Vector2 StepFightShift(Vector2 center, float seconds)
         {
             var target = TryGetFightBounds(out var min, out var max)
                 ? FightFocus(center, min, max) - center
                 : Vector2.zero;
             fightShift = Vector2.SmoothDamp(fightShift, target, ref fightShiftVelocity, feel.fightShiftTime,
-                float.PositiveInfinity, Time.unscaledDeltaTime);
+                float.PositiveInfinity, seconds);
             return fightShift;
         }
 
@@ -243,17 +237,7 @@ namespace Cameras
             ? GamePlane.WorldDirToPlane(leadBody.linearVelocity)
             : Vector2.zero;
 
-        private float ComputeDesiredZoom(Vector2 center, Vector2 boundsMin, Vector2 boundsMax)
-        {
-            if (manualZoom.HasValue)
-                return manualZoom.Value;
-            if (lockZoomToSubject && lockCameraToSubject)
-                return StepLockedZoom(center) * AppliedZoomScale;
-            var preferredSize = CameraUtils.ZoomToFitBounds(center, boundsMin, boundsMax, padding, Cam.aspect);
-            return ClampZoom(preferredSize) * AppliedZoomScale;
-        }
-
-        private float StepLockedZoom(Vector2 center)
+        private float StepLockedZoom(Vector2 center, float seconds)
         {
             var live = KitLive;
             if (live && !kitWasLive)
@@ -274,12 +258,12 @@ namespace Cameras
             if (live)
             {
                 target = Mathf.Max(target, Mathf.Min(BaseZoom + feel.maxWiden + headroom, feel.maxZoomOut + headroom));
-                lockedZoom = PopZoom(lockedZoom, target, Time.unscaledDeltaTime);
+                lockedZoom = PopZoom(lockedZoom, target, seconds);
             }
             else
             {
                 lockedZoom = CameraUtils.SmoothZoom(lockedZoom, target, ref lockedZoomVelocity,
-                    feel.widenTime, kitReturning ? feel.kitReturnTime : feel.narrowTime, Time.unscaledDeltaTime);
+                    feel.widenTime, kitReturning ? feel.kitReturnTime : feel.narrowTime, seconds);
                 if (kitReturning && Mathf.Abs(lockedZoom - target) < 0.01f) kitReturning = false;
             }
 
@@ -358,23 +342,6 @@ namespace Cameras
             return true;
         }
 
-        private Vector2 ApplyViewConstraints(Vector2 center, float zoomSize)
-        {
-            if (lockCameraToSubject || !keepSubjectInView || !subject) return center;
-            return ShiftCenterToKeepSubjectInView(center, zoomSize);
-        }
-
-        private Vector2 ShiftCenterToKeepSubjectInView(Vector2 center, float zoomSize)
-        {
-            var tempWorldCenter = GamePlane.PlanePointToWorld(center);
-            var toPlayerWorld = subject.position - tempWorldCenter;
-            var toPlayer2D = new Vector2(
-                Vector3.Dot(toPlayerWorld, GamePlane.Right),
-                Vector3.Dot(toPlayerWorld, GamePlane.Forward));
-
-            return CameraUtils.ShiftToKeepPointInView(center, toPlayer2D, zoomSize, Cam.aspect, padding);
-        }
-
         internal FlightCameraProfile Feel => feel;
         internal float Trauma => trauma;
         internal int ShakeLayerCount => layers.Count;
@@ -409,8 +376,7 @@ namespace Cameras
         internal bool KitLive => hull != null && hull.Dynamics.maxSpeed > hull.MaxSpeed * 1.001f;
 
         // The pop's overshoot and the quick return would be blurred by a second smoothing.
-        protected override bool SizeIsShaped => lockZoomToSubject && lockCameraToSubject && !manualZoom.HasValue
-            && (kitWasLive || kitReturning);
+        protected override bool SizeIsShaped => !manualZoom.HasValue && (kitWasLive || kitReturning);
 
         internal bool TryGetBoundaryAroundAllSubjects(out Vector2 min, out Vector2 max)
         {
@@ -429,8 +395,6 @@ namespace Cameras
             return valid;
         }
 
-        public void SetLockCameraToSubject(bool value) => lockCameraToSubject = value;
-        public void SetLockZoomToSubject(bool value) => lockZoomToSubject = value;
         public void SetSubject(Transform newSubject, Rigidbody newLeadBody = null, bool removeOldSubject = true,
             IShipStatus newHull = null, IDamageEvents newDamage = null, ShakeChannel newShake = null)
         {

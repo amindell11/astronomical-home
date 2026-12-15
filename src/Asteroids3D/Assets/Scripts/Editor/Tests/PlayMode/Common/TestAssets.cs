@@ -12,9 +12,11 @@ using Substrate.Sectors;
 using Substrate.Sectors.Factions;
 using Substrate.Services.Locales;
 using Substrate.Sessions;
+using UI.Audio;
 using UnityEngine;
 #if UNITY_EDITOR
 using UnityEditor;
+using UnityEditorInternal;
 #endif
 
 namespace Tests.PlayMode.Common
@@ -32,6 +34,7 @@ public static class TestAssets
     private const string PlayerPilotPath = "Assets/Prefabs/Pilots/PlayerPilot.prefab";
     private const string ObserverCamPrefabPath = "Assets/Prefabs/Cameras/Main Camera.prefab";
     private const string TrialRunPath = "Assets/Settings/Game/SurvivalTrialRun.asset";
+    private const string GameHostPrefabPath = "Assets/Prefabs/Game/GameHost.prefab";
     private const string PreviewFixturesPath = "Assets/Settings/Game/Preview/PreviewFixtures.asset";
 
     public static Ship LoadCrimsonPrefab() => Load<Ship>(CrimsonPrefabPath);
@@ -154,6 +157,15 @@ public static class TestAssets
         return null;
 #endif
     }
+
+#if UNITY_EDITOR
+    /// <summary>A host that presents refuses to run without its screen audio.</summary>
+    public static void AddScreenAudio(GameObject host)
+    {
+        ComponentUtility.CopyComponent(Load<UIScreenAudio>(GameHostPrefabPath));
+        ComponentUtility.PasteComponentAsNew(host);
+    }
+#endif
 
     public static string CaptureCommit()
     {

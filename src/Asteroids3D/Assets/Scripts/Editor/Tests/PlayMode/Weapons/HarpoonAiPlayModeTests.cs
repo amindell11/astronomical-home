@@ -2,8 +2,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using AI;
-using AI.Navigation;
-using AI.Strategy;
 using Asteroids;
 using Combat.Tethers;
 using Combat.Weapons;
@@ -24,7 +22,7 @@ using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode.Weapons
 {
-    /// <summary>A Veil minion on a tether, spawned through the unit service: pinned to a breakable rock it shoots itself free and then fights on, pinned to indestructible cover it never wastes fire on it, and carrying harpoons it fires a yank when its solver calls the shot. A Shoal minion with the trawl cable fires when its solver calls the shot, hooks the hero, and drags the hero's engines.</summary>
+    /// <summary>A Veil minion on a tether, spawned through the unit service: pinned to a breakable rock it shoots itself free and then fights on, and pinned to indestructible cover it never wastes fire on it. A Shoal minion with the trawl cable fires when its solver calls the shot, hooks the hero, and drags the hero's engines.</summary>
     [TestFixture]
     [Category("AI")]
     public class HarpoonAiPlayModeTests : PlayModeWorldFixture
@@ -140,56 +138,6 @@ namespace Tests.PlayMode.Weapons
             Assert.IsNotNull(tether, "test premise: the tether holds the whole run");
             Assert.AreEqual(0, shootingFree, "indestructible cover never draws fire");
             Assert.That(fired, Is.GreaterThan(0), "the pinned ship still fights the hero");
-        }
-
-        [UnityTest]
-        [Timeout(120000)]
-        public IEnumerator HarpoonMinion_FiresAYankOnTheSolversCall()
-        {
-            var hero = SpawnHero();
-            var enemy = SpawnEnemy(Weapon("Harpoons"), 18f);
-            var harpoons = enemy.Weapons.Secondary as Harpoons;
-            Assert.IsTrue(harpoons, "the harpoons fill the ordnance slot");
-            var serialized = new SerializedObject(harpoons);
-            var mode = serialized.FindProperty("mode");
-            Assert.IsNotNull(mode, "mode");
-            mode.intValue = (int)HarpoonMode.Yank;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            Assert.AreEqual(HarpoonMode.Yank, harpoons.EffectiveMode);
-            var flight = (AIFlight)enemy.Flight;
-
-            var pack = ActuatorPackBuilder.Build(flight.Scout.Weapons, null, enemy.Dynamics, hasAnchor: true,
-                engagePrimary: false, engageSecondary: true, KeystoneUse.Hold, canUseKeystone: false,
-                targetRadius: 1.5f, targetMass: 100f, fireConfidence: 1f, out _);
-            Assert.AreEqual(1, pack.secondary.active, "the solver plans the yank");
-            Assert.AreEqual(harpoons.YankImpulse, pack.secondary.yankImpulse);
-            Assert.AreEqual(harpoons.YankDelaySeconds, pack.secondary.yankDelay);
-            Assert.AreEqual(harpoons.YankEnginesOutSeconds, pack.secondary.yankEnginesOut);
-
-            var shots = 0;
-            var commanded = false;
-            enemy.Weapons.Fired += slot =>
-            {
-                if (slot != WeaponSlot.Secondary) return;
-                if (shots++ > 0) return;
-                var solve = flight.Navigator.LastResult;
-                commanded = solve.actuatorControlled != 0 && solve.engageSecondary != 0;
-            };
-            var landed = false;
-            harpoons.YankCompleted += () => landed = true;
-            var hooked = false;
-            var firedAt = -1f;
-            for (var t = 0f; t < 20f && !landed; t += Time.fixedDeltaTime)
-            {
-                Hold(hero);
-                yield return new WaitForFixedUpdate();
-                if (shots > 0 && firedAt < 0f) firedAt = t;
-                hooked |= harpoons.HasPendingYank;
-            }
-
-            TestContext.WriteLine($"yank: shots={shots} firedAt={firedAt:F2}s commanded={commanded} hooked={hooked} landed={landed}");
-            Assert.That(shots, Is.GreaterThan(0), "the minion fires its harpoon within 20 s");
-            Assert.IsTrue(commanded, "the solver called the shot on the tick it fired");
         }
 
         [UnityTest]

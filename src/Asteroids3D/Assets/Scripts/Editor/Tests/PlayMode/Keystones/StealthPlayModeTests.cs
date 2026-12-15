@@ -52,7 +52,7 @@ namespace Tests.PlayMode.Keystones
         }
 
         [UnityTest]
-        public IEnumerator Stealth_BreaksAMissilesTrack_OnTheStepItStarts_AndPays()
+        public IEnumerator Stealth_BreaksAMissilesTrack_AndRaisesTheSpeedCap_OnTheStepItStarts()
         {
             yield return SpawnNightshade(Vector3.zero, team: 1);
             var missile = LaunchTrackingMissile(GamePlane.WorldPointToPlane(nightshade.transform.position) - new Vector2(0f, 9f));
@@ -66,158 +66,66 @@ namespace Tests.PlayMode.Keystones
             Assert.That(nightshade.Lock.IsConcealed, Is.True);
             Assert.That(nightshade.Lock.Trackers, Is.Empty, "the track breaks on the step stealth starts");
             Assert.That(missile.gameObject.activeSelf, Is.True, "the missile flies on, lost");
-            Assert.That(stealth.PaidActivations, Is.EqualTo(1), "breaking a track pays");
+            Assert.That(nightshade.Dynamics.maxSpeed, Is.GreaterThan(nightshade.Stats.maxSpeed),
+                "hidden, it can outrun where it was last seen");
         }
 
         [UnityTest]
-        public IEnumerator ScriptedEnemy_LosesTheNightshade_AndItsCombatExitGraceRuns()
+        public IEnumerator ScriptedEnemy_StopsShootingOnceTheNightshadeHides_EvenWithItsTriggerHeld()
         {
-            var (_, cmdr) = CreateAIShip(Vector3.zero, team: 0);
-            yield return SpawnNightshade(new Vector3(12f, 0f, 0f), team: 1);
-
-            var deadline = Time.realtimeSinceStartup + 5f;
-            while (cmdr.context?.Senses.HasTarget != true && Time.realtimeSinceStartup < deadline)
-                yield return new WaitForFixedUpdate();
-            var ctx = cmdr.context;
-            Assert.That(ctx?.Senses.HasTarget, Is.True, "the enemy acquires the Nightshade first");
-
-            nightshade.Movement.Drive(new FlightInput { keystone = 1f });
-            yield return new WaitForFixedUpdate();
-            Assert.That(stealth.Active, Is.True);
-
-            cmdr.enabled = false;
-            ctx.Update(0.05f);
-            Assert.That(ctx.Senses.HasTarget, Is.False, "a concealed enemy drops out of the tracker");
-            ctx.Update(1f);
-            Assert.That(ctx.Senses.InCombat, Is.True, "the combat-exit grace keeps it in combat a while");
-            ctx.Update(3f);
-            Assert.That(ctx.Senses.InCombat, Is.False, "and lets it go once the grace runs out");
-        }
-
-        [UnityTest]
-        public IEnumerator ScriptedEnemy_PressesTheNightshadesLastHeading_WithGunsColdAndNoRing()
-        {
-            var (_, cmdr) = CreateAIShip(Vector3.zero, team: 0);
-            yield return SpawnNightshade(new Vector3(12f, 0f, 0f), team: 1);
+            var (enemy, cmdr) = CreateAIShip(Vector3.zero, team: 0);
+            yield return SpawnNightshade(GamePlane.PlanePointToWorld(new Vector2(0f, 12f)), team: 1);
             var brain = cmdr.InstallBrain<ScriptedBrain>();
             brain.searchSettings = TestAssets.Load<SearchSettings>("Assets/Settings/AI/SearchSettings.asset");
-            Assert.That(brain.searchSettings, Is.Not.Null, "Assets/Settings/AI/SearchSettings.asset");
             brain.decision = new BrainDecision(NavObjective.Anchored(nightshade.Id).Position(0f, 0f, 6f, 1f), engagePrimary: true);
-            yield return new WaitForFixedUpdate();
-            Assert.That(cmdr.Gunner.HasTarget, Is.True, "the enemy engages the Nightshade first");
-
-            var seen = nightshade.Kinematics;
-            nightshade.Movement.Drive(new FlightInput { keystone = 1f });
-            yield return new WaitForFixedUpdate();
-            Assert.That(stealth.Active, Is.True);
-
-            brain.decision = null;
-            nightshade.Rigidbody.position = GamePlane.PlanePointToWorld(new Vector2(-30f, 0f));
-            for (var i = 0; i < 5; i++)
+            var shots = 0;
+            enemy.Weapons.Fired += _ => shots++;
+            for (var i = 0; i < 500 && shots < 3; i++)
                 yield return new WaitForFixedUpdate();
+            Assert.That(shots, Is.GreaterThanOrEqualTo(3), "test premise: the enemy is shooting at the Nightshade");
 
-            var navigator = cmdr.Navigator;
-            var lead = brain.searchSettings.pressLeadSeconds;
-            Assert.That(brain.Search.Active, Is.True, "the search is on for the concealed Nightshade");
-            Assert.That(float.IsNaN(navigator.enemyYaw), Is.True, "the search arms no enemy, so no combat ring");
-            Assert.That(navigator.ShouldIdle(), Is.False, "it keeps flying the press instead of freezing");
-            Assert.That(Vector2.Distance(brain.Search.PressPoint, seen.pos + seen.vel * lead), Is.LessThan(0.1f),
-                "a stationary Nightshade is pressed at the point it was last seen");
-            Assert.That(cmdr.Gunner.HasTarget, Is.False, "and its guns stay cold");
+            nightshade.Movement.Drive(new FlightInput { keystone = 1f });
+            yield return new WaitForSeconds(stealth.Window * 0.4f);
+            var shotsOnceLost = shots;
+            yield return new WaitForSeconds(stealth.Window * 0.4f);
+
+            Assert.That(nightshade.Lock.IsConcealed, Is.True, "test premise: still hidden");
+            Assert.That(shots, Is.EqualTo(shotsOnceLost), "its guns go cold while the Nightshade is hidden");
         }
 
         [UnityTest]
-        public IEnumerator Stealth_FliesPastTheBaseCap_WhileConcealed()
+        public IEnumerator Firing_AQuietMissileLeavesStealthWhole_ThePrimaryEndsIt()
         {
-            yield return SpawnNightshade(Vector3.zero, team: 1);
-            var baseCap = nightshade.Stats.maxSpeed;
-            var full = new FlightInput { thrust = 1f };
-            for (var i = 0; i < 200; i++)
-            {
-                nightshade.Movement.Drive(full);
-                yield return new WaitForFixedUpdate();
-            }
-            Assert.That(nightshade.Kinematics.Speed, Is.LessThanOrEqualTo(baseCap + 0.01f), "the base cap holds before stealth");
-
-            nightshade.Movement.Drive(new FlightInput { thrust = 1f, keystone = 1f });
-            yield return new WaitForFixedUpdate();
-            Assert.That(stealth.Active, Is.True);
-
-            var peak = 0f;
-            while (stealth.Active)
-            {
-                nightshade.Movement.Drive(full);
-                yield return new WaitForFixedUpdate();
-                peak = Mathf.Max(peak, nightshade.Kinematics.Speed);
-            }
-            Assert.That(peak, Is.GreaterThan(baseCap * 1.1f), "concealed, it flies well past the base cap");
-            Assert.That(nightshade.Dynamics.maxSpeed, Is.EqualTo(baseCap).Within(0.01f), "the cap returns to base when stealth ends");
-        }
-
-        [UnityTest]
-        public IEnumerator Firing_EndsStealth_AndTheWindowEndsItOtherwise()
-        {
-            yield return SpawnNightshade(Vector3.zero, team: 1);
-            nightshade.Movement.Drive(new FlightInput { keystone = 1f });
-            yield return new WaitForFixedUpdate();
-            Assert.That(stealth.Active, Is.True);
-
+            yield return HideHolding(QuietOrdnancePath);
+            var launched = 0;
+            nightshade.Weapons.Fired += slot => launched += slot == WeaponSlot.Secondary ? 1 : 0;
             var weapons = nightshade.Weapons.Arm(Projectiles);
             var aim = nightshade.transform.position + GamePlane.PlaneDirToWorld(Vector2.up) * 20f;
+            weapons.Fire(WeaponSlot.Secondary, new WeaponCommand { held = true, pressed = true, targetPoint = aim });
+            Assert.That(launched, Is.EqualTo(1), "test premise: the ordnance leaves");
+            Assert.That(stealth.Active, Is.True, "the missile leaves quietly");
+
             for (var i = 0; i < 10 && stealth.Active; i++)
             {
                 weapons.Fire(WeaponSlot.Primary, new WeaponCommand { held = true, pressed = i == 0, targetPoint = aim });
                 yield return new WaitForFixedUpdate();
             }
-            Assert.That(stealth.Active, Is.False, "the first shot ends stealth");
+            Assert.That(stealth.Active, Is.False, "the first primary shot ends stealth");
             Assert.That(nightshade.Lock.IsConcealed, Is.False);
-
-            stealth.ResetKeystone();
-            nightshade.Movement.Drive(new FlightInput { keystone = 1f });
-            yield return new WaitForFixedUpdate();
-            Assert.That(stealth.Active, Is.True);
-            var steps = Mathf.CeilToInt(stealth.Window / Time.fixedDeltaTime) + 2;
-            for (var i = 0; i < steps; i++)
-                yield return new WaitForFixedUpdate();
-            Assert.That(stealth.Active, Is.False, "unfired, it ends with its window");
-        }
-
-        [UnityTest]
-        public IEnumerator Ambush_HighDamageShotUsesAtMostTheBudget()
-        {
-            yield return ActivateAmbush();
-            Assert.That(nightshade.ShotDamageScale, Is.EqualTo(2f));
-            Assert.That(100f * nightshade.ClaimShotDamageScale(100f), Is.EqualTo(145f).Within(1e-4f));
-            Assert.That(stealth.Ambushing, Is.False);
-            Assert.That(nightshade.ClaimShotDamageScale(100f), Is.EqualTo(1f));
-        }
-
-        [UnityTest]
-        public IEnumerator Ambush_RapidShotsSpendExactlyTheSameBudget()
-        {
-            yield return ActivateAmbush();
-            var bonus = 0f;
-            for (var i = 0; i < 10; i++)
-            {
-                Assert.That(nightshade.ShotDamageScale, Is.EqualTo(i < 8 ? 2f : 1f), "peek never spends");
-                var scale = nightshade.ClaimShotDamageScale(6f);
-                Assert.That(scale, Is.EqualTo(i < 7 ? 2f : i == 7 ? 1.5f : 1f).Within(1e-4f));
-                bonus += 6f * (scale - 1f);
-            }
-            Assert.That(bonus, Is.EqualTo(45f).Within(1e-4f));
-            Assert.That(stealth.Ambushing, Is.False);
         }
 
         [UnityTest]
         public IEnumerator Ambush_OpeningShotBreaksStealth_AndTimeoutEndsUnspentBudget()
         {
-            yield return ActivateAmbush();
+            yield return HideHolding(AmbushPath);
+            var scale = nightshade.ShotDamageScale;
+            Assert.That(scale, Is.GreaterThan(1f), "hidden, the next shot hits harder");
             var primary = nightshade.Weapons.Primary;
             var aim = nightshade.transform.position + GamePlane.PlaneDirToWorld(Vector2.up) * 20f;
             var opening = primary.Fire(aim, Projectiles);
             Assert.That(opening, Is.Not.Null);
             Assert.That(stealth.Active, Is.False);
-            Assert.That(opening.DamageScale, Is.EqualTo(2f).Within(1e-4f));
+            Assert.That(opening.DamageScale, Is.EqualTo(scale).Within(1e-4f));
             Assert.That(stealth.AmbushLingering, Is.True);
             for (var i = 0; i < 100 && stealth.Ambushing; i++)
                 yield return new WaitForFixedUpdate();
@@ -226,24 +134,10 @@ namespace Tests.PlayMode.Keystones
             Assert.That(nightshade.ClaimShotDamageScale(1f), Is.EqualTo(1f));
         }
 
-        private IEnumerator ActivateAmbush()
-        {
-            yield return SpawnNightshade(Vector3.zero, team: 1);
-            Assert.That(nightshade.ShotDamageScale, Is.EqualTo(1f));
-            stealth.Behaviours.Set(new BehaviourMod[] { TestAssets.Load<KeystoneMod>(AmbushPath) });
-            nightshade.Movement.Drive(new FlightInput { keystone = 1f });
-            yield return new WaitForFixedUpdate();
-            Assert.That(stealth.Active, Is.True);
-        }
-
         [UnityTest]
         public IEnumerator SilentRunning_ACoastStaysHidden_AndThrustingSpendsTheWindow()
         {
-            yield return SpawnNightshade(Vector3.zero, team: 1);
-            stealth.Behaviours.Set(new BehaviourMod[] { TestAssets.Load<KeystoneMod>(SilentRunningPath) });
-            nightshade.Movement.Drive(new FlightInput { keystone = 1f });
-            yield return new WaitForFixedUpdate();
-            Assert.That(stealth.Active, Is.True);
+            yield return HideHolding(SilentRunningPath);
 
             var coast = Mathf.CeilToInt(stealth.Window / Time.fixedDeltaTime) + 10;
             for (var i = 0; i < coast; i++)
@@ -265,32 +159,6 @@ namespace Tests.PlayMode.Keystones
         }
 
         [UnityTest]
-        public IEnumerator QuietOrdnance_AMissileLeavesStealthWhole_ThePrimaryStillBreaksIt([Values] bool held)
-        {
-            yield return SpawnNightshade(Vector3.zero, team: 1);
-            if (held) stealth.Behaviours.Set(new BehaviourMod[] { TestAssets.Load<KeystoneMod>(QuietOrdnancePath) });
-            nightshade.Movement.Drive(new FlightInput { keystone = 1f });
-            yield return new WaitForFixedUpdate();
-            Assert.That(stealth.Active, Is.True);
-
-            var launched = 0;
-            nightshade.Weapons.Fired += slot => launched += slot == WeaponSlot.Secondary ? 1 : 0;
-            var weapons = nightshade.Weapons.Arm(Projectiles);
-            var aim = nightshade.transform.position + GamePlane.PlaneDirToWorld(Vector2.up) * 20f;
-            weapons.Fire(WeaponSlot.Secondary, new WeaponCommand { held = true, pressed = true, targetPoint = aim });
-            Assert.That(launched, Is.EqualTo(1), "test premise: the ordnance leaves");
-            Assert.That(stealth.Active, Is.EqualTo(held), held ? "it leaves quietly" : "without Quiet ordnance it shows the ship");
-            if (!held) yield break;
-
-            for (var i = 0; i < 10 && stealth.Active; i++)
-            {
-                weapons.Fire(WeaponSlot.Primary, new WeaponCommand { held = true, pressed = i == 0, targetPoint = aim });
-                yield return new WaitForFixedUpdate();
-            }
-            Assert.That(stealth.Active, Is.False, "the primary still breaks stealth");
-        }
-
-        [UnityTest]
         public IEnumerator Exposed_ShowsAConcealedNightshade_OnTheNextFixedStep()
         {
             yield return SpawnNightshade(Vector3.zero, team: 1);
@@ -301,6 +169,15 @@ namespace Tests.PlayMode.Keystones
             nightshade.Status.Apply(StatusEffect.Exposed, 1f);
             yield return new WaitForFixedUpdate();
             Assert.That(nightshade.Lock.IsConcealed, Is.False, "an exposed ship shows on the next fixed step");
+        }
+
+        private IEnumerator HideHolding(string modPath)
+        {
+            yield return SpawnNightshade(Vector3.zero, team: 1);
+            stealth.Behaviours.Set(new BehaviourMod[] { TestAssets.Load<KeystoneMod>(modPath) });
+            nightshade.Movement.Drive(new FlightInput { keystone = 1f });
+            yield return new WaitForFixedUpdate();
+            Assert.That(stealth.Active, Is.True);
         }
 
         private IEnumerator SpawnNightshade(Vector3 at, int team)

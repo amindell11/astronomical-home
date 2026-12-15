@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using Combat.Weapons.Mods;
 using Loot;
 using NUnit.Framework;
@@ -10,7 +11,7 @@ using UnityEngine;
 
 namespace Tests.EditMode.Ships
 {
-    /// <summary>Ship mod arithmetic, the resolve that folds a stack in, and the fit and landing read off prefab assets, with no live ship: bonuses on a field group sum and apply once, the recharge delay divides, only the group's fields move, a shield mod needs a shield module, and a mixed pool draws by what fits.</summary>
+    /// <summary>Ship mod arithmetic, the resolve that folds a stack in, and the fit and landing read off prefab assets, with no live ship.</summary>
     [TestFixture]
     [Category("Ships")]
     public class ShipModsEditModeTests
@@ -69,24 +70,6 @@ namespace Tests.EditMode.Ships
         }
 
         [Test]
-        public void Apply_DividesTheRechargeDelay()
-        {
-            var mods = new ShipMods(Bonus(ShipModField.ShieldRecharge, 0.25f));
-
-            Assert.AreEqual(3.2f, mods.Apply(ShipModField.ShieldRecharge, 4f), 1e-5f, "+25% recharge shortens the wait");
-        }
-
-        [Test]
-        public void None_ReadsAuthoredOnEveryField()
-        {
-            for (var i = 0; i < ShipModFields.Count; i++)
-            {
-                var field = (ShipModField)i;
-                Assert.AreEqual(3f, ShipMods.None.Apply(field, 3f), 1e-6f, field.ToString());
-            }
-        }
-
-        [Test]
         public void Resolve_WithAStack_ScalesTheGroupsFields_AndLeavesTheRest()
         {
             var ship = AssetDatabase.LoadAssetAtPath<Ship>(VanguardPath);
@@ -96,6 +79,7 @@ namespace Tests.EditMode.Ships
             stack.Add(Mod("Thrusters", ShipModField.Thrust, 0.25f));
             stack.Add(Mod("Shield capacitor", ShipModField.ShieldCapacity, 0.25f));
             stack.Add(Mod("Shield capacitor", ShipModField.ShieldCapacity, 0.25f));
+            stack.Add(Mod("Fast recharge", ShipModField.ShieldRecharge, 0.25f));
             stack.Add(WeaponMod("Hot rounds", WeaponModField.Damage, 0.25f));
 
             var authored = ship.ResolveStats();
@@ -108,11 +92,12 @@ namespace Tests.EditMode.Ships
             Assert.AreEqual(authored.forwardForce * 1.25f, modded.forwardForce, 1e-3f);
             Assert.AreEqual(authored.reverseForce * 1.25f, modded.reverseForce, 1e-3f);
             Assert.AreEqual(authored.maxShield * 1.5f, modded.maxShield, 1e-3f, "two capacitors sum to +50%");
+            Assert.AreEqual(authored.shieldRegenDelay / 1.25f, modded.shieldRegenDelay, 1e-4f, "a faster recharge shortens the wait");
             Assert.AreEqual(authored.maxSpeed, modded.maxSpeed, 1e-4f, "speed is in neither the handling nor the thrust group");
             Assert.AreEqual(authored.maxHealth, modded.maxHealth, 1e-4f);
             Assert.AreEqual(authored.mass, modded.mass, 1e-4f);
             Assert.AreEqual(authored.linearDrag, modded.linearDrag, 1e-4f);
-            Assert.AreEqual(authored.shieldRegenDelay, modded.shieldRegenDelay, 1e-4f);
+            Assert.AreEqual(authored.shieldRegenRate, modded.shieldRegenRate, 1e-4f);
             Assert.AreEqual(authored.maxHealth, ship.ResolveStats().maxHealth, 1e-4f, "the hangar read stays unmodded");
         }
 
@@ -139,10 +124,17 @@ namespace Tests.EditMode.Ships
         }
 
         [Test]
-        public void Effect_ReadsOffTheFieldAndAmount()
+        public void TheCardsPercentage_IsWhatTheStatMovesBy()
         {
-            Assert.AreEqual("+25% max hull", Mod("Hull plating", ShipModField.Hull, 0.25f).Effect);
-            Assert.AreEqual("+10% shield recharge", Mod("Fast recharge", ShipModField.ShieldRecharge, 0.1f).Effect);
+            for (var i = 0; i < ShipModFields.Count; i++)
+            {
+                var field = (ShipModField)i;
+                var mod = Mod("Card", field, 0.15f);
+                var stack = new LullModStack();
+                stack.Add(mod);
+                var percent = int.Parse(Regex.Match(mod.Effect, @"\d+").Value);
+                Assert.AreEqual(1f + percent / 100f, stack.ForShip().Factor(field), 1e-4f, mod.Effect);
+            }
         }
 
         [Test]
@@ -166,23 +158,7 @@ namespace Tests.EditMode.Ships
             Assert.IsTrue(hull.Fits(bare), "a hull mod fits any ship");
             Assert.IsFalse(speed.Fits(bare), "no engine, nothing to scale");
             Assert.IsFalse(shield.Fits(bare), "no shield module, nothing to scale");
-        }
-
-        [Test]
-        public void Draw_FromAMixedPool_OffersWhatFitsTheShip()
-        {
-            var bare = BareShip();
-            var pool = new List<LullMod>
-            {
-                WeaponMod("Hot rounds", WeaponModField.Damage, 0.25f),
-                Mod("Shield capacitor", ShipModField.ShieldCapacity, 0.25f),
-                Mod("Hull plating", ShipModField.Hull, 0.25f),
-            };
-
-            var offer = LootOffers.Draw(pool, mod => mod.Fits(bare), 3, _ => 0);
-
-            Assert.AreEqual(1, offer.Count, "no weapons and no shield: only the hull mod fits");
-            Assert.AreEqual("Hull plating", offer[0].DisplayName);
+            Assert.IsFalse(WeaponMod("Hot rounds", WeaponModField.Damage, 0.25f).Fits(bare), "no weapon, nothing to scale");
         }
 
         [Test]

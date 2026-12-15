@@ -7,36 +7,24 @@ namespace Tests.EditMode
     public sealed class ShipRoleNamesEditModeTests
     {
         [TestCase("Assets/Visuals/Ships/Crimson/Crimson.fbx", "Crimson")]
-        [TestCase("Assets/Visuals/Ships/Nightshade/Nightshade.fbx", "Nightshade")]
+        [TestCase("Assets/Visuals/Ships/Crimson/Other.fbx", null)]
+        [TestCase("Assets/Visuals/Ships/Ship3/Study/Ship3.fbx", null)]
+        [TestCase("Assets/Visuals/Studies/Crimson/Crimson.fbx", null)]
+        [TestCase("Assets/Visuals/Ships/Crimson/Crimson.blend", null)]
         public void TryGetShipName_AcceptsOnlyTheMirroredHullPath(string path, string expected)
         {
-            Assert.That(ShipRoleNames.TryGetShipName(path, out var name), Is.True);
+            Assert.That(ShipRoleNames.TryGetShipName(path, out var name), Is.EqualTo(expected != null));
             Assert.That(name, Is.EqualTo(expected));
         }
 
-        [TestCase("Assets/Visuals/Ships/Crimson/Other.fbx")]
-        [TestCase("Assets/Visuals/Ships/Ship3/Study/Ship3.fbx")]
-        [TestCase("Assets/Visuals/Studies/Crimson/Crimson.fbx")]
-        [TestCase("Assets/Visuals/Ships/Crimson/Crimson.blend")]
-        public void TryGetShipName_RejectsEverythingElse(string path)
+        [TestCase("", "missing role node 'Hull'")]
+        [TestCase("Hull,Wing", "unknown role node 'Wing'")]
+        [TestCase("Hull,Hull", "duplicate role node 'Hull'")]
+        public void Validate_ReportsMissingUnknownAndDuplicateRoles(string roles, string finding)
         {
-            Assert.That(ShipRoleNames.TryGetShipName(path, out _), Is.False);
-        }
-
-        [Test]
-        public void Validate_PassesTheExporterGrammar()
-        {
-            Assert.That(ShipRoleNames.Validate(new[] { "Hull" }), Is.Empty);
-            Assert.That(ShipRoleNames.Validate(new[] { "Hull", "Canopy", "Cores", "Ink", "Collider", "Sockets" }), Is.Empty);
-        }
-
-        [Test]
-        public void Validate_ReportsMissingUnknownAndDuplicateRoles()
-        {
-            Assert.That(ShipRoleNames.Validate(new string[0]), Has.Count.EqualTo(1).And.Some.Contains("missing role node 'Hull'"));
-            Assert.That(ShipRoleNames.Validate(new[] { "Hull", "Wing" }), Has.Count.EqualTo(1).And.Some.Contains("unknown role node 'Wing'"));
-            Assert.That(ShipRoleNames.Validate(new[] { "Hull", "Hull" }), Has.Count.EqualTo(1).And.Some.Contains("duplicate role node 'Hull'"));
-            Assert.That(ShipRoleNames.Validate(new[] { "Canopy", "Wing", "Wing" }), Has.Count.EqualTo(3));
+            var nodes = roles.Split(new[] { ',' }, System.StringSplitOptions.RemoveEmptyEntries);
+            Assert.That(ShipRoleNames.Validate(nodes), Has.Count.EqualTo(1).And.Some.Contains(finding));
+            Assert.That(ShipRoleNames.Validate(ShipRoleNames.Known), Is.Empty, "a full export is clean");
         }
     }
 }

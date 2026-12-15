@@ -14,8 +14,7 @@ namespace Cameras
         protected float smoothTime = 0.15f;
 
         [Header("Zoom (Orthographic Size)")]
-        [SerializeField] protected float minZoom = 5f;
-        [SerializeField] protected float maxZoom = 50f;
+        [Tooltip("World units of clear space kept between fighting ships and the screen edge. Raising it zooms a fight out further; lowering it lets ships sit closer to the edge. Usually 2 to 8.")]
         [SerializeField] protected float padding = 2f;
 
         protected Vector3 dampVelocity;
@@ -30,15 +29,18 @@ namespace Cameras
             Cam.orthographic = true;
         }
     
-        protected virtual void Update()
+        private void Update() => Step(Time.unscaledDeltaTime);
+
+        public virtual void Step(float seconds)
         {
-            ComputeDesiredCameraState(out var desiredCenter, out var desiredSize);
+            ComputeDesiredCameraState(seconds, out var desiredCenter, out var desiredSize);
             Vector3? desiredPos = desiredCenter.HasValue ? ComputeWorldPosition(desiredCenter.Value) : null;
-            ApplySmoothMovement(desiredPos, desiredSize);
+            ApplySmoothMovement(desiredPos, desiredSize, seconds);
             ApplyCameraOrientation();
         }
 
-        protected abstract void ComputeDesiredCameraState(out Vector2? desiredCenter, out float? desiredSize);
+        protected abstract void ComputeDesiredCameraState(float seconds,
+            out Vector2? desiredCenter, out float? desiredSize);
 
         // A subclass that already shaped the size's motion takes it as given, unsmoothed.
         protected virtual bool SizeIsShaped => false;
@@ -52,13 +54,13 @@ namespace Cameras
             return worldCenter + worldOffset;
         }
 
-        private void ApplySmoothMovement(Vector3? desiredPos, float? desiredSize)
+        private void ApplySmoothMovement(Vector3? desiredPos, float? desiredSize, float seconds)
         {
             if (desiredPos.HasValue)
             {
                 transform.position = Vector3.SmoothDamp(
                     transform.position, desiredPos.Value, ref dampVelocity, smoothTime,
-                    float.PositiveInfinity, Time.unscaledDeltaTime);
+                    float.PositiveInfinity, seconds);
                 Velocity = dampVelocity;
             }
             else
@@ -71,7 +73,7 @@ namespace Cameras
             {
                 Cam.orthographicSize = Mathf.SmoothDamp(
                     Cam.orthographicSize, desiredSize.Value, ref zoomVelocity, smoothTime,
-                    float.PositiveInfinity, Time.unscaledDeltaTime);
+                    float.PositiveInfinity, seconds);
             }
             else if (desiredSize.HasValue)
             {
@@ -85,7 +87,5 @@ namespace Cameras
         {
             transform.rotation = Quaternion.LookRotation(GamePlane.Normal, GamePlane.Forward);
         }
-
-        protected float ClampZoom(float size) => Mathf.Clamp(size, minZoom, maxZoom);
     }
 }

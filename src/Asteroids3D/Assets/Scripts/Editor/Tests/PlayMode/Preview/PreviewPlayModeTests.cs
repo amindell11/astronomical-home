@@ -682,6 +682,7 @@ namespace Tests.PlayMode.Preview
             var game = new GameObject("Playtest game host");
             game.transform.SetParent(template.transform, false);
             var gameHost = game.AddComponent<GameHost>();
+            TestAssets.AddScreenAudio(game);
             gameHost.sessionProfile = profile;
             gameHost.playerRig = RigWithTestCanopy();
             gameHost.observerCamPrefab = TestAssets.Load<ObserverCam>("Assets/Prefabs/Cameras/Main Camera.prefab");

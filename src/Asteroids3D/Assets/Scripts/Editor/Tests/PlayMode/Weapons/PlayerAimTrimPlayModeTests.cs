@@ -26,21 +26,21 @@ namespace Tests.PlayMode.Weapons
         }
 
         [UnityTest]
-        public IEnumerator PlayerLasers_TrimWithinOneAndAHalfDegrees_AndClampContinuouslyOutside()
+        public IEnumerator PlayerLasers_TrimOntoACursorJustOffTheNose_AndNoFurtherThanTheLimit()
         {
             Spawn(player: true);
             var gun = ship.Weapons.Primary;
             Assert.IsNotNull(gun, "Crimson carries a primary");
 
-            var near = Aim(gun, 1f);
+            var near = Aim(gun, AimTrim.MaxDegrees * 0.6f);
             Fire(near);
             AssertTravel(gun, near, 0f, 0.15f);
 
             Projectiles.ReturnAllToPool();
             gun.Reset();
-            var wide = Aim(gun, 10f);
+            var wide = Aim(gun, AimTrim.MaxDegrees + 8f);
             Fire(wide);
-            AssertTravel(gun, wide, 8.5f, 0.25f);
+            AssertTravel(gun, wide, 8f, 0.25f);
             yield return null;
         }
 
