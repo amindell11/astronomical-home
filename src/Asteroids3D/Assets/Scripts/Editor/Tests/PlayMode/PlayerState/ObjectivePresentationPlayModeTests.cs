@@ -50,9 +50,13 @@ namespace Tests.PlayMode.PlayerState
         [UnityTest]
         public IEnumerator Opening_FadesToStatus_AndReplaysForANewSectorOnly()
         {
-            var readout = CreateReadout();
+            var exit = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.zero);
+            var exitColour = (Color)new Color32(0xBF, 0xF4, 0xFF, 0xFF);
+            var readout = CreateReadout(exitIcon: exit, exitColour: exitColour);
             readout.Initialize(service);
-            var label = readout.GetComponentInChildren<Text>();
+            var callout = readout.transform.Find("Objective callout");
+            var title = callout.Find("Objective title").GetComponent<Text>();
+            var icon = callout.Find("Objective icon").GetComponent<Image>();
             var announcement = readout.transform.Find("Extraction announcement").GetComponent<Text>();
             var target = Child("Destination").transform;
             var handle = Open(target);
@@ -62,125 +66,153 @@ namespace Tests.PlayMode.PlayerState
             Assert.IsTrue(announcement.enabled);
             Assert.AreEqual(new Vector2(.5f, .5f), announcement.rectTransform.anchorMin);
             Assert.AreEqual(1f, announcement.color.a, .01f);
-            AssertShowsJump(readout, label);
+            Assert.IsTrue(callout.gameObject.activeSelf);
+            Assert.AreEqual("EXTRACTION OPEN", title.text);
+            Assert.IsTrue(icon.enabled);
+            Assert.AreSame(exit, icon.sprite);
+            Assert.AreEqual(exitColour, icon.color);
+            AssertShowsJump(readout);
             yield return new WaitForSecondsRealtime(2.2f);
-            AssertShowsJump(readout, label, "Contextual interaction survives the announcement");
+            AssertShowsJump(readout, "Contextual interaction survives the announcement");
+            Assert.AreEqual("EXTRACTION OPEN", title.text);
             Assert.IsFalse(announcement.enabled);
             handle.Target = Child("Replacement destination").transform;
             yield return null;
-            AssertShowsJump(readout, label, "Retargeting cannot replay the opening");
+            Assert.IsFalse(announcement.enabled, "Retargeting cannot replay the opening");
+            AssertShowsJump(readout, "Retargeting cannot replay the opening");
             Open(target);
             yield return null;
             Assert.IsTrue(announcement.enabled, "A new sector opens without a blank frame between trackers");
             service.ClearAll();
             yield return null;
-            Assert.IsEmpty(label.text);
+            Assert.IsFalse(callout.gameObject.activeSelf);
+            Assert.IsEmpty(title.text);
+            Assert.IsFalse(icon.enabled);
             Assert.IsFalse(announcement.enabled);
+            Object.Destroy(exit);
         }
 
-        private ObjectiveStatusReadout CreateReadout(Func<bool> isCloseUp = null, Func<bool> hold = null) => ObjectiveStatusReadout.Create(
+        private ObjectiveStatusReadout CreateReadout(Func<bool> isCloseUp = null, Func<bool> hold = null,
+            Sprite relayIcon = null, Sprite exitIcon = null, Color? exitColour = null) => ObjectiveStatusReadout.Create(
             canvas.transform,
             TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Rajdhani-Medium.ttf"),
             TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Michroma.ttf"),
             TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Orbitron-Medium.ttf"),
-            TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Orbitron-Medium.ttf"),
             TestAssets.Load<Material>("Assets/Visuals/Ui/Projection/CanopyText.mat"),
-            isCloseUp: isCloseUp, holdOpeningObjective: hold);
+            isCloseUp: isCloseUp, holdOpeningObjective: hold,
+            relayIcon: relayIcon, exitIcon: exitIcon, exitColour: exitColour);
 
-        private static void AssertShowsJump(ObjectiveStatusReadout readout, Text replaced, string message = null)
+        private static void AssertShowsJump(ObjectiveStatusReadout readout, string message = null)
         {
-            var prompt = readout.GetComponentInChildren<KeyPrompt>();
+            var prompt = readout.transform.Find("KeyPrompt");
             Assert.IsTrue(prompt, message);
-            Assert.AreEqual("F", prompt.Key, message);
-            Assert.AreEqual("JUMP", prompt.Action, message);
-            Assert.IsFalse(replaced.enabled, message);
+            Assert.IsTrue(prompt.gameObject.activeSelf, message);
+            var key = prompt.GetComponent<KeyPrompt>();
+            Assert.AreEqual("F", key.Key, message);
+            Assert.AreEqual("JUMP", key.Action, message);
+            var rect = (RectTransform)prompt;
+            Assert.AreEqual(new Vector2(.5f, .37f), rect.anchorMin, message);
+            Assert.AreEqual(rect.anchorMin, rect.anchorMax, message);
+        }
+
+        private static void AssertNoPhaseStrip(ObjectiveStatusReadout readout)
+        {
+            Assert.IsNull(readout.transform.Find("Phase display"));
+            foreach (var child in readout.GetComponentsInChildren<Transform>(true))
+            {
+                Assert.That(child.name, Is.Not.EqualTo("Phase clock").And.Not.EqualTo("Phase caption")
+                    .And.Not.EqualTo("Elite diamond").And.Not.EqualTo("Objective line"));
+                Assert.IsFalse(child.name.StartsWith("Sector phase", StringComparison.Ordinal), child.name);
+            }
         }
 
         [UnityTest]
         public IEnumerator PhaseDisplay_UsesTheSchedule_AndRebindsAfterExtraction()
         {
+            var exit = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.zero);
+            var exitColour = (Color)new Color32(0xBF, 0xF4, 0xFF, 0xFF);
             var phase = new SectorPhaseProgress(1, 4, 8f, false, caption: PhaseCaption.NextWave);
-            var readout = CreateReadout();
+            var readout = CreateReadout(exitIcon: exit, exitColour: exitColour);
             readout.Initialize(service);
-            var target = Child("Destination").transform;
-            OpenPhases(target, () => phase);
+            var handle = OpenPhases(null, () => phase);
             yield return null;
-            var clock = readout.transform.Find("Phase display/Phase clock").GetComponent<Text>();
-            var caption = readout.transform.Find("Phase display/Phase caption").GetComponent<Text>();
-            var label = readout.transform.Find("Phase display/Label").GetComponent<Text>();
-            foreach (var text in readout.GetComponentsInChildren<Text>())
-                Assert.That(text.material, Is.SameAs(TestAssets.Load<Material>("Assets/Visuals/Ui/Projection/CanopyText.mat")));
-            Assert.AreEqual("0:08", clock.text, "The big clock counts down the next wave, not the sector.");
-            Assert.AreEqual("Orbitron-Medium", clock.font.name);
-            Assert.AreEqual("NEXT WAVE", caption.text);
-            var diamond = readout.transform.Find("Phase display/Elite diamond").GetComponent<Image>();
-            Assert.IsFalse(diamond.enabled, "No elite, no diamond.");
-            Assert.Greater(readout.transform.Find("Phase display/Sector phase 2").GetComponent<RectTransform>().sizeDelta.x,
-                readout.transform.Find("Phase display/Sector phase 1").GetComponent<RectTransform>().sizeDelta.x);
-            Assert.AreEqual(.32f, readout.transform.Find("Phase display/Sector phase 4").GetComponent<Image>().color.a);
+            var material = TestAssets.Load<Material>("Assets/Visuals/Ui/Projection/CanopyText.mat");
+            var texts = readout.GetComponentsInChildren<Text>(true);
+            Assert.Greater(texts.Length, 0);
+            foreach (var text in texts)
+                Assert.That(text.material, Is.SameAs(material), text.name);
+            AssertNoPhaseStrip(readout);
+            var callout = (RectTransform)readout.transform.Find("Objective callout");
+            var title = callout.Find("Objective title").GetComponent<Text>();
+            var icon = callout.Find("Objective icon").GetComponent<Image>();
+            Assert.IsFalse(callout.gameObject.activeSelf, "The next wave has no callout.");
+
             phase = new SectorPhaseProgress(3, 4, 14f, false, caption: PhaseCaption.Lull);
             yield return null;
-            Assert.AreEqual("0:14", clock.text);
-            Assert.AreEqual("LULL", caption.text);
+            Assert.IsFalse(callout.gameObject.activeSelf, "A lull with nothing to fetch has no callout.");
+
+            phase = new SectorPhaseProgress(0, 1, 12f, false, caption: PhaseCaption.EliteIn, elite: true);
+            yield return null;
+            Assert.IsFalse(callout.gameObject.activeSelf, "An elite countdown with nothing to fetch has no callout.");
+
+            phase = new SectorPhaseProgress(-1, 1, 44.2f, false, HuntReading.Searching);
+            yield return null;
+            Assert.IsFalse(callout.gameObject.activeSelf, "Searching has no callout.");
+
+            phase = new SectorPhaseProgress(0, 1, 0f, false, caption: PhaseCaption.ClearHostiles, elite: true);
+            yield return null;
+            Assert.IsTrue(callout.gameObject.activeSelf);
+            Assert.AreEqual(new Vector2(0f, 1f), callout.anchorMin);
+            Assert.AreEqual(callout.anchorMin, callout.anchorMax);
+            Assert.AreEqual(new Vector2(23f, -37f), callout.anchoredPosition);
+            Assert.IsFalse(callout.GetComponent<Image>());
+            Assert.AreEqual("CLEAR HOSTILES", title.text);
+            Assert.AreEqual(22, title.fontSize);
+            Assert.AreEqual("Rajdhani-Medium", title.font.name);
+            Assert.IsFalse(icon.enabled);
+
+            var target = Child("Destination").transform;
+            phase = new SectorPhaseProgress(-1, 1, 44.2f, false, HuntReading.Held);
+            handle.Target = target;
+            yield return null;
+            Assert.AreEqual("FLY TO THE MOD STATION", title.text, "A hunt waiting for the pick names the mod station.");
+            Assert.IsFalse(icon.enabled);
+
+            phase = new SectorPhaseProgress(-1, 1, 44.2f, false, HuntReading.Searching);
+            yield return null;
+            Assert.IsFalse(callout.gameObject.activeSelf);
+
             phase = new SectorPhaseProgress(3, 4, 0f, true);
             yield return null;
             yield return new WaitForSecondsRealtime(.3f);
             var announcement = readout.transform.Find("Extraction announcement").GetComponent<Text>();
             Assert.IsTrue(announcement.enabled);
+            Assert.AreEqual("EXTRACTION OPEN", announcement.text);
             Assert.AreEqual("Michroma", announcement.font.name);
             yield return new WaitForSecondsRealtime(2.2f);
-            Assert.IsFalse(clock.enabled);
-            Assert.AreEqual("EXTRACTION OPEN", label.text);
-            Assert.AreEqual("Rajdhani-Medium", label.font.name);
-            AssertShowsJump(readout, caption);
             Assert.IsFalse(announcement.enabled);
+            Assert.IsTrue(callout.gameObject.activeSelf);
+            Assert.AreEqual("EXTRACTION OPEN", title.text);
+            Assert.IsTrue(icon.enabled);
+            Assert.AreSame(exit, icon.sprite);
+            Assert.AreEqual(exitColour, icon.color);
+            AssertShowsJump(readout);
+            Assert.AreEqual("Orbitron-Medium", readout.transform.Find("KeyPrompt/Key cap/Key").GetComponent<Text>().font.name);
+            AssertNoPhaseStrip(readout);
+
             service.ClearAll();
             yield return null;
-            Assert.IsEmpty(label.text);
-            Assert.IsFalse(caption.enabled);
-            phase = new SectorPhaseProgress(0, 1, 60f, false, caption: PhaseCaption.Extraction);
+            Assert.IsFalse(callout.gameObject.activeSelf);
+            Assert.IsEmpty(title.text);
+
+            phase = new SectorPhaseProgress(0, 1, 0f, true);
             OpenPhases(target, () => phase);
             yield return null;
-            yield return null;
-            Assert.IsFalse(clock.enabled, "Extraction has no countdown.");
-            Assert.AreEqual("EXTRACTION", caption.text);
-            phase = new SectorPhaseProgress(0, 1, 12f, false, caption: PhaseCaption.EliteIn, elite: true);
-            yield return null;
-            Assert.IsTrue(clock.enabled);
-            Assert.AreEqual("0:12", clock.text);
-            Assert.AreEqual("ELITE IN", caption.text);
-            Assert.IsNull(readout.transform.Find("Phase display/Sector phase 2"));
-            Assert.IsTrue(diamond.enabled);
-            Assert.AreEqual(1f, diamond.color.a);
-            phase = new SectorPhaseProgress(0, 1, 0f, false, caption: PhaseCaption.ClearHostiles, elite: true);
-            yield return null;
-            Assert.IsFalse(clock.enabled, "Clearing hostiles has no countdown.");
-            Assert.AreEqual("CLEAR HOSTILES", caption.text);
-            Assert.IsTrue(diamond.enabled);
-            Assert.AreEqual(.32f, diamond.color.a, 1e-4f);
-            phase = new SectorPhaseProgress(-1, 1, 44.2f, false, HuntReading.Searching);
-            yield return null;
-            Assert.AreEqual("0:45", clock.text);
-            Assert.AreEqual("SEARCHING", caption.text, "The hunt's search clock reads as the search.");
-            phase = new SectorPhaseProgress(-1, 1, 44.2f, false, HuntReading.Held);
-            yield return null;
-            Assert.IsFalse(clock.enabled, "A hunt waiting for the pick shows no search clock.");
-            Assert.IsFalse(caption.enabled);
-            Assert.AreEqual("FLY TO THE MOD STATION",
-                readout.transform.Find("Guided objective/Guided caption").GetComponent<Text>().text,
-                "A hunt waiting for the pick names the mod station.");
-            phase = new SectorPhaseProgress(-1, 1, 44.2f, false, HuntReading.Searching);
-            yield return null;
-            Assert.IsTrue(clock.enabled);
-            Assert.AreEqual("SEARCHING", caption.text);
-            phase = new SectorPhaseProgress(-1, 1, 2.1f, false, HuntReading.Spotted, .4f);
-            yield return null;
-            Assert.AreEqual("0:03", clock.text);
-            Assert.AreEqual("SPOTTED", caption.text, "A filling meter reads as spotted.");
-            phase = new SectorPhaseProgress(-1, 1, 4.2f, false, HuntReading.Coming);
-            yield return null;
-            Assert.AreEqual("0:05", clock.text);
-            Assert.AreEqual("INCOMING", caption.text, "The gap after the alarm reads as incoming.");
+            yield return new WaitForSecondsRealtime(.3f);
+            Assert.IsTrue(announcement.enabled, "A new sector replays the extraction announcement.");
+            Assert.AreEqual("EXTRACTION OPEN", title.text);
+            AssertShowsJump(readout);
+            Object.Destroy(exit);
         }
 
         private SpineObjectiveHandle OpenPhases(Transform target, Func<SectorPhaseProgress> progress,
@@ -400,32 +432,33 @@ namespace Tests.PlayMode.PlayerState
             try
             {
                 var (markers, _, camera, exit, lull) = CreateMarkers(ringMaterial);
-                var readout = CreateReadout();
+                var readout = CreateReadout(relayIcon: lull, exitIcon: exit, exitColour: markers.ExitColour);
                 readout.Initialize(service);
-                var label = readout.transform.Find("Phase display/Label").GetComponent<Text>();
-                var caption = readout.transform.Find("Phase display/Phase caption").GetComponent<Text>();
-                var clock = readout.transform.Find("Phase display/Phase clock").GetComponent<Text>();
+                var callout = readout.transform.Find("Objective callout");
+                var title = callout.Find("Objective title").GetComponent<Text>();
+                var subtitle = callout.Find("Objective subtitle").GetComponent<Text>();
+                var icon = callout.Find("Objective icon").GetComponent<Image>();
                 var announcement = readout.transform.Find("Extraction announcement").GetComponent<Text>();
                 var screen = canvas.transform.Find("Extraction direction").GetComponent<Image>();
                 var arrow = screen.GetComponentInChildren<NavTab>();
                 var first = new Vector3(2f, 1f, 0f);
                 var second = new Vector3(400f, 300f, 0f);
-                var guided = readout.transform.Find("Guided objective");
-                var guidedCaption = guided.Find("Guided caption").GetComponent<Text>();
                 InteractionPrompt? prompt = null;
                 var relay = new RelayObjectiveProgress(RelayObjectiveStage.Held);
                 OpenPhases(null, () => new SectorPhaseProgress(-1, 3, 2f, false,
                     relay.Stage == RelayObjectiveStage.Held ? HuntReading.Held : HuntReading.Coming, relay: relay),
                     () => prompt);
                 yield return null;
-                Assert.IsTrue(guided.gameObject.activeSelf);
-                Assert.AreEqual("FLY TO THE MOD STATION", guidedCaption.text);
+                AssertNoPhaseStrip(readout);
+                Assert.IsTrue(callout.gameObject.activeSelf);
+                Assert.AreEqual("FLY TO THE MOD STATION", title.text);
                 Assert.IsFalse(screen.enabled);
                 Assert.IsFalse(markers.GetComponentInChildren<LineRenderer>());
 
                 relay = new RelayObjectiveProgress(RelayObjectiveStage.Repair, 0, first, 25f);
                 yield return null;
-                Assert.IsFalse(guided.gameObject.activeSelf, "Repair replaces the guided callout.");
+                Assert.IsTrue(callout.gameObject.activeSelf, "Repair takes the upper-left callout.");
+                Assert.AreEqual("RESTORE POWER TO THE JUMP GATE · 0/2", title.text);
 
                 relay = new RelayObjectiveProgress(RelayObjectiveStage.Held);
                 prompt = new InteractionPrompt("F", "DOCK");
@@ -433,48 +466,64 @@ namespace Tests.PlayMode.PlayerState
                 var dock = readout.transform.Find("KeyPrompt").GetComponent<KeyPrompt>();
                 Assert.IsTrue(dock.gameObject.activeSelf);
                 Assert.AreEqual("DOCK", dock.Action);
+                Assert.IsFalse(callout.gameObject.activeSelf);
 
                 relay = new RelayObjectiveProgress(RelayObjectiveStage.Repair, 0, first, 25f);
                 prompt = null;
                 camera.orthographicSize = 8f;
                 yield return null;
                 Assert.IsFalse(dock.gameObject.activeSelf, "Repair clears the docking prompt.");
-                Assert.AreEqual("RESTORE POWER TO THE JUMP GATE · 0/2", label.text);
+                Assert.AreEqual("RESTORE POWER TO THE JUMP GATE · 0/2", title.text);
+                Assert.IsTrue(subtitle.enabled);
+                Assert.AreEqual("ENTER RELAY RANGE", subtitle.text);
+                Assert.IsTrue(icon.enabled);
+                Assert.AreSame(lull, icon.sprite);
+                Assert.AreEqual(ObjectiveMarkers.RelayColour, icon.color);
                 Assert.IsTrue(screen.enabled);
                 Assert.AreSame(lull, screen.sprite);
                 Assert.IsFalse(arrow.enabled, "The center stays marked when the repair boundary is outside the view.");
-                Assert.IsFalse(clock.enabled || announcement.enabled);
-                Assert.AreEqual("ENTER RELAY RANGE", caption.text);
+                Assert.IsFalse(announcement.enabled);
                 var ring = markers.GetComponentInChildren<LineRenderer>();
                 Assert.IsTrue(ring && ring.enabled);
                 Assert.AreEqual(25f, Vector3.Distance(first, ring.GetPosition(0)), .001f);
 
                 relay = new RelayObjectiveProgress(RelayObjectiveStage.Repair, 0, first, 25f, .385f, true);
                 yield return null;
-                Assert.IsTrue(caption.enabled);
-                Assert.AreEqual("ELLIS REPAIRING RELAY · 38%", caption.text);
+                Assert.IsTrue(subtitle.enabled);
+                Assert.AreEqual("ELLIS REPAIRING RELAY · 38%", subtitle.text);
+                Assert.AreSame(lull, icon.sprite);
+                Assert.AreEqual(ObjectiveMarkers.RelayColour, icon.color);
 
                 relay = new RelayObjectiveProgress(RelayObjectiveStage.Repair, 0, first, 25f, .385f);
                 yield return null;
-                Assert.AreEqual("REPAIR PAUSED · RETURN TO RELAY", caption.text);
+                Assert.AreEqual("REPAIR PAUSED · RETURN TO RELAY", subtitle.text);
 
                 relay = new RelayObjectiveProgress(RelayObjectiveStage.Repair, 1, second, 25f);
                 yield return null;
-                Assert.AreEqual("RESTORE POWER TO THE JUMP GATE · 1/2", label.text);
-                Assert.AreEqual("ENTER RELAY RANGE", caption.text);
+                Assert.AreEqual("RESTORE POWER TO THE JUMP GATE · 1/2", title.text);
+                Assert.AreEqual("ENTER RELAY RANGE", subtitle.text);
+                Assert.AreSame(lull, icon.sprite);
                 Assert.IsTrue(arrow.enabled);
                 Assert.AreEqual(25f, Vector3.Distance(second, ring.GetPosition(0)), .001f);
 
                 relay = new RelayObjectiveProgress(RelayObjectiveStage.Elite, 2, second);
                 yield return null;
-                Assert.AreEqual("DEFEAT THE SHOAL ELITE", label.text);
+                Assert.AreEqual("DEFEAT THE SHOAL ELITE", title.text);
+                Assert.IsFalse(subtitle.enabled);
+                Assert.IsEmpty(subtitle.text);
+                Assert.IsTrue(icon.enabled);
+                Assert.AreSame(exit, icon.sprite);
+                Assert.AreEqual(ObjectiveMarkers.EliteColour, icon.color);
                 Assert.IsTrue(screen.enabled && arrow.enabled);
                 Assert.AreSame(exit, screen.sprite);
-                Assert.IsFalse(clock.enabled || announcement.enabled || ring.enabled);
+                Assert.IsFalse(announcement.enabled || ring.enabled);
 
                 Open(Child("Jump gate").transform);
                 yield return null;
-                AssertShowsJump(readout, label);
+                Assert.AreEqual("EXTRACTION OPEN", title.text);
+                Assert.AreSame(exit, icon.sprite);
+                Assert.AreEqual(markers.ExitColour, icon.color);
+                AssertShowsJump(readout);
             }
             finally
             {
@@ -616,17 +665,16 @@ namespace Tests.PlayMode.PlayerState
             OpenPhases(null, () => new SectorPhaseProgress(-1, 3, 40f, false, HuntReading.Held),
                 () => prompt);
             yield return null;
-            var label = readout.transform.Find("Phase display/Label").GetComponent<Text>();
-            var guided = (RectTransform)readout.transform.Find("Guided objective");
-            var caption = guided.Find("Guided caption").GetComponent<Text>();
-            Assert.IsFalse(label.enabled);
-            Assert.IsFalse(guided.gameObject.activeSelf);
-            Assert.IsFalse(readout.GetComponentInChildren<KeyPrompt>());
+            AssertNoPhaseStrip(readout);
+            var callout = (RectTransform)readout.transform.Find("Objective callout");
+            var title = callout.Find("Objective title").GetComponent<Text>();
+            Assert.IsFalse(callout.gameObject.activeSelf);
+            Assert.IsFalse(readout.transform.Find("KeyPrompt").gameObject.activeSelf);
 
             prompt = new InteractionPrompt("F", "DOCK");
             yield return null;
-            var dock = readout.GetComponentInChildren<KeyPrompt>();
-            Assert.IsTrue(dock);
+            var dock = readout.transform.Find("KeyPrompt").GetComponent<KeyPrompt>();
+            Assert.IsTrue(dock.gameObject.activeSelf);
             Assert.AreEqual("F", dock.Key);
             Assert.AreEqual("DOCK", dock.Action);
             var dockRect = (RectTransform)dock.transform;
@@ -636,33 +684,36 @@ namespace Tests.PlayMode.PlayerState
             Assert.IsFalse(dock.GetComponent<Image>());
             Assert.AreEqual((Color)new Color32(255, 210, 122, 255),
                 dock.transform.Find("Key cap").GetComponent<Image>().color);
-            Assert.IsFalse(label.enabled, "A fast player sees only the dock prompt.");
+            Assert.IsFalse(callout.gameObject.activeSelf, "A fast player sees only the dock prompt.");
 
             held = false;
             prompt = null;
             yield return null;
-            Assert.IsFalse(label.enabled);
-            Assert.IsTrue(guided.gameObject.activeSelf);
-            Assert.AreEqual(new Vector2(0f, 1f), guided.anchorMin);
-            Assert.AreEqual(new Vector2(23f, -37f), guided.anchoredPosition);
-            Assert.IsFalse(guided.GetComponent<Image>());
-            Assert.AreEqual("FLY TO THE MOD STATION", caption.text);
-            Assert.AreEqual(22, caption.fontSize);
+            Assert.IsTrue(callout.gameObject.activeSelf);
+            Assert.AreEqual(new Vector2(0f, 1f), callout.anchorMin);
+            Assert.AreEqual(callout.anchorMin, callout.anchorMax);
+            Assert.AreEqual(new Vector2(0f, 1f), callout.pivot);
+            Assert.AreEqual(new Vector2(23f, -37f), callout.anchoredPosition);
+            Assert.IsFalse(callout.GetComponent<Image>());
+            Assert.AreEqual("FLY TO THE MOD STATION", title.text);
+            Assert.AreEqual(22, title.fontSize);
+            Assert.AreEqual(new Vector2(12f, -21f), title.rectTransform.anchoredPosition);
             Assert.IsFalse(dock.gameObject.activeSelf);
 
             var icon = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.zero);
             var gold = (Color)new Color32(255, 210, 122, 255);
             service.MarkFind(Child("Mod").transform, icon, gold, FindOffer.Upgrade);
             yield return null;
-            var stationIcon = guided.Find("Mod station icon").GetComponent<Image>();
+            var stationIcon = callout.Find("Objective icon").GetComponent<Image>();
             Assert.IsTrue(stationIcon.enabled);
             Assert.AreSame(icon, stationIcon.sprite);
             Assert.AreEqual(gold, stationIcon.color);
+            Assert.AreEqual(new Vector2(38f, -21f), title.rectTransform.anchoredPosition);
 
             prompt = new InteractionPrompt("F", "DOCK");
             yield return null;
             Assert.IsTrue(dock.gameObject.activeSelf);
-            Assert.IsFalse(guided.gameObject.activeSelf);
+            Assert.IsFalse(callout.gameObject.activeSelf);
             Object.Destroy(icon);
         }
 
@@ -674,16 +725,15 @@ namespace Tests.PlayMode.PlayerState
             readout.Initialize(service);
             var repairsShown = 0;
             readout.RepairObjectiveShown += () => repairsShown++;
-            var label = readout.transform.Find("Phase display/Label").GetComponent<Text>();
-            var clock = readout.transform.Find("Phase display/Phase clock").GetComponent<Text>();
-            var caption = readout.transform.Find("Phase display/Phase caption").GetComponent<Text>();
-            var line = readout.transform.Find("Phase display/Objective line").GetComponent<Text>();
+            var callout = readout.transform.Find("Objective callout");
+            var title = callout.Find("Objective title").GetComponent<Text>();
+            var stationIcon = callout.Find("Objective icon").GetComponent<Image>();
             OpenPhases(null, () => phase);
             yield return null;
-            Assert.IsFalse(label.enabled, "The guided callout is the only objective text.");
-            Assert.IsFalse(clock.enabled, "The held hunt has no clock.");
-            Assert.IsTrue(readout.transform.Find("Guided objective").gameObject.activeSelf);
-            Assert.IsFalse(line.enabled, "The guided opening has no lull line.");
+            AssertNoPhaseStrip(readout);
+            Assert.IsTrue(callout.gameObject.activeSelf);
+            Assert.AreEqual("FLY TO THE MOD STATION", title.text);
+            Assert.IsFalse(stationIcon.enabled);
 
             var icon = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.zero);
             var repair = service.MarkFind(Child("Repair").transform, icon, Color.green, FindOffer.Repair);
@@ -691,30 +741,34 @@ namespace Tests.PlayMode.PlayerState
             repair.Wanted = mod.Wanted = true;
             phase = new SectorPhaseProgress(1, 3, 16f, false, caption: PhaseCaption.Lull);
             yield return null;
-            Assert.IsFalse(label.enabled);
-            Assert.IsFalse(readout.transform.Find("Guided objective").gameObject.activeSelf);
-            Assert.AreEqual("LULL", caption.text);
-            Assert.IsTrue(line.enabled);
-            Assert.AreEqual("HULL LOW · FLY TO REPAIR STATION", line.text, "A wanted repair leads the lull.");
+            Assert.IsTrue(callout.gameObject.activeSelf);
+            Assert.AreEqual("HULL LOW · FLY TO REPAIR STATION", title.text, "A wanted repair leads the lull.");
+            Assert.IsTrue(stationIcon.enabled);
+            Assert.AreSame(icon, stationIcon.sprite);
+            Assert.AreEqual(Color.green, stationIcon.color);
             yield return null;
             Assert.AreEqual(1, repairsShown, "The repair objective raises once when it turns on, not every frame.");
 
             repair.Wanted = false;
             yield return null;
-            Assert.AreEqual("COLLECT UPGRADES", line.text, "With the hull fine the mod station leads.");
+            Assert.AreEqual("COLLECT UPGRADES", title.text, "With the hull fine the mod station leads.");
+            Assert.AreSame(icon, stationIcon.sprite);
+            Assert.AreEqual(Color.magenta, stationIcon.color);
 
             repair.Wanted = true;
             yield return null;
+            Assert.AreEqual("HULL LOW · FLY TO REPAIR STATION", title.text);
+            Assert.AreEqual(Color.green, stationIcon.color);
             Assert.AreEqual(2, repairsShown, "Turning on again raises again.");
 
             repair.Wanted = mod.Wanted = false;
             yield return null;
-            Assert.IsFalse(line.enabled, "Nothing to fetch leaves the bare lull clock.");
+            Assert.IsFalse(callout.gameObject.activeSelf, "Nothing to fetch hides the callout.");
 
             mod.Wanted = true;
             phase = new SectorPhaseProgress(2, 3, 16f, false, caption: PhaseCaption.NextWave);
             yield return null;
-            Assert.IsFalse(line.enabled, "Outside a lull the line hides.");
+            Assert.IsFalse(callout.gameObject.activeSelf, "Outside a lull the callout hides.");
             Object.Destroy(icon);
         }
 

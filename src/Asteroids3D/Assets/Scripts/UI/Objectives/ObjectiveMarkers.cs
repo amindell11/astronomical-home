@@ -21,11 +21,16 @@ namespace UI.Objectives
         [SerializeField] private Color exitColour = new Color32(0xBF, 0xF4, 0xFF, 0xFF);
         [SerializeField] private Color lullColour = new Color32(0xE0, 0xA6, 0xFF, 0xFF);
 
+        internal Sprite ExitIcon => exitIcon;
+        internal Sprite LullIcon => lullIcon;
+        internal Color ExitColour => exitColour;
+        internal Color LullColour => lullColour;
+
         private const float ScreenIconSize = 22f;
         private const float MapIconSize = 13.75f;
         private const int RelayRingSegments = 96;
-        private static readonly Color RelayColour = new Color32(0x7D, 0xFF, 0xDB, 0xFF);
-        private static readonly Color EliteColour = new Color32(0xFF, 0x89, 0x6F, 0xFF);
+        internal static readonly Color RelayColour = new Color32(0x7D, 0xFF, 0xDB, 0xFF);
+        internal static readonly Color EliteColour = new Color32(0xFF, 0x89, 0x6F, 0xFF);
 
         private readonly Vector3[] corners = new Vector3[4];
         private IObjectiveService objectives;

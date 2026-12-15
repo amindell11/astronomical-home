@@ -226,8 +226,10 @@ namespace UI
                 projection, () => IsVisible, chargeMarkers ? chargeMarkers.RingMaterial : null);
             FindPointers.Create(minimapRect, projection, () => IsVisible, () => HoldOpeningObjective)
                 .Initialize(objectives, minimapCamera, worldCamera, canvases[0], ships, enemyMarker.color);
-            ObjectiveStatus = ObjectiveStatusReadout.Create(transform, labelFont, headingFont, timerFont, readoutFont,
-                textMaterial, projection, () => IsVisible, isCloseUp, () => HoldOpeningObjective);
+            ObjectiveStatus = ObjectiveStatusReadout.Create(transform, labelFont, headingFont, readoutFont,
+                textMaterial, projection, () => IsVisible, isCloseUp, () => HoldOpeningObjective,
+                relayIcon: objectiveMarkers.LullIcon, exitIcon: objectiveMarkers.ExitIcon,
+                exitColour: objectiveMarkers.ExitColour);
             ObjectiveStatus.DockPromptVisibilityChanged += show => controlHints.alpha = show ? 0f : 1f;
             ObjectiveStatus.Initialize(objectives);
             if (hudFeedbackAudio) hudFeedbackAudio.BindObjectives(ObjectiveStatus);
