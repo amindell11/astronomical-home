@@ -42,10 +42,16 @@ jobs:
           gh api --silent "$STATUS_API" -f state=pending -f context="$RATCHET_CONTEXT" \
             -f target_url="$RUN_URL" -f description="hosted ratchet running"
 
+      # The slowest download of the job, so it starts first and the Unity steps join it.
+      - name: Start the editor image pull
+        run: nohup docker pull -q "$EDITOR_IMAGE" > /dev/null 2>&1 &
+
+      # The ratchet needs every commit but no old file contents.
       - uses: actions/checkout@v4
         with:
           lfs: false
           fetch-depth: 0
+          filter: blob:none
 
       - name: Fetch base
         run: git fetch --no-tags origin main:refs/remotes/origin/main
@@ -114,6 +120,23 @@ jobs:
           artifactsPath: headless-artifacts
 
       # The check reads every results XML in artifactsPath, so posting it here covers both modes.
+      # Beside the playmode boot: it reads the solution the editmode boot wrote and needs no licence.
+      - name: Start the hosted ratchet
+        if: ${{ !cancelled() && steps.rdiff.outputs.skipped != '1' && hashFiles('src/Asteroids3D/Asteroids3D.sln') != '' }}
+        run: |
+          docker run -d --name ratchet -v "$GITHUB_WORKSPACE:/github/workspace" -w /github/workspace \
+            -e DOTNET_CLI_TELEMETRY_OPTOUT=1 -e DOTNET_NOLOGO=1 "$EDITOR_IMAGE" bash -lc '
+              set -euo pipefail
+              curl -sSL https://dot.net/v1/dotnet-install.sh -o /tmp/di.sh
+              bash /tmp/di.sh --channel 9.0 --install-dir /tmp/dotnet --no-path
+              bash /tmp/di.sh --channel 8.0 --runtime dotnet --install-dir /tmp/dotnet --no-path
+              export DOTNET_ROOT=/tmp/dotnet PATH=/tmp/dotnet:/tmp/pwsh:$PATH
+              dotnet tool install PowerShell --version 7.4.6 --tool-path /tmp/pwsh
+              # The container is root on a runner-owned mount: every git call fails without this.
+              git config --global --add safe.directory /github/workspace
+              pwsh -NoProfile -File scripts/resharper_ratchet.ps1 -BaseRef origin/main -SolutionReady
+            '
+
       - name: Headless suite (playmode)
         if: ${{ !cancelled() && steps.editmode.outcome != 'skipped' }}
         uses: game-ci/unity-test-runner@v4
@@ -128,7 +151,7 @@ jobs:
           projectPath: src/Asteroids3D
           unityVersion: 6000.1.8f1
           testMode: playmode
-          customParameters: -testCategory !RequiresGraphics;!RequiresLfsPng -syncSolutionForCi
+          customParameters: -testCategory !RequiresGraphics;!RequiresLfsPng
           githubToken: ${{ secrets.GITHUB_TOKEN }}
           checkName: headless-suite
           artifactsPath: headless-artifacts
@@ -179,19 +202,8 @@ jobs:
           refuse() { echo "reason=$1" >> "$GITHUB_OUTPUT"; echo "::error::$1"; exit 1; }
           if [ "$SKIPPED" = 1 ]; then echo "trailer=skipped=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           [ -f src/Asteroids3D/Asteroids3D.sln ] || refuse "no solution - the test boot died before writing it"
-          rc=0
-          docker run --rm -v "$GITHUB_WORKSPACE:/github/workspace" -w /github/workspace \
-            -e DOTNET_CLI_TELEMETRY_OPTOUT=1 -e DOTNET_NOLOGO=1 "$EDITOR_IMAGE" bash -lc '
-              set -euo pipefail
-              curl -sSL https://dot.net/v1/dotnet-install.sh -o /tmp/di.sh
-              bash /tmp/di.sh --channel 9.0 --install-dir /tmp/dotnet --no-path
-              bash /tmp/di.sh --channel 8.0 --runtime dotnet --install-dir /tmp/dotnet --no-path
-              export DOTNET_ROOT=/tmp/dotnet PATH=/tmp/dotnet:/tmp/pwsh:$PATH
-              dotnet tool install PowerShell --version 7.4.6 --tool-path /tmp/pwsh
-              # The container is root on a runner-owned mount: every git call fails without this.
-              git config --global --add safe.directory /github/workspace
-              pwsh -NoProfile -File scripts/resharper_ratchet.ps1 -BaseRef origin/main -SolutionReady
-            ' || rc=$?
+          rc="$(docker wait ratchet)"
+          docker logs ratchet
           sudo chown -R "$(id -u):$(id -g)" results src/Asteroids3D/Library/ReSharperCaches || true
           summary=results/resharper-ratchet/summary.json
           [ -f "$summary" ] || refuse "hosted ratchet did not finish (exit $rc) - see run"
