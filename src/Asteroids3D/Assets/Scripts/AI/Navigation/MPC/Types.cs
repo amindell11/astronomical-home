@@ -93,21 +93,16 @@ namespace AI.Navigation.MPC
         public float shipRadius;
         public float maxLatAccel;    // Best-case lateral (strafe) acceleration (m/s²) for turn-away admissibility
 
-        // Velocity-track weight — the tracking objective's gain.
         public float wVelTrack;
-    }
 
-    public static class ConfigExtensions
-    {
-        /// <summary>Copies the dynamics-derived fields the cost model needs into the config — the single source of truth for config↔dynamics coupling.</summary>
-        public static void ApplyDynamics(ref this Config cfg, in Movement.Dynamics dyn)
+        public void ApplyDynamics(in Movement.Dynamics dyn)
         {
-            cfg.maxBankAngleRad = dyn.maxBankAngleRad;
-            cfg.maxSpeedSq = dyn.maxSpeed * dyn.maxSpeed;
-            cfg.maxYawRateSq = dyn.maxYawRate * dyn.maxYawRate;
-            cfg.shipRadius = dyn.shipRadius;
+            maxBankAngleRad = dyn.maxBankAngleRad;
+            maxSpeedSq = dyn.maxSpeed * dyn.maxSpeed;
+            maxYawRateSq = dyn.maxYawRate * dyn.maxYawRate;
+            shipRadius = dyn.shipRadius;
             // Strafe force at zero speed — optimistic on purpose so the turn-away term under- not over-triggers.
-            cfg.maxLatAccel = dyn.mass > 0f ? dyn.maxStrafeAcc / dyn.mass : dyn.maxStrafeAcc;
+            maxLatAccel = dyn.mass > 0f ? dyn.maxStrafeAcc / dyn.mass : dyn.maxStrafeAcc;
         }
     }
 
@@ -145,7 +140,6 @@ namespace AI.Navigation.MPC
         public float2 position;
         public float2 velocity;
         public float radius;
-        public float weight;
         public byte isFriendly;
         public byte isAsteroid;
         public byte isEnemyAnchor;
@@ -262,25 +256,6 @@ namespace AI.Navigation.MPC
             UnityEngine.Profiling.Profiler.EndSample();
 #endif
         }
-    }
-
-    public enum SolveWinnerKind : byte
-    {
-        Incumbent = 0,
-        Proposal = 1,
-        Sample = 2,
-        EliteMean = 3,
-    }
-
-    /// <summary>Zero-allocation per-solve diagnostic snapshot populated by <see cref="SolverBuffers"/>.</summary>
-    public struct SolveTelemetry
-    {
-        public SolveWinnerKind winnerKind;
-        public int collidingCandidates;
-        public float winningCost;
-        public bool thrustSaturated;
-        public bool strafeSaturated;
-        public bool yawSaturated;
     }
 
     // Unguarded: it is the solver rig's trace-row payload, which compiles into the player.

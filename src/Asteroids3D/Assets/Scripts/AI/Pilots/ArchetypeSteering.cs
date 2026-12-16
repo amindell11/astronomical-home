@@ -10,11 +10,11 @@ namespace AI.Pilots
 
         /// <summary>Inside the edge margin, rotates an outward-bound commanded velocity toward the border tangent — full tangent at half the margin depth, bending on toward inward by the border itself (momentum headroom) — preserving speed; inward-bound commands pass through.</summary>
         public static Vector2 BorderTangentSteer(Vector2 planePos, Vector2 commandedVel,
-            Vector2 arenaCenter, float borderRadius, float margin)
+            Vector2 arenaCenter, float borderRadius)
         {
             var radial = planePos - arenaCenter;
             var r = radial.magnitude;
-            var inner = borderRadius - margin;
+            var inner = borderRadius - BorderMargin;
             var speed = commandedVel.magnitude;
             if (r <= inner || r < 1e-4f || speed < 1e-4f) return commandedVel;
 
@@ -23,7 +23,7 @@ namespace AI.Pilots
 
             var perp = new Vector2(-outwardHat.y, outwardHat.x);
             var tangentHat = Vector2.Dot(commandedVel, perp) >= 0f ? perp : -perp;
-            var t = (r - inner) / (0.5f * margin);
+            var t = (r - inner) / (0.5f * BorderMargin);
             var dir = t <= 1f
                 ? Vector2.Lerp(commandedVel / speed, tangentHat, t)
                 : Vector2.Lerp(tangentHat, -outwardHat, Mathf.Clamp01(t - 1f));

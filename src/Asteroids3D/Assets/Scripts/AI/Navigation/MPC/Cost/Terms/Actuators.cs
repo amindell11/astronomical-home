@@ -1,4 +1,3 @@
-using AI.Navigation.Aim;
 using Movement;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -56,14 +55,8 @@ namespace AI.Navigation.MPC
             public float droppedHazardArming;
             public float droppedHazardValue;
             public byte liveHazardMask;
-            public float liveHazardArm0;
-            public float liveHazardArm1;
-            public float liveHazardArm2;
-            public float liveHazardArm3;
-            public float liveHazardExp0;
-            public float liveHazardExp1;
-            public float liveHazardExp2;
-            public float liveHazardExp3;
+            public float4 liveHazardArm;
+            public float4 liveHazardExpiry;
             public byte droppedHazardHit;
 
             public float2 pursuitPos;
@@ -85,24 +78,13 @@ namespace AI.Navigation.MPC
         {
             var primaryCharging = (byte)(pack.primary.active != 0 && pack.primary.isChargingNow != 0 && pack.primary.chargeTime > 0f ? 1 : 0);
             var launchImmediate = (byte)(pack.keystone.active != 0 && pack.keystone.launchesNextStep != 0 ? 1 : 0);
-            var keystoneCharge = launchImmediate != 0
-                ? 0f
-                : pack.keystone.active != 0 && pack.keystone.isChargingNow != 0
-                    ? math.max(pack.keystone.chargeRemaining, 0.02f)
-                    : 0f;
+            var keystoneCharge = launchImmediate == 0 && pack.keystone.active != 0 && pack.keystone.isChargingNow != 0
+                ? math.max(pack.keystone.chargeRemaining, 0.02f)
+                : 0f;
             var keystoneActive = pack.keystone.active != 0 && pack.keystone.isActiveNow != 0
                 ? math.max(pack.keystone.activeRemaining, 0.02f)
                 : 0f;
             var concealed = (byte)(keystoneActive > 0f && pack.keystone.exposureScale < 0.05f ? 1 : 0);
-
-            var primaryRegen = (pack.primary.resourceKind == ResourceKind.PerRound || pack.primary.resourceKind == ResourceKind.Sequential)
-                && pack.primary.reloadTime > 0f && pack.primary.nextRoundRemaining > 0f
-                ? math.max(0f, pack.primary.reloadTime - pack.primary.nextRoundRemaining)
-                : 0f;
-            var secondaryRegen = (pack.secondary.resourceKind == ResourceKind.PerRound || pack.secondary.resourceKind == ResourceKind.Sequential)
-                && pack.secondary.reloadTime > 0f && pack.secondary.nextRoundRemaining > 0f
-                ? math.max(0f, pack.secondary.reloadTime - pack.secondary.nextRoundRemaining)
-                : 0f;
 
             return new RolloutState
             {
@@ -110,44 +92,65 @@ namespace AI.Navigation.MPC
                 primaryCd = math.max(0f, pack.primary.cooldownRemaining),
                 primaryCoolDelay = math.max(0f, pack.primary.coolDelayRemaining),
                 primaryCharge = math.saturate(pack.primary.chargeProgress),
-                primaryRegenTimer = primaryRegen,
-                primaryAmmo = pack.primary.ammoCount > 0 || pack.primary.maxAmmo > 0 ? pack.primary.ammoCount : 1,
+                primaryRegenTimer = InitialRegen(in pack.primary),
+                primaryAmmo = InitialAmmo(in pack.primary),
                 primaryCharging = primaryCharging,
                 primaryOverheated = pack.primary.overheated,
                 primaryVenting = pack.primary.venting,
                 primaryFeasibleStep = -1,
                 primaryStartStep = -1,
                 secondaryCd = math.max(0f, pack.secondary.cooldownRemaining),
-                secondaryRegenTimer = secondaryRegen,
-                secondaryAmmo = pack.secondary.ammoCount > 0 || pack.secondary.maxAmmo > 0 ? pack.secondary.ammoCount : 1,
+                secondaryRegenTimer = InitialRegen(in pack.secondary),
+                secondaryAmmo = InitialAmmo(in pack.secondary),
                 keystoneCd = math.max(0f, pack.keystone.cooldownRemaining),
                 keystoneCharge = keystoneCharge,
                 keystoneLaunchImmediate = launchImmediate,
                 keystoneActive = keystoneActive,
                 launchDir = pack.keystone.launchDir,
                 concealed = concealed,
-                liveHazardArm0 = pack.hazard0.armingRemaining,
-                liveHazardArm1 = pack.hazard1.armingRemaining,
-                liveHazardArm2 = pack.hazard2.armingRemaining,
-                liveHazardArm3 = pack.hazard3.armingRemaining,
-                liveHazardExp0 = pack.hazard0.expiryRemaining,
-                liveHazardExp1 = pack.hazard1.expiryRemaining,
-                liveHazardExp2 = pack.hazard2.expiryRemaining,
-                liveHazardExp3 = pack.hazard3.expiryRemaining,
+                liveHazardArm = new float4(pack.hazard0.armingRemaining, pack.hazard1.armingRemaining,
+                    pack.hazard2.armingRemaining, pack.hazard3.armingRemaining),
+                liveHazardExpiry = new float4(pack.hazard0.expiryRemaining, pack.hazard1.expiryRemaining,
+                    pack.hazard2.expiryRemaining, pack.hazard3.expiryRemaining),
                 pursuitPos = enemyPos,
                 pursuitVel = enemyVel,
             };
         }
 
-        public static CandidateAction SampleCandidateAction(int candidateIndex, int horizon,
-            in CandidateAction warmStart, in ActuatorPack pack, bool isIncumbent, bool isProposal, bool isRockPeekProposal,
-            bool isKeystoneCommitProposal, bool isKeystoneHoldProposal, bool isHazardDropProposal,
-            ref Unity.Mathematics.Random rng)
+        private static int InitialAmmo(in ActuatorSpec spec) =>
+            spec.ammoCount > 0 || spec.maxAmmo > 0 ? spec.ammoCount : 1;
+
+        private static float InitialRegen(in ActuatorSpec spec) =>
+            RegeneratesRounds(spec.resourceKind) && spec.reloadTime > 0f && spec.nextRoundRemaining > 0f
+                ? math.max(0f, spec.reloadTime - spec.nextRoundRemaining)
+                : 0f;
+
+        private static bool RegeneratesRounds(ResourceKind kind) => kind is ResourceKind.PerRound or ResourceKind.Sequential;
+
+        private static bool CountsRounds(ResourceKind kind) => kind == ResourceKind.Magazine || RegeneratesRounds(kind);
+
+        // What the pack does not let a plan choose: a live charge keeps firing, a forced keystone goes now.
+        internal static void KeepCommitments(ref CandidateAction action, in ActuatorPack pack)
+        {
+            if (CommittedToLiveCharge(in pack))
+            {
+                action.primaryFire = 1;
+                action.primaryStep = 0;
+            }
+            if (pack.keystone.active != 0 && pack.keystone.forceTrigger != 0)
+            {
+                action.keystoneFire = 1;
+                action.keystoneStep = 0;
+            }
+        }
+
+        public static CandidateAction SampleCandidateAction(int horizon,
+            in CandidateAction warmStart, in ActuatorPack pack, bool isIncumbent, bool isScripted, bool isRockPeek,
+            bool isKeystoneCommit, bool isHazardDrop, ref Unity.Mathematics.Random rng)
         {
             var primaryIsCharge = pack.primary.active != 0 && pack.primary.chargeTime > 0f;
             var stealthKit = pack.keystone.active != 0 && pack.keystone.exposureScale < 0.05f;
             var currentlyConcealed = stealthKit && pack.keystone.isActiveNow != 0;
-            var forceKey = pack.keystone.active != 0 && pack.keystone.forceTrigger != 0;
 
             CandidateAction action;
             if (isIncumbent)
@@ -156,47 +159,16 @@ namespace AI.Navigation.MPC
                 if (pack.primary.active != 0 && !primaryIsCharge && !currentlyConcealed)
                     action.primaryFire = 1;
             }
-            else if (isKeystoneCommitProposal)
+            else if (isScripted)
             {
+                var fires = isKeystoneCommit ? !primaryIsCharge : primaryIsCharge || !currentlyConcealed;
+                var cloaks = isRockPeek && stealthKit && pack.keystone.canTriggerNow != 0;
                 action = new CandidateAction
                 {
-                    primaryFire = (byte)(pack.primary.active != 0 && !primaryIsCharge ? 1 : 0),
-                    primaryStep = 0,
-                    keystoneFire = 1,
-                    keystoneStep = 0,
+                    primaryFire = (byte)(pack.primary.active != 0 && fires ? 1 : 0),
+                    secondaryFire = (byte)(isHazardDrop ? 1 : 0),
+                    keystoneFire = (byte)(isKeystoneCommit || cloaks ? 1 : 0),
                 };
-            }
-            else if (isKeystoneHoldProposal)
-            {
-                action = new CandidateAction
-                {
-                    primaryFire = (byte)(pack.primary.active != 0 && (primaryIsCharge || !currentlyConcealed) ? 1 : 0),
-                    primaryStep = 0,
-                    keystoneFire = 0,
-                };
-            }
-            else if (isHazardDropProposal)
-            {
-                action = new CandidateAction
-                {
-                    primaryFire = (byte)(pack.primary.active != 0 && (primaryIsCharge || !currentlyConcealed) ? 1 : 0),
-                    primaryStep = 0,
-                    secondaryFire = 1,
-                    secondaryStep = 0,
-                };
-            }
-            else if (isProposal)
-            {
-                action = new CandidateAction
-                {
-                    primaryFire = (byte)(pack.primary.active != 0 && (primaryIsCharge || !currentlyConcealed) ? 1 : 0),
-                    primaryStep = 0,
-                };
-                if (isRockPeekProposal && stealthKit && pack.keystone.canTriggerNow != 0)
-                {
-                    action.keystoneFire = 1;
-                    action.keystoneStep = 0;
-                }
             }
             else
             {
@@ -212,7 +184,6 @@ namespace AI.Navigation.MPC
                         if (roll < 0.35f)
                         {
                             action.primaryFire = 1;
-                            action.primaryStep = 0;
                         }
                         else if (roll < 0.80f)
                         {
@@ -223,7 +194,6 @@ namespace AI.Navigation.MPC
                     else
                     {
                         action.primaryFire = currentlyConcealed && rng.NextFloat() < 0.50f ? (byte)0 : (byte)1;
-                        action.primaryStep = 0;
                     }
                 }
 
@@ -236,23 +206,12 @@ namespace AI.Navigation.MPC
                 if (pack.keystone.active != 0 && pack.keystone.canTriggerNow != 0 && rng.NextFloat() < 0.32f)
                 {
                     action.keystoneFire = 1;
-                    action.keystoneStep = 0;
                     if (stealthKit && rng.NextFloat() < 0.25f)
                         action.primaryFire = 0;
                 }
             }
 
-            if (CommittedToLiveCharge(in pack))
-            {
-                action.primaryFire = 1;
-                action.primaryStep = 0;
-            }
-
-            if (forceKey)
-            {
-                action.keystoneFire = 1;
-                action.keystoneStep = 0;
-            }
+            KeepCommitments(ref action, in pack);
             return action;
         }
 
@@ -297,56 +256,20 @@ namespace AI.Navigation.MPC
                 rs.primaryCd = math.max(0f, rs.primaryCd - stepDt);
                 rs.secondaryCd = math.max(0f, rs.secondaryCd - stepDt);
                 rs.keystoneCd = math.max(0f, rs.keystoneCd - stepDt);
-                if (rs.primaryCoolDelay > 0f)
-                    rs.primaryCoolDelay = math.max(0f, rs.primaryCoolDelay - stepDt);
+                rs.primaryCoolDelay = math.max(0f, rs.primaryCoolDelay - stepDt);
 
-                // Magazine reload completes when cooldown hits 0 at 0 ammo (only if authored reloadTime > 0).
-                if (pack.primary.resourceKind == ResourceKind.Magazine && pack.primary.reloadTime > 0f
-                    && rs.primaryAmmo <= 0 && rs.primaryCd <= 0f)
-                {
-                    rs.primaryAmmo = math.max(1, pack.primary.maxAmmo);
-                    rs.primaryStress = 0f;
-                }
-                if (pack.secondary.resourceKind == ResourceKind.Magazine && pack.secondary.reloadTime > 0f
-                    && rs.secondaryAmmo <= 0 && rs.secondaryCd <= 0f)
-                {
-                    rs.secondaryAmmo = math.max(1, pack.secondary.maxAmmo);
-                }
+                if (Reloads(in pack.primary, stepDt, rs.primaryCd, ref rs.primaryRegenTimer, ref rs.primaryAmmo))
+                    rs.primaryStress = 1f - rs.primaryAmmo / (float)math.max(1, pack.primary.maxAmmo);
+                Reloads(in pack.secondary, stepDt, rs.secondaryCd, ref rs.secondaryRegenTimer, ref rs.secondaryAmmo);
 
-                // Per-round and sequential regeneration add 1 round per reloadTime.
-                if ((pack.primary.resourceKind == ResourceKind.PerRound || pack.primary.resourceKind == ResourceKind.Sequential)
-                    && pack.primary.reloadTime > 0f && rs.primaryAmmo < pack.primary.maxAmmo)
+                rs.droppedHazardArming = math.max(0f, rs.droppedHazardArming - stepDt);
+                rs.liveHazardArm = math.max(0f, rs.liveHazardArm - stepDt);
+                for (var h = 0; h < pack.hazardCount; h++)
                 {
-                    rs.primaryRegenTimer += stepDt;
-                    while (rs.primaryRegenTimer >= pack.primary.reloadTime && rs.primaryAmmo < pack.primary.maxAmmo)
-                    {
-                        rs.primaryRegenTimer -= pack.primary.reloadTime;
-                        rs.primaryAmmo++;
-                        rs.primaryStress = 1f - rs.primaryAmmo / (float)math.max(1, pack.primary.maxAmmo);
-                    }
+                    if (rs.liveHazardExpiry[h] <= 0f) continue;
+                    rs.liveHazardExpiry[h] -= stepDt;
+                    if (rs.liveHazardExpiry[h] <= 0f) rs.liveHazardMask |= (byte)(1 << h);
                 }
-                if ((pack.secondary.resourceKind == ResourceKind.PerRound || pack.secondary.resourceKind == ResourceKind.Sequential)
-                    && pack.secondary.reloadTime > 0f && rs.secondaryAmmo < pack.secondary.maxAmmo)
-                {
-                    rs.secondaryRegenTimer += stepDt;
-                    while (rs.secondaryRegenTimer >= pack.secondary.reloadTime && rs.secondaryAmmo < pack.secondary.maxAmmo)
-                    {
-                        rs.secondaryRegenTimer -= pack.secondary.reloadTime;
-                        rs.secondaryAmmo++;
-                    }
-                }
-
-                if (rs.droppedHazard != 0 && rs.droppedHazardArming > 0f)
-                    rs.droppedHazardArming = math.max(0f, rs.droppedHazardArming - stepDt);
-                if (rs.liveHazardArm0 > 0f) rs.liveHazardArm0 = math.max(0f, rs.liveHazardArm0 - stepDt);
-                if (rs.liveHazardArm1 > 0f) rs.liveHazardArm1 = math.max(0f, rs.liveHazardArm1 - stepDt);
-                if (rs.liveHazardArm2 > 0f) rs.liveHazardArm2 = math.max(0f, rs.liveHazardArm2 - stepDt);
-                if (rs.liveHazardArm3 > 0f) rs.liveHazardArm3 = math.max(0f, rs.liveHazardArm3 - stepDt);
-
-                AdvanceHazardExpiry(ref rs.liveHazardExp0, stepDt, 1, ref rs.liveHazardMask);
-                AdvanceHazardExpiry(ref rs.liveHazardExp1, stepDt, 2, ref rs.liveHazardMask);
-                AdvanceHazardExpiry(ref rs.liveHazardExp2, stepDt, 4, ref rs.liveHazardMask);
-                AdvanceHazardExpiry(ref rs.liveHazardExp3, stepDt, 8, ref rs.liveHazardMask);
             }
 
             var shotDmgScale = rs.keystoneActive > 0f && pack.keystone.activeShotDamageScale > 1f
@@ -368,7 +291,6 @@ namespace AI.Navigation.MPC
             if (hasEnemy && pack.primary.active != 0)
             {
                 var spec = pack.primary;
-                var holdForStealthActivation = activatingStealthNow && spec.breaksConcealment != 0 && spec.chargeTime <= 0f;
                 if (spec.chargeTime > 0f)
                 {
                     // Concealment spent without a clear shot cannot earn its payoff.
@@ -380,26 +302,22 @@ namespace AI.Navigation.MPC
                     if (startable && rs.primaryFeasibleStep < 0) rs.primaryFeasibleStep = step;
 
                     // Live ChargeTime drains any partial charge immediately when trigger is released.
-                    if (rs.primaryCharging != 0 && (action.primaryFire == 0 || holdForStealthActivation))
+                    if (rs.primaryCharging != 0 && action.primaryFire == 0)
                     {
                         DropCharge(ref rs);
                     }
-                    else if (rs.primaryCharging != 0
-                        && !ChargeHolds(in spec, rs.primaryCharge, current.pos, nose, ePos, in input, stepTime))
+                    else if (rs.primaryCharging != 0)
                     {
                         // The weapon's own fire plan drops it, so a live charge keeps the trigger for the weapon to release.
                         if (step == 0) rs.step0PrimaryIntent = 1;
-                        DropCharge(ref rs);
+                        if (!ChargeHolds(in spec, rs.primaryCharge, current.pos, nose, ePos, in input, stepTime))
+                            DropCharge(ref rs);
                     }
-                    else if (startable && action.primaryFire != 0 && !holdForStealthActivation && step >= action.primaryStep)
+                    else if (startable && action.primaryFire != 0 && step >= action.primaryStep)
                     {
                         rs.primaryCharging = 1;
                         rs.primaryStartStep = step;
                         if (step == 0) rs.step0PrimaryIntent = 1;
-                    }
-                    else if (rs.primaryCharging != 0 && step == 0 && action.primaryFire != 0 && !holdForStealthActivation)
-                    {
-                        rs.step0PrimaryIntent = 1;
                     }
 
                     if (rs.primaryCharging != 0)
@@ -427,10 +345,7 @@ namespace AI.Navigation.MPC
                                 var burstValue = (spec.damage * shotDmgScale / DamageNorm) * margin;
                                 costDelta -= oneShotScale * burstValue * 4.5f * continuation;
                                 // Waiting to start a startable charge costs more than the thrust the wait keeps.
-                                var voluntaryDelay = rs.primaryStartStep >= 0
-                                    ? math.max(0, rs.primaryStartStep - rs.primaryFeasibleStep)
-                                    : 0;
-                                costDelta += burstScale * 0.55f * voluntaryDelay;
+                                costDelta += burstScale * 0.55f * math.max(0, rs.primaryStartStep - rs.primaryFeasibleStep);
                                 if (discharged) rs.pendingChargeFired = 1;
                             }
                             else if (discharged)
@@ -441,25 +356,18 @@ namespace AI.Navigation.MPC
                         if (discharged)
                         {
                             if (!evaluateCosts) rs.pendingChargeFired = 1;
-                            if (spec.breaksConcealment != 0 && rs.concealed != 0)
-                            {
-                                if (stealthCharge && TryFindBlocker(current.pos, ePos, in input,
-                                        spec.beamRadius + baseDynamics.shipRadius, out _, stepTime))
-                                    rs.peekRevealed = 1;
-                                rs.concealed = 0;
-                                rs.keystoneActive = 0f;
-                            }
+                            if (Reveal(ref rs, in spec) && stealthCharge && TryFindBlocker(current.pos, ePos, in input,
+                                    spec.beamRadius + baseDynamics.shipRadius, out _, stepTime))
+                                rs.peekRevealed = 1;
                             DropCharge(ref rs);
                             rs.primaryCd = math.max(spec.cadenceSeconds, 0.5f);
                             rs.primaryStress = math.saturate(rs.primaryStress + spec.stressPerUse);
                         }
                     }
                 }
-                else if (spec.dropsHazard == 0 && action.primaryFire != 0 && !holdForStealthActivation)
+                else if (spec.dropsHazard == 0 && action.primaryFire != 0 && !(activatingStealthNow && spec.breaksConcealment != 0))
                 {
-                    var usesAmmo = spec.resourceKind == ResourceKind.Magazine
-                        || spec.resourceKind == ResourceKind.PerRound
-                        || spec.resourceKind == ResourceKind.Sequential;
+                    var usesAmmo = CountsRounds(spec.resourceKind);
                     var ventBlocks = spec.resourceKind == ResourceKind.Heat && spec.usesVenting != 0
                         && (rs.primaryVenting != 0 || rs.primaryStress + spec.stressPerUse >= 1f - 1e-4f);
                     if (ventBlocks) rs.primaryVenting = 1;
@@ -470,24 +378,16 @@ namespace AI.Navigation.MPC
                     // Step 0 tactical authorization does NOT veto on cooldown (so TurboLasers spin up & Rippers run full cadence).
                     if (step == 0 && !ventBlocks && rs.primaryOverheated == 0)
                     {
-                        if (rs.concealed == 0 || spec.breaksConcealment == 0)
+                        var staysHidden = rs.concealed == 0 || spec.breaksConcealment == 0;
+                        if (staysHidden && (spec.resourceKind != ResourceKind.Heat || rs.primaryStress < 0.72f))
                         {
-                            if (spec.resourceKind != ResourceKind.Heat || rs.primaryStress < 0.72f)
-                            {
-                                rs.step0PrimaryIntent = 1;
-                            }
-                            else
-                            {
-                                var p0 = EvaluateHitProbability(in spec, current.pos, current.yaw, ePos, eVel,
-                                    pack.targetRadius, in input, 0, 0f, out var los0);
-                                if (los0 && p0 > gateThreshold) rs.step0PrimaryIntent = 1;
-                            }
+                            rs.step0PrimaryIntent = 1;
                         }
-                        else
+                        else if (canShootNow)
                         {
                             var p0 = EvaluateHitProbability(in spec, current.pos, current.yaw, ePos, eVel,
                                 pack.targetRadius, in input, 0, 0f, out var los0);
-                            if (canShootNow && los0 && p0 > gateThreshold) rs.step0PrimaryIntent = 1;
+                            if (los0 && p0 > gateThreshold) rs.step0PrimaryIntent = 1;
                         }
                     }
 
@@ -552,11 +452,7 @@ namespace AI.Navigation.MPC
                                         rs.primaryCd = math.max(spec.reloadTime, cadence);
                                 }
 
-                                if (spec.breaksConcealment != 0 && rs.concealed != 0)
-                                {
-                                    rs.concealed = 0;
-                                    rs.keystoneActive = 0f;
-                                }
+                                Reveal(ref rs, in spec);
                             }
                         }
                     }
@@ -568,10 +464,7 @@ namespace AI.Navigation.MPC
             {
                 var spec = pack.secondary;
                 var holdForStealthActivation = activatingStealthNow && spec.breaksConcealment != 0;
-                var secUsesAmmo = spec.resourceKind == ResourceKind.Magazine
-                    || spec.resourceKind == ResourceKind.PerRound
-                    || spec.resourceKind == ResourceKind.Sequential;
-                var secHasAmmo = !secUsesAmmo || rs.secondaryAmmo > 0;
+                var secHasAmmo = !CountsRounds(spec.resourceKind) || rs.secondaryAmmo > 0;
                 if (!holdForStealthActivation)
                 {
                     if (spec.dropsHazard != 0)
@@ -597,11 +490,7 @@ namespace AI.Navigation.MPC
                                     rs.secondaryAmmo = math.max(0, rs.secondaryAmmo - 1);
                                     rs.secondaryCd = math.max(spec.cadenceSeconds, 1f);
                                     if (evaluateCosts) costDelta += payoffScale * 0.22f;
-                                    if (spec.breaksConcealment != 0 && rs.concealed != 0)
-                                    {
-                                        rs.concealed = 0;
-                                        rs.keystoneActive = 0f;
-                                    }
+                                    Reveal(ref rs, in spec);
                                     if (step == 0) rs.step0SecondaryIntent = 1;
                                 }
                             }
@@ -629,11 +518,7 @@ namespace AI.Navigation.MPC
                             rs.secondaryAmmo = math.max(0, rs.secondaryAmmo - 1);
                             // A busy hook holds the next shot until its yank lands.
                             rs.secondaryCd = math.max(math.max(spec.cadenceSeconds, 0.35f), rs.yankIn);
-                            if (spec.breaksConcealment != 0 && rs.concealed != 0)
-                            {
-                                rs.concealed = 0;
-                                rs.keystoneActive = 0f;
-                            }
+                            Reveal(ref rs, in spec);
                             if (step == 0) rs.step0SecondaryIntent = 1;
                         }
                     }
@@ -671,13 +556,7 @@ namespace AI.Navigation.MPC
                 }
                 else
                 {
-                    rs.keystoneActive = math.max(pack.keystone.activeTime, stepDt);
-                    if (pack.keystone.exposureScale < 0.05f) rs.concealed = 1;
-                    if (pack.keystone.launchImpulse > 0f && baseDynamics.mass > 1e-4f)
-                    {
-                        rs.launchDir = nose;
-                        velDelta += rs.launchDir * (pack.keystone.launchImpulse / baseDynamics.mass);
-                    }
+                    OpenKeystoneWindow(ref rs, in pack.keystone, nose, baseDynamics.mass, stepDt, ref velDelta);
                 }
                 rs.keystoneCd = pack.keystone.recoveryPerSec > 1e-4f ? 1f / pack.keystone.recoveryPerSec : 6f;
                 if (step == 0) rs.step0KeystoneIntent = 1;
@@ -689,14 +568,8 @@ namespace AI.Navigation.MPC
             {
                 rs.keystoneLaunchImmediate = 0;
                 rs.keystoneCharge = 0f;
-                rs.keystoneActive = math.max(pack.keystone.activeTime, stepDt);
                 ramJustLaunched = true;
-                if (pack.keystone.exposureScale < 0.05f) rs.concealed = 1;
-                if (pack.keystone.launchImpulse > 0f && baseDynamics.mass > 1e-4f)
-                {
-                    rs.launchDir = nose;
-                    velDelta += rs.launchDir * (pack.keystone.launchImpulse / baseDynamics.mass);
-                }
+                OpenKeystoneWindow(ref rs, in pack.keystone, nose, baseDynamics.mass, stepDt, ref velDelta);
             }
             else if (rs.keystoneCharge > 0f)
             {
@@ -744,7 +617,7 @@ namespace AI.Navigation.MPC
             if (rs.peekRevealed != 0)
                 exposureScale = math.min(exposureScale, 1f / stepRamp);
 
-            // Recompute live AimServo yaw using post-fire, post-keystone stepDynamics (except during live RamDash).
+            // Recompute live servo yaw using post-fire, post-keystone stepDynamics (except during live RamDash).
             var ramLocksHeading = pack.keystone.seeksContact != 0 && rs.keystoneActive > 0f;
             if (input.aimReference.live && !ramLocksHeading)
             {
@@ -768,7 +641,7 @@ namespace AI.Navigation.MPC
                     aimTau = math.max(aimTau, 2f * stepDt);
                     aimKp = math.min(aimKp, 0.5f / stepDt);
                 }
-                appliedControl.yawTorque = AimServo.YawTorque(current.yaw, current.yawRate,
+                appliedControl.yawTorque = YawServo.YawTorque(current.yaw, current.yawRate,
                     aimHeading, aimRate, in stepDynamics,
                     cfg.aimServoAccelFraction, aimTau, aimKp);
             }
@@ -827,39 +700,19 @@ namespace AI.Navigation.MPC
                 for (var h = 0; h < pack.hazardCount; h++)
                 {
                     var bit = (byte)(1 << h);
-                    if ((rs.liveHazardMask & bit) != 0) continue;
-                    var armLeft = h == 0 ? rs.liveHazardArm0 : h == 1 ? rs.liveHazardArm1 : h == 2 ? rs.liveHazardArm2 : rs.liveHazardArm3;
-                    if (armLeft > 0f) continue;
+                    if ((rs.liveHazardMask & bit) != 0 || rs.liveHazardArm[h] > 0f) continue;
 
                     var haz = pack.GetHazard(h);
-                    var d = math.distance(ePos, haz.position);
                     var trigR = haz.triggerRadius > 0f ? haz.triggerRadius : math.max(haz.radius, 2f);
-                    if (d <= trigR)
-                    {
-                        costDelta -= payoffScale * (haz.value / DamageNorm) * 2.6f;
-                        rs.liveHazardMask |= bit;
-                    }
-                    else if (d <= trigR * 2.6f)
-                    {
-                        var prox = math.saturate(1f - (d - trigR) / (trigR * 1.6f));
-                        costDelta -= payoffScale * (haz.value / DamageNorm) * 0.30f * prox * prox;
-                    }
+                    costDelta -= HazardPayoff(math.distance(ePos, haz.position), trigR, haz.value, payoffScale, out var hit);
+                    if (hit) rs.liveHazardMask |= bit;
                 }
 
                 if (rs.droppedHazard != 0 && rs.droppedHazardHit == 0 && rs.droppedHazardArming <= 0f)
                 {
-                    var d = math.distance(ePos, rs.droppedHazardPos);
-                    var trigR = rs.droppedHazardTriggerRadius;
-                    if (d <= trigR)
-                    {
-                        costDelta -= payoffScale * (rs.droppedHazardValue / DamageNorm) * 2.6f;
-                        rs.droppedHazardHit = 1;
-                    }
-                    else if (d <= trigR * 2.6f)
-                    {
-                        var prox = math.saturate(1f - (d - trigR) / (trigR * 1.6f));
-                        costDelta -= payoffScale * (rs.droppedHazardValue / DamageNorm) * 0.30f * prox * prox;
-                    }
+                    costDelta -= HazardPayoff(math.distance(ePos, rs.droppedHazardPos), rs.droppedHazardTriggerRadius,
+                        rs.droppedHazardValue, payoffScale, out var hit);
+                    if (hit) rs.droppedHazardHit = 1;
                 }
             }
 
@@ -913,6 +766,49 @@ namespace AI.Navigation.MPC
             return costDelta;
         }
 
+        // An empty magazine refills whole once its cooldown ends; the other kinds regain a round per reloadTime.
+        private static bool Reloads(in ActuatorSpec spec, float stepDt, float cooldown, ref float timer, ref int ammo)
+        {
+            if (spec.reloadTime <= 0f) return false;
+            var before = ammo;
+            if (spec.resourceKind == ResourceKind.Magazine && ammo <= 0 && cooldown <= 0f)
+                ammo = math.max(1, spec.maxAmmo);
+            if (RegeneratesRounds(spec.resourceKind) && ammo < spec.maxAmmo)
+            {
+                timer += stepDt;
+                for (; timer >= spec.reloadTime && ammo < spec.maxAmmo; ammo++)
+                    timer -= spec.reloadTime;
+            }
+            return ammo != before;
+        }
+
+        private static bool Reveal(ref RolloutState rs, in ActuatorSpec spec)
+        {
+            if (spec.breaksConcealment == 0 || rs.concealed == 0) return false;
+            rs.concealed = 0;
+            rs.keystoneActive = 0f;
+            return true;
+        }
+
+        private static void OpenKeystoneWindow(ref RolloutState rs, in ActuatorSpec keystone, float2 nose, float mass,
+            float stepDt, ref float2 velDelta)
+        {
+            rs.keystoneActive = math.max(keystone.activeTime, stepDt);
+            if (keystone.exposureScale < 0.05f) rs.concealed = 1;
+            if (keystone.launchImpulse <= 0f || mass <= 1e-4f) return;
+            rs.launchDir = nose;
+            velDelta += nose * (keystone.launchImpulse / mass);
+        }
+
+        private static float HazardPayoff(float distance, float triggerRadius, float value, float payoffScale, out bool hit)
+        {
+            hit = distance <= triggerRadius;
+            if (hit) return payoffScale * (value / DamageNorm) * 2.6f;
+            if (distance > triggerRadius * 2.6f) return 0f;
+            var prox = math.saturate(1f - (distance - triggerRadius) / (triggerRadius * 1.6f));
+            return payoffScale * (value / DamageNorm) * 0.30f * prox * prox;
+        }
+
         private static void DropCharge(ref RolloutState rs)
         {
             rs.primaryCharging = 0;
@@ -946,17 +842,6 @@ namespace AI.Navigation.MPC
 
         private static float AimError(float2 nose, float2 toTarget, float distSq) =>
             distSq > 1e-4f ? math.acos(math.clamp(math.dot(nose, toTarget * math.rsqrt(distSq)), -1f, 1f)) : 0f;
-
-        private static void AdvanceHazardExpiry(ref float expiry, float stepDt, byte bit, ref byte mask)
-        {
-            if (expiry <= 0f) return;
-            expiry -= stepDt;
-            if (expiry <= 0f)
-            {
-                expiry = 0f;
-                mask |= bit;
-            }
-        }
 
         public static byte PackStep0Mask(in RolloutState rs, in ActuatorPack pack)
         {
@@ -1040,9 +925,7 @@ namespace AI.Navigation.MPC
 
         internal static bool HasClearLos(float2 from, float2 to, in CostInput input, float stepTime = 0f)
         {
-            if (input.obstacles.IsCreated && input.obstacleCount > 0)
-                return HasClearLos(from, to, input.obstacles, input.obstacleCount, stepTime);
-            return HasClearLos(from, to, input.coverAsteroids, input.coverAsteroidCount, stepTime);
+            return !TryFindBlocker(from, to, in input, 0f, out _, stepTime);
         }
 
         internal static bool HasClearLos(float2 from, float2 to, NativeArray<ObstacleData> asteroids,
@@ -1051,7 +934,7 @@ namespace AI.Navigation.MPC
 
         internal static bool TryFindBlocker(float2 from, float2 to, in CostInput input, float extraClearance, out ObstacleData blocker, float stepTime = 0f)
         {
-            var scanned = input.obstacles.IsCreated && input.obstacleCount > 0;
+            var scanned = input.obstacleCount > 0;
             var rocks = scanned ? input.obstacles : input.coverAsteroids;
             var index = FirstBlocker(from, to, rocks, scanned ? input.obstacleCount : input.coverAsteroidCount, stepTime, extraClearance);
             blocker = index >= 0 ? rocks[index] : default;
@@ -1088,7 +971,6 @@ namespace AI.Navigation.MPC
         private static int FirstBlocker(float2 from, float2 to, NativeArray<ObstacleData> asteroids, int count,
             float stepTime, float extraClearance = 0f)
         {
-            if (count <= 0 || !asteroids.IsCreated) return -1;
             var seg = to - from;
             var lenSq = math.lengthsq(seg);
             if (lenSq < 1e-4f) return -1;
