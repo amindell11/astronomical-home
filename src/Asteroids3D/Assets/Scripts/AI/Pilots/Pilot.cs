@@ -58,7 +58,6 @@ namespace AI.Pilots
         private float borderRadius = 500f;
 
         private Ship target;
-        private Ship droppedTarget;
         private Vector2 arenaCenter;
         private bool borderAnchored;
 
@@ -225,7 +224,6 @@ namespace AI.Pilots
 
             if (liveTargeting && ctx.Senses.Target != target)
             {
-                droppedTarget = target;
                 target = ctx.Senses.Target;
                 ResetFlight();
             }
@@ -237,12 +235,12 @@ namespace AI.Pilots
                 && wreck.HasValue)
                 return Leave(ctx.Self, wreck.Value);
 
-            // Null on a concealed target hands it to the last-seen search until the search gives up.
+            // Null hands a concealed target to the last-seen search until the search gives up.
             if (archetype != OpponentArchetype.Dummy && IsGone(target))
             {
-                var shown = sawHiding && LostTarget();
-                sawHiding = IsConcealed(droppedTarget);
-                return liveTargeting && (roaming || SearchSpent || !sawHiding) ? Roam(ctx.Self, shown) : null;
+                var shown = sawHiding && Shows(ctx.Senses.Lost);
+                sawHiding = IsConcealed(ctx.Senses.Lost);
+                return liveTargeting && (SearchSpent || Search is not { Active: true }) ? Roam(ctx, shown) : null;
             }
 
             if (tickCounter % RecomputeIntervalTicks == 0)
@@ -267,16 +265,18 @@ namespace AI.Pilots
 
         private static bool IsConcealed(Ship ship) => !IsGone(ship) && ship.Lock.IsConcealed;
 
-        private bool LostTarget() => !IsGone(droppedTarget) && !droppedTarget.Lock.IsConcealed;
+        private static bool Shows(Ship ship) => !IsGone(ship) && !ship.Lock.IsConcealed;
 
         // A hidden enemy that shows is taken back wherever it is.
-        private BrainDecision Roam(IShipStatus status, bool recallShown)
+        private BrainDecision Roam(AIContext ctx, bool recallShown)
         {
+            var status = ctx.Self;
+            var lost = ctx.Senses.Lost;
             var self = status.Kinematics;
             var recall = recallShown;
-            if (!roaming) recall |= BeginRoam(self.pos, self.vel);
+            if (!roaming) recall |= BeginRoam(lost, self.pos, self.vel);
             else if (Vector2.Distance(self.pos, roamWaypoint) <= ArchetypeRoam.ArrivalRadius)
-                recall |= PickRoamWaypoint();
+                recall |= PickRoamWaypoint(lost);
 
             var seek = ArchetypeRoam.SeekVelocity(self.pos, roamWaypoint,
                 shape.speedFraction * status.Dynamics.maxSpeed);
@@ -284,26 +284,26 @@ namespace AI.Pilots
                 arenaCenter, borderRadius, ArchetypeSteering.BorderMargin)), recall: recall);
         }
 
-        private bool BeginRoam(Vector2 pos, Vector2 vel)
+        private bool BeginRoam(Ship lost, Vector2 pos, Vector2 vel)
         {
             roaming = true;
             roamCenter = wreck ?? pos;
-            roamCircling = !IsConcealed(droppedTarget) && (tactics.circlesWreck || LostTarget());
+            roamCircling = !IsConcealed(lost) && (tactics.circlesWreck || Shows(lost));
             var radial = pos - roamCenter;
             roamLane = radial.x * vel.y - radial.y * vel.x >= 0f ? 1 : -1;
             roamAngle = Mathf.Atan2(radial.y, radial.x) * Mathf.Rad2Deg;
             roamDegrees = 0f;
             // Pilots authored with the same jukeSeed must still pick their own waypoints.
             roamRng = new System.Random(unchecked(jukeSeed * 397) ^ GetInstanceID());
-            return PickRoamWaypoint();
+            return PickRoamWaypoint(lost);
         }
 
-        private bool PickRoamWaypoint()
+        private bool PickRoamWaypoint(Ship lost)
         {
             if (roamCircling && roamDegrees >= RoamLaps * 360f)
             {
                 roamCircling = false;
-                if (LostTarget()) return true;
+                if (Shows(lost)) return true;
             }
 
             if (!roamCircling)
