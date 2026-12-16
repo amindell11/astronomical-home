@@ -43,8 +43,6 @@ namespace Diagnostics
         private const string ScopeTeamPref = "GizmoView.ScopeTeam";
         private const string CollidersPref = "GizmoView.Colliders";
 
-        // Built-in collider gizmos, driven globally as the documented scope exception (Unity can't
-        // team/selection-scope them). Reflected onto Unity's real display state via GizmoUtility.
         private static readonly Type[] ColliderTypes =
         {
             typeof(BoxCollider), typeof(SphereCollider), typeof(CapsuleCollider), typeof(MeshCollider),
@@ -54,18 +52,12 @@ namespace Diagnostics
 
         internal static IReadOnlyList<Subview> Subviews => Registered;
 
-        // The Colliders pref outlives domain reloads but Unity's gizmo state does not, so re-apply on
-        // load. delayCall defers past the AnnotationManager warmth window the native-gizmo arc hit.
+        // Unity's collider gizmo state dies with each domain reload; delayCall waits until it can be set.
         static GizmoView() => EditorApplication.delayCall += () => ApplyColliders(CollidersOn);
 
-        // Drawers call this from their [InitializeOnLoad] static ctor; idempotent across domain reloads.
         internal static void Register(Type componentType, string key, string displayName, string appearance,
-            string category, bool defaultOn = false)
-        {
-            foreach (var existing in Registered)
-                if (existing.ComponentType == componentType && existing.Key == key) return;
+            string category, bool defaultOn = false) =>
             Registered.Add(new Subview(componentType, key, displayName, appearance, category, defaultOn));
-        }
 
         internal static bool IsOn(Type componentType, string key) =>
             EditorPrefs.GetBool(PrefKey(componentType, key), DefaultOn(componentType, key));
@@ -84,9 +76,7 @@ namespace Diagnostics
             set => EditorPrefs.SetInt(ScopeTeamPref, value);
         }
 
-        // Draw-time scope predicate. Resolves the owning ship (the human player ship always reads
-        // team 0, so "Team 0" scopes player + team-0 AI together). Components with no owning ship pass
-        // only under All; Selected still honours a direct selection; Team excludes them.
+        // The player's ship always reads team 0, so "Team 0" covers the player and team-0 AI.
         internal static bool InScope(Component component)
         {
             switch (Scope)
@@ -104,7 +94,6 @@ namespace Diagnostics
             }
         }
 
-        // Ships the current scope selects — backs the window's "N objects in scope" readout.
         internal static int ScopeCount()
         {
             var ships = UnityEngine.Object.FindObjectsByType<Ship>(FindObjectsSortMode.None);
@@ -116,8 +105,6 @@ namespace Diagnostics
             return count;
         }
 
-        // Global Colliders toggle: window-level, no owning drawer. Setter persists the pref and drives
-        // Unity's native collider gizmo display so the window and the Editor agree.
         internal static bool CollidersOn
         {
             get => EditorPrefs.GetBool(CollidersPref, false);

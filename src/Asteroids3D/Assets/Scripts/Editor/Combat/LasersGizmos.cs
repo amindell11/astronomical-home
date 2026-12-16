@@ -1,10 +1,10 @@
-using System.Runtime.CompilerServices;
 using Combat.Weapons.Arsenal;
 using Diagnostics;
 using Ships;
 using UnityEditor;
 using UnityEngine;
 using Substrate;
+using static Diagnostics.PlaneGizmos;
 
 namespace Combat.Weapons
 {
@@ -22,38 +22,24 @@ namespace Combat.Weapons
 
         private static readonly Color Track = new(0.5f, 0.5f, 0.5f, 0.5f);
 
-        private static readonly ConditionalWeakTable<Lasers, Ship> ParentShips = new();
-
         [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected, typeof(Lasers))]
         private static void DrawHeatBar(Lasers lasers, GizmoType gizmoType)
         {
             if (!GizmoView.IsOn(typeof(Lasers), "heat") || !GizmoView.InScope(lasers)) return;
             if (!Application.isPlaying || !lasers.Heat) return;
-            var ship = ParentShips.GetValue(lasers, l => l.GetComponentInParent<Ship>());
+            var ship = lasers.GetComponentInParent<Ship>();
             if (!ship) return;
 
             var shipTransform = ship.transform;
             var foot = GamePlane.WorldPointToPlane(shipTransform.position + shipTransform.right * FlankOffset);
             var pct = lasers.Heat.HeatPct;
 
-            DrawColumn(foot, BarLength, Track);
-            if (pct > 0f) DrawColumn(foot, BarLength * pct, Color.Lerp(Color.cyan, Color.red, pct));
+            var min = foot - new Vector2(BarWidth * 0.5f, 0f);
+            Fill(min, min + new Vector2(BarWidth, BarLength), Track);
+            if (pct > 0f) Fill(min, min + new Vector2(BarWidth, BarLength * pct), Color.Lerp(Color.cyan, Color.red, pct));
 
             ShipReadout.Draw(ship.Kinematics.pos, ShipReadoutRow.Heat,
                 $"Heat: {lasers.Heat.CurrentHeat:F0}/{lasers.Heat.MaxHeat:F0}", Color.white);
-        }
-
-        private static void DrawColumn(Vector2 foot, float length, Color color)
-        {
-            if (length <= 0f) return;
-            var halfWidth = BarWidth * 0.5f;
-            Handles.DrawSolidRectangleWithOutline(new[]
-            {
-                GamePlane.PlanePointToWorld(new Vector2(foot.x - halfWidth, foot.y)),
-                GamePlane.PlanePointToWorld(new Vector2(foot.x - halfWidth, foot.y + length)),
-                GamePlane.PlanePointToWorld(new Vector2(foot.x + halfWidth, foot.y + length)),
-                GamePlane.PlanePointToWorld(new Vector2(foot.x + halfWidth, foot.y)),
-            }, color, Color.clear);
         }
     }
 }
