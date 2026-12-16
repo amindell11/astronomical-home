@@ -119,6 +119,23 @@ public class ObstacleFieldQueryPlayModeTests : PlayModeWorldFixture
     }
 
     [UnityTest]
+    public IEnumerator APilotSeesARock_ThatDriftedFarFromWhereItSpawned()
+    {
+        var field = SpawnHarnessField();
+        yield return new WaitForFixedUpdate();
+
+        var buffer = new DetectedObstacle[2048];
+        Assert.Greater(field.QueryObstacles(Vector2.zero, 200f, buffer), 0);
+        var rock = buffer[0].source;
+        var empty = new Vector2(400f, 0f);
+        Assert.AreEqual(0, field.QueryObstacles(empty, 40f, buffer), "test premise: no rock spawns out here");
+
+        rock.transform.position = GamePlane.PlanePointToWorld(empty);
+        Assert.AreEqual(1, field.QueryObstacles(empty, 40f, buffer));
+        Assert.AreSame(rock, buffer[0].source);
+    }
+
+    [UnityTest]
     public IEnumerator HostExclusionVolumes_CarveClearings_AtRebuild()
     {
         var field = SpawnHarnessField();

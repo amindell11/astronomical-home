@@ -66,11 +66,9 @@ namespace Capture.GameView.Recovery
 
         public static void RestoreRecording(RecordingRecoveryState state)
         {
-            var failures = new List<Exception>();
-            Attempt(() => Application.runInBackground = state.runInBackground, failures);
-            Attempt(() => new UnityGameViewAdapter().Restore(state.gameView), failures);
-            if (failures.Count > 0)
-                throw new AggregateException("Game View recording recovery failed; journal retained.", failures);
+            AttemptAll("Game View recording recovery failed; journal retained.",
+                () => Application.runInBackground = state.runInBackground,
+                () => new UnityGameViewAdapter().Restore(state.gameView));
             DeleteRecording();
         }
 
@@ -94,16 +92,13 @@ namespace Capture.GameView.Recovery
                 throw new InvalidDataException(
                     $"Native gizmo capture recovery journal targets Unity '{state?.unityVersion}', expected {UnityGameViewAdapter.ExpectedUnityVersion}.");
 
-            var failures = new List<Exception>();
-            Attempt(() => Application.runInBackground = state.runInBackground, failures);
-            Attempt(() => RestoreGizmos(state.gizmos), failures);
-            Attempt(() => new UnityGameViewAdapter().Restore(state.gameView), failures);
-            Attempt(() => PresentationSettings.Restore(state), failures);
-            Attempt(() => UrpGizmoCaptureAdapter.Restore(state.renderGraphCompatibilityMode), failures);
-            Attempt(() => UrpGizmoCaptureAdapter.RestoreGlobalSettingsDirtyState(
-                state.renderPipelineSettingsDirty), failures);
-            if (failures.Count > 0)
-                throw new AggregateException("Native gizmo capture recovery was incomplete; journal retained.", failures);
+            AttemptAll("Native gizmo capture recovery was incomplete; journal retained.",
+                () => Application.runInBackground = state.runInBackground,
+                () => RestoreGizmos(state.gizmos),
+                () => new UnityGameViewAdapter().Restore(state.gameView),
+                () => PresentationSettings.Restore(state),
+                () => UrpGizmoCaptureAdapter.Restore(state.renderGraphCompatibilityMode),
+                () => UrpGizmoCaptureAdapter.RestoreGlobalSettingsDirtyState(state.renderPipelineSettingsDirty));
             Delete();
         }
 
@@ -132,10 +127,16 @@ namespace Capture.GameView.Recovery
         private static bool Matches(GizmoInfo info, CaptureRecoveryState.GizmoState saved) =>
             info.name == saved.name && (info.script ? AssetDatabase.GetAssetPath(info.script) : "") == saved.scriptPath;
 
-        internal static void Attempt(Action action, List<Exception> failures)
+        /// <summary>Runs every step even when one fails, then throws what failed.</summary>
+        internal static void AttemptAll(string failureMessage, params Action[] steps)
         {
-            try { action(); }
-            catch (Exception exception) { failures.Add(exception); }
+            var failures = new List<Exception>();
+            foreach (var step in steps)
+            {
+                try { step(); }
+                catch (Exception exception) { failures.Add(exception); }
+            }
+            if (failures.Count > 0) throw new AggregateException(failureMessage, failures);
         }
     }
 }

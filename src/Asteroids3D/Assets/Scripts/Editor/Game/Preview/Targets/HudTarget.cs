@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UI.Projection;
 using UI.Weapons;
-using UnityEditor;
 using UnityEngine;
 
 namespace Game.Preview.Targets
@@ -20,19 +19,13 @@ namespace Game.Preview.Targets
             if (GUILayout.Button("Import tuner settings…")) CanopyTunerImportWindow.Open(CanopyProfile(host.gameHostPrefab));
         }
 
-        // Read through serialization, so the rig grows no member for the preview.
-        internal static CanopyProjectionProfile CanopyProfile(GameHost game)
-        {
-            using var rig = new SerializedObject(game.playerRig);
-            return ((CanopyProjection)rig.FindProperty("uiCamPrefab").objectReferenceValue).Profile;
-        }
+        internal static CanopyProjectionProfile CanopyProfile(GameHost game) =>
+            Linked<CanopyProjection>(game.playerRig, "uiCamPrefab").Profile;
 
-        internal static ReadyFlashProfile ReadyFlash(GameHost game)
+        private static ReadyFlashProfile ReadyFlash(GameHost game)
         {
-            using var rig = new SerializedObject(game.playerRig);
-            using var overlay = new SerializedObject(rig.FindProperty("overlayPrefab").objectReferenceValue);
-            using var hud = new SerializedObject(overlay.FindProperty("weaponResources").objectReferenceValue);
-            return (ReadyFlashProfile)hud.FindProperty("readyFlash").objectReferenceValue;
+            var overlay = Linked<Object>(game.playerRig, "overlayPrefab");
+            return Linked<ReadyFlashProfile>(Linked<Object>(overlay, "weaponResources"), "readyFlash");
         }
     }
 }

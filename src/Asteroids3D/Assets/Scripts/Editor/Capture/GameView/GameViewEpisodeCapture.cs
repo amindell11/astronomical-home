@@ -96,13 +96,9 @@ namespace Capture.GameView
             if (recording == null && view == null) active = null;
         }
 
-        private void RestoreOwned()
-        {
-            var failures = new List<Exception>();
-            CaptureRecoveryJournal.Attempt(() => recording?.Dispose(), failures);
-            CaptureRecoveryJournal.Attempt(() => view?.Dispose(), failures);
-            if (failures.Count > 0) throw new AggregateException("Capture module cleanup failed.", failures);
-        }
+        private void RestoreOwned() => CaptureRecoveryJournal.AttemptAll("Capture module cleanup failed.",
+            () => recording?.Dispose(),
+            () => view?.Dispose());
 
         private static void RestoreActive()
         {

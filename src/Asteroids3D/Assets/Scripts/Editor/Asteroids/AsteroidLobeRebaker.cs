@@ -1,15 +1,14 @@
+using System.Linq;
 using System.Text;
 using Asteroids.Spawning;
 using UnityEditor;
 using UnityEngine;
-using LobeSphere = Asteroids.Spawning.AsteroidSpawnSettings.MeshInfo.LobeSphere;
 
 namespace Asteroids
 {
     /// <summary>
-    /// Force-rebakes the covering-sphere lobes for every AsteroidSpawnSettings asset
-    /// and saves them. The reliable/headless way to bake (OnValidate only fires in the
-    /// editor when the asset is touched); logs a per-mesh summary for eyeballing.
+    /// Rebakes the covering-sphere lobes of every AsteroidSpawnSettings asset and saves them. Nothing
+    /// bakes lobes on import; <see cref="AsteroidGeometryBuildGate"/> refuses a build with stale ones.
     /// </summary>
     public static class AsteroidLobeRebaker
     {
@@ -23,43 +22,26 @@ namespace Asteroids
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 var settings = AssetDatabase.LoadAssetAtPath<AsteroidSpawnSettings>(path);
-                if (settings == null || settings.meshInfos == null) continue;
-
                 sb.AppendLine($"-- {path}");
                 for (int i = 0; i < settings.meshInfos.Length; i++)
                 {
                     var info = settings.meshInfos[i];
-                    if (info.mesh == null) { sb.AppendLine("   (null mesh)"); continue; }
+                    if (!info.mesh) { sb.AppendLine("   (null mesh)"); continue; }
 
                     info.cachedLobes = AsteroidLobeBaker.Bake(info.mesh, out float aspect);
                     info.cachedLobeAspect = aspect;
-                    settings.meshInfos[i] = info; // MeshInfo is a struct — write back.
+                    settings.meshInfos[i] = info;
 
-                    sb.AppendLine(Summarize(info.mesh.name, aspect, info.cachedLobes));
+                    var lobes = info.cachedLobes.Select(lobe =>
+                        $"(({lobe.center.x:F3},{lobe.center.y:F3},{lobe.center.z:F3}), r={lobe.radius:F3})");
+                    sb.AppendLine($"   {info.mesh.name}: aspect={aspect:F3} K={info.cachedLobes.Length} " +
+                                  $"lobes=[{string.Join(", ", lobes)}]");
                 }
                 EditorUtility.SetDirty(settings);
             }
 
             AssetDatabase.SaveAssets();
             Debug.Log(sb.ToString());
-        }
-
-        private static string Summarize(string meshName, float aspect, LobeSphere[] lobes)
-        {
-            var sb = new StringBuilder();
-            int k = lobes != null ? lobes.Length : 0;
-            sb.Append($"   {meshName}: aspect={aspect:F3} K={k} lobes=[");
-            if (lobes != null)
-            {
-                for (int i = 0; i < lobes.Length; i++)
-                {
-                    if (i > 0) sb.Append(", ");
-                    var l = lobes[i];
-                    sb.Append($"(({l.center.x:F3},{l.center.y:F3},{l.center.z:F3}), r={l.radius:F3})");
-                }
-            }
-            sb.Append("]");
-            return sb.ToString();
         }
     }
 }

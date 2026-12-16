@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using Substrate.Sectors.Elements.Stations.Visual;
-using UnityEditor;
 using UnityEngine;
 
 namespace Game.Preview.Targets
@@ -13,14 +12,7 @@ namespace Game.Preview.Targets
 
         public override IEnumerable<ScriptableObject> Profiles(GameHost game) => game.sessionProfile.run.Sectors
             .SelectMany(sector => sector.GetComponentsInChildren<StationMotion>(true))
-            .Select(Feel)
+            .Select(motion => Linked<ScriptableObject>(motion, "feel"))
             .Distinct();
-
-        // Read through serialization, so the motion grows no member for the preview.
-        private static ScriptableObject Feel(StationMotion motion)
-        {
-            using var serialized = new SerializedObject(motion);
-            return (ScriptableObject)serialized.FindProperty("feel").objectReferenceValue;
-        }
     }
 }

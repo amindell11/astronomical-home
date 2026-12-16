@@ -14,27 +14,16 @@ namespace Asteroids
     /// </summary>
     public static class AsteroidMeshVolume
     {
-        /// <summary>
-        /// Below this absolute signed volume the mesh is treated as non-closed or
-        /// degenerate; every caller must refuse to act on the result rather than
-        /// translating by, or baking, a garbage number.
-        /// </summary>
+        /// <summary>Below this absolute volume the mesh counts as open or degenerate.</summary>
         public const float MinVolume = 1e-9f;
 
-        /// <summary>
-        /// Volume and centroid in one pass — they share the same accumulation, and
-        /// splitting them would walk the triangle list twice for the two callers that
-        /// want both. False means degenerate; outputs are then meaningless.
-        /// </summary>
+        /// <summary>False means open or degenerate; the outputs are then meaningless.</summary>
         public static bool TryCompute(Mesh mesh, out float volume, out Vector3 centroid)
         {
             volume = 0f;
             centroid = Vector3.zero;
-            if (mesh == null) return false;
-
             var verts = mesh.vertices;
             var tris = mesh.triangles;
-            if (verts.Length == 0 || tris.Length < 3) return false;
 
             double sumVol = 0.0;
             double wx = 0.0, wy = 0.0, wz = 0.0;
