@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,6 +14,7 @@ using Substrate.Sectors.Elements.Phases;
 using Substrate.Services.Objectives;
 using Substrate.Sectors;
 using Tests.EditMode.Sectors;
+using UnityEditor;
 using UnityEngine;
 
 namespace Tests.EditMode
@@ -313,6 +315,76 @@ namespace Tests.EditMode
 
             Run(module.Teardown(ctx));
             Assert.IsNull(svc.SpineTracker, "A sector takes its objective with it.");
+        }
+
+        [Test]
+        public void VeilNetwork_RejectsRepairRelaysTogether()
+        {
+            var (module, _, _, _, _, ctx) = Build();
+            module.BindVeilNetwork(Vector2.zero, Vector2.right);
+            using (var serialized = new SerializedObject(module))
+            {
+                serialized.FindProperty("repairRelays").boolValue = true;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            var ex = Assert.Throws<InvalidOperationException>(() => Run(module.Setup(ctx)));
+            StringAssert.Contains("repair relays and the Veil network", ex.Message);
+        }
+
+        [Test]
+        public void VeilNetwork_RejectsAMissingJumpGate()
+        {
+            var (module, director, _, _, _, ctx) = Build();
+            director.Configure(new[] { new SectorPhase { sendsWaves = true } },
+                elite: NewGO("Elite").AddComponent<EliteEncounter>());
+            module.BindVeilNetwork(Vector2.zero, Vector2.right);
+
+            var ex = Assert.Throws<InvalidOperationException>(() => Run(module.Setup(ctx)));
+            StringAssert.Contains("fixed jump gate", ex.Message);
+        }
+
+        [Test]
+        public void VeilNetwork_RejectsAMissingOrgan()
+        {
+            AssertMissingOrgan(VeilNetworkRun.SpineOrganName, VeilNetworkRun.ListeningArcOrganName);
+            AssertMissingOrgan(VeilNetworkRun.ListeningArcOrganName, VeilNetworkRun.SpineOrganName);
+        }
+
+        private void AssertMissingOrgan(string missing, string present)
+        {
+            var (module, director, zone, beacon, _, ctx) = Build();
+            director.Configure(new[] { new SectorPhase { sendsWaves = true } },
+                elite: NewGO("Elite").AddComponent<EliteEncounter>());
+            module.Bind(director, zone, beacon, jumpGate: NewGate());
+            using (var serialized = new SerializedObject(module))
+            {
+                serialized.FindProperty("veilNetwork").boolValue = true;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            var field = NewGO("Veil Sector Field");
+            field.transform.SetParent(ctx.Sector.transform, false);
+            NewGO(present).transform.SetParent(field.transform, false);
+
+            var ex = Assert.Throws<InvalidOperationException>(() => Run(module.Setup(ctx)));
+            StringAssert.Contains(missing, ex.Message);
+        }
+
+        private FixedJumpGate NewGate()
+        {
+            var gateObject = NewGO("JumpGate");
+            gateObject.AddComponent<SphereCollider>().isTrigger = true;
+            var gate = gateObject.AddComponent<FixedJumpGate>();
+            var dormant = NewGO("Dormant");
+            var ready = NewGO("Ready");
+            dormant.transform.SetParent(gateObject.transform, false);
+            ready.transform.SetParent(gateObject.transform, false);
+            using var serialized = new SerializedObject(gate);
+            serialized.FindProperty("dormant").objectReferenceValue = dormant;
+            serialized.FindProperty("ready").objectReferenceValue = ready;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return gate;
         }
     }
 }

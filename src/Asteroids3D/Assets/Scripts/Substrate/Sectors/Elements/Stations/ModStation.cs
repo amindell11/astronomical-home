@@ -14,6 +14,7 @@ namespace Substrate.Sectors.Elements.Stations
     /// A sector's mod stations, each with one claim; <see cref="Claims"/> feeds the host's lull pick. With a live
     /// hunt the wave director windows them: the first through the hunt and every later lull, the rest from the
     /// lull after phase two, all in the closing lull. Shoal opens its second station between relay completions.
+    /// Veil offers every station from arrival except the one nearest the Listening Arc, which opens when that arc is silenced.
     /// A closed window keeps the claim. The guided
     /// opening's first station requires a dock confirmation in presented runs.
     /// The rulings: https://github.com/amindell11/astronomical-home/issues/1872
@@ -28,7 +29,7 @@ namespace Substrate.Sectors.Elements.Stations
         [SerializeField] private bool leadsAhead;
 
         private WaveDirector director;
-        private PhaseSpineModule relaySpine;
+        private PhaseSpineModule routeSpine;
         private Ship boundHero;
         private bool dockRequested;
 
@@ -48,11 +49,11 @@ namespace Substrate.Sectors.Elements.Stations
 
         public override bool LeadsOpening => leadsAhead;
 
-        protected override bool Offers(int index) => relaySpine
-            ? relaySpine.OffersRelayMod(index)
+        protected override bool Offers(int index) => routeSpine
+            ? routeSpine.OffersMod(index, Stations)
             : director && HuntLive ? InWindow(index) : Open;
 
-        protected override float OpenSecondsLeft(int index) => relaySpine ? float.PositiveInfinity : director && HuntLive
+        protected override float OpenSecondsLeft(int index) => routeSpine ? float.PositiveInfinity : director && HuntLive
             ? Mathf.Max(base.OpenSecondsLeft(index), director.LullWindowSecondsLeft(0f))
             : base.OpenSecondsLeft(index);
 
@@ -63,7 +64,7 @@ namespace Substrate.Sectors.Elements.Stations
         public override IEnumerator Setup(SectorBuildContext ctx)
         {
             var spine = ctx.Sector.Module<PhaseSpineModule>();
-            relaySpine = spine && spine.RepairRelays ? spine : null;
+            routeSpine = spine && spine.ControlsModOffers ? spine : null;
             Claims = 0;
             dockRequested = false;
             boundHero = ctx.Hero;
@@ -75,7 +76,7 @@ namespace Substrate.Sectors.Elements.Stations
         public override IEnumerator Teardown(SectorBuildContext ctx)
         {
             UnbindHero();
-            relaySpine = null;
+            routeSpine = null;
             dockRequested = false;
             return base.Teardown(ctx);
         }

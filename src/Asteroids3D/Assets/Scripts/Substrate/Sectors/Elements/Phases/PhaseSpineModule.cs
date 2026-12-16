@@ -21,9 +21,11 @@ namespace Substrate.Sectors.Elements.Phases
 {
     /// <summary>
     /// The wave director, hunt and elite supply the sector objective and phase progress.
-    /// A repair relay sector clears its opening wave and restores two sites; its elite arrives when the hero approaches the fixed jump gate.
-    /// Extraction opens after the phases or repairs and any elite fight. A set fixed jump gate arms where it
-    /// stands from arrival. Other sectors place the exit near the hero when it opens.
+    /// A repair-relay sector restores two sites, then calls its elite when the hero approaches the fixed jump gate.
+    /// A Veil-network sector breaches a two-beat Sleeper Spine to open that gate; the optional Listening Arc
+    /// keeps sending cloaked ambushes until its guard falls.
+    /// Extraction opens after the phases, repairs or spine breach and any elite fight. A set fixed jump gate
+    /// arms where it stands from arrival. Other sectors place the exit near the hero when it opens.
     /// A jump request inside commits extraction. Flying into a lull beacon claims it instead.
     /// Each unclaimed beacon stays through the lull and its grace into the next phase or elite fight.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1051
@@ -48,6 +50,9 @@ namespace Substrate.Sectors.Elements.Phases
                  "The lead mod pick starts the opening wave. Clearing it reveals the first relay. Approaching the fixed jump gate after both relays summons the elite there.")]
         [SerializeField] private bool repairRelays;
 
+        [Tooltip("Use the Veil network route: breach a two-beat Sleeper Spine lock to open the fixed jump gate approach while the optional Listening Arc sends periodic cloaked ambushes until its guard rival falls.")]
+        [SerializeField] private bool veilNetwork;
+
         [Header("Zone placement")]
         [Tooltip("Plane distance from the hero the zone appears at when extraction opens.")]
         [SerializeField, Min(0f)] private float zoneDistance = 150f;
@@ -67,12 +72,39 @@ namespace Substrate.Sectors.Elements.Phases
 
         private SpineObjectiveHandle spine;
         private RepairRelayRun relays;
+        private VeilNetworkRun veil;
+#if UNITY_EDITOR
+        private Vector2? veilSpineOverride;
+        private Vector2? veilArcOverride;
+#endif
 
         internal bool RepairRelays => repairRelays;
 
-        internal bool OffersRelayMod(int index) => index == 0
-            ? relays == null || !relays.PickClosed
-            : relays?.Completed == 1;
+        internal bool VeilNetwork => veilNetwork;
+
+        internal bool ControlsModOffers => repairRelays || veilNetwork;
+
+        internal bool OffersMod(int index, IReadOnlyList<FindStation.Station> stations)
+        {
+            if (repairRelays)
+                return index == 0 ? relays == null || !relays.PickClosed : relays?.Completed == 1;
+            if (!veilNetwork) return true;
+            if (veil == null) return index == 0;
+            if (veil.ArcSilenced || stations == null || stations.Count < 2) return true;
+
+            var arcStation = 0;
+            var nearest = float.PositiveInfinity;
+            var arc = veil.ListeningArcPlane;
+            for (var i = 0; i < stations.Count; i++)
+            {
+                var distance = (GamePlane.WorldPointToPlane(stations[i].Position) - arc).sqrMagnitude;
+                if (distance >= nearest) continue;
+                nearest = distance;
+                arcStation = i;
+            }
+
+            return index != arcStation;
+        }
 
         public void ModPickClosed()
         {
@@ -82,17 +114,27 @@ namespace Substrate.Sectors.Elements.Phases
 
         internal IEnumerable<ExclusionVolume> RelayClearings(Sector sector)
         {
-            if (!repairRelays) yield break;
-            for (var i = 0; i < RepairRelayRun.Count; i++)
-                yield return RepairRelayRun.Clearing(sector.StartPoint, i, zoneClearance);
+            if (repairRelays)
+            {
+                for (var i = 0; i < RepairRelayRun.Count; i++)
+                    yield return RepairRelayRun.Clearing(sector.StartPoint, i, zoneClearance);
+                yield return new ExclusionVolume
+                {
+                    Center = GamePlane.WorldPointToPlane(GateEliteArrival(sector)),
+                    Radius = zoneClearance
+                };
+                yield break;
+            }
+
+            if (!veilNetwork) yield break;
             yield return new ExclusionVolume
             {
-                Center = GamePlane.WorldPointToPlane(RelayEliteArrival(sector)),
+                Center = GamePlane.WorldPointToPlane(GateEliteArrival(sector)),
                 Radius = zoneClearance
             };
         }
 
-        internal Vector3 RelayEliteArrival(Sector sector)
+        internal Vector3 GateEliteArrival(Sector sector)
         {
             var gate = sector.transform.TransformPoint(jumpGate.transform.localPosition);
             var outbound = sector.transform.rotation * jumpGate.transform.localRotation * Vector3.up;
@@ -141,10 +183,22 @@ namespace Substrate.Sectors.Elements.Phases
                 throw new InvalidOperationException(
                     $"PhaseSpineModule on '{name}' needs its wave director, extraction zone and beacon zone wired.");
 
+            if (repairRelays && veilNetwork)
+                throw new InvalidOperationException(
+                    $"PhaseSpineModule on '{name}' cannot run repair relays and the Veil network together.");
+
             var mods = ctx.Sector.Module<ModStation>();
             if (repairRelays && (!jumpGate || !hunt || !hunt.CanHoldForRelay || !mods || !director.SupportsRelays || ctx.Bus == null))
                 throw new InvalidOperationException(
                     $"PhaseSpineModule on '{name}' needs a fixed jump gate, a guided hunt without patrols, mod stations and two wave rows with an elite for repair relays.");
+            if (veilNetwork && (!jumpGate || !director.SupportsVeilNetwork || ctx.Bus == null))
+            {
+                var missing = !jumpGate ? "a fixed jump gate"
+                    : !director.SupportsVeilNetwork ? "a wave director that supports the Veil network"
+                    : "a sector event bus";
+                throw new InvalidOperationException(
+                    $"PhaseSpineModule on '{name}' Veil network is missing {missing}.");
+            }
 
             hero = ctx.Hero;
             field = ctx.Field;
@@ -152,7 +206,7 @@ namespace Substrate.Sectors.Elements.Phases
             extractionZone.gameObject.SetActive(false);
             beaconZone.BindPlayer(hero ? hero.Body : null);
             beaconZone.gameObject.SetActive(false);
-            beaconsEnabled = !repairRelays && ctx.PresentationEnabled && hero;
+            beaconsEnabled = !repairRelays && !veilNetwork && ctx.PresentationEnabled && hero;
             beaconLull = -1;
             beaconOpen = false;
             BeaconClaimed = false;
@@ -174,16 +228,29 @@ namespace Substrate.Sectors.Elements.Phases
                 { StepExtract, StepCompleted }
             };
             InteractionPrompt? Prompt() => mods && mods.AwaitingDockConfirm ? DockPrompt : null;
+            Vector2? ReadHero() => hero && hero.gameObject.activeInHierarchy
+                ? GamePlane.WorldPointToPlane(hero.Body.position)
+                : (Vector2?)null;
             if (repairRelays)
                 relays = new RepairRelayRun(ctx.Bus, ctx.Sector.StartPoint,
-                    GamePlane.WorldPointToPlane(fixedGate.transform.position),
-                    () => hero && hero.gameObject.activeInHierarchy
-                        ? GamePlane.WorldPointToPlane(hero.Body.position)
-                        : (Vector2?)null, Prompt,
+                    GamePlane.WorldPointToPlane(fixedGate.transform.position), ReadHero, Prompt,
                     ctx.PresentationEnabled ? null : () => mods.Claims > 0);
+            if (veilNetwork)
+            {
+                Vector2? spineOverride = null;
+                Vector2? arcOverride = null;
+#if UNITY_EDITOR
+                spineOverride = veilSpineOverride;
+                arcOverride = veilArcOverride;
+#endif
+                var spineSite = ResolveVeilOrgan(ctx.Sector, VeilNetworkRun.SpineOrganName, spineOverride);
+                var listeningArcSite = ResolveVeilOrgan(ctx.Sector, VeilNetworkRun.ListeningArcOrganName, arcOverride);
+                veil = new VeilNetworkRun(ctx.Bus, spineSite, listeningArcSite,
+                    GamePlane.WorldPointToPlane(fixedGate.transform.position), ReadHero);
+            }
             var builders = new Dictionary<string, Func<ObjectiveState>>
             {
-                [StepSurvive] = () => (ObjectiveState)relays ?? new SurviveState(director, Prompt),
+                [StepSurvive] = () => (ObjectiveState)relays ?? (ObjectiveState)veil ?? new SurviveState(director, Prompt),
                 [StepExtract] = () => extraction,
                 [StepCompleted] = () => new CompletedState()
             };
@@ -215,6 +282,7 @@ namespace Substrate.Sectors.Elements.Phases
             spine?.Close();
             spine = null;
             relays = null;
+            veil = null;
             hero = null;
             field = null;
             stationKinds = null;
@@ -294,6 +362,7 @@ namespace Substrate.Sectors.Elements.Phases
 
         private SectorPhaseProgress ReadPhaseProgress()
         {
+            if (veil != null) return ReadVeilProgress();
             if (relays != null && relays.OpeningCleared) return ReadRelayProgress();
             var mark = director.Phase;
             if (hunt && (mark.InOpeningLull || relays != null))
@@ -320,6 +389,53 @@ namespace Substrate.Sectors.Elements.Phases
                 director.PhaseCount, captionSeconds, mark.Done,
                 beaconFill: beaconFill, beaconExpiring: beaconExpiring,
                 caption: caption, elite: director.Elite != null);
+        }
+
+        private SectorPhaseProgress ReadVeilProgress()
+        {
+            if (!veil.SpineBreached)
+            {
+                var subtitle = veil.ArcSilenced
+                    ? "NETWORK BLINDED"
+                    : "LISTENING ARC TRACKING · DISABLE TO STOP AMBUSHES";
+                Vector3? secondary = veil.ArcSilenced ? null : veil.ListeningArcCenter;
+                return new SectorPhaseProgress(veil.SpineBeatsCleared, VeilNetworkRun.SpineBeats, 0f, false,
+                    elite: true, cue: new ObjectiveCue(ObjectiveCueKind.Site,
+                        $"BREACH THE SLEEPER SPINE · {veil.SpineBeatsCleared}/{VeilNetworkRun.SpineBeats}",
+                        subtitle, target: veil.SpineCenter, secondaryTarget: secondary,
+                        ringRadius: VeilNetworkRun.SpineRadius, ringActive: veil.SpineEngaged));
+            }
+
+            if (!veil.GateReached)
+            {
+                var subtitle = veil.ArcSilenced ? null : "LISTENING ARC TRACKING · DISABLE TO STOP AMBUSHES";
+                return new SectorPhaseProgress(VeilNetworkRun.SpineBeats - 1, VeilNetworkRun.SpineBeats, 0f, false,
+                    elite: true, cue: new ObjectiveCue(ObjectiveCueKind.JumpGate, "GET TO THE JUMP GATE", subtitle,
+                        target: fixedGate.transform.position));
+            }
+
+            if (director.Elite.IsBeaten)
+                return new SectorPhaseProgress(VeilNetworkRun.SpineBeats - 1, VeilNetworkRun.SpineBeats, 0f, true,
+                    caption: PhaseCaption.Extraction, elite: true);
+
+            var threat = veil.ArcSilenced ? null : "LISTENING ARC TRACKING";
+            return new SectorPhaseProgress(VeilNetworkRun.SpineBeats - 1, VeilNetworkRun.SpineBeats, 0f, false,
+                elite: true, cue: new ObjectiveCue(ObjectiveCueKind.Threat, "DEFEAT THE VEIL ELITE", threat,
+                    target: fixedGate.transform.position));
+        }
+
+        private Vector2 ResolveVeilOrgan(Sector sector, string organName, Vector2? overrideOffset)
+        {
+            if (overrideOffset.HasValue)
+                return GamePlane.WorldPointToPlane(sector.transform.TransformPoint(
+                    GamePlane.PlanePointToWorld(sector.StartPoint + overrideOffset.Value)));
+
+            var fieldRoot = sector.transform.Find("Veil Sector Field");
+            var organ = fieldRoot ? fieldRoot.Find(organName) : null;
+            if (!organ)
+                throw new InvalidOperationException(
+                    $"PhaseSpineModule on '{name}' Veil network is missing '{organName}' under 'Veil Sector Field'.");
+            return GamePlane.WorldPointToPlane(organ.position);
         }
 
         private SectorPhaseProgress ReadRelayProgress()
@@ -481,6 +597,13 @@ namespace Substrate.Sectors.Elements.Phases
             beaconZone = beacon;
             if (graceSeconds.HasValue) beaconGraceSeconds = graceSeconds.Value;
             if (warningSeconds.HasValue) beaconWarningSeconds = warningSeconds.Value;
+        }
+
+        internal void BindVeilNetwork(Vector2 spineOffset, Vector2 listeningArcOffset)
+        {
+            veilNetwork = true;
+            veilSpineOverride = spineOffset;
+            veilArcOverride = listeningArcOffset;
         }
 #endif
     }

@@ -45,6 +45,9 @@ namespace Substrate.Sectors.Elements
     /// done, and ends it at teardown. Nothing arrives for the elite's grace; after it, while the elite
     /// lives, each beat of the last phase reinforces the elite instead of a rival,
     /// taking places the elite's live escalation escorts are not already holding.
+    /// A Veil network sector ignores that table. Each Sleeper Spine beat and the Listening Arc send their
+    /// guard at once, roaming arc ambushes run until that guard falls, and the elite arrives at the jump
+    /// gate once the spine is breached and the hero closes on it.
     /// The opening lull is held for the hunt. Ships arrive facing the hero,
     /// each on its recipe's kit (or baseline kit), rank pilot and faction skin. Dead products and products that ask to
     /// jump despawn on the tick, which idles while the hero is inactive. Nothing spawns in Build, since
@@ -134,6 +137,15 @@ namespace Substrate.Sectors.Elements
         private Sector relaySector;
         private int engagedRelay;
         private bool relayOpeningSent;
+        private SectorEventBus veilBus;
+        private PhaseSpineModule veilSpine;
+        private Sector veilSector;
+        private bool veilStarted;
+        private float nextArcAmbushAt;
+        private bool arcGuardSent;
+        private Ship arcGuardRival;
+        private int spineBeatSent;
+        private Ship spineGuardRival;
 
         public event Action<int, Ship> WaveSent;
 
@@ -154,6 +166,12 @@ namespace Substrate.Sectors.Elements
 
         internal bool SupportsRelays => elite && minionCap > 0 && phases.Length >= RepairRelayRun.Count
             && phases.Take(RepairRelayRun.Count).All(phase => phase.sendsWaves && phase.fewestMinions > 0);
+
+        internal bool SupportsVeilNetwork => elite && phases.Length > 0 && phases[0].sendsWaves;
+
+        internal Ship ArcGuardRival => arcGuardRival;
+
+        internal Ship SpineGuardRival => spineGuardRival;
 
         public IEliteStatus Elite => elite ? elite : null;
 
@@ -226,6 +244,14 @@ namespace Substrate.Sectors.Elements
             places.Clear();
             rivals.Clear();
             Spawned = products;
+            veilBus = null;
+            veilSpine = null;
+            veilSector = null;
+            arcGuardRival = null;
+            spineGuardRival = null;
+            veilStarted = false;
+            arcGuardSent = false;
+            spineBeatSent = 0;
 
             if (!ctx.Hero)
             {
@@ -253,6 +279,16 @@ namespace Substrate.Sectors.Elements
                 WaveAhead = false;
                 NextWaveSeconds = 0f;
             }
+            if (spine && spine.VeilNetwork)
+            {
+                veilBus = ctx.Bus;
+                veilSpine = spine;
+                veilSector = ctx.Sector;
+                pending = null;
+                HoldsForClear = false;
+                WaveAhead = false;
+                NextWaveSeconds = 0f;
+            }
         }
 
         protected override IEnumerator OnTeardown(SectorBuildContext ctx)
@@ -260,6 +296,14 @@ namespace Substrate.Sectors.Elements
             relayBus = null;
             relaySpine = null;
             relaySector = null;
+            veilBus = null;
+            veilSpine = null;
+            veilSector = null;
+            arcGuardRival = null;
+            spineGuardRival = null;
+            veilStarted = false;
+            arcGuardSent = false;
+            spineBeatSent = 0;
             if (elite) elite.End();
             hero = null;
             for (var i = 0; i < products.Count; i++)
@@ -288,6 +332,12 @@ namespace Substrate.Sectors.Elements
             if (relayBus != null)
             {
                 if (!relayBus.Frozen) TickRelays(now);
+                return;
+            }
+
+            if (veilBus != null)
+            {
+                if (!veilBus.Frozen) TickVeil(now);
                 return;
             }
 
@@ -321,7 +371,7 @@ namespace Substrate.Sectors.Elements
                     Phase = new SectorPhaseMark(phases.Length - 1, false, false, true, 0f, 0f, 0f);
                     pending = null;
                     nextWaveAt = now;
-                    SummonElite(now, relaySpine.RelayEliteArrival(relaySector));
+                    SummonElite(now, relaySpine.GateEliteArrival(relaySector));
                 }
                 SendDueWave(now);
                 return;
@@ -365,6 +415,117 @@ namespace Substrate.Sectors.Elements
             Arrived(now);
             relayOpeningSent = true;
             HoldsForClear = true;
+        }
+
+        private void TickVeil(float now)
+        {
+            if (!veilStarted)
+            {
+                veilStarted = true;
+                nextArcAmbushAt = now + VeilNetworkRun.FirstAmbushDelay;
+            }
+
+            DespawnDead();
+            if (arcGuardSent && !veilBus.Get(VeilNetworkRun.ListeningArcSilenced)
+                && (!arcGuardRival || !rivals.Contains(arcGuardRival)))
+            {
+                arcGuardRival = null;
+                veilBus.Latch(VeilNetworkRun.ListeningArcSilenced);
+            }
+
+            if (spineBeatSent == 1 && !veilBus.Get(VeilNetworkRun.SpineBeatOneCleared)
+                && (!spineGuardRival || !rivals.Contains(spineGuardRival)))
+            {
+                spineGuardRival = null;
+                veilBus.Latch(VeilNetworkRun.SpineBeatOneCleared);
+            }
+
+            if (spineBeatSent == 2 && !veilBus.Get(VeilNetworkRun.SpineBeatTwoCleared)
+                && (!spineGuardRival || !rivals.Contains(spineGuardRival)))
+            {
+                spineGuardRival = null;
+                veilBus.Latch(VeilNetworkRun.SpineBeatTwoCleared);
+            }
+
+            // Organ guards skip the rival cap so a live ambush cannot stall them.
+            if (veilBus.Get(VeilNetworkRun.ListeningArcEntered) && !arcGuardSent
+                && !veilBus.Get(VeilNetworkRun.ListeningArcSilenced))
+            {
+                var guard = TrySendVeilCell(0);
+                if (guard)
+                {
+                    arcGuardRival = guard;
+                    arcGuardSent = true;
+                    nextArcAmbushAt = Mathf.Max(nextArcAmbushAt, now + VeilNetworkRun.AmbushInterval);
+                }
+            }
+
+            if (veilBus.Get(VeilNetworkRun.SpineBeatOneEntered) && spineBeatSent == 0)
+            {
+                var guard = TrySendVeilCell(0);
+                if (guard)
+                {
+                    spineGuardRival = guard;
+                    spineBeatSent = 1;
+                }
+            }
+            else if (veilBus.Get(VeilNetworkRun.SpineBeatOneCleared) && spineBeatSent == 1)
+            {
+                var guard = TrySendVeilCell(Mathf.Min(1, phases.Length - 1));
+                if (guard)
+                {
+                    spineGuardRival = guard;
+                    spineBeatSent = 2;
+                }
+            }
+
+            if (veilBus.Get(VeilNetworkRun.SpineBeatTwoCleared) && veilBus.Get(VeilNetworkRun.GateApproached))
+            {
+                if (!elite.Summoned)
+                {
+                    Phase = new SectorPhaseMark(phases.Length - 1, false, false, true, 0f, 0f, 0f);
+                    pending = null;
+                    SummonElite(now, veilSpine.GateEliteArrival(veilSector));
+                    if (!veilBus.Get(VeilNetworkRun.ListeningArcSilenced))
+                        nextArcAmbushAt = Mathf.Min(nextArcAmbushAt, now + VeilNetworkRun.EliteArcGraceSeconds);
+                }
+
+                if (elite.IsBeaten) return;
+            }
+
+            if (veilBus.Get(VeilNetworkRun.ListeningArcSilenced)) return;
+            if (now < nextArcAmbushAt) return;
+
+            var phaseIndex = elite.Summoned ? phases.Length - 1 : Mathf.Min(spineBeatSent, phases.Length - 1);
+            var drawn = Draw(phases[phaseIndex]) ?? 0;
+            if (elite.Summoned)
+            {
+                if (rivals.Count == 0)
+                {
+                    if (TrySendVeilCell(phaseIndex))
+                        nextArcAmbushAt = now + VeilNetworkRun.AmbushInterval;
+                }
+                else if (TryReinforce(MinionRoom(drawn, AliveMinions), _ => elite.Ship))
+                    nextArcAmbushAt = now + VeilNetworkRun.AmbushInterval;
+            }
+            else if (RivalRoom(rivals.Count))
+            {
+                if (TrySendVeilCell(phaseIndex))
+                    nextArcAmbushAt = now + VeilNetworkRun.AmbushInterval;
+            }
+            else if (TryReinforce(MinionRoom(drawn, AliveMinions), LeastEscorted))
+                nextArcAmbushAt = now + VeilNetworkRun.AmbushInterval;
+
+            Ship TrySendVeilCell(int index)
+            {
+                var count = Draw(phases[index]) ?? 0;
+                var sent = MinionRoom(count + regrouping, AliveMinions);
+                var rival = TrySend(sent);
+                if (!rival) return null;
+                regrouping = Rejoined(regrouping, sent);
+                WaveSent?.Invoke(sectorIndex, rival);
+                return rival;
+            }
         }
 
         private bool Send(int drawn, int reservedMinionSlots = 0)

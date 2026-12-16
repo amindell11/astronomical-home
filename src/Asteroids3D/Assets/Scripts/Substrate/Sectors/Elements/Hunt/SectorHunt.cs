@@ -32,7 +32,8 @@ namespace Substrate.Sectors.Elements.Hunt
     /// the meter empties, then takes the nearest waypoint of its own route. The alarm sounds when the meter
     /// fills or the search clock runs out, and every live patrol wakes and hunts the hero by sight. A hunt
     /// that holds for the mod pick runs no search clock. Its alarm waits for the pick to close or, in Shoal,
-    /// for the first relay repair to start. The marker pulses while a patrol sees the hero. The sight
+    /// for the first relay repair to start. A Veil network sector leaves this hunt dormant: no patrols, no
+    /// search clock and no alarm. The marker pulses while a patrol sees the hero. The sight
     /// wedge, on the minimap and in the play view, is faint on the route, red while it sees, and amber while it
     /// chases or searches blind. The wave director holds its opening lull until <see cref="Released"/> and counts
     /// <see cref="LivePatrols"/> as enemies alive. A patrol's sight stamps the hero's
@@ -84,6 +85,7 @@ namespace Substrate.Sectors.Elements.Hunt
         private float lastNow;
         private float alarmAt;
         private SectorEventBus relayBus;
+        private bool dormant;
 
         /// <summary>A patrol went from not seeing the hero to seeing it: sector index, patrol.</summary>
         public event Action<int, Ship> PatrolSpotted;
@@ -133,6 +135,7 @@ namespace Substrate.Sectors.Elements.Hunt
             hero = ctx.Hero;
             sector = ctx.Sector;
             var spine = sector ? sector.Module<PhaseSpineModule>() : null;
+            dormant = spine && spine.VeilNetwork;
             if (spine && spine.RepairRelays && ctx.Bus != null)
             {
                 relayBus = ctx.Bus;
@@ -169,6 +172,7 @@ namespace Substrate.Sectors.Elements.Hunt
             livePatrols.Clear();
             if (relayBus != null) relayBus.Changed -= OnRelaySignal;
             relayBus = null;
+            dormant = false;
             hero = null;
             sector = null;
             var teardown = base.OnTeardown(ctx);
@@ -197,6 +201,7 @@ namespace Substrate.Sectors.Elements.Hunt
 
         internal void Tick(float now)
         {
+            if (dormant) return;
             if (!started)
             {
                 started = true;
