@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using UI.Hangar;
 using UnityEngine;
@@ -10,35 +11,33 @@ namespace Tests.EditMode.Hangar
         private const float FovDeg = 30f;
         private static readonly Vector3 CameraDirection = new Vector3(0f, 0.55f, -1f).normalized;
 
-        [Test]
+        private static IEnumerable<TestCaseData> Hulls()
+        {
+            var stage = new Vector3(0f, -1000f, 0f);
+            yield return new TestCaseData(new Bounds(Vector3.zero, new Vector3(8f, 1.2f, 3f)), Vector3.zero)
+                .SetName("{m}(Elongated)");
+            yield return new TestCaseData(
+                new Bounds(stage + new Vector3(0.6f, 0.4f, -0.5f), new Vector3(6.4f, 1f, 2.4f)), stage)
+                .SetName("{m}(OffCentre)");
+            yield return new TestCaseData(new Bounds(Vector3.zero, Vector3.one * 0.2f), Vector3.zero)
+                .SetName("{m}(Tiny)");
+        }
+
+        [TestCaseSource(nameof(Hulls))]
         [Category("Smoke")]
-        public void ElongatedHull_StaysInFrustum_WhileBanking()
+        public void Hull_StaysInFrustum_WhileBanking(Bounds bounds, Vector3 anchor)
         {
-            AssertSweptBoundsInFrustum(
-                new Bounds(Vector3.zero, new Vector3(8f, 1.2f, 3f)), Vector3.zero);
+            AssertSweptBoundsInFrustum(bounds, anchor);
         }
 
         [Test]
-        public void OffAxisHull_AtStageOffset_StaysInFrustum_WhileBanking()
+        public void ElongatedHull_FillsTheSameShareOfTheFrame_AtAnyAuthoredScale()
         {
-            var anchor = new Vector3(0f, -1000f, 0f);
-            AssertSweptBoundsInFrustum(
-                new Bounds(anchor + new Vector3(0.6f, 0.4f, -0.5f), new Vector3(6.4f, 1f, 2.4f)), anchor);
-        }
+            float Share(float scale) => MaxProjectedFrustumRatio(
+                new Bounds(Vector3.zero, new Vector3(8f, 1.2f, 3f) * scale), Vector3.zero);
 
-        [Test]
-        public void TinyHull_StaysInFrustum_WhileBanking()
-        {
-            AssertSweptBoundsInFrustum(
-                new Bounds(Vector3.zero, Vector3.one * 0.2f), Vector3.zero);
-        }
-
-        [Test]
-        public void ElongatedHull_FillsAReasonableShareOfTheFrame()
-        {
-            var maxRatio = MaxProjectedFrustumRatio(
-                new Bounds(Vector3.zero, new Vector3(8f, 1.2f, 3f)), Vector3.zero);
-            Assert.GreaterOrEqual(maxRatio, 0.5f, "framing is far looser than the swept bounds require");
+            Assert.GreaterOrEqual(Share(1f), 0.5f, "framing is far looser than the swept bounds require");
+            Assert.That(Share(2f), Is.EqualTo(Share(1f)).Within(0.01f), "a ship authored twice as big looks no closer");
         }
 
         private static void AssertSweptBoundsInFrustum(Bounds bounds, Vector3 anchor)

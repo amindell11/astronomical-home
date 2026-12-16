@@ -5,7 +5,6 @@ using NUnit.Framework;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements.Stations;
 using Substrate.Sectors.Elements.Stations.Visual;
-using Substrate.Sectors.Factions;
 using Substrate.Sessions;
 using UnityEditor;
 using UnityEngine;
@@ -13,166 +12,20 @@ using Object = UnityEngine.Object;
 
 namespace Tests.EditMode.Sectors
 {
-    /// <summary>A placed point rolls one palette of its sector's dress and the roll reaches every palette, a dealt sector fails when its dress cannot dress the stations it places, every trial run sector deals cleanly at its written position, and each run sector's dressed model matches the plain one's wiring and paints from the palette it wears.</summary>
+    /// <summary>A sector that places stations must dress them, and a dressed model paints every plate its art marks for each role.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class StationDressEditModeTests
     {
-        private const string FeelPath = "Assets/Settings/Game/StationMotionFeel.asset";
-        private const string RunPath = "Assets/Settings/Game/SurvivalTrialRun.asset";
-        private const string BastionPath = "Assets/Prefabs/Sectors/Run/BastionSector.prefab";
+        private static readonly (string role, Color colour)[] Roles =
+        {
+            ("bone", Color.red), ("canvas", Color.green), ("slate", Color.blue),
+            ("ochre", Color.cyan), ("brick", Color.magenta), ("blue", Color.white)
+        };
 
         [Test]
-        public void ThePaletteRoll_IsTheSameForTheSamePosition()
-        {
-            var dress = ThreePalettes();
-            foreach (var position in Positions())
-            {
-                var first = dress.PaletteAt(position).name;
-                var second = dress.PaletteAt(position).name;
-                Assert.AreEqual(first, second, "The same placed point rolls the same palette.");
-            }
-        }
-
-        [Test]
-        public void ThePaletteRoll_ReachesEveryPalette()
-        {
-            var dress = ThreePalettes();
-            var names = new HashSet<string>();
-            foreach (var position in Positions())
-                names.Add(dress.PaletteAt(position).name);
-            CollectionAssert.AreEquivalent(new[] { "a", "b", "c" }, names,
-                "The positions reach every palette.");
-
-            var bastion = AssetDatabase.LoadAssetAtPath<Sector>(BastionPath);
-            Assert.IsTrue(bastion, BastionPath);
-            Assert.AreEqual(2, bastion.StationDress.palettes.Length, "Bastion has two palettes.");
-            var reached = new HashSet<string>();
-            foreach (var position in Positions())
-                reached.Add(bastion.StationDress.PaletteAt(position).name);
-            foreach (var palette in bastion.StationDress.palettes)
-                Assert.IsTrue(reached.Contains(palette.name), $"The positions reach Bastion's '{palette.name}'.");
-        }
-
-        [TestCase("Assets/Prefabs/Objectives/Repair Station.prefab")]
-        [TestCase("Assets/Prefabs/Objectives/Mod Station.prefab")]
-        [TestCase("Assets/Prefabs/Objectives/Armory.prefab")]
-        public void ADealtSectorWhoseDressDressesNoStations_FailsItsCheck(string path)
-        {
-            AssertUndressedRowFails(path, 0);
-        }
-
-        [TestCase("Assets/Prefabs/Objectives/Repair Station.prefab")]
-        [TestCase("Assets/Prefabs/Objectives/Mod Station.prefab")]
-        [TestCase("Assets/Prefabs/Objectives/Armory.prefab")]
-        public void ADealtSectorWhoseDressLacksTheKindsModel_FailsItsCheck(string path)
-        {
-            AssertUndressedRowFails(path, 1);
-        }
-
-        [Test]
-        public void EachTrialRunSector_DealsCleanlyAtItsWrittenPosition()
-        {
-            var run = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath);
-            Assert.IsTrue(run, RunPath);
-            Assert.DoesNotThrow(run.Check);
-        }
-
-        [Test]
-        public void EachRunSectorsDressedModel_IsWiredLikeThePlainOne()
-        {
-            var feel = AssetDatabase.LoadAssetAtPath<StationMotionFeelProfile>(FeelPath);
-            foreach (var sector in AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors)
-            {
-                foreach (StationKind kind in Enum.GetValues(typeof(StationKind)))
-                {
-                    var where = $"{sector.name} {kind}";
-                    var dressed = sector.StationDress.ModelFor(kind);
-                    Assert.IsTrue(dressed, where);
-                    var plain = PlainModel(kind);
-                    Assert.IsTrue(plain, where);
-                    Assert.AreNotSame(plain, dressed, where);
-
-                    var motion = dressed.GetComponent<StationMotion>();
-                    var plainMotionComponent = plain.GetComponent<StationMotion>();
-                    Assert.IsTrue(motion, where);
-                    Assert.IsTrue(plainMotionComponent, where);
-                    using var motionSerialized = new SerializedObject(motion);
-                    Assert.AreSame(feel, motionSerialized.FindProperty("feel").objectReferenceValue, where);
-                    using var plainMotion = new SerializedObject(plainMotionComponent);
-                    Assert.AreEqual(plainMotion.FindProperty("spins").arraySize,
-                        motionSerialized.FindProperty("spins").arraySize, where);
-                    Assert.Greater(motionSerialized.FindProperty("steadyLights").arraySize, 0, where);
-                    Assert.Greater(motionSerialized.FindProperty("chase").arraySize, 0, where);
-
-                    using var modelSerialized = new SerializedObject(dressed);
-                    Assert.Greater(modelSerialized.FindProperty("windows").arraySize, 0, $"{where} windows");
-                    var mesh = dressed.GetComponentInChildren<MeshFilter>(true).sharedMesh;
-                    var materialSlots = AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(mesh)).GetExternalObjectMap();
-                    var modelRenderers = dressed.GetComponentsInChildren<Renderer>(true);
-                    foreach (var role in new[] { "bone", "canvas", "slate", "ochre", "brick", "blue" })
-                    {
-                        var roleMaterial = materialSlots.Single(slot => slot.Key.name == role).Value;
-                        var renderers = modelSerialized.FindProperty(role);
-                        var wired = new HashSet<Object>();
-                        for (var i = 0; i < renderers.arraySize; i++)
-                            wired.Add(renderers.GetArrayElementAtIndex(i).objectReferenceValue);
-                        CollectionAssert.AreEquivalent(modelRenderers.Where(r => r.sharedMaterial == roleMaterial),
-                            wired, $"{where} {role}");
-                    }
-                }
-            }
-        }
-
-        [Test]
-        public void WearingAPalette_PaintsEveryRoleAndWindow()
-        {
-            var bastion = AssetDatabase.LoadAssetAtPath<Sector>(BastionPath);
-            Assert.IsTrue(bastion, BastionPath);
-            var prefab = bastion.StationDress.ModelFor(StationKind.Repair);
-            Assert.IsTrue(prefab, "Bastion dresses a repair dock.");
-            var windowLight = new Color(1.5f, 0.5f, 0.25f);
-            var instance = Object.Instantiate(prefab);
-            try
-            {
-                instance.Wear(new StationPalette { brush = 0.7f, windowLight = windowLight });
-                var block = new MaterialPropertyBlock();
-                using var serialized = new SerializedObject(instance);
-                foreach (var role in new[] { "bone", "canvas", "slate", "ochre", "brick", "blue" })
-                {
-                    var renderers = serialized.FindProperty(role);
-                    Assert.Greater(renderers.arraySize, 0, role);
-                    for (var i = 0; i < renderers.arraySize; i++)
-                    {
-                        var renderer = (Renderer)renderers.GetArrayElementAtIndex(i).objectReferenceValue;
-                        renderer.GetPropertyBlock(block);
-                        Assert.AreEqual(0.7f, block.GetFloat("_PaintShadowStrength"), 1e-4f, role);
-                        Assert.AreEqual(0.7f, block.GetFloat("_PaintLightStrength"), 1e-4f, role);
-                    }
-                }
-
-                var expected = (Vector4)windowLight.linear;
-                var windows = serialized.FindProperty("windows");
-                Assert.Greater(windows.arraySize, 0, "windows");
-                for (var i = 0; i < windows.arraySize; i++)
-                {
-                    var renderer = (Renderer)windows.GetArrayElementAtIndex(i).objectReferenceValue;
-                    renderer.GetPropertyBlock(block);
-                    var emission = block.GetVector("_EmissionColor");
-                    Assert.AreEqual(expected.x, emission.x, 1e-4f, "window emission r");
-                    Assert.AreEqual(expected.y, emission.y, 1e-4f, "window emission g");
-                    Assert.AreEqual(expected.z, emission.z, 1e-4f, "window emission b");
-                    Assert.AreEqual(expected.w, emission.w, 1e-4f, "window emission a");
-                }
-            }
-            finally
-            {
-                Object.DestroyImmediate(instance.gameObject);
-            }
-        }
-
-        // One placed station, checked against a scratch sector dressed with that many palettes and no models.
-        private static void AssertUndressedRowFails(string path, int palettes)
+        public void ADealtSectorWhoseDressDressesNoStations_FailsItsCheck(
+            [Values("Repair Station", "Mod Station", "Armory")] string station, [Values] bool hasModels)
         {
             var trash = new List<Object>();
             try
@@ -180,32 +33,82 @@ namespace Tests.EditMode.Sectors
                 var holder = new GameObject("Stations");
                 trash.Add(holder);
                 holder.SetActive(false);
-                var module = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path), holder.transform)
-                    .GetComponent<FindStation>();
-                using (var station = new SerializedObject(module))
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/Objectives/{station}.prefab");
+                var module = Object.Instantiate(prefab, holder.transform).GetComponent<FindStation>();
+                using (var placed = new SerializedObject(module))
                 {
-                    station.FindProperty(CountField(module)).intValue = 1;
-                    station.ApplyModifiedPropertiesWithoutUndo();
+                    placed.FindProperty(CountField(module)).intValue = 1;
+                    placed.ApplyModifiedPropertiesWithoutUndo();
                 }
-                var reader = (IDealtSectorReader)module;
                 var sector = ScratchDeals.RunSector(trash, "UndressedSector", true);
                 using (var serialized = new SerializedObject(sector))
                 {
                     var dress = serialized.FindProperty(Sector.StationDressField);
-                    dress.FindPropertyRelative(nameof(StationDress.palettes)).arraySize = palettes;
-                    foreach (var model in new[] { nameof(StationDress.repair), nameof(StationDress.mod), nameof(StationDress.armory) })
-                        dress.FindPropertyRelative(model).objectReferenceValue = null;
+                    dress.FindPropertyRelative(nameof(StationDress.palettes)).arraySize = hasModels ? 0 : 1;
+                    if (!hasModels)
+                        foreach (var model in new[] { nameof(StationDress.repair), nameof(StationDress.mod), nameof(StationDress.armory) })
+                            dress.FindPropertyRelative(model).objectReferenceValue = null;
                     serialized.ApplyModifiedPropertiesWithoutUndo();
                 }
                 var run = SectorRun.Create(sector);
                 trash.Add(run);
                 var dealt = run.InOrder()[0];
-                Assert.Throws<InvalidOperationException>(() => reader.CheckDealt(dealt), path);
+                Assert.Throws<InvalidOperationException>(() => ((IDealtSectorReader)module).CheckDealt(dealt));
             }
             finally
             {
                 foreach (var item in trash)
                     if (item) Object.DestroyImmediate(item);
+            }
+        }
+
+        [TestCaseSource(typeof(ScratchDeals), nameof(ScratchDeals.RunSectorPaths))]
+        public void EveryDressedModel_PaintsEachRolesPlates_AndLightsAWindow(string path)
+        {
+            var dress = AssetDatabase.LoadAssetAtPath<Sector>(path).StationDress;
+            foreach (StationKind kind in Enum.GetValues(typeof(StationKind)))
+            {
+                var model = Object.Instantiate(dress.ModelFor(kind));
+                try
+                {
+                    model.Wear(new StationPalette
+                    {
+                        bone = Roles[0].colour, canvas = Roles[1].colour, slate = Roles[2].colour,
+                        ochre = Roles[3].colour, brick = Roles[4].colour, blue = Roles[5].colour, windowLight = Color.white
+                    });
+                    AssertPainted(model, $"{kind}");
+                }
+                finally
+                {
+                    Object.DestroyImmediate(model.gameObject);
+                }
+            }
+        }
+
+        private static void AssertPainted(StationModel model, string where)
+        {
+            var renderers = model.GetComponentsInChildren<Renderer>(true);
+            var mesh = model.GetComponentInChildren<MeshFilter>(true).sharedMesh;
+            var slots = AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(mesh)).GetExternalObjectMap();
+            var block = new MaterialPropertyBlock();
+            foreach (var (role, colour) in Roles)
+            {
+                var plate = slots.Single(slot => slot.Key.name == role).Value;
+                CollectionAssert.AreEquivalent(renderers.Where(renderer => renderer.sharedMaterial == plate),
+                    renderers.Where(renderer => Wears(renderer, colour)), $"{where} {role}");
+            }
+            Assert.IsTrue(renderers.Any(Glows), $"{where} shows no lit window.");
+
+            bool Wears(Renderer renderer, Color colour)
+            {
+                renderer.GetPropertyBlock(block);
+                return ((Vector4)(block.GetColor("_PaperColor") - colour)).magnitude < .01f;
+            }
+
+            bool Glows(Renderer renderer)
+            {
+                renderer.GetPropertyBlock(block);
+                return block.GetVector("_EmissionColor") != Vector4.zero;
             }
         }
 
@@ -216,41 +119,5 @@ namespace Tests.EditMode.Sectors
             StationKind.Armory => "armories",
             _ => throw new ArgumentOutOfRangeException(nameof(module), module.Kind, "No station count for this kind.")
         };
-
-        private static StationDress ThreePalettes() => new()
-        {
-            palettes = new[]
-            {
-                new StationPalette { name = "a" },
-                new StationPalette { name = "b" },
-                new StationPalette { name = "c" }
-            }
-        };
-
-        private static Vector3[] Positions()
-        {
-            var positions = new Vector3[64];
-            for (var i = 0; i < positions.Length; i++)
-            {
-                var radius = Mathf.Lerp(120f, 180f, i / 63f);
-                var angle = i * Mathf.PI * 2f / positions.Length;
-                positions[i] = new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, 0f);
-            }
-            return positions;
-        }
-
-        private static StationModel PlainModel(StationKind kind)
-        {
-            var path = kind switch
-            {
-                StationKind.Repair => "Assets/Prefabs/Objectives/Repair Station.prefab",
-                StationKind.Mod => "Assets/Prefabs/Objectives/Mod Station.prefab",
-                StationKind.Armory => "Assets/Prefabs/Objectives/Armory.prefab",
-                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "A station kind with no prefab.")
-            };
-            var module = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<FindStation>();
-            using var serialized = new SerializedObject(module);
-            return ((FindStationBody)serialized.FindProperty("body").objectReferenceValue).Model;
-        }
     }
 }

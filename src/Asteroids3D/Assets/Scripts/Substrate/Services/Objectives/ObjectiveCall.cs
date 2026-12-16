@@ -14,8 +14,7 @@ namespace Substrate.Services.Objectives
         {
             var progress = objectives.SpineTracker?.PhaseProgress;
             if (progress is not { } phase) return ObjectiveCallKind.None;
-            if (phase.Relay.Stage is RelayObjectiveStage.Repair or RelayObjectiveStage.ApproachGate or RelayObjectiveStage.Elite)
-                return ObjectiveCallKind.None;
+            if (phase.Cue.Active) return ObjectiveCallKind.None;
             if (phase.Hunt == HuntReading.Held) return ObjectiveCallKind.FlyToModStation;
             if (!InLull(objectives, phase)) return ObjectiveCallKind.None;
             if (AnyWanted(objectives, FindOffer.Repair)) return ObjectiveCallKind.Repair;

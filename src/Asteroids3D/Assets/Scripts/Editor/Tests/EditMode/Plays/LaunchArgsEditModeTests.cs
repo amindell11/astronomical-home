@@ -7,23 +7,17 @@ namespace Tests.EditMode.Plays
     [Category("Bootstrap")]
     public class LaunchArgsEditModeTests
     {
-        [Test]
-        public void FirstFaction_ReadsTheValueAfterTheFlag()
-        {
-            Assert.AreEqual("shoal", LaunchArgs.FirstFaction(new[] { "game", "-firstFaction", "shoal", "-batchmode" }));
-        }
+        [TestCase("shoal", "game", "-firstFaction", "shoal", "-batchmode")]
+        [TestCase("shoal", "game", "-FIRSTFACTION", "shoal")]
+        [TestCase(null, "game", "-batchmode")]
+        [TestCase(null, "game", "-firstFaction")]
+        public void FirstFaction_ReadsTheValueAfterTheFlag(string faction, params string[] args) =>
+            Assert.AreEqual(faction, LaunchArgs.FirstFaction(args));
 
-        [Test]
-        public void FirstFaction_IsNullWhenTheFlagIsAbsent()
-        {
-            Assert.IsNull(LaunchArgs.FirstFaction(new[] { "game", "-batchmode" }));
-        }
-
-        [Test]
-        public void FirstFaction_IsNullWhenTheFlagIsLast()
-        {
-            Assert.IsNull(LaunchArgs.FirstFaction(new[] { "game", "-firstFaction" }));
-        }
+        [TestCase(true, "game", "-Unlock-All-Ships", "-batchmode")]
+        [TestCase(false, "game", "-batchmode")]
+        public void UnlockAllShips_IsOnOnlyWithItsFlag(bool unlocked, params string[] args) =>
+            Assert.AreEqual(unlocked, LaunchArgs.UnlockAllShips(args));
     }
 }
 #endif

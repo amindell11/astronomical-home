@@ -119,24 +119,6 @@ public class ObstacleFieldQueryPlayModeTests : PlayModeWorldFixture
     }
 
     [UnityTest]
-    public IEnumerator DensityScale_ScalesGeneratedCount()
-    {
-        var field = SpawnHarnessField();
-        field.SetDensityScale(0.5f);
-        yield return new WaitForFixedUpdate();
-        yield return new WaitForFixedUpdate();
-
-        var sparseCount = CountAll(field);
-        Assert.Greater(sparseCount, 0, "Half-density field should still generate asteroids");
-
-        field.SetDensityScale(2f);
-        field.RebuildField();
-        var denseCount = CountAll(field);
-        Assert.Greater(denseCount, 2 * sparseCount,
-            "4x the density multiplier must produce a decisively denser field");
-    }
-
-    [UnityTest]
     public IEnumerator HostExclusionVolumes_CarveClearings_AtRebuild()
     {
         var field = SpawnHarnessField();

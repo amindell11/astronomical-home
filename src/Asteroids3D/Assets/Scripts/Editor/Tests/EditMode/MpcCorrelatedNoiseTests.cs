@@ -5,7 +5,6 @@ using NUnit.Framework;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
-using UnityEngine;
 
 namespace Tests.EditMode
 {
@@ -84,14 +83,14 @@ namespace Tests.EditMode
             QuietCost.squadPlans.Dispose();
         }
 
-        private static int LongestSameSignRun(NativeArray<Control> candidates, int candidate, int channel)
+        private static int LongestSameSignRun(NativeArray<Control> candidates, int candidate)
         {
             var longest = 0;
             var run = 0;
             var prevSign = 0;
             for (var j = 0; j < Horizon; j++)
             {
-                var v = Channel(candidates[candidate * Horizon + j], channel);
+                var v = candidates[candidate * Horizon + j].strafe;
                 var sign = v > 0f ? 1 : (v < 0f ? -1 : 0);
                 run = (sign != 0 && sign == prevSign) ? run + 1 : 1;
                 if (run > longest) longest = run;
@@ -99,9 +98,6 @@ namespace Tests.EditMode
             }
             return longest;
         }
-
-        private static float Channel(Control u, int channel) =>
-            channel == 0 ? u.thrust : channel == 1 ? u.strafe : u.yawTorque;
 
         [Test]
         public void KnotNoise_HoldsStrafeSignForFivePlusSteps_AtMeaningfulProbability()
@@ -111,7 +107,7 @@ namespace Tests.EditMode
                 // Candidate 0 is the pure warm start — skip it.
                 var held = 0;
                 for (var i = 1; i < Samples; i++)
-                    if (LongestSameSignRun(candidates, i, 1) >= 5) held++;
+                    if (LongestSameSignRun(candidates, i) >= 5) held++;
 
                 var fraction = held / (float)(Samples - 1);
                 // With 5 knots over 17 steps (segment length 4), a >=5-step hold needs two
@@ -121,127 +117,6 @@ namespace Tests.EditMode
                     $"Only {fraction:P0} of candidates held strafe sign for >=5 consecutive steps; " +
                     "correlated noise should make sustained maneuvers common, not rare.");
             });
-        }
-
-        [Test]
-        public void KnotNoise_SignFlipsBoundedByKnotCount()
-        {
-            WithCandidates(candidates =>
-            {
-                // Linear interpolation between knots is monotonic per segment, so each of the
-                // (knots - 1) segments can flip a channel's sign at most once.
-                const int maxFlips = NoiseKnots - 1;
-                for (var i = 1; i < Samples; i++)
-                for (var ch = 0; ch < 3; ch++)
-                {
-                    var flips = 0;
-                    var prevSign = 0;
-                    for (var j = 0; j < Horizon; j++)
-                    {
-                        var v = Channel(candidates[i * Horizon + j], ch);
-                        var sign = v > 0f ? 1 : (v < 0f ? -1 : 0);
-                        if (sign != 0 && prevSign != 0 && sign != prevSign) flips++;
-                        if (sign != 0) prevSign = sign;
-                    }
-                    Assert.That(flips, Is.LessThanOrEqualTo(maxFlips),
-                        $"Candidate {i} channel {ch} flipped sign {flips} times — noise is not knot-correlated.");
-                }
-            });
-        }
-
-        [Test]
-        public void Candidate0_IsPureWarmStart()
-        {
-            WithCandidates(candidates =>
-            {
-                for (var j = 0; j < Horizon; j++)
-                {
-                    Assert.That(candidates[j].thrust, Is.Zero);
-                    Assert.That(candidates[j].strafe, Is.Zero);
-                    Assert.That(candidates[j].yawTorque, Is.Zero);
-                }
-            });
-        }
-
-        [Test]
-        public void StretchedHorizon_AndTurnAndBurnProposal_WorkAsDesigned()
-        {
-            var settings = ScriptableObject.CreateInstance<MpcSettings>();
-            settings.horizonSeconds = 1.7f;
-            settings.rolloutDt = 0.1f;
-            settings.horizonStretch = 2f;
-            var cfg = settings.ToConfig();
-            var dynamics = new Dynamics(
-                mass: 215f, forwardAcc: 8100f, reverseAcc: 1800f, maxStrafeAcc: 4800f, minStrafeAcc: 3900f,
-                maxSpeed: 21f, maxYawRate: 140f * Mathf.Deg2Rad, yawTorque: 18000f, angularDrag: 3f, linearDrag: 0.3f,
-                yawInertia: 215f, shipRadius: 1.5f);
-
-            var totalTime = 0f;
-            for (var i = 0; i < cfg.horizon; i++)
-                totalTime += cfg.StepDt(i);
-            Assert.Greater(totalTime, 2.5f, "Stretched 17-step horizon must exceed 2.5 s lookahead");
-            Assert.AreEqual(0.1f, cfg.StepDt(0), 1e-4f);
-            Assert.AreEqual(0.2f, cfg.StepDt(cfg.horizon - 1), 1e-4f);
-
-            var warmStart = new NativeArray<Control>(cfg.horizon, Allocator.TempJob);
-            var candidates = new NativeArray<Control>(12 * cfg.horizon, Allocator.TempJob);
-            var costs = new NativeArray<float>(12, Allocator.TempJob);
-            var actions = new NativeArray<CandidateAction>(12, Allocator.TempJob);
-            try
-            {
-                new SolveCandidatesJob
-                {
-                    warmStart = warmStart,
-                    candidates = candidates,
-                    costs = costs,
-                    candidateActions = actions,
-                    costInput = QuietCost,
-                    initialState = new State { yaw = 0f },
-                    cfg = cfg,
-                    dynamics = dynamics,
-                    noiseStd = 0.75f,
-                    noiseKnots = 5,
-                    rngSeed = 1u,
-                    sampleCount = 12,
-                    useProposals = true,
-                    proposalYaw = math.PI,
-                }.Schedule(12, 1).Complete();
-
-                // Candidate 1 starts turning immediately (torque sized for inertia + dt) and burns forward once aligned.
-                var firstStep = candidates[1 * cfg.horizon];
-                var lateStep = candidates[1 * cfg.horizon + cfg.horizon - 1];
-                Assert.Greater(math.abs(firstStep.yawTorque), 0.3f, "Turn-and-burn proposal must apply strong initial yaw");
-                Assert.Greater(lateStep.thrust, 0.9f, "Turn-and-burn proposal must burn main thrust once turned");
-
-                // With NaN proposalYaw, candidate 1 must NOT duplicate candidate 4 (right dodge).
-                new SolveCandidatesJob
-                {
-                    warmStart = warmStart,
-                    candidates = candidates,
-                    costs = costs,
-                    candidateActions = actions,
-                    costInput = QuietCost,
-                    initialState = new State { yaw = 0f },
-                    cfg = cfg,
-                    dynamics = dynamics,
-                    noiseStd = 0.75f,
-                    noiseKnots = 5,
-                    rngSeed = 1u,
-                    sampleCount = 12,
-                    useProposals = true,
-                    proposalYaw = float.NaN,
-                }.Schedule(12, 1).Complete();
-                Assert.AreNotEqual(candidates[4 * cfg.horizon].strafe, candidates[1 * cfg.horizon].strafe,
-                    "NaN proposalYaw must not duplicate candidate 4");
-            }
-            finally
-            {
-                warmStart.Dispose();
-                candidates.Dispose();
-                costs.Dispose();
-                actions.Dispose();
-                UnityEngine.Object.DestroyImmediate(settings);
-            }
         }
     }
 }

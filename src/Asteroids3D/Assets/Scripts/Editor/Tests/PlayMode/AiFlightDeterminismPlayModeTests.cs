@@ -19,7 +19,6 @@ namespace Tests.PlayMode
     /// </summary>
     [TestFixture]
     [Category("AI")]
-    [Category("Slow")]
     public class AiFlightDeterminismPlayModeTests : AIIntegrationFixture
     {
         private static readonly Vector2 CommandedVelocity = new(6f, 3f);

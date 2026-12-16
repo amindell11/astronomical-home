@@ -26,12 +26,12 @@ namespace Objectives.Presentation
         public bool BeaconExpiring { get; }
         public PhaseCaption Caption { get; }
         public bool Elite { get; }
-        public RelayObjectiveProgress Relay { get; }
+        public ObjectiveCue Cue { get; }
 
         public SectorPhaseProgress(int index, int count, float secondsLeft, bool extractionOpen,
             HuntReading hunt = HuntReading.None, float spottedFill = 0f, float beaconFill = 1f,
             bool beaconExpiring = false, PhaseCaption caption = PhaseCaption.NextWave, bool elite = false,
-            RelayObjectiveProgress relay = default)
+            ObjectiveCue cue = default)
         {
             Index = index;
             Count = count;
@@ -43,7 +43,7 @@ namespace Objectives.Presentation
             BeaconExpiring = beaconExpiring;
             Caption = caption;
             Elite = elite;
-            Relay = relay;
+            Cue = cue;
         }
     }
 }
