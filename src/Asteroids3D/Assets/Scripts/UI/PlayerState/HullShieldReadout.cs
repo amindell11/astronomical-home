@@ -7,16 +7,14 @@ using UnityEngine.UI;
 namespace UI.PlayerState
 {
     /// <summary>
-    /// The player's shield and hull bars under the Keystone weapon row, after the #1249 canopy mock.
     /// A <see cref="StatusBarUI"/> binds one resource for life, so rebinding replaces both bars.
     /// </summary>
     public sealed class HullShieldReadout : MonoBehaviour
     {
-        // The Keystone row is bottom-centre at y 58.5; its circle ends near y 32.
         private static readonly Vector2 BarSize = new(88f, 6f);
         private const float BarX = 56f;
-        private const float BarY = 22f;
-        private const float LabelY = 13f;
+        private const float BarY = 74f;
+        private const float LabelY = 65f;
         private static readonly Color LabelInk = new(.953f, .949f, .875f, .6f);
 
         private StatusBarUI shield;

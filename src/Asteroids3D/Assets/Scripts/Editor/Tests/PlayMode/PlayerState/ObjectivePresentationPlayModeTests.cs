@@ -111,7 +111,7 @@ namespace Tests.PlayMode.PlayerState
             Assert.AreEqual("F", key.Key, message);
             Assert.AreEqual("JUMP", key.Action, message);
             var rect = (RectTransform)prompt;
-            Assert.AreEqual(new Vector2(.5f, .37f), rect.anchorMin, message);
+            Assert.AreEqual(new Vector2(.5f, .39f), rect.anchorMin, message);
             Assert.AreEqual(rect.anchorMin, rect.anchorMax, message);
         }
 
@@ -164,10 +164,10 @@ namespace Tests.PlayMode.PlayerState
             Assert.IsTrue(callout.gameObject.activeSelf);
             Assert.AreEqual(new Vector2(0f, 1f), callout.anchorMin);
             Assert.AreEqual(callout.anchorMin, callout.anchorMax);
-            Assert.AreEqual(new Vector2(23f, -37f), callout.anchoredPosition);
+            Assert.AreEqual(new Vector2(15f, -15f), callout.anchoredPosition);
             Assert.IsFalse(callout.GetComponent<Image>());
             Assert.AreEqual("CLEAR HOSTILES", title.text);
-            Assert.AreEqual(22, title.fontSize);
+            Assert.AreEqual(20, title.fontSize);
             Assert.AreEqual("Rajdhani-Medium", title.font.name);
             Assert.IsFalse(icon.enabled);
 
@@ -690,7 +690,7 @@ namespace Tests.PlayMode.PlayerState
             Assert.AreEqual("F", dock.Key);
             Assert.AreEqual("DOCK", dock.Action);
             var dockRect = (RectTransform)dock.transform;
-            Assert.AreEqual(new Vector2(.5f, .37f), dockRect.anchorMin);
+            Assert.AreEqual(new Vector2(.5f, .39f), dockRect.anchorMin);
             Assert.AreEqual(dockRect.anchorMin, dockRect.anchorMax);
             Assert.AreEqual(Vector2.zero, dockRect.anchoredPosition);
             Assert.IsFalse(dock.GetComponent<Image>());
@@ -705,11 +705,11 @@ namespace Tests.PlayMode.PlayerState
             Assert.AreEqual(new Vector2(0f, 1f), callout.anchorMin);
             Assert.AreEqual(callout.anchorMin, callout.anchorMax);
             Assert.AreEqual(new Vector2(0f, 1f), callout.pivot);
-            Assert.AreEqual(new Vector2(23f, -37f), callout.anchoredPosition);
+            Assert.AreEqual(new Vector2(15f, -15f), callout.anchoredPosition);
             Assert.IsFalse(callout.GetComponent<Image>());
             Assert.AreEqual("FLY TO THE MOD STATION", title.text);
-            Assert.AreEqual(22, title.fontSize);
-            Assert.AreEqual(new Vector2(12f, -21f), title.rectTransform.anchoredPosition);
+            Assert.AreEqual(20, title.fontSize);
+            Assert.AreEqual(new Vector2(0f, -13f), title.rectTransform.anchoredPosition);
             Assert.IsFalse(dock.gameObject.activeSelf);
 
             var icon = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.zero);
@@ -720,7 +720,7 @@ namespace Tests.PlayMode.PlayerState
             Assert.IsTrue(stationIcon.enabled);
             Assert.AreSame(icon, stationIcon.sprite);
             Assert.AreEqual(gold, stationIcon.color);
-            Assert.AreEqual(new Vector2(38f, -21f), title.rectTransform.anchoredPosition);
+            Assert.AreEqual(new Vector2(34f, -13f), title.rectTransform.anchoredPosition);
 
             prompt = new InteractionPrompt("F", "DOCK");
             yield return null;
@@ -782,6 +782,26 @@ namespace Tests.PlayMode.PlayerState
             yield return null;
             Assert.IsFalse(callout.gameObject.activeSelf, "Outside a lull the callout hides.");
             Object.Destroy(icon);
+        }
+
+        [UnityTest]
+        public IEnumerator PinToScreenEdge_PushesAnOffScreenPointerAboveABottomLeftMinimap()
+        {
+            yield return null;
+            var scale = canvas.scaleFactor;
+            var canvasHeight = ((RectTransform)canvas.transform).rect.height;
+            Assert.Greater(scale, 0f);
+            Assert.Greater(canvasHeight, 90f);
+
+            var map = new Rect(16f, 20f, 90f, 50f);
+            Assert.Less(map.center.y, canvasHeight * .5f);
+            var viewport = new Rect(0f, 0f, 800f * scale, canvasHeight * scale);
+            var onEdge = new Vector2(map.center.x * scale, viewport.yMin + 40f * scale);
+            Assert.IsTrue(map.Contains(onEdge / scale));
+            var projected = viewport.center + (onEdge - viewport.center) * 4f;
+            var offScreen = ObjectiveMarkers.PinToScreenEdge(projected, viewport, canvas, map, out var placed);
+            Assert.IsTrue(offScreen);
+            Assert.Greater(placed.y, map.yMax);
         }
 
         private sealed class ExtractionState : ObjectiveState

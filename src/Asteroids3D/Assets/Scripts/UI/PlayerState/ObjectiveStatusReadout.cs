@@ -24,9 +24,6 @@ namespace UI.PlayerState
         private const float AnchorSnapEpsilon = 1e-4f;
         private static readonly Color SpottedRed = new(1f, .25f, .2f);
         private static readonly Color32 DockKeyFill = new(255, 210, 122, 255);
-        private const float CalloutPadding = 12f;
-        private const float CalloutIconWidth = 26f;
-
         private enum Banner { None, Opening, Spotted, Coming }
 
         private Text announcement;
@@ -79,27 +76,27 @@ namespace UI.PlayerState
             var callout = (RectTransform)calloutObject.transform;
             callout.SetParent(go.transform, false);
             callout.anchorMin = callout.anchorMax = callout.pivot = new Vector2(0f, 1f);
-            callout.anchoredPosition = new Vector2(23f, -37f);
-            callout.sizeDelta = new Vector2(0f, 42f);
-            var calloutIcon = CreateImage(callout, "Objective icon", new Vector2(18f, 18f), Color.white);
+            callout.anchoredPosition = new Vector2(15f, -15f);
+            callout.sizeDelta = new Vector2(0f, 46f);
+            var calloutIcon = CreateImage(callout, "Objective icon", new Vector2(26f, 26f), Color.white);
             calloutIcon.rectTransform.anchorMin = calloutIcon.rectTransform.anchorMax = new Vector2(0f, 1f);
             calloutIcon.rectTransform.pivot = new Vector2(0f, .5f);
-            calloutIcon.rectTransform.anchoredPosition = new Vector2(CalloutPadding, -21f);
+            calloutIcon.rectTransform.anchoredPosition = new Vector2(0f, -13f);
             calloutIcon.preserveAspect = true;
             calloutIcon.enabled = false;
-            var calloutTitle = CreateText(callout, "Objective title", labelFont, textMaterial, 22, -21f, new Vector2(0f, 32f));
+            var calloutTitle = CreateText(callout, "Objective title", labelFont, textMaterial, 20, -13f, new Vector2(0f, 32f));
             calloutTitle.rectTransform.anchorMin = calloutTitle.rectTransform.anchorMax = new Vector2(0f, 1f);
             calloutTitle.rectTransform.pivot = new Vector2(0f, .5f);
-            calloutTitle.rectTransform.anchoredPosition = new Vector2(CalloutPadding, -21f);
+            calloutTitle.rectTransform.anchoredPosition = new Vector2(0f, -13f);
             calloutTitle.alignment = TextAnchor.MiddleLeft;
             calloutTitle.horizontalOverflow = HorizontalWrapMode.Overflow;
             calloutTitle.verticalOverflow = VerticalWrapMode.Overflow;
             calloutTitle.text = string.Empty;
-            var calloutSubtitle = CreateText(callout, "Objective subtitle", labelFont, textMaterial, 13, -38f,
+            var calloutSubtitle = CreateText(callout, "Objective subtitle", labelFont, textMaterial, 13, -29f,
                 new Vector2(0f, 20f));
             calloutSubtitle.rectTransform.anchorMin = calloutSubtitle.rectTransform.anchorMax = new Vector2(0f, 1f);
             calloutSubtitle.rectTransform.pivot = new Vector2(0f, 1f);
-            calloutSubtitle.rectTransform.anchoredPosition = new Vector2(CalloutPadding, -38f);
+            calloutSubtitle.rectTransform.anchoredPosition = new Vector2(0f, -29f);
             calloutSubtitle.alignment = TextAnchor.UpperLeft;
             calloutSubtitle.horizontalOverflow = HorizontalWrapMode.Overflow;
             calloutSubtitle.verticalOverflow = VerticalWrapMode.Overflow;
@@ -410,11 +407,10 @@ namespace UI.PlayerState
             calloutIcon.sprite = icon;
             calloutIcon.color = color;
             calloutIcon.enabled = hasIcon;
-            var inset = hasIcon ? CalloutIconWidth : 0f;
+            var titleX = hasIcon ? 34f : 0f;
             calloutTitle.text = title;
-            calloutTitle.rectTransform.anchoredPosition = new Vector2(CalloutPadding + inset, -21f);
+            calloutTitle.rectTransform.anchoredPosition = new Vector2(titleX, -13f);
             calloutTitle.rectTransform.sizeDelta = new Vector2(Mathf.Ceil(calloutTitle.preferredWidth), 32f);
-            var width = calloutTitle.rectTransform.sizeDelta.x;
             if (normalizedSubtitle.Length == 0)
             {
                 calloutSubtitle.enabled = false;
@@ -424,12 +420,12 @@ namespace UI.PlayerState
             {
                 calloutSubtitle.enabled = true;
                 calloutSubtitle.text = normalizedSubtitle;
-                calloutSubtitle.rectTransform.anchoredPosition = new Vector2(CalloutPadding + inset, -38f);
                 calloutSubtitle.rectTransform.sizeDelta = new Vector2(Mathf.Ceil(calloutSubtitle.preferredWidth), 20f);
-                width = Mathf.Max(width, calloutSubtitle.rectTransform.sizeDelta.x);
             }
 
-            callout.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width + 2f * CalloutPadding + inset);
+            var width = Mathf.Max(titleX + calloutTitle.rectTransform.sizeDelta.x,
+                calloutSubtitle.enabled ? calloutSubtitle.rectTransform.sizeDelta.x : 0f);
+            callout.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
         }
 
         private void HideCallout()

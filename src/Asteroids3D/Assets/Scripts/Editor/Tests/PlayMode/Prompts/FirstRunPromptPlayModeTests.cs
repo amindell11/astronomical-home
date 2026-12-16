@@ -246,7 +246,7 @@ namespace Tests.PlayMode.Prompts
             Assert.IsTrue(line, key);
             Assert.AreEqual(action, line.GetComponent<KeyPrompt>().Action);
             var rect = (RectTransform)line.transform;
-            Assert.AreEqual(new Vector2(.5f, .37f), rect.anchorMin);
+            Assert.AreEqual(new Vector2(.5f, .39f), rect.anchorMin);
             Assert.AreEqual(rect.anchorMin, rect.anchorMax);
             Assert.AreEqual(Vector2.zero, rect.anchoredPosition);
             Assert.AreEqual(38f, rect.sizeDelta.y);
