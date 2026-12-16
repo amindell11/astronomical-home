@@ -41,7 +41,6 @@ namespace Ships.Audio
 
         private void HandleImpact(ShipCollision impact)
         {
-            if (ramHitEvent.IsNull) return;
             var normalized = ShipCollisionAudio.NormalizeEnergy(impact.Energy, minEnergy, maxEnergy);
             var instance = RuntimeManager.CreateInstance(ramHitEvent);
             var attributes = RuntimeUtils.To3DAttributes(transform, ram.Body);

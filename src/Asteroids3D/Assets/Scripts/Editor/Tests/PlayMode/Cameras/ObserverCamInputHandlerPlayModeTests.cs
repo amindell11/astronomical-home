@@ -95,7 +95,7 @@ namespace Tests.PlayMode.Cameras
             Settle();
             var scrolledSize = cam.Cam.orthographicSize;
 
-            cam.SetManualCenter(cam.CurrentCenter2D);
+            cam.SetManualCenter(GamePlane.WorldPointToPlane(subject.transform.position));
             cam.SetManualZoom(scrolledSize);
             Settle();
             Assert.AreEqual(scrolledSize, cam.Cam.orthographicSize, SizeTolerance,

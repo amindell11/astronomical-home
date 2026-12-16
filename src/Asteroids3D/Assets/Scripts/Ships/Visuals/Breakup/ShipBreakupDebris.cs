@@ -27,7 +27,6 @@ namespace Ships.Visuals.Breakup
         private static readonly int Soot = Shader.PropertyToID("_SootStrength");
         private readonly List<Material> copies = new();
         private MaterialPropertyBlock block;
-        private Material[][] authoredPaint;
         private Vector3 velocity;
         private float pace;
         private float age;
@@ -45,7 +44,6 @@ namespace Ships.Visuals.Breakup
                 if (!pose)
                     throw new InvalidOperationException("Ship debris requires every authored pose root.");
             block = new MaterialPropertyBlock();
-            authoredPaint = Array.ConvertAll(pieces, piece => piece.renderer.sharedMaterials);
         }
 
         public void Play(Vector3 inheritedVelocity, Transform[] sourcePose, DeathFeelProfile feel)
@@ -74,18 +72,13 @@ namespace Ships.Visuals.Breakup
 
         public void PreparePaint(IReadOnlyDictionary<Material, Material> hullPaint)
         {
-            foreach (var material in copies) Destroy(material);
-            copies.Clear();
             var treated = new Dictionary<Material, Material>();
-            for (var pieceIndex = 0; pieceIndex < pieces.Length; pieceIndex++)
+            foreach (var piece in pieces)
             {
-                var piece = pieces[pieceIndex];
-                var materials = (Material[])authoredPaint[pieceIndex].Clone();
+                var materials = piece.renderer.sharedMaterials;
                 for (var i = 0; i < materials.Length; i++)
-                {
-                    if (!hullPaint.TryGetValue(materials[i], out var paint)) continue;
-                    materials[i] = Worn(paint, treated);
-                }
+                    if (hullPaint.TryGetValue(materials[i], out var paint))
+                        materials[i] = Worn(paint, treated);
                 piece.renderer.sharedMaterials = materials;
             }
         }

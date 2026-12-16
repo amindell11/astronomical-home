@@ -30,11 +30,7 @@ namespace Ships.Audio
 
         public void ApplyPresentation(bool visible) => enabled = visible;
 
-        private void OnEnable()
-        {
-            heardActivations = keystone.Activations;
-            pending = false;
-        }
+        private void OnEnable() => heardActivations = keystone.Activations;
 
         private void OnDisable()
         {

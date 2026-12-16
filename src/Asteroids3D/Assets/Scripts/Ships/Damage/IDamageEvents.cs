@@ -1,16 +1,10 @@
 using System;
 using Damage;
-using UnityEngine;
 using Ships.Registry;
 
 namespace Ships.Damage
 {
-    /// <summary>
-    /// The push-facing damage surface that presentation binds to (flashes, sparks, smoke, death VFX,
-    /// SFX). Satisfied as-is by <see cref="DamageController"/>. Deliberately kept separate from the
-    /// flight's polled <see cref="Ships.Command.IShipStatus"/> so neither consumer sees the other's
-    /// surface — the same role-scoping principle as <see cref="Ships.Command.ShipControl"/>.
-    /// </summary>
+    /// <summary>The damage surface presentation binds to; a flight polls <see cref="Ships.Command.IShipStatus"/> instead.</summary>
     public interface IDamageEvents
     {
         event Action<AppliedDamage> OnDamaged;

@@ -26,7 +26,6 @@ namespace Cameras
 
         private void Update()
         {
-            if (!observerCam) return;
             var scroll = controls.Camera.Zoom.ReadValue<float>();
             if (scroll != 0f && CameraSettings.ManualCamera)
                 observerCam.StepZoom(scroll);

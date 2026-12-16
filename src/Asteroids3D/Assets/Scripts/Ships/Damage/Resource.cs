@@ -40,8 +40,7 @@ namespace Ships.Damage
 
         public void Restore(float amount) => Set(Mathf.Min(CurrentValue + amount, MaxValue));
 
-        public void RestoreFraction(float fraction) =>
-            Set(Mathf.Min(CurrentValue + fraction * MaxValue, MaxValue));
+        public void RestoreFraction(float fraction) => Restore(fraction * MaxValue);
 
         public void SetFraction(float fraction) => Set(fraction * MaxValue);
 
