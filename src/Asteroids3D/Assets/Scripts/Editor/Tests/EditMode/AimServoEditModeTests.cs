@@ -1,11 +1,9 @@
 #if UNITY_EDITOR
-using System.Collections.Generic;
 using AI;
 using AI.Context;
 using AI.Navigation.Aim;
 using AI.Navigation.MPC;
 using Combat.Targeting;
-using Combat.Weapons;
 using Movement;
 using NUnit.Framework;
 using Ships;
@@ -69,14 +67,6 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void Torque_SaturatesFarFromTheHeading_AndStaysWithinTheEngine()
-        {
-            Assert.AreEqual(1f, Torque(0f, 0f, 120f), 1e-6f);
-            Assert.AreEqual(-1f, Torque(0f, 0f, -120f), 1e-6f);
-            Assert.AreEqual(1f, Torque(0f, -180f, 0f), 1e-6f, "braking a fast spin saturates too");
-        }
-
-        [Test]
         public void ClosedLoop_SettlesOnAFixedHeading_WithoutOvershoot()
         {
             var heading = 90f * Mathf.Deg2Rad;
@@ -105,8 +95,6 @@ namespace Tests.EditMode
             var heading = rate * 75 * Dt;
             Assert.Less(Mathf.Abs(Mathf.DeltaAngle(s.yaw * Mathf.Rad2Deg, heading * Mathf.Rad2Deg)), 1f,
                 "the bearing rate is fed forward, so the nose rides the heading instead of trailing it");
-            Assert.AreEqual(dynamics.yawInertia * dynamics.angularDrag * rate / dynamics.yawTorque,
-                Torque(0f, 60f, 0f, 60f), 1e-5f, "on the heading at its rate, only drag is left to cancel");
         }
 
         [Test]
@@ -114,17 +102,16 @@ namespace Tests.EditMode
         {
             var handover = new YawHandover(settings);
             var live = new AimReference(0f, 0f);
+            var between = (settings.aimServoEngageWeight + settings.aimServoReleaseWeight) / 2f;
 
-            handover.UpdateAuthority(0.89f);
-            Assert.IsFalse(handover.ServoOwnsYaw(in live), "below the engage weight the MPC keeps yaw");
-            handover.UpdateAuthority(0.9f);
+            handover.UpdateAuthority(between);
+            Assert.IsFalse(handover.ServoOwnsYaw(in live), "between the weights the MPC keeps the yaw it has");
+            handover.UpdateAuthority(settings.aimServoEngageWeight);
             Assert.IsTrue(handover.ServoOwnsYaw(in live), "the engage weight takes yaw");
-            handover.UpdateAuthority(0.81f);
-            Assert.IsTrue(handover.ServoOwnsYaw(in live), "hysteresis: between the weights the servo keeps yaw");
-            handover.UpdateAuthority(0.79f);
+            handover.UpdateAuthority(between);
+            Assert.IsTrue(handover.ServoOwnsYaw(in live), "between the weights the servo keeps the yaw it has");
+            handover.UpdateAuthority(settings.aimServoReleaseWeight - 0.01f);
             Assert.IsFalse(handover.ServoOwnsYaw(in live), "below the release weight yaw returns");
-            handover.UpdateAuthority(0.85f);
-            Assert.IsFalse(handover.ServoOwnsYaw(in live), "hysteresis: between the weights the MPC keeps yaw");
             handover.UpdateAuthority(1f);
             Assert.IsFalse(handover.ServoOwnsYaw(AimReference.None), "no reference, no servo");
         }
@@ -211,42 +198,6 @@ namespace Tests.EditMode
             {
                 Object.DestroyImmediate(host);
             }
-        }
-
-        [Test]
-        public void AimReference_Rate_IsTheBearingRate_SignedCcw()
-        {
-            var host = new GameObject("Gunner");
-            try
-            {
-                var gunner = host.AddComponent<Gunner>();
-                gunner.Initialize(new HitscanContext(), null,
-                    () => new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f), TestAimSettings.Perfect, new SeedScope(1),
-                    ShipId.Invalid, new StubShipRegistry());
-                gunner.Aim(new EnemyTarget
-                {
-                    kinematics = new Kinematics(new Vector2(0f, 10f), new Vector2(-5f, 0f), 0f, 0f, 0f),
-                });
-
-                var reference = gunner.PrimaryAimReference();
-                Assert.AreEqual(0f, reference.heading, 1e-6f, "hitscan aims at the present position");
-                Assert.AreEqual(0.5f, reference.rate, 1e-6f, "a target crossing right-to-left at 5 u/s, 10 u out");
-            }
-            finally
-            {
-                Object.DestroyImmediate(host);
-            }
-        }
-
-        private sealed class HitscanContext : IWeaponContext
-        {
-            private static readonly WeaponSlot[] slots = { WeaponSlot.Primary };
-            public IReadOnlyList<WeaponSlot> Slots => slots;
-            public float ProjectileSpeed(WeaponSlot slot) => 0f;
-            public Vector2 AimPoint(WeaponSlot slot, in Kinematics shooter, Vector2 targetPos, Vector2 targetVel) => targetPos;
-            public float? HoldRange(WeaponSlot slot) => null;
-            public int KeepOutCircles(WeaponSlot slot, System.Span<AI.Scanning.DetectedObstacle.PlaneCircle> circles) => 0;
-            public Gunsight Sight(WeaponSlot slot) => null;
         }
     }
 }

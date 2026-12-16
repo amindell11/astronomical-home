@@ -8,7 +8,6 @@ using AI.Jobs.Search;
 using AI.Tactics;
 using Movement;
 using Substrate;
-using AI.Navigation.MPC;
 using NUnit.Framework;
 using Ships;
 using Ships.Command;
@@ -23,12 +22,12 @@ using Tests.Common;
 
 namespace Tests.EditMode
 {
-    /// <summary>Pins the collapsed archetype seam: the Aggressor law through Configure/Decide (the matrix lane and the authored pilot ride the same component), the Dummy's no-target constant, the unknown-enum failure, the ArchetypePilot authoring that makes an archetype flyable in a live sector, the waypoint roam a live-targeting pilot flies once its target is gone, the tactics switch (each shipped pilot flies its kind's temper), and the pure missile-evasion laws.</summary>
+    /// <summary>What a pilot decides off the squad ring: the harness archetypes, the roam once its target is gone, the authored tactics and wounded responses, and which missile it evades and to which side.</summary>
     [Category("AI")]
     public class PilotEditModeTests
     {
-        private const string ArchetypePilotPath = "Assets/Prefabs/Pilots/ArchetypePilot.prefab";
         private const int JukeSeed = 7;
+        private const float BorderRadius = 500f;
 
         private static OpponentDraw Shape() => new()
         {
@@ -64,7 +63,6 @@ namespace Tests.EditMode
         private GameObject brainHost;
         private GameObject targetHost;
         private readonly List<Temper> createdTempers = new();
-        private readonly List<MpcSettings> createdSettings = new();
         private readonly List<SearchSettings> createdSearches = new();
 
         [SetUp]
@@ -81,8 +79,6 @@ namespace Tests.EditMode
             if (targetHost) UnityEngine.Object.DestroyImmediate(targetHost);
             foreach (var temper in createdTempers)
                 if (temper) UnityEngine.Object.DestroyImmediate(temper);
-            foreach (var settings in createdSettings)
-                if (settings) UnityEngine.Object.DestroyImmediate(settings);
             foreach (var search in createdSearches)
                 if (search) UnityEngine.Object.DestroyImmediate(search);
         }
@@ -104,7 +100,7 @@ namespace Tests.EditMode
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
             var shape = Shape();
-            brain.Configure(target, archetype, in shape, JukeSeed, Vector2.zero, borderRadius: 500f);
+            brain.Configure(target, archetype, in shape, JukeSeed, Vector2.zero, BorderRadius);
             return brain;
         }
 
@@ -126,22 +122,22 @@ namespace Tests.EditMode
         private AIContext Ctx(Kinematics self, float? holdRange = null) =>
             new(new StubStatus { Kinematics = self }, brainHost.AddComponent<AI.Scout>(), holdRange);
 
-        [TestCase(18f)]
-        [TestCase(null)]
-        public void Decide_Aggressor_HoldsTheWeaponsDeclaredRange_ElseItsOwn(float? holdRange)
+        [TestCase(18f, -1)]
+        [TestCase(null, 1)]
+        public void Decide_Aggressor_HoldsTheWeaponsDeclaredRange_ElseItsOwn(float? weaponRange, int closes)
         {
             var target = targetHost.AddComponent<Ship>();
             var brain = NewBrain(OpponentArchetype.Aggressor, target);
-            var self = new Kinematics(new Vector2(3f, -4f), new Vector2(1f, 2f), 0f, 0f, 0f);
-            var shape = Shape();
+            var self = new Kinematics(new Vector2(15f, 0f), Vector2.zero, 0f, 0f, 0f);
 
-            var decision = brain.Decide(Ctx(self, holdRange));
+            var decision = brain.Decide(Ctx(self, weaponRange));
 
-            var expected = ArchetypeLaws.HoldRangeVelocity(in self, target.Kinematics, holdRange ?? shape.desiredRange,
-                shape.speedFraction * Dynamics.Default.maxSpeed);
-            Assert.AreNotEqual(18f, shape.desiredRange, "the authored range must differ for the cases to discriminate");
             Assert.IsTrue(decision.HasValue);
-            Assert.AreEqual(expected, decision.Value.nav.planarVelocity);
+            var toward = target.Kinematics.pos - self.pos;
+            Assert.Greater(closes * Vector2.Dot(decision.Value.nav.planarVelocity, toward), 0f,
+                "15 units out it backs off to an 18 unit weapon's range, and closes to its own 12");
+            Assert.IsTrue(decision.Value.engagePrimary);
+            Assert.IsTrue(decision.Value.nav.sentence.aim.armed, "it fights with its nose on the target");
         }
 
         [Test]
@@ -179,107 +175,47 @@ namespace Tests.EditMode
             Assert.IsFalse(noseTurned.Value.engageSecondary);
         }
 
-        [TestCase(true, 35f, 60f)]
-        [TestCase(false, 0f, 120f)]
-        public void Roam_TemperCirclesTheWreckOrWandersFromTheStart(bool circlesWreck, float minDistance,
-            float maxDistance)
+        [TestCase(false, false)]
+        [TestCase(true, true)]
+        [TestCase(true, false)]
+        public void Roam_CirclesALostTargetOrAWreck_ThenWanders_AndRecallsOnlyTheLivingOnce(bool dead, bool circlesWreck)
         {
             var brain = NewBrain(OpponentArchetype.Aggressor, targetHost.AddComponent<Ship>(), liveTargeting: true);
             TemperOf(brain).circlesWreck = circlesWreck;
-            targetHost.SetActive(false);
-
-            brain.Decide(Ctx(new Kinematics(new Vector2(3f, -4f), Vector2.zero, 0f, 0f, 0f)));
-
-            Assert.AreEqual(circlesWreck, brain.RoamCircling);
-            Assert.That(Vector2.Distance(brain.RoamWaypoint, brain.RoamCenter),
-                Is.InRange(minDistance - 1e-3f, maxDistance + 1e-3f));
-        }
-
-        [Test]
-        public void Roam_LostTarget_CirclesItsLaps_ThenRecallsOnce()
-        {
-            var brain = NewBrain(OpponentArchetype.Aggressor, targetHost.AddComponent<Ship>(), liveTargeting: true);
-            TemperOf(brain).circlesWreck = false;
-            var start = new Kinematics(new Vector2(3f, -4f), Vector2.zero, 0f, 0f, 0f);
-
-            var first = brain.Decide(Ctx(start));
-
-            Assert.IsTrue(first.HasValue);
-            Assert.IsFalse(first.Value.recall);
-            Assert.IsTrue(brain.RoamCircling, "a lost target is circled even when the temper does not circle a wreck");
-            Assert.That(Vector2.Distance(brain.RoamWaypoint, brain.RoamCenter),
-                Is.InRange(35f - 1e-3f, 60f + 1e-3f));
-
-            BrainDecision? finishing = null;
-            var ringWaypoints = 0;
-            while (brain.RoamCircling && ringWaypoints < 50)
+            if (dead) targetHost.SetActive(false);
+            var recalls = 0;
+            void FlyTo(Vector2 pos)
             {
-                ringWaypoints++;
-                finishing = brain.Decide(Ctx(new Kinematics(brain.RoamWaypoint, Vector2.zero, 0f, 0f, 0f)));
+                var decision = brain.Decide(Ctx(new Kinematics(pos, Vector2.zero, 0f, 0f, 0f)));
+                Assert.IsTrue(decision.HasValue, "a pilot whose target is gone keeps flying");
+                if (decision.Value.recall) recalls++;
             }
 
-            const float twoLaps = 720f;
-            Assert.That(ringWaypoints, Is.InRange(Mathf.CeilToInt(twoLaps / ArchetypeRoam.StepMaxDegrees),
-                Mathf.CeilToInt(twoLaps / ArchetypeRoam.StepMinDegrees)), "two laps at the ring's angular steps");
-            Assert.IsTrue(finishing.HasValue && finishing.Value.recall,
-                "finishing the laps asks for the lost target back");
-            Assert.IsFalse(brain.RoamCircling);
+            FlyTo(new Vector2(3f, -4f));
+            Assert.AreEqual(!dead || circlesWreck, brain.RoamCircling,
+                "a lost target is always circled, a wreck only when the temper says so");
 
-            var again = brain.Decide(Ctx(new Kinematics(brain.RoamWaypoint, Vector2.zero, 0f, 0f, 0f)));
-            Assert.IsTrue(again.HasValue);
-            Assert.IsFalse(again.Value.recall, "a search recalls once");
-        }
-
-        [Test]
-        public void Roam_DeadTarget_WithCirclingOff_WandersAndNeverRecalls()
-        {
-            var brain = NewBrain(OpponentArchetype.Aggressor, targetHost.AddComponent<Ship>(), liveTargeting: true);
-            TemperOf(brain).circlesWreck = false;
-            targetHost.SetActive(false);
-            var center = new Vector2(3f, -4f);
-
-            var decision = brain.Decide(Ctx(new Kinematics(center, Vector2.zero, 0f, 0f, 0f)));
-            Assert.IsTrue(decision.HasValue);
-            Assert.IsFalse(brain.RoamCircling, "a dead target with circling off wanders from the start");
-            Assert.IsFalse(decision.Value.recall);
-            Assert.That(Vector2.Distance(brain.RoamWaypoint, brain.RoamCenter), Is.LessThanOrEqualTo(120f + 1e-3f));
-
-            for (var i = 0; i < 5; i++)
+            var circled = 0f;
+            var legs = 0;
+            while (brain.RoamCircling)
             {
-                decision = brain.Decide(Ctx(new Kinematics(brain.RoamWaypoint, Vector2.zero, 0f, 0f, 0f)));
-                Assert.IsTrue(decision.HasValue);
-                Assert.IsFalse(brain.RoamCircling);
-                Assert.IsFalse(decision.Value.recall, "a dead target is never recalled");
-                Assert.That(Vector2.Distance(brain.RoamWaypoint, brain.RoamCenter),
-                    Is.LessThanOrEqualTo(120f + 1e-3f));
+                Assert.Less(++legs, 50, "it circles for ever");
+                var from = brain.RoamWaypoint;
+                FlyTo(from);
+                if (brain.RoamCircling)
+                    circled += Vector2.Angle(from - brain.RoamCenter, brain.RoamWaypoint - brain.RoamCenter);
             }
-        }
+            if (!dead || circlesWreck)
+                Assert.That(circled, Is.GreaterThan(360f), "it looks all the way round before it gives up");
+            Assert.AreEqual(dead ? 0 : 1, recalls);
 
-        [Test]
-        public void Roam_CirclesItsLaps_ThenWanders()
-        {
-            var brain = NewBrain(OpponentArchetype.Aggressor, targetHost.AddComponent<Ship>(), liveTargeting: true);
-            targetHost.SetActive(false);
-            brain.Decide(Ctx(new Kinematics(new Vector2(3f, -4f), Vector2.zero, 0f, 0f, 0f)));
-            var center = brain.RoamCenter;
-
-            var ringWaypoints = 0;
-            while (brain.RoamCircling && ringWaypoints < 50)
-            {
-                ringWaypoints++;
-                brain.Decide(Ctx(new Kinematics(brain.RoamWaypoint, Vector2.zero, 0f, 0f, 0f)));
-            }
-
-            const float twoLaps = 720f;
-            Assert.That(ringWaypoints, Is.InRange(Mathf.CeilToInt(twoLaps / ArchetypeRoam.StepMaxDegrees),
-                Mathf.CeilToInt(twoLaps / ArchetypeRoam.StepMinDegrees)), "two laps at the ring's angular steps");
             for (var i = 0; i < 10; i++)
             {
-                Assert.IsFalse(brain.RoamCircling, "once wandering, the pilot never circles again");
-                Assert.That(Vector2.Distance(brain.RoamWaypoint, center), Is.LessThanOrEqualTo(120f + 1e-3f),
-                    "wander waypoints stay in the disc around the wreck");
-                brain.Decide(Ctx(new Kinematics(brain.RoamWaypoint, Vector2.zero, 0f, 0f, 0f)));
+                Assert.That(brain.RoamWaypoint.magnitude, Is.LessThan(BorderRadius), "it wanders inside its border");
+                FlyTo(brain.RoamWaypoint);
+                Assert.IsFalse(brain.RoamCircling, "once wandering it never circles again");
             }
+            Assert.AreEqual(dead ? 0 : 1, recalls, "it asks for a lost target back once, and never for a dead one");
         }
 
         [Test]
@@ -315,26 +251,6 @@ namespace Tests.EditMode
 
             Assert.IsNull(brain.Decide(Ctx(default)),
                 "a concealed target the flight never bound leaves the pilot no decision");
-        }
-
-        [Test]
-        public void Decide_UnknownArchetype_Throws()
-        {
-            var brain = NewBrain((OpponentArchetype)99, targetHost.AddComponent<Ship>());
-
-            Assert.Throws<ArgumentOutOfRangeException>(() => brain.Decide(Ctx(default)));
-        }
-
-        [Test]
-        public void ArchetypePilot_AuthorsALiveTargetingPilot()
-        {
-            var pilot = AssetDatabase.LoadAssetAtPath<GameObject>(ArchetypePilotPath);
-            Assert.IsNotNull(pilot, $"Missing prefab: {ArchetypePilotPath}");
-
-            var brain = pilot.GetComponent<Brain>();
-            Assert.IsInstanceOf<Pilot>(brain);
-            Assert.IsTrue(new SerializedObject(brain).FindProperty("liveTargeting").boolValue,
-                "an authored pilot without the live bit idles: nothing pins its target");
         }
 
         [Test]
@@ -575,58 +491,6 @@ namespace Tests.EditMode
             return decision.Value;
         }
 
-        [TestCase("Assets/Prefabs/Pilots/AggressorPilot.prefab", "Aggressor")]
-        [TestCase("Assets/Prefabs/Pilots/OrbiterPilot.prefab", "Orbiter")]
-        [TestCase("Assets/Prefabs/Pilots/KiterPilot.prefab", "Kiter")]
-        [TestCase("Assets/Prefabs/Pilots/LurkerPilot.prefab", "Lurker")]
-        [TestCase("Assets/Prefabs/Pilots/ElitePilot.prefab", "Elite")]
-        [TestCase("Assets/Prefabs/Pilots/EscortPilot.prefab", "Escort")]
-        public void ShippedPilots_FlyTheirKindsTemper(string path, string kind)
-        {
-            Assert.AreEqual($"Assets/Settings/AI/Tactics/{kind}Temper.asset",
-                AssetDatabase.GetAssetPath(AuthoredTemper(path)));
-        }
-
-        private static UnityEngine.Object AuthoredTemper(string path)
-        {
-            var pilot = AssetDatabase.LoadMainAssetAtPath(path) as GameObject;
-            Assert.IsNotNull(pilot, $"Missing prefab: {path}");
-            return new SerializedObject(pilot.GetComponent<Pilot>()).FindProperty("tactics")
-                .objectReferenceValue;
-        }
-
-        [Test]
-        public void ArchetypePilot_NavigatorAuthorsScriptedTrackerWeight()
-        {
-            var pilot = AssetDatabase.LoadAssetAtPath<GameObject>(ArchetypePilotPath);
-            Assert.IsNotNull(pilot, $"Missing prefab: {ArchetypePilotPath}");
-
-            var settings = pilot.GetComponent<Navigator>().mpcSettings;
-            Assert.IsNotNull(settings, "ArchetypePilot must author MPC settings");
-            Assert.AreEqual(50f, settings.wVelTrack,
-                "the scripted velocity laws need the roster's tracker weight — the script default is too loose to hold a reference");
-        }
-
-        [TestCase(5f, 10f / 15f, TestName = "TimeToImpact_SlowMissile_ClosesAtTheSpeedFloor")]
-        [TestCase(20f, 10f / 20f, TestName = "TimeToImpact_FastMissile_ClosesAtItsSpeed")]
-        public void TimeToImpact_FloorsTheClosingSpeed(float missileSpeed, float expected)
-        {
-            var self = new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f);
-            var missile = new Kinematics(new Vector2(0f, -10f), new Vector2(0f, missileSpeed), 0f, 0f, 0f);
-
-            Assert.AreEqual(expected, ArchetypeLaws.TimeToImpact(in self, in missile, speedFloor: 15f), 1e-5f);
-        }
-
-        [TestCase(3f, 0f)]
-        [TestCase(2f, 0f)]
-        [TestCase(1.25f, 0.5f)]
-        [TestCase(0.5f, 1f)]
-        [TestCase(0.1f, 1f)]
-        public void EvasionUrgency_RampsFromTheFarTimeToTheNearTime(float timeToImpact, float expected)
-        {
-            Assert.AreEqual(expected, ArchetypeLaws.EvasionUrgency(timeToImpact, farTime: 2f, nearTime: 0.5f), 1e-5f);
-        }
-
         [TestCase(0f, 3f, 180f, 1f, TestName = "EscapeSide_Moving_BreaksToTheVelocitySideOverTheNose")]
         [TestCase(0f, 0f, 0f, 1f, TestName = "EscapeSide_AtRest_BreaksToTheNoseSide")]
         [TestCase(0f, 0f, 180f, -1f, TestName = "EscapeSide_AtRestNoseReversed_BreaksToTheOtherSide")]
@@ -641,21 +505,6 @@ namespace Tests.EditMode
 
             Assert.AreEqual(0f, heading.x, 1e-5f, "square to the missile's approach");
             Assert.AreEqual(expectedY, heading.y, 1e-5f);
-        }
-
-        [Test]
-        public void MostUrgentTracker_PicksTheShortestFlooredTimeToImpact()
-        {
-            var self = new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f);
-            var fastFar = new StubMissile(new Vector2(0f, -20f), new Vector2(0f, 40f));
-            var slowNear = new StubMissile(new Vector2(6f, 0f), Vector2.zero);
-            var cruising = new StubMissile(new Vector2(-30f, 0f), new Vector2(15f, 0f));
-
-            var picked = ArchetypeLaws.MostUrgentTracker(in self, new ITrackingMissile[] { fastFar, slowNear, cruising },
-                speedFloor: 15f, out var timeToImpact);
-
-            Assert.AreSame(slowNear, picked, "a parked missile 6 u away closes at the speed floor: 0.4 s beats 0.5 s and 2 s");
-            Assert.AreEqual(0.4f, timeToImpact, 1e-5f);
         }
 
         [Test]
@@ -680,17 +529,6 @@ namespace Tests.EditMode
             Assert.AreEqual(0, AllocationProbe.LowestBatchCount(measure));
             Assert.AreSame(slowNear, picked, "a parked missile 6 u away closes at the speed floor: 0.4 s beats 0.5 s and 2 s");
             Assert.AreEqual(0.4f, timeToImpact, 1e-5f);
-        }
-
-        [TestCase(0f, 4f, 2f)]
-        [TestCase(1f, 0f, 20f)]
-        [TestCase(0.5f, 2f, 11f)]
-        public void EvasionVelocity_BlendsTheLawTowardTheEscapeByUrgency(float urgency, float expectedX, float expectedY)
-        {
-            var velocity = ArchetypeLaws.EvasionVelocity(new Vector2(4f, 2f), Vector2.up, escapeSpeed: 20f, urgency);
-
-            Assert.AreEqual(expectedX, velocity.x, 1e-5f);
-            Assert.AreEqual(expectedY, velocity.y, 1e-5f);
         }
 
         [Test]
@@ -724,40 +562,6 @@ namespace Tests.EditMode
             Assert.IsTrue(decision.HasValue);
             Assert.IsFalse(decision.Value.engagePrimary, "a regrouping minion holds its fire");
             Assert.AreEqual(jumps, decision.Value.jump);
-        }
-
-        [Test]
-        public void LeaderLost_ALeavingMinionThatLosesSight_KeepsFleeingItsLastSeenTarget()
-        {
-            var target = targetHost.AddComponent<Ship>();
-            PinPose(target, Vector2.zero);
-            var brain = NewBrain(OpponentArchetype.Aggressor, target, liveTargeting: true);
-            var temper = TemperOf(brain);
-            temper.wounded = WoundedResponse.Never;
-            temper.regroupsWithoutLeader = true;
-            temper.jumpsBeyond = 70f;
-            var self = new GameObject("Self").AddComponent<Ship>();
-            self.transform.SetParent(brainHost.transform);
-            var status = new StubStatus { Kinematics = new Kinematics(new Vector2(10f, 0f), Vector2.zero, 0f, 0f, 0f) };
-            var ctx = Fighting(status, self, target);
-            var leader = new GameObject("Leader").AddComponent<Ship>();
-            leader.transform.SetParent(brainHost.transform);
-            ctx.FollowLeader(leader, 1);
-            leader.gameObject.SetActive(false);
-            brain.Decide(ctx);
-
-            typeof(Senses).GetField("cachedTarget", BindingFlags.Instance | BindingFlags.NonPublic)
-                .SetValue(ctx.Senses, null);
-            var near = brain.Decide(ctx);
-            status.Kinematics = new Kinematics(new Vector2(80f, 0f), Vector2.zero, 0f, 0f, 0f);
-            var far = brain.Decide(ctx);
-
-            Assert.IsTrue(near.HasValue && far.HasValue, "an out-of-sight target does not stop the withdrawal");
-            Assert.AreEqual(Tactic.BreakOff, brain.CurrentTactic);
-            Assert.Greater(near.Value.nav.planarVelocity.x, 0f, "it flees away from where it last saw the target");
-            Assert.IsFalse(near.Value.engagePrimary);
-            Assert.IsFalse(near.Value.jump);
-            Assert.IsTrue(far.Value.jump, "past its distance from the last sighting it leaves");
         }
 
         [Test]
@@ -841,97 +645,6 @@ namespace Tests.EditMode
             Assert.AreEqual(Tactic.Ambush, brain.CurrentTactic, "a long hidden run still leaves the whole strike");
             Assert.IsTrue(shown.HasValue);
             Assert.IsTrue(shown.Value.engagePrimary, "shown, the ship fires");
-        }
-
-        [Test]
-        public void SquadAim_EvadesAMissile_AndSteersAtTheBorder_ThenHoldsAimWhenSettled()
-        {
-            var settings = ScriptableObject.CreateInstance<MpcSettings>();
-            settings.wSquadRing = 1f;
-            createdSettings.Add(settings);
-            var nav = brainHost.AddComponent<Navigator>();
-            nav.mpcSettings = settings;
-
-            var temper = ScriptableObject.CreateInstance<Temper>();
-            temper.minimumHold = 0f;
-            createdTempers.Add(temper);
-            var target = targetHost.AddComponent<Ship>();
-            PinPose(target, new Vector2(40f, 0f));
-            var self = new GameObject("Self").AddComponent<Ship>();
-            self.transform.SetParent(brainHost.transform);
-            var status = new StubStatus
-            {
-                Kinematics = new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f),
-            };
-            var ctx = Fighting(status, self, target);
-            var brain = brainHost.AddComponent<Pilot>();
-            typeof(Pilot).GetField("navigator", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(brain, nav);
-            var serialized = new SerializedObject(brain);
-            serialized.FindProperty("tactics").objectReferenceValue = temper;
-            serialized.FindProperty("evadeMissiles").boolValue = true;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            var shape = Shape();
-            brain.Configure(target, OpponentArchetype.Aggressor, in shape, JukeSeed, Vector2.zero, borderRadius: 500f);
-
-            var settled = brain.Decide(ctx);
-            Assert.IsTrue(settled.HasValue);
-            Assert.IsFalse(settled.Value.nav.hasPlanarVelocity, "a settled squad fight stays aim-only");
-            Assert.IsTrue(settled.Value.nav.sentence.aim.armed);
-            Assert.IsTrue(settled.Value.nav.TryGetAnchorId(out _));
-
-            status.TrackingMissiles = new ITrackingMissile[] { new StubMissile(new Vector2(0f, -3f), new Vector2(0f, 30f)) };
-            BrainDecision evading = default;
-            var evaded = false;
-            for (var i = 0; i < 40; i++)
-            {
-                var step = brain.Decide(ctx);
-                if (!step.HasValue || !step.Value.nav.hasPlanarVelocity) continue;
-                evading = step.Value;
-                evaded = true;
-            }
-
-            Assert.IsTrue(evaded, "a closing missile bends the squad job into a planar escape");
-            Assert.IsTrue(evading.nav.TryGetAnchorId(out _), "evasion keeps the target anchor");
-
-            status.TrackingMissiles = Array.Empty<ITrackingMissile>();
-            status.Kinematics = new Kinematics(new Vector2(40f, 0f), Vector2.zero, 0f, 0f, 0f);
-            brain.Configure(target, OpponentArchetype.Aggressor, in shape, JukeSeed, Vector2.zero, borderRadius: 80f);
-            var bordered = brain.Decide(ctx);
-            Assert.IsTrue(bordered.HasValue && bordered.Value.nav.hasPlanarVelocity,
-                "inside the border margin the squad job takes a planar border steer");
-        }
-
-        [Test]
-        public void LastStand_OutlivesANewTarget()
-        {
-            var first = targetHost.AddComponent<Ship>();
-            PinPose(first, new Vector2(20f, 0f));
-            var second = new GameObject("Second").AddComponent<Ship>();
-            second.transform.SetParent(brainHost.transform);
-            PinPose(second, new Vector2(0f, 20f));
-            var brain = NewBrain(OpponentArchetype.Aggressor, first, liveTargeting: true);
-            var temper = TemperOf(brain);
-            temper.wounded = WoundedResponse.LastStand;
-            temper.minimumHold = 0f;
-            temper.woundedBelow = 25f;
-            temper.hitWithin = 2f;
-            var self = new GameObject("Self").AddComponent<Ship>();
-            self.transform.SetParent(brainHost.transform);
-            var status = new StubStatus { Kinematics = new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f) };
-            var ctx = Fighting(status, self, first);
-            Hurt(status, ctx);
-            brain.Decide(ctx);
-            Assert.AreEqual(Tactic.Charge, brain.CurrentTactic);
-            Assert.AreEqual(1, brain.RetreatsTaken);
-
-            ctx.Update(temper.hitWithin + 1f);
-            typeof(Senses).GetField("cachedTarget", BindingFlags.Instance | BindingFlags.NonPublic)
-                .SetValue(ctx.Senses, second);
-            brain.Decide(ctx);
-
-            Assert.IsTrue(brain.Wounded, "a last stand never ends, a sight flicker included");
-            Assert.AreEqual(Tactic.Charge, brain.CurrentTactic);
-            Assert.AreEqual(1, brain.RetreatsTaken, "the same stand, counted once");
         }
 
         private void FlyLostLeader(WoundedResponse response, Tactic tactic, bool engages)

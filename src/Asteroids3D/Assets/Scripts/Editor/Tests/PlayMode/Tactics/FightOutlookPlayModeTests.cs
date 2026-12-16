@@ -1,7 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
 using AI;
-using AI.Navigation.MPC;
 using AI.Pilots;
 using AI.Tactics;
 using NUnit.Framework;
@@ -22,7 +21,8 @@ namespace Tests.PlayMode.Tactics
     public class FightOutlookPlayModeTests : AIIntegrationFixture
     {
         private const int AcquireSteps = 200;
-        private const float BastionRing = 19f;
+        // Long enough for several of a pilot's decisions.
+        private const int JudgeSteps = 40;
 
         private GameObject unitsHost;
         private UnitService units;
@@ -70,13 +70,15 @@ namespace Tests.PlayMode.Tactics
             var pilot = Brain(enemy);
             pilot.ReplaceTemper(temper);
             Assert.IsTrue(pilot.UsesOutlookTactics, "the Shoal minion flies the squad ring");
-            var jumped = false;
-            enemy.JumpRequested += () => jumped = true;
+            var jumpedAt = 0f;
+            enemy.JumpRequested += () => jumpedAt = Vector2.Distance(enemy.Kinematics.pos, hero.Kinematics.pos);
+            var fired = 0;
+            enemy.Weapons.Fired += _ => fired++;
 
             var turned = false;
             var moving = 0;
             var sampled = 0;
-            for (var t = 0f; t < 22f && !(jumped && Vector2.Distance(enemy.Kinematics.pos, hero.Kinematics.pos) > temper.jumpsBeyond); t += Time.fixedDeltaTime)
+            for (var t = 0f; t < 22f && jumpedAt == 0f; t += Time.fixedDeltaTime)
             {
                 Hold(hero);
                 yield return new WaitForFixedUpdate();
@@ -93,8 +95,8 @@ namespace Tests.PlayMode.Tactics
 
             Assert.IsTrue(turned, "the nose turns away from the target");
             Assert.That(pilot.CurrentStance, Is.EqualTo(TacticalStance.JumpOut));
-            Assert.That(Vector2.Distance(enemy.Kinematics.pos, hero.Kinematics.pos), Is.GreaterThan(temper.jumpsBeyond));
-            Assert.IsTrue(jumped, "the ship requests the jump once it is out");
+            Assert.That(jumpedAt, Is.GreaterThan(temper.jumpsBeyond - 1f), "the ship requests the jump only once it is out");
+            Assert.AreEqual(0, fired, "a ship on its way out holds its fire");
             Assert.That(moving, Is.GreaterThan(sampled / 4), "the run does not stall on the way out");
         }
 
@@ -160,7 +162,7 @@ namespace Tests.PlayMode.Tactics
 
         [UnityTest]
         [Timeout(120000)]
-        public IEnumerator BastionLastStand_ClosesInsideTheRing_WithGunsHot()
+        public IEnumerator BastionLastStand_ClosesInsideItsUsualRing_WithGunsHot()
         {
             var hero = SpawnHero();
             var enemy = Spawn(LoadFaction("Bastion").Minion, new Vector2(0f, 40f));
@@ -168,6 +170,7 @@ namespace Tests.PlayMode.Tactics
             var pilot = Brain(enemy);
             var flight = (AIFlight)enemy.Flight;
             Assert.IsTrue(pilot.UsesOutlookTactics, "the Bastion minion flies the squad ring");
+            var usualRing = flight.Navigator.mpcSettings.squadRingRadius;
             var fired = 0;
             enemy.Weapons.Fired += _ => fired++;
 
@@ -179,18 +182,116 @@ namespace Tests.PlayMode.Tactics
                 yield return new WaitForFixedUpdate();
                 if (!enemy) break;
                 if (pilot.CurrentStance == TacticalStance.LastStand)
-                {
                     stood = true;
-                    Assert.AreEqual(Tactic.Charge, pilot.CurrentTactic);
-                    Assert.AreEqual(SquadMod.LastStand.ringScale, flight.Navigator.sentence.squadMod.ringScale, 1e-4f);
-                }
-                if (Vector2.Distance(enemy.Kinematics.pos, hero.Kinematics.pos) < BastionRing)
+                if (Vector2.Distance(enemy.Kinematics.pos, hero.Kinematics.pos) < usualRing)
                     inside = true;
             }
 
             Assert.IsTrue(stood, "pressure puts the Bastion on its last stand");
-            Assert.IsTrue(inside, "the last stand closes inside the 19 u ring");
+            Assert.IsTrue(inside, "the last stand closes inside the ring it usually keeps");
             Assert.That(fired, Is.GreaterThan(0), "guns stay hot on the way in");
+        }
+
+        [UnityTest]
+        public IEnumerator AMinionRunningFromALostFight_KeepsRunningAndJumps_AfterItLosesSightOfItsTarget()
+        {
+            var rank = LoadFaction("Veil").Minion;
+            var hero = SpawnHero();
+            hero.Damage.AlwaysInvulnerable = true;
+            var enemy = Spawn(rank, new Vector2(0f, 22f));
+            var leader = Spawn(rank, new Vector2(90f, 90f));
+            ((AIFlight)enemy.Flight).FollowLeader(leader, 1);
+            leader.gameObject.SetActive(false);
+            var pilot = Brain(enemy);
+            yield return Until(hero, () => pilot.CurrentStance == TacticalStance.JumpOut, 8f,
+                "leaderless against a full hero, the minion decides to leave");
+            var jumpedAt = 0f;
+            enemy.JumpRequested += () => jumpedAt = Vector2.Distance(enemy.Kinematics.pos, hero.Kinematics.pos);
+
+            hero.Lock.Conceal();
+            for (var t = 0f; jumpedAt == 0f; t += Time.fixedDeltaTime)
+            {
+                Assert.That(t, Is.LessThan(20f), "a minion that cannot see its target still gets away");
+                Hold(hero);
+                yield return new WaitForFixedUpdate();
+                Assert.AreEqual(TacticalStance.JumpOut, pilot.CurrentStance, "out of sight, it still means to leave");
+            }
+
+            Assert.That(jumpedAt, Is.GreaterThan(pilot.AuthoredTemper.jumpsBeyond - 1f),
+                "it jumps once it is far enough from where it last saw its target");
+        }
+
+        [UnityTest]
+        public IEnumerator ACorneredBastion_KeepsItsLastStand_WhenItsTargetHidesForAMoment()
+        {
+            var hero = SpawnHero();
+            hero.Damage.AlwaysInvulnerable = true;
+            var enemy = Spawn(LoadFaction("Bastion").Minion, new Vector2(0f, 22f));
+            DrainToHull(enemy, 0.12f);
+            enemy.Damage.AlwaysInvulnerable = true;
+            var pilot = Brain(enemy);
+            var senses = ((AIFlight)enemy.Flight).context.Senses;
+            yield return Until(hero, () => pilot.CurrentStance == TacticalStance.LastStand, 8f,
+                "a nearly dead Bastion makes its last stand");
+
+            hero.Lock.Conceal();
+            for (var step = 0; step < 50; step++)
+            {
+                Hold(hero);
+                yield return new WaitForFixedUpdate();
+                Assert.AreEqual(TacticalStance.LastStand, pilot.CurrentStance, "losing its target does not end the stand");
+            }
+            Assert.IsFalse(senses.HasTarget, "it lost its target");
+
+            hero.Lock.Reveal();
+            yield return Until(hero, () => senses.Target == hero, 2f, "it takes the target back");
+            Assert.AreEqual(TacticalStance.LastStand, pilot.CurrentStance);
+        }
+
+        [UnityTest]
+        public IEnumerator AMinionJoinedByAMate_JudgesTheFightBetterThanAlone_AndSeesWhereItsMateWillFly()
+        {
+            var rank = LoadFaction("Shoal").Minion;
+            var hero = SpawnHero();
+            hero.Damage.AlwaysInvulnerable = true;
+            var enemy = Spawn(rank, new Vector2(0f, 25f));
+            enemy.Damage.AlwaysInvulnerable = true;
+            var pilot = Brain(enemy);
+            var flight = (AIFlight)enemy.Flight;
+            yield return Until(hero, () => flight.context.Senses.HasTarget, 4f, "the minion takes its target");
+            yield return Fly(hero, JudgeSteps);
+            var alone = pilot.LastOutlook.score;
+
+            var mate = Spawn(rank, enemy.Kinematics.pos + Vector2.right * 10f);
+            mate.Damage.AlwaysInvulnerable = true;
+            yield return Fly(hero, JudgeSteps);
+            Assert.That(pilot.LastOutlook.score, Is.GreaterThan(alone), "company makes the fight look better");
+            var plans = flight.Scout.SquadPlanScan;
+            Assert.AreEqual(1, plans.mateCount);
+            Assert.IsNotNull(plans.mates[0].predictedStates, "it can give way to its mate's planned path");
+
+            mate.gameObject.SetActive(false);
+            yield return Fly(hero, JudgeSteps);
+            Assert.That(pilot.LastOutlook.score, Is.EqualTo(alone).Within(1e-3f), "left alone, it looks as bad as before");
+        }
+
+        private static IEnumerator Fly(Ship hero, int steps)
+        {
+            for (var step = 0; step < steps; step++)
+            {
+                Hold(hero);
+                yield return new WaitForFixedUpdate();
+            }
+        }
+
+        private static IEnumerator Until(Ship hero, System.Func<bool> happened, float seconds, string what)
+        {
+            for (var t = 0f; !happened(); t += Time.fixedDeltaTime)
+            {
+                Assert.That(t, Is.LessThan(seconds), what);
+                Hold(hero);
+                yield return new WaitForFixedUpdate();
+            }
         }
 
         private void DrainToHull(Ship ship, float hullPct)

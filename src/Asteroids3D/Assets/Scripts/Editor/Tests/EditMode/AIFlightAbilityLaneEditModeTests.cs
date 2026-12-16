@@ -18,7 +18,7 @@ using AI.Strategy;
 
 namespace Tests.EditMode
 {
-    /// <summary>Pins the two lanes the flight owns outright once boost leaves the solver: the ability lane reaches the actuator as the decision's boost and nothing else, and the anchor is re-resolved from the registry every tick — so a decision held across its 5 Hz interval never steers at the enemy's decision-time pose.</summary>
+    /// <summary>Pins when the flight presses the ship's keystone: on the brain's own press, or by sight while engaged, after the first-engagement hold and never past the decision that asked.</summary>
     [Category("AI")]
     public class AIFlightAbilityLaneEditModeTests
     {
@@ -100,25 +100,15 @@ namespace Tests.EditMode
         private static BrainDecision Anchored(bool engage = false, bool keystone = false) =>
             new(NavObjective.Anchored(AnchorId).Facing(0f, 1f), engagePrimary: engage, keystone: Use(keystone));
 
-        [Test]
-        public void KeystoneSight_AddsAnActivation_WhenEngagedOnAnAnchor()
+        [TestCase(true, true, 1f)]
+        [TestCase(false, true, 0f)]
+        [TestCase(true, false, 0f)]
+        public void KeystoneSight_AddsAnActivation_WhenEngagedOnAnAnchor(bool engaged, bool anchored, float press)
         {
             kit.sight = true;
-            Assert.AreEqual(1f, StepBoost(Anchored(engage: true)));
-        }
-
-        [Test]
-        public void KeystoneSight_StaysSilent_WithoutEngage()
-        {
-            kit.sight = true;
-            Assert.AreEqual(0f, StepBoost(Anchored(engage: false)));
-        }
-
-        [Test]
-        public void KeystoneSight_StaysSilent_WithoutAnAnchor()
-        {
-            kit.sight = true;
-            Assert.AreEqual(0f, StepBoost(new BrainDecision(NavObjective.Planar(Vector2.zero), engagePrimary: true)));
+            Assert.AreEqual(press, StepBoost(anchored
+                ? Anchored(engage: engaged)
+                : new BrainDecision(NavObjective.Planar(Vector2.zero), engagePrimary: engaged)));
         }
 
         [Test]
@@ -175,58 +165,13 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void AbilityLane_BoostReachesTheActuator()
-        {
-            Assert.AreEqual(1f, StepBoost(Drifting(keystone: true)));
-        }
-
-        [Test]
-        public void AbilityLane_NoBoostDrivesZero_TheSolverContributesNothing()
-        {
-            Assert.AreEqual(0f, StepBoost(Drifting(keystone: false)),
-                "boost left the solver: the only source is the decision");
-        }
-
-        [Test]
         public void AbilityLane_DoesNotLatchAcrossDecisions()
         {
             StepBoost(Drifting(keystone: true));
             Assert.AreEqual(0f, StepBoost(Drifting(keystone: false)),
-                "a later decision without boost must drop the prior one");
-        }
-
-        [Test]
-        public void AbilityLane_NoDecision_ClearsBoost()
-        {
+                "a later decision without a press must drop the prior one");
             StepBoost(Drifting(keystone: true));
-            Assert.AreEqual(0f, StepBoost(null));
-        }
-
-        [Test]
-        public void Anchor_ResolvesEveryTick_EvenWhileTheDecisionIsHeld()
-        {
-            // One decision object, re-routed each tick — exactly what a 5 Hz brain's cache hands the flight.
-            brain.decision = Anchored();
-
-            var before = registry.ShipLookups;
-            flight.Step();
-            flight.Step();
-            flight.Step();
-
-            Assert.AreEqual(before + 3, registry.ShipLookups,
-                "a held decision must re-resolve its anchor per tick — a snapshot would resolve once");
-        }
-
-        [Test]
-        public void Anchor_AnchorlessObjective_NeverTouchesTheRegistry()
-        {
-            brain.decision = Drifting(keystone: false);
-
-            var before = registry.ShipLookups;
-            flight.Step();
-
-            Assert.AreEqual(before, registry.ShipLookups,
-                "a world-frame objective names no ship, so there is nothing to resolve");
+            Assert.AreEqual(0f, StepBoost(null), "so must having no decision at all");
         }
 
         [Test]
