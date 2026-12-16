@@ -69,10 +69,9 @@ namespace Combat.Projectiles
             for (var i = 0; i < count; i++)
             {
                 if (!DamageableColliders.TryGet(buffer[i], out var hit) || !seen.Add(hit)) continue;
-                var hull = hit as DamageController;
-                if (hull)
+                if (buffer[i].gameObject.layer == LayerIds.Ship)
                 {
-                    HitShip(hull, buffer[i], damagePerSecond * dt, true, dt);
+                    HitTarget(hit, buffer[i], damagePerSecond * dt, true, dt);
                     continue;
                 }
 
@@ -110,13 +109,17 @@ namespace Combat.Projectiles
             for (var i = 0; i < count; i++)
             {
                 if (!DamageableColliders.TryGet(buffer[i], out var hit) || !seen.Add(hit)) continue;
-                var hull = hit as DamageController;
-                if (hull) HitShip(hull, buffer[i], pop, false, 0f);
+                HitTarget(hit, buffer[i], pop, false, 0f);
             }
         }
 
-        private void HitShip(DamageController hull, Collider collider, float amount, bool damp, float dt)
+        private void HitTarget(IDamageable target, Collider collider, float amount, bool damp, float dt)
         {
+            if (target is not DamageController hull)
+            {
+                target.TakeDamage(Hit(amount, collider));
+                return;
+            }
             var ship = hull.Ship;
             if (!ship || ship == attacker || (attacker && ship.teamNumber == team)) return;
             var info = Hit(amount, collider);

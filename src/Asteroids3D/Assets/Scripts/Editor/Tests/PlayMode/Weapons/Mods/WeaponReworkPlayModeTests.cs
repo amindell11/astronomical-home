@@ -12,6 +12,7 @@ using Ships;
 using Ships.Command;
 using Ships.Status;
 using Substrate;
+using Substrate.Sectors.Elements.Phases;
 using Tests.PlayMode.Common;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -72,6 +73,40 @@ namespace Tests.PlayMode.Weapons.Mods
                 if (match) items.Add(match);
             });
             return items;
+        }
+
+        [UnityTest]
+        public IEnumerator DragonbreathSweep_BurnsABastionPylon()
+        {
+            var shooter = ShipAt(Vector3.zero, 0);
+            var gun = Mount<Scatterguns>(shooter, "Scattergun", "DragonbreathSweep");
+            yield return null;
+            var pylon = StrongpointPylon.Spawn(null, GamePlane.WorldPointToPlane(Ahead(gun)), 1, false, default);
+            spawned.Add(pylon.gameObject);
+            Physics.SyncTransforms();
+            var initial = pylon.Health;
+            gun.Fire(Ahead(gun), Projectiles);
+            yield return new WaitForFixedUpdate();
+            Assert.Less(pylon.Health, initial);
+        }
+
+        [UnityTest]
+        public IEnumerator FlakCurtain_DamagesABastionPylonOnOpeningAndWhileActive()
+        {
+            var shooter = ShipAt(Vector3.zero, 0);
+            var pylon = StrongpointPylon.Spawn(null, Vector2.up * 10f, 1, false, default);
+            spawned.Add(pylon.gameObject);
+            Physics.SyncTransforms();
+            var cloud = SimplePool<FlakCloud>.Get(
+                TestAssets.Load<FlakCloud>("Assets/Prefabs/Weapons/Projectiles/FlakCloud.prefab"),
+                pylon.transform.position, GamePlane.Rotation);
+            Projectiles.Register(cloud, cloud.ReturnToPoolImmediate);
+            var initial = pylon.Health;
+            cloud.Begin(shooter, 1f, 20f);
+            var afterOpening = pylon.Health;
+            yield return new WaitForFixedUpdate();
+            Assert.Less(afterOpening, initial);
+            Assert.Less(pylon.Health, afterOpening);
         }
 
         [UnityTest]

@@ -8,8 +8,8 @@ namespace Game.Runs
     /// <summary>
     /// Which ships the player has earned: every faction ship a record shows the player killing as an
     /// elite earns that faction's unlocked ship. There is no save file; the store is the record. An
-    /// abandoned record earns nothing. <see cref="Unlocked"/> fires at the kill itself, once per ship
-    /// ever. <see cref="UnlockAll"/>, a process started with <c>-unlock-all-ships</c>, or the editor's
+    /// abandoned record earns nothing. <see cref="Unlocked"/> fires when a kill makes a ship available.
+    /// <see cref="UnlockAll"/>, a process started with <c>-unlock-all-ships</c>, or the editor's
     /// <see cref="UnlockAllPref"/> earns every ship without writing the store.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1318
     /// </summary>
@@ -57,7 +57,7 @@ namespace Game.Runs
         {
             var ship = UnlockedShip(kill.Chassis);
             var first = earned.Count == 0;
-            if (earned.Add(ship))
+            if (earned.Add(ship) && !AllUnlocked)
                 Unlocked?.Invoke(new ShipUnlocked(kill.SectorIndex, kill.FactionId, ship, first));
         }
 
