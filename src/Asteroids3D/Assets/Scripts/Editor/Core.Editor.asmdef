@@ -6,7 +6,8 @@
         "Unity.Mathematics",
         "Unity.Collections",
         "Unity.InputSystem",
-        "Unity.Pipeline"
+        "Unity.Pipeline",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [
         "Editor"

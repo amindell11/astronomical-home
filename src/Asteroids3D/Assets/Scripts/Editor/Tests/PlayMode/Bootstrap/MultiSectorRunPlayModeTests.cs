@@ -18,6 +18,7 @@ using Objectives;
 using Ships.Loadout;
 using Ships.Command;
 using Substrate.Services.Objectives;
+using UI.Hangar.Displays;
 using UI.Hangar.Hardware;
 using NUnit.Framework;
 using Substrate;
@@ -760,7 +761,11 @@ namespace Tests.PlayMode.Bootstrap
             Assert.AreNotSame(ship, console.Selection.Ship, "mouse cycles the ship");
             yield return ClickControl(console, console.PreviousButton, mouse);
             Assert.AreSame(ship, console.Selection.Ship, "mouse returns to the starter");
-            yield return ClickControl(console, console.SecondaryButton, mouse);
+            var weapons = console.WeaponDisplay.GetComponent<HangarWeaponDisplayView>();
+            console.WeaponDisplay.DisplayCamera.Render();
+            Canvas.ForceUpdateCanvases();
+            yield return ClickGlass(console, console.WeaponDisplay, console.WeaponScreenGlass,
+                weapons.Tab(WeaponSlot.Secondary), mouse);
             Assert.AreEqual(WeaponSlot.Secondary, console.Selection.ShownWeaponSlot, "mouse selects ordnance");
             var ordnance = console.Selection.Ordnance;
             yield return ClickControl(console, console.WeaponNextButton, mouse);
@@ -781,6 +786,21 @@ namespace Tests.PlayMode.Bootstrap
             Assert.IsInstanceOf<Cannons>(console.Selection.Weapon, "the selected primary is the Cannon");
             yield return ClickControl(console, console.LaunchButton, mouse);
             Assert.IsTrue(console.InputLocked, "mouse launches");
+        }
+
+        private IEnumerator ClickGlass(HangarConsole console, HangarDisplay display, MeshRenderer glass, Button button,
+            Mouse mouse)
+        {
+            var rect = (RectTransform)button.transform;
+            var pixel = display.DisplayCamera.WorldToScreenPoint(rect.TransformPoint(rect.rect.center));
+            var uv = new Vector2(pixel.x / display.Resolution.x, pixel.y / display.Resolution.y);
+            var surface = new MeshSurface(glass.GetComponent<MeshFilter>().sharedMesh);
+            var viewport = console.HardwareCamera.WorldToViewportPoint(
+                glass.transform.TransformPoint(surface.LocalPoint(uv)));
+            var frame = console.CompositeImage.rectTransform;
+            var local = new Vector2(Mathf.Lerp(frame.rect.xMin, frame.rect.xMax, viewport.x),
+                Mathf.Lerp(frame.rect.yMin, frame.rect.yMax, viewport.y));
+            yield return Click(mouse, RectTransformUtility.WorldToScreenPoint(null, frame.TransformPoint(local)));
         }
 
         private IEnumerator ClickControl(HangarConsole console, Transform control, Mouse mouse)
