@@ -12,6 +12,7 @@ using Substrate;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Elites;
+using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Elements.Stations;
 using Substrate.Sectors.Factions;
@@ -388,6 +389,275 @@ namespace Tests.PlayMode
             Assert.AreEqual(landmark.DepartureHeading, result.Value.DepartureHeading);
 
             yield return sector.Teardown();
+        }
+
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator VeilNetwork_RushBranch_SkipsListeningArc_AmbushesPersistThroughSpineAndElite_ThenExtracts()
+        {
+            var world = new VeilWorld();
+            yield return BuildVeil(world);
+            AssertVeilOpensOnTheSpine(world);
+
+            var now = 1000f;
+            world.Director.Tick(now);
+            Assert.AreEqual(0, world.Director.Spawned.Count, "The opening tick only starts the ambush clock.");
+            world.Director.Tick(now + VeilNetworkRun.FirstAmbushDelay);
+            Assert.Greater(world.Director.Spawned.Count, 0, "A roaming ambush arrives once the first delay elapses.");
+            Assert.IsFalse(world.Director.ArcGuardRival);
+            Assert.IsFalse(world.Director.SpineGuardRival);
+            now += VeilNetworkRun.FirstAmbushDelay;
+
+            Arrive(world, world.SpineAt);
+            world.Director.Tick(now);
+            var beat = world.Director.SpineGuardRival;
+            Assert.IsTrue(beat, "Entering the spine wakes beat 1.");
+            TestDamage.Kill(beat, world.Player);
+            world.Director.Tick(now);
+            var second = world.Director.SpineGuardRival;
+            Assert.IsTrue(second, "Clearing beat 1 wakes beat 2.");
+            Assert.AreNotSame(beat, second);
+            TestDamage.Kill(second, world.Player);
+            world.Director.Tick(now);
+            var gateCue = Cue();
+            Assert.AreEqual(ObjectiveCueKind.JumpGate, gateCue.Kind);
+            Assert.IsNull(gateCue.SecondaryTarget);
+            AssertNear(gateCue.Target.Value, world.Gate.transform.position);
+            Assert.IsFalse(world.Elite.Summoned);
+
+            ShipTestFactory.MoveKinematicShip(world.Player, world.Gate.transform.position);
+            _objectives.Tick(0.1f);
+            world.Director.Tick(now);
+            Assert.IsTrue(world.Elite.Summoned, "Closing on the gate summons the Veil elite.");
+            Assert.AreEqual(ObjectiveCueKind.Threat, Cue().Kind);
+            var before = world.Director.Spawned.Count;
+            world.Director.Tick(now + VeilNetworkRun.EliteArcGraceSeconds + 0.05f);
+            Assert.Greater(world.Director.Spawned.Count, before, "The Listening Arc keeps pressing during the elite fight.");
+
+            yield return Extract(world);
+        }
+
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator VeilNetwork_SabotageBranch_SilencesListeningArc_StopsAmbushesAndUnlocksSecondModStation()
+        {
+            var world = new VeilWorld();
+            yield return BuildVeil(world);
+            var arcStation = AssertVeilOpensOnTheSpine(world);
+
+            Arrive(world, world.ArcAt);
+            var now = 1000f;
+            world.Director.Tick(now);
+            Assert.IsTrue(world.Director.ArcGuardRival, "Entering the Listening Arc wakes its guard.");
+            KillSpawned(world.Director, world.Player);
+            world.Director.Tick(now);
+            Assert.IsFalse(world.Director.ArcGuardRival);
+            Assert.AreEqual(0, world.Director.Spawned.Count);
+            Assert.IsNull(Cue().SecondaryTarget, "Silencing the arc drops its marker.");
+            Assert.IsTrue(world.Mods.Offered(arcStation), "The arc station opens the moment its guard falls.");
+
+            var later = now + VeilNetworkRun.FirstAmbushDelay + VeilNetworkRun.AmbushInterval * 2f + 1f;
+            world.Director.Tick(later);
+            Assert.AreEqual(0, world.Director.Spawned.Count, "A silenced arc sends no more roaming ambushes.");
+
+            Arrive(world, world.SpineAt);
+            world.Director.Tick(later);
+            Assert.IsTrue(world.Director.SpineGuardRival);
+            KillSpawned(world.Director, world.Player);
+            world.Director.Tick(later);
+            Assert.IsTrue(world.Director.SpineGuardRival, "The second spine beat still wakes after the arc is silenced.");
+            KillSpawned(world.Director, world.Player);
+            world.Director.Tick(later);
+            Assert.AreEqual(ObjectiveCueKind.JumpGate, Cue().Kind);
+
+            ShipTestFactory.MoveKinematicShip(world.Player, world.Gate.transform.position);
+            _objectives.Tick(0.1f);
+            world.Director.Tick(later);
+            Assert.IsTrue(world.Elite.Summoned);
+            var duringElite = later + VeilNetworkRun.EliteArcGraceSeconds + VeilNetworkRun.AmbushInterval + 1f;
+            world.Director.Tick(duringElite);
+            Assert.AreEqual(0, world.Director.Spawned.Count, "A silenced arc sends nothing during the elite fight.");
+
+            yield return Extract(world);
+        }
+
+        private int AssertVeilOpensOnTheSpine(VeilWorld world)
+        {
+            world.Hunt.Tick(5000f);
+            Assert.AreEqual(0, world.Hunt.LivePatrols, "Veil spawns no opening patrols.");
+            Assert.IsFalse(world.Hunt.Alarmed, "Veil never sounds the hunt.");
+            Assert.AreEqual(2, world.Mods.Stations.Count);
+
+            var cue = Cue();
+            Assert.AreEqual(ObjectiveCueKind.Site, cue.Kind);
+            Assert.AreEqual(HuntReading.None, _objectives.SpineTracker.PhaseProgress.Value.Hunt);
+            AssertNear(cue.Target.Value, GamePlane.PlanePointToWorld(world.SpineAt));
+            AssertNear(cue.SecondaryTarget.Value, GamePlane.PlanePointToWorld(world.ArcAt));
+
+            var arcStation = ClosestStation(world.Mods, world.ArcAt);
+            Assert.IsFalse(world.Mods.Offered(arcStation), "The Listening Arc station stays closed.");
+            Assert.IsTrue(world.Mods.Offered(1 - arcStation), "The other mod station is open from arrival.");
+            return arcStation;
+        }
+
+        private IEnumerator Extract(VeilWorld world)
+        {
+            TestDamage.Kill(world.Elite.Ship, world.Player);
+            _objectives.Tick(0.1f);
+            Assert.AreEqual(PhaseSpineModule.StepExtract, _objectives.SpineStep);
+            Assert.IsTrue(_objectives.SpineTracker.PhaseProgress.Value.ExtractionOpen);
+            Assert.IsTrue(world.Gate.Armed, "The fixed jump gate arms when the elite falls.");
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(world.Gate.IsPlayerInZone, "The hero is inside the armed gate.");
+            world.Flight.RequestJump();
+            Assert.IsTrue(world.Result is { Success: true });
+            Assert.AreEqual(world.Gate.DepartureHeading, world.Result.Value.DepartureHeading);
+            yield return world.Sector.Teardown();
+        }
+
+        private IEnumerator BuildVeil(VeilWorld world)
+        {
+            world.SpineAt = new Vector2(-120f, 90f);
+            world.ArcAt = new Vector2(120f, -90f);
+            world.Player = SpawnKinematicShip(Vector2.zero);
+            world.Player.Movement.Initialize(null, () => world.Player.KinematicsPoller.Kinematics, null, null,
+                world.Player.Status);
+            world.Flight = JumpTestFlight.Fly(world.Player);
+
+            var sectorGO = TrackGO(new GameObject("VeilSector"));
+            world.Sector = sectorGO.AddComponent<Sector>();
+            var faction = TrackAsset(ScriptableObject.CreateInstance<Faction>());
+            Arm(faction);
+            var pilot = faction.signature.pilot;
+            faction.elite = new FactionElite { ship = faction.signature.ship, pilot = pilot };
+            var profile = TrackAsset(ScriptableObject.CreateInstance<EliteProfile>());
+            profile.Configure(faction.signature.ship.Weapons.PrimaryMountPrefab);
+
+            var sectorFaction = sectorGO.AddComponent<SectorFaction>();
+            var directorGO = new GameObject("WaveDirector");
+            directorGO.transform.SetParent(sectorGO.transform, false);
+            world.Director = directorGO.AddComponent<WaveDirector>();
+            world.Elite = directorGO.AddComponent<EliteEncounter>();
+            world.Elite.Configure(sectorFaction);
+
+            var feel = TrackAsset(ScriptableObject.CreateInstance<HuntFeelProfile>());
+            var wedge = TestAssets.Load<Material>("Assets/Visuals/Ui/Minimap/UI_Minimap_Enemy.mat");
+            Assert.IsNotNull(wedge, "Assets/Visuals/Ui/Minimap/UI_Minimap_Enemy.mat");
+            var huntGO = new GameObject("Hunt");
+            huntGO.transform.SetParent(sectorGO.transform, false);
+            world.Hunt = huntGO.AddComponent<SectorHunt>();
+            world.Hunt.Configure(feel, sectorFaction, 140f, wedge, patrols: 2, searchSeconds: 5f);
+
+            var wave = new SectorPhase
+            {
+                seconds = 40f,
+                sendsWaves = true,
+                fewestMinions = 1,
+                mostMinions = 1,
+                waveEvery = 30f,
+            };
+            world.Director.Configure(new[] { wave, wave }, faction: sectorFaction, hunt: world.Hunt,
+                elite: world.Elite, eliteProfile: profile, minionCap: 8);
+
+            var spine = sectorGO.AddComponent<PhaseSpineModule>();
+            var template = NewVeilGate(new Vector2(0f, 260f));
+            spine.Bind(world.Director, NewZone(sectorGO.transform, "Zone"), NewZone(sectorGO.transform, "Beacon"),
+                hunt: world.Hunt, jumpGate: template);
+            spine.BindVeilNetwork(world.SpineAt, world.ArcAt);
+
+            world.Mods = Object.Instantiate(
+                TestAssets.Load<ModStation>("Assets/Prefabs/Objectives/Mod Station.prefab"), sectorGO.transform);
+            world.Mods.Configure(40f, modStations: 2);
+            var icon = TrackAsset(Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.zero));
+            using (var serialized = new SerializedObject(world.Mods))
+            {
+                serialized.FindProperty("icon").objectReferenceValue = icon;
+                var offsets = serialized.FindProperty("authoredOffsets");
+                offsets.arraySize = 2;
+                offsets.GetArrayElementAtIndex(0).vector2Value = new Vector2(-110f, 80f);
+                offsets.GetArrayElementAtIndex(1).vector2Value = new Vector2(110f, -80f);
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            world.Sector.SetManifest(null, new SectorSpawner[] { world.Director, world.Hunt },
+                new SectorModule[] { sectorFaction, spine, world.Mods });
+            world.Sector.Initialize(_unitService, _objectives, true, default, world.Player,
+                TestAssets.ScratchDealt(faction, world.Sector));
+            ((ISector)world.Sector).OnSectorComplete += result => world.Result = result;
+
+            world.Director.enabled = false;
+            world.Hunt.enabled = false;
+            _objectives.enabled = false;
+            yield return world.Sector.Setup();
+            world.Gate = world.Sector.GetComponentInChildren<FixedJumpGate>();
+            template.gameObject.SetActive(false);
+            Assert.IsNotNull(world.Gate);
+        }
+
+        private FixedJumpGate NewVeilGate(Vector2 plane)
+        {
+            var gateObject = TrackGO(new GameObject("Veil Jump Gate"));
+            gateObject.transform.position = GamePlane.PlanePointToWorld(plane);
+            var collider = gateObject.AddComponent<SphereCollider>();
+            collider.isTrigger = true;
+            collider.radius = 4f;
+            var gate = gateObject.AddComponent<FixedJumpGate>();
+            var dormant = new GameObject("Dormant");
+            var ready = new GameObject("Ready");
+            dormant.transform.SetParent(gateObject.transform, false);
+            ready.transform.SetParent(gateObject.transform, false);
+            using var serialized = new SerializedObject(gate);
+            serialized.FindProperty("dormant").objectReferenceValue = dormant;
+            serialized.FindProperty("ready").objectReferenceValue = ready;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return gate;
+        }
+
+        private void Arrive(VeilWorld world, Vector2 plane)
+        {
+            ShipTestFactory.MoveKinematicShip(world.Player, GamePlane.PlanePointToWorld(plane));
+            _objectives.Tick(0.1f);
+        }
+
+        private ObjectiveCue Cue() => _objectives.SpineTracker.PhaseProgress.Value.Cue;
+
+        private static int ClosestStation(ModStation mods, Vector2 plane)
+        {
+            var closest = 0;
+            var nearest = float.PositiveInfinity;
+            for (var i = 0; i < mods.Stations.Count; i++)
+            {
+                var distance = (GamePlane.WorldPointToPlane(mods.Stations[i].Position) - plane).sqrMagnitude;
+                if (distance >= nearest) continue;
+                nearest = distance;
+                closest = i;
+            }
+            return closest;
+        }
+
+        private static void KillSpawned(WaveDirector director, Ship player)
+        {
+            foreach (var ship in director.Spawned.ToArray())
+                TestDamage.Kill(ship, player);
+        }
+
+        private static void AssertNear(Vector3 actual, Vector3 expected) =>
+            Assert.That(Vector3.Distance(actual, expected), Is.LessThan(0.05f));
+
+        private sealed class VeilWorld
+        {
+            public Sector Sector;
+            public WaveDirector Director;
+            public SectorHunt Hunt;
+            public ModStation Mods;
+            public EliteEncounter Elite;
+            public Ship Player;
+            public JumpTestFlight Flight;
+            public FixedJumpGate Gate;
+            public Vector2 SpineAt;
+            public Vector2 ArcAt;
+            public SectorResult? Result;
         }
 
         private static void Arm(Faction faction)
