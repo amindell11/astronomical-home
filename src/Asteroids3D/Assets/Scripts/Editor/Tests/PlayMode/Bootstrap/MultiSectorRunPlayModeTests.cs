@@ -629,7 +629,7 @@ namespace Tests.PlayMode.Bootstrap
             var initialZoom = observer.Cam.orthographicSize;
             TestDamage.Kill(rig.Player);
             yield return null;
-            yield return new WaitForSecondsRealtime(.4f);
+            yield return new WaitForSecondsRealtime(host.recapFeel.HudFadeSeconds + .1f);
             Assert.AreEqual(0f, rig.Overlay.GetComponent<CanvasGroup>().alpha);
             Assert.Less(Vector2.Distance(GamePlane.WorldPointToPlane(observer.transform.position),
                 GamePlane.WorldPointToPlane(deathPosition)), 9f, "the camera moves onto the death location");
