@@ -13,10 +13,8 @@ using UnityEngine.UI;
 namespace UI.PlayerState
 {
     /// <summary>
-    /// The run's held lull mods as a row of badges right of the weapon instrument, one per mod
-    /// with ×N for stacked copies. A badge shows the mod's icon, or its initials until the mod has
-    /// art. Hovering a badge opens a card with the mod's name, count and pick-card effect. It
-    /// observes <see cref="IHeldMods.Changed"/>, and flies a newly picked mod into its badge.
+    /// Observes <see cref="IHeldMods.Changed"/> to keep the bottom-right badge rows current.
+    /// Picking a mod flies its badge in, and hovering a badge opens the mod's effect card.
     /// </summary>
     public sealed class HeldModsReadout : MonoBehaviour
     {
@@ -58,10 +56,9 @@ namespace UI.PlayerState
             go.layer = parent.gameObject.layer;
             go.transform.SetParent(parent, false);
             var rect = (RectTransform)go.transform;
-            rect.anchorMin = rect.anchorMax = new Vector2(.5f, 0f);
-            rect.pivot = new Vector2(0f, .5f);
-            // The weapon keystone is bottom-centre at y 58.5, reaching about x ±125.
-            rect.anchoredPosition = new Vector2(140f, 58.5f);
+            rect.anchorMin = rect.anchorMax = new Vector2(1f, 0f);
+            rect.pivot = new Vector2(1f, 0f);
+            rect.anchoredPosition = new Vector2(-15f, 15f);
             rect.sizeDelta = new Vector2(RowWidth, BadgeSize);
             var readout = go.AddComponent<HeldModsReadout>();
             readout.font = font;
@@ -140,28 +137,41 @@ namespace UI.PlayerState
             byMod.Clear();
             HideCard();
 
-            var x = 0f;
+            var items = mods.All();
             var y = 0f;
-            foreach (var held in mods.All())
+            var rowStart = 0;
+            while (rowStart < items.Count)
             {
-                var slot = BadgeSize + (held.Count > 1 ? CountWidth : 0f) + Gap;
-                if (x > 0f && x + slot > RowWidth)
+                var rowWidth = ItemWidth(items[rowStart]);
+                var rowEnd = rowStart + 1;
+                for (; rowEnd < items.Count; rowEnd++)
                 {
-                    y += BadgeSize + Gap;
-                    x = 0f;
+                    var widthWithNext = rowWidth + Gap + ItemWidth(items[rowEnd]);
+                    if (widthWithNext > RowWidth) break;
+                    rowWidth = widthWithNext;
                 }
 
-                var badge = Badge(held, new Vector2(x, y));
-                badges.Add(badge);
-                byMod[held.Mod] = badge;
-                x += slot;
+                var x = RowWidth - rowWidth;
+                for (var i = rowStart; i < rowEnd; i++)
+                {
+                    var held = items[i];
+                    var badge = Badge(held, new Vector2(x, y));
+                    badges.Add(badge);
+                    byMod[held.Mod] = badge;
+                    x += ItemWidth(held) + Gap;
+                }
+
+                rowStart = rowEnd;
+                y += BadgeSize + Gap;
             }
         }
+
+        private static float ItemWidth(HeldMod held) => BadgeSize + (held.Count > 1 ? CountWidth : 0f);
 
         private GameObject Badge(HeldMod held, Vector2 at)
         {
             var rect = BadgeVisual(held.Mod, transform, receivePointer: true);
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, .5f);
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
             rect.anchoredPosition = at;
 
             var hover = rect.gameObject.AddComponent<EventTrigger>();
@@ -247,8 +257,7 @@ namespace UI.PlayerState
         private void BuildCard()
         {
             card = Nest("ModCard", transform);
-            card.anchorMin = card.anchorMax = new Vector2(0f, .5f);
-            card.pivot = Vector2.zero;
+            card.anchorMin = card.anchorMax = card.pivot = Vector2.zero;
             Fill(Paint(card, "Backing", Backing).rectTransform);
             Fill(WindowKit.Shape(ScreenKit.Box(card, "Frame", 0f, 0f, 0f, 0f), Ink, 0f, 1f).rectTransform);
             var width = CardWidth - 2f * CardInset;
@@ -268,8 +277,8 @@ namespace UI.PlayerState
             var effectHeight = cardEffect.preferredHeight;
             cardEffect.rectTransform.sizeDelta = new Vector2(cardEffect.rectTransform.sizeDelta.x, effectHeight);
             card.sizeDelta = new Vector2(CardWidth, EffectTop + effectHeight + CardInset);
-            card.anchoredPosition = new Vector2(Mathf.Min(badge.anchoredPosition.x, RowWidth - CardWidth),
-                badge.anchoredPosition.y + BadgeSize * .5f + Gap);
+            card.anchoredPosition = new Vector2(Mathf.Clamp(badge.anchoredPosition.x, 0f, RowWidth - CardWidth),
+                badge.anchoredPosition.y + BadgeSize + Gap);
             card.SetAsLastSibling();
             card.gameObject.SetActive(true);
         }

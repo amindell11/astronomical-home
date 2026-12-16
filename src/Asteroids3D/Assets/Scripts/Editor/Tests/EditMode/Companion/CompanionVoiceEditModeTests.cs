@@ -227,6 +227,7 @@ namespace Tests.EditMode.Companion
             Assert.AreEqual(feel.Portrait, radio.Portrait);
             Assert.IsFalse(radio.AudioOnly);
             Assert.AreEqual("INT // ELLIS", radio.Header);
+            Assert.AreEqual(feel.CompanionColor, radio.Accent);
             Assert.AreEqual("hold course", radio.Body);
         }
 
@@ -259,6 +260,38 @@ namespace Tests.EditMode.Companion
             Assert.AreEqual("EXT // ENEMY", radio.Header);
             Assert.AreEqual(faction.color, radio.Accent);
             Assert.AreEqual("enemy line", radio.Body);
+        }
+
+        [Test]
+        public void RadioLink_SweepsInAndRevealsTheLine_AndAnInterruptStartsOver()
+        {
+            const string line = "hold course through the rock field";
+            display.Show(new CommMessage("Ellis", feel.CompanionColor, line, sprite), 4f, .4f);
+            var radio = (RadioCommView)display.View;
+            Assert.AreEqual(0f, radio.HairlineWidth, 1e-4f);
+            Assert.AreEqual(0, radio.RevealedChars);
+            Assert.AreEqual(line, radio.Body);
+
+            var revealDuration = Mathf.Min(.9f, line.Length / 90f);
+            radio.Tick(1f, .1f);
+            var early = radio.RevealedChars;
+            Assert.Greater(early, 0);
+            Assert.Less(early, line.Length);
+            StringAssert.StartsWith(line.Substring(0, early), radio.RenderedBody);
+            Assert.AreEqual(line, radio.Body);
+
+            radio.Tick(1f, .18f);
+            Assert.AreEqual(235f, radio.HairlineWidth, 1e-3f);
+            Assert.Greater(radio.RevealedChars, early);
+            Assert.Less(radio.RevealedChars, line.Length);
+
+            radio.Tick(1f, .06f + revealDuration);
+            Assert.AreEqual(radio.Body, radio.RenderedBody);
+
+            display.Show(new CommMessage("Ellis", feel.CompanionColor, line, sprite), 4f, .4f);
+            Assert.AreEqual(0f, radio.HairlineWidth, 1e-4f);
+            Assert.AreEqual(0, radio.RevealedChars);
+            Assert.AreEqual(line, radio.Body);
         }
 
         [Test]

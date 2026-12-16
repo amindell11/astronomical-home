@@ -38,7 +38,7 @@ namespace UI.Prompts
             if (prompt.callout)
             {
                 var rect = (RectTransform)go.transform;
-                rect.anchorMin = rect.anchorMax = new Vector2(.5f, .37f);
+                rect.anchorMin = rect.anchorMax = new Vector2(.5f, .39f);
                 rect.pivot = new Vector2(.5f, .5f);
                 rect.anchoredPosition = Vector2.zero;
             }
