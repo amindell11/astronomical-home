@@ -185,9 +185,10 @@ namespace Ships.Weapons
                 if (!owner.status.CanFire)
                 {
                     // A frozen charge would keep the engines cut and resume after the block.
-                    if (mount.Charge) mount.Charge.Reset();
+                    mount.DropHold();
                     return;
                 }
+                if (cmd.cutOff) mount.DropHold();
                 owner.AimSockets(cmd.targetPoint);
                 if (cmd.reload) mount.Reload();
                 mount.HandleTrigger(in cmd, projectiles);
