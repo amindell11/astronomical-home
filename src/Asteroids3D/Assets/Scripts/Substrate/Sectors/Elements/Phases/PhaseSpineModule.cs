@@ -50,7 +50,7 @@ namespace Substrate.Sectors.Elements.Phases
                  "The lead mod pick starts the opening wave. Clearing it reveals the first relay. Approaching the fixed jump gate after both relays summons the elite there.")]
         [SerializeField] private bool repairRelays;
 
-        [Tooltip("Use the Veil network route: breach a two-beat Sleeper Spine lock to open the fixed jump gate approach while the optional Listening Arc sends periodic cloaked ambushes until its guard rival falls.")]
+        [Tooltip("Use the Veil network route: leaves the opening hunt dormant, breaches a two-beat Sleeper Spine (32-unit radius) to open the fixed jump gate approach where the elite arrives, and runs periodic Listening Arc ambushes while gating the arc's nearest mod station until its guard rival falls. Disable for standard timed phases.")]
         [SerializeField] private bool veilNetwork;
 
         [Header("Zone placement")]
@@ -114,19 +114,10 @@ namespace Substrate.Sectors.Elements.Phases
 
         internal IEnumerable<ExclusionVolume> RelayClearings(Sector sector)
         {
+            if (!repairRelays && !veilNetwork) yield break;
             if (repairRelays)
-            {
                 for (var i = 0; i < RepairRelayRun.Count; i++)
                     yield return RepairRelayRun.Clearing(sector.StartPoint, i, zoneClearance);
-                yield return new ExclusionVolume
-                {
-                    Center = GamePlane.WorldPointToPlane(GateEliteArrival(sector)),
-                    Radius = zoneClearance
-                };
-                yield break;
-            }
-
-            if (!veilNetwork) yield break;
             yield return new ExclusionVolume
             {
                 Center = GamePlane.WorldPointToPlane(GateEliteArrival(sector)),
