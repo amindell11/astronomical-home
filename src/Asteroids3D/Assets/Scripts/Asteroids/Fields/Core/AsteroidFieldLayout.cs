@@ -44,6 +44,8 @@ namespace Asteroids.Fields.Core
         // Static authored solids (field-relative): culled by hull reach, not center, so no rock starts inside one.
         public ExclusionFootprint[] ExclusionFootprints;
 
+        public FieldShape[] Geography;
+
         public float[] MeshVolumes;
         // Farthest collider vertex from each mesh's pivot; any spin keeps the hull within it.
         public float[] MeshReaches;
@@ -113,6 +115,7 @@ namespace Asteroids.Fields.Core
     {
         private const int MaxOctaves = 8;
         private const int BreakStreamSalt = 233;
+        private const int GeographyStreamSalt = 731;
 
         private readonly int seed;
         private readonly FieldGenerationParams p;
@@ -124,14 +127,43 @@ namespace Asteroids.Fields.Core
         private readonly float persistence;
         private readonly float contrast;
         private readonly bool rejectOverlaps;
+        private readonly FieldShape.Geometry[] geography;
+        private readonly Matrix4x4 planeToGeography;
+        private readonly float geographyReachScale;
+
+        private readonly Dictionary<Vector2Int, List<FieldAsteroidSpec>> placedByCell = new();
 
         public float CellSize => p.CellSize;
         public float FieldRadius => p.FieldRadius;
 
         public AsteroidFieldLayout(int seed, in FieldGenerationParams generationParams)
+            : this(seed, generationParams, Matrix4x4.identity)
+        {
+        }
+
+        internal AsteroidFieldLayout(int seed, in FieldGenerationParams generationParams, Matrix4x4 planeToGeography)
         {
             this.seed = seed;
             p = generationParams;
+            this.planeToGeography = planeToGeography;
+            if (p.Geography is { Length: > 0 })
+            {
+                var shapes = new List<FieldShape.Geometry>(p.Geography.Length);
+                foreach (var shape in p.Geography)
+                {
+                    var geometry = shape.Parse();
+                    if (geometry.Density < 1f) shapes.Add(geometry);
+                }
+                geography = shapes.ToArray();
+
+                // A world-space hull circle must fit within its sector-local reach.
+                Vector2 x = planeToGeography.MultiplyVector(Vector3.right);
+                Vector2 y = planeToGeography.MultiplyVector(Vector3.up);
+                var sum = x.sqrMagnitude + y.sqrMagnitude;
+                var difference = x.sqrMagnitude - y.sqrMagnitude;
+                var cross = Vector2.Dot(x, y);
+                geographyReachScale = Mathf.Sqrt(0.5f * (sum + Mathf.Sqrt(difference * difference + 4f * cross * cross)));
+            }
 
             // Normalize struct-default (zeroed) profile values to the neutral profile.
             octaves = Mathf.Clamp(p.NoiseOctaves < 1 ? 1 : p.NoiseOctaves, 1, MaxOctaves);
@@ -154,6 +186,37 @@ namespace Asteroids.Fields.Core
         public Vector2Int CellOf(Vector2 planePos) => new(
             Mathf.FloorToInt(planePos.x / p.CellSize),
             Mathf.FloorToInt(planePos.y / p.CellSize));
+
+        internal void AddPlacement(Vector2 position, Quaternion rotation, int meshIndex, float scale, bool loose)
+        {
+            var cell = CellOf(position);
+            if (!placedByCell.TryGetValue(cell, out var rocks))
+            {
+                rocks = new List<FieldAsteroidSpec>();
+                placedByCell.Add(cell, rocks);
+            }
+
+            // Negative indices keep placements independent of procedural density.
+            var id = AsteroidId.Baseline(cell.x, cell.y, ~rocks.Count);
+            var mass = p.MeshVolumes[meshIndex] * p.MeshDensity * scale * scale * scale;
+            var random = RngFor(id);
+            var velocity = Vector2.zero;
+            var spin = Vector3.zero;
+            if (loose) RollKinematics(mass, ref random, out velocity, out spin);
+
+            rocks.Add(new FieldAsteroidSpec
+            {
+                Id = id,
+                PlanePosition = position,
+                Rotation = rotation,
+                MeshIndex = meshIndex,
+                Mass = mass,
+                Scale = scale,
+                PlaneVelocity = velocity,
+                AngularVelocity = spin,
+                HealthFraction = 1f
+            });
+        }
 
         /// <summary>
         /// Density multiplier sampled at the cell. Shaped noise below the
@@ -246,16 +309,38 @@ namespace Asteroids.Fields.Core
                 var spec = GenerateAsteroid(id);
                 if (spec.PlanePosition.sqrMagnitude <= p.FieldRadius * p.FieldRadius
                     && !InsideExclusionVolume(spec.PlanePosition)
-                    && !ReachesExclusionFootprint(spec))
+                    && !ReachesExclusionFootprint(spec)
+                    && GeographyAllows(spec))
                     results.Add(spec);
             }
+            if (placedByCell.TryGetValue(new Vector2Int(cellX, cellY), out var rocks))
+                results.AddRange(rocks);
         }
+
+        private bool GeographyAllows(in FieldAsteroidSpec spec)
+        {
+            if (geography is not { Length: > 0 }) return true;
+
+            Vector2 point = planeToGeography.MultiplyPoint3x4(spec.PlanePosition);
+            var reach = HullReach(spec) * geographyReachScale;
+            var density = 1f;
+            foreach (var shape in geography)
+            {
+                density = Mathf.Min(density, shape.DensityAt(point, reach));
+                if (density == 0f) return false;
+            }
+            if (density == 1f) return true;
+            var random = new DeterministicRandom(DeterministicRandom.Hash(seed, spec.Id.GetHashCode(), GeographyStreamSalt));
+            return random.NextFloat() < density;
+        }
+
+        public float HullReach(in FieldAsteroidSpec spec) => (p.MeshReaches?[spec.MeshIndex] ?? 0f) * spec.Scale;
 
         private bool ReachesExclusionFootprint(in FieldAsteroidSpec spec)
         {
             var footprints = p.ExclusionFootprints;
             if (footprints == null) return false;
-            var reach = p.MeshReaches[spec.MeshIndex] * spec.Scale;
+            var reach = HullReach(spec);
             for (var i = 0; i < footprints.Length; i++)
                 if (footprints[i].Within(spec.PlanePosition, reach)) return true;
             return false;
@@ -369,6 +454,8 @@ namespace Asteroids.Fields.Core
         /// </summary>
         public FieldAsteroidSpec GenerateAsteroid(AsteroidId id)
         {
+            if (id.Index < 0)
+                return placedByCell[new Vector2Int(id.CellX, id.CellY)][~id.Index];
             var rng = RngFor(id);
             var candidate = GenerateCandidate(id, ref rng);
             var position = candidate.Position;
@@ -386,12 +473,7 @@ namespace Asteroids.Fields.Core
             // Kinematics keep the old inverse-cube-root mass scaling. Drawn from
             // the stream even when drift is disabled so toggling AmbientDrift
             // never changes positions/orientations.
-            var velocityScale = mass > 0f ? 1f / Mathf.Pow(mass, 1f / 3f) : 1f;
-            var velocity = rng.Direction2() * (rng.Range(p.VelocityRange.x, p.VelocityRange.y) * velocityScale);
-            var spin = new Vector3(
-                rng.Range(p.SpinRange.x, p.SpinRange.y) * velocityScale,
-                rng.Range(p.SpinRange.x, p.SpinRange.y) * velocityScale,
-                rng.Range(p.SpinRange.x, p.SpinRange.y) * velocityScale);
+            RollKinematics(mass, ref rng, out var velocity, out var spin);
             if (!p.AmbientDrift)
             {
                 velocity = Vector2.zero;
@@ -410,6 +492,16 @@ namespace Asteroids.Fields.Core
                 AngularVelocity = spin,
                 HealthFraction = 1f
             };
+        }
+
+        private void RollKinematics(float mass, ref DeterministicRandom rng, out Vector2 velocity, out Vector3 spin)
+        {
+            var velocityScale = mass > 0f ? 1f / Mathf.Pow(mass, 1f / 3f) : 1f;
+            velocity = rng.Direction2() * (rng.Range(p.VelocityRange.x, p.VelocityRange.y) * velocityScale);
+            spin = new Vector3(
+                rng.Range(p.SpinRange.x, p.SpinRange.y) * velocityScale,
+                rng.Range(p.SpinRange.x, p.SpinRange.y) * velocityScale,
+                rng.Range(p.SpinRange.x, p.SpinRange.y) * velocityScale);
         }
     }
 }

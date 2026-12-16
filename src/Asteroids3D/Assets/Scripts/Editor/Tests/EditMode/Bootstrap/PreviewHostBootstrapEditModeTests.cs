@@ -100,6 +100,24 @@ namespace Tests.EditMode.Bootstrap
                 "a pick never writes to the run asset");
         }
 
+        [TestCase(0)]
+        [TestCase(int.MinValue)]
+        public void CombatDeal_FliesThePickedAsteroidLayoutSeed_WithoutChangingNormalDeals(int seed)
+        {
+            const int sector = 1;
+            host = PreviewHostBootstrap.BuildHost(PreviewEntry.Combat, sector, asteroidLayoutSeed: seed);
+            var run = host.gameHostPrefab.sessionProfile.run;
+
+            var deal = host.CombatDeal()(new System.Random(2)).Single();
+
+            Assert.AreSame(run.Sectors[sector], deal.Layout);
+            Assert.That(deal.AsteroidLayoutSeed, Is.EqualTo(seed));
+            Assert.That(run.InOrder().Select(visit => visit.AsteroidLayoutSeed), Is.All.Null);
+
+            host.CombatAsteroidLayoutSeed = null;
+            Assert.IsNull(host.CombatDeal()(new System.Random(2)).Single().AsteroidLayoutSeed);
+        }
+
         [Test]
         public void CombatDeal_SectorPickWithNoLocale_DrawsEachRunsLocaleFromThatSectorsList()
         {

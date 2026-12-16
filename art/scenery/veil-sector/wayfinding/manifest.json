@@ -1,0 +1,121 @@
+{
+  "units": "Unity units",
+  "axes": {
+    "x": "right",
+    "y": "up",
+    "negative_z": "toward flight camera"
+  },
+  "material": "Veil Wayfinding Paint",
+  "uv": "PaintUV",
+  "atlases": [
+    "Veil_Wayfinding_Base.png",
+    "Veil_Wayfinding_Ink.png",
+    "Veil_Wayfinding_Emission.png"
+  ],
+  "models": [
+    {
+      "source": "05-guide-taut.blend",
+      "fbx": "Guide Taut.fbx",
+      "triangles": 3352,
+      "dimensions_unity_xyz": [
+        38.1699,
+        4.3188,
+        1.85
+      ]
+    },
+    {
+      "source": "06-guide-slack.blend",
+      "fbx": "Guide Slack.fbx",
+      "triangles": 3352,
+      "dimensions_unity_xyz": [
+        38.3081,
+        6.6714,
+        1.85
+      ]
+    }
+  ],
+  "paint": {
+    "hardware_px_per_unit": 184.189,
+    "image_tiles": [],
+    "gutter": 4,
+    "charted_triangles": 5488,
+    "distinct_face_charts": 2066,
+    "image_mapped_triangles": 0,
+    "stock_triangles": 0,
+    "pure_glow_triangles": 1216,
+    "hardware_ink_peak": 222,
+    "hardware_ink_width_units": 0.04,
+    "material_coverage": [
+      {
+        "srgb": [
+          16,
+          19,
+          41
+        ],
+        "triangles": 720,
+        "crease_edges": 757,
+        "interior_peak": 221
+      },
+      {
+        "srgb": [
+          71,
+          79,
+          115
+        ],
+        "triangles": 12,
+        "crease_edges": 24,
+        "interior_peak": 221
+      },
+      {
+        "srgb": [
+          94,
+          85,
+          125
+        ],
+        "triangles": 2,
+        "crease_edges": 4,
+        "interior_peak": 221
+      },
+      {
+        "srgb": [
+          32,
+          38,
+          64
+        ],
+        "triangles": 1,
+        "crease_edges": 2,
+        "interior_peak": 221
+      },
+      {
+        "srgb": [
+          100,
+          110,
+          146
+        ],
+        "triangles": 1,
+        "crease_edges": 2,
+        "interior_peak": 221
+      },
+      {
+        "srgb": [
+          49,
+          47,
+          75
+        ],
+        "triangles": 656,
+        "crease_edges": 684,
+        "interior_peak": 221
+      },
+      {
+        "srgb": [
+          52,
+          59,
+          89
+        ],
+        "triangles": 674,
+        "crease_edges": 702,
+        "interior_peak": 221
+      }
+    ]
+  }
+}

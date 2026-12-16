@@ -18,8 +18,7 @@ namespace Substrate.Sectors
     /// (<c>art/scenery/veil-sector/veil_sector_layout.json</c>), then mounts them on <c>VeilSector</c>.
     /// Every formation is fly-over background. Depths already at or behind world Z 6 stay authored;
     /// a nearer field is shifted back as a whole so its closest face meets that floor.
-    /// Organ clearings and per-locale scenery tints mount from the manifest. Tint, haze and locale
-    /// tints are seeded once, then tuned in the asset.
+    /// The manifest supplies organ clearings, fixed silhouettes, rock clusters and locale colours.
     /// </summary>
     public static class VeilSectorBuilder
     {
@@ -86,15 +85,15 @@ namespace Substrate.Sectors
         private static SectorScenery BuildScenery(JObject manifest)
         {
             var scenery = AssetDatabase.LoadAssetAtPath<SectorScenery>(SceneryPath);
+            var sector = AssetDatabase.LoadAssetAtPath<Sector>(SectorPath);
+            if (!sector)
+                throw new FileNotFoundException($"Veil sector is missing at {SectorPath}.");
             if (!scenery)
             {
-                var sector = AssetDatabase.LoadAssetAtPath<Sector>(SectorPath);
-                if (!sector)
-                    throw new FileNotFoundException($"Veil sector is missing at {SectorPath}.");
                 scenery = ScriptableObject.CreateInstance<SectorScenery>();
-                SeedTints(scenery, sector, manifest);
                 AssetDatabase.CreateAsset(scenery, SceneryPath);
             }
+            SeedTints(scenery, sector, manifest);
             var material = AssetDatabase.LoadAssetAtPath<Material>(DistantSceneryPath);
             if (!material)
                 throw new FileNotFoundException($"Veil scenery material is missing at {DistantSceneryPath}.");
@@ -113,6 +112,21 @@ namespace Substrate.Sectors
                     depth = (float)cluster["depth"],
                     size = Vector2Of(cluster["size"])
                 }).ToArray();
+            scenery.wrecks = manifest["parallax_wrecks"].Select(piece =>
+            {
+                var path = $"{ArtRoot}/Silhouettes/{piece["sprite"]}.png";
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                if (!sprite) throw new FileNotFoundException($"Veil silhouette is missing at {path}.");
+                return new Wreck
+                {
+                    sprite = sprite,
+                    position = Vector2Of(piece["position"]),
+                    depth = (float)piece["depth"],
+                    size = (float)piece["size"],
+                    roll = (float)piece["roll"],
+                    useSpriteColours = false
+                };
+            }).ToArray();
             EditorUtility.SetDirty(scenery);
             return scenery;
         }

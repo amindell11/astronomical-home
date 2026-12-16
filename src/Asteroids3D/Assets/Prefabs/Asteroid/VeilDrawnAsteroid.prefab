@@ -374,7 +374,7 @@ GameObject:
   - component: {fileID: 1075500674139435144}
   - component: {fileID: 7839138361361237658}
   - component: {fileID: 3965369788577998536}
-  m_Layer: 11
+  m_Layer: 17
   m_Name: LowLODMESH
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -427,7 +427,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 4112dab49c6c425e99706eb526e1e8dc, type: 2}
+  - {fileID: 2100000, guid: f7e5c826e887e0d4c89cb3b8ca579774, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -525,7 +525,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 3564746d7826a134a8f559007d9a11b4, type: 2}
+  - {fileID: 2100000, guid: 1178f59be24e06244b1f73d8673839f7, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
