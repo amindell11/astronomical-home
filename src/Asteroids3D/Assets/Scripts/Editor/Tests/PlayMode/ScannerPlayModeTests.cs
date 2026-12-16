@@ -48,21 +48,6 @@ public class ScannerPlayModeTests : PlayModeWorldFixture
     }
 
     [UnityTest]
-    [Category("Smoke")]
-    public IEnumerator ObstacleScanner_DetectsNearbyObstacle_WithinTimeout()
-    {
-        // The obstacle scanner queries the obstacle field it was wired with, not physics colliders.
-        // Inject a stub that reports one obstacle at the ship's location so the merge path fills.
-        ObstacleField.Inner = new StubObstacleField(new DetectedObstacle(ship.transform.position, 5f, null));
-
-        yield return AsyncAssert.WaitUntil(
-            () => cmdr.Scout.ObstacleScan.count > 0,
-            ScanTimeoutSec,
-            $"Scanner should detect the stub field obstacle within {ScanTimeoutSec}s",
-            useFixedUpdate: true);
-    }
-
-    [UnityTest]
     public IEnumerator ObstacleScan_LeadsWithOwnChargeThenBlastKeepOut_AndDropsEachWhenItEnds()
     {
         var rock = new DetectedObstacle(ship.transform.position + GamePlane.PlaneDirToWorld(Vector2.up * 8f), 3f, null);

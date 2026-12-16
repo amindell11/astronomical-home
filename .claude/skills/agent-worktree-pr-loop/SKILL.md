@@ -230,7 +230,8 @@ build its next slice once the previous PR has merged. Acquire
 a slot. A full pool parks the longest-idle slot that has no Unity editor and no merge gate; post that `HELD=` line on the parked work's issue. If `acquire` fails, every slot has a Unity editor or a merge gate, so wait. A reclaimed stale slot is not prepared, so `prepare` it.
 
 A build worker writes the implementation from the session's build brief: owner
-rulings, design path, files, tests, the verify command, and the closing
+rulings, design path, files, tests (each with the distinct failure it catches,
+`TESTING.md` → What a test must earn), the verify command, and the closing
 `STATUS: DONE | BLOCKED` / `CHANGED:` / `VERIFIED:` / `NOTICED:` block. The
 worker writes only the assigned edits. The parent owns git writes, Unity, and
 validation. Which worker runs is harness-specific. Split the slice around that:

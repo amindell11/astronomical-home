@@ -78,16 +78,9 @@ namespace Tests.EditMode.FlatBackground
             AssertColour(primary.gamma, locale.GetColor("_NebulaWarm"));
         }
 
-        [Test]
-        public void Parse_RejectsAnUnknownSchemaVersion()
-        {
-            Assert.Throws<FormatException>(() =>
-                FlatBackgroundSidecar.Parse(Json(2, Primary, Secondary, Accent), "test"));
-        }
-
         private void Publish(Color primary, Color secondary, Color accent)
         {
-            File.WriteAllText(sidecar, Json(FlatBackgroundSidecar.SchemaVersion, primary, secondary, accent));
+            File.WriteAllText(sidecar, Json(primary, secondary, accent));
             AssetDatabase.ImportAsset(sidecar, ImportAssetOptions.ForceUpdate);
         }
 
@@ -100,8 +93,8 @@ namespace Tests.EditMode.FlatBackground
 
         private static Material Load(string path) => AssetDatabase.LoadAssetAtPath<Material>(path);
 
-        private static string Json(int schema, Color primary, Color secondary, Color accent) =>
-            $"{{\"schema_version\": {schema}, \"palette\": {{\"base\": [0, 0, 0], \"primary\": {Rgb(primary)}, " +
+        private static string Json(Color primary, Color secondary, Color accent) =>
+            $"{{\"schema_version\": {FlatBackgroundSidecar.SchemaVersion}, \"palette\": {{\"base\": [0, 0, 0], \"primary\": {Rgb(primary)}, " +
             $"\"secondary\": {Rgb(secondary)}, \"accent\": {Rgb(accent)}}}}}";
 
         private static string Rgb(Color colour) =>

@@ -62,6 +62,9 @@ namespace Cameras
         [Tooltip("Seconds the cursor lead takes to follow the cursor.")]
         [Min(0f)] public float cursorLeadSmoothTime = 0.4f;
 
+        [Tooltip("Extra orthographic size added at top speed when the cursor reaches the screen edge past cursorDeadZone. Scaled by speed so moving the cursor while parked does not zoom the view.")]
+        [Min(0f)] public float cursorZoomOut = 3.5f;
+
         [Header("Overspeed")]
         [Tooltip("Fraction past the hull's top speed at which the overspeed headroom is full. Overdrive raises the cap by about this much.")]
         [Min(0.01f)] public float overspeedRange = 0.3f;

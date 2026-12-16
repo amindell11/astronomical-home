@@ -32,19 +32,14 @@ namespace Tests.PlayMode
         [Test]
         public void SightLimited_KeepsAnEnemyInRangeWithAClearLine()
         {
-            var (self, cmdr, enemy) = Pair(20f);
-            Assert.AreEqual(70f, cmdr.Scout.sightRange);
-            Assert.AreEqual(3f, cmdr.Scout.loseSightAfter);
-            Assert.LessOrEqual(Gap(self, enemy), cmdr.Scout.sightRange);
-            Assert.IsTrue(LineOfSight.IsClear(cmdr.Scout.Origin, enemy.transform.position,
-                enemy.transform, cmdr.Scout.asteroidMask));
+            var (_, cmdr, enemy) = Pair(20f);
+            Move(enemy, new Vector3(cmdr.Scout.sightRange * 0.9f, 0f, 0f));
 
             cmdr.HuntBySight(enemy);
-            cmdr.context.Update(cmdr.Scout.loseSightAfter + 2f);
+            cmdr.context.Update(cmdr.Scout.loseSightAfter * 2f);
 
             Assert.IsTrue(cmdr.context.Senses.SightLimited);
             Assert.AreSame(enemy, cmdr.context.Senses.Target);
-            Assert.IsTrue(cmdr.context.Senses.HasTarget);
         }
 
         [Test]

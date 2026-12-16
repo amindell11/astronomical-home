@@ -1,12 +1,15 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
+using Tests.PlayMode.Common;
 using UI.Projection;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode.Rendering.Projection
 {
@@ -70,13 +73,8 @@ namespace Tests.PlayMode.Rendering.Projection
 
             settings = CanopySettings.Combat;
             Clear(input);
-            yield return new WaitForSecondsRealtime(3f);
-            var faded = Read(image.Output);
-            for (var i = 0; i < faded.Length; i++)
-            {
-                Assert.That(faded[i].r, Is.LessThan(.0005f));
-                Assert.That(faded[i].a, Is.LessThan(.0005f));
-            }
+            yield return AsyncAssert.WaitUntil(() => Array.TrueForAll(Read(image.Output), pixel => pixel.r < .0005f && pixel.a < .0005f),
+                3f, "A cleared display must fade out completely.");
 
             image.enabled = false;
             image.enabled = true;

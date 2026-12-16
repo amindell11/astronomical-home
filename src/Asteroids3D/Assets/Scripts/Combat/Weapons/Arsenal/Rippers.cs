@@ -41,7 +41,7 @@ namespace Combat.Weapons.Arsenal
         [Tooltip("Behaviour key that swaps each slug for a slow, oversized drifting plasma bubble.")]
         [SerializeField] private WeaponBehaviourMod plasmaLoom;
         [Tooltip("Pooled bubble fired in place of a slug while Plasma Loom is held.")]
-        [SerializeField] private PlasmaBubble plasmaBubblePrefab;
+        [Stat, SerializeField] private PlasmaBubble plasmaBubblePrefab;
 
         [Header("Arc Web")]
         [Tooltip("Behaviour key that makes hits stick charged nodes to ships and rocks that arc lightning between nearby pairs.")]
@@ -49,17 +49,17 @@ namespace Combat.Weapons.Arsenal
         [Tooltip("Pooled charged node stuck to each ship or asteroid an Arc Web shot hits.")]
         [SerializeField] private ArcWebNode arcWebNodePrefab;
         [Tooltip("Seconds a node stays charged after its last hit; hitting the same target again restarts it. Longer lets you string webs across a wider fight.")]
-        [SerializeField, Min(0.1f)] private float arcNodeDuration = 4f;
+        [Stat, SerializeField, Min(0.1f)] private float arcNodeDuration = 4f;
         [Tooltip("Most live nodes this gun keeps at once; the oldest drops when a new target is tagged. More nodes means more pairs and far more lightning.")]
-        [SerializeField, Min(2)] private int arcMaxNodes = 6;
+        [Stat, SerializeField, Min(2)] private int arcMaxNodes = 6;
         [Tooltip("Furthest two nodes can be apart, in metres, and still arc. Larger links targets across more of the screen.")]
-        [SerializeField, Min(0.5f)] private float arcMaxRange = 15f;
+        [Stat, SerializeField, Min(0.5f)] private float arcMaxRange = 15f;
         [Tooltip("Damage per second each arc deals to both enemy ships it links, before damage mods.")]
-        [SerializeField, Min(0f)] private float arcDps = 18f;
+        [Stat, SerializeField, Min(0f)] private float arcDps = 18f;
         [Tooltip("Damage per second to any other enemy ship crossing an arc between two nodes, before damage mods.")]
-        [SerializeField, Min(0f)] private float arcBeamDps = 28f;
+        [Stat, SerializeField, Min(0f)] private float arcBeamDps = 28f;
         [Tooltip("Half-thickness in metres of the lightning fence that catches crossing ships. Larger makes the fence easier to fly into.")]
-        [SerializeField, Min(0.05f)] private float arcBeamRadius = 0.75f;
+        [Stat, SerializeField, Min(0.05f)] private float arcBeamRadius = 0.75f;
 
         private struct LiveNode
         {

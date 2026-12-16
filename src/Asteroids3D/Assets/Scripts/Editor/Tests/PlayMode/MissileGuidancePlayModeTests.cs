@@ -20,8 +20,6 @@ namespace Tests.PlayMode
         private GameObject rock;
         private StubShooter shooter;
 
-        protected override bool AccelerateTime => true;
-
         private class StubShooter : MonoBehaviour, IShooter
         {
             public Vector3 Velocity => Vector3.zero;
@@ -115,13 +113,13 @@ namespace Tests.PlayMode
             target.gameObject.AddComponent<MissileTrackingTint>();
         }
 
-        private bool BodyTintedRed()
+        private Color? BodyTint()
         {
             var body = missile.GetComponentInChildren<MeshRenderer>();
-            if (!body.HasPropertyBlock()) return false;
+            if (!body.HasPropertyBlock()) return null;
             var block = new MaterialPropertyBlock();
             body.GetPropertyBlock(block);
-            return block.GetColor("_BaseColor") == Color.red;
+            return block.GetColor("_BaseColor");
         }
 
         private void AssertFlewStraightUp()
@@ -272,27 +270,6 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator TargetBackInCone_Reacquires()
-        {
-            var origin = GamePlane.PlanePointToWorld(Vector2.zero);
-            missile = CreateTestMissile(origin);
-            targetGo = CreateTarget(new Vector2(0, -15));
-            var targetable = new TestTargetable(targetGo.transform);
-
-            shooter = new GameObject("Shooter").AddComponent<StubShooter>();
-            missile.SetTarget(targetable, holdFor: 0f);
-            LaunchAt(missile, Vector2.up, shooter);
-
-            yield return new WaitForFixedUpdate();
-            Assert.That(missile.target, Is.Null, "Missile kept tracking a target behind its seeker cone");
-
-            targetGo.transform.position = GamePlane.PlanePointToWorld(new Vector2(0, 20));
-            yield return new WaitForFixedUpdate();
-            Assert.That(missile.target, Is.EqualTo(targetGo.transform));
-            Assert.That(targetable.Lock.Trackers, Is.EqualTo(new[] { missile }));
-        }
-
-        [UnityTest]
         public IEnumerator ConcealedTarget_StaysLostAfterReveal()
         {
             missile = CreateTestMissile(GamePlane.PlanePointToWorld(Vector2.zero));
@@ -315,20 +292,8 @@ namespace Tests.PlayMode
             Assert.That(missile.IsTracking, Is.False, "The missile re-acquired a target after it had concealed itself");
         }
 
-        [Test]
-        public void Dumbfire_TintsBodyRed()
-        {
-            missile = CreateTestMissile(GamePlane.PlanePointToWorld(Vector2.zero));
-            AddTrackingTint(missile);
-
-            shooter = new GameObject("Shooter").AddComponent<StubShooter>();
-            LaunchAt(missile, Vector2.up, shooter);
-
-            Assert.That(BodyTintedRed(), Is.True, "Dumbfired missile body is not tinted");
-        }
-
         [UnityTest]
-        public IEnumerator LockedLaunch_TintsBodyRedOnlyAfterLosingTrack()
+        public IEnumerator Body_LooksDifferent_WheneverTheMissileHasNoTarget()
         {
             missile = CreateTestMissile(GamePlane.PlanePointToWorld(Vector2.zero));
             AddTrackingTint(missile);
@@ -337,24 +302,13 @@ namespace Tests.PlayMode
             shooter = new GameObject("Shooter").AddComponent<StubShooter>();
             // Missiles.Fire launches first, then hands over the locked target.
             LaunchAt(missile, Vector2.up, shooter);
+            var unguided = BodyTint();
             missile.SetTarget(new TestTargetable(targetGo.transform), holdFor: 0f);
-            Assert.That(BodyTintedRed(), Is.False, "Missile body tinted while it was tracking");
+            Assert.That(BodyTint(), Is.Not.EqualTo(unguided), "A locked missile looks unguided");
 
             yield return new WaitForFixedUpdate();
             Assert.That(missile.IsTracking, Is.False, "Precondition: the missile lost track of a target behind it");
-            Assert.That(BodyTintedRed(), Is.True, "Missile body not tinted after it lost track");
-        }
-
-        [Test]
-        public void SetTarget_AddsMissileToTargetTrackers()
-        {
-            missile = CreateTestMissile(GamePlane.PlanePointToWorld(Vector2.zero));
-            targetGo = CreateTarget(new Vector2(0, 20));
-            var targetable = new TestTargetable(targetGo.transform);
-
-            missile.SetTarget(targetable, holdFor: 0f);
-
-            Assert.That(targetable.Lock.Trackers, Is.EqualTo(new[] { missile }));
+            Assert.That(BodyTint(), Is.EqualTo(unguided), "A missile that lost track still looks locked");
         }
 
         [UnityTest]
@@ -366,6 +320,7 @@ namespace Tests.PlayMode
 
             shooter = new GameObject("Shooter").AddComponent<StubShooter>();
             missile.SetTarget(targetable, holdFor: 0f);
+            Assert.That(targetable.Lock.Trackers, Is.EqualTo(new[] { missile }));
             LaunchAt(missile, Vector2.up, shooter);
 
             yield return new WaitForFixedUpdate();

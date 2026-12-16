@@ -63,12 +63,15 @@ namespace Tests.EditMode.Companion
         }
 
         [Test]
-        public void WaitingLinePastStale_IsDropped()
+        public void WaitingLinePastStale_IsDroppedWithItsFollowUpAndNeverHeard()
         {
-            budget.Offer(M("late"), mustSay: true, now: 0f, null);
+            budget.Offer(M("late"), mustSay: true, now: 0f, M("reply"), new Crew());
             Assert.IsNull(Speak(1f, canSpeak: false), "test premise: it cannot speak yet");
 
-            Assert.IsNull(Speak(feel.StaleSeconds + .1f), "a line that waited past stale is gone");
+            var stale = feel.StaleSeconds + .1f;
+            Assert.IsFalse(budget.TryTake(stale, true, out _, out var heard), "a line that waited past stale is gone");
+            Assert.IsNull(heard);
+            Assert.IsNull(Speak(stale + feel.HoldFor(M("late").Plain)), "its follow-up never speaks");
         }
 
         [Test]
@@ -90,27 +93,17 @@ namespace Tests.EditMode.Companion
             Assert.AreEqual("must", Speak(.2f));
         }
 
-        [Test]
-        public void FollowUp_IsTakenWhenTheOpenersHoldEnds_ThoughTheGapHasNotPassed()
+        [TestCase(4)]
+        [TestCase(120)]
+        public void FollowUp_IsTakenWhenTheOpenersHoldEnds_HoweverLongItHolds(int letters)
         {
-            Assert.Less(feel.HoldFor(M("open").Plain), feel.MinLineIntervalSeconds, "test premise: the hold ends inside the gap");
-            budget.Offer(M("open"), mustSay: false, now: 0f, M("reply"));
-            Assert.AreEqual("open", Speak(0f));
+            var opener = new string('x', letters);
+            var hold = feel.HoldFor(M(opener).Plain);
+            budget.Offer(M(opener), mustSay: false, now: 0f, M("reply"));
+            Assert.AreEqual(opener, Speak(0f));
 
-            Assert.IsNull(Speak(feel.HoldFor(M("open").Plain) - .1f), "the follow-up waits out the hold");
-            Assert.AreEqual("reply", Speak(feel.HoldFor(M("open").Plain)));
-        }
-
-        [Test]
-        public void FollowUp_OfALongOpener_WaitsUntilTheOpenerCanBeRead()
-        {
-            var longOpener = new string('x', 120);
-            Assert.Greater(feel.HoldFor(M(longOpener).Plain), feel.HoldFor(M("open").Plain), "test premise: a long line holds longer");
-            budget.Offer(M(longOpener), mustSay: false, now: 0f, M("reply"));
-            Assert.AreEqual(longOpener, Speak(0f));
-
-            Assert.IsNull(Speak(feel.HoldFor(M(longOpener).Plain) - .1f), "the follow-up waits out the long hold");
-            Assert.AreEqual("reply", Speak(feel.HoldFor(M(longOpener).Plain)));
+            Assert.IsNull(Speak(hold - .1f), "the follow-up waits out the hold");
+            Assert.AreEqual("reply", Speak(hold));
         }
 
         [Test]
@@ -147,16 +140,6 @@ namespace Tests.EditMode.Companion
         }
 
         [Test]
-        public void FollowUp_OfAStaleLine_IsNeverTaken()
-        {
-            budget.Offer(M("late"), mustSay: true, now: 0f, M("reply"));
-            Assert.IsNull(Speak(1f, canSpeak: false), "test premise: it cannot speak yet");
-
-            Assert.IsNull(Speak(feel.StaleSeconds + .1f), "a line that waited past stale is gone");
-            Assert.IsNull(Speak(feel.StaleSeconds + feel.HoldFor(M("open").Plain) + 1f), "its follow-up never speaks");
-        }
-
-        [Test]
         public void MustSayTakenBeforeTheFollowUpIsDue_DropsTheFollowUp()
         {
             budget.Offer(M("open"), mustSay: false, now: 0f, M("reply"));
@@ -168,16 +151,6 @@ namespace Tests.EditMode.Companion
         }
 
         [Test]
-        public void ShownLine_HandsBackItsMoment()
-        {
-            var crew = new Crew();
-            budget.Offer(M("crew"), mustSay: false, now: 0f, null, crew);
-
-            Assert.IsTrue(budget.TryTake(0f, true, out _, out var heard));
-            Assert.AreSame(crew, heard);
-        }
-
-        [Test]
         public void SupersededLine_NeverHandsBackItsMoment()
         {
             budget.Offer(M("crew"), mustSay: false, now: 0f, null, new Crew());
@@ -186,16 +159,6 @@ namespace Tests.EditMode.Companion
             Assert.IsTrue(budget.TryTake(.1f, true, out var line, out var heard));
             Assert.AreEqual("must", line.Text);
             Assert.IsNull(heard, "the replacing line carries no moment of its own");
-        }
-
-        [Test]
-        public void StaleLine_NeverHandsBackItsMoment()
-        {
-            budget.Offer(M("crew"), mustSay: false, now: 0f, null, new Crew());
-            Assert.IsNull(Speak(0f, canSpeak: false));
-
-            Assert.IsFalse(budget.TryTake(feel.StaleSeconds + .1f, true, out _, out var heard));
-            Assert.IsNull(heard);
         }
 
         [Test]

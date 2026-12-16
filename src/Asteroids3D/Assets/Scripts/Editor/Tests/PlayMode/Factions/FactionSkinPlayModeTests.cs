@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -24,7 +25,11 @@ using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode.Factions
 {
-    /// <summary>A faction skin on a spawned Crimson: its hull wears the faction's set slot for slot, its main exhaust flames the faction flame colour, its ten RCS jets the faction flame, and its shield ring the faction colour; the elite wears its own set and flame. Shoal's ranks wear the palette their locale maps, slot by region, and their wrecks wear it too.</summary>
+    /// <summary>
+    /// A faction skin on a spawned ship: its hull wears the rank's set slot for slot, its exhaust and RCS jets the
+    /// rank's flame and its shield ring the faction colour; its wreck wears the same paint. The run's factions paint
+    /// each rank in the palette they map to a locale.
+    /// </summary>
     [TestFixture]
     [Category("Sectors")]
     public class FactionSkinPlayModeTests : PlayModeWorldFixture
@@ -33,6 +38,8 @@ namespace Tests.PlayMode.Factions
         private const string EliteFlamePath = "Assets/Visuals/Ships/_Shared/ThrusFlame_Elite.mat";
 
         private static readonly int RingColor = Shader.PropertyToID("_Color");
+        private static readonly int PaintRegion = Shader.PropertyToID("_PaintRegionColor3");
+        private static readonly Color Marker = Color.magenta;
 
         private UnitService _unitService;
         private readonly List<Object> _created = new();
@@ -57,44 +64,54 @@ namespace Tests.PlayMode.Factions
         }
 
         [UnityTest]
-        public IEnumerator Dress_PutsTheFactionSetOnTheHull_TheFlameOnTheThrust_AndTheColourOnTheRing()
+        public IEnumerator Dress_PutsTheRanksSetOnTheHull_ItsFlameOnTheThrust_AndTheColourOnTheRing([Values] bool elite)
         {
-            var (faction, chassis) = NewFaction(TestAssets.LoadCrimsonPrefab());
-            var ship = Spawn(chassis);
+            var faction = NewFaction(TestAssets.LoadCrimsonPrefab());
+            var ship = Spawn(faction.signature.ship);
 
-            Wear(faction, ship, elite: false);
+            Wear(faction, ship, elite);
             yield return null;
 
-            CollectionAssert.AreEqual(faction.signature.hull, HullSlots(ship));
-            AssertFlame(ship, faction.flame);
+            CollectionAssert.AreEqual(Skin(faction, elite), HullSlots(ship));
+            AssertFlame(ship, elite ? faction.eliteFlame : faction.flame);
             Assert.AreEqual(faction.shieldRing, ship.VisualRig.GetComponentInChildren<ShieldUI>(true)
                 .GetComponent<Image>().material.GetColor(RingColor));
         }
 
-        [UnityTest]
-        public IEnumerator Dress_TheEliteWearsItsWholeSetAndFlame()
+        [Test]
+        public void Dress_EveryRunRankWearsItsLocalesPalette_AndItsOwnPaintElsewhere()
         {
-            var (faction, chassis) = NewFaction(TestAssets.LoadCrimsonPrefab());
-            var ship = Spawn(chassis);
-
-            Wear(faction, ship, elite: true);
-            yield return null;
-
-            CollectionAssert.AreEqual(faction.elite.hull, HullSlots(ship));
-            AssertFlame(ship, faction.eliteFlame);
+            var repainted = 0;
+            foreach (var faction in TestAssets.TrialRun().Sectors.Select(sector => sector.Faction))
+                foreach (var (chassis, hull, palettes, dress) in Ranks(faction))
+                {
+                    var own = hull.Length > 0 ? hull : HullSlots(chassis);
+                    CollectionAssert.AreEqual(own, Worn(chassis, dress, null), $"{chassis.name} outside a mapped locale");
+                    foreach (var entry in faction.localePalettes)
+                    {
+                        var regions = palettes.Regions(entry.palette).ToDictionary(region => region.name);
+                        var expected = own.Select(slot => regions.TryGetValue(slot.name, out var region) ? region : slot)
+                            .ToArray();
+                        CollectionAssert.AreEqual(expected, Worn(chassis, dress, entry.locale),
+                            $"{chassis.name} in {entry.locale.name}");
+                        if (!expected.SequenceEqual(own)) repainted++;
+                    }
+                }
+            Assert.Greater(repainted, 0, "test premise: some locale repaints some rank");
         }
 
+        // Crimson's debris scorches copies of the paint; Valis's wears the paint itself.
         [UnityTest]
-        public IEnumerator Death_ACrimsonWreckWearsTheSkin_AndTakesItsScorchedCopiesWithIt([Values(false, true)] bool elite)
+        public IEnumerator Death_TheWreckWearsTheSkin_AndTakesItsScorchedCopiesWithIt(
+            [Values("Crimson", "Crimson elite", "Valis")] string wreck)
         {
-            var (faction, chassis) = NewFaction(TestAssets.LoadCrimsonPrefab());
-            foreach (var material in faction.signature.hull)
-                if (material.HasColor("_PaintRegionColor3"))
-                    material.SetColor("_PaintRegionColor3", Color.magenta);
-            foreach (var material in faction.elite.hull)
-                if (material.HasColor("_PaintRegionColor3"))
-                    material.SetColor("_PaintRegionColor3", Color.cyan);
-
+            var elite = wreck == "Crimson elite";
+            var chassis = wreck == "Valis"
+                ? TestAssets.Load<Ship>("Assets/Prefabs/Ships/Valis.prefab") : TestAssets.LoadCrimsonPrefab();
+            var faction = NewFaction(chassis);
+            var skin = Skin(faction, elite);
+            foreach (var material in skin.Where(material => material.HasColor(PaintRegion)))
+                material.SetColor(PaintRegion, Marker);
             var ship = Spawn(chassis);
             Wear(faction, ship, elite);
             yield return null;
@@ -102,148 +119,36 @@ namespace Tests.PlayMode.Factions
                 100000f, DamageKind.Collision, ShipId.Invalid, 0f, Vector3.zero, ship.transform.position));
 
             var debris = Object.FindObjectsByType<ShipBreakupDebris>(FindObjectsSortMode.None).Single();
-            var marker = elite ? Color.cyan : Color.magenta;
-            Material skin = null;
-            var seen = 0;
-            foreach (var renderer in debris.GetComponentsInChildren<Renderer>(true))
-                foreach (var material in renderer.sharedMaterials)
-                {
-                    if (!material.HasColor("_PaintRegionColor3")) continue;
-                    Assert.AreEqual(marker, material.GetColor("_PaintRegionColor3"));
-                    skin = material;
-                    seen++;
-                }
-            Assert.Greater(seen, 0);
+            var paints = debris.GetComponentsInChildren<Renderer>(true)
+                .SelectMany(renderer => renderer.sharedMaterials).Where(material => material).ToArray();
+            CollectionAssert.IsEmpty(paints.Intersect(HullSlots(chassis)), "no piece shows the chassis's own paint");
+            var copies = paints.Except(skin)
+                .Where(material => material.HasColor(PaintRegion) && material.GetColor(PaintRegion) == Marker).ToArray();
+            CollectionAssert.IsNotEmpty(wreck == "Valis" ? paints.Intersect(skin) : copies, "the wreck wears the skin");
 
-            yield return new WaitForSeconds(2f);
-            Assert.That(debris == null, Is.True);
-            Assert.That(skin == null, Is.True);
+            yield return AsyncAssert.WaitUntil(() => !debris && copies.All(copy => !copy), 10f,
+                "the debris clears and takes its copies with it");
         }
 
-        [UnityTest]
-        public IEnumerator Death_AValisWreckWearsTheSkinItself()
+        private static IEnumerable<(Ship chassis, Material[] hull, ShipPalettes palettes, Action<Ship, LocaleSky> dress)>
+            Ranks(Faction faction)
         {
-            var chassis = AssetDatabase.LoadAssetAtPath<Ship>("Assets/Prefabs/Ships/Valis.prefab");
-            var (faction, _) = NewFaction(chassis);
+            yield return (faction.signature.ship, faction.signature.hull, faction.signature.palettes,
+                (ship, locale) => faction.Dress(ship, faction.Rival, locale));
+            yield return (faction.minion.ship, faction.minion.hull, faction.minion.palettes,
+                (ship, locale) => faction.Dress(ship, faction.Minion, locale));
+            yield return (faction.elite.ship, faction.elite.hull, faction.elite.palettes,
+                (ship, locale) => faction.DressElite(ship, locale));
+        }
+
+        private Material[] Worn(Ship chassis, Action<Ship, LocaleSky> dress, LocaleSky locale)
+        {
             var ship = Spawn(chassis);
-            Wear(faction, ship, elite: false);
-            yield return null;
-            ship.Damage.TakeDamage(new DamageInfo(
-                100000f, DamageKind.Collision, ShipId.Invalid, 0f, Vector3.zero, ship.transform.position));
-
-            var authored = HullSlots(chassis);
-            var worn = faction.signature.hull;
-            var debris = Object.FindObjectsByType<ShipBreakupDebris>(FindObjectsSortMode.None).Single();
-            var woreSkin = false;
-            foreach (var renderer in debris.GetComponentsInChildren<Renderer>(true))
-                foreach (var material in renderer.sharedMaterials)
-                {
-                    foreach (var slot in authored)
-                        Assert.AreNotSame(slot, material);
-                    foreach (var slot in worn)
-                        if (ReferenceEquals(slot, material)) woreSkin = true;
-                }
-            Assert.IsTrue(woreSkin);
+            dress(ship, locale);
+            return HullSlots(ship);
         }
 
-        [UnityTest]
-        public IEnumerator Dress_ShoalRanksWearTheirLocalesPalette_ByRegion(
-            [Values("BlueCrescent", "CoralSunset", "CyanAurora")] string localeName,
-            [Values("rival", "minion", "elite")] string rank)
-        {
-            var shoal = LoadShoal();
-            var locale = LoadLocale(localeName);
-            var chassis = RankShip(shoal, rank);
-            var ship = Spawn(chassis);
-
-            DressRank(shoal, ship, rank, locale);
-            yield return null;
-
-            var authored = HullSlots(chassis);
-            var worn = HullSlots(ship);
-            if (localeName != "CoralSunset")
-            {
-                CollectionAssert.AreEqual(authored, worn, "rust and unmapped locales keep the chassis's own paint");
-                yield break;
-            }
-
-            var shoalSet = RankPalettes(shoal, rank).Regions("shoal").ToDictionary(region => region.name);
-            var swapped = 0;
-            for (var i = 0; i < authored.Length; i++)
-            {
-                if (!shoalSet.TryGetValue(authored[i].name, out var region))
-                {
-                    Assert.AreSame(authored[i], worn[i], $"slot {i} '{authored[i].name}' is no region");
-                    continue;
-                }
-                Assert.AreSame(region, worn[i], $"slot {i} '{authored[i].name}'");
-                swapped++;
-            }
-            Assert.Greater(swapped, 0);
-        }
-
-        [UnityTest]
-        public IEnumerator Death_AShoalWreckWearsItsLocalesPalette()
-        {
-            var shoal = LoadShoal();
-            var ship = Spawn(shoal.signature.ship);
-            DressRank(shoal, ship, "rival", LoadLocale("CoralSunset"));
-            yield return null;
-            ship.Damage.TakeDamage(new DamageInfo(
-                100000f, DamageKind.Collision, ShipId.Invalid, 0f, Vector3.zero, ship.transform.position));
-
-            var rust = shoal.signature.palettes.Regions("shoal-rust");
-            var shoalSet = shoal.signature.palettes.Regions("shoal");
-            var debris = Object.FindObjectsByType<ShipBreakupDebris>(FindObjectsSortMode.None).Single();
-            var woreShoal = false;
-            foreach (var renderer in debris.GetComponentsInChildren<Renderer>(true))
-                foreach (var material in renderer.sharedMaterials)
-                {
-                    CollectionAssert.DoesNotContain(rust, material);
-                    if (shoalSet.Any(region => region.name == material.name)) woreShoal = true;
-                }
-            Assert.IsTrue(woreShoal);
-        }
-
-        private static Faction LoadShoal()
-        {
-            var shoal = AssetDatabase.LoadAssetAtPath<Faction>("Assets/Settings/Factions/Shoal.asset");
-            Assert.IsNotNull(shoal, "Shoal faction loads");
-            return shoal;
-        }
-
-        private static LocaleSky LoadLocale(string localeName)
-        {
-            var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>($"Assets/Prefabs/Locales/{localeName}.prefab");
-            Assert.IsNotNull(locale, $"{localeName} locale loads");
-            return locale;
-        }
-
-        private static Ship RankShip(Faction faction, string rank) => rank switch
-        {
-            "rival" => faction.signature.ship,
-            "minion" => faction.minion.ship,
-            _ => faction.elite.ship,
-        };
-
-        private static ShipPalettes RankPalettes(Faction faction, string rank) => rank switch
-        {
-            "rival" => faction.signature.palettes,
-            "minion" => faction.minion.palettes,
-            _ => faction.elite.palettes,
-        };
-
-        private static void DressRank(Faction faction, Ship ship, string rank, LocaleSky locale)
-        {
-            switch (rank)
-            {
-                case "rival": faction.Dress(ship, faction.Rival, locale); break;
-                case "minion": faction.Dress(ship, faction.Minion, locale); break;
-                default: faction.DressElite(ship, locale); break;
-            }
-        }
-
-        private (Faction faction, Ship chassis) NewFaction(Ship chassis)
+        private Faction NewFaction(Ship chassis)
         {
             var slots = chassis.VisualRig.Silhouette.SelectMany(surface => surface.sharedMaterials).ToArray();
             var faction = Track(ScriptableObject.CreateInstance<Faction>());
@@ -261,7 +166,7 @@ namespace Tests.PlayMode.Factions
             faction.flame = Track(new Material(AssetDatabase.LoadAssetAtPath<Material>(ShoalFlamePath)));
             faction.eliteFlame = Track(new Material(AssetDatabase.LoadAssetAtPath<Material>(EliteFlamePath)));
             faction.shieldRing = Color.magenta;
-            return (faction, chassis);
+            return faction;
         }
 
         private Ship Spawn(Ship chassis)
@@ -280,6 +185,8 @@ namespace Tests.PlayMode.Factions
                 faction.Dress(ship, new FactionRank(faction.signature.ship, null, null, faction.signature.hull), null);
         }
 
+        private static Material[] Skin(Faction faction, bool elite) => elite ? faction.elite.hull : faction.signature.hull;
+
         private static Material[] HullSlots(Ship ship) =>
             ship.VisualRig.Silhouette.SelectMany(surface => surface.sharedMaterials).ToArray();
 
@@ -292,7 +199,7 @@ namespace Tests.PlayMode.Factions
 
             var jets = ship.VisualRig.GetComponentsInChildren<MeshRenderer>(true)
                 .Where(renderer => renderer.name == "RcsJet").ToArray();
-            Assert.AreEqual(10, jets.Length, "test premise: ten RCS jets");
+            CollectionAssert.IsNotEmpty(jets, "test premise: RCS jets");
             var block = new MaterialPropertyBlock();
             foreach (var jet in jets)
             {

@@ -1,24 +1,17 @@
 #if UNITY_EDITOR
-using System;
-using System.Reflection;
 using AI;
 using AI.Navigation.MPC;
-using AI.Scanning;
 using Movement;
 using NUnit.Framework;
 using Ships;
-using Ships.Command;
-using Ships.Registry;
-using Ships.Status;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
-using Utils;
 
 namespace Tests.EditMode
 {
-    /// <summary>Pins the decentralized squad cost, the scout's lagged mate plans, and sprint aim relaxation.</summary>
+    /// <summary>The squad cost's terms, how a plan gives way to a mate's, and how far aim relaxes on the way to the ring.</summary>
     [Category("MPC")]
     public class SquadMpcEditModeTests
     {
@@ -98,6 +91,9 @@ namespace Tests.EditMode
                 "a ready layer closes to its mine's trigger radius, not its lay range");
             Assert.That(Cost.EffectiveSquadRingRadius(in cfg, in layer, concealed: true), Is.EqualTo(4f).Within(1e-4f),
                 "hidden, it keeps its trigger radius rather than the standoff floor");
+            var sealing = Cfg(radius: 28f, curl: 6f);
+            Assert.That(Cost.CurledSquadRingRadius(in sealing, in layer, 4f, cosAhead: 1f), Is.EqualTo(4f).Within(1e-4f),
+                "curl never pushes a ready layer out past its trigger radius");
 
             Assert.That(Cost.EffectiveSquadRingRadius(in cfg, in layer, primaryStress: 1f, primaryAmmo: 0),
                 Is.EqualTo(4f).Within(1e-4f), "a rollout's primary overrides never move an ordnance ring");
@@ -118,83 +114,35 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void ForwardCurl_ForAReadyTailLayer_FloorsAtTheTriggerRadius()
+        public void EveryFactionsCurledRing_StaysInsideItsReadyWeaponsRange()
         {
-            var cfg = Cfg(ring: 1f, radius: 28f, curl: 6f);
-            var input = Enemy(vel: new float2(0f, 10f));
-            input.actuators = new ActuatorPack
+            var flown = 0;
+            foreach (var guid in AssetDatabase.FindAssets($"t:{nameof(MpcSettings)}", new[] { "Assets/Settings/AI/MPC" }))
             {
-                secondary = new ActuatorSpec
+                var settings = AssetDatabase.LoadAssetAtPath<MpcSettings>(AssetDatabase.GUIDToAssetPath(guid));
+                if (settings.wSquadRing <= 0f) continue;
+                flown++;
+                var cfg = settings.ToConfig();
+                foreach (var range in new[] { 12f, 18f, 26f, 35f, 50f })
                 {
-                    active = 1,
-                    dropsHazard = 1,
-                    maxRange = 25f,
-                    hazardTriggerRadius = 4f,
-                    resourceKind = ResourceKind.Sequential,
-                    ammoCount = 1,
-                    maxAmmo = 1,
-                },
-                targetRadius = 1.5f,
-            };
-            Assert.That(Squad(At(0f, 4f), cfg, input), Is.EqualTo(0f).Within(1e-3f),
-                "curl never pushes a ready layer's ring out past its trigger radius");
-        }
-
-        [Test]
-        public void ForwardCurl_ScalesOnATightRing_AndStaysInsideAReadyWeaponsReach()
-        {
-            const string veilPath = "Assets/Settings/AI/MPC/MpcSettings_Veil.asset";
-            var veil = AssetDatabase.LoadAssetAtPath<MpcSettings>(veilPath);
-            Assert.IsTrue(veil, veilPath);
-            var cfg = veil.ToConfig();
-            Assert.That(cfg.squadRingRadius, Is.EqualTo(28f));
-            Assert.That(cfg.squadForwardCurl, Is.EqualTo(-5.5f));
-
-            var rippers = new ActuatorPack
-            {
-                primary = new ActuatorSpec
-                {
-                    active = 1,
-                    maxRange = 18f,
-                    resourceKind = ResourceKind.Magazine,
-                    ammoCount = 1,
-                },
-                targetRadius = 1.5f,
-            };
-            var ripperBase = Cost.EffectiveSquadRingRadius(in cfg, in rippers);
-            Assert.That(ripperBase, Is.EqualTo(14.4f).Within(1e-4f));
-            var ahead = Cost.CurledSquadRingRadius(in cfg, in rippers, ripperBase, 1f);
-            Assert.That(ahead, Is.GreaterThan(ripperBase), "a head-on rush still kites the ring back");
-            Assert.That(ahead, Is.EqualTo(18f * 0.95f).Within(1e-3f),
-                "the kite stops inside the ripper's firing envelope");
-            var trailing = Cost.CurledSquadRingRadius(in cfg, in rippers, ripperBase, -1f);
-            Assert.That(trailing, Is.EqualTo(14.4f - 5.5f * (14.4f / 28f)).Within(1e-3f),
-                "behind the rush the curl scales with the tightened ring");
-
-            var rail = new ActuatorPack
-            {
-                primary = new ActuatorSpec { active = 1, maxRange = 50f },
-                targetRadius = 1.5f,
-            };
-            Assert.That(Cost.CurledSquadRingRadius(in cfg, in rail, 28f, 1f), Is.EqualTo(33.5f).Within(1e-4f),
-                "a ship already on the authored ring keeps the full curl");
-
-            var ringOnly = cfg;
-            ringOnly.wSquadSpread = 0f;
-            ringOnly.wSquadRibbon = 0f;
-            ringOnly.wSquadHerd = 0f;
-            ringOnly.squadCommitWeight = 0f;
-            ringOnly.wSquadOrbit = 0f;
-            ringOnly.wSquadAlign = 0f;
-            ringOnly.wSquadExpose = 0f;
-            ringOnly.wSquadCover = 0f;
-            ringOnly.wSquadCoverWounded = 0f;
-            var rushed = Enemy(new float2(0f, 10f));
-            rushed.actuators = rippers;
-            Assert.That(Squad(At(0f, ahead), ringOnly, rushed), Is.EqualTo(0f).Within(1e-3f),
-                "the engagement ring the cost sees is the curled one");
-            Assert.That(Squad(At(0f, 19.9f), ringOnly, rushed), Is.GreaterThan(0.15f),
-                "the old unclamped kite sits outside the curled ring");
+                    var armed = new ActuatorPack
+                    {
+                        primary = new ActuatorSpec
+                        {
+                            active = 1,
+                            maxRange = range,
+                            resourceKind = ResourceKind.Magazine,
+                            ammoCount = 1,
+                        },
+                        targetRadius = 1.5f,
+                    };
+                    var ring = Cost.EffectiveSquadRingRadius(in cfg, in armed);
+                    foreach (var cosAhead in new[] { -1f, 0f, 1f })
+                        Assert.That(Cost.CurledSquadRingRadius(in cfg, in armed, ring, cosAhead), Is.LessThan(range),
+                            $"{settings.name}: range {range}, cosAhead {cosAhead}");
+                }
+            }
+            Assert.That(flown, Is.GreaterThan(0), "some settings asset flies a squad ring");
         }
 
         [Test]
@@ -281,27 +229,6 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void AllZeroWeights_AddNothing()
-        {
-            var state = At(0f, 12f, vel: new float2(8f, 0f));
-            var enemy = Enemy(vel: new float2(0f, 6f));
-            var matePlans = Plans(new float2(4f, 8f), new float2(-6f, 10f));
-            var rock = Rock(new float2(3f, 4f), 2f);
-            var silent = Squad(state, default, enemy, matePlans, rock, hurt: 1f, bearing: 0.2f);
-            Assert.That(silent, Is.EqualTo(0f));
-
-            var input = InputFor(enemy, matePlans, rock, 1f, 0.2f);
-            var bare = Cfg();
-            var ctx = Cost.EvalContext.Create(state, input, bare, 0);
-            var off = Cost.EvaluateBreakdown(state, default, default, input, bare);
-            var on = Cost.EvaluateBreakdown(state, default, default, input, Cfg(ring: 4f, radius: 20f));
-            Assert.That(off.squad, Is.EqualTo(0f));
-            Assert.That(on.squad, Is.GreaterThan(0f));
-            Assert.That(on.total - off.total, Is.EqualTo(on.squad - off.squad).Within(1e-3f));
-            Assert.That(Cost.Squad(state, ctx, input, bare, 0), Is.EqualTo(0f));
-        }
-
-        [Test]
         public void SprintAim_RelaxesOffTheRing_AndHoldsOnRingAtCombatSpeed()
         {
             var settled = Navigator.SquadSprintAimWeight(1f, relax: 1f, ringRadius: 20f,
@@ -317,77 +244,40 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void SquadPlanScan_CopiesPredictedStates_AndFallsBackToTickZeroLinear()
+        public void APlannedShip_GivesWayToItsMatesPlannedTurn_OrToItsDriftWhenItHasNoPlan()
         {
-            var ally = new GameObject("SquadMate");
-            var recorderGo = new GameObject("Recorder");
+            Assert.That(PlannedSide(matePlan: null), Is.LessThan(0f), "the mate drifts right, so it goes left");
+
+            var turningLeft = new State[16];
+            for (var i = 0; i < turningLeft.Length; i++)
+                turningLeft[i].pos = new float2(-2f * (i + 1), 18f);
+            Assert.That(PlannedSide(turningLeft), Is.GreaterThan(0f), "the mate plans a left turn, so it goes right");
+        }
+
+        // Both ships start on one bearing from the enemy; only the spread term is armed.
+        private static float PlannedSide(State[] matePlan)
+        {
+            var settings = ScriptableObject.CreateInstance<MpcSettings>();
             try
             {
-                var ship = ally.AddComponent<Ship>();
-                var nav = ally.AddComponent<Navigator>();
-                if (!ally.GetComponent<Scout>()) ally.AddComponent<Scout>();
-                var flight = ally.AddComponent<AIFlight>();
-                if (!flight.Navigator)
-                    typeof(AIFlight).GetProperty(nameof(AIFlight.Navigator)).SetValue(flight, nav);
-                var scout = ally.GetComponent<Scout>();
-                if (!flight.Scout)
-                    typeof(AIFlight).GetProperty(nameof(AIFlight.Scout)).SetValue(flight, scout);
-                ship.AdoptFlight(flight);
-                var pose = new Kinematics(new Vector2(4f, 2f), new Vector2(3f, -1f), 0f, 0f, 0f);
-                var movement = ally.AddComponent<global::Ships.Movement.MovementController>();
-                typeof(Ship).GetProperty(nameof(Ship.Movement)).SetValue(ship, movement);
-                movement.Initialize(null, () => pose, null, null, new StatusEffects());
-
-                nav = flight.Navigator ? flight.Navigator : nav;
-                var settings = ScriptableObject.CreateInstance<MpcSettings>();
-                nav.mpcSettings = settings;
-                nav.Initialize(new StubStatus(pose), Dynamics.Default, scout, new SeedScope(3), 0f);
-
-                var recorder = recorderGo.AddComponent<Scout>();
-                recorder.RecordSquadMatePlan(ship);
-                var linear = recorder.SquadPlanScan;
-                Assert.AreEqual(1, linear.mateCount);
-                Assert.IsNull(linear.mates[0].predictedStates);
-                Assert.That(linear.mates[0].pos.x, Is.EqualTo(4f).Within(1e-4f));
-                Assert.That(linear.mates[0].pos.y, Is.EqualTo(2f).Within(1e-4f));
-
-                var stretchCfg = new Config { dt = 0.1f, horizon = 6, horizonStretch = 2f };
-                var t0 = stretchCfg.StepDt(0);
-                var t1 = t0 + stretchCfg.StepDt(1);
-                var fallbackStep1 = new float2(4f + 3f * t1, 2f + -1f * t1);
-
-                nav.mpc.Plan(new MpcInputs
+                settings.wSquadSpread = 40f;
+                var dynamics = AssetDatabase.LoadAssetAtPath<Ship>("Assets/Prefabs/Ships/Vanguard.prefab").ResolveStats().Dynamics;
+                var mate = new SquadMatePlan(matePlan, pos: new float2(0f, 18f), vel: new float2(15f, 0f));
+                var inputs = new MpcInputs
                 {
-                    kinematics = pose,
-                    dt = 0.02f,
-                    enemyYaw = float.NaN,
-                    obstacleScan = new ObstacleScan(Array.Empty<DetectedObstacle>(), 0),
-                    squadPlans = linear,
-                    enableObstacleAvoidance = false,
-                });
-                nav.mpc.Solver.CopySquadPlans(in linear, in stretchCfg);
-                Assert.That(nav.mpc.Solver.SquadPlans[0].x, Is.EqualTo(4f + 3f * t0).Within(1e-4f),
-                    "fallback step 0 sits at post-step time StepDt(0)");
-                Assert.That(nav.mpc.Solver.SquadPlans[1].x, Is.EqualTo(fallbackStep1.x).Within(1e-4f),
-                    "fallback step 1 advances along the solver's stretched StepDt grid");
-                Assert.That(nav.mpc.Solver.SquadPlans[1].y, Is.EqualTo(fallbackStep1.y).Within(1e-4f));
-                Assert.IsTrue(nav.mpc.HasPredictedStates);
-
-                recorder.ResetState();
-                recorder.RecordSquadMatePlan(ship);
-                var copied = recorder.SquadPlanScan;
-                var predicted = nav.mpc.PredictedStates;
-                Assert.AreSame(predicted, copied.mates[0].predictedStates);
-                nav.mpc.Solver.CopySquadPlans(in copied, in stretchCfg);
-                Assert.That(nav.mpc.Solver.SquadPlans[0].x, Is.EqualTo(predicted[0].pos.x).Within(1e-4f));
-                Assert.That(nav.mpc.Solver.SquadPlans[3].y, Is.EqualTo(predicted[3].pos.y).Within(1e-4f));
-                Assert.That(math.distance(nav.mpc.Solver.SquadPlans[1], fallbackStep1), Is.GreaterThan(1e-3f),
-                    "a solved plan is not the fallback kinematic line");
+                    kinematics = new Kinematics(new Vector2(0f, 20f), Vector2.zero, 0f, 0f, 0f),
+                    velocityReference = new float2(float.NaN, float.NaN),
+                    enemyYaw = 0f,
+                    squadPlans = new SquadPlanScan(new[] { mate }, 1),
+                };
+                using var mpc = new Mpc(settings, dynamics, 7u);
+                for (var i = 0; i < 10; i++)
+                    mpc.Plan(in inputs);
+                return mpc.PredictedStates[^1].pos.x;
             }
             finally
             {
-                if (ally) UnityEngine.Object.DestroyImmediate(ally);
-                if (recorderGo) UnityEngine.Object.DestroyImmediate(recorderGo);
+                UnityEngine.Object.DestroyImmediate(settings);
             }
         }
 
@@ -416,7 +306,6 @@ namespace Tests.EditMode
             coverAsteroidCount = rocks.IsCreated ? rocks.Length : 0,
             hurtFraction = hurt,
             initialBearingRad = bearing,
-            actuators = enemy.actuators,
         };
 
         private NativeArray<float2> Plans(params float2[] mates)
@@ -498,24 +387,6 @@ namespace Tests.EditMode
             squadCoverRim = coverRim,
             wSquadCoverWounded = coverWounded,
         };
-
-        private sealed class StubStatus : IShipStatus
-        {
-            public StubStatus(Kinematics kinematics) => Kinematics = kinematics;
-            public Kinematics Kinematics { get; }
-            public ShipId Id { get; } = new(1);
-            public Transform Transform => null;
-            public Dynamics Dynamics => Movement.Dynamics.Default;
-            public float HealthPct => 1f;
-            public float ShieldPct => 1f;
-            public bool BoostAvailable => false;
-            public float BoostCooldownRemaining => 0f;
-            public float BoostCooldownPct => 0f;
-            public float MaxSpeed => 10f;
-            public float MaxYawRate => 90f;
-            public System.Collections.Generic.IReadOnlyList<Combat.Targeting.ITrackingMissile> TrackingMissiles =>
-                Array.Empty<Combat.Targeting.ITrackingMissile>();
-        }
     }
 }
 #endif

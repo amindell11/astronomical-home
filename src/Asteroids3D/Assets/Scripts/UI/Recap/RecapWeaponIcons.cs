@@ -1,22 +1,16 @@
 using System;
-using System.Collections.Generic;
+using Ships.Loadout;
 using UnityEngine;
 
 namespace UI.Recap
 {
     /// <summary>
-    /// Run records keep weapon asset names. This maps them to HUD sprites without loading weapon prefabs.
+    /// Run records keep weapon asset names. This finds a recorded weapon's HUD sprite in the hangar's offer.
     /// </summary>
     public sealed class RecapWeaponIcons : ScriptableObject
     {
-        [Serializable]
-        private struct Entry
-        {
-            public string weapon;
-            public Sprite icon;
-        }
-
-        [SerializeField] private Entry[] entries = Array.Empty<Entry>();
+        [Tooltip("The hangar's offer, which lists every weapon a player can record.")]
+        [SerializeField] private ItemSubset offer;
 
         public static RecapWeaponIcons Load()
         {
@@ -26,20 +20,9 @@ namespace UI.Recap
 
         public Sprite Find(string recordedName)
         {
-            foreach (var entry in entries)
-                if (entry.weapon == recordedName) return entry.icon;
+            foreach (var weapon in offer.weapons)
+                if (weapon.name == recordedName) return weapon.HudIcon;
             return null;
-        }
-
-        private void OnEnable() => RequireEntries();
-        private void OnValidate() => RequireEntries();
-
-        private void RequireEntries()
-        {
-            var names = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var entry in entries)
-                if (string.IsNullOrEmpty(entry.weapon) || !entry.icon || !names.Add(entry.weapon))
-                    throw new InvalidOperationException($"Recap weapon icon '{entry.weapon}' needs a unique name and sprite.");
         }
     }
 }

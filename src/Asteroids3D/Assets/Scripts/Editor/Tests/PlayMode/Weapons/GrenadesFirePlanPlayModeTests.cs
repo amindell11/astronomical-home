@@ -26,8 +26,6 @@ namespace Tests.PlayMode.Weapons
         private const string GrenadesPrefabPath = "Assets/Prefabs/Weapons/Grenades.prefab";
         private const int MaxSteps = 500;
 
-        protected override bool AccelerateTime => true;
-
         private readonly List<GameObject> spawned = new();
         private bool prevHeld;
 
@@ -74,13 +72,6 @@ namespace Tests.PlayMode.Weapons
 
         private static bool Live(Component transient) => transient && transient.gameObject.activeSelf;
 
-        private static void SetFloat(Object target, string field, float value)
-        {
-            var serialized = new SerializedObject(target);
-            serialized.FindProperty(field).floatValue = value;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-
         [Test]
         public void Plan_LaunchesOnlyClearOfItsOwnBlast_InRangeAndInSight()
         {
@@ -99,7 +90,7 @@ namespace Tests.PlayMode.Weapons
         {
             var launcher = MountLauncher();
             // No cooldown, so readiness never masks the hold.
-            SetFloat(launcher.GetComponent<Cooldown>(), "fireRate", 0f);
+            launcher.GetComponent<Cooldown>().Configure(0f);
             var distance = launcher.MinLobDistance + 2f;
 
             var first = Step(launcher, distance, Vector2.right);

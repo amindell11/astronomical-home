@@ -96,7 +96,9 @@ namespace Tests.PlayMode
             var host = Make("Ship", LayerIds.Ship);
             if (player) host.tag = TagNames.Player;
             host.transform.position = start;
-            host.AddComponent<SphereCollider>().radius = 0.5f;
+            var bumper = new GameObject("ShipBody") { layer = LayerMask.NameToLayer("ShipBody") };
+            bumper.transform.SetParent(host.transform, false);
+            bumper.AddComponent<SphereCollider>().radius = 0.5f;
             body = host.AddComponent<Rigidbody>();
             body.useGravity = false;
             body.mass = 10f;

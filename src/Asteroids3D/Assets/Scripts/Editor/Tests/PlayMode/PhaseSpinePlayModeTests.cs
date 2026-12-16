@@ -263,18 +263,20 @@ namespace Tests.PlayMode
                 .Select(site => sitePylons.Single(pylon => pylon.transform.position == site)).ToArray();
             Assert.IsFalse(mods.Offered(0));
             Assert.IsFalse(mods.Offered(1));
-            GuardedSiteObjectiveProgress Progress() => _objectives.SpineTracker.PhaseProgress.Value.GuardedSite;
-            Assert.AreEqual(GuardedSiteObjectiveStage.Approach, Progress().Stage);
-            Assert.AreEqual(sites[0], Progress().Target);
-            Assert.AreEqual((Vector3?)sites[1], Progress().SecondaryTarget);
+            ObjectiveCue Cue() => _objectives.SpineTracker.PhaseProgress.Value.Cue;
+            Assert.AreEqual(ObjectiveCueKind.Threat, Cue().Kind);
+            Assert.AreEqual("BREAK THE BASTION DEFENSES · 0/2", Cue().Title);
+            Assert.AreEqual("DESTROY THE SHIELD PYLONS", Cue().Subtitle);
+            Assert.AreEqual((Vector3?)sites[0], Cue().Target);
+            Assert.AreEqual((Vector3?)sites[1], Cue().SecondaryTarget);
 
             var alerts = new List<Ship>();
             director.WaveSent += (_, ship) => alerts.Add(ship);
             ShipTestFactory.MoveKinematicShip(player, leaders[1].Body.position);
             var now = Time.time;
             director.Tick(now);
-            Assert.AreEqual(sites[1], Progress().Target);
-            Assert.AreEqual((Vector3?)sites[0], Progress().SecondaryTarget);
+            Assert.AreEqual((Vector3?)sites[1], Cue().Target);
+            Assert.AreEqual((Vector3?)sites[0], Cue().SecondaryTarget);
             pylons[1].TakeDamage(new DamageInfo(1000f, DamageKind.Laser, player.Id, 0f,
                 Vector3.zero, sites[1], attacker: player));
             director.Tick(now + 5f);
@@ -284,8 +286,9 @@ namespace Tests.PlayMode
             Assert.IsTrue(mods.Offered(1));
             Assert.That(squads[1].All(ship => !((AIFlight)ship.Flight).Scout.Unaware), Is.True);
             Assert.AreSame(player, ((AIFlight)leaders[1].Flight).context.Senses.Target);
-            Assert.AreEqual(sites[0], Progress().Target);
-            Assert.IsFalse(Progress().SecondaryTarget.HasValue);
+            Assert.AreEqual("BREAK THE BASTION DEFENSES · 1/2", Cue().Title);
+            Assert.AreEqual((Vector3?)sites[0], Cue().Target);
+            Assert.IsFalse(Cue().SecondaryTarget.HasValue);
             Assert.IsFalse(elite.Summoned);
 
             ShipTestFactory.MoveKinematicShip(player, GamePlane.PlanePointToWorld(sector.StartPoint - new Vector2(200f, 0f)));
@@ -316,9 +319,11 @@ namespace Tests.PlayMode
             Assert.AreEqual(PhaseSpineModule.StepElite, _objectives.SpineStep);
             Assert.IsTrue(elite.Present);
             Assert.That(Vector3.Distance(sites[2], elite.Ship.Body.position), Is.LessThan(.1f));
-            Assert.AreEqual(GuardedSiteObjectiveStage.Elite, Progress().Stage);
-            Assert.AreEqual(elite.Ship.transform.position, Progress().Target);
-            Assert.IsFalse(Progress().SecondaryTarget.HasValue);
+            Assert.AreEqual(ObjectiveCueKind.Threat, Cue().Kind);
+            Assert.AreEqual("DEFEAT THE BASTION ELITE", Cue().Title);
+            Assert.IsNull(Cue().Subtitle);
+            Assert.AreEqual((Vector3?)elite.Ship.transform.position, Cue().Target);
+            Assert.IsFalse(Cue().SecondaryTarget.HasValue);
 
             ShipTestFactory.MoveKinematicShip(player, gate);
             yield return new WaitForFixedUpdate();

@@ -1,13 +1,11 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using AI;
 using AI.Context;
 using Combat.Targeting;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
-using Combat.Weapons.Conditions;
 using Movement;
 using NUnit.Framework;
 using Ships.Command;
@@ -19,9 +17,6 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using Utils;
 using Object = UnityEngine.Object;
-#if UNITY_EDITOR
-using UnityEditor;
-#endif
 
 namespace Tests.PlayMode
 {
@@ -30,8 +25,6 @@ namespace Tests.PlayMode
     public class SemiAutoGunneryPlayModeTests : PlayModeWorldFixture
     {
         private const string MissilesPrefabPath = "Assets/Prefabs/Weapons/Missiles.prefab";
-
-        protected override bool AccelerateTime => true;
 
         private readonly List<GameObject> spawned = new();
 
@@ -45,18 +38,11 @@ namespace Tests.PlayMode
             base.TearDown();
         }
 
-        private T InstantiateWeapon<T>(string path) where T : WeaponComponent
+        private Missiles SpawnMissiles()
         {
-#if UNITY_EDITOR
-            var prefab = AssetDatabase.LoadAssetAtPath<T>(path);
-            Assert.IsNotNull(prefab, $"Failed to load weapon prefab at {path}");
-            var weapon = Object.Instantiate(prefab);
-            spawned.Add(weapon.gameObject);
-            return weapon;
-#else
-            Assert.Ignore("Requires Unity Editor assets.");
-            return null;
-#endif
+            var missiles = Object.Instantiate(TestAssets.Load<Missiles>(MissilesPrefabPath));
+            spawned.Add(missiles.gameObject);
+            return missiles;
         }
 
         /// <summary>One real weapon in the primary slot: the Gunner's read view and a recording actuator that fires it.</summary>
@@ -119,7 +105,7 @@ namespace Tests.PlayMode
 
         private (Missiles missiles, LockOnSensor sensor) FreshLock()
         {
-            var missiles = InstantiateWeapon<Missiles>(MissilesPrefabPath);
+            var missiles = SpawnMissiles();
             var sensor = missiles.GetComponent<LockOnSensor>();
             var targetGo = new GameObject("LockTarget");
             spawned.Add(targetGo);
@@ -137,69 +123,48 @@ namespace Tests.PlayMode
         [Test]
         public void Missiles_DumbfireWindow_IsPointBlankAndNeedsLineOfSight()
         {
-            var missiles = InstantiateWeapon<Missiles>(MissilesPrefabPath);
+            var missiles = SpawnMissiles();
+            var inside = missiles.FallbackRange * 0.9f;
+            var outside = missiles.FallbackRange * 1.1f;
 
-            Assert.IsFalse(missiles.HoldTrigger(OnTheNose(8f, lineOfSight: true)),
-                "8 u is outside the window: no unguided launch from the pilots' hold distance.");
-            Assert.IsTrue(missiles.HoldTrigger(OnTheNose(5f, lineOfSight: true)),
-                "5 u with a clear line is inside the window.");
-            Assert.IsFalse(missiles.HoldTrigger(OnTheNose(5f, lineOfSight: false)),
-                "A blocked line closes the window.");
+            Assert.IsFalse(missiles.HoldTrigger(OnTheNose(outside, lineOfSight: true)), "no unguided launch from further out");
+            Assert.IsTrue(missiles.HoldTrigger(OnTheNose(inside, lineOfSight: true)), "a clear line inside the window launches");
+            Assert.IsFalse(missiles.HoldTrigger(OnTheNose(inside, lineOfSight: false)), "a blocked line closes the window");
         }
 
         [Test]
-        public void HoldTrigger_HoldsAFreshLock_UntilTheWindUpPasses()
+        public void HoldTrigger_WaitsOutTheWindUp_AndABrokenLockNeverLaunches()
         {
             var (missiles, sensor) = FreshLock();
-            var beyondFallback = OnTheNose(8f, lineOfSight: true);
+            var beyondFallback = OnTheNose(missiles.FallbackRange * 1.1f, lineOfSight: true);
+            var windUp = missiles.AiLockWindUp;
 
-            Assert.IsFalse(missiles.HoldTrigger(beyondFallback),
-                "A lock that just completed has not wound up.");
-
-            sensor.targetLock.Update(0.3f, true);
-            Assert.GreaterOrEqual(sensor.LockedFor, 0.3f);
-            Assert.IsTrue(missiles.HoldTrigger(beyondFallback),
-                "Once the lock has been held for 0.3 s, the gunner launches.");
-        }
-
-        [Test]
-        public void HoldTrigger_NoLaunch_WhenTheLockDropsDuringTheWindUp()
-        {
-            var (missiles, sensor) = FreshLock();
-            var beyondFallback = OnTheNose(8f, lineOfSight: true);
-
-            Assert.IsFalse(missiles.HoldTrigger(beyondFallback),
-                "A lock that just completed has not wound up.");
-
-            sensor.targetLock.Update(0.15f, true);
-            Assert.Less(sensor.LockedFor, 0.3f, "test premise: the wind-up has not elapsed");
-            Assert.IsFalse(missiles.HoldTrigger(beyondFallback),
-                "A lock still inside the wind-up does not launch.");
+            Assert.Greater(windUp, 0f, "the target gets a moment to react");
+            Assert.IsFalse(missiles.HoldTrigger(beyondFallback), "a lock that just completed has not wound up");
+            sensor.targetLock.Update(windUp * 0.5f, true);
+            Assert.IsFalse(missiles.HoldTrigger(beyondFallback), "nor has one held for half the wind-up");
+            sensor.targetLock.Update(windUp * 0.6f, true);
+            Assert.IsTrue(missiles.HoldTrigger(beyondFallback), "a lock held past the wind-up launches");
 
             sensor.ResetLock();
-            Assert.AreEqual(LockState.Idle, sensor.State, "test premise: the lock dropped");
-            Assert.AreEqual(0f, sensor.LockedFor);
-            Assert.IsFalse(missiles.HoldTrigger(beyondFallback),
-                "A lock that drops during the wind-up does not launch, and 8 u is outside the dumbfire window.");
-
-            sensor.targetLock.Update(0.3f, true);
-            Assert.IsFalse(missiles.HoldTrigger(beyondFallback),
-                "Time passing after the drop does not launch.");
+            sensor.targetLock.Update(windUp * 2f, true);
+            Assert.IsFalse(missiles.HoldTrigger(beyondFallback), "breaking the lock stops the launch");
         }
 
         [UnityTest]
-        public IEnumerator Missiles_TargetHeldInTheWindow_LaunchesBothRoundsACooldownApart()
+        public IEnumerator Missiles_TargetHeldInTheWindow_LaunchAgainOneCooldownLater()
         {
-            var missiles = InstantiateWeapon<Missiles>(MissilesPrefabPath);
-            var cooldown = missiles.GetComponent<Cooldown>().SecondsBetweenShots;
+            var missiles = SpawnMissiles();
+            var cooldown = missiles.CooldownCondition.SecondsBetweenShots;
             var gunner = MountGunner(missiles, out _);
             var step = 0;
             var launchSteps = new List<int>();
             missiles.OnFire += () => launchSteps.Add(step);
 
-            gunner.Aim(new EnemyTarget { kinematics = new Kinematics(new Vector2(0f, 5f), Vector2.zero, 0f, 0f, 0f) });
-            var steps = Mathf.CeilToInt(2f * cooldown / Time.fixedDeltaTime);
-            for (; step < steps; step++)
+            var target = new Vector2(0f, missiles.FallbackRange * 0.7f);
+            gunner.Aim(new EnemyTarget { kinematics = new Kinematics(target, Vector2.zero, 0f, 0f, 0f) });
+            var limit = Mathf.CeilToInt(2f * cooldown / Time.fixedDeltaTime);
+            for (; step < limit && launchSteps.Count < 2; step++)
             {
                 gunner.Fire(engagePrimary: true, engageSecondary: false);
                 yield return new WaitForFixedUpdate();

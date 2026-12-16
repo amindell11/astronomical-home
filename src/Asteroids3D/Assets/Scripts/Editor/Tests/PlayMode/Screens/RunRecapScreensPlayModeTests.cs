@@ -10,6 +10,7 @@ using UI.Recap;
 using UI.Screens;
 using UI.Screens.Windows;
 using Ships;
+using Ships.Loadout;
 using Tests.PlayMode.Common;
 using Tests.PlayMode.Common.SimulatedInput;
 using UnityEditor;
@@ -69,17 +70,13 @@ namespace Tests.PlayMode.Screens
         }
 
         [Test]
-        public void RecordedWeaponIcons_MatchEveryAuthoredWeaponHudIcon()
+        public void EveryOfferedWeapon_HasARecapIcon()
         {
-            var catalog = RecapWeaponIcons.Load();
-            foreach (var weaponName in new[] { "Lasers", "TurboLasers", "Rippers", "Scattergun", "Railgun", "Cannon", "Missiles", "Grenades", "Harpoons" })
-            {
-                var weapon = AssetDatabase.LoadAssetAtPath<WeaponComponent>($"Assets/Prefabs/Weapons/{weaponName}.prefab");
-                Assert.IsNotNull(weapon.HudIcon, weaponName);
-                Assert.AreSame(weapon.HudIcon, catalog.Find(weaponName), weaponName);
-            }
-            Assert.IsNull(catalog.Find(""));
-            Assert.IsNull(catalog.Find("Removed historical weapon"));
+            var icons = RecapWeaponIcons.Load();
+            var offer = AssetDatabase.LoadAssetAtPath<ItemSubset>("Assets/Settings/Ships/PlayerLoadout.asset");
+            foreach (var weapon in offer.weapons) Assert.IsTrue(icons.Find(weapon.name), weapon.name);
+            Assert.IsNull(icons.Find(""));
+            Assert.IsNull(icons.Find("Removed historical weapon"));
         }
 
         [Test]

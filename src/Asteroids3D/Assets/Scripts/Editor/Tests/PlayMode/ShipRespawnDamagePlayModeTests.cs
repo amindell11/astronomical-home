@@ -13,7 +13,6 @@ namespace Tests.PlayMode
 {
     /// <summary>Damage attribution, respawn and damage clocks that need real ships in the player loop.</summary>
     [Category("Damage")]
-    [Category("Slow")]
     public class ShipRespawnDamagePlayModeTests : PlayModeWorldFixture
     {
         private static readonly float[] FramePacings = { 0.005f, 0.0125f, 0.02f, 0.04f };
@@ -21,12 +20,10 @@ namespace Tests.PlayMode
         private Ship playerShip;
         private Ship enemyShip;
         private DamageController playerDamage;
-        private float savedCaptureDelta;
 
         [SetUp]
         public override void SetUp()
         {
-            savedCaptureDelta = Time.captureDeltaTime;
             base.SetUp();
 
 #if UNITY_EDITOR
@@ -50,7 +47,6 @@ namespace Tests.PlayMode
         [TearDown]
         public override void TearDown()
         {
-            Time.captureDeltaTime = savedCaptureDelta;
             ShipTestFactory.DestroyShip(playerShip);
             ShipTestFactory.DestroyShip(enemyShip);
             base.TearDown();
@@ -62,63 +58,23 @@ namespace Tests.PlayMode
 
         /// <summary>Covers the full Ship.ResetShip path, not just ResetDamageState (the EditMode re-arm test).</summary>
         [UnityTest]
-        public IEnumerator AfterReset_DeathLatchRearms_OnDeathFiresAgain()
+        public IEnumerator EveryLife_ReportsItsOwnDeathOnce_AndAResetStartsTheNext()
         {
             yield return null;
 
-            var deaths = 0;
-            void HandleDeath(ShipId _victim, DamageInfo _blow) => deaths++;
-            playerDamage.OnDeath += HandleDeath;
+            var deaths = new List<(ShipId victim, ShipId killer)>();
+            playerDamage.OnDeath += (victim, blow) => deaths.Add((victim, blow.AttackerId));
+            var death = (playerShip.Id, enemyShip.Id);
 
             TestDamage.Kill(playerShip, enemyShip);
             yield return null;
-            Assert.AreEqual(1, deaths, "First life should fire OnDeath once");
+            Assert.That(deaths, Is.EqualTo(new[] { death }), "the first life ends once, by the enemy");
 
             playerShip.ResetShip();
             yield return null;
-
             TestDamage.Kill(playerShip, enemyShip);
             yield return null;
-
-            playerDamage.OnDeath -= HandleDeath;
-            Assert.AreEqual(2, deaths, "OnDeath should fire again after ResetShip re-arms the latch");
-        }
-
-        /// <summary>Victim and attacker ids need real ships with registered ids.</summary>
-        [UnityTest]
-        public IEnumerator OnDeath_PublishesVictimAndKillingBlow()
-        {
-            yield return null;
-
-            ShipId victimId = ShipId.Invalid;
-            DamageInfo killingBlow = default;
-            var eventRaised = false;
-
-            void HandleDeath(ShipId victim, DamageInfo blow)
-            {
-                eventRaised = true;
-                victimId = victim;
-                killingBlow = blow;
-            }
-
-            playerDamage.OnDeath += HandleDeath;
-
-            var maxShield = playerDamage.Shield.MaxValue;
-            var maxHealth = playerDamage.Health.MaxValue;
-
-            playerDamage.TakeDamage(Hit(maxShield + 100f, enemyShip));
-            yield return null;
-            playerDamage.TakeDamage(Hit(maxHealth + 100f, enemyShip));
-            yield return null;
-
-            playerDamage.OnDeath -= HandleDeath;
-
-            Assert.IsTrue(eventRaised, "OnDeath should be raised when ship health reaches zero");
-            Assert.AreEqual(playerShip.Id, victimId, "OnDeath victim id should match the damaged ship id");
-            Assert.AreEqual(enemyShip.Id, killingBlow.AttackerId,
-                "The killing blow's attacker should be the attacking ship id");
-            Assert.AreEqual(DamageKind.Laser, killingBlow.Kind,
-                "The killing blow should preserve the producer's damage kind");
+            Assert.That(deaths, Is.EqualTo(new[] { death, death }), "the life after a reset ends too");
         }
 
         [UnityTest]

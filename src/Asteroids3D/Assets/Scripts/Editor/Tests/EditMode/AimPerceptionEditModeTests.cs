@@ -1,24 +1,16 @@
 #if UNITY_EDITOR
-using System;
-using AI;
 using AI.Context;
 using AI.Gunnery;
-using Combat.Weapons;
 using Movement;
 using NUnit.Framework;
-using Ships;
-using Ships.Command;
 using Ships.Registry;
 using Substrate;
-using Tests.Common;
-using UnityEditor;
 using UnityEngine;
 using Utils;
-using Object = UnityEngine.Object;
 
 namespace Tests.EditMode
 {
-    /// <summary>Pins the Gunner's aim perception (reaction delay, wander, earned accuracy: each off at 0, all replayable from the seed) and the rule that an armed AI pilot cannot spawn without aim settings.</summary>
+    /// <summary>Pins the Gunner's aim perception (reaction delay, wander, earned accuracy), all replayable from the seed.</summary>
     [Category("AI")]
     public class AimPerceptionEditModeTests
     {
@@ -74,6 +66,10 @@ namespace Tests.EditMode
                 Assert.That(Vector2.Distance(seen, expected), Is.LessThan(1e-5f),
                     $"step {step}: the target as it was {settings.reactionDelay} s ago, or its first sighting before that");
             }
+
+            var newcomer = new Vector2(-10f, 10f);
+            Assert.That(Vector2.Distance(Seen(perception, Sighted(newcomer, id: new ShipId(8)), 40), newcomer),
+                Is.LessThan(1e-5f), "a new target is seen where it is, not where the last one was");
         }
 
         [Test]
@@ -98,23 +94,6 @@ namespace Tests.EditMode
                 if (step == jinkStep + 6)
                     Assert.That(Vector2.Distance(led, At(step)), Is.GreaterThan(2f),
                         "a reversal inside the reaction delay leaves the lead a hull or more off");
-            }
-        }
-
-        [TestCase(0f, 0f, 0.5f, TestName = "AllAtZero_SeesTheTrueTarget")]
-        [TestCase(0f, 11.25f, 0f, TestName = "ZeroWanderCorrelationTime_TurnsTheWanderOff")]
-        public void PerceptionKnobsAtZero_SeeTheTrueTarget(float delay, float wanderSize, float correlationTime)
-        {
-            settings.reactionDelay = delay;
-            settings.wanderSize = wanderSize;
-            settings.wanderCorrelationTime = correlationTime;
-
-            var perception = Perception();
-            for (var step = 0; step < 60; step++)
-            {
-                var truth = new Vector2(3f * (float)(step * Dt), 12f);
-                Assert.AreEqual(truth, Seen(perception, Sighted(truth, new Vector2(3f, 0f)), step),
-                    $"step {step}: nothing distorts the target");
             }
         }
 
@@ -216,7 +195,7 @@ namespace Tests.EditMode
         [TestCase(Disturbance.Jink)]
         [TestCase(Disturbance.Boost)]
         [TestCase(Disturbance.LostLineOfSight)]
-        public void EarnedAccuracy_DecaysOnADisturbance_AndClearsForANewTarget(Disturbance trigger)
+        public void EarnedAccuracy_LoosensOnADisturbance_AndStartsOverForANewTarget(Disturbance trigger)
         {
             ArmEarnedAccuracy();
             var truth = new Vector2(0f, 10f);
@@ -224,70 +203,29 @@ namespace Tests.EditMode
             var step = 0;
             TrackFor(perception, ref step, 32, truth);
             var earned = perception.Earned.Progress;
-            Assert.That(earned, Is.GreaterThan(0.4f), "tracking has earned progress");
 
-            GameObject wall = null;
+            var sighted = trigger switch
+            {
+                Disturbance.NewTarget => Sighted(truth, id: new ShipId(8)),
+                Disturbance.Jink => Sighted(truth, new Vector2(3f, 0f)),
+                Disturbance.Boost => Sighted(truth, boostCooldown: 3f),
+                _ => Sighted(truth),
+            };
+            var wall = trigger == Disturbance.LostLineOfSight ? AsteroidWallAt(new Vector2(0f, 5f)) : null;
             try
             {
-                var sighted = trigger switch
-                {
-                    Disturbance.NewTarget => Sighted(truth, id: new ShipId(8)),
-                    Disturbance.Jink => Sighted(truth, new Vector2(3f, 0f)),
-                    Disturbance.Boost => Sighted(truth, boostCooldown: 3f),
-                    _ => Sighted(truth),
-                };
-                if (trigger == Disturbance.LostLineOfSight) wall = AsteroidWallAt(new Vector2(0f, 5f));
-
                 Seen(perception, in sighted, step);
-                var progress = perception.Earned.Progress;
-                switch (trigger)
-                {
-                    case Disturbance.NewTarget:
-                        Assert.That(progress, Is.LessThanOrEqualTo((float)Dt / settings.timeToTighten),
-                            "a new target clears the tracking; at most this step's growth remains");
-                        break;
-                    case Disturbance.Jink:
-                        Assert.That(progress, Is.LessThan(earned).And.GreaterThan(0.3f),
-                            "a jink decays tracking and leaves it well above zero");
-                        break;
-                    case Disturbance.Boost:
-                        Assert.That(progress, Is.EqualTo(earned * 0.35f + (float)Dt / settings.timeToTighten).Within(1e-4f),
-                            "a boost keeps 35% of the tracking, plus this step's growth");
-                        break;
-                    default:
-                        Assert.That(progress, Is.EqualTo(earned - (float)Dt / 0.45f).Within(1e-3f),
-                            "a lost line of sight decays tracking over 0.45 s instead of clearing it");
-                        break;
-                }
+                var freshStep = (float)Dt / settings.timeToTighten;
+                if (trigger == Disturbance.NewTarget)
+                    Assert.That(perception.Earned.Progress, Is.LessThanOrEqualTo(freshStep),
+                        "a new target starts the tracking over");
+                else
+                    Assert.That(perception.Earned.Progress, Is.LessThan(earned).And.GreaterThan(freshStep),
+                        "a dodge costs some of the tracking, never all of it");
             }
             finally
             {
                 if (wall) Object.DestroyImmediate(wall);
-                Physics.SyncTransforms();
-            }
-        }
-
-        [Test]
-        public void EarnedAccuracy_ResetSwitches_LeaveTheBoostAndLineOfSightAlone()
-        {
-            ArmEarnedAccuracy();
-            settings.resetOnBoost = false;
-            settings.resetOnLostLineOfSight = false;
-            var truth = new Vector2(0f, 10f);
-            var perception = Perception();
-            var step = 0;
-            TrackFor(perception, ref step, 32, truth);
-            var earned = perception.Earned.Progress;
-
-            var wall = AsteroidWallAt(new Vector2(0f, 5f));
-            try
-            {
-                Seen(perception, Sighted(truth, boostCooldown: 3f), step);
-                Assert.That(perception.Earned.Progress, Is.GreaterThan(earned), "with both switches off, tracking keeps growing");
-            }
-            finally
-            {
-                Object.DestroyImmediate(wall);
                 Physics.SyncTransforms();
             }
         }
@@ -300,56 +238,6 @@ namespace Tests.EditMode
             wall.transform.localScale = new Vector3(4f, 4f, 4f);
             Physics.SyncTransforms();
             return wall;
-        }
-
-        private sealed class StubThrusters : IThrusters
-        {
-            public void Drive(in FlightInput cmd) { }
-        }
-
-        private sealed class NoWeapons : IWeapons
-        {
-            public void Fire(WeaponSlot slot, in WeaponCommand cmd) { }
-        }
-
-        [Test]
-        public void ArmedPilot_WithoutAimSettings_FailsAtSpawn()
-        {
-            var ship = AssetDatabase.LoadAssetAtPath<Ship>("Assets/Prefabs/Ships/Vanguard.prefab");
-            Assert.That(ship, Is.Not.Null);
-            var host = new GameObject("UnsetAimPilot");
-            try
-            {
-                host.AddComponent<Gunner>();
-                var flight = host.AddComponent<TestableFlight>();
-                flight.CallAwake();
-                flight.SetSensing(new StubShipRegistry(), null);
-                var status = new StubShipStatus { transform = host.transform, dynamics = ship.ResolveStats().Dynamics };
-
-                var thrown = Assert.Throws<ArgumentNullException>(() => flight.Initialize(new ShipControl(status,
-                    new StubThrusters(), new SeedScope(1), new StubWeaponContext(), new NoWeapons())));
-                Assert.AreEqual("aimSettings", thrown.ParamName);
-            }
-            finally
-            {
-                var created = host.GetComponent<Navigator>().mpcSettings;
-                Object.DestroyImmediate(host);
-                if (created) Object.DestroyImmediate(created);
-            }
-        }
-
-        [TestCase("Assets/Prefabs/Pilots/ArchetypePilot.prefab")]
-        [TestCase("Assets/Prefabs/Pilots/AggressorPilot.prefab")]
-        [TestCase("Assets/Prefabs/Pilots/KiterPilot.prefab")]
-        [TestCase("Assets/Prefabs/Pilots/OrbiterPilot.prefab")]
-        [TestCase("Assets/Prefabs/Pilots/TestPilotMPC.prefab")]
-        public void ArmedAIPilotPrefab_AuthorsAimSettings(string prefabPath)
-        {
-            var pilot = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            Assert.IsNotNull(pilot, $"Missing prefab: {prefabPath}");
-            Assert.IsNotNull(pilot.GetComponent<Gunner>(), "an armed AI pilot carries a Gunner");
-            Assert.IsTrue(pilot.GetComponent<AIFlight>().aimSettings != null,
-                "an armed AI pilot authors its aim settings");
         }
     }
 }

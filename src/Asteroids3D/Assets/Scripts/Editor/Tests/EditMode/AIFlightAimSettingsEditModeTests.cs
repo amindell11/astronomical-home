@@ -58,21 +58,15 @@ namespace Tests.EditMode
             created.Clear();
         }
 
-        [Test]
-        public void AimSlotWeaponOverride_ReplacesThePilotsAimSettings()
+        [TestCase(true)]
+        [TestCase(false)]
+        public void AimSlotWeaponOverride_ReplacesThePilotsAimSettings(bool weaponCarriesItsOwn)
         {
-            var sloppy = Sloppy();
-            var gunner = InitializeWith(sloppy);
-            Assert.That(gunner.FireConfidence, Is.EqualTo(0.35f).Within(1e-4f),
-                "the weapon's override, with a starting error, is what the Gunner sees by");
-        }
-
-        [Test]
-        public void WithoutAnOverride_TheGunnerUsesThePilotsAimSettings()
-        {
-            var gunner = InitializeWith(null);
-            Assert.That(gunner.FireConfidence, Is.EqualTo(1f),
-                "the pilot's perfect settings stand");
+            var loose = Track(ScriptableObject.CreateInstance<AimSettings>());
+            loose.startingError = 5f;
+            var gunner = InitializeWith(weaponCarriesItsOwn ? loose : null);
+            Assert.AreEqual(weaponCarriesItsOwn, gunner.FireConfidence < 1f,
+                "a weapon's own loose aim replaces the pilot's perfect aim, and nothing else does");
         }
 
         private Gunner InitializeWith(AimSettings weaponOverride)
@@ -97,13 +91,6 @@ namespace Tests.EditMode
                 new MountedWeaponContext(mount), new NullWeapons()));
             Track(flight.Navigator.mpcSettings);
             return gunner;
-        }
-
-        private AimSettings Sloppy()
-        {
-            var settings = Track(ScriptableObject.CreateInstance<AimSettings>());
-            settings.startingError = 5f;
-            return settings;
         }
 
         private T Track<T>(T item) where T : Object

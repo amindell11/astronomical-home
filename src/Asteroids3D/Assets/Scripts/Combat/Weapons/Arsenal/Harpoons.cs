@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Generic;
 using Balance;
 using Combat.Projectiles;
 using Combat.Tethers;
 using Combat.Weapons.Conditions;
 using Combat.Weapons.Mods;
+using Damage;
 using Ships;
+using Ships.Presentation;
 using Ships.Status;
 using Substrate;
 using Substrate.Services.Projectiles;
@@ -37,7 +40,8 @@ namespace Combat.Weapons.Arsenal
     /// Trawl, the base mode, holds a cable that drags a ship's engines and throws that ship at
     /// the cursor, or slings the shooter past an asteroid. Boulder Sling reels a loose rock and
     /// throws it. Anchor Pin turns the mount into a two-point winch with boosted rock-slam
-    /// damage. Yank pulls both hulls together, and Whip holds a rope until the trigger is
+    /// damage. Cable Scythe anchors Trawl's cable on any rock; the taut line cuts what it crosses and ion-stalls freshly sliced ships.
+    /// Yank pulls both hulls together, and Whip holds a rope until the trigger is
     /// pressed again. Releasing the trigger while the shot is in flight does not cancel it.
     /// </summary>
     public class Harpoons : WeaponBase<Harpoon>
@@ -156,6 +160,34 @@ namespace Combat.Weapons.Arsenal
         [Tooltip("Cap on a boulder throw's impulse in newton-seconds. Range 0-400000; higher values let a heavier rock reach the throw speed. Zero leaves the throw uncapped.")]
         [Stat, SerializeField, Min(0f)] private float boulderThrowMaxImpulse = 150000f;
 
+        [Header("Cable Scythe")]
+        [Tooltip("Behaviour key that ignites live harpoon cables in a slicing plasma sheath. Held in Trawl, a hooked asteroid becomes a live anchor instead of a slingshot.")]
+        [SerializeField] private WeaponBehaviourMod cableScythe;
+
+        [Tooltip("Damage per second dealt to enemy ships swept by the plasma cable. Range 10-200; higher values cut through hulls faster as the line drags across them.")]
+        [Stat, SerializeField, Min(1f)] private float scytheDps = 85f;
+
+        [Tooltip("Instant slice damage dealt the moment the plasma cable first cuts across an enemy ship on a pass. Range 0-80; higher values make each fresh cut land a heavier burst.")]
+        [Stat, SerializeField, Min(0f)] private float scytheEntryDamage = 20f;
+
+        [Tooltip("Seconds an enemy ship sliced by the plasma cable is ion-stalled. Range 0-4; zero disables the stall.")]
+        [Stat, SerializeField, Min(0f)] private float scytheStallSeconds = 1.4f;
+
+        [Tooltip("Seconds after a stall during which a repeat slice stall on the same ship is shortened. Range 0-10; higher values guard longer against stunlock.")]
+        [Stat, SerializeField, Min(0f)] private float scytheStallRepeatWindow = 4f;
+
+        [Tooltip("Fraction of the stall a repeat slice inside the repeat window applies. Range 0-1; lower values shrink back-to-back stalls faster.")]
+        [Stat, SerializeField, Range(0f, 1f)] private float scytheStallRepeatScale = 0.5f;
+
+        [Tooltip("Seconds before the same enemy ship can take another entry burst and stall from the cable. Range 0-6; higher values space out repeat slices.")]
+        [Stat, SerializeField, Min(0f)] private float scytheSliceCooldown = 1.5f;
+
+        [Tooltip("Half-width in world units of the slicing plasma sheath along the cable. Range 0.1-2; higher values catch targets farther off the drawn line.")]
+        [Stat, SerializeField, Min(0.1f)] private float scytheHalfWidth = 0.65f;
+
+        [Tooltip("Damage multiplier against asteroids crossed by the plasma cable. Range 0.5-6; higher values carve rocks apart faster than ships. The anchor rock is never cut.")]
+        [Stat, SerializeField, Min(0.5f)] private float scytheAsteroidMultiplier = 2f;
+
         [Header("Slam")]
         [Tooltip("Multiplier on rock-slam damage. Range 1-6; higher values make the hit harder. One leaves the knock at stock collision damage. Whip and Anchor Pin apply it to a hooked ship. Boulder Sling applies it to a thrown asteroid for the slam window. Yank and a Trawl throw at a ship credit the shooter at stock damage. The shooting ship is never included.")]
         [Stat, SerializeField, Min(1f)] private float slamDamageMultiplier = 2.5f;
@@ -184,6 +216,9 @@ namespace Combat.Weapons.Arsenal
         private PendingAnchor pinAnchor;
         private Vector3 lastAimPoint;
         private bool hasAimPoint;
+        private readonly Collider[] scytheBuffer = new Collider[32];
+        private readonly HashSet<IDamageable> scytheStruck = new();
+        private readonly Dictionary<Ship, float> scytheSlicedAt = new();
 
         public event Action<HookTarget> Hooked;
         public event Action YankCompleted;
@@ -192,6 +227,8 @@ namespace Combat.Weapons.Arsenal
         public HarpoonMode Mode => mode;
         public HarpoonMode EffectiveMode => anchorPin && Behaviours.Holds(anchorPin) ? HarpoonMode.Pin : mode;
         private bool HoldsBoulderSling => boulderSling && Behaviours.Holds(boulderSling);
+        public bool HoldsCableScythe => cableScythe && Behaviours.Holds(cableScythe);
+        public bool ScytheActive => HoldsCableScythe && tether != null;
         public Rounds Rounds => rounds;
         public Tether Tether => tether;
         public Harpoon InFlight => inFlight;
@@ -318,7 +355,10 @@ namespace Combat.Weapons.Arsenal
                 case HarpoonMode.Trawl:
                 {
                     var grabRock = target.IsAsteroid && !target.Body.isKinematic && HoldsBoulderSling;
-                    if (target.IsAsteroid && !grabRock)
+                    if (target.IsAsteroid && !grabRock && HoldsCableScythe)
+                        Retether(new Tether(new HookTarget(shooter.Body, null, shooter as Ship),
+                            shooter.Body.worldCenterOfMass, true, target, point, false, WhipSpec));
+                    else if (target.IsAsteroid && !grabRock)
                     {
                         var from = GamePlane.WorldPointOnPlane(shooter.Body.worldCenterOfMass);
                         pendingYank = new PendingAnchor(target, target.Body.transform.InverseTransformPoint(point), yankDelaySeconds,
@@ -389,7 +429,7 @@ namespace Combat.Weapons.Arsenal
             {
                 if (tether.EndB.IsAsteroid)
                 {
-                    if (!tether.EndB.Body.isKinematic && boulderThrowSpeed > 0f)
+                    if (HoldsBoulderSling && !tether.EndB.Body.isKinematic && boulderThrowSpeed > 0f)
                     {
                         var delta = TetherLaw.WebThrowVelocityChange(tether.EndB.CenterOfMass, tether.EndB.Body.linearVelocity,
                             tether.EndA.CenterOfMass, targetPoint, boulderThrowSpeed, tether.EndB.Body.mass, boulderThrowMaxImpulse);
@@ -493,8 +533,65 @@ namespace Combat.Weapons.Arsenal
 
                     if (tether.Step(dt) != TetherEnd.None)
                         Retether(null);
+                    else if (ScytheActive)
+                        SweepScythe(dt);
                 }
             }
+        }
+
+        private void SweepScythe(float dt)
+        {
+            if (shooter == null || !shooter.Body) return;
+            var shooterShip = shooter as Ship;
+            var count = Physics.OverlapCapsuleNonAlloc(tether.PointA, tether.PointB, scytheHalfWidth, scytheBuffer,
+                LayerIds.Mask(LayerIds.Ship, LayerIds.Asteroid), QueryTriggerInteraction.Ignore);
+            scytheStruck.Clear();
+            for (var i = 0; i < count; i++)
+            {
+                var collider = scytheBuffer[i];
+                var body = collider.attachedRigidbody;
+                if (body && (body == shooter.Body || body == tether.EndA.Body || body == tether.EndB.Body)) continue;
+                if (!DamageableColliders.TryGet(collider, out var target) || !scytheStruck.Add(target)) continue;
+                var rock = target as Asteroids.AsteroidDamage;
+                var amount = scytheDps * dt;
+                if (rock)
+                    amount *= scytheAsteroidMultiplier;
+                else
+                {
+                    var hull = target as Ships.Damage.DamageController;
+                    if (!hull || !hull.Ship || hull.Ship == shooterShip) continue;
+                    if (shooterShip && hull.Ship.teamNumber == shooterShip.teamNumber) continue;
+                    SliceEntry(hull, ClosestOnCable(GamePlane.WorldPointOnPlane(collider.bounds.center)), shooterShip);
+                }
+                var point = ClosestOnCable(GamePlane.WorldPointOnPlane(collider.bounds.center));
+                target.TakeDamage(new DamageInfo(amount, DamageKind.Laser, shooter.Id, 0f, Vector3.zero, point,
+                    attacker: shooterShip));
+            }
+        }
+
+        // A fresh cut across a ship bursts and ion-stalls it once per slice cooldown.
+        private void SliceEntry(Ships.Damage.DamageController hull, Vector3 point, Ship shooterShip)
+        {
+            var ship = hull.Ship;
+            if (scytheSlicedAt.TryGetValue(ship, out var lastSlice) && Time.fixedTime - lastSlice < scytheSliceCooldown) return;
+            var sliceHit = new DamageInfo(scytheEntryDamage, DamageKind.Laser, shooter.Id, 0f, Vector3.zero, point,
+                attacker: shooterShip);
+            if (hull.BlocksHitEffect(in sliceHit)) return;
+            scytheSlicedAt[ship] = Time.fixedTime;
+            if (scytheEntryDamage > 0f) hull.TakeDamage(in sliceHit);
+            if (scytheStallSeconds <= 0f) return;
+            ship.Status.ApplyDiminishing(StatusEffect.Stalled, scytheStallSeconds * ship.StallDurationScale,
+                scytheStallRepeatWindow, scytheStallRepeatScale);
+            if (shooterShip) shooterShip.Words.Raise(new Word("STALLED", StatusTint.Stalled), point);
+        }
+
+        private Vector3 ClosestOnCable(Vector3 point)
+        {
+            var from = tether.PointA;
+            var span = tether.PointB - from;
+            var lengthSq = span.sqrMagnitude;
+            if (lengthSq <= 1e-6f) return from;
+            return from + span * Mathf.Clamp01(Vector3.Dot(point - from, span) / lengthSq);
         }
 
         public bool TryGetThrowCue(out Vector3 targetCenter, out float targetRadius, out Vector3 anchorCenter,
@@ -608,6 +705,7 @@ namespace Combat.Weapons.Arsenal
             }
             inFlightFreePin = false;
             Retether(null);
+            scytheSlicedAt.Clear();
             pendingYank = null;
             pinAnchor = null;
         }

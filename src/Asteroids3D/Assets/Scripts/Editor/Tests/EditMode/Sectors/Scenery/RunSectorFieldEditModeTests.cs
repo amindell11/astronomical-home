@@ -1,0 +1,158 @@
+using System.Collections.Generic;
+using System.Linq;
+using Asteroids;
+using NUnit.Framework;
+using Ships.Loadout;
+using Substrate;
+using Substrate.Sectors;
+using Substrate.Sectors.Elements;
+using Substrate.Sectors.Elements.Phases;
+using Substrate.Sectors.Elements.Placement;
+using Substrate.Sectors.Elements.Scenery;
+using Substrate.Sectors.Elements.Stations;
+using UnityEditor;
+using UnityEngine;
+
+namespace Tests.EditMode.Sectors.Scenery
+{
+    /// <summary>
+    /// What the authored scenery of every run sector promises: what stops a ship draws an outline, background
+    /// sits behind every hull, and cover leaves the start, the jump gate and each station site open.
+    /// </summary>
+    [TestFixture]
+    [Category("Sectors")]
+    public class RunSectorFieldEditModeTests
+    {
+        private const string HangarOfferPath = "Assets/Settings/Ships/PlayerLoadout.asset";
+        private const float StartClearing = 20f;
+        private const float Approach = 30f;
+        // Bulwark, the thickest flown hull, spans +-3.55 about the plane.
+        private const float ThickestHullClearance = 4f;
+
+        private Sector sector;
+        private float shipRadius;
+        private int coverMask;
+
+        [SetUp]
+        public void SetUp()
+        {
+            shipRadius = AssetDatabase.LoadAssetAtPath<ItemSubset>(HangarOfferPath).ships
+                .Max(ship => ship.transform.Find("ShipBody").GetComponent<SphereCollider>().radius);
+            coverMask = LayerIds.Mask(LayerIds.Asteroid);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (sector) Object.DestroyImmediate(sector.gameObject);
+        }
+
+        [TestCaseSource(typeof(ScratchDeals), nameof(ScratchDeals.RunSectorPaths))]
+        public void WhatStopsAShip_IsCoverThatDrawsAnOutline(string path)
+        {
+            Place(path);
+            var outline = Shader.Find("Astronomical/Drawn/Contour");
+            foreach (var solid in sector.GetComponentsInChildren<Collider>(true).Where(collider => !collider.isTrigger))
+            {
+                Assert.IsTrue(solid.GetComponentInParent<FixedCover>(true), $"{solid.name} is solid and no cover owns it.");
+                Assert.IsTrue(solid.GetComponentsInChildren<Renderer>(true)
+                    .Any(piece => piece.sharedMaterial && piece.sharedMaterial.shader == outline),
+                    $"{solid.name} looks like background and stops a ship.");
+            }
+        }
+
+        [TestCaseSource(typeof(ScratchDeals), nameof(ScratchDeals.RunSectorPaths))]
+        public void AFieldWithNoCover_SitsBehindEveryHull_AndHidesNoOutline(string path)
+        {
+            Place(path);
+            var paint = Shader.Find("Astronomical/Drawn/Paint");
+            Assert.IsNotEmpty(Fields(), "test premise: the sector places scenery");
+            foreach (var field in Fields())
+            {
+                if (field.GetComponentInChildren<FixedCover>(true)) continue;
+                foreach (var part in field.GetComponentsInChildren<Transform>(true))
+                    part.gameObject.SetActive(true);
+                var pieces = field.GetComponentsInChildren<Renderer>();
+                Assert.That(pieces, Is.Not.Empty, field.name);
+                foreach (var piece in pieces)
+                {
+                    Assert.GreaterOrEqual(piece.bounds.min.z, ThickestHullClearance, $"{piece.name} cuts through a hull.");
+                    foreach (var material in piece.sharedMaterials.Where(worn => worn && worn.shader == paint))
+                        Assert.AreEqual(0f, material.GetFloat("_ContourMaskWrite"), $"{material.name} masks outlines in front of it.");
+                }
+            }
+        }
+
+        [TestCaseSource(typeof(ScratchDeals), nameof(ScratchDeals.RunSectorPaths))]
+        public void Cover_LeavesTheStartTheGateAndEveryStationSite_OpenToAShip(string path)
+        {
+            Place(path);
+            Physics.SyncTransforms();
+            Assert.IsFalse(Blocked(GamePlane.PlanePointToWorld(sector.StartPoint), StartClearing), "The hero arrives in cover.");
+
+            var gate = sector.Module<PhaseSpineModule>().FixedGateClearing(sector);
+            if (gate is { } jump)
+                Assert.IsTrue(Reachable(jump.Center), $"jump gate at {jump.Center}");
+
+            foreach (var station in sector.GetComponentsInChildren<FindStation>(true))
+                foreach (var site in SitesOf(station))
+                {
+                    Assert.IsTrue(Reachable(site), $"{station.Kind} site at {site}");
+                    if (gate is { } clearing)
+                        Assert.Greater(Vector2.Distance(site, clearing.Center), clearing.Radius + station.ClearRadius,
+                            $"{station.Kind} site at {site} crowds the jump gate.");
+                }
+        }
+
+        [TestCaseSource(typeof(ScratchDeals), nameof(ScratchDeals.RunSectorPaths))]
+        [Category("RequiresLfsPng")]
+        public void Backdrop_LaysInEveryLocaleTheSectorShows_WithATintForEach(string path)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<Sector>(path);
+            var scenery = SceneryOf(prefab);
+            if (!scenery) return;
+
+            Assert.IsTrue(scenery.material, scenery.name);
+            foreach (var locale in prefab.Locales)
+            {
+                Assert.IsNotEmpty(scenery.Lay(1, locale), locale.name);
+                Assert.AreEqual(1, scenery.localeTints.Count(tint => tint.locale == locale), locale.name);
+            }
+        }
+
+        private void Place(string path) => sector = Object.Instantiate(AssetDatabase.LoadAssetAtPath<Sector>(path));
+
+        /// <summary>The sector's placed scenery: children whose only scripts are fixed cover.</summary>
+        private IEnumerable<Transform> Fields() => sector.transform.Cast<Transform>()
+            .Where(child => child.GetComponentsInChildren<MonoBehaviour>(true).All(script => script as FixedCover));
+
+        private IEnumerable<Vector2> SitesOf(FindStation station)
+        {
+            if (station.LeadsOpening) yield return new OpeningLayout(sector.StartPoint).Station;
+            using var serialized = new SerializedObject(station);
+            var offsets = serialized.FindProperty("authoredOffsets");
+            for (var i = 0; i < offsets.arraySize; i++)
+                yield return sector.StartPoint + offsets.GetArrayElementAtIndex(i).vector2Value;
+        }
+
+        private static SectorScenery SceneryOf(Sector prefab)
+        {
+            using var spawner = new SerializedObject(prefab.GetComponentInChildren<AsteroidFieldSpawner>(true));
+            return (SectorScenery)spawner.FindProperty("scenery").objectReferenceValue;
+        }
+
+        /// <summary>Some straight line into <paramref name="site"/> lets the widest player hull through.</summary>
+        private bool Reachable(Vector2 site) => Enumerable.Range(0, 16).Any(step =>
+        {
+            var angle = step * Mathf.PI / 8f;
+            var to = GamePlane.PlanePointToWorld(site);
+            var from = GamePlane.PlanePointToWorld(site + Approach * new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)));
+            return !Blocked(from, shipRadius) && !Blocked(to, shipRadius)
+                && !Physics.SphereCast(from, shipRadius, (to - from).normalized, out _, Approach, coverMask,
+                    QueryTriggerInteraction.Ignore);
+        });
+
+        private bool Blocked(Vector3 point, float radius) =>
+            Physics.CheckSphere(point, radius, coverMask, QueryTriggerInteraction.Ignore);
+    }
+}

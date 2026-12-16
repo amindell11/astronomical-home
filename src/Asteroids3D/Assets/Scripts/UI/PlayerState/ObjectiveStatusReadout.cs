@@ -36,7 +36,7 @@ namespace UI.PlayerState
         private Text calloutTitle;
         private Text calloutSubtitle;
         private ObjectiveCallKind shownCall;
-        private Sprite relayIcon;
+        private Sprite siteIcon;
         private Sprite exitIcon;
         private Color exitColour;
         private IObjectiveService objectives;
@@ -64,7 +64,7 @@ namespace UI.PlayerState
         public static ObjectiveStatusReadout Create(Transform parent, Font labelFont, Font headingFont,
             Font keyFont, Material textMaterial, CanopyProjection projection = null, Func<bool> isVisible = null,
             Func<bool> isCloseUp = null, Func<bool> holdOpeningObjective = null,
-            Sprite relayIcon = null, Sprite exitIcon = null, Color? exitColour = null)
+            Sprite siteIcon = null, Sprite exitIcon = null, Color? exitColour = null)
         {
             var go = new GameObject("ObjectiveStatusReadout", typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -132,7 +132,7 @@ namespace UI.PlayerState
             readout.calloutIcon = calloutIcon;
             readout.calloutTitle = calloutTitle;
             readout.calloutSubtitle = calloutSubtitle;
-            readout.relayIcon = relayIcon;
+            readout.siteIcon = siteIcon;
             readout.exitIcon = exitIcon;
             readout.exitColour = exitColour ?? new Color32(0xBF, 0xF4, 0xFF, 0xFF);
             return readout;
@@ -191,13 +191,11 @@ namespace UI.PlayerState
         {
             var tracker = objectives.SpineTracker;
             var progress = tracker?.PhaseProgress;
-            var relay = progress?.Relay ?? default;
-            var guarded = progress?.GuardedSite ?? default;
-            var guardedActive = guarded.Stage != GuardedSiteObjectiveStage.None;
+            var cue = progress?.Cue ?? default;
             var state = objectives.SpineState;
             var target = objectives.SpineTarget;
             // A survive-state target is a lull beacon; extraction retargets without replaying its opening.
-            var open = !guardedActive && relay.Stage == RelayObjectiveStage.None && target
+            var open = !cue.Active && target
                 && (state is ObjectiveType.Survive or ObjectiveType.ExtractionChallenge);
             if (!open)
             {
@@ -213,9 +211,9 @@ namespace UI.PlayerState
                 Show(Banner.Opening, state == ObjectiveType.Survive ? "MOD BEACON" : "EXTRACTION OPEN");
             }
 
-            if (guardedActive || relay.Stage != RelayObjectiveStage.None)
+            if (cue.Active)
                 banner = Banner.None;
-            ReadHunt(tracker, !guardedActive && relay.Stage == RelayObjectiveStage.None ? progress : null);
+            ReadHunt(tracker, !cue.Active ? progress : null);
             var hunt = progress?.Hunt ?? HuntReading.None;
             var elapsed = Time.unscaledTime - bannerAt;
             var spotted = banner == Banner.Spotted;
@@ -252,43 +250,10 @@ namespace UI.PlayerState
                 return;
             }
 
-            if (guarded.Stage == GuardedSiteObjectiveStage.Approach && progress is { } guardedPhase)
+            if (cue.Active)
             {
                 NoteCall(ObjectiveCallKind.None);
-                ShowCallout($"BREAK THE BASTION DEFENSES · {guardedPhase.Index}/{guardedPhase.Count}",
-                    "DESTROY THE SHIELD PYLONS", exitIcon, ObjectiveMarkers.EliteColour);
-                return;
-            }
-
-            if (guarded.Stage == GuardedSiteObjectiveStage.Elite)
-            {
-                NoteCall(ObjectiveCallKind.None);
-                ShowCallout("DEFEAT THE BASTION ELITE", string.Empty, exitIcon, ObjectiveMarkers.EliteColour);
-                return;
-            }
-
-            if (relay.Stage == RelayObjectiveStage.Repair)
-            {
-                NoteCall(ObjectiveCallKind.None);
-                var subtitle = relay.Inside
-                    ? $"ELLIS REPAIRING RELAY · {Mathf.FloorToInt(relay.Fill * 100f)}%"
-                    : relay.Fill > 0f ? "REPAIR PAUSED · RETURN TO RELAY" : "ENTER RELAY RANGE";
-                ShowCallout($"RESTORE POWER TO THE JUMP GATE · {relay.Completed}/2", subtitle, relayIcon,
-                    ObjectiveMarkers.RelayColour);
-                return;
-            }
-
-            if (relay.Stage == RelayObjectiveStage.ApproachGate)
-            {
-                NoteCall(ObjectiveCallKind.None);
-                ShowCallout("GET TO THE JUMP GATE", null, exitIcon, exitColour);
-                return;
-            }
-
-            if (relay.Stage == RelayObjectiveStage.Elite)
-            {
-                NoteCall(ObjectiveCallKind.None);
-                ShowCallout("DEFEAT THE SHOAL ELITE", null, exitIcon, ObjectiveMarkers.EliteColour);
+                ShowCallout(cue.Title, cue.Subtitle, IconFor(cue.Kind), ColourFor(cue.Kind));
                 return;
             }
 
@@ -413,6 +378,21 @@ namespace UI.PlayerState
             actionPrompt.gameObject.SetActive(prompt.HasValue);
             DockPromptVisibilityChanged?.Invoke(prompt.HasValue);
         }
+
+        private Sprite IconFor(ObjectiveCueKind kind) => kind switch
+        {
+            ObjectiveCueKind.Site => siteIcon,
+            ObjectiveCueKind.Threat or ObjectiveCueKind.JumpGate => exitIcon,
+            _ => null,
+        };
+
+        private Color ColourFor(ObjectiveCueKind kind) => kind switch
+        {
+            ObjectiveCueKind.Site => ObjectiveMarkers.SiteColour,
+            ObjectiveCueKind.Threat => ObjectiveMarkers.ThreatColour,
+            ObjectiveCueKind.JumpGate => exitColour,
+            _ => Color.white,
+        };
 
         private void ShowCallout(string title, string subtitle, Sprite icon, Color color)
         {

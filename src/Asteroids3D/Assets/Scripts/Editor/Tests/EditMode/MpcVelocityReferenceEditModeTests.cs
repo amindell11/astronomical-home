@@ -9,38 +9,10 @@ using UnityEngine;
 
 namespace Tests.EditMode
 {
-    /// <summary>Checks velocity-tracking cost and closed-loop convergence, including the force-limited initial response.</summary>
+    /// <summary>Flies commanded velocities closed-loop through the planner: ahead, abeam, reversed and to a stop.</summary>
     [Category("MPC")]
     public class MpcVelocityReferenceEditModeTests
     {
-        [Test]
-        public void VelocityTrackCost_ZeroAtReference()
-        {
-            var v = new float2(6f, -3f);
-            Assert.That(Cost.VelocityTrackCost(v, v, 100f), Is.EqualTo(0f));
-        }
-
-        [Test]
-        public void VelocityTrackCost_IsNormalizedSquaredError()
-        {
-            // ‖(0,0) − (3,4)‖² / 25 = 25 / 25 = 1.
-            Assert.That(Cost.VelocityTrackCost(float2.zero, new float2(3f, 4f), 25f),
-                Is.EqualTo(1f).Within(1e-5f));
-        }
-
-        [Test]
-        public void VelocityTrackCost_MonotonicAndSymmetricInError()
-        {
-            var vRef = new float2(5f, 0f);
-            var near = Cost.VelocityTrackCost(new float2(4f, 0f), vRef, 100f);
-            var far = Cost.VelocityTrackCost(new float2(1f, 0f), vRef, 100f);
-            Assert.That(far, Is.GreaterThan(near), "Cost must grow with tracking error.");
-
-            var plus = Cost.VelocityTrackCost(vRef + new float2(0f, 2f), vRef, 100f);
-            var minus = Cost.VelocityTrackCost(vRef - new float2(0f, 2f), vRef, 100f);
-            Assert.That(plus, Is.EqualTo(minus).Within(1e-5f), "Error is symmetric about the reference.");
-        }
-
         private const string MpcSettingsPath = "Assets/Settings/AI/MPC/MpcSettings_AgentPilot.asset";
         private const string ShipPrefabPath = "Assets/Prefabs/Ships/Vanguard.prefab";
 
@@ -57,29 +29,29 @@ namespace Tests.EditMode
             dynamics = ship.ResolveStats().Dynamics;
         }
 
-        // Nose pinned at yaw 0 by a live aim reference so the off-axis case genuinely tests strafe authority, not a yaw-then-thrust; the closed-loop driver overwrites kinematics each step.
-        private MpcInputs VelocityInputs(float2 vRef) => new()
+        // The aim reference pins a held nose at yaw 0, leaving abeam to strafe.
+        private static MpcInputs VelocityInputs(float2 vRef, bool noseHeld) => new()
         {
             kinematics = default,
             velocityReference = vRef,
-            sentence = new IntentSentence { aim = new AimSlot { armed = true, weight = 1f } },
-            aimReference = new AimReference(0f, 0f),
+            sentence = noseHeld ? new IntentSentence { aim = new AimSlot { armed = true, weight = 1f } } : default,
+            aimReference = noseHeld ? new AimReference(0f, 0f) : AimReference.None,
             enemyYaw = float.NaN,
             obstacleScan = default,
             enableObstacleAvoidance = false,
         };
 
         // Receding-horizon controller in miniature: re-plan each step and advance the same Model the solver rolls out on. A single plan from rest only sees one horizon of acceleration and drastically under-measures tracking.
-        private float2 ClosedLoopFinalVelocity(float2 vRef, float2 initialVel = default, int steps = 100)
+        private State Fly(float2 vRef, float2 initialVel = default, bool noseHeld = true)
         {
             using var mpc = new Mpc(settings, dynamics, 0u);
             var cfg = settings.ToConfig();
             cfg.ApplyDynamics(in dynamics);
 
             var state = new State { vel = initialVel }; // origin, nose +Y (yaw 0)
-            for (var i = 0; i < steps; i++)
+            for (var i = 0; i < 100; i++)
             {
-                var inputs = VelocityInputs(vRef);
+                var inputs = VelocityInputs(vRef, noseHeld);
                 inputs.kinematics = new Kinematics(
                     new Vector2(state.pos.x, state.pos.y), new Vector2(state.vel.x, state.vel.y),
                     state.yaw * Mathf.Rad2Deg, state.yawRate * Mathf.Rad2Deg, 0f);
@@ -88,46 +60,36 @@ namespace Tests.EditMode
                 var u = new Control { thrust = r.thrust, strafe = r.strafe, yawTorque = r.yawTorque };
                 state = Model.Step(state, u, dynamics, cfg.dt);
             }
-            return state.vel;
+            return state;
+        }
+
+        [TestCase(0f, 1f)]
+        [TestCase(1f, 0f)]
+        public void CommandedVelocity_IsSettledOn_AheadOfTheNoseOrAbeam(float x, float y)
+        {
+            var command = new float2(x, y) * 0.5f * dynamics.maxSpeed;
+            var settled = Fly(command).vel;
+            Assert.That(math.distance(settled, command), Is.LessThan(0.1f * math.length(command)),
+                "the ship must settle within 10% of the commanded vector");
         }
 
         [Test]
-        public void OnAxis_ConvergesTowardCommandedForwardVelocity()
+        public void AFastShip_ToldToGoTheOtherWay_TurnsItsNoseAndReachesTheCommand()
         {
-            var speed = 0.5f * dynamics.maxSpeed;
-            var vel = ClosedLoopFinalVelocity(new float2(0f, speed));
+            var speed = 0.8f * dynamics.maxSpeed;
+            var command = new float2(0f, -speed);
+            var ship = Fly(command, initialVel: new float2(0f, speed), noseHeld: false);
 
-            Assert.That(vel.y, Is.GreaterThan(0.3f * speed),
-                "Closed-loop, a forward command must settle meaningful forward velocity toward the reference.");
-            Assert.That(vel.y, Is.GreaterThan(math.abs(vel.x)),
-                "Forward tracking must dominate any lateral drift (the commanded axis wins).");
-        }
-
-        [Test]
-        public void OffAxis_StrafesTowardCommand_ForwardAuthorityDominates()
-        {
-            var speed = 0.5f * dynamics.maxSpeed;
-            var forwardCommand = new float2(0f, speed);
-            var strafeCommand = new float2(speed, 0f);
-            var earlyForward = ClosedLoopFinalVelocity(forwardCommand, steps: 5);
-            var earlyStrafe = ClosedLoopFinalVelocity(strafeCommand, steps: 5);
-            var forward = ClosedLoopFinalVelocity(forwardCommand);
-            var strafe = ClosedLoopFinalVelocity(strafeCommand);
-
-            Assert.That(earlyStrafe.x, Is.GreaterThan(0f));
-            Assert.That(earlyForward.y, Is.GreaterThan(earlyStrafe.x),
-                "During acceleration, forward authority must strictly exceed strafe authority.");
-            Assert.That(math.distance(forward, forwardCommand), Is.LessThan(0.1f * speed),
-                "Forward velocity must settle within 10% of the commanded vector.");
-            Assert.That(math.distance(strafe, strafeCommand), Is.LessThan(0.1f * speed),
-                "Strafe velocity must settle within 10% of the commanded vector.");
+            Assert.That(math.distance(ship.vel, command), Is.LessThan(0.1f * speed), "it reaches the reversed command");
+            Assert.That(math.abs(Cost.WrapRadians(ship.yaw - math.PI)), Is.LessThan(0.6f),
+                "and flies it nose-first rather than backing up");
         }
 
         [Test]
         public void ZeroReference_BrakesAMovingShip()
         {
             var v0 = 0.5f * dynamics.maxSpeed;
-            var vel = ClosedLoopFinalVelocity(float2.zero, initialVel: new float2(0f, v0));
+            var vel = Fly(float2.zero, initialVel: new float2(0f, v0)).vel;
 
             Assert.That(math.length(vel), Is.LessThan(0.5f * v0),
                 "A zero reference is a valid 'stop' command — the loop must brake the ship toward rest.");

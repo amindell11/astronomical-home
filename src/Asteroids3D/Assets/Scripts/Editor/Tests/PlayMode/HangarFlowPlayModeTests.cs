@@ -1,10 +1,13 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using Damage;
 using Game;
 using Game.Runs;
 using NUnit.Framework;
+using Ships.Registry;
 using Substrate.Services;
 using Substrate.Services.Objectives;
 using Substrate.Services.Units;
@@ -14,6 +17,7 @@ using UI.Hangar.Hardware;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode
 {
@@ -28,9 +32,9 @@ namespace Tests.PlayMode
     public class HangarFlowPlayModeTests : PlayModeWorldFixture
     {
         private const string RigPrefabPath = "Assets/Prefabs/MiscObjects/PlayerRig.prefab";
+        private const string ConsolePrefabPath = "Assets/Prefabs/UI/HangarConsole.prefab";
 
         private GameObject hostGo;
-        private GameObject rigGo;
         private GameObject servicesGo;
         private PlayerRig playerRig;
         private UnitService unitService;
@@ -40,64 +44,32 @@ namespace Tests.PlayMode
             if (playerRig) playerRig.Teardown();
             if (unitService) unitService.Clear();
             DestroyTestObject(hostGo);
-            DestroyTestObject(rigGo);
             DestroyTestObject(playerRig ? playerRig.gameObject : null);
             DestroyTestObject(servicesGo);
             base.TearDown();
         }
 
         [UnityTest]
-        public IEnumerator RunHangar_HeadlessOrNoPlayer_CompletesWithoutConsole()
+        public IEnumerator RunHangar_Headless_FinishesWithoutTheConsole_AndThePlayerIsLive()
         {
-            // Keep the host inactive so its Awake and flow never run — the hangar flow is
-            // pumped in isolation. RequireComponent adds the sibling services on AddComponent.
-            hostGo = new GameObject("TestHost");
-            hostGo.SetActive(false);
-            var host = hostGo.AddComponent<GameHost>();
-            host.unlocks = NoUnlocks();
+            var host = CreateHost();
+            yield return BuildParkedRig();
 
-            // A bare rig: no player was built, no screen prefab assigned — both gate conditions hold.
-            rigGo = new GameObject("TestRig");
-            var rig = rigGo.AddComponent<PlayerRig>();
+            RunHeadlessHangar(host);
 
-            var finished = false;
-            var step = host.RunHangar(rig, presentationEnabled: false, hostGo.transform);
-            while (step.MoveNext())
-                yield return step.Current;
-            finished = true;
-
-            Assert.IsTrue(finished, "RunHangar completed without waiting for a Launch click");
-            Assert.IsNull(Object.FindFirstObjectByType<HangarConsole>(),
+            Assert.IsNull(Object.FindFirstObjectByType<HangarConsole>(FindObjectsInactive.Include),
                 "no hangar console was instantiated on the non-interactive path");
+            Assert.IsTrue(playerRig.Player.gameObject.activeSelf, "the hangar step hands the sector load a live player");
         }
 
         [UnityTest]
         public IEnumerator AlivePlayer_ParkedOutsideSector_LiveAfterHangarStep()
         {
-            servicesGo = new GameObject("TestServices");
-            unitService = servicesGo.AddComponent<UnitService>();
-            var objectiveService = servicesGo.AddComponent<ObjectiveService>();
-            ShipServices.Compose(unitService, servicesGo.transform, presentationEnabled: false);
-
-            var rigPrefab = AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath);
-            Assert.IsNotNull(rigPrefab, "PlayerRig prefab loads");
-            playerRig = Object.Instantiate(rigPrefab);
-
-            // No observer and presentation off: the rig builds no camera, so this runs under -nographics.
+            var host = CreateHost();
             var died = false;
-            yield return playerRig.Build(unitService, objectiveService, presentationEnabled: false, observer: null,
-                servicesGo.transform, new SessionFrame(Vector2.zero), onPlayerDeath: (_, _) => died = true);
-            Assert.IsNotNull(playerRig.Player, "rig built a player");
+            yield return BuildParkedRig((_, _) => died = true);
             Assert.IsFalse(playerRig.Player.gameObject.activeSelf, "the first hangar sees the alive player parked");
-
-            hostGo = new GameObject("TestHost");
-            hostGo.SetActive(false);
-            var host = hostGo.AddComponent<GameHost>();
-            host.unlocks = NoUnlocks();
-
-            yield return host.RunHangar(playerRig, presentationEnabled: false, hostGo.transform);
-            Assert.IsTrue(playerRig.Player.gameObject.activeSelf,
-                "the hangar step hands the sector load a live player");
+            RunHeadlessHangar(host);
 
             // What the host does after a completed sector unloads, with the player still alive.
             playerRig.Park();
@@ -107,11 +79,42 @@ namespace Tests.PlayMode
             Assert.IsTrue(unitService.Registry.TryGetShip(playerRig.Player.Id, out _),
                 "a parked player stays registered");
 
-            yield return host.RunHangar(playerRig, presentationEnabled: false, hostGo.transform);
+            RunHeadlessHangar(host);
             Assert.IsTrue(playerRig.Player.gameObject.activeSelf, "the next hangar step revives the parked player");
         }
 
-        // The inactive host never runs Awake, so the test hands it the unlocks.
+        private void RunHeadlessHangar(GameHost host)
+        {
+            var step = host.RunHangar(playerRig, presentationEnabled: false, hostGo.transform);
+            Assert.IsFalse(step.MoveNext(), "a headless hangar step never waits for a Launch click");
+        }
+
+        // An inactive host never runs Awake, so its flow stays idle and it needs unlocks.
+        private GameHost CreateHost()
+        {
+            hostGo = new GameObject("TestHost");
+            hostGo.SetActive(false);
+            var host = hostGo.AddComponent<GameHost>();
+            host.unlocks = NoUnlocks();
+            host.hangarConsolePrefab = AssetDatabase.LoadAssetAtPath<HangarConsole>(ConsolePrefabPath);
+            Assert.IsNotNull(host.hangarConsolePrefab, "test premise: the host has a console it could show");
+            return host;
+        }
+
+        private IEnumerator BuildParkedRig(Action<ShipId, DamageInfo> onPlayerDeath = null)
+        {
+            servicesGo = new GameObject("TestServices");
+            unitService = servicesGo.AddComponent<UnitService>();
+            var objectiveService = servicesGo.AddComponent<ObjectiveService>();
+            ShipServices.Compose(unitService, servicesGo.transform, presentationEnabled: false);
+
+            playerRig = Object.Instantiate(AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath));
+            // With no observer and no presentation the rig builds no camera, so this runs hosted.
+            yield return playerRig.Build(unitService, objectiveService, presentationEnabled: false, observer: null,
+                servicesGo.transform, new SessionFrame(Vector2.zero), onPlayerDeath);
+            Assert.IsNotNull(playerRig.Player, "rig built a player");
+        }
+
         private static ShipUnlocks NoUnlocks() =>
             new(Path.Combine(Application.temporaryCachePath, "no-run-records.jsonl"),
                 new Dictionary<string, string>());

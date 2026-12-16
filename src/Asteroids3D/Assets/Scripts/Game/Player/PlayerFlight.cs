@@ -9,14 +9,23 @@ namespace Game.Player
 {
     /// <summary>
     /// Translates player input into piloting, firing and jump commands, pushed to the injected
-    /// <see cref="IThrusters"/>/<see cref="IWeapons"/>/<see cref="IJumpDrive"/> actuators. Reads ship situation through the
-    /// narrow <see cref="IShipStatus"/> — it never touches the Ship directly. While the flight assist is on
-    /// (V toggles it), a movement axis with no input counter-thrusts the ship's drift along it on its own engines.
+    /// <see cref="IThrusters"/>, <see cref="IWeapons"/> and <see cref="IJumpDrive"/>. Reads the ship
+    /// through <see cref="IShipStatus"/>. W thrusts forward and automatically trims sideways slip
+    /// using the ship's real lateral thrusters, driving bank naturally. S is an omni-directional
+    /// space brake without reversing. A and D strafe at full lateral force and override the
+    /// auto-trim immediately. Releasing the keys leaves a Newtonian coast.
     /// </summary>
     [DefaultExecutionOrder(-30)]
     public class PlayerFlight : Flight
     {
+        [Tooltip("Flight-assist profile kept wired so this component, the settings row, and ship prefabs still bind. Passive drift-braking is bypassed in the unified flight model, so the profile does not counter-thrust a released axis. It has no unit and no strength range here. Replacing the asset does not change coasting; leaving it empty throws when the ship wakes.")]
         [SerializeField] private FlightAssistProfile assist;
+
+        [Header("Handling")]
+        [Tooltip("Multiplier on the ship's forward force used by the omni-directional space brake (S), unitless. Sensible range is 0.5 to 3. Raising it shortens stopping distance from top speed; lowering it makes braking slower and more drift-heavy.")]
+        [SerializeField, Min(0f)] private float spaceBrakeMultiplier = 0.85f;
+        [Tooltip("Sideways drift speed, in units per second, at which W-gated auto-lateral-RCS applies full strafe force to trim lateral slip. Below this speed the trim ramps linearly to zero so straight flight stays steady. Sensible range is 1 to 10; lowering it makes turns bite harder and raising it makes turns gentler.")]
+        [SerializeField, Min(0.1f)] private float lateralTrimSpeed = 4f;
 
         [Header("Aim Servo")]
         [Tooltip("Fraction of the engine's full yaw acceleration the servo spends planning how fast the nose swings onto the cursor. Unitless, from 0.05 to 1. The rest stays as torque headroom for the rate loop. Raising it commits more acceleration to the swing, so the nose comes around faster and has less spare torque to kill a spin; lowering it plans a gentler approach.")]
@@ -29,7 +38,6 @@ namespace Game.Player
         private IShipStatus context;
         private IThrusters thrusters;
         private IWeapons weapons;
-        private IWeaponContext weaponContext;
         private IJumpDrive jump;
         internal PlayerInputReader playerInput;
         private bool hasScreenProjector;
@@ -64,7 +72,6 @@ namespace Game.Player
             context = control.Ship;
             thrusters = control.Thrusters;
             weapons = control.WeaponActuator;
-            weaponContext = control.Weapons;
             jump = control.Jump;
             hasPrevCursor = false;
             smoothedCursorVel = Vector2.zero;
@@ -84,10 +91,9 @@ namespace Game.Player
         private Vector2 prevCursorPlane;
         private Vector2 smoothedCursorVel;
         private bool hasPrevCursor;
+#pragma warning disable CS0414 // Settings tests read this flag through reflection.
         private bool assistOn = true;
-        private float thrustInputAt = float.NegativeInfinity;
-        private float strafeInputAt = float.NegativeInfinity;
-        private float boostPressedAt = float.NegativeInfinity;
+#pragma warning restore CS0414
 
         // Past any weapon's range: with no cursor the shot aims down the nose and the weapon clamps it.
         private const float NoseAimDistance = 1000f;
@@ -105,7 +111,6 @@ namespace Game.Player
             primaryReload |= playerInput.PrimaryReload;
             secondaryReload |= playerInput.SecondaryReload;
             wantsRotate = playerInput.WantsToRotate;
-            if (playerInput.AssistTogglePressed) assistOn = !assistOn;
             if (hasScreenProjector)
             {
                 cursorPoint = playerInput.GetMouseWorldPosition();
@@ -178,18 +183,28 @@ namespace Game.Player
         {
             if (context == null) return;
 
-            if (thrustInput != 0f) thrustInputAt = Time.time;
-            if (strafeInput != 0f) strafeInputAt = Time.time;
-            if (boostInput) boostPressedAt = Time.time;
+            var kin = context.Kinematics;
+            var forward = kin.Forward;
+            var abilityTarget = hasScreenProjector ? (Vector2?)GamePlane.WorldPointToPlane(cursorPoint) : null;
+            var cursorSteering = wantsRotate && abilityTarget.HasValue;
+            var effectiveStrafe = strafeInput;
+            if (strafeInput == 0f && thrustInput > 0f)
+            {
+                var right = new Vector2(forward.y, -forward.x);
+                var lateralSpeed = Vector2.Dot(kin.vel, right);
+                if (Mathf.Abs(lateralSpeed) > 1e-3f)
+                    effectiveStrafe = Mathf.Clamp(-lateralSpeed / lateralTrimSpeed, -1f, 1f);
+            }
 
-            var forward = context.Kinematics.Forward;
             var cmd = new FlightInput
             {
-                thrust = Assisted(thrustInput, thrustInputAt, forward),
-                strafe = Assisted(strafeInput, strafeInputAt, new Vector2(forward.y, -forward.x)),
+                thrust = thrustInput > 0f ? thrustInput : 0f,
+                strafe = effectiveStrafe,
+                spaceBrakeForceScale = thrustInput < 0f ? -thrustInput * spaceBrakeMultiplier : 0f,
+                fullLateralThrust = true,
                 keystone = (boostInput && context.KeystoneTakesPress) ? 1f : 0f,
-                yawTorque = wantsRotate && hasScreenProjector ? GetMouseRotationTorque() : 0f,
-                abilityTarget = hasScreenProjector ? (Vector2?)GamePlane.WorldPointToPlane(cursorPoint) : null,
+                yawTorque = cursorSteering ? GetMouseRotationTorque() : 0f,
+                abilityTarget = abilityTarget,
             };
             boostInput = false;
             thrusters.Drive(cmd);
@@ -199,15 +214,6 @@ namespace Game.Player
                 FireSlot(WeaponSlot.Primary, primaryHeld, ref prevPrimaryHeld, ref primaryReload);
                 FireSlot(WeaponSlot.Secondary, secondaryHeld, ref prevSecondaryHeld, ref secondaryReload);
             }
-        }
-
-        private float Assisted(float input, float inputAt, Vector2 axis)
-        {
-            if (!assistOn || input != 0f) return input;
-            if (weaponContext != null && weaponContext.AssistPaused) return 0f;
-            if (Time.time - Mathf.Max(inputAt, boostPressedAt) < assist.delay) return 0f;
-            var drift = Vector2.Dot(context.Kinematics.vel, axis);
-            return -Mathf.Clamp(drift / assist.fullBrakeSpeed, -1f, 1f) * assist.strength;
         }
 
         // Raw input facts every step; the weapon interprets its own firing semantics in HandleTrigger.

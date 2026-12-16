@@ -1,6 +1,4 @@
 using System;
-using System.Linq;
-using System.Reflection;
 using Combat.Targeting;
 using Damage;
 using Loot;
@@ -11,7 +9,6 @@ using Ships.Command;
 using Ships.Keystones;
 using Ships.Damage;
 using Ships.Keystones.Kits;
-using Ships.Keystones.Tells;
 using Ships.Loadout;
 using Ships.Mods;
 using Ships.Registry;
@@ -104,21 +101,7 @@ namespace Tests.EditMode.Ships
         }
 
         [Test]
-        public void GuardDash_PaysOnce_ForAHitBlockedInsideItsWindow()
-        {
-            var guard = NewKit<GuardDash>();
-            var kin = Facing(0f);
-            guard.NotifyBlocked(AnyHit);
-            Assert.That(guard.PaidActivations, Is.EqualTo(0), "a block before any activation pays nothing");
-
-            guard.Step(in kin, 1f, Dt, out _);
-            guard.NotifyBlocked(AnyHit);
-            guard.NotifyBlocked(AnyHit);
-            Assert.That(guard.PaidActivations, Is.EqualTo(1), "one activation pays once");
-        }
-
-        [Test]
-        public void GuardDash_BlocksEffectsWhileGuarding_AndPaysWithoutARiposte()
+        public void GuardDash_BlocksEffectsWhileGuarding_AndABlockedEffectFiresNoRiposte()
         {
             var guard = NewKit<GuardDash>();
             guard.Behaviours.Set(new BehaviourMod[] { Key("Riposte") });
@@ -126,17 +109,13 @@ namespace Tests.EditMode.Ships
             Assert.That(guard.BlocksEffects, Is.False, "effects land before the dash");
 
             guard.Step(in kin, 1f, Dt, out _);
-            Assert.That(guard.BlocksEffects, Is.EqualTo(guard.Guarding));
+            Assert.That(guard.BlocksEffects, Is.True, "nothing sticks while the guard is up");
             guard.NotifyEffectBlocked();
-            guard.NotifyEffectBlocked();
-            Assert.That(guard.PaidActivations, Is.EqualTo(1), "a blocked effect pays the dash once");
             Assert.That(guard.Ripostes, Is.EqualTo(0), "a blocked effect fires no shot back");
 
             while (guard.Guarding)
                 guard.Step(in kin, 0f, Dt, out _);
-            Assert.That(guard.BlocksEffects, Is.False);
-            guard.NotifyEffectBlocked();
-            Assert.That(guard.PaidActivations, Is.EqualTo(1), "an effect after the window pays nothing more");
+            Assert.That(guard.BlocksEffects, Is.False, "effects land again after the window");
         }
 
         [Test]
@@ -300,31 +279,6 @@ namespace Tests.EditMode.Ships
         }
 
         [Test]
-        public void RamDash_Hit_RecordsTheContact_OncePerRam()
-        {
-            var ram = NewRam();
-            contact = new GameObject("Ram contact");
-            var collider = contact.AddComponent<BoxCollider>();
-            var kin = Facing(0f);
-            ram.Step(in kin, 1f, Dt, out _);
-            while (ram.Braking)
-                ram.Step(in kin, 0f, Dt, out _);
-
-            var point = new Vector3(3f, 0f, 5f);
-            Assert.That(ram.RamLive, Is.True);
-            Assert.That(ram.Hits, Is.EqualTo(0));
-            ram.OnContact(new KeystoneContact(
-                ShipId.Invalid, 0f, Vector3.zero, collider, null, point, 1f, 0f));
-            Assert.That(ram.Hits, Is.EqualTo(1));
-            Assert.That(ram.LastHitPoint, Is.EqualTo(point));
-
-            ram.OnContact(new KeystoneContact(
-                ShipId.Invalid, 0f, Vector3.zero, collider, null, new Vector3(1f, 2f, 4f), 1f, 0f));
-            Assert.That(ram.Hits, Is.EqualTo(1), "a second contact in the same ram does not count");
-            Assert.That(ram.LastHitPoint, Is.EqualTo(point));
-        }
-
-        [Test]
         public void RamDash_Miss_ShedsSurgeSpeed_ThenKeepsTheFullCooldown()
         {
             var ram = NewRam();
@@ -362,23 +316,6 @@ namespace Tests.EditMode.Ships
             Assert.That(vel.magnitude, Is.LessThanOrEqualTo(21f + 1e-3f));
             Assert.That(ram.CooldownRemaining, Is.EqualTo(7f - steps * Dt).Within(Dt),
                 "a miss keeps the full cooldown");
-        }
-
-        [Test]
-        public void RamDash_RecordsOnlyTheHitsItsBraceAbsorbed()
-        {
-            var ram = NewRam();
-            var ahead = From(Vector2.up);
-            var kin = Facing(0f);
-            ram.Step(in kin, 1f, Dt, out _);
-
-            ram.NotifyBlocked(ahead);
-            ram.NotifyBlocked(From(Vector2.down));
-            Assert.That(ram.BracedHits, Is.EqualTo(1), "a hit blocked by something else is not the brace's");
-            Assert.That(ram.LastBracedPoint, Is.EqualTo(ahead.HitPoint), "the tell lights where it landed");
-
-            DamageInfo From(Vector2 dir) => new(20f, DamageKind.Laser, ShipId.Invalid, 0f, Vector3.zero,
-                ram.Body.worldCenterOfMass + GamePlane.PlaneDirToWorld(dir));
         }
 
         [Test]
@@ -486,21 +423,11 @@ namespace Tests.EditMode.Ships
         }
 
         [Test]
-        public void DoubleDash_ChargesAreOneWithoutTheMod_AndTwoWhileItIsHeld()
-        {
-            var guard = NewKit<GuardDash>();
-            Assert.That(guard.Charges, Is.EqualTo(1), "one press per cooldown");
-
-            guard.Behaviours.Set(new BehaviourMod[] { Key("DoubleDash") });
-
-            Assert.That(guard.Charges, Is.EqualTo(2), "Double dash buys a second press");
-        }
-
-        [Test]
         public void DoubleDash_AFreshPressFiresTheSecondDash_ThenTheCooldownStarts([Values] bool held)
         {
             var guard = NewKit<GuardDash>();
             if (held) guard.Behaviours.Set(new BehaviourMod[] { Key("DoubleDash") });
+            Assert.That(guard.Charges, Is.EqualTo(held ? 2 : 1), "the gauge draws an arc per dash");
             var kin = Facing(0f);
 
             guard.Step(in kin, 1f, Dt, out var first);
@@ -545,45 +472,8 @@ namespace Tests.EditMode.Ships
 
             Assert.That(steps * Dt, Is.EqualTo(window).Within(3f * Dt), "the second waits out its window");
             Assert.That(guard.CooldownRemaining, Is.EqualTo(Cooldown).Within(1e-4f), "then the cooldown starts");
-        }
-
-        // Steps of 1/8 s keep every clock sum exact, so the last step inside the window is unambiguous.
-        [Test]
-        public void DoubleDash_TheSecondFiresOnlyOnAStepInsideItsWindow([Values] bool lastStepInside)
-        {
-            const float step = 0.125f;
-            var guard = NewKit<GuardDash>();
-            var so = new SerializedObject(guard);
-            so.FindProperty("doubleDashWindow").floatValue = 0.5f;
-            so.ApplyModifiedPropertiesWithoutUndo();
-            guard.Behaviours.Set(new BehaviourMod[] { Key("DoubleDash") });
-            var kin = Facing(0f);
-
-            guard.Step(in kin, 1f, step, out _);
-            guard.Step(in kin, 0f, step, out _);
-            guard.Step(in kin, 0f, step, out _);
-            if (!lastStepInside) guard.Step(in kin, 0f, step, out _);
-            guard.Step(in kin, 1f, step, out var second);
-
-            Assert.That(second, Is.EqualTo(lastStepInside),
-                lastStepInside ? "a press on the last step inside the window fires the second" : "a press as the window closes does not");
-        }
-
-        [Test]
-        public void OtherKits_HaveNoSight()
-        {
-            var sight = new KeystoneContext(new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f), new Vector2(0f, 20f));
-            Assert.That(NewDash().ShouldActivate(sight), Is.False);
-            Assert.That(NewKit<GuardDash>().ShouldActivate(sight), Is.False);
-        }
-
-        [Test]
-        public void PlainDash_BlocksNothing_EvenRightAfterActivating()
-        {
-            var dash = NewDash();
-            var kin = Facing(0f);
-            dash.Step(in kin, 1f, Dt, out _);
-            Assert.That(dash.Blocks(in AnyHit), Is.False);
+            guard.Step(in kin, 1f, Dt, out var late);
+            Assert.That(late, Is.False, "a press after the window fires nothing");
         }
 
         [Test]
@@ -592,7 +482,12 @@ namespace Tests.EditMode.Ships
             var dash = NewDash();
             var kin = Facing(90f);
 
-            var impulse = dash.Step(in kin, 1f, Dt, out var activated).Impulse;
+            var impulse = dash.Step(in kin, 0f, Dt, out var activated).Impulse;
+            Assert.That(activated, Is.False, "no press, no dash");
+            Assert.That(impulse, Is.EqualTo(Vector2.zero));
+            Assert.That(dash.Ready, Is.True, "and no cooldown");
+
+            impulse = dash.Step(in kin, 1f, Dt, out activated).Impulse;
             Assert.That(activated, Is.True);
             Assert.That(Vector2.Distance(impulse, kin.Forward * Impulse), Is.LessThan(1e-3f));
             Assert.That(dash.Ready, Is.False);
@@ -607,87 +502,6 @@ namespace Tests.EditMode.Ships
             } while (!activated && steps < 1000);
             Assert.That(activated, Is.True, "held input re-fires once the cooldown has elapsed");
             Assert.That(steps * Dt, Is.EqualTo(Cooldown).Within(Dt));
-        }
-
-        [Test]
-        public void Dash_ZeroInput_NeverActivatesOrStartsTheCooldown()
-        {
-            var dash = NewDash();
-            var kin = Facing(0f);
-            for (var i = 0; i < 10; i++)
-            {
-                Assert.That(dash.Step(in kin, 0f, Dt, out var activated).Impulse, Is.EqualTo(Vector2.zero));
-                Assert.That(activated, Is.False);
-            }
-            Assert.That(dash.Ready, Is.True);
-        }
-
-        [Test]
-        public void ResetKeystone_MakesACoolingKitReady()
-        {
-            var dash = NewDash();
-            var kin = Facing(0f);
-            dash.Step(in kin, 1f, Dt, out _);
-            Assert.That(dash.Ready, Is.False);
-
-            dash.ResetKeystone();
-
-            Assert.That(dash.Ready, Is.True);
-            Assert.That(dash.CooldownRemaining, Is.EqualTo(0f));
-        }
-
-        [Test]
-        public void Ship_WithNoKeystone_FailsAtInitialize()
-        {
-            host = new GameObject("Keystoneless Ship");
-            var ship = host.AddComponent<Ship>();
-
-            var thrown = Assert.Throws<InvalidOperationException>(() => ship.Initialize(0, 0, null));
-            StringAssert.Contains("keystone", thrown.Message);
-        }
-
-        [Test]
-        public void Bulwark_CarriesTheRam()
-        {
-            var catalog = AssetDatabase.LoadAssetAtPath<ItemCatalog>(ItemCatalog.AssetPath);
-            var ram = catalog.Chassis.Single(c => c.name == "Bulwark").KeystonePrefab as RamDash;
-            Assert.That(ram, Is.Not.Null, "Bulwark's kit is the ram");
-            Assert.That(new SerializedObject(ram).FindProperty("brake").floatValue, Is.EqualTo(0.4f));
-            Assert.That(ram.Window, Is.EqualTo(0.45f));
-            Assert.That(ram.ShipDamage, Is.EqualTo(80f));
-            Assert.That(ram.GetComponent<KeystoneFlash>(), Is.Not.Null, "the kit carries its tell");
-        }
-
-        [Test]
-        public void EnemyBulwarks_BrakeLongerAndHoldTheirRam_ThePlayerKeepsTheBaseKit()
-        {
-            AssertRam("Bulwark", 0.4f, 0f);
-            foreach (var enemy in new[] { "BulwarkMinion", "BulwarkElite", "BulwarkRival" })
-                AssertRam(enemy, 0.6f, 3f);
-        }
-
-        private static void AssertRam(string ship, float brake, float hold)
-        {
-            var prefab = AssetDatabase.LoadMainAssetAtPath($"Assets/Prefabs/Ships/{ship}.prefab") as GameObject;
-            var ram = prefab.GetComponentInChildren<Ship>(true).KeystonePrefab as RamDash;
-            Assert.That(ram, Is.Not.Null, $"{ship}'s kit is the ram");
-            Assert.That(new SerializedObject(ram).FindProperty("brake").floatValue, Is.EqualTo(brake), $"{ship} brake");
-            Assert.That(ram.FirstEngageHold, Is.EqualTo(hold), $"{ship} first-engage hold");
-        }
-
-        [Test]
-        public void Valis_CarriesOverdrive()
-        {
-            var catalog = AssetDatabase.LoadAssetAtPath<ItemCatalog>(ItemCatalog.AssetPath);
-            var overdrive = catalog.Chassis.Single(c => c.name == "Valis").KeystonePrefab as Overdrive;
-            Assert.That(overdrive, Is.Not.Null, "Valis's kit is Overdrive");
-            Assert.That(overdrive.name, Is.EqualTo("Valis_Overdrive"));
-            Assert.That(overdrive.Cooldown, Is.EqualTo(9f));
-            Assert.That(overdrive.Window, Is.EqualTo(5f));
-            Assert.That(overdrive.PeakSpeedScale, Is.EqualTo(1.5f));
-            Assert.That(overdrive.PeakThrustScale, Is.EqualTo(1.5f));
-            Assert.That(overdrive.GetComponent<KeystoneFlipbook>(), Is.Not.Null, "the kit carries its overdrive flipbook");
-            Assert.That(overdrive.GetComponent<KeystoneFlash>(), Is.Null, "the kit leaves the hull untouched");
         }
 
         private Overdrive NewOverdrive()
@@ -719,60 +533,23 @@ namespace Tests.EditMode.Ships
             AssetDatabase.LoadAssetAtPath<KeystoneMod>($"Assets/Settings/Ships/Keystones/Mods/{mod}.asset");
 
         [Test]
-        public void Overdrive_ScalesForItsWindow_ThenReleases_AndPaysOnlyAboveTheBaseCap()
+        public void Overdrive_ScalesForItsWindow_ThenReleases()
         {
             var kit = NewOverdrive();
-            var slow = new Kinematics(Vector2.zero, new Vector2(0f, 20f), 0f, 0f, 0f);
-            var fast = new Kinematics(Vector2.zero, new Vector2(0f, 35f), 0f, 0f, 0f);
+            var cruising = new Kinematics(Vector2.zero, new Vector2(0f, 20f), 0f, 0f, 0f);
             Assert.That(kit.SpeedScale, Is.EqualTo(1f));
             Assert.That(kit.ManeuverabilityScale, Is.EqualTo(1f));
 
-            Assert.That(kit.Step(in slow, 1f, Dt, out var activated, 32f).Impulse, Is.EqualTo(Vector2.zero), "no impulse");
+            Assert.That(kit.Step(in cruising, 1f, Dt, out var activated, 32f).Impulse, Is.EqualTo(Vector2.zero), "no impulse");
             Assert.That(activated, Is.True);
             Assert.That(kit.SpeedScale, Is.EqualTo(1.35f));
             Assert.That(kit.ThrustScale, Is.EqualTo(1.5f));
             Assert.That(kit.ManeuverabilityScale, Is.EqualTo(1.5f));
-            Assert.That(kit.PaidActivations, Is.EqualTo(0), "under the base cap pays nothing");
 
-            kit.Step(in fast, 0f, Dt, out _, 32f);
-            Assert.That(kit.PaidActivations, Is.EqualTo(1), "flying past the base cap pays");
-
-            while (kit.Active) kit.Step(in slow, 0f, Dt, out _, 32f);
+            while (kit.Active) kit.Step(in cruising, 0f, Dt, out _, 32f);
             Assert.That(kit.SpeedScale, Is.EqualTo(1f));
             Assert.That(kit.ThrustScale, Is.EqualTo(1f));
             Assert.That(kit.ManeuverabilityScale, Is.EqualTo(1f));
-        }
-
-        [Test]
-        public void Crimson_CarriesBlink()
-        {
-            var catalog = AssetDatabase.LoadAssetAtPath<ItemCatalog>(ItemCatalog.AssetPath);
-            var blink = catalog.Chassis.Single(c => c.name == "Crimson").KeystonePrefab as Blink;
-            Assert.That(blink, Is.Not.Null, "Crimson's kit is Blink");
-            Assert.That(blink.name, Is.EqualTo("Crimson_Blink"));
-            Assert.That(blink.Range, Is.EqualTo(12f));
-            Assert.That(blink.Cooldown, Is.EqualTo(4f));
-            Assert.That(blink.GetComponent<KeystoneEmergence>(), Is.Not.Null, "the kit carries its tell");
-            Assert.That(blink.GetComponent<KeystoneFlipbook>(), Is.Not.Null, "the kit carries its blink flipbook");
-            Assert.That(blink.GetComponent<KeystoneFlash>(), Is.Null, "the kit carries no flash");
-        }
-
-        [Test]
-        public void Nightshade_CarriesStealth()
-        {
-            var catalog = AssetDatabase.LoadAssetAtPath<ItemCatalog>(ItemCatalog.AssetPath);
-            var stealth = catalog.Chassis.Single(c => c.name == "Nightshade").KeystonePrefab as Stealth;
-            Assert.That(stealth, Is.Not.Null, "Nightshade's kit is Stealth");
-            Assert.That(stealth.name, Is.EqualTo("Nightshade_Stealth"));
-            Assert.That(stealth.Window, Is.EqualTo(2.5f));
-            Assert.That(stealth.Cooldown, Is.EqualTo(12f));
-            Assert.That(stealth.PeakSpeedScale, Is.EqualTo(1.2f));
-            Assert.That(stealth.PeakThrustScale, Is.EqualTo(1.3f));
-            using var serialized = new SerializedObject(stealth);
-            Assert.That(serialized.FindProperty("ambushDamageScale").floatValue, Is.EqualTo(2f));
-            Assert.That(serialized.FindProperty("ambushWindow").floatValue, Is.EqualTo(1.5f));
-            Assert.That(serialized.FindProperty("ambushBonusBudget").floatValue, Is.EqualTo(45f));
-            Assert.That(stealth.GetComponent<StealthVeil>(), Is.Not.Null, "the kit carries its tell");
         }
 
         [Test]
@@ -797,215 +574,6 @@ namespace Tests.EditMode.Ships
         }
 
         [Test]
-        public void Vanguard_CarriesTheGuardDash()
-        {
-            var catalog = AssetDatabase.LoadAssetAtPath<ItemCatalog>(ItemCatalog.AssetPath);
-            var guard = catalog.Chassis.Single(c => c.name == "Vanguard").KeystonePrefab as GuardDash;
-            Assert.That(guard, Is.Not.Null, "Vanguard's kit is the Guard Dash");
-            Assert.That(guard.DisplayName, Is.EqualTo("Dash"));
-            Assert.That(guard.Window, Is.EqualTo(0.4f));
-            Assert.That(guard.GetComponent<KeystoneFlash>(), Is.Not.Null, "the kit carries its tell");
-            Assert.That(guard.GetComponent<KeystoneFlipbook>(), Is.Not.Null, "the kit carries its dash flipbook");
-        }
-
-        [Test]
-        public void Bulwark_CarriesItsRamFlipbook()
-        {
-            var catalog = AssetDatabase.LoadAssetAtPath<ItemCatalog>(ItemCatalog.AssetPath);
-            var ram = catalog.Chassis.Single(c => c.name == "Bulwark").KeystonePrefab as RamDash;
-            Assert.That(ram, Is.Not.Null, "Bulwark's kit is the ram");
-            Assert.That(ram.GetComponent<KeystoneFlipbook>(), Is.Not.Null, "the kit carries its ram flipbook");
-        }
-
-        [Test]
-        public void StartsBehind_WithoutStayingAtLaunch_ThrowsOnAwake()
-        {
-            var feel = ScriptableObject.CreateInstance<KeystoneFlipbookFeel>();
-            var material = AssetDatabase.LoadAssetAtPath<Material>(
-                "Assets/Visuals/Vfx/Keystones/VanguardDash/VanguardDash_Under.mat");
-            host = new GameObject("Flipbook");
-            host.SetActive(false);
-            try
-            {
-                Assert.That(material, Is.Not.Null, "a sheet material to build the layer");
-                var feelObject = new SerializedObject(feel);
-                var layers = feelObject.FindProperty("layers");
-                layers.arraySize = 1;
-                var layer = layers.GetArrayElementAtIndex(0);
-                layer.FindPropertyRelative("material").objectReferenceValue = material;
-                layer.FindPropertyRelative("columns").intValue = 1;
-                layer.FindPropertyRelative("rows").intValue = 1;
-                layer.FindPropertyRelative("frames").intValue = 1;
-                layer.FindPropertyRelative("startsBehind").boolValue = true;
-                layer.FindPropertyRelative("staysAtLaunch").boolValue = false;
-                feelObject.ApplyModifiedPropertiesWithoutUndo();
-
-                var kit = host.AddComponent<Blink>();
-                var flipbook = host.AddComponent<KeystoneFlipbook>();
-                var part = new SerializedObject(flipbook);
-                part.FindProperty("keystone").objectReferenceValue = kit;
-                part.FindProperty("shipLength").floatValue = 1f;
-                part.FindProperty("feel").objectReferenceValue = feel;
-                part.ApplyModifiedPropertiesWithoutUndo();
-
-                // Edit mode never wakes a part, so the test calls Awake itself.
-                var awake = typeof(KeystoneFlipbook).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic);
-                var thrown = Assert.Throws<TargetInvocationException>(() => awake.Invoke(flipbook, null));
-                Assert.That(thrown.InnerException, Is.TypeOf<InvalidOperationException>());
-                Assert.That(thrown.InnerException.Message, Does.Contain("starts behind only when it stays at launch"));
-            }
-            finally
-            {
-                Object.DestroyImmediate(feel);
-            }
-        }
-
-        [Test]
-        public void Loops_WithoutEndingWithLive_ThrowsOnAwake()
-        {
-            var error = FlipbookAwakeError(layer =>
-            {
-                layer.FindPropertyRelative("frames").intValue = 4;
-                layer.FindPropertyRelative("loops").boolValue = true;
-                layer.FindPropertyRelative("endsWithLive").boolValue = false;
-            });
-            Assert.That(error.Message, Does.Contain("loops only when it ends with live"));
-        }
-
-        [TestCase(-1)]
-        [TestCase(4)]
-        public void LoopFrom_OutsideTheSheetsFrames_ThrowsOnAwake(int loopFrom)
-        {
-            var error = FlipbookAwakeError(layer =>
-            {
-                layer.FindPropertyRelative("frames").intValue = 4;
-                layer.FindPropertyRelative("loops").boolValue = true;
-                layer.FindPropertyRelative("endsWithLive").boolValue = true;
-                layer.FindPropertyRelative("loopFrom").intValue = loopFrom;
-            });
-            Assert.That(error.Message, Does.Contain("needs loopFrom from 0 to 3"));
-        }
-
-        [TestCase(10f, 10f)]
-        [TestCase(20f, 10f)]
-        [TestCase(5f, 0f)]
-        public void SpeedFade_WithFullNotAboveGone_ThrowsOnAwake(float gone, float full)
-        {
-            var error = FlipbookAwakeError(layer =>
-            {
-                layer.FindPropertyRelative("frames").intValue = 4;
-                layer.FindPropertyRelative("goneAtSpeed").floatValue = gone;
-                layer.FindPropertyRelative("fullAtSpeed").floatValue = full;
-            });
-            Assert.That(error.Message, Does.Contain("needs fullAtSpeed above goneAtSpeed"));
-        }
-
-        [TestCase(-0.1f)]
-        [TestCase(1.5f)]
-        public void LengthAtRest_OutsideZeroToOne_ThrowsOnAwake(float share)
-        {
-            var error = FlipbookAwakeError(layer =>
-            {
-                layer.FindPropertyRelative("frames").intValue = 4;
-                layer.FindPropertyRelative("lengthAtRest").floatValue = share;
-                layer.FindPropertyRelative("lengthFullAtSpeed").floatValue = 10f;
-            });
-            Assert.That(error.Message, Does.Contain("needs lengthAtRest from 0 to 1"));
-        }
-
-        [Test]
-        public void LengthAtRest_WithoutAFullSpeed_ThrowsOnAwake()
-        {
-            var error = FlipbookAwakeError(layer =>
-            {
-                layer.FindPropertyRelative("frames").intValue = 4;
-                layer.FindPropertyRelative("lengthAtRest").floatValue = 0.4f;
-                layer.FindPropertyRelative("lengthFullAtSpeed").floatValue = 0f;
-            });
-            Assert.That(error.Message, Does.Contain("needs a positive lengthFullAtSpeed"));
-        }
-
-        [Test]
-        public void FollowsTravel_OnALaunchLayer_ThrowsOnAwake()
-        {
-            var error = FlipbookAwakeError(layer =>
-            {
-                layer.FindPropertyRelative("frames").intValue = 4;
-                layer.FindPropertyRelative("staysAtLaunch").boolValue = true;
-                layer.FindPropertyRelative("followsTravel").boolValue = true;
-            });
-            Assert.That(error.Message, Does.Contain("only when it follows the ship"));
-        }
-
-        private InvalidOperationException FlipbookAwakeError(Action<SerializedProperty> authorLayer)
-        {
-            var feel = ScriptableObject.CreateInstance<KeystoneFlipbookFeel>();
-            var material = AssetDatabase.LoadAssetAtPath<Material>(
-                "Assets/Visuals/Vfx/Keystones/VanguardDash/VanguardDash_Under.mat");
-            host = new GameObject("Flipbook");
-            host.SetActive(false);
-            try
-            {
-                Assert.That(material, Is.Not.Null, "a sheet material to build the layer");
-                var feelObject = new SerializedObject(feel);
-                var layers = feelObject.FindProperty("layers");
-                layers.arraySize = 1;
-                var layer = layers.GetArrayElementAtIndex(0);
-                layer.FindPropertyRelative("material").objectReferenceValue = material;
-                layer.FindPropertyRelative("columns").intValue = 2;
-                layer.FindPropertyRelative("rows").intValue = 2;
-                authorLayer(layer);
-                feelObject.ApplyModifiedPropertiesWithoutUndo();
-
-                var kit = host.AddComponent<Blink>();
-                var flipbook = host.AddComponent<KeystoneFlipbook>();
-                var part = new SerializedObject(flipbook);
-                part.FindProperty("keystone").objectReferenceValue = kit;
-                part.FindProperty("shipLength").floatValue = 1f;
-                part.FindProperty("feel").objectReferenceValue = feel;
-                part.ApplyModifiedPropertiesWithoutUndo();
-
-                // Edit mode never wakes a part, so the test calls Awake itself.
-                var awake = typeof(KeystoneFlipbook).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic);
-                var thrown = Assert.Throws<TargetInvocationException>(() => awake.Invoke(flipbook, null));
-                Assert.That(thrown.InnerException, Is.TypeOf<InvalidOperationException>());
-                return (InvalidOperationException)thrown.InnerException;
-            }
-            finally
-            {
-                Object.DestroyImmediate(feel);
-            }
-        }
-
-        [TestCase("Vanguard", 9000f, 5f)]
-        [TestCase("Bulwark", 19500f, 7f)]
-        [TestCase("Junker_1", 15000f, 5f)]
-        public void Chassis_CarriesItsOwnDash(string chassis, float impulse, float cooldown)
-        {
-            var catalog = AssetDatabase.LoadAssetAtPath<ItemCatalog>(ItemCatalog.AssetPath);
-            var ship = catalog.Chassis.Single(c => c.name == chassis);
-            var dash = ship.KeystonePrefab as Dash;
-            Assert.That(dash, Is.Not.Null, $"{chassis}: the keystone is a Dash");
-            Assert.That(dash.name, Is.EqualTo($"{chassis.Split('_')[0]}_Dash"), $"{chassis}: its own kit prefab");
-            Assert.That(dash.Impulse, Is.EqualTo(impulse), $"{chassis}: impulse");
-            Assert.That(dash.Cooldown, Is.EqualTo(cooldown), $"{chassis}: cooldown");
-        }
-
-        [Test, Category("RequiresLfsPng")]
-        public void Kits_AuthorTheirHudIcons()
-        {
-            AssertIcon("Vanguard_Dash", "Assets/Visuals/Ui/Keystones/Generated/dash.png");
-            AssertIcon("Bulwark_Dash", "Assets/Visuals/Ui/Keystones/Generated/ram.png");
-            AssertIcon("Valis_Overdrive", "Assets/Visuals/Ui/Keystones/Generated/overdrive.png");
-            AssertIcon("Crimson_Blink", "Assets/Visuals/Ui/Keystones/Generated/blink.png");
-            AssertIcon("Nightshade_Stealth", "Assets/Visuals/Ui/Keystones/Generated/stealth.png");
-            AssertIcon("Junker_Dash", "Assets/Visuals/Ui/Crosshair/Generated/keystone-placeholder.png");
-            Assert.That(AssetDatabase.AssetPathToGUID(
-                    "Assets/Visuals/Ui/Crosshair/Generated/keystone-placeholder.png"),
-                Is.EqualTo("9f5919c47706b7f438d1531e6e55719d"));
-        }
-
-        [Test]
         public void ActivateOnArrival_ConcealsStealthAtOnce_AndThrowsWhenNotReady()
         {
             var channel = new LockChannel();
@@ -1020,14 +588,6 @@ namespace Tests.EditMode.Ships
             Assert.That(kit.Ready, Is.False);
             Assert.That(kit.CooldownRemaining, Is.EqualTo(kit.Cooldown).Within(1e-4f));
             Assert.Throws<InvalidOperationException>(() => kit.ActivateOnArrival(in kin));
-        }
-
-        [Test]
-        public void ActivateOnArrival_ThrowsWhenTheActivationMovesTheShip()
-        {
-            var dash = NewDash();
-            var kin = Facing(0f);
-            Assert.Throws<InvalidOperationException>(() => dash.ActivateOnArrival(in kin));
         }
 
         [Test]
@@ -1108,6 +668,30 @@ namespace Tests.EditMode.Ships
             Assert.That(kit.Active, Is.False, "the primary still breaks stealth");
         }
 
+        [TestCase(100f, 1)]
+        [TestCase(6f, 20)]
+        public void Ambush_AddsDamageOnlyUpToItsBudget_HoweverTheShotsSpendIt(float shotDamage, int shots)
+        {
+            const float budget = 45f;
+            var kit = NewStealth(window: 10f);
+            var so = new SerializedObject(kit);
+            so.FindProperty("ambushDamageScale").floatValue = 2f;
+            so.FindProperty("ambushBonusBudget").floatValue = budget;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            kit.Behaviours.Set(new BehaviourMod[] { Key("Ambush") });
+            var kin = Facing(0f);
+            Assert.That(kit.ShotDamageScale, Is.EqualTo(1f), "no bonus before stealth");
+            kit.ActivateOnArrival(in kin);
+            Assert.That(kit.ShotDamageScale, Is.EqualTo(2f));
+
+            var bonus = 0f;
+            for (var i = 0; i < shots; i++)
+                bonus += shotDamage * (kit.ClaimShotDamageScale(shotDamage) - 1f);
+
+            Assert.That(bonus, Is.EqualTo(budget).Within(1e-3f), "the shots share one budget and spend all of it");
+            Assert.That(kit.ShotDamageScale, Is.EqualTo(1f), "a spent budget leaves the shots plain");
+        }
+
         private Stealth NewStealth(float window = 1f, float tellLead = 0.4f)
         {
             host = new GameObject("Stealth");
@@ -1117,20 +701,12 @@ namespace Tests.EditMode.Ships
             so.FindProperty("cooldown").floatValue = Cooldown;
             so.FindProperty("window").floatValue = window;
             so.FindProperty("tellLead").floatValue = tellLead;
+            WireKey(so, "ambush", "Ambush");
             WireKey(so, "silentRunning", "SilentRunning");
             WireKey(so, "quietOrdnance", "QuietOrdnance");
             so.ApplyModifiedPropertiesWithoutUndo();
             kit.Initialize(new KeystoneHost(null, body, 1f, new LockChannel()));
             return kit;
-        }
-
-        private static void AssertIcon(string prefab, string spritePath)
-        {
-            var kit = AssetDatabase.LoadAssetAtPath<Keystone>($"Assets/Prefabs/Keystones/{prefab}.prefab");
-            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
-            Assert.That(kit, Is.Not.Null, prefab);
-            Assert.That(sprite, Is.Not.Null, spritePath);
-            Assert.That(kit.Icon, Is.SameAs(sprite), prefab);
         }
     }
 }

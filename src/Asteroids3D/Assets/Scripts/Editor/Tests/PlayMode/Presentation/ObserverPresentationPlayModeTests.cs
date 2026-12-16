@@ -43,21 +43,11 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator PresentationOff_ExcludesTheSkyLayer()
+        public IEnumerator ObserverCamera_SeesTheSkyOnlyWithPresentationOn([Values(true, false)] bool presentation)
         {
-            yield return BuildObserver(presentation: false);
+            yield return BuildObserver(presentation);
 
-            Assert.IsFalse(SeesSky(), "observer camera still renders the Sky layer with presentation off");
-        }
-
-        [UnityTest]
-        public IEnumerator PresentationOn_LeavesTheSkyLayerAndCameraAsAuthored()
-        {
-            yield return BuildObserver(presentation: true);
-
-            Assert.IsTrue(SeesSky(), "test premise: the authored observer camera renders the Sky layer");
-            Assert.AreEqual(CameraClearFlags.SolidColor, observer.Cam.clearFlags,
-                "test premise: the authored observer camera clears to a solid colour");
+            Assert.AreEqual(presentation, SeesSky());
         }
 
         private IEnumerator BuildObserver(bool presentation)

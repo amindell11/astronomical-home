@@ -190,35 +190,27 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void SetSpineObjective_WithTarget_PublishesTargetOnInstall()
+        public void SpineTarget_FollowsTheLiveHandle_AndAStaleOneChangesNothing()
         {
             var svc = NewService();
-            var target = NewGO("Target").transform;
+            var published = new List<Transform>();
+            ((IObjectiveService)svc).OnSpineTargetChanged += published.Add;
+            var opening = NewGO("Opening").transform;
+            var first = svc.SetSpineObjective(RunToDoneMission(), RunToDoneBuilders(new Flag()), opening);
+            Assert.AreEqual(opening, svc.SpineTarget);
+            CollectionAssert.AreEqual(new[] { opening }, published, "An objective arrives with its target.");
 
-            Transform seen = null;
-            ((IObjectiveService)svc).OnSpineTargetChanged += t => seen = t;
-
-            svc.SetSpineObjective(RunToDoneMission(), RunToDoneBuilders(new Flag()), target);
-
-            Assert.AreEqual(target, svc.SpineTarget);
-            Assert.AreEqual(target, seen);
-        }
-
-        [Test]
-        public void StaleSpineHandle_MutationsAreNoOps_OnSuccessorSpine()
-        {
-            var svc = NewService();
-            var first = svc.SetSpineObjective(RunToDoneMission(), RunToDoneBuilders(new Flag()));
             var second = svc.SetSpineObjective(RunToDoneMission(), RunToDoneBuilders(new Flag()));
-
+            published.Clear();
             var target = NewGO("Target").transform;
             second.Target = target;
+            second.Target = target;
+            Assert.AreEqual(target, second.Target);
+            CollectionAssert.AreEqual(new[] { target }, published, "Only a change is announced.");
 
             first.Close();
             Assert.AreSame(second.Tracker, svc.SpineTracker,
                 "A stale handle's Close must not clear the successor spine.");
-            Assert.AreEqual(target, svc.SpineTarget);
-
             first.Target = NewGO("Other").transform;
             Assert.AreEqual(target, svc.SpineTarget, "A stale handle's target-set must be a no-op.");
             Assert.IsNull(first.Target, "A stale handle must not read the successor's target.");

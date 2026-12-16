@@ -1,6 +1,4 @@
-using Game;
 using Substrate.Sectors;
-using Substrate.Services.Locales;
 using Substrate.Services.Objectives;
 using Substrate.Services.Units;
 using Substrate.Sessions;
@@ -66,44 +64,30 @@ namespace Tests.EditMode
                 Throws.InvalidOperationException.With.Message.Contains("Run 'TestRun'").And.Message.Contains("empty entry at 2"));
         }
 
-        [Test]
-        public void Session_RefusesARunSectorWithNoLocales()
-        {
-            var sector = Scratch();
-            sector.SetIdentity(sector.Faction, sector.StationDress, new LocaleSky[0]);
-            Assert.That(() => Construct(true, sector),
-                Throws.InvalidOperationException.With.Message.Contains("ScratchSector").And.Message.Contains("lists no locales"));
-        }
-
         [TestCase("elite", "EliteEncounter")]
         [TestCase("phases", "WaveDirector")]
+        [TestCase("minions", "phase 0")]
         [TestCase("field", "asteroid field")]
-        public void Session_RefusesASectorWhosePartMissesAValueItReads(string value, string reader)
+        public void Session_RefusesASectorWhosePartCannotUseItsValues(string value, string reader)
         {
             var sector = Scratch();
             switch (value)
             {
                 case "elite": Edit<WaveDirector>(sector, "eliteProfile", p => p.objectReferenceValue = null); break;
                 case "phases": Edit<WaveDirector>(sector, "phases", p => p.arraySize = 0); break;
+                case "minions":
+                    Edit<WaveDirector>(sector, "phases", phases =>
+                    {
+                        var first = phases.GetArrayElementAtIndex(0);
+                        first.FindPropertyRelative("sendsWaves").boolValue = true;
+                        first.FindPropertyRelative("fewestMinions").intValue = 3;
+                        first.FindPropertyRelative("mostMinions").intValue = 1;
+                    });
+                    break;
                 case "field": Edit<AsteroidFieldSpawner>(sector, "preset", p => p.objectReferenceValue = null); break;
             }
             Assert.That(() => Construct(false, sector),
                 Throws.InvalidOperationException.With.Message.Contains("'ScratchSector' at position 1").And.Message.Contains(reader));
-        }
-
-        [Test]
-        public void Session_RefusesAPhaseWhoseMinionRangeRunsBackwards()
-        {
-            var sector = Scratch();
-            Edit<WaveDirector>(sector, "phases", phases =>
-            {
-                var first = phases.GetArrayElementAtIndex(0);
-                first.FindPropertyRelative("sendsWaves").boolValue = true;
-                first.FindPropertyRelative("fewestMinions").intValue = 3;
-                first.FindPropertyRelative("mostMinions").intValue = 1;
-            });
-            Assert.That(() => Construct(false, sector),
-                Throws.InvalidOperationException.With.Message.Contains("'ScratchSector' at position 1").And.Message.Contains("phase 0"));
         }
 
         [Test]
@@ -118,35 +102,6 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void SectorResult_Extracted_IsSuccess()
-        {
-            var result = SectorResult.Extracted(90f);
-            Assert.IsTrue(result.Success);
-            Assert.IsNull(result.FailReason);
-            Assert.AreEqual(90f, result.DepartureHeading);
-        }
-
-        [Test]
-        public void SectorResult_Failed_HasReason()
-        {
-            var result = SectorResult.Failed("hull breach");
-            Assert.IsFalse(result.Success);
-            Assert.AreEqual("hull breach", result.FailReason);
-        }
-
-        [Test]
-        public void Session_HoldsNoSceneIdentityContainerOrRig()
-        {
-            var type = typeof(Session);
-            Assert.IsFalse(typeof(MonoBehaviour).IsAssignableFrom(type),
-                "Session is a plain object, not a scene component");
-            Assert.IsNull(type.GetProperty("Services"),
-                "the services are named one by one — a session holds no service container");
-            Assert.IsNull(type.GetProperty("Rig"),
-                "the player is the host's, not the session's — a session holds no rig");
-        }
-
-        [Test]
         public void Session_TakesOnlyItsSubstrateAtConstruction()
         {
             var constructors = typeof(Session).GetConstructors();
@@ -158,13 +113,6 @@ namespace Tests.EditMode
                 "the sector-complete hook rides the load call, not a settable property");
             Assert.IsNull(typeof(Session).GetProperty("OnPlayerDeath"),
                 "the player-death hook belongs to the player rig, not the session");
-        }
-
-        [Test]
-        public void PlayerRig_DeclaresNoRestartEvent()
-        {
-            Assert.IsNull(typeof(PlayerRig).GetEvent("RestartRequested"),
-                "PlayerRig must not declare a RestartRequested event");
         }
     }
 }

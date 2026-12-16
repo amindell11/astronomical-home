@@ -19,23 +19,12 @@ namespace Tests.PlayMode.Recording
     {
         private GameObject stage;
         private IEpisodeCapture capture;
-        private float priorScale;
-        private float priorCaptureDelta;
-
-        [SetUp]
-        public void SetUp()
-        {
-            priorScale = Time.timeScale;
-            priorCaptureDelta = Time.captureDeltaTime;
-        }
 
         [TearDown]
         public void TearDown()
         {
             if (capture is Object module && module) Object.DestroyImmediate(module);
             if (stage) Object.DestroyImmediate(stage);
-            Time.timeScale = priorScale;
-            Time.captureDeltaTime = priorCaptureDelta;
         }
 
         [UnityTest, Timeout(180000)]

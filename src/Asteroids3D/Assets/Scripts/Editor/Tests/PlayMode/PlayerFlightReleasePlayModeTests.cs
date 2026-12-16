@@ -3,8 +3,6 @@ using Combat.Weapons;
 using System.Collections.Generic;
 using Movement;
 using NUnit.Framework;
-using Game.Player;
-using Ships;
 using Ships.Command;
 using Utils;
 using Tests.PlayMode.Common;
@@ -21,6 +19,7 @@ namespace Tests.PlayMode
     /// PlayerFlight (hangar gate, teardown) must therefore push a neutral pilot command and a
     /// released trigger to every slot — otherwise the ship keeps flying/charging on stale state.
     /// </summary>
+    [Category("Core")]
     public class PlayerFlightReleasePlayModeTests : PlayModeWorldFixture
     {
         private sealed class RecordingPilot : IThrusters
@@ -92,16 +91,6 @@ namespace Tests.PlayMode
                 Assert.IsFalse(release.held, $"{slot} trigger is released");
                 Assert.IsFalse(release.pressed, $"{slot} release carries no press edge");
             }
-        }
-
-        [UnityTest]
-        public IEnumerator Disable_BeforeInitialize_DoesNotThrow()
-        {
-            var flight = Object.Instantiate(TestAssets.LoadPlayerPilot());
-            flightGo = flight.gameObject;
-            yield return null;
-
-            flight.enabled = false;
         }
     }
 }

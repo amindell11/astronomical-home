@@ -12,24 +12,28 @@ namespace Tests.EditMode.Runs
         public void SetUp() => recovery = new ShieldRecovery();
 
         [Test]
-        public void InterruptedRegen_CountsSecondsAndEachStart()
+        public void InterruptedRegen_CountsSecondsEachStartAndTimeAtZero()
         {
             recovery.Open();
             recovery.Sample(true, 10f, 100f, false, 1f);
             recovery.Sample(true, 20f, 100f, false, 0.5f);
             recovery.Sample(false, 20f, 100f, false, 3f);
             recovery.Sample(true, 24f, 100f, false, 0.25f);
+            recovery.Sample(false, 0f, 100f, false, 1.5f);
 
             var tally = recovery.Close();
             Assert.AreEqual(1.75f, tally.RegenSeconds, 1e-4f);
             Assert.AreEqual(2, tally.RegenStarts);
             Assert.AreEqual(14f, tally.ShieldRestored, 1e-4f, "the first sample's previous shield is itself");
+            Assert.AreEqual(1.5f, tally.ShieldDownSeconds, 1e-4f);
         }
 
         [Test]
         public void ReachingFull_CountsOneRefill_AndTheGainOnThatSample()
         {
             recovery.Open();
+            recovery.Sample(false, 10f, 100f, false, 1f);
+            recovery.Sample(false, 40f, 100f, false, 1f);
             recovery.Sample(true, 40f, 100f, false, 1f);
             recovery.Sample(true, 80f, 100f, false, 1f);
             recovery.Sample(false, 100f, 100f, false, 1f);
@@ -37,34 +41,8 @@ namespace Tests.EditMode.Runs
 
             var tally = recovery.Close();
             Assert.AreEqual(1, tally.ShieldRefills);
-            Assert.AreEqual(60f, tally.ShieldRestored, 1e-4f, "the sample that reaches full still restores");
+            Assert.AreEqual(60f, tally.ShieldRestored, 1e-4f, "the sample that reaches full restores; a gain without regeneration does not");
             Assert.AreEqual(2f, tally.RegenSeconds, 1e-4f, "regeneration has already stopped on that sample");
-        }
-
-        [Test]
-        public void Restored_CountsOnlyRegenGains()
-        {
-            recovery.Open();
-            recovery.Sample(false, 10f, 100f, false, 1f);
-            recovery.Sample(false, 40f, 100f, false, 1f);
-            recovery.Sample(true, 40f, 100f, false, 1f);
-            recovery.Sample(true, 55f, 100f, false, 1f);
-            recovery.Sample(false, 55f, 100f, false, 1f);
-            recovery.Sample(false, 80f, 100f, false, 1f);
-
-            Assert.AreEqual(15f, recovery.Close().ShieldRestored, 1e-4f);
-        }
-
-        [Test]
-        public void ShieldAtZero_CountsDownSeconds()
-        {
-            recovery.Open();
-            recovery.Sample(false, 5f, 100f, false, 1f);
-            recovery.Sample(false, 0f, 100f, false, 1.5f);
-            recovery.Sample(true, 0f, 100f, false, 0.5f);
-            recovery.Sample(true, 2f, 100f, false, 1f);
-
-            Assert.AreEqual(2f, recovery.Close().ShieldDownSeconds, 1e-4f);
         }
 
         [Test]

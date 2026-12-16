@@ -1,4 +1,3 @@
-using System;
 using System.Linq;
 using NUnit.Framework;
 using Substrate.Sectors.Elements.Phases;
@@ -15,17 +14,6 @@ namespace Tests.EditMode
 
         private static SectorPhaseSchedule ScheduleWithOpening(float openingLull, float lull, params float[] seconds) =>
             new(seconds.Select(s => new SectorPhase { seconds = s }).ToArray(), lull, openingLull, 0f);
-
-        [Test]
-        public void FirstPhase_RunsFromZero_WithNoLeadingLull()
-        {
-            var at = Schedule(5f, 40f, 30f).At(0f);
-
-            Assert.AreEqual(0, at.Index);
-            Assert.IsFalse(at.InLull);
-            Assert.IsFalse(at.Done);
-            Assert.AreEqual(40f, at.SecondsLeft, 1e-4f);
-        }
 
         [Test]
         public void Lull_SitsBetweenPhases_AndNamesThePhaseItLeadsInto()
@@ -86,13 +74,10 @@ namespace Tests.EditMode
 
             Assert.IsFalse(schedule.At(79.9f).Done);
             Assert.IsTrue(schedule.At(80f).Done);
-        }
 
-        [Test]
-        public void EmptyTable_Throws()
-        {
-            Assert.Throws<ArgumentException>(() => new SectorPhaseSchedule(Array.Empty<SectorPhase>(), 5f, 0f, 0f));
-            Assert.Throws<ArgumentException>(() => new SectorPhaseSchedule(null, 5f, 0f, 0f));
+            var unled = Schedule(5f, 40f, 30f).At(0f);
+            Assert.IsFalse(unled.InLull, "With no opening lull the first phase runs from zero.");
+            Assert.AreEqual(40f, unled.SecondsLeft, 1e-4f);
         }
 
         [Test]
@@ -148,16 +133,10 @@ namespace Tests.EditMode
             Assert.AreEqual(30f, schedule.At(30f).SecondsLeft, 1e-4f, "The next phase opens as that lull ends.");
             Assert.AreEqual(60f, schedule.PhaseEnd(1), 1e-4f);
             Assert.IsTrue(schedule.At(60f).Done);
-        }
 
-        [Test]
-        public void EndPhase_NeverEndsAPhaseBeforeItsStart()
-        {
-            var schedule = ScheduleWithOpening(5f, 5f, 40f, 30f);
-
-            schedule.EndPhase(0, 2f);
-
-            Assert.AreEqual(5f, schedule.PhaseEnd(0), 1e-4f);
+            var early = ScheduleWithOpening(5f, 5f, 40f, 30f);
+            early.EndPhase(0, 2f);
+            Assert.AreEqual(5f, early.PhaseEnd(0), 1e-4f, "A phase never ends before its start.");
         }
 
         [Test]

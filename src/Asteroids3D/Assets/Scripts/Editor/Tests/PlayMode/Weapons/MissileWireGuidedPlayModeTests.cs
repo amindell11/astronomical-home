@@ -35,15 +35,13 @@ namespace Tests.PlayMode.Weapons
             base.TearDown();
         }
 
-        private void Arm(bool wireGuided)
+        private void Arm()
         {
             ship = Object.Instantiate(TestAssets.LoadCrimsonPrefab(), Vector3.zero, GamePlane.Rotation);
             spawned.Add(ship.gameObject);
             ship.Initialize(0, 0, Projectiles);
             ship.Reequip(null, TestAssets.Load<Missiles>(MissilesPath));
             launcher = (Missiles)ship.Weapons.Secondary;
-            if (wireGuided)
-                launcher.Behaviours.Set(new[] { TestAssets.Load<WeaponBehaviourMod>(WireGuidedPath) });
             weapons = ship.Weapons.Arm(Projectiles);
         }
 
@@ -71,23 +69,18 @@ namespace Tests.PlayMode.Weapons
             Vector3.Dot(missile.GetComponent<Rigidbody>().linearVelocity.normalized, axis);
 
         [UnityTest]
-        public IEnumerator WithoutIt_AnUnlockedMissileFliesStraight()
-        {
-            Arm(wireGuided: false);
-            var aim = launcher.FireOrigin + Side * 15f;
-            var missile = Launch(aim);
-
-            yield return Steer(aim, 30);
-
-            Assert.AreEqual(0f, Along(missile, Side), 0.05f, "no lock, no steering");
-        }
-
-        [UnityTest]
         public IEnumerator WireGuided_FollowsTheAimPointAsItMoves()
         {
-            Arm(wireGuided: true);
+            Arm();
             var right = launcher.FireOrigin + launcher.FireDirection * 10f + Side * 15f;
             var left = launcher.FireOrigin + launcher.FireDirection * 10f - Side * 15f;
+            var unwired = Launch(right);
+            yield return Steer(right, 30);
+            Assert.AreEqual(0f, Along(unwired, Side), 0.05f, "without the mod and with no lock it flies straight");
+            unwired.ReturnToPoolImmediate();
+
+            launcher.Reset();
+            launcher.Behaviours.Set(new[] { TestAssets.Load<WeaponBehaviourMod>(WireGuidedPath) });
             var missile = Launch(right);
 
             yield return Steer(right, 30);

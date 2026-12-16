@@ -14,18 +14,28 @@ namespace Tests.PlayMode.Weapons
         private const string RailgunPrefabPath = "Assets/Prefabs/Weapons/Railgun.prefab";
         private const string GrenadesPrefabPath = "Assets/Prefabs/Weapons/Grenades.prefab";
         private const string RailgunImpact = "event:/Weapons/Railgun/Impact";
+        private const string GrenadeFire = "event:/Weapons/Grenade/Fire";
         private const string GrenadeDetonate = "event:/Weapons/Grenade/Detonate";
 
         [UnityTest]
-        public IEnumerator RailgunBeamHit_PlaysOneImpactAtTheHitPoint()
+        public IEnumerator RailgunBeamHit_PlaysOneImpactAtTheHitPoint_AndAMissNone()
         {
             var railgun = Mount<Railguns>(RailgunPrefabPath);
-            Target(Ahead(railgun, 5f));
             railgun.Charge.Configure(chargeTime: Time.fixedDeltaTime, minChargeToFire: 1f);
             var impact = Fresh(RailgunImpact);
+            var shots = 0;
+            railgun.OnFire += () => shots++;
             Vector3? hitPoint = null;
             railgun.Hit += (point, _) => hitPoint = point;
 
+            Hold(railgun, 1);
+            Assert.AreEqual(1, shots, "the shot fired");
+            Assert.IsFalse(hitPoint.HasValue, "nothing in range to hit");
+            yield return Flush();
+            Assert.AreEqual(0, Instances(impact).Length, "no impact without a hit");
+
+            railgun.Reset();
+            Target(Ahead(railgun, 5f));
             Hold(railgun, 1);
             Assert.IsTrue(hitPoint.HasValue, "one held step reaches full charge, fires and hits the target");
             yield return Flush();
@@ -38,34 +48,19 @@ namespace Tests.PlayMode.Weapons
         }
 
         [UnityTest]
-        public IEnumerator RailgunBeamMiss_PlaysNoImpact()
-        {
-            var railgun = Mount<Railguns>(RailgunPrefabPath);
-            railgun.Charge.Configure(chargeTime: Time.fixedDeltaTime, minChargeToFire: 1f);
-            var impact = Fresh(RailgunImpact);
-            var fired = 0;
-            railgun.OnFire += () => fired++;
-            var hits = 0;
-            railgun.Hit += (point, target) => hits++;
-
-            Hold(railgun, 1);
-            Assert.AreEqual(1, fired, "the shot fired");
-            Assert.AreEqual(0, hits, "nothing in range: the beam runs to max range");
-            yield return Flush();
-
-            Debug.Log($"[FMOD] {RailgunImpact} instances={Instances(impact).Length} after a miss");
-            Assert.AreEqual(0, Instances(impact).Length, "no impact without a hit");
-        }
-
-        [UnityTest]
-        public IEnumerator GrenadeArrival_PlaysOneDetonationWhereItDetonates()
+        public IEnumerator GrenadeShot_PlaysOneLaunch_ThenOneDetonationWhereItDetonates()
         {
             var grenades = Mount<Grenades>(GrenadesPrefabPath);
+            var fire = Fresh(GrenadeFire);
             var detonate = Fresh(GrenadeDetonate);
             var grenade = grenades.Fire(Ahead(grenades, 5f), Projectiles) as Grenade;
             Assert.IsNotNull(grenade, "shot refused");
             Vector3? detonatedAt = null;
             grenade.OnDetonated += at => detonatedAt = at;
+            yield return Flush();
+            var launches = Instances(fire);
+            Assert.AreEqual(1, launches.Length, "one launch per shot");
+            AssertPlaying(launches[0], "the launch still sounds a frame later");
 
             for (var i = 0; i < 200 && !detonatedAt.HasValue; i++)
                 yield return new WaitForFixedUpdate();

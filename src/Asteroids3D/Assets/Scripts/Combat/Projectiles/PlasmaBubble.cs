@@ -1,3 +1,4 @@
+using Balance;
 using Damage;
 using Ships;
 using Ships.Damage;
@@ -15,19 +16,19 @@ namespace Combat.Projectiles
     {
         [Header("Plasma Bubble")]
         [Tooltip("Launch speed in metres per second along the aim. Around 8 to 10 reads as a steady glide; lower stalls the bubble, higher turns it into a shot.")]
-        [SerializeField, Min(0f)] private float bubbleSpeed = 8.5f;
+        [Stat, SerializeField, Min(0f)] private float bubbleSpeed = 8.5f;
         [Tooltip("Fraction of the shooter's velocity the bubble keeps at launch. Higher makes strafing paint wider sweeping curtains; 0 fires every bubble straight from the nose.")]
-        [SerializeField, Range(0f, 1f)] private float inheritVelocity = 0.35f;
+        [Stat, SerializeField, Range(0f, 1f)] private float inheritVelocity = 0.35f;
         [Tooltip("Linear damping while the bubble is not curving toward a ship. Higher stalls it in the lane; around 0.2 lets it keep gliding. Seeking turns this off.")]
-        [SerializeField, Min(0f)] private float bubbleDrag = 0.22f;
+        [Stat, SerializeField, Min(0f)] private float bubbleDrag = 0.22f;
         [Tooltip("Seconds a bubble lingers before it fades out unpopped. Longer fills corridors for more time.")]
-        [SerializeField, Min(0.1f)] private float bubbleLifetime = 3.4f;
+        [Stat, SerializeField, Min(0.1f)] private float bubbleLifetime = 3.4f;
         [Tooltip("Distance in metres at which a drifting bubble wakes and curves toward the closest enemy ship. Larger pulls bubbles off their lane from farther away; 0 never seeks.")]
-        [SerializeField, Min(0f)] private float seekRadius = 7.5f;
+        [Stat, SerializeField, Min(0f)] private float seekRadius = 7.5f;
         [Tooltip("Planar acceleration in metres per second squared pulling a seeking bubble toward its target ship. Higher snaps the curve; lower lets it drift past.")]
-        [SerializeField, Min(0f)] private float seekAccel = 18f;
+        [Stat, SerializeField, Min(0f)] private float seekAccel = 18f;
         [Tooltip("Top planar speed in metres per second while a bubble is curving toward a ship. Higher closes the gap faster; lower keeps the approach lazy.")]
-        [SerializeField, Min(0f)] private float maxSeekSpeed = 13.5f;
+        [Stat, SerializeField, Min(0f)] private float maxSeekSpeed = 13.5f;
 
         private readonly Collider[] seekBuffer = new Collider[32];
         private SphereCollider hitbox;

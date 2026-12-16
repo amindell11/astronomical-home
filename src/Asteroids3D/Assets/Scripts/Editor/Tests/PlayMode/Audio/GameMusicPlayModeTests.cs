@@ -310,6 +310,7 @@ namespace Tests.PlayMode.Audio
             hostGo = new GameObject("TestHost");
             hostGo.SetActive(false);
             host = hostGo.AddComponent<GameHost>();
+            if (presentation) TestAssets.AddScreenAudio(hostGo);
             host.sessionProfile = new SessionProfile
             {
                 run = TestAssets.TrialRun(),

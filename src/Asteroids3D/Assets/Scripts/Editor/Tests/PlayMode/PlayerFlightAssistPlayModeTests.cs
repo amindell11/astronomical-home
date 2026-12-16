@@ -1,14 +1,12 @@
 #if UNITY_EDITOR
-using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
-using AI.Scanning;
-using Combat.Weapons;
 using Game.Player;
 using Movement;
 using NUnit.Framework;
+using Ships;
 using Ships.Command;
+using Substrate;
 using Tests.Common;
 using Tests.PlayMode.Common;
 using Tests.PlayMode.Common.SimulatedInput;
@@ -20,26 +18,27 @@ using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode
 {
-    /// <summary>With the flight assist on, a released movement axis counter-thrusts its drift once the profile's delay has passed; V turns it off.</summary>
+    /// <summary>Player flight commands for the unified scheme: coast, space brake, W-gated auto-lateral-RCS, and manual strafe override.</summary>
     [Category("Core")]
     public class PlayerFlightAssistPlayModeTests : PlayModeWorldFixture
     {
         private sealed class RecordingPilot : IThrusters
         {
-            public readonly List<(float at, FlightInput cmd)> Steps = new();
-            public FlightInput Last => Steps[Steps.Count - 1].cmd;
-            public void Drive(in FlightInput cmd) => Steps.Add((Time.time, cmd));
+            public readonly List<FlightInput> Steps = new();
+            public FlightInput Last => Steps[Steps.Count - 1];
+            public void Drive(in FlightInput cmd) => Steps.Add(cmd);
         }
 
-        private const string ProfilePath = "Assets/Settings/Game/FlightAssist.asset";
         private const float Timeout = 3f;
+        private const float StoppedSpeed = 0.05f;
 
         private PlayModeInputTestFixture input;
         private Keyboard keyboard;
         private GameObject flightGo;
+        private PlayerFlight flight;
         private StubShipStatus status;
         private RecordingPilot pilot;
-        private FlightAssistProfile profile;
+        private Ship ship;
 
         [SetUp]
         public override void SetUp()
@@ -48,8 +47,7 @@ namespace Tests.PlayMode
             input = new PlayModeInputTestFixture();
             input.Setup();
             keyboard = InputSystem.AddDevice<Keyboard>();
-            profile = TestAssets.Load<FlightAssistProfile>(ProfilePath);
-            var flight = Object.Instantiate(TestAssets.LoadPlayerPilot());
+            flight = Object.Instantiate(TestAssets.LoadPlayerPilot());
             flightGo = flight.gameObject;
             status = new StubShipStatus { transform = flightGo.transform };
             pilot = new RecordingPilot();
@@ -60,101 +58,176 @@ namespace Tests.PlayMode
         public override void TearDown()
         {
             DestroyTestObject(flightGo);
+            DestroyTestObject(ship);
             input.TearDown();
             base.TearDown();
         }
 
         [UnityTest]
-        public IEnumerator ReleasingW_BrakesAForwardDrift_OnlyOnceTheDelayHasPassed()
+        public IEnumerator ReleasedKeys_CoastWithoutAutoBraking()
         {
-            Drift(new Vector2(0f, FastDrift));
+            foreach (var assist in new[] { true, false })
+            {
+                flight.SetAssist(assist);
+                Drift(new Vector2(12f, 9f));
+                yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0, Timeout, "the flight drove the pilot");
+
+                var cmd = pilot.Last;
+                Assert.AreEqual(0f, cmd.thrust, $"assist {assist}: released keys do not thrust");
+                Assert.AreEqual(0f, cmd.strafe, $"assist {assist}: released keys do not strafe");
+                Assert.AreEqual(0f, cmd.spaceBrakeForceScale, $"assist {assist}: released keys do not brake");
+            }
+
             input.Press(keyboard.wKey);
-            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(Held), Timeout, "holding W reached the pilot");
+            status.kinematics = new Kinematics(Vector2.zero, new Vector2(-10f, 16f), 0f, 0f, 0f);
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0 && pilot.Last.thrust == 1f, Timeout,
+                "holding W reached the pilot");
+            Assert.AreEqual(1f, pilot.Last.thrust, "W establishes forward thrust");
+            Assert.AreEqual(1f, pilot.Last.strafe, "sideways slip establishes lateral trim");
 
             input.Release(keyboard.wKey);
-            yield return AsyncAssert.WaitUntil(
-                () => pilot.Steps[pilot.Steps.Count - 1].at - LastHeldAt() > profile.delay + Time.fixedDeltaTime,
-                Timeout + profile.delay, "the flight drove the pilot past the delay");
-
-            var heldAt = LastHeldAt();
-            foreach (var (at, cmd) in pilot.Steps.Where(step => step.at > heldAt))
-            {
-                var expected = at - heldAt < profile.delay ? 0f : -profile.strength;
-                Assert.AreEqual(expected, cmd.thrust, 1e-6f, $"thrust {at - heldAt:F2}s after W was released");
-            }
-        }
-
-        [UnityTest]
-        public IEnumerator HoldingW_ThrustsExactlyTheInput_WhileTheReleasedStrafeBrakesASidewaysDrift()
-        {
-            Drift(new Vector2(FastDrift, 0f));
-            input.Press(keyboard.wKey);
-            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Any(Held), Timeout, "holding W reached the pilot");
-
-            Assert.AreEqual(1f, pilot.Last.thrust, "the held axis is exactly the input");
-            Assert.AreEqual(-profile.strength, pilot.Last.strafe, 1e-6f, "the released strafe axis brakes the sideways drift");
-        }
-
-        [UnityTest]
-        public IEnumerator AfterV_ADriftingShipWithNoKeysHeld_GetsNoThrustOrStrafe()
-        {
-            Drift(new Vector2(FastDrift, FastDrift));
-            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0, Timeout, "the flight drove the pilot");
-            Assert.AreEqual(-profile.strength, pilot.Last.thrust, 1e-6f, "test premise: the assist starts on and brakes");
-
-            input.Press(keyboard.vKey);
             yield return null;
             pilot.Steps.Clear();
-            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0, Timeout, "the flight drove the pilot after V");
-
-            Assert.AreEqual(0f, pilot.Last.thrust, "no assist on thrust");
-            Assert.AreEqual(0f, pilot.Last.strafe, "no assist on strafe");
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0, Timeout, "a step ran after releasing W");
+            Assert.AreEqual(0f, pilot.Steps[0].thrust, "releasing W stops thrust on the next step");
+            Assert.AreEqual(0f, pilot.Steps[0].strafe, "releasing W stops lateral trim on the next step");
         }
 
         [UnityTest]
-        public IEnumerator WhileWeaponPausesAssist_DriftingShipWithNoKeysHeld_GetsNoAssistBraking()
+        public IEnumerator AsteroidCollisions_RouteOntoShipBody()
         {
-            var weapons = new PausingWeapons { AssistPaused = true };
-            flightGo.GetComponent<PlayerFlight>().Initialize(new ShipControl(status, pilot, new SeedScope(0), weapons));
-            Drift(new Vector2(FastDrift, FastDrift));
-            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0, Timeout,
-                "the flight drove the pilot while assist was paused");
+            var shipBody = LayerMask.NameToLayer("ShipBody");
+            Assert.IsTrue(Physics.GetIgnoreLayerCollision(LayerIds.Ship, LayerIds.Asteroid),
+                "the ship hull ignores asteroids");
+            Assert.IsFalse(Physics.GetIgnoreLayerCollision(shipBody, LayerIds.Asteroid),
+                "asteroids meet the ship-body bumper");
+            Assert.IsTrue(Physics.GetIgnoreLayerCollision(LayerIds.Projectile, shipBody),
+                "projectiles still ignore the ship-body bumper");
+            yield break;
+        }
 
-            Assert.AreEqual(0f, pilot.Last.thrust, "paused assist does not brake thrust");
-            Assert.AreEqual(0f, pilot.Last.strafe, "paused assist does not brake strafe");
+        [UnityTest]
+        public IEnumerator HoldingS_EngagesSpaceBrakeWithoutReverseThrust()
+        {
+            input.Press(keyboard.sKey);
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0 && pilot.Last.spaceBrakeForceScale > 0f, Timeout,
+                "holding S reached the pilot");
 
-            weapons.AssistPaused = false;
+            Assert.AreEqual(0f, pilot.Last.thrust, "S does not reverse the main engines");
+            Assert.Greater(pilot.Last.spaceBrakeForceScale, 0f, "S engages the space brake");
+            Assert.AreEqual(0.85f, pilot.Last.spaceBrakeForceScale, 1e-4f, "a full S press uses the handling multiplier");
+            Assert.IsTrue(pilot.Last.fullLateralThrust);
+        }
+
+        [UnityTest]
+        public IEnumerator HoldingW_TrimsSidewaysSlipWithLateralStrafe_AndStaysQuietWhenAligned()
+        {
+            input.Press(keyboard.wKey);
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0 && pilot.Last.thrust == 1f, Timeout,
+                "holding W reached the pilot");
+
+            yield return DrivePose(new Vector2(0f, 16f), 0f);
+            Assert.AreEqual(0f, pilot.Last.strafe, "straight ahead applies no lateral trim");
+
+            yield return DrivePose(new Vector2(-10f, 16f), 0f);
+            Assert.AreEqual(1f, pilot.Last.strafe, "sliding left trims with full right strafe");
+
+            yield return DrivePose(new Vector2(10f, 16f), 0f);
+            Assert.AreEqual(-1f, pilot.Last.strafe, "sliding right trims with full left strafe");
+
+            yield return DrivePose(new Vector2(2f, 16f), 0f);
+            Assert.AreEqual(-0.5f, pilot.Last.strafe, 1e-4f, "mild right slip ramps the trim");
+
+            yield return DrivePose(new Vector2(5e-4f, 16f), 0f);
+            Assert.AreEqual(0f, pilot.Last.strafe, "slip inside the deadband stays quiet");
+        }
+
+        [UnityTest]
+        public IEnumerator ManualStrafe_OverridesAutoLateralTrim_AndKeepsFullLateralThrust()
+        {
+            input.Press(keyboard.wKey);
+            status.kinematics = new Kinematics(Vector2.zero, new Vector2(-10f, 16f), 0f, 0f, 0f);
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0 && pilot.Last.thrust == 1f, Timeout,
+                "holding W reached the pilot");
+            Assert.Greater(pilot.Last.strafe, 0.9f, "test premise: leftward slip establishes a rightward auto-trim");
+
+            input.Press(keyboard.aKey);
             pilot.Steps.Clear();
-            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0, Timeout,
-                "the flight drove the pilot after assist resumed");
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0 && pilot.Last.thrust == 1f && pilot.Last.strafe < 0f, Timeout,
+                "W and A reached the pilot");
+            Assert.AreEqual(-1f, pilot.Last.strafe, 1e-4f, "A overrides the auto-trim with full left strafe");
+            Assert.IsTrue(pilot.Last.fullLateralThrust, "W+A keeps full lateral thrust");
 
-            Assert.AreEqual(-profile.strength, pilot.Last.thrust, 1e-6f, "assist brakes thrust again");
-            Assert.AreEqual(-profile.strength, pilot.Last.strafe, 1e-6f, "assist brakes strafe again");
+            input.Release(keyboard.wKey);
+            yield return null;
+            input.Release(keyboard.aKey);
+            yield return null;
+            input.Press(keyboard.sKey);
+            yield return null;
+            input.Press(keyboard.dKey);
+            pilot.Steps.Clear();
+            yield return AsyncAssert.WaitUntil(
+                () => pilot.Steps.Count > 0 && pilot.Last.strafe > 0f && pilot.Last.thrust == 0f && pilot.Last.spaceBrakeForceScale > 0f, Timeout,
+                "S and D reached the pilot");
+            Assert.Greater(pilot.Last.strafe, 0f, "S+D strafes right");
+            Assert.AreEqual(0f, pilot.Last.thrust, "S+D does not thrust");
+            Assert.Greater(pilot.Last.spaceBrakeForceScale, 0f, "S+D keeps the space brake");
+            Assert.IsTrue(pilot.Last.fullLateralThrust, "S+D keeps full lateral thrust");
         }
 
-        private sealed class PausingWeapons : IWeaponContext
+        [UnityTest]
+        public IEnumerator SpaceBrake_StopsMovingShipWithoutReversing_AndLightsAppliedForce()
         {
-            public bool AssistPaused { get; set; }
-            public IReadOnlyList<WeaponSlot> Slots => Array.Empty<WeaponSlot>();
-            public float ProjectileSpeed(WeaponSlot slot) => 0f;
-            public Vector2 AimPoint(WeaponSlot slot, in Kinematics shooter, Vector2 targetPos, Vector2 targetVel) => targetPos;
-            public float? HoldRange(WeaponSlot slot) => null;
-            public int KeepOutCircles(WeaponSlot slot, Span<DetectedObstacle.PlaneCircle> circles) => 0;
-            public Gunsight Sight(WeaponSlot slot) => null;
+            ship = Object.Instantiate(TestAssets.LoadCrimsonPrefab(), Vector3.zero, GamePlane.Rotation);
+            ship.Initialize(0, 0, Projectiles);
+            yield return null;
+
+            var velocity = new Vector2(15f, 20f);
+            var direction = velocity.normalized;
+            ship.Rigidbody.linearVelocity = GamePlane.PlaneDirToWorld(velocity);
+            ship.Rigidbody.WakeUp();
+            var brake = new FlightInput { spaceBrakeForceScale = 0.85f };
+            ship.Movement.Drive(brake);
+            yield return new WaitForFixedUpdate();
+
+            var brakeForce = ship.Movement.dbgBrake;
+            Assert.That(brakeForce.sqrMagnitude, Is.GreaterThan(0f), "the space brake applied a force");
+            Assert.That(Vector2.Dot(brakeForce.normalized, direction), Is.LessThan(-0.99f),
+                "the brake opposes the diagonal velocity");
+            Assert.AreNotEqual(Vector2.zero, ship.Movement.Applied.Force, "braking lights the applied-force readout");
+
+            var speed = GamePlane.WorldDirToPlane(ship.Rigidbody.linearVelocity).magnitude;
+            Assert.Less(speed, velocity.magnitude, "one physics step loses speed");
+
+            var steps = 0;
+            while (speed > StoppedSpeed && steps < 400)
+            {
+                var along = Vector2.Dot(GamePlane.WorldDirToPlane(ship.Rigidbody.linearVelocity), direction);
+                Assert.Greater(along, -StoppedSpeed, "the brake does not reverse the ship");
+                ship.Movement.Drive(brake);
+                yield return new WaitForFixedUpdate();
+                speed = GamePlane.WorldDirToPlane(ship.Rigidbody.linearVelocity).magnitude;
+                steps++;
+            }
+
+            Assert.Greater(steps, 1, "holding the brake runs across physics steps");
+            Assert.Less(speed, StoppedSpeed, "holding the brake brings the ship to rest");
+            var restAlong = Vector2.Dot(GamePlane.WorldDirToPlane(ship.Rigidbody.linearVelocity), direction);
+            Assert.Greater(restAlong, -StoppedSpeed, "rest does not reverse the original direction");
         }
 
-        // Past fullBrakeSpeed, so a braking axis spends exactly the profile's strength.
-        private float FastDrift => 2f * profile.fullBrakeSpeed;
+        private IEnumerator DrivePose(Vector2 velocity, float yawRate)
+        {
+            status.kinematics = new Kinematics(Vector2.zero, velocity, 0f, yawRate, 0f);
+            pilot.Steps.Clear();
+            yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0, Timeout, "the flight drove the pilot");
+        }
 
         private void Drift(Vector2 velocity)
         {
             status.kinematics = new Kinematics(Vector2.zero, velocity, 0f, 0f, 0f);
             pilot.Steps.Clear();
         }
-
-        private static bool Held((float at, FlightInput cmd) step) => step.cmd.thrust == 1f;
-
-        private float LastHeldAt() => pilot.Steps.Last(Held).at;
     }
 }
 #endif

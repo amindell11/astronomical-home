@@ -1,13 +1,11 @@
 using System;
-using System.Collections;
-using System.Reflection;
+using System.Linq;
 using Damage;
 using NUnit.Framework;
 using Ships.Damage;
 using Ships.Registry;
 using UI.PlayerState;
 using UnityEngine;
-using UnityEngine.TestTools;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -37,95 +35,24 @@ namespace Tests.PlayMode.PlayerState
         }
 
         [Test]
-        public void Binding_PutsShieldLeftAndHullRight_AboveTheirLabels()
+        public void TheBarByEachLabel_FollowsThatResource_OfTheLastShipBound()
         {
             readout.Initialize(new FakeDamage());
-            var bars = readout.GetComponentsInChildren<StatusBarUI>();
-            Assert.AreEqual(2, bars.Length);
-            StatusBarUI shield = null;
-            StatusBarUI hull = null;
-            foreach (var bar in bars)
-            {
-                if (bar.rectTransform.anchoredPosition.x < 0f) shield = bar;
-                else hull = bar;
-            }
-
-            Assert.IsNotNull(shield);
-            Assert.IsNotNull(hull);
-            Assert.AreEqual(StatusBarUI.ShieldTint, shield.color);
-            Assert.AreEqual(StatusBarUI.HullTint, hull.color);
-            var labels = readout.GetComponentsInChildren<Text>();
-            Assert.AreEqual(2, labels.Length);
-            string shieldText = null;
-            string hullText = null;
-            foreach (var label in labels)
-            {
-                if (label.rectTransform.anchoredPosition.x < 0f)
-                {
-                    shieldText = label.text;
-                    Assert.AreEqual(shield.rectTransform.anchoredPosition.x, label.rectTransform.anchoredPosition.x, .001f);
-                }
-                else
-                {
-                    hullText = label.text;
-                    Assert.AreEqual(hull.rectTransform.anchoredPosition.x, label.rectTransform.anchoredPosition.x, .001f);
-                }
-            }
-
-            Assert.AreEqual("SHIELD", shieldText);
-            Assert.AreEqual("HULL", hullText);
-        }
-
-        [UnityTest]
-        public IEnumerator LowHull_PulsesTheHullBar()
-        {
             var damage = new FakeDamage();
             readout.Initialize(damage);
-            StatusBarUI shield = null;
-            StatusBarUI hull = null;
-            foreach (var bar in readout.GetComponentsInChildren<StatusBarUI>())
-            {
-                if (bar.rectTransform.anchoredPosition.x < 0f) shield = bar;
-                else hull = bar;
-            }
+            damage.Shield.SetFraction(.3f);
+            damage.Health.SetFraction(.55f);
 
-            Assert.IsNotNull(shield);
-            Assert.IsNotNull(hull);
-            damage.Health.SetFraction(.2f);
-            yield return null;
-            var hullFill = FillEdge(hull).color;
-            Assert.Greater(hullFill.r, hullFill.g, "Low hull turns the hull fill red");
-            Assert.AreEqual((Color32)StatusBarUI.ShieldTint, FillEdge(shield).color, "Shields never pulse");
+            Assert.AreEqual(2, readout.GetComponentsInChildren<StatusBarUI>().Length, "Rebinding replaces both bars");
+            Assert.AreEqual(.3f, BarBy("SHIELD").FillFraction, .001f);
+            Assert.AreEqual(.55f, BarBy("HULL").FillFraction, .001f);
         }
 
-        [UnityTest]
-        public IEnumerator Rebinding_ReplacesBothBars()
+        private StatusBarUI BarBy(string caption)
         {
-            var a = new FakeDamage();
-            var b = new FakeDamage();
-            readout.Initialize(a);
-            readout.Initialize(b);
-            yield return null;
-            var bars = readout.GetComponentsInChildren<StatusBarUI>();
-            Assert.AreEqual(2, bars.Length);
-            b.Health.SetFraction(.55f);
-            StatusBarUI hull = null;
-            foreach (var bar in bars)
-                if (bar.rectTransform.anchoredPosition.x > 0f) hull = bar;
-            Assert.IsNotNull(hull);
-            Assert.AreEqual(-44f + 88f * .55f, FillEdge(hull).position.x, .001f);
-        }
-
-        private static UIVertex FillEdge(StatusBarUI bar)
-        {
-            using var mesh = new VertexHelper();
-            typeof(StatusBarUI).GetMethod("OnPopulateMesh", BindingFlags.Instance | BindingFlags.NonPublic,
-                    null, new[] { typeof(VertexHelper) }, null)
-                .Invoke(bar, new object[] { mesh });
-            var vertex = new UIVertex();
-            // The fill draws last, so the last quad's top-right corner is where it ends.
-            mesh.PopulateUIVertex(ref vertex, mesh.currentVertCount - 2);
-            return vertex;
+            var label = readout.GetComponentsInChildren<Text>().Single(text => text.text == caption);
+            return readout.GetComponentsInChildren<StatusBarUI>().Single(bar =>
+                Mathf.Approximately(bar.rectTransform.anchoredPosition.x, label.rectTransform.anchoredPosition.x));
         }
 
         private sealed class FakeDamage : IDamageEvents

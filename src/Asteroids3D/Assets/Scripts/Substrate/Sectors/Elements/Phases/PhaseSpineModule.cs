@@ -364,52 +364,63 @@ namespace Substrate.Sectors.Elements.Phases
                 return new SectorPhaseProgress(cleared, GuardedSiteCount, 0f, true,
                     caption: PhaseCaption.Extraction, elite: true);
 
-            GuardedSiteObjectiveProgress progress;
+            ObjectiveCue cue;
             if (cleared == GuardedSiteCount)
             {
                 var eliteShip = director.GuardedElite;
                 var target = eliteShip ? eliteShip.transform.position
                     : GamePlane.PlanePointToWorld(StrongholdPosition(sector));
-                progress = new GuardedSiteObjectiveProgress(GuardedSiteObjectiveStage.Elite, target);
+                cue = new ObjectiveCue(ObjectiveCueKind.Threat, "DEFEAT THE BASTION ELITE", target: target);
             }
             else
             {
                 var first = GamePlane.PlanePointToWorld(GuardedSitePosition(sector, 0));
                 var second = GamePlane.PlanePointToWorld(GuardedSitePosition(sector, 1));
+                Vector3 target;
+                Vector3? secondary = null;
                 if (cleared == 1)
                 {
-                    progress = new GuardedSiteObjectiveProgress(GuardedSiteObjectiveStage.Approach,
-                        director.IsGuardedSiteCleared(0) ? second : first);
+                    target = director.IsGuardedSiteCleared(0) ? second : first;
                 }
                 else
                 {
                     var from = hero ? hero.transform.position : GamePlane.PlanePointToWorld(sector.StartPoint);
                     if ((second - from).sqrMagnitude < (first - from).sqrMagnitude)
                         (first, second) = (second, first);
-                    progress = new GuardedSiteObjectiveProgress(GuardedSiteObjectiveStage.Approach, first, second);
+                    target = first;
+                    secondary = second;
                 }
+                cue = new ObjectiveCue(ObjectiveCueKind.Threat,
+                    $"BREAK THE BASTION DEFENSES · {cleared}/{GuardedSiteCount}",
+                    "DESTROY THE SHIELD PYLONS", target, secondary);
             }
 
-            return new SectorPhaseProgress(cleared, GuardedSiteCount, 0f, false, elite: true,
-                guardedSite: progress);
+            return new SectorPhaseProgress(cleared, GuardedSiteCount, 0f, false, elite: true, cue: cue);
         }
 
         private SectorPhaseProgress ReadRelayProgress()
         {
             if (!relays.RelaysRestored)
+            {
+                var subtitle = relays.Inside
+                    ? $"ELLIS REPAIRING RELAY · {Mathf.FloorToInt(relays.Fill * 100f)}%"
+                    : relays.Fill > 0f ? "REPAIR PAUSED · RETURN TO RELAY" : "ENTER RELAY RANGE";
                 return new SectorPhaseProgress(relays.Completed, RepairRelayRun.Count, 0f, false,
-                    elite: true, relay: new RelayObjectiveProgress(RelayObjectiveStage.Repair, relays.Completed,
-                        relays.Center, RepairRelayRun.Radius, relays.Fill, relays.Inside));
+                    elite: true, cue: new ObjectiveCue(ObjectiveCueKind.Site,
+                        $"RESTORE POWER TO THE JUMP GATE · {relays.Completed}/2", subtitle,
+                        target: relays.Center, fill: relays.Fill, ringRadius: RepairRelayRun.Radius,
+                        ringActive: relays.Inside));
+            }
             if (!relays.GateReached)
                 return new SectorPhaseProgress(RepairRelayRun.Count - 1, RepairRelayRun.Count, 0f, false,
-                    elite: true, relay: new RelayObjectiveProgress(RelayObjectiveStage.ApproachGate, relays.Completed,
-                        fixedGate.transform.position));
+                    elite: true, cue: new ObjectiveCue(ObjectiveCueKind.JumpGate, "GET TO THE JUMP GATE",
+                        target: fixedGate.transform.position));
             if (director.Elite.IsBeaten)
                 return new SectorPhaseProgress(RepairRelayRun.Count - 1, RepairRelayRun.Count, 0f, true,
                     caption: PhaseCaption.Extraction, elite: true);
             return new SectorPhaseProgress(RepairRelayRun.Count - 1, RepairRelayRun.Count, 0f, false,
-                elite: true, relay: new RelayObjectiveProgress(RelayObjectiveStage.Elite, relays.Completed,
-                    fixedGate.transform.position));
+                elite: true, cue: new ObjectiveCue(ObjectiveCueKind.Threat, "DEFEAT THE SHOAL ELITE",
+                    target: fixedGate.transform.position));
         }
 
         private void ReadCaption(SectorPhaseMark mark, out PhaseCaption caption, out float seconds)

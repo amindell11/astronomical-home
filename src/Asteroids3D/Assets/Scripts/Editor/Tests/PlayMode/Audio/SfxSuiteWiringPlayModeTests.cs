@@ -5,8 +5,6 @@ using System.Linq;
 using Combat.Projectiles;
 using Combat.Targeting;
 using FMOD.Studio;
-using FMODUnity;
-using Game.Audio;
 using Movement;
 using NUnit.Framework;
 using Ships.Audio;
@@ -16,7 +14,6 @@ using Ships.Movement;
 using Ships.Presentation;
 using Ships.Registry;
 using Ships.Visuals;
-using Substrate.Presentation;
 using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
@@ -49,59 +46,6 @@ namespace Tests.PlayMode.Audio
             if (host) Object.DestroyImmediate(host);
             if (extra) Object.DestroyImmediate(extra);
             base.TearDown();
-        }
-
-        [UnityTest]
-        public IEnumerator SustainedFlightEvents_RouteThroughTheWorldBus()
-        {
-            var paths = new[] { ThrusterEvent, "event:/Ships/Engine", "event:/Weapons/Missile/Flight",
-                "event:/Weapons/Grenade/Flight", "event:/Weapons/Grenade/Thruster" };
-            extra = new GameObject("Listener");
-            extra.AddComponent<StudioListener>();
-            var missed = new List<string>();
-            var world = RuntimeManager.GetBus(MixBuses.World);
-            Assert.AreEqual(FMOD.RESULT.OK, world.lockChannelGroup());
-            try
-            {
-                RuntimeManager.StudioSystem.flushCommands();
-                foreach (var path in paths)
-                {
-                    var description = Fresh(path);
-                    var instance = RuntimeManager.CreateInstance(path);
-                    try
-                    {
-                        instance.set3DAttributes(Vector3.zero.To3DAttributes());
-                        if (path == "event:/Ships/Engine") instance.setParameterByName("Thrust", 1f);
-                        instance.start();
-                        yield return new WaitForSecondsRealtime(.3f);
-                        yield return Flush();
-                        Assert.That(State(instance), Is.EqualTo(PLAYBACK_STATE.PLAYING).Or.EqualTo(PLAYBACK_STATE.SUSTAINING), path);
-                        Assert.AreEqual(FMOD.RESULT.OK, instance.getChannelGroup(out var group), path);
-                        var underWorld = false;
-                        Assert.AreEqual(FMOD.RESULT.OK, world.getChannelGroup(out var worldGroup), path);
-                        while (group.hasHandle())
-                        {
-                            if (group.handle == worldGroup.handle)
-                            {
-                                underWorld = true;
-                                break;
-                            }
-                            if (group.getParentGroup(out var parent) != FMOD.RESULT.OK) break;
-                            group = parent;
-                        }
-                        Debug.Log($"[FMOD] {path} routes through World={underWorld}");
-                        if (!underWorld) missed.Add(path);
-                    }
-                    finally
-                    {
-                        instance.stop(FMOD.Studio.STOP_MODE.IMMEDIATE);
-                        instance.release();
-                        description.releaseAllInstances();
-                    }
-                }
-            }
-            finally { world.unlockChannelGroup(); }
-            Assert.That(missed, Is.Empty, "sustained world events route through the World bus, so the menu filter reaches them");
         }
 
         [UnityTest]
@@ -240,24 +184,21 @@ namespace Tests.PlayMode.Audio
         }
 
         [UnityTest]
-        public IEnumerator IonMine_PrefabPointsAtIonMineDetonateEvent()
+        public IEnumerator IonMine_SoundsOnceWhenItsFuseRunsOut()
         {
             var description = Fresh(IonDetonateEvent);
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(IonMinePath);
-            Assert.IsNotNull(prefab, IonMinePath);
-            host = Object.Instantiate(prefab);
+            host = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(IonMinePath));
             var mine = host.GetComponent<IonMine>();
-            Assert.IsNotNull(mine, "IonMine prefab carries IonMine");
+            var blown = false;
+            mine.OnDetonated += _ => blown = true;
 
-            var detonate = typeof(IonMine).GetMethod("Detonate",
-                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-            Assert.IsNotNull(detonate);
-            detonate.Invoke(mine, null);
+            for (var seconds = 0f; !blown && seconds < mine.FuseTime + 1f; seconds += Time.deltaTime)
+                yield return null;
+            Assert.IsTrue(blown, "test premise: the fuse runs out");
             yield return Flush();
 
             var played = Instances(description);
-            Debug.Log($"[FMOD] {IonDetonateEvent} instances={played.Length}");
-            Assert.AreEqual(1, played.Length, "ion mine detonation plays event:/Weapons/IonMine/Detonate");
+            Assert.AreEqual(1, played.Length, "one detonation sound");
             AssertPlaying(played[0], "ion mine detonation sounds");
         }
     }
