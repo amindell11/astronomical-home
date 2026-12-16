@@ -94,6 +94,8 @@ MonoBehaviour:
     dockStuckSeconds: 4
     alarmLineDelaySeconds: 2
     wrongWayMargin: 25
+  showDeveloperOptions: 0
+  startAllShipsUnlocked: 1
 --- !u!114 &7632041640955592545
 MonoBehaviour:
   m_ObjectHideFlags: 0

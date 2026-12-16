@@ -173,6 +173,16 @@ namespace Game
         [SerializeField] internal bool teachFirstSector;
         [SerializeField] internal TutorialFeel tutorialFeel = new TutorialFeel();
 
+        [Header("Playtest")]
+        [Tooltip("Show the Developer Options section (unlock all ships, sector order toggle, mod offers) in " +
+                 "Settings during playtest builds. Off hides debug toggles while keeping Pause feedback and " +
+                 "run export.")]
+        [SerializeField] internal bool showDeveloperOptions = true;
+
+        [Tooltip("Start every session with all ships unlocked in the hangar without requiring elite kills or " +
+                 "the -unlock-all-ships flag. Off locks faction ships until their elite is defeated.")]
+        [SerializeField] internal bool startAllShipsUnlocked;
+
         internal EvidenceSetup evidenceSetup;
         internal string runRecordPath;
         internal BuildIdentitySource buildIdentity;
@@ -263,7 +273,7 @@ namespace Game
             foreach (var sector in sessionProfile.run.Sectors)
                 unlockedByElite.TryAdd(sector.Faction.EliteShip.name, sector.Faction.Unlocks.name);
             unlocks = new ShipUnlocks(runRecords.Path, unlockedByElite,
-                LaunchArgs.UnlockAllShips(System.Environment.GetCommandLineArgs()));
+                startAllShipsUnlocked || LaunchArgs.UnlockAllShips(System.Environment.GetCommandLineArgs()));
 
             DontDestroyOnLoad(gameObject);
             StartCoroutine(CatchingRoutine.Run(Run(), exception =>
@@ -1048,7 +1058,7 @@ namespace Game
             var identityRead = buildIdentity(out var identity, out var failure);
             if (!identityRead)
                 Debug.LogError($"Developer options unavailable, build identity unreadable: {failure}", this);
-            if (identityRead && identity.playtest)
+            if (showDeveloperOptions && identityRead && identity.playtest)
             {
                 rows.Add(SettingsRow.Section("DEVELOPER OPTIONS"));
                 rows.Add(SettingsRow.Button("UNLOCK ALL SHIPS", "UNLOCK", "UNLOCKED", unlocks.AllUnlocked, () =>
@@ -1341,7 +1351,7 @@ namespace Game
         private void NoteDevOverrides()
         {
             if (evidence != null) course.NoteDev("evidence:" + evidenceSetup.id);
-            else if (unlocks.AllUnlocked) course.NoteDev("unlock-all-ships");
+            else if (unlocks.AllUnlocked && !startAllShipsUnlocked) course.NoteDev("unlock-all-ships");
             if (dealtSectorOrderTag != null) course.NoteDev(dealtSectorOrderTag);
             foreach (var tag in modPins.Tags()) course.NoteDev(tag);
         }
