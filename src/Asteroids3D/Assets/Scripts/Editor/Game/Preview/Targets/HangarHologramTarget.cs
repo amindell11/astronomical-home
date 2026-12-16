@@ -18,9 +18,8 @@ namespace Game.Preview.Targets
         {
             EditorGUILayout.HelpBox("The run opens in the hangar; Restart Playtest returns to it. " +
                                     "Material edits write the asset at once.", MessageType.None);
-            using var projector = Projector(host.gameHostPrefab);
-            var hologram = (HangarHologramProfile)projector.FindProperty("profile").objectReferenceValue;
-            var surface = (MeshRenderer)projector.FindProperty("surface").objectReferenceValue;
+            var hologram = Hologram(host.gameHostPrefab);
+            var surface = Linked<MeshRenderer>(host.gameHostPrefab.hangarConsolePrefab.Projector, "surface");
             var cone = hologram.ProjectorCone
                 ? hologram.ProjectorCone.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials)
                 : Enumerable.Empty<Material>();
@@ -39,13 +38,7 @@ namespace Game.Preview.Targets
             }
         }
 
-        private static HangarHologramProfile Hologram(GameHost game)
-        {
-            using var projector = Projector(game);
-            return (HangarHologramProfile)projector.FindProperty("profile").objectReferenceValue;
-        }
-
-        // Read through serialization, so the projector grows no member for the preview.
-        private static SerializedObject Projector(GameHost game) => new(game.hangarConsolePrefab.Projector);
+        private static HangarHologramProfile Hologram(GameHost game) =>
+            Linked<HangarHologramProfile>(game.hangarConsolePrefab.Projector, "profile");
     }
 }

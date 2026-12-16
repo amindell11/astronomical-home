@@ -1,9 +1,9 @@
-using System.Runtime.CompilerServices;
 using Damage;
 using Diagnostics;
 using UnityEditor;
 using UnityEngine;
 using Substrate;
+using static Diagnostics.PlaneGizmos;
 
 namespace Ships.Damage
 {
@@ -21,13 +21,11 @@ namespace Ships.Damage
         // Without the gap, filled tracks abut and read as one two-tone block.
         private const float BarSpacing = BarHeight * 1.6f;
 
-        private static readonly ConditionalWeakTable<DamageController, Ship> ParentShips = new();
-
         [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected, typeof(DamageController))]
         private static void DrawHealthBars(DamageController damage, GizmoType gizmoType)
         {
             if (!GizmoView.IsOn(typeof(DamageController), "health") || !GizmoView.InScope(damage)) return;
-            var ship = ParentShips.GetValue(damage, d => d.GetComponentInParent<Ship>());
+            var ship = damage.GetComponentInParent<Ship>();
             if (!ship) return;
 
             var shieldBar = GamePlane.WorldPointToPlane(damage.transform.position) + new Vector2(0f, BaseOffset);
@@ -51,22 +49,9 @@ namespace Ships.Damage
 
         private static void DrawBar(Vector2 center, float pct, Color track, Color fill)
         {
-            DrawFilledRect(center, BarWidth, track);
-            if (pct <= 0f) return;
-            var fillWidth = BarWidth * pct;
-            DrawFilledRect(center - new Vector2((BarWidth - fillWidth) * 0.5f, 0f), fillWidth, fill);
-        }
-
-        private static void DrawFilledRect(Vector2 center, float width, Color color)
-        {
-            var half = new Vector2(width * 0.5f, BarHeight * 0.5f);
-            Handles.DrawSolidRectangleWithOutline(new[]
-            {
-                GamePlane.PlanePointToWorld(center - half),
-                GamePlane.PlanePointToWorld(center + new Vector2(-half.x, half.y)),
-                GamePlane.PlanePointToWorld(center + half),
-                GamePlane.PlanePointToWorld(center + new Vector2(half.x, -half.y)),
-            }, color, Color.clear);
+            var min = center - new Vector2(BarWidth * 0.5f, BarHeight * 0.5f);
+            Fill(min, min + new Vector2(BarWidth, BarHeight), track);
+            if (pct > 0f) Fill(min, min + new Vector2(BarWidth * pct, BarHeight), fill);
         }
     }
 }
