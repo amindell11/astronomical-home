@@ -41,7 +41,7 @@ namespace Tests.PlayMode.Bootstrap
         [UnityTest]
         public IEnumerator RestartFromOpenPick_ResetsTheSectorAndOffersTheSameMod()
         {
-            Boot(sector: "Bastion", offer: "AnchorPin");
+            Boot(sector: "Veil", offer: "AnchorPin");
             yield return WaitFor(() => Ready(), "the first evidence attempt entered flight");
             var rig = host.GetComponentInChildren<PlayerRig>();
             var first = host.ActiveSector;
