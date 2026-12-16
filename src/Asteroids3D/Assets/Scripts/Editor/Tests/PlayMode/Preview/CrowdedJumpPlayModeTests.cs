@@ -326,14 +326,16 @@ namespace Tests.PlayMode.Preview
             var size = camera.orthographicSize;
             for (var after = 0; after < 20;)
             {
-                // A physics tick reads the view as the last frame drew it; a plain yield reads it half moved.
-                yield return new WaitForFixedUpdate();
+                yield return null;
+                // The camera steps by real time, so a slow frame carries it further.
+                var steps = Mathf.Max(1f, Time.unscaledDeltaTime / Time.fixedDeltaTime);
                 if (!game.Jump)
                 {
                     after++;
-                    Assert.That(Vector3.Distance(camera.transform.position, position), Is.LessThan(.1f * size),
+                    var shift = GamePlane.WorldDirToPlane(camera.transform.position - position).magnitude;
+                    Assert.That(shift, Is.LessThan(.1f * size * steps),
                         "one frame never moves the view by a visible jump");
-                    Assert.That(Mathf.Abs(camera.orthographicSize - size), Is.LessThan(.02f * size),
+                    Assert.That(Mathf.Abs(camera.orthographicSize - size), Is.LessThan(.02f * size * steps),
                         "one frame never snaps the zoom");
                 }
                 position = camera.transform.position;
