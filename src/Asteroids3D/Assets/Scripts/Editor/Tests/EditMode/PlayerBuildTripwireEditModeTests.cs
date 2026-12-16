@@ -11,9 +11,8 @@ using UnityEngine;
 
 namespace Tests.EditMode
 {
-    // The merge gate never builds a player, so an asmdef edit can drop an assembly from
-    // player builds while every editor gate stays green (#185, #251 — 8 days invisible).
-    [Category("AI")]
+    // Nothing before a merge builds a player, so an asmdef edit could drop an assembly unseen.
+    [Category("Bootstrap")]
     [Category("Smoke")]
     public class PlayerBuildTripwireEditModeTests
     {

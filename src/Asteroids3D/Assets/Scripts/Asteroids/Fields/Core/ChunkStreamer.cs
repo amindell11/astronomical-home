@@ -16,8 +16,6 @@ namespace Asteroids.Fields.Core
         private readonly float unloadRadius;
         private readonly HashSet<Vector2Int> loaded = new();
 
-        public IReadOnlyCollection<Vector2Int> Loaded => loaded;
-
         public ChunkStreamer(float cellSize, float loadRadius, float unloadRadius)
         {
             this.cellSize = cellSize;

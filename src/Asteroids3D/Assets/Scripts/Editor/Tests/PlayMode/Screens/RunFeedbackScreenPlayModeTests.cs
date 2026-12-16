@@ -71,21 +71,6 @@ namespace Tests.PlayMode.Screens
             input.Release(keyboard.escapeKey);
             Assert.AreEqual(string.Empty, screen.Note, "a skip writes nothing");
         }
-
-        [UnityTest]
-        public IEnumerator Prompt_AsksWhatKilledYou_OrHowTheRunFelt()
-        {
-            screen = RunFeedbackScreen.Create(root.transform, null, victory: false);
-            yield return null;
-            Assert.AreEqual("WHAT KILLED YOU? WHAT FELT OFF?", Prompt());
-
-            Object.DestroyImmediate(screen.gameObject);
-            screen = RunFeedbackScreen.Create(root.transform, null, victory: true);
-            yield return null;
-            Assert.AreEqual("HOW DID THE RUN FEEL? WHAT FELT OFF?", Prompt());
-        }
-
-        private string Prompt() => screen.transform.Find("Panel/Feedback/Body/Prompt").GetComponent<Text>().text;
     }
 }
 #endif

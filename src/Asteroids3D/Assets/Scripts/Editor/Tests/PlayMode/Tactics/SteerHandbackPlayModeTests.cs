@@ -14,7 +14,7 @@ using Object = UnityEngine.Object;
 namespace Tests.PlayMode.Tactics
 {
     /// <summary>A hunt patrol's handback, without the hunt: a tactics pilot flown unaware on a steer, then woken
-    /// and released the way the alarm does it, picks a tactic once it sees its target.</summary>
+    /// and released the way the alarm does it, fights once it sees its target.</summary>
     [Category("AI")]
     public class SteerHandbackPlayModeTests : AIIntegrationFixture
     {
@@ -39,9 +39,9 @@ namespace Tests.PlayMode.Tactics
         }
 
         [UnityTest]
-        public IEnumerator SteeredUnaware_ThenWokenAndReleased_PicksATactic()
+        public IEnumerator SteeredUnaware_ThenWokenAndReleased_EngagesItsTarget()
         {
-            CreateAIShip(Vector3.zero, team: 0);
+            var (hero, _) = CreateAIShip(Vector3.zero, team: 0);
             var (_, patrol) = CreateAIShip(GamePlane.PlanePointToWorld(new Vector2(0f, 20f)), team: 1);
             var brain = patrol.InstallBrain<Pilot>();
             var serialized = new SerializedObject(brain);
@@ -52,14 +52,17 @@ namespace Tests.PlayMode.Tactics
 
             patrol.Scout.Unaware = true;
             brain.SteerTo(new Vector2(40f, 20f), 5f);
-            for (var step = 0; step < SteeredSteps; step++) yield return new WaitForFixedUpdate();
-            Assert.IsNull(brain.CurrentTactic, "a steered pilot's brain doesn't decide");
+            for (var step = 0; step < SteeredSteps; step++)
+            {
+                yield return new WaitForFixedUpdate();
+                Assert.IsNull(patrol.context.Anchor, "on its steer it fights nobody");
+            }
 
             patrol.Scout.Unaware = false;
             brain.ClearSteer();
-            for (var step = 0; !brain.CurrentTactic.HasValue; step++)
+            for (var step = 0; patrol.context.Anchor != hero.Id || !patrol.Gunner.HasTarget; step++)
             {
-                Assert.Less(step, AcquireSteps, "the released pilot picks a tactic");
+                Assert.Less(step, AcquireSteps, "released, it takes its target and aims at it");
                 yield return new WaitForFixedUpdate();
             }
         }

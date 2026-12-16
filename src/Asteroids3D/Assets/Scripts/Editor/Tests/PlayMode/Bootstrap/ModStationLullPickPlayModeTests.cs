@@ -282,12 +282,12 @@ namespace Tests.PlayMode.Bootstrap
             Card().Choose(tutorialOn ? 0 : LullPickScreen.Skip);
             yield return WaitFor(() => hunt.Alarmed, "closing the pick, taken or skipped, sounds the opening alarm");
             Assert.Greater(Time.timeScale, 0f, "the pick has given the clock back");
-            Assert.AreEqual(RelayObjectiveStage.None, RelayProgress().Stage, "The alarm introduces the wave with no relay objective.");
+            Assert.IsFalse(Cue().Active, "The alarm introduces the wave with no relay objective.");
             Assert.AreEqual(0, alarmLines, "the alarm line waits after the banner");
             var director = ActiveSector().Spawners.OfType<WaveDirector>().Single();
             yield return WaitFor(() => director.Spawned.Count > 0, "the opening wave arrives after the alarm");
             Assert.IsTrue(hunt.Released);
-            Assert.AreEqual(RelayObjectiveStage.None, RelayProgress().Stage, "The relay stays hidden while the wave is alive.");
+            Assert.IsFalse(Cue().Active, "The relay stays hidden while the wave is alive.");
             if (!tutorialOn)
             {
                 yield return new WaitForSeconds(2.5f);
@@ -322,47 +322,54 @@ namespace Tests.PlayMode.Bootstrap
 
             MovePlayer(first);
             objectives.Tick(30f);
-            Assert.AreEqual(RelayObjectiveStage.None, RelayProgress().Stage, "The relay has no HUD reading during the opening wave.");
+            Assert.IsFalse(Cue().Active, "The relay has no HUD reading during the opening wave.");
             Assert.IsNull(objectives.SpineTarget, "The relay has no target during the wave.");
             director.Tick(Time.time + 120f);
             CollectionAssert.AreEquivalent(opening, director.Spawned, "Moving onto the relay during the opening fight sends no additional attackers.");
 
             TestDamage.Kill(opening[0], rig.Player);
             director.Tick(Time.time);
-            Assert.AreEqual(RelayObjectiveStage.None, RelayProgress().Stage, "The whole opening wave must clear.");
+            Assert.IsFalse(Cue().Active, "The whole opening wave must clear.");
             foreach (var ship in opening.Skip(1).SkipLast(1)) TestDamage.Kill(ship, rig.Player);
             ((IJumpDrive)opening[^1]).RequestJump();
             director.Tick(Time.time);
-            Assert.AreEqual(RelayObjectiveStage.Repair, RelayProgress().Stage, "Deaths and departures both clear the opening wave.");
-            Assert.AreEqual(first, RelayProgress().Center);
-            Assert.AreEqual(25f, RelayProgress().Radius);
-            Assert.AreEqual(0f, RelayProgress().Fill);
+            Assert.IsTrue(Cue().Active, "Deaths and departures both clear the opening wave.");
+            Assert.AreEqual(ObjectiveCueKind.Site, Cue().Kind);
+            Assert.AreEqual("RESTORE POWER TO THE JUMP GATE · 0/2", Cue().Title);
+            Assert.AreEqual(first, Cue().Target.Value);
+            Assert.AreEqual(25f, Cue().RingRadius);
+            Assert.AreEqual(0f, Cue().Fill.Value);
+            Assert.IsFalse(Cue().RingActive);
             Assert.IsFalse(stations.Offered(1));
 
             MovePlayer(second);
             objectives.Tick(30f);
             director.Tick(Time.time + 120f);
             Assert.IsEmpty(director.Spawned, "The route sends no timed follow-ups before the first relay.");
-            Assert.AreEqual(0f, RelayProgress().Fill, "The second relay cannot trigger out of order.");
+            Assert.AreEqual(0f, Cue().Fill.Value, "The second relay cannot trigger out of order.");
 
             MovePlayer(first);
             objectives.Tick(0f);
-            Assert.IsFalse(RelayProgress().Inside, "Paused time cannot trigger repair.");
+            Assert.IsFalse(Cue().RingActive, "Paused time cannot trigger repair.");
             objectives.Tick(4f);
             yield return WaitFor(() => director.Spawned.Count > 0, "the first relay sends a wave immediately");
             var originalRival = director.Spawned.First(ship => director.IsRival(ship.Id));
-            var fill = RelayProgress().Fill;
+            var fill = Cue().Fill.Value;
+            Assert.IsTrue(Cue().RingActive);
             Assert.That(fill, Is.InRange(0.4f, 0.6f));
 
             MovePlayer(second);
             objectives.Tick(30f);
-            Assert.AreEqual(fill, RelayProgress().Fill, "leaving the active relay preserves accumulated time");
-            Assert.IsFalse(RelayProgress().Inside);
+            Assert.AreEqual(fill, Cue().Fill.Value, "leaving the active relay preserves accumulated time");
+            Assert.IsFalse(Cue().RingActive);
             Assert.IsFalse(elite.Summoned);
             MovePlayer(first);
             objectives.Tick(6f);
-            Assert.AreEqual(1, RelayProgress().Completed);
-            Assert.AreEqual(second, RelayProgress().Center);
+            Assert.AreEqual(ObjectiveCueKind.Site, Cue().Kind);
+            Assert.AreEqual("RESTORE POWER TO THE JUMP GATE · 1/2", Cue().Title);
+            Assert.AreEqual(second, Cue().Target.Value);
+            Assert.AreEqual(25f, Cue().RingRadius);
+            Assert.IsTrue(Cue().Active);
             Assert.IsTrue(stations.Offered(1), "the second mod station is optional during relay two");
 
             var shipsBefore = director.Spawned.ToArray();
@@ -378,10 +385,15 @@ namespace Tests.PlayMode.Bootstrap
             CollectionAssert.Contains(director.Spawned, originalRival, "survivors stay in play");
             Assert.IsFalse(elite.Summoned);
             objectives.Tick(9f);
-            Assert.AreEqual(RelayObjectiveStage.ApproachGate, RelayProgress().Stage);
+            Assert.IsTrue(Cue().Active);
+            Assert.AreEqual(ObjectiveCueKind.JumpGate, Cue().Kind);
+            Assert.AreEqual("GET TO THE JUMP GATE", Cue().Title);
+            Assert.AreEqual(0f, Cue().RingRadius);
+            Assert.IsFalse(Cue().RingActive);
+            Assert.IsFalse(Cue().Fill.HasValue);
             Assert.IsFalse(stations.Offered(1));
             Assert.IsFalse(elite.Summoned);
-            var gate = RelayProgress().Center;
+            var gate = Cue().Target.Value;
             var shipsBeforeGate = director.Spawned.ToArray();
             director.Tick(Time.time + 120f);
             CollectionAssert.AreEquivalent(shipsBeforeGate, director.Spawned,
@@ -391,7 +403,12 @@ namespace Tests.PlayMode.Bootstrap
             MovePlayer(gate);
             objectives.Tick(0.1f);
             yield return WaitFor(() => elite.Present, "approaching the jump gate summons the elite");
-            Assert.AreEqual(RelayObjectiveStage.Elite, RelayProgress().Stage);
+            Assert.IsTrue(Cue().Active);
+            Assert.AreEqual(ObjectiveCueKind.Threat, Cue().Kind);
+            Assert.AreEqual("DEFEAT THE SHOAL ELITE", Cue().Title);
+            Assert.AreEqual(gate, Cue().Target.Value);
+            Assert.AreEqual(0f, Cue().RingRadius);
+            Assert.IsFalse(Cue().RingActive);
             Assert.That(Vector3.Distance(gate, elite.Ship.transform.position), Is.InRange(20f, 40f));
 
             var shipsAtSummon = director.Spawned.ToArray();
@@ -409,6 +426,7 @@ namespace Tests.PlayMode.Bootstrap
 
             TestDamage.Kill(elite.Ship, rig.Player);
             yield return WaitFor(() => objectives.SpineStep == PhaseSpineModule.StepExtract, "the elite's defeat arms the fixed exit");
+            Assert.IsFalse(Cue().Active);
             Assert.AreEqual(gate, objectives.SpineTarget.position);
             MovePlayer(gate);
             yield return WaitFor(() => objectives.SpineTracker.CurrentPrompt?.Action == "JUMP", "the armed gate accepts F");
@@ -531,8 +549,8 @@ namespace Tests.PlayMode.Bootstrap
 
         private ModStation StationsPlaced() => ActiveSector().Module<ModStation>();
 
-        private RelayObjectiveProgress RelayProgress() =>
-            hostGo.GetComponent<ObjectiveService>().SpineTracker.PhaseProgress.Value.Relay;
+        private ObjectiveCue Cue() =>
+            hostGo.GetComponent<ObjectiveService>().SpineTracker.PhaseProgress.Value.Cue;
 
         private void OpenTheLaterModWindow()
         {

@@ -26,8 +26,6 @@ namespace Tests.PlayMode.Weapons
         private const string TurboLasersPrefabPath = "Assets/Prefabs/Weapons/TurboLasers.prefab";
         private const int MaxSteps = 1000;
 
-        protected override bool AccelerateTime => true;
-
         private readonly List<GameObject> spawned = new();
 
         [TearDown]
@@ -48,9 +46,6 @@ namespace Tests.PlayMode.Weapons
             return weapon;
         }
 
-        private static float GetFloat(Object target, string field) =>
-            new SerializedObject(target).FindProperty(field).floatValue;
-
         private static TargetingContext Target(float angle, float distance = 10f, bool lineOfSight = true) => new()
         {
             distanceToTarget = distance,
@@ -68,10 +63,9 @@ namespace Tests.PlayMode.Weapons
 
         private void ChargeToTheCommitPoint(Railguns railgun)
         {
-            var commitPoint = GetFloat(railgun, "commitPoint");
-            Assert.IsTrue(Step(railgun, Target(5f)), "Within the start angle, the plan starts a charge.");
-            for (var i = 0; i < MaxSteps && railgun.Charge.ChargePct < commitPoint; i++)
-                Assert.IsTrue(Step(railgun, Target(25f)), "Before the commit point, the plan keeps charging within the break angle.");
+            Assert.IsTrue(Step(railgun, Target(railgun.StartAngle - 1f)), "Within the start angle, the plan starts a charge.");
+            for (var i = 0; i < MaxSteps && railgun.Charge.ChargePct < railgun.CommitPoint; i++)
+                Assert.IsTrue(Step(railgun, Target(railgun.BreakAngle - 1f)), "Before the commit point, the plan keeps charging within the break angle.");
         }
 
         [Test]
@@ -79,9 +73,9 @@ namespace Tests.PlayMode.Weapons
         {
             var railgun = InstantiateWeapon<Railguns>(RailgunPrefabPath);
 
-            Assert.IsFalse(railgun.HoldTrigger(Target(15f)), "Outside the start angle, no charge starts.");
+            Assert.IsFalse(railgun.HoldTrigger(Target(railgun.StartAngle + 1f)), "Outside the start angle, no charge starts.");
             ChargeToTheCommitPoint(railgun);
-            Assert.GreaterOrEqual(railgun.Charge.ChargePct, GetFloat(railgun, "commitPoint"));
+            Assert.GreaterOrEqual(railgun.Charge.ChargePct, railgun.CommitPoint);
         }
 
         [Test]
@@ -89,13 +83,14 @@ namespace Tests.PlayMode.Weapons
         {
             var railgun = InstantiateWeapon<Railguns>(RailgunPrefabPath);
 
-            Assert.IsTrue(Step(railgun, Target(5f)));
-            Assert.IsFalse(Step(railgun, Target(35f)), "Past the break angle, the plan releases.");
+            Assert.IsTrue(Step(railgun, Target(railgun.StartAngle - 1f)));
+            Assert.IsFalse(Step(railgun, Target(railgun.BreakAngle + 1f)), "Past the break angle, the plan releases.");
             Assert.AreEqual(0f, railgun.Charge.ChargePct, "The release drops the charge.");
         }
 
-        [Test]
-        public void Railgun_PastTheCommitPoint_FiresWhateverTheAngle()
+        [TestCase(180f, true, TestName = "Railgun_PastTheCommitPoint_FiresWhateverTheAngle")]
+        [TestCase(0f, false, TestName = "Railgun_PastTheCommitPoint_FiresIntoCover")]
+        public void Railgun_PastTheCommitPoint_Fires(float angle, bool lineOfSight)
         {
             var railgun = InstantiateWeapon<Railguns>(RailgunPrefabPath);
             var shots = 0;
@@ -103,7 +98,7 @@ namespace Tests.PlayMode.Weapons
 
             ChargeToTheCommitPoint(railgun);
             for (var i = 0; i < MaxSteps && shots == 0; i++)
-                Assert.IsTrue(Step(railgun, Target(45f)), "Past the commit point, the plan holds whatever the angle.");
+                Assert.IsTrue(Step(railgun, Target(angle, lineOfSight: lineOfSight)), "Past the commit point, the plan holds.");
             Assert.AreEqual(1, shots, "The committed charge fires at full.");
         }
 
@@ -119,19 +114,6 @@ namespace Tests.PlayMode.Weapons
         }
 
         [Test]
-        public void Railgun_PastTheCommitPoint_FiresIntoCover()
-        {
-            var railgun = InstantiateWeapon<Railguns>(RailgunPrefabPath);
-            var shots = 0;
-            railgun.OnFire += () => shots++;
-
-            ChargeToTheCommitPoint(railgun);
-            for (var i = 0; i < MaxSteps && shots == 0; i++)
-                Assert.IsTrue(Step(railgun, Target(0f, lineOfSight: false)), "Past the commit point, cover does not drop the shot.");
-            Assert.AreEqual(1, shots, "The committed charge fires into the cover.");
-        }
-
-        [Test]
         public void Railgun_LeavingRange_DropsTheShotEvenPastTheCommitPoint()
         {
             var railgun = InstantiateWeapon<Railguns>(RailgunPrefabPath);
@@ -139,7 +121,7 @@ namespace Tests.PlayMode.Weapons
             railgun.OnFire += () => shots++;
 
             ChargeToTheCommitPoint(railgun);
-            Assert.IsFalse(Step(railgun, Target(0f, GetFloat(railgun, "fireDistance") + 1f)), "Out of range, the plan releases.");
+            Assert.IsFalse(Step(railgun, Target(0f, railgun.FireRange + 1f)), "Out of range, the plan releases.");
             Assert.AreEqual(0, shots);
             Assert.AreEqual(0f, railgun.Charge.ChargePct, "The release drops the charge.");
         }
@@ -180,47 +162,30 @@ namespace Tests.PlayMode.Weapons
             var heat = lasers.Heat;
             for (var i = 0; i < MaxSteps && !heat.WouldOverheatOnNextShot(); i++)
                 heat.ProcessFire();
+            Assert.IsTrue(lasers.Venting);
             Assert.IsFalse(lasers.HoldTrigger(Target(0f)), "The next shot would overheat.");
 
             for (var i = 0; i < MaxSteps && heat.WouldOverheatOnNextShot(); i++)
                 heat.Tick(Time.fixedDeltaTime);
             Assert.Greater(heat.HeatPct, 0f);
+            Assert.AreEqual(ventsToCold, lasers.Venting);
             Assert.AreEqual(!ventsToCold, lasers.HoldTrigger(Target(0f)), "Below the brink, still warm.");
 
             for (var i = 0; i < MaxSteps && heat.HeatPct > 0f; i++)
                 heat.Tick(Time.fixedDeltaTime);
+            Assert.IsFalse(lasers.Venting);
             Assert.IsTrue(lasers.HoldTrigger(Target(0f)), "Cold, the plan fires again.");
-        }
-
-        [TestCase(TurboLasersPrefabPath, true, TestName = "TurboLasers_VentingClearsAtColdWithoutHoldTrigger")]
-        [TestCase(LasersPrefabPath, false, TestName = "Lasers_VentingClearsBelowBrinkWithoutHoldTrigger")]
-        public void HeatWeapon_VentingProperty_ClearsAfterCoolingWithoutHoldTrigger(string path, bool ventsToCold)
-        {
-            var lasers = InstantiateWeapon<Lasers>(path);
-            var heat = lasers.Heat;
-            for (var i = 0; i < MaxSteps && !heat.WouldOverheatOnNextShot(); i++)
-                heat.ProcessFire();
-            Assert.IsFalse(lasers.HoldTrigger(Target(0f)), "The next shot would overheat.");
-            Assert.IsTrue(lasers.Venting, "Over the brink, the weapon is venting.");
-
-            for (var i = 0; i < MaxSteps && heat.WouldOverheatOnNextShot(); i++)
-                heat.Tick(Time.fixedDeltaTime);
-            Assert.Greater(heat.HeatPct, 0f);
-            Assert.AreEqual(ventsToCold, lasers.Venting, "Below the brink, venting follows the vent point.");
-
-            for (var i = 0; i < MaxSteps && heat.HeatPct > 0f; i++)
-                heat.Tick(Time.fixedDeltaTime);
-            Assert.IsFalse(lasers.Venting, "Cold, venting has cleared.");
         }
 
         [Test]
         public void Reset_ClearsPlanState()
         {
             var railgun = InstantiateWeapon<Railguns>(RailgunPrefabPath);
-            Step(railgun, Target(5f));
-            Assert.IsTrue(railgun.HoldTrigger(Target(25f)), "A started railgun keeps charging outside the start angle.");
+            var past = Target(railgun.StartAngle + 1f);
+            Step(railgun, Target(railgun.StartAngle - 1f));
+            Assert.IsTrue(railgun.HoldTrigger(past), "A started railgun keeps charging outside the start angle.");
             railgun.Reset();
-            Assert.IsFalse(railgun.HoldTrigger(Target(25f)), "Reset drops the railgun's charge.");
+            Assert.IsFalse(railgun.HoldTrigger(past), "Reset drops the railgun's charge.");
 
             var turbo = InstantiateWeapon<Lasers>(TurboLasersPrefabPath);
             for (var i = 0; i < MaxSteps && !turbo.Heat.WouldOverheatOnNextShot(); i++)

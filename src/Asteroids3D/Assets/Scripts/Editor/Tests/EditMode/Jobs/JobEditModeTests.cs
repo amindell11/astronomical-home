@@ -14,7 +14,6 @@ namespace Tests.EditMode.Jobs
     public class JobEditModeTests
     {
         private const float Speed = 12f;
-        private const float GunRange = 10f;
         private const float Margin = 4f;
         private static readonly ShipId Target = new(3);
 
@@ -43,17 +42,6 @@ namespace Tests.EditMode.Jobs
 
         private BrainDecision FlyMineRun(MineRun run, Situation situation, Kinematics at) =>
             run.Fly(Target, at, them, in situation, temper, Speed, flankSide: 1);
-
-        [Test]
-        public void AttackRun_FliesTheHoldRangePastItsGunRange_AndEngages()
-        {
-            var job = AttackRun.Fly(Target, self, them, GunRange, Margin, Speed);
-
-            Assert.AreEqual(ArchetypeLaws.HoldRangeVelocity(self, them, GunRange + Margin, Speed),
-                job.nav.planarVelocity);
-            Assert.IsTrue(job.engagePrimary);
-            Assert.IsTrue(job.nav.sentence.aim.armed, "an engaged job holds its nose on the target");
-        }
 
         [Test]
         public void StandOff_DoesNotEngage_InTheTargetsCone()

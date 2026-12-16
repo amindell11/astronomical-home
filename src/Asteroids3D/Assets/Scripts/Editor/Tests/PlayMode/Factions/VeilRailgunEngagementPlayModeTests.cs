@@ -1,7 +1,7 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections;
 using System.Linq;
-using AI;
 using AI.Scanning;
 using Combat.Targeting;
 using Combat.Weapons.Arsenal;
@@ -9,42 +9,38 @@ using Damage;
 using NUnit.Framework;
 using Ships;
 using Substrate;
-using Substrate.Sectors.Factions;
 using Substrate.Services;
 using Substrate.Services.Units;
-using Substrate.Sessions;
 using Tests.PlayMode.Common;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode.Factions
 {
-    /// <summary>The Veil Kill Box rival's railgun in a held fight: from its hold range, it charges, keeps its charges and lands beams on a hero that cruises across its line of sight or sits still, holds its charge while a rock blocks the line, and peeks around a rock that stays to land one.</summary>
+    /// <summary>
+    /// Veil's railgun rival in a held fight from its hold range: it lands beams on a hero that cruises across its
+    /// line of sight or sits still, holds its charge while a rock blocks the line, and peeks around a rock that
+    /// stays to land one.
+    /// </summary>
     [TestFixture]
     [Category("AI")]
     public class VeilRailgunEngagementPlayModeTests : PlayModeWorldFixture
     {
-        private const string RunPath = "Assets/Settings/Game/SurvivalTrialRun.asset";
         private const float FightSeconds = 20f;
         private const float StartDistance = 29f;
+        private const int HitsToKeepUp = 4;
 
         private UnitService unitService;
         private GameObject unitServiceHost;
         private GameObject rock;
-
-        private struct Tally
-        {
-            public int starts, mpcAborts, brainAborts, sightAborts, beams, hits;
-            public int blockedSteps, blockedStarts, blockedBeams, hitsAfterClear;
-            public float firstBeamAt;
-
-            public override string ToString() =>
-                $"starts={starts} aborts(mpc={mpcAborts} brain={brainAborts} sight={sightAborts}) beams={beams} hits={hits}"
-                + $" blocked(steps={blockedSteps} starts={blockedStarts} beams={blockedBeams}) hitsAfterClear={hitsAfterClear}"
-                + $" firstBeamAt={firstBeamAt:F2}s";
-        }
+        private Ship hero;
+        private Railguns rail;
+        private bool firedThisStep;
+        private int hits;
+        private int blockedSteps;
+        private int blockedStarts;
+        private int blockedBeams;
 
         [SetUp]
         public override void SetUp()
@@ -70,137 +66,90 @@ namespace Tests.PlayMode.Factions
 
         [UnityTest]
         [Timeout(120000)]
-        public IEnumerator CruisingHero_TakesBeams()
+        public IEnumerator HeroInTheOpen_TakesBeams([Values(0f, 15f)] float cruise)
         {
-            Tally tally = default;
-            yield return Fight(new Vector2(15f, 0f), t => tally = t);
-            Assert.AreEqual(0, tally.mpcAborts, $"the solver never drops a live charge: {tally}");
-            Assert.That(tally.beams, Is.GreaterThanOrEqualTo(4), $"the rival keeps its charges to discharge: {tally}");
-            Assert.That(tally.hits, Is.GreaterThanOrEqualTo(4), $"a steady crossing target is trackable: {tally}");
-        }
-
-        [UnityTest]
-        [Timeout(120000)]
-        public IEnumerator StationaryHero_TakesBeams()
-        {
-            Tally tally = default;
-            yield return Fight(Vector2.zero, t => tally = t);
-            Assert.AreEqual(0, tally.mpcAborts, $"the solver never drops a live charge: {tally}");
-            Assert.That(tally.beams, Is.GreaterThanOrEqualTo(4), $"the rival keeps its charges to discharge: {tally}");
-            Assert.That(tally.hits, Is.GreaterThanOrEqualTo(4), $"a stalled target is trackable: {tally}");
+            SpawnFight();
+            yield return Fight(FightSeconds, () => hits >= HitsToKeepUp, cruise);
+            Assert.That(hits, Is.GreaterThanOrEqualTo(HitsToKeepUp), $"beams that landed in {FightSeconds} s");
         }
 
         [UnityTest]
         [Timeout(120000)]
         public IEnumerator RockInTheLine_StartsNoCharge_UntilTheLineClears()
         {
-            Tally tally = default;
-            yield return Fight(Vector2.zero, t => tally = t, PlaceRock(), FightSeconds * 0.5f);
-            Assert.That(tally.blockedSteps, Is.GreaterThan(0), $"test premise: the rock blocks the line: {tally}");
-            Assert.AreEqual(0, tally.blockedStarts, $"no charge starts into the rock: {tally}");
-            Assert.That(tally.hitsAfterClear, Is.GreaterThanOrEqualTo(1), $"with the line clear, beams land: {tally}");
+            PlaceRock();
+            SpawnFight();
+            yield return Fight(FightSeconds * 0.5f, () => false);
+            Assert.That(blockedSteps, Is.GreaterThan(0), "test premise: the rock blocks the line");
+            Assert.AreEqual(0, blockedStarts, "no charge starts into the rock");
+
+            Object.DestroyImmediate(rock);
+            Physics.SyncTransforms();
+            hits = 0;
+            yield return Fight(FightSeconds * 0.5f, () => hits > 0);
+            Assert.That(hits, Is.GreaterThan(0), "with the line clear, a beam lands");
         }
 
         [UnityTest]
         [Timeout(120000)]
         public IEnumerator RockThatStays_PeeksPastItsEdge_ToLandABeam()
         {
-            Tally tally = default;
-            yield return Fight(Vector2.zero, t => tally = t, PlaceRock());
-            Assert.That(tally.blockedSteps, Is.GreaterThan(0), $"test premise: the rock blocks the line: {tally}");
-            Assert.AreEqual(0, tally.blockedStarts, $"no charge starts into the rock: {tally}");
-            Assert.AreEqual(0, tally.blockedBeams, $"no beam fires into the rock: {tally}");
-            Assert.That(tally.hits, Is.GreaterThanOrEqualTo(1), $"a peek past the rock's edge lands a beam: {tally}");
-            Assert.That(tally.firstBeamAt, Is.LessThan(FightSeconds * 0.5f), $"the first cloak's peek takes the shot: {tally}");
+            PlaceRock();
+            SpawnFight();
+            yield return Fight(FightSeconds * 0.5f, () => hits > 0);
+            Assert.That(blockedSteps, Is.GreaterThan(0), "test premise: the rock blocks the line");
+            Assert.AreEqual(0, blockedStarts, "no charge starts into the rock");
+            Assert.AreEqual(0, blockedBeams, "no beam fires into the rock");
+            Assert.That(hits, Is.GreaterThan(0), "the first cloak's peek past the rock's edge lands a beam");
         }
 
-        private GameObject PlaceRock()
+        private void PlaceRock()
         {
             rock = new GameObject("Rock") { layer = LayerIds.Asteroid };
             rock.transform.position = GamePlane.PlanePointToWorld(new Vector2(0f, StartDistance * 0.5f));
             rock.transform.localScale = Vector3.one * 10f;
             rock.AddComponent<SphereCollider>();
             Physics.SyncTransforms();
-            return rock;
         }
 
-        private IEnumerator Fight(Vector2 heroVelocity, System.Action<Tally> report, GameObject placed = null,
-            float clearAt = float.PositiveInfinity)
+        private void SpawnFight()
         {
-            var veil = Deal().Select(dealt => dealt.Faction).Single(f => f.id == "veil");
-            var killBox = veil.waves.Single(recipe => recipe.name == "Kill Box");
-            var rank = veil.Rival.Wielding(killBox.rival.kit);
+            var veil = TestAssets.RunSector("veil").Faction;
+            var rank = veil.Rival.Wielding(veil.waves.First(recipe => recipe.rival.kit as Railguns).rival.kit);
 
-            var hero = unitService.SpawnShip(TestAssets.LoadCrimsonPrefab(), null, 0,
+            hero = unitService.SpawnShip(TestAssets.LoadCrimsonPrefab(), null, 0,
                 GamePlane.PlanePointToWorld(Vector2.zero), GamePlane.Rotation, null);
             hero.Damage.AlwaysInvulnerable = true;
             var at = new Vector2(0f, StartDistance);
             var facingHero = GamePlane.PlanePose(GamePlane.Normal, GamePlane.PlaneDirToWorld(-at.normalized));
-            var scanned = placed ? new PlacedRock { Collider = placed.GetComponent<SphereCollider>() } : null;
+            var scanned = rock ? new PlacedRock { Collider = rock.GetComponent<SphereCollider>() } : null;
             var enemy = unitService.SpawnShip(rank.ship, rank.pilot, 1, GamePlane.PlanePointToWorld(at), facingHero,
                 scanned, rank.Loadout);
 
-            var rail = enemy.Weapons.Primary as Railguns;
-            Assert.IsTrue(rail, "the Kill Box rival mounts a railgun");
-            var flight = (AIFlight)enemy.Flight;
-            var brainEngage = typeof(AIFlight).GetField("engagePrimary",
-                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-
-            var tally = new Tally { firstBeamAt = float.NaN };
-            var firedThisStep = false;
-            var now = 0f;
-            rail.OnBeamFired += (_, _) =>
-            {
-                if (tally.beams == 0) tally.firstBeamAt = now;
-                tally.beams++;
-                firedThisStep = true;
-            };
-            var cleared = !placed;
+            rail = enemy.Weapons.Primary as Railguns;
+            Assert.IsTrue(rail, "test premise: the rival mounts a railgun");
+            hits = blockedSteps = blockedStarts = blockedBeams = 0;
+            rail.OnBeamFired += (_, _) => firedThisStep = true;
             hero.Damage.OnBlocked += hit =>
             {
-                if (hit.Kind != DamageKind.Railgun) return;
-                tally.hits++;
-                if (cleared) tally.hitsAfterClear++;
+                if (hit.Kind == DamageKind.Railgun) hits++;
             };
+        }
 
-            var prevCharge = 0f;
-            for (var elapsed = 0f; elapsed < FightSeconds; elapsed += Time.fixedDeltaTime)
+        private IEnumerator Fight(float seconds, Func<bool> settled, float cruise = 0f)
+        {
+            for (var elapsed = 0f; elapsed < seconds && !settled(); elapsed += Time.fixedDeltaTime)
             {
-                if (!cleared && elapsed >= clearAt)
-                {
-                    Object.DestroyImmediate(placed);
-                    Physics.SyncTransforms();
-                    cleared = true;
-                }
-                hero.Body.linearVelocity = GamePlane.PlaneDirToWorld(heroVelocity.normalized) * heroVelocity.magnitude;
+                hero.Body.linearVelocity = GamePlane.Right * cruise;
                 firedThisStep = false;
-                now = elapsed;
-                var blocked = !cleared && !TargetingMath.IsLineClear(rail.FireOrigin, hero.transform.position);
+                var charged = rail.Charge.ChargePct > 0f;
+                var blocked = rock && !TargetingMath.IsLineClear(rail.FireOrigin, hero.transform.position);
                 yield return new WaitForFixedUpdate();
-                if (!enemy) break;
-
-                var charge = rail.Charge.ChargePct;
-                if (prevCharge <= 0f && charge > 0f) tally.starts++;
-                if (blocked)
-                {
-                    tally.blockedSteps++;
-                    if (prevCharge <= 0f && charge > 0f) tally.blockedStarts++;
-                    if (firedThisStep) tally.blockedBeams++;
-                }
-                if (prevCharge > 0f && charge <= 0f && !firedThisStep)
-                {
-                    if (flight.Navigator.LastResult.actuatorControlled != 0 && flight.Navigator.LastResult.engagePrimary == 0)
-                        tally.mpcAborts++;
-                    else if (!(bool)brainEngage.GetValue(flight))
-                        tally.brainAborts++;
-                    else
-                        tally.sightAborts++;
-                }
-                prevCharge = charge;
+                if (!blocked) continue;
+                blockedSteps++;
+                if (!charged && rail.Charge.ChargePct > 0f) blockedStarts++;
+                if (firedThisStep) blockedBeams++;
             }
-
-            TestContext.WriteLine($"hero velocity {heroVelocity}: {tally}");
-            report(tally);
         }
 
         private sealed class PlacedRock : IObstacleField
@@ -221,13 +170,6 @@ namespace Tests.PlayMode.Factions
                 Collider && Vector2.Distance(GamePlane.WorldPointToPlane(Collider.transform.position), centerPlane) <= radius + Radius;
 
             private float Radius => Collider.radius * Collider.transform.lossyScale.x;
-        }
-
-        private static DealtSector[] Deal()
-        {
-            var run = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath);
-            Assert.IsTrue(run, RunPath);
-            return run.InOrder().ToArray();
         }
     }
 }

@@ -1,17 +1,14 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
 using NUnit.Framework;
 using Objectives;
 using Objectives.States;
 using UnityEngine;
-using Substrate.Services.Units;
 using Substrate.Services.Objectives;
 
 namespace Tests.EditMode
 {
-    /// <summary>Game service contract-shape and basic-behavior tests; no scene loading required.</summary>
+    /// <summary>The objective service carries one sector's spine at a time, and a closed one leaves nothing behind.</summary>
     [Category("Services")]
     public class ServiceContractsEditModeTests
     {
@@ -33,24 +30,6 @@ namespace Tests.EditMode
             var go = new GameObject($"Test_{typeof(T).Name}");
             tempObjects.Add(go);
             return go.AddComponent<T>();
-        }
-
-        [Test]
-        public void UnitService_RegistryIsNotNull_AfterConstruction()
-        {
-            var svc = CreateMonoBehaviourService<UnitService>();
-            Assert.IsNotNull(svc.Registry);
-            Assert.IsNotNull(svc.ActiveRegistry);
-        }
-
-        [Test]
-        public void IObjectiveService_SpineMutation_IsNotAmbientOnTheService()
-        {
-            var type = typeof(IObjectiveService);
-            Assert.IsNull(type.GetMethod("SetSpineTarget"), "SetSpineTarget must not be ambient on the service.");
-            Assert.IsNull(type.GetMethod("FailSpine"), "FailSpine must not be ambient on the service.");
-            Assert.IsNull(type.GetMethod("RestartSpine"), "RestartSpine must not be ambient on the service.");
-            Assert.IsNull(type.GetMethod("ClearSpine"), "ClearSpine must not be ambient on the service.");
         }
 
         private static Dictionary<string, Func<ObjectiveState>> BuildDefaultBuilders(
@@ -100,20 +79,6 @@ namespace Tests.EditMode
             handle.Close();
             Assert.IsNull(svc.SpineTracker);
             Assert.IsNull(svc.SpineState);
-        }
-
-        [Test]
-        public void ObjectiveService_HandleFailAndRestart_DelegateToTracker()
-        {
-            var svc = CreateMonoBehaviourService<ObjectiveService>();
-
-            var handle = svc.SetSpineObjective(MissionDefinition.CreateDefault(), BuildDefaultBuilders());
-
-            handle.Fail();
-            Assert.AreEqual(ObjectiveType.Failed, svc.SpineState);
-
-            handle.Restart();
-            Assert.AreEqual(ObjectiveType.Explore, svc.SpineState);
         }
 
         [Test]

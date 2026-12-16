@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -44,14 +45,8 @@ namespace Game.Runs
         private static string ReadBuildLabel()
         {
             var args = Environment.GetCommandLineArgs();
-            for (var i = 0; i < args.Length; i++)
-            {
-                if (args[i] != "-gameBuildLabel")
-                    continue;
-                return i + 1 < args.Length ? args[i + 1] : "";
-            }
-
-            return null;
+            var flag = Array.IndexOf(args, "-gameBuildLabel");
+            return flag < 0 ? null : args.ElementAtOrDefault(flag + 1) ?? "";
         }
 
         public void OnPostprocessBuild(BuildReport report)

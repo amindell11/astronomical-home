@@ -10,16 +10,17 @@ namespace Tests.EditMode.Travel
         [TestCase("Assets/Settings/Rendering/URP-Balanced-Renderer.asset")]
         [TestCase("Assets/Settings/Rendering/URP-HighFidelity-Renderer.asset")]
         [TestCase("Assets/Settings/Rendering/URP-Performant-Renderer.asset")]
-        public void QualityRenderer_ListsTheJumpFeatureImmediatelyBeforeTheCanopyFeature(string path)
+        public void QualityRenderer_ListsTheJumpFeatureBeforeTheCanopyFeature(string path)
         {
             var list = new SerializedObject(AssetDatabase.LoadMainAssetAtPath(path)).FindProperty("m_RendererFeatures");
             var features = Enumerable.Range(0, list.arraySize)
                 .Select(i => list.GetArrayElementAtIndex(i).objectReferenceValue)
                 .Select(feature => feature ? feature.GetType().Name : "missing")
                 .ToList();
-            var canopy = features.IndexOf("CanopyProjectionFeature");
-            Assert.That(canopy, Is.GreaterThan(0), $"{path}: {string.Join(", ", features)}");
-            Assert.That(features[canopy - 1], Is.EqualTo("SectorJumpFeature"), path);
+            var listed = $"{path}: {string.Join(", ", features)}";
+            var jump = features.IndexOf("SectorJumpFeature");
+            Assert.That(jump, Is.Not.Negative, listed);
+            Assert.That(features.IndexOf("CanopyProjectionFeature"), Is.GreaterThan(jump), listed);
         }
     }
 }

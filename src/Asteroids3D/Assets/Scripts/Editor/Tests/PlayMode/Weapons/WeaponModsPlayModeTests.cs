@@ -84,6 +84,8 @@ namespace Tests.PlayMode.Weapons
             Assert.AreEqual(rounds.MaxAmmo, rounds.AmmoCount, "added rounds arrive loaded");
             Assert.AreEqual(authoredInterval / 1.25f, ship.Weapons.Secondary.GetComponent<Cooldown>().SecondsBetweenShots,
                 1e-4f, "rapid fire shortens the interval on every carried weapon");
+            Assert.AreEqual(lasers.GetComponent<Heat>().EffectiveCoolingRate, heat.EffectiveCoolingRate, 1e-4f,
+                "a field no pick names stays authored");
             Assert.AreEqual(authoredHeat, lasers.GetComponent<Heat>().MaxHeat, 1e-4f, "the prefab asset reads authored");
 
             ship.ResetShip();

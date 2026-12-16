@@ -1,5 +1,4 @@
 #if UNITY_EDITOR
-using Capture.Views;
 using System;
 using System.IO;
 using Capture;
@@ -9,7 +8,7 @@ using UnityEditor;
 
 namespace Tests.EditMode.Rendering
 {
-    /// <summary>Pins the warm-capture lane seams: the one-home presentation rule, the one-shot dispatch request, and the lane session's journaled Enter Play Mode Options flip — including recovery after a hard-killed lane. Runs against an injected store and request key, so a live lane in this editor is never touched.</summary>
+    /// <summary>Pins the warm-capture lane seams: the one-shot dispatch request, and the lane session's journaled Enter Play Mode Options flip — including recovery after a hard-killed lane. Runs against an injected store and request key, so a live lane in this editor is never touched.</summary>
     [Category("Camera")]
     public class CaptureLaneEditModeTests
     {
@@ -47,25 +46,12 @@ namespace Tests.EditMode.Rendering
         }
 
         [Test]
-        public void PresentationFor_OnlyNoneFilmsWithPresentation()
-        {
-            foreach (GizmoCaptureProfile profile in Enum.GetValues(typeof(GizmoCaptureProfile)))
-                Assert.AreEqual(profile == GizmoCaptureProfile.None, GizmoCaptureProfiles.PresentationFor(profile),
-                    $"profile {profile}: any gizmo profile films with presentation off, None films plain gameplay");
-        }
-
-        [Test]
         public void Dispatch_RequestIsConsumedExactlyOnce()
         {
             CaptureDispatch.Request(TestRequestKey, "TwoShipSkirmishScenario");
             Assert.AreEqual("TwoShipSkirmishScenario", CaptureDispatch.ConsumeRequest(TestRequestKey));
             Assert.IsNull(CaptureDispatch.ConsumeRequest(TestRequestKey),
                 "a consumed request must never refire a stale scenario");
-        }
-
-        [Test]
-        public void Dispatch_BlankRequestFailsAtTheBoundary()
-        {
             Assert.Throws<ArgumentException>(() => CaptureDispatch.Request(TestRequestKey, " "));
             Assert.IsNull(CaptureDispatch.ConsumeRequest(TestRequestKey));
         }

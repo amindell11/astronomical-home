@@ -1,13 +1,11 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Reflection;
 using Balance;
-using Combat.Weapons;
-using Combat.Weapons.Arsenal;
-using Combat.Projectiles;
 using Combat.Weapons.Conditions;
-using Combat.Weapons.Mods;
 using Game;
 using Game.Preview;
 using Loot;
@@ -19,7 +17,6 @@ using Ships.Weapons;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Phases;
-using Substrate.Sectors.Factions;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -27,7 +24,7 @@ using Substrate.Sessions;
 
 namespace Tests.EditMode
 {
-    /// <summary>The loadout stat hash and the stat fingerprint over the authored assets: a hull's prefab asset and its instance hash alike, only marked fields move a hash, and list order does not. Every edit lands on a scratch copy, never on an asset.</summary>
+    /// <summary>The loadout stat hash and the stat fingerprint over the authored assets: a hull's prefab asset and its instance hash alike, only marked fields move a hash, every balance field a run draws on is marked or listed, and list order does not count. Every edit lands on a scratch copy, never on an asset.</summary>
     [TestFixture]
     [Category("Ships")]
     public class StatHashEditModeTests
@@ -39,10 +36,28 @@ namespace Tests.EditMode
         private const float RivalKillHeal = 40f;
         private const float PhaseWaveEvery = 6f;
 
-        private sealed class ScratchFlight : Flight
+        // Placement, teams, knockback weight, beacon timing, limp threshold, and references hashed where they fly.
+        private static readonly string[] Unhashed =
         {
-            public override void Initialize(in ShipControl control) { }
-        }
+            "AIFlight.limpBelowHull",
+            "ConcussionWave.waveMass",
+            "Faction.unlocks",
+            "FindStation.clearRadius", "FindStation.distanceMax", "FindStation.distanceMin",
+            "FindStation.placementAttempts", "FindStation.spacing",
+            "GuardDash.riposteShot",
+            "ItemSubset.starter",
+            "LockOnSensor.weapon",
+            "PhaseSpineModule.beaconDistance", "PhaseSpineModule.beaconGraceSeconds", "PhaseSpineModule.beaconWarningSeconds",
+            "PhaseSpineModule.placementAttempts", "PhaseSpineModule.zoneClearance", "PhaseSpineModule.zoneDistance",
+            "ProjectileBase.mass",
+            "Railguns.impactMass", "Railguns.impactSpeed",
+            "SectorHunt.clearanceRadius", "SectorHunt.placementAttempts", "SectorHunt.spawnDistanceMax",
+            "SectorHunt.spawnDistanceMin", "SectorHunt.team",
+            "Ship.teamNumber",
+            "WaveDirector.ambushSpawnAhead", "WaveDirector.backlineDepth", "WaveDirector.clearanceRadius",
+            "WaveDirector.flankSpread", "WaveDirector.groupSpread", "WaveDirector.placementAttempts",
+            "WaveDirector.spawnRadius", "WaveDirector.team",
+        };
 
         private readonly List<Object> scratch = new();
 
@@ -78,41 +93,51 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void OfLoadout_EveryHangarWeapon_ReachesEachConditionOnItsPrefab()
+        public void EveryBalanceFieldARunDrawsOn_IsMarkedStat_OrListedAsUnhashed()
         {
-            var offer = HangarOffer();
-            var ship = Scratch(offer.ships[0]);
-            foreach (var weapon in offer.weapons)
+            var reached = new HashSet<Object>();
+            var unmarked = new SortedSet<string>(StringComparer.Ordinal);
+            Walk(HangarOffer(), reached, unmarked);
+            Walk(AssetDatabase.LoadAssetAtPath<LullModPool>(LullModsPath), reached, unmarked);
+            foreach (var sector in AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors)
+                Walk(sector, reached, unmarked);
+
+            Assert.That(reached.OfType<WaveDirector>(), Is.Not.Empty, "test premise: the walk reaches the sectors' parts");
+            Assert.That(reached.OfType<Cooldown>(), Is.Not.Empty, "test premise: the walk reaches the weapons' conditions");
+            Assert.That(unmarked.Except(Unhashed), Is.Empty,
+                "Two different runs would share a fingerprint: mark the field [Stat], or list it as unhashed.");
+        }
+
+        private static void Walk(object source, HashSet<Object> reached, SortedSet<string> unmarked)
+        {
+            if (source is Object item && !reached.Add(item)) return;
+            foreach (var field in SerializedFields(source.GetType()))
             {
-                ship.Weapons.primaryMount = weapon;
-                var lines = StatHash.Lines(ship);
-                foreach (var condition in weapon.GetComponents<WeaponCondition>())
-                    Assert.That(lines, Has.Some.StartsWith($"{weapon.name}/{condition.GetType().Name}."),
-                        $"{weapon.name}: {condition.GetType().Name} sits on the prefab but no marked reference reaches it.");
+                var value = field.GetValue(source);
+                var isStat = field.IsDefined(typeof(StatAttribute), false);
+                foreach (var entry in value is IList list ? list.Cast<object>() : new[] { value })
+                {
+                    if (entry == null || entry is Object reference && !reference) continue;
+                    if (!isStat && IsBalance(field, entry)) unmarked.Add($"{field.DeclaringType.Name}.{field.Name}");
+                    if (isStat && !IsNumber(entry) && entry is not bool) Walk(entry, reached, unmarked);
+                }
             }
         }
 
-        [Test]
-        public void Of_HashesOneItemsOwnSubtree_AndNothingElse()
+        private static bool IsNumber(object value) => value is float || value is int || value is Enum;
+
+        // A lone mod reference is a key; a sector's parts are listed on the sector.
+        private static bool IsBalance(FieldInfo field, object value) =>
+            IsNumber(value) || value is Flight
+            || !typeof(BehaviourMod).IsAssignableFrom(field.FieldType) && value is not SectorModule && value is not SectorSpawner
+                && SerializedFields(value.GetType()).Any(inner => inner.IsDefined(typeof(StatAttribute), false));
+
+        private static IEnumerable<FieldInfo> SerializedFields(Type type)
         {
-            var offer = HangarOffer();
-            var ship = Scratch(offer.ships[0]);
-            var prefab = ship.Weapons.PrimaryMountPrefab;
-            var weapon = Scratch(prefab);
-            ship.Weapons.primaryMount = weapon;
-
-            Assert.AreEqual(StatHash.Of(prefab), StatHash.Of(weapon),
-                "A copy with the same name and numbers hashes like the prefab.");
-            CollectionAssert.IsSubsetOf(StatHash.Lines(weapon), StatHash.Lines(ship),
-                "A mounted weapon's lines are part of its ship's lines.");
-            Assert.AreEqual(offer.weapons.Length, offer.weapons.Select(StatHash.Of).Distinct().Count(),
-                "Different weapons must not share a hash.");
-
-            var engine = StatHash.Of(ship.Engine);
-            SetSerialized(weapon.GetComponent<Cooldown>(), "fireRate", property => property.floatValue += 0.01f);
-            Assert.AreNotEqual(StatHash.Of(prefab), StatHash.Of(weapon),
-                "A marked number on the weapon's condition moves the weapon's hash.");
-            Assert.AreEqual(engine, StatHash.Of(ship.Engine), "A weapon edit leaves the engine's hash alone.");
+            for (; type != null; type = type.BaseType)
+                foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                    if (!field.IsInitOnly && !field.IsNotSerialized && (field.IsPublic || field.IsDefined(typeof(SerializeField), false)))
+                        yield return field;
         }
 
         [Test]
@@ -133,69 +158,11 @@ namespace Tests.EditMode
             var hullChanged = StatHash.OfLoadout(ship);
             Assert.AreNotEqual(baseline, hullChanged, "A marked hull number must move the hash.");
 
+            var engine = StatHash.Of(ship.Engine);
             SetSerialized(weapon.GetComponent<Cooldown>(), "fireRate", property => property.floatValue += 0.01f);
             Assert.AreNotEqual(hullChanged, StatHash.OfLoadout(ship),
                 "A marked number on a condition, two references from the hull, must move the hash.");
-        }
-
-        [TestCase("Rippers", "spreadDegrees", false)]
-        [TestCase("TurboLasers", "coldHeatScale", true)]
-        [TestCase("Lasers", "hotDamageBonus", false)]
-        public void Of_MovesWithBaseWeaponEffects(string weaponName, string field, bool heatField)
-        {
-            var prefab = AssetDatabase.LoadAssetAtPath<WeaponComponent>($"Assets/Prefabs/Weapons/{weaponName}.prefab");
-            var weapon = Scratch(prefab);
-            var baseline = StatHash.Of(weapon);
-            Object owner = heatField ? weapon.GetComponent<Heat>() : weapon;
-
-            SetSerialized(owner, field, property => property.floatValue += 0.1f);
-            Assert.AreNotEqual(baseline, StatHash.Of(weapon));
-        }
-
-        [Test]
-        public void Of_HarpoonModeChangesHash()
-        {
-            var weapon = Scratch(AssetDatabase.LoadAssetAtPath<Harpoons>("Assets/Prefabs/Weapons/Harpoons.prefab"));
-            var baseline = StatHash.Of(weapon);
-            SetSerialized(weapon, "mode", property => property.intValue = (int)HarpoonMode.Whip);
-            Assert.AreNotEqual(baseline, StatHash.Of(weapon));
-        }
-
-        [TestCase("yankImpulse")]
-        [TestCase("slamDamageMultiplier")]
-        [TestCase("launchSpeed")]
-        public void Of_HarpoonTuningChangesHash(string field)
-        {
-            var weapon = Scratch(AssetDatabase.LoadAssetAtPath<Harpoons>("Assets/Prefabs/Weapons/Harpoons.prefab"));
-            Object owner = weapon;
-            if (field == "launchSpeed")
-            {
-                var projectile = Scratch(AssetDatabase.LoadAssetAtPath<Harpoon>("Assets/Prefabs/Weapons/Projectiles/HarpoonProjectile.prefab"));
-                SetSerialized(weapon, "projectilePrefab", property => property.objectReferenceValue = projectile);
-                owner = projectile;
-            }
-            var baseline = StatHash.Of(weapon);
-            SetSerialized(owner, field, property => property.floatValue += 1f);
-            Assert.AreNotEqual(baseline, StatHash.Of(weapon));
-        }
-
-        [Test]
-        public void OfLoadout_MovesWithStallDurationScale()
-        {
-            var ship = Scratch(HangarOffer().ships[0]);
-            var baseline = StatHash.OfLoadout(ship);
-
-            SetSerialized(ship, "stallDurationScale", property => property.floatValue = 0.5f);
-
-            Assert.AreNotEqual(baseline, StatHash.OfLoadout(ship));
-        }
-
-        [Test]
-        public void Of_IncludesADeclaredHoldRange()
-        {
-            IncludesHoldRange("Assets/Prefabs/Weapons/Railgun.prefab", "Railguns", 30f);
-            IncludesHoldRange("Assets/Prefabs/Weapons/Missiles.prefab", "Missiles", 13f);
-            IncludesHoldRange("Assets/Prefabs/Weapons/Grenades.prefab", "Grenades", 18f);
+            Assert.AreEqual(engine, StatHash.Of(ship.Engine), "A weapon edit leaves the engine's hash alone.");
         }
 
         [Test]
@@ -211,35 +178,6 @@ namespace Tests.EditMode
 
             Assert.AreEqual(baseline,
                 StatHash.OfSetting(reordered, null, new[] { ScratchSector(PhaseWaveEvery) }, MinionKillHeal, RivalKillHeal));
-        }
-
-        [Test]
-        public void OfSetting_MovesWhenAFactionsRanksSwapPilots()
-        {
-            var offer = HangarOffer();
-            var first = ScratchPilot("FirstPilot");
-            var second = ScratchPilot("SecondPilot");
-            var paired = ScratchSector(PhaseWaveEvery, faction: ScratchFaction(offer.ships[0], first, second));
-            var swapped = ScratchSector(PhaseWaveEvery, faction: ScratchFaction(offer.ships[0], second, first));
-
-            Assert.AreNotEqual(StatHash.OfSetting(offer, null, new[] { paired }, MinionKillHeal, RivalKillHeal),
-                StatHash.OfSetting(offer, null, new[] { swapped }, MinionKillHeal, RivalKillHeal),
-                "Which pilot flies which rank is part of what a run can draw from.");
-        }
-
-        [Test]
-        public void OfSetting_MovesWhenAPhasesMinionRangeChanges()
-        {
-            var offer = HangarOffer();
-            var baseline = StatHash.OfSetting(offer, null, new[] { ScratchSector(PhaseWaveEvery, fewest: 1, most: 3) },
-                MinionKillHeal, RivalKillHeal);
-
-            Assert.AreNotEqual(baseline,
-                StatHash.OfSetting(offer, null, new[] { ScratchSector(PhaseWaveEvery, fewest: 2, most: 3) }, MinionKillHeal, RivalKillHeal),
-                "How few minions fly with the rival must move the fingerprint.");
-            Assert.AreNotEqual(baseline,
-                StatHash.OfSetting(offer, null, new[] { ScratchSector(PhaseWaveEvery, fewest: 1, most: 4) }, MinionKillHeal, RivalKillHeal),
-                "How many minions fly with the rival must move the fingerprint.");
         }
 
         [Test]
@@ -272,65 +210,6 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void OfSetting_MovesWhenALullModsFitListChanges()
-        {
-            var offer = HangarOffer();
-            var sectors = new[] { ScratchSector(PhaseWaveEvery) };
-            var pool = AssetDatabase.LoadAssetAtPath<LullModPool>(LullModsPath);
-            Assert.IsNotNull(pool, $"Lull mod pool missing at {LullModsPath}");
-            var mod = pool.mods.OfType<WeaponBehaviourMod>().First();
-            var baseline = StatHash.OfSetting(offer, pool, sectors, MinionKillHeal, RivalKillHeal);
-
-            var copy = Object.Instantiate(pool);
-            scratch.Add(copy);
-            var scratchMod = Object.Instantiate(mod);
-            scratch.Add(scratchMod);
-            copy.mods[Array.IndexOf(copy.mods, mod)] = scratchMod;
-            Assert.AreEqual(baseline, StatHash.OfSetting(offer, copy, sectors, MinionKillHeal, RivalKillHeal),
-                "A copy with the same name and numbers is the same pool.");
-
-            SetSerialized(scratchMod, "fits", property => property.arraySize = 0);
-            Assert.AreNotEqual(baseline, StatHash.OfSetting(offer, copy, sectors, MinionKillHeal, RivalKillHeal),
-                "A lull mod's fit list must move the fingerprint.");
-        }
-
-        [Test]
-        public void PassivePrerequisites_MoveTheStatHash()
-        {
-            var duck = AssetDatabase.LoadAssetAtPath<global::Ships.Mods.PassiveMod>(
-                "Assets/Settings/Ships/Passives/DuckAndLoad.asset");
-            var copy = Object.Instantiate(duck);
-            scratch.Add(copy);
-            var baseline = StatHash.Of(copy);
-            SetSerialized(copy, "requiresAnyKeystone", property => property.arraySize = 0);
-            Assert.AreNotEqual(baseline, StatHash.Of(copy));
-            baseline = StatHash.Of(copy);
-            SetSerialized(copy, "requiresAnyBehaviour", property => property.arraySize = 0);
-            Assert.AreNotEqual(baseline, StatHash.Of(copy));
-        }
-
-        [Test]
-        public void OfSetting_MovesWhenSectorPhasesReorderOrRepeat()
-        {
-            var offer = HangarOffer();
-            var early = new SectorPhase
-            {
-                seconds = 40f, waveEvery = 6f, sendsWaves = true, fewestMinions = 1, mostMinions = 2,
-            };
-            var late = new SectorPhase
-            {
-                seconds = 40f, waveEvery = 4f, sendsWaves = true, fewestMinions = 1, mostMinions = 2,
-            };
-
-            var baseline = PhasedSetting(offer, early, late);
-
-            Assert.AreNotEqual(baseline, PhasedSetting(offer, late, early),
-                "Phase order is pacing, so a reordered table must move the fingerprint.");
-            Assert.AreNotEqual(baseline, PhasedSetting(offer, early, early, late),
-                "A repeated phase lengthens the sector, so it must move the fingerprint.");
-        }
-
-        [Test]
         public void SettingHash_FirstFactionOverrideUsesTheOrderFlown()
         {
             var host = AssetDatabase.LoadAssetAtPath<GameHost>(PreviewHostBootstrap.GameHostPath);
@@ -346,7 +225,7 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void OfSetting_MovesWhenRunSectorsReorderOrRepeat()
+        public void OfSetting_MovesWhenSectorsOrTheirPhasesReorderOrRepeat()
         {
             var offer = HangarOffer();
             var easy = ScratchSector(PhaseWaveEvery);
@@ -358,6 +237,17 @@ namespace Tests.EditMode
                 "Sector order sets the difficulty curve, so a reordered run must move the fingerprint.");
             Assert.AreNotEqual(baseline, StatHash.OfSetting(offer, null, new[] { easy, hard, hard }, MinionKillHeal, RivalKillHeal),
                 "A repeated sector lengthens the run, so it must move the fingerprint.");
+
+            var early = Phase(PhaseWaveEvery);
+            var late = Phase(PhaseWaveEvery - 2f);
+            string Phased(params SectorPhase[] phases)
+            {
+                var sector = ScratchSector(PhaseWaveEvery);
+                SetPhases(sector, phases);
+                return StatHash.OfSetting(offer, null, new[] { sector }, MinionKillHeal, RivalKillHeal);
+            }
+            Assert.AreNotEqual(Phased(early, late), Phased(late, early), "Phase order is pacing.");
+            Assert.AreNotEqual(Phased(early, late), Phased(early, early, late), "A repeated phase lengthens the sector.");
         }
 
         [Test]
@@ -377,56 +267,6 @@ namespace Tests.EditMode
             Assert.AreNotEqual(baseline, paced, "the flown layout's hunt is in the fingerprint");
             sector.SetIdentity(shipped[1].Faction, sector.StationDress);
             Assert.AreNotEqual(paced, Flown(0), "the flown faction is in the fingerprint");
-        }
-
-        [Test]
-        public void OfSetting_MovesWhenAPartFieldChangesOnAVariant()
-        {
-            var offer = HangarOffer();
-            var shipped = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors;
-            var bastion = Scratch(shipped[1]);
-            var sectors = new[] { shipped[0], bastion, shipped[2] };
-            var baseline = StatHash.OfSetting(offer, null, shipped, MinionKillHeal, RivalKillHeal);
-            Assert.AreEqual(baseline, StatHash.OfSetting(offer, null, sectors, MinionKillHeal, RivalKillHeal),
-                "test premise: a copy of the variant hashes like the variant");
-
-            SetSerialized(Director(bastion), "rivalCap", property => property.intValue++);
-
-            Assert.AreNotEqual(baseline, StatHash.OfSetting(offer, null, sectors, MinionKillHeal, RivalKillHeal),
-                "Bastion's own wave director rival cap is in the run fingerprint");
-        }
-
-        [Test]
-        public void OfSetting_CoversTheSectorsPartsAndFaction()
-        {
-            var run = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath);
-            Assert.IsNotNull(run, $"Sector run missing at {RunPath}");
-            var sector = run.Sectors[0];
-            var director = Director(sector);
-            var hunt = sector.Spawners.OfType<Substrate.Sectors.Elements.Hunt.SectorHunt>().Single();
-            int Int(Object part, string field)
-            {
-                using var serialized = new SerializedObject(part);
-                return serialized.FindProperty(field).intValue;
-            }
-
-            var lines = StatHash.SettingLines(HangarOffer(), null, new[] { sector }, MinionKillHeal, RivalKillHeal);
-
-            var phase = lines.Single(line => line.StartsWith($"sector[0]/{director.name}/WaveDirector.phases[0]={{"));
-            Assert.That(phase, Does.Contain("sendsWaves="));
-            Assert.That(phase, Does.Contain("fewestMinions="));
-            Assert.That(lines, Has.Member($"sector[0]/{director.name}/WaveDirector.rivalCap={Int(director, "rivalCap")}"));
-            Assert.That(lines, Has.Member($"sector[0]/{director.name}/WaveDirector.minionCap={Int(director, "minionCap")}"));
-            Assert.That(lines, Has.Member($"sector[0]/{hunt.name}/SectorHunt.patrols={Int(hunt, "patrols")}"));
-            Assert.That(lines, Has.Some.StartsWith($"sector[0]/{director.name}/WaveDirector.lullSeconds="));
-            Assert.That(lines, Has.Some.StartsWith(
-                "sector[0]/RepairStationFeel/RepairStationFeelProfile.lullGraceSeconds="));
-            Assert.That(lines, Has.Some.StartsWith("sector[0]/Shoal/Faction.signature={"));
-            Assert.That(lines, Has.Some.StartsWith("sector[0]/Shoal/Faction.minion={"));
-            Assert.That(lines, Has.Some.StartsWith($"sector[0]/{sector.Faction.EliteShip.name}/Ship.stallDurationScale="));
-            Assert.That(lines, Has.Some.StartsWith("PlayerLoadout/ItemSubset.ships="));
-            Assert.That(lines, Has.Member("setting/minionKillHeal=10"));
-            Assert.That(lines, Has.Member("setting/rivalKillHeal=40"));
         }
 
         [Test]
@@ -456,14 +296,6 @@ namespace Tests.EditMode
             return offer;
         }
 
-        private static void IncludesHoldRange(string path, string typeName, float range)
-        {
-            var weapon = AssetDatabase.LoadAssetAtPath<WeaponComponent>(path);
-            Assert.IsNotNull(weapon, path);
-            var line = $"{weapon.name}/{typeName}.holdRange={range.ToString("R", CultureInfo.InvariantCulture)}";
-            Assert.That(StatHash.Lines(weapon), Has.Member(line), path);
-        }
-
         private T Scratch<T>(T original) where T : Component
         {
             var copy = Object.Instantiate(original);
@@ -471,49 +303,21 @@ namespace Tests.EditMode
             return copy;
         }
 
-        private Faction ScratchFaction(Ship ship, Flight rivalPilot, Flight minionPilot)
-        {
-            var faction = ScriptableObject.CreateInstance<Faction>();
-            scratch.Add(faction);
-            faction.signature = new FactionShip { ship = ship, pilot = rivalPilot };
-            faction.minion = new FactionMinion { ship = ship, pilot = minionPilot };
-            faction.elite = new FactionElite { ship = ship };
-            return faction;
-        }
-
-        private Flight ScratchPilot(string pilotName)
-        {
-            var pilot = new GameObject(pilotName).AddComponent<ScratchFlight>();
-            scratch.Add(pilot.gameObject);
-            return pilot;
-        }
-
-        private string PhasedSetting(ItemSubset offer, params SectorPhase[] phases)
-        {
-            var sector = ScratchSector(6f);
-            SetPhases(sector, phases);
-            return StatHash.OfSetting(offer, null, new[] { sector }, MinionKillHeal, RivalKillHeal);
-        }
-
         private static WaveDirector Director(Sector sector) => sector.Spawners.OfType<WaveDirector>().Single();
 
         // A copy of the shipped first sector whose wave director flies one phase.
-        private Sector ScratchSector(float waveEvery, int fewest = 1, int most = 2, Faction faction = null)
+        private Sector ScratchSector(float waveEvery)
         {
-            var shipped = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors[0];
-            var sector = Scratch(shipped);
+            var sector = Scratch(AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath).Sectors[0]);
             sector.name = "ScratchSector";
-            sector.SetIdentity(faction ? faction : shipped.Faction, sector.StationDress);
-            SetPhases(sector, new SectorPhase
-            {
-                seconds = 40f,
-                waveEvery = waveEvery,
-                sendsWaves = true,
-                fewestMinions = fewest,
-                mostMinions = most,
-            });
+            SetPhases(sector, Phase(waveEvery));
             return sector;
         }
+
+        private static SectorPhase Phase(float waveEvery) => new()
+        {
+            seconds = 40f, waveEvery = waveEvery, sendsWaves = true, fewestMinions = 1, mostMinions = 2,
+        };
 
         private static void SetPhases(Sector sector, params SectorPhase[] phases) =>
             SetSerialized(Director(sector), "phases", property =>

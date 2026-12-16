@@ -19,8 +19,6 @@ namespace Tests.PlayMode
 
         private Ship ship;
 
-        protected override bool AccelerateTime => true;
-
         [SetUp]
         public override void SetUp()
         {
@@ -41,30 +39,7 @@ namespace Tests.PlayMode
             base.TearDown();
         }
 
-        /// <summary>With no piloting input a ship that starts at rest stays at rest.</summary>
-        [UnityTest]
-        public IEnumerator NoInput_ShipStaysAtRest()
-        {
-            yield return Settle();
-            var start = ship.Movement.Kinematics;
-
-            for (var i = 0; i < 60; i++)
-            {
-                ship.Movement.Drive(default);
-                yield return new WaitForFixedUpdate();
-            }
-
-            var kin = ship.Movement.Kinematics;
-            Assert.Less(kin.Speed, 0.5f, "Speed should stay ~0 with no input");
-            Assert.Less((kin.pos - start.pos).magnitude, 0.5f, "Position should not drift with no input");
-        }
-
-        /// <summary>
-        /// Forward thrust accelerates the ship from rest and produces net travel. The thrust vector is
-        /// recomputed from the live heading each step (<see cref="Forces"/>), so we characterize the
-        /// resulting motion (displacement magnitude, and the initial-heading decomposition for the
-        /// record) rather than assuming a perfectly straight path.
-        /// </summary>
+        // Thrust follows the live heading, so the path may drift off the starting nose.
         [UnityTest]
         public IEnumerator ForwardThrust_AcceleratesShipFromRest()
         {
@@ -86,7 +61,7 @@ namespace Tests.PlayMode
                       $"lateral:{lateral:F3} yawΔ:{Mathf.DeltaAngle(start.yaw, kin.yaw):F3} speed:{kin.Speed:F3}");
 
             Assert.Greater(kin.Speed, 1f, "Thrust should accelerate the ship");
-            Assert.Greater(disp.magnitude, 2f, "Ship should travel a meaningful distance under thrust");
+            Assert.Greater(along, 2f, "Ship should travel a meaningful distance along its nose under thrust");
         }
 
         /// <summary>Speed is capped at the configured maximum, never exceeding it under sustained thrust.</summary>
@@ -107,12 +82,21 @@ namespace Tests.PlayMode
             Assert.Greater(ship.Movement.Kinematics.Speed, 1f, "Ship should be moving after sustained thrust");
         }
 
-        /// <summary>Yaw input rotates the ship while translating it only negligibly (it starts at rest).</summary>
         [UnityTest]
-        public IEnumerator YawInput_RotatesShip_WithNegligibleTranslation()
+        public IEnumerator NoInput_HoldsStill_ThenYawInput_TurnsOnTheSpot()
         {
             yield return Settle();
             var start = ship.Movement.Kinematics;
+
+            for (var i = 0; i < 30; i++)
+            {
+                ship.Movement.Drive(default);
+                yield return new WaitForFixedUpdate();
+            }
+            var idle = ship.Movement.Kinematics;
+            Assert.Less(idle.Speed, 0.5f, "Speed should stay ~0 with no input");
+            Assert.Less((idle.pos - start.pos).magnitude, 0.5f, "Position should not drift with no input");
+            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(idle.yaw, start.yaw)), 5f, "Heading should not drift with no input");
 
             for (var i = 0; i < 60; i++)
             {
@@ -125,7 +109,7 @@ namespace Tests.PlayMode
             Debug.Log($"[ShipSimInvariance] YawInput — yawΔ:{Mathf.DeltaAngle(start.yaw, kin.yaw):F3} " +
                       $"translation:{translation:F3} speed:{kin.Speed:F3}");
 
-            Assert.Greater(Mathf.Abs(Mathf.DeltaAngle(kin.yaw, start.yaw)), 5f, "Yaw input should rotate the ship");
+            Assert.Greater(kin.yawRate, 5f, "Yaw input should turn the ship the way it asks");
             Assert.Less(translation, 1.5f, "Pure yaw should not meaningfully translate the ship");
         }
 

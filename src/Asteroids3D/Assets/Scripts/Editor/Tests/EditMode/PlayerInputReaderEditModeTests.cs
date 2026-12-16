@@ -29,14 +29,6 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void W_DrivesFullThrust()
-        {
-            Press(keyboard.wKey);
-
-            Assert.AreEqual(1f, reader.Thrust);
-        }
-
-        [Test]
         public void LeftShift_HoldsHeading()
         {
             Assert.IsTrue(reader.WantsToRotate, "ship faces the cursor by default");
@@ -79,32 +71,17 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void R_ReloadsPrimaryOnly()
+        public void R_ReloadsThePrimary_AndShiftR_TheSecondary_NeverBoth()
         {
             Press(keyboard.rKey);
-
             Assert.IsTrue(reader.PrimaryReload);
             Assert.IsFalse(reader.SecondaryReload);
-        }
 
-        [Test]
-        public void ShiftR_ReloadsSecondaryOnly()
-        {
+            Release(keyboard.rKey);
             Press(keyboard.leftShiftKey);
             Press(keyboard.rKey);
-
             Assert.IsTrue(reader.SecondaryReload);
             Assert.IsFalse(reader.PrimaryReload, "the shifted press does not also reload the primary");
-        }
-
-        [Test]
-        public void MousePosition_ReachesProjector()
-        {
-            reader.SetScreenToGamePlane(screen => screen * 2f);
-
-            Set(mouse.position, new Vector2(120f, 45f));
-
-            Assert.AreEqual(new Vector3(240f, 90f, 0f), reader.GetMouseWorldPosition());
         }
     }
 }

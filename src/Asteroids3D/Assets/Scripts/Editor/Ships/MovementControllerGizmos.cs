@@ -30,11 +30,11 @@ namespace Ships.Movement
             var settings = mover.settings;
 
             if (mover.dbgThrust.sqrMagnitude > MinForce)
-                Arrow(origin, Fraction(mover.dbgThrust, settings?.forwardForce ?? 0f) * scale,
+                Arrow(origin, mover.dbgThrust / settings.forwardForce * scale,
                     SuperGizmos.HeadType.Sphere, Color.yellow);
 
             if (mover.dbgStrafe.sqrMagnitude > MinForce)
-                Arrow(origin, Fraction(mover.dbgStrafe, settings?.maxStrafeForce ?? 0f) * scale,
+                Arrow(origin, mover.dbgStrafe / settings.maxStrafeForce * scale,
                     SuperGizmos.HeadType.Cube, Color.yellow);
 
             if (mover.dbgBoost.sqrMagnitude > MinForce)
@@ -42,7 +42,7 @@ namespace Ships.Movement
                     SuperGizmos.HeadType.Sphere, Color.cyan);
 
             if (Mathf.Abs(mover.dbgYaw) > MinForce)
-                DrawYawTorque(mover, origin, scale, settings?.yawTorque ?? 0f);
+                DrawYawTorque(mover, origin, scale, settings.yawTorque);
         }
 
         private static void DrawYawTorque(MovementController mover, Vector3 origin, float scale, float maxTorque)
@@ -53,17 +53,15 @@ namespace Ships.Movement
 
             var color = mover.dbgYaw > 0f ? Color.green : Color.red;
             var radius = ArcRadiusFactor * scale;
-            var sweepDeg = Mathf.Clamp(mover.dbgYaw / (maxTorque > 0f ? maxTorque : 1f), -2f, 2f) * MaxSweepDeg;
+            var sweepDeg = Mathf.Clamp(mover.dbgYaw / maxTorque, -2f, 2f) * MaxSweepDeg;
             var noseWorld = GamePlane.PlaneDirToWorld(nose);
 
             Gizmos.color = color;
             Gizmos.DrawLine(origin, origin + noseWorld * radius);
-            SuperGizmos.DrawWireArc(origin, GamePlane.Rotation * Vector3.forward, noseWorld, sweepDeg, radius);
+            SuperGizmos.DrawWireArc(origin, GamePlane.Normal, noseWorld, sweepDeg, radius);
         }
 
         private static void Arrow(Vector3 origin, Vector2 planeVector, SuperGizmos.HeadType head, Color color) =>
             SuperGizmos.DrawArrow(origin, GamePlane.PlaneDirToWorld(planeVector), head, HeadSize, color);
-
-        private static Vector2 Fraction(Vector2 force, float max) => force / (max > 0f ? max : 1f);
     }
 }

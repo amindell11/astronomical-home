@@ -36,13 +36,6 @@ namespace Ships.Mods
             SetDisplayName(displayName);
             SetEffect(effect);
         }
-
-        internal void Configure(string displayName, string effect, Keystone[] keystones, BehaviourMod[] behaviours)
-        {
-            Configure(displayName, effect);
-            requiresAnyKeystone = keystones;
-            requiresAnyBehaviour = behaviours;
-        }
 #endif
     }
 }

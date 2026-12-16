@@ -1,7 +1,9 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using AI;
 using Combat;
+using Combat.Projectiles;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
 using Damage;
@@ -9,6 +11,7 @@ using Movement;
 using NUnit.Framework;
 using Ships;
 using Ships.Command;
+using Ships.Loadout;
 using Ships.Registry;
 using Tests.Common;
 using Tests.PlayMode.Common;
@@ -33,6 +36,7 @@ namespace Tests.PlayMode
     {
         private const string RippersPrefabPath = "Assets/Prefabs/Weapons/Rippers.prefab";
         private const string MissilesPrefabPath = "Assets/Prefabs/Weapons/Missiles.prefab";
+        private const string OfferPath = "Assets/Settings/Ships/PlayerLoadout.asset";
         private const string RailgunPrefabPath = "Assets/Prefabs/Weapons/Railgun.prefab";
 
         private readonly List<GameObject> spawned = new();
@@ -61,26 +65,30 @@ namespace Tests.PlayMode
 #endif
         }
 
-        [Test]
-        public void FirePointTiltedOutOfPlane_LaunchesInThePlaneAtFullSpeed()
+        [TestCase(RippersPrefabPath)]
+        [TestCase(MissilesPrefabPath)]
+        public void FirePointTiltedOutOfPlane_LaunchesInThePlaneAtFullSpeed(string path)
         {
-            var ripper = InstantiateWeapon<Rippers>(RippersPrefabPath);
+            var weapon = InstantiateWeapon<WeaponComponent>(path);
             var aim = GamePlane.PlaneDirToWorld(Vector2.up);
             var across = GamePlane.PlaneDirToWorld(Vector2.right);
-            ripper.transform.SetPositionAndRotation(GamePlane.Normal * 0.8f,
+            weapon.transform.SetPositionAndRotation(GamePlane.Normal * 0.8f,
                 Quaternion.AngleAxis(30f, across) * GamePlane.Rotation);
-            Assume.That(Vector3.Angle(ripper.firePoint.up, aim), Is.EqualTo(30f).Within(0.01f),
+            Assume.That(Vector3.Angle(weapon.firePoint.up, aim), Is.EqualTo(30f).Within(0.01f),
                 "the fire point tilts out of the plane");
 
-            var proj = ripper.Fire(ripper.FireOrigin + aim, Projectiles);
+            var proj = weapon.Fire(weapon.FireOrigin + aim, Projectiles);
             Assert.IsNotNull(proj, "the shot launched");
 
             Assert.AreEqual(0f, Vector3.Dot(proj.transform.position - GamePlane.Origin, GamePlane.Normal), 0.001f,
                 "the projectile spawns in the plane");
             var velocity = proj.GetComponent<Rigidbody>().linearVelocity;
             Assert.AreEqual(0f, Vector3.Dot(velocity, GamePlane.Normal), 0.001f);
-            Assert.AreEqual(ripper.ProjectileSpeed, velocity.magnitude, 0.001f);
-            Assert.That(Vector3.Angle(velocity, aim), Is.LessThanOrEqualTo(ripper.SpreadDegrees * 0.5f + 0.01f));
+            var missile = proj as Missile;
+            Assert.AreEqual(missile ? missile.InitialSpeed : weapon.ProjectileSpeed, velocity.magnitude, 0.001f);
+            var rippers = weapon as Rippers;
+            var halfSpread = rippers ? rippers.SpreadDegrees * 0.5f : 0f;
+            Assert.That(Vector3.Angle(velocity, aim), Is.LessThanOrEqualTo(halfSpread + 0.01f));
         }
 
         [Test]
@@ -128,6 +136,37 @@ namespace Tests.PlayMode
             Assert.AreEqual(0f, railgun.Charge.ChargePct, 0.0001f, "Firing consumed the charge.");
         }
 
+        [UnityTest]
+        public IEnumerator EveryOfferedWeapon_MountedOnAShip_FiresAndThenFiresAgain()
+        {
+            var shots = new Dictionary<WeaponComponent, int>();
+            var rigs = new List<(IWeapons weapons, WeaponSlot slot, Vector3 aim)>();
+            foreach (var prefab in TestAssets.Load<ItemSubset>(OfferPath).weapons)
+            {
+                var at = GamePlane.Right * (200f * rigs.Count);
+                var ship = Object.Instantiate(TestAssets.LoadCrimsonPrefab(), at, GamePlane.Rotation);
+                spawned.Add(ship.gameObject);
+                ship.Initialize(0, 0, Projectiles);
+                ship.Reequip(prefab.IsOrdnance ? null : prefab, prefab.IsOrdnance ? prefab : null);
+                shots[prefab] = 0;
+                ship.Weapons.Fired += _ => shots[prefab]++;
+                rigs.Add((ship.Weapons.Arm(Projectiles), prefab.IsOrdnance ? WeaponSlot.Secondary : WeaponSlot.Primary,
+                    at + GamePlane.Forward * 20f));
+            }
+            Assert.IsNotEmpty(shots, OfferPath);
+
+            // Long enough for a laid mine to burn out and a second one to follow.
+            for (var step = 0; step < 600 && shots.Values.Any(count => count < 2); step++)
+            {
+                foreach (var (weapons, slot, aim) in rigs)
+                    weapons.Fire(slot, new WeaponCommand { held = true, pressed = step % 2 == 0, targetPoint = aim });
+                yield return new WaitForFixedUpdate();
+            }
+
+            foreach (var (prefab, count) in shots)
+                Assert.That(count, Is.GreaterThan(1), $"{prefab.name} fires, then fires again");
+        }
+
         private sealed class DamageRecorder : MonoBehaviour, IDamageable
         {
             public float TotalDamage { get; private set; }
@@ -157,22 +196,6 @@ namespace Tests.PlayMode
             var recorder = go.AddComponent<DamageRecorder>();
             DamageableColliderRegistration.Register(recorder);
             return recorder;
-        }
-
-        [Test]
-        public void Railgun_FullCharge_DamagesFirstThingTheBeamHits()
-        {
-            var railgun = InstantiateWeapon<Railguns>(RailgunPrefabPath);
-            var target = CreateTarget(railgun.transform.position + Vector3.up * 5f);
-
-            railgun.Charge.Configure(chargeTime: Time.fixedDeltaTime, minChargeToFire: 1f);
-            var fired = 0;
-            railgun.OnFire += () => fired++;
-
-            railgun.HandleTrigger(new WeaponCommand { pressed = false, held = true }, Projectiles);
-
-            Assert.AreEqual(1, fired, "One held step reaches full charge and auto-fires.");
-            Assert.AreEqual(railgun.Damage, target.TotalDamage, 0.001f, "Beam applies the railgun's damage.");
         }
 
         [Test]

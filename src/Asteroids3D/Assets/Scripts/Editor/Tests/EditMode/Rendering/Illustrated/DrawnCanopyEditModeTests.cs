@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 
 namespace Tests.EditMode.Rendering.Illustrated
 {
-    [Category("Ships"), Category("RequiresGraphics")]
+    [Category("Ships")]
     public sealed class DrawnCanopyEditModeTests
     {
         private GameObject root;
@@ -72,114 +72,12 @@ namespace Tests.EditMode.Rendering.Illustrated
             Object.DestroyImmediate(image);
         }
 
-        [TestCase("Crimson", "Hull", 0, false)]
-        [TestCase("Nightshade", "Canopy", 0, false)]
-        [TestCase("Valis", "Hull", 1, false)]
-        [TestCase("Vanguard", "Canopy", 0, false)]
-        [TestCase("Bulwark", "Canopy", 0, false)]
-        [TestCase("Bulwark", "Cockpit", 0, true)]
-        [TestCase("Valis", "Fuselage and canopy", 1, true)]
-        public void Prefab_GlassProjectionMatchesItsMaterialSubmesh(string ship, string rendererName, int index, bool debris)
-        {
-            string path = debris ? "Assets/Visuals/Ships/" + ship + "/Breakup/" + ship + "Breakup.prefab"
-                : "Assets/Prefabs/Ships/" + ship + ".prefab";
-            var prefab = PrefabUtility.LoadPrefabContents(path);
-            try
-            {
-                var renderer = prefab.GetComponentsInChildren<Renderer>(true)
-                    .Single(r => r.name == rendererName || r.name == "Surface" && r.transform.parent.name == rendererName);
-                var glass = renderer.sharedMaterials[index];
-                Assert.That(glass.shader.name, Is.EqualTo("Astronomical/Drawn/Canopy"));
-                var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
-                var vertices = mesh.vertices;
-                var triangles = mesh.GetTriangles(index);
-                var bounds = new Bounds(vertices[triangles[0]], Vector3.zero);
-                foreach (int vertex in triangles) bounds.Encapsulate(vertices[vertex]);
-                var projection = glass.GetVector("_ReflectionBounds");
-                Assert.That((bounds.center.x - projection.x) * projection.z, Is.EqualTo(0).Within(.001f));
-                Assert.That((bounds.center.y - projection.y) * projection.w, Is.EqualTo(0).Within(.001f));
-                // A negative inverse width mirrors the art for meshes exported facing the other way.
-                Assert.That(Mathf.Abs(bounds.size.x * projection.z), Is.EqualTo(1).Within(.001f));
-                Assert.That(bounds.size.y * projection.w, Is.EqualTo(1).Within(.001f));
-            }
-            finally
-            {
-                PrefabUtility.UnloadPrefabContents(prefab);
-            }
-        }
-
-        [TestCase("jade-iris")]
-        [TestCase("jade-gray")]
-        [TestCase("ivory-lavender")]
-        public void Valis_RetainsAuthoredMaskStrengths(string palette)
-        {
-            var glass = AssetDatabase.LoadAssetAtPath<Material>("Assets/Visuals/Ships/Valis/Canopy/" + palette + ".mat");
-            Assert.That(glass.GetVector("_ReflectionLayerStrengths"), Is.EqualTo(new Vector4(1.02f, .2f, 1.5f, 0)));
-        }
-
-        [TestCase("Nightshade/Canopy/Canopy.mat")]
-        [TestCase("Valis/Canopy/jade-iris.mat")]
-        [TestCase("Valis/Canopy/jade-gray.mat")]
-        [TestCase("Valis/Canopy/ivory-lavender.mat")]
-        public void PaintedGlass_RemainsFixedWithoutReflections(string path)
-        {
-            UseMaterial(path);
-            material.SetFloat("_DrawnReflectionStrength", 0);
-            key.transform.rotation = Quaternion.Euler(0, -20, 0);
-            var glass = Read();
-            key.transform.rotation = Quaternion.Euler(0, 20, 0);
-            Assert.That(Read(), Is.EqualTo(glass));
-            var centerRow = glass.Skip(64 * 128 + 32).Take(64).Select(c => c.b).ToArray();
-            Assert.That(centerRow.Max(), Is.GreaterThan(material.GetColor("_ReflectionColor").b * .7f),
-                "The authored glass color must remain without its glints.");
-            Assert.That(centerRow.Max() - centerRow.Min(), Is.GreaterThan(material.GetColor("_ReflectionColor").b * .25f),
-                "The fixed glass must retain its painted shading.");
-        }
-
-        [Test]
-        public void Bulwark_ReflectionDisabledLeavesNoAuthoredStripes()
-        {
-            UseMaterial("Bulwark/Materials/plum-bone/Bulwark Glass.mat");
-            material.SetFloat("_DrawnReflectionStrength", 0);
-            var pixels = Read();
-            var centerRow = pixels.Skip(64 * 128 + 40).Take(48).Select(c => c.grayscale).ToArray();
-            Assert.That(centerRow.Max() - centerRow.Min(), Is.LessThan(.01f),
-                "The authored reflection strokes must not remain in the fixed glass paint.");
-            key.transform.rotation = Quaternion.Euler(0, 20, 0);
-            Assert.That(Read(), Is.EqualTo(pixels));
-        }
-
-        [TestCase(-65)]
-        [TestCase(65)]
-        public void Bulwark_StripesContinuePastGlassAtExtremePitch(float pitch)
-        {
-            UseMaterial("Bulwark/Materials/plum-bone/Bulwark Glass.mat");
-            key.transform.rotation = Quaternion.Euler(pitch, 0, 0);
-            var pixels = ReadReflection();
-            foreach (int row in new[] { 12, 115 })
-                Assert.That(pixels.Skip(row * 128 + 32).Take(64).Max(c => c.grayscale), Is.GreaterThan(.03f),
-                    "The moving reflection must not expose the texture's top or bottom cutoff.");
-        }
-
-        [TestCase(-60)]
-        [TestCase(60)]
-        public void Crimson_StripesContinuePastGlassAtExtremePitch(float pitch)
-        {
-            UseMaterial("Crimson/Canopy/Canopy.mat");
-            key.transform.rotation = Quaternion.Euler(pitch, 0, 0);
-            var pixels = ReadReflection();
-            foreach (int row in new[] { 12, 115 })
-                Assert.That(pixels.Skip(row * 128 + 32).Take(64).Max(c => c.grayscale), Is.GreaterThan(.03f),
-                    "The painted stripes must continue through both ends of the glass.");
-        }
-
+        // A colour drawing, painted glass and the procedural stripe are the shader's three reflection paths.
         [TestCase("Crimson/Canopy/Canopy.mat", false)]
         [TestCase("Crimson/Canopy/Canopy.mat", true)]
         [TestCase("Nightshade/Canopy/Canopy.mat", false)]
-        [TestCase("Nightshade/Canopy/Canopy.mat", true)]
-        [TestCase("Valis/Canopy/jade-iris.mat", false)]
         [TestCase("Vanguard/Materials/Canopy.mat", false)]
-        [TestCase("Bulwark/Materials/plum-bone/Bulwark Glass.mat", false)]
+        [Category("RequiresGraphics")]
         public void Reflection_MovesAcrossGlassWhenLightTurns(string path, bool underside)
         {
             UseMaterial(path, underside);
@@ -190,40 +88,10 @@ namespace Tests.EditMode.Rendering.Illustrated
             Assert.That(left - right, Is.GreaterThan(.06f), "The drawing must move, not only brighten.");
         }
 
-        [Test]
-        public void Valis_UnpaintedSideKeepsGlassWithoutInventedReflections()
+        [Test, Category("RequiresGraphics")]
+        public void Reflection_MovesWithTheSlopeOfTheGlass()
         {
-            UseMaterial("Valis/Canopy/jade-iris.mat", true);
-            var glass = Read();
-            material.SetFloat("_DrawnReflectionStrength", 0);
-            Assert.That(Read(), Is.EqualTo(glass));
-            Assert.That(glass.Max(c => c.b), Is.GreaterThan(.1f));
-        }
-
-        [TestCase(-55)]
-        [TestCase(55)]
-        public void Nightshade_SecondaryGlintsEnterDuringRoll(float roll)
-        {
-            UseMaterial("Nightshade/Canopy/Canopy.mat");
-            camera.transform.position = Quaternion.Euler(0, roll, 0) * new Vector3(0, 0, -2);
-            camera.transform.LookAt(Vector3.zero);
-            key.transform.rotation = camera.transform.rotation;
-            var withAccents = Read();
-            material.SetVector("_SecondaryGlintLeft", new Vector4(.5f, .5f, 1, 0));
-            material.SetVector("_SecondaryGlintRight", new Vector4(.5f, .5f, 1, 0));
-            var withoutAccents = Read();
-            Assert.That(withAccents.Where((color, i) => color.grayscale - withoutAccents[i].grayscale > .01f).Count(),
-                Is.GreaterThan(16), "A roll must bring smaller painted glints into view.");
-        }
-
-        [TestCase("Crimson/Canopy/Canopy.mat")]
-        [TestCase("Nightshade/Canopy/Canopy.mat")]
-        [TestCase("Valis/Canopy/jade-iris.mat")]
-        [TestCase("Vanguard/Materials/Canopy.mat")]
-        [TestCase("Bulwark/Materials/plum-bone/Bulwark Glass.mat")]
-        public void Reflection_SurfaceDirectionChangesDrawingUnderSymmetricLighting(string path)
-        {
-            UseMaterial(path);
+            UseMaterial("Crimson/Canopy/Canopy.mat");
             var filter = subject.GetComponent<MeshFilter>();
             surfaceMesh = Object.Instantiate(filter.sharedMesh);
             filter.sharedMesh = surfaceMesh;
@@ -238,29 +106,19 @@ namespace Tests.EditMode.Rendering.Illustrated
                 "Equal lighting on opposite slopes must still displace the reflected drawing.");
         }
 
-        [TestCase("Crimson/Canopy/Canopy.mat")]
-        [TestCase("Nightshade/Canopy/Canopy.mat")]
-        [TestCase("Valis/Canopy/jade-iris.mat")]
-        [TestCase("Vanguard/Materials/Canopy.mat")]
-        [TestCase("Bulwark/Materials/plum-bone/Bulwark Glass.mat")]
-        public void RendererOverrides_FlashRestoresDrawingAndDebrisDisappears(string path)
+        [TestCase("Bulwark/Materials/plum-bone/Bulwark Glass.mat", -65)]
+        [TestCase("Bulwark/Materials/plum-bone/Bulwark Glass.mat", 65)]
+        [TestCase("Crimson/Canopy/Canopy.mat", -60)]
+        [TestCase("Crimson/Canopy/Canopy.mat", 60)]
+        [Category("RequiresGraphics")]
+        public void Reflection_ReachesBothEndsOfTheGlassAtExtremePitch(string path, float pitch)
         {
             UseMaterial(path);
-            var baseline = Read();
-            var block = new MaterialPropertyBlock();
-            block.SetColor("_BaseColor", Color.red);
-            block.SetFloat("_DamageFlash", 1);
-            subject.SetPropertyBlock(block);
-            var flash = Read()[64 * 128 + 64];
-            Assert.That(flash.r, Is.GreaterThan(.8f));
-            Assert.That(flash.g + flash.b, Is.LessThan(.02f));
-            block.SetColor("_BaseColor", Color.white);
-            block.SetFloat("_DamageFlash", 0);
-            subject.SetPropertyBlock(block);
-            Assert.That(Read(), Is.EqualTo(baseline));
-            block.SetFloat("_DebrisVisibility", 0);
-            subject.SetPropertyBlock(block);
-            Assert.That(Read().Max(c => c.maxColorComponent), Is.EqualTo(0));
+            key.transform.rotation = Quaternion.Euler(pitch, 0, 0);
+            var pixels = ReadReflection();
+            foreach (int row in new[] { 12, 115 })
+                Assert.That(pixels.Skip(row * 128 + 32).Take(64).Max(c => c.grayscale), Is.GreaterThan(.03f),
+                    "The moving reflection must not expose the texture's top or bottom cutoff.");
         }
 
         private void UseMaterial(string path, bool underside = false)

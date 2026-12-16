@@ -47,8 +47,6 @@ namespace Combat.Weapons.Arsenal
             hotDamageBonus == 0f ? 1f : 1f + hotDamageBonus * Mathf.Clamp01(heat.HeatPct);
         public float? ShotsPerSecond =>
             cooldown && cooldown.SecondsBetweenShots > 0f ? 1f / cooldown.SecondsBetweenShots : (float?)null;
-        public int? ShotsToOverheat =>
-            heat ? heat.ShotsToOverheat(cooldown ? cooldown.SecondsBetweenShots : 0f) : null;
 
         protected override void Awake()
         {

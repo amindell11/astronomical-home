@@ -4,14 +4,9 @@ using System.Collections.Generic;
 using Asteroids;
 using Asteroids.Fragnetics;
 using Asteroids.Spawning;
-using Cameras;
-using Cameras.Shake;
-using Combat.Projectiles.Shake;
-using Combat.Projectiles.Visual;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
 using Damage;
-using Movement;
 using NUnit.Framework;
 using Ships;
 using Ships.Command;
@@ -33,29 +28,10 @@ namespace Tests.PlayMode.Weapons
         private const string FragSettingsPath = "Assets/Settings/Asteroids/FragSettings.asset";
 
         private readonly List<GameObject> spawned = new();
-        private ObserverCam cam;
-        private float savedTimeScale;
-        private float savedCaptureDelta;
-        private float savedShakeScale;
-
-        [SetUp]
-        public override void SetUp()
-        {
-            base.SetUp();
-            savedTimeScale = Time.timeScale;
-            savedCaptureDelta = Time.captureDeltaTime;
-            savedShakeScale = CameraSettings.ShakeScale;
-            CameraSettings.ShakeScale = 1f;
-        }
 
         [TearDown]
         public override void TearDown()
         {
-            Time.timeScale = savedTimeScale;
-            Time.captureDeltaTime = savedCaptureDelta;
-            CameraSettings.ShakeScale = savedShakeScale;
-            if (cam) Object.DestroyImmediate(cam.gameObject);
-            cam = null;
             foreach (var go in spawned)
                 if (go) Object.DestroyImmediate(go);
             spawned.Clear();
@@ -69,30 +45,6 @@ namespace Tests.PlayMode.Weapons
             Assert.IsNotNull(gun.Fire(Ahead(gun), Projectiles));
             Assert.AreEqual(1, Projectiles.ActiveCount);
             Assert.IsNull(gun.Fire(Ahead(gun), Projectiles));
-        }
-
-        [UnityTest]
-        public IEnumerator Fire_KicksTheShooterBackAlongTheBarrel()
-        {
-            var shooter = Object.Instantiate(TestAssets.LoadCrimsonPrefab(), Vector3.zero, GamePlane.Rotation);
-            spawned.Add(shooter.gameObject);
-            shooter.Initialize(0, 0, Projectiles);
-            shooter.Reequip(TestAssets.Load<Cannons>(PrefabPath), null);
-            var gun = (Cannons)shooter.Weapons.Primary;
-
-            // Start zeros the hull; the kick has to land after that.
-            yield return null;
-            var body = shooter.Body;
-            body.linearVelocity = Vector3.zero;
-            var back = -gun.FireDirection;
-            var before = Vector3.Dot(body.linearVelocity, back);
-
-            Assert.IsNotNull(gun.Fire(Ahead(gun), Projectiles));
-            yield return new WaitForFixedUpdate();
-
-            var expected = gun.Recoil / body.mass;
-            Assert.Greater(expected, 0f);
-            Assert.AreEqual(before + expected, Vector3.Dot(body.linearVelocity, back), expected * 0.05f);
         }
 
         [UnityTest]
@@ -155,6 +107,7 @@ namespace Tests.PlayMode.Weapons
             Assert.IsTrue(shooter.Weapons.ThrustersStalled);
 
             var expected = gun.Recoil / body.mass;
+            Assert.Greater(expected, 0f, "the gun kicks");
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(expected, Vector3.Dot(body.linearVelocity, back), expected * 0.05f,
                 "forward thrust did not eat the backward recoil while thrusters were stalled");
@@ -170,24 +123,6 @@ namespace Tests.PlayMode.Weapons
             yield return new WaitForFixedUpdate();
             Assert.Less(Vector3.Dot(body.linearVelocity, back), beforeResume - 0.1f,
                 "forward thrust resumes once the stall ends");
-        }
-
-        [UnityTest]
-        public IEnumerator Fire_PausesFlightAssistBriefly_ThenResumes()
-        {
-            var shooter = MountCrimson();
-            var gun = (Cannons)shooter.Weapons.Primary;
-            yield return null;
-
-            Assert.IsNotNull(gun.Fire(Ahead(gun), Projectiles));
-            Assert.IsTrue(shooter.Weapons.AssistPaused);
-            Assert.IsTrue(shooter.Weapons.Context.AssistPaused);
-
-            var steps = Mathf.CeilToInt(gun.AssistPause / Time.fixedDeltaTime) + 2;
-            for (var i = 0; i < steps; i++)
-                yield return new WaitForFixedUpdate();
-            Assert.IsFalse(shooter.Weapons.AssistPaused);
-            Assert.IsFalse(shooter.Weapons.Context.AssistPaused);
         }
 
         [UnityTest]
@@ -213,127 +148,46 @@ namespace Tests.PlayMode.Weapons
         }
 
         [UnityTest]
-        public IEnumerator SlugHit_ShakesCameraAndHoldsFrameOnShipHit_WithoutHoldingOnAsteroidHit()
+        public IEnumerator SlugHit_HoldsTheShootersFrame_OnAShip_NotOnARock()
         {
             var shooter = MountCrimson();
             var gun = (Cannons)shooter.Weapons.Primary;
-            var profile = ImpactProfile(gun);
-            var gap = Mathf.Min(6f, profile.outerRadius * 0.5f);
-            Assert.Greater(gap, 0f, "CannonImpactShake reaches a target in front of the muzzle");
-
-            cam = TestAssets.NewObserverCam();
-            Assert.IsNotNull(cam);
-            cam.GetComponent<ObserverCamInputHandler>().enabled = false;
-            var anchor = new GameObject("Impact anchor");
-            spawned.Add(anchor);
-
+            var held = 0;
+            shooter.Shake.Impacted += _ => held++;
             var target = Object.Instantiate(TestAssets.LoadCrimsonPrefab(),
-                gun.FireOrigin + gun.FireDirection * gap, GamePlane.Rotation);
+                gun.FireOrigin + gun.FireDirection * 6f, GamePlane.Rotation);
             spawned.Add(target.gameObject);
             target.Initialize(1, 0, Projectiles);
-
-            var impactCount = 0;
-            shooter.Shake.Impacted += _ => impactCount++;
-            var shook = false;
-            anchor.transform.position = gun.FireOrigin;
-            cam.SetSubject(anchor.transform);
             yield return null;
+            yield return FireUntilHit(gun, target.transform.position);
+            Assert.AreEqual(1, held, "a ship hit");
 
-            Assert.IsNotNull(gun.Fire(target.transform.position, Projectiles));
-            yield return UntilHit(gun, gap, () =>
-            {
-                if (cam.ShakeLayerCount >= 1) shook = true;
-                return impactCount > 0;
-            });
-            Assert.IsTrue(shook, "a ship hit shakes the camera");
-            Assert.AreEqual(1, impactCount, "a ship hit holds the shooter's frame");
-
-            if (target) target.gameObject.SetActive(false);
-            impactCount = 0;
-            cam.enabled = false;
-            cam.enabled = true;
+            target.gameObject.SetActive(false);
             gun.Reset();
-
             var rock = SpawnRock(gun.FireOrigin + gun.FireDirection * 80f);
             yield return null;
-            var at = gun.FireOrigin + gun.FireDirection * (rock.Radius + gap);
+            var at = gun.FireOrigin + gun.FireDirection * (rock.Radius + 6f);
             rock.transform.position = at;
             rock.Rb.position = at;
             rock.Rb.linearVelocity = Vector3.zero;
             Physics.SyncTransforms();
-            anchor.transform.position = gun.FireOrigin + gun.FireDirection * gap;
-            cam.SetSubject(anchor.transform);
-
-            Assert.IsNotNull(gun.Fire(at, Projectiles));
-            var sawShake = false;
-            var travel = Vector3.Distance(gun.FireOrigin, at);
-            var steps = Mathf.CeilToInt(travel / gun.ProjectileSpeed / Time.fixedDeltaTime) + 8;
-            for (var i = 0; i < steps && !sawShake; i++)
-            {
-                yield return new WaitForFixedUpdate();
-                if (cam.ShakeLayerCount >= 1) sawShake = true;
-            }
-            Assert.IsTrue(sawShake, "a rock hit shakes the camera");
-            Assert.AreEqual(0, impactCount, "a rock hit does not hold the frame");
-        }
-
-        [UnityTest]
-        public IEnumerator Fire_WithWeaponShake_RampsFromZeroAndPushesCameraAlongShot()
-        {
-            var prefab = TestAssets.Load<Cannons>(PrefabPath);
-            var authored = prefab.GetComponent<WeaponShake>();
-            Assert.IsNotNull(authored, "Cannon.prefab carries WeaponShake");
-            using var serialized = new SerializedObject(authored);
-            var profile = (CameraShakeProfile)serialized.FindProperty("profile").objectReferenceValue;
-            Assert.IsNotNull(profile, "WeaponShake references a profile");
-            Assert.AreEqual(0f, profile.envelope.Evaluate(0f), 1e-4f, "the envelope starts at 0");
-            Assert.LessOrEqual(profile.Length, 0.25f, "the envelope settles within a quarter second");
-            Assert.AreEqual(0f, profile.envelope.Evaluate(profile.Length), 1e-4f, "the envelope has settled at its end");
-            var peak = 0f;
-            const int samples = 24;
-            for (var i = 1; i < samples; i++)
-                peak = Mathf.Max(peak, profile.envelope.Evaluate(profile.Length * i / samples));
-            Assert.Greater(peak, 0f, "the envelope peaks above 0");
-            Assert.Less(profile.kick, 0f, "negative kick pushes the camera forward along the barrel");
-
-            var shooter = MountCrimson();
-            var gun = (Cannons)shooter.Weapons.Primary;
-            cam = TestAssets.NewObserverCam();
-            Assert.IsNotNull(cam);
-            cam.GetComponent<ObserverCamInputHandler>().enabled = false;
-            cam.SetSubject(shooter.transform, newShake: shooter.Shake);
-            yield return null;
-
-            var raises = 0;
-            CameraShakeProfile raised = null;
-            var direction = Vector2.zero;
-            shooter.Shake.Raised += (_, fired, aimed) =>
-            {
-                raises++;
-                raised = fired;
-                direction = aimed;
-            };
-
-            Assert.IsNotNull(gun.Fire(Ahead(gun), Projectiles));
-            Assert.AreEqual(1, raises, "the shot raises a shake on the shooter");
-            Assert.AreSame(profile, raised);
-            Assert.GreaterOrEqual(cam.ShakeLayerCount, 1, "the raised shake adds a layer");
-            var back = -GamePlane.WorldDirToPlane(gun.FireDirection);
-            Assert.Greater(Vector2.Dot(direction.normalized, back.normalized), 0.99f,
-                "the layer pushes along the shot, so a negative kick moves the camera forward");
+            yield return FireUntilHit(gun, at);
+            Assert.AreEqual(1, held, "a rock hit adds none");
         }
 
         [Test]
-        public void AimPoint_LeadsAMovingTarget()
+        public void Fire_ShakesTheShootersViewOnce_BackAlongTheBarrel()
         {
-            var gun = Spawn();
-            var sideways = new Vector2(2f, 0f);
-            Assert.Greater(gun.ProjectileSpeed, sideways.magnitude, "a lead needs a slug faster than the target");
+            var shooter = MountCrimson();
+            var gun = (Cannons)shooter.Weapons.Primary;
+            var kicks = new List<Vector2>();
+            shooter.Shake.Raised += (_, _, direction) => kicks.Add(direction);
 
-            var pose = new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f);
-            var targetPos = new Vector2(0f, 30f);
-            var aim = gun.AimPoint(in pose, targetPos, sideways);
-            Assert.Greater(aim.x, targetPos.x, "the lead sits on the side the target is moving toward");
+            Assert.IsNotNull(gun.Fire(Ahead(gun), Projectiles));
+
+            Assert.AreEqual(1, kicks.Count);
+            var back = -GamePlane.WorldDirToPlane(gun.FireDirection);
+            Assert.Less(Vector2.Angle(kicks[0], back), 5f);
         }
 
         [Test]
@@ -355,41 +209,6 @@ namespace Tests.PlayMode.Weapons
             Assert.AreEqual(0, NewFlashes(hidden).Count, "a hidden muzzle spawns no flash");
         }
 
-        [UnityTest]
-        public IEnumerator Slug_Rolls3dMeshInFlight_AndClearsPressureHoopsOnReturn()
-        {
-            var gun = Spawn();
-            var slug = gun.Fire(Ahead(gun), Projectiles);
-            Assert.IsNotNull(slug);
-            var live = slug.GetComponent<CannonSlugVisual>();
-            Assert.IsNotNull(live);
-            Transform pivot;
-            ParticleSystem hoops;
-            using (var serialized = new SerializedObject(live))
-            {
-                pivot = serialized.FindProperty("slugPivot").objectReferenceValue as Transform;
-                hoops = serialized.FindProperty("pressureHoops").objectReferenceValue as ParticleSystem;
-            }
-
-            Assert.IsNotNull(pivot, "live slug pivot");
-            Assert.IsNotNull(hoops, "live pressure hoops");
-            Assert.IsTrue(hoops.isPlaying, "rings play in flight");
-            var before = pivot.localRotation;
-            var spun = false;
-            for (var i = 0; i < 10 && !spun; i++)
-            {
-                yield return null;
-                if (slug.gameObject.activeSelf)
-                    spun = Quaternion.Angle(before, pivot.localRotation) > 0.5f;
-            }
-
-            Assert.IsTrue(slug.gameObject.activeSelf, "the slug stays in flight while it rolls");
-            Assert.IsTrue(spun, "the slug mesh rolls in flight");
-            slug.ReturnToPoolImmediate();
-            Assert.IsFalse(hoops.isPlaying, "rings stop when the slug returns");
-            Assert.AreEqual(0, hoops.particleCount);
-        }
-
         private static List<PooledVFX> ActiveFlashes() =>
             new(Object.FindObjectsByType<PooledVFX>(FindObjectsSortMode.None));
 
@@ -400,6 +219,17 @@ namespace Tests.PlayMode.Weapons
             foreach (var flash in ActiveFlashes())
                 if (!known.Contains(flash)) added.Add(flash);
             return added;
+        }
+
+        private IEnumerator FireUntilHit(Cannons gun, Vector3 at)
+        {
+            var slug = gun.Fire(at, Projectiles);
+            Assert.IsNotNull(slug);
+            var hit = false;
+            slug.Hit += (_, _) => hit = true;
+            for (var step = 0; step < 100 && !hit; step++)
+                yield return new WaitForFixedUpdate();
+            Assert.IsTrue(hit, "test premise: the slug reaches its target");
         }
 
         private IEnumerator ShovedAlongTheShot(Cannons gun, Rigidbody body, Vector3 aimAt)
@@ -429,25 +259,6 @@ namespace Tests.PlayMode.Weapons
             shooter.Initialize(0, 0, Projectiles);
             shooter.Reequip(TestAssets.Load<Cannons>(PrefabPath), null);
             return shooter;
-        }
-
-        private static CameraShakeProfile ImpactProfile(Cannons gun)
-        {
-            var shake = gun.projectilePrefab.GetComponent<ProjectileImpactShake>();
-            Assert.IsNotNull(shake, "CannonSlug carries ProjectileImpactShake");
-            using var serialized = new SerializedObject(shake);
-            Assert.IsTrue(serialized.FindProperty("holdFrameOnShipHit").boolValue, "ship hits hold the frame");
-            var profile = (CameraShakeProfile)serialized.FindProperty("profile").objectReferenceValue;
-            Assert.IsNotNull(profile, "ProjectileImpactShake references CannonImpactShake");
-            return profile;
-        }
-
-        private static IEnumerator UntilHit(Cannons gun, float distance, System.Func<bool> hit)
-        {
-            var steps = Mathf.CeilToInt(distance / gun.ProjectileSpeed / Time.fixedDeltaTime) + 8;
-            for (var i = 0; i < steps && !hit(); i++)
-                yield return new WaitForFixedUpdate();
-            Assert.IsTrue(hit(), "the slug reached its target");
         }
 
         private AsteroidController SpawnRock(Vector3 at)

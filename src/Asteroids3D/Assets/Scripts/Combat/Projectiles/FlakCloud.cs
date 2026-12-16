@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Balance;
 using Damage;
 using Ships;
 using Ships.Damage;
@@ -13,19 +14,19 @@ namespace Combat.Projectiles
     public sealed class FlakCloud : MonoBehaviour, IReleasable
     {
         [Tooltip("Cloud radius in metres; increasing it closes gaps in the wall and catches more crossing targets.")]
-        [SerializeField, Min(0.1f)] private float radius = 1.25f;
+        [Stat, SerializeField, Min(0.1f)] private float radius = 1.25f;
         [Tooltip("Seconds of accumulated exposure before a missile is destroyed. Increase to make the screen weaker.")]
-        [SerializeField, Min(0.02f)] private float missileExposure = 0.06f;
+        [Stat, SerializeField, Min(0.02f)] private float missileExposure = 0.06f;
         [Tooltip("Fraction of the pellet's damage dealt at once to every enemy ship inside the cloud when it opens. 0 leaves only the lingering burn; 1 dumps the whole pellet as the pop. Around 0.65 so a curtain that lands on a ship hits immediately.")]
-        [SerializeField, Range(0f, 1f)] private float burstDamageFraction = 0.65f;
+        [Stat, SerializeField, Range(0f, 1f)] private float burstDamageFraction = 0.65f;
         [Tooltip("Multiplier on lingering damage per second: pellet damage times this, divided by the cloud lifetime. 1 spreads the pellet across the cloud's life; higher shreds a ship that stays inside.")]
-        [SerializeField, Min(0f)] private float dpsMultiplier = 2.2f;
+        [Stat, SerializeField, Min(0f)] private float dpsMultiplier = 2.2f;
         [Tooltip("Thrust scale applied to an enemy ship inside the cloud. 0 cuts its engines; 1 leaves thrust alone. Lower makes a crossing ship harder to fly.")]
-        [SerializeField, Range(0f, 1f)] private float slowThrustScale = 0.35f;
+        [Stat, SerializeField, Range(0f, 1f)] private float slowThrustScale = 0.35f;
         [Tooltip("Seconds the thrust slow keeps holding after a ship touches the cloud. Longer punishes a brief graze; shorter lets it accelerate again as soon as it leaves.")]
-        [SerializeField, Min(0.01f)] private float slowHoldSeconds = 0.45f;
+        [Stat, SerializeField, Min(0.01f)] private float slowHoldSeconds = 0.45f;
         [Tooltip("Per-second damping on an enemy ship's velocity while it is inside the cloud. 0 leaves speed untouched; higher bleeds a crossing ship's momentum. About 3 removes most of that speed over one second.")]
-        [SerializeField, Min(0f)] private float linearDrag = 3.2f;
+        [Stat, SerializeField, Min(0f)] private float linearDrag = 3.2f;
 
         private readonly HashSet<IDamageable> seen = new();
         private Collider[] buffer = new Collider[64];

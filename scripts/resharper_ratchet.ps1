@@ -171,7 +171,12 @@ if (-not (Test-Path -LiteralPath $solution -PathType Leaf)) { throw "Unity did n
 & dotnet tool restore --tool-manifest (Join-Path $repoRoot ".config/dotnet-tools.json")
 if ($LASTEXITCODE -ne 0) { throw "dotnet tool restore failed." }
 
-& dotnet tool run jb -- inspectcode $solution "--output=$sarifPath" "--settings=$settings" "--caches-home=$cachePath" "--include=Assets/Scripts/**/*.cs" "--severity=HINT" --swea --no-updates --verbosity=WARN
+# Solution-wide analysis (--swea) adds only report-only rules and unused members, at about three times the cost.
+$scope = if ($Audit.IsPresent) { @("--include=Assets/Scripts/**/*.cs", "--swea") } else {
+    $included = $changedLines.Keys | ForEach-Object { Get-RelativePath $solutionRoot (Join-Path $repoRoot $_) }
+    @("--include=$($included -join ';')", "--no-swea")
+}
+& dotnet tool run jb -- inspectcode $solution "--output=$sarifPath" "--settings=$settings" "--caches-home=$cachePath" @scope "--severity=HINT" --no-updates --verbosity=WARN
 if ($LASTEXITCODE -ne 0) { throw "InspectCode failed with exit code $LASTEXITCODE." }
 if (-not (Test-Path -LiteralPath $sarifPath -PathType Leaf)) { throw "InspectCode did not write $sarifPath" }
 

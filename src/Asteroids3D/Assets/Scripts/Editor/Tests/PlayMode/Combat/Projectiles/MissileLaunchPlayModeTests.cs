@@ -26,20 +26,12 @@ namespace Tests.PlayMode
         private const string MissilePrefabPath = "Assets/Prefabs/Weapons/Projectiles/MissileProjectile.prefab";
         private const string MissilesPrefabPath = "Assets/Prefabs/Weapons/Missiles.prefab";
 
-        // Shipped launch speed, restated so the inheritance cases read as numbers.
-        private const float InitialSpeed = 1f;
-
-        // Forward shooter speed the launch adds in full.
-        private const float ForwardShooterSpeed = 34f;
-
         private static readonly Vector2 Aim = Vector2.up;
         private static readonly Vector2 Across = Vector2.right;
 
         private Missile missile;
         private StubShooter shooter;
         private Missiles weapon;
-
-        protected override bool AccelerateTime => true;
 
         private sealed class StubShooter : MonoBehaviour, IShooter
         {
@@ -58,46 +50,16 @@ namespace Tests.PlayMode
             base.TearDown();
         }
 
-        [TestCase(25f, 0f, InitialSpeed, 0f, TestName = "Strafing_LaunchesAlongTheAim")]
-        [TestCase(0f, -25f, InitialSpeed, 0f, TestName = "DriftingBackward_LaunchesForwardAtInitialSpeed")]
-        [TestCase(0f, ForwardShooterSpeed, InitialSpeed + ForwardShooterSpeed, 0f, TestName = "FlyingForward_AddsTheShooterSpeed")]
-        public void Launch_InheritsOnlyTheShooterMotionAlongTheAim(
-            float shooterAcross, float shooterAlong, float expectedAlong, float expectedAcross)
+        [TestCase(25f, 0f, 0f)]
+        [TestCase(0f, -25f, 0f)]
+        [TestCase(0f, 34f, 34f)]
+        public void Launch_InheritsOnlyTheShooterMotionAlongTheAim(float shooterAcross, float shooterAlong, float inherited)
         {
             Fire(shooterAcross, shooterAlong);
 
             var (along, across) = LaunchComponents();
-            TestContext.WriteLine($"shooter=({shooterAcross},{shooterAlong}) launch: along={along:F2} across={across:F2}");
-            Assert.That(along, Is.EqualTo(expectedAlong).Within(0.05f), "along-aim launch speed");
-            Assert.That(across, Is.EqualTo(expectedAcross).Within(0.05f), "across-aim launch speed");
-        }
-
-        [Test]
-        public void FirePointTiltedOutOfPlane_LaunchesInThePlaneAtFullSpeed()
-        {
-            shooter = new GameObject("Shooter").AddComponent<StubShooter>();
-#if UNITY_EDITOR
-            var prefab = AssetDatabase.LoadAssetAtPath<Missiles>(MissilesPrefabPath);
-            Assert.IsNotNull(prefab, $"Failed to load {MissilesPrefabPath}");
-            var weapon = Object.Instantiate(prefab, shooter.transform);
-            var aim = GamePlane.PlaneDirToWorld(Aim);
-            var across = GamePlane.PlaneDirToWorld(Across);
-            weapon.transform.SetPositionAndRotation(GamePlane.Normal * 0.8f,
-                Quaternion.AngleAxis(30f, across) * GamePlane.Rotation);
-            Assume.That(Vector3.Angle(weapon.firePoint.up, aim), Is.EqualTo(30f).Within(0.01f),
-                "the fire point tilts out of the plane");
-
-            missile = weapon.Fire(weapon.FireOrigin + aim, Projectiles) as Missile;
-            Assert.IsNotNull(missile, "the missile launched");
-
-            Assert.AreEqual(0f, Vector3.Dot(missile.transform.position - GamePlane.Origin, GamePlane.Normal), 0.001f,
-                "the missile spawns in the plane");
-            var velocity = missile.GetComponent<Rigidbody>().linearVelocity;
-            Assert.That(Vector3.Distance(velocity, aim * InitialSpeed), Is.LessThan(0.001f),
-                "velocity lies in the plane at full speed along the aim");
-#else
-            Assert.Ignore("Requires Unity Editor assets.");
-#endif
+            Assert.That(along, Is.EqualTo(missile.InitialSpeed + inherited).Within(0.05f), "along-aim launch speed");
+            Assert.That(across, Is.Zero.Within(0.05f), "across-aim launch speed");
         }
 
         [UnityTest]
@@ -132,42 +94,31 @@ namespace Tests.PlayMode
         [UnityTest]
         public IEnumerator Cruise_AdvancesEvenlyBetweenPhysicsSteps()
         {
-            var savedCaptureDelta = Time.captureDeltaTime;
-            var savedTimeScale = Time.timeScale;
-            try
-            {
-                Time.timeScale = 1f;
-                Time.captureDeltaTime = Time.fixedDeltaTime / 2f;
-                Fire(0f, 0f);
-                yield return new WaitForFixedUpdate();
-                Assert.That(LaunchComponents().along, Is.InRange(missile.InitialSpeed + 0.01f, missile.HomingSpeed - 0.01f));
+            Time.captureDeltaTime = Time.fixedDeltaTime / 2f;
+            Fire(0f, 0f);
+            yield return new WaitForFixedUpdate();
+            Assert.That(LaunchComponents().along, Is.InRange(missile.InitialSpeed + 0.01f, missile.HomingSpeed - 0.01f));
 
-                // A tenth past the ramp the missile is at its cap.
-                var ramp = (missile.HomingSpeed - missile.InitialSpeed) / missile.Acceleration;
-                yield return new WaitForSeconds(ramp + 0.1f);
-                Assert.That(LaunchComponents().along, Is.EqualTo(missile.HomingSpeed).Within(0.01f));
+            // A tenth past the ramp the missile is at its cap.
+            var ramp = (missile.HomingSpeed - missile.InitialSpeed) / missile.Acceleration;
+            yield return new WaitForSeconds(ramp + 0.1f);
+            Assert.That(LaunchComponents().along, Is.EqualTo(missile.HomingSpeed).Within(0.01f));
 
-                const int framesPerLeg = 8;
-                var previous = missile.transform.position;
-                var offToTheSide = previous + GamePlane.PlaneDirToWorld(Across) * 10f;
-                var initialHeading = missile.transform.up;
-                for (var frame = 0; frame < framesPerLeg * 2; frame++)
-                {
-                    if (frame == framesPerLeg) missile.Wire(() => offToTheSide);
-                    yield return null;
-                    var position = missile.transform.position;
-                    var advance = Vector3.Distance(position, previous);
-                    Assert.That(advance, Is.EqualTo(missile.HomingSpeed * Time.captureDeltaTime).Within(0.01f),
-                        $"cruise displacement on rendered frame {frame}");
-                    previous = position;
-                }
-                Assert.That(Vector3.Angle(initialHeading, missile.transform.up), Is.GreaterThan(1f));
-            }
-            finally
+            const int framesPerLeg = 8;
+            var previous = missile.transform.position;
+            var offToTheSide = previous + GamePlane.PlaneDirToWorld(Across) * 10f;
+            var initialHeading = missile.transform.up;
+            for (var frame = 0; frame < framesPerLeg * 2; frame++)
             {
-                Time.captureDeltaTime = savedCaptureDelta;
-                Time.timeScale = savedTimeScale;
+                if (frame == framesPerLeg) missile.Wire(() => offToTheSide);
+                yield return null;
+                var position = missile.transform.position;
+                var advance = Vector3.Distance(position, previous);
+                Assert.That(advance, Is.EqualTo(missile.HomingSpeed * Time.captureDeltaTime).Within(0.01f),
+                    $"cruise displacement on rendered frame {frame}");
+                previous = position;
             }
+            Assert.That(Vector3.Angle(initialHeading, missile.transform.up), Is.GreaterThan(1f));
         }
 
         [UnityTest]

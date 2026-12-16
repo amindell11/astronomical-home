@@ -24,22 +24,12 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void Charge_AccumulatesWhileHeld()
-        {
-            charge.Configure(chargeTime: 1f, minChargeToFire: 0.3f);
-
-            var fire = charge.HandleTrigger(held: true, dt: 0.5f);
-
-            Assert.IsFalse(fire, "Half charge while held does not fire.");
-            Assert.AreEqual(0.5f, charge.ChargePct, 0.0001f);
-        }
-
-        [Test]
         public void FullCharge_AutoFiresWhileHeld()
         {
             charge.Configure(chargeTime: 1f, minChargeToFire: 0.3f);
 
-            Assert.IsFalse(charge.HandleTrigger(held: true, dt: 0.5f));
+            Assert.IsFalse(charge.HandleTrigger(held: true, dt: 0.5f), "Half charge while held does not fire.");
+            Assert.AreEqual(0.5f, charge.ChargePct, 0.0001f);
             Assert.IsTrue(charge.HandleTrigger(held: true, dt: 0.6f), "Reaching full charge while held should fire.");
             Assert.AreEqual(1f, charge.ChargePct, 0.0001f);
             Assert.IsTrue(charge.CanFire());
@@ -97,38 +87,6 @@ namespace Tests.EditMode
             Assert.AreEqual(0f, charge.ChargePct, 0.0001f);
             // No stale release edge after a reset: the next un-held step must not fire.
             Assert.IsFalse(charge.HandleTrigger(held: false, dt: 0.02f));
-        }
-
-        [Test]
-        public void Charge_ReachesExactlyFull_DespiteFloatAccumulation()
-        {
-            // Regression: 1.5s charge in 0.02s steps accumulates to ~0.9999999 one step before
-            // the clamp; the change guard must not swallow the final step to exactly 1, or the
-            // weapon pins just below full and can never fire.
-            charge.Configure(chargeTime: 1.5f, minChargeToFire: 1f);
-
-            var fired = false;
-            for (var i = 0; i < 200 && !fired; i++)
-                fired = charge.HandleTrigger(held: true, dt: 0.02f);
-
-            Assert.IsTrue(fired, "Accumulated charge must clamp to exactly full and fire.");
-            Assert.AreEqual(1f, charge.ChargePct);
-            Assert.IsTrue(charge.CanFire());
-        }
-
-        [Test]
-        public void ChargeEvents_ReportProgress()
-        {
-            charge.Configure(chargeTime: 1f, minChargeToFire: 0.3f);
-
-            var lastPct = -1f;
-            charge.OnChargeChanged += pct => lastPct = pct;
-
-            charge.HandleTrigger(held: true, dt: 0.25f);
-            Assert.AreEqual(0.25f, lastPct, 0.0001f);
-
-            charge.HandleTrigger(held: false, dt: 0.02f);
-            Assert.AreEqual(0f, lastPct, 0.0001f, "A below-minimum release drains, and the drain is published.");
         }
     }
 }

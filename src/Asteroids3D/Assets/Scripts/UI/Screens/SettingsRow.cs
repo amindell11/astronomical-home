@@ -133,8 +133,6 @@ namespace UI.Screens
 
         internal bool IsSection => kind == Kind.Section;
 
-        internal bool IsButton => kind == Kind.Button;
-
         internal bool IsAction => kind == Kind.Button || kind == Kind.Link;
 
         internal bool IsDone => kind == Kind.Button && buttonDone;

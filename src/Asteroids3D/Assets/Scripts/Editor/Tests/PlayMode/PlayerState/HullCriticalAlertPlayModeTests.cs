@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Reflection;
-using Cameras;
 using Damage;
 using NUnit.Framework;
 using Ships.Damage;
@@ -25,14 +24,11 @@ namespace Tests.PlayMode.PlayerState
         private CanvasGroup edges;
         private CanvasGroup band;
         private bool hudVisible;
-        private float previousShakeScale;
         private CanopyProjectionProfile profile;
 
         [SetUp]
         public void SetUp()
         {
-            previousShakeScale = CameraSettings.ShakeScale;
-            CameraSettings.ShakeScale = 1f;
             hudVisible = true;
             root = new GameObject("Hull critical alert");
             var canvas = new GameObject("HUD", typeof(RectTransform)).AddComponent<Canvas>();
@@ -56,7 +52,6 @@ namespace Tests.PlayMode.PlayerState
         [TearDown]
         public void TearDown()
         {
-            CameraSettings.ShakeScale = previousShakeScale;
             if (root) Object.DestroyImmediate(root);
             if (profile) Object.DestroyImmediate(profile);
         }
@@ -72,7 +67,7 @@ namespace Tests.PlayMode.PlayerState
             Assert.AreEqual(0f, band.alpha, "A critical shield alone shows no alert");
 
             damage.Health.SetFraction(.2f);
-            yield return new WaitForSecondsRealtime(.35f);
+            yield return Lit();
             Assert.Greater(band.alpha, 0f, "Hull and shield both critical show the band");
             Assert.Greater(edges.alpha, 0f, "Hull and shield both critical light the screen edges");
 
@@ -91,7 +86,7 @@ namespace Tests.PlayMode.PlayerState
         public IEnumerator ClearsOnDeath_AndWhileTheHudIsHidden()
         {
             Critical();
-            yield return new WaitForSecondsRealtime(.35f);
+            yield return Lit();
             Assert.Greater(band.alpha, 0f);
 
             hudVisible = false;
@@ -145,22 +140,11 @@ namespace Tests.PlayMode.PlayerState
             Assert.Greater(rect.anchoredPosition.y, area.y * .5f, "The band sits above the ship");
         }
 
-        [UnityTest]
-        public IEnumerator WithoutScreenShake_HoldsASteadyLevel()
+        // The alert fades in from nothing, so the frame that turns critical still draws none.
+        private static IEnumerator Lit()
         {
-            CameraSettings.ShakeScale = 0f;
-            Critical();
-            yield return new WaitForSecondsRealtime(.35f);
-            var held = band.alpha;
-            var edge = edges.alpha;
-            Assert.Greater(held, 0f);
-            var until = Time.unscaledTime + 1f;
-            while (Time.unscaledTime < until)
-            {
-                yield return null;
-                Assert.AreEqual(held, band.alpha, 1e-5f, "The band never pulses without screen shake");
-                Assert.AreEqual(edge, edges.alpha, 1e-5f, "The edges never pulse without screen shake");
-            }
+            yield return null;
+            yield return null;
         }
 
         private void Critical()

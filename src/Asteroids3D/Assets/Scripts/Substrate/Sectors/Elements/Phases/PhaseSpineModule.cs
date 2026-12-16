@@ -325,19 +325,26 @@ namespace Substrate.Sectors.Elements.Phases
         private SectorPhaseProgress ReadRelayProgress()
         {
             if (!relays.RelaysRestored)
+            {
+                var subtitle = relays.Inside
+                    ? $"ELLIS REPAIRING RELAY · {Mathf.FloorToInt(relays.Fill * 100f)}%"
+                    : relays.Fill > 0f ? "REPAIR PAUSED · RETURN TO RELAY" : "ENTER RELAY RANGE";
                 return new SectorPhaseProgress(relays.Completed, RepairRelayRun.Count, 0f, false,
-                    elite: true, relay: new RelayObjectiveProgress(RelayObjectiveStage.Repair, relays.Completed,
-                        relays.Center, RepairRelayRun.Radius, relays.Fill, relays.Inside));
+                    elite: true, cue: new ObjectiveCue(ObjectiveCueKind.Site,
+                        $"RESTORE POWER TO THE JUMP GATE · {relays.Completed}/2", subtitle,
+                        target: relays.Center, fill: relays.Fill, ringRadius: RepairRelayRun.Radius,
+                        ringActive: relays.Inside));
+            }
             if (!relays.GateReached)
                 return new SectorPhaseProgress(RepairRelayRun.Count - 1, RepairRelayRun.Count, 0f, false,
-                    elite: true, relay: new RelayObjectiveProgress(RelayObjectiveStage.ApproachGate, relays.Completed,
-                        fixedGate.transform.position));
+                    elite: true, cue: new ObjectiveCue(ObjectiveCueKind.JumpGate, "GET TO THE JUMP GATE",
+                        target: fixedGate.transform.position));
             if (director.Elite.IsBeaten)
                 return new SectorPhaseProgress(RepairRelayRun.Count - 1, RepairRelayRun.Count, 0f, true,
                     caption: PhaseCaption.Extraction, elite: true);
             return new SectorPhaseProgress(RepairRelayRun.Count - 1, RepairRelayRun.Count, 0f, false,
-                elite: true, relay: new RelayObjectiveProgress(RelayObjectiveStage.Elite, relays.Completed,
-                    fixedGate.transform.position));
+                elite: true, cue: new ObjectiveCue(ObjectiveCueKind.Threat, "DEFEAT THE SHOAL ELITE",
+                    target: fixedGate.transform.position));
         }
 
         private void ReadCaption(SectorPhaseMark mark, out PhaseCaption caption, out float seconds)

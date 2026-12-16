@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using Ships.Movement;
 using Ships.Presentation;
@@ -10,7 +11,6 @@ using UnityEngine.TestTools;
 
 namespace Tests.PlayMode.Presentation
 {
-    /// <summary>The jets follow the applied thrust, each case on a fresh Bulwark rig.</summary>
     [Category("Ships")]
     public sealed class ThrusterJetsPlayModeTests
     {
@@ -36,56 +36,30 @@ namespace Tests.PlayMode.Presentation
         }
 
         [UnityTest]
-        public IEnumerator AtRest_NoJetFires()
+        public IEnumerator LitJets_PushTheShipTheWayItAccelerates_AndGoOutAtRest()
         {
-            applied = default;
-            yield return null;
-            yield return null;
-            Assert.That(PlayingSockets(), Is.Empty);
-        }
+            var demands = new[]
+            {
+                new AppliedThrust(Vector2.right, 0f, 0f),
+                new AppliedThrust(Vector2.down, 0f, 0f),
+                new AppliedThrust(Vector2.zero, 1f, 0f),
+                new AppliedThrust(Vector2.zero, 0f, 1f)
+            };
+            foreach (var demand in demands)
+            {
+                applied = demand;
+                yield return null;
+                yield return null;
+                var asked = $"force {demand.Force}, yaw {demand.Yaw}, roll {demand.Roll}";
+                var lit = Jets().Where(jet => jet.enabled).Select(jet => jet.transform.parent).ToArray();
+                Assert.That(lit.Length, Is.GreaterThanOrEqualTo(2), $"{asked} lights a pair");
+                foreach (var socket in lit)
+                    Assert.That(Help(socket, demand), Is.GreaterThan(0f), $"{socket.name} pushes against {asked}");
 
-        [UnityTest]
-        public IEnumerator ThrustRight_FiresBothLeftSideJets()
-        {
-            applied = new AppliedThrust(new Vector2(1f, 0f), 0f, 0f);
-            yield return null;
-            yield return null;
-            CollectionAssert.AreEquivalent(new[] { "BowLeft", "SternLeft" }, PlayingSockets());
-        }
-
-        [UnityTest]
-        public IEnumerator ThrustBack_FiresBothProwJets()
-        {
-            applied = new AppliedThrust(new Vector2(0f, -1f), 0f, 0f);
-            yield return null;
-            yield return null;
-            CollectionAssert.AreEquivalent(new[] { "BowForwardLeft", "BowForwardRight" }, PlayingSockets());
-        }
-
-        [UnityTest]
-        public IEnumerator PositiveYaw_FiresTheBowRightSternLeftCouple()
-        {
-            applied = new AppliedThrust(Vector2.zero, 1f, 0f);
-            yield return null;
-            yield return null;
-            var lit = PlayingSockets();
-            Assert.That(lit, Has.Member("BowRight"));
-            Assert.That(lit, Has.Member("SternLeft"));
-            Assert.That(lit, Has.No.Member("BowLeft"));
-            Assert.That(lit, Has.No.Member("SternRight"));
-        }
-
-        [UnityTest]
-        public IEnumerator PositiveRoll_FiresTheLeftTopRightBottomCouple()
-        {
-            applied = new AppliedThrust(Vector2.zero, 0f, 1f);
-            yield return null;
-            yield return null;
-            var lit = PlayingSockets();
-            Assert.That(lit, Has.Member("RollLeftTop"));
-            Assert.That(lit, Has.Member("RollRightBottom"));
-            Assert.That(lit, Has.No.Member("RollLeftBottom"));
-            Assert.That(lit, Has.No.Member("RollRightTop"));
+                applied = default;
+                yield return new WaitForSeconds(1f);
+                Assert.That(Jets().Any(jet => jet.enabled), Is.False, $"no jet burns at rest after {asked}");
+            }
         }
 
         [UnityTest]
@@ -98,22 +72,18 @@ namespace Tests.PlayMode.Presentation
             Assert.That(bowLeft != null, Is.True, "BowLeft has no RcsJet");
 
             applied = new AppliedThrust(new Vector2(0.3f, 0f), 0f, 0f);
-            yield return null;
-            yield return null;
+            yield return new WaitForSeconds(0.5f);
             var weak = bowLeft.localScale.magnitude;
             applied = new AppliedThrust(new Vector2(1f, 0f), 0f, 0f);
-            yield return null;
-            yield return null;
+            yield return new WaitForSeconds(0.5f);
             Assert.That(bowLeft.localScale.magnitude, Is.GreaterThan(weak));
         }
 
-        private string[] PlayingSockets()
+        private float Help(Transform socket, AppliedThrust demand)
         {
-            var names = new List<string>();
-            foreach (var jet in Jets())
-                if (jet.enabled)
-                    names.Add(jet.transform.parent.name);
-            return names.ToArray();
+            var at = rig.transform.InverseTransformPoint(socket.position);
+            var push = rig.transform.InverseTransformDirection(socket.up);
+            return Vector3.Dot(push, demand.Force) + Vector3.Dot(Vector3.Cross(at, push), new Vector3(0f, demand.Roll, demand.Yaw));
         }
 
         private IEnumerable<MeshRenderer> Jets()

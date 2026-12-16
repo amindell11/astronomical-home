@@ -126,8 +126,8 @@ namespace Harness.Hosts
                 if (recording != null) yield return recording.Ready;
                 // Pinned install before RunEpisode's pair-reset (the respawn re-inits the brain).
                 var draw = composition.InstallOpponent(in episodeSpec, episode);
-                var context = new ProbeContext(composition.Pair, Offset, in episodeSpec, episode, in draw,
-                    opponent.Label, composition.Driver.ExtraOpponents);
+                var context = new ProbeContext(composition.Pair, in episodeSpec, episode, opponent.Label,
+                    composition.Driver.ExtraOpponents);
                 yield return composition.Driver.RunEpisode(episodeSpec, episode,
                     onBegin: () =>
                     {

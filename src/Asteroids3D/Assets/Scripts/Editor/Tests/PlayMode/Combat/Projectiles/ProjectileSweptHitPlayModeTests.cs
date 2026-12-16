@@ -113,14 +113,7 @@ namespace Tests.PlayMode
             var missile = SpawnMissile(out var capsule);
 
             Assert.That(Contains(capsule, WorldAcross * (missile.hitboxRadius + beyondRadius)), Is.EqualTo(overlaps));
-        }
-
-        [Test]
-        public void MissileHitbox_ProbeNearTheTip_Overlaps()
-        {
-            SpawnMissile(out var capsule);
-
-            Assert.That(Contains(capsule, WorldAim * TipProbe), Is.True);
+            Assert.That(Contains(capsule, WorldAim * TipProbe), Is.True, "the hitbox runs along the missile to its tip");
         }
 
         private DamageRecorder CreateTarget(int layer)

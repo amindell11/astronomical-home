@@ -39,8 +39,6 @@ namespace Tests.PlayMode
             Assert.IsNotNull(assets, $"HarnessAssets missing at {HarnessAssets.AssetPath}");
             lasers = HarnessBootstrap.CatalogWeapons().FirstOrDefault(w => w.name == "Lasers");
             Assert.IsNotNull(lasers, "the item catalog must list the Lasers weapon prefab");
-            PacingContract.Apply();
-            Time.maximumDeltaTime = 1f;
             outDir = Path.Combine(Path.GetTempPath(), "matrix-lane-test-" + Guid.NewGuid().ToString("N"));
         }
 

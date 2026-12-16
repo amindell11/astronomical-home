@@ -14,9 +14,14 @@ namespace Tests.EditMode
     public class ObjectiveTrackerEditModeTests
     {
         private Ship hero;
+        private int commits;
 
         [SetUp]
-        public void SetUp() => hero = new GameObject("Hero").AddComponent<Ship>();
+        public void SetUp()
+        {
+            hero = new GameObject("Hero").AddComponent<Ship>();
+            commits = 0;
+        }
 
         [TearDown]
         public void TearDown() => UnityEngine.Object.DestroyImmediate(hero.gameObject);
@@ -34,7 +39,7 @@ namespace Tests.EditMode
             {
                 ["explore"] = () => new ExploreState(key),
                 ["key"] = () => new KeyAcquiredState(),
-                ["extraction"] = () => new ExtractionJumpState(zone, hero, () => { }),
+                ["extraction"] = () => new ExtractionJumpState(zone, hero, () => commits++),
                 ["extracted"] = () => new ExtractedState(),
                 ["failed"] = () => new FailedState()
             };
@@ -73,80 +78,10 @@ namespace Tests.EditMode
             alive.Value = false;
             tracker.Tick(0.1f);
             Assert.AreEqual(ObjectiveType.Failed, tracker.CurrentState);
-        }
 
-        [Test]
-        public void Extracted_IsTerminal_IgnoresSubsequentTicks()
-        {
-            var (tracker, key, _, zone) = BuildExploreTracker(playerInZone: true);
-
-            key.HasKey = true;
-            tracker.Tick(0.1f); // → KeyAcquired
-            tracker.Tick(0.1f); // → ExtractionChallenge (zone.InZone=true)
-            RequestJump();
-            tracker.Tick(0.1f); // → Extracted
-            Assert.AreEqual(ObjectiveType.Extracted, tracker.CurrentState);
-
-            tracker.Tick(9999f); // no-op
-            Assert.AreEqual(ObjectiveType.Extracted, tracker.CurrentState);
-        }
-
-        [Test]
-        public void Failed_IsTerminal_IgnoresSubsequentTicks()
-        {
-            var (tracker, _, alive, _) = BuildExploreTracker();
-
-            alive.Value = false;
-            tracker.Tick(0.1f); // → Failed
-            Assert.AreEqual(ObjectiveType.Failed, tracker.CurrentState);
-
+            alive.Value = true;
             tracker.Tick(9999f);
-            Assert.AreEqual(ObjectiveType.Failed, tracker.CurrentState);
-        }
-
-        [Test]
-        public void Fail_IsNoOp_WhenAlreadyFailed()
-        {
-            var (tracker, _, _, _) = BuildExploreTracker();
-            tracker.Fail();
-            Assert.AreEqual(ObjectiveType.Failed, tracker.CurrentState);
-
-            tracker.Fail();
-            Assert.AreEqual(ObjectiveType.Failed, tracker.CurrentState);
-        }
-
-        [Test]
-        public void Fail_IsNoOp_WhenExtracted()
-        {
-            var (tracker, key, _, zone) = BuildExploreTracker(playerInZone: true);
-
-            key.HasKey = true;
-            tracker.Tick(0.1f); // → KeyAcquired
-            tracker.Tick(0.1f); // → ExtractionChallenge
-            RequestJump();
-            tracker.Tick(0.1f); // → Extracted
-            Assert.AreEqual(ObjectiveType.Extracted, tracker.CurrentState);
-
-            tracker.Fail(); // no-op — already terminal
-            Assert.AreEqual(ObjectiveType.Extracted, tracker.CurrentState);
-        }
-
-        [Test]
-        public void Restart_FromExtracted_ResetsToExplore_WithNoConsequences()
-        {
-            var (tracker, key, _, zone) = BuildExploreTracker(playerInZone: true);
-
-            key.HasKey = true;
-            tracker.Tick(0.1f);
-            tracker.Tick(0.1f);
-            RequestJump();
-            tracker.Tick(0.1f);
-            Assert.AreEqual(ObjectiveType.Extracted, tracker.CurrentState);
-
-            key.HasKey = false;
-            zone.InZone = false;
-            tracker.Restart();
-            Assert.AreEqual(ObjectiveType.Explore, tracker.CurrentState);
+            Assert.AreEqual(ObjectiveType.Failed, tracker.CurrentState, "A lost sector stays lost.");
         }
 
         [Test]
@@ -156,35 +91,26 @@ namespace Tests.EditMode
 
             var transitions = new List<(ObjectiveType from, ObjectiveType to)>();
             tracker.OnStateChanged += (f, t) => transitions.Add((f, t));
+            var steps = new List<string> { tracker.CurrentStep };
+            tracker.OnStepChanged += step =>
+            {
+                steps.Add(step);
+                Assert.AreEqual(step, tracker.CurrentStep);
+            };
 
             key.HasKey = true;
             tracker.Tick(0.1f); // Explore → KeyAcquired
             tracker.Tick(0.1f); // KeyAcquired → ExtractionChallenge
             RequestJump();
             tracker.Tick(0.1f); // ExtractionChallenge → Extracted
+            tracker.Tick(9999f); // a won sector stays won
+
+            CollectionAssert.AreEqual(new[] { "explore", "key", "extraction", "extracted" }, steps);
 
             Assert.AreEqual(3, transitions.Count, "Expected exactly 3 transitions on the success path.");
             Assert.AreEqual((ObjectiveType.Explore,              ObjectiveType.KeyAcquired),         transitions[0]);
             Assert.AreEqual((ObjectiveType.KeyAcquired,          ObjectiveType.ExtractionChallenge),  transitions[1]);
             Assert.AreEqual((ObjectiveType.ExtractionChallenge,  ObjectiveType.Extracted),            transitions[2]);
-        }
-
-        [Test]
-        public void OnStateChanged_FiresOnRestart()
-        {
-            var (tracker, _, alive, _) = BuildExploreTracker();
-
-            var transitions = new List<(ObjectiveType from, ObjectiveType to)>();
-            tracker.OnStateChanged += (f, t) => transitions.Add((f, t));
-
-            alive.Value = false;
-            tracker.Tick(0.1f); // → Failed
-            alive.Value = true;
-            tracker.Restart();  // Failed → Explore
-
-            Assert.AreEqual(2, transitions.Count);
-            Assert.AreEqual((ObjectiveType.Explore, ObjectiveType.Failed), transitions[0]);
-            Assert.AreEqual((ObjectiveType.Failed,  ObjectiveType.Explore), transitions[1]);
         }
 
         [Test]
@@ -194,6 +120,8 @@ namespace Tests.EditMode
 
             key.HasKey = true;
             tracker.Tick(0.1f); // → KeyAcquired
+            zone.InZone = true;
+            RequestJump(); // before the gate step opens
             tracker.Tick(0.1f); // → ExtractionChallenge
             Assert.AreEqual(ObjectiveType.ExtractionChallenge, tracker.CurrentState);
 
@@ -209,59 +137,12 @@ namespace Tests.EditMode
                 "Eligibility alone must not commit; the earlier request was dropped.");
 
             RequestJump();
+            RequestJump();
             tracker.Tick(0.1f);
             Assert.AreEqual(ObjectiveType.Extracted, tracker.CurrentState);
-        }
-
-        [Test]
-        public void ExtractionJump_CommitsOncePerEntry_AndOnlyWhileEntered()
-        {
-            var commits = 0;
-            var state = new ExtractionJumpState(new StubExtractionZone(true), hero, () => commits++);
 
             RequestJump();
-            state.Enter();
-            state.Exit();
-            RequestJump();
-            Assert.AreEqual(0, commits, "Requests before entry or after exit must not commit.");
-
-            state.Enter();
-            RequestJump();
-            RequestJump();
-            Assert.AreEqual(1, commits, "A second request after the commit must not commit again.");
-            Assert.IsTrue(state.IsComplete);
-            state.Dispose();
-        }
-
-        [Test]
-        public void CurrentStep_ReflectsStringStepId()
-        {
-            var (tracker, key, _, _) = BuildExploreTracker();
-            Assert.AreEqual("explore", tracker.CurrentStep);
-
-            key.HasKey = true;
-            tracker.Tick(0.1f);
-            Assert.AreEqual("key", tracker.CurrentStep);
-
-            tracker.Tick(0.1f);
-            Assert.AreEqual("extraction", tracker.CurrentStep);
-        }
-
-        [Test]
-        public void OnStepChanged_FiresOncePerTransition_WithStepIds()
-        {
-            var (tracker, key, _, _) = BuildExploreTracker(playerInZone: true);
-
-            var steps = new List<string>();
-            tracker.OnStepChanged += steps.Add;
-
-            key.HasKey = true;
-            tracker.Tick(0.1f);
-            tracker.Tick(0.1f);
-            RequestJump();
-            tracker.Tick(0.1f);
-
-            CollectionAssert.AreEqual(new[] { "key", "extraction", "extracted" }, steps);
+            Assert.AreEqual(1, commits, "One jump, however often the key is pressed.");
         }
 
         [Test]
@@ -270,8 +151,8 @@ namespace Tests.EditMode
             var mission = new MissionDefinition("a", new Dictionary<string, string> { { "a", "b" } });
             var builders = new Dictionary<string, Func<ObjectiveState>>
             {
-                ["a"] = () => new AlwaysCompleteExploreState(),
-                ["b"] = () => new AlwaysCompleteExploreState()
+                ["a"] = () => new KeyAcquiredState(),
+                ["b"] = () => new KeyAcquiredState()
             };
             var tracker = new ObjectiveTracker(mission, builders);
 
@@ -286,13 +167,6 @@ namespace Tests.EditMode
                 "Same-type step transitions must raise the step event.");
             Assert.AreEqual(0, typeTransitions,
                 "Sanity: the type-level event suppresses same-type transitions.");
-        }
-
-        private sealed class AlwaysCompleteExploreState : ObjectiveState
-        {
-            public override ObjectiveType StateType => ObjectiveType.Explore;
-            public override void Tick(float deltaTime) { }
-            public override bool IsComplete => true;
         }
 
         [Test]

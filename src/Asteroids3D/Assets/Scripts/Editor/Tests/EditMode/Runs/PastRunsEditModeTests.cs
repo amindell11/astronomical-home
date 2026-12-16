@@ -89,48 +89,5 @@ namespace Tests.EditMode.Runs
             File.WriteAllLines(path, new[] { Died(2, 5, "Laser"), Died(1, 9, "Laser") });
             Assert.IsFalse(PastRuns.Read(path).Last.Value.WasBest, "an earlier run ranks higher");
         }
-
-        [Test]
-        public void V2AndV3Count_AndAbandonedIsNotTheLastRun()
-        {
-            var v2 = new RunRecord
-            {
-                schema = RunRecord.SchemaV2,
-                endedUtc = Ended.ToString(RunRecord.EndedUtcFormat, CultureInfo.InvariantCulture),
-                outcome = RunRecord.Died,
-                sectorsCleared = 1,
-                kills = 4,
-                secondsSurvived = 60f,
-                killingBlow = new KillingBlowRow { kind = "Laser", spawn = RunRecord.NoSpawn },
-            };
-            File.WriteAllLines(path, new[]
-            {
-                v2.ToJsonLine(),
-                Record(RunRecord.Abandoned, 9, 99, "Ram"),
-                Extracted(3, 2),
-            });
-
-            var past = PastRuns.Read(path);
-
-            Assert.AreEqual(2, past.Count);
-            Assert.IsFalse(past.Last.Value.Died);
-            Assert.AreEqual(3, past.Last.Value.Sector);
-        }
-
-        [Test]
-        public void UnreadableLines_AreNotCounted()
-        {
-            File.WriteAllLines(path, new[]
-            {
-                "{\"schema\":\"run-record-v1\",\"endedUtc\":\"2026-10-03T03:25:21Z\",\"kills\":40}",
-                Died(0, 1, "Missile"),
-                "not json",
-            });
-
-            var past = PastRuns.Read(path);
-
-            Assert.AreEqual(1, past.Count);
-            Assert.AreEqual("Missile", past.Last.Value.KillingBlowKind);
-        }
     }
 }

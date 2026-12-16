@@ -14,7 +14,6 @@ namespace Game.Moments.Encounters
 
         /// <summary>1-based.</summary>
         public int Sector { get; }
-        public string Faction { get; }
         public string Slot => FellSlot;
         public IReadOnlyDictionary<string, string> Facts { get; }
 
@@ -22,7 +21,6 @@ namespace Game.Moments.Encounters
         {
             if (faction == null) throw new ArgumentNullException(nameof(faction));
             Sector = sector;
-            Faction = faction;
             Facts = new Dictionary<string, string>
             {
                 ["sector"] = sector.ToString(CultureInfo.InvariantCulture),

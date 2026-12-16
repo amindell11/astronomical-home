@@ -47,7 +47,6 @@ namespace Combat.Targeting
         public LockState State => targetLock?.State ?? LockState.Idle;
         public ITargetable CurrentTarget => targetLock?.CurrentTarget;
         public float LockProgress => targetLock?.LockProgress ?? 0f;
-        public bool IsLocked => targetLock?.IsLocked ?? false;
         public float LockedFor => targetLock?.LockedFor ?? 0f;
         internal float LockOnTime => lockOnTime;
         public float GraceLeft => State == LockState.Locked && selfShip && selfShip.Flight && selfShip.Flight.IsPlayer

@@ -24,34 +24,32 @@ namespace Combat.Weapons.Arsenal
         [Stat, SerializeField, Min(0f)] private float recoil = 1500f;
         [Tooltip("Seconds after each shot that thrust and strafe stay stalled while turning and the keystone still respond. 0 disables the stall. Raising it makes the ship drift longer before the engines catch; a typical value is a fraction of a second.")]
         [Stat, SerializeField, Min(0f)] private float thrustStall = 0.12f;
-        [Tooltip("Seconds after each shot that flight assist does not counter-brake drift on released movement axes. 0 lets assist brake immediately. Raising it lengthens the unassisted coast; a typical value is a fraction of a second.")]
-        [Stat, SerializeField, Min(0f)] private float assistPause = 0.35f;
 
         [Header("Airburst Detonator")]
         [Tooltip("Behaviour key that allows a second trigger press to split a flying shell.")]
         [SerializeField] private WeaponBehaviourMod airburstDetonator;
         [Tooltip("Pooled hot shrapnel projectile used when the shell splits.")]
-        [SerializeField] private Laser airburstShrapnel;
+        [Stat, SerializeField] private Laser airburstShrapnel;
         [Tooltip("Number of fragments in the airburst fan; more fragments divide the shell's damage into smaller hits.")]
-        [SerializeField, Min(1)] private int airburstShrapnelCount = 7;
+        [Stat, SerializeField, Min(1)] private int airburstShrapnelCount = 7;
         [Tooltip("Full forward cone width in degrees; increase for wider coverage.")]
-        [SerializeField, Range(0f, 90f)] private float airburstConeDegrees = 40f;
+        [Stat, SerializeField, Range(0f, 90f)] private float airburstConeDegrees = 40f;
         [Tooltip("Fraction of the original shell damage shared among the fragments; 1 preserves total damage.")]
-        [SerializeField, Range(0f, 1f)] private float airburstDamageShare = 0.85f;
+        [Stat, SerializeField, Range(0f, 1f)] private float airburstDamageShare = 0.85f;
         [Tooltip("Fragment impact impulse multiplier; lower values keep shrapnel from shoving like full shells.")]
-        [SerializeField, Range(0f, 1f)] private float airburstShoveScale = 0.25f;
+        [Stat, SerializeField, Range(0f, 1f)] private float airburstShoveScale = 0.25f;
 
         [Header("Siege Brace")]
         [Tooltip("Behaviour key that braces the cannon while the hull moves slowly.")]
         [SerializeField] private WeaponBehaviourMod siegeBrace;
         [Tooltip("Maximum planar hull speed in m/s at which the brace engages; raise to brace while drifting faster.")]
-        [SerializeField, Min(0f)] private float siegeSpeedThreshold = 3f;
+        [Stat, SerializeField, Min(0f)] private float siegeSpeedThreshold = 3f;
         [Tooltip("Launch speed multiplier for braced slugs; 1 leaves speed unchanged.")]
-        [SerializeField, Min(1f)] private float siegeSpeedScale = 1.85f;
+        [Stat, SerializeField, Min(1f)] private float siegeSpeedScale = 1.85f;
         [Tooltip("Target shove multiplier for braced slugs; 1 leaves impulse unchanged.")]
-        [SerializeField, Min(1f)] private float siegeShoveScale = 1.6f;
+        [Stat, SerializeField, Min(1f)] private float siegeShoveScale = 1.6f;
         [Tooltip("Maximum breakable rock mass in kg that a braced slug pierces once; larger allows bigger rocks.")]
-        [SerializeField, Min(0f)] private float maxPierceAsteroidMass = 250f;
+        [Stat, SerializeField, Min(0f)] private float maxPierceAsteroidMass = 250f;
 
         private Laser liveShell;
         private bool releasedSinceShot;
@@ -69,14 +67,11 @@ namespace Combat.Weapons.Arsenal
         public float Damage => projectilePrefab.Damage;
         public float Recoil => recoil;
         public float ThrustStall => thrustStall;
-        public float AssistPause => assistPause;
 
         public override bool StallsThrusters => thrustStallRemaining > 0f;
-        public override bool PausesFlightAssist => assistPauseRemaining > 0f;
         public override float SpeedCapBoost => recoilCapSteps > 0 ? recoilCapBoost : 0f;
 
         private float thrustStallRemaining;
-        private float assistPauseRemaining;
         private float recoilCapBoost;
         private int recoilCapSteps;
 
@@ -93,8 +88,6 @@ namespace Combat.Weapons.Arsenal
         {
             if (thrustStallRemaining > 0f)
                 thrustStallRemaining = Mathf.Max(0f, thrustStallRemaining - Time.fixedDeltaTime);
-            if (assistPauseRemaining > 0f)
-                assistPauseRemaining = Mathf.Max(0f, assistPauseRemaining - Time.fixedDeltaTime);
             if (recoilCapSteps <= 0) return;
             recoilCapSteps--;
             if (recoilCapSteps == 0)
@@ -175,7 +168,7 @@ namespace Combat.Weapons.Arsenal
             }
             if (first && braced)
             {
-                thrustStallRemaining = assistPauseRemaining = recoilCapBoost = 0f;
+                thrustStallRemaining = recoilCapBoost = 0f;
                 recoilCapSteps = 0;
                 return first;
             }
@@ -185,7 +178,6 @@ namespace Combat.Weapons.Arsenal
             {
                 body.AddForceAtPosition(-FireDirection * recoil, FireOrigin, ForceMode.Impulse);
                 thrustStallRemaining = thrustStall;
-                assistPauseRemaining = assistPause;
                 recoilCapBoost = body.mass > 0f ? recoil / body.mass : 0f;
                 // Two steps guarantee order-50 movement reads the boost before drag bleed starts.
                 recoilCapSteps = recoilCapBoost > 0f ? 2 : 0;
@@ -199,7 +191,6 @@ namespace Combat.Weapons.Arsenal
             ClearLiveShell();
             releasedSinceShot = false;
             thrustStallRemaining = 0f;
-            assistPauseRemaining = 0f;
             recoilCapBoost = 0f;
             recoilCapSteps = 0;
         }
