@@ -89,19 +89,14 @@ namespace Combat.Projectiles
 
         public float SplashDamage => splashDamage;
 
-        /// <summary>
-        /// Configures range/lifetime at spawn (missile variants / tuning). <paramref name="maxDistance"/>
-        /// is the inherited <see cref="ProjectileBase"/> travel cap; <paramref name="maxLifetime"/> is
-        /// the missile's self-destruct timeout.
-        /// </summary>
+        /// <summary>Range and lifetime for a missile built in code, with no prefab to author them.</summary>
         public void Configure(float maxDistance, float maxLifetime)
         {
             this.maxDistance = maxDistance;
             this.maxLifetime = maxLifetime;
         }
-        public float NormalizedSpeed => rb && homingSpeed > 0f
-            ? Mathf.Clamp01(rb.linearVelocity.magnitude / homingSpeed)
-            : 0f;
+
+        public float NormalizedSpeed => Mathf.Clamp01(rb.linearVelocity.magnitude / homingSpeed);
 
         public float Reach
         {
@@ -127,7 +122,6 @@ namespace Combat.Projectiles
         {
             base.Awake();
             kinematicsPoller = GetComponent<KinematicsPoller>();
-            if (!kinematicsPoller) kinematicsPoller = gameObject.AddComponent<KinematicsPoller>();
             if (damageLayerMask == -1)
                 damageLayerMask = LayerIds.Mask(LayerIds.Ship, LayerIds.Asteroid);
 
@@ -142,7 +136,6 @@ namespace Combat.Projectiles
         public override void Initialize(IShooter shooter)
         {
             base.Initialize(shooter);
-            if (!rb) return;
             rb.maxLinearVelocity = homingSpeed;
         }
 
@@ -157,7 +150,7 @@ namespace Combat.Projectiles
 
         public override bool DeflectOutward(Vector3 origin, IShooter by, Color? tint)
         {
-            if (Dead || !rb) return false;
+            if (Dead) return false;
 
             var outward = OutwardOnPlane(origin);
             var speed = Mathf.Max(rb.linearVelocity.magnitude, 24f);
@@ -224,7 +217,7 @@ namespace Combat.Projectiles
 
             var losDir = toTarget.normalized;
 
-            // Need 2 frames to compute LOS rate — first frame uses pure pursuit
+            // A turn rate needs two sightings, so the first step flies straight at the target.
             if (!hasLos)
             {
                 prevLosDir = losDir;
@@ -232,15 +225,12 @@ namespace Combat.Projectiles
                 return losDir;
             }
 
-            // LOS rotation rate via 2D cross product (z-component)
             var losRate = (prevLosDir.x * losDir.y - prevLosDir.y * losDir.x) / Time.fixedDeltaTime;
             prevLosDir = losDir;
 
-            // PN: lateral acceleration = N * speed * LOS_rate
             var speed = kin.Speed > 0.1f ? kin.Speed : homingSpeed;
             var accelCmd = NavGain * speed * losRate;
 
-            // Convert to desired direction: current heading + lateral correction
             var lateral = new Vector2(-kin.Forward.y, kin.Forward.x);
             var desired = kin.Forward * speed + lateral * accelCmd * Time.fixedDeltaTime;
             return desired.sqrMagnitude > 0.01f ? desired.normalized : kin.Forward;
@@ -295,11 +285,11 @@ namespace Combat.Projectiles
             return 0f;
         }
 
-        private void ApplySplashDamage(Vector3 pos, float radius, int layerMask, IDamageable directHitTarget)
+        private void Explode(IDamageable directHitTarget)
         {
             var buffer = PhysicsBuffers.GetColliderBuffer(64);
-            var hitCount = Physics.OverlapSphereNonAlloc(pos, radius, buffer, layerMask);
-            var velocity = rb ? rb.linearVelocity : Vector3.zero;
+            var hitCount = Physics.OverlapSphereNonAlloc(transform.position, explosionRadius, buffer, damageLayerMask);
+            var velocity = rb.linearVelocity;
             var attackerId = Shooter?.Id ?? Ships.Registry.ShipId.Invalid;
             splashed.Clear();
             for (var i = 0; i < hitCount; i++)
@@ -310,11 +300,6 @@ namespace Combat.Projectiles
                 obj.TakeDamage(new DamageInfo(splashDamage * DamageScale, DamageKind.Missile, attackerId,
                     mass, velocity, buffer[i].ClosestPoint(transform.position), attacker: AttackerShip));
             }
-        }
-
-        private void Explode(IDamageable directHitTarget)
-        {
-            ApplySplashDamage(transform.position, explosionRadius, damageLayerMask, directHitTarget);
             OnDetonated?.Invoke(transform.position);
         }
 

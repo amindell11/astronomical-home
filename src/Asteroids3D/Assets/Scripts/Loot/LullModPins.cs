@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Loot
 {
@@ -27,19 +28,8 @@ namespace Loot
             return always;
         }
 
-        public IEnumerable<string> Tags()
-        {
-            var tagged = new List<(string name, string tag)>(pins.Count);
-            foreach (var pair in pins)
-            {
-                if (pair.Value == LullModPin.Normal) continue;
-                var state = pair.Value == LullModPin.Always ? "always" : "never";
-                tagged.Add((pair.Key.name, "mod:" + pair.Key.name + "=" + state));
-            }
-            tagged.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
-            var tags = new string[tagged.Count];
-            for (var i = 0; i < tagged.Count; i++) tags[i] = tagged[i].tag;
-            return tags;
-        }
+        public IEnumerable<string> Tags() => pins
+            .OrderBy(pin => pin.Key.name, StringComparer.Ordinal)
+            .Select(pin => $"mod:{pin.Key.name}={(pin.Value == LullModPin.Always ? "always" : "never")}");
     }
 }

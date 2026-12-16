@@ -56,25 +56,10 @@ namespace Combat.Projectiles.Visual
         {
             if (!lineMaterial) throw new InvalidOperationException($"{nameof(AsteroidBombVisual)} on '{name}' needs its line material.");
             grenade = GetComponent<Grenade>();
-            ring = CreateLine("AsteroidBombRing", true, segments);
-            halo = CreateLine("AsteroidBombHalo", true, segments);
+            ring = WorldLine.Create(transform, "AsteroidBombRing", lineMaterial, segments, true);
+            halo = WorldLine.Create(transform, "AsteroidBombHalo", lineMaterial, segments, true);
             for (var i = 0; i < TickCount; i++)
-                ticks[i] = CreateLine("AsteroidBombTick", false, 2);
-        }
-
-        private LineRenderer CreateLine(string lineName, bool loop, int points)
-        {
-            var child = new GameObject(lineName);
-            child.transform.SetParent(transform, false);
-            var line = child.AddComponent<LineRenderer>();
-            line.sharedMaterial = lineMaterial;
-            line.useWorldSpace = true;
-            line.loop = loop;
-            line.positionCount = points;
-            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            line.receiveShadows = false;
-            line.enabled = false;
-            return line;
+                ticks[i] = WorldLine.Create(transform, "AsteroidBombTick", lineMaterial, 2, false);
         }
 
         private void OnDisable() => Hide();
@@ -102,7 +87,7 @@ namespace Combat.Projectiles.Visual
                 if (ring.enabled) Hide();
                 return;
             }
-            var progress = grenade.RockFuseProgress;
+            var progress = grenade.FuseProgress;
             phase += Time.deltaTime * Mathf.Lerp(startPulseRate, endPulseRate, progress * progress);
             var pulse = 0.5f + 0.5f * Mathf.Sin(phase * Mathf.PI * 2f);
             var heat = Mathf.Clamp01(progress * 0.8f + pulse * 0.2f);
