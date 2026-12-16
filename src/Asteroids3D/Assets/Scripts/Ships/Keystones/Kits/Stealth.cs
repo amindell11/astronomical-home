@@ -66,19 +66,19 @@ namespace Ships.Keystones.Kits
         [SerializeField] private CloakDecoy decoyPrefab;
 
         [Tooltip("Required when Mirage Split is assigned. The hologram detonates this ion blast when an enemy hit shatters it.")]
-        [SerializeField] private IonBlast decoyIonBlastPrefab;
+        [Stat, SerializeField] private IonBlast decoyIonBlastPrefab;
 
         [Tooltip("Degrees the real ship and the hologram each peel away from the heading at the split. 5 is a narrow fork, 75 a wide one.")]
-        [SerializeField, Range(5f, 75f)] private float mirageSplitAngleDegrees = 35f;
+        [Stat, SerializeField, Range(5f, 75f)] private float mirageSplitAngleDegrees = 35f;
 
         [Tooltip("Seconds for the hologram to settle onto its heading and the real ship to take the split kick. 0 snaps the hologram across and skips the kick.")]
-        [SerializeField, Min(0f)] private float mirageSplitKickSeconds = 0.25f;
+        [Stat, SerializeField, Min(0f)] private float mirageSplitKickSeconds = 0.25f;
 
         [Tooltip("Total impulse, in newton-seconds, applied to the real ship along its split heading. 0 leaves it unpushed; higher kicks a given mass faster.")]
-        [SerializeField, Min(0f)] private float mirageSplitImpulse = 600f;
+        [Stat, SerializeField, Min(0f)] private float mirageSplitImpulse = 600f;
 
         [Tooltip("Slowest speed, in meters per second, the hologram cruises at. Higher makes a slow ship still leave a fast clone.")]
-        [SerializeField, Min(0f)] private float mirageDecoyMinSpeed = 12f;
+        [Stat, SerializeField, Min(0f)] private float mirageDecoyMinSpeed = 12f;
 
         private bool concealed;
         private float ambushBudgetRemaining;
