@@ -169,7 +169,8 @@ namespace Game
 
         [Header("Guided first sector")]
         [Tooltip("Teach sector 1 while the player's Tutorial prompts setting is on: one key chip at a time and " +
-                 "the companion's opening lines on the flight to the lead mod station. Presentation only.")]
+                 "the companion's opening lines on the flight to the lead mod station. A run that teaches opens in the " +
+                 "sector whose hunt waits for the mod pick. Headless runs ignore it.")]
         [SerializeField] internal bool teachFirstSector;
         [SerializeField] internal TutorialFeel tutorialFeel = new TutorialFeel();
 
@@ -438,7 +439,7 @@ namespace Game
                     ? (randomizeSectorOrder ? "sector-order:shuffled" : "sector-order:written")
                     : null;
                 deal = stagedDeal != null ? stagedDeal(random) : presentation
-                    ? sessionProfile.run.Deal(random, LaunchArgs.FirstFaction(System.Environment.GetCommandLineArgs()),
+                    ? DealPresented(random, LaunchArgs.FirstFaction(System.Environment.GetCommandLineArgs()),
                         randomizeSectorOrder)
                     : sessionProfile.run.InOrder();
                 for (var i = 0; i < deal.Count; i++)
@@ -466,7 +467,8 @@ namespace Game
                         yield return EnterAtEvidenceStation(modStations);
                     if (shutdownRequested) yield break;
                     var spine = session.ActiveSector.Module<PhaseSpineModule>();
-                    var guided = Teaches(index, presentation, spine);
+                    var guided = index == 0 && presentation && rigInstance && rigInstance.Overlay
+                        && Teaches(session.ActiveSector);
                     var openingLessons = evidence == null ? TutorialSetting.Learned : TutorialLessons.None;
                     if (index == 0)
                     {
@@ -1609,9 +1611,19 @@ namespace Game
             if (moment is RivalIntroduced introduced) closeUpRival = introduced.Rival;
         }
 
-        private bool Teaches(int sectorIndex, bool presentation, PhaseSpineModule spine) =>
-            evidence == null && sectorIndex == 0 && teachFirstSector && presentation && TutorialSetting.On && rigInstance &&
-            rigInstance.Overlay && spine && spine.Hunt;
+        // The lesson is written for the hunt that waits for the first mod pick.
+        internal bool Teaches(Sector sector)
+        {
+            var spine = sector.Module<PhaseSpineModule>();
+            return evidence == null && teachFirstSector && TutorialSetting.On && spine && spine.Hunt &&
+                spine.Hunt.WaitsForPick;
+        }
+
+        internal IReadOnlyList<DealtSector> DealPresented(System.Random random, string firstFaction, bool shuffle)
+        {
+            var lesson = string.IsNullOrEmpty(firstFaction) ? sessionProfile.run.Sectors.FirstOrDefault(Teaches) : null;
+            return sessionProfile.run.Deal(random, lesson ? lesson.Faction.id : firstFaction, shuffle);
+        }
 
         private IEnumerator RevealFlightHud()
         {
