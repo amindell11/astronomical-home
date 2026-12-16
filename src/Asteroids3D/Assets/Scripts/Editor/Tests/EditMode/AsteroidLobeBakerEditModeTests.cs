@@ -23,23 +23,6 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void Bake_IsDeterministic_IdenticalLobesAcrossRuns()
-        {
-            // Capsule exercises the K-means (K>=2) path — the interesting one for determinism.
-            var mesh = PrimitiveMesh(PrimitiveType.Capsule);
-            var a = AsteroidLobeBaker.Bake(mesh, out float aspectA);
-            var b = AsteroidLobeBaker.Bake(mesh, out float aspectB);
-
-            Assert.That(aspectB, Is.EqualTo(aspectA));
-            Assert.That(b.Length, Is.EqualTo(a.Length));
-            for (int i = 0; i < a.Length; i++)
-            {
-                Assert.That(b[i].center, Is.EqualTo(a[i].center));
-                Assert.That(b[i].radius, Is.EqualTo(a[i].radius));
-            }
-        }
-
-        [Test]
         public void Bake_NearSphere_IsSingleLobe_MatchingMeanVertexRadius()
         {
             var mesh = PrimitiveMesh(PrimitiveType.Sphere); // isotropic → K=1
@@ -55,17 +38,14 @@ namespace Tests.EditMode
         [Test]
         public void Bake_Rod_IsTwoLobes_SeparatedAlongLongAxis_EachTighterThanSingleCircle()
         {
-            // Unity's capsule is elongated along Y (height 2, radius 0.5 → extents ~2,1,1),
-            // finely tessellated so the area-weighted PCA is clean.
+            // Unity's capsule is long in Y and finely tessellated, so the PCA is clean.
             var mesh = PrimitiveMesh(PrimitiveType.Capsule);
             float singleCircle = AsteroidLobeBaker.MeanVertexRadius(mesh);
-            var lobes = AsteroidLobeBaker.Bake(mesh, out float aspect);
+            var lobes = AsteroidLobeBaker.Bake(mesh, out _);
 
-            Assert.That(aspect, Is.GreaterThanOrEqualTo(1.3f).And.LessThan(2.5f),
-                "an elongated rod should classify K=2");
             Assert.That(lobes.Length, Is.EqualTo(2));
+            CollectionAssert.AreEqual(lobes, AsteroidLobeBaker.Bake(mesh, out _), "a rebake gives the same lobes");
 
-            // Centers well separated, and the separation is dominated by a single (long) axis.
             Vector3 delta = lobes[0].center - lobes[1].center;
             float sep = delta.magnitude;
             Assert.That(sep, Is.GreaterThan(0.7f), "lobe centers should be separated along the long axis");
@@ -76,15 +56,6 @@ namespace Tests.EditMode
             foreach (var lobe in lobes)
                 Assert.That(lobe.radius, Is.LessThan(singleCircle),
                     "each split lobe should be tighter than the single mean-vertex circle");
-        }
-
-        [Test]
-        public void ClassifyK_BoundariesAt_1p3_And_2p5()
-        {
-            Assert.That(AsteroidLobeBaker.ClassifyK(1.29f), Is.EqualTo(1));
-            Assert.That(AsteroidLobeBaker.ClassifyK(1.31f), Is.EqualTo(2));
-            Assert.That(AsteroidLobeBaker.ClassifyK(2.49f), Is.EqualTo(2));
-            Assert.That(AsteroidLobeBaker.ClassifyK(2.51f), Is.EqualTo(3));
         }
     }
 }

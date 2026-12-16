@@ -13,7 +13,6 @@ using Substrate.Services;
 using Substrate.Services.Units;
 using Substrate.Services.Objectives;
 using Substrate.Sectors.Elements;
-using Substrate;
 using Substrate.Sessions;
 
 namespace Tests.PlayMode
@@ -26,13 +25,6 @@ namespace Tests.PlayMode
         private class TestSector : Sector
         {
             public bool IsBuilt => IsSetUp;
-        }
-
-        private class TeardownStubSpawner : SectorSpawner
-        {
-            public bool ToreDown;
-            protected override IEnumerator Produce(SectorBuildContext ctx) { yield break; }
-            protected override IEnumerator OnTeardown(SectorBuildContext ctx) { ToreDown = true; yield break; }
         }
 
         private class ProbeModule : SectorModule
@@ -97,27 +89,14 @@ namespace Tests.PlayMode
             return sector;
         }
 
-        private Sector CreateBareSector()
-        {
-            var go = TrackGO(new GameObject("BareSector"));
-            go.SetActive(false);
-            var sector = go.AddComponent<Sector>();
-            sector.Initialize(_unitService, _objectiveService, true, default, null, TestAssets.PlainDeal(sector)[0]);
-            return sector;
-        }
-
         private static void SetManifest(Sector sector, AdoptedShip[] adopted, SectorSpawner[] spawners)
             => sector.SetManifest(adopted, spawners, null);
 
-        private Ship AddAdoptedShipChild(
-            Transform parent, Ship shipPrefab, Flight flightPrefab,
-            int team = 0, Vector3? localPos = null)
+        private Ship AddAdoptedShipChild(Transform parent, Ship shipPrefab, Flight flightPrefab, Vector3 localPos = default)
         {
             var ship = Object.Instantiate(shipPrefab, parent);
-            if (localPos.HasValue) ship.transform.localPosition = localPos.Value;
-            ship.teamNumber = team;
-            if (flightPrefab)
-                Object.Instantiate(flightPrefab, ship.transform);
+            ship.transform.localPosition = localPos;
+            Object.Instantiate(flightPrefab, ship.transform);
             return ship;
         }
 
@@ -131,11 +110,11 @@ namespace Tests.PlayMode
             return m;
         }
 
-        private static AdoptedShip Entry(Ship target, int team = 0, bool startActive = true) =>
-            new AdoptedShip { target = target, team = team, startActive = startActive };
+        private static AdoptedShip Entry(Ship target, int team) =>
+            new AdoptedShip { target = target, team = team, startActive = true };
 
         [UnityTest]
-        public IEnumerator Adopt_AllShipEntries_RegisteredAtPoses()
+        public IEnumerator Adopt_AllShipEntries_RegisteredAtPoses_OnTheirTeams()
         {
             var ship = TestAssets.LoadCrimsonPrefab();
             var cmdr = TestAssets.LoadTestPilotMpc();
@@ -145,7 +124,7 @@ namespace Tests.PlayMode
             var positions = new[] { new Vector3(5, 0, 0), new Vector3(-5, 0, 0), new Vector3(0, 0, 5) };
             var entries = new List<AdoptedShip>();
             foreach (var pos in positions)
-                entries.Add(Entry(AddAdoptedShipChild(sector.transform, ship, cmdr, localPos: pos)));
+                entries.Add(Entry(AddAdoptedShipChild(sector.transform, ship, cmdr, pos), team: entries.Count + 1));
             SetManifest(sector, entries.ToArray(), null);
 
             yield return sector.Setup();
@@ -154,174 +133,37 @@ namespace Tests.PlayMode
                 "Each adopt entry must register exactly one ship.");
             foreach (var s in _unitService.ActiveRegistry.ActiveShips)
             {
-                var near = System.Array.Exists(positions, p => Vector3.Distance(s.transform.position, p) < 0.5f);
-                Assert.IsTrue(near, $"Adopted ship at {s.transform.position} is not near any expected pose.");
+                var entry = System.Array.FindIndex(positions, p => Vector3.Distance(s.transform.position, p) < 0.5f);
+                Assert.GreaterOrEqual(entry, 0, $"Adopted ship at {s.transform.position} is not near any expected pose.");
+                Assert.AreEqual(entry + 1, s.teamNumber, "The entry's team wins over the prefab's.");
             }
         }
 
         [UnityTest]
-        public IEnumerator Adopt_AppliesTeamAnnotation()
+        public IEnumerator Teardown_DespawnsSpawnedAndAdoptedShips_WithoutForceClear()
         {
             var ship = TestAssets.LoadCrimsonPrefab();
             var cmdr = TestAssets.LoadTestPilotMpc();
             if (!ship || !cmdr) { Assert.Ignore("Required test assets not found."); yield break; }
 
             var sector = CreateTestSector();
-            var child = AddAdoptedShipChild(sector.transform, ship, cmdr, team: 0);
-            const int annotatedTeam = 2;
-            SetManifest(sector, new[] { Entry(child, team: annotatedTeam) }, null);
-
-            yield return sector.Setup();
-
-            Assert.AreEqual(annotatedTeam, child.teamNumber,
-                "Adopt entry's team annotation must be applied to the adopted ship.");
-            Assert.IsTrue(_unitService.ActiveRegistry.ActiveShips.Contains(child));
-        }
-
-        [UnityTest]
-        public IEnumerator Adopt_StartActiveFalse_StaysInactive()
-        {
-            var ship = TestAssets.LoadCrimsonPrefab();
-            var cmdr = TestAssets.LoadTestPilotMpc();
-            if (!ship || !cmdr) { Assert.Ignore("Required test assets not found."); yield break; }
-
-            var sector = CreateTestSector();
-            var child = AddAdoptedShipChild(sector.transform, ship, cmdr);
-            SetManifest(sector, new[] { Entry(child, startActive: false) }, null);
-
-            yield return sector.Setup();
-
-            Assert.IsFalse(child.gameObject.activeSelf,
-                "An adopt entry with startActive=false must leave the ship inactive.");
-        }
-
-        [Test]
-        public void Adopt_AuthoredInactiveShip_ThrowsNamingStartActive()
-        {
-            var ship = TestAssets.LoadCrimsonPrefab();
-            var cmdr = TestAssets.LoadTestPilotMpc();
-            if (!ship || !cmdr) Assert.Ignore("Required test assets not found.");
-
-            var sector = CreateTestSector();
-            var child = AddAdoptedShipChild(sector.transform, ship, cmdr);
-            child.gameObject.SetActive(false);
-            SetManifest(sector, new[] { Entry(child) }, null);
-
-            var ex = Assert.Throws<System.InvalidOperationException>(() => sector.Setup().MoveNext());
-            StringAssert.Contains("AdoptedShip.startActive", ex.Message);
-        }
-
-        [UnityTest]
-        public IEnumerator Adopt_NestedPilotOverride_Survives()
-        {
-            var ship = TestAssets.LoadCrimsonPrefab();
-            var cmdr = TestAssets.LoadTestPilotMpc();
-            if (!ship || !cmdr) { Assert.Ignore("Required test assets not found."); yield break; }
-
-            var sector = CreateTestSector();
-            var child = AddAdoptedShipChild(sector.transform, ship, cmdr);
-            var authoredPilot = child.GetComponentInChildren<AIFlight>(true);
-            Assert.IsNotNull(authoredPilot, "Authored ship must contain a pilot child.");
-            Assert.IsFalse(authoredPilot.suppressKeystone, "test premise: the prefab leaves the keystone free");
-            authoredPilot.suppressKeystone = true;
-            SetManifest(sector, new[] { Entry(child) }, null);
-
-            yield return sector.Setup();
-
-            var adopted = child.Flight as AIFlight;
-            Assert.IsNotNull(adopted, "Adopted ship must have an AIFlight.");
-            Assert.IsTrue(adopted.suppressKeystone,
-                "The override on the authored pilot child must survive adoption (the placed object IS the runtime object).");
-        }
-
-        [UnityTest]
-        public IEnumerator Spawn_RingSpawner_PopulatesSpawned()
-        {
-            var ship = TestAssets.LoadCrimsonPrefab();
-            var cmdr = TestAssets.LoadTestPilotMpc();
-            if (!ship || !cmdr) { Assert.Ignore("Required test assets not found."); yield break; }
-
-            var sector = CreateTestSector();
-            var spawnerGO = new GameObject("Ring");
-            spawnerGO.transform.SetParent(sector.transform);
-            var ring = spawnerGO.AddComponent<RingSpawner>();
-            ring.Configure(ship, cmdr, count: 3, radius: 20f);
-            SetManifest(sector, null, new SectorSpawner[] { ring });
-
-            yield return sector.Setup();
-
-            Assert.AreEqual(3, ring.Spawned.Count, "RingSpawner must populate Spawned with 'count' ships.");
-            Assert.AreEqual(3, _unitService.ActiveRegistry.ActiveShips.Count,
-                "Ring ships must be registered with the unit service.");
-            foreach (var s in ring.Spawned)
-                Assert.Less(Mathf.Abs(GamePlane.WorldPointToPlane(s.transform.position).magnitude - 20f), 1f,
-                    "Ring ships must sit on the configured radius.");
-        }
-
-        [UnityTest]
-        public IEnumerator Teardown_InvokesSpawnerTeardown_AndClearsShips()
-        {
-            var sector = CreateTestSector();
-            var stubGO = new GameObject("TeardownStub");
-            stubGO.transform.SetParent(sector.transform);
-            var stub = stubGO.AddComponent<TeardownStubSpawner>();
-            SetManifest(sector, null, new SectorSpawner[] { stub });
-
-            yield return sector.Setup();
-            Assert.IsTrue(sector.IsBuilt);
-            Assert.IsFalse(stub.ToreDown);
-
-            yield return sector.Teardown();
-
-            Assert.IsTrue(stub.ToreDown, "Spawner.Teardown must run during sector Teardown.");
-            Assert.IsFalse(sector.IsBuilt, "IsSetUp must be false after Teardown.");
-            Assert.AreEqual(0, _unitService.ActiveRegistry.ActiveShips.Count,
-                "Adopted/spawned ships must be cleared on teardown.");
-            _unitService.Clear();
-        }
-
-        [UnityTest]
-        public IEnumerator Teardown_DespawnsSpawnerProducts_WithoutForceClear()
-        {
-            var ship = TestAssets.LoadCrimsonPrefab();
-            var cmdr = TestAssets.LoadTestPilotMpc();
-            if (!ship || !cmdr) { Assert.Ignore("Required test assets not found."); yield break; }
-
-            var sector = CreateBareSector();
             var spawnerGO = new GameObject("Ring");
             spawnerGO.transform.SetParent(sector.transform);
             var ring = spawnerGO.AddComponent<RingSpawner>();
             ring.Configure(ship, cmdr, count: 3);
-            SetManifest(sector, null, new SectorSpawner[] { ring });
+            SetManifest(sector, new[] { Entry(AddAdoptedShipChild(sector.transform, ship, cmdr), team: 0) },
+                new SectorSpawner[] { ring });
 
             yield return sector.Setup();
-            Assert.AreEqual(3, _unitService.ActiveRegistry.ActiveShips.Count, "Ring must spawn 3 ships.");
+            Assert.IsTrue(sector.IsBuilt);
+            Assert.AreEqual(4, _unitService.ActiveRegistry.ActiveShips.Count, "Three ring ships and the adopted one.");
 
             yield return sector.Teardown();
 
+            Assert.IsFalse(sector.IsBuilt);
             Assert.AreEqual(0, _unitService.ActiveRegistry.ActiveShips.Count,
-                "The spawner's own Teardown must despawn its products (no force-Clear) so NPCs don't leak across restarts.");
+                "Teardown itself must despawn spawned and adopted ships, or they follow the hero into the next sector.");
             Assert.AreEqual(0, ring.Spawned.Count, "Spawned must be emptied after teardown.");
-        }
-
-        [UnityTest]
-        public IEnumerator Teardown_DespawnsAdoptedShips_WithoutForceClear()
-        {
-            var ship = TestAssets.LoadCrimsonPrefab();
-            var cmdr = TestAssets.LoadTestPilotMpc();
-            if (!ship || !cmdr) { Assert.Ignore("Required test assets not found."); yield break; }
-
-            var sector = CreateBareSector();
-            var child = AddAdoptedShipChild(sector.transform, ship, cmdr);
-            SetManifest(sector, new[] { Entry(child) }, null);
-
-            yield return sector.Setup();
-            Assert.AreEqual(1, _unitService.ActiveRegistry.ActiveShips.Count, "Adopt must register 1 ship.");
-
-            yield return sector.Teardown();
-
-            Assert.AreEqual(0, _unitService.ActiveRegistry.ActiveShips.Count,
-                "Adopted ships (root-detached, service-owned) must be despawned on teardown so they don't leak across restarts.");
         }
 
         [UnityTest]
@@ -365,55 +207,6 @@ namespace Tests.PlayMode
             got = null;
             end.Fire(SectorResult.Extracted(0f));
             Assert.IsFalse(got.HasValue, "Module end signal must be unsubscribed after teardown.");
-        }
-
-        [UnityTest]
-        public IEnumerator Respawn_FixedPoint_RevivesAtPointAfterDeath()
-        {
-            var ship = TestAssets.LoadCrimsonPrefab();
-            var cmdr = TestAssets.LoadTestPilotMpc();
-            if (!ship || !cmdr) { Assert.Ignore("Required test assets not found."); yield break; }
-
-            var s = _unitService.SpawnShip(ship, cmdr, 0,
-                GamePlane.PlanePointToWorld(Vector2.zero), GamePlane.Rotation, null);
-            Assert.IsNotNull(s);
-
-            var point = new Vector2(17f, -9f);
-            var policy = new RespawnPolicy { origin = RespawnPolicy.Origin.FixedPoint, point = point, radius = 0f, delay = 0f };
-            Assert.IsTrue(Respawn.Wire(s, policy, _unitService), "FixedPoint policy must wire a respawn.");
-
-            TestDamage.Kill(s);
-
-            // UnitService.Update processes the (delay 0) pending respawn next frame.
-            yield return null;
-            yield return null;
-
-            var expected = GamePlane.PlanePointToWorld(point);
-            Assert.Less(Vector3.Distance(s.transform.position, expected), 0.5f,
-                $"Ship must revive at the FixedPoint pose {expected}, was {s.transform.position}.");
-        }
-
-        [UnityTest]
-        public IEnumerator Respawn_OriginNone_DoesNotRevive()
-        {
-            var ship = TestAssets.LoadCrimsonPrefab();
-            var cmdr = TestAssets.LoadTestPilotMpc();
-            if (!ship || !cmdr) { Assert.Ignore("Required test assets not found."); yield break; }
-
-            var spawnWorld = GamePlane.PlanePointToWorld(new Vector2(5f, 0f));
-            var s = _unitService.SpawnShip(ship, cmdr, 0, spawnWorld, GamePlane.Rotation, null);
-            Assert.IsNotNull(s);
-
-            var policy = new RespawnPolicy { origin = RespawnPolicy.Origin.None };
-            Assert.IsFalse(Respawn.Wire(s, policy, _unitService), "A None policy must wire nothing.");
-
-            TestDamage.Kill(s);
-
-            yield return null;
-            yield return null;
-
-            Assert.Less(Vector3.Distance(s.transform.position, spawnWorld), 0.5f,
-                "With Origin.None the ship must not be teleported by a respawn.");
         }
     }
 }

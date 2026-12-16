@@ -56,6 +56,7 @@ namespace Tests.EditMode.Runs
             spawns.Log(Player, NewHull(), 0f);
             spawns.Log(Bystander, NewHull(), 1f);
             spawns.Log(Laserer, NewHull(), 2f);
+            spawns.MarkElite(new EliteMoment(0, "shoal", Laserer));
             spawns.End(42.5f);
 
             var ledger = new DamageLedger();
@@ -70,7 +71,8 @@ namespace Tests.EditMode.Runs
         private RunRecord Compose(DamageLedger ledger, SpawnLog spawns) =>
             Compose(ledger, spawns, 1, Hit(99f, DamageKind.Laser, Laserer));
 
-        private RunRecord Compose(DamageLedger ledger, SpawnLog spawns, int sectorsCleared, DamageInfo? killingBlow) =>
+        private RunRecord Compose(DamageLedger ledger, SpawnLog spawns, int sectorsCleared, DamageInfo? killingBlow,
+            bool abandoned = false, RunCourse course = null) =>
             RunRecord.Compose(
                 new DateTime(2026, 10, 1, 12, 34, 56, DateTimeKind.Utc), sectorsCleared, 1,
                 Array.ConvertAll(LocaleNames,
@@ -78,8 +80,8 @@ namespace Tests.EditMode.Runs
                 new BuildIdentity { commit = "abc123", dirty = true }, Fingerprint,
                 new ShipLoadout(offer.ships[0], offer.weapons[0], null), PlayerHash,
                 new FixedTally(), ledger, spawns, killingBlow,
-                new RunCourse(), default, new List<string>(), default, RunRecord.OriginEditor,
-                new List<DealtRow>(), new List<HarpoonRow>(), false);
+                course ?? new RunCourse(), default, new List<string>(), default, RunRecord.OriginEditor,
+                new List<DealtRow>(), new List<HarpoonRow>(), abandoned);
 
         [TearDown]
         public void TearDown()
@@ -144,7 +146,7 @@ namespace Tests.EditMode.Runs
         }
 
         [Test]
-        public void SpawnRows_LeaveOutThePlayer_AndCarryEachLoadoutStatHash()
+        public void SpawnRows_LeaveOutThePlayer_AndCarryEachLoadoutStatHashAndTheEliteFlag()
         {
             var spawns = JsonUtility.FromJson<RunRecord>(json).spawns;
 
@@ -154,6 +156,7 @@ namespace Tests.EditMode.Runs
             Assert.AreEqual(40.5f, spawns[1].aliveSeconds, 1e-4f);
             foreach (var spawn in spawns)
                 Assert.AreEqual(StatHash.OfLoadout(offer.ships[0]), spawn.loadout.statHash);
+            CollectionAssert.AreEqual(new[] { false, true }, spawns.ConvertAll(spawn => spawn.elite));
         }
 
         [Test]
@@ -187,17 +190,14 @@ namespace Tests.EditMode.Runs
             Assert.AreEqual(25f, old.damage[0].total);
         }
 
-        [Test]
-        public void ExtractedRun_CarriesNoKillingBlow()
+        [TestCase(false, RunRecord.Extracted)]
+        [TestCase(true, RunRecord.Abandoned)]
+        public void ARunThatDidNotEndInDeath_CarriesNoKillingBlow(bool abandoned, string outcome)
         {
-            var spawns = new SpawnLog();
-            spawns.Bind(null, () => Player);
-            spawns.Begin(0f);
-            spawns.End(30f);
+            var read = JsonUtility.FromJson<RunRecord>(
+                Compose(new DamageLedger(), EmptySpawns(), 3, null, abandoned).ToJsonLine());
 
-            var read = JsonUtility.FromJson<RunRecord>(Compose(new DamageLedger(), spawns, 3, null).ToJsonLine());
-
-            Assert.AreEqual(RunRecord.Extracted, read.outcome);
+            Assert.AreEqual(outcome, read.outcome);
             Assert.AreEqual(3, read.sectorsCleared);
             Assert.AreEqual(string.Empty, read.killingBlow.kind);
             Assert.AreEqual(RunRecord.NoSpawn, read.killingBlow.spawn);
@@ -228,26 +228,6 @@ namespace Tests.EditMode.Runs
             Assert.AreEqual(1, damage[1].spawn);
             Assert.AreEqual(50f, damage[1].total, 1e-4f);
             Assert.AreEqual(2, damage[1].hits);
-        }
-
-        [Test]
-        public void SpawnRows_CarryTheEliteFlag_ThroughComposeAndTheJsonLine()
-        {
-            var spawns = new SpawnLog();
-            spawns.Bind(null, () => Player);
-            spawns.Begin(0f);
-            spawns.Log(Bystander, NewHull(), 1f);
-            spawns.Log(Laserer, NewHull(), 2f);
-            spawns.MarkElite(new EliteMoment(0, "shoal", Laserer));
-            spawns.End(30f);
-
-            var composed = Compose(new DamageLedger(), spawns, 1, null);
-            Assert.IsFalse(composed.spawns[0].elite);
-            Assert.IsTrue(composed.spawns[1].elite);
-
-            var read = JsonUtility.FromJson<RunRecord>(composed.ToJsonLine());
-            Assert.IsFalse(read.spawns[0].elite);
-            Assert.IsTrue(read.spawns[1].elite);
         }
 
         [Test]
@@ -340,22 +320,6 @@ namespace Tests.EditMode.Runs
             Object.DestroyImmediate(mod);
         }
 
-        [Test]
-        public void AbandonedRun_CarriesNoKillingBlow()
-        {
-            var read = JsonUtility.FromJson<RunRecord>(RunRecord.Compose(
-                new DateTime(2026, 10, 1, 12, 34, 56, DateTimeKind.Utc), 0, 0, null,
-                new BuildIdentity { commit = "abc123" }, Fingerprint,
-                new ShipLoadout(offer.ships[0], offer.weapons[0], null), PlayerHash,
-                new FixedTally(), new DamageLedger(), EmptySpawns(), null,
-                new RunCourse(), default, new List<string>(), default, RunRecord.OriginEditor,
-                new List<DealtRow>(), new List<HarpoonRow>(), true).ToJsonLine());
-
-            Assert.AreEqual(RunRecord.Abandoned, read.outcome);
-            Assert.AreEqual(string.Empty, read.killingBlow.kind);
-            Assert.AreEqual(RunRecord.NoSpawn, read.killingBlow.spawn);
-        }
-
         [TestCase(0, true, false, false, 2f, false, "hunt")]
         [TestCase(0, false, false, false, 4f, false, "phase 1")]
         [TestCase(1, true, false, false, 5f, false, "lull before phase 2")]
@@ -375,37 +339,15 @@ namespace Tests.EditMode.Runs
         }
 
         [Test]
-        public void NoteDev_Dedupes_AndSortsOrdinal()
+        public void DevTags_RoundTripOnceEach_InOrdinalOrder()
         {
             var course = new RunCourse();
-            Assert.IsEmpty(course.Dev);
-            course.NoteDev("unlock-all-ships");
-            course.NoteDev("mod:zeta=never");
-            course.NoteDev("unlock-all-ships");
-            course.NoteDev("sector-order:shuffled");
-            CollectionAssert.AreEqual(
-                new[] { "mod:zeta=never", "sector-order:shuffled", "unlock-all-ships" },
-                course.Dev);
-        }
+            foreach (var tag in new[] { "unlock-all-ships", "mod:zeta=never", "unlock-all-ships", "sector-order:shuffled" })
+                course.NoteDev(tag);
 
-        [Test]
-        public void DevTags_RoundTripInOrdinalOrder()
-        {
-            var course = new RunCourse();
-            course.NoteDev("mod:zeta=never");
-            course.NoteDev("unlock-all-ships");
-            course.NoteDev("mod:zeta=never");
-            var line = RunRecord.Compose(
-                new DateTime(2026, 10, 1, 12, 34, 56, DateTimeKind.Utc), 0, 0, null,
-                new BuildIdentity { commit = "abc123" }, Fingerprint,
-                new ShipLoadout(offer.ships[0], offer.weapons[0], null), PlayerHash,
-                new FixedTally(), new DamageLedger(), EmptySpawns(), null,
-                course, default, new List<string>(), default, RunRecord.OriginEditor,
-                new List<DealtRow>(), new List<HarpoonRow>(), true).ToJsonLine();
-
-            var read = JsonUtility.FromJson<RunRecord>(line);
-            CollectionAssert.AreEqual(new[] { "mod:zeta=never", "unlock-all-ships" }, read.dev);
-            CollectionAssert.AreEqual(read.dev, JsonUtility.FromJson<RunRecord>(read.ToJsonLine()).dev);
+            var read = JsonUtility.FromJson<RunRecord>(
+                Compose(new DamageLedger(), EmptySpawns(), 0, null, course: course).ToJsonLine());
+            CollectionAssert.AreEqual(new[] { "mod:zeta=never", "sector-order:shuffled", "unlock-all-ships" }, read.dev);
         }
 
         [Test]

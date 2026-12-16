@@ -1,8 +1,10 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using Substrate.Sectors.Elements.Stations;
 using Substrate.Sectors.Elements.Stations.Visual;
+using Tests.PlayMode.Common;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -10,7 +12,7 @@ using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode.Sectors
 {
-    /// <summary>A placed repair station's model puts its lights out the moment the body's lit parts switch off and coasts its spin, sits at a tilt seeded from where the station was placed, and leaves Unity's random stream untouched.</summary>
+    /// <summary>A station reads as open or closed by its own lights and turning parts, whatever dressed model it wears.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class StationMotionPlayModeTests
@@ -66,15 +68,30 @@ namespace Tests.PlayMode.Sectors
 
         [UnityTest]
         [Timeout(30000)]
-        public IEnumerator ATiltIsSeededFromWhereTheStationIsPlaced()
+        public IEnumerator EveryDressedStation_TurnsAndGlowsWhileOpen_AndShowsNoLightOnceClosed(
+            [Values(0, 1, 2)] int position, [Values] StationKind kind)
         {
-            var first = TiltAt(new Vector3(130f, 40f, 0f));
-            var second = TiltAt(new Vector3(-90f, 150f, 0f));
-            var third = TiltAt(new Vector3(130f, 40f, 0f));
-            Assert.Less(Quaternion.Angle(first, third), 0.01f);
-            Assert.Greater(Quaternion.Angle(first, second), 1f);
-            yield break;
+            station.SetActive(false);
+            var dress = TestAssets.Dealt(position).Layout.StationDress;
+            body.SwapModel(dress.ModelFor(kind));
+            body.Model.Wear(dress.PaletteAt(Vector3.zero));
+            station.SetActive(true);
+            var renderers = body.Model.GetComponentsInChildren<Renderer>();
+            var parts = body.Model.GetComponentsInChildren<Transform>().Where(part => part != body.Model.transform).ToArray();
+            yield return null;
+            Assert.IsTrue(renderers.Any(Glows), "An open station shows lights.");
+
+            var rest = parts.Select(part => part.localRotation).ToArray();
+            yield return new WaitForSeconds(.5f);
+            Assert.IsTrue(parts.Where((part, i) => Quaternion.Angle(rest[i], part.localRotation) > .2f).Any(),
+                "An open station turns.");
+
+            body.Lit.SetActive(false);
+            yield return null;
+            Assert.IsEmpty(renderers.Where(Glows).Select(light => light.name), "A closed station shows no light.");
         }
+
+        private bool Glows(Renderer renderer) => Emission(renderer) != Vector4.zero;
 
         [UnityTest]
         [Timeout(30000)]
@@ -87,14 +104,6 @@ namespace Tests.PlayMode.Sectors
             Random.InitState(1234);
             Assert.AreEqual(Random.value, placed);
             yield break;
-        }
-
-        private Quaternion TiltAt(Vector3 position)
-        {
-            body.gameObject.SetActive(false);
-            body.transform.position = position;
-            body.gameObject.SetActive(true);
-            return motion.transform.localRotation;
         }
 
         private Vector4 Emission(Renderer renderer)

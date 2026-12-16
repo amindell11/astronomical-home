@@ -93,14 +93,14 @@ namespace Tests.PlayMode.PlayerState
         }
 
         private ObjectiveStatusReadout CreateReadout(Func<bool> isCloseUp = null, Func<bool> hold = null,
-            Sprite relayIcon = null, Sprite exitIcon = null, Color? exitColour = null) => ObjectiveStatusReadout.Create(
+            Sprite siteIcon = null, Sprite exitIcon = null, Color? exitColour = null) => ObjectiveStatusReadout.Create(
             canvas.transform,
             TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Rajdhani-Medium.ttf"),
             TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Michroma.ttf"),
             TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Orbitron-Medium.ttf"),
             TestAssets.Load<Material>("Assets/Visuals/Ui/Projection/CanopyText.mat"),
             isCloseUp: isCloseUp, holdOpeningObjective: hold,
-            relayIcon: relayIcon, exitIcon: exitIcon, exitColour: exitColour);
+            siteIcon: siteIcon, exitIcon: exitIcon, exitColour: exitColour);
 
         private static void AssertShowsJump(ObjectiveStatusReadout readout, string message = null)
         {
@@ -398,7 +398,7 @@ namespace Tests.PlayMode.PlayerState
         }
 
         private (ObjectiveMarkers markers, Image icon, Camera camera, Sprite exit, Sprite lull) CreateMarkers(
-            Material relayRingMaterial = null)
+            Material areaRingMaterial = null)
         {
             var camera = Child("World camera").AddComponent<Camera>();
             camera.transform.position = new Vector3(0, 0, -50);
@@ -421,18 +421,18 @@ namespace Tests.PlayMode.PlayerState
             typeof(ObjectiveMarkers).GetField("icon", flags).SetValue(markers, icon);
             typeof(ObjectiveMarkers).GetField("exitIcon", flags).SetValue(markers, exit);
             typeof(ObjectiveMarkers).GetField("lullIcon", flags).SetValue(markers, lull);
-            markers.Initialize(service, camera, camera, minimap, canvas, relayRingMaterial: relayRingMaterial);
+            markers.Initialize(service, camera, camera, minimap, canvas, areaRingMaterial: areaRingMaterial);
             return (markers, icon, camera, exit, lull);
         }
 
         [UnityTest]
-        public IEnumerator RelayObjective_ReplacesTheClockAndPointsOnlyAtTheActiveSite()
+        public IEnumerator ObjectiveCue_DrivesCalloutBeaconsAreaRingAndSecondaryTarget()
         {
             var ringMaterial = new Material(Shader.Find("Sprites/Default"));
             try
             {
-                var (markers, _, camera, exit, lull) = CreateMarkers(ringMaterial);
-                var readout = CreateReadout(relayIcon: lull, exitIcon: exit, exitColour: markers.ExitColour);
+                var (markers, _, _, exit, lull) = CreateMarkers(ringMaterial);
+                var readout = CreateReadout(siteIcon: lull, exitIcon: exit, exitColour: markers.ExitColour);
                 readout.Initialize(service);
                 var callout = readout.transform.Find("Objective callout");
                 var title = callout.Find("Objective title").GetComponent<Text>();
@@ -440,73 +440,58 @@ namespace Tests.PlayMode.PlayerState
                 var icon = callout.Find("Objective icon").GetComponent<Image>();
                 var announcement = readout.transform.Find("Extraction announcement").GetComponent<Text>();
                 var screen = canvas.transform.Find("Extraction direction").GetComponent<Image>();
-                var arrow = screen.GetComponentInChildren<NavTab>();
-                var first = new Vector3(2f, 1f, 0f);
-                var second = new Vector3(400f, 300f, 0f);
+                var map = canvas.transform.Find("Extraction minimap").GetComponent<Image>();
+                var secondaryScreen = canvas.transform.Find("Secondary objective direction").GetComponent<Image>();
+                var secondaryMap = canvas.transform.Find("Secondary objective minimap").GetComponent<Image>();
+                var secondaryScreenTab = secondaryScreen.GetComponentInChildren<NavTab>();
+                var secondaryMapTab = secondaryMap.GetComponentInChildren<NavTab>();
+                var site = new Vector3(2f, 1f, 0f);
+                var pylon = new Vector3(400f, 300f, 0f);
                 InteractionPrompt? prompt = null;
-                var relay = new RelayObjectiveProgress(RelayObjectiveStage.Held);
-                OpenPhases(null, () => new SectorPhaseProgress(-1, 3, 2f, false,
-                    relay.Stage == RelayObjectiveStage.Held ? HuntReading.Held : HuntReading.Coming, relay: relay),
+                var cue = default(ObjectiveCue);
+                OpenPhases(null, () => new SectorPhaseProgress(-1, 3, 2f, false, HuntReading.Held, cue: cue),
                     () => prompt);
                 yield return null;
                 AssertNoPhaseStrip(readout);
+                Assert.IsFalse(cue.Active);
                 Assert.IsTrue(callout.gameObject.activeSelf);
                 Assert.AreEqual("FLY TO THE MOD STATION", title.text);
                 Assert.IsFalse(screen.enabled);
                 Assert.IsFalse(markers.GetComponentInChildren<LineRenderer>());
 
-                relay = new RelayObjectiveProgress(RelayObjectiveStage.Repair, 0, first, 25f);
-                yield return null;
-                Assert.IsTrue(callout.gameObject.activeSelf, "Repair takes the upper-left callout.");
-                Assert.AreEqual("RESTORE POWER TO THE JUMP GATE · 0/2", title.text);
-
-                relay = new RelayObjectiveProgress(RelayObjectiveStage.Held);
                 prompt = new InteractionPrompt("F", "DOCK");
                 yield return null;
                 var dock = readout.transform.Find("KeyPrompt").GetComponent<KeyPrompt>();
                 Assert.IsTrue(dock.gameObject.activeSelf);
+                Assert.AreEqual("F", dock.Key);
                 Assert.AreEqual("DOCK", dock.Action);
-                Assert.IsFalse(callout.gameObject.activeSelf);
 
-                relay = new RelayObjectiveProgress(RelayObjectiveStage.Repair, 0, first, 25f);
                 prompt = null;
-                camera.orthographicSize = 8f;
+                cue = new ObjectiveCue(ObjectiveCueKind.Site, "RESTORE POWER TO THE JUMP GATE · 0/2",
+                    "ENTER RELAY RANGE", target: site, fill: .385f, ringRadius: 25f, ringActive: true);
                 yield return null;
-                Assert.IsFalse(dock.gameObject.activeSelf, "Repair clears the docking prompt.");
+                Assert.IsFalse(dock.gameObject.activeSelf);
                 Assert.AreEqual("RESTORE POWER TO THE JUMP GATE · 0/2", title.text);
                 Assert.IsTrue(subtitle.enabled);
                 Assert.AreEqual("ENTER RELAY RANGE", subtitle.text);
                 Assert.IsTrue(icon.enabled);
                 Assert.AreSame(lull, icon.sprite);
-                Assert.AreEqual(ObjectiveMarkers.RelayColour, icon.color);
-                Assert.IsTrue(screen.enabled);
+                Assert.AreEqual(ObjectiveMarkers.SiteColour, icon.color);
+                Assert.IsTrue(screen.enabled && map.enabled);
                 Assert.AreSame(lull, screen.sprite);
-                Assert.IsFalse(arrow.enabled, "The center stays marked when the repair boundary is outside the view.");
-                Assert.IsFalse(announcement.enabled);
+                Assert.AreEqual(ObjectiveMarkers.SiteColour, screen.color);
+                Assert.IsFalse(announcement.enabled, "An active cue suppresses the center announcement.");
+                var screenRing = screen.GetComponentInChildren<NavRing>();
+                var mapRing = map.GetComponentInChildren<NavRing>();
+                Assert.AreEqual(.385f, screenRing.Fill);
+                Assert.AreEqual(.385f, mapRing.Fill);
                 var ring = markers.GetComponentInChildren<LineRenderer>();
-                Assert.IsTrue(ring && ring.enabled);
-                Assert.AreEqual(25f, Vector3.Distance(first, ring.GetPosition(0)), .001f);
+                Assert.AreEqual("Objective area radius", ring.gameObject.name);
+                Assert.IsTrue(ring.enabled);
+                Assert.AreEqual(.8f, ring.startColor.a, .001f);
+                Assert.AreEqual(25f, Vector3.Distance(site, ring.GetPosition(0)), .001f);
 
-                relay = new RelayObjectiveProgress(RelayObjectiveStage.Repair, 0, first, 25f, .385f, true);
-                yield return null;
-                Assert.IsTrue(subtitle.enabled);
-                Assert.AreEqual("ELLIS REPAIRING RELAY · 38%", subtitle.text);
-                Assert.AreSame(lull, icon.sprite);
-                Assert.AreEqual(ObjectiveMarkers.RelayColour, icon.color);
-
-                relay = new RelayObjectiveProgress(RelayObjectiveStage.Repair, 0, first, 25f, .385f);
-                yield return null;
-                Assert.AreEqual("REPAIR PAUSED · RETURN TO RELAY", subtitle.text);
-
-                relay = new RelayObjectiveProgress(RelayObjectiveStage.Repair, 1, second, 25f);
-                yield return null;
-                Assert.AreEqual("RESTORE POWER TO THE JUMP GATE · 1/2", title.text);
-                Assert.AreEqual("ENTER RELAY RANGE", subtitle.text);
-                Assert.AreSame(lull, icon.sprite);
-                Assert.IsTrue(arrow.enabled);
-                Assert.AreEqual(25f, Vector3.Distance(second, ring.GetPosition(0)), .001f);
-
-                relay = new RelayObjectiveProgress(RelayObjectiveStage.ApproachGate, 2, second);
+                cue = new ObjectiveCue(ObjectiveCueKind.JumpGate, "GET TO THE JUMP GATE", target: pylon);
                 yield return null;
                 Assert.AreEqual("GET TO THE JUMP GATE", title.text);
                 Assert.IsFalse(subtitle.enabled);
@@ -519,17 +504,30 @@ namespace Tests.PlayMode.PlayerState
                 Assert.AreEqual(markers.ExitColour, screen.color);
                 Assert.IsFalse(ring.enabled);
 
-                relay = new RelayObjectiveProgress(RelayObjectiveStage.Elite, 2, second);
+                cue = new ObjectiveCue(ObjectiveCueKind.Threat, "BREAK THE BASTION DEFENSES · 1/3",
+                    "DESTROY THE SHIELD PYLONS", target: site, secondaryTarget: pylon);
                 yield return null;
-                Assert.AreEqual("DEFEAT THE SHOAL ELITE", title.text);
-                Assert.IsFalse(subtitle.enabled);
-                Assert.IsEmpty(subtitle.text);
-                Assert.IsTrue(icon.enabled);
+                Assert.AreEqual("BREAK THE BASTION DEFENSES · 1/3", title.text);
+                Assert.IsTrue(subtitle.enabled);
+                Assert.AreEqual("DESTROY THE SHIELD PYLONS", subtitle.text);
                 Assert.AreSame(exit, icon.sprite);
-                Assert.AreEqual(ObjectiveMarkers.EliteColour, icon.color);
-                Assert.IsTrue(screen.enabled && arrow.enabled);
+                Assert.AreEqual(ObjectiveMarkers.ThreatColour, icon.color);
+                Assert.IsTrue(screen.enabled && map.enabled);
                 Assert.AreSame(exit, screen.sprite);
-                Assert.IsFalse(announcement.enabled || ring.enabled);
+                Assert.AreEqual(ObjectiveMarkers.ThreatColour, screen.color);
+                Assert.IsTrue(secondaryScreen.enabled && secondaryMap.enabled);
+                Assert.AreSame(exit, secondaryScreen.sprite);
+                Assert.AreEqual(ObjectiveMarkers.ThreatColour, secondaryScreen.color);
+                Assert.AreNotEqual(screen.rectTransform.anchoredPosition, secondaryScreen.rectTransform.anchoredPosition);
+                Assert.AreNotEqual(map.rectTransform.anchoredPosition, secondaryMap.rectTransform.anchoredPosition);
+                Assert.IsFalse(ring.enabled);
+
+                cue = new ObjectiveCue(ObjectiveCueKind.Threat, "BREAK THE BASTION DEFENSES · 1/3",
+                    "DESTROY THE SHIELD PYLONS", target: site);
+                yield return null;
+                Assert.IsTrue(screen.enabled && map.enabled);
+                Assert.IsFalse(secondaryScreen.enabled || secondaryMap.enabled
+                    || secondaryScreenTab.enabled || secondaryMapTab.enabled);
 
                 Open(Child("Jump gate").transform);
                 yield return null;
@@ -537,6 +535,7 @@ namespace Tests.PlayMode.PlayerState
                 Assert.AreSame(exit, icon.sprite);
                 Assert.AreEqual(markers.ExitColour, icon.color);
                 AssertShowsJump(readout);
+                Assert.IsFalse(secondaryScreen.enabled || secondaryMap.enabled);
             }
             finally
             {

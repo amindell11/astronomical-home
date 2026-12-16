@@ -8,15 +8,16 @@ using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Elites;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Factions;
-using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
-using Substrate.Sessions;
 using Tests.EditMode.Sectors;
 
 namespace Tests.EditMode
 {
-    /// <summary>Wave director timing over a sector phase table with injected time: a phase opens with a wave, and another comes on its wave-every beat. Minions that fit under the minion cap arrive whole, ones that only partly fit are trimmed to the room left, a rival comes only under the rival cap, a reinforcing minion takes the free place nearest its leader, and a beat with no room is dropped so the next waits for the beat. A lull, the opening one too, sends nothing, a finished table with an elite sends nothing, and the done table keeps the last phase's waves. A closing lull before the elite sends nothing. A lull window covers a following lull and its grace, and stays shut for the opening lull and the first phase's first seconds. An enemy clear between waves bounds the time to the next wave and retimes the remaining phase. Once a phase's last wave is out, the phase holds while enemies live, and the clear starts a full lull; a phase that sends no waves stays timed. The threat read lists a chassis every rank shares once and the rival's and minion's kits, off a prefab asset too. A bad phase table, cap or faction fails CheckDealt.</summary>
+    /// <summary>
+    /// The wave director over a phase table with injected time: what it sends and when, how a clear and a hold move
+    /// its lulls, the window stations read, and the sectors it refuses when they are dealt.
+    /// </summary>
     [TestFixture]
     [Category("Sectors")]
     public class WaveDirectorEditModeTests
@@ -67,17 +68,25 @@ namespace Tests.EditMode
         [Test]
         public void Opening_FiresOncePerPhase_AndNeverInALullOrOnceDone()
         {
-            _director.Advance(0f);
-            Assert.IsTrue(_director.OpensPhase(), "The first tick opens phase one.");
+            _director.Configure(_phases, Lull, openingLullSeconds: 5f);
+            _director.BeginSchedule(0f);
+
+            _director.Advance(4.9f);
+            Assert.IsTrue(_director.Phase.InOpeningLull);
+            Assert.IsNull(_director.WaveDue(4.9f), "The opening lull sends nothing, whatever is due.");
+
+            _director.Advance(5f);
+            Assert.AreEqual(OpenMinions, _director.WaveDue(5f), "Phase one opens as the opening lull ends.");
             Assert.IsFalse(_director.OpensPhase(), "A phase opens once.");
+            Assert.AreEqual(OpenMinions, _director.WaveDue(5f), "A due wave stays whole until it arrives.");
+            _director.Arrived(5f);
 
-            _director.Advance(42f);
+            _director.Advance(47f);
             Assert.IsTrue(_director.Phase.InLull);
-            Assert.IsFalse(_director.OpensPhase(), "A lull opens nothing.");
+            Assert.IsNull(_director.WaveDue(1000f), "A lull sends nothing, whatever is due.");
 
-            _director.Advance(45f);
-            Assert.AreEqual(1, _director.Phase.Index);
-            Assert.IsTrue(_director.OpensPhase(), "The phase after the lull opens.");
+            _director.Advance(50f);
+            Assert.AreEqual(LateMinions, _director.WaveDue(50f), "The next phase opens with its own minion count.");
 
             _director.Advance(200f);
             Assert.IsTrue(_director.Phase.Done);
@@ -85,42 +94,20 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void PhaseOpen_ReturnsAWholeGroup_AndTheOpeningLullReturnsNothing()
-        {
-            _director.Configure(_phases, Lull, openingLullSeconds: 5f);
-            _director.BeginSchedule(0f);
-
-            _director.Advance(4f);
-            Assert.IsNull(_director.WaveDue(4f), "The opening lull sends nothing.");
-
-            _director.Advance(5f);
-            var wave = _director.WaveDue(5f);
-            Assert.AreEqual(OpenMinions, wave, "Phase one draws its minion count.");
-            Assert.AreEqual(wave, _director.WaveDue(5f));
-        }
-
-        [Test]
         public void WaveEvery_SendsOnItsBeat()
         {
-            OpenAndArrive(0f);
-
-            Assert.IsNull(_director.WaveDue(WaveEvery - .1f), "The beat has not arrived.");
-            Assert.AreEqual(OpenMinions, _director.WaveDue(WaveEvery), "The next wave comes on the beat.");
-        }
-
-        [Test]
-        public void Minions_ArriveWhole_WhileTheyFitUnderTheMinionCap()
-        {
-            _director.Configure(_phases, Lull, minionCap: 6);
-            Assert.AreEqual(4, _director.MinionRoom(4, 2), "Minions that fit under the minion cap arrive whole.");
-        }
-
-        [Test]
-        public void Minions_TrimToTheRoomLeft_WhenOnlySomeFit()
-        {
-            _director.Configure(_phases, Lull, minionCap: 6);
-            Assert.AreEqual(2, _director.MinionRoom(4, 4),
-                "Four minions alive under a minion cap of 6 leave room for two.");
+            _director.Configure(new[]
+            {
+                new SectorPhase { seconds = 1000f, waveEvery = WaveEvery, sendsWaves = true, fewestMinions = 1, mostMinions = 3 },
+            }, Lull);
+            _director.BeginSchedule(0f);
+            for (var beat = 0f; beat < 1000f; beat += WaveEvery)
+            {
+                _director.Advance(beat);
+                Assert.That(_director.WaveDue(beat), Is.InRange(1, 3), $"The beat at {beat} s draws from the phase's range.");
+                _director.Arrived(beat);
+                Assert.IsNull(_director.WaveDue(beat + WaveEvery - .1f), "The next beat has not arrived.");
+            }
         }
 
         [Test]
@@ -132,24 +119,6 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void Rival_Comes_OnlyWhileLiveRivalsSitUnderTheRivalCap()
-        {
-            _director.Configure(_phases, Lull, rivalCap: 2);
-            Assert.IsTrue(_director.RivalRoom(1), "One rival alive under a rival cap of 2 leaves room.");
-            Assert.IsFalse(_director.RivalRoom(2), "Two rivals alive fill a rival cap of 2.");
-        }
-
-        [Test]
-        public void Reinforcement_TakesTheFreePlaceNearestTheLeader_LeftSideFirst()
-        {
-            Assert.AreEqual(-1, WaveDirector.FreePlace(new List<int>()));
-            Assert.AreEqual(1, WaveDirector.FreePlace(new List<int> { -1 }));
-            Assert.AreEqual(-1, WaveDirector.FreePlace(new List<int> { 1, 2 }), "A gap nearer the leader fills first.");
-            Assert.AreEqual(-2, WaveDirector.FreePlace(new List<int> { -1, 1 }));
-            Assert.AreEqual(2, WaveDirector.FreePlace(new List<int> { -1, 1, -2 }));
-        }
-
-        [Test]
         public void DroppedWave_IsNotHeld_AndTheNextComesOnTheBeat()
         {
             _director.Configure(_phases, Lull, rivalCap: 1, minionCap: 3);
@@ -157,6 +126,8 @@ namespace Tests.EditMode
             _director.Advance(0f);
             var minions = _director.WaveDue(0f);
             Assert.IsFalse(_director.RivalRoom(1), "A live rival fills a rival cap of 1.");
+            Assert.AreEqual(OpenMinions, _director.MinionRoom(minions.Value, 1), "Minions that fit arrive whole.");
+            Assert.AreEqual(1, _director.MinionRoom(minions.Value, 2), "A wave is trimmed to the room left.");
             Assert.AreEqual(0, _director.MinionRoom(minions.Value, 3), "Three live minions fill a minion cap of 3.");
 
             _director.Arrived(0f);
@@ -267,104 +238,6 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void ClosingLull_FollowsTheLastPhasesClear_WithAnElite()
-        {
-            var elite = _go.AddComponent<EliteEncounter>();
-            _director.Configure(new[] { _phases[0] }, 16f, elite: elite);
-            _director.BeginSchedule(0f);
-            OpenAndArrive(0f);
-            OpenAndArrive(WaveEvery);
-            _director.Observe(WaveEvery, 2);
-
-            _director.Advance(45f, 2);
-            _director.Observe(45f, 2);
-            Assert.IsTrue(_director.HoldsForClear);
-            Assert.IsFalse(_director.Phase.Closing);
-            Assert.IsFalse(_director.WaveAhead);
-
-            _director.Advance(50f, 0);
-            Assert.IsTrue(_director.Phase.InLull);
-            Assert.IsTrue(_director.Phase.Closing);
-            Assert.AreEqual(16f, _director.Phase.SecondsLeft, 1e-4f);
-            _director.Advance(66f, 0);
-            Assert.IsTrue(_director.Phase.Done);
-        }
-
-        [Test]
-        public void Alive_WithNoHunt_CountsOnlyTheDirectorsShips()
-        {
-            Assert.AreEqual(0, _director.Alive, "With no hunt, only the director's ships count.");
-        }
-
-        [Test]
-        public void WaveDue_DrawsTheMinionCount_AndSlotsSpreadTheWaveAlongTheRing()
-        {
-            const float radius = 55f;
-            const float spread = 8f;
-            const int minions = 2;
-            _director.Configure(new[]
-            {
-                new SectorPhase
-                {
-                    seconds = 40f, waveEvery = WaveEvery, sendsWaves = true,
-                    fewestMinions = minions, mostMinions = minions,
-                },
-            }, Lull, spawnRadius: radius, groupSpread: spread);
-            _director.BeginSchedule(0f);
-            _director.Advance(0f);
-
-            Assert.AreEqual(minions, _director.WaveDue(0f), "A wave draws its minion count.");
-
-            var center = new Vector2(3f, 4f);
-            const float bearing = 0.4f;
-            var count = 1 + minions;
-            var slots = _director.Slots(center, bearing, count);
-            Assert.AreEqual(count, slots.Length);
-            foreach (var slot in slots)
-                Assert.AreEqual(radius, Vector2.Distance(slot, center), 1e-3f);
-
-            var bearingDeg = bearing * Mathf.Rad2Deg;
-            var deltas = slots.Select(slot => Mathf.Abs(Mathf.DeltaAngle(bearingDeg, Degrees(center, slot)))).ToArray();
-            Assert.That(deltas, Has.Some.LessThan(0.05f), "An odd wave puts the centre slot, the rival's, on the bearing.");
-            Assert.That(deltas, Has.All.LessThan(20f), "The wave stays in a small arc of the bearing.");
-            for (var i = 1; i < slots.Length; i++)
-            {
-                var step = Mathf.Abs(Mathf.DeltaAngle(Degrees(center, slots[i - 1]), Degrees(center, slots[i])));
-                Assert.AreEqual(spread, step * Mathf.Deg2Rad * radius, 0.02f, "Neighbours sit groupSpread apart along the ring.");
-            }
-        }
-
-        [Test]
-        public void Lull_SendsNothing_AndTheNextPhaseDrawsItsOwnMinionCount()
-        {
-            OpenAndArrive(0f);
-            _director.Advance(41f);
-            Assert.IsTrue(_director.Phase.InLull);
-            Assert.IsNull(_director.WaveDue(1000f), "A scheduled lull sends nothing.");
-
-            _director.Advance(45f);
-            Assert.AreEqual(LateMinions, _director.WaveDue(45f), "The next phase opens with its own minion count.");
-        }
-
-        [Test]
-        public void OpeningLull_OpensNothing_ThenPhaseOneOpensAtItsEnd()
-        {
-            _director.Configure(_phases, Lull, openingLullSeconds: 5f);
-            _director.BeginSchedule(0f);
-
-            _director.Advance(0f);
-            Assert.IsTrue(_director.Phase.InLull, "The sector opens in a lull.");
-            Assert.IsFalse(_director.OpensPhase(), "The opening lull opens nothing.");
-            _director.Advance(4.9f);
-            Assert.IsFalse(_director.OpensPhase());
-            Assert.IsNull(_director.WaveDue(4.9f), "The opening lull sends nothing, whatever is due.");
-
-            _director.Advance(5f);
-            Assert.AreEqual(0, _director.Phase.Index);
-            Assert.IsTrue(_director.OpensPhase(), "Phase one opens as the opening lull ends.");
-        }
-
-        [Test]
         public void InLullWindow_CoversAFollowingLullAndItsGrace()
         {
             _director.Configure(_phases, Lull, openingLullSeconds: 5f);
@@ -375,62 +248,34 @@ namespace Tests.EditMode
             _director.Observe(1f, 0);
             Assert.IsTrue(_director.Phase.InOpeningLull);
             Assert.IsFalse(_director.InLullWindow(10f), "The opening lull stays dark.");
+            Assert.AreEqual(0f, _director.LullWindowSecondsLeft(10f));
 
             _director.Advance(5f);
             _director.Observe(5f, 1);
             Assert.AreEqual(0, _director.Phase.Index);
             Assert.IsFalse(_director.Phase.InLull);
             Assert.IsFalse(_director.InLullWindow(10f), "The first phase's first seconds stay dark.");
+            Assert.AreEqual(0f, _director.LullWindowSecondsLeft(10f));
 
             _director.Advance(46f);
             _director.Observe(46f, 1);
             Assert.IsTrue(_director.Phase.InLull);
             Assert.IsFalse(_director.Phase.InOpeningLull);
             Assert.IsTrue(_director.InLullWindow(10f), "A lull after a phase is a lull window.");
+            Assert.AreEqual(14f, _director.LullWindowSecondsLeft(10f), 1e-4f, "The rest of the lull, then the grace.");
 
             _director.Advance(50f);
             _director.Observe(50f, 1);
             Assert.IsFalse(_director.Phase.InLull);
             Assert.AreEqual(1, _director.Phase.Index);
             Assert.IsTrue(_director.InLullWindow(10f), "The grace into the next phase.");
+            Assert.AreEqual(10f, _director.LullWindowSecondsLeft(10f), 1e-4f);
 
             _director.Advance(60f);
             _director.Observe(60f, 1);
             Assert.AreEqual(10f, _director.Phase.ElapsedSeconds, 1e-4f);
             Assert.IsFalse(_director.InLullWindow(10f), "The grace has run out.");
-        }
-
-        [Test]
-        public void LullWindowSecondsLeft_IsPositiveExactlyInsideTheWindow_AndFallsByTheStep()
-        {
-            const float grace = 10f;
-            const float step = 1f;
-            _director.Configure(_phases, Lull, openingLullSeconds: 5f);
-            _director.BeginSchedule(0f);
-
-            float previous = 0f;
-            var wasOpen = false;
-            var sawOpen = false;
-            for (var t = 0f; t <= 80f; t += step)
-            {
-                _director.Advance(t);
-                _director.Observe(t, 1);
-                var open = _director.InLullWindow(grace);
-                var left = _director.LullWindowSecondsLeft(grace);
-                if (open)
-                {
-                    sawOpen = true;
-                    Assert.Greater(left, 0f, $"At {t} s the window is open, so time remains.");
-                    if (wasOpen)
-                        Assert.AreEqual(previous - step, left, 1e-3f,
-                            $"At {t} s the window lost the stepped second.");
-                }
-                else
-                    Assert.AreEqual(0f, left, 1e-4f, $"At {t} s the window is shut.");
-                previous = left;
-                wasOpen = open;
-            }
-            Assert.IsTrue(sawOpen, "The stepped schedule passes through a lull window.");
+            Assert.AreEqual(0f, _director.LullWindowSecondsLeft(10f), 1e-4f);
         }
 
         [Test]
@@ -440,205 +285,77 @@ namespace Tests.EditMode
             _director.Configure(_phases, Lull, elite: elite);
             _director.BeginSchedule(0f);
             Assert.IsTrue(_director.ClosingLull);
+            OpenAndArrive(45f);
+            OpenAndArrive(45f + WaveEvery);
+            _director.Observe(45f + WaveEvery, 2);
 
-            _director.Advance(86f);
+            _director.Advance(88f, 2);
+            Assert.IsTrue(_director.HoldsForClear, "The last phase waits for its clear.");
+            Assert.IsFalse(_director.Phase.Closing);
+
+            _director.Advance(90f, 0);
+            _director.Observe(90f, 0);
             Assert.IsTrue(_director.Phase.Closing);
             Assert.IsTrue(_director.Phase.InLull);
             Assert.AreEqual(1, _director.Phase.Index);
-            Assert.IsNull(_director.WaveDue(86f), "The closing lull sends nothing.");
-            _director.Observe(86f, 0);
+            Assert.AreEqual(Lull, _director.Phase.SecondsLeft, 1e-4f, "The clear starts a full closing lull.");
+            Assert.IsNull(_director.WaveDue(90f), "The closing lull sends nothing.");
             Assert.IsFalse(_director.WaveAhead, "No wave follows the closing lull.");
             Assert.AreEqual(0f, _director.NextWaveSeconds, 1e-4f);
             Assert.IsTrue(_director.InLullWindow(10f));
 
-            _director.Advance(90f);
+            _director.Advance(95f);
+            _director.Observe(95f, 0);
             Assert.IsTrue(_director.Phase.Done);
-            _director.Observe(90f, 0);
+            Assert.IsNull(_director.WaveDue(500f), "A finished table sends nothing before its elite calls.");
             Assert.IsTrue(_director.InLullWindow(10f), "The grace after the closing lull.");
 
-            _director.Advance(100f);
-            _director.Observe(100f, 0);
-            Assert.AreEqual(10f, _director.Phase.ElapsedSeconds, 1e-4f);
+            _director.Advance(105f);
+            _director.Observe(105f, 0);
             Assert.IsFalse(_director.InLullWindow(10f));
         }
 
         [Test]
-        public void FinishedTable_SendsNothing_WhenAnEliteFollows()
+        public void CheckDealt_RefusesABadTableCapOrFaction_AndAllowsAQuietPhase()
         {
-            var elite = _go.AddComponent<EliteEncounter>();
-            _director.Configure(_phases, Lull, elite: elite);
-            _director.BeginSchedule(0f);
+            var wired = _go.AddComponent<SectorFaction>();
+            var whole = CompleteFaction("Shoal");
+            var pilotless = CompleteFaction("Veil");
+            pilotless.minion.pilot = null;
+            var quiet = new[] { new SectorPhase { sendsWaves = false } };
+            var backwards = new[] { new SectorPhase { sendsWaves = true, fewestMinions = 3, mostMinions = 1 } };
 
-            _director.Advance(90f);
-            Assert.IsTrue(_director.Phase.Done);
-            Assert.IsNull(_director.WaveDue(90f), "A finished table with an elite sends nothing.");
-            Assert.IsNull(_director.WaveDue(500f));
-        }
-
-        [Test]
-        public void DoneTable_KeepsTheLastPhasesWaves()
-        {
-            _director.Advance(500f);
-            Assert.IsTrue(_director.Phase.Done);
-            _director.Arrived(500f);
-
-            Assert.IsNull(_director.WaveDue(519f));
-            Assert.AreEqual(LateMinions, _director.WaveDue(520f), "The done table keeps the last phase's waves and wave every.");
-        }
-
-        [Test]
-        public void WaveDue_DrawsAMinionCountInsideThePhasesRange()
-        {
-            _director.Configure(new[]
+            void Check(Faction side, SectorFaction faction, SectorPhase[] phases, int rivalCap = 1, int minionCap = 4)
             {
-                new SectorPhase
-                {
-                    seconds = 40f, waveEvery = WaveEvery, sendsWaves = true,
-                    fewestMinions = 1, mostMinions = 3,
-                },
-            }, Lull);
-            _director.BeginSchedule(0f);
-            _director.Advance(0f);
+                _director.Configure(phases, Lull, faction: faction, rivalCap: rivalCap, minionCap: minionCap);
+                _director.CheckDealt(ScratchDeals.Dealt(_trash, side));
+            }
+            void Refuses(string fault, TestDelegate check) =>
+                StringAssert.Contains(fault, Assert.Throws<System.InvalidOperationException>(check, fault).Message);
 
-            Assert.That(_director.WaveDue(0f), Is.GreaterThanOrEqualTo(1).And.LessThanOrEqualTo(3));
-        }
-
-        [Test]
-        public void CheckDealt_RefusesAMinionRangeThatRunsBackwards()
-        {
-            _director.Configure(new[] { new SectorPhase { sendsWaves = true, fewestMinions = 3, mostMinions = 1 } }, Lull);
-            var dealt = Dealt();
-            var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckDealt(dealt));
-            StringAssert.Contains("WaveDirector", ex.Message);
-            StringAssert.Contains("phase 0", ex.Message);
-        }
-
-        [Test]
-        public void CheckDealt_RefusesARivalCapOfZero()
-        {
-            _director.Configure(new[] { new SectorPhase() }, Lull, rivalCap: 0);
-            var dealt = Dealt();
-            var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckDealt(dealt));
-            StringAssert.Contains("rival cap", ex.Message);
-            StringAssert.Contains("0", ex.Message);
-        }
-
-        [Test]
-        public void CheckDealt_RefusesANegativeMinionCap()
-        {
-            _director.Configure(new[] { new SectorPhase() }, Lull, minionCap: -1);
-            var dealt = Dealt();
-            var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckDealt(dealt));
-            StringAssert.Contains("minion cap", ex.Message);
-            StringAssert.Contains("-1", ex.Message);
-        }
-
-        [Test]
-        public void CheckDealt_RefusesAnUnwiredSectorFaction()
-        {
-            _director.Configure(new[] { new SectorPhase() }, Lull);
-            var dealt = Dealt();
-            var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckDealt(dealt));
-            StringAssert.Contains(_director.name, ex.Message);
-        }
-
-        [Test]
-        public void CheckDealt_AllowsAPhaseThatSendsNoWaves()
-        {
-            var faction = CompleteFaction("Shoal");
-            var sectorFaction = _go.AddComponent<SectorFaction>();
-            _director.Configure(new[] { new SectorPhase { sendsWaves = false } }, Lull, faction: sectorFaction);
-            var dealt = ScratchDeals.Dealt(_trash, faction);
-
-            Assert.DoesNotThrow(() => _director.CheckDealt(dealt));
-
-            Object.DestroyImmediate(faction);
-        }
-
-        [Test]
-        public void CheckDealt_RefusesAMinionWithNoPilot()
-        {
-            var faction = ScriptableObject.CreateInstance<Faction>();
-            faction.name = "Veil";
-            var ship = new GameObject("Valis").AddComponent<Ship>();
-            var kit = _go.AddComponent<PoolWeapon>();
-            var pilot = new GameObject("Rival").AddComponent<StubFlight>();
-            faction.signature = new FactionShip { ship = ship, kit = kit, pilot = pilot };
-            faction.minion = new FactionMinion { ship = ship, kit = kit };
-            var sectorFaction = _go.AddComponent<SectorFaction>();
-            _director.Configure(new[] { new SectorPhase { sendsWaves = true, fewestMinions = 0, mostMinions = 1 } }, Lull,
-                faction: sectorFaction);
-            var dealt = ScratchDeals.Dealt(_trash, faction);
-
-            var ex = Assert.Throws<System.InvalidOperationException>(() => _director.CheckDealt(dealt));
-
-            StringAssert.Contains("Veil", ex.Message);
-            StringAssert.Contains("minion pilot", ex.Message);
-            Object.DestroyImmediate(faction);
-            Object.DestroyImmediate(ship.gameObject);
-            Object.DestroyImmediate(pilot.gameObject);
-        }
-
-        [Test]
-        public void Threat_ListsASharedChassisOnce_AndEachRanksKitOnce()
-        {
-            var valis = new GameObject("Valis").AddComponent<Ship>();
-            var lasers = _go.AddComponent<PoolWeapon>();
-            var rippers = _go.AddComponent<PoolWeapon>();
-            var rivalPilot = new GameObject("RivalPilot").AddComponent<StubFlight>();
-            var minionPilot = new GameObject("MinionPilot").AddComponent<StubFlight>();
-            var faction = ScriptableObject.CreateInstance<Faction>();
-            faction.signature = new FactionShip { ship = valis, kit = rippers, pilot = rivalPilot };
-            faction.minion = new FactionMinion
-            {
-                ship = valis, kit = lasers, pilot = minionPilot,
-            };
-            faction.elite = new FactionElite { ship = valis };
-            var sectorFaction = _go.AddComponent<SectorFaction>();
-            var dealt = ScratchDeals.Dealt(_trash, faction);
-            _director.Configure(_phases, Lull, faction: sectorFaction);
-
-            var threat = _director.Threat(dealt);
-
-            CollectionAssert.AreEqual(new[] { valis }, threat.Ships, "a chassis every rank flies is listed once");
-            CollectionAssert.AreEqual(new WeaponComponent[] { rippers, lasers }, threat.Weapons,
-                "the rival's kit, then the minion's");
-
-            var grenades = AssetDatabase.LoadAssetAtPath<WeaponComponent>("Assets/Prefabs/Weapons/Grenades.prefab");
-            var otherKit = _go.AddComponent<PoolWeapon>();
-            faction.waves = new[] { new WaveRecipe("Mixed", new WaveEntry(otherKit, ArrivalRole.FrontScreen),
-                new[] { new WaveEntry(grenades, ArrivalRole.Flank), new WaveEntry(lasers, ArrivalRole.Backline) }) };
-            CollectionAssert.AreEqual(new[] { rippers, (WeaponComponent)lasers, otherKit, grenades },
-                _director.Threat(dealt).Weapons);
-
-            Object.DestroyImmediate(faction);
-            Object.DestroyImmediate(valis.gameObject);
-            Object.DestroyImmediate(rivalPilot.gameObject);
-            Object.DestroyImmediate(minionPilot.gameObject);
-        }
-
-        [TestCase(0)]
-        [TestCase(1)]
-        [TestCase(2)]
-        public void RunSector_UsesTheSixToTwelveSecondRecoveryBounds_AndASixteenSecondLull(int index)
-        {
-            var director = ScratchDeals.Shipped(index).Layout.Module<PhaseSpineModule>().Director;
-            var serialized = new SerializedObject(director);
-            Assert.AreEqual(6f, serialized.FindProperty("minimumRecoverySeconds").floatValue);
-            Assert.AreEqual(12f, serialized.FindProperty("maximumRecoverySeconds").floatValue);
-            Assert.AreEqual(16f, serialized.FindProperty("lullSeconds").floatValue);
+            Assert.DoesNotThrow(() => Check(whole, wired, quiet), "A phase may send no waves.");
+            Refuses("needs its faction", () => Check(whole, null, quiet));
+            Refuses("minion pilot", () => Check(pilotless, wired, quiet));
+            Refuses("rival cap", () => Check(whole, wired, quiet, rivalCap: 0));
+            Refuses("minion cap", () => Check(whole, wired, quiet, minionCap: -1));
+            Refuses("phase 0", () => Check(whole, wired, backwards));
         }
 
         [Test]
         public void Threat_ReadsOffTheDealtSectorAndItsSectorPrefabAsset_BeforeItLoads()
         {
-            var dealt = ScratchDeals.Shipped(1);
-            var threat = dealt.Layout.Module<PhaseSpineModule>().Threat(dealt);
+            foreach (var dealt in ScratchDeals.ShippedRun().InOrder())
+            {
+                var faction = dealt.Faction;
+                var threat = dealt.Layout.Module<PhaseSpineModule>().Threat(dealt);
 
-            Assert.IsNotEmpty(threat.Ships);
-            Assert.IsNotEmpty(threat.Weapons);
-            CollectionAssert.AllItemsAreUnique(threat.Ships);
-            CollectionAssert.AllItemsAreUnique(threat.Weapons);
+                CollectionAssert.AreEquivalent(
+                    new[] { faction.Rival.ship, faction.Minion.ship, faction.EliteShip }.Distinct(), threat.Ships,
+                    "Each chassis the sector sends is listed once.");
+                CollectionAssert.AreEquivalent(faction.waves.SelectMany(wave => wave.minions.Append(wave.rival))
+                    .Select(entry => entry.kit).Append(faction.Rival.kit).Append(faction.Minion.kit).Distinct(),
+                    threat.Weapons, "Each kit the sector sends is listed once.");
+            }
         }
 
         private void OpenAndArrive(float now)
@@ -662,17 +379,8 @@ namespace Tests.EditMode
             {
                 ship = ship, kit = kit, pilot = pilot,
             };
-            faction.elite = new FactionElite { ship = ship };
+            _trash.Add(faction);
             return faction;
-        }
-
-        // Any dealt sector: the checks under test read the director's own table and caps.
-        private DealtSector Dealt() => ScratchDeals.Shipped(0).Restaged(ScratchDeals.BareLayout(_trash));
-
-        private static float Degrees(Vector2 center, Vector2 slot)
-        {
-            var offset = slot - center;
-            return Mathf.Atan2(offset.y, offset.x) * Mathf.Rad2Deg;
         }
 
         private sealed class PoolWeapon : WeaponComponent

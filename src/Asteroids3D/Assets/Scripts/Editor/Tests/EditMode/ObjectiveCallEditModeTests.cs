@@ -114,6 +114,18 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void AnActiveCue_SuppressesTheLullCall()
+        {
+            phase = new SectorPhaseProgress(1, 3, 16f, false, caption: PhaseCaption.Lull,
+                cue: new ObjectiveCue(ObjectiveCueKind.Site, "RESTORE POWER TO THE JUMP GATE · 0/2"));
+            OpenSpine(ObjectiveType.Survive);
+            Find(FindOffer.Repair, true);
+            Find(FindOffer.Upgrade, true);
+
+            Assert.AreEqual(ObjectiveCallKind.None, ObjectiveCall.Of(service));
+        }
+
+        [Test]
         public void OutsideALull_CallsNothing()
         {
             phase = new SectorPhaseProgress(1, 3, 16f, false, caption: PhaseCaption.NextWave);

@@ -13,13 +13,11 @@ namespace Tests.EditMode.Tactics
     [Category("AI")]
     public class LimpingShipEditModeTests
     {
-        private const float Scale = 0.6f;
-
         private sealed class Status : IShipStatus
         {
-            public Dynamics Dynamics { get; set; } = Dynamics.Default;
-            public float HealthPct { get; set; } = 1f;
-            public bool BoostAvailable { get; set; } = true;
+            public Dynamics Dynamics => Dynamics.Default;
+            public float HealthPct { get; set; }
+            public bool BoostAvailable => true;
             public ShipId Id => default;
             public Transform Transform => null;
             public Kinematics Kinematics => default;
@@ -31,61 +29,24 @@ namespace Tests.EditMode.Tactics
             public IReadOnlyList<ITrackingMissile> TrackingMissiles => System.Array.Empty<ITrackingMissile>();
         }
 
-        [Test]
-        public void AtOrAboveHull_PassesDynamicsMaxSpeedAndBoostThrough()
+        [TestCase(0.25f, 40f, 0.6f, true)]
+        [TestCase(0.25f, 40f, 1f, true)]
+        [TestCase(0.5f, 50f, 0.6f, false)]
+        [TestCase(0.5f, 40f, 0.6f, false)]
+        [TestCase(0f, 0f, 0.6f, false)]
+        public void BelowItsHullLevel_AShipLosesSpeedThrustBoostAndKeystone(float hull, float limpBelowHull,
+            float speedScale, bool limps)
         {
-            var inner = new Status { HealthPct = 0.5f, BoostAvailable = true };
-            var atLevel = new LimpingShip(inner, limpBelowHull: 50f, speedScale: Scale, thrustScale: Scale);
-            var above = new LimpingShip(inner, limpBelowHull: 40f, speedScale: Scale, thrustScale: Scale);
+            const float thrustScale = 0.6f;
+            var inner = new Status { HealthPct = hull };
+            var ship = new LimpingShip(inner, limpBelowHull, speedScale, thrustScale);
 
-            Assert.IsFalse(atLevel.Limping, "at the hull level it is not below");
-            Assert.AreEqual(inner.Dynamics, atLevel.Dynamics);
-            Assert.AreEqual(inner.MaxSpeed, atLevel.MaxSpeed);
-            Assert.IsTrue(atLevel.BoostAvailable);
-
-            Assert.IsFalse(above.Limping);
-            Assert.AreEqual(inner.Dynamics, above.Dynamics);
-            Assert.AreEqual(inner.MaxSpeed, above.MaxSpeed);
-            Assert.IsTrue(above.BoostAvailable);
-        }
-
-        [Test]
-        public void BelowHull_ScalesTopSpeedAndForwardAcceleration_AndHasNoBoost()
-        {
-            var inner = new Status { HealthPct = 0.25f, BoostAvailable = true };
-            var limping = new LimpingShip(inner, limpBelowHull: 40f, speedScale: Scale, thrustScale: Scale);
-
-            Assert.IsTrue(limping.Limping);
-            Assert.AreEqual(inner.Dynamics.Scaled(Scale, Scale), limping.Dynamics);
-            Assert.AreEqual(inner.Dynamics.maxSpeed * Scale, limping.Dynamics.maxSpeed, 1e-5f);
-            Assert.AreEqual(inner.Dynamics.forwardAcc * Scale, limping.Dynamics.forwardAcc, 1e-5f);
-            Assert.AreEqual(inner.MaxSpeed * Scale, limping.MaxSpeed, 1e-5f);
-            Assert.IsFalse(limping.BoostAvailable);
-        }
-
-        [Test]
-        public void BelowHull_UnitSpeedScale_KeepsTheSpeedCap_AndScalesForwardAcceleration()
-        {
-            var inner = new Status { HealthPct = 0.25f, BoostAvailable = true };
-            var limping = new LimpingShip(inner, limpBelowHull: 40f, speedScale: 1f, thrustScale: Scale);
-
-            Assert.IsTrue(limping.Limping);
-            Assert.AreEqual(inner.Dynamics.maxSpeed, limping.Dynamics.maxSpeed, 1e-5f);
-            Assert.AreEqual(inner.MaxSpeed, limping.MaxSpeed, 1e-5f);
-            Assert.AreEqual(inner.Dynamics.forwardAcc * Scale, limping.Dynamics.forwardAcc, 1e-5f);
-            Assert.IsFalse(limping.BoostAvailable);
-        }
-
-        [Test]
-        public void ZeroHullLevel_NeverLimps()
-        {
-            var inner = new Status { HealthPct = 0f, BoostAvailable = true };
-            var limping = new LimpingShip(inner, limpBelowHull: 0f, speedScale: Scale, thrustScale: Scale);
-
-            Assert.IsFalse(limping.Limping);
-            Assert.AreEqual(inner.Dynamics, limping.Dynamics);
-            Assert.AreEqual(inner.MaxSpeed, limping.MaxSpeed);
-            Assert.IsTrue(limping.BoostAvailable);
+            Assert.AreEqual(limps, ship.Limping);
+            Assert.AreEqual(inner.MaxSpeed * (limps ? speedScale : 1f), ship.MaxSpeed, 1e-5f);
+            Assert.AreEqual(inner.Dynamics.maxSpeed * (limps ? speedScale : 1f), ship.Dynamics.maxSpeed, 1e-5f);
+            Assert.AreEqual(inner.Dynamics.forwardAcc * (limps ? thrustScale : 1f), ship.Dynamics.forwardAcc, 1e-5f);
+            Assert.AreEqual(!limps, ship.BoostAvailable);
+            Assert.AreEqual(!limps, ship.CanKeystone);
         }
     }
 }

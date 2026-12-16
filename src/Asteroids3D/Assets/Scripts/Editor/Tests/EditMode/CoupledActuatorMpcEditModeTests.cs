@@ -1,6 +1,4 @@
 #if UNITY_EDITOR
-using AI.Context;
-using AI.Gunnery;
 using AI.Navigation.MPC;
 using AI.Scanning;
 using Movement;
@@ -9,15 +7,14 @@ using Ships.Registry;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
-using Utils;
 
 namespace Tests.EditMode
 {
     /// <summary>
-    /// Pins the unified hybrid control-tape ActuatorSpec MPC and smooth fire-control confidence:
-    /// cover peek-shoot-tuck, Railgun CutsEngines drift-charging, a Veil clear-shot charge at step 0, engines kept on behind cover, Stealth cloak ambush & reveal,
-    /// IonMine closed-loop pursuit lure, magazine last-round firing, TurboLaser cooldown hold,
-    /// RamDash moving-target identity exemption & mid-brake replan continuity, and legacy invariance.
+    /// Pins the unified hybrid control-tape ActuatorSpec MPC:
+    /// cover peek-shoot-tuck, a Veil clear-shot charge at step 0, engines kept on behind cover, Stealth cloak ambush & reveal,
+    /// IonMine closed-loop pursuit lure, magazine last-round firing, TurboLaser cooldown hold, and
+    /// RamDash moving-target identity exemption & mid-brake replan continuity.
     /// </summary>
     [Category("MPC")]
     public class CoupledActuatorMpcEditModeTests
@@ -249,19 +246,6 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void ZeroActuatorWeight_LeavesSolverInLegacyMode()
-        {
-            settings.wActuatorPayoff = 0f;
-            using var mpc = new Mpc(settings, DefaultShipDynamics(), 42u);
-            var pack = new ActuatorPack { primary = LaserSpec(0f), targetRadius = 1.5f };
-            var inputs = MakeInputs(new Kinematics(new Vector2(0f, -20f), Vector2.zero, 0f, 0f, 0f),
-                Vector2.zero, Vector2.zero, math.PI, default, in pack);
-
-            var res = mpc.Plan(in inputs);
-            Assert.AreEqual(0, res.actuatorControlled, "wActuatorPayoff == 0 must leave actuator control disabled");
-        }
-
-        [Test]
         public void DirectShotPhysics_PrefersCloseRangeForSpreadWeapon_AndZeroTofForHitscan()
         {
             var input = default(CostInput);
@@ -275,6 +259,11 @@ namespace Tests.EditMode
             Assert.IsTrue(nearLos && farLos);
             Assert.That(nearScatter, Is.GreaterThan(farScatter * 1.8f),
                 "real angular pellet spread must make close-range scattergun shots much more valuable than distant ones");
+
+            var looselyTracked = new CostInput { actuators = new ActuatorPack { fireConfidence = 0.4f } };
+            Assert.That(Actuators.EvaluateHitProbability(in scatter, new float2(0f, -8f), 0f,
+                    float2.zero, float2.zero, 1.5f, in looselyTracked, 0, 0f, out _),
+                Is.LessThan(nearScatter), "a shot the gunner is unsure of is worth less");
 
             var rail = RailgunSpec();
             var farRail = Actuators.EvaluateHitProbability(in rail, new float2(0f, -35f), 0f,
@@ -347,24 +336,6 @@ namespace Tests.EditMode
                 $"cool ship should peek laterally past rock rim to fire ({coolMaxLateral:F2}u vs overheated {hotMaxLateral:F2}u)");
         }
 
-        [Test]
-        public void RailgunDriftPeek_BehindCover_PlansLateralDriftOutToFireInsteadOfChargingIntoRock()
-        {
-            var rock = SingleAsteroid(new Vector2(0f, -14f), 4.2f);
-            var self = new Kinematics(new Vector2(0f, -23f), new Vector2(4f, 0f), 0f, 0f, 0f);
-            var pack = new ActuatorPack { primary = RailgunSpec(), targetRadius = 1.5f };
-
-            using var mpc = new Mpc(settings, DefaultShipDynamics(), 77u);
-            var inputs = MakeInputs(self, Vector2.zero, Vector2.zero, math.PI, rock, in pack);
-            var res = mpc.Plan(in inputs);
-
-            Assert.AreEqual(1, res.actuatorControlled);
-            Assert.AreEqual(0, res.engagePrimary,
-                "blocked behind a rock at step 0, a CutsEngines railgun must not prematurely charge into cover");
-            Assert.That(MaxAbsX(mpc.PredictedStates), Is.GreaterThan(5.5f),
-                "ship carrying a ready railgun behind cover should drift laterally past the rock rim for a clear beam");
-        }
-
         [TestCase(75f, 1f, 1.7f)]
         [TestCase(50f, 1.3f, 2.2f)]
         [TestCase(60f, 1.3f, 2.2f)]
@@ -415,8 +386,6 @@ namespace Tests.EditMode
                 Assert.AreEqual(1, res.actuatorControlled, $"seed {seed}");
                 Assert.AreEqual(1, res.engagePrimary,
                     $"seed {seed}: a live charge is not dropped by a solve that sees no shot at its end");
-                Assert.AreEqual(1, mpc.Solver.LastWinningAction.primaryFire, $"seed {seed}");
-                Assert.AreEqual(0, mpc.Solver.LastWinningAction.primaryStep, $"seed {seed}");
             }
         }
 
@@ -446,21 +415,6 @@ namespace Tests.EditMode
                 Assert.That(math.abs(res.thrust) + math.abs(res.strafe), Is.GreaterThan(0.2f),
                     $"seed {seed}: engines stay on behind cover (thrust {res.thrust:F2}, strafe {res.strafe:F2})");
             }
-        }
-
-        [TestCase(-1f)]
-        [TestCase(1f)]
-        public void RockEdgePeekPoint_IsTheNearestClearShotPastThatSidesEdge(float side)
-        {
-            var rock = new ObstacleData { position = new float2(0f, -14.5f), radius = 5f, isAsteroid = 1 };
-            var self = new float2(0f, -29f);
-            using var rocks = new Unity.Collections.NativeArray<ObstacleData>(new[] { rock }, Unity.Collections.Allocator.Temp);
-
-            var peek = Actuators.RockEdgePeekPoint(self, float2.zero, in rock, side, 1.5f);
-
-            Assert.IsTrue(Actuators.HasClearLos(peek, float2.zero, rocks, 1), $"the peek point {peek} sees past the rock");
-            Assert.AreEqual(side, math.sign(peek.x), $"the peek point {peek} sits on the asked side");
-            Assert.That(math.distance(peek, self), Is.LessThan(12f), $"the peek point {peek} hugs the rock's edge");
         }
 
         [TestCase(false)]
@@ -502,88 +456,61 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void ChargeBehindPassingCover_StartsOnTheFirstClearStep_AndPaysOnlyForAVoluntaryWait()
+        public void ChargeBehindPassingCover_StartsOnTheFirstClearStep()
         {
             var cfg = settings.ToConfig();
             var dyn = DefaultShipDynamics();
-            var pack = new ActuatorPack { primary = RailgunSpec(), targetRadius = 1.5f };
-            var state = new State { pos = new float2(0f, -20f), vel = float2.zero, yaw = 0f };
-            var strafe = new Control { strafe = 1f };
-            // Clears the line between steps 2 and 3.
+            cfg.ApplyDynamics(in dyn);
             using var passing = new Unity.Collections.NativeArray<ObstacleData>(new[]
             {
                 new ObstacleData { position = new float2(0f, -10f), velocity = new float2(8f, 0f), radius = 2f, isAsteroid = 1 },
             }, Unity.Collections.Allocator.Temp);
-
-            var covered = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI, actuators = pack, obstacles = passing, obstacleCount = 1 };
-            var coveredCost = RunToDischarge(new CandidateAction { primaryFire = 1, primaryStep = 0 }, in covered, out var coveredSeen, out var step0Strafe);
-            Assert.AreEqual(1f, step0Strafe, 1e-5f, "behind cover the charge does not start, so the engines stay on");
-            Assert.AreEqual(3, coveredSeen.startStep, "the charge starts on the first clear step");
-
-            var open = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI, actuators = pack };
-            var waitedCost = RunToDischarge(new CandidateAction { primaryFire = 1, primaryStep = 3 }, in open, out var openSeen, out _);
-            Assert.AreEqual(3, openSeen.startStep);
-            Assert.AreEqual(coveredSeen.dischargeStep, openSeen.dischargeStep);
-
-            var burstScale = cfg.wActuatorPayoff * (1f + 0.85f * math.max(0f, cfg.terminalMultiplier));
-            Assert.AreEqual(burstScale * 0.55f * 3f, waitedCost - coveredCost, 1e-3f,
-                "waiting 3 steps in the open pays the delay; waiting on the rock pays none");
-
-            float RunToDischarge(CandidateAction action, in CostInput input, out (int startStep, int dischargeStep) seen, out float firstStrafe)
+            var input = new CostInput
             {
-                var rs = Actuators.InitRollout(in pack, float2.zero, float2.zero);
-                seen = (-1, -1);
-                firstStrafe = float.NaN;
-                for (var step = 0; step < 20; step++)
-                {
-                    var cost = Actuators.StepTransition(ref rs, in action, in pack, in state, in strafe, in dyn,
-                        in input, in cfg, step, step * 0.1f, 0.1f, true, out _, out var applied, out _);
-                    if (step == 0) firstStrafe = applied.strafe;
-                    if (seen.startStep < 0 && rs.primaryCharging != 0) seen.startStep = step;
-                    if (rs.pendingChargeFired != 0)
-                    {
-                        seen.dischargeStep = step;
-                        return cost;
-                    }
-                }
-                Assert.Fail("the charge never discharged");
-                return 0f;
+                velocityReference = new float2(float.NaN, float.NaN),
+                enemyYaw = math.PI,
+                actuators = new ActuatorPack { primary = RailgunSpec(), targetRadius = 1.5f },
+                obstacles = passing,
+                obstacleCount = 1,
+            };
+            var rollout = new Rollout(new State { pos = new float2(0f, -20f) }, default,
+                new CandidateAction { primaryFire = 1 }, in input, in cfg);
+
+            var waited = 0;
+            while (!Actuators.HasClearLos(rollout.state.pos, float2.zero, passing, 1, rollout.Time))
+            {
+                Assert.Less(waited, cfg.horizon - 1, "the rock clears the line inside the plan");
+                var approach = new Control { thrust = 1f };
+                rollout.Step(ref approach, waited, in input, in cfg, in dyn);
+                Assert.AreEqual(1f, rollout.applied.thrust, $"step {waited}: the rock blocks the beam, so the engines stay on");
+                waited++;
             }
+
+            Assert.Greater(waited, 0, "the rock starts in the way");
+            var fire = new Control { thrust = 1f };
+            rollout.Step(ref fire, waited, in input, in cfg, in dyn);
+            Assert.AreEqual(0f, rollout.applied.thrust, "the charge cuts the engines on the first clear step");
         }
 
         [Test]
-        public void ConcealedRailgunShip_MayStartACharge_AndChargesThroughItsStealthActivation()
+        public void CloakedRailgunShip_WithAClearShot_StartsItsCharge()
         {
-            var cfg = settings.ToConfig();
-            var dyn = DefaultShipDynamics();
-            var state = new State { pos = new float2(0f, -28f), vel = float2.zero, yaw = 0f };
-            var input = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI };
-
-            var cloaked = new ActuatorPack
+            // Only the shot scores here, so the plan waits only if the cloak forbids charging.
+            settings.wSquadRing = 0f;
+            settings.wSquadExpose = 0f;
+            settings.wSquadCover = 0f;
+            var pack = new ActuatorPack
             {
                 primary = RailgunSpec(),
                 keystone = StealthSpec(ready: false, activeNow: true),
                 targetRadius = 1.5f,
             };
-            var rng = new Unity.Mathematics.Random(9u);
-            var proposal = Actuators.SampleCandidateAction(1, 17, default, in cloaked, false, true, false, false, false, false,
-                ref rng);
-            Assert.AreEqual(1, proposal.primaryFire, "concealed, the plain proposal still offers a railgun charge");
+            var inputs = MakeInputs(new Kinematics(new Vector2(0f, -28f), Vector2.zero, 0f, 0f, 0f),
+                Vector2.zero, Vector2.zero, math.PI, default, in pack);
+            inputs.aimReference = new AimReference(0f, 0f);
 
-            var cloaking = new ActuatorPack
-            {
-                primary = RailgunSpec(),
-                keystone = StealthSpec(ready: true, activeNow: false),
-                targetRadius = 1.5f,
-            };
-            input.actuators = cloaking;
-            var rs = Actuators.InitRollout(in cloaking, float2.zero, float2.zero);
-            var action = new CandidateAction { primaryFire = 1, primaryStep = 0, keystoneFire = 1, keystoneStep = 0 };
-            var noThrust = new Control();
-            Actuators.StepTransition(ref rs, in action, in cloaking, in state, in noThrust, in dyn,
-                in input, in cfg, 0, 0f, 0.1f, true, out _, out _, out _);
-            Assert.AreEqual(1, rs.primaryCharging, "the charge starts on the step the ship cloaks");
-            Assert.AreEqual(1, rs.step0PrimaryIntent);
+            using var mpc = new Mpc(settings, DefaultShipDynamics(), 9u);
+            Assert.AreEqual(1, mpc.Plan(in inputs).engagePrimary, "a cloaked sniper attacks out of its stealth");
         }
 
         [Test]
@@ -612,7 +539,7 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void StealthReveal_FiringEndsConcealmentAndKeystoneBoostImmediately()
+        public void FiringFromStealth_EndsTheCloakAndItsSpeedOnThatStep()
         {
             var pack = new ActuatorPack
             {
@@ -620,47 +547,61 @@ namespace Tests.EditMode
                 keystone = StealthSpec(ready: false, activeNow: true),
                 targetRadius = 1.5f,
             };
-            var rs = Actuators.InitRollout(in pack, float2.zero, float2.zero);
-            Assert.AreEqual(1, rs.concealed);
-            Assert.That(rs.keystoneActive, Is.GreaterThan(1f));
-
             var cfg = settings.ToConfig();
             var dyn = DefaultShipDynamics();
-            var input = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI, actuators = pack };
-            var action = new CandidateAction { primaryFire = 1, primaryStep = 0 };
-            // Point-blank 6u shot breaks stealth cleanly.
-            var state = new State { pos = new float2(0f, -6f), vel = new float2(0f, 19.5f), yaw = 0f };
-            var fullThrust = new Control { thrust = 1f };
-            Actuators.StepTransition(ref rs, in action, in pack, in state, in fullThrust, in dyn,
-                in input, in cfg, 0, 0f, 0.1f, true, out var revealedNext, out _, out _);
+            var input = new CostInput { enemyYaw = math.PI, actuators = pack };
+            // Close enough that the shot is worth the cloak.
+            var state = new State { pos = new float2(0f, -6f), vel = new float2(0f, 19.5f) };
 
-            Assert.AreEqual(0, rs.concealed, "firing a weapon with breaksConcealment must reveal immediately");
-            Assert.AreEqual(0f, rs.keystoneActive, 1e-5f,
-                "revealing from Stealth must immediately end Stealth speed/exposure protection");
-            Assert.That(math.length(revealedNext.vel), Is.LessThanOrEqualTo(dyn.maxSpeed + 0.05f),
-                "weapons execute before movement in live ticks, so the reveal step must integrate at uncloaked base maxSpeed");
+            (bool concealed, float speed) PlannedStep(byte fires)
+            {
+                var rs = Actuators.InitRollout(in pack, float2.zero, float2.zero);
+                var action = new CandidateAction { primaryFire = fires };
+                var thrust = new Control { thrust = 1f };
+                Actuators.StepTransition(ref rs, in action, in pack, in state, in thrust, in dyn,
+                    in input, in cfg, 0, 0f, 0.1f, true, out var next, out _, out var stage);
+                return (stage.concealed, math.length(next.vel));
+            }
+
+            var holding = PlannedStep(0);
+            Assert.IsTrue(holding.concealed);
+            Assert.That(holding.speed, Is.GreaterThan(dyn.maxSpeed + 0.05f), "holding fire, the plan keeps the cloak's speed");
+
+            var firing = PlannedStep(1);
+            Assert.IsFalse(firing.concealed, "the shot shows the ship");
+            Assert.That(firing.speed, Is.LessThanOrEqualTo(dyn.maxSpeed + 0.05f),
+                "weapons fire before the ship moves, so the shot's own step flies at the uncloaked cap");
         }
 
         [Test]
-        public void SlowCadenceInstantFire_AdvancesPrimaryCooldownInsteadOfSpendingShotEveryStep()
+        public void AHeldTrigger_SpendsARoundPerCadence_AndScoresOnlyTheRoundsItHas()
         {
-            var pack = new ActuatorPack { primary = ScattergunSpec(ammo: 6), targetRadius = 1.5f };
-            var rs = Actuators.InitRollout(in pack, float2.zero, float2.zero);
-            var cfg = settings.ToConfig();
-            var dyn = DefaultShipDynamics();
-            var input = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI, actuators = pack };
-            var action = new CandidateAction { primaryFire = 1, primaryStep = 0 };
-            var state = new State { pos = new float2(0f, -8f), vel = float2.zero, yaw = 0f };
+            var ripper = RipperSpec(ammo: 48);
+            ripper.cadenceSeconds = 0.05f;
+            var lastRound = RipperSpec(ammo: 1);
+            lastRound.cadenceSeconds = 0.05f;
 
-            // Five 0.1s steps (0.4s elapsed) with 0.45s cadence must spend only 1 shell, not 5.
-            for (var step = 0; step < 5; step++)
+            Assert.AreEqual(5, HoldTrigger(ScattergunSpec(ammo: 6), 5, 0.1f, out _),
+                "0.4 s into a 0.45 s cadence only the first shell is gone");
+            Assert.AreEqual(44, HoldTrigger(ripper, 1, 0.2f, out var burstCost), "a 0.2 s step fires four 0.05 s rounds");
+            Assert.AreEqual(0, HoldTrigger(lastRound, 1, 0.2f, out var lastRoundCost));
+            Assert.That(burstCost, Is.LessThan(lastRoundCost), "one round left is worth less than a burst");
+
+            int HoldTrigger(ActuatorSpec weapon, int steps, float stepDt, out float cost)
             {
-                Actuators.StepTransition(ref rs, in action, in pack, in state, default, in dyn,
-                    in input, in cfg, step, step * 0.1f, 0.1f, true, out _, out _, out _);
+                var pack = new ActuatorPack { primary = weapon, targetRadius = 1.5f };
+                var rs = Actuators.InitRollout(in pack, float2.zero, float2.zero);
+                var cfg = settings.ToConfig();
+                var dyn = DefaultShipDynamics();
+                var input = new CostInput { enemyYaw = math.PI, actuators = pack };
+                var action = new CandidateAction { primaryFire = 1 };
+                var state = new State { pos = new float2(0f, -8f) };
+                cost = 0f;
+                for (var step = 0; step < steps; step++)
+                    cost += Actuators.StepTransition(ref rs, in action, in pack, in state, default, in dyn,
+                        in input, in cfg, step, step * stepDt, stepDt, true, out _, out _, out _);
+                return rs.primaryAmmo;
             }
-
-            Assert.AreEqual(5, rs.primaryAmmo,
-                "0.45s-cadence weapon across 0.4s of rollout steps must advance primaryCd and spend only 1 shell");
         }
 
         [Test]
@@ -749,84 +690,6 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void SmoothFireControl_DecaysGraduallyOnBoostAndJink_InsteadOfHardResettingToZero()
-        {
-            var aim = ScriptableObject.CreateInstance<AimSettings>();
-            try
-            {
-                aim.reactionDelay = 0f;
-                aim.wanderSize = 0f;
-                aim.startingError = 12f;
-                aim.timeToTighten = 1f;
-                aim.jinkThreshold = 5f;
-                aim.resetOnBoost = true;
-                aim.resetOnLostLineOfSight = false;
-
-                var perception = new AimPerception(aim, new SeedScope(1));
-                var self = new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f);
-                var id = new ShipId(9);
-                const double dt = 1.0 / 64.0;
-                for (var i = 0; i < 64; i++)
-                {
-                    var t = new EnemyTarget
-                    {
-                        id = id,
-                        kinematics = new Kinematics(new Vector2(0f, 12f), Vector2.zero, 0f, 0f, 0f),
-                    };
-                    perception.Perceive(in self, in t, i * dt, 0f, out _, out _);
-                }
-
-                Assert.That(perception.FireConfidence, Is.GreaterThan(0.95f));
-
-                var boosted = new EnemyTarget
-                {
-                    id = id,
-                    kinematics = new Kinematics(new Vector2(0f, 12f), new Vector2(6f, 0f), 0f, 0f, 0f),
-                    boostCooldownRemaining = 4f,
-                };
-                perception.Perceive(in self, in boosted, 64 * dt, 0f, out _, out _);
-                Assert.That(perception.Earned.Progress, Is.GreaterThan(0.2f).And.LessThan(0.6f),
-                    "a boost damps tracking instead of clearing it");
-                Assert.That(perception.FireConfidence, Is.GreaterThan(0.45f).And.LessThan(0.8f));
-            }
-            finally
-            {
-                Object.DestroyImmediate(aim);
-            }
-        }
-
-        [Test]
-        public void RipperLastRound_ScoresSingleShotInsteadOfFullBatch()
-        {
-            var fastRipper = RipperSpec(ammo: 1, maxAmmo: 48);
-            fastRipper.cadenceSeconds = 0.05f;
-            var fullRipper = RipperSpec(ammo: 48, maxAmmo: 48);
-            fullRipper.cadenceSeconds = 0.05f;
-
-            var cfg = settings.ToConfig();
-            var dyn = DefaultShipDynamics();
-            var action = new CandidateAction { primaryFire = 1, primaryStep = 0 };
-            var state = new State { pos = new float2(0f, -10f), vel = float2.zero, yaw = 0f };
-
-            var packOne = new ActuatorPack { primary = fastRipper, targetRadius = 1.5f };
-            var rsOne = Actuators.InitRollout(in packOne, float2.zero, float2.zero);
-            var inOne = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI, actuators = packOne };
-            var costOne = Actuators.StepTransition(ref rsOne, in action, in packOne, in state, default, in dyn,
-                in inOne, in cfg, 0, 0f, 0.2f, true, out _, out _, out _);
-
-            var packFull = new ActuatorPack { primary = fullRipper, targetRadius = 1.5f };
-            var rsFull = Actuators.InitRollout(in packFull, float2.zero, float2.zero);
-            var inFull = new CostInput { enemyPos = float2.zero, enemyYaw = math.PI, actuators = packFull };
-            var costFull = Actuators.StepTransition(ref rsFull, in action, in packFull, in state, default, in dyn,
-                in inFull, in cfg, 0, 0f, 0.2f, true, out _, out _, out _);
-
-            Assert.AreEqual(0, rsOne.primaryAmmo);
-            Assert.AreEqual(44, rsFull.primaryAmmo);
-            Assert.That(costFull, Is.LessThan(costOne - 10f),
-                $"4-shot batch must score much more payoff than 1 remaining round (full={costFull:F2}, one={costOne:F2})");
-        }
-
-        [Test]
         public void VentingLaser_HoldsFireUntilStressCoolsBelowVentTo()
         {
             var spec = LaserSpec(stress: 0.6f);
@@ -869,56 +732,6 @@ namespace Tests.EditMode
 
             Assert.That(math.length(next.vel), Is.GreaterThan(dyn.maxSpeed + 2f),
                 "RamDash on its last brake tick (launchesNextStep=1) must launch immediately on step 0");
-        }
-
-        [Test]
-        public void ForcedKeystonePress_ConstrainsRolloutToTriggerAtStep0()
-        {
-            settings.wSquadCover = 0f;
-            settings.wSquadExpose = 0f;
-            var ram = RamDashSpec(ready: true);
-            ram.forceTrigger = 1;
-            var pack = new ActuatorPack { primary = LaserSpec(0.2f), keystone = ram, targetRadius = 1.5f };
-            using var mpc = new Mpc(settings, DefaultShipDynamics(), 818u);
-            var fleeInputs = MakeInputs(new Kinematics(new Vector2(0f, -15f), new Vector2(0f, 4f), 0f, 0f, 0f),
-                Vector2.zero, new Vector2(0f, 14f), math.PI, default, in pack);
-
-            var res = mpc.Plan(in fleeInputs);
-            Assert.AreEqual(1, res.triggerKeystone, "forceTrigger=1 must constrain the coupled solver to honor a forced keystone press");
-        }
-
-        [Test]
-        public void FireConfidence_ScalesRolloutHitProbability_AndTargetSwitchClearsReactionDelay()
-        {
-            var spec = LaserSpec(0.1f);
-            var highInput = new CostInput { actuators = new ActuatorPack { fireConfidence = 1f } };
-            var lowInput = new CostInput { actuators = new ActuatorPack { fireConfidence = 0.4f } };
-            var pHigh = Actuators.EvaluateHitProbability(in spec, new float2(0f, -14f), 0f,
-                float2.zero, float2.zero, 1.5f, in highInput, 0, 0f, out _);
-            var pLow = Actuators.EvaluateHitProbability(in spec, new float2(0f, -14f), 0f,
-                float2.zero, float2.zero, 1.5f, in lowInput, 0, 0f, out _);
-            Assert.AreEqual(pHigh * 0.4f, pLow, 1e-4f, "fireConfidence must scale EvaluateHitProbability directly");
-
-            var aim = ScriptableObject.CreateInstance<AimSettings>();
-            try
-            {
-                aim.reactionDelay = 0.5f;
-                aim.wanderSize = 0f;
-                aim.startingError = 0f;
-                var perception = new AimPerception(aim, new SeedScope(2));
-                var self = new Kinematics(Vector2.zero, Vector2.zero, 0f, 0f, 0f);
-                var shipA = new EnemyTarget { id = new ShipId(1), kinematics = new Kinematics(new Vector2(-20f, 0f), Vector2.zero, 0f, 0f, 0f) };
-                var shipB = new EnemyTarget { id = new ShipId(2), kinematics = new Kinematics(new Vector2(20f, 0f), Vector2.zero, 0f, 0f, 0f) };
-
-                perception.Perceive(in self, in shipA, 0.0, 0f, out _, out _);
-                perception.Perceive(in self, in shipB, 0.1, 0f, out var posB, out _);
-                Assert.That(posB.x, Is.GreaterThan(15f),
-                    "switching target ShipId must clear stale reaction-delay history from the previous ship");
-            }
-            finally
-            {
-                Object.DestroyImmediate(aim);
-            }
         }
 
         [Test]

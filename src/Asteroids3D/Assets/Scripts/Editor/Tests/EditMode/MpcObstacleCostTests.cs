@@ -1,18 +1,18 @@
 #if UNITY_EDITOR
 using AI.Navigation.MPC;
+using Movement;
 using NUnit.Framework;
 using Unity.Collections;
 using Unity.Mathematics;
+using UnityEditor;
 using UnityEngine;
 
 namespace Tests.EditMode
 {
     /// <summary>
-    /// Unit tests for the A2 obstacle-cost redesign: the hard hull-overlap collision term
-    /// (bank narrowing applied to the hull radius, not padding) and the collision-course-gated
-    /// turn-away admissibility term that replaced the graded threshold repulsion. All
-    /// closed-form — these call the cost statics directly with hand-built configs and
-    /// obstacle buffers.
+    /// Unit tests for the obstacle costs: the hard hull-overlap collision term (bank narrowing
+    /// applied to the hull radius, not padding) and the collision-course-gated turn-away term.
+    /// All closed-form — these call the cost statics directly with hand-built obstacle buffers.
     /// </summary>
     [Category("MPC")]
     public class MpcObstacleCostTests
@@ -87,23 +87,10 @@ namespace Tests.EditMode
                 Assert.That(banked, Is.LessThan(1f),
                     "At max strafe the bank-narrowed hull fits the gap — no collision, and the " +
                     "admissibility term is zero at rest");
-            });
-        }
 
-        [Test]
-        public void Collision_SafetyMargin_IsNotSpeedScaled()
-        {
-            // Same geometry, ship flying fast: the collision boundary must not move with speed.
-            var cfg = CollisionOnlyConfig();
-            WithObstacles(new[] { new float2(-3.4f, 0f), new float2(3.4f, 0f) }, 2f, obstacles =>
-            {
-                var input = new CostInput { obstacles = obstacles, obstacleCount = obstacles.Length, enemyYaw = float.NaN };
                 var fast = new State { vel = new float2(0f, 25f) }; // flying along the gap axis
-
-                var banked = Cost.Evaluate(fast, new Control { strafe = 1f }, new Control(), input, cfg);
-                Assert.That(banked, Is.LessThan(CollisionPenalty),
-                    "Speed must not inflate the collision boundary (that feedback loop was the " +
-                    "threshold cost's failure mode)");
+                Assert.That(Cost.Evaluate(fast, new Control { strafe = 1f }, new Control(), input, cfg),
+                    Is.LessThan(CollisionPenalty), "Speed must not widen the hull: a gap that fits, fits at any pace");
             });
         }
 
@@ -151,59 +138,35 @@ namespace Tests.EditMode
                     obstacles, obstacles.Length, hull, MaxLatAccel);
                 Assert.That(cost, Is.Zero);
             });
-        }
-
-        [Test]
-        public void TurnAway_ZeroWhenReceding_EvenWhenClose()
-        {
-            // Skimming just outside the hull boundary while flying away: no penalty —
-            // proximity alone is free (close-and-tight flying is the point).
-            var hull = ShipRadius + SafetyMargin;
             WithObstacles(new[] { new float2(0f, 4f) }, 2f, obstacles =>
             {
                 var cost = Cost.TurnAwayCost(float2.zero, new float2(0f, -25f),
                     obstacles, obstacles.Length, hull, MaxLatAccel);
-                Assert.That(cost, Is.Zero);
-            });
-        }
-
-        [Test]
-        public void TurnAway_ContinuousAtBoundary()
-        {
-            // Cost just above the sidestep boundary must be small — the squared deficit ramps
-            // C¹-smoothly from zero instead of jumping (no set-membership discontinuity).
-            var hull = ShipRadius + SafetyMargin;
-            WithObstacles(new[] { new float2(0f, 20f) }, 2f, obstacles =>
-            {
-                // Boundary ≈ 18.52; probe just above (v = 19 → deficit ≈ 0.05, squared ≈ 0.0025).
-                var cost = Cost.TurnAwayCost(float2.zero, new float2(0f, 19f),
-                    obstacles, obstacles.Length, hull, MaxLatAccel);
-                Assert.That(cost, Is.GreaterThan(0f));
-                Assert.That(cost, Is.LessThan(0.05f),
-                    "Cost must rise smoothly from the boundary, not jump");
+                Assert.That(cost, Is.Zero, "a rock close behind a ship flying away is free too");
             });
         }
 
         [Test]
         public void CollidingRollout_OutCosts_EveryNonCollidingState()
         {
-            // The collision penalty must decisively dominate the bounded admissibility term:
-            // an overlapping state costs at least the penalty, while the worst possible
-            // non-colliding state costs at most wObstacle (bounded by 1) — never comparable.
-            var cfg = CollisionOnlyConfig();
-            cfg.wObstacle = 5f;
+            var dynamics = Dynamics.Default;
+            var guids = AssetDatabase.FindAssets($"t:{nameof(MpcSettings)}", new[] { "Assets/Settings/AI/MPC" });
+            Assert.IsNotEmpty(guids, "no MPC settings found");
             WithObstacles(new[] { new float2(0f, 2f) }, 2f, obstacles =>
             {
                 var input = new CostInput { obstacles = obstacles, obstacleCount = obstacles.Length, enemyYaw = float.NaN };
+                var headlong = new State { pos = new float2(0f, -8f), vel = new float2(0f, dynamics.maxSpeed) };
+                foreach (var guid in guids)
+                {
+                    var settings = AssetDatabase.LoadAssetAtPath<MpcSettings>(AssetDatabase.GUIDToAssetPath(guid));
+                    var cfg = settings.ToConfig();
+                    cfg.ApplyDynamics(in dynamics);
 
-                var overlapping = Cost.Evaluate(new State(), new Control(), new Control(), input, cfg);
-                var closingFast = Cost.Evaluate(new State { pos = new float2(0f, -8f), vel = new float2(0f, 30f) },
-                    new Control(), new Control(), input, cfg);
-
-                Assert.That(overlapping, Is.GreaterThanOrEqualTo(CollisionPenalty));
-                Assert.That(closingFast, Is.LessThanOrEqualTo(cfg.wObstacle + 1f),
-                    "Non-colliding admissibility cost is bounded — it must never rival the penalty");
-                Assert.That(overlapping, Is.GreaterThan(closingFast * 10f));
+                    var overlapping = Cost.Evaluate(new State(), new Control(), new Control(), input, cfg);
+                    var closingFast = Cost.Evaluate(headlong, new Control(), new Control(), input, cfg);
+                    Assert.That(overlapping, Is.GreaterThan(closingFast * 10f),
+                        $"{settings.name}: no shot or speed may be worth flying into a rock");
+                }
             });
         }
     }

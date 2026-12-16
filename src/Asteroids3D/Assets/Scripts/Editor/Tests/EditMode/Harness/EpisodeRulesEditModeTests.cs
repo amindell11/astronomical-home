@@ -1,4 +1,3 @@
-using Combat;
 using Combat.Targeting;
 using Combat.Weapons;
 using Movement;
@@ -15,74 +14,28 @@ namespace Tests.EditMode
     {
         private static EpisodeSpec Spec => EpisodeSpec.Default;
 
-        private static CombatSnapshot Snapshot(
-            bool myAlive = true, bool enemyAlive = true,
-            float myDistFromCenter = 0f, float enemyDistFromCenter = 0f) => new()
-        {
-            myAlive = myAlive,
-            enemyAlive = enemyAlive,
-            myDistFromCenter = myDistFromCenter,
-            enemyDistFromCenter = enemyDistFromCenter,
-        };
-
-        [Test]
-        public void Outcome_BaselineDeath_IsWin()
+        [TestCase(true, true, false, false, EpisodeOutcome.Unresolved)]
+        [TestCase(true, false, false, false, EpisodeOutcome.Win)]
+        [TestCase(false, true, false, false, EpisodeOutcome.Loss)]
+        [TestCase(false, false, false, false, EpisodeOutcome.Loss)]
+        [TestCase(true, true, true, false, EpisodeOutcome.Loss)]
+        [TestCase(true, true, false, true, EpisodeOutcome.Draw)]
+        [TestCase(true, false, true, false, EpisodeOutcome.Win)]
+        public void Outcome_DeathDecidesFirst_ThenTheArenaEdge(bool agentAlive, bool baselineAlive, bool agentOut,
+            bool baselineOut, EpisodeOutcome expected)
         {
             var spec = Spec;
-            var verdict = EpisodeRules.Evaluate(Snapshot(enemyAlive: false), in spec);
-            Assert.AreEqual(EpisodeOutcome.Win, verdict.outcome);
-        }
+            var outside = spec.arenaRadius + 1f;
+            var verdict = EpisodeRules.Evaluate(new CombatSnapshot
+            {
+                myAlive = agentAlive, enemyAlive = baselineAlive,
+                myDistFromCenter = agentOut ? outside : 0f, enemyDistFromCenter = baselineOut ? outside : 0f,
+            }, in spec);
 
-        [Test]
-        public void Outcome_AgentDeath_IsLoss()
-        {
-            var spec = Spec;
-            var verdict = EpisodeRules.Evaluate(Snapshot(myAlive: false), in spec);
-            Assert.AreEqual(EpisodeOutcome.Loss, verdict.outcome);
-            Assert.IsFalse(verdict.mutualKill);
-        }
-
-        [Test]
-        public void Outcome_MutualKill_IsLossWithFlag()
-        {
-            var spec = Spec;
-            var verdict = EpisodeRules.Evaluate(Snapshot(myAlive: false, enemyAlive: false), in spec);
-            Assert.AreEqual(EpisodeOutcome.Loss, verdict.outcome);
-            Assert.IsTrue(verdict.mutualKill);
-        }
-
-        [Test]
-        public void Outcome_AgentOutOfBounds_IsLoss()
-        {
-            var spec = Spec;
-            var verdict = EpisodeRules.Evaluate(Snapshot(myDistFromCenter: spec.arenaRadius + 1f), in spec);
-            Assert.AreEqual(EpisodeOutcome.Loss, verdict.outcome);
-            Assert.IsTrue(verdict.agentExitedBounds);
-        }
-
-        [Test]
-        public void Outcome_BaselineOutOfBounds_IsDrawWithAnomalyFlag()
-        {
-            var spec = Spec;
-            var verdict = EpisodeRules.Evaluate(Snapshot(enemyDistFromCenter: spec.arenaRadius + 1f), in spec);
-            Assert.AreEqual(EpisodeOutcome.Draw, verdict.outcome);
-            Assert.IsTrue(verdict.baselineExitedBounds);
-        }
-
-        [Test]
-        public void Outcome_DeathBeatsOutOfBounds()
-        {
-            var spec = Spec;
-            var verdict = EpisodeRules.Evaluate(
-                Snapshot(enemyAlive: false, myDistFromCenter: spec.arenaRadius + 1f), in spec);
-            Assert.AreEqual(EpisodeOutcome.Win, verdict.outcome);
-        }
-
-        [Test]
-        public void Outcome_BothAliveInsideBounds_IsUnresolved()
-        {
-            var spec = Spec;
-            Assert.AreEqual(EpisodeOutcome.Unresolved, EpisodeRules.Evaluate(Snapshot(), in spec).outcome);
+            Assert.AreEqual(expected, verdict.outcome);
+            Assert.AreEqual(!agentAlive && !baselineAlive, verdict.mutualKill);
+            Assert.AreEqual(expected == EpisodeOutcome.Loss && agentOut, verdict.agentExitedBounds);
+            Assert.AreEqual(expected == EpisodeOutcome.Draw, verdict.baselineExitedBounds);
         }
 
         private sealed class NarrowConeWeapon : WeaponComponent

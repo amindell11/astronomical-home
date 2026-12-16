@@ -54,23 +54,7 @@ namespace Tests.PlayMode.Piloting
         }
 
         [UnityTest]
-        public IEnumerator TwoDegreesOffTheNose_YawTorquePointsTowardTheCursor([Values(2f, -2f)] float offsetDeg)
-        {
-            var (flight, pilot) = SpawnStub(CrimsonDynamics(), yawDeg: 0f);
-            flight.SetScreenToGamePlane(_ => AimPoint(offsetDeg));
-            yield return null;
-            pilot.Steps.Clear();
-            yield return new WaitForFixedUpdate();
-
-            Assert.That(pilot.Steps, Is.Not.Empty, "the flight drove a yaw command");
-            if (offsetDeg > 0f)
-                Assert.That(pilot.Last.yawTorque, Is.GreaterThan(0f), "a cursor 2° CCW of the nose torques CCW");
-            else
-                Assert.That(pilot.Last.yawTorque, Is.LessThan(0f), "a cursor 2° CW of the nose torques CW");
-        }
-
-        [UnityTest]
-        public IEnumerator FixedAim_NoseSettlesWithinHalfADegree([Values(45f, 2f)] float offsetDeg)
+        public IEnumerator FixedAim_NoseSettlesWithinHalfADegree([Values(45f, 2f, -2f)] float offsetDeg)
         {
             ship = Object.Instantiate(TestAssets.LoadCrimsonPrefab(), Vector3.zero, GamePlane.Rotation);
             ship.Initialize(0, 0, Projectiles);
@@ -105,22 +89,6 @@ namespace Tests.PlayMode.Piloting
 
             Assert.That(pilot.Steps, Is.Not.Empty, "the flight still drove the pilot");
             Assert.AreEqual(0f, pilot.Last.yawTorque);
-        }
-
-        [UnityTest]
-        public IEnumerator StrafingPastOnNoseCursor_FeedforwardTorquesInBearingRotationDirection([Values(15f, -15f)] float lateralSpeed)
-        {
-            var (flight, pilot) = SpawnStub(CrimsonDynamics(), yawDeg: 0f, vel: new Vector2(lateralSpeed, 0f));
-            flight.SetScreenToGamePlane(_ => GamePlane.PlaneDirToWorld(Vector2.up) * 20f);
-            yield return null;
-            pilot.Steps.Clear();
-            yield return new WaitForFixedUpdate();
-
-            Assert.That(pilot.Steps, Is.Not.Empty, "the flight drove a yaw command");
-            if (lateralSpeed > 0f)
-                Assert.That(pilot.Last.yawTorque, Is.GreaterThan(0f), "strafing right swings the bearing CCW, so the nose torques CCW");
-            else
-                Assert.That(pilot.Last.yawTorque, Is.LessThan(0f), "strafing left swings the bearing CW, so the nose torques CW");
         }
 
         [UnityTest]

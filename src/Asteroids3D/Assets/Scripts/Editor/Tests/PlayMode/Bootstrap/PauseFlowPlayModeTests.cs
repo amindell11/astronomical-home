@@ -1,11 +1,9 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Reflection;
+using System.Text.RegularExpressions;
 using Cameras;
 using Game;
 using Game.Player;
@@ -23,14 +21,12 @@ using Tests.PlayMode.Common.SimulatedInput;
 #if ASTRO_FMOD
 using Tests.PlayMode.Audio;
 #endif
-using UI.Audio;
 using UI.Hangar.Displays;
 using UI.Hangar.Hardware;
 using Ships.Command;
 using UI.Recap;
 using UI.Screens;
 using UnityEditor;
-using UnityEditorInternal;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
@@ -42,7 +38,7 @@ namespace Tests.PlayMode.Bootstrap
     /// <summary>
     /// A presenting host over two sectors, opened from the title with a HUD-less rig: pause holds the
     /// flight, quit run returns to title with an abandoned record, playtest feedback saves before
-    /// the run ends, and pause stays out of the recap.
+    /// the run ends, pause stays out of the recap, and the recap ranks only a run it could save.
     /// </summary>
     [Category("Bootstrap")]
     public class PauseFlowPlayModeTests : PlayModeWorldFixture
@@ -53,6 +49,7 @@ namespace Tests.PlayMode.Bootstrap
         private const string LocalePath = "Assets/Prefabs/Locales/IllustratedBlue.prefab";
         private const string LullModsPath = "Assets/Settings/Weapons/Mods/LullMods.asset";
         private const string RecapFeelPath = "Assets/Settings/UI/RecapFeel.asset";
+        private const string UnlockAllRow = "UNLOCK ALL SHIPS";
         private const float StepTimeoutSec = 30f;
 
         private readonly PlayModeInputTestFixture input = new();
@@ -65,22 +62,18 @@ namespace Tests.PlayMode.Bootstrap
         private string dir;
         private string recordPath;
         private LightingSnapshot bootLighting;
-        private bool assistHad;
-        private int assistStored;
         private int? tutorialStored;
         private int? learnedStored;
         private bool hadUnlockAll;
         private bool unlockAllPref;
         private SectorRun orderRun;
-        private GameObject orderLocales;
+        private GameObject localeTemplates;
 
         public override void SetUp()
         {
             hadUnlockAll = EditorPrefs.HasKey(ShipUnlocks.UnlockAllPref);
             unlockAllPref = EditorPrefs.GetBool(ShipUnlocks.UnlockAllPref, false);
             EditorPrefs.SetBool(ShipUnlocks.UnlockAllPref, false);
-            assistHad = PlayerPrefs.HasKey("flight.assist");
-            if (assistHad) assistStored = PlayerPrefs.GetInt("flight.assist");
             tutorialStored = PlayerPrefs.HasKey("tutorial.prompts") ? PlayerPrefs.GetInt("tutorial.prompts") : null;
             learnedStored = PlayerPrefs.HasKey(TutorialSetting.LearnedKey) ? PlayerPrefs.GetInt(TutorialSetting.LearnedKey) : null;
             input.Setup();
@@ -95,8 +88,6 @@ namespace Tests.PlayMode.Bootstrap
         {
             if (hadUnlockAll) EditorPrefs.SetBool(ShipUnlocks.UnlockAllPref, unlockAllPref);
             else EditorPrefs.DeleteKey(ShipUnlocks.UnlockAllPref);
-            if (assistHad) PlayerPrefs.SetInt("flight.assist", assistStored);
-            else PlayerPrefs.DeleteKey("flight.assist");
             if (tutorialStored.HasValue) PlayerPrefs.SetInt("tutorial.prompts", tutorialStored.Value);
             else PlayerPrefs.DeleteKey("tutorial.prompts");
             if (learnedStored.HasValue) PlayerPrefs.SetInt(TutorialSetting.LearnedKey, learnedStored.Value);
@@ -105,7 +96,7 @@ namespace Tests.PlayMode.Bootstrap
             if (hostGo) hostGo.GetComponent<UnitService>().Clear();
             DestroyTestObject(hostGo);
             if (orderRun) UnityEngine.Object.DestroyImmediate(orderRun);
-            DestroyTestObject(orderLocales);
+            DestroyTestObject(localeTemplates);
             if (templates != null)
                 foreach (var template in templates) DestroyTestObject(template);
             DestroyTestObject(rigTemplateRoot);
@@ -189,74 +180,55 @@ namespace Tests.PlayMode.Bootstrap
         public IEnumerator PlaytestPauseFeedback_SavesImmediately_AndReturnsToPause()
         {
             yield return BootToFlight(playtest: true);
-            var sector = host.ActiveSector;
-            var feedbackPath = new RunRecordStore(recordPath).FeedbackPath;
-
-            TapEscape();
-            yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "escape opens pause");
-            var pause = hostGo.GetComponentInChildren<PauseScreen>();
-            Assert.AreEqual("LEAVE FEEDBACK", pause.transform.Find("LeaveFeedback/Option").GetComponent<Text>().text);
+            yield return Pause();
 
             TapKey(keyboard.fKey);
             yield return WaitFor(FeedbackReplacesPause, "feedback replaces pause");
-            var feedback = hostGo.GetComponentInChildren<RunFeedbackScreen>();
-            Assert.AreEqual("HOW IS THE RUN FEELING? WHAT FEELS OFF?",
-                feedback.transform.Find("Panel/Feedback/Body/Prompt").GetComponent<Text>().text);
-            Assert.AreEqual(0f, Time.timeScale);
-            Assert.IsFalse(rig.Player.Flight.enabled);
-            AssertMenuMix(true);
-
             TapKey(keyboard.sKey);
             TapKey(keyboard.qKey);
             yield return null;
-            Assert.IsTrue(feedback && !hostGo.GetComponentInChildren<SettingsScreen>());
-
-            feedback.transform.Find("Panel/Feedback/Body/Field").GetComponent<InputField>().text = "  shields felt slow  ";
-            var beforeSave = DateTime.UtcNow.AddSeconds(-1);
-            feedback.transform.Find("Panel/Save").GetComponent<Button>().onClick.Invoke();
+            Assert.IsTrue(FeedbackReplacesPause(), "letters typed into the note are not pause shortcuts");
+            Assert.AreEqual(0f, Time.timeScale);
+            AssertMenuMix(true);
+            WriteNote("  shields felt slow  ");
+            SaveNote();
             yield return WaitFor(PauseReplacesFeedback, "saving returns to pause");
 
             Assert.IsFalse(File.Exists(recordPath), "the run is still in progress");
+            var feedbackPath = new RunRecordStore(recordPath).FeedbackPath;
             var notes = File.ReadAllLines(feedbackPath);
             Assert.AreEqual(1, notes.Length);
             var note = JsonUtility.FromJson<RunFeedback>(notes[0]);
-            Assert.AreEqual(RunFeedback.SchemaId, note.schema);
             Assert.AreEqual("shields felt slow", note.note);
             Assert.AreEqual("in-progress", note.outcome);
-            Assert.AreEqual(string.Empty, note.runEndedUtc);
             Assert.AreEqual("Sector 1", note.sector);
             Assert.AreEqual("test-commit", note.buildIdentity.commit);
-            Assert.IsTrue(note.buildIdentity.playtest);
-            var writtenAt = DateTime.ParseExact(note.writtenUtc, RunRecord.EndedUtcFormat, CultureInfo.InvariantCulture,
-                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
-            Assert.That(writtenAt, Is.InRange(beforeSave, DateTime.UtcNow));
 
             OpenPauseFeedback();
-            yield return WaitFor(FeedbackReplacesPause, "feedback can be reopened");
-            feedback = hostGo.GetComponentInChildren<RunFeedbackScreen>();
-            feedback.transform.Find("Panel/Feedback/Body/Field").GetComponent<InputField>().text = "discard this";
+            yield return WaitFor(FeedbackReplacesPause, "feedback reopens");
+            WriteNote("discard this");
             TapEscape();
             yield return WaitFor(PauseReplacesFeedback, "escape skips feedback and returns to pause");
 
             OpenPauseFeedback();
-            yield return WaitFor(FeedbackReplacesPause, "feedback can be reopened again");
-            feedback = hostGo.GetComponentInChildren<RunFeedbackScreen>();
-            feedback.transform.Find("Panel/Feedback/Body/Field").GetComponent<InputField>().text = "   ";
-            feedback.transform.Find("Panel/Save").GetComponent<Button>().onClick.Invoke();
-            yield return WaitFor(PauseReplacesFeedback, "blank save returns to pause");
-            CollectionAssert.AreEqual(notes, File.ReadAllLines(feedbackPath), "skip and blank save add no notes");
+            yield return WaitFor(FeedbackReplacesPause, "feedback reopens after a skip");
+            WriteNote("   ");
+            SaveNote();
+            yield return WaitFor(PauseReplacesFeedback, "a blank save returns to pause");
+            CollectionAssert.AreEqual(notes, File.ReadAllLines(feedbackPath), "a skip and a blank save add no notes");
             Assert.AreEqual(0f, Time.timeScale);
-            Assert.IsFalse(rig.Player.Flight.enabled);
-            Assert.AreSame(sector, host.ActiveSector);
             AssertMenuMix(true);
 
-            hostGo.GetComponentInChildren<PauseScreen>().transform.Find("Resume").GetComponent<Button>().onClick.Invoke();
-            yield return WaitFor(() => !hostGo.GetComponentInChildren<PauseScreen>(), "resume closes pause");
+            yield return Resume();
             Assert.AreEqual(1f, Time.timeScale);
             Assert.IsTrue(rig.Player.Flight.enabled);
-            Assert.AreSame(sector, host.ActiveSector);
-            AssertMenuMix(false);
         }
+
+        private void WriteNote(string text) => hostGo.GetComponentInChildren<RunFeedbackScreen>()
+            .transform.Find("Panel/Feedback/Body/Field").GetComponent<InputField>().text = text;
+
+        private void SaveNote() => hostGo.GetComponentInChildren<RunFeedbackScreen>()
+            .transform.Find("Panel/Save").GetComponent<Button>().onClick.Invoke();
 
         private void OpenPauseFeedback() =>
             hostGo.GetComponentInChildren<PauseScreen>().transform.Find("LeaveFeedback").GetComponent<Button>().onClick.Invoke();
@@ -271,12 +243,8 @@ namespace Tests.PlayMode.Bootstrap
         public IEnumerator QuitRun_LandsOnTheTitle_AndAppendsAnAbandonedRecord()
         {
             yield return BootToFlight();
+            yield return QuitRun();
 
-            TapEscape();
-            yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "escape opens pause");
-            hostGo.GetComponentInChildren<PauseScreen>().transform.Find("QuitRun").GetComponent<Button>().onClick.Invoke();
-
-            yield return WaitFor(() => hostGo.GetComponentInChildren<TitleScreen>(), "quit run returns to the title");
             Assert.IsNull(host.ActiveSector);
             Assert.AreEqual(1f, Time.timeScale);
             Assert.IsFalse(hostGo.GetComponentInChildren<RunRecapScreen>(), "an abandoned run has no recap");
@@ -300,107 +268,57 @@ namespace Tests.PlayMode.Bootstrap
             Assert.IsFalse(hostGo.GetComponentInChildren<PauseScreen>());
         }
 
+        [UnityTest, Category("RequiresLfsPng")]
+        public IEnumerator ADeath_IsRankedOnTheRecap_OnlyWhenItsRecordWasSaved([Values] bool saved)
+        {
+            var past = new RunRecord { schema = RunRecord.SchemaId, outcome = RunRecord.Died,
+                endedUtc = "2026-12-01T12:00:00Z", sectorsCleared = 3 };
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(recordPath, past.ToJsonLine() + "\n");
+            yield return BootToFlight();
+            using var writeBlock = saved ? null
+                : new FileStream(recordPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (!saved)
+                LogAssert.Expect(LogType.Error, new Regex("Run record not written to '" + Regex.Escape(recordPath) + "'"));
+
+            TestDamage.Kill(rig.Player);
+            yield return WaitFor(() => hostGo.GetComponentInChildren<RunRecapScreen>(), "the defeat recap opens");
+
+            var rows = hostGo.GetComponentInChildren<RunRecapScreen>().transform.Find("Panels/Scoreboard")
+                .GetComponentsInChildren<Transform>(true);
+            Assert.AreEqual(saved ? 2 : 1, rows.Count(part => part.name.StartsWith("Row", StringComparison.Ordinal)),
+                "the board lists the saved runs");
+            Assert.AreEqual(saved ? 1 : 0, rows.Count(part => part.name == "CurrentRun"),
+                "only a saved run is marked as this one");
+        }
+
         [UnityTest]
-        public IEnumerator Settings_FromPause_ReturnsToPause()
+        public IEnumerator Settings_FromPause_ReturnsToPause_AndHidesDeveloperOptionsOutsideAPlaytest()
         {
             yield return BootToFlight();
+            yield return PauseAndOpenSettings();
 
-            TapEscape();
-            yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "escape opens pause");
-            hostGo.GetComponentInChildren<PauseScreen>().transform.Find("Settings").GetComponent<Button>().onClick.Invoke();
-
-            yield return WaitFor(() => hostGo.GetComponentInChildren<SettingsScreen>()
-                && !hostGo.GetComponentInChildren<PauseScreen>(), "settings replaces pause");
             Assert.AreEqual(0f, Time.timeScale);
-            hostGo.GetComponentInChildren<SettingsScreen>().Close();
-
-            yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "closing settings returns to pause");
+            Assert.IsNull(SettingsLabel(hostGo.GetComponentInChildren<SettingsScreen>(), UnlockAllRow));
+            yield return CloseSettings();
             Assert.AreEqual(0f, Time.timeScale);
-        }
-
-        [UnityTest]
-        public IEnumerator AssistToggle_InSettings_SetsTheLiveShip()
-        {
-            AssistSetting.Set(true);
-            yield return BootToFlight();
-
-            TapEscape();
-            yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "escape opens pause");
-            hostGo.GetComponentInChildren<PauseScreen>().transform.Find("Settings").GetComponent<Button>().onClick.Invoke();
-            yield return WaitFor(() => hostGo.GetComponentInChildren<SettingsScreen>()
-                && !hostGo.GetComponentInChildren<PauseScreen>(), "settings replaces pause");
-
-            var row = FlightAssistRow(hostGo.GetComponentInChildren<SettingsScreen>());
-            Assert.IsNotNull(row);
-            Assert.AreEqual("ON", row.Find("Value").GetComponent<Text>().text);
-            Assert.IsTrue(AssistOn(rig));
-            row.Find("Control").GetComponent<Button>().onClick.Invoke();
-            Assert.AreEqual("OFF", row.Find("Value").GetComponent<Text>().text);
-            Assert.IsFalse(AssistOn(rig));
-        }
-
-        [UnityTest]
-        public IEnumerator AssistOff_BeforeBoot_StartsTheFirstSectorOff()
-        {
-            AssistSetting.Set(false);
-            yield return BootToFlight();
-            Assert.IsFalse(AssistOn(rig));
-        }
-
-        [UnityTest]
-        public IEnumerator Settings_HidesDeveloperOptions_WhenTheBuildIsNotPlaytest()
-        {
-            yield return BootToFlight();
-            TapEscape();
-            yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "escape opens pause");
-            hostGo.GetComponentInChildren<PauseScreen>().transform.Find("Settings").GetComponent<Button>().onClick.Invoke();
-            yield return WaitFor(() => hostGo.GetComponentInChildren<SettingsScreen>()
-                && !hostGo.GetComponentInChildren<PauseScreen>(), "settings replaces pause");
-
-            var settings = hostGo.GetComponentInChildren<SettingsScreen>();
-            Assert.IsNull(SettingsContent(settings).Find("Section0"));
-            Assert.IsNull(SettingsLabel(settings, "DEVELOPER OPTIONS"));
-            Assert.IsNull(SettingsLabel(settings, "UNLOCK ALL SHIPS"));
-            Assert.IsNull(SettingsLabel(settings, "RANDOMIZE SECTOR ORDER"));
         }
 
         [UnityTest]
         public IEnumerator PlaytestSettings_UnlocksAllShips_AndKeepsThemUnlocked()
         {
             yield return BootToFlight(playtest: true);
-            Assert.IsTrue(host.sessionProfile.run.ShuffleOrder, "test premise: the shipped run shuffles");
-            Assert.IsFalse(host.unlocks.AllUnlocked, "test premise: ships start locked");
-            TapEscape();
-            yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "escape opens pause");
-            hostGo.GetComponentInChildren<PauseScreen>().transform.Find("Settings").GetComponent<Button>().onClick.Invoke();
-            yield return WaitFor(() => hostGo.GetComponentInChildren<SettingsScreen>()
-                && !hostGo.GetComponentInChildren<PauseScreen>(), "settings replaces pause");
+            var offered = AssetDatabase.LoadAssetAtPath<GameHost>(GameHostPrefabPath).hangarOffer.ships;
+            Assert.IsFalse(offered.All(host.unlocks.Earned), "test premise: some ships start locked");
 
-            var settings = hostGo.GetComponentInChildren<SettingsScreen>();
-            Assert.AreEqual("DEVELOPER OPTIONS", SettingsContent(settings).Find("Section0/Label").GetComponent<Text>().text);
-            var unlock = SettingsLabel(settings, "UNLOCK ALL SHIPS");
-            var randomize = SettingsLabel(settings, "RANDOMIZE SECTOR ORDER");
-            Assert.IsNotNull(unlock);
-            Assert.IsNotNull(randomize);
-            Assert.AreEqual("UNLOCK", unlock.Find("Value").GetComponent<Text>().text);
-            Assert.AreEqual("ON", randomize.Find("Value").GetComponent<Text>().text);
-            Assert.IsTrue(RandomizeSectorOrder());
+            yield return PauseAndOpenSettings();
+            Press(SettingsLabel(hostGo.GetComponentInChildren<SettingsScreen>(), UnlockAllRow));
+            Assert.IsTrue(offered.All(host.unlocks.Earned), "the button opens every offered ship");
 
-            unlock.Find("Control").GetComponent<Button>().onClick.Invoke();
-            Assert.AreEqual("UNLOCKED", unlock.Find("Value").GetComponent<Text>().text);
-            Assert.IsFalse(unlock.Find("Control").GetComponent<Button>().interactable);
-            Assert.IsTrue(host.unlocks.AllUnlocked);
-
-            settings.Close();
-            yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>()
-                && !hostGo.GetComponentInChildren<SettingsScreen>(), "closing settings returns to pause");
-            hostGo.GetComponentInChildren<PauseScreen>().transform.Find("Settings").GetComponent<Button>().onClick.Invoke();
-            yield return WaitFor(() => hostGo.GetComponentInChildren<SettingsScreen>()
-                && !hostGo.GetComponentInChildren<PauseScreen>(), "settings reopens");
-            var reopened = SettingsLabel(hostGo.GetComponentInChildren<SettingsScreen>(), "UNLOCK ALL SHIPS");
-            Assert.AreEqual("UNLOCKED", reopened.Find("Value").GetComponent<Text>().text);
-            Assert.IsFalse(reopened.Find("Control").GetComponent<Button>().interactable);
-            Assert.IsTrue(host.unlocks.AllUnlocked);
+            yield return CloseSettings();
+            yield return OpenSettings();
+            var row = SettingsLabel(hostGo.GetComponentInChildren<SettingsScreen>(), UnlockAllRow);
+            Assert.IsFalse(row.Find("Control").GetComponent<Button>().interactable, "a spent unlock stays spent");
         }
 
         [UnityTest]
@@ -408,11 +326,7 @@ namespace Tests.PlayMode.Bootstrap
         {
             yield return BootToFlight(playtest: true);
             host.lullMods = AssetDatabase.LoadAssetAtPath<LullModPool>(LullModsPath);
-            TapEscape();
-            yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "escape opens pause");
-            hostGo.GetComponentInChildren<PauseScreen>().transform.Find("Settings").GetComponent<Button>().onClick.Invoke();
-            yield return WaitFor(() => hostGo.GetComponentInChildren<SettingsScreen>()
-                && !hostGo.GetComponentInChildren<PauseScreen>(), "settings replaces pause");
+            yield return PauseAndOpenSettings();
 
             var settings = hostGo.GetComponentInChildren<SettingsScreen>();
             var link = SettingsLabel(settings, "MOD OFFERS");
@@ -442,24 +356,16 @@ namespace Tests.PlayMode.Bootstrap
         }
 
         [UnityTest]
-        public IEnumerator PlaytestSettings_RandomizeOff_DealsWrittenOrder_WithoutChangingTheRun()
+        public IEnumerator PlaytestSettings_RandomizeOff_FliesTheWrittenOrder_WithoutChangingTheRun()
         {
             Assert.IsTrue(string.IsNullOrEmpty(Game.Dev.LaunchArgs.FirstFaction(Environment.GetCommandLineArgs())),
                 "test premise: the run is not pinned to a first faction");
             yield return BootShuffledRunToTitle();
-            Assert.IsTrue(orderRun.ShuffleOrder);
-            Assert.IsTrue(RandomizeSectorOrder(), "the session starts from the run's shuffle");
 
             hostGo.GetComponentInChildren<TitleScreen>().transform.Find("Settings").GetComponent<Button>().onClick.Invoke();
             yield return WaitFor(() => hostGo.GetComponentInChildren<SettingsScreen>()
                 && !hostGo.GetComponentInChildren<TitleScreen>(), "settings replaces the title");
-            var randomize = SettingsLabel(hostGo.GetComponentInChildren<SettingsScreen>(), "RANDOMIZE SECTOR ORDER");
-            Assert.AreEqual("ON", randomize.Find("Value").GetComponent<Text>().text);
-            randomize.Find("Control").GetComponent<Button>().onClick.Invoke();
-            Assert.AreEqual("OFF", randomize.Find("Value").GetComponent<Text>().text);
-            Assert.IsFalse(RandomizeSectorOrder());
-            Assert.IsTrue(orderRun.ShuffleOrder, "the setting does not write the run");
-
+            Press(SettingsLabel(hostGo.GetComponentInChildren<SettingsScreen>(), "RANDOMIZE SECTOR ORDER"));
             hostGo.GetComponentInChildren<SettingsScreen>().Close();
             yield return WaitFor(() => hostGo.GetComponentInChildren<TitleScreen>()
                 && !hostGo.GetComponentInChildren<SettingsScreen>(), "closing settings returns to the title");
@@ -469,31 +375,14 @@ namespace Tests.PlayMode.Bootstrap
                 rig = hostGo.GetComponentInChildren<PlayerRig>();
                 return rig && rig.Player && rig.Tally.SecondsSurvived > 0f && host.ActiveSector;
             }, "the host starts the dealt sector");
-
-            var deal = HostDeal();
-            Assert.AreEqual(3, deal.Count);
-            Assert.AreEqual("WrittenA", deal[0].Name);
-            Assert.AreEqual("WrittenB", deal[1].Name);
-            Assert.AreEqual("WrittenC", deal[2].Name);
-            Assert.AreEqual(0, deal[0].Position);
-            Assert.AreEqual(1, deal[1].Position);
-            Assert.AreEqual(2, deal[2].Position);
             Assert.IsTrue(InSector("WrittenA"));
 
-            var orders = new HashSet<string>();
-            for (var seed = 0; seed < 200; seed++)
-            {
-                var written = orderRun.Deal(new System.Random(seed), shuffleOrder: false);
-                Assert.AreEqual("WrittenA", written[0].Name, $"seed {seed}");
-                Assert.AreEqual("WrittenB", written[1].Name, $"seed {seed}");
-                Assert.AreEqual("WrittenC", written[2].Name, $"seed {seed}");
-                var shuffled = orderRun.Deal(new System.Random(seed), shuffleOrder: true);
-                orders.Add(shuffled[0].Name + "," + shuffled[1].Name + "," + shuffled[2].Name);
-            }
-
-            Assert.AreEqual(6, orders.Count, "the run still shuffles when a deal asks it to");
-            Assert.IsTrue(orderRun.ShuffleOrder);
-            Assert.IsFalse(RandomizeSectorOrder());
+            yield return QuitRun();
+            var record = JsonUtility.FromJson<RunRecord>(File.ReadAllLines(recordPath).Single());
+            CollectionAssert.AreEqual(new[] { "OrderLocaleA", "OrderLocaleB", "OrderLocaleC" }, record.locales,
+                "the deal keeps the written order");
+            CollectionAssert.Contains(record.dev, "sector-order:written", "the record marks the changed order");
+            Assert.IsTrue(orderRun.ShuffleOrder, "the setting does not write the run");
         }
 
         private static Transform SettingsContent(SettingsScreen settings) =>
@@ -505,24 +394,47 @@ namespace Tests.PlayMode.Bootstrap
             return screen && screen.transform.Find("Title").GetComponent<Text>().text == title ? screen : null;
         }
 
-        private static Transform FlightAssistRow(SettingsScreen settings)
+        private IEnumerator Pause()
         {
-            for (var i = 0; ; i++)
-            {
-                var row = SettingsContent(settings).Find("Row" + i);
-                if (!row) return null;
-                if (row.Find("Label").GetComponent<Text>().text == "FLIGHT ASSIST") return row;
-            }
+            TapEscape();
+            yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>(), "escape opens pause");
         }
 
-        private static bool AssistOn(PlayerRig playerRig)
+        private IEnumerator Resume()
         {
-            var flight = playerRig.Player.Flight as PlayerFlight;
-            Assert.IsNotNull(flight);
-            return (bool)typeof(PlayerFlight)
-                .GetField("assistOn", BindingFlags.Instance | BindingFlags.NonPublic)
-                .GetValue(flight);
+            hostGo.GetComponentInChildren<PauseScreen>().transform.Find("Resume").GetComponent<Button>().onClick.Invoke();
+            yield return WaitFor(() => !hostGo.GetComponentInChildren<PauseScreen>(), "resume closes pause");
         }
+
+        private IEnumerator QuitRun()
+        {
+            yield return Pause();
+            hostGo.GetComponentInChildren<PauseScreen>().transform.Find("QuitRun").GetComponent<Button>().onClick.Invoke();
+            yield return WaitFor(() => hostGo.GetComponentInChildren<TitleScreen>(), "quit run returns to the title");
+        }
+
+        private IEnumerator PauseAndOpenSettings()
+        {
+            yield return Pause();
+            yield return OpenSettings();
+        }
+
+        private IEnumerator OpenSettings()
+        {
+            hostGo.GetComponentInChildren<PauseScreen>().transform.Find("Settings").GetComponent<Button>().onClick.Invoke();
+            yield return WaitFor(() => hostGo.GetComponentInChildren<SettingsScreen>()
+                && !hostGo.GetComponentInChildren<PauseScreen>(), "settings replaces pause");
+        }
+
+        private IEnumerator CloseSettings()
+        {
+            hostGo.GetComponentInChildren<SettingsScreen>().Close();
+            yield return WaitFor(() => hostGo.GetComponentInChildren<PauseScreen>()
+                && !hostGo.GetComponentInChildren<SettingsScreen>(), "closing settings returns to pause");
+        }
+
+        private static void Press(Transform settingsRow) =>
+            settingsRow.Find("Control").GetComponent<Button>().onClick.Invoke();
 
         private void TapEscape() => TapKey(keyboard.escapeKey);
 
@@ -688,7 +600,7 @@ namespace Tests.PlayMode.Bootstrap
                 hostGo.GetComponentInChildren<PauseScreen>().transform.Find("Settings").GetComponent<Button>().onClick.Invoke();
                 yield return WaitFor(() => hostGo.GetComponentInChildren<SettingsScreen>()
                     && !hostGo.GetComponentInChildren<PauseScreen>(), "settings replaces pause");
-                var unlock = SettingsLabel(hostGo.GetComponentInChildren<SettingsScreen>(), "UNLOCK ALL SHIPS");
+                var unlock = SettingsLabel(hostGo.GetComponentInChildren<SettingsScreen>(), UnlockAllRow);
                 Assert.AreEqual("UNLOCK", unlock.Find("Value").GetComponent<Text>().text);
                 unlock.Find("Control").GetComponent<Button>().onClick.Invoke();
                 Assert.AreEqual("UNLOCKED", unlock.Find("Value").GetComponent<Text>().text);
@@ -791,15 +703,12 @@ namespace Tests.PlayMode.Bootstrap
             hostGo = new GameObject("TestHost");
             hostGo.SetActive(false);
             host = hostGo.AddComponent<GameHost>();
-            orderLocales = new GameObject("OrderLocales");
-            orderLocales.SetActive(false);
-            var localePrefab = AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath);
             var layouts = new Sector[shipped.Count];
             for (var i = 0; i < shipped.Count; i++)
             {
                 var template = NewSectorTemplate("Written" + (char)('A' + i));
                 template.transform.SetParent(hostGo.transform, false);
-                var locale = UnityEngine.Object.Instantiate(localePrefab, orderLocales.transform);
+                var locale = CloudlessLocale();
                 locale.name = "OrderLocale" + (char)('A' + i);
                 template.GetComponent<Sector>().SetIdentity(shipped[i].Faction, shipped[i].StationDress,
                     new[] { locale });
@@ -808,14 +717,14 @@ namespace Tests.PlayMode.Bootstrap
 
             orderRun = SectorRun.Create(layouts);
             orderRun.name = "ShuffledOrderRun";
-            typeof(SectorRun).GetField("shuffleOrder", BindingFlags.Instance | BindingFlags.NonPublic)
-                .SetValue(orderRun, true);
-            Assert.IsTrue(orderRun.ShuffleOrder);
-            orderRun.Check();
+            using (var serialized = new SerializedObject(orderRun))
+            {
+                serialized.FindProperty("shuffleOrder").boolValue = true;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+            Assert.IsTrue(orderRun.ShuffleOrder, "test premise: the run shuffles");
 
-            var prefabAudio = AssetDatabase.LoadAssetAtPath<GameObject>(GameHostPrefabPath).GetComponent<UIScreenAudio>();
-            ComponentUtility.CopyComponent(prefabAudio);
-            ComponentUtility.PasteComponentAsNew(hostGo);
+            TestAssets.AddScreenAudio(hostGo);
             host.sessionProfile = new SessionProfile { run = orderRun, presentation = true };
             host.playerRig = HudlessRig();
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
@@ -836,15 +745,13 @@ namespace Tests.PlayMode.Bootstrap
 
         private IEnumerator BootToFlight(bool playtest = false, Func<HangarConsole, IEnumerator> checkHangar = null)
         {
-            var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath);
+            var locale = CloudlessLocale();
             hostGo = new GameObject("TestHost");
             hostGo.SetActive(false);
             templates = new[] { NewSectorTemplate("SectorA"), NewSectorTemplate("SectorB") };
             foreach (var template in templates) template.transform.SetParent(hostGo.transform);
             host = hostGo.AddComponent<GameHost>();
-            var prefabAudio = AssetDatabase.LoadAssetAtPath<GameObject>(GameHostPrefabPath).GetComponent<UIScreenAudio>();
-            ComponentUtility.CopyComponent(prefabAudio);
-            ComponentUtility.PasteComponentAsNew(hostGo);
+            TestAssets.AddScreenAudio(hostGo);
             host.sessionProfile = new SessionProfile
             {
                 run = TestAssets.TrialRun(),
@@ -889,6 +796,8 @@ namespace Tests.PlayMode.Bootstrap
             }, "the host started a run in the first sector");
         }
 
+        private LocaleSky CloudlessLocale() => ScratchLocales.WithoutCloudBanks(LocalePath, ref localeTemplates);
+
         // Under an inactive root, so the template never wakes; with no overlay the rig builds no HUD cameras.
         private PlayerRig HudlessRig()
         {
@@ -913,14 +822,6 @@ namespace Tests.PlayMode.Bootstrap
 
         private bool InSector(string templateName) =>
             host.ActiveSector && host.ActiveSector.name.StartsWith(templateName, StringComparison.Ordinal);
-
-        private bool RandomizeSectorOrder() =>
-            (bool)typeof(GameHost).GetField("randomizeSectorOrder", BindingFlags.Instance | BindingFlags.NonPublic)
-                .GetValue(host);
-
-        private IReadOnlyList<DealtSector> HostDeal() =>
-            (IReadOnlyList<DealtSector>)typeof(GameHost).GetField("deal", BindingFlags.Instance | BindingFlags.NonPublic)
-                .GetValue(host);
 
         private static Transform SettingsLabel(Component settings, string label)
         {

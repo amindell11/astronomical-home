@@ -13,8 +13,6 @@ namespace Tests.Common
 /// <see cref="Ships"/> for identity, <see cref="ColliderIds"/> for colliders and
 /// <see cref="Teams"/> for <see cref="IsFriendly"/>, so a test that registers nothing
 /// gets not-found / neutral answers. <see cref="IsHostile"/> is always false.
-/// <see cref="ShipLookups"/> counts identity resolutions, which is how per-tick
-/// re-resolution is observed.
 /// Lives in the assembly-neutral Tests.Common assembly so both test assemblies share it.
 /// </summary>
 public sealed class StubShipRegistry : IShipRegistry
@@ -22,8 +20,6 @@ public sealed class StubShipRegistry : IShipRegistry
     public readonly Dictionary<ShipId, Ship> Ships = new();
     public readonly Dictionary<Collider, ShipId> ColliderIds = new();
     public readonly Dictionary<ShipId, int> Teams = new();
-
-    public int ShipLookups { get; private set; }
 
     public bool TryGetShipId(Collider collider, out ShipId id)
     {
@@ -34,7 +30,6 @@ public sealed class StubShipRegistry : IShipRegistry
 
     public bool TryGetShip(ShipId id, out Ship ship)
     {
-        ShipLookups++;
         return Ships.TryGetValue(id, out ship) && ship;
     }
 
