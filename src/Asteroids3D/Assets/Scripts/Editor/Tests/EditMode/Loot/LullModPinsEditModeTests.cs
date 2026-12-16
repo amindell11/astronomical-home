@@ -44,44 +44,14 @@ namespace Tests.EditMode.Loot
             var offer = pins.Offer(new LullMod[] { never, normalA, always, normalB, null }, _ => true, 3, _ => 0);
 
             CollectionAssert.AreEqual(new[] { "always", "normal-a", "normal-b" }, Names(offer));
-        }
 
-        [Test]
-        public void Offer_SkipsAnIneligibleAlways()
-        {
-            var always = Mod("always");
-            var normal = Mod("normal");
-            var pins = new LullModPins();
-            pins.Set(always, LullModPin.Always);
+            CollectionAssert.AreEqual(new[] { "normal-a" },
+                Names(pins.Offer(new LullMod[] { normalA, always }, mod => mod != always, 3, _ => 0)), "an always that does not fit");
 
-            var offer = pins.Offer(new LullMod[] { always, normal }, mod => mod.name != "always", 3, _ => 0);
-
-            CollectionAssert.AreEqual(new[] { "normal" }, Names(offer));
-        }
-
-        [Test]
-        public void Offer_DrawsThreeAlways_FromTheInjectedRolls()
-        {
-            var pins = new LullModPins();
-            var pool = new List<LullMod>();
-            foreach (var name in new[] { "a", "b", "c", "d" })
-            {
-                var mod = Mod(name);
-                pins.Set(mod, LullModPin.Always);
-                pool.Add(mod);
-            }
-            pool.Add(Mod("e"));
-            var rolls = new Queue<int>(new[] { 3, 1, 0 });
-
-            var offer = pins.Offer(pool, _ => true, 3, n =>
-            {
-                var index = rolls.Dequeue();
-                Assert.Less(index, n);
-                return index;
-            });
-
-            CollectionAssert.AreEqual(new[] { "d", "b", "a" }, Names(offer));
-            Assert.IsEmpty(rolls);
+            foreach (var mod in new[] { normalA, normalB, never }) pins.Set(mod, LullModPin.Always);
+            CollectionAssert.AreEqual(new[] { "never", "normal-b", "always" },
+                Names(pins.Offer(new LullMod[] { normalA, always, normalB, never }, _ => true, 3, left => left - 1)),
+                "more always than slots are drawn");
         }
 
         [Test]

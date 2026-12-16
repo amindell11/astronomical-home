@@ -25,6 +25,14 @@ namespace Tests.EditMode.Sectors
 
         public static DealtSector Shipped(int position) => ShippedRun().InOrder()[position];
 
+        /// <summary>Every sector prefab an authored run flies, once each.</summary>
+        public static string[] RunSectorPaths() => AssetDatabase.FindAssets($"t:{nameof(SectorRun)}")
+            .Select(guid => AssetDatabase.LoadAssetAtPath<SectorRun>(AssetDatabase.GUIDToAssetPath(guid)))
+            .SelectMany(run => run.Sectors)
+            .Distinct()
+            .Select(sector => AssetDatabase.GetAssetPath(sector))
+            .ToArray();
+
         /// <summary>A sector with no parts, so dealing to it checks nothing.</summary>
         public static Sector BareLayout(List<Object> trash, string name = "BareSector")
         {

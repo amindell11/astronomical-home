@@ -1,7 +1,6 @@
 using System;
 using Combat.Weapons;
 using NUnit.Framework;
-using Ships;
 using Substrate.Sectors.Elements.Elites;
 using UnityEditor;
 using UnityEngine;
@@ -25,44 +24,27 @@ namespace Tests.EditMode.Sectors
         [TearDown]
         public void TearDown() => Object.DestroyImmediate(profile);
 
-        private static WeaponComponent Primary()
+        [TestCase(null, null, false, "primary weapon")]
+        [TestCase("Missiles", null, false, "weapon slot")]
+        [TestCase("TurboLasers", "Railgun", false, "ordnance slot")]
+        [TestCase("TurboLasers", "Missiles", true, "escalation step")]
+        [TestCase("TurboLasers", "Missiles", false, null)]
+        public void Validate_RefusesAnEliteByName_WhenItsKitOrStepsCannotFly(
+            string primary, string secondary, bool stepsRise, string fault)
         {
-            var ship = AssetDatabase.LoadAssetAtPath<Ship>("Assets/Prefabs/Ships/Vanguard.prefab");
-            Assert.IsTrue(ship && ship.Weapons && ship.Weapons.PrimaryMountPrefab, "test premise: Vanguard carries a primary");
-            return ship.Weapons.PrimaryMountPrefab;
-        }
+            var late = new EscalationStep { hull = 1f / 3f };
+            var early = new EscalationStep { hull = 2f / 3f };
+            profile.Configure(Weapon(primary), Weapon(secondary),
+                escalation: stepsRise ? new[] { late, early } : new[] { early, late });
 
-        [Test]
-        public void Validate_Throws_WhenStepsAreNotInDescendingHullOrder()
-        {
-            profile.Configure(Primary(), escalation: new[]
+            if (fault == null)
             {
-                new EscalationStep { hull = 1f / 3f, escorts = 1 },
-                new EscalationStep { hull = 2f / 3f, escorts = 2 },
-            });
-
-            var thrown = Assert.Throws<InvalidOperationException>(() => profile.Validate());
+                Assert.DoesNotThrow(profile.Validate);
+                return;
+            }
+            var thrown = Assert.Throws<InvalidOperationException>(profile.Validate);
             StringAssert.Contains("TestElite", thrown.Message);
-        }
-
-        [Test]
-        public void Validate_Throws_WithoutAPrimaryWeapon()
-        {
-            profile.Configure(null);
-
-            var thrown = Assert.Throws<InvalidOperationException>(() => profile.Validate());
-            StringAssert.Contains("TestElite", thrown.Message);
-        }
-
-        [TestCase("Missiles", null, "weapon slot")]
-        [TestCase("TurboLasers", "Railgun", "ordnance slot")]
-        public void Validate_Throws_OnAKitThatBreaksTheSlotRule(string primary, string secondary, string slot)
-        {
-            profile.Configure(Weapon(primary), Weapon(secondary));
-
-            var thrown = Assert.Throws<InvalidOperationException>(() => profile.Validate());
-            StringAssert.Contains("TestElite", thrown.Message);
-            StringAssert.Contains(slot, thrown.Message);
+            StringAssert.Contains(fault, thrown.Message);
         }
 
         private static WeaponComponent Weapon(string name) => name == null ? null

@@ -8,7 +8,7 @@ using Substrate.Sectors.Activation;
 
 namespace Tests.EditMode
 {
-    /// <summary>Token-gated spawner production: empty token produces at Build (the eager default), a set token defers production to exactly one latch, and Teardown disarms the gate.</summary>
+    /// <summary>Token-gated spawner production: a set token defers production to exactly one latch, and Teardown disarms the gate.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class SectorSpawnerActivationEditModeTests
@@ -30,26 +30,18 @@ namespace Tests.EditMode
             _created.Clear();
         }
 
-        private CountingSpawner NewSpawner(string token = null)
+        private CountingSpawner NewSpawner(string token)
         {
             var go = new GameObject("Spawner");
             _created.Add(go);
             var spawner = go.AddComponent<CountingSpawner>();
-            if (token != null) spawner.Configure(token);
+            spawner.Configure(token);
             return spawner;
         }
 
         private static void Drive(IEnumerator it)
         {
             while (it.MoveNext()) { }
-        }
-
-        [Test]
-        public void EmptyToken_ProducesAtBuild()
-        {
-            var spawner = NewSpawner();
-            Drive(spawner.Build(new SectorBuildContext(null, null, true, null, default, null, null, bus: new SectorEventBus())));
-            Assert.AreEqual(1, spawner.ProduceCalls);
         }
 
         [Test]

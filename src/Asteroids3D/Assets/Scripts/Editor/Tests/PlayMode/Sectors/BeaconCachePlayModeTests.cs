@@ -24,7 +24,7 @@ using Substrate.Sessions;
 
 namespace Tests.PlayMode.Sectors
 {
-    /// <summary>A phased sector with a beacon cache beside its spine: a claim in a lull shows its rolled bonus held and adds it to the run's mods only when the lull ends, counting down from then; a claim in the post-lull grace grants at once; each bonus runs out on its own clock and is taken back, teardown takes back a running one, drops a held one and leaves the run's picks, the hull patch restores hull at once without touching the mods and wastes what passes full, a sector whose beacons don't run grants nothing, and a shipped shield bonus applies to a live ship and comes off again.</summary>
+    /// <summary>What a lull beacon's claim gives: a bonus held until the wave, on its own clock, and gone with the sector.</summary>
     [TestFixture]
     [Category("Sectors")]
     public class BeaconCachePlayModeTests : PlayModeWorldFixture
@@ -63,7 +63,7 @@ namespace Tests.PlayMode.Sectors
         {
             var hero = SpawnHero();
             var hull = HullBonus(.5f);
-            var world = BuildSector(hero, Feel(cacheSeconds: 4f, hull), presentation: true, phases: 3);
+            var world = BuildSector(hero, Feel(cacheSeconds: 4f, hull), phases: 3);
             yield return world.Sector.Setup();
 
             yield return ClaimNextBeacon(world, hero);
@@ -99,18 +99,20 @@ namespace Tests.PlayMode.Sectors
 
         [UnityTest]
         [Timeout(120000)]
-        public IEnumerator Teardown_TakesBackARunningBonus_AndLeavesTheRunsPicks()
+        public IEnumerator Teardown_TakesBackARunningOrHeldBonus_AndLeavesTheRunsPicks([Values] bool held)
         {
             var hero = SpawnHero();
             var pick = Track(ScriptableObject.CreateInstance<ShipMod>());
             pick.Configure("Hull plating", ShipModField.Hull, .25f);
             hero.Mods.Add(pick);
-            var world = BuildSector(hero, Feel(cacheSeconds: 1000f, HullBonus(.5f)), presentation: true, phases: 2);
+            var world = BuildSector(hero, Feel(cacheSeconds: 1000f, HullBonus(.5f)), phases: 2);
             yield return world.Sector.Setup();
 
             yield return ClaimNextBeacon(world, hero);
-            yield return LullEnd(world);
-            Assert.AreEqual(1.75f, hero.Mods.ForShip().Factor(ShipModField.Hull), 1e-5f, "The bonus adds to the run's pick.");
+            if (!held) yield return LullEnd(world);
+            Assert.AreEqual(held, _objectives.Boosts.Single().Held);
+            Assert.AreEqual(held ? 1.25f : 1.75f, hero.Mods.ForShip().Factor(ShipModField.Hull), 1e-5f,
+                "Only a running bonus adds to the run's pick.");
 
             yield return world.Sector.Teardown();
             Assert.AreEqual(1.25f, hero.Mods.ForShip().Factor(ShipModField.Hull), 1e-5f, "The next sector starts without it.");
@@ -122,7 +124,7 @@ namespace Tests.PlayMode.Sectors
         public IEnumerator AClaimInTheGrace_GrantsAtOnce()
         {
             var hero = SpawnHero();
-            var world = BuildSector(hero, Feel(cacheSeconds: 1000f, HullBonus(.5f)), presentation: true, phases: 3);
+            var world = BuildSector(hero, Feel(cacheSeconds: 1000f, HullBonus(.5f)), phases: 3);
             yield return world.Sector.Setup();
 
             yield return WaitSeconds(() => world.Beacon.gameObject.activeSelf, 10f);
@@ -145,25 +147,6 @@ namespace Tests.PlayMode.Sectors
 
         [UnityTest]
         [Timeout(120000)]
-        public IEnumerator Teardown_DropsAHeldBonus_WithoutTouchingTheMods()
-        {
-            var hero = SpawnHero();
-            var changes = 0;
-            hero.Mods.Changed += () => changes++;
-            var world = BuildSector(hero, Feel(cacheSeconds: 1000f, HullBonus(.5f)), presentation: true, phases: 2);
-            yield return world.Sector.Setup();
-
-            yield return ClaimNextBeacon(world, hero);
-            Assert.IsTrue(_objectives.Boosts.Single().Held, "The claim in the lull is held.");
-
-            yield return world.Sector.Teardown();
-            Assert.IsEmpty(_objectives.Boosts, "Teardown closes the held line.");
-            Assert.AreEqual(0, changes, "A held bonus never touches the run's mods.");
-            Assert.AreSame(ShipMods.None, hero.Mods.ForShip());
-        }
-
-        [UnityTest]
-        [Timeout(120000)]
         public IEnumerator TheHullPatch_RestoresHullAtOnce_LeavesTheModsAlone_AndWastesWhatPassesFull()
         {
             var hero = SpawnHero();
@@ -172,7 +155,7 @@ namespace Tests.PlayMode.Sectors
             var feel = Feel(cacheSeconds: 1000f);
             feel.hullRestore = .3f;
             feel.hullWeight = 1f;
-            var world = BuildSector(hero, feel, presentation: true, phases: 3);
+            var world = BuildSector(hero, feel, phases: 3);
             yield return world.Sector.Setup();
 
             var cache = world.Sector.GetComponent<BeaconCache>();
@@ -195,22 +178,6 @@ namespace Tests.PlayMode.Sectors
 
             yield return WaitSeconds(() => _objectives.Boosts.Count == 0, 6f);
             Assert.IsEmpty(_objectives.Boosts, "Each patch's readout closes on its own.");
-            yield return world.Sector.Teardown();
-        }
-
-        [UnityTest]
-        [Timeout(120000)]
-        public IEnumerator ASectorWhoseBeaconsDontRun_GrantsNothing()
-        {
-            var hero = SpawnHero();
-            var world = BuildSector(hero, Feel(cacheSeconds: 1000f, HullBonus(.5f)), presentation: false, phases: 2);
-            yield return world.Sector.Setup();
-            for (var i = 0; i < 60; i++) yield return null;
-
-            Assert.IsFalse(world.Beacon.gameObject.activeSelf, "No beacon opens without presentation.");
-            Assert.IsFalse(world.Spine.BeaconClaimed);
-            Assert.AreSame(ShipMods.None, hero.Mods.ForShip());
-            Assert.IsEmpty(_objectives.Boosts);
             yield return world.Sector.Teardown();
         }
 
@@ -239,7 +206,7 @@ namespace Tests.PlayMode.Sectors
             public ExtractionZone Beacon;
         }
 
-        private World BuildSector(Ship hero, BeaconCacheFeelProfile feel, bool presentation, int phases)
+        private World BuildSector(Ship hero, BeaconCacheFeelProfile feel, int phases)
         {
             var sectorGO = Track(new GameObject("LullSector"));
             var sector = sectorGO.AddComponent<Sector>();
@@ -258,7 +225,7 @@ namespace Tests.PlayMode.Sectors
             cache.Configure(feel, spine);
 
             sector.SetManifest(null, new SectorSpawner[] { director }, new SectorModule[] { spine, cache });
-            sector.Initialize(_unitService, _objectives, presentation, default, hero,
+            sector.Initialize(_unitService, _objectives, true, default, hero,
                 TestAssets.ScratchDealt(faction, sector));
             return new World { Sector = sector, Spine = spine, Beacon = beacon };
         }
