@@ -6,7 +6,6 @@ using Game.Travel;
 using Ships;
 using Substrate;
 using Substrate.Services.Locales;
-using UI;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -28,11 +27,9 @@ namespace Game.Preview
         private readonly SectorJumpFeature feature;
         private readonly LocaleSky destination;
         private readonly SectorJumpProfile profile;
+        private PreviewWorld world;
         private Ship ship;
         private ObserverCam observer;
-        private Overlay overlay;
-        private IEnumerable<Ship> ships;
-        private Action<bool> freezeSimulation;
         private LocaleBackdropPair backdrop;
         private SectorJumpPresentation presentation;
         private Vector3 origin;
@@ -64,14 +61,12 @@ namespace Game.Preview
 
         public IEnumerator Compose(PreviewWorld world)
         {
+            this.world = world;
             ship = world.Rig.Player;
             observer = world.Observer;
-            overlay = world.Rig.Overlay;
-            ships = world.Session.Units.ActiveRegistry.ActiveShips;
-            freezeSimulation = world.FreezeSimulation;
             if (!ship.gameObject.activeInHierarchy)
                 world.Session.Units.RespawnShip(ship.Id, GamePlane.WorldPointToPlane(ship.transform.position), 0f);
-            freezeSimulation(true);
+            world.FreezeSimulation(true);
             backdrop = world.Session.PrepareTravelBackdrop(destination, world.Root);
             origin = ship.transform.position;
             startRotation = ship.transform.rotation;
@@ -82,7 +77,7 @@ namespace Game.Preview
             flightEnabled = ship.Flight.enabled;
             observer.enabled = false;
             ship.Flight.enabled = false;
-            presentation = SectorJumpPresentation.Create(world.Ui, ship, overlay, ships, observer, backdrop, feature);
+            presentation = SectorJumpPresentation.Create(world.Ui, ship, observer, backdrop, feature);
             yield break;
         }
 
@@ -119,7 +114,11 @@ namespace Game.Preview
             var coast = motion.ArrivalDistanceAt(elapsed - exitStartsAt);
             presentation.Apply(profile, State, Fixture == 4 ? 417 : SectorJumpPresentation.StreakSeed, Fixture == 3,
                 origin + GamePlane.PlaneDirToWorld(State.JumpDirection) * coast);
+            SetHudOpacity(State.HudAlpha);
         }
+
+        private void SetHudOpacity(float opacity) => SectorJumpPresentation.SetHudOpacity(world.Rig.Overlay,
+            world.Session.Units.ActiveRegistry.ActiveShips, opacity);
 
         private SectorJumpPassage Passage()
         {
@@ -135,15 +134,13 @@ namespace Game.Preview
         {
             Object.DestroyImmediate(presentation.gameObject);
             Object.DestroyImmediate(backdrop.gameObject);
-            overlay.SetOpacity(1f);
-            foreach (var active in ships)
-                if (active && active.VisualRig) active.VisualRig.SetHudOpacity(1f);
+            SetHudOpacity(1f);
             ship.transform.rotation = startRotation;
             ship.Body.rotation = startRotation;
             ship.Flight.enabled = flightEnabled;
             observer.transform.position = startCamera;
             observer.enabled = observerEnabled;
-            freezeSimulation(false);
+            world.FreezeSimulation(false);
         }
     }
 }

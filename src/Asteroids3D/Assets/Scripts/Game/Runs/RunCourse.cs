@@ -13,13 +13,10 @@ namespace Game.Runs
         private readonly List<PickRow> picks = new();
         private readonly List<SectorRow> sectors = new();
         private readonly SortedSet<string> dev = new(StringComparer.Ordinal);
-        private bool open;
-        private int sector;
+        private SectorRow row;
         private float start;
-        private float hullIn;
-        private float shieldIn;
 
-        public bool IsOpen => open;
+        public bool IsOpen { get; private set; }
 
         public IReadOnlyList<PickRow> Picks => picks;
 
@@ -38,45 +35,38 @@ namespace Game.Runs
                 sector = sectorNumber,
                 seconds = seconds,
                 offered = new List<string>(offered),
-                taken = taken ?? string.Empty,
-                replaced = replaced ?? string.Empty,
+                taken = taken,
+                replaced = replaced,
             });
         }
 
         public void Enter(int sectorNumber, float now, float hull, float shield)
         {
-            if (open) throw new InvalidOperationException("A sector row is already open.");
-            open = true;
-            sector = sectorNumber;
+            if (IsOpen) throw new InvalidOperationException("A sector row is already open.");
+            IsOpen = true;
             start = now;
-            hullIn = hull;
-            shieldIn = shield;
+            row = new SectorRow { sector = sectorNumber, hullIn = hull, shieldIn = shield };
         }
 
         public void End(float now, int kills, float hull, float shield, bool eliteMet, bool eliteBeaten,
             ShieldRecovery.Tally recovery)
         {
-            if (!open) throw new InvalidOperationException("No sector row is open.");
-            sectors.Add(new SectorRow
-            {
-                sector = sector,
-                seconds = now - start,
-                kills = kills,
-                hullIn = hullIn,
-                shieldIn = shieldIn,
-                hullOut = hull,
-                shieldOut = shield,
-                eliteMet = eliteMet,
-                eliteBeaten = eliteBeaten,
-                regenSeconds = recovery.RegenSeconds,
-                regenStarts = recovery.RegenStarts,
-                shieldRefills = recovery.ShieldRefills,
-                shieldRestored = recovery.ShieldRestored,
-                shieldDownSeconds = recovery.ShieldDownSeconds,
-                contestedRegenSeconds = recovery.ContestedRegenSeconds,
-                contestedShieldRestored = recovery.ContestedShieldRestored,
-            });
-            open = false;
+            if (!IsOpen) throw new InvalidOperationException("No sector row is open.");
+            IsOpen = false;
+            row.seconds = now - start;
+            row.kills = kills;
+            row.hullOut = hull;
+            row.shieldOut = shield;
+            row.eliteMet = eliteMet;
+            row.eliteBeaten = eliteBeaten;
+            row.regenSeconds = recovery.RegenSeconds;
+            row.regenStarts = recovery.RegenStarts;
+            row.shieldRefills = recovery.ShieldRefills;
+            row.shieldRestored = recovery.ShieldRestored;
+            row.shieldDownSeconds = recovery.ShieldDownSeconds;
+            row.contestedRegenSeconds = recovery.ContestedRegenSeconds;
+            row.contestedShieldRestored = recovery.ContestedShieldRestored;
+            sectors.Add(row);
         }
     }
 }

@@ -17,38 +17,25 @@ namespace Game.Companion
         private readonly CompanionFeelProfile feel;
         private float lastSpokenAt = float.NegativeInfinity;
         private float heldUntil = float.NegativeInfinity;
-        private CommMessage? waiting;
-        private bool waitingMustSay;
-        private float offeredAt;
-        private CommMessage? waitingFollowUp;
-        private IHeardMoment waitingHeard;
+        private (CommMessage Line, bool MustSay, float At, CommMessage? FollowUp, IHeardMoment Heard)? waiting;
         private CommMessage? armed;
-        private float armedDueAt;
 
-        public NagBudget(CompanionFeelProfile feel)
-        {
-            if (!feel) throw new ArgumentNullException(nameof(feel));
-            this.feel = feel;
-        }
+        public NagBudget(CompanionFeelProfile feel) => this.feel = feel;
 
         public void Offer(CommMessage line, bool mustSay, float now, CommMessage? followUp,
             IHeardMoment heard = null)
         {
             if (!mustSay && (now - lastSpokenAt < feel.MinLineIntervalSeconds || now < heldUntil ||
-                    waiting != null && waitingMustSay))
+                    waiting is { MustSay: true }))
                 return;
-            waiting = line;
-            waitingMustSay = mustSay;
-            offeredAt = now;
-            waitingFollowUp = followUp;
-            waitingHeard = heard;
+            waiting = (line, mustSay, now, followUp, heard);
         }
 
         public bool TryTake(float now, bool canSpeak, out CommMessage line, out IHeardMoment heard)
         {
             line = default;
             heard = null;
-            if (armed != null && now >= armedDueAt)
+            if (armed != null && now >= heldUntil)
             {
                 line = armed.Value;
                 armed = null;
@@ -56,26 +43,19 @@ namespace Game.Companion
                 return true;
             }
 
-            if (waiting == null) return false;
-            if (now - offeredAt > feel.StaleSeconds || waitingHeard != null && !waitingHeard.StillDue)
+            if (waiting is not { } offer) return false;
+            if (now - offer.At > feel.StaleSeconds || offer.Heard is { StillDue: false })
             {
                 waiting = null;
-                waitingFollowUp = null;
-                waitingHeard = null;
                 return false;
             }
 
             if (!canSpeak) return false;
 
-            line = waiting.Value;
-            heard = waitingHeard;
-            var followUp = waitingFollowUp;
             waiting = null;
-            waitingFollowUp = null;
-            waitingHeard = null;
-            armed = followUp;
-            if (followUp != null)
-                armedDueAt = now + feel.HoldFor(line.Plain);
+            line = offer.Line;
+            heard = offer.Heard;
+            armed = offer.FollowUp;
             Spoke(line, now);
             return true;
         }
@@ -83,8 +63,6 @@ namespace Game.Companion
         public void DropUnspoken()
         {
             waiting = null;
-            waitingFollowUp = null;
-            waitingHeard = null;
             armed = null;
         }
 

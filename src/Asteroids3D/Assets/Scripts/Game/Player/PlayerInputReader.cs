@@ -24,9 +24,11 @@ namespace Game.Player
 
         private Func<Vector3, Vector3> screenToGamePlane;
 
-        public PlayerInputReader(Func<Vector3, Vector3> screenToGamePlane)
+        public bool HasProjector => screenToGamePlane != null;
+
+        public PlayerInputReader(Func<Vector3, Vector3> screenToGamePlane = null)
         {
-            SetScreenToGamePlane(screenToGamePlane);
+            this.screenToGamePlane = screenToGamePlane;
             controls.Flight.Jump.performed += _ => JumpPressed?.Invoke();
         }
 
@@ -35,10 +37,7 @@ namespace Game.Player
             screenToGamePlane = projector ?? throw new ArgumentNullException(nameof(projector));
         }
 
-        public Vector3 GetMouseWorldPosition()
-        {
-            return screenToGamePlane(AimScreenPoint);
-        }
+        public Vector3 GetMouseWorldPosition() => screenToGamePlane(AimScreenPoint);
 
         public void Enable() => controls.Flight.Enable();
 

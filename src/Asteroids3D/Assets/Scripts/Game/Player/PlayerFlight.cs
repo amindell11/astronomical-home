@@ -37,28 +37,25 @@ namespace Game.Player
         private IWeapons weapons;
         private IJumpDrive jump;
         internal PlayerInputReader playerInput;
-        private bool hasScreenProjector;
 
         internal Vector3 directionToMouse;
         internal Vector3 projectedDirection;
         private float targetAngle;
 
-        public bool HasScreenProjectorConfigured => hasScreenProjector;
+        public bool HasScreenProjectorConfigured => playerInput.HasProjector;
 
         public override bool IsPlayer => true;
 
         private void Awake()
         {
-            playerInput = new PlayerInputReader(_ => throw new InvalidOperationException("Screen-to-game-plane projector has not been configured."));
+            playerInput = new PlayerInputReader();
             playerInput.JumpPressed += RequestJump;
         }
 
         public void SetScreenToGamePlane(Func<Vector3, Vector3> screenToGamePlane)
         {
             playerInput.SetScreenToGamePlane(screenToGamePlane);
-            hasScreenProjector = true;
-            hasPrevCursor = false;
-            smoothedCursorVel = Vector2.zero;
+            ForgetCursor();
         }
 
         public override void Initialize(in ShipControl control)
@@ -67,7 +64,12 @@ namespace Game.Player
             thrusters = control.Thrusters;
             weapons = control.WeaponActuator;
             jump = control.Jump;
-            hasPrevCursor = false;
+            ForgetCursor();
+        }
+
+        private void ForgetCursor()
+        {
+            prevCursorPlane = null;
             smoothedCursorVel = Vector2.zero;
         }
 
@@ -82,9 +84,8 @@ namespace Game.Player
         private bool boostInput;
         private bool wantsRotate;
         private Vector3 cursorPoint;
-        private Vector2 prevCursorPlane;
+        private Vector2? prevCursorPlane;
         private Vector2 smoothedCursorVel;
-        private bool hasPrevCursor;
 
         // Past any weapon's range: with no cursor the shot aims down the nose and the weapon clamps it.
         private const float NoseAimDistance = 1000f;
@@ -102,19 +103,14 @@ namespace Game.Player
             primaryReload |= playerInput.PrimaryReload;
             secondaryReload |= playerInput.SecondaryReload;
             wantsRotate = playerInput.WantsToRotate;
-            if (hasScreenProjector)
+            if (HasScreenProjectorConfigured)
             {
                 cursorPoint = playerInput.GetMouseWorldPosition();
                 var cursorPlane = GamePlane.WorldPointToPlane(cursorPoint);
-                if (!hasPrevCursor)
-                {
-                    prevCursorPlane = cursorPlane;
-                    smoothedCursorVel = Vector2.zero;
-                    hasPrevCursor = true;
-                }
+                if (prevCursorPlane is not { } previous) prevCursorPlane = cursorPlane;
                 else if (Time.deltaTime > 1e-4f)
                 {
-                    var rawVel = (cursorPlane - prevCursorPlane) / Time.deltaTime;
+                    var rawVel = (cursorPlane - previous) / Time.deltaTime;
                     var clampedVel = Vector2.ClampMagnitude(rawVel, context.Kinematics.Speed * 1.25f);
                     var blend = 1f - Mathf.Exp(-Time.deltaTime / CursorVelSmoothTau);
                     smoothedCursorVel = Vector2.Lerp(smoothedCursorVel, clampedVel, blend);
@@ -122,7 +118,7 @@ namespace Game.Player
                 }
             }
 
-            if (wantsRotate && hasScreenProjector)
+            if (wantsRotate && HasScreenProjectorConfigured)
             {
                 directionToMouse = (cursorPoint - context.Transform.position).normalized;
                 targetAngle = CalculateYawAngle(directionToMouse);
@@ -138,8 +134,7 @@ namespace Game.Player
         private void OnEnable()
         {
             playerInput.Enable();
-            hasPrevCursor = false;
-            smoothedCursorVel = Vector2.zero;
+            ForgetCursor();
         }
 
         private void OnDestroy() => playerInput.Dispose();
@@ -149,8 +144,7 @@ namespace Game.Player
         private void OnDisable()
         {
             playerInput.Disable();
-            hasPrevCursor = false;
-            smoothedCursorVel = Vector2.zero;
+            ForgetCursor();
             if (context == null) return;
 
             thrustInput = 0f;
@@ -163,11 +157,7 @@ namespace Game.Player
             secondaryReload = false;
 
             thrusters.Drive(default);
-            if (weapons != null)
-            {
-                FireSlot(WeaponSlot.Primary, false, ref prevPrimaryHeld, ref primaryReload, cutOff: true);
-                FireSlot(WeaponSlot.Secondary, false, ref prevSecondaryHeld, ref secondaryReload, cutOff: true);
-            }
+            FireSlots(cutOff: true);
         }
 
         private void FixedUpdate()
@@ -176,7 +166,7 @@ namespace Game.Player
 
             var kin = context.Kinematics;
             var forward = kin.Forward;
-            var abilityTarget = hasScreenProjector ? (Vector2?)GamePlane.WorldPointToPlane(cursorPoint) : null;
+            var abilityTarget = HasScreenProjectorConfigured ? (Vector2?)GamePlane.WorldPointToPlane(cursorPoint) : null;
             var cursorSteering = wantsRotate && abilityTarget.HasValue;
             var effectiveStrafe = strafeInput;
             if (strafeInput == 0f && thrustInput > 0f)
@@ -199,16 +189,18 @@ namespace Game.Player
             };
             boostInput = false;
             thrusters.Drive(cmd);
+            FireSlots();
+        }
 
-            if (weapons != null)
-            {
-                FireSlot(WeaponSlot.Primary, primaryHeld, ref prevPrimaryHeld, ref primaryReload);
-                FireSlot(WeaponSlot.Secondary, secondaryHeld, ref prevSecondaryHeld, ref secondaryReload);
-            }
+        private void FireSlots(bool cutOff = false)
+        {
+            if (weapons == null) return;
+            FireSlot(WeaponSlot.Primary, primaryHeld, ref prevPrimaryHeld, ref primaryReload, cutOff);
+            FireSlot(WeaponSlot.Secondary, secondaryHeld, ref prevSecondaryHeld, ref secondaryReload, cutOff);
         }
 
         // Raw input facts every step; the weapon interprets its own firing semantics in HandleTrigger.
-        private void FireSlot(WeaponSlot slot, bool held, ref bool prevHeld, ref bool reload, bool cutOff = false)
+        private void FireSlot(WeaponSlot slot, bool held, ref bool prevHeld, ref bool reload, bool cutOff)
         {
             var cmd = new WeaponCommand { held = held, pressed = held && !prevHeld, cutOff = cutOff, reload = reload, targetPoint = TargetPoint() };
             prevHeld = held;
@@ -216,7 +208,7 @@ namespace Game.Player
             weapons.Fire(slot, cmd);
         }
 
-        private Vector3 TargetPoint() => hasScreenProjector
+        private Vector3 TargetPoint() => HasScreenProjectorConfigured
             ? cursorPoint
             : context.Transform.position + GamePlane.PlaneDirToWorld(context.Kinematics.Forward) * NoseAimDistance;
 
