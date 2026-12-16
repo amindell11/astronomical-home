@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEngine;
 using Combat.Targeting;
 using Substrate;
+using static Diagnostics.PlaneGizmos;
 
 namespace AI
 {
@@ -19,8 +20,7 @@ namespace AI
         private const float AimRayLength = 5f;
         private const float FirePointRadius = 0.5f;
 
-        private static readonly Vector2 TargetMarkerSize = new(2f, 2f);
-        private static readonly Vector3 PlaneNormal = GamePlane.Rotation * Vector3.forward;
+        private static readonly Vector2 TargetMarkerHalfSize = new(1f, 1f);
 
         [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected, typeof(Gunner))]
         private static void Draw(Gunner gunner, GizmoType gizmoType)
@@ -36,7 +36,7 @@ namespace AI
         private static void DrawTargeting(Vector2 pos, Vector2 target)
         {
             Line(pos, target, Color.gray);
-            Rect(target, TargetMarkerSize, Color.red);
+            Box(target, TargetMarkerHalfSize, Color.red);
 
             var toTarget = target - pos;
             if (toTarget.sqrMagnitude < 1e-8f) return;
@@ -52,31 +52,6 @@ namespace AI
             var firePlane = GamePlane.WorldPointToPlane(firePos);
             Line(firePlane, target, TargetingMath.IsLineClear(firePos, gunner.Target) ? Color.green : Color.red);
             Ring(firePlane, FirePointRadius, Color.cyan);
-        }
-
-        private static void Rect(Vector2 center, Vector2 size, Color color)
-        {
-            var half = size * 0.5f;
-            var bl = center + new Vector2(-half.x, -half.y);
-            var br = center + new Vector2(half.x, -half.y);
-            var tr = center + new Vector2(half.x, half.y);
-            var tl = center + new Vector2(-half.x, half.y);
-            Line(bl, br, color);
-            Line(br, tr, color);
-            Line(tr, tl, color);
-            Line(tl, bl, color);
-        }
-
-        private static void Ring(Vector2 center, float radius, Color color)
-        {
-            Handles.color = color;
-            Handles.DrawWireDisc(GamePlane.PlanePointToWorld(center), PlaneNormal, radius);
-        }
-
-        private static void Line(Vector2 a, Vector2 b, Color color)
-        {
-            Gizmos.color = color;
-            Gizmos.DrawLine(GamePlane.PlanePointToWorld(a), GamePlane.PlanePointToWorld(b));
         }
     }
 }

@@ -87,6 +87,19 @@ namespace Ships
 
         [Stat, SerializeField] private DuckAndLoad duckAndLoad = new();
 
+        [Header("Collision")]
+        [Tooltip("Multiplier on the ShipBody sphere radius for player-piloted ships, tightening gap clearance without shrinking asteroid cover for projectiles. Unitless. Sensible range is 0.6 to 1.1. Raising it widens the player's bumper toward the visual hull. Lowering it lets the player thread narrower rock gaps.")]
+        [Stat, SerializeField, Min(0.1f)] private float playerBumperScale = 0.88f;
+
+        [Tooltip("Multiplier on the ShipBody sphere radius for non-player ships. Unitless. Sensible range is 0.9 to 1.8. At 1.0 enemies keep their authored bumper while the player's tighter scale gives a gap-clearance edge; raising it makes enemies snag wider gaps.")]
+        [Stat, SerializeField, Min(0.1f)] private float enemyBumperScale = 1f;
+
+        [Tooltip("Gentle deceleration, in units per second squared, applied via AddForce while an outer wing hull overlaps an asteroid without hitting the inner bumper. Sensible range is 0 to 12. Raising it slows scrapes harder. Lowering it makes them purely cosmetic.")]
+        [Stat, SerializeField, Min(0f)] private float wingtipScrapeDecel = 4f;
+
+        [Tooltip("Minimum seconds between outer wingtip scrape spark and audio pulses on the same ship. Sensible range is 0.05 to 0.4. Lowering it emits denser sparks. Raising it spaces pulses out.")]
+        [SerializeField, Min(0.02f)] private float wingtipScrapeEffectInterval = 0.12f;
+
         public float StallDurationScale => stallDurationScale;
 
         public EngineModule Engine => engine;
@@ -197,8 +210,13 @@ namespace Ships
         /// <summary>Collision radius derived from collider bounds in <see cref="Initialize"/>; 1 until then.</summary>
         public float ShipRadius => Stats?.shipRadius ?? 1f;
 
+        internal float BodyBumperRadius => bodyBumper ? bodyBumper.radius : 0f;
+
         private bool isInitialized = false;
         private Collider[] hulls;
+        private SphereCollider bodyBumper;
+        private float baseBodyBumperRadius;
+        private float lastWingtipScrapeAt = float.NegativeInfinity;
         private readonly HashSet<Rigidbody> struckBodies = new();
         private IProjectileService projectiles;
         private LullModStack mods;
@@ -212,6 +230,16 @@ namespace Ships
             Colliders        = GetComponentsInChildren<Collider>();
             hulls            = Array.FindAll(Colliders, c => !c.isTrigger && c.gameObject.layer == Substrate.LayerIds.Ship);
             Rigidbody        = GetComponent<Rigidbody>();
+            var shipBody = LayerMask.NameToLayer("ShipBody");
+            for (var i = 0; i < Colliders.Length; i++)
+            {
+                var sphere = Colliders[i] as SphereCollider;
+                if (!sphere || sphere.isTrigger || sphere.gameObject.layer != shipBody)
+                    continue;
+                bodyBumper = sphere;
+                baseBodyBumperRadius = bodyBumper.radius;
+                break;
+            }
 
             if (!weapons) weapons = GetComponent<WeaponsController>();
             if (weapons) weapons.Initialize(() => Kinematics, Status, turret);
@@ -374,6 +402,7 @@ namespace Ships
 
             isInitialized = true;
             if (Flight) Flight.Initialize(BuildShipControl());
+            ApplyBumperScale();
         }
 
         private void OnCollisionEnter(Collision collision)
@@ -412,6 +441,57 @@ namespace Ships
                     Movement.CurrentCommand, Lock);
             if (isInitialized && Keystone && Keystone.ContactsByHull)
                 ReportHullContacts();
+            if (isInitialized && hulls != null && hulls.Length > 0 && Rigidbody && !Rigidbody.isKinematic
+                && !(Keystone && Keystone.PassesRocks))
+                CheckWingtipScrape();
+        }
+
+        private void CheckWingtipScrape()
+        {
+            var ram = Keystone as Ships.Keystones.Kits.RamDash;
+            if (ram && ram.RamLive) return;
+
+            var vel = Rigidbody.linearVelocity;
+            var speed = vel.magnitude;
+            if (speed <= 1.5f) return;
+
+            var overlaps = PhysicsBuffers.GetColliderBuffer();
+            for (var h = 0; h < hulls.Length; h++)
+            {
+                var hull = hulls[h];
+                if (!hull || !hull.enabled) continue;
+
+                var bounds = hull.bounds;
+                var count = Physics.OverlapBoxNonAlloc(bounds.center, bounds.extents, overlaps, Quaternion.identity,
+                    1 << Substrate.LayerIds.Asteroid, QueryTriggerInteraction.Ignore);
+                for (var i = 0; i < count; i++)
+                {
+                    var rock = overlaps[i];
+                    if (!rock || rock.isTrigger) continue;
+                    if (!Physics.ComputePenetration(hull, hull.transform.position, hull.transform.rotation,
+                            rock, rock.transform.position, rock.transform.rotation, out var separationDir, out _))
+                        continue;
+                    if (bodyBumper && Physics.ComputePenetration(bodyBumper, bodyBumper.transform.position,
+                            bodyBumper.transform.rotation, rock, rock.transform.position, rock.transform.rotation,
+                            out _, out _))
+                        continue;
+
+                    if (wingtipScrapeDecel > 0f)
+                        Rigidbody.AddForce(-(vel / speed) * (Rigidbody.mass * wingtipScrapeDecel), ForceMode.Force);
+                    if (Time.fixedTime - lastWingtipScrapeAt >= wingtipScrapeEffectInterval)
+                    {
+                        lastWingtipScrapeAt = Time.fixedTime;
+                        var meshRock = rock as MeshCollider;
+                        var point = meshRock && !meshRock.convex
+                            ? hull.ClosestPoint(bounds.center - separationDir * (bounds.extents.magnitude + 1f))
+                            : rock.ClosestPoint(bounds.center);
+                        var scrapeEnergy = Mathf.Clamp(speed * 200f, 1600f, 8000f);
+                        Collisions.Raise(new ShipCollision(point, scrapeEnergy, isScrape: true));
+                    }
+
+                    return;
+                }
+            }
         }
 
         // Ship-to-ship physics only meets at the ShipBody bumpers, which sit inside the hulls.
@@ -476,6 +556,14 @@ namespace Ships
             Flight = flight;
             if (isInitialized && Flight != null)
                 Flight.Initialize(BuildShipControl());
+            if (isInitialized)
+                ApplyBumperScale();
+        }
+
+        private void ApplyBumperScale()
+        {
+            if (!bodyBumper || !Flight) return;
+            bodyBumper.radius = baseBodyBumperRadius * (Flight.IsPlayer ? playerBumperScale : enemyBumperScale);
         }
 
         public void AddFlight(Flight flightPrefab)
@@ -504,6 +592,7 @@ namespace Ships
 
         public virtual void ResetShip()
         {
+            lastWingtipScrapeAt = float.NegativeInfinity;
             if (Broadside) Broadside.ResetBattery();
             Weapons?.ResetSystem();
             Movement.ResetMovement();

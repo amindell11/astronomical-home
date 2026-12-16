@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using Substrate;
@@ -34,7 +35,7 @@ namespace Diagnostics
         public static void Draw(Vector2 subject, ShipReadoutRow row, string text, Color color)
         {
             var reserved = ReservedLines[(int)row];
-            var lines = LineCount(text);
+            var lines = 1 + text.Count(c => c == '\n');
             if (lines > reserved)
                 throw new ArgumentException(
                     $"{row} readout has {lines} lines but reserves {reserved}; raise its {nameof(ReservedLines)} entry or the rows above it will overlap.",
@@ -63,26 +64,10 @@ namespace Diagnostics
                 GamePlane.PlanePointToWorld(subject + new Vector2(0f, BaseWorldOffset)));
 
             var baseY = Mathf.Min(basePoint.y, ship.y - MinBasePixels);
-            var bottom = baseY - LinesBelow(row) * LinePitch;
+            var bottom = baseY - ReservedLines.Take((int)row).Sum() * LinePitch;
             var height = ReservedLines[(int)row] * LinePitch;
             rect = new Rect(ship.x - HalfWidth, bottom - height, HalfWidth * 2f, height);
             return true;
-        }
-
-        private static int LinesBelow(ShipReadoutRow row)
-        {
-            var lines = 0;
-            for (var i = 0; i < (int)row; i++) lines += ReservedLines[i];
-            return lines;
-        }
-
-        private static int LineCount(string text)
-        {
-            var lines = 1;
-            for (var i = 0; i < text.Length; i++)
-                if (text[i] == '\n')
-                    lines++;
-            return lines;
         }
     }
 }

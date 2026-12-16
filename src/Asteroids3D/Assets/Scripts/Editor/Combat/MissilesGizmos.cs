@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using Combat.Weapons.Arsenal;
 using Diagnostics;
 using Ships;
@@ -15,14 +14,12 @@ namespace Combat.Weapons
             GizmoView.Register(typeof(Missiles), "ammo", "Missile Ammo",
                 "missile ammo count readout row", "Combat");
 
-        private static readonly ConditionalWeakTable<Missiles, Ship> ParentShips = new();
-
         [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected, typeof(Missiles))]
         private static void DrawAmmoReadout(Missiles missiles, GizmoType gizmoType)
         {
             if (!GizmoView.IsOn(typeof(Missiles), "ammo") || !GizmoView.InScope(missiles)) return;
             if (!Application.isPlaying || !missiles.Rounds) return;
-            var ship = ParentShips.GetValue(missiles, m => m.GetComponentInParent<Ship>());
+            var ship = missiles.GetComponentInParent<Ship>();
             if (!ship) return;
 
             ShipReadout.Draw(ship.Kinematics.pos, ShipReadoutRow.Missiles,

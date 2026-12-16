@@ -22,7 +22,8 @@ namespace Game.Preview.Targets
         public override string Name => "RCS jets";
         public override IReadOnlyList<PreviewEntry> Entries { get; } = new[] { PreviewEntry.RcsJets };
 
-        public override IEnumerable<ScriptableObject> Profiles(GameHost game) => new ScriptableObject[] { Feel(game) };
+        public override IEnumerable<ScriptableObject> Profiles(GameHost game) =>
+            new ScriptableObject[] { SharedByShips<ThrusterVisuals, RcsJetFeel>(game, "rcsFeel") };
 
         public override void DrawControls(PreviewHost host)
         {
@@ -40,19 +41,6 @@ namespace Game.Preview.Targets
             host.rcsJetLivery = livery;
             host.rcsJetCloseUp = closeUp;
             if (host.IsReady && host.Entry == PreviewEntry.RcsJets) host.RestartReplay();
-        }
-
-        // Read through serialization, so the rig grows no member for the preview.
-        private static RcsJetFeel Feel(GameHost game)
-        {
-            var feels = game.hangarOffer.ships.Select(ship =>
-            {
-                using var thrusters = new SerializedObject(ship.GetComponentInChildren<ThrusterVisuals>(true));
-                return (RcsJetFeel)thrusters.FindProperty("rcsFeel").objectReferenceValue;
-            }).Distinct().ToArray();
-            if (feels.Length != 1 || !feels[0])
-                throw new InvalidOperationException("Every hangar ship's thrusters must reference one RCS jet feel profile.");
-            return feels[0];
         }
     }
 }

@@ -18,11 +18,8 @@ namespace Substrate.Sectors
 
             DrawDriftBadge(sector);
 
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                if (GUILayout.Button("Sync Manifest", GUILayout.Height(24)))
-                    DoSync(sector);
-            }
+            if (GUILayout.Button("Sync Manifest", GUILayout.Height(24)))
+                DoSync(sector);
 
             EditorGUILayout.Space();
             DrawDefaultInspector();

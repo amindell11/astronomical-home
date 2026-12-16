@@ -31,6 +31,18 @@ namespace Tests.EditMode
             Assert.That(System.Array.ConvertAll(dst, rock => rock.position.magnitude),
                 Is.EqualTo(new[] { 1f, 2f, 3f, 4f }).Within(1e-4f), "the four nearest rocks are kept, nearest first");
         }
+
+        [Test]
+        public void KeepNearest_WithRoomForAll_StillPutsTheNearestFirst()
+        {
+            var candidates = new List<DetectedObstacle> { At(60f, 0f), At(0f, -30f), At(2f, 0f) };
+
+            var dst = new DetectedObstacle[8];
+            var kept = ObstacleSelection.KeepNearest(candidates, Vector2.zero, dst);
+            System.Array.Resize(ref dst, kept);
+            Assert.That(System.Array.ConvertAll(dst, rock => rock.position.magnitude),
+                Is.EqualTo(new[] { 2f, 30f, 60f }).Within(1e-4f));
+        }
     }
 }
 #endif
