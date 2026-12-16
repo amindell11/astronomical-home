@@ -87,7 +87,7 @@ namespace UI.PlayerState
             calloutIcon.rectTransform.anchoredPosition = new Vector2(CalloutPadding, -21f);
             calloutIcon.preserveAspect = true;
             calloutIcon.enabled = false;
-            var calloutTitle = CreateText(callout, "Objective title", labelFont, textMaterial, 22, -21f, new Vector2(0f, 32f));
+            var calloutTitle = CreateText(callout, "Objective title", labelFont, textMaterial, 14, -21f, new Vector2(0f, 24f));
             calloutTitle.rectTransform.anchorMin = calloutTitle.rectTransform.anchorMax = new Vector2(0f, 1f);
             calloutTitle.rectTransform.pivot = new Vector2(0f, .5f);
             calloutTitle.rectTransform.anchoredPosition = new Vector2(CalloutPadding, -21f);
@@ -95,11 +95,11 @@ namespace UI.PlayerState
             calloutTitle.horizontalOverflow = HorizontalWrapMode.Overflow;
             calloutTitle.verticalOverflow = VerticalWrapMode.Overflow;
             calloutTitle.text = string.Empty;
-            var calloutSubtitle = CreateText(callout, "Objective subtitle", labelFont, textMaterial, 13, -38f,
-                new Vector2(0f, 20f));
+            var calloutSubtitle = CreateText(callout, "Objective subtitle", labelFont, textMaterial, 10, -34f,
+                new Vector2(0f, 16f));
             calloutSubtitle.rectTransform.anchorMin = calloutSubtitle.rectTransform.anchorMax = new Vector2(0f, 1f);
             calloutSubtitle.rectTransform.pivot = new Vector2(0f, 1f);
-            calloutSubtitle.rectTransform.anchoredPosition = new Vector2(CalloutPadding, -38f);
+            calloutSubtitle.rectTransform.anchoredPosition = new Vector2(CalloutPadding, -34f);
             calloutSubtitle.alignment = TextAnchor.UpperLeft;
             calloutSubtitle.horizontalOverflow = HorizontalWrapMode.Overflow;
             calloutSubtitle.verticalOverflow = VerticalWrapMode.Overflow;

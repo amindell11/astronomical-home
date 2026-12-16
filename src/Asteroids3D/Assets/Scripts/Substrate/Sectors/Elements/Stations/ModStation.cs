@@ -51,8 +51,6 @@ namespace Substrate.Sectors.Elements.Stations
 
         protected override bool PinAuthoredSites => guardedSpine;
 
-        internal Vector2 GuardedSiteOffset(int index) => AuthoredOffset(index);
-
         protected override bool Offers(int index) => guardedSpine
             ? guardedSpine.OffersGuardedSiteMod(index)
             : relaySpine

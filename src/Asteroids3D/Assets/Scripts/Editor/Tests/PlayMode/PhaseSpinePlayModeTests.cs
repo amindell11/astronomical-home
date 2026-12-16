@@ -242,10 +242,15 @@ namespace Tests.PlayMode
             Assert.IsFalse(hunt.Alarmed);
             Assert.That(hunt.Spawned, Is.Empty);
             Assert.That(mods.Stations.Count, Is.EqualTo(2));
-            var sites = new[] { new Vector2(30f, 77f), new Vector2(142f, 16f), new Vector2(174f, 69f) }
+            var sites = new[] { new Vector2(56f, 146f), new Vector2(66f, 12f), new Vector2(174f, 69f) }
                 .Select(offset => GamePlane.PlanePointToWorld(sector.StartPoint + offset)).ToArray();
-            Assert.AreEqual(sites[0], mods.Stations[0].Position);
-            Assert.AreEqual(sites[1], mods.Stations[1].Position);
+            var modSites = new[] { new Vector2(30f, 77f), new Vector2(142f, 16f) }
+                .Select(offset => GamePlane.PlanePointToWorld(sector.StartPoint + offset)).ToArray();
+            Assert.AreEqual(modSites[0], mods.Stations[0].Position);
+            Assert.AreEqual(modSites[1], mods.Stations[1].Position);
+            for (var i = 0; i < 2; i++)
+                Assert.GreaterOrEqual(Vector3.Distance(sites[i], modSites[i]), 70f,
+                    $"Strongpoint {i} and its paired mod station occupy distinct sites.");
 
             Assert.AreEqual(GamePlane.PlanePointToWorld(sector.StartPoint + new Vector2(284f, 236f)), gate);
             var shipsAtArrival = director.Spawned.ToArray();
@@ -267,8 +272,8 @@ namespace Tests.PlayMode
             Assert.AreEqual(ObjectiveCueKind.Threat, Cue().Kind);
             Assert.AreEqual("BREAK THE BASTION DEFENSES · 0/2", Cue().Title);
             Assert.AreEqual("DESTROY THE SHIELD PYLONS", Cue().Subtitle);
-            Assert.AreEqual((Vector3?)sites[0], Cue().Target);
-            Assert.AreEqual((Vector3?)sites[1], Cue().SecondaryTarget);
+            Assert.AreEqual((Vector3?)sites[1], Cue().Target);
+            Assert.AreEqual((Vector3?)sites[0], Cue().SecondaryTarget);
 
             var alerts = new List<Ship>();
             director.WaveSent += (_, ship) => alerts.Add(ship);

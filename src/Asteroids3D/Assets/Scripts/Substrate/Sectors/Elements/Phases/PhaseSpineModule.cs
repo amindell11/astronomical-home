@@ -36,6 +36,7 @@ namespace Substrate.Sectors.Elements.Phases
         public const string StepExtract = "extract";
         public const string StepCompleted = "completed";
         internal const int GuardedSiteCount = 2;
+        private static readonly Vector2[] OuterStrongpointOffsets = { new(56f, 146f), new(66f, 12f) };
         private static readonly Vector2 StrongholdOffset = new(174f, 69f);
         private static readonly InteractionPrompt DockPrompt = new("F", "DOCK");
 
@@ -80,7 +81,7 @@ namespace Substrate.Sectors.Elements.Phases
         internal bool GuardedSites => guardedSites;
 
         internal Vector2 GuardedSitePosition(Sector sector, int index) =>
-            sector.StartPoint + sector.Module<ModStation>().GuardedSiteOffset(index);
+            sector.StartPoint + OuterStrongpointOffsets[index];
 
         internal Vector2 StrongholdPosition(Sector sector) => sector.StartPoint + StrongholdOffset;
 

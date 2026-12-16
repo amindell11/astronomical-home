@@ -74,8 +74,6 @@ namespace Substrate.Sectors.Elements.Stations
 
         protected virtual bool PinAuthoredSites => false;
 
-        protected Vector2 AuthoredOffset(int index) => authoredOffsets[index];
-
         /// <summary>This kind's first station takes the guided opening's lead point; every other kind spaces from it.</summary>
         public virtual bool LeadsOpening => false;
 
