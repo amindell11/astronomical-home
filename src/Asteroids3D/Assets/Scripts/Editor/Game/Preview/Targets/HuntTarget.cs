@@ -3,7 +3,6 @@ using System.Linq;
 using Substrate.Sectors.Elements.Hunt;
 using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Elements.Stations;
-using UnityEditor;
 using UnityEngine;
 
 namespace Game.Preview.Targets
@@ -22,7 +21,7 @@ namespace Game.Preview.Targets
                 sector.GetComponentInChildren<BeaconCache>(true)
             })
             .Where(owner => owner)
-            .Select(Feel)
+            .Select(owner => Linked<ScriptableObject>(owner, "feel"))
             .SelectMany(WithBonuses)
             .Distinct();
 
@@ -31,13 +30,6 @@ namespace Game.Preview.Targets
         {
             var cache = feel as BeaconCacheFeelProfile;
             return cache ? cache.bonuses.Cast<ScriptableObject>().Prepend(feel) : new[] { feel };
-        }
-
-        // Read through serialization, so the profile owners grow no member for the preview.
-        private static ScriptableObject Feel(Object owner)
-        {
-            using var serialized = new SerializedObject(owner);
-            return (ScriptableObject)serialized.FindProperty("feel").objectReferenceValue;
         }
     }
 }

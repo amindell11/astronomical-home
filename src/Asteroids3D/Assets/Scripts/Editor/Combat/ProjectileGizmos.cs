@@ -2,6 +2,7 @@ using Diagnostics;
 using UnityEditor;
 using UnityEngine;
 using Substrate;
+using static Diagnostics.PlaneGizmos;
 
 namespace Combat.Projectiles
 {
@@ -29,9 +30,7 @@ namespace Combat.Projectiles
             if (dir.sqrMagnitude < 1e-8f) return;
 
             var head = GamePlane.WorldPointToPlane(projectile.transform.position);
-            Gizmos.color = BoltColor;
-            Gizmos.DrawLine(GamePlane.PlanePointToWorld(head - dir.normalized * TrailLength),
-                GamePlane.PlanePointToWorld(head));
+            Line(head - dir.normalized * TrailLength, head, BoltColor);
         }
     }
 }

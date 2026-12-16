@@ -6,6 +6,7 @@ using UnityEngine;
 using Utils;
 using Combat.Targeting;
 using Substrate;
+using static Diagnostics.PlaneGizmos;
 
 namespace Ships
 {
@@ -27,8 +28,6 @@ namespace Ships
         private static readonly Color EnvelopeClosed = new(0.55f, 0.55f, 0.55f);
         private static readonly Color LosClear = new(1f, 1f, 1f, 0.35f);
         private static readonly Color LosBlocked = new(1f, 0.25f, 0.2f);
-
-        private static readonly Vector3 PlaneNormal = GamePlane.Rotation * Vector3.forward;
 
         [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected, typeof(Ship))]
         private static void Draw(Ship ship, GizmoType gizmoType)
@@ -87,18 +86,6 @@ namespace Ships
             var selected = Selection.GetFiltered<Ship>(SelectionMode.Unfiltered);
             if (selected.Length != 2) return null;
             return selected[0] == ship ? selected[1] : selected[0];
-        }
-
-        private static void Ring(Vector2 center, float radius, Color color)
-        {
-            Handles.color = color;
-            Handles.DrawWireDisc(GamePlane.PlanePointToWorld(center), PlaneNormal, radius);
-        }
-
-        private static void Line(Vector2 a, Vector2 b, Color color)
-        {
-            Gizmos.color = color;
-            Gizmos.DrawLine(GamePlane.PlanePointToWorld(a), GamePlane.PlanePointToWorld(b));
         }
     }
 }
