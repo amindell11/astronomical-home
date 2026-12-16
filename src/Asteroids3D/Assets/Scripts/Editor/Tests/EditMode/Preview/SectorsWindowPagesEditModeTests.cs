@@ -45,11 +45,12 @@ namespace Tests.EditMode.Preview
                             Assert.IsNotNull(root.FindProperty(name), $"{page.Name}.{name}");
                     var encounter = SectorPages.Encounter(sector);
                     Assert.That(encounter, Has.Count.EqualTo(12), $"{page.Name} carries every encounter part");
-                    foreach (var field in encounter)
+                    foreach (var field in encounter.Concat(SectorPages.Scenery(sector)))
                     {
                         using var part = new SerializedObject(field.Target);
                         Assert.IsNotNull(part.FindProperty(field.Field), $"{page.Name}: {field.Target.GetType().Name}.{field.Field}");
                         Assert.That(field.AuthoredIn, Is.EqualTo("TrialSector").Or.EqualTo(page.Name), $"{page.Name}.{field.Field}");
+                        Assert.That(AssetDatabase.GetAssetPath(field.AuthoredPrefab), Does.EndWith($"/{field.AuthoredIn}.prefab"));
                     }
                     continue;
                 }
@@ -61,7 +62,7 @@ namespace Tests.EditMode.Preview
         }
 
         [Test]
-        public void EditingATopStripField_RebuildsThePagesAtTheNextPass_NotMidDraw()
+        public void EditingTheFaction_RebuildsPagesOnTheNextPass()
         {
             var window = ScriptableObject.CreateInstance<SectorsWindow>();
             Sector sector = null;
@@ -78,9 +79,9 @@ namespace Tests.EditMode.Preview
                 serialized.Update();
                 serialized.FindProperty(Sector.FactionField).objectReferenceValue = other;
 
-                Assert.DoesNotThrow(() => window.Apply(serialized), "the strip applies its column's edit");
+                Assert.DoesNotThrow(() => window.Apply(serialized), "the window applies the faction edit");
                 Assert.That(window.Pages, Is.SameAs(before), "the pass that drew the edit keeps its pages");
-                Assert.DoesNotThrow(() => window.PageAt(SectorPages.PageKind.RunSector, 1), "the next column still draws");
+                Assert.DoesNotThrow(() => window.PageAt(SectorPages.PageKind.RunSector, 1), "the current pass can still draw another page");
 
                 window.Refresh();
                 var after = window.Pages;

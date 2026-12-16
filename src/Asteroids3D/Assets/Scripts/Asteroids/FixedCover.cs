@@ -62,6 +62,11 @@ namespace Asteroids
             return new ExclusionFootprint(polygons.ToArray());
         }
 
+#if UNITY_EDITOR
+        internal ExclusionFootprint[] PreviewFootprints() =>
+            Array.ConvertAll(GetComponentsInChildren<Collider>(true), PlaneFootprint);
+#endif
+
         private static List<Vector2> Project(Transform t, Vector3[] vertices)
         {
             var points = new List<Vector2>(vertices.Length);

@@ -274,7 +274,13 @@ namespace UI.Objectives
             var location = ClampToEdge(projected, viewport.center, safe);
             var offScreen = !safe.Contains(projected);
             if (offScreen && mapBounds.Contains(location / canvas.scaleFactor))
-                location.y = mapBounds.yMin * canvas.scaleFactor - padding;
+            {
+                var canvasHeight = ((RectTransform)canvas.transform).rect.height;
+                // Pushing below a bottom-edge minimap can put the pointer off-screen.
+                location.y = mapBounds.center.y < canvasHeight * .5f
+                    ? mapBounds.yMax * canvas.scaleFactor + padding
+                    : mapBounds.yMin * canvas.scaleFactor - padding;
+            }
             canvasPosition = location / canvas.scaleFactor;
             return offScreen;
         }

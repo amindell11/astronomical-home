@@ -297,8 +297,8 @@ namespace Combat.Weapons.Arsenal
                     BurnMissile(missile, info, dt, team);
                     continue;
                 }
-                var rock = target as Asteroids.AsteroidDamage;
-                if (rock) rock.TakeDamage(info);
+                if (target is Asteroids.AsteroidDamage || collider.gameObject.layer == LayerIds.Ship)
+                    target.TakeDamage(info);
             }
         }
 

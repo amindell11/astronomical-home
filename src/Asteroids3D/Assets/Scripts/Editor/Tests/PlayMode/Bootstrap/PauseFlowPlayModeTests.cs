@@ -305,6 +305,27 @@ namespace Tests.PlayMode.Bootstrap
         }
 
         [UnityTest]
+        public IEnumerator ShippedHostConfig_HidesDeveloperOptions_AndStartsAllShipsUnlocked()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameHost>(GameHostPrefabPath);
+            Assert.IsFalse(prefab.showDeveloperOptions, "shipped GameHost hides Developer Options");
+            Assert.IsTrue(prefab.startAllShipsUnlocked, "shipped GameHost starts all ships unlocked");
+
+            yield return BootToFlight(playtest: true, configure: h =>
+            {
+                h.showDeveloperOptions = false;
+                h.startAllShipsUnlocked = true;
+            });
+
+            var offered = prefab.hangarOffer.ships;
+            Assert.IsTrue(offered.All(host.unlocks.Earned), "startAllShipsUnlocked opens every offered ship");
+            yield return PauseAndOpenSettings();
+            Assert.IsNull(SettingsLabel(hostGo.GetComponentInChildren<SettingsScreen>(), UnlockAllRow),
+                "Developer Options stay hidden when showDeveloperOptions is false");
+            yield return CloseSettings();
+        }
+
+        [UnityTest]
         [Category("RequiresGraphics")]
         public IEnumerator TutorialPromptsTurnedOffInPause_EndThisSectorsLesson()
         {
@@ -763,7 +784,7 @@ namespace Tests.PlayMode.Bootstrap
         }
 
         private IEnumerator BootToFlight(bool playtest = false, Func<HangarConsole, IEnumerator> checkHangar = null,
-            bool guided = false)
+            bool guided = false, Action<GameHost> configure = null)
         {
             var locale = CloudlessLocale();
             hostGo = new GameObject("TestHost");
@@ -803,6 +824,7 @@ namespace Tests.PlayMode.Bootstrap
                 host.hangarOffer = prefab.hangarOffer;
                 host.sessionProfile.idleLocale = prefab.sessionProfile.idleLocale;
             }
+            configure?.Invoke(host);
             hostGo.SetActive(true);
 
             yield return WaitFor(() => hostGo.GetComponentInChildren<TitleScreen>(), "the host opens on the title");

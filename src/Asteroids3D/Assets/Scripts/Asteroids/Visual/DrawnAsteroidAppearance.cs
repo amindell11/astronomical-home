@@ -35,6 +35,33 @@ namespace Asteroids.Visual
         private MeshFilter surface;
         private MeshRenderer paint;
 
+
+#if UNITY_EDITOR
+        internal void ApplyToPreview(int meshIndex, MeshFilter targetSurface, MeshRenderer targetPaint)
+        {
+            var shape = shapes[meshIndex];
+            targetSurface.sharedMesh = shape.surface;
+            targetPaint.sharedMaterial = shape.paint;
+            AddPreviewLayer(targetSurface.transform, drawing, shape.drawing);
+            AddPreviewLayer(targetSurface.transform, contour, shape.contour ? shape.contour : shape.surface);
+        }
+
+        private static void AddPreviewLayer(Transform parent, MeshFilter source, Mesh mesh)
+        {
+            var target = new GameObject(source.name) { layer = parent.gameObject.layer };
+            target.transform.SetParent(parent, false);
+            target.transform.SetLocalPositionAndRotation(source.transform.localPosition, source.transform.localRotation);
+            target.transform.localScale = source.transform.localScale;
+            target.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = target.AddComponent<MeshRenderer>();
+            var template = source.GetComponent<MeshRenderer>();
+            renderer.sharedMaterials = template.sharedMaterials;
+            renderer.shadowCastingMode = template.shadowCastingMode;
+            renderer.receiveShadows = template.receiveShadows;
+            renderer.renderingLayerMask = template.renderingLayerMask;
+        }
+#endif
+
         private void Awake()
         {
             asteroid = GetComponent<AsteroidController>();

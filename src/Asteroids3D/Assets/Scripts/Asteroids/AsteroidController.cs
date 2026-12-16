@@ -113,7 +113,11 @@ namespace Asteroids
         {
             if (!meshCollider) return;
             if (meshCollider.sharedMesh != meshInfo.colliderMesh)
+            {
+                // A disabled pooled collider can retain the previous rock's hull during a swap.
+                meshCollider.enabled = true;
                 meshCollider.sharedMesh = meshInfo.colliderMesh;
+            }
             meshCollider.enabled = false;
         }
 

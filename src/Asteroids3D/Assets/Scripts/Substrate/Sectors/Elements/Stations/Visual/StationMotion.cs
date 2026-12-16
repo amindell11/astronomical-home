@@ -1,10 +1,11 @@
 using System;
+using Substrate.Sectors.Elements.Phases;
 using UnityEngine;
 
 namespace Substrate.Sectors.Elements.Stations.Visual
 {
     /// <summary>
-    /// Visual-only motion and lights of an outpost station model. It watches its station body and is dark
+    /// Outpost models stay still on shield pylons. On a station, the model watches its body and is dark
     /// while the body's lit parts are off. Each placed station sits at its own tilt and drifts about it.
     /// When dark the lights go out at once and the parts coast to a stop while the drift goes on.
     /// </summary>
@@ -63,6 +64,12 @@ namespace Substrate.Sectors.Elements.Stations.Visual
 
         private void Awake()
         {
+            if (GetComponentInParent<StrongpointPylon>(true))
+            {
+                enabled = false;
+                return;
+            }
+
             if (!feel)
                 throw new InvalidOperationException($"StationMotion on '{name}' needs its feel profile.");
             body = GetComponentInParent<FindStationBody>(true);

@@ -91,10 +91,15 @@ namespace Substrate.Sectors
         private void Awake()
         {
             var cover = GetComponentsInChildren<Asteroids.FixedCover>(true);
-            if (cover.Length == 0) return;
+            var placement = GetComponentsInChildren<Asteroids.PlacedRock>();
+            if (cover.Length == 0 && placement.Length == 0) return;
             if (!obstacleField)
-                throw new InvalidOperationException($"{name}: fixed cover requires the sector's obstacle field.");
+                throw new InvalidOperationException($"{name}: placed rocks and fixed cover require the sector's obstacle field.");
+
             obstacleField.SetFixedCover(cover);
+            var streamed = Array.FindAll(placement, rock => rock.enabled && rock.motion != Asteroids.RockMotion.Fixed);
+            obstacleField.SetPlacedRocks(streamed);
+            foreach (var rock in streamed) rock.gameObject.SetActive(false);
         }
 
         public void Initialize(IUnitService units, IObjectiveService objectives, bool presentationEnabled,

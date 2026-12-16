@@ -8,6 +8,7 @@ using Asteroids.Spawning;
 using Damage;
 using NUnit.Framework;
 using Ships.Registry;
+using Substrate;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Hunt;
@@ -49,6 +50,25 @@ namespace Tests.PlayMode.Sectors
                 if (item) Object.DestroyImmediate(item);
             created.Clear();
             base.TearDown();
+        }
+
+        [Test]
+        public void VeilActivation_HidesStreamedRockProxiesAndKeepsFixedCoverActive()
+        {
+            var holder = Track(new GameObject("Veil sector holder"));
+            holder.SetActive(false);
+            var prefab = AssetDatabase.LoadAssetAtPath<Sector>(VeilPath);
+            var sector = Object.Instantiate(prefab, holder.transform);
+            var rocks = sector.GetComponentsInChildren<PlacedRock>(true);
+            var streamed = rocks.Where(rock => rock.motion != RockMotion.Fixed).ToArray();
+            var cover = sector.GetComponentsInChildren<FixedCover>(true);
+            Assert.That(streamed, Is.Not.Empty);
+            Assert.That(cover, Is.Not.Empty);
+
+            holder.SetActive(true);
+
+            Assert.That(streamed.Where(rock => rock.gameObject.activeInHierarchy), Is.Empty);
+            Assert.That(cover.Where(ridge => !ridge.gameObject.activeInHierarchy), Is.Empty);
         }
 
         [UnityTest]
@@ -153,8 +173,10 @@ namespace Tests.PlayMode.Sectors
             var field = (UpdatingAsteroidField)sector.ObstacleField;
             Assert.That(field.GetComponent<AsteroidSpawner>().Settings, Is.SameAs(Part<AsteroidFieldSpawner>(VeilPath, "rocks")),
                 "Veil's rocks spawn");
-            StringAssert.StartsWith("Veil Jump Gate", sector.GetComponentInChildren<Objectives.FixedJumpGate>().name,
-                "Veil places its own fixed jump gate");
+            var gate = sector.GetComponentInChildren<Objectives.FixedJumpGate>();
+            StringAssert.StartsWith("Veil Jump Gate", gate.name, "Veil places its own fixed jump gate");
+            Assert.That(GamePlane.WorldPointToPlane(gate.transform.position), Is.EqualTo(new Vector2(412f, 342f)),
+                "Veil places the jump gate at its authored site");
             var repairs = sector.Module<RepairStation>();
             Assert.AreEqual(Count<RepairStation>(VeilPath, "repairStations"), repairs.Stations.Count,
                 "Veil's own count places the repairs");
@@ -163,6 +185,9 @@ namespace Tests.PlayMode.Sectors
             var mods = sector.Module<ModStation>();
             Assert.AreEqual(Count<ModStation>(VeilPath, "modStations"), mods.Stations.Count,
                 "Veil's own count places the mod stations");
+            Assert.That(mods.Stations.Select(station => GamePlane.WorldPointToPlane(station.Position)),
+                Is.EquivalentTo(new[] { new Vector2(72f, 192f), new Vector2(154f, 19f) }),
+                "Veil places both mod stations at their authored sites");
             var model = mods.Stations[0].Body.GetComponentsInChildren<Substrate.Sectors.Elements.Stations.Visual.StationModel>(true).Single();
             Assert.AreEqual(DressedMod(VeilPath).name, model.name, "Veil's own dress dresses the mod station");
             Assert.AreNotEqual(DressedMod(ShoalPath).name, model.name);
@@ -177,11 +202,13 @@ namespace Tests.PlayMode.Sectors
         [UnityTest, Category("RequiresLfsPng")]
         public IEnumerator VeilSiphonCavern_LaysNoRockOverItsMachine()
         {
-            var machine = new Vector2(215f, 62.6f);
             const float machineReach = 12f;
             var holder = Track(new GameObject("Veil sector"));
             holder.SetActive(false);
             var sector = Object.Instantiate(AssetDatabase.LoadAssetAtPath<Sector>(VeilPath), holder.transform);
+            var refinery = sector.transform.Find("Veil Sector Field/SW refinery");
+            Assert.That(refinery, Is.Not.Null, "Veil has the named refinery artwork");
+            var machine = GamePlane.WorldPointToPlane(refinery.position);
             var units = Track(new GameObject("Units")).AddComponent<UnitService>();
             Substrate.Services.ShipServices.Compose(units, units.transform, false);
             var hero = ShipTestFactory.CreateKinematicPrimitiveShipAt(machine);
@@ -193,9 +220,10 @@ namespace Tests.PlayMode.Sectors
             yield return null;
 
             var near = ((UpdatingAsteroidField)sector.ObstacleField).GetComponentsInChildren<AsteroidController>()
-                .Select(rock => (rock, distance: Vector2.Distance(Substrate.GamePlane.WorldPointToPlane(rock.transform.position), machine)))
-                .Where(pair => pair.distance < 45f).ToArray();
-            Assert.That(near, Is.Not.Empty, "test premise: the field lays out rocks around the cavern");
+                .Select(rock => (rock, distance: Vector2.Distance(GamePlane.WorldPointToPlane(rock.transform.position), machine)))
+                .Where(pair => pair.distance <= 45f).ToArray();
+            Assert.That(near.Where(pair => pair.distance >= machineReach), Is.Not.Empty,
+                "the field lays out rocks between 12 and 45 units from the machine");
             Assert.That(near.Where(pair => pair.distance - pair.rock.Radius < machineReach).Select(pair => pair.rock.name),
                 Is.Empty, "no Veil rock lays out over the Vein Siphon machine in its open cavern");
         }

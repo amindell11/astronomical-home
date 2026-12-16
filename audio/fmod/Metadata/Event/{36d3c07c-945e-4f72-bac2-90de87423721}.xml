@@ -33,6 +33,7 @@
 		</relationship>
 		<relationship name="parameters">
 			<destination>{1c57fc19-3473-4295-a7e0-5e12f88c41a1}</destination>
+			<destination>{20164feb-7285-4745-9284-d8d05808ac0c}</destination>
 		</relationship>
 		<relationship name="banks">
 			<destination>{56d0553b-e4a9-4f30-96f1-4d4006cb1b6c}</destination>
@@ -87,6 +88,11 @@
 	<object class="ParameterProxy" id="{1c57fc19-3473-4295-a7e0-5e12f88c41a1}">
 		<relationship name="preset">
 			<destination>{2b74d3f3-0476-47ab-933b-30169960c182}</destination>
+		</relationship>
+	</object>
+	<object class="ParameterProxy" id="{20164feb-7285-4745-9284-d8d05808ac0c}">
+		<relationship name="preset">
+			<destination>{878837e5-efe6-4a31-81cb-5b0627af7732}</destination>
 		</relationship>
 	</object>
 	<object class="EventMixerMaster" id="{7a905d9e-bfb7-4699-8b3c-1148fc096ec3}">
@@ -153,6 +159,7 @@
 	</object>
 	<object class="MixerBusEffectChain" id="{605117d0-b9c6-4f35-a5cc-a93103895e5c}">
 		<relationship name="effects">
+			<destination>{e17ac016-a08f-4a58-a69c-a38a71efe8a7}</destination>
 			<destination>{de8df7fa-fc6c-4dad-89d5-30136d5ef06e}</destination>
 			<destination>{e9b4bc73-6be1-4e22-b490-0c41a5ca5d74}</destination>
 		</relationship>
@@ -182,6 +189,14 @@
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{703d4337-8943-4c54-b0db-14ef8028c44f}" />
+	<object class="ProxyEffect" id="{e17ac016-a08f-4a58-a69c-a38a71efe8a7}">
+		<property name="inputFormat">
+			<value>1</value>
+		</property>
+		<relationship name="preset">
+			<destination>{2292ee77-1250-47b3-8395-1de3a519d8ac}</destination>
+		</relationship>
+	</object>
 	<object class="MixerBusFader" id="{de8df7fa-fc6c-4dad-89d5-30136d5ef06e}" />
 	<object class="SpatialiserEffect" id="{e9b4bc73-6be1-4e22-b490-0c41a5ca5d74}" />
 	<object class="MixerBusFader" id="{d9a71ee1-2523-4c4d-8c6f-7b0f31620c40}" />

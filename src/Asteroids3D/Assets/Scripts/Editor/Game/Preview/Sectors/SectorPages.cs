@@ -54,14 +54,25 @@ namespace Game.Preview.Sectors
             this.fixtures = fixtures;
             this.layouts = layouts;
             for (var i = 0; i < run.Sectors.Count; i++)
-                pages.Add(new Page(ObjectName(run.Sectors[i]), PageKind.RunSector, i));
+                pages.Add(new Page(ObjectName(run.Sectors[i]), PageKind.RunSector, i, run.Sectors[i]));
             for (var i = 0; i < this.fixtures.Count; i++)
-                pages.Add(new Page(FixtureName(this.fixtures[i]), PageKind.Fixture, i));
+                pages.Add(new Page(FixtureName(this.fixtures[i]), PageKind.Fixture, i, this.fixtures[i]?.layout));
         }
 
         public IReadOnlyList<Page> List => pages;
 
-        public Sector RunSectorOf(Page page) => run.Sectors[page.Index];
+        public Sector RunSectorOf(Page page) => page.Layout;
+
+        internal bool Matches(IReadOnlyList<Sector> sectors, IReadOnlyList<PreviewFixture> entries)
+        {
+            if (pages.Count != sectors.Count + entries.Count) return false;
+            for (var i = 0; i < sectors.Count; i++)
+                if (pages[i].Kind != PageKind.RunSector || pages[i].Layout != sectors[i]) return false;
+            for (var i = 0; i < entries.Count; i++)
+                if (pages[sectors.Count + i].Kind != PageKind.Fixture ||
+                    pages[sectors.Count + i].Layout != entries[i]?.layout) return false;
+            return true;
+        }
 
         public static SectorPages Load()
         {
@@ -100,18 +111,18 @@ namespace Game.Preview.Sectors
         {
             var list = new List<SharedValue>();
             var seen = new HashSet<int>();
-            var layout = page.Kind == PageKind.RunSector ? RunSectorOf(page) : fixtures[page.Index]?.layout;
+            var layout = page.Layout;
             if (!layout) return list;
-            AddAsset(list, seen, layout.Faction);
-            foreach (var field in Encounter(layout))
+            AddAsset(list, seen, layout.Faction, Section.Overview);
+            foreach (var field in Encounter(layout).Concat(Scenery(layout)))
             {
                 using var serialized = new SerializedObject(field.Target);
                 var property = serialized.FindProperty(field.Field);
                 if (property.propertyType == SerializedPropertyType.ObjectReference)
-                    AddAsset(list, seen, property.objectReferenceValue);
+                    AddAsset(list, seen, property.objectReferenceValue, field.Section);
             }
             foreach (var feel in Feels(layout))
-                AddAsset(list, seen, feel);
+                AddAsset(list, seen, feel, Section.Encounters);
             AddNumbers(list, layout);
             return list;
         }
@@ -127,27 +138,35 @@ namespace Game.Preview.Sectors
                     .FirstOrDefault(candidate => candidate && type.IsInstanceOfType(candidate));
                 if (!part) continue;
                 foreach (var name in names)
-                    found.Add(new EncounterField(part, name, AuthoredIn(part, name)));
+                    found.Add(new EncounterField(part, name, OwnerOf(part, name),
+                        type == typeof(AsteroidFieldSpawner) ? Section.Geography : Section.Encounters));
             }
             return found;
         }
 
-        /// <summary>The prefab up <paramref name="part"/>'s variant chain whose override sets <paramref name="field"/>, else the chain's base.</summary>
-        internal static string AuthoredIn(Component part, string field)
+        internal static IEnumerable<EncounterField> Scenery(Sector layout)
+        {
+            var spawner = layout.Spawners.OfType<AsteroidFieldSpawner>().FirstOrDefault(candidate => candidate);
+            if (!spawner) yield break;
+            foreach (var name in new[] { "rocks", "scenery" })
+                yield return new EncounterField(spawner, name, OwnerOf(spawner, name), Section.Scenery);
+        }
+
+        internal static GameObject OwnerOf(Component part, string field)
         {
             Object current = part;
             while (true)
             {
                 var root = AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GetAssetPath(current)) as GameObject;
-                if (!root) return ObjectName(part.transform.root);
-                if (PrefabUtility.GetPrefabAssetType(root) != PrefabAssetType.Variant) return root.name;
+                if (!root) return part.transform.root.gameObject;
+                if (PrefabUtility.GetPrefabAssetType(root) != PrefabAssetType.Variant) return root;
                 using (var serialized = new SerializedObject(current))
                 {
                     var property = serialized.FindProperty(field);
-                    if (property == null || property.prefabOverride) return root.name;
+                    if (property == null || property.prefabOverride) return root;
                 }
                 var source = PrefabUtility.GetCorrespondingObjectFromSource(current);
-                if (!source) return root.name;
+                if (!source) return root;
                 current = source;
             }
         }
@@ -168,10 +187,10 @@ namespace Game.Preview.Sectors
                 : name;
         }
 
-        private void AddAsset(List<SharedValue> list, HashSet<int> seen, Object asset)
+        private void AddAsset(List<SharedValue> list, HashSet<int> seen, Object asset, Section section)
         {
             if (!asset || !seen.Add(asset.GetInstanceID())) return;
-            var value = new SharedValue(ObjectName(asset), Label(asset));
+            var value = new SharedValue(ObjectName(asset), Label(asset), section);
             value.AddWhole(asset);
             list.Add(value);
         }
@@ -356,48 +375,57 @@ namespace Game.Preview.Sectors
                 .OrderBy(sector => sector.name, StringComparer.Ordinal)
                 .ToArray();
 
+        internal enum Section { Overview, Geography, Encounters, Scenery, Playtest }
+
         internal enum PageKind { RunSector, Fixture }
 
         internal readonly struct Page
         {
-            public Page(string name, PageKind kind, int index)
+            public Page(string name, PageKind kind, int index, Sector layout)
             {
                 Name = name;
                 Kind = kind;
                 Index = index;
+                Layout = layout;
             }
 
             public string Name { get; }
             public PageKind Kind { get; }
             public int Index { get; }
+            public Sector Layout { get; }
         }
 
         internal readonly struct EncounterField
         {
-            public EncounterField(Component target, string field, string authoredIn)
+            public EncounterField(Component target, string field, GameObject authoredPrefab, Section section)
             {
                 Target = target;
                 Field = field;
-                AuthoredIn = authoredIn;
+                AuthoredPrefab = authoredPrefab;
+                Section = section;
             }
 
             public Component Target { get; }
             public string Field { get; }
-            public string AuthoredIn { get; }
+            public GameObject AuthoredPrefab { get; }
+            public string AuthoredIn => ObjectName(AuthoredPrefab);
+            public Section Section { get; }
         }
 
         internal sealed class SharedValue
         {
             private readonly List<Part> parts = new();
 
-            public SharedValue(string title, string usedBy)
+            public SharedValue(string title, string usedBy, Section section = Section.Encounters)
             {
                 Title = title;
                 UsedBy = usedBy;
+                Section = section;
             }
 
             public string Title { get; }
             public string UsedBy { get; }
+            public Section Section { get; }
             public Object Target => parts.Count == 0 ? null : parts[0].Target;
             public IReadOnlyList<Part> Parts => parts;
 

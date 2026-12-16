@@ -49,13 +49,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   firePoint: {fileID: 0}
   displayName: 
-  hangarDescription: Locks on and homes. A direct hit skips shields, and the blast
-    catches whatever is close.
+  hangarDescription: Missiles that chase a locked ship and hit the hull through its
+    shields. You carry two.
   hangarCatch: A direct hit skips shields.
   hangarTags:
   - Homing
   - Splash
   hudIcon: {fileID: 21300000, guid: 20cd538154f26d74db31ff4f215e85ef, type: 3}
+  aimSettingsOverride: {fileID: 0}
   projectilePrefab: {fileID: -6854199025283548723, guid: 5615e4673e17c104384d4c8493c5d42b,
     type: 3}
   targetingComputer: {fileID: 941428023342471022}

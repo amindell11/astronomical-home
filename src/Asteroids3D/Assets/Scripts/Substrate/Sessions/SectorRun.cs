@@ -72,7 +72,8 @@ namespace Substrate.Sessions
         }
 
         /// <summary>A visit no deal makes: a preview's picks and fixtures, on any layout with any locale.</summary>
-        internal static DealtSector Stage(Sector layout, int position, LocaleSky locale) => new(layout, position, locale);
+        internal static DealtSector Stage(Sector layout, int position, LocaleSky locale, int? asteroidLayoutSeed = null) =>
+            new(layout, position, locale, asteroidLayoutSeed);
 
         /// <summary>The run's listing rules, then each sector staged at its written position, so every part's check runs.</summary>
         public void Check()

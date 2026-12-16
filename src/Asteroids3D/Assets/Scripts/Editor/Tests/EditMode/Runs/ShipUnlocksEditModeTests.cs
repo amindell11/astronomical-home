@@ -112,6 +112,18 @@ namespace Tests.EditMode.Runs
         }
 
         [Test]
+        public void Claim_WhenAllShipsAreAvailable_DoesNotAnnounceAnUnlock()
+        {
+            var unlocks = new ShipUnlocks(path, EmptyMap, unlockAll: true);
+            var raised = new List<ShipUnlocked>();
+            unlocks.Unlocked += raised.Add;
+
+            unlocks.Claim(new SpawnLog.EliteKill(0, "shoal", "Valis"));
+
+            Assert.IsEmpty(raised);
+        }
+
+        [Test]
         public void Claim_OfAChassisEarnedFromTheStore_RaisesNothing()
         {
             var unlocks = Read(EmptyMap, Line(Spawn("Valis", elite: true, killedByPlayer: true)));

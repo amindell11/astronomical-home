@@ -57,12 +57,12 @@ namespace UI.Comms
         public void Show(CommMessage message, float holdSeconds, float fadeSeconds)
         {
             shown = message;
-            view.Show(message);
-            view.Tick(PlaybackTime);
             this.holdSeconds = holdSeconds;
             this.fadeSeconds = fadeSeconds;
             shownAt = PlaybackTime;
             group.alpha = 1f;
+            view.Show(message);
+            view.Tick(shownAt, 0f);
             Shown?.Invoke();
         }
 
@@ -89,9 +89,11 @@ namespace UI.Comms
 
         private void Update()
         {
+            var playbackTime = PlaybackTime;
+            var elapsed = playbackTime - shownAt;
             group.alpha = Paused ? 0f :
-                1f - Mathf.Clamp01((PlaybackTime - shownAt - holdSeconds) / Mathf.Max(fadeSeconds, Mathf.Epsilon));
-            if (group.alpha > 0f) view.Tick(PlaybackTime);
+                1f - Mathf.Clamp01((elapsed - holdSeconds) / Mathf.Max(fadeSeconds, Mathf.Epsilon));
+            if (group.alpha > 0f) view.Tick(playbackTime, elapsed);
         }
     }
 }

@@ -1,5 +1,12 @@
+using System.Collections.Generic;
+using System.Linq;
+using Game;
 using Game.Player;
+using Game.Preview;
 using NUnit.Framework;
+using Substrate.Sectors;
+using Substrate.Sectors.Elements.Phases;
+using UnityEditor;
 using UnityEngine;
 
 namespace Tests.EditMode.Tutorial
@@ -57,6 +64,34 @@ namespace Tests.EditMode.Tutorial
             Assert.IsFalse(TutorialSetting.On);
             TutorialSetting.Set(true);
             Assert.IsTrue(TutorialSetting.On, "the player can turn the prompts back on");
+        }
+
+        [Test]
+        public void EveryRunWithPromptsOn_OpensWhereTheLessonIsWritten_AndPromptsOffKeepsTheShuffle(
+            [Values] bool prompts)
+        {
+            var host = AssetDatabase.LoadAssetAtPath<GameHost>(PreviewHostBootstrap.GameHostPath);
+            var run = host.sessionProfile.run;
+            TutorialSetting.Set(prompts);
+
+            var seconds = new HashSet<Sector>();
+            for (var seed = 0; seed < 200; seed++)
+            {
+                var order = host.DealPresented(new System.Random(seed), null, shuffle: true)
+                    .Select(dealt => dealt.Layout).ToArray();
+                CollectionAssert.AreEquivalent(run.Sectors, order, $"seed {seed} flies every sector once");
+                Assert.AreEqual(prompts, host.Teaches(order[0]), $"seed {seed} opens on '{order[0].name}'");
+                if (prompts)
+                    Assert.IsTrue(order[0].Module<PhaseSpineModule>().Hunt.WaitsForPick,
+                        $"seed {seed} opens on '{order[0].name}', whose hunt does not wait for the mod pick");
+                else
+                    CollectionAssert.AreEqual(run.Deal(new System.Random(seed), shuffleOrder: true)
+                        .Select(dealt => dealt.Layout), order, $"seed {seed} keeps the plain shuffle");
+                seconds.Add(order[1]);
+            }
+
+            Assert.AreEqual(prompts ? run.Sectors.Count - 1 : run.Sectors.Count, seconds.Count,
+                "the sectors after the opening still shuffle");
         }
 
         [Test]

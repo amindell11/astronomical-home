@@ -1,5 +1,6 @@
 using System.Linq;
 using Game.Preview.Fixtures;
+using Game.Preview.Sectors;
 using Game.Preview.Targets;
 using Substrate.Services.Locales;
 using Substrate.Sessions;
@@ -30,18 +31,20 @@ namespace Game.Preview
         /// <summary>False when the user kept an unsaved scene open instead.</summary>
         public static bool EnterPlayMode(PreviewEntry entry = PreviewEntry.RunRecap,
             int combatSector = PreviewHost.WholeRun, LocaleSky combatLocale = null,
-            bool playerInvulnerable = false)
+            bool playerInvulnerable = false, int? asteroidLayoutSeed = null)
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return false;
+            if (entry == PreviewEntry.Combat && combatSector != PreviewHost.WholeRun)
+                SectorDesign.RememberBeforePlay();
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            BuildHost(entry, combatSector, combatLocale, playerInvulnerable);
+            BuildHost(entry, combatSector, combatLocale, playerInvulnerable, asteroidLayoutSeed);
             EditorApplication.EnterPlaymode();
             return true;
         }
 
         internal static PreviewHost BuildHost(PreviewEntry entry = PreviewEntry.RunRecap,
             int combatSector = PreviewHost.WholeRun, LocaleSky combatLocale = null,
-            bool playerInvulnerable = false)
+            bool playerInvulnerable = false, int? asteroidLayoutSeed = null)
         {
             var root = new GameObject("PreviewHost");
             root.SetActive(false);
@@ -60,6 +63,7 @@ namespace Game.Preview
             host.entry = entry;
             host.combatSector = combatSector;
             host.combatLocale = combatLocale;
+            host.CombatAsteroidLayoutSeed = asteroidLayoutSeed;
             host.playerInvulnerable = playerInvulnerable;
             return host;
         }
