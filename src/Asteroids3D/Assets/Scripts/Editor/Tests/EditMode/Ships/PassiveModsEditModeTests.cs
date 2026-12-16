@@ -112,21 +112,26 @@ namespace Tests.EditMode.Ships
         }
 
         [Test]
-        public void ShrapnelRocks_ThrowsFragmentsAwayFromTheThrower_WithMoreSpread()
+        public void ShrapnelRocks_ThrowsFragmentsAwayFromTheThrower_FasterAndWiderThanAPlainBreak()
         {
             var shrapnel = new ShrapnelRocks();
             shrapnel.Configure(Passive("Shrapnel rocks"), spreadScale: 2f, throwSpeed: 10f, enemyDamageScale: 5f);
             var rock = new Vector3(1f, 0f, 0f);
-            var frags = new[]
+            var plain = new[]
             {
                 new Frag(1f, Vector3.zero, Quaternion.identity) { Velocity = new Vector3(4f, 0f, 0f) },
-                new Frag(1f, Vector3.zero, Quaternion.identity) { Velocity = new Vector3(1f, -3f, 0f) },
+                new Frag(1f, Vector3.zero, Quaternion.identity) { Velocity = new Vector3(-2f, -3f, 0f) },
             };
+            var thrown = (Frag[])plain.Clone();
 
-            shrapnel.Throw(frags, rock, Vector3.up);
+            shrapnel.Throw(thrown, rock, Vector3.up);
 
-            Assert.AreEqual(new Vector3(7f, 10f, 0f), frags[0].Velocity, "spread doubled about the rock, thrown 10 m/s away");
-            Assert.AreEqual(new Vector3(1f, 4f, 0f), frags[1].Velocity);
+            for (var i = 0; i < plain.Length; i++)
+            {
+                Assert.Greater(thrown[i].Velocity.y, 0f, "away from the thrower");
+                Assert.Greater((thrown[i].Velocity - rock).magnitude, (plain[i].Velocity - rock).magnitude, "faster");
+            }
+            Assert.Greater(thrown[0].Velocity.x - thrown[1].Velocity.x, plain[0].Velocity.x - plain[1].Velocity.x, "wider");
         }
 
         [Test]

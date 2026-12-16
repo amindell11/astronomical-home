@@ -377,15 +377,18 @@ namespace Tests.PlayMode.Audio
             try
             {
                 source.Set(LockState.Locking);
-                yield return FmodCapture.Phase("locking", 1.5f);
+                yield return null;
+                yield return Flush();
                 Assert.AreEqual(1, Sounding(locking));
 
                 var menu = clock.HoldForScreen();
-                yield return FmodCapture.Phase("menu", 1.5f);
+                yield return null;
+                yield return Flush();
                 Assert.AreEqual(0, Sounding(locking), "a menu releases the locking loop");
 
                 menu.Dispose();
-                yield return FmodCapture.Phase("after-menu", 1.5f);
+                yield return null;
+                yield return Flush();
                 Assert.AreEqual(1, Sounding(locking), "a lock still locking relights the loop");
 
                 menu = clock.HoldForScreen();
@@ -410,15 +413,18 @@ namespace Tests.PlayMode.Audio
             {
                 var missile = new FakeMissile();
                 status.Trackers.Add(missile);
-                yield return FmodCapture.Phase("warning", 1.5f);
+                yield return null;
+                yield return Flush();
                 Assert.AreEqual(1, Sounding(warning));
 
                 var menu = clock.HoldForScreen();
-                yield return FmodCapture.Phase("menu", 1.5f);
+                yield return null;
+                yield return Flush();
                 Assert.AreEqual(0, Sounding(warning), "a menu releases the warning");
 
                 menu.Dispose();
-                yield return FmodCapture.Phase("after-menu", 1.5f);
+                yield return null;
+                yield return Flush();
                 Assert.AreEqual(1, Sounding(warning), "a tracker still present relights the warning");
 
                 menu = clock.HoldForScreen();

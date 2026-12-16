@@ -541,6 +541,7 @@ namespace Tests.PlayMode.Preview
             var game = new GameObject("Crowded jump game host");
             game.transform.SetParent(template.transform, false);
             var gameHost = game.AddComponent<GameHost>();
+            TestAssets.AddScreenAudio(game);
             gameHost.sessionProfile = profile;
             gameHost.playerRig = TestAssets.Load<PlayerRig>("Assets/Prefabs/MiscObjects/PlayerRig.prefab");
             gameHost.observerCamPrefab = TestAssets.Load<ObserverCam>("Assets/Prefabs/Cameras/Main Camera.prefab");

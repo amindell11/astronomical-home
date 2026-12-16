@@ -26,7 +26,6 @@ namespace Tests.PlayMode.Keystones
         private CameraShakeProfile profileCopy;
         private Kinematics motion;
         private int raises;
-        private int scales;
         private float scaledStrength;
         private int releases;
 
@@ -38,17 +37,13 @@ namespace Tests.PlayMode.Keystones
             kit = SpawnKit(ship.transform);
             kit.Initialize(new KeystoneHost(ship, ship.Rigidbody, 1f, ship.Lock));
             motion = Still;
-            (raises, scales, scaledStrength, releases) = (0, 0, 0f, 0);
+            (raises, scaledStrength, releases) = (0, -1f, 0);
             ship.Movement.Initialize(ship.Stats, () => motion, kit, null, ship.Status);
             Assert.Greater(ship.MaxSpeed, 0f);
             UseFixedCurveProfile(kit);
 
             ship.Shake.Raised += (_, _, _) => raises++;
-            ship.Shake.Scaled += (_, strength) =>
-            {
-                scales++;
-                scaledStrength = strength;
-            };
+            ship.Shake.Scaled += (_, strength) => scaledStrength = strength;
             ship.Shake.Released += _ => releases++;
         }
 
@@ -62,38 +57,26 @@ namespace Tests.PlayMode.Keystones
         }
 
         [UnityTest]
-        public IEnumerator Activation_AtZeroSpeed_RaisesOnce_AndTheNextFrameScalesToZero()
+        public IEnumerator TheBuzz_FollowsTheShipsSpeed_AndOutlastsTheWindowUntilItSlows()
         {
             Activate(kit);
             yield return null;
             Assert.AreEqual(1, raises);
-            Assert.AreEqual(1, scales);
-            Assert.AreEqual(0f, scaledStrength, 1e-4f);
-        }
+            Assert.AreEqual(0f, scaledStrength, 1e-4f, "a resting ship does not shake");
+            Assert.AreEqual(0, releases, "the window holds the shake");
 
-        [UnityTest]
-        public IEnumerator AtOneAndAHalfTopSpeed_ScalesToOne()
-        {
             motion = new Kinematics(Vector2.zero, new Vector2(0f, ship.MaxSpeed * 1.5f), 0f, 0f, 0f);
-            Activate(kit);
             yield return null;
-            Assert.AreEqual(1f, scaledStrength, 1e-4f);
-        }
-
-        [UnityTest]
-        public IEnumerator AfterTheWindow_HoldsWhileFast_AndReleasesWhenStopped()
-        {
-            motion = new Kinematics(Vector2.zero, new Vector2(0f, ship.MaxSpeed * 1.5f), 0f, 0f, 0f);
-            Activate(kit);
-            yield return null;
+            Assert.AreEqual(1f, scaledStrength, 1e-4f, "past top speed it shakes in full");
 
             kit.Step(Still, 0f, kit.Window, out _);
             Assert.IsFalse(kit.Active);
             yield return null;
-            Assert.AreEqual(0, releases);
+            Assert.AreEqual(0, releases, "a fast ship keeps shaking after the window");
 
             motion = Still;
             yield return null;
+            Assert.AreEqual(1, raises, "one press raises one shake");
             Assert.AreEqual(1, releases);
         }
 
@@ -101,7 +84,7 @@ namespace Tests.PlayMode.Keystones
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(KitPrefabPath);
             Assert.IsNotNull(prefab, "the overdrive kit prefab loads");
-            kitHost = parent ? Object.Instantiate(prefab, parent) : Object.Instantiate(prefab);
+            kitHost = Object.Instantiate(prefab, parent);
             var spawned = kitHost.GetComponent<Overdrive>();
             Assert.IsNotNull(spawned, "the kit prefab carries Overdrive");
             return spawned;

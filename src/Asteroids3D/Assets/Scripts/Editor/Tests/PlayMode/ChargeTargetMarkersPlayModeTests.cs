@@ -6,17 +6,15 @@ using Combat.Weapons;
 using Combat.Weapons.Arsenal;
 using NUnit.Framework;
 using Ships.Command;
+using Tests.PlayMode.Common;
 using UI.Markers;
 using UnityEngine;
 using UnityEngine.TestTools;
-#if UNITY_EDITOR
-using UnityEditor;
-#endif
 
 namespace Tests.PlayMode
 {
     /// <summary>
-    /// The HUD's target markers follow the launch readouts it is bound to: one marker per charge in
+    /// The HUD prefab's target markers follow the launch readouts it is bound to: one marker per charge in
     /// flight, gone when the charge ends, dropped with a rebind, and hidden with the overlay.
     /// </summary>
     [Category("Weapons")]
@@ -59,8 +57,9 @@ namespace Tests.PlayMode
 
         private ChargeTargetMarkers CreateMarkers(IWeaponReadouts weapons)
         {
-            host = new GameObject("ChargeTargetMarkersTest");
-            var markers = host.AddComponent<ChargeTargetMarkers>();
+            var authored = TestAssets.Load<GameObject>(OverlayPrefabPath).GetComponentInChildren<ChargeTargetMarkers>(true);
+            var markers = UnityEngine.Object.Instantiate(authored);
+            host = markers.gameObject;
             markers.Initialize(weapons);
             return markers;
         }
@@ -76,6 +75,7 @@ namespace Tests.PlayMode
 
             Assert.AreEqual(1, markers.transform.childCount, "One marker per charge in flight.");
             var ring = markers.GetComponentInChildren<LineRenderer>();
+            Assert.IsTrue(ring.sharedMaterial, "the HUD prefab's markers have a ring material");
             var centre = Vector3.zero;
             for (var i = 0; i < ring.positionCount; i++)
                 centre += ring.GetPosition(i) / ring.positionCount;
@@ -117,19 +117,6 @@ namespace Tests.PlayMode
             markers.SetVisible(true);
             foreach (Transform marker in markers.transform)
                 Assert.IsTrue(marker.gameObject.activeSelf, "…and come back with it.");
-        }
-
-        [Test]
-        public void OverlayPrefab_CarriesTheChargeMarkers()
-        {
-#if UNITY_EDITOR
-            var overlay = AssetDatabase.LoadAssetAtPath<GameObject>(OverlayPrefabPath);
-            Assert.IsNotNull(overlay, $"Failed to load {OverlayPrefabPath}");
-            Assert.IsNotNull(overlay.GetComponentInChildren<ChargeTargetMarkers>(true),
-                "The player's HUD carries the charge target markers.");
-#else
-            Assert.Ignore("Requires Unity Editor assets.");
-#endif
         }
     }
 }

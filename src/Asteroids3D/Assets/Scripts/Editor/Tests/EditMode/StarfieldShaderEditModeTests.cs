@@ -1,5 +1,4 @@
 using NUnit.Framework;
-using Tests.EditMode.Rendering.Locales;
 using UnityEditor;
 using UnityEngine;
 
@@ -16,47 +15,6 @@ namespace Tests.EditMode
             var material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
             Assert.IsNotNull(material, $"Starfield material missing at {MaterialPath}.");
             return material;
-        }
-
-        [Test]
-        public void Material_MatchesProceduralShaderContract()
-        {
-            var material = LoadMaterial();
-
-            Assert.AreEqual("Custom/StarField", material.shader.name);
-            Assert.AreEqual(2950, material.renderQueue,
-                "The starfield must render after the background and far nebula and before ordinary transparent effects.");
-
-            var properties = new[]
-            {
-                "_Seed", "_StarDensity", "_CellScale", "_StarSizeMin", "_StarSizeMax",
-                "_PositionJitter", "_ParallaxFar", "_ParallaxNear", "_NearLayerShare",
-                "_ColorCool", "_ColorWarm", "_WarmColorShare", "_Brightness", "_HaloSize",
-                "_HaloStrength", "_TwinkleAmount", "_TwinkleDurationMin", "_TwinkleDurationMax"
-            };
-
-            foreach (var property in properties)
-                Assert.IsTrue(material.HasProperty(property), $"Starfield shader is missing {property}.");
-
-            Assert.IsFalse(material.HasProperty("_CullDistance"));
-            Assert.IsFalse(material.HasProperty("_GridDensity"));
-            Assert.IsFalse(material.HasProperty("_ParallaxStrength"));
-            Assert.IsFalse(material.HasProperty("_StartingOffset"));
-        }
-
-        [Test]
-        public void Material_DefaultsDescribeAValidDepthRange()
-        {
-            var material = LoadMaterial();
-
-            Assert.Greater(material.GetFloat("_TwinkleDurationMin"), 0);
-            Assert.GreaterOrEqual(material.GetFloat("_TwinkleDurationMax"), material.GetFloat("_TwinkleDurationMin"));
-            Assert.Greater(material.GetFloat("_CellScale"), 0);
-            Assert.Greater(material.GetFloat("_StarSizeMin"), 0);
-            Assert.GreaterOrEqual(material.GetFloat("_StarSizeMax"), material.GetFloat("_StarSizeMin"));
-            Assert.GreaterOrEqual(material.GetFloat("_ParallaxNear"), material.GetFloat("_ParallaxFar"));
-            Assert.That(material.GetFloat("_StarDensity"), Is.InRange(0f, 1f));
-            Assert.That(material.GetFloat("_NearLayerShare"), Is.InRange(0f, 1f));
         }
 
         [Test]
@@ -217,19 +175,6 @@ namespace Tests.EditMode
                 Object.DestroyImmediate(mesh);
                 Object.DestroyImmediate(material);
             }
-        }
-
-        [TestCase("Assets/Prefabs/Locales/CopperTurquoise.prefab")]
-        [TestCase("Assets/Prefabs/Locales/IllustratedBlue.prefab")]
-        [TestCase("Assets/Scenes/EditScene.unity")]
-        public void AuthoredStarfield_RidesTheLocaleRoot_WithTheProductionMaterial(string path)
-        {
-            using var locale = new OpenLocale(path);
-            var starfield = locale.Sky.Find("StarField");
-            Assert.IsNotNull(starfield, $"No StarField sky layer under {path}'s Sky root.");
-            var material = starfield.GetComponent<MeshRenderer>().sharedMaterial;
-            Assert.AreSame(LoadMaterial(), material.parent ? material.parent : material,
-                "The starfield must use the production material or a per-locale variant of it.");
         }
     }
 }

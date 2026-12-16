@@ -12,9 +12,6 @@ namespace Tests.PlayMode.Common
 /// <summary>Per-test world fixture: a swappable obstacle field, projectile registry, audio pause, and an empty presentation world.</summary>
 public abstract class PlayModeWorldFixture
 {
-    /// <summary>Override false if a test needs audio.</summary>
-    protected virtual bool PauseAudio => true;
-
     private GameObject arenaHost;
 
     /// <summary>The obstacle field wired into AI ships; defaults to <see cref="ObstacleField"/>, and a test may point it elsewhere before wiring.</summary>
@@ -30,8 +27,7 @@ public abstract class PlayModeWorldFixture
     [SetUp]
     public virtual void SetUp()
     {
-        if (PauseAudio)
-            AudioListener.pause = true;
+        AudioListener.pause = true;
 
         arenaHost = new GameObject("[TestArena]");
         ObstacleField = new SwappableField();
@@ -49,8 +45,7 @@ public abstract class PlayModeWorldFixture
         ObstacleField = null;
         Projectiles = null;
 
-        if (PauseAudio)
-            AudioListener.pause = false;
+        AudioListener.pause = false;
     }
 
     // Ship-death debris and pooled bursts outlive the fixture that spawned them; tests count them globally.

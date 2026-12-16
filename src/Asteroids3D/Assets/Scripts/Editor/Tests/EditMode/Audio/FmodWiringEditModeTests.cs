@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using Game.Audio;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -13,14 +15,17 @@ namespace Tests.EditMode.Audio
     /// The FMOD wiring rules the hosted suite enforces without the package: every event path the
     /// game references, every bus path and snapshot path a script names and every parameter name
     /// a constant carries exist in the committed GUIDs export (a Studio rename is otherwise caught
-    /// only by the local evidence tests), and no prefab or scene carries a missing script (an FMOD
-    /// component placed without FMOD's own script GUID shows up as one against the FMOD stub).
+    /// only by the local evidence tests), every exported event feeds a bus the volume sliders move,
+    /// every sound slot on a prefab names an event, and no prefab or scene carries a missing script
+    /// (an FMOD component placed without FMOD's own script GUID shows up as one against the FMOD stub).
     /// </summary>
     [Category("Audio")]
     public sealed class FmodWiringEditModeTests
     {
         private static readonly string GuidsPath = Path.GetFullPath(
             Path.Combine(Application.dataPath, "..", "..", "..", "audio", "fmod", "Build", "GUIDs.txt"));
+        private static readonly string StudioPath = Path.GetFullPath(
+            Path.Combine(Application.dataPath, "..", "..", "..", "audio", "fmod", "Metadata"));
 
         // Assembled from pieces so this file's own text never scans as a referenced event, bus, snapshot or parameter.
         private static readonly string EventPrefix = "event" + ":/";
@@ -31,6 +36,9 @@ namespace Tests.EditMode.Audio
         private static readonly Regex BusPath = new Regex("\"(" + Regex.Escape(BusPrefix) + "[^\"]*)\"");
         private static readonly string SnapshotPrefix = "snapshot" + ":/";
         private static readonly Regex SnapshotPath = new Regex("\"(" + Regex.Escape(SnapshotPrefix) + "[^\"]*)\"");
+
+        // Their tooltips let these stay empty.
+        private static readonly string[] OptionalSounds = { "holdEvent", "tellSound" };
 
         [Test]
         public void ReferencedEventPaths_ExistInGuidsExport()
@@ -73,11 +81,52 @@ namespace Tests.EditMode.Audio
         }
 
         [Test]
-        public void MissingPaths_ReportsAPathTheExportLacks()
+        public void EveryExportedEvent_FeedsABusTheVolumeSlidersMove()
         {
-            var bogus = EventPrefix + "Nowhere/Missing";
-            var missing = MissingPaths(new[] { (bogus, "synthetic") }, KnownPaths(EventPrefix));
-            Assert.That(missing, Is.EqualTo(new[] { $"{bogus} (synthetic)" }));
+            var groups = Directory.EnumerateFiles(Path.Combine(StudioPath, "Group"), "*.xml")
+                .Select(file => StudioObject(file, "MixerGroup")).ToDictionary(group => (string)group.Attribute("id"));
+            var stray = new List<string>();
+            foreach (var line in File.ReadLines(GuidsPath).Where(line => line.Contains(EventPrefix)))
+            {
+                var id = line.Substring(0, line.IndexOf(' '));
+                var path = line.Substring(id.Length + 1).Trim();
+                var bus = "";
+                var next = Output(StudioObject(Path.Combine(StudioPath, "Event", id + ".xml"), "MixerInput"));
+                for (; groups.TryGetValue(next, out var group); next = Output(group))
+                    bus = BusPrefix + group.Elements("property").Single(p => (string)p.Attribute("name") == "name").Value.Trim();
+
+                // A menu muffles the World bus alone.
+                var inWorld = Regex.IsMatch(path, ":/(Ships|Weapons|World)/");
+                if (inWorld ? bus != MixBuses.World : bus is not (MixBuses.World or MixBuses.Music or MixBuses.Ui))
+                    stray.Add($"{path} feeds '{bus}'");
+            }
+            Assert.That(stray, Is.Empty);
+        }
+
+        [Test]
+        public void EverySoundSlotOnAPrefab_NamesAnEvent()
+        {
+            var empty = new List<string>();
+            var filled = 0;
+            foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs", "Assets/Visuals" }))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!path.EndsWith(".prefab")) continue;
+                var root = (GameObject)AssetDatabase.LoadMainAssetAtPath(path);
+                foreach (var part in root.GetComponentsInChildren<MonoBehaviour>(true))
+                {
+                    using var fields = new SerializedObject(part);
+                    var slot = fields.GetIterator();
+                    for (var enter = true; slot.NextVisible(enter); enter = false)
+                    {
+                        if (slot.type != "EventReference" || OptionalSounds.Contains(slot.name)) continue;
+                        if (slot.FindPropertyRelative("Path").stringValue != "") filled++;
+                        else empty.Add($"{path}: {part.GetType().Name}.{slot.name}");
+                    }
+                }
+            }
+            Assert.That(filled, Is.GreaterThan(0), "no prefab carries a sound slot: the scan is broken");
+            Assert.That(empty, Is.Empty);
         }
 
         [Test]
@@ -125,6 +174,12 @@ namespace Tests.EditMode.Audio
                     broken.Add($"{asset} at '{root.name}/{AnimationUtility.CalculateTransformPath(node, root.transform)}': {count} missing script(s)");
             }
         }
+
+        private static XElement StudioObject(string file, string type) =>
+            XDocument.Parse(File.ReadAllText(file)).Root.Elements("object").Single(o => (string)o.Attribute("class") == type);
+
+        private static string Output(XElement mixer) =>
+            mixer.Elements("relationship").Single(r => (string)r.Attribute("name") == "output").Value.Trim();
 
         private static HashSet<string> KnownPaths(string prefix) =>
             File.ReadLines(GuidsPath)

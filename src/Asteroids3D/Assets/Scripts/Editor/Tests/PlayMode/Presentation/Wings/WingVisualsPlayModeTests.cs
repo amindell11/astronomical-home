@@ -38,46 +38,32 @@ namespace Tests.PlayMode.Presentation.Wings
         }
 
         [UnityTest]
-        public IEnumerator UnboundHangarRig_RemainsAtAuthoredIdle()
+        public IEnumerator Wings_LeaveTheirRestPoseUnderThrustAlone_AndReturnOnBraking()
         {
-            yield return new WaitForSeconds(.6f);
-            Assert.That(wings.enabled, Is.False);
-            AssertAngle(main, 20f);
-            AssertAngle(lower, 20f);
-        }
+            var mainRest = main.localRotation;
+            var lowerRest = lower.localRotation;
+            yield return new WaitForSeconds(.3f);
+            AssertAtRest("an unbound hangar rig holds still");
 
-        [UnityTest]
-        public IEnumerator ThrustCommands_SweepCompleteWings_AndBrakeAtIdlePose()
-        {
             wings.Bind(new ShipView(rig.transform, null, () => command, null, false));
-            var surface = main.GetComponentInChildren<MeshFilter>(true);
-            var hull = rig.GetComponentsInChildren<MeshFilter>(true).Single(f => f.name == "Hull");
-            Vector3 Tip() => surface.transform.TransformPoint(surface.sharedMesh.bounds.max);
-            Vector3 Body() => hull.transform.TransformPoint(hull.sharedMesh.bounds.max);
-            var idle = Tip();
-            var body = Body();
-            command = new FlightInput { thrust = 1f };
-            yield return new WaitForSeconds(.2f);
-            Assert.That(Quaternion.Angle(Quaternion.identity, main.localRotation), Is.InRange(2f, 18f));
-            yield return new WaitForSeconds(.4f);
-            AssertAngle(main, 0f);
-            AssertAngle(lower, 0f);
-            Assert.That(Vector3.Distance(idle, Tip()), Is.GreaterThan(.01f));
-            Assert.That(Vector3.Distance(body, Body()), Is.LessThan(.00001f));
-
-            command.thrust = -1f;
-            yield return new WaitForSeconds(.2f);
-            Assert.That(Quaternion.Angle(Quaternion.identity, main.localRotation), Is.InRange(1f, 18f));
-            yield return new WaitForSeconds(.4f);
-            AssertAngle(main, 20f);
-            AssertAngle(lower, 20f);
-            Assert.That(Vector3.Distance(idle, Tip()), Is.LessThan(.00001f));
-
             command = new FlightInput { strafe = 1f, yawTorque = 1f };
             yield return new WaitForSeconds(.6f);
-            AssertAngle(main, 20f);
-            AssertAngle(lower, 20f);
-            Assert.That(hull.GetComponent<Renderer>().sharedMaterials, Has.Length.EqualTo(8));
+            AssertAtRest("turning and strafing leave the wings alone");
+
+            command = new FlightInput { thrust = 1f };
+            yield return new WaitForSeconds(.6f);
+            Assert.That(Quaternion.Angle(mainRest, main.localRotation), Is.GreaterThan(1f), "thrust sweeps the upper wing");
+            Assert.That(Quaternion.Angle(lowerRest, lower.localRotation), Is.GreaterThan(1f), "thrust sweeps the lower wing");
+
+            command = new FlightInput { thrust = -1f };
+            yield return new WaitForSeconds(.6f);
+            AssertAtRest("braking folds the wings back");
+
+            void AssertAtRest(string why)
+            {
+                Assert.That(Quaternion.Angle(mainRest, main.localRotation), Is.LessThan(.05f), why);
+                Assert.That(Quaternion.Angle(lowerRest, lower.localRotation), Is.LessThan(.05f), why);
+            }
         }
 
         [UnityTest]

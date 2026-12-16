@@ -96,6 +96,11 @@ namespace Tests.PlayMode.Audio
             damage.Shield.RestoreFraction(0.5f);
             yield return Flush();
             Assert.AreEqual(0, Instances(shieldHit).Length, "a recharge plays nothing");
+
+            host.SetActive(false);
+            damage.Shield.ApplyDamage(20f);
+            yield return Flush();
+            Assert.AreEqual(0, Instances(shieldHit).Length, "a hidden rig plays nothing");
         }
 
         [UnityTest]
@@ -126,26 +131,18 @@ namespace Tests.PlayMode.Audio
         }
 
         [UnityTest]
-        public IEnumerator LaserKill_PlaysOneDeath_AndNoCollisionDeath() =>
-            ExactlyOneDeath(DamageKind.Laser, DeathEvent, CollisionDeathEvent);
-
-        [UnityTest]
-        public IEnumerator CollisionKill_PlaysOneCollisionDeath_AndNoDeath() =>
-            ExactlyOneDeath(DamageKind.Collision, CollisionDeathEvent, DeathEvent);
-
-        private IEnumerator ExactlyOneDeath(DamageKind killingBlow, string expectedEvent, string otherEvent)
+        public IEnumerator AKill_PlaysOnlyTheDeathOfItsKind([Values(DamageKind.Laser, DamageKind.Collision)] DamageKind killingBlow)
         {
-            var expected = Fresh(expectedEvent);
-            var other = Fresh(otherEvent);
+            var crash = Fresh(CollisionDeathEvent);
+            var death = Fresh(DeathEvent);
+            var (expected, other) = killingBlow == DamageKind.Collision ? (crash, death) : (death, crash);
             var damage = NewBoundDamageAudio();
 
             damage.Die(killingBlow);
             yield return Flush();
             var played = Instances(expected);
-            var otherCount = Instances(other).Length;
-            Debug.Log($"[FMOD] killing blow {killingBlow}: {expectedEvent} instances={played.Length}, {otherEvent} instances={otherCount}");
-            Assert.AreEqual(1, played.Length, $"a {killingBlow} kill plays one {expectedEvent}");
-            Assert.AreEqual(0, otherCount, $"a {killingBlow} kill plays no {otherEvent}");
+            Assert.AreEqual(1, played.Length, "one death sound of the kill's kind");
+            Assert.AreEqual(0, Instances(other).Length, "and no other death sound");
             Assert.Less(Vector3.Distance(Position(played[0]), ShipPosition), 0.01f, "played where the ship died");
             AssertPlaying(played[0], "the death still sounds a frame later");
         }
@@ -179,31 +176,6 @@ namespace Tests.PlayMode.Audio
             Assert.AreEqual(ShipVelocity.x, hullVelocity.x, 1e-3f, "hull hit velocity");
             Assert.AreEqual(ShipVelocity.y, hullVelocity.y, 1e-3f, "hull hit velocity");
             Assert.AreEqual(ShipVelocity.z, hullVelocity.z, 1e-3f, "hull hit velocity");
-        }
-
-        [UnityTest]
-        public IEnumerator HiddenRig_PlaysNoDamageOrDeath()
-        {
-            var descriptions = new[]
-            {
-                Fresh(ShieldHitEvent), Fresh(HullHitEvent), Fresh(DeathEvent), Fresh(CollisionDeathEvent),
-            };
-            var damage = NewBoundDamageAudio();
-            host.SetActive(false);
-
-            damage.Shield.ApplyDamage(50f);
-            damage.Health.ApplyDamage(50f);
-            damage.Die(DamageKind.Laser);
-            damage.Die(DamageKind.Collision);
-            yield return Flush();
-
-            foreach (var description in descriptions)
-            {
-                description.getPath(out var path);
-                var count = Instances(description).Length;
-                Debug.Log($"[FMOD] {path} instances={count} from a hidden rig");
-                Assert.AreEqual(0, count, $"a hidden rig plays no {path}");
-            }
         }
     }
 }

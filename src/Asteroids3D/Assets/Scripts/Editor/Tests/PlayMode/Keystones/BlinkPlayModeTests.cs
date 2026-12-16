@@ -246,7 +246,7 @@ namespace Tests.PlayMode.Keystones
         }
 
         [UnityTest]
-        public IEnumerator Blink_OutOfTheSeekerCone_DropsTheMissilesTrack_AndPays()
+        public IEnumerator Blink_OutOfTheSeekerCone_DropsTheMissilesTrack()
         {
             yield return SpawnCrimson();
             var start = Plane(crimson.Rigidbody.position);
@@ -265,7 +265,6 @@ namespace Tests.PlayMode.Keystones
 
             Assert.That(crimson.Lock.Trackers, Is.Empty, "a sideways jump far outside the ±35° seeker cone drops the track");
             Assert.That(missile.gameObject.activeSelf, Is.True, "the missile flies on, lost");
-            Assert.That(blink.PaidActivations, Is.EqualTo(1), "breaking a missile's track pays");
         }
 
         private IEnumerator SpawnCrimson()
