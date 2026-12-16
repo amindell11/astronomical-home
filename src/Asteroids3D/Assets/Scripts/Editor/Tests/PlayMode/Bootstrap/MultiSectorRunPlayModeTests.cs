@@ -9,6 +9,7 @@ using Cameras;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
 using Combat.Weapons.Mods;
+using Damage;
 using Game;
 using Game.Moments;
 using Game.Moments.Encounters;
@@ -26,6 +27,7 @@ using Substrate.Sectors;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Elites;
 using Substrate.Sectors.Elements.Hunt;
+using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Factions;
 using Substrate.Sessions;
 using Substrate.Services.Locales;
@@ -68,12 +70,17 @@ namespace Tests.PlayMode.Bootstrap
         private string dir;
         private string recordPath;
         private LightingSnapshot bootLighting;
+        private bool hadUnlockAll;
+        private bool unlockAllPref;
 
         public override void SetUp()
         {
             input.Setup();
             base.SetUp();
             bootLighting = LightingSnapshot.Capture();
+            hadUnlockAll = EditorPrefs.HasKey(ShipUnlocks.UnlockAllPref);
+            unlockAllPref = EditorPrefs.GetBool(ShipUnlocks.UnlockAllPref, false);
+            EditorPrefs.SetBool(ShipUnlocks.UnlockAllPref, false);
             dir = Path.Combine(Path.GetTempPath(), "multi-sector-run-" + Guid.NewGuid().ToString("N"));
             recordPath = Path.Combine(dir, "run-records.jsonl");
         }
@@ -85,6 +92,8 @@ namespace Tests.PlayMode.Bootstrap
             if (templates != null)
                 foreach (var template in templates) DestroyTestObject(template);
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            if (hadUnlockAll) EditorPrefs.SetBool(ShipUnlocks.UnlockAllPref, unlockAllPref);
+            else EditorPrefs.DeleteKey(ShipUnlocks.UnlockAllPref);
             bootLighting.Restore();
             base.TearDown();
             input.TearDown();
@@ -379,7 +388,7 @@ namespace Tests.PlayMode.Bootstrap
             InputSystem.Update();
             yield return WaitFor(() => hostGo.GetComponentInChildren<RunRecapScreen>(), "victory appears");
             recap = hostGo.GetComponentInChildren<RunRecapScreen>();
-            Assert.AreEqual("VICTORY", recap.transform.Find("Panels/Recap/Body/Outcome").GetComponent<Text>().text);
+            Assert.AreEqual("VICTORY", recap.GetComponentsInChildren<Text>(true).Single(text => text.name == "Outcome").text);
             yield return WaitFor(RecapShowing, "the victory banner shows");
             Assert.IsNotNull(host.Jump, "the jump holds through the victory banner");
             var record = JsonUtility.FromJson<RunRecord>(File.ReadAllLines(recordPath)[0]);
@@ -566,36 +575,69 @@ namespace Tests.PlayMode.Bootstrap
                 "test premise: the sector's locale differs from the idle locale");
             for (var frame = 0; frame < 30; frame++) yield return null;
             Assert.IsTrue(GameObject.Find("Ship lock overlay"), "the ship lock layer outlives the idle locale");
+            yield return SendTheOpeningWave();
             var director = host.ActiveSector.GetComponentInChildren<WaveDirector>();
             var patrols = host.ActiveSector.GetComponentInChildren<SectorHunt>().Spawned;
             var enemies = hostGo.GetComponent<UnitService>().ActiveRegistry.ActiveShips
                 .Count(ship => ship != rig.Player && !patrols.Contains(ship));
-            Assert.Greater(director.Spawned.Count, 0, "the phase has sent a wave");
             Assert.AreEqual(enemies, director.Spawned.Count, "the director records every ship it spawns");
         }
 
         private IEnumerator EnterProductionZone(PlayerRig rig, bool creditPlayer = false)
         {
-            var director = host.ActiveSector.GetComponentInChildren<WaveDirector>();
-            director.BeginSchedule(Time.time - 500f);
-            director.Advance(Time.time);
             var objectives = host.GetComponent<ObjectiveService>();
-            objectives.Tick(0f);
-            var elite = rig.Spawns.Entries().FindLast(entry => entry.Elite);
-            Assert.IsTrue(elite.Elite, "Completed production phases summon the sector's elite.");
-            Assert.IsTrue(hostGo.GetComponent<UnitService>().ActiveRegistry.TryGetShip(elite.Id, out var eliteShip));
-            TestDamage.Kill(eliteShip, creditPlayer ? rig.Player : null);
-            objectives.Tick(0f);
-            var zone = host.ActiveSector.GetComponentInChildren<ExtractionZone>();
-            Assert.IsNotNull(zone, "The elite's death exposes the extraction zone.");
-            Assert.IsTrue(zone.gameObject.activeInHierarchy, "The production zone is active in the loaded sector.");
-            rig.Player.transform.position = zone.transform.position;
-            rig.Player.Body.position = zone.transform.position;
+            var spine = host.ActiveSector.Module<PhaseSpineModule>();
+            var elite = (EliteEncounter)spine.Elite;
+            yield return spine.RepairRelays ? RestoreTheRelays(rig, spine, objectives) : BreakThePylons(rig);
+            yield return WaitFor(() => elite.Present, "the finished fight summons the sector's elite");
+            TestDamage.Kill(elite.Ship, creditPlayer ? rig.Player : null);
+            yield return WaitFor(() => objectives.SpineStep == PhaseSpineModule.StepExtract, "the elite's death opens the exit");
+            MovePlayer(rig, objectives.SpineTarget.position);
+            yield return WaitFor(() => rig.Player.Flight.enabled && objectives.SpineTracker.CurrentPrompt?.Action == "JUMP",
+                "the open exit offers the jump, with any rival close-up over");
+        }
+
+        private IEnumerator RestoreTheRelays(PlayerRig rig, PhaseSpineModule spine, ObjectiveService objectives)
+        {
+            yield return SendTheOpeningWave();
+            foreach (var ship in spine.Director.Spawned.ToArray()) TestDamage.Kill(ship);
+            yield return WaitFor(() => spine.Director.Alive == 0, "the opening wave clears");
+            for (var relay = 0; relay < RepairRelayRun.Count; relay++)
+            {
+                var site = RepairRelayRun.Clearing(host.ActiveSector.StartPoint, relay, 0f).Center;
+                MovePlayer(rig, GamePlane.PlanePointToWorld(site));
+                objectives.Tick(RepairRelayRun.Seconds);
+            }
+            MovePlayer(rig, host.ActiveSector.GetComponentInChildren<FixedJumpGate>().transform.position);
+            objectives.Tick(.1f);
+        }
+
+        private IEnumerator BreakThePylons(PlayerRig rig)
+        {
+            var pylons = Array.Empty<StrongpointPylon>();
+            yield return WaitFor(() =>
+            {
+                pylons = host.ActiveSector.GetComponentsInChildren<StrongpointPylon>();
+                return pylons.Length == PhaseSpineModule.GuardedSiteCount;
+            }, "both pylons stand");
+            foreach (var pylon in pylons)
+                pylon.TakeDamage(new DamageInfo(1000f, DamageKind.Laser, rig.Player.Id, 0f, Vector3.zero,
+                    pylon.transform.position, attacker: rig.Player));
+        }
+
+        private IEnumerator SendTheOpeningWave()
+        {
+            var spine = host.ActiveSector.Module<PhaseSpineModule>();
+            spine.ModPickClosed();
+            yield return WaitFor(() => spine.Director.Spawned.Count > 0, "closing the pick sends the opening wave");
+        }
+
+        private static void MovePlayer(PlayerRig rig, Vector3 position)
+        {
+            rig.Player.transform.position = position;
+            rig.Player.Body.position = position;
             rig.Player.Body.linearVelocity = Vector3.zero;
             Physics.SyncTransforms();
-            yield return new WaitForFixedUpdate();
-            yield return new WaitForFixedUpdate();
-            Assert.IsTrue(zone.IsPlayerInZone);
         }
 
         private bool InSector(string templateName) =>
