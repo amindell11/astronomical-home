@@ -1,5 +1,3 @@
-// Lobes are baked at asset-authoring time into MeshInfo.cachedLobes
-// (runtime reads the cached data, never bakes — baking needs CPU-readable meshes).
 using System;
 using System.Collections.Generic;
 using Asteroids.Spawning;
@@ -8,60 +6,30 @@ using UnityEngine;
 namespace Asteroids
 {
     /// <summary>
-    /// Bakes a small set of covering spheres ("lobes") along a mesh's principal
-    /// axis — the asteroid shape channel the MPC consumes via
-    /// <c>SolverBuffers.ConvertObstacles</c>. Pure UnityEngine (no UnityEditor
-    /// dependency) so it can be driven from an editor menu or headless.
-    ///
-    /// Deterministic by construction (RL reproducibility): identical mesh in →
-    /// identical lobes out. No Random, no time, no unordered-set iteration.
+    /// Bakes a small set of covering spheres ("lobes") along a mesh's principal axis — the asteroid
+    /// shape the MPC consumes via <c>SolverBuffers.ConvertObstacles</c>. The runtime reads the result
+    /// from <c>MeshInfo.cachedLobes</c> and never bakes. The same mesh always gives the same lobes.
     /// </summary>
     public static class AsteroidLobeBaker
     {
-        // Classifier thresholds on the principal aspect e1/e2.
-        private const float TwoLobeAspect = 1.3f;   // >= this → K=2
-        private const float ThreeLobeAspect = 2.5f; // >= this → K=3
-        private const int LloydIterations = 5;      // fixed, deterministic
+        private const float TwoLobeAspect = 1.3f;
+        private const float ThreeLobeAspect = 2.5f;
+        private const int LloydIterations = 5;
 
-        /// <summary>
-        /// Bake covering spheres for <paramref name="mesh"/>. Returns 1..3 lobes.
-        /// <paramref name="aspect"/> is λ1/λ2 (two largest principal extents).
-        /// </summary>
+        /// <summary>Returns 1..3 lobes. <paramref name="aspect"/> is the ratio of the two largest principal extents.</summary>
         public static AsteroidSpawnSettings.MeshInfo.LobeSphere[] Bake(Mesh mesh, out float aspect)
         {
-            aspect = 1f;
-            if (mesh == null) return Array.Empty<AsteroidSpawnSettings.MeshInfo.LobeSphere>();
-
             var verts = mesh.vertices;
-            if (verts.Length == 0) return Array.Empty<AsteroidSpawnSettings.MeshInfo.LobeSphere>();
-
-            ComputePrincipalExtents(mesh, verts, out Vector3 principalAxis, out float e1, out float e2, out _);
+            ComputePrincipalExtents(mesh, verts, out Vector3 principalAxis, out float e1, out float e2);
             aspect = e2 > 1e-8f ? e1 / e2 : 1f;
 
-            int k = ClassifyK(aspect);
-            if (k <= 1)
-            {
-                // Mesh is centroid-pivoted at import, so a near-spherical rock's covering
-                // sphere sits at the origin with the mean-vertex radius.
-                return new[]
-                {
-                    new AsteroidSpawnSettings.MeshInfo.LobeSphere
-                    {
-                        center = Vector3.zero,
-                        radius = MeanVertexRadius(mesh),
-                    },
-                };
-            }
-
-            return KMeansLobes(verts, principalAxis, k);
+            // Import pivots the mesh on its centroid, so one sphere sits at the origin.
+            if (aspect < TwoLobeAspect)
+                return new[] { new AsteroidSpawnSettings.MeshInfo.LobeSphere { radius = MeanVertexRadius(mesh) } };
+            return KMeansLobes(verts, principalAxis, aspect < ThreeLobeAspect ? 2 : 3);
         }
 
-        /// <summary>
-        /// Mean distance of the mesh's vertices from its local origin — the "typical"
-        /// silhouette radius of an irregular rock, rotation-agnostic (asteroids tumble in
-        /// 3D, so a per-axis or in-plane measure would drift as they rotate). Deliberately
-        /// tighter than the circumscribed radius; protrusions may clip.
-        /// </summary>
+        /// <summary>Mean vertex distance from the origin. Tighter than the circumscribed radius, so protrusions may clip.</summary>
         public static float MeanVertexRadius(Mesh mesh)
         {
             var vertices = mesh.vertices;
@@ -73,30 +41,14 @@ namespace Asteroids
             return sum / vertices.Length;
         }
 
-        /// <summary>Map a principal aspect (e1/e2) to a lobe count.</summary>
-        public static int ClassifyK(float aspect)
-        {
-            if (aspect < TwoLobeAspect) return 1;
-            if (aspect < ThreeLobeAspect) return 2;
-            return 3;
-        }
-
-        /// <summary>
-        /// Area-weighted PCA (mirrors <c>AsteroidCentroidOffsetReport</c>): covariance
-        /// of triangle centroids weighted by triangle area → deterministic 3×3 Jacobi
-        /// eigensolve → principal axes. Projected extents of ALL verts give e1≥e2≥e3;
-        /// the axis carrying the largest extent is returned as the principal axis.
-        /// </summary>
+        // Principal axes of the area-weighted triangle centroids, ranked by the vertices' reach along them.
         private static void ComputePrincipalExtents(
-            Mesh mesh, Vector3[] verts, out Vector3 principalAxis, out float e1, out float e2, out float e3)
+            Mesh mesh, Vector3[] verts, out Vector3 principalAxis, out float e1, out float e2)
         {
             principalAxis = Vector3.right;
-            e1 = e2 = e3 = 0f;
+            e1 = e2 = 0f;
 
             var tris = mesh.triangles;
-            if (tris.Length < 3) return;
-
-            // Pass 1: area-weighted centroid of triangle centroids.
             double totalArea = 0.0, wcx = 0, wcy = 0, wcz = 0;
             for (int t = 0; t + 2 < tris.Length; t += 3)
             {
@@ -109,7 +61,6 @@ namespace Asteroids
             if (totalArea <= 0.0) return;
             double cx = wcx / totalArea, cy = wcy / totalArea, cz = wcz / totalArea;
 
-            // Pass 2: area-weighted covariance.
             double c00 = 0, c01 = 0, c02 = 0, c11 = 0, c12 = 0, c22 = 0;
             for (int t = 0; t + 2 < tris.Length; t += 3)
             {
@@ -128,9 +79,8 @@ namespace Asteroids
                 { c01, c11, c12 },
                 { c02, c12, c22 },
             };
-            JacobiEigen(cov, out _, out double[,] eigVecs);
+            var eigVecs = JacobiEigenvectors(cov);
 
-            // Projected extent of ALL verts along each eigenvector.
             var axisVecs = new Vector3[3];
             var extents = new float[3];
             for (int kAxis = 0; kAxis < 3; kAxis++)
@@ -148,7 +98,6 @@ namespace Asteroids
                 extents[kAxis] = max - min;
             }
 
-            // Sort axes by descending extent (deterministic).
             for (int i = 0; i < 3; i++)
                 for (int j = i + 1; j < 3; j++)
                     if (extents[j] > extents[i])
@@ -158,15 +107,10 @@ namespace Asteroids
                     }
 
             principalAxis = axisVecs[0];
-            e1 = extents[0]; e2 = extents[1]; e3 = extents[2];
+            e1 = extents[0]; e2 = extents[1];
         }
 
-        /// <summary>
-        /// 1-D k-means along the principal axis. Centers seed at even quantiles of the
-        /// axial coordinate (no Random); ~5 fixed Lloyd iterations. Each lobe's center
-        /// is its cluster's 3D mean position; radius is the MEAN distance of assigned
-        /// verts to that center (clip-over-berth: mean, not max).
-        /// </summary>
+        // 1-D k-means along the axis. Each radius is its vertices' mean distance, not the max.
         private static AsteroidSpawnSettings.MeshInfo.LobeSphere[] KMeansLobes(
             Vector3[] verts, Vector3 axis, int k)
         {
@@ -213,7 +157,7 @@ namespace Asteroids
             var lobes = new List<AsteroidSpawnSettings.MeshInfo.LobeSphere>(k);
             for (int c = 0; c < k; c++)
             {
-                if (count[c] == 0) continue; // empty cluster → drop (rare; keeps result valid)
+                if (count[c] == 0) continue;
                 Vector3 center = pos[c] / count[c];
                 float rsum = 0f;
                 for (int i = 0; i < n; i++) if (assign[i] == c) rsum += (verts[i] - center).magnitude;
@@ -226,17 +170,9 @@ namespace Asteroids
             return lobes.ToArray();
         }
 
-        /// <summary>
-        /// Deterministic cyclic Jacobi eigenvalue algorithm for a symmetric 3×3 matrix.
-        /// eigVecs columns are the orthonormal eigenvectors; eigVals[k] pairs with column k.
-        /// </summary>
-        private static void JacobiEigen(double[,] input, out double[] eigVals, out double[,] eigVecs)
+        // Cyclic Jacobi on a symmetric 3×3 matrix, which it overwrites. The result's columns are the eigenvectors.
+        private static double[,] JacobiEigenvectors(double[,] a)
         {
-            var a = new double[3, 3];
-            for (int i = 0; i < 3; i++)
-                for (int j = 0; j < 3; j++)
-                    a[i, j] = input[i, j];
-
             var v = new double[3, 3] { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } };
 
             const int maxSweeps = 50;
@@ -282,8 +218,7 @@ namespace Asteroids
                 }
             }
 
-            eigVals = new double[3] { a[0, 0], a[1, 1], a[2, 2] };
-            eigVecs = v;
+            return v;
         }
     }
 }

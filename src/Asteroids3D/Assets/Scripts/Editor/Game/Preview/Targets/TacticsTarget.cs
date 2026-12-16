@@ -1,8 +1,6 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using AI.Tactics;
-using UnityEditor;
 using UnityEngine;
 
 namespace Game.Preview.Targets
@@ -13,14 +11,7 @@ namespace Game.Preview.Targets
         public override IReadOnlyList<PreviewEntry> Entries { get; } = new[] { PreviewEntry.CrowdedFight };
 
         public override IEnumerable<ScriptableObject> Profiles(GameHost game) =>
-            new[] { "Aggressor", "Orbiter", "Kiter", "Lurker", "Elite", "Escort" }.Select(Temper);
-
-        private static ScriptableObject Temper(string kind)
-        {
-            var path = $"Assets/Settings/AI/Tactics/{kind}Temper.asset";
-            var temper = AssetDatabase.LoadAssetAtPath<Temper>(path);
-            if (!temper) throw new InvalidOperationException($"The {kind.ToLowerInvariant()} temper '{path}' is missing.");
-            return temper;
-        }
+            new[] { "Aggressor", "Orbiter", "Kiter", "Lurker", "Elite", "Escort" }
+                .Select(kind => AiSettings<Temper>($"Tactics/{kind}Temper"));
     }
 }

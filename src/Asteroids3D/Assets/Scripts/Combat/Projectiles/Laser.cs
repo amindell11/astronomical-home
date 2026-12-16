@@ -154,14 +154,16 @@ namespace Combat.Projectiles
 
         private void Bank(IDamageable struck, Collider rock)
         {
+            var velocity = rb.linearVelocity;
+            // Cast from clear of the rock: a bolt met by its trigger can already be inside.
+            var line = new Ray(transform.position - velocity.normalized * (2f * rock.bounds.size.magnitude), velocity);
+            // Only its edge brushed the rock; its line runs past.
+            if (!rock.Raycast(line, out var face, float.PositiveInfinity)) return;
+
             banks = false;
             bankedOff = rock;
             var traveled = DistanceTraveled;
-            var normal = GamePlane.WorldDirOnPlane(transform.position - rock.bounds.center).normalized;
-            var velocity = rb.linearVelocity;
-            if (Vector3.Dot(velocity, normal) >= 0f) return;
-
-            var turned = Vector3.Reflect(velocity, normal);
+            var turned = Vector3.Reflect(velocity, GamePlane.WorldDirOnPlane(face.normal));
             rb.linearVelocity = turned;
             transform.rotation = Quaternion.AngleAxis(Vector3.SignedAngle(velocity, turned, GamePlane.Normal), GamePlane.Normal)
                                  * transform.rotation;

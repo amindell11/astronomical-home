@@ -21,6 +21,7 @@ namespace Tests.PlayMode.Weapons
     {
         private const string LasersPath = "Assets/Prefabs/Weapons/Lasers.prefab";
         private const string BankShotPath = "Assets/Settings/Weapons/Mods/Behaviours/BankShot.asset";
+        private const float SlabThickness = 2f;
 
         private readonly List<GameObject> spawned = new();
 
@@ -76,6 +77,15 @@ namespace Tests.PlayMode.Weapons
             return rock;
         }
 
+        private void CreateSlab(Vector3 centre, Vector3 face)
+        {
+            var go = new GameObject("Slab") { layer = LayerIds.Asteroid };
+            spawned.Add(go);
+            go.transform.SetPositionAndRotation(centre, Quaternion.LookRotation(GamePlane.Normal, face));
+            go.AddComponent<BoxCollider>().size = new Vector3(10f, SlabThickness, 4f);
+            DamageableColliderRegistration.Register(go.AddComponent<DamageRecorder>());
+        }
+
         private static IEnumerator Fly(Component bolt, int steps)
         {
             for (var step = 0; step < steps && bolt.gameObject.activeSelf; step++)
@@ -107,6 +117,33 @@ namespace Tests.PlayMode.Weapons
 
             Assert.IsFalse(bolt.gameObject.activeSelf, "it banks only once");
             Assert.Greater(second.Total, 0f);
+        }
+
+        // The second reach starts the bolt just inside the slab.
+        [UnityTest]
+        public IEnumerator BankShot_OffTheFarEndOfALongRock_LeavesTheSideItHit([Values(6f, -0.3f)] float reach)
+        {
+            var lasers = MountLasers(bankShot: true);
+            var aim = lasers.FireDirection;
+            var along = Quaternion.AngleAxis(45f, GamePlane.Normal) * aim;
+            var face = Quaternion.AngleAxis(135f, GamePlane.Normal) * aim;
+            var struck = lasers.FireOrigin + aim * reach;
+            CreateSlab(struck - along * 3f - face * (SlabThickness * 0.5f), face);
+            Physics.SyncTransforms();
+
+            var bolt = (Laser)lasers.Fire(struck, Projectiles);
+            var deepest = 0f;
+            var banked = false;
+            for (var step = 0; step < 20 && bolt.gameObject.activeSelf; step++)
+            {
+                yield return new WaitForFixedUpdate();
+                deepest = Mathf.Min(deepest, Vector3.Dot(bolt.transform.position - struck, face));
+                banked |= bolt.HasBanked;
+            }
+
+            Assert.Greater(deepest, -SlabThickness, "the bolt never comes out of the far side");
+            Assert.IsTrue(banked, "the slab turns the bolt");
+            Assert.Greater(Vector3.Dot(bolt.transform.position - struck, face), 1f, "it flies off on the side it came from");
         }
 
         [UnityTest]

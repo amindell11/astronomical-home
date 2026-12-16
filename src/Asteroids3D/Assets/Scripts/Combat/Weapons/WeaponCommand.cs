@@ -21,6 +21,9 @@ namespace Combat.Weapons
         /// <summary>True only on the step <see cref="held"/> rises, from a human or an AI flight alike.</summary>
         public bool pressed;
 
+        /// <summary>True on a trigger-up the pilot never made: their controls went silent.</summary>
+        public bool cutOff;
+
         /// <summary>True only on the step the pilot asks this slot's weapon to reload.</summary>
         public bool reload;
 

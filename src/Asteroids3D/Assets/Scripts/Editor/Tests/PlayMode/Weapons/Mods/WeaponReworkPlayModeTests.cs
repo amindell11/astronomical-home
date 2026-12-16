@@ -9,6 +9,8 @@ using Combat.Weapons.Arsenal;
 using Combat.Weapons.Mods;
 using NUnit.Framework;
 using Ships;
+using Ships.Command;
+using Ships.Status;
 using Substrate;
 using Tests.PlayMode.Common;
 using UnityEngine;
@@ -162,6 +164,33 @@ namespace Tests.PlayMode.Weapons.Mods
             Assert.That(pellets[0].MaxDistance, Is.EqualTo(gun.Range * 1.55f).Within(0.01f));
             Assert.That(Vector3.Angle(pellets[0].rb.linearVelocity, pellets[pellets.Count - 1].rb.linearVelocity),
                 Is.EqualTo(4f).Within(0.1f));
+        }
+
+        [UnityTest]
+        public IEnumerator ChokeFocus_AHoldCutOffByAPauseOrAStall_FiresNothing([Values] bool paused)
+        {
+            var shooter = ShipAt(Vector3.zero, 0);
+            var gun = Mount<Scatterguns>(shooter, "Scattergun", "ChokeFocus");
+            yield return null;
+            var weapons = shooter.Weapons.Arm(Projectiles);
+            var release = new WeaponCommand { targetPoint = Ahead(gun) };
+            if (paused) shooter.AddFlight(TestAssets.LoadPlayerPilot());
+
+            weapons.Fire(WeaponSlot.Primary, new WeaponCommand { held = true, pressed = true, targetPoint = Ahead(gun) });
+            Assert.IsTrue(gun.ChokeFocusing, "test premise: the held trigger focuses the gun");
+            // No step runs before the pause: the flight reads input, which batch mode leaves null.
+            if (paused) shooter.Flight.enabled = false;
+            else shooter.Status.Apply(StatusEffect.Stalled, 5f * Time.fixedDeltaTime);
+
+            for (var i = 0; i < 20 && !shooter.Status.CanFire; i++)
+            {
+                weapons.Fire(WeaponSlot.Primary, in release);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(shooter.Status.CanFire, "test premise: the gun can fire again");
+            weapons.Fire(WeaponSlot.Primary, in release);
+
+            Assert.AreEqual(0, Projectiles.ActiveCount, "nobody let go of the trigger to fire");
         }
 
         [UnityTest]
