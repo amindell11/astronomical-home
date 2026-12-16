@@ -54,7 +54,8 @@ namespace Tests.EditMode.Navigation
         public void StaggeredInterval_SolvesAnEvenShareOfTheWaveEachTick_AndPlaysThePlan(int interval)
         {
             var settings = Settings(interval, samples: 8, open: 0);
-            var ids = new[] { 2, 3, 4, 5, 6, 7 };
+            // Three of these seeds solve on even ticks and three on odd ones.
+            var ids = new[] { 3, 4, 5, 6, 7, 8 };
             var fleet = new Navigator[ids.Length];
             for (var i = 0; i < ids.Length; i++)
                 fleet[i] = NewNav(settings, ids[i]);
@@ -71,7 +72,7 @@ namespace Tests.EditMode.Navigation
                     if (did) solved++;
                     Assert.That(command.thrust, Is.Not.NaN);
                     if (tick == 0) continue;
-                    var phase = Navigator.StaggerPhase(new ShipId(ids[i]), interval);
+                    var phase = Navigator.StaggerPhase(new SeedScope(ids[i]), interval);
                     Assert.That(did, Is.EqualTo(phase == tick % interval),
                         $"ship {ids[i]} phase {phase} on tick {tick}");
                 }
@@ -85,7 +86,7 @@ namespace Tests.EditMode.Navigation
             var settings = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<MpcSettings>(VeilPath));
             created.Add(settings);
             settings.solveIntervalTicks = 2;
-            var nav = NewNav(settings, id: 2);
+            var nav = NewNav(settings, id: 3);
             lastStatus.Dynamics = AssetDatabase.LoadAssetAtPath<Ship>(ShipPrefabPath).ResolveStats().Dynamics;
             nav.SetVelocityReference(new Vector2(12f, 0f));
             nav.sentence = new IntentSentence { aim = new AimSlot { armed = true, weight = 1f } };
@@ -107,7 +108,7 @@ namespace Tests.EditMode.Navigation
         public void Reset_ForcesASolveOffPhase()
         {
             var settings = Settings(interval: 2, samples: 8, open: 0);
-            var nav = NewNav(settings, id: 2);
+            var nav = NewNav(settings, id: 3);
             nav.StaggerTickOverride = 0;
             nav.ComputeCommand(AimReference.None);
 
@@ -123,7 +124,7 @@ namespace Tests.EditMode.Navigation
         {
             var settings = Settings(interval: 2, samples: 16, open: 0);
             var field = new ToggleField();
-            var nav = NewNav(settings, id: 2, field);
+            var nav = NewNav(settings, id: 3, field);
 
             nav.StaggerTickOverride = 0;
             nav.ComputeCommand(AimReference.None);
@@ -227,7 +228,8 @@ namespace Tests.EditMode.Navigation
                 scout.Initialize(host.transform, new ShipId(id), Dynamics.Default, null, field, null);
             var nav = host.AddComponent<Navigator>();
             nav.mpcSettings = settings;
-            lastStatus = new StubStatus(id);
+            // Unity hands every ship an even id.
+            lastStatus = new StubStatus(2 * id);
             nav.Initialize(lastStatus, Dynamics.Default, scout, new SeedScope(id), 0f);
             nav.SetVelocityReference(new Vector2(6f, 0f));
             return nav;
