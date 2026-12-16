@@ -70,7 +70,10 @@ namespace Tests.PlayMode.Companion
             base.TearDown();
         }
 
-        private void BuildVoice(params (string moment, bool mustSay, string[] lines)[] slots)
+        private void BuildVoice(params (string moment, bool mustSay, string[] lines)[] slots) =>
+            BuildVoice(string.Empty, slots);
+
+        private void BuildVoice(string replyRow, params (string moment, bool mustSay, string[] lines)[] slots)
         {
             sheet = ScriptableObject.CreateInstance<CompanionLineSheet>();
             var csv = new StringBuilder("ID,Moment,Faction,Speaker,After,Line,Status");
@@ -92,6 +95,7 @@ namespace Tests.PlayMode.Companion
                     }
                 }
 
+                csv.Append(replyRow);
                 lineFile = new TextAsset(csv.ToString());
                 serialized.FindProperty("lineFile").objectReferenceValue = lineFile;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
@@ -151,6 +155,32 @@ namespace Tests.PlayMode.Companion
             display.SetPaused(false);
             Assert.IsTrue(display.Speaking);
             StringAssert.EndsWith("Veil territory.", display.Line);
+        }
+
+        [UnityTest]
+        public IEnumerator AReplyStillDue_SoundsInTheRun_AndNeverAfterThePlayerLeavesIt([Values] bool runLeft)
+        {
+            using (var serialized = new SerializedObject(feel))
+            {
+                serialized.FindProperty("holdSeconds").floatValue = .1f;
+                serialized.FindProperty("readingCharactersPerSecond").floatValue = 1000f;
+                serialized.FindProperty("replyChance").floatValue = 1f;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            BuildVoice($"\nR1,{SectorEntered.SectorSlot},,Enemy,any,Turn back.,In game",
+                (SectorEntered.SectorSlot, true, new[] { "Veil territory." }));
+            moments.Raise(new SectorEntered(1, "veil"));
+            StringAssert.EndsWith("Veil territory.", display.Line, "test premise: the opening line is up");
+            var replied = false;
+            display.Shown += () => replied = true;
+
+            // Parking the player clears the run's comm line.
+            if (runLeft) display.Clear();
+            var pastDue = display.PlaybackTime + 4f * feel.HoldFor("Veil territory.");
+            while (!replied && display.PlaybackTime < pastDue) yield return null;
+
+            Assert.AreEqual(!runLeft, replied);
         }
 
         [UnityTest]

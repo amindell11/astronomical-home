@@ -15,6 +15,7 @@ namespace UI.Comms
         private float pausedSeconds;
 
         public event Action Shown;
+        public event Action Cleared;
 
         public float PlaybackTime => (pausedAt ?? Time.unscaledTime) - pausedSeconds;
         public bool Paused => pausedAt.HasValue;
@@ -83,6 +84,7 @@ namespace UI.Comms
             shown = null;
             view.Clear();
             group.alpha = 0f;
+            Cleared?.Invoke();
         }
 
         private void Update()
