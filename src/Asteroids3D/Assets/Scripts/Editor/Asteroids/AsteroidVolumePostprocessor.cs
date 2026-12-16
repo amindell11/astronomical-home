@@ -32,19 +32,17 @@ namespace Asteroids
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 var settings = AssetDatabase.LoadAssetAtPath<AsteroidSpawnSettings>(path);
-                if (settings == null || settings.meshInfos == null) continue;
+                if (!settings) continue;
 
                 var changed = false;
                 for (int i = 0; i < settings.meshInfos.Length; i++)
                 {
                     var info = settings.meshInfos[i];
-                    if (info.mesh == null) continue;
+                    if (!info.mesh) continue;
 
                     if (!AsteroidMeshVolume.TryCompute(info.mesh, out var volume, out _))
                     {
-                        // Leave the existing value rather than zeroing it: a degenerate read
-                        // here is far more likely to be a mid-import mesh than a bad asset,
-                        // and the build gate is what refuses to ship a wrong one.
+                        // Likely a mesh read mid-import; the build gate refuses to ship a wrong volume.
                         Debug.LogWarning(
                             $"[AsteroidVolume] {path}: mesh '{info.mesh.name}' read as degenerate; " +
                             "volume left unchanged.");
@@ -54,7 +52,7 @@ namespace Asteroids
                     if (Mathf.Approximately(info.cachedVolume, volume)) continue;
 
                     info.cachedVolume = volume;
-                    settings.meshInfos[i] = info; // MeshInfo is a struct — write back.
+                    settings.meshInfos[i] = info;
                     changed = true;
                 }
 

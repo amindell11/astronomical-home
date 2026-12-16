@@ -9,6 +9,7 @@ using Substrate.Sectors.Elements.Scenery;
 using Substrate.Sectors.Elements.Stations;
 using UnityEditor;
 using UnityEngine;
+using Utils;
 
 namespace Substrate.Sectors
 {
@@ -212,10 +213,8 @@ namespace Substrate.Sectors
             }
         }
 
-        private static void WireSector(JObject manifest, GameObject field, SectorScenery scenery, FixedJumpGate gate)
-        {
-            var root = PrefabUtility.LoadPrefabContents(SectorPath);
-            try
+        private static void WireSector(JObject manifest, GameObject field, SectorScenery scenery, FixedJumpGate gate) =>
+            PrefabEdit.Apply(SectorPath, root =>
             {
                 var mounted = root.transform.Find(field.name);
                 if (mounted) Object.DestroyImmediate(mounted.gameObject);
@@ -226,13 +225,7 @@ namespace Substrate.Sectors
                 Sites(root.GetComponentInChildren<ModStation>(true),
                     new[] { Vector2Of(manifest["mod_station"]), Vector2Of(manifest["second_mod_station"]) });
                 Sites(root.GetComponentInChildren<Armory>(true), new[] { Vector2Of(manifest["armory"]) });
-                PrefabUtility.SaveAsPrefabAsset(root, SectorPath);
-            }
-            finally
-            {
-                PrefabUtility.UnloadPrefabContents(root);
-            }
-        }
+            });
 
         private static void Assign(Object target, string property, Object value)
         {

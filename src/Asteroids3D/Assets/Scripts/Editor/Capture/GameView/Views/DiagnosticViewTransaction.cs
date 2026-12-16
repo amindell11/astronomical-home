@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using System.Linq;
 using Diagnostics;
 using Capture.GameView.Recovery;
 using UnityEditor;
@@ -76,22 +76,18 @@ namespace Capture.GameView.Views
             if (restored) return;
             restored = true;
 
-            var failures = new List<Exception>();
-            CaptureRecoveryJournal.Attempt(() => Application.runInBackground = recovery.runInBackground, failures);
-            // CollidersOn re-drives GizmoUtility; RestoreAnnotations must run after to own the native table.
-            CaptureRecoveryJournal.Attempt(gizmoView.Restore, failures);
-            CaptureRecoveryJournal.Attempt(RestoreAnnotations, failures);
-            CaptureRecoveryJournal.Attempt(RestoreSelection, failures);
-            CaptureRecoveryJournal.Attempt(() => gameView.Restore(recovery.gameView), failures);
-            CaptureRecoveryJournal.Attempt(RestoreFocus, failures);
-            CaptureRecoveryJournal.Attempt(() => PresentationSettings.Restore(recovery), failures);
-            CaptureRecoveryJournal.Attempt(
-                () => UrpGizmoCaptureAdapter.Restore(recovery.renderGraphCompatibilityMode), failures);
-            CaptureRecoveryJournal.Attempt(
-                () => UrpGizmoCaptureAdapter.RestoreGlobalSettingsDirtyState(
-                    recovery.renderPipelineSettingsDirty), failures);
-            if (failures.Count == 0) CaptureRecoveryJournal.Delete();
-            else throw new AggregateException("Native gizmo capture state restoration was incomplete; journal retained.", failures);
+            CaptureRecoveryJournal.AttemptAll("Native gizmo capture state restoration was incomplete; journal retained.",
+                () => Application.runInBackground = recovery.runInBackground,
+                // CollidersOn re-drives GizmoUtility; RestoreGizmos must run after to own the native table.
+                gizmoView.Restore,
+                () => CaptureRecoveryJournal.RestoreGizmos(recovery.gizmos),
+                RestoreSelection,
+                () => gameView.Restore(recovery.gameView),
+                RestoreFocus,
+                () => PresentationSettings.Restore(recovery),
+                () => UrpGizmoCaptureAdapter.Restore(recovery.renderGraphCompatibilityMode),
+                () => UrpGizmoCaptureAdapter.RestoreGlobalSettingsDirtyState(recovery.renderPipelineSettingsDirty));
+            CaptureRecoveryJournal.Delete();
         }
 
         private static void ValidateTypes(Type[] profileTypes)
@@ -115,11 +111,6 @@ namespace Capture.GameView.Views
             }
         }
 
-        private void RestoreAnnotations()
-        {
-            CaptureRecoveryJournal.RestoreGizmos(recovery.gizmos);
-        }
-
         // Lifetime-aware: a window closed during the capture is destroyed, not null.
         private void RestoreFocus()
         {
@@ -128,12 +119,8 @@ namespace Capture.GameView.Views
 
         private void RestoreSelection()
         {
-            var live = new List<Object>(selection.Length);
-            foreach (var item in selection)
-                if (item)
-                    live.Add(item);
             Selection.activeObject = activeSelection ? activeSelection : null;
-            Selection.objects = live.ToArray();
+            Selection.objects = selection.Where(item => item).ToArray();
         }
 
         // GizmoView settings persist in machine-wide EditorPrefs.

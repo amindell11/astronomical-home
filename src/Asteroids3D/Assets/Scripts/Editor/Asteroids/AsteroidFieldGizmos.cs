@@ -4,6 +4,7 @@ using Diagnostics;
 using UnityEditor;
 using UnityEngine;
 using Substrate;
+using static Diagnostics.PlaneGizmos;
 
 namespace Asteroids.Fields
 {
@@ -56,11 +57,11 @@ namespace Asteroids.Fields
             var layout = ActiveLayout(field);
             if (layout == null) return;
 
-            var originPlane = field.initialized ? field.fieldOriginPlane : WorldToPlaneSafe(field.transform.position);
+            var originPlane = field.initialized ? field.fieldOriginPlane : GamePlane.WorldPointToPlane(field.transform.position);
             var anchorWorld = Application.isPlaying && field.initialized && field.CurrentAnchorPos != null
                 ? field.CurrentAnchorPos()
                 : field.transform.position;
-            var anchorPlane = WorldToPlaneSafe(anchorWorld) - originPlane;
+            var anchorPlane = GamePlane.WorldPointToPlane(anchorWorld) - originPlane;
 
             if (heatmap) DrawNoiseHeatmap(settings, layout, originPlane, anchorPlane);
             if (!chunks) return;
@@ -119,7 +120,7 @@ namespace Asteroids.Fields
                     color.a = HeatmapAlpha;
                 }
 
-                Handles.DrawSolidRectangleWithOutline(CellCorners(cx, cy, cell, originPlane), color, Color.clear);
+                FillCell(cx, cy, cell, originPlane, color, Color.clear);
             });
         }
 
@@ -143,7 +144,7 @@ namespace Asteroids.Fields
                     else if (field.streamer.IsLoaded(chunk)) color = loadedColor;
                 }
 
-                Handles.DrawSolidRectangleWithOutline(CellCorners(cx, cy, cell, originPlane), Color.clear, color);
+                FillCell(cx, cy, cell, originPlane, Color.clear, color);
             });
         }
 
@@ -165,20 +166,10 @@ namespace Asteroids.Fields
             }
         }
 
-        private static Vector3[] CellCorners(int cx, int cy, float cell, Vector2 originPlane)
+        private static void FillCell(int cx, int cy, float cell, Vector2 originPlane, Color fill, Color outline)
         {
             var min = new Vector2(cx * cell, cy * cell) + originPlane;
-            return new[]
-            {
-                PlanePointToWorldSafe(min),
-                PlanePointToWorldSafe(min + new Vector2(cell, 0f)),
-                PlanePointToWorldSafe(min + new Vector2(cell, cell)),
-                PlanePointToWorldSafe(min + new Vector2(0f, cell))
-            };
+            Fill(min, min + new Vector2(cell, cell), fill, outline);
         }
-
-        private static Vector2 WorldToPlaneSafe(Vector3 world) => GamePlane.WorldPointToPlane(world);
-
-        private static Vector3 PlanePointToWorldSafe(Vector2 plane) => GamePlane.PlanePointToWorld(plane);
     }
 }

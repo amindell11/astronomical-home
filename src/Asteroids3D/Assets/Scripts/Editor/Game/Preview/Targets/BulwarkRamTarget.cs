@@ -18,16 +18,13 @@ namespace Game.Preview.Targets
         public override IEnumerable<ScriptableObject> Profiles(GameHost game)
         {
             var kit = game.hangarOffer.ships.Select(ship => ship.KeystonePrefab as RamDash).Single(ram => ram);
-            using var ramKit = new SerializedObject(kit);
-            if (!game.ramImpactFeel || ramKit.FindProperty("impactFeel").objectReferenceValue != game.ramImpactFeel)
+            if (!game.ramImpactFeel || Linked<ScriptableObject>(kit, "impactFeel") != game.ramImpactFeel)
                 throw new InvalidOperationException("Bulwark and the game host must reference the same ram impact profile.");
-            using var shake = new SerializedObject(kit.GetComponent<KeystoneShake>());
-            using var burst = new SerializedObject(kit.GetComponent<KeystoneFlipbook>());
             return new ScriptableObject[]
             {
                 game.ramImpactFeel,
-                (CameraShakeProfile)shake.FindProperty("profile").objectReferenceValue,
-                (KeystoneFlipbookFeel)burst.FindProperty("feel").objectReferenceValue
+                Linked<CameraShakeProfile>(kit.GetComponent<KeystoneShake>(), "profile"),
+                Linked<KeystoneFlipbookFeel>(kit.GetComponent<KeystoneFlipbook>(), "feel")
             };
         }
 

@@ -4,6 +4,7 @@ using Substrate;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using static Diagnostics.PlaneGizmos;
 
 namespace AI
 {
@@ -18,7 +19,6 @@ namespace AI
         private const float MinVisibleWeight = 0.05f;
         private const float AimRayLength = 3f;
         private const float PosMarkerHalf = 0.5f;
-        private const float DottedScreenSize = 4f;
 
         // One ring radius per slot so slots on the shared anchor read as concentric, not overdrawn.
         private const float AimRingRadius = 1.9f;
@@ -26,7 +26,6 @@ namespace AI
 
         private static readonly Color AimColor = new(1f, 0.1f, 0.8f);
         private static readonly Color PosColor = new(1f, 0.55f, 0.1f);
-        private static readonly Vector3 PlaneNormal = GamePlane.Rotation * Vector3.forward;
 
         [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected, typeof(AIFlight))]
         private static void Draw(AIFlight flight, GizmoType gizmoType)
@@ -117,22 +116,10 @@ namespace AI
                 1f + 3f * Mathf.Min(Mathf.Abs(weight), 1f));
         }
 
-        private static void DottedLine(Vector2 a, Vector2 b, Color color)
-        {
-            Handles.color = color;
-            Handles.DrawDottedLine(GamePlane.PlanePointToWorld(a), GamePlane.PlanePointToWorld(b), DottedScreenSize);
-        }
-
         private static void Cross(Vector2 center, float half, Color color, float weight)
         {
             ThickLine(center + new Vector2(-half, -half), center + new Vector2(half, half), color, weight);
             ThickLine(center + new Vector2(-half, half), center + new Vector2(half, -half), color, weight);
-        }
-
-        private static void Ring(Vector2 center, float radius, Color color)
-        {
-            Handles.color = color;
-            Handles.DrawWireDisc(GamePlane.PlanePointToWorld(center), PlaneNormal, radius);
         }
 
         private static Vector2 Plane(float2 p) => new(p.x, p.y);

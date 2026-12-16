@@ -22,17 +22,12 @@ namespace Asteroids
     {
         public int callbackOrder => 0;
 
-        /// <summary>
-        /// Bake and gate run the same math, so a match is near-exact — Unity serializes
-        /// floats at round-trip precision. A real mesh edit moves these by percent, not
-        /// parts per million, so the tolerance stays well clear of both.
-        /// </summary>
+        // The bake runs the same math, so only a real mesh edit differs by more than this.
         private const float RelativeTolerance = 1e-5f;
 
         public void OnPreprocessBuild(BuildReport report) => Validate();
 
-        /// <summary>Throws with every problem found, not just the first — a build that
-        /// fails ten times in a row over one asset each is its own kind of broken.</summary>
+        /// <summary>Throws with every problem found, not just the first.</summary>
         public static void Validate()
         {
             var problems = new List<string>();
@@ -41,9 +36,7 @@ namespace Asteroids
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 var settings = AssetDatabase.LoadAssetAtPath<AsteroidSpawnSettings>(path);
-                if (settings == null) continue;
-
-                if (settings.meshInfos == null || settings.meshInfos.Length == 0)
+                if (settings.meshInfos.Length == 0)
                 {
                     problems.Add($"{path}: no meshInfos — nothing can spawn.");
                     continue;
@@ -66,7 +59,7 @@ namespace Asteroids
         {
             var where = $"{path}[{index}]";
 
-            if (info.mesh == null)
+            if (!info.mesh)
             {
                 problems.Add($"{where}: null mesh.");
                 return;
@@ -74,7 +67,7 @@ namespace Asteroids
 
             where = $"{where} '{info.mesh.name}'";
 
-            if (info.colliderMesh == null)
+            if (!info.colliderMesh)
             {
                 problems.Add($"{where}: null colliderMesh — required, no runtime fallback.");
             }
@@ -94,16 +87,8 @@ namespace Asteroids
                 return;
             }
 
-            if (info.cachedVolume <= 0f)
-                problems.Add($"{where}: cachedVolume is {info.cachedVolume}; expected {volume}.");
-            else if (!WithinTolerance(info.cachedVolume, volume))
+            if (!WithinTolerance(info.cachedVolume, volume))
                 problems.Add($"{where}: cachedVolume {info.cachedVolume} is stale; mesh gives {volume}.");
-
-            if (info.cachedLobes == null || info.cachedLobes.Length == 0)
-            {
-                problems.Add($"{where}: no cachedLobes — the MPC has no shape for this rock.");
-                return;
-            }
 
             var fresh = AsteroidLobeBaker.Bake(info.mesh, out _);
             if (fresh.Length != info.cachedLobes.Length)
@@ -115,11 +100,6 @@ namespace Asteroids
 
             for (int i = 0; i < fresh.Length; i++)
             {
-                if (info.cachedLobes[i].radius <= 0f)
-                {
-                    problems.Add($"{where}: lobe {i} has non-positive radius {info.cachedLobes[i].radius}.");
-                    continue;
-                }
                 if (!WithinTolerance(info.cachedLobes[i].radius, fresh[i].radius) ||
                     Vector3.Distance(info.cachedLobes[i].center, fresh[i].center) >
                         fresh[i].radius * RelativeTolerance)
