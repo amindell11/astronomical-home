@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Combat.Weapons;
 using Ships;
 using Ships.Command;
@@ -16,7 +17,6 @@ namespace UI.Hangar.Selection
     public sealed class HangarSelection
     {
         private readonly ShipLoadout loadout;
-        private readonly bool gated;
         private readonly Ship starter;
         private readonly Func<Ship, bool> earned;
         private readonly List<Ship> ships;
@@ -31,24 +31,23 @@ namespace UI.Hangar.Selection
 
             this.loadout = loadout;
             this.earned = earned;
-            gated = offer && offer.starter;
             starter = offer ? offer.starter : null;
-            ships = Truthy(offer ? offer.ships : null);
-            weapons = Filling(WeaponSlot.Primary, offer ? offer.weapons : null);
-            ordnance = Filling(WeaponSlot.Secondary, offer ? offer.weapons : null);
+            ships = Present(offer ? offer.ships : null);
+            var pool = Present(offer ? offer.weapons : null);
+            weapons = pool.FindAll(weapon => WeaponsController.SlotFor(weapon) == WeaponSlot.Primary);
+            ordnance = pool.FindAll(weapon => WeaponsController.SlotFor(weapon) == WeaponSlot.Secondary);
 
-            if (gated && !Selectable(loadout.Ship))
-                Reseed(offer.starter);
+            if (ShipLocked) Reseed(starter);
         }
 
         public WeaponSlot ShownWeaponSlot { get; private set; } = WeaponSlot.Primary;
         public WeaponComponent ShownWeapon => ShownWeaponSlot == WeaponSlot.Secondary ? Ordnance : Weapon;
 
-        public IReadOnlyList<Ship> Ships => (IReadOnlyList<Ship>)ships ?? Array.Empty<Ship>();
+        public IReadOnlyList<Ship> Ships => ships;
         public Ship Ship => loadout.Ship;
         public WeaponComponent Weapon => loadout.PrimaryWeapon;
         public WeaponComponent Ordnance => loadout.SecondaryWeapon;
-        public bool ShipLocked => gated && !Selectable(loadout.Ship);
+        public bool ShipLocked => starter && Ship != starter && !earned(Ship);
         public bool CanLaunch => !ShipLocked;
 
         public event Action Changed;
@@ -94,16 +93,12 @@ namespace UI.Hangar.Selection
             Changed?.Invoke();
         }
 
-        public string ShipLabel => Ship ? (ShipLocked ? $"{Ship.name} (locked)" : Ship.name) : "None";
-
         public string WeaponLabel(WeaponSlot slot) => slot switch
         {
             WeaponSlot.Primary => Weapon ? Weapon.DisplayName : "None",
             WeaponSlot.Secondary => Ordnance ? Ordnance.DisplayName : "None",
             _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null)
         };
-
-        private bool Selectable(Ship ship) => ship == starter || earned(ship);
 
         private void Reseed(Ship ship)
         {
@@ -117,8 +112,8 @@ namespace UI.Hangar.Selection
         private static bool Cycle<T>(List<T> options, T current, int step, out T next) where T : UnityEngine.Object
         {
             next = null;
-            if (options == null || options.Count == 0) return false;
-            var index = IndexOf(options, current);
+            if (options.Count == 0) return false;
+            var index = options.IndexOf(current);
             if (index < 0 && step < 0) index = options.Count;
             index = (index + step) % options.Count;
             if (index < 0) index += options.Count;
@@ -126,30 +121,7 @@ namespace UI.Hangar.Selection
             return true;
         }
 
-        private static int IndexOf<T>(List<T> options, T current) where T : UnityEngine.Object
-        {
-            for (var i = 0; i < options.Count; i++)
-                if (options[i] == current) return i;
-            return -1;
-        }
-
-        private static List<Ship> Truthy(Ship[] offered)
-        {
-            if (offered == null) return null;
-            var list = new List<Ship>();
-            foreach (var ship in offered)
-                if (ship) list.Add(ship);
-            return list;
-        }
-
-        private static List<WeaponComponent> Filling(WeaponSlot slot, WeaponComponent[] pool)
-        {
-            if (pool == null) return null;
-            var list = new List<WeaponComponent>();
-            foreach (var weapon in pool)
-                if (weapon && WeaponsController.SlotFor(weapon) == slot)
-                    list.Add(weapon);
-            return list;
-        }
+        private static List<T> Present<T>(T[] offered) where T : UnityEngine.Object =>
+            offered == null ? new List<T>() : offered.Where(item => item).ToList();
     }
 }

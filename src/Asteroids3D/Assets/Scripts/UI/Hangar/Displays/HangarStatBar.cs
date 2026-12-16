@@ -12,12 +12,9 @@ namespace UI.Hangar.Displays
         [Tooltip("Rank cells in fill order, outer cell first. Show lights rank divided by the cell count, easing over a third of a second.")]
         private Image[] segments;
 
-        private float target;
-        private float shown;
-
-        internal float Fill => shown;
-        internal float Target => target;
-        internal int Rank => Mathf.RoundToInt(target * segments.Length);
+        internal float Fill { get; private set; }
+        internal float Target { get; private set; }
+        internal int Rank => Mathf.RoundToInt(Target * segments.Length);
 
         private void Awake()
         {
@@ -26,21 +23,18 @@ namespace UI.Hangar.Displays
             Paint();
         }
 
-        public void Show(int rank)
-        {
-            target = (float)rank / segments.Length;
-        }
+        public void Show(int rank) => Target = (float)rank / segments.Length;
 
         private void Update()
         {
-            if (Mathf.Approximately(shown, target)) return;
-            shown = Mathf.MoveTowards(shown, target, Time.unscaledDeltaTime / EaseSeconds);
+            if (Mathf.Approximately(Fill, Target)) return;
+            Fill = Mathf.MoveTowards(Fill, Target, Time.unscaledDeltaTime / EaseSeconds);
             Paint();
         }
 
         private void Paint()
         {
-            var lit = shown * segments.Length;
+            var lit = Fill * segments.Length;
             for (var i = 0; i < segments.Length; i++)
                 segments[i].color = Color.Lerp(HangarPalette.Unlit, HangarPalette.BlueWhite, Mathf.Clamp01(lit - i));
         }
