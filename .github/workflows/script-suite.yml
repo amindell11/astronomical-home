@@ -49,6 +49,10 @@ jobs:
         with:
           python-version: '3.12'
 
+      # assemble.py and its tests import these.
+      - name: Capture packages
+        run: python -m pip install --quiet --disable-pip-version-check pillow==12.1.1 imageio-ffmpeg==0.6.0
+
       # The scripts call python3, which Windows Python does not ship.
       - name: python3 on PATH
         run: |
