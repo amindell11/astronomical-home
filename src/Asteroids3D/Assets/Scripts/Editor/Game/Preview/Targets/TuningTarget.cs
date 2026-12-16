@@ -1,7 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Game.Preview.Targets
 {
@@ -41,5 +43,29 @@ namespace Game.Preview.Targets
 
         internal static ScriptableObject[] ProfilesOfAll(GameHost game) =>
             All.SelectMany(target => target.Profiles(game)).Distinct().ToArray();
+
+        // Read through serialization, so no game type grows a member for the preview.
+        protected static T Linked<T>(Object owner, string field) where T : Object
+        {
+            using var serialized = new SerializedObject(owner);
+            return (T)serialized.FindProperty(field).objectReferenceValue;
+        }
+
+        protected static T SharedByShips<TOwner, T>(GameHost game, string field) where TOwner : Component where T : Object
+        {
+            var linked = game.hangarOffer.ships.Select(ship => Linked<T>(ship.GetComponentInChildren<TOwner>(true), field))
+                .Distinct().ToArray();
+            if (linked.Length != 1 || !linked[0])
+                throw new InvalidOperationException($"Every hangar ship's {typeof(TOwner).Name} must reference one {typeof(T).Name}.");
+            return linked[0];
+        }
+
+        protected static T AiSettings<T>(string name) where T : Object
+        {
+            var path = $"Assets/Settings/AI/{name}.asset";
+            var settings = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (!settings) throw new InvalidOperationException($"The AI settings '{path}' are missing.");
+            return settings;
+        }
     }
 }
