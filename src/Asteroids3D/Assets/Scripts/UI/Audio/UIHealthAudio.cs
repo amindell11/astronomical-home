@@ -7,7 +7,7 @@ using STOP_MODE = FMOD.Studio.STOP_MODE;
 
 namespace UI.Audio
 {
-    /// Plays audio cues driven by DamageController health/shield events.
+    /// Holds the low-hull alarm while a ship in play is critical, and cues each shield depletion.
     public class UIHealthAudio : MonoBehaviour
     {
         [Header("Events")]
@@ -17,14 +17,16 @@ namespace UI.Audio
         [SerializeField] private EventReference shieldDepletedEvent;
 
         private IDamageEvents damage;
+        private Transform ship;
         private EventInstance alarm;
 
-        public void Initialize(IDamageEvents damageEvents)
+        public void Initialize(IDamageEvents damageEvents, Transform playerShip)
         {
             // Re-bindable: the persistent HUD re-Initializes when the hangar rebuilds the player.
             UnsubscribeFromEvents();
             StopAlarm();
             damage = damageEvents;
+            ship = playerShip;
             SubscribeToEvents();
         }
 
@@ -35,32 +37,23 @@ namespace UI.Audio
         }
 
         /* ----------------- Event Handlers ----------------- */
-        private void OnHealthChanged(float current, float previous, float max) => CheckAlarmCondition();
-
         private void OnShieldChanged(float current, float previous, float max)
         {
             if (previous > 0f && current <= 0f)
                 RuntimeManager.PlayOneShot(shieldDepletedEvent);
-            CheckAlarmCondition();
-        }
-
-        private void OnPlayerDeath(Ships.Registry.ShipId _victimId, Damage.DamageInfo _killingBlow)
-        {
-            StopAlarm();
         }
 
         private void SubscribeToEvents()
         {
             if (damage == null) return;
-            damage.Health.OnValueChanged += OnHealthChanged;
             damage.Shield.OnValueChanged += OnShieldChanged;
-            damage.OnDeath += OnPlayerDeath;
         }
 
         /* ----------------- Alarm Logic ----------------- */
-        private void CheckAlarmCondition()
+        private void Update()
         {
-            var shouldPlayAlarm = HullCritical.Holds(damage);
+            // A parked ship keeps its critical hull, so the alarm needs a ship in play.
+            var shouldPlayAlarm = ship && ship.gameObject.activeInHierarchy && HullCritical.Holds(damage);
 
             if (shouldPlayAlarm && !alarm.isValid())
             {
@@ -90,9 +83,7 @@ namespace UI.Audio
         private void UnsubscribeFromEvents()
         {
             if (damage == null) return;
-            damage.Health.OnValueChanged -= OnHealthChanged;
             damage.Shield.OnValueChanged -= OnShieldChanged;
-            damage.OnDeath -= OnPlayerDeath;
         }
     }
 }

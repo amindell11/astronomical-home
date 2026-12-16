@@ -8,7 +8,7 @@ namespace AI.Context
     /// <summary>
     /// The pilot's senses: its current target, acquired via the <see cref="Scout"/>, the target's live
     /// kinematics, and a combat-exit grace period. Unlimited, an acquired target is kept at any
-    /// range. Sight-limited, the target is held only while it is seen, and a lost one can be handed
+    /// range. Sight-limited, the target is held only while it is seen. A lost one can be handed
     /// back. Holding a target unlimited, or seeing it sight-limited, stamps the target's sighting.
     /// </summary>
     public class Senses
@@ -27,6 +27,10 @@ namespace AI.Context
         public Senses(Scout scout) => this.scout = scout;
 
         public Ship Target => cachedTarget;
+
+        /// <summary>The ship it lost while that ship still flew, until it holds one again.</summary>
+        internal Ship Lost => lostTarget;
+
         public bool HasTarget => Alive(cachedTarget);
         public bool InCombat => HasTarget || TimeSinceCombat < CombatExitDelay;
         public float TimeSinceCombat { get; private set; } = float.MaxValue;
@@ -61,6 +65,7 @@ namespace AI.Context
                 UpdateSight();
             else if (!HasTarget)
             {
+                if (cachedTarget && cachedTarget.gameObject.activeInHierarchy) lostTarget = cachedTarget;
                 cachedTarget = null;
                 AcquireTarget();
             }
@@ -109,8 +114,9 @@ namespace AI.Context
 
         private void AcquireTarget()
         {
-            if (TryNearestEnemy(out var enemy))
-                cachedTarget = enemy;
+            if (!TryNearestEnemy(out var enemy)) return;
+            cachedTarget = enemy;
+            lostTarget = null;
         }
 
         private void AcquireSeen()
@@ -118,6 +124,7 @@ namespace AI.Context
             if (!TryNearestEnemy(out var enemy) || !Sees(enemy))
                 return;
             cachedTarget = enemy;
+            lostTarget = null;
             lastSeenTime = simTime;
             enemy.Lock.NoteSighted(Time.time);
         }

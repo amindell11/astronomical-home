@@ -81,11 +81,7 @@ namespace Substrate.Sessions
         private static void WriteReceipt(string receiptPath, Receipt receipt)
         {
             string fullPath = Path.GetFullPath(receiptPath);
-            string parent = Path.GetDirectoryName(fullPath);
-            if (string.IsNullOrWhiteSpace(parent))
-                throw new InvalidOperationException($"Editor profile receipt has no parent directory: {receiptPath}");
-
-            Directory.CreateDirectory(parent);
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
             string tempPath = fullPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
             File.WriteAllText(tempPath, JsonUtility.ToJson(receipt));
             File.Move(tempPath, fullPath);

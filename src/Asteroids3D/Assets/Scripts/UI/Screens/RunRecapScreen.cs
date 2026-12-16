@@ -65,7 +65,7 @@ namespace UI.Screens
         private bool interactable;
         private InputAction boardKey;
         private InputAction hangarKey;
-        private InputAction launchKey;
+        private InputAction leadKey;
         private float boardProgress;
         private int page;
         private int pageCount;
@@ -90,7 +90,7 @@ namespace UI.Screens
         {
             boardKey?.Dispose();
             hangarKey?.Dispose();
-            launchKey?.Dispose();
+            leadKey?.Dispose();
         }
 
         public static RunRecapScreen Create(Transform parent, RecapOutcomeContext context, ScreenCameras cameras,
@@ -243,6 +243,21 @@ namespace UI.Screens
             actions = Actions(group);
             leadButton = WindowKit.KeyButton(layers, ScreenKit.Box(actions.transform, "Continue", 0f, height + 17f,
                 253f, 41f), "NEXT SECTOR", "ENTER ›", fonts.Label, () => Choose(false));
+            BindLeadKey(false);
+        }
+
+        // Enter must not depend on the button's selection, which a click on empty space clears.
+        private void BindLeadKey(bool relaunch)
+        {
+            leadKey = new InputAction("Lead", InputActionType.Button, "<Keyboard>/enter");
+            leadKey.AddBinding("<Keyboard>/numpadEnter");
+            leadKey.AddBinding("<Gamepad>/buttonSouth");
+            leadKey.performed += _ =>
+            {
+                if (!interactable) return;
+                Choose(relaunch);
+            };
+            leadKey.Enable();
         }
 
         private void BuildRun(RecapOutcomeContext context, bool canReturnToHangar)
@@ -301,15 +316,7 @@ namespace UI.Screens
                 else if (canReturnToHangar) Choose(false);
             };
             hangarKey.Enable();
-            launchKey = new InputAction("LaunchAgain", InputActionType.Button, "<Keyboard>/enter");
-            launchKey.AddBinding("<Keyboard>/numpadEnter");
-            launchKey.AddBinding("<Gamepad>/buttonSouth");
-            launchKey.performed += _ =>
-            {
-                if (!interactable) return;
-                Choose(true);
-            };
-            launchKey.Enable();
+            BindLeadKey(true);
             introCentre = victory ? IntroCentre : Vector2.zero;
             bannerCentre = introCentre + new Vector2(0f, 16f);
             BuildBanner();

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Game.Dev;
 using Game.Preview;
 using UnityEditor;
@@ -20,13 +21,8 @@ namespace Game
         public static void Build()
         {
             var args = Environment.GetCommandLineArgs();
-            string outDir = null;
-            for (var i = 0; i < args.Length - 1; i++)
-            {
-                if (args[i] == "-gameBuildDir")
-                    outDir = args[i + 1];
-            }
-
+            var dirFlag = Array.IndexOf(args, "-gameBuildDir");
+            var outDir = dirFlag < 0 ? null : args.ElementAtOrDefault(dirFlag + 1);
             if (string.IsNullOrWhiteSpace(outDir))
                 throw new ArgumentException("-gameBuildDir <dir> is required. Run scripts/build_game_player.ps1.");
 

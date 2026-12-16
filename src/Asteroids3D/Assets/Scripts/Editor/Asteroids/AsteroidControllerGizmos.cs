@@ -7,9 +7,32 @@ namespace Asteroids
     [InitializeOnLoad]
     internal static class AsteroidControllerGizmos
     {
-        static AsteroidControllerGizmos() =>
+        static AsteroidControllerGizmos()
+        {
             GizmoView.Register(typeof(AsteroidController), "velocity", "Velocity & Health",
                 "yellow velocity arrow + red→green health bar", "Environment");
+            GizmoView.Register(typeof(AsteroidController), "lobes", "Lobe Decomposition",
+                "cyan wire-sphere lobe decomposition", "Environment");
+        }
+
+        [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected, typeof(AsteroidController))]
+        private static void DrawLobes(AsteroidController asteroid, GizmoType gizmoType)
+        {
+            if (!GizmoView.IsOn(typeof(AsteroidController), "lobes") || !GizmoView.InScope(asteroid)) return;
+            var lobes = asteroid.Lobes;
+            if (lobes == null)
+            {
+                // Lobes arrive at spawn, so an edit-mode asteroid bakes its mesh's own.
+                var mesh = asteroid.GetComponent<MeshFilter>().sharedMesh;
+                if (!mesh) return;
+                lobes = AsteroidLobeBaker.Bake(mesh, out _);
+            }
+
+            Gizmos.color = Color.cyan;
+            var transform = asteroid.transform;
+            foreach (var lobe in lobes)
+                Gizmos.DrawWireSphere(transform.TransformPoint(lobe.center), lobe.radius * transform.lossyScale.x);
+        }
 
         [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected, typeof(AsteroidController))]
         private static void DrawVelocityAndHealth(AsteroidController asteroid, GizmoType gizmoType)

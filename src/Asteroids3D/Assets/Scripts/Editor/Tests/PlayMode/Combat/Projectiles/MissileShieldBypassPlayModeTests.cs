@@ -66,14 +66,7 @@ namespace Tests.PlayMode
         {
             var missile = LaunchMissile();
             var target = CreateTarget("Target", WorldAim * TargetAlong, TargetRadius);
-
-            // Beside the missile's contact pose, just clear of its flight path, well inside the blast.
-            var contactAlong = TargetAlong - TargetRadius - MissileHalfLength;
-            var bystanderAcross = missile.hitboxRadius + BystanderClearance + BystanderRadius;
-            Assume.That(missile.explosionRadius, Is.GreaterThan(missile.hitboxRadius + BystanderClearance),
-                "the bystander sits inside the blast");
-            var bystander = CreateTarget("Bystander",
-                WorldAim * contactAlong + WorldAcross * bystanderAcross, BystanderRadius);
+            var bystander = CreateBystander(missile, hulls: 1);
 
             for (var i = 0; i < MaxSteps && target.Hits.Count == 0; i++)
                 yield return new WaitForFixedUpdate();
@@ -83,6 +76,30 @@ namespace Tests.PlayMode
             Assert.That(target.Hits[0].Amount, Is.EqualTo(missile.Damage), "the direct hit carries the missile's damage");
             Assert.That(bystander.Hits, Has.Count.EqualTo(1), "the splash reached the bystander once");
             Assert.That(bystander.Hits[0].BypassesShield, Is.False, "the splash goes shield-first");
+        }
+
+        [UnityTest]
+        public IEnumerator Splash_HurtsAShipOnce_HoweverManyHullPiecesItTouches()
+        {
+            var missile = LaunchMissile();
+            var target = CreateTarget("Target", WorldAim * TargetAlong, TargetRadius);
+            var bystander = CreateBystander(missile, hulls: 3);
+
+            for (var i = 0; i < MaxSteps && target.Hits.Count == 0; i++)
+                yield return new WaitForFixedUpdate();
+
+            Assert.That(target.Hits, Has.Count.EqualTo(1), "test premise: the missile blew up on its target");
+            Assert.That(bystander.Hits, Has.Count.EqualTo(1), "one blast, one splash on the ship beside it");
+        }
+
+        // Beside the missile's contact pose, just clear of its flight path, well inside the blast.
+        private DamageRecorder CreateBystander(Missile missile, int hulls)
+        {
+            var contactAlong = TargetAlong - TargetRadius - MissileHalfLength;
+            var across = missile.hitboxRadius + BystanderClearance + BystanderRadius;
+            Assume.That(missile.explosionRadius, Is.GreaterThan(missile.hitboxRadius + BystanderClearance),
+                "the bystander sits inside the blast");
+            return CreateTarget("Bystander", WorldAim * contactAlong + WorldAcross * across, BystanderRadius, hulls);
         }
 
         private Missile LaunchMissile()
@@ -106,12 +123,12 @@ namespace Tests.PlayMode
 #endif
         }
 
-        private DamageRecorder CreateTarget(string name, Vector3 position, float radius)
+        private DamageRecorder CreateTarget(string name, Vector3 position, float radius, int hulls = 1)
         {
             var go = new GameObject(name) { layer = LayerIds.Ship };
             spawned.Add(go);
             go.transform.position = position;
-            go.AddComponent<SphereCollider>().radius = radius;
+            for (var i = 0; i < hulls; i++) go.AddComponent<SphereCollider>().radius = radius;
             var recorder = go.AddComponent<DamageRecorder>();
             DamageableColliderRegistration.Register(recorder);
             return recorder;

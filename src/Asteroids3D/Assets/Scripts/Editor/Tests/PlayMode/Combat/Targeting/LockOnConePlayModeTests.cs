@@ -127,6 +127,21 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator PlayerLock_DropsWhenTheTargetDies_ThoughItsShipIsNotYetRemoved()
+        {
+            var sensor = SpawnPlayerInCone();
+            sensor.SetRegistry(registry);
+            yield return UntilLocked(sensor);
+            Assert.AreEqual(LockState.Locked, sensor.State, "test premise: the lock is acquired");
+
+            TestDamage.Kill(target, shooter);
+            Assert.IsTrue(target && !target.gameObject.activeSelf, "test premise: the dead ship is switched off, not destroyed");
+            yield return new WaitForFixedUpdate();
+
+            Assert.AreEqual(LockState.Idle, sensor.State, "nothing is left to lock");
+        }
+
+        [UnityTest]
         public IEnumerator ALockerTheTargetDoesNotAllow_NeverStartsALock()
         {
             var sensor = SpawnInCone(shooterTeam: 0, targetTeam: 1);
