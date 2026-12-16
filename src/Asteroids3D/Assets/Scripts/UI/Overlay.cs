@@ -172,7 +172,7 @@ namespace UI
             weapons = binding.Weapons;
 
             if (healthAudio)
-                healthAudio.Initialize(binding.Damage);
+                healthAudio.Initialize(binding.Damage, binding.Status.Transform);
 
             if (boostGauge)
                 boostGauge.Initialize(binding.Status);

@@ -29,6 +29,7 @@ namespace Ships.Audio
         private Rigidbody body;
         private bool subscribed;
         private float lastPlayedAt = float.NegativeInfinity;
+        private bool lastPlayedWasScrape;
 
         public void Bind(in ShipView view)
         {
@@ -62,8 +63,9 @@ namespace Ships.Audio
         private void HandleCollision(ShipCollision collision)
         {
             if (collisionEvent.IsNull || collision.Energy < minEnergy) return;
-            if (Time.time - lastPlayedAt < cooldownSeconds) return;
+            if (Time.time - lastPlayedAt < cooldownSeconds && (collision.IsScrape || !lastPlayedWasScrape)) return;
             lastPlayedAt = Time.time;
+            lastPlayedWasScrape = collision.IsScrape;
 
             var normalized = NormalizeEnergy(collision.Energy, minEnergy, maxEnergy);
             var instance = RuntimeManager.CreateInstance(collisionEvent);

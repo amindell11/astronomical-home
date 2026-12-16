@@ -92,6 +92,8 @@ MonoBehaviour:
   limpetBlink: {r: 1, g: 0, b: 0, a: 1}
   blinkRateAtStick: 3
   blinkRateAtFuse: 12
+  scrapeSparksPrefab: {fileID: -4219255019516032770, guid: ffd372f043560f0489da9b0c84e4acac,
+    type: 3}
 --- !u!114 &4924019626341795963
 MonoBehaviour:
   m_ObjectHideFlags: 0

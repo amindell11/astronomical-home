@@ -200,15 +200,19 @@ namespace Combat.Weapons.Arsenal
                     beamHits[i] = beamHits[--count];
             if (DeepStrikeHeld)
             {
-                // Trim rocks and cover beyond the farthest ship so overkill stays inside the reverse beam.
+                // Trim beyond the farthest ship, else the farthest rock, so overkill stays inside the reverse beam.
                 var shooterBody = shooter?.Body;
                 var farthestTarget = -1f;
+                var farthestRock = -1f;
                 for (var i = 0; i < count; i++)
                 {
                     if (shooterBody && beamHits[i].rigidbody == shooterBody) continue;
                     if (IsDeepStrikeAnchor(beamHits[i]))
                         farthestTarget = Mathf.Max(farthestTarget, beamHits[i].distance);
+                    else if (DamageableColliders.TryGet(beamHits[i].collider, out var target) && target as AsteroidDamage)
+                        farthestRock = Mathf.Max(farthestRock, beamHits[i].distance);
                 }
+                if (farthestTarget < 0f) farthestTarget = farthestRock;
                 if (farthestTarget >= 0f)
                 {
                     for (var i = count - 1; i >= 0; i--)

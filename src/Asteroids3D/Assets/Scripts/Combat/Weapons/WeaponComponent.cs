@@ -212,6 +212,12 @@ namespace Combat.Weapons
                 Fire(cmd.targetPoint, projectiles);
         }
 
+        /// <summary>Drops a held shot unfired, for a trigger cut off rather than released.</summary>
+        public virtual void DropHold()
+        {
+            if (Charge) Charge.Reset();
+        }
+
         public void Reload()
         {
             foreach (var condition in conditions)
