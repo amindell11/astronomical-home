@@ -91,8 +91,8 @@ namespace Ships
         [Tooltip("Multiplier on the ShipBody sphere radius for player-piloted ships, tightening gap clearance without shrinking asteroid cover for projectiles. Unitless. Sensible range is 0.6 to 1.1. Raising it widens the player's bumper toward the visual hull. Lowering it lets the player thread narrower rock gaps.")]
         [SerializeField, Min(0.1f)] private float playerBumperScale = 0.88f;
 
-        [Tooltip("Multiplier on the ShipBody sphere radius for non-player ships so chasing enemies clip tighter asteroid gaps that the player threads cleanly. Unitless. Sensible range is 0.9 to 1.8. Raising it makes enemies snag wider gaps. Lowering it lets them slip through closer to the player's clearance.")]
-        [SerializeField, Min(0.1f)] private float enemyBumperScale = 1.35f;
+        [Tooltip("Multiplier on the ShipBody sphere radius for non-player ships. Unitless. Sensible range is 0.9 to 1.8. At 1.0 enemies keep their authored bumper while the player's tighter scale gives a gap-clearance edge; raising it makes enemies snag wider gaps.")]
+        [SerializeField, Min(0.1f)] private float enemyBumperScale = 1f;
 
         [Tooltip("Gentle deceleration, in units per second squared, applied via AddForce while an outer wing hull overlaps an asteroid without hitting the inner bumper. Sensible range is 0 to 12. Raising it slows scrapes harder. Lowering it makes them purely cosmetic.")]
         [SerializeField, Min(0f)] private float wingtipScrapeDecel = 4f;
@@ -469,7 +469,7 @@ namespace Ships
                     var rock = overlaps[i];
                     if (!rock || rock.isTrigger) continue;
                     if (!Physics.ComputePenetration(hull, hull.transform.position, hull.transform.rotation,
-                            rock, rock.transform.position, rock.transform.rotation, out _, out _))
+                            rock, rock.transform.position, rock.transform.rotation, out var separationDir, out _))
                         continue;
                     if (bodyBumper && Physics.ComputePenetration(bodyBumper, bodyBumper.transform.position,
                             bodyBumper.transform.rotation, rock, rock.transform.position, rock.transform.rotation,
@@ -482,7 +482,9 @@ namespace Ships
                     {
                         lastWingtipScrapeAt = Time.fixedTime;
                         var meshRock = rock as MeshCollider;
-                        var point = meshRock && !meshRock.convex ? bounds.center : rock.ClosestPoint(bounds.center);
+                        var point = meshRock && !meshRock.convex
+                            ? hull.ClosestPoint(bounds.center - separationDir * (bounds.extents.magnitude + 1f))
+                            : rock.ClosestPoint(bounds.center);
                         var scrapeEnergy = Mathf.Clamp(speed * 200f, 1600f, 8000f);
                         Collisions.Raise(new ShipCollision(point, scrapeEnergy, isScrape: true));
                     }

@@ -33,21 +33,21 @@ namespace Tests.PlayMode
         }
 
         [Test]
-        public void BumperRadius_IsTighterForPlayer_AndWiderForEnemy_WithoutInflatingShipRadius()
+        public void BumperRadius_IsTighterForPlayer_AndUnchangedForEnemy_WithoutInflatingShipRadius()
         {
             var player = Spawn(TestAssets.LoadPlayerPilot(), Vector3.zero, 0);
             var enemyFlight = Track(new GameObject("EnemyFlight")).AddComponent<IdleFlight>();
             var enemy = Spawn(enemyFlight, GamePlane.Right * 40f, 1);
 
             Assert.Less(player.BodyBumperRadius, 0.65f, "player bumper is the 0.65 sphere tightened by 0.88");
-            Assert.Greater(enemy.BodyBumperRadius, 0.65f, "enemy bumper is the 0.65 sphere widened by 1.35");
+            Assert.AreEqual(0.65f, enemy.BodyBumperRadius, 1e-4f, "enemy bumper stays at the authored 0.65 sphere (1.0x)");
+            Assert.Less(player.BodyBumperRadius, enemy.BodyBumperRadius, "player gets tighter rock clearance than enemies");
             Assert.AreEqual(player.ShipRadius, enemy.ShipRadius, 1e-3f, "bumper scale leaves the derived ship radius alone");
 
-            var lateEnemy = Spawn(null, GamePlane.Right * 80f, 1);
-            Assert.AreEqual(0.65f, lateEnemy.BodyBumperRadius, 1e-4f, "unpiloted ship keeps its authored bumper radius");
-            var lateFlight = Track(new GameObject("LateEnemyFlight")).AddComponent<IdleFlight>();
-            lateEnemy.AdoptFlight(lateFlight);
-            Assert.Greater(lateEnemy.BodyBumperRadius, 0.65f, "adopting a non-player flight after Initialize widens the bumper");
+            var latePlayer = Spawn(null, GamePlane.Right * 80f, 0);
+            Assert.AreEqual(0.65f, latePlayer.BodyBumperRadius, 1e-4f, "unpiloted ship keeps its authored bumper radius");
+            latePlayer.AddFlight(TestAssets.LoadPlayerPilot());
+            Assert.Less(latePlayer.BodyBumperRadius, 0.65f, "attaching a player flight after Initialize tightens the bumper");
         }
 
         [UnityTest]

@@ -10,11 +10,12 @@ using Utils;
 namespace Ships.Visuals
 {
     /// <summary>
-    /// Owns hull hit flashes, held keystone colors and status tints across the authored hull surfaces,
-    /// and re-reads its colors on every wear. A held color takes priority over a status tint, and a
-    /// status tint over damage, including on hulls whose other damage effects are disabled.
-    /// Each holder owns its own request; the most recently started one still held shows. While a
-    /// limpet charge rides the ship, the hull blinks, faster as its fuse runs out.
+    /// Owns hull hit flashes, held keystone colors, status tints, limpet blinking, and pooled
+    /// wingtip scrape sparks across the authored hull surfaces, re-reading its colors on every wear.
+    /// A held color takes priority over a status tint, and a status tint over damage, including on
+    /// hulls whose other damage effects are disabled. Each holder owns its own request; the most
+    /// recently started one still held shows. Subscribes to the collision channel to spawn scrape
+    /// sparks at outer-wing asteroid grazes.
     /// </summary>
     public sealed class HullVisuals : MonoBehaviour, IShipVisual, IWearsLivery
     {
