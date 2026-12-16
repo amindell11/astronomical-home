@@ -149,7 +149,14 @@ namespace Tests.EditMode.Sectors.Scenery
                 .Concat(scenery.wrecks.Select(wreck => wreck.depth)).Distinct(),
                 Is.EquivalentTo(new[] { 0.18f, 0.34f, 0.5f, 0.66f, 0.82f }));
             Assert.That(scenery.material, Is.Not.Null);
+            Assert.That(scenery.tint.a, Is.EqualTo(1f));
+            Assert.That(scenery.haze.a, Is.EqualTo(1f));
             Assert.That(scenery.localeTints, Has.Length.EqualTo(sector.Locales.Count));
+            foreach (var entry in scenery.localeTints)
+            {
+                Assert.That(entry.tint.a, Is.EqualTo(1f), entry.locale.name);
+                Assert.That(entry.haze.a, Is.EqualTo(1f), entry.locale.name);
+            }
             foreach (var locale in sector.Locales)
                 Assert.That(scenery.localeTints.Count(entry => entry.locale == locale), Is.EqualTo(1), locale.name);
             var cyan = scenery.localeTints.Single(entry => entry.locale.name == "CyanAurora").tint;

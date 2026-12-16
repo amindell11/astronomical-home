@@ -21,17 +21,17 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 70aef74cf67857938dfa6182665ea46f, type: 3}
   - {fileID: 21300000, guid: 2e49c120d90e51f6bd1a03d1570db39c, type: 3}
   material: {fileID: 2100000, guid: fcc3bf365db491c49aef23b2171e5d04, type: 2}
-  tint: {r: 0.217, g: 0.264, b: 0.36, a: 0.88}
-  haze: {r: 0.16, g: 0.192, b: 0.225, a: 0.2}
+  tint: {r: 0.183, g: 0.235, b: 0.312, a: 1}
+  haze: {r: 0.09, g: 0.158, b: 0.215, a: 1}
   localeTints:
   - locale: {fileID: 7011407172503594401, guid: 3b311131e47bcc6429e901ef2388479f,
       type: 3}
-    tint: {r: 0.232, g: 0.259, b: 0.35, a: 0.84}
-    haze: {r: 0.185, g: 0.244, b: 0.216, a: 0.215}
+    tint: {r: 0.18, g: 0.225, b: 0.3, a: 1}
+    haze: {r: 0.1, g: 0.157, b: 0.16, a: 1}
   - locale: {fileID: 3981041967102220573, guid: e7f33ca8e76360a4cb6f94f585cd87f6,
       type: 3}
-    tint: {r: 0.217, g: 0.264, b: 0.36, a: 0.88}
-    haze: {r: 0.16, g: 0.192, b: 0.225, a: 0.2}
+    tint: {r: 0.183, g: 0.235, b: 0.312, a: 1}
+    haze: {r: 0.09, g: 0.158, b: 0.215, a: 1}
   zoomReference: 15
   clusters:
   - center: {x: 197.5, y: 92.5}
