@@ -553,7 +553,10 @@ namespace Game
                     while (!playerDied && !sectorEnded && !StoppingRun && !quitRun)
                     {
                         if (pauseRequested)
+                        {
                             yield return tutorial != null ? PauseOpening(rigInstance.Overlay.CommLine) : RunPause();
+                            if (!TutorialSetting.On) tutorial?.End();
+                        }
                         else
                         {
                             if (modStations && modStations.Claims > picksOpened)
@@ -1020,6 +1023,7 @@ namespace Game
         private List<SettingsRow> SettingsRows(Action editOffers)
         {
             var resolutions = DisplaySettings.Resolutions();
+            var shownResolution = DisplaySettings.IndexOf(resolutions, DisplaySettings.Resolution);
             var rows = new List<SettingsRow>();
             foreach (var channel in VolumeSettings.Channels)
                 rows.Add(SettingsRow.Slider(VolumeSettings.Label(channel), VolumeSettings.Get(channel),
@@ -1033,12 +1037,13 @@ namespace Game
             rows.Add(SettingsRow.Slider("SCREEN SHAKE", CameraSettings.ShakeScale, v => CameraSettings.ShakeScale = v));
             rows.Add(SettingsRow.Toggle("FULLSCREEN", DisplaySettings.Fullscreen, on =>
             {
-                DisplaySettings.Set(DisplaySettings.Resolution, on);
+                DisplaySettings.Set(resolutions[shownResolution], on);
                 screenAudio.PlayToggle();
             }));
             rows.Add(SettingsRow.Choice("RESOLUTION", resolutions.Select(DisplaySettings.Label).ToList(),
-                DisplaySettings.IndexOf(resolutions, DisplaySettings.Resolution), i =>
+                shownResolution, i =>
                 {
+                    shownResolution = i;
                     DisplaySettings.Set(resolutions[i], DisplaySettings.Fullscreen);
                     screenAudio.PlayToggle();
                 }));
