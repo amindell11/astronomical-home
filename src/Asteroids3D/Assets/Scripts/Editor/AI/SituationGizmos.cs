@@ -6,6 +6,7 @@ using Diagnostics;
 using Substrate;
 using UnityEditor;
 using UnityEngine;
+using static Diagnostics.PlaneGizmos;
 
 namespace AI
 {
@@ -22,7 +23,7 @@ namespace AI
 
         private const float MarkRadius = 2.5f;
         private const float OpenSideRadius = 1.2f;
-        private const float DottedScreenSize = 4f;
+        private const int LabelFontSize = 12;
 
         private static readonly Color LaneClear = new(1f, 1f, 1f, 0.45f);
         private static readonly Color LaneBlocked = new(1f, 0.25f, 0.2f, 0.9f);
@@ -31,7 +32,6 @@ namespace AI
         private static readonly Color OpenSide = new(0.2f, 0.85f, 1f);
         private static readonly Color TacticLabel = new(1f, 0.9f, 0.4f);
         private static readonly Color WoundedLabel = new(1f, 0.55f, 0.08f);
-        private static readonly Vector3 PlaneNormal = GamePlane.Rotation * Vector3.forward;
 
         private static Temper settings;
 
@@ -74,15 +74,12 @@ namespace AI
                     : Label(temper ? temper.name : null, tactic, temper, wounded,
                         temper ? archetype.RespondingSeconds : null,
                         temper ? archetype.RetreatsTaken : 0);
-                Handles.Label(GamePlane.PlanePointToWorld(me + Vector2.up * (MarkRadius + 1f)),
-                    text,
-                    new GUIStyle { normal = { textColor = breaking || wounded ? WoundedLabel : TacticLabel }, fontSize = 12 });
+                Text(me + Vector2.up * (MarkRadius + 1f), text, breaking || wounded ? WoundedLabel : TacticLabel, LabelFontSize);
             }
             if (situation.openSide == Vector2.zero) return;
 
             var flank = target + situation.openSide * situation.distance;
-            Handles.color = OpenSide;
-            Handles.DrawDottedLine(GamePlane.PlanePointToWorld(me), GamePlane.PlanePointToWorld(flank), DottedScreenSize);
+            DottedLine(me, flank, OpenSide);
             Ring(flank, OpenSideRadius, OpenSide, 2f);
         }
 
@@ -148,15 +145,7 @@ namespace AI
             Handles.DrawLine(GamePlane.PlanePointToWorld(me), GamePlane.PlanePointToWorld(target), 2f);
             Handles.DrawLine(GamePlane.PlanePointToWorld(me + edge), GamePlane.PlanePointToWorld(target + edge));
             Handles.DrawLine(GamePlane.PlanePointToWorld(me - edge), GamePlane.PlanePointToWorld(target - edge));
-            if (allies > 0)
-                Handles.Label(GamePlane.PlanePointToWorld((me + target) * 0.5f), allies.ToString(),
-                    new GUIStyle { normal = { textColor = color }, fontSize = 12 });
-        }
-
-        private static void Ring(Vector2 center, float radius, Color color, float thickness)
-        {
-            Handles.color = color;
-            Handles.DrawWireDisc(GamePlane.PlanePointToWorld(center), PlaneNormal, radius, thickness);
+            if (allies > 0) Text((me + target) * 0.5f, allies.ToString(), color, LabelFontSize);
         }
     }
 }

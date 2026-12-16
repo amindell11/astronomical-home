@@ -5,6 +5,7 @@ using Substrate;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using static Diagnostics.PlaneGizmos;
 
 namespace AI
 {
@@ -26,7 +27,7 @@ namespace AI
 
         private const float NodeRadius = 0.15f;
         private const float YawTickLength = 0.4f;
-        private const float LabelSize = 3f;
+        private const int LabelFontSize = 9;
         private const int BiteRingCount = 4;
         private const float BiteConeCos = 0.5f; // half-angle 60°
         private const float BarLabelWidth = 34f;
@@ -43,7 +44,6 @@ namespace AI
         private static readonly Color HullBanked = new(0.3f, 0.8f, 1f, 0.8f);
         private static readonly Color BiteRange = new(1f, 1f, 0f, 0.35f);
         private static readonly Vector2 LabelOffset = new(0f, 0.2f);
-        private static readonly Vector3 PlaneNormal = GamePlane.Rotation * Vector3.forward;
 
         [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected, typeof(Navigator))]
         private static void Draw(Navigator nav, GizmoType gizmoType)
@@ -147,9 +147,9 @@ namespace AI
                     : config.wObstacle > 0f ? breakdown.obstacle / config.wObstacle : 0f;
                 var color = CostColor(severity);
                 if (i % nav.labelStep == 0)
-                    Label(pos + LabelOffset,
+                    Text(pos + LabelOffset,
                         $"Cost: {breakdown.total:F1}\n(O:{breakdown.obstacle + breakdown.collision:F1}{SentenceTerms(nav.sentence, breakdown)})",
-                        Color.white);
+                        Color.white, LabelFontSize);
 
                 Line(prevPos, pos, color);
                 Ring(pos, NodeRadius, color);
@@ -185,7 +185,7 @@ namespace AI
                 var pos = Plane(states[i].pos);
                 Line(prevPos, pos, EnemyRollout);
                 Ring(pos, NodeRadius, EnemyRollout);
-                if (i % nav.labelStep == 0) Label(pos + LabelOffset, $"Enemy t+{i}", EnemyLabel);
+                if (i % nav.labelStep == 0) Text(pos + LabelOffset, $"Enemy t+{i}", EnemyLabel, LabelFontSize);
                 prevPos = pos;
             }
         }
@@ -319,22 +319,6 @@ namespace AI
 
             GUI.Label(new Rect(barRect.xMax + BarPad, y, panel.xMax - barRect.xMax - BarPad, rowHeight),
                 $"{value:+0.00;-0.00}", valueStyle);
-        }
-
-        private static void Label(Vector2 pos, string text, Color color) =>
-            Handles.Label(GamePlane.PlanePointToWorld(pos), text,
-                new GUIStyle { normal = { textColor = color }, fontSize = Mathf.RoundToInt(LabelSize * 3f) });
-
-        private static void Ring(Vector2 center, float radius, Color color)
-        {
-            Handles.color = color;
-            Handles.DrawWireDisc(GamePlane.PlanePointToWorld(center), PlaneNormal, radius);
-        }
-
-        private static void Line(Vector2 a, Vector2 b, Color color)
-        {
-            Gizmos.color = color;
-            Gizmos.DrawLine(GamePlane.PlanePointToWorld(a), GamePlane.PlanePointToWorld(b));
         }
 
         private static Vector2 Plane(float2 p) => new(p.x, p.y);

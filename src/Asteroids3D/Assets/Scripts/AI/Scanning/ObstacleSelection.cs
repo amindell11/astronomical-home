@@ -17,23 +17,18 @@ namespace AI.Scanning
         /// <paramref name="centerPlane"/> into <paramref name="dst"/> (up to its length),
         /// ranked by squared plane distance to the obstacle centre. Returns the number written.
         /// When there are no more candidates than <paramref name="dst"/> can hold, all are
-        /// copied (order preserved). Mutates <paramref name="candidates"/> (a scratch list) as
-        /// working space; allocation-free.
+        /// copied, still nearest first: the solver cuts the tail when its rows run out.
+        /// Mutates <paramref name="candidates"/> (a scratch list) as working space; allocation-free.
         /// </summary>
         public static int KeepNearest(List<DetectedObstacle> candidates, Vector2 centerPlane,
             DetectedObstacle[] dst)
         {
             if (dst == null || dst.Length == 0) return 0;
             var n = candidates.Count;
-            if (n <= dst.Length)
-            {
-                for (var i = 0; i < n; i++) dst[i] = candidates[i];
-                return n;
-            }
 
             // Partial selection sort: pull the k nearest to the front of the scratch list.
             // O(k·n) with k = dst.Length (small, fixed) — no heap, no allocation.
-            var keep = dst.Length;
+            var keep = Mathf.Min(n, dst.Length);
             for (var k = 0; k < keep; k++)
             {
                 var best = k;

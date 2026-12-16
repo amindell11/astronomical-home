@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using Substrate.Sectors.Elements;
-using UnityEditor;
 using UnityEngine;
 
 namespace Game.Preview.Targets
@@ -13,15 +12,8 @@ namespace Game.Preview.Targets
 
         public override IEnumerable<ScriptableObject> Profiles(GameHost game) => game.sessionProfile.run.Sectors
             .SelectMany(sector => sector.Spawners.OfType<AsteroidFieldSpawner>())
-            .Select(Preset)
+            .Select(spawner => Linked<ScriptableObject>(spawner, "preset"))
             .Where(preset => preset)
             .Distinct();
-
-        // Read through serialization, so the spawner grows no member for the preview.
-        private static ScriptableObject Preset(AsteroidFieldSpawner spawner)
-        {
-            using var serialized = new SerializedObject(spawner);
-            return (ScriptableObject)serialized.FindProperty("preset").objectReferenceValue;
-        }
     }
 }
