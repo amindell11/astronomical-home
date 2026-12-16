@@ -1039,14 +1039,14 @@ namespace Game
             {
                 DisplaySettings.Set(resolutions[shownResolution], on);
                 screenAudio.PlayToggle();
-            }));
+            }, "On fills the screen. Off plays in a window the size set by RESOLUTION."));
             rows.Add(SettingsRow.Choice("RESOLUTION", resolutions.Select(DisplaySettings.Label).ToList(),
                 shownResolution, i =>
                 {
                     shownResolution = i;
                     DisplaySettings.Set(resolutions[i], DisplaySettings.Fullscreen);
                     screenAudio.PlayToggle();
-                }));
+                }, "How sharp the picture is, and how big the window is. A lower one can run faster."));
 
             if (evidence != null) return rows;
 
