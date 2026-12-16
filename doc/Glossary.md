@@ -614,7 +614,7 @@ Format: **term** — definition. *(authority)*
   *release* ends it. The wave director holds its opening lull until the release,
   so phase numbering is unchanged, and stations stay lit through the gap.
   *(SectorHunt, HuntFeelProfile, `SectorHunt.searchSeconds`)*
-- **guided opening** — Shoal, on every run. Its first mod station leads the arrival point by
+- **guided opening** starts Shoal on every run. Its first mod station leads the arrival point by
   `OpeningLayout.LeadDistance`, 130 world units, and other stations space from it. Press F inside
   the ring to dock. Closing the pick, taken or skipped, starts the opening wave; clearing it points
   to the first power relay. Starting each relay repair draws Shoal ships. With TUTORIAL PROMPTS on,
@@ -658,17 +658,17 @@ Format: **term** — definition. *(authority)*
   Locale palettes are a sparse override: a locale the faction doesn't list gets each chassis's own
   paint, which is valid, never a load error.
   *(Faction.Rival, Faction.Minion, Faction.EliteShip, FactionRank, SectorFaction, `Sector.Faction`)*
-- **elite** — a sector's end-of-sector enemy: its faction's elite chassis, with
-  a heavy weapon pair and stacked run mods. In Shoal, it arrives at the jump gate
-  when the pilot approaches the gate after both power relays come back online. In Bastion and Veil,
-  it arrives when the lull after the last phase ends. Extraction opens
-  on its death. Veil's elite is the boss: its wave director's elite profile
-  escalates at hull thresholds (escorts, heavier fire). Past its grace, every elite draws
-  reinforcements on the last sector phase's beat.
-  An escalation step stacks weapon mods only, so the dynamics the AI captured at
-  spawn stay true. Not an *encounter*: no activation rule arms it; the wave
-  director owns it and drives it. *(EliteEncounter, EliteProfile,
-  PhaseSpineModule.StepElite)*
+- **elite** is a sector's final enemy, with its faction's elite chassis, a
+  heavy weapon pair and stacked run mods. In Shoal, the elite arrives at the jump gate
+  when the pilot approaches after both power relays come back online. In Bastion, the two outer shield
+  pylons hold back the stronghold elite until both fall. In Veil, the elite arrives when
+  the lull after the last phase ends. The elite's death opens extraction.
+  Veil's elite is the boss. Its elite profile adds escorts and heavier fire at
+  hull thresholds. An escalation step stacks weapon mods only, so the AI's
+  flight dynamics stay as captured at spawn. After its grace period, each
+  elite draws reinforcements on the last sector phase's beat. The wave director
+  runs the fight outside the encounter activation rules.
+  *(EliteEncounter, EliteProfile, PhaseSpineModule.StepElite)*
 - **unlocked ship** — a ship the hangar lets the player fly: the starter plus
   the ship each faction names as its elite's unlock, once a died or extracted run
   record shows the player killing that elite (ruled on #868, 2026-11-21). No save
@@ -718,10 +718,17 @@ Format: **term** — definition. *(authority)*
   while the hero's hull is below a threshold. No beacon, no
   cache: headless and harness sectors never grant one. *(BeaconCache,
   BeaconCacheFeelProfile, IObjectiveService.ShowBoost, IObjectiveService.HoldBoost)*
+- **strongpoint** is one of Bastion's three defended sites. Both outer sites
+  are marked from arrival. Each has a shield pylon and a patrol that responds
+  to sight or damage at its own site. A destroyed pylon unlocks its site's mod
+  station. Both pylons must fall to summon the elite at the third strongpoint,
+  the Bastion stronghold. Defeating that elite arms the fixed jump gate.
+  *(PhaseSpineModule, WaveDirector, StrongpointPylon)*
 - **mod station** gives one *lull pick* on the first fly-in. Taking a mod or
   skipping spends the station. Shoal offers the first station in the guided
   opening and unlocks an optional second station after the first power relay
-  repair. In Bastion and Veil, the opening hunt offers the first station
+  repair. Each Bastion shield pylon unlocks its own optional station when
+  destroyed. In Veil, the opening hunt offers the first station
   through the alarm grace. The lull after phase two reveals the others.
   A missed station reopens at the same spot in each later lull. The closing
   lull offers every unclaimed station before the elite.
@@ -744,13 +751,13 @@ Format: **term** — definition. *(authority)*
   white and take it as a tint. Spent or shut, it closes its registration and
   both go.
   *(IObjectiveService.MarkFind, FindMarker, FindPointers, FindColours)*
-- **objective line** is the upper-left objective callout's instruction (no top-center phase strip).
+- **objective line** is the upper-left objective callout's instruction.
   In the guided opening it reads FLY TO THE MOD STATION once the destination is visible, while the
   lower-center key prompt shows F DOCK in the ring.
   In a lull, the closing lull included, the first match wins:
   HULL LOW · FLY TO REPAIR STATION shows when the hull is under half and a repair station can still
   give this opening's visit. COLLECT UPGRADES shows when a mod station is open for a pick or the
-  lull beacon is open and unclaimed; the armory never counts. Otherwise the lull clock stands alone.
+  lull beacon is open and unclaimed. The armory never counts. With neither offer, the callout hides.
   Each station's find marker says what it offers and whether the player should go get it now, and
   the edge pointers of the finds the line names pulse. The first time a save sees the repair line,
   the companion says its repair-intro line.
@@ -1285,7 +1292,7 @@ Format: **term** — definition. *(authority)*
   closes unclaimed; a new beacon's opening closes the one
   before it, so beacons never stack. The lull before the elite gets one too,
   and that one stays its grace into the elite fight. The sector's opening lull
-  gets none. Shoal has no lull beacons.
+  gets none. Only Veil has lull beacons among the run sectors.
   *(PhaseSpineModule, ExtractionZone)*
 - **weapon pick** — the *armory*'s choice of one weapon or ordnance the player
   does not carry, from up to three, or a skip; the pick replaces the mount in the

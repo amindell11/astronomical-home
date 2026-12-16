@@ -167,7 +167,7 @@ namespace Tests.PlayMode.PlayerState
             Assert.AreEqual(new Vector2(23f, -37f), callout.anchoredPosition);
             Assert.IsFalse(callout.GetComponent<Image>());
             Assert.AreEqual("CLEAR HOSTILES", title.text);
-            Assert.AreEqual(22, title.fontSize);
+            Assert.AreEqual(14, title.fontSize);
             Assert.AreEqual("Rajdhani-Medium", title.font.name);
             Assert.IsFalse(icon.enabled);
 
@@ -708,7 +708,7 @@ namespace Tests.PlayMode.PlayerState
             Assert.AreEqual(new Vector2(23f, -37f), callout.anchoredPosition);
             Assert.IsFalse(callout.GetComponent<Image>());
             Assert.AreEqual("FLY TO THE MOD STATION", title.text);
-            Assert.AreEqual(22, title.fontSize);
+            Assert.AreEqual(14, title.fontSize);
             Assert.AreEqual(new Vector2(12f, -21f), title.rectTransform.anchoredPosition);
             Assert.IsFalse(dock.gameObject.activeSelf);
 
