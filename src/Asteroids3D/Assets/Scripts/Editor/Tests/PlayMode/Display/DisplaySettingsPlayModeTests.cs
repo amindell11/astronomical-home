@@ -44,21 +44,28 @@ namespace Tests.PlayMode.Display
         }
 
         [Test]
-        public void Set_StoresTheKeys_AndReadsThemBack()
+        public void Set_StoresTheKeys()
         {
             DisplaySettings.Set(new Vector2Int(1280, 720), false);
             Assert.AreEqual(1280, PlayerPrefs.GetInt("display.width"));
             Assert.AreEqual(720, PlayerPrefs.GetInt("display.height"));
             Assert.AreEqual(0, PlayerPrefs.GetInt("display.fullscreen"));
-            Assert.IsFalse(DisplaySettings.Fullscreen);
-            Assert.AreEqual(new Vector2Int(1280, 720), DisplaySettings.Resolution);
 
             DisplaySettings.Set(new Vector2Int(1920, 1080), true);
             Assert.AreEqual(1920, PlayerPrefs.GetInt("display.width"));
             Assert.AreEqual(1080, PlayerPrefs.GetInt("display.height"));
             Assert.AreEqual(1, PlayerPrefs.GetInt("display.fullscreen"));
-            Assert.IsTrue(DisplaySettings.Fullscreen);
-            Assert.AreEqual(new Vector2Int(1920, 1080), DisplaySettings.Resolution);
+        }
+
+        [Test]
+        public void FullscreenAndResolution_ShowTheLiveScreen_WhenTheSaveDisagrees()
+        {
+            PlayerPrefs.SetInt("display.width", Screen.width + 160);
+            PlayerPrefs.SetInt("display.height", Screen.height + 90);
+            PlayerPrefs.SetInt("display.fullscreen", Screen.fullScreenMode == FullScreenMode.Windowed ? 1 : 0);
+
+            Assert.AreEqual(Screen.fullScreenMode != FullScreenMode.Windowed, DisplaySettings.Fullscreen);
+            Assert.AreEqual(new Vector2Int(Screen.width, Screen.height), DisplaySettings.Resolution);
         }
 
         [Test]

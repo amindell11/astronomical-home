@@ -31,15 +31,10 @@ namespace Game.Display
             return found;
         }
 
-        public static bool Fullscreen =>
-            PlayerPrefs.HasKey(FullscreenKey)
-                ? PlayerPrefs.GetInt(FullscreenKey) != 0
-                : Screen.fullScreenMode != FullScreenMode.Windowed;
+        // Live, not saved: Alt+Enter and a dragged window change the screen without a save.
+        public static bool Fullscreen => Screen.fullScreenMode != FullScreenMode.Windowed;
 
-        public static Vector2Int Resolution =>
-            PlayerPrefs.HasKey(WidthKey) && PlayerPrefs.HasKey(HeightKey)
-                ? new Vector2Int(PlayerPrefs.GetInt(WidthKey), PlayerPrefs.GetInt(HeightKey))
-                : new Vector2Int(Screen.width, Screen.height);
+        public static Vector2Int Resolution => new(Screen.width, Screen.height);
 
         public static void Set(Vector2Int resolution, bool fullscreen)
         {
@@ -54,7 +49,8 @@ namespace Game.Display
             // Absent keys keep the display the machine already chose.
             if (!PlayerPrefs.HasKey(WidthKey) || !PlayerPrefs.HasKey(HeightKey) || !PlayerPrefs.HasKey(FullscreenKey))
                 return;
-            ApplyNow(Resolution, Fullscreen);
+            ApplyNow(new Vector2Int(PlayerPrefs.GetInt(WidthKey), PlayerPrefs.GetInt(HeightKey)),
+                PlayerPrefs.GetInt(FullscreenKey) != 0);
         }
 
         public static string Label(Vector2Int r) => $"{r.x} x {r.y}";
