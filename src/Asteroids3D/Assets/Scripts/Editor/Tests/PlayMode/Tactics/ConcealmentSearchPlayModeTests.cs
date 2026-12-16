@@ -191,6 +191,32 @@ namespace Tests.PlayMode.Tactics
         }
 
         [UnityTest]
+        public IEnumerator AMinionThatArrivesWhileTheHeroHides_Wanders_ThenTakesItOnceItShows()
+        {
+            var hero = LieInWaitHero();
+            yield return UntilConcealed(hero);
+            var enemy = Minion("Shoal", 100f);
+            var flight = FlightOf(enemy);
+            flight.HuntBySight(hero);
+
+            var fastest = 0f;
+            for (var i = 0; i < Mathf.CeilToInt(2f / Time.fixedDeltaTime); i++)
+            {
+                yield return new WaitForFixedUpdate();
+                fastest = Mathf.Max(fastest, enemy.Kinematics.Speed);
+            }
+            Assert.That(flight.context.Senses.HasTarget, Is.False, "it never saw the hidden hero");
+            Assert.That(fastest, Is.GreaterThan(2f), "it flies off to wander instead of parking");
+            Assert.That(Vector2.Distance(enemy.Kinematics.pos, hero.Kinematics.pos),
+                Is.GreaterThan(flight.Scout.sightRange), "test premise: the hero shows out of its sight");
+
+            hero.Movement.Drive(new FlightInput { thrust = 1f });
+            for (var i = 0; i < Mathf.CeilToInt(1f / Time.fixedDeltaTime) && !flight.context.Senses.HasTarget; i++)
+                yield return new WaitForFixedUpdate();
+            Assert.That(flight.context.Senses.Target, Is.EqualTo(hero), "it takes the revealed hero within a second");
+        }
+
+        [UnityTest]
         public IEnumerator AfterGivingUpOnOneHiddenShip_AShipItFightsNext_GetsItsOwnSearch()
         {
             var (bulwark, enemy, flight, pilot) = LieInWaitFight("Shoal", 20f);
@@ -222,14 +248,20 @@ namespace Tests.PlayMode.Tactics
 
         private (Ship hero, Ship enemy, AIFlight flight, Pilot pilot) LieInWaitFight(string faction, float distance)
         {
-            var mods = new LullModStack();
-            mods.Add(TestAssets.Load<PassiveMod>(LieInWaitPath));
-            var hero = Hero("Bulwark", kinematic: true, mods);
-            HeavyRock(hero);
+            var hero = LieInWaitHero();
             var enemy = Minion(faction, distance);
             var flight = FlightOf(enemy);
             flight.HuntBySight(hero);
             return (hero, enemy, flight, PilotOf(flight));
+        }
+
+        private Ship LieInWaitHero()
+        {
+            var mods = new LullModStack();
+            mods.Add(TestAssets.Load<PassiveMod>(LieInWaitPath));
+            var hero = Hero("Bulwark", kinematic: true, mods);
+            HeavyRock(hero);
+            return hero;
         }
 
         private void GiveUpSoon(Pilot pilot)

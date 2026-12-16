@@ -180,13 +180,21 @@ namespace Tests.EditMode
         [TestCase(true, false)]
         public void Roam_CirclesALostTargetOrAWreck_ThenWanders_AndRecallsOnlyTheLivingOnce(bool dead, bool circlesWreck)
         {
-            var brain = NewBrain(OpponentArchetype.Aggressor, targetHost.AddComponent<Ship>(), liveTargeting: true);
+            var target = targetHost.AddComponent<Ship>();
+            var brain = NewBrain(OpponentArchetype.Aggressor, target, liveTargeting: true);
             TemperOf(brain).circlesWreck = circlesWreck;
+            var self = new StubStatus();
+            var ctx = new AIContext(self, brainHost.AddComponent<Scout>(), null);
+            ctx.Senses.LimitToSight(target);
             if (dead) targetHost.SetActive(false);
+            target.Lock.Conceal();
+            ctx.Update(0.1f);
+            target.Lock.Reveal();
             var recalls = 0;
             void FlyTo(Vector2 pos)
             {
-                var decision = brain.Decide(Ctx(new Kinematics(pos, Vector2.zero, 0f, 0f, 0f)));
+                self.Kinematics = new Kinematics(pos, Vector2.zero, 0f, 0f, 0f);
+                var decision = brain.Decide(ctx);
                 Assert.IsTrue(decision.HasValue, "a pilot whose target is gone keeps flying");
                 if (decision.Value.recall) recalls++;
             }
@@ -240,17 +248,6 @@ namespace Tests.EditMode
             {
                 UnityEngine.Object.DestroyImmediate(otherHost);
             }
-        }
-
-        [Test]
-        public void Decide_LiveTargeting_TargetConcealed_ReturnsNoDecision()
-        {
-            var target = targetHost.AddComponent<Ship>();
-            var brain = NewBrain(OpponentArchetype.Aggressor, target, liveTargeting: true);
-            target.Lock.Conceal();
-
-            Assert.IsNull(brain.Decide(Ctx(default)),
-                "a concealed target the flight never bound leaves the pilot no decision");
         }
 
         [Test]
