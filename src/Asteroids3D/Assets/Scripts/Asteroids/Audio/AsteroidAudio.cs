@@ -25,14 +25,12 @@ namespace Asteroids.Audio
 
         private void OnEnable()
         {
-            if (!asteroid) return;
             asteroid.OnDestroyed += HandleDestroyed;
             damage.OnHit += HandleHit;
         }
 
         private void OnDisable()
         {
-            if (!asteroid) return;
             asteroid.OnDestroyed -= HandleDestroyed;
             damage.OnHit -= HandleHit;
         }

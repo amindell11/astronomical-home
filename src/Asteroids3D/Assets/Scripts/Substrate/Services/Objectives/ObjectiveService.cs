@@ -61,7 +61,7 @@ namespace Substrate.Services.Objectives
             IReadOnlyDictionary<string, Func<ObjectiveState>> builders,
             Transform target = null)
         {
-            var handle = new LocalObjectiveHandle(new ObjectiveTracker(mission, builders), target, CloseLocal);
+            var handle = new LocalObjectiveHandle(new ObjectiveTracker(mission, builders), target, closed => locals.Remove(closed));
             locals.Add(handle);
             return handle;
         }
@@ -70,7 +70,7 @@ namespace Substrate.Services.Objectives
         {
             if (!target) throw new ArgumentNullException(nameof(target));
             if (!icon) throw new ArgumentNullException(nameof(icon));
-            var find = new FindMarker(target, icon, colour, offer, CloseFind);
+            var find = new FindMarker(target, icon, colour, offer, closed => finds.Remove(closed));
             finds.Add(find);
             return find;
         }
@@ -82,7 +82,7 @@ namespace Substrate.Services.Objectives
         private SectorBoost AddBoost(string label, float endsAt, bool held)
         {
             if (string.IsNullOrEmpty(label)) throw new ArgumentException("A boost shows a label.", nameof(label));
-            var boost = new SectorBoost(label, endsAt, held, CloseBoost);
+            var boost = new SectorBoost(label, endsAt, held, closed => boosts.Remove(closed));
             boosts.Add(boost);
             return boost;
         }
@@ -132,15 +132,6 @@ namespace Substrate.Services.Objectives
             currentSpine = null;
             SetSpineTargetCore(null);
         }
-
-        private void CloseLocal(LocalObjectiveHandle handle)
-        {
-            locals.Remove(handle);
-        }
-
-        private void CloseFind(FindMarker find) => finds.Remove(find);
-
-        private void CloseBoost(SectorBoost boost) => boosts.Remove(boost);
 
         private void ForwardSpineStateChanged(ObjectiveType from, ObjectiveType to)
         {

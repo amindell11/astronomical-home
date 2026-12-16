@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -7,10 +6,8 @@ namespace Asteroids.Fields.Core
     /// <summary>
     /// A fragment (or other authored asteroid) persisted by the overlay: full
     /// pose + identity, because it has no LUT home to regenerate from.
-    /// Snapshotted at rest on chunk unload; velocity/spin persistence is a
-    /// deferred follow-up (see the feature plan).
+    /// Snapshotted at rest on chunk unload.
     /// </summary>
-    [Serializable]
     public struct AuthoredAsteroid
     {
         public AsteroidId Id;
@@ -24,8 +21,7 @@ namespace Asteroids.Fields.Core
 
     /// <summary>
     /// The sparse override layer: only deviations from the baseline LUT are
-    /// stored, keyed by stable ID. Session-only and in-memory today, but kept
-    /// a plain serializable POCO so disk saves can serialize it later.
+    /// stored, keyed by stable ID.
     /// </summary>
     public class AsteroidFieldOverlay
     {

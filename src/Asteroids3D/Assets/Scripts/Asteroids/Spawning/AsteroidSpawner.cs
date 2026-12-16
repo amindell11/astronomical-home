@@ -5,6 +5,7 @@ using Asteroids.Fragnetics;
 using Ships;
 using Substrate.Presentation;
 using UnityEngine;
+using UnityEngine.Pool;
 using Utils;
 
 namespace Asteroids.Spawning
@@ -16,31 +17,27 @@ namespace Asteroids.Spawning
 
         public AsteroidSpawnSettings Settings => settings;
 
-        /// <summary>Attribute roller for the fragment path (mass-constrained rolls).</summary>
-        public RandomAsteroidAttributeRoller AttributeProvider => roller ??= new RandomAsteroidAttributeRoller(settings);
+        public int ActiveCount => active.Count;
 
-        public int ActiveCount => registry.ActiveCount;
-        public float TotalVolume => registry.TotalVolume;
-
-        /// <summary>
-        /// Raised for fragments spawned via <see cref="Fragger"/> so the field
-        /// can assign them authored IDs and track them in the override overlay.
-        /// </summary>
         public event Action<AsteroidController> OnFragmentSpawned;
 
-        private Registry registry;
-        private SpawnPool pool;
-        private RandomAsteroidAttributeRoller roller;
+        private readonly HashSet<AsteroidController> active = new();
+        private ObjectPool<AsteroidController> pool;
         private int poolMaxSizeHint;
         private Func<Vector3?> anchorPosition;
         private Fragger fragger;
         private CollisionDamageLaw damageLaw;
         private bool presentationEnabled = true;
 
-        // Created lazily so the field can pre-size it (from the computed
-        // worst-case loaded count) before the first spawn, regardless of
-        // sibling Awake ordering.
-        private SpawnPool Pool => pool ??= new SpawnPool(settings, transform, poolMaxSizeHint, ApplyPresentation);
+        // Lazy, so the owning field can pre-size it and swap settings before the first spawn.
+        private ObjectPool<AsteroidController> Pool => pool ??= new ObjectPool<AsteroidController>(
+            CreateAsteroid,
+            ast => ast.gameObject.SetActive(true),
+            ast => ast.gameObject.SetActive(false),
+            Destroy,
+            false,
+            settings.poolCapacity,
+            Mathf.Max(settings.maxPoolSize, poolMaxSizeHint));
 
         /// <summary>Plane-projected position every spawned asteroid LODs its mesh collider against; null when the owning field has no subject.</summary>
         public Vector3? AnchorPosition => anchorPosition?.Invoke();
@@ -57,18 +54,22 @@ namespace Asteroids.Spawning
             presentationEnabled = enabled;
         }
 
-        private void ApplyPresentation(AsteroidController ast) =>
+        private AsteroidController CreateAsteroid()
+        {
+            var ast = Instantiate(settings.asteroidPrefab, Vector3.zero, Quaternion.identity, transform);
             PresentationApplier.Apply(ast.gameObject, presentationEnabled);
+            return ast;
+        }
 
         /// <summary>Collision-damage law for every later spawn, fragments included.</summary>
         public void SetCollisionDamageLaw(CollisionDamageLaw law) => damageLaw = law;
 
-        /// <summary>Must precede the first spawn; pool and roller bind to the active settings.</summary>
+        /// <summary>Must precede the first spawn; the pool binds to the active settings.</summary>
         public void UseSettings(AsteroidSpawnSettings rocks)
         {
             if (!rocks) throw new ArgumentNullException(nameof(rocks));
             if (rocks == settings) return;
-            if (pool != null || roller != null)
+            if (pool != null)
                 throw new InvalidOperationException(
                     $"Spawner '{name}' already spawned from '{settings.name}'; it cannot switch to '{rocks.name}'.");
             settings = rocks;
@@ -84,37 +85,26 @@ namespace Asteroids.Spawning
             poolMaxSizeHint = Mathf.Max(poolMaxSizeHint, worstCaseCount);
         }
 
-        private void Awake()
-        {
-            if (!settings)
-            {
-                enabled = false;
-                return;
-            }
-            settings.ValidateSettings();
-            registry = new Registry();
-            fragger = GetComponent<Fragger>();
-        }
+        private void Awake() => fragger = GetComponent<Fragger>();
 
         public void DespawnAll()
         {
             // Stop settle before release so it cannot despawn a later occupant.
             fragger.CancelPending();
-            // Snapshot first: Despawn -> Registry.Unregister mutates ActiveAsteroids mid-enumeration.
-            foreach (var a in new List<AsteroidController>(registry.ActiveAsteroids)) Despawn(a);
+            foreach (var a in new List<AsteroidController>(active)) Despawn(a);
         }
 
         public void Despawn(AsteroidController ast)
         {
-            registry.Unregister(ast);
-            Pool.ReleaseAsteroid(ast);
+            active.Remove(ast);
+            Pool.Release(ast);
         }
 
         public AsteroidController Spawn(Pose pose, in AsteroidAttributes attrs, uint breakSeed)
         {
             var ast = SpawnAtPose(pose);
             ast.Initialize(this, fragger, attrs.MeshInfo, attrs.MeshIndex, attrs.Mass, attrs.Scale, attrs.Velocity, attrs.AngularVelocity, breakSeed, damageLaw);
-            registry.Register(ast);
+            active.Add(ast);
             return ast;
         }
 
@@ -122,7 +112,7 @@ namespace Asteroids.Spawning
         public (AsteroidController rock, int epoch) SpawnFragment(Frag frag, ref DeterministicRandom parentBreakStream, Ship thrower)
         {
             var pose = new Pose(frag.Position, frag.Rotation);
-            var attrs = AttributeProvider.RollForMass(frag.Mass, frag.Velocity, frag.Spin, ref parentBreakStream);
+            var attrs = AsteroidAttributes.RollForMass(settings, frag.Mass, frag.Velocity, frag.Spin, ref parentBreakStream);
             var ast = Spawn(pose, attrs, parentBreakStream.NextUInt());
             // OnFragmentSpawned may reuse this component before it returns.
             var epoch = ast.SpawnEpoch;

@@ -2,11 +2,7 @@ using UnityEngine;
 
 namespace Utils
 {
-    /// <summary>
-    /// Keeps a GameObject's local transform fixed relative to its parent.
-    /// Attach this to pilot module prefabs (or any child object) to ensure it
-    /// remains aligned at the origin of the parent ship regardless of manual edits.
-    /// </summary>
+    /// <summary>Holds a child, such as a pilot module, at a fixed local pose whatever edits it gets.</summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
     public class LockLocalTransform : MonoBehaviour
@@ -20,25 +16,13 @@ namespace Utils
         [Tooltip("When true, local scale will be forced to (1,1,1).")]
         public bool lockScale = true;
 
-        // Called on enabling and in edit-time validation to enforce the lock.
-        private void OnEnable()
-        {
-            ApplyLock();
-        }
+        private void OnEnable() => ApplyLock();
 
 #if UNITY_EDITOR
-        private void OnValidate()
-        {
-            // Ensure any inspector changes are immediately applied.
-            ApplyLock();
-        }
+        private void OnValidate() => ApplyLock();
 #endif
 
-        private void LateUpdate()
-        {
-            // Runtime enforcement (runs in both Edit and Play modes due to ExecuteAlways).
-            ApplyLock();
-        }
+        private void LateUpdate() => ApplyLock();
 
         private void ApplyLock()
         {

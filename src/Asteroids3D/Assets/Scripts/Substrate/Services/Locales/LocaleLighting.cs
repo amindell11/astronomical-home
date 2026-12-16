@@ -105,28 +105,21 @@ namespace Substrate.Services.Locales
             {
                 var tint = Shader.GetGlobalVector(ShadowTintId);
                 var veil = Shader.GetGlobalVector(BackgroundVeilColorId);
-                SessionState.SetIntArray(key, new[]
+                SessionState.SetIntArray(key, Array.ConvertAll(new[]
                 {
-                    BitConverter.SingleToInt32Bits(tint.x), BitConverter.SingleToInt32Bits(tint.y),
-                    BitConverter.SingleToInt32Bits(tint.z), BitConverter.SingleToInt32Bits(tint.w),
-                    BitConverter.SingleToInt32Bits(Shader.GetGlobalFloat(ShadowStrengthId)),
-                    BitConverter.SingleToInt32Bits(veil.x), BitConverter.SingleToInt32Bits(veil.y),
-                    BitConverter.SingleToInt32Bits(veil.z), BitConverter.SingleToInt32Bits(veil.w),
-                    BitConverter.SingleToInt32Bits(Shader.GetGlobalFloat(BackgroundVeilStrengthId))
-                });
+                    tint.x, tint.y, tint.z, tint.w, Shader.GetGlobalFloat(ShadowStrengthId),
+                    veil.x, veil.y, veil.z, veil.w, Shader.GetGlobalFloat(BackgroundVeilStrengthId)
+                }, BitConverter.SingleToInt32Bits));
             }
             else if (change == PlayModeStateChange.EnteredEditMode)
             {
                 var bits = SessionState.GetIntArray(key, null);
-                if (bits == null || bits.Length < 10) return;
-                Shader.SetGlobalVector(ShadowTintId, new Vector4(BitConverter.Int32BitsToSingle(bits[0]),
-                    BitConverter.Int32BitsToSingle(bits[1]), BitConverter.Int32BitsToSingle(bits[2]),
-                    BitConverter.Int32BitsToSingle(bits[3])));
-                Shader.SetGlobalFloat(ShadowStrengthId, BitConverter.Int32BitsToSingle(bits[4]));
-                Shader.SetGlobalVector(BackgroundVeilColorId, new Vector4(BitConverter.Int32BitsToSingle(bits[5]),
-                    BitConverter.Int32BitsToSingle(bits[6]), BitConverter.Int32BitsToSingle(bits[7]),
-                    BitConverter.Int32BitsToSingle(bits[8])));
-                Shader.SetGlobalFloat(BackgroundVeilStrengthId, BitConverter.Int32BitsToSingle(bits[9]));
+                if (bits == null) return;
+                var kept = Array.ConvertAll(bits, BitConverter.Int32BitsToSingle);
+                Shader.SetGlobalVector(ShadowTintId, new Vector4(kept[0], kept[1], kept[2], kept[3]));
+                Shader.SetGlobalFloat(ShadowStrengthId, kept[4]);
+                Shader.SetGlobalVector(BackgroundVeilColorId, new Vector4(kept[5], kept[6], kept[7], kept[8]));
+                Shader.SetGlobalFloat(BackgroundVeilStrengthId, kept[9]);
                 SessionState.EraseIntArray(key);
             }
         };

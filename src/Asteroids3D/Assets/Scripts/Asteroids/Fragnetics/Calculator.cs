@@ -8,8 +8,6 @@ namespace Asteroids.Fragnetics
 {
     public class Calculator
     {
-
-        
         private readonly AsteroidFragSettings asteroidFragSettings;
 
         public Calculator(AsteroidFragSettings s)
@@ -20,10 +18,6 @@ namespace Asteroids.Fragnetics
         public Frag[] GenerateFragments(AsteroidData ast, ref DeterministicRandom rng)
         {
             var masses = GenerateFragmentMasses(ast.Mass * asteroidFragSettings.massLossFactor, asteroidFragSettings, ref rng);
-            if (masses.Length == 0)
-            {
-                return Array.Empty<Frag>();
-            }
             var positions = CalculateFragmentPositions(ast.Position, masses.Length, ref rng);
             var fragments = new Frag[masses.Length];
             for (var i = 0; i < masses.Length; i++)
@@ -88,12 +82,10 @@ namespace Asteroids.Fragnetics
         /// </summary>
         private static float[] GenerateFragmentMasses(float totalMass, AsteroidFragSettings s, ref DeterministicRandom rng)
         {
-            // Determine the feasible number of fragments
             if (totalMass <= 0 || s.minMass <= 0) return Array.Empty<float>();
             var feasibleMax = Mathf.Min(s.maxFragments, Mathf.FloorToInt(totalMass / s.minMass));
             if (feasibleMax < s.minFragments) return Array.Empty<float>();
 
-            // Choose a fragment count, biased toward the high end
             var randomBiased = Mathf.Pow(rng.NextFloat(), s.highCountBias);
             var n = s.minFragments + Mathf.FloorToInt(randomBiased * (feasibleMax - s.minFragments + 1));
 
@@ -101,22 +93,17 @@ namespace Asteroids.Fragnetics
             var remainingMass = totalMass - n * s.minMass;
             if (remainingMass < 0) remainingMass = 0;
 
-            // Generate n random weights
             var weights = new float[n];
             for (var i = 0; i < n; i++) weights[i] = rng.NextFloat();
             var sumOfWeights = weights.Sum();
 
-            // If the sum of weights is zero (highly unlikely), distribute the remaining mass equally
             if (sumOfWeights == 0)
             {
                 var extraPerFragment = remainingMass / n;
-                var masses = Enumerable.Repeat(s.minMass + extraPerFragment, n).ToArray();
-                return masses;
+                return Enumerable.Repeat(s.minMass + extraPerFragment, n).ToArray();
             }
 
-            // Distribute the remaining mass according to the weights
-            var finalMasses = weights.Select(w => s.minMass + (w / sumOfWeights) * remainingMass).ToArray();
-            return finalMasses;
+            return weights.Select(w => s.minMass + (w / sumOfWeights) * remainingMass).ToArray();
         }
 
         private static Vector3[] CalculateFragmentPositions(Vector3 parentPosition, int fragmentCount, ref DeterministicRandom rng)

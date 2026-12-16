@@ -22,16 +22,6 @@ namespace Substrate.Services.Objectives
             set => service.SetSpineTarget(this, value);
         }
 
-        public void Fail()
-        {
-            if (service.IsCurrent(this)) Tracker.Fail();
-        }
-
-        public void Restart()
-        {
-            if (service.IsCurrent(this)) Tracker.Restart();
-        }
-
         public void Close() => service.CloseSpine(this);
     }
 }
