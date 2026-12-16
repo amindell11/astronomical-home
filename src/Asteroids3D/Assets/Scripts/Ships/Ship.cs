@@ -89,13 +89,13 @@ namespace Ships
 
         [Header("Collision")]
         [Tooltip("Multiplier on the ShipBody sphere radius for player-piloted ships, tightening gap clearance without shrinking asteroid cover for projectiles. Unitless. Sensible range is 0.6 to 1.1. Raising it widens the player's bumper toward the visual hull. Lowering it lets the player thread narrower rock gaps.")]
-        [SerializeField, Min(0.1f)] private float playerBumperScale = 0.88f;
+        [Stat, SerializeField, Min(0.1f)] private float playerBumperScale = 0.88f;
 
         [Tooltip("Multiplier on the ShipBody sphere radius for non-player ships. Unitless. Sensible range is 0.9 to 1.8. At 1.0 enemies keep their authored bumper while the player's tighter scale gives a gap-clearance edge; raising it makes enemies snag wider gaps.")]
-        [SerializeField, Min(0.1f)] private float enemyBumperScale = 1f;
+        [Stat, SerializeField, Min(0.1f)] private float enemyBumperScale = 1f;
 
         [Tooltip("Gentle deceleration, in units per second squared, applied via AddForce while an outer wing hull overlaps an asteroid without hitting the inner bumper. Sensible range is 0 to 12. Raising it slows scrapes harder. Lowering it makes them purely cosmetic.")]
-        [SerializeField, Min(0f)] private float wingtipScrapeDecel = 4f;
+        [Stat, SerializeField, Min(0f)] private float wingtipScrapeDecel = 4f;
 
         [Tooltip("Minimum seconds between outer wingtip scrape spark and audio pulses on the same ship. Sensible range is 0.05 to 0.4. Lowering it emits denser sparks. Raising it spaces pulses out.")]
         [SerializeField, Min(0.02f)] private float wingtipScrapeEffectInterval = 0.12f;
