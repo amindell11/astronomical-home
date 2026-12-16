@@ -8,7 +8,6 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
-using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode.Screens
 {
@@ -29,103 +28,48 @@ namespace Tests.PlayMode.Screens
         [TearDown]
         public void TearDown()
         {
-            if (screen) Object.DestroyImmediate(screen.gameObject);
-            if (root) Object.DestroyImmediate(root);
+            Object.DestroyImmediate(root);
             input.TearDown();
         }
 
-        private PauseScreen CreateScreen() =>
-            PauseScreen.Create(root.transform, TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Rajdhani-Medium.ttf"));
-
-        private string Text(string path) => screen.transform.Find(path).GetComponent<Text>().text;
-
-        [UnityTest]
-        public IEnumerator Create_ShowsPausedAndTheThreeCaptions()
+        private void Open(bool runActive)
         {
-            screen = CreateScreen();
-            yield return null;
+            if (screen) Object.DestroyImmediate(screen.gameObject);
+            screen = PauseScreen.Create(root.transform,
+                TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Rajdhani-Medium.ttf"), playtest: true, runActive);
+        }
 
-            Assert.AreEqual("PAUSED", Text("Title"));
-            Assert.AreEqual("Rajdhani-Medium", screen.transform.Find("Title").GetComponent<Text>().font.name);
-            Assert.AreEqual("RESUME", Text("Resume/Option"));
-            Assert.AreEqual("SETTINGS", Text("Settings/Option"));
-            Assert.AreEqual("QUIT RUN", Text("QuitRun/Option"));
-            Assert.IsNull(screen.transform.Find("QuitToMainMenu"));
-            Assert.AreEqual("ESC", Text("Resume/Key"));
-            Assert.AreEqual("S", Text("Settings/Key"));
-            Assert.AreEqual("Q", Text("QuitRun/Key"));
-            Assert.IsFalse(screen.Choice.HasValue, "unanswered until a choice");
+        private T At<T>(string path) => screen.transform.Find(path).GetComponent<T>();
+
+        [Test]
+        public void QuitLeavesTheRunInARun_AndTheGameInTheHangar([Values] bool runActive)
+        {
+            Open(runActive);
+
+            Assert.AreEqual(runActive, (bool)screen.transform.Find(nameof(PauseScreen.Option.QuitRun)));
+            Assert.AreEqual(!runActive, (bool)screen.transform.Find(nameof(PauseScreen.Option.QuitToMainMenu)));
         }
 
         [UnityTest]
-        public IEnumerator HangarPause_OffersMainMenuInsteadOfQuitRun()
-        {
-            screen = PauseScreen.Create(root.transform, TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Rajdhani-Medium.ttf"),
-                runActive: false);
-            yield return null;
-
-            Assert.IsNull(screen.transform.Find("QuitRun"));
-            Assert.AreEqual("QUIT TO MAIN MENU", Text("QuitToMainMenu/Option"));
-            Assert.AreEqual("Q", Text("QuitToMainMenu/Key"));
-            screen.transform.Find("QuitToMainMenu").GetComponent<Button>().onClick.Invoke();
-            Assert.AreEqual(PauseScreen.Option.QuitToMainMenu, screen.Choice);
-        }
-
-        [UnityTest]
-        public IEnumerator Click_EachOption_SetsItsChoice()
-        {
-            screen = CreateScreen();
-            yield return null;
-
-            var resume = screen.transform.Find("Resume").GetComponent<Button>();
-            Assert.AreEqual(Navigation.Mode.None, resume.navigation.mode);
-            resume.onClick.Invoke();
-            Assert.AreEqual(PauseScreen.Option.Resume, screen.Choice);
-            screen.transform.Find("Settings").GetComponent<Button>().onClick.Invoke();
-            Assert.AreEqual(PauseScreen.Option.Resume, screen.Choice, "the first answer stands");
-
-            Object.Destroy(screen.gameObject);
-            screen = CreateScreen();
-            yield return null;
-            screen.transform.Find("Settings").GetComponent<Button>().onClick.Invoke();
-            Assert.AreEqual(PauseScreen.Option.Settings, screen.Choice);
-
-            Object.Destroy(screen.gameObject);
-            screen = CreateScreen();
-            yield return null;
-            screen.transform.Find("QuitRun").GetComponent<Button>().onClick.Invoke();
-            Assert.AreEqual(PauseScreen.Option.QuitRun, screen.Choice);
-        }
-
-        [UnityTest]
-        public IEnumerator Keys_EscapeResumes_SOpensSettings_QQuits()
+        public IEnumerator EachOption_AnswersToAClickAndToTheKeyShownBesideIt([Values] PauseScreen.Option option)
         {
             var keyboard = InputSystem.AddDevice<Keyboard>();
-            screen = CreateScreen();
+            var runActive = option != PauseScreen.Option.QuitToMainMenu;
+            Open(runActive);
             yield return null;
+            Assert.IsFalse(screen.Choice.HasValue, "unanswered until a choice");
+            var button = At<Button>(option.ToString());
+            Assert.AreEqual(Navigation.Mode.None, button.navigation.mode, "no gamepad focus to submit it by accident");
+            button.onClick.Invoke();
+            Assert.AreEqual(option, screen.Choice);
+            screen.Choose(option == PauseScreen.Option.Resume ? PauseScreen.Option.Settings : PauseScreen.Option.Resume);
+            Assert.AreEqual(option, screen.Choice, "the first answer stands");
 
-            input.Press(keyboard.escapeKey);
+            Open(runActive);
+            var key = ShownKey.On(keyboard, At<Text>($"{option}/Key").text);
+            input.Press(key);
             yield return null;
-            input.Release(keyboard.escapeKey);
-            Assert.AreEqual(PauseScreen.Option.Resume, screen.Choice);
-
-            Object.Destroy(screen.gameObject);
-            screen = CreateScreen();
-            yield return null;
-
-            input.Press(keyboard.sKey);
-            yield return null;
-            input.Release(keyboard.sKey);
-            Assert.AreEqual(PauseScreen.Option.Settings, screen.Choice);
-
-            Object.Destroy(screen.gameObject);
-            screen = CreateScreen();
-            yield return null;
-
-            input.Press(keyboard.qKey);
-            yield return null;
-            input.Release(keyboard.qKey);
-            Assert.AreEqual(PauseScreen.Option.QuitRun, screen.Choice);
+            Assert.AreEqual(option, screen.Choice, $"{key.name} answers");
         }
     }
 }

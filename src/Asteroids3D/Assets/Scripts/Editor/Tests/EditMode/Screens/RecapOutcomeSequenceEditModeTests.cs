@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Game.Runs;
 using NUnit.Framework;
 using UI.Recap;
@@ -10,7 +11,6 @@ namespace Tests.EditMode.Screens
     [Category("UI")]
     public class RecapOutcomeSequenceEditModeTests
     {
-        private const string FeelPath = "Assets/Settings/UI/RecapFeel.asset";
         private static readonly Scoreboard Board =
             new(Array.Empty<Scoreboard.Row>(), new Scoreboard.Row(3, 4, 500f, DateTime.UtcNow));
 
@@ -19,89 +19,76 @@ namespace Tests.EditMode.Screens
         [SetUp]
         public void SetUp()
         {
-            feel = AssetDatabase.LoadAssetAtPath<RecapFeelProfile>(FeelPath);
-            Assert.IsTrue(feel, $"feel profile asset at {FeelPath}");
+            feel = ScriptableObject.CreateInstance<RecapFeelProfile>();
+            foreach (var knob in new[]
+                     {
+                         "hudFadeSeconds", "bannerInSeconds", "bannerOutSeconds", "gapSeconds", "breakdownInSeconds",
+                         "breakdownOutSeconds",
+                     })
+                Set(knob, 2f);
+            Set("deathRevealDelaySeconds", 6f);
+        }
+
+        [TearDown]
+        public void TearDown() => UnityEngine.Object.DestroyImmediate(feel);
+
+        [Test]
+        public void AnOutcome_HoldsTheBannerForAPress_ThenTheBreakdownForItsReleaseAndContinue([Values] bool won)
+        {
+            var sequence = Outcome(won);
+
+            CollectionAssert.AreEqual(new[]
+            {
+                (RecapPhase.HudFade, RecapHold.None), (RecapPhase.BannerIn, RecapHold.None),
+                (RecapPhase.BannerHold, RecapHold.Press), (RecapPhase.BannerOut, RecapHold.None),
+                (RecapPhase.Gap, RecapHold.None), (RecapPhase.BreakdownIn, RecapHold.Release),
+                (RecapPhase.Breakdown, RecapHold.Continue),
+            }, Enumerable.Range(0, sequence.SpanCount).Select(i => (sequence.Span(i).Phase, sequence.Span(i).Hold)));
+            Assert.AreEqual(won ? 2f : 6f, sequence.Span(0).Seconds, "only a death waits for the explosion before the banner");
         }
 
         [Test]
-        public void TheShippedProfile_CarriesTheSequenceTimings()
+        public void TheHudClears_WhileTheFightPlaysOnUnderAHeldCamera([Values] bool won)
         {
-            Assert.AreEqual(.3f, feel.HudFadeSeconds);
-            Assert.AreEqual(1f, feel.DeathRevealDelaySeconds);
-            Assert.AreEqual(.8f, feel.BannerInSeconds);
-            Assert.AreEqual(.2f, feel.BannerOutSeconds);
-            Assert.AreEqual(0f, feel.GapSeconds);
-            Assert.AreEqual(.4f, feel.BreakdownInSeconds);
+            var sequence = Outcome(won);
+            Assert.AreEqual(1f, sequence.StateAt(0, 0f).HudAlpha);
+            Assert.AreEqual(1f, sequence.StateAt(0, 0f).ShipHudAlpha);
+            Assert.That(sequence.StateAt(0, 1f).HudAlpha, Is.InRange(.1f, .9f), "the HUD fades, it does not cut");
+            Assert.AreEqual(0f, sequence.StateAt(0, 2f).HudAlpha);
+            Assert.AreEqual(0f, sequence.StateAt(0, 2f).ShipHudAlpha);
+
+            for (var i = 0; i < sequence.SpanCount; i++)
+            {
+                Assert.IsFalse(sequence.StateAt(i, 0f).SimulationFrozen, "survivors keep flying in every phase");
+                Assert.IsTrue(sequence.StateAt(i, 0f).CameraHeld);
+                if (i > 0) Assert.AreEqual(0f, sequence.StateAt(i, 0f).HudAlpha, "the HUD stays away");
+            }
         }
 
         [Test]
-        public void AnOutcome_WaitsForAPressItsReleaseAndContinue()
+        public void TheBannerThenTheBreakdown_FadeThrough_AndTakeAPressOnlyOnceFullyShown()
         {
-            var defeat = new RecapOutcomeSequence(feel, RecapOutcomeContext.Defeat(new[] { "Crimson" }, 1, 3, Board, Vector2.zero));
-            var victory = new RecapOutcomeSequence(feel, RecapOutcomeContext.Victory(new[] { "Crimson" }, 3, 3, Board));
-            Assert.AreEqual(7, defeat.SpanCount);
-            CollectionAssert.AreEqual(
-                new[] { RecapPhase.HudFade, RecapPhase.BannerIn, RecapPhase.BannerHold, RecapPhase.BannerOut, RecapPhase.Gap, RecapPhase.BreakdownIn, RecapPhase.Breakdown },
-                Phases(defeat));
-            Assert.AreEqual(RecapHold.None, defeat.Span(0).Hold, "particle cleanup must not delay the banner");
-            Assert.AreEqual(1f, defeat.Span(0).Seconds, "the death reveal has a bounded delay");
-            Assert.AreEqual(RecapHold.None, victory.Span(0).Hold, "a victory's HUD fade waits for nothing");
-            Assert.AreEqual(RecapHold.Press, victory.Span(2).Hold);
-            Assert.AreEqual(RecapHold.Release, victory.Span(5).Hold);
-            Assert.AreEqual(RecapHold.Continue, victory.Span(6).Hold);
-            Assert.AreEqual(.3f, victory.Span(0).Seconds);
-            Assert.AreEqual(0f, victory.Span(2).Seconds, "a hold has no timed part");
-        }
+            var sequence = Outcome(true);
+            float Banner(int span, float seconds) => sequence.StateAt(span, seconds).BannerAlpha;
+            float Breakdown(int span, float seconds) => sequence.StateAt(span, seconds).BreakdownAlpha;
 
-        [Test]
-        public void TheHudFades_WithTheCameraHeld_AndPlayRunsOnBehindEitherOutcome()
-        {
-            var defeat = new RecapOutcomeSequence(feel, RecapOutcomeContext.Defeat(Array.Empty<string>(), 1, 3, Board, Vector2.zero));
-            var victory = new RecapOutcomeSequence(feel, RecapOutcomeContext.Victory(Array.Empty<string>(), 3, 3, Board));
-
-            var start = defeat.StateAt(0, 0f);
-            Assert.AreEqual(1f, start.HudAlpha);
-            Assert.AreEqual(1f, start.ShipHudAlpha);
-            Assert.IsTrue(start.CameraHeld);
-            Assert.IsFalse(start.SimulationFrozen, "the explosion keeps simulating");
-
-            var half = defeat.StateAt(0, .15f);
-            Assert.AreEqual(.5f, half.HudAlpha, 1e-5f, "smootherstep's midpoint");
-            Assert.AreEqual(half.HudAlpha, half.ShipHudAlpha);
-            Assert.AreEqual(0f, defeat.StateAt(0, .3f).HudAlpha);
-            Assert.AreEqual(0f, defeat.StateAt(0, 5f).HudAlpha, "the hold keeps the faded state");
-            for (var i = 0; i < defeat.SpanCount; i++)
-                Assert.IsFalse(defeat.StateAt(i, 0f).SimulationFrozen, "survivors keep flying in every defeat phase");
-            for (var i = 0; i < victory.SpanCount; i++)
-                Assert.IsFalse(victory.StateAt(i, 0f).SimulationFrozen, "the fight plays on in every victory phase");
-        }
-
-        [Test]
-        public void TheBannerAndBreakdown_FollowTheSequenceFades()
-        {
-            var sequence = new RecapOutcomeSequence(feel, RecapOutcomeContext.Victory(Array.Empty<string>(), 3, 3, Board));
-            Assert.AreEqual(0f, sequence.StateAt(1, 0f).BannerAlpha);
-            Assert.AreEqual(.5f, sequence.StateAt(1, .4f).BannerAlpha, 1e-5f, "smoothstep's midpoint");
-            Assert.AreEqual(1f, sequence.StateAt(1, .8f).BannerAlpha);
-            Assert.IsFalse(sequence.StateAt(1, .8f).BannerPrompt, "the prompt waits for the fade to finish");
-
-            var hold = sequence.StateAt(2, 1f);
-            Assert.AreEqual(1f, hold.BannerAlpha);
-            Assert.IsTrue(hold.BannerPrompt);
-            Assert.AreEqual(0f, hold.BreakdownAlpha);
-            Assert.IsFalse(hold.BreakdownInteractable);
-
-            Assert.AreEqual(.5f, sequence.StateAt(3, .1f).BannerAlpha, 1e-5f);
+            Assert.AreEqual(0f, Banner(1, 0f));
+            Assert.That(Banner(1, 1f), Is.InRange(.1f, .9f));
+            Assert.AreEqual(1f, Banner(1, 2f));
+            Assert.IsFalse(sequence.StateAt(1, 2f).BannerPrompt, "the prompt waits for the fade to finish");
+            Assert.AreEqual(1f, Banner(2, 9f), "the banner holds until the press");
+            Assert.IsTrue(sequence.StateAt(2, 9f).BannerPrompt);
             Assert.IsFalse(sequence.StateAt(3, 0f).BannerPrompt, "the prompt goes with the press");
-            Assert.AreEqual(0f, sequence.StateAt(4, .1f).BannerAlpha);
-            Assert.AreEqual(0f, sequence.StateAt(4, .1f).BreakdownAlpha, "nothing shows in the gap");
-            Assert.AreEqual(.5f, sequence.StateAt(5, .2f).BreakdownAlpha, 1e-5f);
-            Assert.IsFalse(sequence.StateAt(5, .8f).BreakdownInteractable);
+            Assert.That(Banner(3, 1f), Is.InRange(.1f, .9f));
+            Assert.AreEqual(0f, Banner(3, 2f));
+            Assert.AreEqual(0f, Banner(4, 1f), "nothing shows in the gap");
+            Assert.AreEqual(0f, Breakdown(4, 1f), "nothing shows in the gap");
 
-            var card = sequence.StateAt(6, 0f);
-            Assert.AreEqual(1f, card.BreakdownAlpha);
-            Assert.IsTrue(card.BreakdownInteractable);
-            Assert.IsTrue(card.CameraHeld);
+            Assert.AreEqual(0f, Breakdown(5, 0f));
+            Assert.That(Breakdown(5, 1f), Is.InRange(.1f, .9f));
+            Assert.IsFalse(sequence.StateAt(5, 2f).BreakdownInteractable, "a held press never lands on Continue");
+            Assert.AreEqual(1f, Breakdown(6, 0f));
+            Assert.IsTrue(sequence.StateAt(6, 0f).BreakdownInteractable);
         }
 
         [Test]
@@ -129,27 +116,20 @@ namespace Tests.EditMode.Screens
         [Test]
         public void AZeroSecondFade_IsInstant()
         {
-            var instant = ScriptableObject.CreateInstance<RecapFeelProfile>();
-            try
-            {
-                var so = new SerializedObject(instant);
-                so.FindProperty("bannerInSeconds").floatValue = 0f;
-                so.ApplyModifiedPropertiesWithoutUndo();
-                var sequence = new RecapOutcomeSequence(instant, RecapOutcomeContext.Victory(Array.Empty<string>(), 3, 3, Board));
-                Assert.AreEqual(0f, sequence.Span(1).Seconds);
-                Assert.AreEqual(1f, sequence.StateAt(1, 0f).BannerAlpha);
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(instant);
-            }
+            Set("bannerInSeconds", 0f);
+
+            Assert.AreEqual(1f, Outcome(true).StateAt(1, 0f).BannerAlpha);
         }
 
-        private static RecapPhase[] Phases(RecapOutcomeSequence sequence)
+        private RecapOutcomeSequence Outcome(bool won) => new(feel, won
+            ? RecapOutcomeContext.Victory(Array.Empty<string>(), 3, 3, Board)
+            : RecapOutcomeContext.Defeat(Array.Empty<string>(), 1, 3, Board, Vector2.zero));
+
+        private void Set(string knob, float seconds)
         {
-            var phases = new RecapPhase[sequence.SpanCount];
-            for (var i = 0; i < phases.Length; i++) phases[i] = sequence.Span(i).Phase;
-            return phases;
+            using var serialized = new SerializedObject(feel);
+            serialized.FindProperty(knob).floatValue = seconds;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }

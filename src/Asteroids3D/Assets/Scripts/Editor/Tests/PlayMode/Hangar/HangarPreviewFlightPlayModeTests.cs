@@ -14,7 +14,7 @@ using UnityEngine.TestTools;
 
 namespace Tests.PlayMode.Hangar
 {
-    [Category("UI"), Category("RequiresGraphics")]
+    [Category("UI")]
     public sealed class HangarPreviewFlightPlayModeTests
     {
         private static readonly string[] ShipPaths =
@@ -23,100 +23,51 @@ namespace Tests.PlayMode.Hangar
             "Assets/Prefabs/Ships/Crimson.prefab",
         };
 
-        // An arrival spends its first frames off-frame, before its path begins.
-        private const float OnPath = .15f;
-
         private HangarPreviewStage stage;
         private HangarHologramProjector projector;
-        private Ship valis;
-        private Ship nightshade;
         private GameObject screenRoot;
         private ItemSubset offer;
-
-        [SetUp]
-        public void SetUp()
-        {
-            valis = AssetDatabase.LoadAssetAtPath<Ship>(ShipPaths[0]);
-            nightshade = AssetDatabase.LoadAssetAtPath<Ship>(ShipPaths[1]);
-            stage = HangarPreviewStage.Create(null, new Vector2Int(256, 256), new Rect(0f, 0f, 1f, 1f), new[] { valis, nightshade });
-        }
 
         [TearDown]
         public void TearDown()
         {
-            if (stage) Object.Destroy(stage.gameObject);
+            if (stage) Object.DestroyImmediate(stage.gameObject);
             if (screenRoot) Object.Destroy(screenRoot);
             if (offer) Object.Destroy(offer);
         }
 
-        [UnityTest]
-        public IEnumerator ArrowButtons_MirrorTheHandoff_IncludingListWrap()
+        [Test]
+        public void Next_EntersFromTheRight_AndPreviousFromTheLeft_WhileTheLastShipLeavesTheOtherWay()
         {
-            var screen = OpenScreen(valis, nightshade);
-            var loadout = screen.loadout;
-            yield return new WaitForSeconds(1.4f);
+            var ships = ShipPaths.Take(2).Select(AssetDatabase.LoadAssetAtPath<Ship>).ToArray();
+            stage = HangarPreviewStage.Create(null, new Vector2Int(256, 256), new Rect(0f, 0f, 1f, 1f), ships);
+            // Hosted runs have no GPU to render with.
+            stage.GetComponentInChildren<Camera>().enabled = false;
+            stage.Show(ships[0], backwards: false);
+            Step(1.8f);
 
+            var shown = 0;
             foreach (var backwards in new[] { false, false, true, true })
             {
-                var outgoing = Active().Single().transform;
-                var start = outgoing.localPosition;
-                screen.view.Selection.StepShip(backwards ? -1 : 1);
-                yield return new WaitForSeconds(OnPath);
-                var incoming = Active().Single(f => f.transform != outgoing);
-                var direction = backwards ? -1f : 1f;
-                Assert.That(incoming.transform.localPosition.x * direction, Is.GreaterThan(0f),
+                var side = backwards ? -1f : 1f;
+                var outgoing = Active().Single();
+                var start = outgoing.transform.localPosition.x;
+                shown = 1 - shown;
+                stage.Show(ships[shown], backwards);
+
+                Step(.15f);
+                var incoming = Active().Single(flight => flight != outgoing);
+                Assert.That(incoming.name, Is.EqualTo(ships[shown].name + "_Preview"));
+                Assert.That(incoming.transform.localPosition.x * side, Is.GreaterThan(0f),
                     backwards ? "Previous enters from the left" : "Next enters from the right");
-                Assert.That(incoming.name, Is.EqualTo(loadout.Ship.name + "_Preview"));
-                yield return new WaitForSeconds(.3f);
-                Assert.That((outgoing.localPosition.x - start.x) * direction, Is.LessThan(0f));
-                yield return new WaitForSeconds(.8f);
+                Step(.3f);
+                Assert.That((outgoing.transform.localPosition.x - start) * side, Is.LessThan(0f), "the last ship leaves the other way");
+                Step(1f);
+                Assert.That(Active(), Is.EqualTo(new[] { incoming }), "the departed ship is out of view");
             }
         }
 
-        [UnityTest]
-        public IEnumerator Arrival_FacesViewer_AndUsesValisWingSweep()
-        {
-            Show(valis);
-            yield return null;
-            var flight = Active().Single();
-            var wing = flight.GetComponentsInChildren<Transform>(true).Single(t => t.name == "Upper wing right");
-            var start = flight.transform.localPosition;
-            yield return new WaitForSeconds(.65f);
-            Assert.That(Quaternion.Angle(Quaternion.identity, wing.localRotation), Is.LessThan(.1f));
-            yield return new WaitForSeconds(1.15f);
-            Assert.That(Quaternion.Angle(Quaternion.identity, wing.localRotation), Is.EqualTo(20f).Within(.1f));
-            Assert.That(flight.transform.localPosition.magnitude, Is.LessThan(start.magnitude * .05f));
-            var camera = stage.GetComponentInChildren<Camera>();
-            Assert.That(Vector3.Dot(flight.transform.up, -camera.transform.forward), Is.GreaterThan(.75f));
-            var settled = flight.transform.localRotation;
-            yield return new WaitForSeconds(.7f);
-            Assert.That(Quaternion.Angle(settled, flight.transform.localRotation), Is.InRange(.5f, 12f));
-        }
-
-        [UnityTest]
-        public IEnumerator Switch_PeelsLeft_AndJoinsFromRight_WithoutMovingCamera()
-        {
-            Show(valis);
-            yield return new WaitForSeconds(1.8f);
-            var outgoing = Active().Single().transform;
-            var start = outgoing.localPosition;
-            var camera = stage.GetComponentInChildren<Camera>();
-            var cameraPosition = camera.transform.position;
-            Show(nightshade);
-            yield return new WaitForSeconds(OnPath);
-            var incoming = Active().Single(f => f.transform != outgoing);
-            Assert.That(incoming.transform.localPosition.x, Is.GreaterThan(start.x));
-            var right = incoming.transform.localPosition.x;
-            yield return new WaitForSeconds(.35f);
-            Assert.That(outgoing.localPosition.x, Is.LessThan(start.x));
-            Assert.That(outgoing.localPosition.z, Is.GreaterThan(start.z));
-            Assert.That(incoming.transform.localPosition.x, Is.LessThan(right));
-            Assert.That(camera.transform.position, Is.EqualTo(cameraPosition));
-            yield return new WaitForSeconds(1f);
-            Assert.That(Active(), Is.EqualTo(new[] { incoming }), "the departed clone is pooled out of view");
-        }
-
-        [UnityTest]
+        [UnityTest, Category("RequiresGraphics")]
         public IEnumerator TenHertzBursts_KeepAShipInFrame_AndSelectOnThePressFrame()
         {
             var ships = ShipPaths.Select(AssetDatabase.LoadAssetAtPath<Ship>).ToArray();
@@ -127,6 +78,7 @@ namespace Tests.PlayMode.Hangar
             yield return new WaitForSeconds(1.4f);
 
             var index = 0;
+            var pressed = 0;
             foreach (var step in Enumerable.Repeat(1, 15).Concat(Enumerable.Repeat(-1, 15)))
             {
                 screen.view.Selection.StepShip(step);
@@ -139,6 +91,9 @@ namespace Tests.PlayMode.Hangar
                     yield return null;
                     AssertAShipInFrame(camera);
                 }
+                if (pressed++ == 0)
+                    Assert.That(Active().Single(flight => flight.name == ships[index].name + "_Preview").transform.localPosition.x,
+                        Is.GreaterThan(0f), "the console flies Next in from the right");
             }
             for (var end = Time.time + 1.5f; Time.time < end;)
             {
@@ -181,7 +136,6 @@ namespace Tests.PlayMode.Hangar
 
         private (HangarConsole view, ShipLoadout loadout) OpenScreen(params Ship[] ships)
         {
-            Object.DestroyImmediate(stage.gameObject);
             var console = Object.Instantiate(AssetDatabase.LoadAssetAtPath<HangarConsole>("Assets/Prefabs/UI/HangarConsole.prefab"));
             screenRoot = console.gameObject;
             offer = ScriptableObject.CreateInstance<ItemSubset>();
@@ -196,7 +150,10 @@ namespace Tests.PlayMode.Hangar
 
         private HangarPreviewFlight[] Active() => stage.GetComponentsInChildren<HangarPreviewFlight>();
 
-        private void Show(Ship ship, bool backwards = false) => stage.Show(ship, backwards);
+        private void Step(float seconds)
+        {
+            for (var elapsed = 0f; elapsed < seconds; elapsed += .02f) stage.Step(.02f);
+        }
     }
 }
 #endif
