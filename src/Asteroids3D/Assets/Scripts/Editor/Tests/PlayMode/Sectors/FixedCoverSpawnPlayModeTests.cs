@@ -157,6 +157,8 @@ namespace Tests.PlayMode.Sectors
                 var rock = rocks[i];
                 var hull = hulls[i];
                 var reach = PlaneReach(hull);
+                var expected = rock.AsteroidSpawner.Settings.meshInfos[rock.MeshIndex].colliderMesh;
+                Assert.That(hull.sharedMesh, Is.SameAs(expected), "The streamed collider must match the rock's current shape.");
                 worstReachRatio = Mathf.Max(worstReachRatio, reach / rock.Radius);
                 foreach (var cover in covers)
                 foreach (var solid in cover.SolidColliders)

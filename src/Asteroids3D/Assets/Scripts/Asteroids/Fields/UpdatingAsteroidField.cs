@@ -32,6 +32,10 @@ namespace Asteroids.Fields
         private float densityScale = 1f;
         private float lethalityScale = 1f;
         private FixedCover[] fixedCover = Array.Empty<FixedCover>();
+        private PlacedRock[] placedRocks = Array.Empty<PlacedRock>();
+        private float maxPlacedRadius;
+
+        internal void SetPlacedRocks(PlacedRock[] rocks) => placedRocks = rocks;
 
         private CollisionDamageLaw CollisionLaw => new(settings.graceDeltaV, settings.damagePerDeltaV,
             lethalityScale, settings.playerRockHitCap);
@@ -47,6 +51,8 @@ namespace Asteroids.Fields
             foreach (var piece in fixedCover) piece.Initialize(law);
         }
         private Func<ExclusionVolume[]> hostExclusionsPlane;
+        private FieldShape[] geography;
+        private Transform geographyFrame;
         internal ChunkStreamer streamer;
         internal Vector2 fieldOriginPlane;
         internal bool initialized;
@@ -133,6 +139,12 @@ namespace Asteroids.Fields
         public void SetExclusionVolumes(Func<ExclusionVolume[]> absolutePlaneVolumes) =>
             hostExclusionsPlane = absolutePlaneVolumes;
 
+        internal void SetGeography(FieldShape[] shapes, Transform sectorFrame)
+        {
+            geography = shapes;
+            geographyFrame = sectorFrame;
+        }
+
         protected override void CacheSettings()
         {
             base.CacheSettings();
@@ -158,31 +170,16 @@ namespace Asteroids.Fields
             CacheSettings();
 
             var spawnSettings = AsteroidSpawner ? AsteroidSpawner.Settings : null;
-            if (!settings || !spawnSettings || spawnSettings.meshInfos is not { Length: > 0 }) return;
-
-            var meshVolumes = new float[spawnSettings.meshInfos.Length];
-            var meshReaches = new float[meshVolumes.Length];
-            for (var i = 0; i < meshVolumes.Length; i++)
+            if (!settings || !spawnSettings || spawnSettings.meshInfos is not { Length: > 0 })
             {
-                meshVolumes[i] = spawnSettings.meshInfos[i].cachedVolume;
-                foreach (var vertex in spawnSettings.meshInfos[i].colliderMesh.vertices)
-                    meshReaches[i] = Mathf.Max(meshReaches[i], vertex.magnitude);
+                if (placedRocks.Length != 0)
+                    throw new InvalidOperationException($"{name}: placed rocks require field settings and asteroid meshes.");
+                return;
             }
 
             fieldOriginPlane = GamePlane.WorldPointToPlane(transform.position);
-
-            var genParams = settings.BuildGenerationParams();
-            genParams.AverageAsteroidsPerCell *= densityScale;
-            genParams.MeshVolumes = meshVolumes;
-            genParams.MeshReaches = meshReaches;
-            genParams.MeshDensity = spawnSettings.density;
-            genParams.MassScaleRange = spawnSettings.massScaleRange;
-            genParams.VelocityRange = spawnSettings.velocityRange;
-            genParams.SpinRange = spawnSettings.spinRange;
-            genParams.ExclusionVolumes = BuildExclusionVolumes();
-            genParams.ExclusionFootprints = BuildExclusionFootprints();
-
-            var layout = new AsteroidFieldLayout(seed, genParams);
+            var layout = BuildLayout(seed, settings, spawnSettings, startPointPlane, hostExclusionsPlane?.Invoke(),
+                fixedCover, geography, geographyFrame, densityScale);
             Model = new AsteroidFieldModel(layout);
             streamer = new ChunkStreamer(settings.chunkSize, loadRadius, unloadRadius);
 
@@ -200,39 +197,94 @@ namespace Asteroids.Fields
             StepStreaming(int.MaxValue);
         }
 
-        /// <summary>
-        /// The start point is static and authored, so it is safe to bake as a
-        /// generation-time cull (a persistent clearing); host clearings ride the
-        /// same mechanism. Spec positions are field-relative; both sources
-        /// arrive in absolute plane space.
-        /// </summary>
-        private ExclusionVolume[] BuildExclusionVolumes()
+        internal AsteroidFieldLayout BuildLayout(int layoutSeed, AsteroidFieldSettings fieldSettings,
+            AsteroidSpawnSettings spawnSettings, Vector2? startPoint, ExclusionVolume[] hostClearings,
+            FixedCover[] cover, FieldShape[] shapes, Transform sectorFrame, float density = 1f, bool preview = false)
         {
-            var startCount = startPointPlane.HasValue && settings.startClearRadius > 0f ? 1 : 0;
-            var host = hostExclusionsPlane?.Invoke();
+            var origin = GamePlane.WorldPointToPlane(transform.position);
+            var genParams = fieldSettings.BuildGenerationParams();
+            genParams.AverageAsteroidsPerCell *= density;
+            genParams.MeshVolumes = new float[spawnSettings.meshInfos.Length];
+            genParams.MeshReaches = new float[genParams.MeshVolumes.Length];
+            for (var i = 0; i < genParams.MeshVolumes.Length; i++)
+            {
+                genParams.MeshVolumes[i] = spawnSettings.meshInfos[i].cachedVolume;
+                foreach (var vertex in spawnSettings.meshInfos[i].colliderMesh.vertices)
+                    genParams.MeshReaches[i] = Mathf.Max(genParams.MeshReaches[i], vertex.magnitude);
+            }
+            genParams.MeshDensity = spawnSettings.density;
+            genParams.MassScaleRange = spawnSettings.massScaleRange;
+            genParams.VelocityRange = spawnSettings.velocityRange;
+            genParams.SpinRange = spawnSettings.spinRange;
+            genParams.ExclusionVolumes = BuildExclusionVolumes(origin, startPoint, fieldSettings.startClearRadius, hostClearings);
+            genParams.ExclusionFootprints = BuildExclusionFootprints(origin, cover, preview);
+            genParams.Geography = shapes;
+
+            var planeToGeography = sectorFrame
+                ? sectorFrame.worldToLocalMatrix * Matrix4x4.Translate(GamePlane.PlanePointToWorld(origin))
+                : Matrix4x4.identity;
+            var layout = new AsteroidFieldLayout(layoutSeed, genParams, planeToGeography);
+            if (!preview) AddPlacements(layout, origin, genParams.MeshVolumes);
+            return layout;
+        }
+
+        private void AddPlacements(AsteroidFieldLayout layout, Vector2 origin, float[] meshVolumes)
+        {
+            maxPlacedRadius = 0f;
+            var fieldScale = transform.lossyScale;
+            foreach (var rock in placedRocks)
+            {
+                if ((uint)rock.meshIndex >= (uint)meshVolumes.Length)
+                    throw new InvalidOperationException($"{rock.name}: mesh index {rock.meshIndex} is outside the sector's asteroid mesh list.");
+                if (rock.motion is not (RockMotion.Stationary or RockMotion.Loose))
+                    throw new InvalidOperationException($"{rock.name}: expected a stationary or loose rock.");
+
+                var worldScale = rock.transform.lossyScale;
+                var scale = worldScale.x / fieldScale.x;
+                if (!(scale > 0f) || float.IsInfinity(scale) ||
+                    !Mathf.Approximately(worldScale.y, fieldScale.y * scale) ||
+                    !Mathf.Approximately(worldScale.z, fieldScale.z * scale))
+                    throw new InvalidOperationException($"{rock.name}: streamed rocks need a uniform positive scale relative to the asteroid field.");
+
+                var position = GamePlane.WorldPointToPlane(rock.transform.position) - origin;
+                layout.AddPlacement(position, rock.transform.rotation, rock.meshIndex, scale, rock.motion == RockMotion.Loose);
+                var radius = AsteroidGeometry.RadiusFromVolume(meshVolumes[rock.meshIndex]) * worldScale.x;
+                maxPlacedRadius = Mathf.Max(maxPlacedRadius, radius);
+            }
+        }
+
+        // Start and station clearings arrive in absolute coordinates. The layout uses field-relative coordinates.
+        private static ExclusionVolume[] BuildExclusionVolumes(Vector2 origin, Vector2? startPoint,
+            float startRadius, ExclusionVolume[] host)
+        {
+            var startCount = startPoint.HasValue && startRadius > 0f ? 1 : 0;
             var hostCount = host?.Length ?? 0;
             if (startCount + hostCount == 0) return null;
 
             var volumes = new ExclusionVolume[startCount + hostCount];
             if (startCount > 0)
-                volumes[0] = new ExclusionVolume { Center = startPointPlane.Value - fieldOriginPlane, Radius = settings.startClearRadius };
+                volumes[0] = new ExclusionVolume { Center = startPoint.Value - origin, Radius = startRadius };
             for (var i = 0; i < hostCount; i++)
                 volumes[startCount + i] = new ExclusionVolume
                 {
-                    Center = host[i].Center - fieldOriginPlane,
+                    Center = host[i].Center - origin,
                     Radius = host[i].Radius
                 };
             return volumes;
         }
 
-        private ExclusionFootprint[] BuildExclusionFootprints()
+        private static ExclusionFootprint[] BuildExclusionFootprints(Vector2 origin, FixedCover[] cover, bool preview)
         {
             var footprints = new List<ExclusionFootprint>();
-            foreach (var piece in fixedCover)
+            foreach (var piece in cover)
             {
                 if (!piece.isActiveAndEnabled) continue;
-                foreach (var footprint in piece.Footprint)
-                    footprints.Add(footprint.Offset(-fieldOriginPlane));
+                var source = piece.Footprint;
+#if UNITY_EDITOR
+                if (preview) source = piece.PreviewFootprints();
+#endif
+                foreach (var footprint in source)
+                    footprints.Add(footprint.Offset(-origin));
             }
             return footprints.ToArray();
         }
@@ -574,7 +626,8 @@ namespace Asteroids.Fields
         private bool AnyUnspawnedSpecWithin(Vector2 relCenter, float radius)
         {
             var spawnSettings = AsteroidSpawner.Settings;
-            var sweep = radius + spawnSettings.MaxSpawnRadius;
+            var worldScale = transform.lossyScale.x;
+            var sweep = radius + Mathf.Max(spawnSettings.MaxSpawnRadius * worldScale, maxPlacedRadius);
             var cellMin = Model.Layout.CellOf(relCenter - new Vector2(sweep, sweep));
             var cellMax = Model.Layout.CellOf(relCenter + new Vector2(sweep, sweep));
             for (var cx = cellMin.x; cx <= cellMax.x; cx++)
@@ -583,24 +636,24 @@ namespace Asteroids.Fields
                 var chunk = new Vector2Int(cx, cy);
                 if (hasInProgressChunk && chunk == inProgressChunk)
                 {
-                    if (AnySpecWithin(chunkSpecBuffer, chunkSpecCursor, relCenter, radius, spawnSettings.meshInfos)) return true;
+                    if (AnySpecWithin(chunkSpecBuffer, chunkSpecCursor, relCenter, radius, worldScale, spawnSettings.meshInfos)) return true;
                     continue;
                 }
                 if (streamer.IsLoaded(chunk) && !queuedChunks.Contains(chunk)) continue;
                 clearanceSpecScratch.Clear();
                 Model.GetChunkContents(chunk, clearanceSpecScratch);
-                if (AnySpecWithin(clearanceSpecScratch, 0, relCenter, radius, spawnSettings.meshInfos)) return true;
+                if (AnySpecWithin(clearanceSpecScratch, 0, relCenter, radius, worldScale, spawnSettings.meshInfos)) return true;
             }
             return false;
         }
 
-        private static bool AnySpecWithin(List<FieldAsteroidSpec> specs, int from, Vector2 relCenter, float radius,
+        private static bool AnySpecWithin(List<FieldAsteroidSpec> specs, int from, Vector2 relCenter, float radius, float worldScale,
             AsteroidSpawnSettings.MeshInfo[] meshInfos)
         {
             for (var i = from; i < specs.Count; i++)
             {
                 var spec = specs[i];
-                var reach = radius + AsteroidGeometry.RadiusFromVolume(meshInfos[spec.MeshIndex].cachedVolume) * spec.Scale;
+                var reach = radius + AsteroidGeometry.RadiusFromVolume(meshInfos[spec.MeshIndex].cachedVolume) * spec.Scale * worldScale;
                 if ((spec.PlanePosition - relCenter).sqrMagnitude < reach * reach) return true;
             }
             return false;

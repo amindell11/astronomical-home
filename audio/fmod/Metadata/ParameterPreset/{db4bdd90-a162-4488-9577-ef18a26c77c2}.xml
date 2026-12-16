@@ -16,7 +16,7 @@
 			<value>2</value>
 		</property>
 		<property name="maximum">
-			<value>6</value>
+			<value>8</value>
 		</property>
 		<property name="enumerationLabels">
 			<value>BlueCrescent</value>
@@ -25,6 +25,8 @@
 			<value>CyanAurora</value>
 			<value>IllustratedBlue</value>
 			<value>VerdantGiant</value>
+			<value>OxbloodDusk</value>
+			<value>BasaltEclipse</value>
 		</property>
 	</object>
 </objects>
