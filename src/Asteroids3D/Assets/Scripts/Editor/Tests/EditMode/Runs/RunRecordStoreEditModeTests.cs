@@ -88,8 +88,9 @@ namespace Tests.EditMode.Runs
             Assert.IsFalse(store.Append(Record(1)), "a write that cannot land returns false instead of throwing");
         }
 
-        [Test]
-        public void Export_CopiesTheBytes_AndNamesTheFileFromTheLabel()
+        [TestCase("friends-1", "friends-1")]
+        [TestCase("", "abc123de")]
+        public void Export_CopiesTheBytes_AndNamesTheFileFromTheLabelOrTheCommit(string label, string named)
         {
             var storePath = Path.Combine(dir, "run-records.jsonl");
             var bytes = Encoding.UTF8.GetBytes("{\"kills\":1}\n");
@@ -98,30 +99,11 @@ namespace Tests.EditMode.Runs
             Directory.CreateDirectory(folder);
 
             var export = new RunRecordStore(storePath).Export(folder,
-                new BuildIdentity { commit = "abc123def4567890", label = "friends-1" });
+                new BuildIdentity { commit = "abc123def4567890", label = label });
 
             Assert.AreEqual(RunRecordExport.Kind.Saved, export.Outcome);
             Assert.IsTrue(Regex.IsMatch(Path.GetFileName(export.WrittenPath),
-                "^andromeda-runs-friends-1-\\d{8}-\\d{4}\\.zip$"));
-            CollectionAssert.AreEqual(bytes, EntryBytes(export.WrittenPath, RunRecordStore.FileName));
-            CollectionAssert.AreEqual(bytes, File.ReadAllBytes(storePath));
-        }
-
-        [Test]
-        public void Export_WithoutALabel_NamesTheFileFromTheCommitPrefix()
-        {
-            var storePath = Path.Combine(dir, "run-records.jsonl");
-            var bytes = Encoding.UTF8.GetBytes("{\"kills\":1}\n");
-            File.WriteAllBytes(storePath, bytes);
-            var folder = Path.Combine(dir, "out");
-            Directory.CreateDirectory(folder);
-
-            var export = new RunRecordStore(storePath).Export(folder,
-                new BuildIdentity { commit = "abc123def4567890", label = "" });
-
-            Assert.AreEqual(RunRecordExport.Kind.Saved, export.Outcome);
-            Assert.IsTrue(Regex.IsMatch(Path.GetFileName(export.WrittenPath),
-                "^andromeda-runs-abc123de-\\d{8}-\\d{4}\\.zip$"));
+                $"^andromeda-runs-{named}-\\d{{8}}-\\d{{4}}\\.zip$"));
             CollectionAssert.AreEqual(bytes, EntryBytes(export.WrittenPath, RunRecordStore.FileName));
             CollectionAssert.AreEqual(bytes, File.ReadAllBytes(storePath));
         }

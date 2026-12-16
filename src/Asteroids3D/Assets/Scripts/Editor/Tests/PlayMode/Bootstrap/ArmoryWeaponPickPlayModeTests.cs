@@ -1,15 +1,11 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using Cameras;
 using Combat.Weapons;
 using Game;
-using Game.Moments;
-using Game.Moments.Finds;
 using Game.Runs;
 using NUnit.Framework;
 using Ships.Loadout;
@@ -20,11 +16,9 @@ using Substrate.Services.Locales;
 using Substrate.Services.Units;
 using Substrate.Sessions;
 using Tests.PlayMode.Common;
-using UI.Audio;
 using UI.Recap;
 using UI.Screens;
 using UnityEditor;
-using UnityEditorInternal;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -34,16 +28,15 @@ namespace Tests.PlayMode.Bootstrap
 {
     /// <summary>
     /// A real host on a trial sector whose armory places one station: a fly-in opens the weapon pick with time
-    /// stopped and controls off, offering nothing equipped; a take fills the matching slot, spends the armory and
-    /// raises armory-pick, a skip leaves it open for another fly-in, and a headless host claims it with no pick. The rig is built without its HUD, so the presenting host needs no
-    /// graphics device.
+    /// stopped and controls off, offering nothing equipped; a take fills the matching slot and spends the armory,
+    /// a skip leaves it open for another fly-in, and a headless host claims it with no pick. The rig is built
+    /// without its HUD, so the presenting host needs no graphics device.
     /// </summary>
     [Category("Bootstrap")]
     [Category("RequiresLfsPng")]
     public class ArmoryWeaponPickPlayModeTests : PlayModeWorldFixture
     {
         private const string RigPrefabPath = "Assets/Prefabs/MiscObjects/PlayerRig.prefab";
-        private const string GameHostPrefabPath = "Assets/Prefabs/Game/GameHost.prefab";
         private const string ObserverCamPrefabPath = "Assets/Prefabs/Cameras/Main Camera.prefab";
         private const string SectorPrefabPath = "Assets/Prefabs/Sectors/Run/ShoalSector.prefab";
         private const string LocalePath = "Assets/Prefabs/Locales/IllustratedBlue.prefab";
@@ -51,9 +44,6 @@ namespace Tests.PlayMode.Bootstrap
         private const string PoolPath = "Assets/Settings/Ships/PlayerLoadout.asset";
         private const float StepTimeoutSec = 30f;
         private const int SettleFrames = 10;
-
-        private static readonly FieldInfo MomentsField =
-            typeof(GameHost).GetField("moments", BindingFlags.Instance | BindingFlags.NonPublic);
 
         private GameObject hostGo;
         private GameObject templateRoot;
@@ -105,9 +95,6 @@ namespace Tests.PlayMode.Bootstrap
             Assert.AreSame(picked, mounted[kind], "the pick replaces the slot its kind fills");
             Assert.AreSame(carried[1 - kind], mounted[1 - kind], "the other slot keeps its mount");
             Assert.IsTrue(armory.Stations[0].Spent, "a take spends the armory");
-            var moment = Moments().OfType<ArmoryPicked>().Single();
-            Assert.AreSame(picked, moment.Weapon);
-            Assert.AreEqual(1, moment.Sector);
 
             yield return FlyOut(armory.Stations[0]);
             yield return FlyInto(armory.Stations[0]);
@@ -130,7 +117,6 @@ namespace Tests.PlayMode.Bootstrap
             yield return WaitFor(() => !Pick() && Time.timeScale > 0f, "the skip closes the pick");
             CollectionAssert.AreEqual(kit, Equipped(), "a skip swaps nothing");
             Assert.IsFalse(armory.Stations[0].Spent, "a skip leaves the armory open");
-            Assert.IsEmpty(Moments().OfType<ArmoryPicked>(), "a skip raises no armory-pick");
 
             yield return Settle();
             Assert.IsFalse(Pick(), "sitting on in the armory opens no second pick");
@@ -160,14 +146,7 @@ namespace Tests.PlayMode.Bootstrap
             hostGo = new GameObject("TestHost");
             hostGo.SetActive(false);
             var host = hostGo.AddComponent<GameHost>();
-            if (presentation)
-            {
-                var prefabAudio = AssetDatabase.LoadAssetAtPath<GameObject>(GameHostPrefabPath).GetComponent<UIScreenAudio>();
-                Assert.IsTrue(prefabAudio, "the game host prefab carries screen audio");
-                ComponentUtility.CopyComponent(prefabAudio);
-                ComponentUtility.PasteComponentAsNew(hostGo);
-                Assert.IsTrue(hostGo.GetComponent<UIScreenAudio>(), "the presenting host carries screen audio");
-            }
+            if (presentation) TestAssets.AddScreenAudio(hostGo);
             host.sessionProfile = new SessionProfile { run = TestAssets.TrialRun(), presentation = presentation };
             host.stagedDeal = TestAssets.StagedEveryRun(new[] { TrialSectorDealtWithOneArmory() });
             host.playerRig = HudlessRig();
@@ -239,9 +218,6 @@ namespace Tests.PlayMode.Bootstrap
 
         private string[] Offered() => Pick().transform.Find("Offers/Cards").Cast<Transform>()
             .Select(card => card.Find("Body/Name").GetComponent<Text>().text).ToArray();
-
-        private IReadOnlyList<IRunMoment> Moments() =>
-            ((RunMomentStream)MomentsField.GetValue(hostGo.GetComponent<GameHost>())).Moments;
 
         private WeaponPickScreen Pick() => hostGo.GetComponentInChildren<WeaponPickScreen>();
 

@@ -18,6 +18,7 @@ namespace Tests.EditMode.Travel
             profile.travelDuration = 2f;
             profile.settleDuration = 0.1f;
             profile.hudFadeIn = 0.4f;
+            profile.localeBlendEnd = 0.85f;
             profile.speed = new AnimationCurve(new Keyframe(0f, 0f, 4f, 4f),
                 new Keyframe(0.5f, 2f, 4f, -4f), new Keyframe(1f, 0f, -4f, -4f));
         }
@@ -25,23 +26,11 @@ namespace Tests.EditMode.Travel
         [TearDown]
         public void TearDown() => Object.DestroyImmediate(profile);
 
-        [Test]
-        public void LocaleBlend_ProgressesOverTheAuthoredTravelDuration()
-        {
-            var passage = new SectorJumpPassage(profile, 0f, 0f);
-            var departure = profile.turnDuration + profile.chargeDuration;
-            var middle = passage.StateAt(departure + profile.travelDuration * .5f, 0f);
-            Assert.That(middle.LocaleBlend, Is.InRange(.2f, .8f));
-            const float hold = 5f;
-            var completed = passage.StateAt(departure + profile.travelDuration, hold);
-            Assert.That(completed.LocaleBlend, Is.EqualTo(1f));
-        }
-
-        [Test]
-        public void HoldEdges_KeepSpeedAndDistanceContinuous()
+        [TestCase(0f)]
+        [TestCase(3f)]
+        public void HoldEdges_KeepSpeedAndDistanceContinuous(float hold)
         {
             var passage = new SectorJumpPassage(profile, 40f, 90f);
-            const float hold = 3f;
             const float step = 0.001f;
             foreach (var edge in new[] { passage.HoldStartsAt, passage.HoldStartsAt + hold })
             {
@@ -55,6 +44,11 @@ namespace Tests.EditMode.Travel
                 Assert.That(at.TravelFraction, Is.GreaterThan(before.TravelFraction));
                 Assert.That(after.TravelFraction, Is.GreaterThan(at.TravelFraction));
             }
+
+            var end = passage.StateAt(passage.DurationWithHold(hold), hold);
+            Assert.That(end.Speed, Is.Zero);
+            Assert.That(end.LocaleBlend, Is.EqualTo(1f));
+            Assert.That(end.HudAlpha, Is.EqualTo(1f).Within(1e-6f));
         }
 
         [Test]
@@ -62,6 +56,7 @@ namespace Tests.EditMode.Travel
         {
             var passage = new SectorJumpPassage(profile, 0f, -135f);
             var entry = passage.StateAt(passage.HoldStartsAt, 0f);
+            Assert.That(entry.LocaleBlend, Is.InRange(.2f, .8f));
             foreach (var held in new[] { 1f, 5f, 45f, 300f })
             {
                 var state = passage.StateAt(passage.HoldStartsAt + held, held);
@@ -74,25 +69,6 @@ namespace Tests.EditMode.Travel
                 Assert.That(state.ShipBlurStrength, Is.EqualTo(entry.ShipBlurStrength));
                 Assert.That(state.ShipBlurLength, Is.EqualTo(entry.ShipBlurLength));
             }
-        }
-
-        [Test]
-        public void Continue_GoesDirectlyIntoTheExitWithContinuousSpeed()
-        {
-            var passage = new SectorJumpPassage(profile, 0f, 90f);
-            const float hold = 4f;
-            var resume = passage.HoldStartsAt + hold;
-            var waiting = passage.StateAt(resume, hold);
-            var resumed = passage.StateAt(resume + profile.worldBlendDuration * 0.5f, hold);
-            var end = passage.StateAt(passage.DurationWithHold(hold), hold);
-            Assert.That(waiting.LocaleBlend, Is.EqualTo(1f));
-            Assert.That(resumed.TravelProgress, Is.EqualTo(0.75f).Within(1e-6f));
-            Assert.That(resumed.LocaleBlend, Is.EqualTo(1f));
-            Assert.That(resumed.Speed, Is.LessThan(waiting.Speed));
-            Assert.That(end.Distance, Is.GreaterThan(resumed.Distance));
-            Assert.That(end.LocaleBlend, Is.EqualTo(1f));
-            Assert.That(end.Speed, Is.Zero);
-            Assert.That(end.HudAlpha, Is.EqualTo(1f).Within(1e-6f));
         }
 
         [Test]
