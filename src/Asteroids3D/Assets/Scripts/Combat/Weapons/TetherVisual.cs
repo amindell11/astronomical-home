@@ -107,7 +107,6 @@ namespace Combat.Weapons
 
         internal bool ThrowRingVisible => ringLine && ringLine.enabled;
         internal bool ThrowArrowVisible => arrowLine && arrowLine.enabled;
-        internal bool ScytheSheathVisible => sheathLine && sheathLine.enabled;
 
         private void Awake()
         {
@@ -126,19 +125,19 @@ namespace Combat.Weapons
         public void ApplyPresentation(bool visible)
         {
             enabled = visible;
-            // Presentation can be applied before Awake.
-            if (line) line.enabled = false;
-            if (ringLine) ringLine.enabled = false;
-            if (arrowLine) arrowLine.enabled = false;
-            if (sheathLine) sheathLine.enabled = false;
+            HideLines();
         }
 
-        private void OnDisable()
+        private void OnDisable() => HideLines();
+
+        private void HideLines()
         {
-            if (ringLine) ringLine.enabled = false;
-            if (arrowLine) arrowLine.enabled = false;
-            if (sheathLine) sheathLine.enabled = false;
+            // Presentation can be applied before Awake.
+            if (!line) return;
+            line.enabled = ringLine.enabled = arrowLine.enabled = sheathLine.enabled = false;
         }
+
+        private float RingPulse => Mathf.Sin(Time.time * beaconPulseSpeed) * beaconPulseAmplitude;
 
         private void LateUpdate()
         {
@@ -158,8 +157,7 @@ namespace Combat.Weapons
             line.enabled = true;
             if (state.IsBeacon)
             {
-                var radius = beaconRadius + Mathf.Sin(Time.time * beaconPulseSpeed) * beaconPulseAmplitude;
-                DrawRing(line, state.To, radius, beaconWidth, beaconColor);
+                DrawRing(line, state.To, beaconRadius + RingPulse, beaconWidth, beaconColor);
                 sheathLine.enabled = false;
                 return;
             }
@@ -213,8 +211,7 @@ namespace Combat.Weapons
         {
             if (weapon.TryGetThrowCue(out var targetCenter, out var targetRadius, out var anchorCenter, out var aimPoint))
             {
-                var ringRadius = targetRadius + throwRingPadding
-                    + Mathf.Sin(Time.time * beaconPulseSpeed) * beaconPulseAmplitude * 0.5f;
+                var ringRadius = targetRadius + throwRingPadding + RingPulse * 0.5f;
                 DrawRing(ringLine, targetCenter, ringRadius, throwRingWidth, throwColor);
                 var dir = TetherLaw.WebThrowDirection(targetCenter, anchorCenter, aimPoint);
                 if (dir.sqrMagnitude > 1e-6f)
@@ -228,11 +225,7 @@ namespace Combat.Weapons
             {
                 arrowLine.enabled = false;
                 if (TryFindPreviewAsteroid(aimOrigin, previewAim, reach, shooterBody, out var center, out var radius))
-                {
-                    var ringRadius = radius + throwRingPadding
-                        + Mathf.Sin(Time.time * beaconPulseSpeed) * beaconPulseAmplitude * 0.5f;
-                    DrawRing(ringLine, center, ringRadius, throwRingWidth, boulderPreviewColor);
-                }
+                    DrawRing(ringLine, center, radius + throwRingPadding + RingPulse * 0.5f, throwRingWidth, boulderPreviewColor);
                 else
                     ringLine.enabled = false;
                 return;
@@ -348,8 +341,6 @@ namespace Combat.Weapons
         private static bool TryLooseAsteroid(Collider collider, out AsteroidDamage asteroid, out Rigidbody body)
         {
             asteroid = null;
-            body = null;
-            if (!collider) return false;
             body = collider.attachedRigidbody;
             if (!body || body.isKinematic) return false;
             if (!DamageableColliders.TryGet(collider, out var owner)) return false;

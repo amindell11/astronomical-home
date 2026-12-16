@@ -175,9 +175,6 @@ namespace Tests.PlayMode.Prompts
             public bool IsReloading { get; set; }
             public float ReloadProgress => 0f;
             public float RoundProgress(int index) => index < AmmoCount ? 1f : 0f;
-            public event Action<int> OnAmmoCountChanged { add { } remove { } }
-            public event Action OnReloadStarted { add { } remove { } }
-            public event Action OnReloadCompleted { add { } remove { } }
         }
 
         private sealed class MagazineWeapons : IWeaponReadouts

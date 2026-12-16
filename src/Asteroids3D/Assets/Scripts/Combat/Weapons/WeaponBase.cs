@@ -26,15 +26,28 @@ namespace Combat.Weapons
             var damageMultiplier = DamageMultiplierBeforeFire;
             if (!TrySpendFireConditions()) return null;
 
+            var first = Shoot(targetPoint, projectiles, damageMultiplier);
+            InvokeOnFire();
+            return first;
+        }
+
+        /// <summary>Launches one paid-for shot and returns its first projectile; by default, one per muzzle.</summary>
+        protected virtual ProjectileBase Shoot(Vector3 targetPoint, IProjectileService projectiles, float damageMultiplier)
+        {
             var first = Launch(Muzzles[0], targetPoint, projectiles, damageMultiplier: damageMultiplier);
             for (var i = 1; i < Muzzles.Count; i++)
                 Launch(Muzzles[i], targetPoint, projectiles, damageMultiplier: damageMultiplier);
-            InvokeOnFire();
-
             return first;
         }
 
         protected virtual float DamageMultiplierBeforeFire => 1f;
+
+        /// <summary>Max aim error in degrees inside the default envelope.</summary>
+        internal virtual float FireAngleTolerance => 0f;
+
+        public override bool InEnvelope(in TargetingContext context) => context.Within(FireRange, FireAngleTolerance);
+
+        public override bool HoldTrigger(TargetingContext context) => CanFire() && InEnvelope(in context);
 
         protected TProj Launch(Transform muzzle, Vector3 targetPoint, IProjectileService projectiles,
             float yawDegrees = 0f, float damageMultiplier = 1f)
