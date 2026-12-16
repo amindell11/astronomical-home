@@ -28,6 +28,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/board.sh
 . "$SCRIPT_DIR/lib/board.sh"
+# shellcheck source=lib/tracker_writes.sh
+. "$SCRIPT_DIR/lib/tracker_writes.sh"
 
 usage() { echo "Usage: decision_reconcile.sh (<n> | --all) [--dry-run]" >&2; exit 2; }
 infra() { echo "decision_reconcile: $1" >&2; exit 1; }
@@ -46,16 +48,12 @@ done
 REPO="${GITHUB_REPOSITORY:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}"
 [[ -n "${PROJECTS_TOKEN:-}" || "$DRY_RUN" -eq 1 ]] || infra "PROJECTS_TOKEN is not set (board reads and writes need it)"
 
-SUMMARY_LINES=()
-ITEMS=0 WRITES=0 WROTE=""
+ITEMS=0 WROTE=""
 # write <board.sh primitive> <args>…: prints the WRITE line, then (live) runs it under
 # PROJECTS_TOKEN with its stdout in WROTE.
 write() {
-  echo "WRITE=$*"
-  SUMMARY_LINES+=("- \`$*\`")
-  WRITES=$((WRITES + 1))
   WROTE=""
-  [[ "$DRY_RUN" -eq 0 ]] || return 0
+  log_write "$*" || return 0
   WROTE="$(GH_TOKEN="$PROJECTS_TOKEN" "$@")" || infra "board write failed: $*"
 }
 

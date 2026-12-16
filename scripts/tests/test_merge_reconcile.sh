@@ -4,8 +4,9 @@ set -euo pipefail
 
 # Hermetic regression for scripts/merge_reconcile.sh: subject parse, the no-PR exit, the
 # closed / touched split, the Shipped-note skip, Touched append vs first note, the residue
-# listing, the mismatch trailer, --dry-run issuing zero writes, and no board call.
-# gh is a stub on PATH answering from fixtures; the residue grep runs in a throwaway git tree.
+# listing, the mismatch trailer and --dry-run issuing zero writes.
+# gh is a stub on PATH answering from fixtures, and fails closed on any other call, a board one
+# included; the residue grep runs in a throwaway git tree.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RECONCILE="$SCRIPT_DIR/../merge_reconcile.sh"
@@ -70,8 +71,14 @@ tree_reset() {
 SHA="a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0"
 SHA2="b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1"
 
-# pr <n> <closing-numbers-json> <body>
-pr() { printf '{"title":"Fix thing %s","body":%s,"closingIssuesReferences":%s}' "$1" "$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$3")" "$(python3 -c 'import json,sys; print(json.dumps([{"number": int(n)} for n in sys.argv[1:]]))' $2)" > "$FIX/pr-$1.json"; }
+# pr <n> <closing numbers> <body>
+pr() {
+  python3 - "$@" > "$FIX/pr-$1.json" <<'PY'
+import json, sys
+n, closing, body = sys.argv[1:]
+print(json.dumps({"title": f"Fix thing {n}", "body": body, "closingIssuesReferences": [{"number": int(i)} for i in closing.split()]}))
+PY
+}
 # issue <n> <open|closed> [pr]
 issue() { printf '{"number":%s,"state":"%s"%s}' "$1" "$2" "$([[ "${3:-}" == pr ]] && echo ',"pull_request":{}' || true)" > "$FIX/issue-$1.json"; }
 comments() { printf '%s' "$2" > "$FIX/comments-$1.json"; }
@@ -202,13 +209,6 @@ reset
 out="$(run --event "$(event "$SIMPLE")" --dry-run 2>/dev/null)"
 [[ "$(trailer DRY_RUN <<<"$out")" == 1 && "$(writes <<<"$out")" -eq 2 ]] || fail "dry run prints the two writes (got: $out)"
 [[ ! -s "$GH_WRITE_LOG" ]] || fail "dry run must run no write (ran: $(cat "$GH_WRITE_LOG"))"
-
-# --- no board: a live run closing an issue needs no PROJECTS_TOKEN and makes no graphql call ----
-reset
-rc=0; out="$(unset PROJECTS_TOKEN; run --event "$(event "$SIMPLE")" 2>/dev/null)" || rc=$?
-[[ "$rc" -eq 0 && "$(trailer CLOSED <<<"$out")" == 9001 ]] || fail "live run without PROJECTS_TOKEN closing #9001 should succeed (got $rc: $out)"
-grep -q 'issue comment 9001' "$GH_WRITE_LOG" || fail "the Shipped note posts without PROJECTS_TOKEN"
-! grep -q graphql "$GH_CALL_LOG" || fail "merge reconcile makes no graphql call (got: $(cat "$GH_CALL_LOG"))"
 
 # --- auto-close race: one wait, then the note lands anyway --------------------------------------
 reset; issue 9001 open
