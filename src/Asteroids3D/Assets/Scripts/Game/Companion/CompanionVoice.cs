@@ -57,6 +57,7 @@ namespace Game.Companion
             voice.canSpeak = canSpeak;
             voice.debugLabels = debugLabels;
             voice.budget = new NagBudget(feel);
+            display.Cleared += voice.budget.DropUnspoken;
             return voice;
         }
 
@@ -173,6 +174,7 @@ namespace Game.Companion
         private void OnDestroy()
         {
             if (moments != null) moments.Raised -= OnRaised;
+            display.Cleared -= budget.DropUnspoken;
         }
     }
 }
