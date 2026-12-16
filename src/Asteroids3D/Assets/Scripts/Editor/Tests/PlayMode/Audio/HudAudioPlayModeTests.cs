@@ -14,7 +14,12 @@ using FMOD.Studio;
 using Movement;
 using NUnit.Framework;
 using Ships.Command;
+using Substrate.Services;
+using Substrate.Services.Objectives;
+using Substrate.Services.Units;
+using Substrate.Sessions;
 using UI.Audio;
+using UI.PlayerState.Alerts;
 using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
@@ -27,6 +32,7 @@ namespace Tests.PlayMode.Audio
     public class HudAudioPlayModeTests : FmodEvidenceFixture
     {
         private const string OverlayPrefabPath = "Assets/Prefabs/UI/UIOverlay.prefab";
+        private const string RigPrefabPath = "Assets/Prefabs/MiscObjects/PlayerRig.prefab";
         private const string LowHealthEvent = "event:/HUD/LowHealth";
         private const string ShieldDepletedEvent = "event:/HUD/ShieldDepleted";
         private const string LockingEvent = "event:/HUD/LockOn/Locking";
@@ -38,10 +44,9 @@ namespace Tests.PlayMode.Audio
         private sealed class FakeDamage : IDamageEvents
         {
             public event Action<AppliedDamage> OnDamaged { add { } remove { } }
-            public event Action<ShipId, DamageInfo> OnDeath;
+            public event Action<ShipId, DamageInfo> OnDeath { add { } remove { } }
             public Resource Health { get; } = new Resource(100f);
             public RegenResource Shield { get; } = new RegenResource(100f, 0f, 999f);
-            public void Die() => OnDeath?.Invoke(default, default);
         }
 
         private sealed class FakeLock : ILockStateSource
@@ -90,10 +95,14 @@ namespace Tests.PlayMode.Audio
         }
 
         private GameObject host;
+        private UnitService units;
+        private Game.PlayerRig rig;
 
         [TearDown]
         public override void TearDown()
         {
+            if (rig) rig.Teardown();
+            if (units) units.Clear();
             if (host) Object.DestroyImmediate(host);
             base.TearDown();
         }
@@ -110,6 +119,12 @@ namespace Tests.PlayMode.Audio
             return component;
         }
 
+        private void NewHealthAudio(FakeDamage damage)
+        {
+            var audio = NewAuthored<UIHealthAudio>();
+            audio.Initialize(damage, audio.transform);
+        }
+
         private static int Sounding(EventDescription description) =>
             Instances(description).Count(i => State(i) is PLAYBACK_STATE.PLAYING or PLAYBACK_STATE.STARTING);
 
@@ -118,22 +133,26 @@ namespace Tests.PlayMode.Audio
         {
             var alarm = Fresh(LowHealthEvent);
             var damage = new FakeDamage();
-            NewAuthored<UIHealthAudio>().Initialize(damage);
+            NewHealthAudio(damage);
 
             damage.Shield.ApplyDamage(95f);
+            yield return null;
             yield return Flush();
             Assert.AreEqual(0, Sounding(alarm), "a critical shield alone leaves the alarm off");
 
             damage.Health.ApplyDamage(80f);
+            yield return null;
             yield return Flush();
             Debug.Log($"[FMOD] {LowHealthEvent} sounding at health 20% shield 5% = {Sounding(alarm)}");
             Assert.AreEqual(1, Sounding(alarm), "health and shield both critical sound one alarm");
 
             damage.Health.ApplyDamage(5f);
+            yield return null;
             yield return Flush();
             Assert.AreEqual(1, Instances(alarm).Length, "more damage inside the rule keeps the one alarm");
 
             damage.Health.RestoreFraction(0.5f);
+            yield return null;
             yield return Flush();
             Debug.Log($"[FMOD] {LowHealthEvent} sounding after recovery to 65% = {Sounding(alarm)}");
             Assert.AreEqual(0, Sounding(alarm), "recovering past the threshold stops the alarm");
@@ -144,17 +163,49 @@ namespace Tests.PlayMode.Audio
         {
             var alarm = Fresh(LowHealthEvent);
             var damage = new FakeDamage();
-            NewAuthored<UIHealthAudio>().Initialize(damage);
+            NewHealthAudio(damage);
 
             damage.Shield.ApplyDamage(100f);
             damage.Health.ApplyDamage(90f);
+            yield return null;
             yield return Flush();
             Assert.AreEqual(1, Sounding(alarm), "the alarm sounds before the death");
 
-            damage.Die();
+            damage.Health.ApplyDamage(10f);
+            yield return null;
             yield return Flush();
             Debug.Log($"[FMOD] {LowHealthEvent} sounding after death = {Sounding(alarm)}");
             Assert.AreEqual(0, Sounding(alarm), "death stops the alarm");
+        }
+
+        [UnityTest]
+        [Category("RequiresGraphics")]
+        public IEnumerator LowHealth_StopsWhenALosingRunIsLeftForTheTitle()
+        {
+            var alarm = Fresh(LowHealthEvent);
+            host = new GameObject("TestServices");
+            units = host.AddComponent<UnitService>();
+            var objectives = host.AddComponent<ObjectiveService>();
+            ShipServices.Compose(units, host.transform, presentationEnabled: true);
+            var observer = TestAssets.NewObserverCam();
+            observer.transform.SetParent(host.transform, false);
+            rig = Object.Instantiate(TestAssets.Load<Game.PlayerRig>(RigPrefabPath), host.transform);
+            yield return rig.Build(units, objectives, presentationEnabled: true, observer, host.transform,
+                new SessionFrame(Vector2.zero), onPlayerDeath: null);
+            rig.ApplyLoadout();
+
+            var damage = rig.Player.Damage;
+            damage.Shield.ApplyDamage(damage.Shield.MaxValue);
+            damage.Health.SetFraction(HullCritical.HullThreshold);
+            yield return null;
+            yield return Flush();
+            Assert.AreEqual(1, Sounding(alarm), "the alarm sounds in the losing fight");
+
+            rig.Park();
+            yield return null;
+            yield return Flush();
+            Debug.Log($"[FMOD] {LowHealthEvent} sounding after the run is left = {Sounding(alarm)}");
+            Assert.AreEqual(0, Sounding(alarm), "no alarm follows the player out of the run");
         }
 
         [UnityTest]
@@ -162,7 +213,7 @@ namespace Tests.PlayMode.Audio
         {
             var depleted = Fresh(ShieldDepletedEvent);
             var damage = new FakeDamage();
-            NewAuthored<UIHealthAudio>().Initialize(damage);
+            NewHealthAudio(damage);
 
             damage.Shield.ApplyDamage(60f);
             yield return Flush();

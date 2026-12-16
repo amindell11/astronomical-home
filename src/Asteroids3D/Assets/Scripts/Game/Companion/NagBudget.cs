@@ -80,6 +80,14 @@ namespace Game.Companion
             return true;
         }
 
+        public void DropUnspoken()
+        {
+            waiting = null;
+            waitingFollowUp = null;
+            waitingHeard = null;
+            armed = null;
+        }
+
         private void Spoke(CommMessage line, float now)
         {
             lastSpokenAt = now;
