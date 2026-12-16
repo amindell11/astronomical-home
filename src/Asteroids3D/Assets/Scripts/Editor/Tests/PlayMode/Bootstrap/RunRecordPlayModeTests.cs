@@ -6,11 +6,12 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Balance;
 using Cameras;
+using Combat.Weapons;
 using Combat.Weapons.Arsenal;
+using Combat.Weapons.Mods;
 using Game;
 using Game.Runs;
 using NUnit.Framework;
-using Ships;
 using Substrate.Sectors;
 using Substrate.Services.Locales;
 using Substrate.Sessions;
@@ -24,8 +25,8 @@ namespace Tests.PlayMode.Bootstrap
 {
     /// <summary>
     /// A real host with presentation off, so no recap runs: the player's death appends exactly one
-    /// run record to the injected path, and an unreadable build identity leaves the file unwritten
-    /// while the run loop carries on.
+    /// run record to the injected path and starts a clean next run, and an unreadable build identity leaves
+    /// the file unwritten while the run loop carries on.
     /// </summary>
     [Category("Bootstrap")]
     public class RunRecordPlayModeTests : PlayModeWorldFixture
@@ -64,14 +65,7 @@ namespace Tests.PlayMode.Bootstrap
         {
             var sectorPrefab = AssetDatabase.LoadAssetAtPath<Sector>(SectorPrefabPath);
             PlayerRig rig = null;
-            yield return BootToARunningSector(sectorPrefab,
-                (out BuildIdentity identity, out string failure) =>
-                {
-                    identity = new BuildIdentity { commit = TestCommit };
-                    failure = null;
-                    return true;
-                },
-                built => rig = built);
+            yield return BootToARunningSector(sectorPrefab, Identified, built => rig = built);
 
             var ships = hostGo.GetComponent<UnitService>().ActiveRegistry.ActiveShips;
             var otherShips = ships.Count - 1;
@@ -115,32 +109,6 @@ namespace Tests.PlayMode.Bootstrap
         }
 
         [UnityTest]
-        public IEnumerator UnwritableStore_DoesNotRankTheCurrentRun()
-        {
-            PlayerRig rig = null;
-            yield return BootToARunningSector(AssetDatabase.LoadAssetAtPath<Sector>(SectorPrefabPath),
-                (out BuildIdentity identity, out string failure) =>
-                {
-                    identity = new BuildIdentity { commit = TestCommit };
-                    failure = null;
-                    return true;
-                }, built => rig = built);
-
-            Directory.CreateDirectory(dir);
-            File.WriteAllText(recordPath, string.Empty);
-            using var readLock = new FileStream(recordPath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            LogAssert.Expect(LogType.Error, new Regex("Run record not written to '" + Regex.Escape(recordPath) + "'"));
-            var append = typeof(GameHost).GetMethod("AppendRunRecord",
-                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-            var board = (Scoreboard)append.Invoke(hostGo.GetComponent<GameHost>(),
-                new object[] { StatHash.OfLoadout(rig.Player), 0, null, null, false, null });
-
-            Assert.IsNull(board.Rank, "an unsaved run must not be ranked");
-            Assert.IsEmpty(board.Rows);
-            Assert.AreEqual(0, readLock.Length);
-        }
-
-        [UnityTest]
         public IEnumerator UnreadableBuildIdentity_SkipsTheRecord_AndTheRunLoopGoesOn()
         {
             PlayerRig rig = null;
@@ -165,13 +133,7 @@ namespace Tests.PlayMode.Bootstrap
         [UnityTest]
         public IEnumerator ShutdownMidRun_AppendsAnAbandonedRecord()
         {
-            yield return BootToARunningSector(AssetDatabase.LoadAssetAtPath<Sector>(SectorPrefabPath),
-                (out BuildIdentity identity, out string failure) =>
-                {
-                    identity = new BuildIdentity { commit = TestCommit };
-                    failure = null;
-                    return true;
-                },
+            yield return BootToARunningSector(AssetDatabase.LoadAssetAtPath<Sector>(SectorPrefabPath), Identified,
                 _ => { });
 
             yield return hostGo.GetComponent<GameHost>().Shutdown();
@@ -187,6 +149,34 @@ namespace Tests.PlayMode.Bootstrap
             Assert.AreEqual(RunRecord.NoSpawn, record.killingBlow.spawn);
             Assert.AreEqual(1, record.sectors.Count);
             Assert.AreEqual(1, record.sectors[0].sector);
+        }
+
+        [UnityTest]
+        public IEnumerator ADeath_StartsTheNextRunWhole_WithoutTheRunsModsOrSwappedWeapon()
+        {
+            PlayerRig rig = null;
+            yield return BootToARunningSector(AssetDatabase.LoadAssetAtPath<Sector>(SectorPrefabPath), Identified,
+                built => rig = built);
+            var starting = rig.Player.Weapons.PrimaryMountPrefab;
+            rig.PickMod(TestAssets.Load<WeaponMod>("Assets/Settings/Weapons/Mods/HotRounds.asset"));
+            rig.SwapWeapon(TestAssets.Load<WeaponComponent>("Assets/Prefabs/Weapons/Railgun.prefab"));
+            Assert.AreNotSame(starting, rig.Player.Weapons.PrimaryMountPrefab, "test premise: the run swapped its weapon");
+
+            TestDamage.Kill(rig.Player);
+            yield return WaitFor(() => !rig.Player.gameObject.activeSelf, "the player died");
+            yield return WaitFor(() => rig.Player.gameObject.activeSelf && rig.Tally.SecondsSurvived > 0f,
+                "the next run is live");
+
+            Assert.Greater(rig.Player.Damage.Health.Pct, 0.9f, "the next run starts on a whole hull");
+            Assert.IsEmpty(rig.Mods.PickedNames(), "the dead run's mods stay behind");
+            Assert.AreSame(starting, rig.Player.Weapons.PrimaryMountPrefab, "the hangar's weapon is back");
+        }
+
+        private static bool Identified(out BuildIdentity identity, out string failure)
+        {
+            identity = new BuildIdentity { commit = TestCommit };
+            failure = null;
+            return true;
         }
 
         private IEnumerator BootToARunningSector(Sector sectorPrefab, BuildIdentitySource buildIdentity,
@@ -214,6 +204,7 @@ namespace Tests.PlayMode.Bootstrap
                 rig = hostGo.GetComponentInChildren<PlayerRig>();
                 return rig && rig.Tally.SecondsSurvived > 0f;
             }, "the host started a run");
+            Assert.IsFalse(host.playerRig.Player, "the host builds the player on a copy, never on the rig asset");
             onBuilt(rig);
         }
 

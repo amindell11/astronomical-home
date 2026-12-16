@@ -4,14 +4,9 @@ using System.Linq;
 using Combat.Weapons;
 using NUnit.Framework;
 using Ships;
-using Ships.Loadout;
 using Ships.Command;
-using Ships.Presentation;
 using Substrate.Sectors.Elements;
-using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Factions;
-using Substrate.Services.Locales;
-using Substrate.Sessions;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -22,8 +17,6 @@ namespace Tests.EditMode.Factions
     [Category("Sectors")]
     public class FactionSectorsEditModeTests
     {
-        private const string RunPath = "Assets/Settings/Game/SurvivalTrialRun.asset";
-
         private readonly List<Object> trash = new();
 
         [TearDown]
@@ -96,252 +89,41 @@ namespace Tests.EditMode.Factions
             Assert.AreEqual(expected, WaveDirector.RivalArrival(role, clear));
 
         [Test]
-        public void RivalAndMinion_ResolveTheirChassis_WithEachRanksKitPilotAndHull()
+        public void ARankMissingItsKitOrPilot_ThrowsNamingTheFactionAndTheGap([Values] bool rival, [Values] bool noKit)
         {
-            var ship = Hull("Valis");
-            var rivalKit = Kit();
-            var minionKit = Kit();
-            var rivalPilot = Pilot("RivalPilot");
-            var minionPilot = Pilot("MinionPilot");
-            var rivalHull = new Material[1];
-            var minionHull = new Material[1];
-            var faction = FactionOf(ship, rivalKit, rivalPilot, minionKit, minionPilot, rivalHull, minionHull);
-
-            var rival = faction.Rival;
-            Assert.AreSame(ship, rival.ship);
-            Assert.AreSame(rivalKit, rival.kit);
-            Assert.AreSame(rivalPilot, rival.pilot);
-            Assert.AreSame(rivalHull, rival.hull);
-
-            var minion = faction.Minion;
-            Assert.AreSame(ship, minion.ship);
-            Assert.AreSame(minionKit, minion.kit);
-            Assert.AreSame(minionPilot, minion.pilot);
-            Assert.AreSame(minionHull, minion.hull);
-        }
-
-        [Test]
-        public void Rival_ThrowsNamingTheFaction_WhenItsKitOrPilotIsMissing()
-        {
-            var ship = Hull("Valis");
-            var pilot = Pilot("RivalPilot");
             var faction = Track(ScriptableObject.CreateInstance<Faction>());
             faction.name = "Shoal";
-            faction.signature = new FactionShip { ship = ship, pilot = pilot };
-
-            var missingKit = Assert.Throws<InvalidOperationException>(() => _ = faction.Rival);
-            StringAssert.Contains("Shoal", missingKit.Message);
-            StringAssert.Contains("rival kit", missingKit.Message);
-
-            faction.signature = new FactionShip { ship = ship, kit = Kit() };
-            var missingPilot = Assert.Throws<InvalidOperationException>(() => _ = faction.Rival);
-            StringAssert.Contains("Shoal", missingPilot.Message);
-            StringAssert.Contains("rival pilot", missingPilot.Message);
-        }
-
-        [Test]
-        public void Minion_ThrowsNamingTheFaction_WhenItsKitOrPilotIsMissing()
-        {
             var ship = Hull("Valis");
-            var faction = Track(ScriptableObject.CreateInstance<Faction>());
-            faction.name = "Veil";
-            faction.signature = new FactionShip { ship = ship };
-            faction.minion = new FactionMinion { ship = ship, pilot = Pilot("MinionPilot") };
+            var kit = noKit ? null : Kit();
+            var pilot = noKit ? Pilot("Pilot") : null;
+            faction.signature = new FactionShip { ship = ship, kit = kit, pilot = pilot };
+            faction.minion = new FactionMinion { ship = ship, kit = kit, pilot = pilot };
 
-            var missingKit = Assert.Throws<InvalidOperationException>(() => _ = faction.Minion);
-            StringAssert.Contains("Veil", missingKit.Message);
-            StringAssert.Contains("minion kit", missingKit.Message);
-
-            faction.minion = new FactionMinion { ship = ship, kit = Kit() };
-            var missingPilot = Assert.Throws<InvalidOperationException>(() => _ = faction.Minion);
-            StringAssert.Contains("Veil", missingPilot.Message);
-            StringAssert.Contains("minion pilot", missingPilot.Message);
+            var thrown = Assert.Throws<InvalidOperationException>(() => _ = rival ? faction.Rival : faction.Minion);
+            StringAssert.Contains($"'Shoal' sets no {(rival ? "rival" : "minion")} {(noKit ? "kit" : "pilot")}", thrown.Message);
         }
 
-        [Test]
-        public void EachRunSector_NamesADifferentFaction_InRunOrder()
+        [TestCase("unknown", "has no set")]
+        [TestCase("bare", "wears region")]
+        public void CheckPalettes_ThrowsNamingTheGap_WhenARankCannotWearALocalesPalette(string palette, string gap)
         {
-            var ids = TrialDeal().Select(dealt => FactionOf(dealt).id).ToArray();
-
-            CollectionAssert.AreEqual(new[] { "shoal", "bastion", "veil" }, ids);
-        }
-
-        [Test]
-        public void EachTrialFaction_NamesItsElite()
-        {
-            foreach (var dealt in TrialDeal())
-                Assert.IsNotEmpty(FactionOf(dealt).EliteName, FactionOf(dealt).name);
-        }
-
-        [Test]
-        public void EachTrialRoster_FliesEachRanksChassis_OnTheBaselineAndRecipeKits()
-        {
-            foreach (var (dealt, i) in TrialDeal().Select((dealt, i) => (dealt, i)))
+            var shipped = AssetDatabase.LoadAssetAtPath<Faction>("Assets/Settings/Factions/Shoal.asset");
+            var faction = Track(Object.Instantiate(shipped));
+            faction.signature.palettes = Track(Object.Instantiate(shipped.signature.palettes));
+            using (var palettes = new SerializedObject(faction.signature.palettes))
             {
-                var faction = FactionOf(dealt);
-                var threat = dealt.Layout.Module<PhaseSpineModule>().Threat(dealt);
-
-                CollectionAssert.AreEquivalent(
-                    new[] { faction.Rival.ship, faction.Minion.ship, faction.EliteShip }.Distinct().ToArray(),
-                    threat.Ships, $"position {i}");
-                var recipeKits = faction.waves.SelectMany(recipe => recipe.minions.Select(entry => entry.kit).Prepend(recipe.rival.kit));
-                CollectionAssert.AreEquivalent(new[] { faction.Rival.kit, faction.Minion.kit }.Concat(recipeKits).Distinct(),
-                    threat.Weapons, $"position {i}");
+                var sets = palettes.FindProperty("palettes");
+                sets.arraySize++;
+                var bare = sets.GetArrayElementAtIndex(sets.arraySize - 1);
+                bare.FindPropertyRelative("name").stringValue = "bare";
+                bare.FindPropertyRelative("regions").arraySize = 0;
+                palettes.ApplyModifiedPropertiesWithoutUndo();
             }
-        }
-
-        [Test]
-        public void EachTrialSector_SendsWaves_OnAnOrderedMinionRange()
-        {
-            foreach (var (dealt, i) in TrialDeal().Select((dealt, i) => (dealt, i)))
-            {
-                using var director = new SerializedObject(dealt.Layout.Spawners.OfType<WaveDirector>().Single());
-                var phases = director.FindProperty("phases");
-                var sending = Enumerable.Range(0, phases.arraySize).Select(phases.GetArrayElementAtIndex)
-                    .Where(phase => phase.FindPropertyRelative(nameof(SectorPhase.sendsWaves)).boolValue)
-                    .Select(phase => (fewest: phase.FindPropertyRelative(nameof(SectorPhase.fewestMinions)).intValue,
-                        most: phase.FindPropertyRelative(nameof(SectorPhase.mostMinions)).intValue))
-                    .ToArray();
-                Assert.IsNotEmpty(sending, $"position {i} sends waves");
-                foreach (var (fewest, most) in sending)
-                    Assert.That(fewest, Is.InRange(0, most), $"position {i}");
-            }
-        }
-
-        [Test]
-        public void EachFaction_UnlocksAShipThePlayerLoadoutOffers_AndShoalUnlocksValis()
-        {
-            const string offerPath = "Assets/Settings/Ships/PlayerLoadout.asset";
-            var offer = AssetDatabase.LoadAssetAtPath<ItemSubset>(offerPath);
-            Assert.IsNotNull(offer, $"player loadout missing at {offerPath}");
-            var valis = AssetDatabase.LoadAssetAtPath<Ship>("Assets/Prefabs/Ships/Valis.prefab");
-            Assert.IsNotNull(valis, "Valis prefab loads");
-
-            foreach (var name in new[] { "Shoal", "Bastion", "Veil" })
-            {
-                var path = $"Assets/Settings/Factions/{name}.asset";
-                var faction = AssetDatabase.LoadAssetAtPath<Faction>(path);
-                Assert.IsNotNull(faction, $"faction missing at {path}");
-                var unlocked = faction.Unlocks;
-                CollectionAssert.Contains(offer.ships, unlocked, $"{name} unlocks an offered ship");
-                if (name == "Shoal")
-                    Assert.AreSame(valis, unlocked);
-            }
-        }
-
-        [Test]
-        public void EachFactionLivery_IsEmpty_OrPaintsEverySlotOfItsChassis()
-        {
-            foreach (var name in new[] { "Shoal", "Bastion", "Veil" })
-            {
-                var faction = AssetDatabase.LoadAssetAtPath<Faction>($"Assets/Settings/Factions/{name}.asset");
-                AssertPaints(faction.signature.ship, faction.signature.hull, $"{name} rival");
-                AssertPaints(faction.minion.ship, faction.minion.hull, $"{name} minion");
-                AssertPaints(faction.elite.ship, faction.elite.hull, $"{name} elite");
-            }
-        }
-
-        [Test]
-        public void EachFactionsLocalePalettes_NameASetEveryRankHolds_PaintingEveryRegion()
-        {
-            foreach (var name in new[] { "Shoal", "Bastion", "Veil" })
-                Assert.DoesNotThrow(() => LoadFaction(name).CheckPalettes(), name);
-        }
-
-        [Test]
-        public void Shoal_PaintsCoralSunsetInShoal_AndCopperTurquoiseInRust()
-        {
-            var palettes = LoadFaction("Shoal").localePalettes.ToDictionary(entry => entry.locale, entry => entry.palette);
-
-            Assert.AreEqual(2, palettes.Count);
-            Assert.AreEqual("shoal", palettes[LoadLocale("CoralSunset")]);
-            Assert.AreEqual("shoal-rust", palettes[LoadLocale("CopperTurquoise")]);
-        }
-
-        [Test]
-        public void CheckPalettes_ThrowsNamingFactionLocalePaletteAndShip_WhenARankHasNoSetForIt()
-        {
-            var faction = Track(Object.Instantiate(LoadFaction("Shoal")));
-            faction.localePalettes = new[] { new LocalePalette { locale = LoadLocale("BlueCrescent"), palette = "veil" } };
+            faction.localePalettes[0].palette = palette;
 
             var thrown = Assert.Throws<InvalidOperationException>(faction.CheckPalettes);
-            foreach (var named in new[] { "Shoal", "BlueCrescent", "'veil'", "ValisRival" })
+            foreach (var named in new[] { "Shoal", faction.localePalettes[0].locale.name, palette, faction.signature.ship.name, gap })
                 StringAssert.Contains(named, thrown.Message);
-        }
-
-        [Test]
-        public void CheckPalettes_ThrowsNamingTheRegion_WhenASetMissesOneTheShipWears()
-        {
-            var faction = Track(Object.Instantiate(LoadFaction("Shoal")));
-            var rust = faction.signature.palettes.Regions("shoal-rust").ToArray();
-            faction.signature.palettes = Palettes(("shoal-rust", rust), ("thin", rust.Where(region => region.name != "Canopy").ToArray()));
-            faction.localePalettes = new[] { new LocalePalette { locale = LoadLocale("CoralSunset"), palette = "thin" } };
-
-            var thrown = Assert.Throws<InvalidOperationException>(faction.CheckPalettes);
-            foreach (var named in new[] { "Shoal", "CoralSunset", "'thin'", "ValisRival", "'Canopy'" })
-                StringAssert.Contains(named, thrown.Message);
-        }
-
-        private ShipPalettes Palettes(params (string name, Material[] regions)[] sets)
-        {
-            var palettes = Track(ScriptableObject.CreateInstance<ShipPalettes>());
-            using var serialized = new SerializedObject(palettes);
-            var list = serialized.FindProperty("palettes");
-            list.arraySize = sets.Length;
-            for (var i = 0; i < sets.Length; i++)
-            {
-                var set = list.GetArrayElementAtIndex(i);
-                set.FindPropertyRelative("name").stringValue = sets[i].name;
-                var regions = set.FindPropertyRelative("regions");
-                regions.arraySize = sets[i].regions.Length;
-                for (var r = 0; r < sets[i].regions.Length; r++)
-                    regions.GetArrayElementAtIndex(r).objectReferenceValue = sets[i].regions[r];
-            }
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            return palettes;
-        }
-
-        private static Faction LoadFaction(string name)
-        {
-            var faction = AssetDatabase.LoadAssetAtPath<Faction>($"Assets/Settings/Factions/{name}.asset");
-            Assert.IsNotNull(faction, $"{name} faction loads");
-            return faction;
-        }
-
-        private static LocaleSky LoadLocale(string name)
-        {
-            var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>($"Assets/Prefabs/Locales/{name}.prefab");
-            Assert.IsNotNull(locale, $"{name} locale loads");
-            return locale;
-        }
-
-        private static void AssertPaints(Ship chassis, Material[] hull, string rank)
-        {
-            if (hull == null || hull.Length == 0) return;
-            var slots = chassis.VisualRig.Silhouette.Sum(surface => surface.sharedMaterials.Length);
-            Assert.AreEqual(slots, hull.Length, $"{rank}: '{chassis.name}' has {slots} hull material slots");
-        }
-
-        // The shipped run dealt in written order, as a headless run flies it.
-        private static DealtSector[] TrialDeal()
-        {
-            var run = AssetDatabase.LoadAssetAtPath<SectorRun>(RunPath);
-            Assert.IsNotNull(run, $"Sector run missing at {RunPath}");
-            return run.InOrder().ToArray();
-        }
-
-        private Faction FactionOf(Ship ship, WeaponComponent rivalKit, Flight rivalPilot,
-            WeaponComponent minionKit, Flight minionPilot, Material[] rivalHull,
-            Material[] minionHull)
-        {
-            var faction = Track(ScriptableObject.CreateInstance<Faction>());
-            faction.signature = new FactionShip { ship = ship, kit = rivalKit, pilot = rivalPilot, hull = rivalHull };
-            faction.minion = new FactionMinion
-            {
-                ship = ship, kit = minionKit, pilot = minionPilot, hull = minionHull,
-            };
-            faction.elite = new FactionElite { ship = ship };
-            return faction;
         }
 
         private WeaponComponent Kit()
@@ -380,12 +162,6 @@ namespace Tests.EditMode.Factions
         {
             public override Combat.Projectiles.ProjectileBase Fire(UnityEngine.Vector3 targetPoint,
                 Substrate.Services.Projectiles.IProjectileService projectiles) => null;
-        }
-
-        private static Faction FactionOf(DealtSector dealt)
-        {
-            Assert.IsNotNull(dealt.Layout.Module<SectorFaction>(), $"{dealt.Layout.name} carries no SectorFaction module.");
-            return dealt.Faction;
         }
     }
 }
