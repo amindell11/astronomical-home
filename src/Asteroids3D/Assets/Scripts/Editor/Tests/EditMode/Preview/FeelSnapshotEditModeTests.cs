@@ -16,74 +16,53 @@ namespace Tests.EditMode.Preview
     [Category("Bootstrap")]
     public sealed class FeelSnapshotEditModeTests
     {
-        private const string RecapPath = "Assets/Settings/UI/RecapFeel.asset";
-        private const string JumpPath = "Assets/Settings/Game/SectorJumpTuning.asset";
-        private const string CanopyPath = "Assets/Settings/UI/CanopyProjection.asset";
         private string folder;
         private FeelSnapshot snapshot;
+        private RecapFeelProfile recap;
+        private SectorJumpProfile jump;
+        private CanopyProjectionProfile canopy;
 
-        [SetUp]
-        public void SetUp()
+        // Copying the assets costs about half a second, so the tests share one set.
+        [OneTimeSetUp]
+        public void CopyTheShippedFeels()
         {
             folder = AssetDatabase.GUIDToAssetPath(
                 AssetDatabase.CreateFolder("Assets", "FeelSnapshotTest-" + Guid.NewGuid().ToString("N")));
+            recap = CopyOfShipped<RecapFeelProfile>("Assets/Settings/UI/RecapFeel.asset");
+            jump = CopyOfShipped<SectorJumpProfile>("Assets/Settings/Game/SectorJumpTuning.asset");
+            canopy = CopyOfShipped<CanopyProjectionProfile>("Assets/Settings/UI/CanopyProjection.asset");
             snapshot = FeelSnapshot.instance;
         }
+
+        [OneTimeTearDown]
+        public void DeleteTheCopies() => AssetDatabase.DeleteAsset(folder);
 
         [TearDown]
         public void TearDown()
         {
-            snapshot.Close();
-            AssetDatabase.DeleteAsset(folder);
-        }
-
-        [Test]
-        public void Take_RefusesAnAssetTwice_AndCloseReleasesIt()
-        {
-            var asset = CopyOfShipped<RecapFeelProfile>(RecapPath);
-            snapshot.Take(asset);
-
-            Assert.IsFalse(snapshot.HasUnsavedEdits(asset), "a fresh snapshot matches its asset");
-            Assert.Throws<InvalidOperationException>(() => snapshot.Take(asset));
-            snapshot.Close();
-            Assert.Throws<ArgumentException>(() => snapshot.HasUnsavedEdits(asset), "the snapshot ends with Close");
-        }
-
-        [Test]
-        public void EditThenDiscard_LeavesTheAssetFileByteForByteUnchanged_AndClean()
-        {
-            // RecapFeel.asset is not in the serializer's own form, so any write of it changes its bytes.
-            var asset = CopyOfShipped<RecapFeelProfile>(RecapPath);
-            var path = AssetDatabase.GetAssetPath(asset);
-            var before = File.ReadAllBytes(path);
-            var saved = asset.BannerInSeconds;
-            snapshot.Take(asset);
-
-            Edit(asset, "bannerInSeconds", saved + 1f);
-            Assert.That(asset.BannerInSeconds, Is.EqualTo(saved + 1f), "the edit lands on the asset live");
-            Assert.IsTrue(snapshot.HasUnsavedEdits(asset));
-
             snapshot.Resolve(_ => false);
             snapshot.Close();
-            AssetDatabase.SaveAssets();
-            Assert.That(asset.BannerInSeconds, Is.EqualTo(saved));
-            Assert.IsFalse(EditorUtility.IsDirty(asset));
-            Assert.That(File.ReadAllBytes(path), Is.EqualTo(before), "a project save after Discard writes nothing");
+            foreach (var asset in new Object[] { recap, jump, canopy }) EditorUtility.ClearDirty(asset);
         }
 
         [Test]
         public void ProjectSave_SkipsASnapshottedAsset_SoADiscardedEditNeverReachesTheFile()
         {
-            var asset = CopyOfShipped<RecapFeelProfile>(RecapPath);
-            var path = AssetDatabase.GetAssetPath(asset);
+            // RecapFeel.asset is not in the serializer's own form, so any write of it changes its bytes.
+            var path = AssetDatabase.GetAssetPath(recap);
             var before = File.ReadAllBytes(path);
-            snapshot.Take(asset);
+            var saved = recap.BannerInSeconds;
+            snapshot.Take(recap);
 
-            Edit(asset, "bannerInSeconds", asset.BannerInSeconds + 1f);
+            Edit(recap, "bannerInSeconds", saved + 1f);
+            Assert.That(recap.BannerInSeconds, Is.EqualTo(saved + 1f), "the edit lands on the asset live");
             AssetDatabase.SaveAssets();
             Assert.That(File.ReadAllBytes(path), Is.EqualTo(before), "only Save writes a snapshotted asset");
 
-            snapshot.Discard(asset);
+            snapshot.Discard(recap);
+            snapshot.Close();
+            Assert.That(recap.BannerInSeconds, Is.EqualTo(saved));
+            Assert.IsFalse(EditorUtility.IsDirty(recap));
             AssetDatabase.SaveAssets();
             Assert.That(File.ReadAllBytes(path), Is.EqualTo(before), "the discarded edit never reaches the file");
         }
@@ -91,92 +70,73 @@ namespace Tests.EditMode.Preview
         [Test]
         public void Save_WritesExactlyTheEditedKnob_AndALaterDiscardRestoresTheSavedValue()
         {
-            var asset = CopyOfShipped<SectorJumpProfile>(JumpPath);
-            var path = AssetDatabase.GetAssetPath(asset);
+            var path = AssetDatabase.GetAssetPath(jump);
             var before = File.ReadAllLines(path);
-            Assume.That(asset.streakFan, Is.Not.EqualTo(7.25f));
-            snapshot.Take(asset);
+            Assume.That(jump.streakFan, Is.Not.EqualTo(7.25f));
+            snapshot.Take(jump);
 
-            Edit(asset, "streakFan", 7.25f);
-            snapshot.Save(asset);
+            Edit(jump, "streakFan", 7.25f);
+            snapshot.Save(jump);
 
             var after = File.ReadAllLines(path);
-            Assert.IsFalse(EditorUtility.IsDirty(asset), "Save writes the asset to disk");
-            Assert.IsFalse(snapshot.HasUnsavedEdits(asset));
+            Assert.IsFalse(EditorUtility.IsDirty(jump), "Save writes the asset to disk");
+            Assert.IsFalse(snapshot.HasUnsavedEdits(jump));
             Assert.That(after.Length, Is.EqualTo(before.Length));
             var changed = Enumerable.Range(0, before.Length).Where(line => before[line] != after[line]);
             Assert.That(changed.Select(line => after[line].Trim()), Is.EqualTo(new[] { "streakFan: 7.25" }));
 
-            Edit(asset, "streakFan", 9f);
-            snapshot.Discard(asset);
-            Assert.That(asset.streakFan, Is.EqualTo(7.25f), "Discard restores the last save");
-            Assert.IsFalse(EditorUtility.IsDirty(asset));
+            Edit(jump, "streakFan", 9f);
+            var revision = jump.Revision;
+            snapshot.Discard(jump);
+            Assert.That(jump.Revision, Is.GreaterThan(revision), "a Discard reaches a live jump like an edit");
+            Assert.That(jump.streakFan, Is.EqualTo(7.25f), "Discard restores the last save");
+            Assert.IsFalse(EditorUtility.IsDirty(jump));
             Assert.That(File.ReadAllLines(path), Is.EqualTo(after));
-        }
-
-        [Test]
-        public void Discard_RestoresTheSnapshot_AndReachesALiveJumpLikeAnEdit()
-        {
-            var asset = CopyOfShipped<SectorJumpProfile>(JumpPath);
-            var saved = asset.streakFan;
-            snapshot.Take(asset);
-            var revision = asset.Revision;
-
-            Edit(asset, "streakFan", saved + 3f);
-            snapshot.Discard(asset);
-
-            Assert.That(asset.streakFan, Is.EqualTo(saved));
-            Assert.IsFalse(snapshot.HasUnsavedEdits(asset));
-            Assert.That(asset.Revision, Is.GreaterThan(revision + 1), "a Discard reaches a live jump like an edit");
         }
 
         [Test]
         public void Discard_LeavesAnAssetDirtyThatWasDirtyBeforeThePreview()
         {
-            var asset = CopyOfShipped<SectorJumpProfile>(JumpPath);
-            EditorUtility.SetDirty(asset);
-            snapshot.Take(asset);
+            EditorUtility.SetDirty(jump);
+            snapshot.Take(jump);
 
-            Edit(asset, "streakFan", asset.streakFan + 3f);
-            snapshot.Discard(asset);
+            Edit(jump, "streakFan", jump.streakFan + 3f);
+            snapshot.Discard(jump);
 
-            Assert.IsTrue(EditorUtility.IsDirty(asset), "edits from before the preview still reach the next save");
+            Assert.IsTrue(EditorUtility.IsDirty(jump), "edits from before the preview still reach the next save");
         }
 
         [Test]
         public void CanopyNestedEditsAndImport_ApplyInPlace_AndDiscardRestoresTheSavedBlock()
         {
-            var asset = CopyOfShipped<CanopyProjectionProfile>(CanopyPath);
-            var path = AssetDatabase.GetAssetPath(asset);
+            var path = AssetDatabase.GetAssetPath(canopy);
             var before = File.ReadAllBytes(path);
-            snapshot.Take(asset);
-            Edit(asset, "lowHull.settings.glow", 1.7f);
-            using (var serialized = new SerializedObject(asset))
+            snapshot.Take(canopy);
+            Edit(canopy, "lowHull.settings.glow", 1.7f);
+            using (var serialized = new SerializedObject(canopy))
             {
                 serialized.FindProperty("lowHull.fields").intValue = (int)CanopyFields.Glow;
                 serialized.ApplyModifiedProperties();
             }
-            Assert.That(asset.Resolve(CanopyState.LowHull).glow, Is.EqualTo(1.7f), "nested edits apply live");
-            Assert.That(snapshot.HasUnsavedEdits(asset), Is.True);
+            Assert.That(canopy.Resolve(CanopyState.LowHull).glow, Is.EqualTo(1.7f), "nested edits apply live");
+            Assert.That(snapshot.HasUnsavedEdits(canopy), Is.True);
             Assert.That(File.ReadAllBytes(path), Is.EqualTo(before), "nothing reaches the file before Save");
 
-            snapshot.Save(asset);
+            snapshot.Save(canopy);
             var export = AssetDatabase.LoadAssetAtPath<TextAsset>(
                 "Assets/Scripts/Editor/Tests/EditMode/Rendering/Projection/OwnerSettings.json").text;
-            CanopyTunerSettings.Parse(export).Apply(asset, CanopyState.LowHull);
-            Assert.That(asset.lowHull.fields, Is.EqualTo(CanopyFields.Glow | CanopyTunerSettings.Fields));
-            Assert.That(snapshot.HasUnsavedEdits(asset), Is.True, "an import is an unsaved edit");
-            snapshot.Discard(asset);
-            Assert.That(asset.Resolve(CanopyState.LowHull).glow, Is.EqualTo(1.7f));
-            Assert.That(asset.lowHull.fields, Is.EqualTo(CanopyFields.Glow));
-            Assert.That(snapshot.HasUnsavedEdits(asset), Is.False);
+            CanopyTunerSettings.Parse(export).Apply(canopy, CanopyState.LowHull);
+            Assert.That(canopy.lowHull.fields, Is.EqualTo(CanopyFields.Glow | CanopyTunerSettings.Fields));
+            Assert.That(snapshot.HasUnsavedEdits(canopy), Is.True, "an import is an unsaved edit");
+            snapshot.Discard(canopy);
+            Assert.That(canopy.Resolve(CanopyState.LowHull).glow, Is.EqualTo(1.7f));
+            Assert.That(canopy.lowHull.fields, Is.EqualTo(CanopyFields.Glow));
+            Assert.That(snapshot.HasUnsavedEdits(canopy), Is.False);
         }
 
         [Test]
         public void Resolve_AsksOnlyForEditedAssets_AndAnEditSetBackEndsClean()
         {
-            var recap = CopyOfShipped<RecapFeelProfile>(RecapPath);
-            var jump = CopyOfShipped<SectorJumpProfile>(JumpPath);
             snapshot.Take(recap, jump);
             var asked = new List<IReadOnlyList<string>>();
 

@@ -110,17 +110,10 @@ namespace Tests.PlayMode.Hangar
         }
 
         [UnityTest]
-        public IEnumerator RunHangar_ShowsTheChecklist_WhileTutorialPromptsAreOn()
+        public IEnumerator RunHangar_ShowsTheChecklist_OnlyWhileTutorialPromptsAreOn([Values] bool prompts)
         {
-            yield return OpenHangar(tutorial: true);
-            Assert.IsTrue(Object.FindFirstObjectByType<HangarConsole>().ChecklistShown);
-        }
-
-        [UnityTest]
-        public IEnumerator RunHangar_HidesTheChecklist_WhileTutorialPromptsAreOff()
-        {
-            yield return OpenHangar(tutorial: false);
-            Assert.IsFalse(Object.FindFirstObjectByType<HangarConsole>().ChecklistShown);
+            yield return OpenHangar(tutorial: prompts);
+            Assert.AreEqual(prompts, Object.FindFirstObjectByType<HangarConsole>().ChecklistShown);
         }
 
         private IEnumerator OpenHangar(bool tutorial = true)

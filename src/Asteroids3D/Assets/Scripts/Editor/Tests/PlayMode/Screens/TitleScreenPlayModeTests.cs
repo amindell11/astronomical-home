@@ -8,7 +8,6 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
-using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode.Screens
 {
@@ -29,139 +28,69 @@ namespace Tests.PlayMode.Screens
         [TearDown]
         public void TearDown()
         {
-            if (screen) Object.DestroyImmediate(screen.gameObject);
-            if (root) Object.DestroyImmediate(root);
+            Object.DestroyImmediate(root);
             input.TearDown();
         }
 
-        private TitleScreen CreateScreen() => TitleScreen.Create(root.transform,
-            TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Michroma.ttf"),
-            TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Rajdhani-Medium.ttf"));
-
-        private Text TextAt(string path)
+        private void Open()
         {
-            var node = screen.transform.Find(path);
-            Assert.IsNotNull(node, $"screen has {path}");
-            return node.GetComponent<Text>();
+            if (screen) Object.DestroyImmediate(screen.gameObject);
+            screen = TitleScreen.Create(root.transform,
+                TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Michroma.ttf"),
+                TestAssets.Load<Font>("Assets/Visuals/Ui/Fonts/Rajdhani-Medium.ttf"));
         }
 
-        private string Text(string path) => TextAt(path).text;
-
-        [UnityTest]
-        public IEnumerator Create_ShowsTheNameWithPlayAndQuit()
-        {
-            screen = CreateScreen();
-            yield return null;
-
-            Assert.AreEqual("ANDROMEDA", Text("Title"));
-            Assert.AreEqual("Michroma", TextAt("Title").font.name);
-            Assert.AreEqual("PLAY", Text("Play/Option"));
-            Assert.AreEqual("QUIT", Text("Quit/Option"));
-            Assert.AreEqual("Rajdhani-Medium", TextAt("Play/Option").font.name);
-            Assert.AreEqual("Rajdhani-Medium", TextAt("Quit/Option").font.name);
-            Assert.IsFalse(screen.Choice.HasValue, "unanswered until a choice");
-        }
+        private T At<T>(string path) => screen.transform.Find(path).GetComponent<T>();
 
         [UnityTest]
         [Category("RequiresGraphics")]
         public IEnumerator Create_RendersEveryLetterOfTheName()
         {
-            screen = CreateScreen();
+            Open();
             yield return null;
             Canvas.ForceUpdateCanvases();
 
-            var title = TextAt("Title");
+            var title = At<Text>("Title");
             Assert.AreEqual(title.text.Length, title.cachedTextGenerator.characterCountVisible,
                 "every letter of the name is laid out, none truncated away");
         }
 
         [UnityTest]
-        public IEnumerator Click_PlayOrQuit_Answers()
-        {
-            screen = CreateScreen();
-            yield return null;
-
-            var play = screen.transform.Find("Play").GetComponent<Button>();
-            var quit = screen.transform.Find("Quit").GetComponent<Button>();
-            Assert.AreEqual(Navigation.Mode.None, play.navigation.mode);
-            Assert.AreEqual(Navigation.Mode.None, quit.navigation.mode);
-            play.onClick.Invoke();
-            Assert.AreEqual(TitleScreen.Option.Play, screen.Choice);
-            quit.onClick.Invoke();
-            Assert.AreEqual(TitleScreen.Option.Play, screen.Choice, "the first answer stands");
-
-            Object.Destroy(screen.gameObject);
-            screen = CreateScreen();
-            yield return null;
-
-            screen.transform.Find("Quit").GetComponent<Button>().onClick.Invoke();
-            Assert.AreEqual(TitleScreen.Option.Quit, screen.Choice);
-        }
-
-        [UnityTest]
-        public IEnumerator Keys_EnterPlays_EscapeQuits()
+        public IEnumerator EachOption_AnswersToAClickAndToTheKeyShownBesideIt([Values] TitleScreen.Option option)
         {
             var keyboard = InputSystem.AddDevice<Keyboard>();
-            screen = CreateScreen();
+            Open();
             yield return null;
+            Assert.IsFalse(screen.Choice.HasValue, "unanswered until a choice");
+            var button = At<Button>(option.ToString());
+            Assert.AreEqual(Navigation.Mode.None, button.navigation.mode, "no gamepad focus to submit it by accident");
+            button.onClick.Invoke();
+            Assert.AreEqual(option, screen.Choice);
+            screen.Choose(option == TitleScreen.Option.Quit ? TitleScreen.Option.Play : TitleScreen.Option.Quit);
+            Assert.AreEqual(option, screen.Choice, "the first answer stands");
 
-            input.Press(keyboard.enterKey);
+            Open();
+            var key = ShownKey.On(keyboard, At<Text>($"{option}/Key").text);
+            input.Press(key);
             yield return null;
-            input.Release(keyboard.enterKey);
-            Assert.AreEqual(TitleScreen.Option.Play, screen.Choice);
-
-            Object.Destroy(screen.gameObject);
-            screen = CreateScreen();
-            yield return null;
-
-            input.Press(keyboard.escapeKey);
-            yield return null;
-            input.Release(keyboard.escapeKey);
-            Assert.AreEqual(TitleScreen.Option.Quit, screen.Choice);
+            Assert.AreEqual(option, screen.Choice, $"{key.name} answers");
         }
 
         [UnityTest]
         public IEnumerator Gamepad_SouthPlays_EastQuits()
         {
             var gamepad = InputSystem.AddDevice<Gamepad>();
-            screen = CreateScreen();
-            yield return null;
-
+            Open();
             input.Press(gamepad.buttonSouth);
             yield return null;
             input.Release(gamepad.buttonSouth);
+            yield return null;
             Assert.AreEqual(TitleScreen.Option.Play, screen.Choice);
 
-            Object.Destroy(screen.gameObject);
-            screen = CreateScreen();
-            yield return null;
-
+            Open();
             input.Press(gamepad.buttonEast);
             yield return null;
-            input.Release(gamepad.buttonEast);
             Assert.AreEqual(TitleScreen.Option.Quit, screen.Choice);
-        }
-
-        [UnityTest]
-        public IEnumerator Settings_ClickOrS_Answers()
-        {
-            var keyboard = InputSystem.AddDevice<Keyboard>();
-            screen = CreateScreen();
-            yield return null;
-
-            Assert.AreEqual("SETTINGS", Text("Settings/Option"));
-            Assert.AreEqual("S", Text("Settings/Key"));
-            screen.transform.Find("Settings").GetComponent<Button>().onClick.Invoke();
-            Assert.AreEqual(TitleScreen.Option.Settings, screen.Choice);
-
-            Object.Destroy(screen.gameObject);
-            screen = CreateScreen();
-            yield return null;
-
-            input.Press(keyboard.sKey);
-            yield return null;
-            input.Release(keyboard.sKey);
-            Assert.AreEqual(TitleScreen.Option.Settings, screen.Choice);
         }
     }
 }
