@@ -182,10 +182,12 @@ namespace UI.Hangar
             carousel.Step(ship, backwards ? -1 : 1);
         }
 
-        private void Update()
+        private void Update() => Step(Time.deltaTime);
+
+        /// <summary>Flies the shown ships <paramref name="dt"/> seconds along their paths.</summary>
+        public void Step(float dt)
         {
             if (!showing) return;
-            var dt = Time.deltaTime;
             carousel.Advance(dt);
             var nearest = Mathf.FloorToInt(carousel.Position);
             var behind = carousel.Position - nearest < HangarCarousel.PathEnd ? CloneOf(carousel.At(nearest)) : null;

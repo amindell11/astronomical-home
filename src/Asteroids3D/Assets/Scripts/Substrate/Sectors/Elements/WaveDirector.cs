@@ -98,7 +98,7 @@ namespace Substrate.Sectors.Elements
         private readonly List<Ship> leaders = new();
         private readonly List<int> places = new();
         private IUnitService units;
-        private IObstacleField field;
+        internal IObstacleField field;
         private Ship hero;
         private SectorPhaseSchedule schedule;
         private float startTime;
@@ -107,6 +107,7 @@ namespace Substrate.Sectors.Elements
         private bool rivalAmbushes;
         private IReadOnlyList<WaveRecipe> recipes;
         private RecipeDeck deck;
+        private int? dealtRecipe;
         private bool minionsRegroup;
         private int regrouping;
         private int openedPhase;
@@ -208,6 +209,7 @@ namespace Substrate.Sectors.Elements
             rivalAmbushes = rivalTemper && rivalTemper.ambushes;
             recipes = ctx.Dealt.Faction.Waves(rivalAmbushes);
             deck = new RecipeDeck(recipes.Count, n => UnityEngine.Random.Range(0, n));
+            dealtRecipe = null;
             var minionTemper = TemperOf(ctx.Dealt.Faction.Minion.pilot);
             minionsRegroup = minionTemper && minionTemper.regroupsWithoutLeader;
             regrouping = 0;
@@ -695,7 +697,9 @@ namespace Substrate.Sectors.Elements
 
         private Ship TrySend(int minions)
         {
-            var recipe = recipes[deck.Deal()];
+            // Kept until it flies, so a blocked try never skips a recipe.
+            dealtRecipe ??= deck.Deal();
+            var recipe = recipes[dealtRecipe.Value];
             var roster = Roster(recipe, minions, faction.Faction.Minion.kit);
             var rivalRank = faction.Faction.Rival.Wielding(recipe.rival.kit);
             var center = GamePlane.WorldPointToPlane(hero.transform.position);
@@ -730,6 +734,7 @@ namespace Substrate.Sectors.Elements
                     if (i != 0) Follow(spawned[i], rival, places[i]);
                     ((AIFlight)spawned[i].Flight).HuntBySight(hero);
                 }
+                dealtRecipe = null;
                 return rival;
             }
             return null;

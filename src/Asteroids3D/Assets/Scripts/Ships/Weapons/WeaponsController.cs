@@ -35,7 +35,6 @@ namespace Ships.Weapons
 
         public bool EnginesCut => (Primary && Primary.CutsEngines) || (Secondary && Secondary.CutsEngines);
         public bool ThrustersStalled => (Primary && Primary.StallsThrusters) || (Secondary && Secondary.StallsThrusters);
-        public bool AssistPaused => (Primary && Primary.PausesFlightAssist) || (Secondary && Secondary.PausesFlightAssist);
         public float SpeedCapBoost => Mathf.Max(Primary ? Primary.SpeedCapBoost : 0f, Secondary ? Secondary.SpeedCapBoost : 0f);
 
         /// <summary>The equipped weapon prefabs (the loadout's weapon modules; see ShipLoadout).</summary>
@@ -186,9 +185,10 @@ namespace Ships.Weapons
                 if (!owner.status.CanFire)
                 {
                     // A frozen charge would keep the engines cut and resume after the block.
-                    if (mount.Charge) mount.Charge.Reset();
+                    mount.DropHold();
                     return;
                 }
+                if (cmd.cutOff) mount.DropHold();
                 owner.AimSockets(cmd.targetPoint);
                 if (cmd.reload) mount.Reload();
                 mount.HandleTrigger(in cmd, projectiles);
@@ -331,8 +331,6 @@ namespace Ships.Weapons
             }
 
             public bool CanFire => owner && owner.enabled && owner.status.CanFire;
-
-            public bool AssistPaused => owner && owner.AssistPaused;
 
             public WeaponComponent Mount(WeaponSlot slot) => owner ? owner.Mount(slot) : null;
 

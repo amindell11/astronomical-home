@@ -44,37 +44,32 @@ namespace Tests.PlayMode.Display
         }
 
         [Test]
-        public void Set_StoresTheKeys_AndReadsThemBack()
+        public void Set_StoresTheKeys()
         {
             DisplaySettings.Set(new Vector2Int(1280, 720), false);
             Assert.AreEqual(1280, PlayerPrefs.GetInt("display.width"));
             Assert.AreEqual(720, PlayerPrefs.GetInt("display.height"));
             Assert.AreEqual(0, PlayerPrefs.GetInt("display.fullscreen"));
-            Assert.IsFalse(DisplaySettings.Fullscreen);
-            Assert.AreEqual(new Vector2Int(1280, 720), DisplaySettings.Resolution);
 
             DisplaySettings.Set(new Vector2Int(1920, 1080), true);
             Assert.AreEqual(1920, PlayerPrefs.GetInt("display.width"));
             Assert.AreEqual(1080, PlayerPrefs.GetInt("display.height"));
             Assert.AreEqual(1, PlayerPrefs.GetInt("display.fullscreen"));
-            Assert.IsTrue(DisplaySettings.Fullscreen);
-            Assert.AreEqual(new Vector2Int(1920, 1080), DisplaySettings.Resolution);
         }
 
         [Test]
-        public void Unset_ReadsTheLiveDisplay()
+        public void FullscreenAndResolution_ShowTheLiveScreen_WhenTheSaveDisagrees()
         {
-            PlayerPrefs.DeleteKey("display.width");
-            PlayerPrefs.DeleteKey("display.height");
-            PlayerPrefs.DeleteKey("display.fullscreen");
+            PlayerPrefs.SetInt("display.width", Screen.width + 160);
+            PlayerPrefs.SetInt("display.height", Screen.height + 90);
+            PlayerPrefs.SetInt("display.fullscreen", Screen.fullScreenMode == FullScreenMode.Windowed ? 1 : 0);
 
-            var live = new Vector2Int(Screen.width, Screen.height);
-            Assert.AreEqual(live, DisplaySettings.Resolution);
             Assert.AreEqual(Screen.fullScreenMode != FullScreenMode.Windowed, DisplaySettings.Fullscreen);
+            Assert.AreEqual(new Vector2Int(Screen.width, Screen.height), DisplaySettings.Resolution);
         }
 
         [Test]
-        public void Apply_WithoutKeys_LeavesThemAbsent()
+        public void Unset_ReadsTheLiveDisplay_AndApplyStoresNothing()
         {
             PlayerPrefs.DeleteKey("display.width");
             PlayerPrefs.DeleteKey("display.height");
@@ -82,15 +77,11 @@ namespace Tests.PlayMode.Display
 
             DisplaySettings.Apply();
 
+            Assert.AreEqual(new Vector2Int(Screen.width, Screen.height), DisplaySettings.Resolution);
+            Assert.AreEqual(Screen.fullScreenMode != FullScreenMode.Windowed, DisplaySettings.Fullscreen);
             Assert.IsFalse(PlayerPrefs.HasKey("display.width"));
             Assert.IsFalse(PlayerPrefs.HasKey("display.height"));
             Assert.IsFalse(PlayerPrefs.HasKey("display.fullscreen"));
-        }
-
-        [Test]
-        public void Label_JoinsWidthAndHeight()
-        {
-            Assert.AreEqual("2560 x 1440", DisplaySettings.Label(new Vector2Int(2560, 1440)));
         }
 
         [Test]

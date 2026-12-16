@@ -18,9 +18,6 @@ namespace Game.Player
     [DefaultExecutionOrder(-30)]
     public class PlayerFlight : Flight
     {
-        [Tooltip("Flight-assist profile kept wired so this component, the settings row, and ship prefabs still bind. Passive drift-braking is bypassed in the unified flight model, so the profile does not counter-thrust a released axis. It has no unit and no strength range here. Replacing the asset does not change coasting; leaving it empty throws when the ship wakes.")]
-        [SerializeField] private FlightAssistProfile assist;
-
         [Header("Handling")]
         [Tooltip("Multiplier on the ship's forward force used by the omni-directional space brake (S), unitless. Sensible range is 0.5 to 3. Raising it shortens stopping distance from top speed; lowering it makes braking slower and more drift-heavy.")]
         [SerializeField, Min(0f)] private float spaceBrakeMultiplier = 0.85f;
@@ -52,7 +49,6 @@ namespace Game.Player
 
         private void Awake()
         {
-            if (!assist) throw new InvalidOperationException($"{name} has no {nameof(FlightAssistProfile)} assigned.");
             playerInput = new PlayerInputReader(_ => throw new InvalidOperationException("Screen-to-game-plane projector has not been configured."));
             playerInput.JumpPressed += RequestJump;
         }
@@ -64,8 +60,6 @@ namespace Game.Player
             hasPrevCursor = false;
             smoothedCursorVel = Vector2.zero;
         }
-
-        public void SetAssist(bool on) => assistOn = on;
 
         public override void Initialize(in ShipControl control)
         {
@@ -91,9 +85,6 @@ namespace Game.Player
         private Vector2 prevCursorPlane;
         private Vector2 smoothedCursorVel;
         private bool hasPrevCursor;
-#pragma warning disable CS0414 // Settings tests read this flag through reflection.
-        private bool assistOn = true;
-#pragma warning restore CS0414
 
         // Past any weapon's range: with no cursor the shot aims down the nose and the weapon clamps it.
         private const float NoseAimDistance = 1000f;
@@ -153,8 +144,8 @@ namespace Game.Player
 
         private void OnDestroy() => playerInput.Dispose();
 
-        // MovementController latches the last flight input and charge weapons fire on a
-        // trigger-up step — release everything this flight drives when it goes silent.
+        // MovementController latches the last flight input and a weapon keeps its hold —
+        // cut off everything this flight drives when it goes silent.
         private void OnDisable()
         {
             playerInput.Disable();
@@ -174,8 +165,8 @@ namespace Game.Player
             thrusters.Drive(default);
             if (weapons != null)
             {
-                FireSlot(WeaponSlot.Primary, false, ref prevPrimaryHeld, ref primaryReload);
-                FireSlot(WeaponSlot.Secondary, false, ref prevSecondaryHeld, ref secondaryReload);
+                FireSlot(WeaponSlot.Primary, false, ref prevPrimaryHeld, ref primaryReload, cutOff: true);
+                FireSlot(WeaponSlot.Secondary, false, ref prevSecondaryHeld, ref secondaryReload, cutOff: true);
             }
         }
 
@@ -217,9 +208,9 @@ namespace Game.Player
         }
 
         // Raw input facts every step; the weapon interprets its own firing semantics in HandleTrigger.
-        private void FireSlot(WeaponSlot slot, bool held, ref bool prevHeld, ref bool reload)
+        private void FireSlot(WeaponSlot slot, bool held, ref bool prevHeld, ref bool reload, bool cutOff = false)
         {
-            var cmd = new WeaponCommand { held = held, pressed = held && !prevHeld, reload = reload, targetPoint = TargetPoint() };
+            var cmd = new WeaponCommand { held = held, pressed = held && !prevHeld, cutOff = cutOff, reload = reload, targetPoint = TargetPoint() };
             prevHeld = held;
             reload = false;
             weapons.Fire(slot, cmd);

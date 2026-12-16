@@ -553,7 +553,10 @@ namespace Game
                     while (!playerDied && !sectorEnded && !StoppingRun && !quitRun)
                     {
                         if (pauseRequested)
+                        {
                             yield return tutorial != null ? PauseOpening(rigInstance.Overlay.CommLine) : RunPause();
+                            if (!TutorialSetting.On) tutorial?.End();
+                        }
                         else
                         {
                             if (modStations && modStations.Claims > picksOpened)
@@ -1020,16 +1023,11 @@ namespace Game
         private List<SettingsRow> SettingsRows(Action editOffers)
         {
             var resolutions = DisplaySettings.Resolutions();
+            var shownResolution = DisplaySettings.IndexOf(resolutions, DisplaySettings.Resolution);
             var rows = new List<SettingsRow>();
             foreach (var channel in VolumeSettings.Channels)
                 rows.Add(SettingsRow.Slider(VolumeSettings.Label(channel), VolumeSettings.Get(channel),
                     v => VolumeSettings.Set(channel, v)));
-            rows.Add(SettingsRow.Toggle("FLIGHT ASSIST", AssistSetting.On, on =>
-            {
-                AssistSetting.Set(on);
-                if (rigInstance) rigInstance.SetAssist(on);
-                screenAudio.PlayToggle();
-            }));
             if (evidence == null)
                 rows.Add(SettingsRow.Toggle("TUTORIAL PROMPTS", TutorialSetting.On, on =>
                 {
@@ -1039,15 +1037,16 @@ namespace Game
             rows.Add(SettingsRow.Slider("SCREEN SHAKE", CameraSettings.ShakeScale, v => CameraSettings.ShakeScale = v));
             rows.Add(SettingsRow.Toggle("FULLSCREEN", DisplaySettings.Fullscreen, on =>
             {
-                DisplaySettings.Set(DisplaySettings.Resolution, on);
+                DisplaySettings.Set(resolutions[shownResolution], on);
                 screenAudio.PlayToggle();
-            }));
+            }, "On fills the screen. Off plays in a window the size set by RESOLUTION."));
             rows.Add(SettingsRow.Choice("RESOLUTION", resolutions.Select(DisplaySettings.Label).ToList(),
-                DisplaySettings.IndexOf(resolutions, DisplaySettings.Resolution), i =>
+                shownResolution, i =>
                 {
+                    shownResolution = i;
                     DisplaySettings.Set(resolutions[i], DisplaySettings.Fullscreen);
                     screenAudio.PlayToggle();
-                }));
+                }, "How sharp the picture is, and how big the window is. A lower one can run faster."));
 
             if (evidence != null) return rows;
 
@@ -1340,7 +1339,6 @@ namespace Game
             course = new RunCourse();
             clearedSectors = 0;
             runOpen = true;
-            rigInstance.SetAssist(AssistSetting.On);
             NoteDevOverrides();
             return StatHash.OfLoadout(rigInstance.Player);
         }

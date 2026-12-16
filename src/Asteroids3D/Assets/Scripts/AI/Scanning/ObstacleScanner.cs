@@ -51,26 +51,6 @@ namespace AI.Scanning
         public readonly PlaneCircle lobe2;
         public readonly int lobeCount;
 
-        public DetectedObstacle(Collider collider)
-        {
-            this.collider = collider;
-            position = GamePlane.WorldPointToPlane(collider.transform.position);
-            radius = Mathf.Max(collider.bounds.extents.x, collider.bounds.extents.z);
-            velocity = Vector2.zero;
-            isFriendly = false;
-            isAsteroid = false;
-            shipId = ShipId.Invalid;
-            healthPct = 1f;
-            source = null;
-            lobe0 = default;
-            lobe1 = default;
-            lobe2 = default;
-            lobeCount = 0;
-        }
-
-        // Used for non-static obstacles (e.g. other ships) where the relevant world
-        // position is the ship's transform, not necessarily a child collider's local origin,
-        // and radius comes from ship settings rather than collider bounds.
         public DetectedObstacle(Vector3 worldPos, float radius, Collider collider, Vector2 velocity = default, float healthPct = 1f,
             Asteroids.AsteroidController source = null, bool isFriendly = false, bool isAsteroid = false, ShipId shipId = default)
         {

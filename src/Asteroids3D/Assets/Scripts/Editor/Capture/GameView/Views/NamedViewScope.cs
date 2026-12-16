@@ -86,12 +86,11 @@ namespace Capture.GameView.Views
         {
             if (disposed) return;
             disposed = true;
-            var failures = new List<Exception>();
-            CaptureRecoveryJournal.Attempt(() => { if (root) Object.DestroyImmediate(root); }, failures);
-            CaptureRecoveryJournal.Attempt(() => { if (observer) observer.SetVisible(observerVisible); }, failures);
-            CaptureRecoveryJournal.Attempt(transaction.Restore, failures);
-            released();
-            if (failures.Count > 0) throw new AggregateException("Named capture view restoration failed.", failures);
+            CaptureRecoveryJournal.AttemptAll("Named capture view restoration failed.",
+                () => { if (root) Object.DestroyImmediate(root); },
+                () => { if (observer) observer.SetVisible(observerVisible); },
+                transaction.Restore,
+                released);
         }
     }
 }

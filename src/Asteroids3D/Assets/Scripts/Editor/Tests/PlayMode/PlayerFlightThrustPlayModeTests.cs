@@ -20,7 +20,7 @@ namespace Tests.PlayMode
 {
     /// <summary>Player flight commands for the unified scheme: coast, space brake, W-gated auto-lateral-RCS, and manual strafe override.</summary>
     [Category("Core")]
-    public class PlayerFlightAssistPlayModeTests : PlayModeWorldFixture
+    public class PlayerFlightThrustPlayModeTests : PlayModeWorldFixture
     {
         private sealed class RecordingPilot : IThrusters
         {
@@ -66,17 +66,11 @@ namespace Tests.PlayMode
         [UnityTest]
         public IEnumerator ReleasedKeys_CoastWithoutAutoBraking()
         {
-            foreach (var assist in new[] { true, false })
-            {
-                flight.SetAssist(assist);
-                Drift(new Vector2(12f, 9f));
-                yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0, Timeout, "the flight drove the pilot");
-
-                var cmd = pilot.Last;
-                Assert.AreEqual(0f, cmd.thrust, $"assist {assist}: released keys do not thrust");
-                Assert.AreEqual(0f, cmd.strafe, $"assist {assist}: released keys do not strafe");
-                Assert.AreEqual(0f, cmd.spaceBrakeForceScale, $"assist {assist}: released keys do not brake");
-            }
+            yield return DrivePose(new Vector2(12f, 9f), 0f);
+            var cmd = pilot.Last;
+            Assert.AreEqual(0f, cmd.thrust, "released keys do not thrust");
+            Assert.AreEqual(0f, cmd.strafe, "released keys do not strafe");
+            Assert.AreEqual(0f, cmd.spaceBrakeForceScale, "released keys do not brake");
 
             input.Press(keyboard.wKey);
             status.kinematics = new Kinematics(Vector2.zero, new Vector2(-10f, 16f), 0f, 0f, 0f);
@@ -221,12 +215,6 @@ namespace Tests.PlayMode
             status.kinematics = new Kinematics(Vector2.zero, velocity, 0f, yawRate, 0f);
             pilot.Steps.Clear();
             yield return AsyncAssert.WaitUntil(() => pilot.Steps.Count > 0, Timeout, "the flight drove the pilot");
-        }
-
-        private void Drift(Vector2 velocity)
-        {
-            status.kinematics = new Kinematics(Vector2.zero, velocity, 0f, 0f, 0f);
-            pilot.Steps.Clear();
         }
     }
 }

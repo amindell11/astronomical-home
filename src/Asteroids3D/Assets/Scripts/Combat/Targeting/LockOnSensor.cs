@@ -47,7 +47,6 @@ namespace Combat.Targeting
         public LockState State => targetLock?.State ?? LockState.Idle;
         public ITargetable CurrentTarget => targetLock?.CurrentTarget;
         public float LockProgress => targetLock?.LockProgress ?? 0f;
-        public bool IsLocked => targetLock?.IsLocked ?? false;
         public float LockedFor => targetLock?.LockedFor ?? 0f;
         internal float LockOnTime => lockOnTime;
         public float GraceLeft => State == LockState.Locked && selfShip && selfShip.Flight && selfShip.Flight.IsPlayer
@@ -198,8 +197,11 @@ namespace Combat.Targeting
             return InRange(pose, target) && InCone(pose, target) && InLineOfSight(pose, t);
         }
 
-        // Destroyed MonoBehaviours pass the interface null-check; liveness must test the underlying Object.
-        private static bool IsValid(ITargetable t) =>
+        // A dead ship is switched off, and can wait a while to be destroyed.
+        private static bool IsValid(ITargetable t) => Exists(t) && t.TargetPoint.gameObject.activeInHierarchy;
+
+        // Destroyed MonoBehaviours pass the interface null-check, so test the underlying Object.
+        private static bool Exists(ITargetable t) =>
             (t is UnityEngine.Object obj ? obj : t != null) && t.TargetPoint;
 
         private static Vector2 PlanePoint(ITargetable t) => GamePlane.WorldPointToPlane(t.TargetPoint.position);

@@ -81,12 +81,12 @@ namespace UI.Hangar.Displays.Range
             interval = cooldown.SecondsBetweenShots;
             Compress = look.DeadCompress(weapon.FirePattern);
 
-            // The gun stalls thrust and pauses flight assist only on a shot that kicks.
+            // The gun stalls thrust only on a shot that kicks.
             var kicks = weapon.Recoil > 0f;
             KickSpeed = weapon.Recoil / kicked.Mass;
             shooterDrag = kicked.Drag;
             stall = kicks ? weapon.ThrustStall : 0f;
-            drift = kicks ? Mathf.Max(weapon.ThrustStall, weapon.AssistPause) : 0f;
+            drift = kicks ? Mathf.Max(weapon.ThrustStall, look.RecoilDrift) : 0f;
             recover = Mathf.Max(interval - drift, interval * .5f);
             drifted = StagedHull.Coast(KickSpeed, shooterDrag, drift);
             driftRate = KickSpeed * Mathf.Exp(-shooterDrag * drift);

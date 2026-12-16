@@ -201,6 +201,26 @@ namespace Tests.PlayMode.Keystones
         }
 
         [UnityTest]
+        public IEnumerator ShieldBash_PopsOneWord_OnAnEnemyOfManyHullPieces()
+        {
+            yield return SpawnCrimson();
+            blink.Behaviours.Set(new BehaviourMod[] { TestAssets.Load<KeystoneMod>(ShieldBashPath) });
+            var start = Plane(crimson.Rigidbody.position);
+            rival = Object.Instantiate(TestAssets.Load<Ship>("Assets/Prefabs/Ships/ValisRival.prefab"),
+                GamePlane.PlanePointToWorld(start + new Vector2(6f, 0f)), GamePlane.Rotation);
+            rival.Initialize(1, 0, Projectiles);
+            yield return new WaitForFixedUpdate();
+            var words = 0;
+            crimson.Words.Raised += (_, _) => words++;
+
+            crimson.Movement.Drive(new FlightInput { keystone = 1f, abilityTarget = start + new Vector2(30f, 0f) });
+            yield return new WaitForFixedUpdate();
+
+            Assert.That(rival.Status.Has(StatusEffect.Stunned), Is.True, "test premise: the blink bashes the rival");
+            Assert.That(words, Is.EqualTo(1), "one enemy, one word");
+        }
+
+        [UnityTest]
         public IEnumerator AsteroidImpact_DamagesTheShip()
         {
             yield return SpawnCrimson();

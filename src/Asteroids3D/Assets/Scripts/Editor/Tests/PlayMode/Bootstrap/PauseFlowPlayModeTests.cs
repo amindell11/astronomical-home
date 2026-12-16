@@ -305,6 +305,25 @@ namespace Tests.PlayMode.Bootstrap
         }
 
         [UnityTest]
+        [Category("RequiresGraphics")]
+        public IEnumerator TutorialPromptsTurnedOffInPause_EndThisSectorsLesson()
+        {
+            TutorialSetting.Set(true);
+            yield return BootToFlight(guided: true);
+            yield return WaitFor(() => rig.Overlay.HintShowing, "the opening teaches its first key");
+            Assert.IsTrue(rig.Overlay.HoldOpeningObjective, "test premise: the lesson holds the objective back");
+
+            yield return PauseAndOpenSettings();
+            Press(SettingsLabel(hostGo.GetComponentInChildren<SettingsScreen>(), "TUTORIAL PROMPTS"));
+            Assert.IsFalse(TutorialSetting.On);
+            yield return CloseSettings();
+            yield return Resume();
+
+            yield return WaitFor(() => !rig.Overlay.HintShowing && !rig.Overlay.HoldOpeningObjective,
+                "the key chip goes and the objective shows");
+        }
+
+        [UnityTest]
         public IEnumerator PlaytestSettings_UnlocksAllShips_AndKeepsThemUnlocked()
         {
             yield return BootToFlight(playtest: true);
@@ -743,7 +762,8 @@ namespace Tests.PlayMode.Bootstrap
             yield return WaitFor(() => hostGo.GetComponentInChildren<TitleScreen>(), "the host opens on the title");
         }
 
-        private IEnumerator BootToFlight(bool playtest = false, Func<HangarConsole, IEnumerator> checkHangar = null)
+        private IEnumerator BootToFlight(bool playtest = false, Func<HangarConsole, IEnumerator> checkHangar = null,
+            bool guided = false)
         {
             var locale = CloudlessLocale();
             hostGo = new GameObject("TestHost");
@@ -757,8 +777,12 @@ namespace Tests.PlayMode.Bootstrap
                 run = TestAssets.TrialRun(),
                 presentation = true
             };
-            host.stagedDeal = TestAssets.StagedEveryRun(TestAssets.PlainDeal(locale, Array.ConvertAll(templates, t => t.GetComponent<Sector>())));
-            host.playerRig = checkHangar == null ? HudlessRig() : AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath);
+            var deal = guided
+                ? new[] { TestAssets.Dealt(0).Under(locale) }
+                : TestAssets.PlainDeal(locale, Array.ConvertAll(templates, t => t.GetComponent<Sector>()));
+            host.stagedDeal = TestAssets.StagedEveryRun(deal);
+            host.teachFirstSector = guided;
+            host.playerRig = checkHangar == null && !guided ? HudlessRig() : AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath);
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
             host.recapFeel = AssetDatabase.LoadAssetAtPath<RecapFeelProfile>(RecapFeelPath);
             host.runRecordPath = recordPath;
@@ -792,7 +816,7 @@ namespace Tests.PlayMode.Bootstrap
             yield return WaitFor(() =>
             {
                 rig = hostGo.GetComponentInChildren<PlayerRig>();
-                return rig && rig.Player && rig.Tally.SecondsSurvived > 0f && InSector("SectorA");
+                return rig && rig.Player && rig.Tally.SecondsSurvived > 0f && InSector(deal[0].Name);
             }, "the host started a run in the first sector");
         }
 

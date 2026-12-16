@@ -132,14 +132,13 @@ namespace Capture.GameView.Recording
         {
             if (disposed) return;
             disposed = true;
-            var failures = new List<Exception>();
-            CaptureRecoveryJournal.Attempt(() => { if (pump) Object.DestroyImmediate(pump.gameObject); }, failures);
-            CaptureRecoveryJournal.Attempt(() => writer?.Dispose(), failures);
-            CaptureRecoveryJournal.Attempt(() => artifacts?.Dispose(), failures);
-            CaptureRecoveryJournal.Attempt(() => CaptureRecoveryJournal.RestoreRecording(recovery), failures);
-            CaptureRecoveryJournal.Attempt(() => { if (focusedWindow) focusedWindow.Focus(); }, failures);
-            released();
-            if (failures.Count > 0) throw new AggregateException("Game View recording cleanup failed.", failures);
+            CaptureRecoveryJournal.AttemptAll("Game View recording cleanup failed.",
+                () => { if (pump) Object.DestroyImmediate(pump.gameObject); },
+                () => writer?.Dispose(),
+                () => artifacts?.Dispose(),
+                () => CaptureRecoveryJournal.RestoreRecording(recovery),
+                () => { if (focusedWindow) focusedWindow.Focus(); },
+                released);
         }
 
         private void RequireOpen()

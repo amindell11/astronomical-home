@@ -199,9 +199,6 @@ namespace Combat.Weapons
         /// <summary>True while this weapon stalls thrust and strafe, keeping turning and keystone.</summary>
         public virtual bool StallsThrusters => false;
 
-        /// <summary>True while this weapon pauses flight-assist auto-braking on released movement axes.</summary>
-        public virtual bool PausesFlightAssist => false;
-
         /// <summary>Extra linear speed headroom in m/s demanded by recoil on the current step.</summary>
         public virtual float SpeedCapBoost => 0f;
 
@@ -213,6 +210,12 @@ namespace Combat.Weapons
         {
             if (AutoFire ? cmd.held : cmd.pressed)
                 Fire(cmd.targetPoint, projectiles);
+        }
+
+        /// <summary>Drops a held shot unfired, for a trigger cut off rather than released.</summary>
+        public virtual void DropHold()
+        {
+            if (Charge) Charge.Reset();
         }
 
         public void Reload()

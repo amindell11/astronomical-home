@@ -31,7 +31,7 @@ namespace AI.Navigation.MPC
     }
 
     /// <summary>
-    /// Per-decision scales on the squad cost. Inactive (<see cref="Engage"/>) preserves the authored cost.
+    /// Per-decision scales on the squad cost. Inactive (the default) preserves the authored cost.
     /// Formation scales ring and neighbor terms together; exposure and cover have independent weights.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
@@ -45,8 +45,6 @@ namespace AI.Navigation.MPC
         public float coverBonus;
 
         internal readonly float EffectiveRingScale => active != 0 && ringScale > 0f ? ringScale : 1f;
-
-        public static SquadMod Engage => default;
 
         public static SquadMod Press => new()
         {

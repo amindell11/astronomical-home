@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using Combat.Weapons.Conditions;
 using Substrate;
+using static Diagnostics.PlaneGizmos;
 
 namespace Combat.Targeting
 {
@@ -18,8 +19,6 @@ namespace Combat.Targeting
         private const float ConeRayStepDeg = 5f;
         private const float TargetRingRadius = 1f;
         private const float ProgressArcRadius = 2f;
-
-        private static readonly Vector3 PlaneNormal = GamePlane.Rotation * Vector3.forward;
 
         [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected, typeof(LockOnSensor))]
         private static void Draw(LockOnSensor sensor, GizmoType gizmoType)
@@ -86,20 +85,8 @@ namespace Combat.Targeting
         private static void DrawProgressArc(Vector2 center, float progress)
         {
             Handles.color = Color.Lerp(Color.red, Color.green, progress);
-            Handles.DrawWireArc(GamePlane.PlanePointToWorld(center), PlaneNormal,
+            Handles.DrawWireArc(GamePlane.PlanePointToWorld(center), GamePlane.Normal,
                 GamePlane.PlaneDirToWorld(Vector2.right), progress * 360f, ProgressArcRadius);
-        }
-
-        private static void Ring(Vector2 center, float radius, Color color)
-        {
-            Handles.color = color;
-            Handles.DrawWireDisc(GamePlane.PlanePointToWorld(center), PlaneNormal, radius);
-        }
-
-        private static void Line(Vector2 a, Vector2 b, Color color)
-        {
-            Gizmos.color = color;
-            Gizmos.DrawLine(GamePlane.PlanePointToWorld(a), GamePlane.PlanePointToWorld(b));
         }
 
         private static Color StateColor(LockState state) => state switch

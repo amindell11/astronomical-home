@@ -134,6 +134,16 @@ namespace Tests.PlayMode.Weapons
             Assert.AreEqual(1, fired, "one held step reaches full charge and fires");
         }
 
+        private Asteroids.FixedCover CreateCover(Vector3 position)
+        {
+            var go = new GameObject("Cover") { layer = LayerIds.Asteroid };
+            spawned.Add(go);
+            go.transform.position = position;
+            go.AddComponent<Rigidbody>().isKinematic = true;
+            go.AddComponent<BoxCollider>();
+            return go.AddComponent<Asteroids.FixedCover>();
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void FixedCoverStopsTheBeam_EvenWithDeepStrike(bool deepStrike)
@@ -141,12 +151,7 @@ namespace Tests.PlayMode.Weapons
             if (deepStrike)
                 railgun.Behaviours.Set(new[] { TestAssets.Load<WeaponBehaviourMod>(DeepStrikePath) });
             var origin = railgun.FireOrigin;
-            var coverHost = new GameObject("Cover") { layer = LayerIds.Asteroid };
-            spawned.Add(coverHost);
-            coverHost.transform.position = origin + Aim * 5f;
-            coverHost.AddComponent<Rigidbody>().isKinematic = true;
-            coverHost.AddComponent<BoxCollider>();
-            var cover = coverHost.AddComponent<Asteroids.FixedCover>();
+            var cover = CreateCover(origin + Aim * 5f);
             var behind = CreateSoak(origin + Aim * 10f);
 
             Fire();
@@ -310,6 +315,24 @@ namespace Tests.PlayMode.Weapons
                 "overkill travels back along the rendered beam into near cover, never behind the strike");
             Assert.AreEqual(nearHealth - (railgun.Damage - 10f), nearRock.Health, 0.001f);
             Assert.AreEqual(farHealth, farRock.Health, 0.001f, "rock beyond the ship is untouched");
+        }
+
+        [Test]
+        public void DeepStrike_HitsTheRock_WhenAWreckStandsBehindIt()
+        {
+            railgun.Behaviours.Set(new[] { TestAssets.Load<WeaponBehaviourMod>(DeepStrikePath) });
+            var origin = railgun.FireOrigin;
+            var rock = CreateAbsorbingAsteroid(origin + Aim * 6f);
+            CreateCover(origin + Aim * 12f);
+            var rockHealth = rock.Health;
+            Physics.SyncTransforms();
+            var predicted = railgun.FirstStrikePoint();
+
+            Fire();
+
+            CollectionAssert.AreEqual(new IDamageable[] { rock }, struck, "the wreck behind does not eat the beam");
+            Assert.AreEqual(rockHealth - railgun.Damage, rock.Health, 0.001f);
+            Assert.Less(Vector3.Distance(predicted, beamEnd), 0.001f, "the aim line ends on that same rock");
         }
 
         [Test]

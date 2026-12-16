@@ -276,12 +276,7 @@ namespace AI.Navigation.MPC
     public struct SolveTelemetry
     {
         public SolveWinnerKind winnerKind;
-        public int winnerIndex;
-        public int eliteCount;
         public int collidingCandidates;
-        public float incumbentCost;
-        public float bestCandidateCost;
-        public float eliteThresholdCost;
         public float winningCost;
         public bool thrustSaturated;
         public bool strafeSaturated;

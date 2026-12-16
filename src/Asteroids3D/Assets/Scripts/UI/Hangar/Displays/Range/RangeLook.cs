@@ -215,6 +215,10 @@ namespace UI.Hangar.Displays.Range
         private float shieldRadius = 30f;
 
         [SerializeField]
+        [Tooltip("Seconds the Cannon's ship drifts back from its kick before it returns to station, and the RECOIL caption shows. 0.1 to 1. Raising it holds the drift longer. It never ends before the gun's own thrust stall.")]
+        private float recoilDrift = .35f;
+
+        [SerializeField]
         [Tooltip("Half-width of the lock reticle when it appears, in design pixels. 30 to 60. It closes over the lock. Raising it opens the brackets wider of the target.")]
         private float reticleHalf = 44f;
 
@@ -328,6 +332,7 @@ namespace UI.Hangar.Displays.Range
         public float TargetRadius => targetRadius;
         public float ScattergunDeadCompress => deadCompressScattergun;
         public float ShieldRadius => shieldRadius;
+        public float RecoilDrift => recoilDrift;
         public float ReticleHalf => reticleHalf;
         public float ReticleLockedScale => reticleLockedScale;
         public float ReticleFlashScale => reticleFlashScale;
