@@ -15,7 +15,6 @@ namespace Game.Moments.Encounters
 
         /// <summary>1-based.</summary>
         public int Sector { get; }
-        public string Faction { get; }
         public Ship Rival { get; }
         public bool FactionShipEarned { get; }
         public string Slot => FactionShipEarned ? CombatStarted.StartedSlot : IntroducedSlot;
@@ -25,7 +24,6 @@ namespace Game.Moments.Encounters
         {
             if (faction == null) throw new ArgumentNullException(nameof(faction));
             Sector = sector;
-            Faction = faction;
             Rival = rival;
             FactionShipEarned = factionShipEarned;
             Facts = new Dictionary<string, string>

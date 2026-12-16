@@ -46,7 +46,6 @@ namespace UI.Hangar.Displays
         public Camera DisplayCamera => displayCamera;
         public Canvas Canvas => canvas;
         public Vector2Int Resolution => resolution;
-        public RenderTexture Texture => texture;
         internal float Level { get; private set; } = 1f;
         internal HangarLight Light => new(glass.transform.TransformPoint(lightPosition),
             lightColor * (spillIntensity() * Level), lightRange);

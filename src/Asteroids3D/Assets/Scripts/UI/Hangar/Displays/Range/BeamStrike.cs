@@ -22,39 +22,30 @@ namespace UI.Hangar.Displays.Range
 
     internal readonly struct BeamHit
     {
-        public BeamHit(float distance, bool rock, float arrived, float shieldTaken, float hullTaken, bool killed,
-            float passedOn)
+        public BeamHit(float distance, bool rock, bool killed, float passedOn)
         {
             Distance = distance;
             Rock = rock;
-            Arrived = arrived;
-            ShieldTaken = shieldTaken;
-            HullTaken = hullTaken;
             Killed = killed;
             PassedOn = passedOn;
         }
 
         public float Distance { get; }
         public bool Rock { get; }
-        public float Arrived { get; }
-        public float ShieldTaken { get; }
-        public float HullTaken { get; }
         public bool Killed { get; }
         public float PassedOn { get; }
     }
 
     internal sealed class BeamResult
     {
-        public BeamResult(BeamHit[] hits, float end, float unspent)
+        public BeamResult(BeamHit[] hits, float end)
         {
             Hits = hits;
             End = end;
-            Unspent = unspent;
         }
 
         public IReadOnlyList<BeamHit> Hits { get; }
         public float End { get; }
-        public float Unspent { get; }
     }
 
     /// <summary>
@@ -81,14 +72,13 @@ namespace UI.Hangar.Displays.Range
                 var hull = Mathf.Min(target.Hull, remaining - shield);
                 var killed = hull >= target.Hull;
                 remaining = killed ? remaining - shield - hull : 0f;
-                hits.Add(new BeamHit(target.Distance, target.Rock, shield + hull + remaining, shield, hull, killed,
-                    remaining));
+                hits.Add(new BeamHit(target.Distance, target.Rock, killed, remaining));
                 if (remaining > 0f) continue;
                 end = target.Distance;
                 break;
             }
 
-            return new BeamResult(hits.ToArray(), end, remaining);
+            return new BeamResult(hits.ToArray(), end);
         }
     }
 }

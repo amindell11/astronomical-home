@@ -36,7 +36,6 @@ namespace AI.Navigation.MPC
             public int primaryFeasibleStep;
             public int primaryStartStep;
 
-            public float secondaryStress;
             public float secondaryCd;
             public float secondaryRegenTimer;
             public int secondaryAmmo;
@@ -118,7 +117,6 @@ namespace AI.Navigation.MPC
                 primaryVenting = pack.primary.venting,
                 primaryFeasibleStep = -1,
                 primaryStartStep = -1,
-                secondaryStress = math.saturate(pack.secondary.resourceStress),
                 secondaryCd = math.max(0f, pack.secondary.cooldownRemaining),
                 secondaryRegenTimer = secondaryRegen,
                 secondaryAmmo = pack.secondary.ammoCount > 0 || pack.secondary.maxAmmo > 0 ? pack.secondary.ammoCount : 1,
@@ -313,7 +311,6 @@ namespace AI.Navigation.MPC
                     && rs.secondaryAmmo <= 0 && rs.secondaryCd <= 0f)
                 {
                     rs.secondaryAmmo = math.max(1, pack.secondary.maxAmmo);
-                    rs.secondaryStress = 0f;
                 }
 
                 // Per-round and sequential regeneration add 1 round per reloadTime.
@@ -336,7 +333,6 @@ namespace AI.Navigation.MPC
                     {
                         rs.secondaryRegenTimer -= pack.secondary.reloadTime;
                         rs.secondaryAmmo++;
-                        rs.secondaryStress = 1f - rs.secondaryAmmo / (float)math.max(1, pack.secondary.maxAmmo);
                     }
                 }
 
@@ -599,7 +595,6 @@ namespace AI.Navigation.MPC
                                     rs.droppedHazardArming = math.max(spec.hazardArmTime, flightTime);
                                     rs.droppedHazardValue = math.max(spec.hazardValue, 25f);
                                     rs.secondaryAmmo = math.max(0, rs.secondaryAmmo - 1);
-                                    rs.secondaryStress = rs.secondaryAmmo <= 0 ? 1f : 1f - rs.secondaryAmmo / (float)math.max(1, spec.maxAmmo);
                                     rs.secondaryCd = math.max(spec.cadenceSeconds, 1f);
                                     if (evaluateCosts) costDelta += payoffScale * 0.22f;
                                     if (spec.breaksConcealment != 0 && rs.concealed != 0)
@@ -632,7 +627,6 @@ namespace AI.Navigation.MPC
                                 rs.yankIn = flight + spec.yankDelay + 1e-4f;
                             }
                             rs.secondaryAmmo = math.max(0, rs.secondaryAmmo - 1);
-                            rs.secondaryStress = rs.secondaryAmmo <= 0 ? 1f : 1f - rs.secondaryAmmo / (float)math.max(1, spec.maxAmmo);
                             // A busy hook holds the next shot until its yank lands.
                             rs.secondaryCd = math.max(math.max(spec.cadenceSeconds, 0.35f), rs.yankIn);
                             if (spec.breaksConcealment != 0 && rs.concealed != 0)

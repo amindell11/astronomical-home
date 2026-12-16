@@ -105,19 +105,5 @@ namespace Combat.Targeting
             interceptVel = targetVel * (1f + tRate);
             return targetPos + targetVel * t;
         }
-
-        public static float ClosingSpeed(in Kinematics self, Vector2 targetPos, Vector2 targetVel)
-        {
-            var toTarget = targetPos - self.pos;
-            if (toTarget.sqrMagnitude < 0.0001f) return 0f;
-            var relVel = targetVel - self.vel;
-            return -Vector2.Dot(toTarget.normalized, relVel);
-        }
-
-        public static float AngleFromTarget(in Kinematics self, Vector2 targetPos, Vector2 targetForward)
-        {
-            var toSelf = self.pos - targetPos;
-            return toSelf.sqrMagnitude < 0.01f ? 0f : Vector2.Angle(targetForward, toSelf);
-        }
     }
 }

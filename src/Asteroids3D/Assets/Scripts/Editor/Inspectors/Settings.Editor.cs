@@ -6,13 +6,6 @@ namespace AI.Navigation.MPC
     [CustomEditor(typeof(MpcSettings))]
     public class SettingsEditor : Editor
     {
-        // Fields after which to insert curve previews
-        private static readonly string[] CurveAfter =
-        {
-            "terminalCurve",
-            "facingWidth",
-        };
-
         public override void OnInspectorGUI()
         {
             serializedObject.Update();

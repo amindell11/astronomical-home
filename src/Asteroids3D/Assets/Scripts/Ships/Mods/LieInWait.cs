@@ -87,16 +87,5 @@ namespace Ships.Mods
             }
             return false;
         }
-
-#if UNITY_EDITOR
-        internal void Configure(PassiveMod key, float holdSeconds, float stillSpeed, float heavyMassRatio, float contactGap)
-        {
-            this.key = key;
-            this.holdSeconds = holdSeconds;
-            this.stillSpeed = stillSpeed;
-            this.heavyMassRatio = heavyMassRatio;
-            this.contactGap = contactGap;
-        }
-#endif
     }
 }
