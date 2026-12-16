@@ -5,15 +5,17 @@ using Ships.Damage;
 using Ships.Presentation;
 using Ships.Status;
 using UnityEngine;
+using Utils;
 
 namespace Ships.Visuals
 {
     /// <summary>
-    /// Owns hull hit flashes, held keystone colors and status tints across the authored hull surfaces,
-    /// and re-reads its colors on every wear. A held color takes priority over a status tint, and a
-    /// status tint over damage, including on hulls whose other damage effects are disabled.
-    /// Each holder owns its own request; the most recently started one still held shows. While a
-    /// limpet charge rides the ship, the hull blinks, faster as its fuse runs out.
+    /// Owns hull hit flashes, held keystone colors, status tints, limpet blinking, and pooled
+    /// wingtip scrape sparks across the authored hull surfaces, re-reading its colors on every wear.
+    /// A held color takes priority over a status tint, and a status tint over damage, including on
+    /// hulls whose other damage effects are disabled. Each holder owns its own request; the most
+    /// recently started one still held shows. Subscribes to the collision channel to spawn scrape
+    /// sparks at outer-wing asteroid grazes.
     /// </summary>
     public sealed class HullVisuals : MonoBehaviour, IShipVisual, IWearsLivery
     {
@@ -28,6 +30,10 @@ namespace Ships.Visuals
         [SerializeField, Min(0.1f)] private float blinkRateAtStick = 3f;
         [Tooltip("Hull blinks per second as its fuse runs out.")]
         [SerializeField, Min(0.1f)] private float blinkRateAtFuse = 12f;
+
+        [Header("Scrape")]
+        [Tooltip("Pooled spark VFX spawned at the wingtip contact point when an outer hull scrapes an asteroid without hitting the inner bumper. Leave empty to suppress scrape sparks.")]
+        [SerializeField] private PooledVFX scrapeSparksPrefab;
 
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         private static readonly int DamageFlash = Shader.PropertyToID("_DamageFlash");
@@ -45,6 +51,7 @@ namespace Ships.Visuals
         private IDamageEvents source;
         private StatusEffects status;
         private LockChannel carried;
+        private CollisionChannel collisions;
         private float blinkPhase;
         private bool blinkLit;
         private Color? shownTint;
@@ -94,7 +101,10 @@ namespace Ships.Visuals
             source = view.Damage;
             status = view.Status;
             carried = view.Lock;
-            if (isActiveAndEnabled) Subscribe();
+            collisions = view.Collisions;
+            if (!isActiveAndEnabled) return;
+            if (scrapeSparksPrefab) SimplePool<PooledVFX>.Warm(scrapeSparksPrefab, 4);
+            Subscribe();
         }
 
         private void OnEnable()
@@ -114,13 +124,14 @@ namespace Ships.Visuals
 
         private void Subscribe()
         {
-            if (subscribed || (source == null && carried == null)) return;
+            if (subscribed || (source == null && carried == null && collisions == null)) return;
             if (source != null)
             {
                 source.OnDamaged += TriggerFlash;
                 source.Health.OnValueChanged += OnHealthChanged;
             }
             if (carried != null) carried.Carried += Carry;
+            if (collisions != null) collisions.Occurred += OnCollision;
             subscribed = true;
         }
 
@@ -133,7 +144,14 @@ namespace Ships.Visuals
                 source.Health.OnValueChanged -= OnHealthChanged;
             }
             if (carried != null) carried.Carried -= Carry;
+            if (collisions != null) collisions.Occurred -= OnCollision;
             subscribed = false;
+        }
+
+        private void OnCollision(ShipCollision collision)
+        {
+            if (collision.IsScrape && scrapeSparksPrefab)
+                SimplePool<PooledVFX>.Get(scrapeSparksPrefab, collision.Point, Quaternion.identity);
         }
 
         private void Carry(ICarriedCharge charge)
