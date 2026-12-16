@@ -62,6 +62,7 @@ namespace Tests.EditMode.Runs
             CollectionAssert.AreEqual(new[] { "2/7/120", "1/5/60" }, board.Rows.Select(Shape));
             Assert.AreEqual(Ended, board.Rows[0].EndedUtc);
             Assert.AreEqual(DateTimeKind.Utc, board.Rows[0].EndedUtc.Kind);
+            Assert.AreEqual(3, Scoreboard.ReadRecords(path).Count, "what ship unlocks read: a bad end time costs no unlock");
         }
 
         [Test]
@@ -103,6 +104,7 @@ namespace Tests.EditMode.Runs
             var board = Scoreboard.Read(path, null);
 
             CollectionAssert.AreEqual(new[] { "2/4/30", "1/5/60" }, board.Rows.Select(Shape));
+            Assert.AreEqual(2, Scoreboard.ReadRecords(path).Count);
         }
 
         [Test]
@@ -114,25 +116,16 @@ namespace Tests.EditMode.Runs
         }
 
         [Test]
-        public void ThisRun_TakesItsPlaceAmongEveryRecordedRun()
+        public void ThisRun_TakesItsPlaceAmongEveryRecordedRun_BelowOneItTies()
         {
-            var board = new Scoreboard(new[] { Row(3, 1, 10f), Row(0, 9, 99f), Row(1, 2, 10f) }, Row(1, 5, 10f));
+            var tied = new Scoreboard.Row(1, 5, 10f, Ended.AddDays(-1));
 
-            Assert.AreEqual(2, board.Rank);
-            Assert.AreEqual(4, board.Rows.Count);
-            Assert.AreEqual("1/5/10", Shape(board.Rows[1]));
-        }
+            var board = new Scoreboard(new[] { Row(3, 1, 10f), Row(0, 9, 99f), Row(1, 2, 10f), tied }, Row(1, 5, 10f));
 
-        [Test]
-        public void ThisRun_TyingAnEarlierRun_RanksBelowIt()
-        {
-            var earlier = new Scoreboard.Row(2, 4, 50f, Ended.AddDays(-1));
-
-            var board = new Scoreboard(new[] { earlier }, Row(2, 4, 50f));
-
-            Assert.AreEqual(2, board.Rank);
-            Assert.AreEqual(earlier.EndedUtc, board.Rows[0].EndedUtc, "the earlier run keeps the place");
-            Assert.AreEqual(Ended, board.Rows[1].EndedUtc);
+            Assert.AreEqual(3, board.Rank);
+            CollectionAssert.AreEqual(new[] { "3/1/10", "1/5/10", "1/5/10", "1/2/10", "0/9/99" }, board.Rows.Select(Shape));
+            Assert.AreEqual(tied.EndedUtc, board.Rows[1].EndedUtc);
+            Assert.AreEqual(Ended, board.Rows[2].EndedUtc);
         }
 
         [Test]

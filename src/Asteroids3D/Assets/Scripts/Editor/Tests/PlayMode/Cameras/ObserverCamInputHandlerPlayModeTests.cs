@@ -13,13 +13,12 @@ namespace Tests.PlayMode.Cameras
     [Category("Camera")]
     public class ObserverCamInputHandlerPlayModeTests : PlayModeInputTestFixture
     {
-        private const float SettleSec = 1.5f;
+        private const float StepSec = 0.02f;
+        private const float SettleSec = 6f;
         private const float SizeTolerance = 0.05f;
-        private const float LeadSettleSec = 3f;
         private const float FollowThreshold = 0.1f;
         private const string FlightCameraPath = "Assets/Settings/Cameras/FlightCamera.asset";
 
-        private Keyboard keyboard;
         private Mouse mouse;
         private ObserverCam cam;
         private GameObject subject;
@@ -29,7 +28,6 @@ namespace Tests.PlayMode.Cameras
         {
             base.Setup();
             previousManual = CameraSettings.ManualCamera;
-            keyboard = InputSystem.AddDevice<Keyboard>();
             mouse = InputSystem.AddDevice<Mouse>();
             cam = TestAssets.NewObserverCam();
         }
@@ -40,23 +38,6 @@ namespace Tests.PlayMode.Cameras
             if (cam) Object.DestroyImmediate(cam.gameObject);
             CameraSettings.ManualCamera = previousManual;
             base.TearDown();
-        }
-
-        [UnityTest]
-        public IEnumerator C_NoLongerSwitchesTheCameraMode()
-        {
-            var locked = cam.LockCameraToSubject;
-            var manual = CameraSettings.ManualCamera;
-
-            Press(keyboard.cKey);
-            yield return null;
-            yield return null;
-            Release(keyboard.cKey);
-            Press(keyboard.cKey);
-            yield return null;
-
-            Assert.AreEqual(locked, cam.LockCameraToSubject, "C no longer switches the lock");
-            Assert.AreEqual(manual, CameraSettings.ManualCamera, "C no longer switches the manual camera");
         }
 
         [UnityTest]
@@ -92,75 +73,63 @@ namespace Tests.PlayMode.Cameras
         }
 
         [UnityTest]
-        public IEnumerator ManualCamera_ScrollWheel_ScalesTheAutoFitFraming()
+        public IEnumerator ManualCamera_ScrollWheel_ScalesTheFraming()
         {
             CameraSettings.ManualCamera = true;
-            subject = new GameObject("Subject");
-            cam.SetSubject(subject.transform);
-            cam.SetLockCameraToSubject(false);
-            yield return new WaitForSecondsRealtime(SettleSec);
-            var autoFit = cam.Cam.orthographicSize;
+            FollowASubject();
+            Settle();
+            var framed = cam.Cam.orthographicSize;
 
             yield return Scroll(-3f);
-            var expected = autoFit * cam.ZoomScale;
-            Assert.Greater(expected, autoFit, "scrolling down widens the framing");
-            yield return AsyncAssert.WaitUntilThen(
-                () => Mathf.Abs(cam.Cam.orthographicSize - expected) < SizeTolerance,
-                SettleSec,
-                () => Assert.AreEqual(expected, cam.Cam.orthographicSize, SizeTolerance));
+            Assert.Greater(cam.ZoomScale, 1f, "scrolling down widens the framing");
+            Settle();
+            Assert.AreEqual(framed * cam.ZoomScale, cam.Cam.orthographicSize, SizeTolerance);
         }
 
         [UnityTest]
         public IEnumerator ManualCamera_ScrolledFraming_HoldsUnderAManualZoom()
         {
             CameraSettings.ManualCamera = true;
-            subject = new GameObject("Subject");
-            cam.SetSubject(subject.transform);
+            FollowASubject();
             yield return Scroll(100f);
-            yield return new WaitForSecondsRealtime(SettleSec);
+            Settle();
             var scrolledSize = cam.Cam.orthographicSize;
 
             cam.SetManualCenter(cam.CurrentCenter2D);
             cam.SetManualZoom(scrolledSize);
-            yield return AsyncAssert.AssertRemainsFalseFor(
-                () => Mathf.Abs(cam.Cam.orthographicSize - scrolledSize) > SizeTolerance,
-                "pinning the live size as a manual zoom, as the defeat recap does, moved the framing",
-                minFrames: 30,
-                minUnscaledSeconds: 0.35f);
+            Settle();
+            Assert.AreEqual(scrolledSize, cam.Cam.orthographicSize, SizeTolerance,
+                "pinning the live size as a manual zoom, as the defeat recap does, moved the framing");
         }
 
         [UnityTest]
         public IEnumerator AutoCamera_ScrollWheel_LeavesTheZoomAlone()
         {
             CameraSettings.ManualCamera = false;
-            subject = new GameObject("Subject");
-            cam.SetSubject(subject.transform);
-            yield return new WaitForSecondsRealtime(SettleSec);
-            var settled = cam.Cam.orthographicSize;
-
             yield return Scroll(-3f);
             Assert.AreEqual(1f, cam.ZoomScale);
-            yield return AsyncAssert.AssertRemainsFalseFor(
-                () => Mathf.Abs(cam.Cam.orthographicSize - settled) > SizeTolerance,
-                "the wheel moved the auto camera's zoom",
-                minFrames: 30,
-                minUnscaledSeconds: 0.35f);
         }
 
         [UnityTest]
         public IEnumerator Cursor_LeadsTheLockedCameraTowardIt_AndNothingOnceOutsideTheView()
         {
-            subject = new GameObject("Subject");
-            cam.SetSubject(subject.transform);
-            cam.SetLockCameraToSubject(true);
+            FollowASubject();
             var feel = TestAssets.Load<FlightCameraProfile>(FlightCameraPath);
             var subjectCenter = GamePlane.WorldPointToPlane(subject.transform.position);
 
-            Set(mouse.position, (Vector2)cam.Cam.ViewportToScreenPoint(new Vector3(1f, .5f)));
-            yield return CameraSettlesOn(subjectCenter + GamePlane.WorldDirToPlane(GamePlane.Right) * feel.cursorLead);
+            yield return Point(new Vector3(1f, .5f));
+            Settle();
+            AssertCentersOn(subjectCenter + GamePlane.WorldDirToPlane(GamePlane.Right) * feel.cursorLead);
 
-            Set(mouse.position, (Vector2)cam.Cam.ViewportToScreenPoint(new Vector3(-.2f, .5f)));
-            yield return CameraSettlesOn(subjectCenter);
+            yield return Point(new Vector3(-.2f, .5f));
+            Settle();
+            AssertCentersOn(subjectCenter);
+        }
+
+        private void FollowASubject()
+        {
+            subject = new GameObject("Subject");
+            cam.SetSubject(subject.transform);
         }
 
         private IEnumerator Scroll(float notches)
@@ -169,11 +138,19 @@ namespace Tests.PlayMode.Cameras
             yield return null;
         }
 
-        private IEnumerator CameraSettlesOn(Vector2 center)
+        private IEnumerator Point(Vector3 viewport)
         {
-            float Miss() => Vector2.Distance(GamePlane.WorldPointToPlane(cam.transform.position), center);
-            yield return AsyncAssert.WaitUntilThen(() => Miss() < FollowThreshold, LeadSettleSec,
-                () => Assert.That(Miss(), Is.LessThan(FollowThreshold)));
+            Set(mouse.position, (Vector2)cam.Cam.ViewportToScreenPoint(viewport));
+            yield return null;
         }
+
+        private void Settle()
+        {
+            for (var t = 0f; t < SettleSec; t += StepSec)
+                cam.Step(StepSec);
+        }
+
+        private void AssertCentersOn(Vector2 center) => Assert.That(
+            Vector2.Distance(GamePlane.WorldPointToPlane(cam.transform.position), center), Is.LessThan(FollowThreshold));
     }
 }

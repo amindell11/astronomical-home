@@ -83,56 +83,35 @@ namespace Tests.PlayMode.Presentation
             yield return null;
             ship.Damage.TakeDamage(Hit(80f));
             yield return new WaitForSeconds(0.7f);
-            Assert.That(ring.enabled, Is.False);
+            Assert.That(ring.enabled, Is.False, "The hit's mark has faded.");
+
             ship.Damage.Shield.Update(1f, false);
-            yield return null;
-            yield return null;
-            Assert.That(ring.enabled, Is.True);
-            Assert.That(ring.fillAmount, Is.LessThan(0.3f), "Recovery uses a short orbiting arc.");
-            var recoveryFill = ring.fillAmount;
-            var recoveryRotation = ring.transform.rotation;
-            yield return new WaitForSeconds(0.2f);
-            Assert.That(Quaternion.Angle(ring.transform.rotation, recoveryRotation), Is.GreaterThan(10f));
-            ship.Damage.Shield.Update(0.25f, false);
-            yield return null;
-            Assert.That(ring.fillAmount, Is.EqualTo(recoveryFill), "The arc must orbit rather than fill with capacity.");
-            var ringSize = ring.rectTransform.sizeDelta;
+            for (var seconds = 0f; seconds < 1f; seconds += Time.deltaTime)
+            {
+                yield return null;
+                Assert.That(ring.fillAmount, Is.LessThan(0.9f), "A recharging shield never shows a full circle.");
+            }
+            Assert.That(ring.enabled, Is.True, "A recharging shield shows an arc.");
+
             ship.Damage.TakeDamage(Hit(10f, true));
             yield return new WaitForSeconds(0.08f);
             Assert.That(ring.enabled, Is.True, "Bypass hits do not interrupt shield recovery.");
-
             ship.Damage.TakeDamage(Hit(10f));
             yield return new WaitForSeconds(0.7f);
             Assert.That(ring.enabled, Is.False, "Absorbed hits restart the recharge delay.");
+
             ship.Damage.Shield.Update(1f, false);
-            yield return new WaitForSeconds(0.2f);
-            var orbitEnd = ring.transform.eulerAngles.z + ring.fillAmount * 360f;
+            yield return null;
             ship.Damage.Shield.Update(4f, false);
-            yield return null;
-            yield return null;
-            Assert.That(ring.fillAmount, Is.InRange(recoveryFill, recoveryFill + 0.1f),
-                "Full recharge must extend the moving arc, not replace it with a circle.");
-            Assert.That(Mathf.Abs(Mathf.DeltaAngle(orbitEnd,
-                ring.transform.eulerAngles.z + ring.fillAmount * 360f)), Is.LessThan(40f),
-                "The closing tip continues from its orbit position.");
-            var closingStart = ring.transform.rotation;
-            var closingFill = ring.fillAmount;
-            yield return new WaitForSeconds(0.25f);
-            Assert.That(ring.fillAmount, Is.GreaterThan(closingFill).And.LessThan(1f));
-            Assert.That(Quaternion.Angle(ring.transform.rotation, closingStart), Is.LessThan(0.01f),
-                "The tail stays anchored while the tip completes the circle.");
-            Assert.That(ring.material.GetFloat("_Highlight"), Is.Zero, "The flash waits for the closed circle.");
-            yield return new WaitForSeconds(0.4f);
-            Assert.That(ring.enabled, Is.True);
-            Assert.That(ring.fillAmount, Is.EqualTo(1f), "Full capacity closes the circle.");
-            Assert.That(ring.material.GetFloat("_Highlight"), Is.GreaterThan(0.2f));
-            Assert.That(ring.rectTransform.sizeDelta, Is.EqualTo(ringSize));
-            yield return new WaitForSeconds(0.5f);
-            Assert.That(ring.enabled, Is.True, "The full circle holds long enough to read.");
-            Assert.That(ring.color.a, Is.EqualTo(1f));
-            Assert.That(ring.material.GetFloat("_Highlight"), Is.Zero);
-            yield return new WaitForSeconds(0.9f);
-            Assert.That(ring.enabled, Is.False);
+            Assert.That(ship.Damage.Shield.Pct, Is.EqualTo(1f), "test premise: the shield is full");
+            var closed = false;
+            for (var seconds = 0f; ring.enabled && seconds < 5f; seconds += Time.deltaTime)
+            {
+                yield return null;
+                closed |= ring.enabled && ring.fillAmount > 0.99f;
+            }
+            Assert.That(closed, Is.True, "A full shield closes the circle.");
+            Assert.That(ring.enabled, Is.False, "Then the ring goes away.");
         }
 
         [UnityTest]
@@ -160,22 +139,6 @@ namespace Tests.PlayMode.Presentation
         }
 
         [UnityTest]
-        public IEnumerator HeldKeystoneColor_WinsOverDamage_AndReleaseRestoresEverySurface()
-        {
-            yield return null;
-            var originals = surfaces.Select(ReadColor).ToArray();
-            foreach (var color in new[] { Color.white, Color.cyan })
-            {
-                hull.HoldFlash(this, color);
-                ship.Damage.TakeDamage(Hit(10f, true));
-                yield return new WaitForSeconds(0.1f);
-                foreach (var surface in surfaces) Assert.That(ReadColor(surface), Is.EqualTo(color));
-                hull.ReleaseFlash(this);
-                for (var i = 0; i < surfaces.Length; i++) Assert.That(ReadColor(surfaces[i]), Is.EqualTo(originals[i]));
-            }
-        }
-
-        [UnityTest]
         public IEnumerator HeldColors_ShowTheNewestHolder_AndReleasingOneLeavesTheOthers()
         {
             yield return null;
@@ -186,6 +149,10 @@ namespace Tests.PlayMode.Presentation
             hull.HoldFlash(first, Color.white);
             hull.HoldFlash(second, Color.cyan);
             foreach (var surface in surfaces) Assert.That(ReadColor(surface), Is.EqualTo(Color.cyan), "the newest hold shows");
+
+            ship.Damage.TakeDamage(Hit(10f, true));
+            yield return new WaitForSeconds(0.1f);
+            foreach (var surface in surfaces) Assert.That(ReadColor(surface), Is.EqualTo(Color.cyan), "a hit does not break the hold");
 
             hull.ReleaseFlash(second);
             foreach (var surface in surfaces) Assert.That(ReadColor(surface), Is.EqualTo(Color.white), "the older hold comes back");

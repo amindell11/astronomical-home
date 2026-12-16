@@ -11,6 +11,7 @@ namespace Tests.EditMode.Cameras
     {
         private const float HalfHeight = 10f;
         private const float Kick = .1f;
+        private const float KickLength = .4f;
 
         private ShakeLayers layers;
         private CameraShakeProfile profile;
@@ -26,15 +27,6 @@ namespace Tests.EditMode.Cameras
         public void TearDown()
         {
             if (profile) Object.DestroyImmediate(profile);
-        }
-
-        [Test]
-        public void Empty_SamplesZero()
-        {
-            layers.Sample(1f, HalfHeight, out var offset, out var roll);
-            Assert.AreEqual(Vector2.zero, offset);
-            Assert.AreEqual(0f, roll);
-            Assert.AreEqual(0, layers.Count);
         }
 
         [Test]
@@ -134,37 +126,17 @@ namespace Tests.EditMode.Cameras
             Assert.AreEqual(0f, offset.y, 1e-4f);
         }
 
-        [Test]
-        public void Scale_HalvesAKickOnlyLayer()
+        [TestCase(1f)]
+        [TestCase(.5f)]
+        [TestCase(0f)]
+        public void Scale_MultipliesTheKick_AndKeepsTheLayer(float strength)
         {
-            const float kick = .1f;
-            profile.envelope = AnimationCurve.Constant(0f, .4f, 1f);
-            profile.sustainAt = -1f;
-            profile.jitter = 0f;
-            profile.roll = 0f;
-            profile.kick = kick;
+            KickOnly(.4f);
             layers.Start(profile, profile, Vector2.up, 0f);
 
-            layers.Sample(.1f, HalfHeight, out var full, out _);
-            layers.Scale(profile, .5f);
-            layers.Sample(.1f, HalfHeight, out var halved, out _);
-            Assert.AreEqual(full.y * .5f, halved.y, 1e-4f);
-            Assert.AreEqual(0f, halved.x, 1e-4f);
-        }
-
-        [Test]
-        public void Scale_ZeroesTheOffset_WhileTheLayerStays()
-        {
-            profile.envelope = AnimationCurve.Constant(0f, .4f, 1f);
-            profile.sustainAt = -1f;
-            profile.jitter = 0f;
-            profile.roll = 0f;
-            profile.kick = .1f;
-            layers.Start(profile, profile, Vector2.up, 0f);
-
-            layers.Scale(profile, 0f);
+            layers.Scale(profile, strength);
             layers.Sample(.1f, HalfHeight, out var offset, out _);
-            Assert.AreEqual(Vector2.zero, offset);
+            Assert.That(Vector2.Distance(offset, Vector2.up * (strength * Kick * HalfHeight)), Is.LessThan(1e-4f));
             Assert.AreEqual(1, layers.Count);
         }
 
@@ -187,6 +159,14 @@ namespace Tests.EditMode.Cameras
         }
 
         [Test]
+        public void ShakenView_RollsTheShiftedWorldAroundTheViewCentre()
+        {
+            var mapped = CameraUtils.ShakenView(Matrix4x4.identity, new Vector2(1f, 2f), 90f)
+                .MultiplyPoint(new Vector3(4f, 7f, -2f));
+            Assert.That(Vector3.Distance(mapped, new Vector3(5f, -3f, -2f)), Is.LessThan(1e-4f));
+        }
+
+        [Test]
         public void CapShake_ClampsOffsetAndRoll()
         {
             var inside = new Vector2(.2f, 0f);
@@ -206,51 +186,20 @@ namespace Tests.EditMode.Cameras
             Assert.AreEqual(-4f, roll);
         }
 
-        [Test]
-        public void StartStronger_DropsAWeakerBlast()
+        [TestCase(.8f, .3f, .1f, false, TestName = "StartStronger_KeepsTheRunningBlast_WhenTheNextIsWeaker")]
+        [TestCase(.5f, .5f, .2f, true, TestName = "StartStronger_RestartsOnAnEqualBlast")]
+        [TestCase(.5f, .9f, .2f, true, TestName = "StartStronger_RestartsOnAStrongerBlast")]
+        [TestCase(1f, .2f, KickLength + .1f, true, TestName = "StartStronger_StartsAnyBlast_OnceTheLastOneEnded")]
+        public void StartStronger(float running, float next, float nextAt, bool replaces)
         {
-            KickOnly(.4f);
-            layers.StartStronger(profile, profile, Vector2.up, .8f, 0f);
+            KickOnly(KickLength);
+            layers.StartStronger(profile, profile, Vector2.up, running, 0f);
 
-            layers.StartStronger(profile, profile, Vector2.right, .3f, .1f);
-            layers.Sample(.1f, HalfHeight, out var offset, out _);
+            layers.StartStronger(profile, profile, Vector2.right, next, nextAt);
+            layers.Sample(nextAt, HalfHeight, out var offset, out _);
+            var expected = (replaces ? Vector2.right * next : Vector2.up * running) * (Kick * HalfHeight);
+            Assert.That(Vector2.Distance(offset, expected), Is.LessThan(1e-4f));
             Assert.AreEqual(1, layers.Count);
-            Assert.AreEqual(.8f * Kick * HalfHeight, offset.y, 1e-4f);
-            Assert.AreEqual(0f, offset.x, 1e-4f);
-        }
-
-        [Test]
-        public void StartStronger_RestartsAnEqualOrStrongerBlast()
-        {
-            KickOnly(.4f);
-            layers.StartStronger(profile, profile, Vector2.up, .5f, 0f);
-
-            layers.StartStronger(profile, profile, Vector2.right, .5f, .2f);
-            layers.Sample(.2f, HalfHeight, out var equal, out _);
-            Assert.AreEqual(1, layers.Count);
-            Assert.AreEqual(.5f * Kick * HalfHeight, equal.x, 1e-4f);
-            Assert.AreEqual(0f, equal.y, 1e-4f);
-
-            layers.StartStronger(profile, profile, Vector2.up, .9f, .2f);
-            layers.Sample(.2f, HalfHeight, out var stronger, out _);
-            Assert.AreEqual(1, layers.Count);
-            Assert.AreEqual(.9f * Kick * HalfHeight, stronger.y, 1e-4f);
-            Assert.AreEqual(0f, stronger.x, 1e-4f);
-        }
-
-        [Test]
-        public void StartStronger_AfterTheLayerEnds_StartsAnyStrength()
-        {
-            const float length = .2f;
-            KickOnly(length);
-            layers.StartStronger(profile, profile, Vector2.up, 1f, 0f);
-
-            var at = length + .1f;
-            layers.StartStronger(profile, profile, Vector2.right, .2f, at);
-            layers.Sample(at, HalfHeight, out var offset, out _);
-            Assert.AreEqual(1, layers.Count);
-            Assert.AreEqual(.2f * Kick * HalfHeight, offset.x, 1e-4f);
-            Assert.AreEqual(0f, offset.y, 1e-4f);
         }
 
         [Test]

@@ -153,7 +153,7 @@ namespace Tests.PlayMode.Loot
             var fired = 0;
             ship.Weapons.Fired += _ => fired++;
             var weapons = ship.Weapons.Arm(Projectiles);
-            ship.Status.Apply(StatusEffect.Stunned, 2f);
+            ship.Status.Apply(StatusEffect.Stunned, 0.2f);
 
             for (var i = 0; i < 5; i++)
             {

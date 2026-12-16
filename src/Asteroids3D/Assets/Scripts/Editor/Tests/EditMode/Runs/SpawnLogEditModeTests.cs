@@ -73,30 +73,21 @@ namespace Tests.EditMode.Runs
         }
 
         [Test]
-        public void PlayersKillingBlow_IsAKill_AndStopsTheAliveClock()
+        public void AKillingBlow_StopsTheAliveClock_AndIsAKillOnlyFromThePlayer()
         {
             log.Begin(10f);
             log.Log(Enemy, NewHull(), 12f);
+            log.Log(OtherEnemy, NewHull(), 12f);
             log.MarkDead(Enemy, BlowFrom(Player), 17f);
+            log.MarkDead(OtherEnemy, BlowFrom(Enemy), 18f);
             log.End(30f);
 
-            var entry = log.Entries()[0];
-            Assert.AreEqual(2f, entry.SpawnSeconds, 1e-4f);
-            Assert.AreEqual(5f, entry.AliveSeconds, 1e-4f);
-            Assert.IsTrue(entry.KilledByPlayer);
-        }
-
-        [Test]
-        public void AnotherShipsKillingBlow_IsNotAKill()
-        {
-            log.Begin(0f);
-            log.Log(Enemy, NewHull(), 0f);
-            log.MarkDead(Enemy, BlowFrom(OtherEnemy), 4f);
-            log.End(9f);
-
-            var entry = log.Entries()[0];
-            Assert.AreEqual(4f, entry.AliveSeconds, 1e-4f);
-            Assert.IsFalse(entry.KilledByPlayer);
+            var entries = log.Entries();
+            Assert.AreEqual(2f, entries[0].SpawnSeconds, 1e-4f);
+            Assert.AreEqual(5f, entries[0].AliveSeconds, 1e-4f);
+            Assert.IsTrue(entries[0].KilledByPlayer);
+            Assert.AreEqual(6f, entries[1].AliveSeconds, 1e-4f);
+            Assert.IsFalse(entries[1].KilledByPlayer);
         }
 
         [Test]
@@ -177,20 +168,6 @@ namespace Tests.EditMode.Runs
         private static EliteMoment EliteMomentOf(ShipId ship) => new(1, "veil", ship);
 
         [Test]
-        public void MarkElite_FlagsTheAnnouncedLife()
-        {
-            log.Begin(0f);
-            log.Log(Enemy, NewHull(), 0f);
-            log.Log(OtherEnemy, NewHull(), 1f);
-            log.MarkElite(EliteMomentOf(OtherEnemy));
-            log.End(2f);
-
-            var entries = log.Entries();
-            Assert.IsFalse(entries[0].Elite);
-            Assert.IsTrue(entries[1].Elite);
-        }
-
-        [Test]
         public void IsElite_ReadsTheAnnouncedLife_AfterItsDeathToo()
         {
             log.Begin(0f);
@@ -202,50 +179,31 @@ namespace Tests.EditMode.Runs
             Assert.IsTrue(log.IsElite(Enemy), "The elite's life stays elite once it is dead.");
             Assert.IsFalse(log.IsElite(OtherEnemy));
             Assert.IsFalse(log.IsElite(new ShipId(99)), "A ship never logged is not the elite.");
+            CollectionAssert.AreEqual(new[] { true, false }, log.Entries().ConvertAll(entry => entry.Elite));
         }
 
         [Test]
-        public void PlayersKillOfTheElite_RaisesEliteKilled_WithTheMomentsSectorAndFactionAndTheChassis()
+        public void OnlyThePlayersKillOfTheElite_RaisesEliteKilled_WithTheMomentsSectorAndFactionAndTheChassis()
         {
             var hull = NewHull();
             var kills = new List<SpawnLog.EliteKill>();
             log.EliteKilled += kills.Add;
             log.Begin(0f);
             log.Log(Enemy, hull, 0f);
+            log.Log(OtherEnemy, hull, 0f);
             log.MarkElite(EliteMomentOf(Enemy));
-            log.MarkDead(Enemy, BlowFrom(Player), 2f);
+            log.MarkDead(OtherEnemy, BlowFrom(Player), 1f);
+            log.MarkDead(Enemy, BlowFrom(OtherEnemy), 1f);
+            Assert.IsEmpty(kills, "a kill of another ship, and another ship's kill of the elite");
+
+            log.Log(Enemy, hull, 2f);
+            log.MarkElite(EliteMomentOf(Enemy));
+            log.MarkDead(Enemy, BlowFrom(Player), 3f);
 
             Assert.AreEqual(1, kills.Count);
             Assert.AreEqual(1, kills[0].SectorIndex);
             Assert.AreEqual("veil", kills[0].FactionId);
             Assert.AreEqual(hull.name.Replace("(Clone)", string.Empty), kills[0].Chassis);
-        }
-
-        [Test]
-        public void AnotherShipsKillOfTheElite_RaisesNothing()
-        {
-            var kills = new List<SpawnLog.EliteKill>();
-            log.EliteKilled += kills.Add;
-            log.Begin(0f);
-            log.Log(Enemy, NewHull(), 0f);
-            log.MarkElite(EliteMomentOf(Enemy));
-            log.MarkDead(Enemy, BlowFrom(OtherEnemy), 2f);
-
-            Assert.IsEmpty(kills);
-        }
-
-        [Test]
-        public void PlayersKillOfAShipNotElite_RaisesNothing()
-        {
-            var kills = new List<SpawnLog.EliteKill>();
-            log.EliteKilled += kills.Add;
-            log.Begin(0f);
-            log.Log(Enemy, NewHull(), 0f);
-            log.Log(OtherEnemy, NewHull(), 0f);
-            log.MarkElite(EliteMomentOf(Enemy));
-            log.MarkDead(OtherEnemy, BlowFrom(Player), 2f);
-
-            Assert.IsEmpty(kills);
         }
 
         [Test]

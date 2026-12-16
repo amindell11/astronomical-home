@@ -1,6 +1,8 @@
 #if UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
-using UI.Projection;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -13,66 +15,33 @@ namespace Tests.EditMode.Rendering
     {
         private const string HangarCamPath = "Assets/Prefabs/Cameras/Hangar Camera.prefab";
         private const string MainCamPath = "Assets/Prefabs/Cameras/Main Camera.prefab";
-        private const string ProfilePath = "Assets/Settings/Rendering/HangarOverride.asset";
 
         [Test]
-        public void HangarCamera_ZerosMotionBlurAndPaniniOnItsOwnLayer()
+        public void HangarCamera_DropsTheFlightBlurAndLensBend_WithoutChangingTheFlightCamera()
         {
-            var hangarPost = LayerMask.NameToLayer("HangarPost");
-            var postprocess = LayerMask.NameToLayer("Postprocess");
-            Assert.That(hangarPost, Is.GreaterThanOrEqualTo(17));
-            Assert.That(postprocess, Is.GreaterThanOrEqualTo(0));
-
-            var root = AssetDatabase.LoadAssetAtPath<GameObject>(HangarCamPath);
-            var cameraData = root.GetComponent<UniversalAdditionalCameraData>();
-            Assert.That(cameraData.stopNaN, Is.False);
-            Assert.That(cameraData.volumeLayerMask.value, Is.EqualTo((1 << postprocess) | (1 << hangarPost)));
-
-            var child = root.transform.Find("Hangar Volume");
-            Assert.That(child, Is.Not.Null);
-            Assert.That(child.gameObject.layer, Is.EqualTo(hangarPost));
-
-            var volume = child.GetComponent<Volume>();
-            Assert.That(volume.isGlobal, Is.True);
-            Assert.That(volume.priority, Is.EqualTo(20f));
-            Assert.That(AssetDatabase.GetAssetPath(volume.sharedProfile), Is.EqualTo(ProfilePath));
-            Assert.That(volume.sharedProfile.components, Has.Count.EqualTo(2));
-
-            Assert.That(volume.sharedProfile.TryGet(out MotionBlur blur), Is.True);
-            Assert.That(blur.active, Is.True);
-            Assert.That(blur.intensity.overrideState, Is.True);
-            Assert.That(blur.intensity.value, Is.EqualTo(0f));
-
-            Assert.That(volume.sharedProfile.TryGet(out PaniniProjection panini), Is.True);
-            Assert.That(panini.active, Is.True);
-            Assert.That(panini.distance.overrideState, Is.True);
-            Assert.That(panini.distance.value, Is.EqualTo(0f));
+            Assert.That(Applied<MotionBlur>(HangarCamPath, blur => blur.intensity), Is.Zero);
+            Assert.That(Applied<PaniniProjection>(HangarCamPath, panini => panini.distance), Is.Zero);
+            Assert.That(VolumesSeenBy(MainCamPath).Intersect(VolumesIn(HangarCamPath)), Is.Empty);
         }
 
-        [Test]
-        public void FlightProfile_UsesFoldedPaniniAndLowCameraMotionBlur()
+        private static float Applied<T>(string cameraPath, Func<T, VolumeParameter<float>> setting) where T : VolumeComponent
         {
-            var volume = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Settings/Rendering/HighRes.asset");
-            Assert.That(volume.TryGet(out PaniniProjection panini), Is.True);
-            Assert.That(panini.distance.overrideState, Is.True);
-            Assert.That(panini.distance.value, Is.Zero);
-            Assert.That(volume.TryGet(out MotionBlur blur), Is.True);
-            Assert.That(blur.quality.overrideState, Is.True);
-            Assert.That(blur.quality.value, Is.EqualTo(MotionBlurQuality.Low));
-            Assert.That(blur.mode.value, Is.EqualTo(MotionBlurMode.CameraOnly));
-            var canopy = AssetDatabase.LoadAssetAtPath<CanopyProjectionProfile>("Assets/Settings/UI/CanopyProjection.asset");
-            Assert.That(canopy.paniniDistance, Is.EqualTo(.011f));
-            Assert.That(canopy.paniniCropToFit, Is.EqualTo(1f));
+            foreach (var volume in VolumesSeenBy(cameraPath).OrderByDescending(volume => volume.priority))
+                if (volume.sharedProfile.TryGet(out T effect) && effect.active && setting(effect).overrideState)
+                    return setting(effect).value;
+            throw new AssertionException($"No volume {cameraPath} sees sets {typeof(T).Name}.");
         }
-        [Test]
-        public void MainCamera_ExcludesTheHangarPostLayer()
+
+        private static IEnumerable<Volume> VolumesSeenBy(string cameraPath)
         {
-            var hangarPost = LayerMask.NameToLayer("HangarPost");
-            Assert.That(hangarPost, Is.GreaterThanOrEqualTo(17));
-            var root = AssetDatabase.LoadAssetAtPath<GameObject>(MainCamPath);
-            var cameraData = root.GetComponent<UniversalAdditionalCameraData>();
-            Assert.That(cameraData.volumeLayerMask.value & (1 << hangarPost), Is.EqualTo(0));
+            var mask = Load(cameraPath).GetComponent<UniversalAdditionalCameraData>().volumeLayerMask.value;
+            return VolumesIn(MainCamPath).Concat(VolumesIn(HangarCamPath))
+                .Where(volume => (mask & 1 << volume.gameObject.layer) != 0);
         }
+
+        private static Volume[] VolumesIn(string path) => Load(path).GetComponentsInChildren<Volume>(true);
+
+        private static GameObject Load(string path) => AssetDatabase.LoadAssetAtPath<GameObject>(path);
     }
 }
 #endif

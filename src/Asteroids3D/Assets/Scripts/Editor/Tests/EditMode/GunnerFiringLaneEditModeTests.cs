@@ -44,16 +44,15 @@ namespace Tests.EditMode
             Assert.IsFalse(HeldWithBystander(5f, ShooterTeam), "a friendly in the firing lane holds fire");
 
         [Test]
-        public void HostileBetweenFirePointAndAim_LeavesItToTheWeapon() =>
+        public void HostileOrNobodyInTheLane_LeavesItToTheWeapon()
+        {
             Assert.IsTrue(HeldWithBystander(5f, OtherTeam), "a hostile in the firing lane leaves the shot to the weapon");
+            Assert.IsTrue(Held(new StubShipRegistry()), "an empty firing lane leaves the shot to the weapon");
+        }
 
         [Test]
         public void FriendlyBeyondTheAim_LeavesItToTheWeapon() =>
             Assert.IsTrue(HeldWithBystander(15f, ShooterTeam), "a friendly past the aim point is out of the firing lane");
-
-        [Test]
-        public void EmptyLane_LeavesItToTheWeapon() =>
-            Assert.IsTrue(Held(new StubShipRegistry()), "an empty firing lane leaves the shot to the weapon");
 
         [Test]
         public void FriendlyCrossingMidCharge_KeepsTheTriggerForAMoment() =>

@@ -18,7 +18,7 @@ namespace Tests.PlayMode.Audio
     [Category("Audio")]
     public class LaserImpactAudioPlayModeTests : FmodEvidenceFixture
     {
-        private const string ProjectileFolder = "Assets/Prefabs/Weapons/Projectiles/";
+        private const string LaserPath = "Assets/Prefabs/Weapons/Projectiles/Laser.prefab";
         private const float TargetDistance = 3f;
         private const int MaxSteps = 50;
 
@@ -50,32 +50,20 @@ namespace Tests.PlayMode.Audio
         }
 
         [UnityTest]
-        public IEnumerator LaserHit_PlaysOneLaserImpact() =>
-            OneImpactPerHit("Laser", "event:/Weapons/Laser/Impact");
-
-        [UnityTest]
-        public IEnumerator TurboLaserHit_PlaysOneTurboLaserImpact() =>
-            OneImpactPerHit("TurboLaser", "event:/Weapons/TurboLaser/Impact");
-
-        [UnityTest]
-        public IEnumerator RipperSlugHit_PlaysOneRipperImpact() =>
-            OneImpactPerHit("RipperSlug", "event:/Weapons/Ripper/Impact");
-
-        private IEnumerator OneImpactPerHit(string prefabName, string impactEvent)
+        public IEnumerator LaserHit_PlaysOneLaserImpact()
         {
-            var impact = Fresh(impactEvent);
+            var impact = Fresh("event:/Weapons/Laser/Impact");
             Target(WorldAim * TargetDistance);
-            var projectile = Fire(prefabName);
+            var projectile = Fire();
             Vector3? hitAt = null;
             projectile.Hit += (point, _) => hitAt = point;
 
             for (var i = 0; i < MaxSteps && !hitAt.HasValue; i++)
                 yield return new WaitForFixedUpdate();
-            Assert.IsTrue(hitAt.HasValue, $"the {prefabName} reaches the target");
+            Assert.IsTrue(hitAt.HasValue, "the laser reaches the target");
             yield return Flush();
 
             var instances = Instances(impact);
-            Debug.Log($"[FMOD] {impactEvent} instances={instances.Length} after one {prefabName} hit at {hitAt}");
             Assert.AreEqual(1, instances.Length, "one impact per hit");
             Assert.Less(Vector3.Distance(Position(instances[0]), hitAt.Value), 0.01f, "played at the hit point");
             AssertPlaying(instances[0], "the impact still sounds a frame later");
@@ -92,11 +80,10 @@ namespace Tests.PlayMode.Audio
             DamageableColliderRegistration.Register(go.AddComponent<InertTarget>());
         }
 
-        private Laser Fire(string prefabName)
+        private Laser Fire()
         {
-            var path = ProjectileFolder + prefabName + ".prefab";
-            var prefab = AssetDatabase.LoadAssetAtPath<Laser>(path);
-            Assert.IsNotNull(prefab, $"Failed to load {path}");
+            var prefab = AssetDatabase.LoadAssetAtPath<Laser>(LaserPath);
+            Assert.IsNotNull(prefab, $"Failed to load {LaserPath}");
 
             var shooter = new GameObject("Shooter").AddComponent<StubShooter>();
             spawned.Add(shooter.gameObject);

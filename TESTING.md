@@ -9,7 +9,7 @@ The suite protects what a player would notice. Every test passes these rules, an
 1. **It guards a player's experience, or a failure nobody would see happen.** A broken prefab reference, a save that loses data and a run that cannot be replayed count. "The method sets the field" does not.
 2. **It never pins a tunable number, a copy string, a font or an art value.** Read the live asset and check a relationship ("the enemy ram winds up longer than the player's"), or use numbers the test itself set. A designer changing balance must not turn the suite red.
 3. **Content has one rule over the whole catalogue.** Loop over every ship, weapon, faction or locale the game loads. Never copy a test per item or list items by hand: the list goes stale and the new item is the broken one.
-4. **It drives the boundary the game uses.** No reflection and no `SerializedObject` in an assertion. A test that has to reach in points at a missing seam (below).
+4. **It drives the boundary the game uses.** No reflection and no `SerializedObject` in an assertion. A test that has to reach in points at a missing seam (below). The one exception is a wiring rule: it may walk a prefab's serialized references by type, because the authored reference is what breaks.
 5. **It runs in the hosted suite** unless it truly needs a GPU, real audio or LFS art. Put the tag on the method that needs it, not on the fixture.
 6. **It uses the cheapest level that can see the failure,** and never waits on the wall clock for simulated time.
 7. **It prefers edges between systems over isolated happy paths.** Two correct parts wired wrongly is the common bug here.

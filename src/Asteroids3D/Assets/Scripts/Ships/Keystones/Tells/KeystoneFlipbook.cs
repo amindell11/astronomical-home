@@ -51,6 +51,18 @@ namespace Ships.Keystones.Tells
 
         private void Awake()
         {
+            Validate();
+            block = new MaterialPropertyBlock();
+            BuildSheets();
+            play = new LayerPlay[feel.Layers.Length];
+            seenPresses = keystone.TelledPresses;
+            seenActive = keystone.Active;
+            seenHits = keystone.Hits;
+        }
+
+        // Reads only serialized fields, so it also runs on a prefab asset.
+        public void Validate()
+        {
             if (!keystone)
                 throw new InvalidOperationException($"KeystoneFlipbook on '{name}' needs its keystone.");
             if (shipLength <= 0f)
@@ -106,13 +118,6 @@ namespace Ships.Keystones.Tells
                     throw new InvalidOperationException(
                         $"KeystoneFlipbook on '{name}' layer {i} follows travel, shortens or lags only when it follows the ship.");
             }
-
-            block = new MaterialPropertyBlock();
-            BuildSheets();
-            play = new LayerPlay[layers.Length];
-            seenPresses = keystone.TelledPresses;
-            seenActive = keystone.Active;
-            seenHits = keystone.Hits;
         }
 
         public void ApplyPresentation(bool visible) => enabled = visible;

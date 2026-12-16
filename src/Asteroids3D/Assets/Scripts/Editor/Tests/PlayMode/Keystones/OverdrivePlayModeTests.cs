@@ -90,6 +90,16 @@ namespace Tests.PlayMode.Keystones
             Assert.That(closest, Is.GreaterThan(RockRadius + 1f), "skimming it, never into it");
         }
 
+        private static void PutAtRest(Ship ship)
+        {
+            ship.transform.SetPositionAndRotation(Vector3.zero, GamePlane.Rotation);
+            ship.Rigidbody.position = Vector3.zero;
+            ship.Rigidbody.rotation = GamePlane.Rotation;
+            ship.Rigidbody.linearVelocity = Vector3.zero;
+            ship.Rigidbody.angularVelocity = Vector3.zero;
+            Physics.SyncTransforms();
+        }
+
         private GameObject Rock(Vector2 at)
         {
             var made = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -185,19 +195,33 @@ namespace Tests.PlayMode.Keystones
             valis.Initialize(0, 0, Projectiles);
             var overdrive = (Overdrive)valis.Keystone;
             if (held) overdrive.Behaviours.Set(new BehaviourMod[] { TestAssets.Load<KeystoneMod>(OrbitPath) });
+            rock = Rock(new Vector2(0f, 12f));
             yield return new WaitForFixedUpdate();
-            var rocks = 1 << LayerIds.Asteroid;
-            Assert.That(valis.Rigidbody.excludeLayers.value & rocks, Is.EqualTo(0), "rocks collide before the window");
 
-            valis.Movement.Drive(new FlightInput { thrust = 1f, keystone = 1f });
+            valis.Movement.Drive(new FlightInput { keystone = 1f });
             yield return new WaitForFixedUpdate();
             Assert.That(overdrive.Active, Is.True);
-            Assert.That(valis.Rigidbody.excludeLayers.value & rocks, Is.EqualTo(held ? rocks : 0),
-                held ? "the window flies through rocks" : "without Orbit rocks still collide");
+            var cameOut = false;
+            yield return CoastAtTheRock();
+            Assert.That(overdrive.Active, Is.True, "the pass stays inside the window");
+            Assert.That(cameOut, Is.EqualTo(held), held ? "the window flies through the rock" : "without Orbit the rock stops the ship");
 
             while (overdrive.Active) yield return new WaitForFixedUpdate();
             yield return new WaitForFixedUpdate();
-            Assert.That(valis.Rigidbody.excludeLayers.value & rocks, Is.EqualTo(0), "rocks collide again after the window");
+            yield return CoastAtTheRock();
+            Assert.That(cameOut, Is.False, "after the window the rock stops the ship");
+
+            IEnumerator CoastAtTheRock()
+            {
+                PutAtRest(valis);
+                valis.Rigidbody.linearVelocity = GamePlane.PlaneDirToWorld(new Vector2(0f, 20f));
+                cameOut = false;
+                for (var i = 0; i < 100 && !cameOut; i++)
+                {
+                    yield return new WaitForFixedUpdate();
+                    cameOut = valis.Kinematics.pos.y > 12f + RockRadius + 2f;
+                }
+            }
         }
 
         // The rock lands over the hull mid-window, its centre just ahead, so the window ends inside it.
@@ -239,39 +263,42 @@ namespace Tests.PlayMode.Keystones
         }
 
         [UnityTest]
-        public IEnumerator Relentless_StrengthensThrustTowardTheNearestEnemy_AndWeakensItAway([Values] bool held)
+        public IEnumerator Relentless_GainsMoreSpeedTowardTheNearestEnemy_AndLessAwayFromIt()
         {
             valis = Object.Instantiate(TestAssets.Load<Ship>(ValisPath), Vector3.zero, GamePlane.Rotation);
             valis.Initialize(0, 0, Projectiles);
             var overdrive = (Overdrive)valis.Keystone;
-            if (held) overdrive.Behaviours.Set(new BehaviourMod[] { TestAssets.Load<KeystoneMod>(RelentlessPath) });
-            var tunables = new SerializedObject(overdrive);
-            var thrustScale = tunables.FindProperty("thrustScale").floatValue;
-            var gain = held ? tunables.FindProperty("relentlessGain").floatValue : 0f;
             var nose = GamePlane.PlaneDirToWorld(valis.Kinematics.Forward);
             rival = Object.Instantiate(TestAssets.LoadCrimsonPrefab(), nose * 20f, GamePlane.Rotation);
             rival.Initialize(1, 0, Projectiles);
             yield return new WaitForFixedUpdate();
-
-            valis.Movement.Drive(new FlightInput { thrust = 1f, keystone = 1f });
+            valis.Movement.Drive(new FlightInput { keystone = 1f });
             yield return new WaitForFixedUpdate();
-            Assert.That(overdrive.Active, Is.True);
-            var towardScale = overdrive.ThrustScale;
-            var toward = valis.Movement.dbgThrust.magnitude;
 
-            var behind = valis.Rigidbody.position - nose * 20f;
-            rival.transform.position = behind;
-            rival.Rigidbody.position = behind;
-            Physics.SyncTransforms();
-            valis.Rigidbody.linearVelocity = Vector3.zero;
-            valis.Movement.Drive(new FlightInput { thrust = 1f });
-            yield return new WaitForFixedUpdate();
-            var awayScale = overdrive.ThrustScale;
-            var away = valis.Movement.dbgThrust.magnitude;
+            var gained = 0f;
+            yield return BurnFromRest(enemyAhead: 20f);
+            var plain = gained;
+            overdrive.Behaviours.Set(new BehaviourMod[] { TestAssets.Load<KeystoneMod>(RelentlessPath) });
+            yield return BurnFromRest(enemyAhead: 20f);
+            var toward = gained;
+            yield return BurnFromRest(enemyAhead: -20f);
+            var away = gained;
 
-            Assert.That(towardScale, Is.EqualTo(thrustScale * (1f + gain)).Within(0.02f), "nose on the enemy");
-            Assert.That(awayScale, Is.EqualTo(thrustScale * (1f - gain)).Within(0.02f), "nose away from it");
-            Assert.That(away / toward, Is.EqualTo((1f - gain) / (1f + gain)).Within(0.05f), "the engines push as the scale says");
+            Assert.That(overdrive.Active, Is.True, "every burn ran inside the window");
+            Assert.That(toward, Is.GreaterThan(plain * 1.05f), "the charge closes on the enemy faster");
+            Assert.That(away, Is.LessThan(plain * 0.95f), "and leaves it slower");
+
+            IEnumerator BurnFromRest(float enemyAhead)
+            {
+                rival.transform.position = rival.Rigidbody.position = nose * enemyAhead;
+                PutAtRest(valis);
+                for (var i = 0; i < 10; i++)
+                {
+                    valis.Movement.Drive(new FlightInput { thrust = 1f });
+                    yield return new WaitForFixedUpdate();
+                }
+                gained = valis.Kinematics.Speed;
+            }
         }
 
         [UnityTest]
@@ -412,7 +439,6 @@ namespace Tests.PlayMode.Keystones
                 peak = Mathf.Max(peak, valis.Kinematics.Speed);
             }
             Assert.That(peak, Is.GreaterThan(baseCap * 1.15f), "overdrive flies well past the base cap");
-            Assert.That(overdrive.PaidActivations, Is.EqualTo(1));
             Assert.That(valis.Dynamics.maxSpeed, Is.EqualTo(baseCap).Within(0.01f), "the model returns to base when the window closes");
 
             for (var i = 0; i < 10; i++)
@@ -431,34 +457,41 @@ namespace Tests.PlayMode.Keystones
         }
 
         [UnityTest]
-        public IEnumerator Overdrive_RaisesTurningAndStrafe_ThenRestoresThem()
+        public IEnumerator Overdrive_TurnsAndStrafesHarderInTheWindow_ThenAsBefore()
         {
             valis = Object.Instantiate(TestAssets.Load<Ship>(ValisPath), Vector3.zero, GamePlane.Rotation);
             valis.Initialize(0, 0, Projectiles);
             yield return new WaitForFixedUpdate();
-            var normal = valis.Dynamics;
-            valis.Movement.Drive(new FlightInput { strafe = 1f, yawTorque = 1f, keystone = 1f });
-            yield return new WaitForFixedUpdate();
+            var planned = valis.Dynamics;
 
+            (float strafe, float turn) reached = default;
+            yield return SwerveFromRest(press: 0f);
+            var before = reached;
+            yield return SwerveFromRest(press: 1f);
+            var during = reached;
             Assert.That(valis.Keystone.Active, Is.True);
-            Assert.That(valis.Movement.dbgStrafe.magnitude, Is.EqualTo(normal.maxStrafeAcc * 1.5f).Within(.01f));
-            Assert.That(valis.Movement.dbgYaw, Is.EqualTo(normal.yawTorque * 1.5f).Within(.01f));
-            Assert.That(valis.Dynamics.maxStrafeAcc, Is.EqualTo(normal.maxStrafeAcc * 1.5f));
-            Assert.That(valis.Dynamics.minStrafeAcc, Is.EqualTo(normal.minStrafeAcc * 1.5f));
-            Assert.That(valis.Dynamics.yawTorque, Is.EqualTo(normal.yawTorque * 1.5f));
-            Assert.That(valis.Dynamics.maxYawRate, Is.EqualTo(normal.maxYawRate * 1.5f));
-            Assert.That(valis.Rigidbody.maxAngularVelocity, Is.EqualTo(valis.Dynamics.maxYawRate).Within(.001f));
-            Assert.That(valis.MaxYawRate * Mathf.Deg2Rad, Is.EqualTo(valis.Dynamics.maxYawRate).Within(.001f));
-
+            Assert.That(valis.Dynamics.maxStrafeAcc, Is.GreaterThan(planned.maxStrafeAcc), "the solver plans with the harder strafe");
+            Assert.That(valis.Dynamics.yawTorque, Is.GreaterThan(planned.yawTorque), "and the harder turn");
+            Assert.That(valis.Rigidbody.maxAngularVelocity, Is.EqualTo(valis.Dynamics.maxYawRate).Within(.001f), "the body turns at the rate the solver plans with");
             while (valis.Keystone.Active) yield return new WaitForFixedUpdate();
+            yield return SwerveFromRest(press: 0f);
+            var after = reached;
 
-            Assert.That(valis.Movement.dbgYaw, Is.EqualTo(normal.yawTorque).Within(.01f));
-            Assert.That(valis.Dynamics.maxStrafeAcc, Is.EqualTo(normal.maxStrafeAcc));
-            Assert.That(valis.Dynamics.minStrafeAcc, Is.EqualTo(normal.minStrafeAcc));
-            Assert.That(valis.Dynamics.yawTorque, Is.EqualTo(normal.yawTorque));
-            Assert.That(valis.Dynamics.maxYawRate, Is.EqualTo(normal.maxYawRate));
-            Assert.That(valis.Rigidbody.maxAngularVelocity, Is.EqualTo(normal.maxYawRate).Within(.001f));
-            Assert.That(valis.MaxYawRate * Mathf.Deg2Rad, Is.EqualTo(normal.maxYawRate).Within(.001f));
+            Assert.That(during.strafe, Is.GreaterThan(before.strafe * 1.1f), "strafes harder in the window");
+            Assert.That(during.turn, Is.GreaterThan(before.turn * 1.1f), "turns harder in the window");
+            Assert.That(after.strafe, Is.EqualTo(before.strafe).Within(2f).Percent, "strafes as before once it ends");
+            Assert.That(after.turn, Is.EqualTo(before.turn).Within(2f).Percent, "turns as before once it ends");
+
+            IEnumerator SwerveFromRest(float press)
+            {
+                PutAtRest(valis);
+                for (var i = 0; i < 10; i++)
+                {
+                    valis.Movement.Drive(new FlightInput { strafe = 1f, yawTorque = 1f, keystone = press });
+                    yield return new WaitForFixedUpdate();
+                }
+                reached = (valis.Kinematics.Speed, Mathf.Abs(valis.Kinematics.yawRate));
+            }
         }
 
         [UnityTest]

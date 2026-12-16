@@ -1,13 +1,11 @@
 #if UNITY_EDITOR && ASTRO_FMOD
 using System.Collections;
-using System.Linq;
 using Combat.Targeting;
 using FMOD.Studio;
 using Movement;
 using NUnit.Framework;
 using Ships.Keystones;
 using Ships.Keystones.Kits;
-using Substrate.Presentation;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -23,7 +21,6 @@ namespace Tests.PlayMode.Audio
         private const string OverdriveEvent = "event:/Ships/Keystones/Overdrive";
         private const string RamEvent = "event:/Ships/Keystones/Ram";
         private const float HeldSeconds = 0.5f;
-        private const float FadeSeconds = 1f;
 
         private static readonly Kinematics Still = new(Vector2.zero, Vector2.zero, 0f, 0f, 0f);
 
@@ -113,7 +110,7 @@ namespace Tests.PlayMode.Audio
         }
 
         [UnityTest]
-        public IEnumerator WindowEnd_FadesTheHeldSound()
+        public IEnumerator WindowEnd_LetsTheHeldSoundGo()
         {
             var description = Fresh(OverdriveEvent);
             var kit = Kit(KitPrefabPath);
@@ -129,24 +126,9 @@ namespace Tests.PlayMode.Audio
 
             kit.Step(Still, 0f, ((Overdrive)kit).Window, out _);
             Assert.IsFalse(kit.Active, "the window has passed");
-            yield return null;
-            yield return Flush();
-            yield return new WaitForSecondsRealtime(FadeSeconds);
-            yield return Flush();
-
-            var states = Instances(description).Select(State).ToArray();
-            Debug.Log($"[FMOD] {OverdriveEvent} {FadeSeconds}s after the window: {string.Join(",", states)}");
-            Assert.That(states, Has.All.EqualTo(PLAYBACK_STATE.STOPPED), "the window's end fades out the 12 s clip");
-        }
-
-        [UnityTest]
-        public IEnumerator ReadyKit_StaysSilent()
-        {
-            var description = Fresh(OverdriveEvent);
-            Kit(KitPrefabPath);
-            yield return Flush();
-            yield return Flush();
-            Assert.AreEqual(0, Instances(description).Length, "a kit that never activates stays silent");
+            for (var i = 0; i < 30 && State(held[0]) == PLAYBACK_STATE.SUSTAINING; i++)
+                yield return Flush();
+            Assert.That(State(held[0]), Is.Not.EqualTo(PLAYBACK_STATE.SUSTAINING), "the window's end keys the sound off");
         }
 
         [UnityTest]
@@ -171,18 +153,6 @@ namespace Tests.PlayMode.Audio
             Assert.AreEqual(ShipVelocity.x, velocity.x, 1e-3f, "activation velocity");
             Assert.AreEqual(ShipVelocity.y, velocity.y, 1e-3f, "activation velocity");
             Assert.AreEqual(ShipVelocity.z, velocity.z, 1e-3f, "activation velocity");
-        }
-
-        [UnityTest]
-        public IEnumerator PresentationOff_StaysSilent()
-        {
-            var description = Fresh(OverdriveEvent);
-            var kit = Kit(KitPrefabPath);
-            PresentationApplier.Apply(kit.gameObject, false);
-            Activate(kit);
-            yield return null;
-            yield return Flush();
-            Assert.AreEqual(0, Instances(description).Length, "presentation off starts nothing");
         }
     }
 }

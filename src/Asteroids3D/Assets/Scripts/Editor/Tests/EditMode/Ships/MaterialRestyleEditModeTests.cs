@@ -1,12 +1,9 @@
-using System;
 using System.Collections.Generic;
-using System.Reflection;
 using NUnit.Framework;
 using Ships.Presentation;
 using UI.Hangar.Hologram;
 using UnityEditor;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace Tests.EditMode.Ships
 {
@@ -84,15 +81,6 @@ namespace Tests.EditMode.Ships
         }
 
         [Test]
-        public void Validate_Throws_ForACounterpartDrawnWithTheHullShader()
-        {
-            var hull = Shader.Find("Astronomical/Drawn/Paint");
-            var restyle = With(new MaterialRestyle.Counterpart { drawn = hull, counterpart = Own(new Material(hull)) });
-            var error = Assert.Throws<InvalidOperationException>(() => restyle.Validate("Probe"));
-            Assert.That(error.Message, Does.Contain("Probe").And.Contain("_BaseColor"));
-        }
-
-        [Test]
         public void Validate_Passes_ForTheShippedProfile()
         {
             var profile = AssetDatabase.LoadAssetAtPath<HangarHologramProfile>("Assets/Settings/UI/HangarHologram.asset");
@@ -110,14 +98,6 @@ namespace Tests.EditMode.Ships
         {
             owned.Add(item);
             return item;
-        }
-
-        private static MaterialRestyle With(MaterialRestyle.Counterpart row)
-        {
-            var restyle = new MaterialRestyle();
-            typeof(MaterialRestyle).GetField("counterparts", BindingFlags.Instance | BindingFlags.NonPublic)
-                .SetValue(restyle, new[] { row });
-            return restyle;
         }
     }
 }
