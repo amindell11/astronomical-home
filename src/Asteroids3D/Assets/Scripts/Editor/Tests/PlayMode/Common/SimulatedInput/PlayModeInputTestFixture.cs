@@ -1,7 +1,9 @@
 #if UNITY_EDITOR
 using System;
+using System.Collections;
 using System.Reflection;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.InputSystem.LowLevel;
 
 namespace Tests.PlayMode.Common.SimulatedInput
@@ -23,6 +25,14 @@ namespace Tests.PlayMode.Common.SimulatedInput
             base.Setup();
             StopEditorUpdates();
             ClearEditToPlayWindow();
+        }
+
+        public IEnumerator Tap(ButtonControl control)
+        {
+            Press(control);
+            yield return null;
+            Release(control);
+            yield return null;
         }
 
         // The base TearDown restores the real window from the snapshot its Setup took.

@@ -2,6 +2,7 @@ using Diagnostics;
 using UnityEditor;
 using UnityEngine;
 using Substrate;
+using static Diagnostics.PlaneGizmos;
 
 namespace Cameras
 {
@@ -54,15 +55,7 @@ namespace Cameras
             if (!Application.isPlaying) return;
             if (!cam.TryGetBoundaryAroundAllSubjects(out var min, out var max)) return;
 
-            Gizmos.color = Color.yellow;
-            var bl = new Vector2(min.x, min.y);
-            var br = new Vector2(max.x, min.y);
-            var tr = new Vector2(max.x, max.y);
-            var tl = new Vector2(min.x, max.y);
-            Line(bl, br);
-            Line(br, tr);
-            Line(tr, tl);
-            Line(tl, bl);
+            Box(CameraUtils.BoundsCenter(min, max), (max - min) * 0.5f, Color.yellow);
         }
 
         [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected, typeof(ObserverCam))]
@@ -74,12 +67,9 @@ namespace Cameras
             var v = s + cam.VelocityLead;
             var c = v + cam.CursorLead;
             var p = c + cam.FightShift;
-            Gizmos.color = VelocityLeadLine;
-            Line(s, v);
-            Gizmos.color = CursorLeadLine;
-            Line(v, c);
-            Gizmos.color = FightShiftLine;
-            Line(c, p);
+            Line(s, v, VelocityLeadLine);
+            Line(v, c, CursorLeadLine);
+            Line(c, p, FightShiftLine);
             Cross(p, FocusCrossSize, FocusCross);
 
             // The dead zone is screen-space, so it sits on the live view, not the focus.
@@ -107,7 +97,7 @@ namespace Cameras
                 Ring(p, EngagedRingRadius, EngagedRing);
                 CameraUtils.ExpandBounds(ref min, ref max, p);
             }
-            Rect(CameraUtils.BoundsCenter(min, max), (max - min) * 0.5f, FightBox);
+            Box(CameraUtils.BoundsCenter(min, max), (max - min) * 0.5f, FightBox);
         }
 
         [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected, typeof(ObserverCam))]
@@ -118,7 +108,7 @@ namespace Cameras
 
             var feel = cam.Feel;
             var shape = new Vector2(cam.Cam.aspect, 1f);
-            Rect(GamePlane.WorldPointToPlane(cam.transform.position), shape * cam.Cam.orthographicSize, LiveView);
+            Box(GamePlane.WorldPointToPlane(cam.transform.position), shape * cam.Cam.orthographicSize, LiveView);
 
             var p = GamePlane.WorldPointToPlane(cam.Subject.position) + cam.VelocityLead + cam.CursorLead + cam.FightShift;
             var floor = cam.BaseZoom;
@@ -128,39 +118,25 @@ namespace Cameras
             var speed = Mathf.Clamp(cam.SpeedZoom, floor, speedCap);
             var fight = Mathf.Min(fightZoom, fightCap);
             var scale = shape * cam.AppliedZoomScale;
-            Rect(p, scale * floor, ZoomFloor);
-            Rect(p, scale * speedCap, cam.SpeedZoom > speedCap ? SpeedCapClipping : SpeedCap);
+            Box(p, scale * floor, ZoomFloor);
+            Box(p, scale * speedCap, cam.SpeedZoom > speedCap ? SpeedCapClipping : SpeedCap);
             if (cam.Engaged.Count > 0)
-                Rect(p, scale * fightCap, fightZoom > fightCap ? FightCapClipping : FightCap);
-            Rect(p, scale * Mathf.Max(speed, fight), speed >= fight ? SpeedTarget : FightTarget);
+                Box(p, scale * fightCap, fightZoom > fightCap ? FightCapClipping : FightCap);
+            Box(p, scale * Mathf.Max(speed, fight), speed >= fight ? SpeedTarget : FightTarget);
         }
 
         private static bool ShowsLocked(ObserverCam cam, string key) =>
             GizmoView.IsOn(typeof(ObserverCam), key) && GizmoView.InScope(cam) && Application.isPlaying
-            && cam.LockCameraToSubject && cam.Subject && !cam.ManualCenter.HasValue;
-
-        private static void Rect(Vector2 center, Vector2 half, Color color)
-        {
-            Gizmos.color = color;
-            var bl = center - half;
-            var tr = center + half;
-            var br = new Vector2(tr.x, bl.y);
-            var tl = new Vector2(bl.x, tr.y);
-            Line(bl, br);
-            Line(br, tr);
-            Line(tr, tl);
-            Line(tl, bl);
-        }
+            && cam.Subject && !cam.ManualCenter.HasValue;
 
         private static void Ellipse(Vector2 center, Vector2 radii, Color color)
         {
-            Gizmos.color = color;
             var previous = center + new Vector2(radii.x, 0f);
             for (var i = 1; i <= EllipseSegments; i++)
             {
                 var angle = i * 2f * Mathf.PI / EllipseSegments;
                 var next = center + new Vector2(Mathf.Cos(angle) * radii.x, Mathf.Sin(angle) * radii.y);
-                Line(previous, next);
+                Line(previous, next, color);
                 previous = next;
             }
         }
@@ -170,13 +146,9 @@ namespace Cameras
 
         private static void Cross(Vector2 center, float size, Color color)
         {
-            Gizmos.color = color;
             var arm = size * 0.5f;
-            Line(center - new Vector2(arm, 0f), center + new Vector2(arm, 0f));
-            Line(center - new Vector2(0f, arm), center + new Vector2(0f, arm));
+            Line(center - new Vector2(arm, 0f), center + new Vector2(arm, 0f), color);
+            Line(center - new Vector2(0f, arm), center + new Vector2(0f, arm), color);
         }
-
-        private static void Line(Vector2 a, Vector2 b) =>
-            Gizmos.DrawLine(GamePlane.PlanePointToWorld(a), GamePlane.PlanePointToWorld(b));
     }
 }

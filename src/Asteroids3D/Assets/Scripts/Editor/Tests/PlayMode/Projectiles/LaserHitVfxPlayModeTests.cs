@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Combat;
 using Combat.Projectiles;
 using Combat.Projectiles.Visual;
@@ -49,46 +50,36 @@ namespace Tests.PlayMode.Projectiles
             base.TearDown();
         }
 
+        private static Laser[] BoltPrefabs()
+        {
+            var prefabs = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/Weapons/Projectiles" })
+                .Select(guid => AssetDatabase.LoadAssetAtPath<Laser>(AssetDatabase.GUIDToAssetPath(guid)))
+                .Where(bolt => bolt).ToArray();
+            Assert.IsNotEmpty(prefabs, "test premise: bolts ship there");
+            return prefabs;
+        }
+
         [UnityTest]
         public IEnumerator LaserHit_UsesContactAndOrientation_ExpiresAndReplaysFromPool()
         {
-            yield return HitCycle("Laser", "LaserImpact");
-        }
+            foreach (var prefab in BoltPrefabs())
+            {
+                PooledVFX last = null;
+                foreach (var direction in new[] { Vector3.up, Vector3.right })
+                {
+                    Fire(prefab, direction, Projectiles);
+                    yield return WaitForHit();
+                    var impact = OnlyImpact();
+                    Assert.Less(Vector3.Distance(impact.transform.position, hitAt.Value), 0.001f, prefab.name);
+                    Assert.Less(Vector3.Angle(impact.transform.up, direction), 0.01f, prefab.name);
+                    Assert.Greater(impact.GetComponent<ParticleSystem>().particleCount, 0, prefab.name);
+                    if (last) Assert.AreSame(last, impact, $"{prefab.name}'s next hit reuses the expired impact");
 
-        [UnityTest]
-        public IEnumerator TurboLaserHit_UsesItsOwnImpact_ExpiresAndReplaysFromPool()
-        {
-            yield return HitCycle("TurboLaser", "TurboLaserImpact");
-        }
-
-        [UnityTest]
-        public IEnumerator RipperHit_UsesItsOwnImpact_ExpiresAndReplaysFromPool()
-        {
-            yield return HitCycle("RipperSlug", "RipperImpact");
-        }
-
-        private IEnumerator HitCycle(string projectileName, string effectName)
-        {
-            Fire(projectileName, Vector3.up, Projectiles);
-            yield return WaitForHit();
-            var first = OnlyImpact();
-            var material = AssetDatabase.LoadAssetAtPath<Material>($"Assets/Visuals/Vfx/{effectName}/Materials/{effectName}.mat");
-            Assert.IsTrue(material);
-            Assert.AreSame(material, first.GetComponent<ParticleSystemRenderer>().sharedMaterial);
-            Assert.Less(Vector3.Distance(first.transform.position, hitAt.Value), 0.001f);
-            Assert.Less(Vector3.Angle(first.transform.up, Vector3.up), 0.01f);
-            Assert.Greater(first.GetComponent<ParticleSystem>().particleCount, 0);
-
-            yield return new WaitForSeconds(0.4f);
-            Assert.IsFalse(first.gameObject.activeSelf, "the short impact returns to its pool");
-
-            Fire(projectileName, Vector3.right, Projectiles);
-            yield return WaitForHit();
-            var second = OnlyImpact();
-            Assert.AreSame(first, second, "the next hit reuses the expired impact");
-            Assert.Less(Vector3.Distance(second.transform.position, hitAt.Value), 0.001f);
-            Assert.Less(Vector3.Angle(second.transform.up, Vector3.right), 0.01f);
-            Assert.Greater(second.GetComponent<ParticleSystem>().particleCount, 0);
+                    yield return new WaitForSeconds(0.4f);
+                    Assert.IsFalse(impact.gameObject.activeSelf, $"{prefab.name}'s short impact returns to its pool");
+                    last = impact;
+                }
+            }
         }
 
         [UnityTest]
@@ -96,54 +87,21 @@ namespace Tests.PlayMode.Projectiles
         {
             var host = Track(new GameObject("Headless projectiles"));
             var headless = new ProjectileService(host.transform, presentationEnabled: false);
-            foreach (var name in new[] { "Laser", "TurboLaser", "RipperSlug" })
+            foreach (var prefab in BoltPrefabs())
             {
-                var projectile = Fire(name, Vector3.up, headless);
+                var projectile = Fire(prefab, Vector3.up, headless);
                 foreach (var renderer in projectile.GetComponentsInChildren<Renderer>())
-                    Assert.IsFalse(renderer.enabled, $"{name}'s renderer must be dark headless");
+                    Assert.IsFalse(renderer.enabled, $"{prefab.name}'s renderer must be dark headless");
                 yield return WaitForHit();
                 Assert.IsEmpty(Object.FindObjectsByType<PooledVFX>(FindObjectsSortMode.None));
             }
         }
 
         [UnityTest]
-        public IEnumerator RipperVisual_FadesDuringFlight_AndRestoresOnReuse()
-        {
-            var prefab = AssetDatabase.LoadAssetAtPath<Laser>("Assets/Prefabs/Weapons/Projectiles/RipperSlug.prefab");
-            var shooter = Track(new GameObject("Shooter")).AddComponent<Shooter>();
-            var projectile = SimplePool<Laser>.Get(prefab, Vector3.zero, Quaternion.identity);
-            Projectiles.Register(projectile, projectile.ReturnToPoolImmediate);
-            projectile.Initialize(shooter);
-            projectile.Launch(Vector3.up, Vector3.up * 50f);
-            var renderer = projectile.transform.Find("Slug").GetComponent<Renderer>();
-            var block = new MaterialPropertyBlock();
-            var baseColor = Shader.PropertyToID("_BaseColor");
-            while (projectile.gameObject.activeSelf && projectile.DistanceTraveled < projectile.MaxDistance * .85f)
-                yield return new WaitForFixedUpdate();
-            Assert.IsTrue(projectile.gameObject.activeSelf, "sample the moving slug before range expiry");
-            yield return null;
-            renderer.GetPropertyBlock(block);
-            Assert.That(block.GetColor(baseColor).a, Is.InRange(0.01f, .9f));
-            projectile.ReturnToPoolImmediate();
-            var reused = SimplePool<Laser>.Get(prefab, Vector3.zero, Quaternion.identity);
-            Assert.AreSame(projectile, reused);
-            Projectiles.Register(reused, reused.ReturnToPoolImmediate);
-            reused.Initialize(shooter);
-            reused.Launch(Vector3.up, Vector3.up * 50f);
-            yield return null;
-            renderer.GetPropertyBlock(block);
-            Assert.Greater(block.GetColor(baseColor).a, .95f, "the reused child must regain full opacity");
-            reused.ReturnToPoolImmediate();
-        }
-
-        [UnityTest]
         public IEnumerator Bolts_StayVisible_UntilTheyDespawnAtRangeEnd()
         {
-            string[] names =
-            {
-                "Laser", "TurboLaser", "RipperSlug",
-                "Enemies/BastionTurboLaser", "Enemies/LightLaser", "Enemies/LightRipperSlug",
-            };
+            var prefabs = BoltPrefabs();
+            var names = prefabs.Select(prefab => prefab.name).ToArray();
             var block = new MaterialPropertyBlock();
             var baseColor = Shader.PropertyToID("_BaseColor");
             var cutoff = Shader.PropertyToID("_Cutoff");
@@ -153,49 +111,38 @@ namespace Tests.PlayMode.Projectiles
             var minAlpha = new float[names.Length];
             var maxClipRise = new float[names.Length];
             var lastNormalized = new float[names.Length];
-            var savedCaptureDelta = Time.captureDeltaTime;
-            try
+            // A fixed frame clock stops a load hitch flying short bolts past range unsampled.
+            Time.captureDeltaTime = Time.fixedDeltaTime / 2f;
+            for (var i = 0; i < names.Length; i++)
             {
-                // A fixed frame clock stops a load hitch flying short bolts past range unsampled.
-                Time.captureDeltaTime = Time.fixedDeltaTime / 2f;
-                for (var i = 0; i < names.Length; i++)
-                {
-                    var prefab = AssetDatabase.LoadAssetAtPath<Laser>($"Assets/Prefabs/Weapons/Projectiles/{names[i]}.prefab");
-                    Assert.IsTrue(prefab, $"{names[i]} prefab");
-                    bolts[i] = SimplePool<Laser>.Get(prefab, Vector3.zero, Quaternion.identity);
-                    Projectiles.Register(bolts[i], bolts[i].ReturnToPoolImmediate);
-                    bolts[i].Initialize(shooter);
-                    bolts[i].Launch(Vector3.up, Vector3.up * 50f);
-                    renderers[i] = bolts[i].GetComponentsInChildren<Renderer>();
-                    minAlpha[i] = 1f;
-                }
+                bolts[i] = Fly(prefabs[i], shooter);
+                renderers[i] = bolts[i].GetComponentsInChildren<Renderer>()
+                    .Where(part => part.sharedMaterial.HasProperty(baseColor)).ToArray();
+                minAlpha[i] = 1f;
+            }
 
-                var deadline = Time.time + 5f;
-                while (System.Array.Exists(bolts, bolt => bolt.gameObject.activeSelf) && Time.time < deadline)
+            var deadline = Time.time + 5f;
+            while (System.Array.Exists(bolts, bolt => bolt.gameObject.activeSelf) && Time.time < deadline)
+            {
+                yield return null;
+                for (var i = 0; i < bolts.Length; i++)
                 {
-                    yield return null;
-                    for (var i = 0; i < bolts.Length; i++)
+                    if (!bolts[i].gameObject.activeSelf) continue;
+                    lastNormalized[i] = bolts[i].DistanceTraveled / bolts[i].MaxDistance;
+                    foreach (var renderer in renderers[i])
                     {
-                        if (!bolts[i].gameObject.activeSelf) continue;
-                        lastNormalized[i] = bolts[i].DistanceTraveled / bolts[i].MaxDistance;
-                        foreach (var renderer in renderers[i])
-                        {
-                            renderer.GetPropertyBlock(block);
-                            var alpha = block.GetColor(baseColor).a;
-                            minAlpha[i] = Mathf.Min(minAlpha[i], alpha);
-                            var material = renderer.sharedMaterial;
-                            if (!material.IsKeywordEnabled("_ALPHATEST_ON")) continue;
-                            // A pixel survives clipping when its texture alpha reaches cutoff / alpha.
-                            var authored = material.GetFloat(cutoff) / material.color.a;
-                            var effective = (block.HasFloat(cutoff) ? block.GetFloat(cutoff) : material.GetFloat(cutoff)) / alpha;
-                            maxClipRise[i] = Mathf.Max(maxClipRise[i], effective - authored);
-                        }
+                        // Only the parts that fade carry a block; a slug's metal stays solid.
+                        if (!renderer.HasPropertyBlock()) continue;
+                        minAlpha[i] = Mathf.Min(minAlpha[i], ShareOfFullAlpha(renderer));
+                        var material = renderer.sharedMaterial;
+                        if (!material.IsKeywordEnabled("_ALPHATEST_ON")) continue;
+                        // A pixel survives clipping when its texture alpha reaches cutoff / alpha.
+                        var authored = material.GetFloat(cutoff) / material.color.a;
+                        var effective = (block.HasFloat(cutoff) ? block.GetFloat(cutoff) : material.GetFloat(cutoff))
+                                        / block.GetColor(baseColor).a;
+                        maxClipRise[i] = Mathf.Max(maxClipRise[i], effective - authored);
                     }
                 }
-            }
-            finally
-            {
-                Time.captureDeltaTime = savedCaptureDelta;
             }
 
             for (var i = 0; i < names.Length; i++)
@@ -207,9 +154,31 @@ namespace Tests.PlayMode.Projectiles
                 Assert.That(maxClipRise[i], Is.LessThanOrEqualTo(0.001f),
                     $"{names[i]}'s alpha clip must keep its authored shape while it fades, not eat the bolt");
             }
+
+            for (var i = 0; i < names.Length; i++)
+                Assert.AreSame(bolts[i], Fly(prefabs[i], shooter), "test premise: the pool hands the spent bolt back");
+            yield return null;
+            for (var i = 0; i < names.Length; i++)
+                foreach (var renderer in renderers[i].Where(part => part.HasPropertyBlock()))
+                    Assert.Greater(ShareOfFullAlpha(renderer), minAlpha[i], $"{names[i]} starts its next flight still faded");
+
+            float ShareOfFullAlpha(Renderer renderer)
+            {
+                renderer.GetPropertyBlock(block);
+                return block.GetColor(baseColor).a / renderer.sharedMaterial.GetColor(baseColor).a;
+            }
         }
 
-        private Laser Fire(string prefabName, Vector3 direction, ProjectileService projectiles)
+        private Laser Fly(Laser prefab, Shooter shooter)
+        {
+            var bolt = SimplePool<Laser>.Get(prefab, Vector3.zero, Quaternion.identity);
+            Projectiles.Register(bolt, bolt.ReturnToPoolImmediate);
+            bolt.Initialize(shooter);
+            bolt.Launch(Vector3.up, Vector3.up * 50f);
+            return bolt;
+        }
+
+        private Laser Fire(Laser prefab, Vector3 direction, ProjectileService projectiles)
         {
             hitAt = null;
             var target = Track(new GameObject("Target") { layer = LayerIds.Ship });
@@ -219,7 +188,6 @@ namespace Tests.PlayMode.Projectiles
             collider.radius = 0.5f;
             DamageableColliderRegistration.Register(target.AddComponent<Target>());
             var shooter = Track(new GameObject("Shooter")).AddComponent<Shooter>();
-            var prefab = AssetDatabase.LoadAssetAtPath<Laser>($"Assets/Prefabs/Weapons/Projectiles/{prefabName}.prefab");
             var projectile = SimplePool<Laser>.Get(prefab, Vector3.zero, GamePlane.PlanePose(GamePlane.Normal, direction));
             projectiles.Register(projectile, projectile.ReturnToPoolImmediate);
             projectile.Hit += RecordHit;

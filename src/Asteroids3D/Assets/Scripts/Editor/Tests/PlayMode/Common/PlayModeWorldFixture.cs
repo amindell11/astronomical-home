@@ -12,15 +12,7 @@ namespace Tests.PlayMode.Common
 /// <summary>Per-test world fixture: a swappable obstacle field, projectile registry, audio pause, and an empty presentation world.</summary>
 public abstract class PlayModeWorldFixture
 {
-    /// <summary>Override false if a test needs audio.</summary>
-    protected virtual bool PauseAudio => true;
-
-    /// <summary>Override true for accelerated simulation; test time budgets must be simulated-time, not wall-clock.</summary>
-    protected virtual bool AccelerateTime => false;
-
     private GameObject arenaHost;
-    private float savedTimeScale;
-    private float savedMaxDelta;
 
     /// <summary>The obstacle field wired into AI ships; defaults to <see cref="ObstacleField"/>, and a test may point it elsewhere before wiring.</summary>
     protected IObstacleField Field { get; set; }
@@ -35,16 +27,7 @@ public abstract class PlayModeWorldFixture
     [SetUp]
     public virtual void SetUp()
     {
-        if (PauseAudio)
-            AudioListener.pause = true;
-
-        if (AccelerateTime)
-        {
-            savedTimeScale = Time.timeScale;
-            savedMaxDelta = Time.maximumDeltaTime;
-            Time.timeScale = 20f;
-            Time.maximumDeltaTime = 1f;
-        }
+        AudioListener.pause = true;
 
         arenaHost = new GameObject("[TestArena]");
         ObstacleField = new SwappableField();
@@ -62,14 +45,7 @@ public abstract class PlayModeWorldFixture
         ObstacleField = null;
         Projectiles = null;
 
-        if (AccelerateTime)
-        {
-            Time.timeScale = savedTimeScale;
-            Time.maximumDeltaTime = savedMaxDelta;
-        }
-
-        if (PauseAudio)
-            AudioListener.pause = false;
+        AudioListener.pause = false;
     }
 
     // Ship-death debris and pooled bursts outlive the fixture that spawned them; tests count them globally.

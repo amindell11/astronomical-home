@@ -14,25 +14,11 @@ namespace Tests.EditMode.Runs
         [Test]
         public void StampedFile_RoundTrips()
         {
-            var parsed = BuildIdentity.Parse(new BuildIdentity { commit = Commit, dirty = true }.ToJson());
+            var parsed = BuildIdentity.Parse(new BuildIdentity { commit = Commit, dirty = true, label = "friends-1" }.ToJson());
 
             Assert.AreEqual(Commit, parsed.commit);
             Assert.IsTrue(parsed.dirty);
-        }
-
-        [Test]
-        public void Label_RoundTrips()
-        {
-            var parsed = BuildIdentity.Parse(new BuildIdentity
-            {
-                commit = Commit,
-                dirty = false,
-                label = "friends-1",
-            }.ToJson());
-
             Assert.AreEqual("friends-1", parsed.label);
-            Assert.AreEqual(Commit, parsed.commit);
-            Assert.IsFalse(parsed.dirty);
         }
 
         [Test]
@@ -54,23 +40,15 @@ namespace Tests.EditMode.Runs
             Assert.Throws<FormatException>(() => BuildIdentity.Parse("{\"dirty\":false}"));
         }
 
-        [Test]
-        public void GitStatus_HeadersOnly_IsClean()
-        {
-            var identity = BuildIdentity.ParseGitStatus(Headers);
-
-            Assert.AreEqual(Commit, identity.commit);
-            Assert.IsFalse(identity.dirty);
-        }
-
-        [TestCase("1 .M N... 100644 100644 100644 1111111 2222222 Assets/Scripts/Game/GameHost.cs\n", TestName = "GitStatus_TrackedChange_IsDirty")]
-        [TestCase("? Assets/Scratch.cs\n", TestName = "GitStatus_UntrackedFile_IsDirty")]
-        public void GitStatus_AnyEntry_IsDirty(string entry)
+        [TestCase("", false, TestName = "GitStatus_HeadersOnly_IsClean")]
+        [TestCase("1 .M N... 100644 100644 100644 1111111 2222222 Assets/Scripts/Game/GameHost.cs\n", true, TestName = "GitStatus_TrackedChange_IsDirty")]
+        [TestCase("? Assets/Scratch.cs\n", true, TestName = "GitStatus_UntrackedFile_IsDirty")]
+        public void GitStatus_IsDirty_OnlyWhenItListsAChange(string entry, bool dirty)
         {
             var identity = BuildIdentity.ParseGitStatus(Headers + entry);
 
             Assert.AreEqual(Commit, identity.commit);
-            Assert.IsTrue(identity.dirty);
+            Assert.AreEqual(dirty, identity.dirty);
         }
 
         [Test]

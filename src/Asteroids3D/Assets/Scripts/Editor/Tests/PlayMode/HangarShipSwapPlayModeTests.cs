@@ -1,6 +1,5 @@
 #if UNITY_EDITOR
 using System.Collections;
-using Cameras;
 using Game;
 using Substrate.Sessions;
 using NUnit.Framework;
@@ -23,8 +22,7 @@ namespace Tests.PlayMode
     /// Uses the real PlayerRig prefab + a real unit service — this is the integration seam the
     /// between-run flow drives.
     /// </summary>
-    // Real PlayerRig cameras: URP render loop cannot create RTs under -nographics.
-    [Category("RequiresGraphics")]
+    [Category("Ships")]
     public class HangarShipSwapPlayModeTests : PlayModeWorldFixture
     {
         private const string RigPrefabPath = "Assets/Prefabs/MiscObjects/PlayerRig.prefab";
@@ -32,7 +30,6 @@ namespace Tests.PlayMode
 
         private GameObject servicesGo;
         private PlayerRig rig;
-        private ObserverCam observer;
         private UnitService unitService;
 
         public override void TearDown()
@@ -40,7 +37,6 @@ namespace Tests.PlayMode
             if (rig) rig.Teardown();
             if (unitService) unitService.Clear();
             DestroyTestObject(rig ? rig.gameObject : null);
-            DestroyTestObject(observer ? observer.gameObject : null);
             DestroyTestObject(servicesGo);
             base.TearDown();
         }
@@ -52,11 +48,10 @@ namespace Tests.PlayMode
             var objectiveService = servicesGo.AddComponent<ObjectiveService>();
             ShipServices.Compose(unitService, servicesGo.transform, presentationEnabled: false);
 
-            observer = TestAssets.NewObserverCam();
             var rigPrefab = AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath);
             Assert.IsNotNull(rigPrefab, "PlayerRig prefab loads");
             rig = Object.Instantiate(rigPrefab);
-            yield return rig.Build(unitService, objectiveService, presentationEnabled: false, observer,
+            yield return rig.Build(unitService, objectiveService, presentationEnabled: false, observer: null,
                 servicesGo.transform, new SessionFrame(Vector2.zero), onPlayerDeath: onPlayerDeath);
             Assert.IsNotNull(rig.Player, "rig built a player");
         }
@@ -73,6 +68,10 @@ namespace Tests.PlayMode
             Assert.IsNotNull(vanguard, "Vanguard prefab loads");
             Assert.AreNotEqual("Vanguard(Clone)", oldShip.name, "test premise: rig does not start on Vanguard");
 
+            rig.ApplyLoadout();
+            Assert.AreSame(oldShip, rig.Player, "relaunching the same ship keeps it");
+
+            rig.Park();
             rig.Loadout.Ship = vanguard;
             rig.ApplyLoadout();
 
@@ -86,17 +85,6 @@ namespace Tests.PlayMode
 
             yield return null; // let Destroy(oldShip) finalize
             Assert.IsTrue(oldShip == null, "old player instance was destroyed");
-        }
-
-        [UnityTest]
-        public IEnumerator SameShip_LaunchDoesNotRebuild()
-        {
-            yield return BuildRig();
-            var shipBefore = rig.Player;
-
-            rig.ApplyLoadout(); // unedited loadout — same template
-
-            Assert.AreSame(shipBefore, rig.Player, "unchanged ship pick must not rebuild the player");
         }
 
         [UnityTest]

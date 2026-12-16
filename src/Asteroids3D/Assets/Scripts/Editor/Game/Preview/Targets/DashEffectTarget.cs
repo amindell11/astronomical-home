@@ -48,15 +48,11 @@ namespace Game.Preview.Targets
             kit.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        // Read through serialization, so the kit grows no member for the preview.
         private static KeystoneFlipbookFeel Feel(Ship ship)
         {
             var kit = ship.KeystonePrefab;
-            if (!kit) return null;
-            var flipbook = kit.GetComponent<KeystoneFlipbook>();
-            if (!flipbook) return null;
-            using var serialized = new SerializedObject(flipbook);
-            return (KeystoneFlipbookFeel)serialized.FindProperty("feel").objectReferenceValue;
+            var flipbook = kit ? kit.GetComponent<KeystoneFlipbook>() : null;
+            return flipbook ? Linked<KeystoneFlipbookFeel>(flipbook, "feel") : null;
         }
     }
 }

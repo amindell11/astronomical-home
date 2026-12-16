@@ -19,6 +19,8 @@ namespace UI.PlayerState
         private bool pulsing;
         private float pulseTime;
 
+        internal float FillFraction => source.Pct;
+
         public static StatusBarUI Create(Transform parent, Resource resource, Color tint, Vector2 position, Vector2 size,
             bool pulsesWhenLow = false)
         {
@@ -78,7 +80,7 @@ namespace UI.PlayerState
                 var pulse = (1f - Mathf.Cos(2f * Mathf.PI * pulseTime / LowPulsePeriod)) * .5f;
                 fill = Color.Lerp(new Color(.73f, .24f, .26f, color.a), new Color(.98f, .41f, .41f, color.a), pulse);
             }
-            var fillEnd = -half.x + size.x * source.Pct;
+            var fillEnd = -half.x + size.x * FillFraction;
             for (var unit = 0; unit < max; unit += 25)
                 Quad(mesh, SegmentLeft(unit), SegmentRight(unit), half.y, new Color(.1f, .18f, .24f, 1f));
             for (var unit = 0; unit < max; unit += 25)

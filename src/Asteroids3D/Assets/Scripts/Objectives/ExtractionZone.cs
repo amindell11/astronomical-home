@@ -30,6 +30,13 @@ namespace Objectives
         private readonly RigidbodyOccupancy occupancy = new();
         private Rigidbody playerBody;
         private bool armed;
+        private Collider trigger;
+
+        internal Bounds TriggerBounds => trigger.bounds;
+
+        private void Awake() => trigger = GetComponent<Collider>();
+
+        public bool Armed => armed;
 
         // Unarmed reads as not-in-zone: broken challenge wiring must never complete extraction silently.
         public bool IsPlayerInZone

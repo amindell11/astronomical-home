@@ -4,6 +4,7 @@ using System.IO;
 using UI.Hangar.Hardware;
 using UnityEditor;
 using UnityEngine;
+using Utils;
 
 namespace UI.Audio
 {
@@ -22,55 +23,31 @@ namespace UI.Audio
             AssetDatabase.SaveAssets();
         }
 
-        private static void WireGameHost(Dictionary<string, Guid> guids)
-        {
-            var root = PrefabUtility.LoadPrefabContents(GameHostPrefabPath);
-            try
-            {
-                var audio = root.GetComponent<UIScreenAudio>();
-                if (!audio) audio = root.AddComponent<UIScreenAudio>();
-                var data = new SerializedObject(audio);
-                AssignEvent(data.FindProperty("confirmEvent"), "event:/UI/Confirm", guids);
-                AssignEvent(data.FindProperty("backEvent"), "event:/UI/Back", guids);
-                AssignEvent(data.FindProperty("pauseOpenEvent"), "event:/UI/PauseOpen", guids);
-                AssignEvent(data.FindProperty("pauseCloseEvent"), "event:/UI/PauseClose", guids);
-                AssignEvent(data.FindProperty("toggleEvent"), "event:/UI/Toggle", guids);
-                AssignEvent(data.FindProperty("crtWindowOpenEvent"), "event:/HUD/CRT/WindowOpen", guids);
-                AssignEvent(data.FindProperty("crtWindowCloseEvent"), "event:/HUD/CRT/WindowClose", guids);
-                AssignEvent(data.FindProperty("crtConfirmEvent"), "event:/HUD/CRT/Confirm", guids);
-                AssignEvent(data.FindProperty("crtBackEvent"), "event:/HUD/CRT/Back", guids);
-                data.ApplyModifiedPropertiesWithoutUndo();
-                PrefabUtility.SaveAsPrefabAsset(root, GameHostPrefabPath);
-            }
-            finally
-            {
-                PrefabUtility.UnloadPrefabContents(root);
-            }
-        }
+        private static void WireGameHost(Dictionary<string, Guid> guids) => PrefabEdit.Apply(GameHostPrefabPath, root =>
+            Wire(root.GetComponent<UIScreenAudio>(), guids,
+                ("confirmEvent", "event:/UI/Confirm"),
+                ("backEvent", "event:/UI/Back"),
+                ("pauseOpenEvent", "event:/UI/PauseOpen"),
+                ("pauseCloseEvent", "event:/UI/PauseClose"),
+                ("toggleEvent", "event:/UI/Toggle"),
+                ("crtWindowOpenEvent", "event:/HUD/CRT/WindowOpen"),
+                ("crtWindowCloseEvent", "event:/HUD/CRT/WindowClose"),
+                ("crtConfirmEvent", "event:/HUD/CRT/Confirm"),
+                ("crtBackEvent", "event:/HUD/CRT/Back")));
 
-        private static void WireOverlay(Dictionary<string, Guid> guids)
+        private static void WireOverlay(Dictionary<string, Guid> guids) => PrefabEdit.Apply(OverlayPrefabPath, root =>
+            Wire(root.transform.Find("UIAudio").GetComponent<UIHudFeedbackAudio>(), guids,
+                ("weaponReadyEvent", "event:/HUD/WeaponReady"),
+                ("commMessageEvent", "event:/HUD/CommMessage"),
+                ("shipUnlockedEvent", "event:/HUD/ShipUnlocked"),
+                ("objectiveBannerEvent", "event:/HUD/ObjectiveBanner"),
+                ("huntAlarmEvent", "event:/HUD/HuntAlarm")));
+
+        private static void Wire(Component audio, Dictionary<string, Guid> guids, params (string property, string path)[] events)
         {
-            var root = PrefabUtility.LoadPrefabContents(OverlayPrefabPath);
-            try
-            {
-                var holder = root.transform.Find("UIAudio");
-                if (!holder)
-                    throw new InvalidOperationException($"{OverlayPrefabPath} has no UIAudio child.");
-                var audio = holder.GetComponent<UIHudFeedbackAudio>();
-                if (!audio) audio = holder.gameObject.AddComponent<UIHudFeedbackAudio>();
-                var data = new SerializedObject(audio);
-                AssignEvent(data.FindProperty("weaponReadyEvent"), "event:/HUD/WeaponReady", guids);
-                AssignEvent(data.FindProperty("commMessageEvent"), "event:/HUD/CommMessage", guids);
-                AssignEvent(data.FindProperty("shipUnlockedEvent"), "event:/HUD/ShipUnlocked", guids);
-                AssignEvent(data.FindProperty("objectiveBannerEvent"), "event:/HUD/ObjectiveBanner", guids);
-                AssignEvent(data.FindProperty("huntAlarmEvent"), "event:/HUD/HuntAlarm", guids);
-                data.ApplyModifiedPropertiesWithoutUndo();
-                PrefabUtility.SaveAsPrefabAsset(root, OverlayPrefabPath);
-            }
-            finally
-            {
-                PrefabUtility.UnloadPrefabContents(root);
-            }
+            using var data = new SerializedObject(audio);
+            foreach (var (property, path) in events) AssignEvent(data.FindProperty(property), path, guids);
+            data.ApplyModifiedPropertiesWithoutUndo();
         }
 
         internal static Dictionary<string, Guid> LoadFmodGuids()

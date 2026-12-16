@@ -36,7 +36,6 @@ namespace Ships.Weapons
 
         public bool EnginesCut => (Primary && Primary.CutsEngines) || (Secondary && Secondary.CutsEngines);
         public bool ThrustersStalled => (Primary && Primary.StallsThrusters) || (Secondary && Secondary.StallsThrusters);
-        public bool AssistPaused => (Primary && Primary.PausesFlightAssist) || (Secondary && Secondary.PausesFlightAssist);
         public float SpeedCapBoost => Mathf.Max(Primary ? Primary.SpeedCapBoost : 0f, Secondary ? Secondary.SpeedCapBoost : 0f);
 
         /// <summary>The equipped weapon prefabs (the loadout's weapon modules; see ShipLoadout).</summary>
@@ -50,6 +49,7 @@ namespace Ships.Weapons
 
         private WeaponContext context;
         private LullModStack mods;
+        private Predicate<BehaviourMod> modFilter;
         private StatusEffects status;
         private Keystone keystone;
         private Turret turret;
@@ -120,10 +120,11 @@ namespace Ships.Weapons
             }
         }
 
-        /// <summary>Puts the run's weapon mods in force across <see cref="Reequip"/>; the bound ship calls it per change.</summary>
-        public void SetMods(LullModStack stack)
+        /// <summary>Puts the run's weapon mods in force across <see cref="Reequip"/>; the bound ship calls it per change. A behaviour key lands only where <paramref name="filter"/>, when given, also accepts it.</summary>
+        public void SetMods(LullModStack stack, Predicate<BehaviourMod> filter = null)
         {
             mods = stack;
+            modFilter = filter;
             HandMods();
         }
 
@@ -136,19 +137,20 @@ namespace Ships.Weapons
         private void HandMods(WeaponComponent mount, WeaponComponent prefab)
         {
             mount.SetMods(mods?.For(mount, prefab) ?? WeaponMods.None);
-            mount.Behaviours.Set(mods?.Behaviours(mod => mod.LandsOn(prefab)) ?? Array.Empty<BehaviourMod>());
+            mount.Behaviours.Set(mods?.Behaviours(mod => mod.LandsOn(prefab) && (modFilter == null || modFilter(mod)))
+                                 ?? Array.Empty<BehaviourMod>());
         }
 
         public bool Fits(WeaponMod mod) => Lands(mod.Fits);
 
-        public bool Fits(WeaponBehaviourMod mod) => Lands((_, prefab) => mod.LandsOn(prefab));
+        public bool Fits(BehaviourMod mod) => Lands((_, prefab) => mod.LandsOn(prefab));
 
         /// <summary>The mounted weapons <paramref name="mod"/> lands on, by display name, for the pick card.</summary>
         public string LandingNames(WeaponMod mod) => LandingNames(mod.Fits);
 
-        public string LandingNames(WeaponBehaviourMod mod) => LandingNames((_, prefab) => mod.LandsOn(prefab));
+        public string LandingNames(BehaviourMod mod) => LandingNames((_, prefab) => mod.LandsOn(prefab));
 
-        public Sprite LandingIcon(WeaponBehaviourMod mod) =>
+        public Sprite LandingIcon(BehaviourMod mod) =>
             mod.LandsOn(primaryMount) ? Primary.HudIcon : mod.LandsOn(secondaryMount) ? Secondary.HudIcon : null;
 
         private bool Lands(Func<WeaponComponent, WeaponComponent, bool> lands) =>
@@ -253,6 +255,14 @@ namespace Ships.Weapons
             _ => null,
         };
 
+        /// <summary>Tells both mounts the ship's keystone has just put it down at <paramref name="arrivalPosition"/>.</summary>
+        public void NotifyKeystoneArrived(Vector3 arrivalPosition, IProjectileService projectiles)
+        {
+            if (!status.CanFire) return;
+            if (Primary) Primary.OnKeystoneArrived(arrivalPosition, projectiles);
+            if (Secondary) Secondary.OnKeystoneArrived(arrivalPosition, projectiles);
+        }
+
         public void ResetSystem()
         {
             Primary?.Reset();
@@ -323,8 +333,6 @@ namespace Ships.Weapons
             }
 
             public bool CanFire => owner && owner.enabled && owner.CanFire;
-
-            public bool AssistPaused => owner && owner.AssistPaused;
 
             public WeaponComponent Mount(WeaponSlot slot) => owner ? owner.Mount(slot) : null;
 

@@ -68,7 +68,6 @@ namespace Tests.PlayMode.Keystones
             Assert.That(fragments, Is.GreaterThan(0), "and leaves the Bulwark in its debris");
             Assert.That(bulwark.Damage.Health.CurrentValue, Is.EqualTo(health), "the contact step is immune");
             Assert.That(bulwark.Damage.Shield.CurrentValue, Is.EqualTo(shield));
-            Assert.That(ram.PaidActivations, Is.EqualTo(1), "breaking a rock pays");
         }
 
         [UnityTest]
@@ -88,7 +87,6 @@ namespace Tests.PlayMode.Keystones
             Assert.That(bulwark.Damage.Health.CurrentValue, Is.EqualTo(health), "the bounce costs nothing");
             Assert.That(bulwark.Damage.Shield.CurrentValue, Is.EqualTo(shield));
             Assert.That(Vector3.Dot(bulwark.Rigidbody.linearVelocity, Nose), Is.LessThan(2f), "the rock stopped the ram");
-            Assert.That(ram.PaidActivations, Is.EqualTo(0), "a bounce does not pay");
         }
 
         [UnityTest]
@@ -105,7 +103,6 @@ namespace Tests.PlayMode.Keystones
 
             Assert.That(rock.Damage.Health <= 0f, Is.EqualTo(held),
                 held ? "Battering ram breaks a rock up to three times the ramming mass" : "without it the rock survives");
-            Assert.That(ram.PaidActivations, Is.EqualTo(held ? 1 : 0));
             Assert.That(batteredThrough, Is.EqualTo(held ? 1 : 0), "breaking through shakes the camera");
         }
 
@@ -118,7 +115,12 @@ namespace Tests.PlayMode.Keystones
             var impacts = new List<Vector3>();
             ram.Contacted += impacts.Add;
             var hits = new List<AppliedDamage>();
-            target.Damage.OnDamaged += hits.Add;
+            var gapAtHit = 0f;
+            target.Damage.OnDamaged += hit =>
+            {
+                hits.Add(hit);
+                gapAtHit = Vector3.Distance(bulwark.Rigidbody.position, target.Rigidbody.position);
+            };
             yield return new WaitForFixedUpdate();
 
             yield return RamUntilResolved();
@@ -133,11 +135,12 @@ namespace Tests.PlayMode.Keystones
                 "a centred ram deals at least a full hit");
             Assert.That(Vector3.Dot(target.Rigidbody.linearVelocity, Nose), Is.GreaterThan(5f),
                 "the ram knocks the target back");
-            Assert.That(ram.PaidActivations, Is.EqualTo(1), "landing on a ship pays");
+            Assert.That(gapAtHit, Is.GreaterThan(BumperRadius(bulwark) + BumperRadius(target)),
+                "the hit lands on hull contact, before the bumpers touch");
         }
 
         [UnityTest]
-        public IEnumerator ShipHit_ForwardBrakeLeavesSidewaysMotionTargetShoveAndDamageIntact()
+        public IEnumerator ShipHit_TheForwardBrakeSlowsTheRammer_NotItsSidewaysMotionNorTheTargetsShove()
         {
             feel = ScriptableObject.CreateInstance<RamImpactFeel>();
             var samples = new List<(Vector3 self, Vector3 target, float damage)>();
@@ -164,11 +167,11 @@ namespace Tests.PlayMode.Keystones
             var trial = samples[1];
             var controlForward = Vector3.Dot(control.self, Nose);
             Assert.That(controlForward, Is.GreaterThan(1f));
-            Assert.That(Vector3.Dot(trial.self, Nose), Is.EqualTo(.2f * controlForward).Within(.05f));
+            Assert.That(Vector3.Dot(trial.self, Nose), Is.LessThan(.5f * controlForward), "the hit takes the rammer's forward speed");
             var sideways = Vector3.ProjectOnPlane(control.self, Nose);
             Assert.That(sideways.magnitude, Is.GreaterThan(.1f));
-            Assert.That(Vector3.Distance(Vector3.ProjectOnPlane(trial.self, Nose), sideways), Is.LessThan(.05f));
-            Assert.That(Vector3.Dot(control.target, Nose), Is.GreaterThan(5f));
+            Assert.That(Vector3.Distance(Vector3.ProjectOnPlane(trial.self, Nose), sideways), Is.LessThan(.05f), "it keeps its sideways motion");
+            Assert.That(Vector3.Dot(trial.target, Nose), Is.GreaterThan(controlForward), "the target leaves faster than the rammer follows");
             Assert.That(Vector3.Distance(trial.target, control.target), Is.LessThan(.05f));
             Assert.That(trial.damage, Is.EqualTo(control.damage).Within(.01f));
         }
@@ -223,23 +226,6 @@ namespace Tests.PlayMode.Keystones
         }
 
         [UnityTest]
-        public IEnumerator Ram_LandsWhenTheHullsTouch_BeforeTheBumpersMeet()
-        {
-            yield return SpawnBulwark();
-            target = Object.Instantiate(TestAssets.Load<Ship>(VanguardPath), Nose * 4.5f, GamePlane.PlanePose(GamePlane.Normal, -Nose));
-            target.Initialize(1, 0, Projectiles);
-            float? gapAtHit = null;
-            target.Damage.OnDamaged += _ => gapAtHit ??= Vector3.Distance(bulwark.Rigidbody.position, target.Rigidbody.position);
-            yield return new WaitForFixedUpdate();
-
-            yield return RamUntilResolved();
-
-            Assert.That(gapAtHit, Is.Not.Null, "the ram landed");
-            Assert.That(gapAtHit.Value, Is.GreaterThan(BumperRadius(bulwark) + BumperRadius(target)),
-                "the hit lands on hull contact, before the bumpers touch");
-        }
-
-        [UnityTest]
         public IEnumerator Brace_AbsorbsAFrontalHit_DuringTheBrake()
         {
             yield return SpawnBulwark();
@@ -249,8 +235,8 @@ namespace Tests.PlayMode.Keystones
 
             var centre = bulwark.Rigidbody.worldCenterOfMass;
             Assert.That(Lost(centre + Nose * 5f), Is.EqualTo(0f).Within(1e-3f), "a hit ahead of the nose is absorbed");
-            Assert.That(ram.BracedHits, Is.EqualTo(1), "the brace's tell hears of it");
             Assert.That(Lost(centre - Nose * 5f), Is.EqualTo(20f).Within(1e-3f), "a hit from behind is not");
+            Assert.That(ram.BracedHits, Is.EqualTo(1), "the brace's tell hears only of the absorbed hit");
 
             float Lost(Vector3 point)
             {

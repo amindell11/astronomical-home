@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 1732095857393786164}
   - component: {fileID: 5471273315337776853}
   - component: {fileID: 6203851094215837415}
+  - component: {fileID: 6665869722966814171}
   m_Layer: 6
   m_Name: GrenadeCharge
   m_TagString: Untagged
@@ -103,6 +104,7 @@ MonoBehaviour:
   maxDistance: 25
   mass: 0.5
   launchSpeed: 40
+  brakingThrust: 64
   armingTime: 0.6
   proximityRadius: 4
   wavePrefab: {fileID: 1100000000000000102, guid: 07872014d0f2483cbe5d4223faa4d2ca,
@@ -179,6 +181,29 @@ MonoBehaviour:
       Data3: -2034770276
       Data4: 582588103
     Path: event:/Weapons/Grenade/Thruster
+--- !u!114 &6665869722966814171
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1100000000000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2791752f3344cddb1c78ef6d7ab74ef, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  lineMaterial: {fileID: 2100000, guid: 1af5c6cc713c400eb7d4f6f649b7847e, type: 2}
+  ringGap: 0.35
+  ringWidth: 0.22
+  haloWidth: 0.75
+  startPulseRate: 3
+  endPulseRate: 16
+  startColor: {r: 1, g: 0.45, b: 0.08, a: 1}
+  endColor: {r: 1, g: 0.95, b: 0.8, a: 1}
+  haloAlpha: 0.45
+  tickLength: 1.4
+  segments: 48
 --- !u!1 &1997650279519653389
 GameObject:
   m_ObjectHideFlags: 0

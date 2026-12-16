@@ -28,6 +28,7 @@ namespace AI
     public class Navigator : MonoBehaviour
     {
         private const uint MpcSamplerStream = 1;
+        private const uint StaggerStream = 2;
         internal const float CollisionReplanFraction = 0.20f;
 
         protected internal Scout scout;
@@ -44,7 +45,6 @@ namespace AI
         private YawHandover handover;
 
         protected FlightInput currentCommand;
-        public FlightInput CurrentCommand => currentCommand;
         internal MpcResult LastResult { get; private set; }
         private double lastSolveFixedTime = double.NaN;
 
@@ -253,7 +253,7 @@ namespace AI
             return default;
         }
 
-        // ShipId phase spreads one wave across ticks. Interval 1 solves every tick.
+        // The spawn seed's phase spreads one wave across ticks. Interval 1 solves every tick.
         private bool ShouldReplan(in Kinematics kin, ObstacleScan scan, ShipId anchorId)
         {
             var interval = mpcSettings ? Mathf.Max(1, mpcSettings.solveIntervalTicks) : 1;
@@ -266,17 +266,15 @@ namespace AI
             if (ObstacleThreat(in kin, currentCommand.strafe)) return true;
 
             var tick = StaggerTickOverride ?? FixedStepTick();
-            var phase = StaggerPhase(context.Id, interval);
+            var phase = StaggerPhase(navScope, interval);
             var slot = tick % interval;
             if (slot < 0) slot += interval;
             return slot == phase;
         }
 
-        internal static int StaggerPhase(ShipId id, int interval)
-        {
-            if (interval <= 1) return 0;
-            return (int)((uint)id.GetHashCode() % (uint)interval);
-        }
+        // Never the ship's id: Unity hands every ship an even one.
+        internal static int StaggerPhase(SeedScope navScope, int interval) =>
+            (int)(navScope.Derive(StaggerStream).ToUint() % (uint)interval);
 
         internal static int FixedStepTick()
         {

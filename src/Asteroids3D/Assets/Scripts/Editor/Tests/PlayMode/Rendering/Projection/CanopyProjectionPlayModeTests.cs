@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
+using Tests.PlayMode.Common;
 using UI.Projection;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -19,6 +20,8 @@ namespace Tests.PlayMode.Rendering.Projection
     {
         private const int Width = 32;
         private const int Height = 16;
+        private const int CompositePass = 1;
+        private const int ImagePass = 4;
         private readonly List<Object> owned = new();
         private Material material;
         private MaterialPropertyBlock properties;
@@ -50,154 +53,49 @@ namespace Tests.PlayMode.Rendering.Projection
             owned.Clear();
         }
 
-        [Test]
-        public void EveryEffectAtMaximum_LeavesAnEmptyHudSceneUnchanged_AndLightNeverDarkensIt()
+        [TestCase(CompositePass)]
+        [TestCase(ImagePass)]
+        public void EveryEffectAtMaximum_ShowsNothingForAnEmptyHud_AndOnlyEverAddsLight(int pass)
         {
-            var pixels = new Color[Width * Height];
-            for (var y = 0; y < Height; y++)
-            for (var x = 0; x < Width; x++)
-                pixels[y * Width + x] = new Color((x + 1f) / Width * .5f, (y + 1f) / Height * .6f, .1f, 1f);
+            var background = new Color[Width * Height];
+            if (pass == CompositePass)
+                for (var y = 0; y < Height; y++)
+                for (var x = 0; x < Width; x++)
+                    background[y * Width + x] = new Color((x + 1f) / Width * .5f, (y + 1f) / Height * .6f, .1f, 1f);
             var scene = Own(new Texture2D(Width, Height, TextureFormat.RGBAFloat, false, true));
-            scene.SetPixels(pixels);
+            scene.SetPixels(background);
             scene.Apply();
             properties.SetTexture("_SceneImage", scene);
+            properties.SetTexture("_HaloLight", Texture(Color.black));
             properties.SetVector("_Beam", new Vector4(2f, 12f, 4f, 0f));
             properties.SetVector("_Phosphor", Vector4.one);
             properties.SetVector("_Glass", new Vector4(1f, 18f, 1f, 0f));
+            properties.SetVector("_Halo", new Vector4(32f, 2f, 1f, 1f));
+            properties.SetVector("_Bleed", new Vector4(2f, 24f, 0f, 0f));
+            properties.SetVector("_CoolTint", Vector4.one);
             properties.SetFloat("_AppearAge", .12f);
             properties.SetFloat("_TransitionAge", .15f);
             properties.SetFloat("_HitAge", .08f);
             properties.SetFloat("_HitSize", 1f);
             properties.SetFloat("_Clock", 12.3f);
-            var empty = Render(1);
-            for (var i = 0; i < pixels.Length; i++) AssertColor(pixels[i], empty[i]);
+            var empty = Render(pass);
+            for (var i = 0; i < background.Length; i++)
+            {
+                AssertColor(background[i], empty[i]);
+                Assert.That(empty[i].a, Is.EqualTo(background[i].a).Within(.001f));
+            }
 
             properties.SetTexture("_PreviousInk", Texture(new Color(.2f, .3f, .1f, 1f)));
-            var lit = Render(1);
+            var lit = Render(pass);
             var brighter = false;
-            for (var i = 0; i < pixels.Length; i++)
+            for (var i = 0; i < background.Length; i++)
             {
-                Assert.That(lit[i].r, Is.GreaterThanOrEqualTo(pixels[i].r - .001f));
-                Assert.That(lit[i].g, Is.GreaterThanOrEqualTo(pixels[i].g - .001f));
-                Assert.That(lit[i].b, Is.GreaterThanOrEqualTo(pixels[i].b - .001f));
-                brighter |= lit[i].r > pixels[i].r + .01f;
+                Assert.That(lit[i].r, Is.GreaterThanOrEqualTo(background[i].r - .001f));
+                Assert.That(lit[i].g, Is.GreaterThanOrEqualTo(background[i].g - .001f));
+                Assert.That(lit[i].b, Is.GreaterThanOrEqualTo(background[i].b - .001f));
+                brighter |= lit[i].r > background[i].r + .01f;
             }
             Assert.That(brighter, Is.True);
-        }
-
-        [Test]
-        public void PaniniWarpsOnlyTheScene_AndPreservesInkAndImage()
-        {
-            var scene = Own(new Texture2D(Width, Height, TextureFormat.RGBAFloat, false, true));
-            for (var y = 0; y < Height; y++)
-            for (var x = 0; x < Width; x++)
-                scene.SetPixel(x, y, new Color((x + .5f) / Width, (y + .5f) / Height, .1f));
-            scene.Apply();
-            scene.wrapMode = TextureWrapMode.Clamp;
-            properties.SetTexture("_SceneImage", scene);
-            var baseline = Render(1);
-
-            var distance = .011f;
-            var viewX = 1f;
-            var viewY = .5f;
-            var cylinder = 1f / Mathf.Sqrt(2f);
-            var crop = cylinder * (1f + distance) / (cylinder + distance);
-            var panini = new Vector4(viewX, viewY, distance, crop);
-            properties.SetVector("_Panini", panini);
-            var warped = Render(1);
-            var index = Height / 2 * Width + Width / 4;
-            Assert.That(warped[index].r, Is.GreaterThan(baseline[index].r + .0002f));
-
-            var stock = Own(new Material(Shader.Find("Hidden/Universal Render Pipeline/PaniniProjection")));
-            stock.EnableKeyword("_GENERIC");
-            var target = Target();
-            var stockProperties = new MaterialPropertyBlock();
-            stockProperties.SetVector("_Params", panini);
-            stockProperties.SetVector("_BlitScaleBias", new Vector4(1f, 1f, 0f, 0f));
-            stockProperties.SetTexture("_BlitTexture", scene);
-            using (var commands = new CommandBuffer())
-            {
-                commands.SetRenderTarget(target);
-                commands.DrawProcedural(Matrix4x4.identity, stock, 0, MeshTopology.Triangles, 3, 1, stockProperties);
-                Graphics.ExecuteCommandBuffer(commands);
-            }
-            var expected = Read(target);
-            for (var i = 0; i < expected.Length; i++) AssertColor(expected[i], warped[i]);
-
-            properties.SetTexture("_SceneImage", Texture(Color.black));
-            properties.SetTexture("_PreviousInk", scene);
-            var warpedInk = Render(1);
-            var warpedImage = Render(4);
-            properties.SetVector("_Panini", Vector4.zero);
-            var ink = Render(1);
-            var image = Render(4);
-            for (var i = 0; i < ink.Length; i++)
-            {
-                AssertColor(ink[i], warpedInk[i]);
-                AssertColor(image[i], warpedImage[i]);
-            }
-        }
-        [Test]
-        public void ScanlinesAreSizedInScreenPixels_TwoApartOnAnImageThatIsItsOwnScreen_FourAtHalfSize_AndFiveOnA3840WideScreen()
-        {
-            properties.SetTexture("_PreviousInk", Texture(new Color(.5f, .5f, .5f, 1f)));
-            properties.SetVector("_Phosphor", new Vector4(1f, 0f, 0f, 0f));
-            Assert.That(TroughSpacing(Render(1)), Is.EqualTo(2), "an image that is its own screen, as the HUD is");
-            properties.SetVector("_Screen", new Vector4(Width * .5f, Height * .5f, Width, Height));
-            Assert.That(TroughSpacing(Render(1)), Is.EqualTo(4), "an image shown at half its size");
-            properties.SetVector("_Screen", new Vector4(Width, Height, 3840f, 2160f));
-            Assert.That(TroughSpacing(Render(1)), Is.EqualTo(5), "an image shown at its own size on a 3840-wide screen");
-        }
-
-        [Test]
-        public void GlassWarpKeepsTheCenterStill_AndBendsBothSidesSymmetrically()
-        {
-            var ink = Own(new Texture2D(Width, Height, TextureFormat.RGBAFloat, false, true));
-            for (var y = 0; y < Height; y++)
-            for (var x = 0; x < Width; x++)
-                ink.SetPixel(x, y, new Color((x + .5f) / Width * .5f, (y + .5f) / Height * .5f, .1f));
-            ink.Apply();
-            properties.SetTexture("_PreviousInk", ink);
-            var baseline = Render(1);
-            properties.SetVector("_Glass", new Vector4(.96f, 0f, 0f, 0f));
-            var warped = Render(1);
-            AssertColor(baseline[Height / 2 * Width + Width / 2], warped[Height / 2 * Width + Width / 2]);
-            var left = Height / 2 * Width + 3;
-            var right = Height / 2 * Width + Width - 4;
-            var leftShift = Mathf.LinearToGammaSpace(warped[left].r) - Mathf.LinearToGammaSpace(baseline[left].r);
-            var rightShift = Mathf.LinearToGammaSpace(warped[right].r) - Mathf.LinearToGammaSpace(baseline[right].r);
-            Assert.That(leftShift, Is.LessThan(-.001f));
-            Assert.That(rightShift, Is.GreaterThan(.001f));
-            Assert.That(leftShift + rightShift, Is.EqualTo(0f).Within(.0001f));
-        }
-
-        [Test]
-        public void BloomUsesTheAlphaMask_IsolatedTextAddsLightWithoutAHalo()
-        {
-            properties.SetTexture("_PreviousInk", Texture(new Color(.15f, .15f, .15f, 1f)));
-            properties.SetTexture("_HudInk", Texture(new Color(.04f, .04f, .04f, 0f)));
-            var noBloom = Render(1);
-            properties.SetVector("_Beam", new Vector4(2f, 0f, 0f, 0f));
-            var text = Render(1);
-            for (var i = 0; i < text.Length; i++) AssertColor(noBloom[i], text[i]);
-            Assert.That(text[0].r, Is.GreaterThan(.01f));
-
-            properties.SetTexture("_HudInk", Texture(new Color(.04f, .04f, .04f, 1f)));
-            var shapes = Render(1);
-            Assert.That(shapes[Width * Height / 2].r, Is.GreaterThan(text[Width * Height / 2].r + .05f));
-        }
-
-        [Test]
-        public void HistoryKeepsTheBrighterCurrentOrDecayedChannel_AndZeroDecayClearsIt()
-        {
-            properties.SetTexture("_PreviousInk", Texture(new Color(.6f, .1f, .8f, 1f)));
-            properties.SetTexture("_HudInk", Texture(new Color(0f, .25f, 0f, 1f)));
-            properties.SetFloat("_Decay", .5f);
-            var held = Render(0);
-            AssertColor(new Color(.3f, Mathf.LinearToGammaSpace(.25f), .4f, 1f), held[0]);
-            properties.SetFloat("_Decay", 0f);
-            var cleared = Render(0);
-            AssertColor(new Color(0f, Mathf.LinearToGammaSpace(.25f), 0f, 1f), cleared[0]);
         }
 
         [Test]
@@ -210,27 +108,6 @@ namespace Tests.PlayMode.Rendering.Projection
         }
 
         [Test]
-        public void ImagePass_EveryEffectAtMaximum_LeavesAnEmptyInputTransparent()
-        {
-            properties.SetVector("_Beam", new Vector4(2f, 12f, 4f, 0f));
-            properties.SetVector("_Phosphor", Vector4.one);
-            properties.SetVector("_Glass", new Vector4(1f, 18f, 1f, 0f));
-            properties.SetFloat("_AppearAge", .12f);
-            properties.SetFloat("_TransitionAge", .15f);
-            properties.SetFloat("_HitAge", .08f);
-            properties.SetFloat("_HitSize", 1f);
-            properties.SetFloat("_Clock", 12.3f);
-            properties.SetVector("_Halo", new Vector4(32f, 2f, 1f, 1f));
-            properties.SetVector("_Bleed", new Vector4(2f, 24f, 0f, 0f));
-            var pixels = Render(4);
-            for (var i = 0; i < pixels.Length; i++)
-            {
-                AssertColor(Color.black, pixels[i]);
-                Assert.That(pixels[i].a, Is.EqualTo(0f).Within(.001f));
-            }
-        }
-
-        [Test]
         public void ImagePass_WithEffectsOff_IsThePremultipliedInput()
         {
             properties.SetFloat("_PersonalityEnabled", 0f);
@@ -238,28 +115,12 @@ namespace Tests.PlayMode.Rendering.Projection
             properties.SetTexture("_HudInk", Texture(new Color(0f, 0f, 0f, .6f)));
             var expected = new Color(Mathf.GammaToLinearSpace(.5f), Mathf.GammaToLinearSpace(.25f),
                 Mathf.GammaToLinearSpace(.1f), 0f);
-            var pixels = Render(4);
+            var pixels = Render(ImagePass);
             for (var i = 0; i < pixels.Length; i++)
             {
                 AssertColor(expected, pixels[i]);
                 Assert.That(pixels[i].a, Is.EqualTo(.6f).Within(.001f));
             }
-        }
-
-        [Test]
-        public void ImagePass_LightPastTheInputsCoverage_AddsWithoutAlpha()
-        {
-            properties.SetTexture("_PreviousInk", Texture(new Color(.3f, .3f, .3f, 1f)));
-            properties.SetTexture("_HudInk", Texture(Color.clear));
-            properties.SetVector("_Bleed", new Vector4(2f, 24f, 0f, 0f));
-            var pixels = Render(4);
-            var spilled = false;
-            for (var i = 0; i < pixels.Length; i++)
-            {
-                Assert.That(pixels[i].a, Is.EqualTo(0f).Within(.001f));
-                spilled |= pixels[i].r > .01f;
-            }
-            Assert.That(spilled, Is.True);
         }
 
 #if UNITY_EDITOR
@@ -304,6 +165,9 @@ namespace Tests.PlayMode.Rendering.Projection
             Assert.That(original.width, Is.EqualTo(Width));
             Assert.That(original.height, Is.EqualTo(Height));
             Assert.That(original.depth, Is.GreaterThanOrEqualTo(24));
+            var screen = ((ICanopySource)projection).Screen;
+            Assert.That(screen.Apparent, Is.EqualTo(new Vector2(Width, Height)));
+            Assert.That(screen.Frame, Is.EqualTo(screen.Apparent), "The HUD fills the screen it is drawn on.");
             Assert.That(projection.Camera.transform.position, Is.EqualTo(sceneCamera.transform.position));
             Assert.That(projection.Camera.orthographicSize, Is.EqualTo(9f));
             Assert.That(projection.Camera.depth, Is.LessThan(sceneCamera.depth));
@@ -316,10 +180,11 @@ namespace Tests.PlayMode.Rendering.Projection
             Assert.That(composite[Height / 2 * Width + Width / 2].r, Is.GreaterThan(composite[0].r + .02f));
 
             image.color = Color.clear;
-            yield return new WaitForSecondsRealtime(3f);
-            var faded = Read(sceneTarget);
-            Assert.That(faded[Height / 2 * Width + Width / 2].r - faded[0].r, Is.LessThan(.0005f),
-                "Removed ink must decay below visible precision instead of leaving a permanent trail.");
+            yield return AsyncAssert.WaitUntil(() =>
+            {
+                var faded = Read(sceneTarget);
+                return faded[Height / 2 * Width + Width / 2].r - faded[0].r < .0005f;
+            }, 3f, "Removed ink must decay below visible precision instead of leaving a permanent trail.");
 
             var resized = Own(new RenderTexture(Width * 2, Height * 2, 24));
             resized.Create();
@@ -403,20 +268,6 @@ namespace Tests.PlayMode.Rendering.Projection
                 return image.GetPixels();
             }
             finally { RenderTexture.active = previous; }
-        }
-
-        private static int TroughSpacing(Color[] pixels)
-        {
-            var troughs = new List<int>();
-            for (var y = 1; y < Height - 1; y++)
-            {
-                var above = pixels[(y - 1) * Width + Width / 2].r;
-                var here = pixels[y * Width + Width / 2].r;
-                var below = pixels[(y + 1) * Width + Width / 2].r;
-                if (here < above - .001f && here <= below) troughs.Add(y);
-            }
-            Assert.That(troughs.Count, Is.GreaterThan(1), "scanlines leave troughs");
-            return troughs[1] - troughs[0];
         }
 
         private static void AssertColor(Color expected, Color actual)

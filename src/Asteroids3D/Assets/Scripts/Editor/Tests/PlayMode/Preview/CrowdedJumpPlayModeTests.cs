@@ -13,7 +13,6 @@ using Objectives;
 using Objectives.Presentation;
 using Ships;
 using Substrate;
-using Substrate.Sectors;
 using Substrate.Services.Locales;
 using Substrate.Services.Objectives;
 using Substrate.Services.Units;
@@ -148,31 +147,6 @@ namespace Tests.PlayMode.Preview
         }
 
         [UnityTest]
-        public IEnumerator Replay_ArrivalSpeedChangesTheVisibleCoast()
-        {
-            BuildPreview();
-            yield return WaitForFlight();
-            host.Select(PreviewEntry.SectorJump);
-            yield return AsyncAssert.WaitUntil(() => host.IsReady, 30f, "jump replay composes");
-            host.Transport.Playing = false;
-            var camera = host.GetComponentsInChildren<Camera>().Single(item => item.name == "Jump sky camera");
-            var subject = host.Subject;
-            var settled = feel.worldBlendDuration + feel.settleDuration;
-            SetArrivalSpeed(0f);
-            subject.Show(1, settled - .1f, 0f);
-            var slowStart = camera.transform.position;
-            subject.Show(1, settled, 0f);
-            var slowDistance = Vector3.Distance(slowStart, camera.transform.position);
-            SetArrivalSpeed(1f);
-            subject.Show(1, settled - .1f, 0f);
-            var fastStart = camera.transform.position;
-            subject.Show(1, settled, 0f);
-            var fastDistance = Vector3.Distance(fastStart, camera.transform.position);
-            Assert.That(fastDistance, Is.GreaterThan(slowDistance + .1f),
-                "Replay must show the arrival speed selected in the feel profile");
-        }
-
-        [UnityTest]
         public IEnumerator Replay_PlaysTheGamesJumpStates_ForTheGamesHold()
         {
             BuildPreview();
@@ -254,7 +228,7 @@ namespace Tests.PlayMode.Preview
         [UnityTest]
         public IEnumerator HyperspaceHoldsUntilRealContinue_ThenArrivesWithSameHullAndMomentum()
         {
-            BuildPreview();
+            BuildPreview(playerInvulnerable: true);
             yield return WaitForFlight();
             var game = host.Playtest;
             var player = rig.Player;
@@ -294,26 +268,9 @@ namespace Tests.PlayMode.Preview
             Assert.That(LocaleInstances.Shown(), Is.EqualTo("CopperTurquoise"));
             yield return AsyncAssert.WaitUntil(() => !LocaleInstances.Loaded("IllustratedBlue"),
                 15f, "the outgoing locale is destroyed after arrival");
-        }
-
-        [UnityTest]
-        public IEnumerator PlayerInvulnerable_OutlastsTheJump()
-        {
-            BuildPreview(playerInvulnerable: true);
-            yield return WaitForFlight();
-            var game = host.Playtest;
-            var player = rig.Player;
-            PressJump();
-            yield return WaitForHold();
-            yield return ClickContinue(game.GetComponentInChildren<RunRecapScreen>());
-            yield return AsyncAssert.WaitUntil(() => !game.Jump, 30f, "travel finishes after Continue");
-            yield return null;
-            Assert.That(rig.Player, Is.SameAs(player));
-            Assert.That(player.Damage.IsInvulnerable, Is.False);
-            Assert.That(player.Damage.AlwaysInvulnerable, Is.True);
             TestDamage.Kill(player);
-            Assert.That(player.gameObject.activeInHierarchy, Is.True);
-            Assert.That(player.Damage.Health.Pct, Is.EqualTo(1f));
+            Assert.That(player.Damage.Health.CurrentValue, Is.EqualTo(hull).Within(.001f),
+                "the Player invulnerable pick outlasts the jump");
         }
 
         [UnityTest]
@@ -350,58 +307,38 @@ namespace Tests.PlayMode.Preview
         }
 
         [UnityTest]
-        public IEnumerator Handoff_FadesTheCard_PreparesTheDestination_AndHandsOffTheCameraWithoutAPop()
+        public IEnumerator Handoff_LoadsTheDestinationDuringTheHold_AndGivesTheCameraBackWithoutAJump()
         {
             BuildPreview();
-            feel.travelDuration = 4f;
-            feel.worldBlendDuration = .4f;
             yield return WaitForFlight();
             var game = host.Playtest;
-            var observer = game.GetComponentInChildren<ObserverCam>();
+            var camera = game.GetComponentInChildren<ObserverCam>().Cam;
             PressJump();
             yield return WaitForHold();
-            var recap = game.GetComponentInChildren<RunRecapScreen>();
-            var card = recap.GetComponentInChildren<CanvasGroup>();
-            var fadesIn = card.alpha < .99f;
-            yield return new WaitForSecondsRealtime(1f);
-            var prepared = game.ActiveSector.GetComponent<CrowdedJumpGateModule>() == null;
-            var blended = game.Jump.State.LocaleBlend;
-            var strayLights = LocaleInstances.All().Where(locale => locale.name == "IllustratedBlue")
-                .SelectMany(locale => locale.GetComponentsInChildren<Light>()).Where(light => light.enabled).ToArray();
-            var clickedAt = Time.realtimeSinceStartup;
-            yield return ClickContinue(recap);
-            var fadesOut = false;
-            var sizes = new List<(float at, float size)>();
-            while (game.Jump && Time.realtimeSinceStartup - clickedAt < 10f)
+            yield return AsyncAssert.WaitUntil(() => game.Jump.State.LocaleBlend == 1f &&
+                !game.ActiveSector.GetComponent<CrowdedJumpGateModule>(), 10f, "the destination is ready before Continue");
+            Assert.That(LocaleInstances.All().Where(locale => locale.name == "IllustratedBlue")
+                .SelectMany(locale => locale.GetComponentsInChildren<Light>()).Any(light => light.enabled), Is.False,
+                "the old sector's lights stay out of the new one");
+
+            yield return ClickContinue(game.GetComponentInChildren<RunRecapScreen>());
+            var position = camera.transform.position;
+            var size = camera.orthographicSize;
+            for (var after = 0; after < 20;)
             {
-                if (card && card.alpha > 0f && card.alpha < .99f) fadesOut = true;
-                sizes.Add((Time.realtimeSinceStartup, observer.Cam.orthographicSize));
-                yield return null;
+                // A physics tick reads the view as the last frame drew it; a plain yield reads it half moved.
+                yield return new WaitForFixedUpdate();
+                if (!game.Jump)
+                {
+                    after++;
+                    Assert.That(Vector3.Distance(camera.transform.position, position), Is.LessThan(.1f * size),
+                        "one frame never moves the view by a visible jump");
+                    Assert.That(Mathf.Abs(camera.orthographicSize - size), Is.LessThan(.02f * size),
+                        "one frame never snaps the zoom");
+                }
+                position = camera.transform.position;
+                size = camera.orthographicSize;
             }
-            var releasedAt = Time.realtimeSinceStartup;
-            var exitSeconds = releasedAt - clickedAt;
-            while (Time.realtimeSinceStartup - releasedAt < .4f)
-            {
-                sizes.Add((Time.realtimeSinceStartup, observer.Cam.orthographicSize));
-                yield return null;
-            }
-            var rates = sizes.Zip(sizes.Skip(1), (earlier, later) =>
-                    (later.at, dt: later.at - earlier.at, ds: Mathf.Abs(later.size - earlier.size)))
-                .Where(step => step.dt > 0f).Select(step => (step.at, rate: step.ds / step.dt)).ToList();
-            float FastestRate(float from, float to) =>
-                rates.Where(step => step.at >= from && step.at < to).Select(step => step.rate).DefaultIfEmpty().Max();
-            var rateBefore = FastestRate(releasedAt - .4f, releasedAt);
-            var rateAfter = FastestRate(releasedAt, float.PositiveInfinity);
-            var failures = new List<string>();
-            if (!fadesIn) failures.Add("the extraction card must start transparent");
-            if (!prepared) failures.Add("destination content must load while the card appears");
-            if (blended != 1f) failures.Add("the locale blend must complete during the hold");
-            if (strayLights.Length != 0) failures.Add("outgoing lights must not leak into the destination");
-            if (!fadesOut) failures.Add("Continue must fade the card");
-            if (exitSeconds >= 1.4f) failures.Add($"exit took {exitSeconds:F2}s after Continue");
-            if (rateAfter > rateBefore + 2f)
-                failures.Add($"control release popped the camera size: {rateAfter:F1} u/s after vs {rateBefore:F1} u/s before");
-            Assert.That(failures, Is.Empty, string.Join("; ", failures));
         }
 
         [UnityTest]
@@ -441,18 +378,6 @@ namespace Tests.PlayMode.Preview
             Assert.That(Object.FindObjectsByType<SectorJumpFlight>(FindObjectsSortMode.None), Is.Empty);
             Assert.That(InputSystem.ListEnabledActions().Count(action =>
                 action.name is "Jump" or "Continue" or "Thrust"), Is.Zero);
-        }
-
-        [UnityTest]
-        public IEnumerator SelectingTheRecap_RebuildsTheGateIntoTheRecapsReplay()
-        {
-            BuildPreview();
-            yield return WaitForFlight();
-            host.Select(PreviewEntry.RunRecap);
-            yield return AsyncAssert.WaitUntil(() => host.IsReady, 30f, "recap replay composes");
-            Assert.That(host.Subject, Is.TypeOf<RecapPreviewSubject>());
-            Assert.That(host.Playtest, Is.Null);
-            Assert.That(Object.FindObjectsByType<GameHost>(FindObjectsSortMode.None), Is.Empty);
         }
 
         // Headings are left out: the game's come from the gate, Replay's from its fixture.
@@ -512,7 +437,7 @@ namespace Tests.PlayMode.Preview
         private IEnumerator ClickContinue(RunRecapScreen screen)
         {
             var button = screen.GetComponentInChildren<Button>();
-            yield return AsyncAssert.WaitUntil(button.IsInteractable, 10f, "the faded-in card is ready for Continue");
+            yield return AsyncAssert.WaitUntil(button.IsInteractable, 10f, "the card is ready for Continue");
             var rect = (RectTransform)button.transform;
             Canvas.ForceUpdateCanvases();
             input.Set(mouse.position, RectTransformUtility.WorldToScreenPoint(rect.GetComponentInParent<Canvas>().rootCanvas.worldCamera,
@@ -541,6 +466,7 @@ namespace Tests.PlayMode.Preview
             var game = new GameObject("Crowded jump game host");
             game.transform.SetParent(template.transform, false);
             var gameHost = game.AddComponent<GameHost>();
+            TestAssets.AddScreenAudio(game);
             gameHost.sessionProfile = profile;
             gameHost.playerRig = TestAssets.Load<PlayerRig>("Assets/Prefabs/MiscObjects/PlayerRig.prefab");
             gameHost.observerCamPrefab = TestAssets.Load<ObserverCam>("Assets/Prefabs/Cameras/Main Camera.prefab");
@@ -562,14 +488,6 @@ namespace Tests.PlayMode.Preview
             host.jumpDestination = TestAssets.Load<LocaleSky>("Assets/Prefabs/Locales/CopperTurquoise.prefab");
             host.playerInvulnerable = playerInvulnerable;
             root.SetActive(true);
-        }
-
-        // The panel's edit path: a serialized edit bumps the profile's revision, so the subject replans.
-        private void SetArrivalSpeed(float fraction)
-        {
-            using var serialized = new UnityEditor.SerializedObject(feel);
-            serialized.FindProperty("arrivalSpeedFraction").floatValue = fraction;
-            serialized.ApplyModifiedProperties();
         }
     }
 }

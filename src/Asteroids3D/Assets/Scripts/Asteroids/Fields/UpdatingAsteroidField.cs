@@ -440,10 +440,6 @@ namespace Asteroids.Fields
             if (!spawnedByChunk.TryGetValue(chunk, out var list))
                 spawnedByChunk[chunk] = list = new List<AsteroidController>();
             list.Add(ast);
-            // High-water mark of live radii; pads the obstacle query so a big rock whose
-            // center sits just outside the box is still reported. Never shrinks — a
-            // conservative pad only costs a slightly wider sweep.
-            if (ast.Radius > maxTrackedRadius) maxTrackedRadius = ast.Radius;
         }
 
         private void Untrack(AsteroidController ast)
@@ -475,8 +471,6 @@ namespace Asteroids.Fields
 
         // ── Obstacle field query (B2) ────────────────────────────────────────────
 
-        // High-water mark of live asteroid radii, used to pad the query sweep (see Track).
-        private float maxTrackedRadius;
         // Reused gather buffer: all in-range asteroids, before the nearest-N cull. Grows as
         // needed, never shrinks; no per-query allocation once warm.
         private readonly List<AI.Scanning.DetectedObstacle> queryScratch = new(128);
@@ -490,10 +484,9 @@ namespace Asteroids.Fields
         /// geometry, so a center-only cull would blind avoidance to boundary rocks). When more
         /// asteroids overlap the box than <paramref name="buffer"/> can hold, the NEAREST are
         /// kept (see <see cref="AI.Scanning.ObstacleSelection"/>) — not an arbitrary
-        /// chunk-scan-order prefix, which in a dense field silently drops near rocks in favour
+        /// scan-order prefix, which in a dense field silently drops near rocks in favour
         /// of far ones. Only spawned, non-destroyed asteroids in the loaded chunks are
-        /// reported. The chunk sweep uses the layout cell grid padded by the largest live
-        /// radius, then a precise radius-inflated box test rejects corner slop.
+        /// reported, wherever they have drifted to.
         /// </summary>
         public int QueryObstacles(Vector2 centerPlane, float halfExtent, AI.Scanning.DetectedObstacle[] buffer)
         {
@@ -514,23 +507,13 @@ namespace Asteroids.Fields
                 }
             }
             if (!initialized) return AI.Scanning.ObstacleSelection.KeepNearest(queryScratch, centerPlane, buffer);
-            var relCenter = centerPlane - fieldOriginPlane;
-            var sweep = halfExtent + maxTrackedRadius;
-            var cellMin = Model.Layout.CellOf(relCenter - new Vector2(sweep, sweep));
-            var cellMax = Model.Layout.CellOf(relCenter + new Vector2(sweep, sweep));
-            for (var cx = cellMin.x; cx <= cellMax.x; cx++)
-            for (var cy = cellMin.y; cy <= cellMax.y; cy++)
+            foreach (var ast in homeChunkOf.Keys)
             {
-                if (!spawnedByChunk.TryGetValue(new Vector2Int(cx, cy), out var list)) continue;
-                for (var i = 0; i < list.Count; i++)
-                {
-                    var ast = list[i];
-                    if (!ast) continue;
-                    var p = GamePlane.WorldPointToPlane(ast.transform.position);
-                    var reach = halfExtent + ast.Radius;
-                    if (Mathf.Abs(p.x - centerPlane.x) > reach || Mathf.Abs(p.y - centerPlane.y) > reach) continue;
-                    queryScratch.Add(BuildObstacle(ast));
-                }
+                if (!ast) continue;
+                var p = GamePlane.WorldPointToPlane(ast.transform.position);
+                var reach = halfExtent + ast.Radius;
+                if (Mathf.Abs(p.x - centerPlane.x) > reach || Mathf.Abs(p.y - centerPlane.y) > reach) continue;
+                queryScratch.Add(BuildObstacle(ast));
             }
             return AI.Scanning.ObstacleSelection.KeepNearest(queryScratch, centerPlane, buffer);
         }

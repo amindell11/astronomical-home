@@ -44,6 +44,7 @@ namespace UI
 
         private Canvas[] canvases;
         private CanvasGroup visibility;
+        private CanvasGroup controlHints;
         private UILockOnAudio lockOnAudio;
         private UIHealthAudio healthAudio;
         private UILaserAudio laserAudio;
@@ -61,6 +62,7 @@ namespace UI
         private CanopyProjection projection;
         private IFlightInput flightInput;
         private string keystoneName;
+        private Sprite keystoneIcon;
         private IWeaponReadouts weapons;
         private EliteReadout eliteReadout;
         private ShipUnlockBanner shipUnlock;
@@ -69,6 +71,8 @@ namespace UI
         private HullCriticalAlert hullCritical;
 
         public CommLine CommLine { get; private set; }
+        public bool HoldOpeningObjective { get; set; }
+        public string KeystoneName => keystoneName;
 
         public ObjectiveStatusReadout ObjectiveStatus { get; private set; }
         public HeldModsReadout HeldMods => heldMods;
@@ -79,6 +83,13 @@ namespace UI
         {
             canvases = GetComponentsInChildren<Canvas>(true);
             visibility = gameObject.AddComponent<CanvasGroup>();
+            controlHints = new GameObject("Control hints", typeof(RectTransform)).AddComponent<CanvasGroup>();
+            controlHints.gameObject.layer = gameObject.layer;
+            var hintsRect = (RectTransform)controlHints.transform;
+            hintsRect.SetParent(transform, false);
+            hintsRect.anchorMin = Vector2.zero;
+            hintsRect.anchorMax = Vector2.one;
+            hintsRect.sizeDelta = Vector2.zero;
             lockOnAudio = GetComponentInChildren<UILockOnAudio>();
             healthAudio = GetComponentInChildren<UIHealthAudio>();
             laserAudio = GetComponentInChildren<UILaserAudio>();
@@ -157,6 +168,7 @@ namespace UI
             flightInput = binding.Input;
             Array.Clear(hintUsed, 0, hintUsed.Length);
             keystoneName = binding.KeystoneName;
+            keystoneIcon = binding.KeystoneIcon;
             weapons = binding.Weapons;
 
             if (healthAudio)
@@ -210,11 +222,15 @@ namespace UI
             if (!objectiveMarkers || !minimapRect || !enemyMarker)
                 throw new InvalidOperationException(
                     $"Overlay on '{name}' needs its objective markers, minimap and enemy marker material wired.");
-            objectiveMarkers.Initialize(objectives, worldCamera, minimapCamera, minimapRect, canvases[0], projection, () => IsVisible);
-            FindPointers.Create(minimapRect, projection, () => IsVisible)
+            objectiveMarkers.Initialize(objectives, worldCamera, minimapCamera, minimapRect, canvases[0],
+                projection, () => IsVisible, chargeMarkers ? chargeMarkers.RingMaterial : null);
+            FindPointers.Create(minimapRect, projection, () => IsVisible, () => HoldOpeningObjective)
                 .Initialize(objectives, minimapCamera, worldCamera, canvases[0], ships, enemyMarker.color);
-            ObjectiveStatus = ObjectiveStatusReadout.Create(transform, labelFont, headingFont, timerFont, readoutFont,
-                textMaterial, projection, () => IsVisible, isCloseUp);
+            ObjectiveStatus = ObjectiveStatusReadout.Create(transform, labelFont, headingFont, readoutFont,
+                textMaterial, projection, () => IsVisible, isCloseUp, () => HoldOpeningObjective,
+                siteIcon: objectiveMarkers.LullIcon, exitIcon: objectiveMarkers.ExitIcon,
+                exitColour: objectiveMarkers.ExitColour);
+            ObjectiveStatus.DockPromptVisibilityChanged += show => controlHints.alpha = show ? 0f : 1f;
             ObjectiveStatus.Initialize(objectives);
             if (hudFeedbackAudio) hudFeedbackAudio.BindObjectives(ObjectiveStatus);
             BoostReadout.Create(transform, labelFont, textMaterial, projection, () => IsVisible).Initialize(objectives);
@@ -243,8 +259,8 @@ namespace UI
         public bool HintShowing => hint;
 
         public FirstRunPrompt ShowHint(KeyHint hint, Func<bool> dismissed) =>
-            this.hint = FirstRunPrompt.Show(transform, readoutFont, labelFont, textMaterial, hint, keystoneName, weapons,
-                flightInput, dismissed, () => PromptsWaiting);
+            this.hint = FirstRunPrompt.Show(controlHints.transform, readoutFont, labelFont, textMaterial, hint, keystoneName, weapons,
+                flightInput, dismissed, () => hint == KeyHint.Reload && PromptsWaiting, keystoneIcon);
 
         public bool Offers(KeyHint hint) => hint switch
         {

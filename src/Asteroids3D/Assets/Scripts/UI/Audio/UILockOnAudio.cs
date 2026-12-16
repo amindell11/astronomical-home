@@ -19,11 +19,6 @@ namespace UI.Audio
         private ILockStateSource lockStateSource;
         private EventInstance locking;
 
-        public void Initialize(LockOnSensor targetingComputer)
-        {
-            Initialize((ILockStateSource)targetingComputer);
-        }
-
         public void Initialize(ILockStateSource targetingSource)
         {
             UnsubscribeFromSource();

@@ -19,7 +19,6 @@ namespace Ships.Loadout
         // NOT chassis-owned: derived by Ship from the collider bounds at spawn. Default until then.
         public float shipRadius = 1f;
         public float maxHealth = 100f;
-        public int startingLives = 1;
 
         // ── Engine-owned ──
         public float maxSpeed = 25f;
@@ -49,7 +48,6 @@ namespace Ships.Loadout
                 r.mass = ship.mass;
                 r.maxBankAngle = ship.maxBankAngle;
                 r.maxHealth = ship.maxHealth;
-                r.startingLives = ship.startingLives;
             }
 
             if (engine)

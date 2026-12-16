@@ -139,6 +139,18 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void CursorReach_IsZeroInsideTheDeadZone_FullAtAScreenEdge_AndZeroOutsideTheView()
+        {
+            Assert.AreEqual(0f, CameraUtils.CursorReach(new Vector2(.5f, .5f), DeadZone));
+            Assert.AreEqual(0f, CameraUtils.CursorReach(new Vector2(.55f, .45f), DeadZone));
+            Assert.AreEqual(1f, CameraUtils.CursorReach(new Vector2(1f, .5f), DeadZone), 1e-4f);
+            Assert.AreEqual(1f, CameraUtils.CursorReach(new Vector2(.5f, 0f), DeadZone), 1e-4f);
+            Assert.AreEqual(0f, CameraUtils.CursorReach(new Vector2(1.1f, .5f), DeadZone));
+            Assert.AreEqual(0f, CameraUtils.CursorReach(new Vector2(-.1f, .5f), DeadZone));
+            Assert.AreEqual(0f, CameraUtils.CursorReach(new Vector2(.5f, 1.1f), DeadZone));
+        }
+
+        [Test]
         public void CursorLead_WithNoDeadZone_RampsLinearlyFromTheCenter()
         {
             AssertLead(new Vector2(LeadDistance * .2f, 0f), CameraUtils.CursorLead(new Vector2(.6f, .5f), 0f, LeadDistance));

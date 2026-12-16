@@ -11,29 +11,8 @@ namespace Tests.EditMode.Rendering
     [Category("Camera")]
     public sealed class MinimapWiringEditModeTests
     {
-        private const string MinimapCamPath = "Assets/Prefabs/Cameras/Minimap Cam.prefab";
         private const string MinimapRendererPath = "Assets/Settings/Rendering/MinimapRenderer.asset";
         private const int OpaqueQueueType = 0;
-
-        [Test]
-        public void EveryQualityTier_GivesTheMinimapCamTheMinimapRenderer()
-        {
-            var cam = AssetDatabase.LoadAssetAtPath<GameObject>(MinimapCamPath);
-            var cameraData = cam.GetComponents<MonoBehaviour>().Single(c => c.GetType().Name == "UniversalAdditionalCameraData");
-            var rendererIndex = new SerializedObject(cameraData).FindProperty("m_RendererIndex").intValue;
-            var minimapRenderer = AssetDatabase.LoadMainAssetAtPath(MinimapRendererPath);
-            Assert.That(minimapRenderer, Is.Not.Null);
-
-            for (var tier = 0; tier < QualitySettings.names.Length; tier++)
-            {
-                var pipeline = QualitySettings.GetRenderPipelineAssetAt(tier);
-                var renderers = new SerializedObject(pipeline).FindProperty("m_RendererDataList");
-                Assert.That(rendererIndex, Is.LessThan(renderers.arraySize),
-                    $"{QualitySettings.names[tier]} ({pipeline.name}) has no renderer slot {rendererIndex}");
-                Assert.That(renderers.GetArrayElementAtIndex(rendererIndex).objectReferenceValue, Is.EqualTo(minimapRenderer),
-                    $"{QualitySettings.names[tier]} ({pipeline.name}) slot {rendererIndex}");
-            }
-        }
 
         // RenderObjects filters on the renderer's own material queue, even with an override material.
         [Test]

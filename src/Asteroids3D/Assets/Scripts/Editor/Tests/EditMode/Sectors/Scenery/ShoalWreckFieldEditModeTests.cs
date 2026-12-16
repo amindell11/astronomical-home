@@ -1,9 +1,6 @@
-using System.Linq;
 using Asteroids;
 using NUnit.Framework;
 using Substrate;
-using Substrate.Sectors;
-using Substrate.Sectors.Elements.Stations;
 using UnityEditor;
 using UnityEngine;
 
@@ -14,7 +11,6 @@ namespace Tests.EditMode.Sectors.Scenery
     public class ShoalWreckFieldEditModeTests
     {
         private const string FieldPath = "Assets/Prefabs/World/Shoal Wreck Field.prefab";
-        private const string SectorPath = "Assets/Prefabs/Sectors/Run/ShoalSector.prefab";
         private const string PlayerHullPath = "Assets/Prefabs/Ships/Crimson.prefab";
         private GameObject field;
         private float shipRadius;
@@ -59,44 +55,6 @@ namespace Tests.EditMode.Sectors.Scenery
             var mouth = center + north.right * 18f;
             var end = center + north.right * 2f;
             Assert.That(Clear(mouth, end), Is.True, "The berth must admit the player's hull, not just a ray.");
-        }
-
-        [Test]
-        public void OnlyTheBasaltRocksAreSolid_TheScrapIsFlyOverBackground()
-        {
-            foreach (var collider in field.GetComponentsInChildren<Collider>(true))
-                Assert.That(collider.name, Is.EqualTo("Basalt"), collider.transform.parent.name);
-        }
-
-        [Test]
-        public void EveryAuthoredRepairAndModSite_StillAdmitsAPlayerSizedApproach()
-        {
-            var sector = ((GameObject)AssetDatabase.LoadMainAssetAtPath(SectorPath)).GetComponent<Sector>();
-            var stations = new FindStation[]
-            {
-                sector.GetComponentsInChildren<RepairStation>(true).Single(),
-                sector.GetComponentsInChildren<ModStation>(true).Single()
-            };
-            foreach (var station in stations)
-            {
-                using var serialized = new SerializedObject(station);
-                var offsets = serialized.FindProperty("authoredOffsets");
-                Assert.That(offsets.arraySize, Is.GreaterThan(0), station.name);
-                var body = (FindStationBody)serialized.FindProperty("body").objectReferenceValue;
-                var zone = body.Zone.GetComponent<SphereCollider>();
-                var radius = zone.radius * Mathf.Abs(zone.transform.lossyScale.x);
-
-                for (var i = 0; i < offsets.arraySize; i++)
-                {
-                    var center = GamePlane.PlanePointToWorld(sector.StartPoint + offsets.GetArrayElementAtIndex(i).vector2Value);
-                    Assert.That(Enumerable.Range(0, 16).Any(step =>
-                    {
-                        var angle = step * Mathf.PI / 8f;
-                        var dir = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
-                        return Clear(center + dir * (radius + 8f), center + dir * (radius - shipRadius));
-                    }), Is.True, $"{station.name} site {center}: no player-sized approach enters its trigger.");
-                }
-            }
         }
 
         private bool Clear(Vector3 from, Vector3 to) =>

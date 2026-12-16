@@ -21,11 +21,12 @@ namespace Combat.Projectiles
 
         protected override void OnHit(IDamageable other, Collider collider)
         {
+            if (AlreadyPierced(other)) return;
             var body = collider.attachedRigidbody;
-            if (body && !body.isKinematic)
+            if (!IsFlak && body && !body.isKinematic)
             {
                 var flight = rb.linearVelocity.normalized;
-                body.AddForceAtPosition(flight * knockback, transform.position, ForceMode.Impulse);
+                body.AddForceAtPosition(flight * (knockback * ShoveScale), transform.position, ForceMode.Impulse);
                 blast?.Land(body, flight, transform.position);
             }
             base.OnHit(other, collider);

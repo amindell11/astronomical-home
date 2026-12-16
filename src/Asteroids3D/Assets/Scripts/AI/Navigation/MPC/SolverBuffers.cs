@@ -361,8 +361,7 @@ namespace AI.Navigation.MPC
                 for (var j = 0; j < horizon; j++)
                     sequence[j] = candidates[j];
                 LastWinningAction = useCoupled ? candidateActions[0] : default;
-                RecordTelemetry(SolveWinnerKind.Incumbent, 0, 0, collidingCount,
-                    incumbentCost, incumbentCost, costThreshold, incumbentCost, sequence[0]);
+                RecordTelemetry(SolveWinnerKind.Incumbent, collidingCount, incumbentCost, sequence[0]);
                 return incumbentCost;
             }
 
@@ -413,8 +412,7 @@ namespace AI.Navigation.MPC
                     for (var j = 0; j < horizon; j++)
                         sequence[j] = result[j];
                     LastWinningAction = useCoupled ? resultAction[0] : default;
-                    RecordTelemetry(SolveWinnerKind.EliteMean, -1, counted, collidingCount,
-                        incumbentCost, costs[bestIndex], costThreshold, resultCost[0], sequence[0]);
+                    RecordTelemetry(SolveWinnerKind.EliteMean, collidingCount, resultCost[0], sequence[0]);
                     return resultCost[0];
                 }
             }
@@ -426,24 +424,17 @@ namespace AI.Navigation.MPC
             var kind = useProposals && bestIndex <= SolveCandidatesJob.ProposalCount
                 ? SolveWinnerKind.Proposal
                 : SolveWinnerKind.Sample;
-            RecordTelemetry(kind, bestIndex, counted, collidingCount,
-                incumbentCost, costs[bestIndex], costThreshold, costs[bestIndex], sequence[0]);
+            RecordTelemetry(kind, collidingCount, costs[bestIndex], sequence[0]);
             return costs[bestIndex];
         }
 
-        private void RecordTelemetry(SolveWinnerKind kind, int winnerIndex, int eliteCount, int collidingCandidates,
-            float incumbentCost, float bestCandidateCost, float eliteThresholdCost, float winningCost, Control u0)
+        private void RecordTelemetry(SolveWinnerKind kind, int collidingCandidates, float winningCost, Control u0)
         {
             const float sat = 0.95f;
             LastTelemetry = new SolveTelemetry
             {
                 winnerKind = kind,
-                winnerIndex = winnerIndex,
-                eliteCount = eliteCount,
                 collidingCandidates = collidingCandidates,
-                incumbentCost = incumbentCost,
-                bestCandidateCost = bestCandidateCost,
-                eliteThresholdCost = eliteThresholdCost,
                 winningCost = winningCost,
                 thrustSaturated = math.abs(u0.thrust) >= sat,
                 strafeSaturated = math.abs(u0.strafe) >= sat,

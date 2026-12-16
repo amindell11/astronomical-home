@@ -37,20 +37,21 @@ namespace Tests.EditMode.Runs
             if (go) Object.DestroyImmediate(go);
         }
 
-        private void Arm(ShipId victim, int sector)
+        private void Arm()
         {
             dealt.Begin();
-            dealt.BeginSector(sector);
-            dealt.Watch(damage, victim);
+            dealt.BeginSector(1);
+            dealt.Watch(damage, Victim);
         }
 
         private void Hit(ShipId attacker, float amount, DamageKind kind) =>
             damage.TakeDamage(new DamageInfo(amount, kind, attacker, 0f, Vector3.zero, Vector3.zero));
 
         [Test]
-        public void PlayerHits_AggregateShieldHullAndHits_AndIgnoreOtherAttackers()
+        public void PlayerHits_AggregateShieldHullAndHits_AndIgnoreOtherAttackersAndThePlayersOwnHull()
         {
-            Arm(Victim, 1);
+            Arm();
+            dealt.Watch(damage, Player);
             Hit(Player, 60f, DamageKind.Laser);
             Hit(new ShipId(3), 40f, DamageKind.Laser);
 
@@ -61,15 +62,6 @@ namespace Tests.EditMode.Runs
             Assert.AreEqual(10f, dealt.Rows[0].Hull, 1e-4f);
             Assert.AreEqual(60f, dealt.Rows[0].Total, 1e-4f);
             Assert.AreEqual(1, dealt.Rows[0].Hits);
-        }
-
-        [Test]
-        public void AHitOnThePlayer_DoesNotCount()
-        {
-            Arm(Player, 1);
-            Hit(Player, 60f, DamageKind.Laser);
-
-            Assert.IsEmpty(dealt.Rows);
         }
 
         [Test]
@@ -90,7 +82,7 @@ namespace Tests.EditMode.Runs
         [Test]
         public void Hits_SplitBySectorAndKind()
         {
-            Arm(Victim, 1);
+            Arm();
             Hit(Player, 10f, DamageKind.Laser);
             dealt.BeginSector(2);
             Hit(Player, 10f, DamageKind.Laser);

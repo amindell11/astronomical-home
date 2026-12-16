@@ -199,9 +199,6 @@ namespace Combat.Weapons
         /// <summary>True while this weapon stalls thrust and strafe, keeping turning and keystone.</summary>
         public virtual bool StallsThrusters => false;
 
-        /// <summary>True while this weapon pauses flight-assist auto-braking on released movement axes.</summary>
-        public virtual bool PausesFlightAssist => false;
-
         /// <summary>Extra linear speed headroom in m/s demanded by recoil on the current step.</summary>
         public virtual float SpeedCapBoost => 0f;
 
@@ -273,6 +270,9 @@ namespace Combat.Weapons
         {
             return false;
         }
+
+        /// <summary>The ship's keystone just put it down at <paramref name="arrivalPosition"/>; a combo behaviour may fire from there.</summary>
+        public virtual void OnKeystoneArrived(Vector3 arrivalPosition, IProjectileService projectiles) { }
 
         public virtual void Reset()
         {

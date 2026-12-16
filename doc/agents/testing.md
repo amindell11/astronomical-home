@@ -29,10 +29,9 @@
   the pipeline's include-only filter can't reproduce exactly (notably
   unfiltered PlayMode under `-ExcludeCategory RequiresGraphics`) — run those
   cold. Details: `TESTING.md` § Routed runs.
-- See `TESTING.md` for the test suite guide. Every fixture is tagged with one
-  **domain** category (`Sectors`, `Weapons`, `MPC`, …) plus optional
-  `Smoke`/`Slow`; run a feature slice with `-TestCategory <Domain>` instead of
-  the whole suite. Give new fixtures exactly one domain tag.
+- Before writing or changing a test, read `TESTING.md` § What a test must earn.
+  It says what belongs in the suite and what gets deleted. Categories, time and
+  seams are in the same file.
 - **A test that reads LFS-backed PNG art carries `RequiresLfsPng`.** The
   hosted headless suite pulls only Assets meshes and models (`.fbx`, `.obj`,
   `.onnx`) and the ship silhouettes under `Resources/RunRecap/Ships/`, so it

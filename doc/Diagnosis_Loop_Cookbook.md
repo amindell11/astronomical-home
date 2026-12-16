@@ -17,8 +17,8 @@
   selectors; to narrow while keeping Auto, use `-ExcludeCategory`). Scoped runs
   are the iteration loop, never merge proof.
 - Negative proofs: `AsyncAssert.AssertRemainsFalseFor` with its cadence
-  minimums; time acceleration is `PlayModeWorldFixture.AccelerateTime` opt-in
-  (frame-bound phases clamp to 1×).
+  minimums. Every PlayMode test runs one physics tick per rendered frame
+  (`LockedPacingAttribute`), so waits on game time cost CPU, not seconds.
 - A non-empty `note` field in the run summary means the editor hung at
   shutdown; the watchdog preserves the parsed pass/fail verdicts, but the hang
   is its own defect signal — don't read that run as fully healthy.

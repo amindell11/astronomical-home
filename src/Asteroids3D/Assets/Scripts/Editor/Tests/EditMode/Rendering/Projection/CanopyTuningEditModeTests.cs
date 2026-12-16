@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using UI.Projection;
@@ -24,117 +25,42 @@ namespace Tests.EditMode.Rendering.Projection
         [TearDown]
         public void TearDown() => UnityEngine.Object.DestroyImmediate(profile);
 
-        [Test]
-        public void OwnerExport_PreservesEveryRetainedValue_AndIgnoresCurvatureAndArtwork()
+        [TestCase(CanopyState.Base)]
+        [TestCase(CanopyState.LowHull)]
+        public void Import_ReplacesEveryExportedKnob_AndLeavesTheRest(CanopyState target)
         {
-            profile.baseSettings.haloReach = 9f;
-            profile.baseSettings.haloStrength = 1.25f;
-            profile.baseSettings.textGlow = .4f;
-            profile.baseSettings.halation = .15f;
-            profile.baseSettings.coolTint = new Color(.2f, .4f, .8f, 1f);
-            profile.baseSettings.signalBleed = .55f;
-            profile.baseSettings.bleedLength = 6f;
-            var expected = profile.baseSettings;
-            expected.glow = .55f;
-            expected.aberration = 7f;
-            expected.beamJitter = .7f;
-            expected.afterglow = .5f;
-            expected.scanlines = .92f;
-            expected.flicker = .8f;
-            expected.warmth = .6f;
-            expected.wear = .73f;
-            expected.glassDistortion = .96f;
-            expected.damageShudder = 12.6f;
-            expected.transitionGlitch = .75f;
-
-            CanopyTunerSettings.Parse(export).Apply(profile, CanopyState.Base);
-            Assert.That(profile.personalityEnabled, Is.True);
-            Assert.That(profile.baseSettings, Is.EqualTo(expected));
-            var withoutCurvature = JObject.Parse(export);
-            ((JObject)withoutCurvature["personality"]).Remove("curvature");
-            Assert.That(CanopyTunerSettings.Parse(withoutCurvature.ToString()).Settings,
-                Is.EqualTo(CanopyTunerSettings.Parse(export).Settings));
-        }
-
-        [Test]
-        public void ImportZeroValuesIntoAState_OverridesEveryFieldAndPreservesBlendTimes()
-        {
-            var root = JObject.Parse(export);
-            root["personalityEnabled"] = false;
-            foreach (var property in ((JObject)root["personality"]).Properties()) property.Value = 0;
+            profile.personalityEnabled = false;
+            profile.baseSettings = Every(.25f);
+            profile.lowHull.settings = Every(.75f);
+            profile.lowHull.fields = CanopyFields.HaloReach;
             profile.lowHull.blendInSeconds = .7f;
             profile.lowHull.blendOutSeconds = 1.2f;
-            profile.lowHull.fields = CanopyFields.HaloReach;
-            profile.lowHull.settings.haloReach = 12f;
-            profile.lowHull.settings.haloStrength = 1.4f;
-            profile.lowHull.settings.textGlow = .25f;
-            profile.lowHull.settings.halation = .4f;
-            profile.lowHull.settings.coolTint = new Color(.2f, .5f, .9f, 1f);
-            profile.lowHull.settings.signalBleed = .3f;
-            profile.lowHull.settings.bleedLength = 7f;
-            var before = profile.baseSettings;
-            var block = profile.lowHull.settings;
-            CanopyTunerSettings.Parse(root.ToString()).Apply(profile, CanopyState.LowHull);
-            Assert.That(profile.lowHull.fields, Is.EqualTo(CanopyFields.HaloReach | CanopyTunerSettings.Fields));
-            var resolved = before;
-            resolved.glow = 0f;
-            resolved.aberration = 0f;
-            resolved.beamJitter = 0f;
-            resolved.afterglow = 0f;
-            resolved.scanlines = 0f;
-            resolved.flicker = 0f;
-            resolved.warmth = 0f;
-            resolved.wear = 0f;
-            resolved.glassDistortion = 0f;
-            resolved.damageShudder = 0f;
-            resolved.transitionGlitch = 0f;
-            resolved.haloReach = 12f;
-            Assert.That(profile.Resolve(CanopyState.LowHull), Is.EqualTo(resolved));
-            Assert.That(profile.lowHull.settings, Is.EqualTo(block));
+            var expected = Knobs(profile.Resolve(target));
+            expected.Merge(JObject.Parse(export)["personality"]);
+
+            CanopyTunerSettings.Parse(export).Apply(profile, target);
+
+            Assert.That(profile.Resolve(target), Is.EqualTo(JsonUtility.FromJson<CanopySettings>(expected.ToString())));
+            Assert.That(profile.personalityEnabled, Is.True);
             Assert.That(profile.lowHull.blendInSeconds, Is.EqualTo(.7f));
             Assert.That(profile.lowHull.blendOutSeconds, Is.EqualTo(1.2f));
-            Assert.That(profile.baseSettings, Is.EqualTo(before));
-            Assert.That(profile.personalityEnabled, Is.False);
+            if (target != CanopyState.Base) Assert.That(profile.baseSettings, Is.EqualTo(Every(.25f)));
         }
 
-        [TestCase("glow")]
-        [TestCase("aberration")]
-        [TestCase("beamJitter")]
-        [TestCase("afterglow")]
-        [TestCase("scanlines")]
-        [TestCase("flicker")]
-        [TestCase("warmth")]
-        [TestCase("wear")]
-        [TestCase("glassDistortion")]
-        [TestCase("damageShudder")]
-        [TestCase("transitionGlitch")]
-        public void ImportRejectsMissingKeys(string key)
+        [TestCase("personality.glow", "-0.1")]
+        [TestCase("personality.glow", "2.01")]
+        [TestCase("personality.glow", "NaN")]
+        [TestCase("personality.glow", "Infinity")]
+        [TestCase("personality.glow", "null")]
+        [TestCase("personality.glow", "true")]
+        [TestCase("personality.glow", "\"0.5\"")]
+        [TestCase("personality.glow", null)]
+        [TestCase("schemaVersion", "2")]
+        public void InvalidOrMissingValueThrowsBeforeApplyingAnything(string key, string token)
         {
             var root = JObject.Parse(export);
-            ((JObject)root["personality"]).Remove(key);
-            Assert.Throws<FormatException>(() => CanopyTunerSettings.Parse(root.ToString()));
-        }
-
-        [TestCase("{bad")]
-        [TestCase("[]")]
-        [TestCase("{}")]
-        [TestCase("{\"schemaVersion\":2}")]
-        [TestCase("{\"schemaVersion\":1,\"personalityEnabled\":0,\"personality\":{}}")]
-        [TestCase("{\"schemaVersion\":1,\"personalityEnabled\":true}")]
-        public void ImportRejectsMalformedEnvelopes(string json) =>
-            Assert.Throws<FormatException>(() => CanopyTunerSettings.Parse(json));
-
-        [TestCase("-0.1")]
-        [TestCase("2.01")]
-        [TestCase("NaN")]
-        [TestCase("Infinity")]
-        [TestCase("null")]
-        [TestCase("true")]
-        [TestCase("\"0.5\"")]
-        public void InvalidValueThrowsBeforeApplyingAnything(string token)
-        {
-            var root = JObject.Parse(export);
-            root["personality"]["glow"] = JToken.Parse(token);
+            if (token == null) root.SelectToken(key).Parent.Remove();
+            else root.SelectToken(key).Replace(JToken.Parse(token));
             var before = JsonUtility.ToJson(profile);
             Assert.Throws<FormatException>(() => CanopyTunerSettings.Parse(root.ToString()).Apply(profile, CanopyState.Base));
             Assert.That(JsonUtility.ToJson(profile), Is.EqualTo(before));
@@ -185,30 +111,34 @@ namespace Tests.EditMode.Rendering.Projection
         }
 
         [Test]
-        public void FlaggedHaloKnobsResolveFromTheBlock_AndHalfLerpMeetsInTheMiddle()
+        public void EveryKnob_ComesFromTheStateOnlyWhenFlagged_AndBlends()
         {
-            var baseline = profile.baseSettings;
-            baseline.haloStrength = .25f;
-            baseline.coolTint = new Color(0f, 0f, 0f, 1f);
-            baseline.haloReach = 4f;
-            baseline.glow = .8f;
-            profile.baseSettings = baseline;
-            profile.lowHull.fields = CanopyFields.HaloStrength | CanopyFields.CoolTint;
-            profile.lowHull.settings.haloStrength = .75f;
-            profile.lowHull.settings.coolTint = new Color(1f, .5f, 0f, 1f);
-            profile.lowHull.settings.haloReach = 30f;
-            profile.lowHull.settings.glow = 0f;
+            var flags = Enum.GetValues(typeof(CanopyFields)).Cast<CanopyFields>()
+                .Where(flag => flag != CanopyFields.None && flag != CanopyFields.All).ToArray();
+            profile.baseSettings = Every(0f);
+            profile.lowHull.settings = Every(1f);
+            var before = Knobs(profile.baseSettings);
+            Assert.That(before.Properties().Select(knob => knob.Name),
+                Is.EquivalentTo(flags.Select(flag => flag.ToString())).IgnoreCase, "Every knob needs its own flag.");
+            foreach (var flag in flags)
+            {
+                profile.lowHull.fields = flag;
+                var resolved = Knobs(profile.Resolve(CanopyState.LowHull)).Properties();
+                Assert.That(resolved.Where(knob => !JToken.DeepEquals(knob.Value, before[knob.Name])).Select(knob => knob.Name),
+                    Is.EqualTo(new[] { flag.ToString() }).IgnoreCase);
+            }
+            profile.lowHull.fields = CanopyFields.All;
+            Assert.That(profile.Resolve(CanopyState.LowHull), Is.EqualTo(Every(1f)));
+            Assert.That(CanopySettings.Lerp(Every(0f), Every(1f), .5f), Is.EqualTo(Every(.5f)));
+        }
 
-            var expected = baseline;
-            expected.haloStrength = .75f;
-            expected.coolTint = new Color(1f, .5f, 0f, 1f);
-            Assert.That(profile.Resolve(CanopyState.LowHull), Is.EqualTo(expected));
+        private static JObject Knobs(CanopySettings settings) => JObject.Parse(JsonUtility.ToJson(settings));
 
-            var from = new CanopySettings { haloStrength = .25f, coolTint = new Color(0f, 0f, 0f, 1f) };
-            var to = new CanopySettings { haloStrength = .75f, coolTint = new Color(1f, .5f, 0f, 1f) };
-            var mid = CanopySettings.Lerp(from, to, .5f);
-            Assert.That(mid.haloStrength, Is.EqualTo(.5f));
-            Assert.That(mid.coolTint, Is.EqualTo(new Color(.5f, .25f, 0f, 1f)));
+        private static CanopySettings Every(float value)
+        {
+            var knobs = Knobs(default);
+            foreach (var number in knobs.Descendants().OfType<JValue>()) number.Value = value;
+            return JsonUtility.FromJson<CanopySettings>(knobs.ToString());
         }
     }
 }

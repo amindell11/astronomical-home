@@ -1,39 +1,23 @@
 #if UNITY_EDITOR
 using AI;
-using Movement;
+using AI.Context;
 using AI.Navigation.MPC;
+using AI.Strategy;
+using Movement;
 using NUnit.Framework;
-using Ships;
-using Ships.Command;
-using Utils;
+using Ships.Registry;
 using Tests.Common;
 using UnityEngine;
-using Ships.Registry;
-using AI.Strategy;
-using System.Collections.Generic;
-using Combat.Targeting;
+using Utils;
 
 namespace Tests.EditMode
 {
-    /// <summary>Guards <see cref="Navigator.ShouldIdle"/>: the navigator idles iff no velocity reference and no sentence slot is armed. A zero reference is a valid "stop" and an armed weight-0 slot a valid "nothing matters" (the arm flags gate, not the values); a drift objective disarms back to idle.</summary>
+    /// <summary>Guards <see cref="Navigator.ShouldIdle"/> and what an objective leaves behind: the navigator idles only with no order at all, so a commanded stop and an armed weight-0 slot both keep it flying, and each objective clears the last one.</summary>
     [Category("MPC")]
     public class NavigatorIdleGateEditModeTests
     {
-        private sealed class StubStatus : IShipStatus
-        {
-            public ShipId Id => default;
-            public Transform Transform => null;
-            public Kinematics Kinematics => default;
-            public Dynamics Dynamics => default;
-            public float HealthPct => 1f;
-            public float ShieldPct => 1f;
-            public bool BoostAvailable => true;
-            public float BoostCooldownRemaining => 0f;
-            public float BoostCooldownPct => 0f;
-            public float MaxSpeed => 10f;
-            public float MaxYawRate => 90f;
-            public IReadOnlyList<ITrackingMissile> TrackingMissiles => System.Array.Empty<ITrackingMissile>();
-        }
+        // The host resolves the anchor, so any valid id serves here.
+        private static readonly ShipId AnchorId = new(1);
 
         private Navigator nav;
         private MpcSettings createdSettings;
@@ -44,7 +28,7 @@ namespace Tests.EditMode
             var host = new GameObject("NavigatorIdleGate");
             var scout = host.AddComponent<Scout>();
             nav = host.AddComponent<Navigator>();
-            nav.Initialize(new StubStatus(), default, scout, new SeedScope(1), primaryProjectileSpeed: 0f);
+            nav.Initialize(new StubShipStatus(), default, scout, new SeedScope(1), primaryProjectileSpeed: 0f);
             createdSettings = nav.mpcSettings;
         }
 
@@ -55,57 +39,65 @@ namespace Tests.EditMode
             if (createdSettings) Object.DestroyImmediate(createdSettings);
         }
 
-        // The host resolves the anchor, so any valid id serves here.
-        private static readonly ShipId AnchorId = new(1);
-
-        [Test]
-        public void FreshNavigator_Idles()
+        // Enemy heading 90° so the MPC-convention conversion (fwd = (−sin, cos)) is observable.
+        private static EnemyTarget Anchor() => new()
         {
-            Assert.That(nav.ShouldIdle(), Is.True,
-                "An unarmed navigator has nothing to act on.");
-        }
-
-        [Test]
-        public void VelocityReference_Armed_DoesNotIdle()
-        {
-            nav.SetVelocityReference(new Vector2(5f, 0f));
-            Assert.That(nav.ShouldIdle(), Is.False,
-                "An armed velocity reference must keep the MPC running.");
-        }
+            kinematics = new Kinematics(new Vector2(0f, 10f), new Vector2(1f, 2f), 90f, 30f, 0f),
+        };
 
         [Test]
         public void ZeroReference_IsAValidStop_DoesNotIdle()
         {
-            nav.SetVelocityReference(Vector2.zero);
+            nav.ApplyObjective(NavObjective.Planar(Vector2.zero), default);
             Assert.That(nav.ShouldIdle(), Is.False,
                 "A zero reference commands 'stop' — the MPC must keep running to brake and hold.");
         }
 
         [Test]
-        public void ApplyObjective_Planar_ArmsTheTracker()
-        {
-            nav.ApplyObjective(NavObjective.Planar(new Vector2(3f, 0f)), default);
-            Assert.That(nav.ShouldIdle(), Is.False,
-                "A planar objective is a velocity-reference command and must arm the navigator.");
-        }
-
-        [Test]
         public void ApplyObjective_Drift_DisarmsToIdle()
         {
-            nav.ApplyObjective(NavObjective.Planar(new Vector2(3f, 0f)), default);
+            Assert.That(nav.ShouldIdle(), Is.True, "with no orders yet there is nothing to fly");
+            nav.ApplyObjective(NavObjective.Anchored(AnchorId).Planar(new Vector2(3f, 0f)).Facing(0f, 1f), Anchor());
+            Assert.That(nav.ShouldIdle(), Is.False);
             nav.ApplyObjective(NavObjective.Drift, default);
-            Assert.That(nav.ShouldIdle(), Is.True,
-                "A drift objective must disarm the velocity reference back to idle.");
+            Assert.That(nav.ShouldIdle(), Is.True, "a drift objective drops both the velocity and the aim");
+        }
+
+        [TestCase(1f)]
+        [TestCase(0f)]
+        public void ApplyObjective_PositionOnly_ArmsTheNavigator(float authority)
+        {
+            nav.ApplyObjective(NavObjective.Anchored(AnchorId).Position(0f, 0f, 12f, authority), Anchor());
+            Assert.That(nav.ShouldIdle(), Is.False, "an armed slot is an order even at zero weight");
+            Assert.That(float.IsNaN(nav.CostVelocityReference.x), Is.True,
+                "no velocity was asked for, so the tracker must not read a commanded stop");
+            Assert.That(float.IsNaN(nav.enemyYaw), Is.False, "the slot needs its enemy in the solver");
         }
 
         [Test]
-        public void ApplyObjective_PositionOnly_ArmsTheNavigator()
+        public void ApplyObjective_Planar_ClearsEnemyStateSoTheCostModelCollapsesToPriors()
         {
-            nav.ApplyObjective(NavObjective.Anchored(AnchorId).Position(0f, 0f, 12f, 1f), default);
-            Assert.That(nav.ShouldIdle(), Is.False,
-                "A POS-only objective must solve, not reset — idleness is 'no armed sentence slot'.");
-            Assert.That(float.IsNaN(nav.CostVelocityReference.x), Is.True,
-                "No move channel was authored, so the tracker must see NaN, not a commanded stop.");
+            nav.ApplyObjective(NavObjective.Anchored(AnchorId).Facing(0f, 1f), Anchor());
+            nav.ApplyObjective(NavObjective.Planar(new Vector2(3f, 0f)), Anchor());
+
+            Assert.That(nav.sentence.aim.armed, Is.False,
+                "an unanchored objective must not leak the prior anchored command");
+            Assert.That(float.IsNaN(nav.enemyYaw), Is.True,
+                "no instance slot → no enemy state → the cost model collapses to the priors");
+        }
+
+        [Test]
+        public void AnchoredChannels_ConvertTheEnemySnapshotToMpcConventionAtTheBoundary()
+        {
+            nav.ApplyObjective(NavObjective.Anchored(AnchorId).Facing(0f, 1f), Anchor());
+
+            Assert.That(nav.enemyPos.x, Is.EqualTo(0f));
+            Assert.That(nav.enemyPos.y, Is.EqualTo(10f));
+            Assert.That(nav.enemyVel.x, Is.EqualTo(1f));
+            Assert.That(nav.enemyVel.y, Is.EqualTo(2f));
+            // yaw 90° → fwd (−1, 0) → atan2(1, 0) = +π/2.
+            Assert.That(nav.enemyYaw, Is.EqualTo(0.5f * Mathf.PI).Within(1e-5f));
+            Assert.That(nav.enemyYawRate, Is.EqualTo(30f * Mathf.Deg2Rad).Within(1e-5f));
         }
     }
 }

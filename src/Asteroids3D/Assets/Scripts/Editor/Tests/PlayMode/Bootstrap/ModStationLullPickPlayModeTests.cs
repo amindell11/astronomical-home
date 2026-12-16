@@ -13,16 +13,21 @@ using Game.Player;
 using Game.Runs;
 using Loot;
 using NUnit.Framework;
+using Objectives.Presentation;
+using Ships.Command;
+using Substrate;
+using Substrate.Sectors;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Phases;
+using Substrate.Sectors.Elements.Elites;
 using Substrate.Sectors.Elements.Stations;
 using Substrate.Services.Locales;
+using Substrate.Services.Objectives;
 using Substrate.Services.Units;
 using Substrate.Sessions;
 using Tests.PlayMode.Common;
 #if ASTRO_FMOD
 using Tests.PlayMode.Audio;
-using UnityEngine.InputSystem;
 #endif
 using Tests.PlayMode.Common.SimulatedInput;
 using UI.Audio;
@@ -31,6 +36,7 @@ using UI.Screens;
 using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
@@ -41,7 +47,7 @@ namespace Tests.PlayMode.Bootstrap
     /// a taken pick raises mod-pick, a lull beacon claim opens none and raises one cache-claimed with its
     /// bonus key, and a headless host claims stations with no pick. The rig is built without its HUD, so
     /// the presenting host needs no graphics device, except in the guided opening, whose alarm waits out the
-    /// first dock's pick, tutorial on or off, and whose alarm line comes as the pick closes.
+    /// first dock's pick and introduces the wave that the player clears before repairing the first relay.
     /// </summary>
     [Category("Bootstrap")]
     [Category("RequiresLfsPng")]
@@ -117,7 +123,7 @@ namespace Tests.PlayMode.Bootstrap
                 "both mod stations are placed");
             Assert.IsFalse(Card(), "no card before a claim");
 
-            yield return FlyInto(stations.Stations[0]);
+            yield return Claim(stations.Stations[0]);
             yield return WaitFor(() => Card(), "the first claim opens the card");
             Assert.AreEqual(0f, Time.timeScale, "the card stops time");
             AssertMenuMix(true);
@@ -182,6 +188,7 @@ namespace Tests.PlayMode.Bootstrap
 
             yield return FlyInto(stations.Stations[0]);
             yield return WaitFor(() => stations.Claims == 1, "the headless player claims the station");
+            Assert.IsFalse(stations.AwaitingDockConfirm);
             Assert.IsFalse(Card(), "headless runs never open the card");
             Assert.AreEqual(1f, Time.timeScale, "headless runs never stop time");
         }
@@ -196,7 +203,7 @@ namespace Tests.PlayMode.Bootstrap
             yield return WaitFor(() => stations.Stations.Count == 2 && stations.Stations[1].Body.activeSelf,
                 "both mod stations are placed");
 
-            yield return FlyInto(stations.Stations[0]);
+            yield return Claim(stations.Stations[0]);
             yield return WaitFor(() => Card(), "the first claim opens the card");
             Card().Choose(0);
             yield return WaitFor(() => !Card(), "the taken pick closes");
@@ -225,11 +232,12 @@ namespace Tests.PlayMode.Bootstrap
         [UnityTest]
         [Timeout(180000)]
         [Category("RequiresGraphics")]
-        public IEnumerator OpeningSector_SoundsTheAlarmWhenTheFirstPickCloses([Values(true, false)] bool tutorialOn)
+        public IEnumerator OpeningSector_ClosingThePickIntroducesTheWaveBeforeTheRelays([Values(true, false)] bool tutorialOn)
         {
             TutorialSetting.Set(tutorialOn);
-            yield return BootToTheTrialSector(presentation: true, guided: true);
-            var hunt = hostGo.GetComponent<GameHost>().ActiveSector.Module<PhaseSpineModule>().Hunt;
+            yield return BootToTheTrialSector(presentation: true, guided: true, authoredRelays: true);
+            rig.Player.Damage.AlwaysInvulnerable = true;
+            var hunt = ActiveSector().Module<PhaseSpineModule>().Hunt;
             Assert.IsTrue(hunt.WaitsForPick, "test premise: Shoal's hunt holds for the mod pick");
             var comm = rig.Overlay.CommLine;
             var alarmLines = 0;
@@ -247,19 +255,184 @@ namespace Tests.PlayMode.Bootstrap
                 "the lead station is placed");
 
             yield return FlyInto(stations.Stations[0]);
-            yield return WaitFor(() => Card(), "the dock opens the pick");
+            yield return WaitFor(() => stations.AwaitingDockConfirm, "the lead station awaits F");
+            Assert.AreEqual(0, stations.Claims, "Entering the ring does not claim the station.");
+            Assert.IsFalse(Card());
+            Assert.IsFalse(Moments().Any(moment => moment.Slot == StationArrived.ModSlot));
+            var prompt = hostGo.GetComponent<Substrate.Services.Objectives.ObjectiveService>().SpineTracker.CurrentPrompt;
+            Assert.AreEqual("F", prompt?.Key);
+            Assert.AreEqual("DOCK", prompt?.Action);
+            Assert.IsFalse(rig.Overlay.HoldOpeningObjective, "Being in the ring reveals the objective.");
+            if (tutorialOn)
+            {
+                yield return WaitFor(() => Moments().Any(moment => moment.Slot == "opening.dock"),
+                    "lingering in the ring brings the dock reminder");
+                Assert.AreEqual(0, stations.Claims);
+            }
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            input.Press(keyboard.fKey);
+            yield return WaitFor(() => Card(), "F docks and opens the pick");
+            input.Release(keyboard.fKey);
+            Assert.AreEqual(1, stations.Claims);
+            Assert.AreEqual(1, Moments().Count(moment => moment.Slot == StationArrived.ModSlot));
             yield return Settle();
             Assert.IsFalse(hunt.Alarmed, "the alarm waits out the pick");
             Assert.AreEqual(0, alarmLines);
 
             Card().Choose(tutorialOn ? 0 : LullPickScreen.Skip);
-            yield return WaitFor(() => hunt.Alarmed, "closing the pick, taken or skipped, sounds the alarm");
+            yield return WaitFor(() => hunt.Alarmed, "closing the pick, taken or skipped, sounds the opening alarm");
             Assert.Greater(Time.timeScale, 0f, "the pick has given the clock back");
-            yield return Settle();
-            Assert.AreEqual(tutorialOn ? 1 : 0, alarmLines, "the alarm line is the tutorial's alone");
-            if (!tutorialOn) yield break;
+            Assert.IsFalse(Cue().Active, "The alarm introduces the wave with no relay objective.");
+            Assert.AreEqual(0, alarmLines, "the alarm line waits after the banner");
+            var director = ActiveSector().Spawners.OfType<WaveDirector>().Single();
+            yield return WaitFor(() => director.Spawned.Count > 0, "the opening wave arrives after the alarm");
+            Assert.IsTrue(hunt.Released);
+            Assert.IsFalse(Cue().Active, "The relay stays hidden while the wave is alive.");
+            if (!tutorialOn)
+            {
+                yield return new WaitForSeconds(2.5f);
+                Assert.AreEqual(0, alarmLines, "the alarm line is the tutorial's alone");
+                yield break;
+            }
+            yield return WaitFor(() => alarmLines == 1, "the alarm line follows the delay");
             Assert.IsTrue(alarmedAtLine, "the alarm line comes with the alarm");
             Assert.IsFalse(commPausedAtLine, "the alarm line comes after the pick screen gives the comm line back");
+        }
+
+        [UnityTest]
+        [Timeout(180000)]
+        public IEnumerator ShoalRelays_PauseRepair_PreserveAttackers_AndUnlockFixedExtraction()
+        {
+            yield return BootToTheTrialSector(presentation: false, authoredRelays: true);
+            rig.Player.Damage.AlwaysInvulnerable = true;
+            var sector = ActiveSector();
+            var stations = StationsPlaced();
+            var director = sector.Spawners.OfType<WaveDirector>().Single();
+            var spine = sector.Module<PhaseSpineModule>();
+            var objectives = hostGo.GetComponent<ObjectiveService>();
+            var elite = (EliteEncounter)spine.Elite;
+            var first = GamePlane.PlanePointToWorld(sector.StartPoint + new Vector2(59f, -63f));
+            var second = GamePlane.PlanePointToWorld(sector.StartPoint + new Vector2(222f, -55f));
+
+            yield return FlyInto(stations.Stations[0]);
+            yield return WaitFor(() => director.Spawned.Count > 0, "the headless claim introduces the opening wave");
+            Assert.IsTrue(spine.Hunt.Alarmed && spine.Hunt.Released);
+            var opening = director.Spawned.ToArray();
+            Assert.That(opening.Length, Is.GreaterThan(1), "The opening wave has a leader and escorts.");
+
+            MovePlayer(first);
+            objectives.Tick(30f);
+            Assert.IsFalse(Cue().Active, "The relay has no HUD reading during the opening wave.");
+            Assert.IsNull(objectives.SpineTarget, "The relay has no target during the wave.");
+            director.Tick(Time.time + 120f);
+            CollectionAssert.AreEquivalent(opening, director.Spawned, "Moving onto the relay during the opening fight sends no additional attackers.");
+
+            TestDamage.Kill(opening[0], rig.Player);
+            director.Tick(Time.time);
+            Assert.IsFalse(Cue().Active, "The whole opening wave must clear.");
+            foreach (var ship in opening.Skip(1).SkipLast(1)) TestDamage.Kill(ship, rig.Player);
+            ((IJumpDrive)opening[^1]).RequestJump();
+            director.Tick(Time.time);
+            Assert.IsTrue(Cue().Active, "Deaths and departures both clear the opening wave.");
+            Assert.AreEqual(ObjectiveCueKind.Site, Cue().Kind);
+            Assert.AreEqual("RESTORE POWER TO THE JUMP GATE · 0/2", Cue().Title);
+            Assert.AreEqual(first, Cue().Target.Value);
+            Assert.AreEqual(25f, Cue().RingRadius);
+            Assert.AreEqual(0f, Cue().Fill.Value);
+            Assert.IsFalse(Cue().RingActive);
+            Assert.IsFalse(stations.Offered(1));
+
+            MovePlayer(second);
+            objectives.Tick(30f);
+            director.Tick(Time.time + 120f);
+            Assert.IsEmpty(director.Spawned, "The route sends no timed follow-ups before the first relay.");
+            Assert.AreEqual(0f, Cue().Fill.Value, "The second relay cannot trigger out of order.");
+
+            MovePlayer(first);
+            objectives.Tick(0f);
+            Assert.IsFalse(Cue().RingActive, "Paused time cannot trigger repair.");
+            objectives.Tick(4f);
+            yield return WaitFor(() => director.Spawned.Count > 0, "the first relay sends a wave immediately");
+            var originalRival = director.Spawned.First(ship => director.IsRival(ship.Id));
+            var fill = Cue().Fill.Value;
+            Assert.IsTrue(Cue().RingActive);
+            Assert.That(fill, Is.InRange(0.4f, 0.6f));
+
+            MovePlayer(second);
+            objectives.Tick(30f);
+            Assert.AreEqual(fill, Cue().Fill.Value, "leaving the active relay preserves accumulated time");
+            Assert.IsFalse(Cue().RingActive);
+            Assert.IsFalse(elite.Summoned);
+            MovePlayer(first);
+            objectives.Tick(6f);
+            Assert.AreEqual(ObjectiveCueKind.Site, Cue().Kind);
+            Assert.AreEqual("RESTORE POWER TO THE JUMP GATE · 1/2", Cue().Title);
+            Assert.AreEqual(second, Cue().Target.Value);
+            Assert.AreEqual(25f, Cue().RingRadius);
+            Assert.IsTrue(Cue().Active);
+            Assert.IsTrue(stations.Offered(1), "the second mod station is optional during relay two");
+
+            var shipsBefore = director.Spawned.ToArray();
+            MovePlayer(GamePlane.PlanePointToWorld(sector.StartPoint));
+            director.Tick(Time.time + 120f);
+            CollectionAssert.AreEquivalent(shipsBefore, director.Spawned, "transit sends no new ships");
+            Assert.IsFalse(spine.BeaconClaimed);
+            Assert.IsFalse(elite.Summoned);
+
+            MovePlayer(second);
+            objectives.Tick(1f);
+            yield return WaitFor(() => director.Spawned.Except(shipsBefore).Any(), "the second relay sends fresh attackers");
+            CollectionAssert.Contains(director.Spawned, originalRival, "survivors stay in play");
+            Assert.IsFalse(elite.Summoned);
+            objectives.Tick(9f);
+            Assert.IsTrue(Cue().Active);
+            Assert.AreEqual(ObjectiveCueKind.JumpGate, Cue().Kind);
+            Assert.AreEqual("GET TO THE JUMP GATE", Cue().Title);
+            Assert.AreEqual(0f, Cue().RingRadius);
+            Assert.IsFalse(Cue().RingActive);
+            Assert.IsFalse(Cue().Fill.HasValue);
+            Assert.IsFalse(stations.Offered(1));
+            Assert.IsFalse(elite.Summoned);
+            var gate = Cue().Target.Value;
+            var shipsBeforeGate = director.Spawned.ToArray();
+            director.Tick(Time.time + 120f);
+            CollectionAssert.AreEquivalent(shipsBeforeGate, director.Spawned,
+                "standing off the jump gate sends no new ships");
+            Assert.IsFalse(elite.Summoned, "the elite waits until the jump gate is approached");
+
+            MovePlayer(gate);
+            objectives.Tick(0.1f);
+            yield return WaitFor(() => elite.Present, "approaching the jump gate summons the elite");
+            Assert.IsTrue(Cue().Active);
+            Assert.AreEqual(ObjectiveCueKind.Threat, Cue().Kind);
+            Assert.AreEqual("DEFEAT THE SHOAL ELITE", Cue().Title);
+            Assert.AreEqual(gate, Cue().Target.Value);
+            Assert.AreEqual(0f, Cue().RingRadius);
+            Assert.IsFalse(Cue().RingActive);
+            Assert.That(Vector3.Distance(gate, elite.Ship.transform.position), Is.InRange(20f, 40f));
+
+            var shipsAtSummon = director.Spawned.ToArray();
+            var minion = shipsAtSummon.First(ship => !director.IsRival(ship.Id));
+            TestDamage.Kill(minion, rig.Player);
+            director.Tick(Time.time + 1f);
+            var shipsDuringGrace = director.Spawned.ToArray();
+            CollectionAssert.AreEquivalent(shipsAtSummon.Where(ship => ship != minion), shipsDuringGrace,
+                "the elite's grace leaves a free minion slot unfilled");
+            yield return WaitFor(() =>
+            {
+                director.Tick(Time.time + 120f);
+                return director.Spawned.Except(shipsDuringGrace).Any();
+            }, "the elite calls reinforcements after its grace");
+
+            TestDamage.Kill(elite.Ship, rig.Player);
+            yield return WaitFor(() => objectives.SpineStep == PhaseSpineModule.StepExtract, "the elite's defeat arms the fixed exit");
+            Assert.IsFalse(Cue().Active);
+            Assert.AreEqual(gate, objectives.SpineTarget.position);
+            MovePlayer(gate);
+            yield return WaitFor(() => objectives.SpineTracker.CurrentPrompt?.Action == "JUMP", "the armed gate accepts F");
+            ((IJumpDrive)rig.Player).RequestJump();
+            objectives.Tick(0f);
+            Assert.AreEqual(PhaseSpineModule.StepCompleted, objectives.SpineStep);
         }
 
 #if ASTRO_FMOD
@@ -281,7 +454,7 @@ namespace Tests.PlayMode.Bootstrap
             Assert.That(FmodCapture.Instances(ThrusterEvent), Is.Positive, "held strafe holds thruster instances");
             Assert.That(FmodCapture.Sounding(EngineEvent), Is.Positive, "the engine sounds");
             yield return FmodCapture.Phase("before-pick-hold", 1.7f);
-            yield return FlyInto(stations.Stations[0]);
+            yield return Claim(stations.Stations[0]);
             yield return WaitFor(() => Card(), "the claim opens the card");
             yield return FmodCapture.Phase("pick", 3f);
             AssertMenuMix(true);
@@ -298,7 +471,7 @@ namespace Tests.PlayMode.Bootstrap
         }
 #endif
 
-        private IEnumerator BootToTheTrialSector(bool presentation, bool guided = false)
+        private IEnumerator BootToTheTrialSector(bool presentation, bool guided = false, bool authoredRelays = false)
         {
             var dealt = TestAssets.Dealt(0);
             hostGo = new GameObject("TestHost");
@@ -307,9 +480,10 @@ namespace Tests.PlayMode.Bootstrap
             ComponentUtility.CopyComponent(AssetDatabase.LoadAssetAtPath<UIScreenAudio>(GameHostPrefabPath));
             ComponentUtility.PasteComponentAsNew(hostGo);
             host.sessionProfile = new SessionProfile { run = TestAssets.TrialRun(), presentation = presentation };
+            var layout = authoredRelays ? dealt.Layout : WithoutRelays(dealt.Layout);
             host.stagedDeal = TestAssets.StagedEveryRun(new[]
             {
-                SectorRun.Stage(dealt.Layout, dealt.Position, AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath))
+                SectorRun.Stage(layout, dealt.Position, AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath))
             });
             host.playerRig = guided ? AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath) : HudlessRig();
             host.teachFirstSector = guided;
@@ -332,13 +506,26 @@ namespace Tests.PlayMode.Bootstrap
             }, "the host started a run in the trial sector");
         }
 
-        // Under an inactive root, so the template never wakes; with no overlay the rig builds no HUD cameras.
+        private Sector WithoutRelays(Sector layout)
+        {
+            var template = Object.Instantiate(layout, TemplateRoot());
+            using var serialized = new SerializedObject(template.Module<PhaseSpineModule>());
+            serialized.FindProperty("repairRelays").boolValue = false;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return template;
+        }
+
+        private Transform TemplateRoot()
+        {
+            if (rigTemplateRoot) return rigTemplateRoot.transform;
+            rigTemplateRoot = new GameObject("Templates");
+            rigTemplateRoot.SetActive(false);
+            return rigTemplateRoot.transform;
+        }
+
         private PlayerRig HudlessRig()
         {
-            rigTemplateRoot = new GameObject("RigTemplate");
-            rigTemplateRoot.SetActive(false);
-            var template = Object.Instantiate(AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath),
-                rigTemplateRoot.transform);
+            var template = Object.Instantiate(AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath), TemplateRoot());
             using var serialized = new SerializedObject(template);
             serialized.FindProperty("overlayPrefab").objectReferenceValue = null;
             serialized.ApplyModifiedPropertiesWithoutUndo();
@@ -358,7 +545,12 @@ namespace Tests.PlayMode.Bootstrap
         private IReadOnlyList<IRunMoment> Moments() =>
             ((RunMomentStream)MomentsField.GetValue(hostGo.GetComponent<GameHost>())).Moments;
 
-        private ModStation StationsPlaced() => hostGo.GetComponent<GameHost>().ActiveSector.Module<ModStation>();
+        private Sector ActiveSector() => hostGo.GetComponent<GameHost>().ActiveSector;
+
+        private ModStation StationsPlaced() => ActiveSector().Module<ModStation>();
+
+        private ObjectiveCue Cue() =>
+            hostGo.GetComponent<ObjectiveService>().SpineTracker.PhaseProgress.Value.Cue;
 
         private void OpenTheLaterModWindow()
         {
@@ -377,14 +569,26 @@ namespace Tests.PlayMode.Bootstrap
 
         private LullPickScreen Card() => hostGo.GetComponentInChildren<LullPickScreen>();
 
+        private IEnumerator Claim(ModStation.Station station)
+        {
+            yield return FlyInto(station);
+            if (StationsPlaced().AwaitingDockConfirm)
+                ((IJumpDrive)rig.Player).RequestJump();
+        }
+
         private IEnumerator FlyInto(ModStation.Station station)
         {
+            MovePlayer(station.Position);
+            yield return Settle();
+        }
+
+        private void MovePlayer(Vector3 position)
+        {
             var player = rig.Player;
-            player.transform.position = station.Position;
-            player.Body.position = station.Position;
+            player.transform.position = position;
+            player.Body.position = position;
             player.Body.linearVelocity = Vector3.zero;
             Physics.SyncTransforms();
-            yield return Settle();
         }
 
         private static IEnumerator Settle()

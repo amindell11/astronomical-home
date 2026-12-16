@@ -32,6 +32,7 @@ namespace Tests.PlayMode.Tactics
         private UnitService units;
         private GameObject rock;
         private SearchSettings search;
+        private SearchSettings shortSearch;
 
         public override void SetUp()
         {
@@ -48,6 +49,7 @@ namespace Tests.PlayMode.Tactics
             if (units) units.Clear();
             if (root) Object.DestroyImmediate(root);
             if (rock) Object.DestroyImmediate(rock);
+            if (shortSearch) Object.DestroyImmediate(shortSearch);
             base.TearDown();
         }
 
@@ -110,7 +112,6 @@ namespace Tests.PlayMode.Tactics
             yield return UntilSearch(pilot);
 
             var press = pilot.Search.PressPoint;
-            var closest = float.PositiveInfinity;
             var sweeping = false;
             var slowestSweep = float.PositiveInfinity;
             var bearingMin = 0f;
@@ -125,19 +126,18 @@ namespace Tests.PlayMode.Tactics
                 yield return new WaitForFixedUpdate();
                 if (flight.Gunner && flight.Gunner.HasTarget) gunsHot = true;
                 var pos = enemy.Kinematics.pos;
-                closest = Mathf.Min(closest, Vector2.Distance(pos, press));
-                if (!sweeping && Vector2.Distance(pos, press) <= search.inspectionDistance)
-                    sweeping = true;
+                var range = Vector2.Distance(pos, press);
+                sweeping |= range <= search.inspectionDistance + search.passArrivalRadius;
                 if (!sweeping) continue;
-                slowestSweep = Mathf.Min(slowestSweep, enemy.Kinematics.Speed);
+                if (range <= search.inspectionDistance)
+                    slowestSweep = Mathf.Min(slowestSweep, enemy.Kinematics.Speed);
                 SampleBearing(pos - press, ref haveBearing, ref bearing, ref unwrapped, ref bearingMin, ref bearingMax);
             }
 
             Assert.That(pilot.SearchSpent, Is.True, "the empty sweep gives up inside its time");
-            Assert.That(closest, Is.LessThanOrEqualTo(search.inspectionDistance + search.passArrivalRadius),
-                "it comes in to the press point");
-            Assert.That(sweeping, Is.True, "it sweeps once it is in inspection distance");
-            Assert.That(slowestSweep, Is.GreaterThan(2f), "the sweep never parks");
+            Assert.That(sweeping, Is.True, "it comes in to the press point");
+            Assert.That(slowestSweep, Is.GreaterThan(2f).And.LessThan(float.PositiveInfinity),
+                "it flies through the hide, and never parks");
             Assert.That(bearingMax - bearingMin, Is.GreaterThanOrEqualTo(180f),
                 "the sweep covers at least a half turn around the press point");
             Assert.That(gunsHot, Is.False, "guns stay cold through the sweep");
@@ -147,6 +147,7 @@ namespace Tests.PlayMode.Tactics
         public IEnumerator AfterAnEmptySweep_ThePilotGivesUpAndWanders_WithoutRecallingTheHiddenShip()
         {
             var (hero, _, flight, pilot) = LieInWaitFight("Shoal", 20f);
+            GiveUpSoon(pilot);
             yield return UntilAcquired(flight, hero);
             yield return UntilConcealed(hero);
             var lastSeen = hero.Kinematics.pos;
@@ -169,6 +170,7 @@ namespace Tests.PlayMode.Tactics
         public IEnumerator AHiddenShipThatShows_IsTakenBack_WhereverItIs()
         {
             var (hero, _, flight, pilot) = LieInWaitFight("Shoal", 20f);
+            GiveUpSoon(pilot);
             yield return UntilAcquired(flight, hero);
             yield return UntilConcealed(hero);
             yield return UntilSpent(pilot);
@@ -189,9 +191,36 @@ namespace Tests.PlayMode.Tactics
         }
 
         [UnityTest]
+        public IEnumerator AMinionThatArrivesWhileTheHeroHides_Wanders_ThenTakesItOnceItShows()
+        {
+            var hero = LieInWaitHero();
+            yield return UntilConcealed(hero);
+            var enemy = Minion("Shoal", 100f);
+            var flight = FlightOf(enemy);
+            flight.HuntBySight(hero);
+
+            var fastest = 0f;
+            for (var i = 0; i < Mathf.CeilToInt(2f / Time.fixedDeltaTime); i++)
+            {
+                yield return new WaitForFixedUpdate();
+                fastest = Mathf.Max(fastest, enemy.Kinematics.Speed);
+            }
+            Assert.That(flight.context.Senses.HasTarget, Is.False, "it never saw the hidden hero");
+            Assert.That(fastest, Is.GreaterThan(2f), "it flies off to wander instead of parking");
+            Assert.That(Vector2.Distance(enemy.Kinematics.pos, hero.Kinematics.pos),
+                Is.GreaterThan(flight.Scout.sightRange), "test premise: the hero shows out of its sight");
+
+            hero.Movement.Drive(new FlightInput { thrust = 1f });
+            for (var i = 0; i < Mathf.CeilToInt(1f / Time.fixedDeltaTime) && !flight.context.Senses.HasTarget; i++)
+                yield return new WaitForFixedUpdate();
+            Assert.That(flight.context.Senses.Target, Is.EqualTo(hero), "it takes the revealed hero within a second");
+        }
+
+        [UnityTest]
         public IEnumerator AfterGivingUpOnOneHiddenShip_AShipItFightsNext_GetsItsOwnSearch()
         {
             var (bulwark, enemy, flight, pilot) = LieInWaitFight("Shoal", 20f);
+            GiveUpSoon(pilot);
             yield return UntilAcquired(flight, bulwark);
             yield return UntilConcealed(bulwark);
             yield return UntilSpent(pilot);
@@ -219,14 +248,27 @@ namespace Tests.PlayMode.Tactics
 
         private (Ship hero, Ship enemy, AIFlight flight, Pilot pilot) LieInWaitFight(string faction, float distance)
         {
-            var mods = new LullModStack();
-            mods.Add(TestAssets.Load<PassiveMod>(LieInWaitPath));
-            var hero = Hero("Bulwark", kinematic: true, mods);
-            HeavyRock(hero);
+            var hero = LieInWaitHero();
             var enemy = Minion(faction, distance);
             var flight = FlightOf(enemy);
             flight.HuntBySight(hero);
             return (hero, enemy, flight, PilotOf(flight));
+        }
+
+        private Ship LieInWaitHero()
+        {
+            var mods = new LullModStack();
+            mods.Add(TestAssets.Load<PassiveMod>(LieInWaitPath));
+            var hero = Hero("Bulwark", kinematic: true, mods);
+            HeavyRock(hero);
+            return hero;
+        }
+
+        private void GiveUpSoon(Pilot pilot)
+        {
+            shortSearch = Object.Instantiate(search);
+            shortSearch.giveUpSeconds = 1f;
+            pilot.searchSettings = search = shortSearch;
         }
 
         private Ship Hero(string hull, bool kinematic, LullModStack mods = null, Vector2 at = default)

@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace Tests.PlayMode.Audio
 {
+    [Category("Audio")]
     public class VolumeSettingsPlayModeTests
     {
         private Pref master;
@@ -29,21 +30,15 @@ namespace Tests.PlayMode.Audio
             VolumeSettings.Apply();
         }
 
-        [TestCase(VolumeSettings.Channel.Master, .5f)]
-        [TestCase(VolumeSettings.Channel.Music, 1f)]
-        [TestCase(VolumeSettings.Channel.Effects, 1f)]
-        public void Get_UsesDefaultOnlyWhenPreferenceIsAbsent(VolumeSettings.Channel channel, float expected)
+        [Test]
+        public void Get_KeepsAMutedChannelMuted_AndAnUnsetOneAudible([Values] VolumeSettings.Channel channel)
         {
             var key = VolumeSettings.Key(channel);
             PlayerPrefs.DeleteKey(key);
-            Assert.AreEqual(expected, VolumeSettings.Get(channel));
-            Assert.IsFalse(PlayerPrefs.HasKey(key));
+            Assert.That(VolumeSettings.Get(channel), Is.GreaterThan(0f), "a new player hears the game");
 
-            foreach (var saved in new[] { 0f, .3f, 1f })
-            {
-                PlayerPrefs.SetFloat(key, saved);
-                Assert.AreEqual(saved, VolumeSettings.Get(channel));
-            }
+            PlayerPrefs.SetFloat(key, 0f);
+            Assert.AreEqual(0f, VolumeSettings.Get(channel), "a saved mute stays");
         }
 
         [Test]

@@ -31,6 +31,7 @@ namespace Tests.PlayMode
         private const string OtherLocalePath = "Assets/Prefabs/Locales/CopperTurquoise.prefab";
 
         private GameObject root;
+        private GameObject templates;
         private Scene boot;
         private Scene sessionScene;
         private LightingSnapshot bootLighting;
@@ -50,6 +51,7 @@ namespace Tests.PlayMode
         public void TearDown()
         {
             if (root) Object.DestroyImmediate(root);
+            if (templates) Object.DestroyImmediate(templates);
             bootLighting.Restore();
             AudioListener.pause = savedAudioPause;
         }
@@ -58,7 +60,7 @@ namespace Tests.PlayMode
         [Timeout(600000)]
         public IEnumerator IdleLocaleSharedWithTheSector_KeepsItsInstanceAcrossTheHandOff()
         {
-            var locale = LoadLocale();
+            var locale = LoadLocale(LocalePath);
             var session = CreateSession(locale, locale);
 
             yield return session.Compose();
@@ -82,10 +84,8 @@ namespace Tests.PlayMode
         [Timeout(600000)]
         public IEnumerator EachStep_LightsFromTheShownLocalesFlatAmbientAndCustomReflection()
         {
-            var locale = LoadLocale();
-            var other = AssetDatabase.LoadAssetAtPath<LocaleSky>(OtherLocalePath);
-            Assert.IsNotNull(other, $"Locale missing at {OtherLocalePath}");
-            Assert.AreNotSame(other, locale, "test premise: the idle and sector locales differ");
+            var locale = LoadLocale(LocalePath);
+            var other = LoadLocale(OtherLocalePath);
             var session = CreateSession(locale, other);
 
             yield return session.Compose();
@@ -119,9 +119,8 @@ namespace Tests.PlayMode
         [Timeout(600000)]
         public IEnumerator UnparentedObject_SurvivesASectorWithADifferentLocale_AndDiesWithTheSession()
         {
-            var locale = LoadLocale();
-            var other = AssetDatabase.LoadAssetAtPath<LocaleSky>(OtherLocalePath);
-            Assert.AreNotSame(other, locale, "test premise: the idle and sector locales differ");
+            var locale = LoadLocale(LocalePath);
+            var other = LoadLocale(OtherLocalePath);
             var session = CreateSession(locale, other);
             Assert.AreNotEqual(boot, sessionScene, "The session's own scene is active from construction.");
 
@@ -148,7 +147,7 @@ namespace Tests.PlayMode
         [Timeout(600000)]
         public IEnumerator DestroyingTheOwnerWithoutTeardown_UnloadsTheSessionScene()
         {
-            var locale = LoadLocale();
+            var locale = LoadLocale(LocalePath);
             var session = CreateSession(locale, locale);
             yield return session.Compose();
             yield return session.LoadSector(dealt);
@@ -156,16 +155,11 @@ namespace Tests.PlayMode
 
             Object.DestroyImmediate(root);
             Assert.AreEqual(boot, SceneManager.GetActiveScene(), "Destroying the owner makes the boot scene active again.");
-            yield return AsyncAssert.WaitUntil(() => !sessionScene.isLoaded, 10f, "The session scene never unloaded.");
-            Assert.That(Instances(), Is.Empty, "The unload takes the locale with it.");
+            yield return AsyncAssert.WaitUntil(() => !sessionScene.isLoaded && Instances().Length == 0, 10f,
+                "The session scene never unloaded, or left its locale behind.");
         }
 
-        private static LocaleSky LoadLocale()
-        {
-            var locale = AssetDatabase.LoadAssetAtPath<LocaleSky>(LocalePath);
-            Assert.IsTrue(locale, $"Sector locale missing at {LocalePath}");
-            return locale;
-        }
+        private LocaleSky LoadLocale(string path) => ScratchLocales.WithoutCloudBanks(path, ref templates);
 
         private DealtSector dealt;
 

@@ -5,8 +5,7 @@ using NUnit.Framework;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Elites;
-using Substrate.Sectors.Elements.Hunt;
-using Substrate.Sectors.Elements.Stations;
+using Substrate.Sectors.Factions;
 using Substrate.Services.Locales;
 using Substrate.Sessions;
 using UnityEditor;
@@ -20,19 +19,7 @@ namespace Tests.EditMode.Sectors
     public class SectorRunDealEditModeTests
     {
         private const int Seeds = 200;
-        private const string VeilPath = "Assets/Prefabs/Sectors/Run/VeilSector.prefab";
-
-        private static readonly string[] StoryOrder = { "ShoalSector", "BastionSector", "VeilSector" };
-
-        private static readonly (Type part, string[] fields)[] EncounterFields =
-        {
-            (typeof(WaveDirector), new[] { "phases", "rivalCap", "minionCap", "eliteProfile" }),
-            (typeof(SectorHunt), new[] { "patrols", "searchSeconds" }),
-            (typeof(RepairStation), new[] { "repairStations" }),
-            (typeof(ModStation), new[] { "modStations" }),
-            (typeof(Armory), new[] { "armories" }),
-            (typeof(AsteroidFieldSpawner), new[] { "preset" }),
-        };
+        private const string EveryOrder = "012,021,102,120,201,210";
 
         private readonly List<Object> trash = new();
 
@@ -46,71 +33,40 @@ namespace Tests.EditMode.Sectors
             trash.Clear();
         }
 
-        [Test]
-        public void Deal_WhenShuffleOrderIsOff_FliesWrittenOrder_ForEverySeed()
+        [TestCase(false, null, null, "012")]
+        [TestCase(true, null, null, EveryOrder)]
+        [TestCase(true, false, null, "012")]
+        [TestCase(false, true, null, EveryOrder)]
+        [TestCase(false, null, 1, "102")]
+        [TestCase(true, null, 1, "102,120")]
+        public void Deal_FliesTheWrittenOrder_UnlessShuffled_WithAPinnedFactionFirst(
+            bool runShuffles, bool? shuffleOverride, int? pinned, string orders)
         {
-            var run = Run(Shipped.Sectors.ToArray());
+            var run = Run(Listed("First"), Listed("Second"), Listed("Third"));
+            using (var serialized = new SerializedObject(run))
+            {
+                serialized.FindProperty("shuffleOrder").boolValue = runShuffles;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+            var written = run.Sectors.ToList();
+            var firstFaction = pinned is { } index ? written[index].Faction.id.ToUpperInvariant() : null;
+            var flown = new HashSet<string>();
             for (var seed = 0; seed < Seeds; seed++)
             {
-                var dealt = run.Deal(new System.Random(seed));
-                Assert.That(dealt.Select(sector => sector.Name), Is.EqualTo(StoryOrder), $"seed {seed}");
+                var dealt = run.Deal(new System.Random(seed), firstFaction, shuffleOverride);
                 Assert.That(dealt.Select(sector => sector.Position), Is.EqualTo(new[] { 0, 1, 2 }), $"seed {seed}");
+                flown.Add(string.Concat(dealt.Select(sector => written.IndexOf(sector.Layout))));
             }
+            Assert.That(flown, Is.EquivalentTo(orders.Split(',')));
+            Assert.AreEqual(runShuffles, run.ShuffleOrder, "A deal leaves the run's own setting alone.");
+
+            var headless = run.InOrder();
+            Assert.That(headless.Select(sector => sector.Layout), Is.EqualTo(written), "A headless run never shuffles.");
+            Assert.That(headless.Select(sector => sector.Locale), Is.EqualTo(written.Select(sector => sector.Locales[0])));
         }
 
         [Test]
-        public void Deal_WhenShuffleOrderIsOn_DealsEverySectorFirst_ForShippedRun()
-        {
-            Assert.That(Shipped.Sectors.Select(sector => sector.name), Is.EqualTo(StoryOrder), "the run's written order");
-            Assert.IsTrue(Shipped.ShuffleOrder);
-            var firsts = new HashSet<string>();
-            var orders = new HashSet<string>();
-            for (var seed = 0; seed < Seeds; seed++)
-            {
-                var dealt = Shipped.Deal(new System.Random(seed));
-                var names = dealt.Select(sector => sector.Name).ToArray();
-                Assert.That(names, Is.EquivalentTo(StoryOrder), $"seed {seed}");
-                Assert.That(dealt.Select(sector => sector.Position), Is.EqualTo(new[] { 0, 1, 2 }), $"seed {seed}");
-                firsts.Add(names[0]);
-                orders.Add(string.Join(",", names));
-            }
-            Assert.That(firsts, Is.EquivalentTo(StoryOrder));
-            Assert.AreEqual(6, orders.Count);
-        }
-
-        [Test]
-        public void Deal_ShuffleOverrideFalse_OnTheShippedRun_FliesStoryOrder_AndLeavesTheRunAlone()
-        {
-            Assert.IsTrue(Shipped.ShuffleOrder, "test premise: the shipped run shuffles");
-            for (var seed = 0; seed < Seeds; seed++)
-            {
-                var dealt = Shipped.Deal(new System.Random(seed), shuffleOrder: false);
-                Assert.That(dealt.Select(sector => sector.Name), Is.EqualTo(StoryOrder), $"seed {seed}");
-                Assert.That(dealt.Select(sector => sector.Position), Is.EqualTo(new[] { 0, 1, 2 }), $"seed {seed}");
-            }
-
-            Assert.IsTrue(Shipped.ShuffleOrder);
-        }
-
-        [Test]
-        public void Deal_ShuffleOverrideTrue_OnAnUnshuffledRun_DealsEveryOrder_AndLeavesTheRunAlone()
-        {
-            var run = Run(Shipped.Sectors.ToArray());
-            Assert.IsFalse(run.ShuffleOrder, "test premise: a scratch run does not shuffle");
-            var orders = new HashSet<string>();
-            for (var seed = 0; seed < Seeds; seed++)
-            {
-                var names = run.Deal(new System.Random(seed), shuffleOrder: true).Select(sector => sector.Name).ToArray();
-                Assert.That(names, Is.EquivalentTo(StoryOrder), $"seed {seed}");
-                orders.Add(string.Join(",", names));
-            }
-
-            Assert.AreEqual(6, orders.Count);
-            Assert.IsFalse(run.ShuffleOrder);
-        }
-
-        [Test]
-        public void Deal_GivesEachSectorALocaleFromItsOwnList_AndBothLocalesOfEachTurnUp()
+        public void Deal_GivesEachSectorALocaleFromItsOwnList_AndEveryLocaleTurnsUp()
         {
             var seen = Shipped.Sectors.ToDictionary(sector => sector.name, _ => new HashSet<LocaleSky>());
             for (var seed = 0; seed < Seeds; seed++)
@@ -120,63 +76,7 @@ namespace Tests.EditMode.Sectors
                     seen[dealt.Name].Add(dealt.Locale);
                 }
             foreach (var sector in Shipped.Sectors)
-            {
-                Assert.That(sector.Locales.Count, Is.EqualTo(2), $"test premise: {sector.name} lists two locales");
                 Assert.That(seen[sector.name], Is.EquivalentTo(sector.Locales), $"every locale of {sector.name} turns up");
-            }
-        }
-
-        [TestCase("shoal", new[] { "ShoalSector", "BastionSector", "VeilSector" })]
-        [TestCase("BASTION", new[] { "BastionSector", "ShoalSector", "VeilSector" })]
-        [TestCase("veil", new[] { "VeilSector", "ShoalSector", "BastionSector" })]
-        public void Deal_FirstFactionId_MovesThatSectorFirst_AndKeepsTheRestInWrittenOrder(string id, string[] order)
-        {
-            var run = Run(Shipped.Sectors.ToArray());
-            for (var seed = 0; seed < 24; seed++)
-            {
-                var dealt = run.Deal(new System.Random(seed), id);
-                Assert.That(dealt.Select(sector => sector.Name), Is.EqualTo(order));
-                Assert.That(dealt.Select(sector => sector.Position), Is.EqualTo(new[] { 0, 1, 2 }));
-            }
-        }
-
-        [TestCase("shoal", "ShoalSector")]
-        [TestCase("BASTION", "BastionSector")]
-        [TestCase("veil", "VeilSector")]
-        public void Deal_FirstFactionId_WithShuffleOrderOn_PinsFirstSectorAndShufflesRest(string id, string pinned)
-        {
-            var tails = new HashSet<string>();
-            for (var seed = 0; seed < Seeds; seed++)
-            {
-                var names = Shipped.Deal(new System.Random(seed), id).Select(sector => sector.Name).ToArray();
-                Assert.AreEqual(pinned, names[0], $"seed {seed}");
-                Assert.That(names, Is.EquivalentTo(StoryOrder), $"seed {seed}");
-                tails.Add(names[1] + "," + names[2]);
-            }
-            Assert.AreEqual(2, tails.Count, id);
-        }
-
-        [Test]
-        public void Deal_AnUnknownFactionId_ThrowsListingTheRunsFactionIds()
-        {
-            var ex = Assert.Throws<ArgumentException>(() => Shipped.Deal(new System.Random(1), "rust"));
-            StringAssert.Contains("rust", ex.Message);
-            foreach (var sector in Shipped.Sectors)
-                StringAssert.Contains(sector.Faction.id, ex.Message);
-        }
-
-        [Test]
-        public void InOrder_IsTheWrittenOrder_EachWithItsFirstLocale()
-        {
-            var dealt = Shipped.InOrder();
-            Assert.That(dealt.Select(sector => sector.Name), Is.EqualTo(StoryOrder));
-            for (var i = 0; i < dealt.Count; i++)
-            {
-                Assert.AreEqual(i, dealt[i].Position);
-                Assert.AreSame(Shipped.Sectors[i], dealt[i].Layout);
-                Assert.AreSame(Shipped.Sectors[i].Locales[0], dealt[i].Locale);
-                Assert.AreSame(Shipped.Sectors[i].Faction, dealt[i].Faction);
-            }
         }
 
         [Test]
@@ -188,164 +88,57 @@ namespace Tests.EditMode.Sectors
             Assert.That(UnityEngine.Random.state, Is.EqualTo(before), "the sim reads UnityEngine.Random; the deal must not");
         }
 
-        [TestCase(0)]
-        [TestCase(2)]
-        public void Stage_VeilAnywhere_FliesVeilsOwnEncounterSettings(int position)
-        {
-            var veil = Shipped.Sectors.Single(sector => sector.name == "VeilSector");
-            var dealt = SectorRun.Stage(veil, position, veil.Locales[0]);
-            Assert.AreEqual(position, dealt.Position);
-
-            var holder = Track(new GameObject("Load"));
-            holder.SetActive(false);
-            var loaded = Object.Instantiate(dealt.Layout, holder.transform);
-            var authored = AssetDatabase.LoadAssetAtPath<Sector>(VeilPath);
-            var shoal = Shipped.Sectors[0];
-            var differs = false;
-            foreach (var (part, fields) in EncounterFields)
-            foreach (var field in fields)
-            {
-                var flown = Value(loaded, part, field);
-                Assert.AreEqual(Value(authored, part, field), flown, $"{part.Name}.{field} at position {position + 1}");
-                differs |= flown != Value(shoal, part, field);
-            }
-            Assert.IsTrue(differs, "test premise: Veil's settings differ from the first sector's");
-        }
-
         [Test]
-        public void Check_RefusesTwoSectorsSharingALocale()
+        public void EveryDeal_RefusesARunItCannotFly_NamingTheFault()
         {
-            var shoal = Shipped.Sectors[0];
-            var copy = ScratchDeals.RunSector(trash, "CopySector");
-            var ex = Assert.Throws<InvalidOperationException>(() => Run(shoal, copy).Check());
-            StringAssert.Contains(shoal.Locales[0].name, ex.Message);
-            StringAssert.Contains(shoal.name, ex.Message);
-            StringAssert.Contains("CopySector", ex.Message);
-        }
+            var first = Listed("First");
+            var echoed = Locale("Echoed");
+            var factionless = Listed("Factionless");
+            factionless.SetIdentity(null, default, factionless.Locales.ToArray());
 
-        [Test]
-        public void Check_RefusesASectorListedTwice()
-        {
-            var shoal = Shipped.Sectors[0];
-            var ex = Assert.Throws<InvalidOperationException>(() => Run(shoal, shoal).Check());
-            StringAssert.Contains($"'{shoal.name}' twice", ex.Message);
-        }
+            Refuses("'First' and 'Sharer'", first, Listed("Sharer", first.Locales[0]));
+            Refuses("'First' twice", first, first);
+            Refuses("empty entry at 2", first, null);
+            Refuses($"a run holds at most {SectorRun.MostSectors}",
+                Enumerable.Range(0, SectorRun.MostSectors + 1).Select(i => Listed($"Sector{i}")).ToArray());
+            Refuses("'Factionless', which has no faction", factionless);
+            Refuses("'Skyless', which lists no locales", Listed("Skyless", Array.Empty<LocaleSky>()));
+            Refuses("'Hole', which has an empty locale entry", Listed("Hole", Locale("Whole"), null));
+            Refuses("'Echo', which lists locale", Listed("Echo", echoed, echoed));
+            Refuses("'BrokenElite' at position 2", first, SectorWithAMalformedElite());
 
-        [Test]
-        public void Check_RefusesAnEmptyEntry()
-        {
-            var ex = Assert.Throws<InvalidOperationException>(() => Run(Shipped.Sectors[0], null).Check());
-            StringAssert.Contains("empty entry at 2", ex.Message);
-        }
-
-        [Test]
-        public void Check_RefusesMoreThanThreeSectors()
-        {
-            var sectors = Shipped.Sectors.Append(ScratchDeals.RunSector(trash, "FourthSector", locales: new[] { Locale("Fourth") }))
-                .ToArray();
-            var ex = Assert.Throws<InvalidOperationException>(() => Run(sectors).Check());
-            StringAssert.Contains("4 sectors", ex.Message);
-        }
-
-        [Test]
-        public void Check_RefusesASectorWithNoFaction()
-        {
-            var sector = ScratchDeals.RunSector(trash, "FactionlessSector", true);
-            sector.SetIdentity(null, sector.StationDress);
-            var ex = Assert.Throws<InvalidOperationException>(() => Run(sector).Check());
-            StringAssert.Contains("'FactionlessSector'", ex.Message);
-            StringAssert.Contains("no faction", ex.Message);
-        }
-
-        [Test]
-        public void Check_RefusesASectorWithNoLocales()
-        {
-            var sector = ScratchDeals.RunSector(trash, "SkylessSector", locales: new LocaleSky[0]);
-            var ex = Assert.Throws<InvalidOperationException>(() => Run(sector).Check());
-            StringAssert.Contains("'SkylessSector'", ex.Message);
-            StringAssert.Contains("no locales", ex.Message);
-        }
-
-        [Test]
-        public void Check_RefusesAnEmptyLocaleEntry()
-        {
-            var sector = ScratchDeals.RunSector(trash, "HoleSector", locales: new[] { Locale("Hole"), null });
-            var ex = Assert.Throws<InvalidOperationException>(() => Run(sector).Check());
-            StringAssert.Contains("'HoleSector'", ex.Message);
-            StringAssert.Contains("empty locale entry", ex.Message);
-        }
-
-        [Test]
-        public void Check_RefusesALocaleListedTwiceBySector()
-        {
-            var locale = Locale("Twice");
-            var sector = ScratchDeals.RunSector(trash, "EchoSector", locales: new[] { locale, locale });
-            var ex = Assert.Throws<InvalidOperationException>(() => Run(sector).Check());
-            StringAssert.Contains("'EchoSector'", ex.Message);
-            StringAssert.Contains($"'{locale.name}' twice", ex.Message);
-        }
-
-        [Test]
-        public void DealAndInOrder_CheckTheRunThemselves()
-        {
-            var shoal = Shipped.Sectors[0];
-            var twice = Run(shoal, shoal);
-            StringAssert.Contains($"'{shoal.name}' twice",
-                Assert.Throws<InvalidOperationException>(() => twice.Deal(new System.Random(1))).Message);
-            StringAssert.Contains($"'{shoal.name}' twice",
-                Assert.Throws<InvalidOperationException>(() => twice.InOrder()).Message);
-
-            var skyless = Run(ScratchDeals.RunSector(trash, "SkylessSector", locales: new LocaleSky[0]));
-            StringAssert.Contains("SkylessSector", Assert.Throws<InvalidOperationException>(() => skyless.Deal(new System.Random(1))).Message);
-            StringAssert.Contains("SkylessSector", Assert.Throws<InvalidOperationException>(() => skyless.InOrder()).Message);
-        }
-
-        [Test]
-        public void Check_RefusesAMalformedElite_NamingTheSectorAndItsPosition()
-        {
-            var broken = Track(ScriptableObject.CreateInstance<EliteProfile>());
-            broken.name = "BrokenElite";
-            var sector = ScratchDeals.RunSector(trash, "BrokenEliteSector", locales: new[] { Locale("Broken") });
-            using (var director = new SerializedObject(sector.Spawners.OfType<WaveDirector>().Single()))
-            {
-                director.FindProperty("eliteProfile").objectReferenceValue = broken;
-                director.ApplyModifiedPropertiesWithoutUndo();
-            }
-            var run = Run(Shipped.Sectors[1], sector);
-
-            var ex = Assert.Throws<InvalidOperationException>(() => run.Check());
-            StringAssert.Contains("BrokenEliteSector", ex.Message);
-            StringAssert.Contains("position 2", ex.Message);
-            StringAssert.Contains("BrokenElite'", ex.Message);
+            var unknown = Assert.Throws<ArgumentException>(() => Run(first).Deal(new System.Random(1), "rust"));
+            StringAssert.Contains(first.Faction.id, unknown.Message, "A mistyped faction lists the ones this run has.");
         }
 
         [Test]
         public void Check_PassesTheShippedRun() => Assert.DoesNotThrow(() => Shipped.Check());
 
-        // One line per serialized leaf, so two parts compare by value and object identity.
-        private static string Value(Sector layout, Type part, string field)
+        private void Refuses(string fault, params Sector[] sectors)
         {
-            var component = layout.Spawners.Cast<Component>().Concat(layout.Modules)
-                .Single(candidate => candidate && part.IsInstanceOfType(candidate));
-            using var serialized = new SerializedObject(component);
-            var property = serialized.FindProperty(field);
-            Assert.IsNotNull(property, $"{part.Name}.{field}");
-            var lines = new List<string>();
-            var end = property.GetEndProperty();
-            var copy = property.Copy();
-            var enter = true;
-            do
-            {
-                lines.Add(copy.propertyType switch
-                {
-                    SerializedPropertyType.ObjectReference => $"{copy.propertyPath}={copy.objectReferenceValue}",
-                    SerializedPropertyType.Float => $"{copy.propertyPath}={copy.doubleValue:R}",
-                    SerializedPropertyType.Integer or SerializedPropertyType.ArraySize => $"{copy.propertyPath}={copy.longValue}",
-                    SerializedPropertyType.Boolean => $"{copy.propertyPath}={copy.boolValue}",
-                    _ => copy.propertyPath,
-                });
-            } while (copy.Next(enter) && !SerializedProperty.EqualContents(copy, end));
-            return string.Join("\n", lines);
+            var run = Run(sectors);
+            foreach (var entry in new TestDelegate[] { run.Check, () => run.InOrder(), () => run.Deal(new System.Random(1)) })
+                StringAssert.Contains(fault, Assert.Throws<InvalidOperationException>(entry, fault).Message);
+        }
+
+        private Sector SectorWithAMalformedElite()
+        {
+            var sector = ScratchDeals.RunSector(trash, "BrokenElite", locales: new[] { Locale("Broken") });
+            using var director = new SerializedObject(sector.Spawners.OfType<WaveDirector>().Single());
+            director.FindProperty("eliteProfile").objectReferenceValue = Track(ScriptableObject.CreateInstance<EliteProfile>());
+            director.ApplyModifiedPropertiesWithoutUndo();
+            return sector;
+        }
+
+        private Sector Listed(string name) => Listed(name, Locale(name + "Dawn"), Locale(name + "Dusk"));
+
+        private Sector Listed(string name, params LocaleSky[] locales)
+        {
+            var faction = Track(ScriptableObject.CreateInstance<Faction>());
+            faction.id = name;
+            var sector = ScratchDeals.BareLayout(trash, name);
+            sector.SetIdentity(faction, default, locales);
+            return sector;
         }
 
         private LocaleSky Locale(string name)

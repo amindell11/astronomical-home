@@ -426,6 +426,20 @@ namespace Tests.PlayMode.Hangar
             yield return Elapsed(GreetWait);
             Assert.AreEqual(1, greeted.Count, "the bay greets once per visit");
             Assert.AreSame(console.CommLine, greeted[0], "the greeting is handed the bay's comm line");
+            var canvas = console.transform.Find("HangarCommCanvas").GetComponent<Canvas>();
+            Assert.AreEqual(RenderMode.ScreenSpaceOverlay, canvas.renderMode);
+            Assert.AreEqual(HangarConsole.CompositeSortingOrder + 2, canvas.sortingOrder);
+            Assert.IsTrue(console.CommLine.transform.IsChildOf(canvas.transform));
+            console.CommLine.Show(new CommMessage("Ellis", Color.white, "Welcome back."), 10f, .2f);
+            console.SetPaused(true, false);
+            Assert.IsTrue(console.CommLine.Paused);
+            Assert.IsFalse(console.CommLine.Speaking);
+            console.SetPaused(false, false);
+            Assert.IsFalse(console.ChecklistShown);
+            Assert.IsTrue(console.CommLine.Speaking, "The checklist does not own the comm line.");
+            console.Launch();
+            Assert.IsFalse(console.CommLine.Speaking);
+            Assert.IsEmpty(console.CommLine.Line);
         }
 
         [UnityTest]

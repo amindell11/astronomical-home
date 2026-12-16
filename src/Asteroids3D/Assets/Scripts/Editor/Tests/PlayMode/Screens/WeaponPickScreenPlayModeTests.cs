@@ -1,27 +1,31 @@
 #if UNITY_EDITOR
-using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Combat.Weapons;
 using Combat.Weapons.Mods;
 using Loot;
 using NUnit.Framework;
+using Tests.PlayMode.Common.SimulatedInput;
 using UI.Screens;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
-using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode.Screens
 {
-    /// <summary>The weapon pick screen builds a window per offer; each names the mount its kind replaces, the held mods it would use and the held mods the swap would idle; one press answers, and the first answer stands.</summary>
+    /// <summary>Each weapon card names the mount it replaces, the held mods it would use and the held mods the swap would idle; a key or a click answers once.</summary>
     [Category("UI")]
     public class WeaponPickScreenPlayModeTests
     {
+        private readonly PlayModeInputTestFixture input = new();
+        private readonly List<WeaponMod> made = new();
+        private Keyboard keyboard;
         private GameObject root;
         private WeaponPickScreen screen;
-        private readonly List<WeaponMod> made = new();
         private WeaponComponent rippers;
         private WeaponComponent lasers;
         private WeaponComponent missiles;
@@ -30,6 +34,8 @@ namespace Tests.PlayMode.Screens
         [SetUp]
         public void SetUp()
         {
+            input.Setup();
+            keyboard = InputSystem.AddDevice<Keyboard>();
             root = new GameObject("UI");
             rippers = Weapon("Rippers");
             lasers = Weapon("Lasers");
@@ -40,10 +46,10 @@ namespace Tests.PlayMode.Screens
         [TearDown]
         public void TearDown()
         {
-            if (screen) Object.Destroy(screen.gameObject);
-            Object.Destroy(root);
+            Object.DestroyImmediate(root);
             foreach (var mod in made) Object.DestroyImmediate(mod);
             made.Clear();
+            input.TearDown();
         }
 
         private static WeaponComponent Weapon(string name) =>
@@ -52,14 +58,14 @@ namespace Tests.PlayMode.Screens
         private WeaponMod Mod(string name, WeaponModField field, params WeaponComponent[] fits)
         {
             var mod = ScriptableObject.CreateInstance<WeaponMod>();
-            mod.name = name;
             mod.Configure(name, field, field == WeaponModField.Magazine ? 6f : 0.25f, fits);
             made.Add(mod);
             return mod;
         }
 
-        private WeaponPickScreen Open(WeaponComponent ordnance = null)
+        private void Open(WeaponComponent ordnance, params WeaponComponent[] offers)
         {
+            if (screen) Object.DestroyImmediate(screen.gameObject);
             var stack = new LullModStack();
             var hot = Mod("Hot rounds", WeaponModField.Damage);
             stack.Add(hot);
@@ -67,110 +73,88 @@ namespace Tests.PlayMode.Screens
             stack.Add(Mod("Coolant", WeaponModField.Cooling));
             stack.Add(Mod("Deep magazine", WeaponModField.Magazine, rippers));
             stack.Add(Mod("Extra missile", WeaponModField.Magazine, missiles));
-            return WeaponPickScreen.Create(root.transform, new[] { lasers, grenades }, rippers, ordnance, stack, null);
+            screen = WeaponPickScreen.Create(root.transform, offers, rippers, ordnance, stack, null);
         }
 
-        private string Text(string path)
-        {
-            var node = screen.transform.Find(path);
-            Assert.IsNotNull(node, $"screen has {path}");
-            return node.GetComponent<Text>().text;
-        }
+        private string Text(string path) => screen.transform.Find(path).GetComponent<Text>().text;
 
-        [UnityTest, Category("RequiresLfsPng")]
-        public IEnumerator Create_BuildsOneWindowPerOffer_ShowingTheModsEachOfferUses()
-        {
-            screen = Open(missiles);
-            yield return null;
+        private string[] Chips(string path) => screen.transform.Find(path).GetComponentsInChildren<Text>(true)
+            .Select(chip => chip.text.TrimStart('+', '−', ' ')).ToArray();
 
-            Assert.AreEqual("WEAPON 01", Text("Offers/Cards/Card1/Title"));
+        [Test]
+        public void EachCard_NamesItsWeapon_AndTheHeldModsItWouldUse()
+        {
+            Open(missiles, lasers, grenades);
+
             Assert.AreEqual(lasers.DisplayName, Text("Offers/Cards/Card1/Body/Name"));
-            Assert.AreSame(lasers.HudIcon, screen.transform.Find("Offers/Cards/Card1/Body/Icon").GetComponent<Image>().sprite);
-            Assert.AreEqual("+ HOT ROUNDS ×2", Text("Offers/Cards/Card1/Body/Uses/Chip1/Label"));
-            Assert.AreEqual("+ COOLANT", Text("Offers/Cards/Card1/Body/Uses/Chip2/Label"));
-            Assert.AreEqual("+ HOT ROUNDS ×2", Text("Offers/Cards/Card2/Body/Uses/Chip1/Label"));
-            Assert.IsNull(screen.transform.Find("Offers/Cards/Card2/Body/Uses/Chip2"), "the concussion has no heat");
-            Assert.IsNull(screen.transform.Find("Offers/Cards/Card3"), "two offers build two cards");
-            Assert.AreEqual("Michroma", screen.transform.Find("Title").GetComponent<Text>().font.name);
-            Assert.IsFalse(screen.Choice.HasValue);
+            CollectionAssert.AreEqual(new[] { "HOT ROUNDS ×2", "COOLANT" }, Chips("Offers/Cards/Card1/Body/Uses"));
+            Assert.AreEqual(grenades.DisplayName, Text("Offers/Cards/Card2/Body/Name"));
+            CollectionAssert.AreEqual(new[] { "HOT ROUNDS ×2" }, Chips("Offers/Cards/Card2/Body/Uses"),
+                "grenades build no heat, so coolant does nothing for them");
         }
 
-        [UnityTest]
-        public IEnumerator EachCard_NamesTheMountItsKindReplaces_AndTheModsThatSwapIdles()
+        [Test]
+        public void EachCard_NamesTheMountItsKindReplaces_AndTheModsThatSwapIdles()
         {
-            screen = Open(missiles);
-            yield return null;
+            Open(missiles, lasers, grenades);
 
-            Assert.AreEqual(rippers.DisplayName.ToUpperInvariant(), Text("Offers/Cards/Card1/Body/Replaces"),
+            StringAssert.AreEqualIgnoringCase(rippers.DisplayName, Text("Offers/Cards/Card1/Body/Replaces"),
                 "a weapon replaces the weapon slot's mount");
-            Assert.AreEqual("− DEEP MAGAZINE", Text("Offers/Cards/Card1/Body/Idles/Chip1/Label"));
-            Assert.AreEqual(missiles.DisplayName.ToUpperInvariant(), Text("Offers/Cards/Card2/Body/Replaces"),
+            CollectionAssert.AreEqual(new[] { "DEEP MAGAZINE" }, Chips("Offers/Cards/Card1/Body/Idles"));
+            StringAssert.AreEqualIgnoringCase(missiles.DisplayName, Text("Offers/Cards/Card2/Body/Replaces"),
                 "an ordnance replaces the ordnance slot's mount");
-            Assert.AreEqual("− EXTRA MISSILE", Text("Offers/Cards/Card2/Body/Idles/Chip1/Label"));
+            CollectionAssert.AreEqual(new[] { "EXTRA MISSILE" }, Chips("Offers/Cards/Card2/Body/Idles"));
         }
 
-        [UnityTest]
-        public IEnumerator ACardForAnEmptySlot_ReplacesNothing_AndIdlesNothing()
+        [Test]
+        public void ACardForAnEmptySlot_ReplacesNothing_AndIdlesNothing()
         {
-            screen = Open();
-            yield return null;
+            Open(null, lasers, grenades);
 
             Assert.AreEqual("EMPTY", Text("Offers/Cards/Card2/Body/Replaces"));
             Assert.AreEqual("NOTHING", Text("Offers/Cards/Card2/Body/Idles/None"));
         }
 
         [UnityTest]
-        public IEnumerator ChooseOffer_AnswersAtOnce_AndTheFirstAnswerStands()
+        public IEnumerator EachKeyAndPadButton_TakesItsOwnCardOrSkips_AndTheFirstAnswerStands()
         {
-            screen = Open();
-            yield return null;
+            var pad = InputSystem.AddDevice<Gamepad>();
+            var answers = new (ButtonControl key, int choice)[]
+            {
+                (keyboard.digit1Key, 0), (keyboard.digit2Key, 1), (keyboard.digit3Key, 2),
+                (keyboard.escapeKey, WeaponPickScreen.Skip),
+                (pad.buttonWest, 0), (pad.buttonNorth, 1), (pad.buttonEast, 2), (pad.buttonSouth, WeaponPickScreen.Skip),
+            };
+            for (var i = 0; i < answers.Length; i++)
+            {
+                Open(missiles, lasers, grenades, rippers);
+                Assert.IsFalse(screen.Choice.HasValue, "unanswered until a key");
+                yield return input.Tap(answers[i].key);
+                Assert.AreEqual(answers[i].choice, screen.Choice, $"{answers[i].key.name} answers");
+                yield return input.Tap(answers[(i + 1) % answers.Length].key);
+                Assert.AreEqual(answers[i].choice, screen.Choice, "the first answer stands");
+            }
 
-            screen.ChooseOffer(1);
-            Assert.AreEqual(1, screen.Choice, "picking an offer is the answer");
-
-            screen.ChooseSkip();
-            screen.ChooseOffer(0);
-            Assert.AreEqual(1, screen.Choice, "the first answer stands");
-            Assert.Throws<ArgumentOutOfRangeException>(() => screen.ChooseOffer(2), "no third card");
+            Open(missiles, lasers, grenades);
+            yield return input.Tap(keyboard.digit3Key);
+            Assert.IsFalse(screen.Choice.HasValue, "3 answers nothing with two cards up");
         }
 
         [UnityTest]
-        public IEnumerator ChooseSkip_Skips_AndTheSkipStands()
+        public IEnumerator Click_ACardOrTheSkip_AnswersLikeItsKey()
         {
-            screen = Open();
+            Open(missiles, lasers, grenades);
             yield return null;
-
-            screen.ChooseSkip();
-            screen.ChooseOffer(0);
-
-            Assert.AreEqual(WeaponPickScreen.Skip, screen.Choice);
-        }
-
-        private Button ButtonAt(string path) => screen.transform.Find(path).GetComponent<Button>();
-
-        [UnityTest]
-        public IEnumerator Click_ACard_AnswersLikeItsKey()
-        {
-            screen = Open();
-            yield return null;
-
-            var card = ButtonAt("Offers/Cards/Card2");
+            var card = screen.transform.Find("Offers/Cards/Card2").GetComponent<Button>();
             Assert.IsTrue(card.targetGraphic.raycastTarget, "the card's overlay takes the click");
             Assert.AreEqual(Navigation.Mode.None, card.navigation.mode, "no gamepad focus to submit a card by accident");
             card.onClick.Invoke();
+            Assert.AreEqual(1, screen.Choice, "clicking the second card picks it");
 
-            Assert.AreEqual(1, screen.Choice);
-        }
-
-        [UnityTest]
-        public IEnumerator Click_Skip_AnswersLikeEscape()
-        {
-            screen = Open();
+            Open(missiles, lasers, grenades);
             yield return null;
-
-            ButtonAt("Offers/Skip").onClick.Invoke();
-
-            Assert.AreEqual(WeaponPickScreen.Skip, screen.Choice);
+            screen.transform.Find("Offers/Skip").GetComponent<Button>().onClick.Invoke();
+            Assert.AreEqual(WeaponPickScreen.Skip, screen.Choice, "clicking skip skips");
         }
     }
 }

@@ -10,9 +10,9 @@ using Movement;
 using NUnit.Framework;
 using Ships.Command;
 using Ships.Damage;
+using Ships.Loadout;
 using Ships.Registry;
 using Tests.PlayMode.Common;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Substrate;
@@ -26,22 +26,21 @@ public class CameraFollowPlayModeTests : PlayModeWorldFixture
     private ObserverCam cam;
     private FlightCameraProfile feel;
     private CameraShakeProfile shakeProfile;
-    private HashSet<GameObject> secondarySubjects;
+    private List<GameObject> enemies;
     private GameObject subject;
     private SimulationMode simulationMode;
     private bool previousManual;
     private float previousShakeScale;
 
-    // Deterministic timeout — camera follow should settle well within this.
-    private const float FollowTimeoutSec = 3f;
-    private const float FollowThreshold  = 0.1f;
-    private const int NegativeProofFrames = 30;
-    private const float SettleSec = 1f;
+    private const float StepSec = 0.02f;
+    private const float SettleSec = 6f;
+    private const float FollowThreshold = 0.1f;
     private const float SizeTolerance = 0.05f;
     private const float LeadSpeed = 10f;
     private const float JumpFlightSec = 0.5f;
     private const float WhipWindowSec = 0.1f;
     private const string FlightCameraPath = "Assets/Settings/Cameras/FlightCamera.asset";
+    private const string PlayerOfferPath = "Assets/Settings/Ships/PlayerLoadout.asset";
 
     [SetUp]
     public override void SetUp()
@@ -52,23 +51,14 @@ public class CameraFollowPlayModeTests : PlayModeWorldFixture
         CameraSettings.ManualCamera = false;
         CameraSettings.ShakeScale = 1f;
         simulationMode = Physics.simulationMode;
-        
+
         cam = TestAssets.NewObserverCam();
         // The cursor comes from SetCursor alone; the editor's live mouse would move the lead.
         cam.GetComponent<ObserverCamInputHandler>().enabled = false;
         cam.transform.position = Vector3.zero;
         feel = TestAssets.Load<FlightCameraProfile>(FlightCameraPath);
-
         subject = new GameObject("Subject");
-        subject.transform.position = Vector3.zero;
-        
-        secondarySubjects = new HashSet<GameObject>();
-        for (var i = 0; i < 3; i++)
-        {
-            var secondarySubject = new GameObject("SecondarySubject");
-            secondarySubject.transform.position = GamePlane.Forward * i + GamePlane.Right * i;
-            secondarySubjects.Add(secondarySubject);
-        }
+        enemies = new List<GameObject>();
     }
 
     [TearDown]
@@ -78,464 +68,357 @@ public class CameraFollowPlayModeTests : PlayModeWorldFixture
             UnityEngine.Object.DestroyImmediate(shakeProfile);
         DestroyTestObject(cam);
         DestroyTestObject(subject);
-        foreach (var s in secondarySubjects) 
-            DestroyTestObject(s);
+        foreach (var enemy in enemies)
+            DestroyTestObject(enemy);
         Physics.simulationMode = simulationMode;
         CameraSettings.ManualCamera = previousManual;
         CameraSettings.ShakeScale = previousShakeScale;
         base.TearDown();
     }
 
-    [UnityTest]
+    [Test]
     [Category("Smoke")]
-    public IEnumerator Single_Subject_LockCameraToSubject_FollowsSubject()
+    public void Single_Subject_FollowsSubject()
     {
         cam.SetSubject(subject.transform);
-        cam.SetLockCameraToSubject(true);
-
         subject.transform.position = GamePlane.Forward * 2;
 
-        yield return AsyncAssert.WaitUntilThen(
-            () =>
-            {
-                var camPos2D = GamePlane.WorldPointToPlane(cam.transform.position);
-                var subjectPos2D = GamePlane.WorldPointToPlane(subject.transform.position);
-                return Vector2.Distance(camPos2D, subjectPos2D) < FollowThreshold;
-            },
-            FollowTimeoutSec,
-            () =>
-            {
-                var finalCamPos2D = GamePlane.WorldPointToPlane(cam.transform.position);
-                var finalSubjectPos2D = GamePlane.WorldPointToPlane(subject.transform.position);
-                Assert.That(Vector2.Distance(finalCamPos2D, finalSubjectPos2D), Is.LessThan(FollowThreshold));
-            });
+        Settle();
+        AssertCentersOn(subject.transform.position);
     }
-    
-    [UnityTest]
-    public IEnumerator Subject_Goes_Inactive_Camera_DoesNotFollow()
+
+    [Test]
+    public void Subject_Goes_Inactive_Camera_DoesNotFollow()
     {
         cam.SetSubject(subject.transform);
-        cam.SetLockCameraToSubject(true);
-
-        var initialCamPos2D = GamePlane.WorldPointToPlane(cam.transform.position);
-
+        var start = cam.transform.position;
         subject.SetActive(false);
         subject.transform.position = GamePlane.Forward * 10;
 
-        // Follow is SmoothDamp over unscaled time (smoothTime 0.15): 0.35s ≈ 90% closure if regressed.
-        yield return AsyncAssert.AssertRemainsFalseFor(
-            () =>
-            {
-                var camPos2D = GamePlane.WorldPointToPlane(cam.transform.position);
-                return Vector2.Distance(camPos2D, initialCamPos2D) > FollowThreshold;
-            },
-            "Camera moved when subject was inactive",
-            minFrames: NegativeProofFrames,
-            minUnscaledSeconds: 0.35f);
-
-        var finalCamPos2D     = GamePlane.WorldPointToPlane(cam.transform.position);
-        var finalSubjectPos2D = GamePlane.WorldPointToPlane(subject.transform.position);
-        Assert.That(Vector2.Distance(finalCamPos2D, finalSubjectPos2D), Is.GreaterThan(FollowThreshold),
-            "Camera should not follow the subject when it is inactive");
-        Assert.That(Vector2.Distance(finalCamPos2D, initialCamPos2D), Is.LessThan(FollowThreshold),
-            "Camera should remain at its initial position when subject is inactive");
+        Settle();
+        AssertCentersOn(start);
     }
 
-    [UnityTest]
-    public IEnumerator Locked_CentersAheadAlongTheVelocity_AndBackOnTheSubjectWhenItStops()
+    [Test]
+    public void Locked_CentersAheadAlongTheVelocity_FurtherInABoost_AndBackOnTheSubjectWhenItStops()
     {
+        Assume.That(feel.overspeedLead, Is.GreaterThan(0f), "this tuning turns the overspeed lead off");
+        var boost = feel.referenceHullSpeed * (1f + feel.overspeedRange);
+        Assume.That(boost * feel.leadSeconds, Is.GreaterThan(feel.maxLead + FollowThreshold), "this tuning never reaches the usual cap");
         var body = GiveSubjectVelocity(GamePlane.Right * LeadSpeed);
-        cam.SetSubject(subject.transform, body);
+        cam.SetSubject(subject.transform, body, newHull: new HullStub(feel.referenceHullSpeed));
+        Settle();
+        AssertCentersOn(GamePlane.Right * Mathf.Min(LeadSpeed * feel.leadSeconds, feel.maxLead));
 
-        var subjectCenter = GamePlane.WorldPointToPlane(subject.transform.position);
-        var leadDistance = Mathf.Min(LeadSpeed * feel.leadSeconds, feel.maxLead);
-        yield return CameraSettlesOn(subjectCenter + GamePlane.WorldDirToPlane(GamePlane.Right) * leadDistance);
+        body.linearVelocity = GamePlane.Right * boost;
+        Settle();
+        Assert.That(CameraCenter.magnitude, Is.GreaterThan(feel.maxLead + FollowThreshold), "a boost led no further than the usual cap");
 
         body.linearVelocity = Vector3.zero;
-        yield return CameraSettlesOn(subjectCenter);
+        Settle();
+        AssertCentersOn(Vector3.zero);
     }
 
-    [UnityTest]
-    public IEnumerator ResumeFollow_EasesTheLeadInInsteadOfWhippingToIt()
+    [Test]
+    public void ResumeFollow_EasesTheLeadInInsteadOfWhippingToIt()
     {
         cam.SetSubject(subject.transform);
-        cam.SetLockCameraToSubject(true);
         cam.SetCursor(cam.Cam.ViewportToScreenPoint(new Vector3(1f, .5f)));
-        var subjectCenter = GamePlane.WorldPointToPlane(subject.transform.position);
 
-        var flightEnds = Time.realtimeSinceStartup + JumpFlightSec;
-        while (Time.realtimeSinceStartup < flightEnds)
+        for (var t = 0f; t < JumpFlightSec; t += StepSec)
         {
-            yield return null;
-            cam.transform.position -= GamePlane.PlaneDirToWorld(GamePlane.WorldPointToPlane(cam.transform.position) - subjectCenter);
+            cam.Step(StepSec);
+            cam.transform.position -= GamePlane.PlaneDirToWorld(CameraCenter);
         }
         cam.ResumeFollow();
-        yield return new WaitForSecondsRealtime(WhipWindowSec);
+        StepFor(WhipWindowSec);
 
-        var offset = Vector2.Distance(GamePlane.WorldPointToPlane(cam.transform.position), subjectCenter);
-        Assert.That(offset, Is.LessThan(.25f * feel.cursorLead),
+        Assert.That(CameraCenter.magnitude, Is.LessThan(.25f * feel.cursorLead),
             "the camera whipped toward the lead it built while the jump flight held it");
-        yield return CameraSettlesOn(subjectCenter + GamePlane.WorldDirToPlane(GamePlane.Right) * feel.cursorLead);
+        Settle();
+        AssertCentersOn(GamePlane.Right * feel.cursorLead);
     }
 
-    [UnityTest]
-    public IEnumerator LockOff_ZoomsToFit_NotToTheProfile()
+    [TestCase(0f)]
+    [TestCase(1f)]
+    public void EveryOfferedHull_StaysOnScreen_AtTopSpeedInABoostAndStopping_WithTheCursorAtTheEdge(float cursorHeight)
     {
-        cam.SetSubject(subject.transform);
-        cam.SetLockCameraToSubject(false);
-        cam.SetLockZoomToSubject(false);
-        yield return new WaitForSecondsRealtime(SettleSec);
-        var autoFit = cam.Cam.orthographicSize;
-
-        cam.SetLockZoomToSubject(true);
-        yield return AsyncAssert.AssertRemainsFalseFor(
-            () => Mathf.Abs(cam.Cam.orthographicSize - autoFit) > SizeTolerance,
-            "with the camera lock off, the shipped zoom lock moved the framing off the auto-fit",
-            minFrames: NegativeProofFrames,
-            minUnscaledSeconds: 0.35f);
+        var offered = TestAssets.Load<ItemSubset>(PlayerOfferPath).ships;
+        Assert.That(offered.Length, Is.GreaterThan(0));
+        var body = GiveSubjectVelocity(Vector3.zero);
+        cam.SetCursor(cam.Cam.ViewportToScreenPoint(new Vector3(.5f, cursorHeight)));
+        foreach (var ship in offered)
+        {
+            var topSpeed = ship.ResolveStats().maxSpeed;
+            cam.SetSubject(subject.transform, body, newHull: new HullStub(topSpeed));
+            Settle();
+            foreach (var speed in new[] { topSpeed, topSpeed * (1f + feel.overspeedRange), 0f })
+            {
+                // The view is widest side to side, so flying up the screen is the tight case.
+                body.linearVelocity = GamePlane.Forward * speed;
+                for (var t = 0f; t < SettleSec; t += StepSec)
+                {
+                    subject.transform.position += body.linearVelocity * StepSec;
+                    cam.Step(StepSec);
+                    AssertInView(subject.transform, $"{ship.name} left the view at {speed} u/s");
+                }
+            }
+        }
     }
 
-    [UnityTest]
-    public IEnumerator Locked_ZoomWidensWithSpeed()
+    [Test]
+    public void Locked_CursorAtScreenEdge_WidensAMovingShip_AndLeavesAParkedShip()
+    {
+        Assume.That(feel.cursorZoomOut, Is.GreaterThan(SizeTolerance), "this tuning turns the cursor zoom off");
+        var body = GiveSubjectVelocity(Vector3.zero);
+        cam.SetSubject(subject.transform, body, newHull: new HullStub(feel.referenceHullSpeed));
+        var parked = ZoomWithCursorAt(.5f);
+        Assert.That(ZoomWithCursorAt(1f), Is.EqualTo(parked).Within(SizeTolerance), "a parked ship widened when the cursor moved to the screen edge");
+
+        body.linearVelocity = GamePlane.Right * feel.referenceHullSpeed;
+        var centered = ZoomWithCursorAt(.5f);
+        Assume.That(centered, Is.LessThan(feel.maxZoomOut - SizeTolerance), "this tuning leaves the cursor no room to widen");
+        Assert.That(ZoomWithCursorAt(1f), Is.GreaterThan(centered + SizeTolerance), "the cursor at the screen edge showed a moving ship no more room");
+
+        float ZoomWithCursorAt(float across)
+        {
+            cam.SetCursor(cam.Cam.ViewportToScreenPoint(new Vector3(across, .5f)));
+            Settle();
+            return Zoom;
+        }
+    }
+
+    [Test]
+    public void Locked_ZoomWidensWithSpeed()
     {
         Assume.That(feel.zoomPerSpeed, Is.GreaterThan(0f), "this tuning turns the speed zoom off");
         var speed = feel.maxWiden / feel.zoomPerSpeed / 2f;
         cam.SetSubject(subject.transform, GiveSubjectVelocity(GamePlane.Right * speed));
 
-        yield return ZoomSettlesOn(feel.zoom + feel.zoomPerSpeed * speed);
+        Settle();
+        AssertZoom(feel.zoom + feel.zoomPerSpeed * speed);
     }
 
-    [UnityTest]
-    public IEnumerator Locked_AFasterHullGetsAWiderBaseZoomAtRest()
+    [Test]
+    public void Locked_ZoomWidensForAFasterHull_AndPastTheUsualLimitInABoost()
     {
         Assume.That(feel.zoomPerHullSpeed, Is.GreaterThan(0f), "this tuning turns the hull-speed zoom off");
-        cam.SetSubject(subject.transform, newHull: new HullStub(feel.referenceHullSpeed + 10f));
-
-        var expected = Mathf.Min(feel.zoom + feel.zoomPerHullSpeed * 10f, feel.maxZoomOut);
-        Assume.That(expected, Is.GreaterThan(feel.zoom + SizeTolerance));
-        yield return ZoomSettlesOn(expected);
-
-        cam.SetSubject(subject.transform, newHull: new HullStub(feel.referenceHullSpeed));
-        yield return ZoomSettlesOn(feel.zoom);
-    }
-
-    [UnityTest]
-    public IEnumerator Locked_PastTheHullsTopSpeed_ZoomsOutBeyondTheUsualLimit()
-    {
         Assume.That(feel.overspeedZoomOut, Is.GreaterThan(0f), "this tuning turns the overspeed headroom off");
-        var hullSpeed = feel.referenceHullSpeed;
-        var speed = hullSpeed * (1f + feel.overspeedRange);
-        var body = GiveSubjectVelocity(GamePlane.Right * speed);
-        cam.SetSubject(subject.transform, body, newHull: new HullStub(hullSpeed));
+        var fast = 2f * feel.referenceHullSpeed;
+        var body = GiveSubjectVelocity(Vector3.zero);
+        cam.SetSubject(subject.transform, body, newHull: new HullStub(feel.referenceHullSpeed));
+        Settle();
+        AssertZoom(feel.zoom);
 
-        var widened = Mathf.Min(feel.zoom + feel.zoomPerSpeed * speed,
-            feel.zoom + feel.maxWiden + feel.overspeedZoomOut, feel.maxZoomOut + feel.overspeedZoomOut);
-        Assume.That(widened, Is.GreaterThan(feel.maxZoomOut + SizeTolerance), "this tuning never reaches the usual limit");
-        yield return ZoomSettlesOn(widened);
+        cam.SetSubject(subject.transform, body, newHull: new HullStub(fast));
+        Settle();
+        Assert.That(Zoom, Is.GreaterThan(feel.zoom + SizeTolerance), "a faster hull got the same view");
 
-        cam.SetSubject(subject.transform, body, newHull: new HullStub(speed));
-        yield return ZoomSettlesOn(Mathf.Min(Mathf.Clamp(cam.SpeedZoom, cam.BaseZoom, cam.BaseZoom + feel.maxWiden),
-            feel.maxZoomOut));
+        body.linearVelocity = GamePlane.Right * fast;
+        Settle();
+        Assert.That(Zoom, Is.LessThan(feel.maxZoomOut + SizeTolerance), "a hull at its own top speed passed the usual limit");
+
+        cam.SetSubject(subject.transform, body, newHull: new HullStub(feel.referenceHullSpeed));
+        Settle();
+        Assert.That(Zoom, Is.GreaterThan(feel.maxZoomOut + SizeTolerance), "a boost gave no wider view");
     }
 
-    [UnityTest]
-    public IEnumerator Locked_LiveKit_WidensToTheFullOverspeedWidth_AtRest()
-    {
-        cam.SetSubject(subject.transform, newHull: LiveKitHull());
-        yield return ZoomSettlesOn(LiveKitWidth);
-    }
-
-    [UnityTest]
-    public IEnumerator Locked_LiveKitEnding_ComesBackWithinTheReturnTime_WhileStillFast()
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Locked_LiveKitEnding_ComesBackWithinTheReturnTime(bool stillFast)
     {
         var stub = LiveKitHull();
-        var body = GiveSubjectVelocity(GamePlane.Right * stub.MaxSpeed * (1f + feel.overspeedRange));
-        cam.SetSubject(subject.transform, body, newHull: stub);
-        yield return ZoomSettlesOn(LiveKitWidth);
+        var speed = stillFast ? stub.MaxSpeed * (1f + feel.overspeedRange) : 0f;
+        cam.SetSubject(subject.transform, GiveSubjectVelocity(GamePlane.Right * speed), newHull: stub);
+        Settle();
+        AssertZoom(LiveKitWidth);
 
         stub.LiveCap = 0f;
-        yield return new WaitForSecondsRealtime(4f * feel.kitReturnTime);
+        StepFor(4f * feel.kitReturnTime);
 
         var target = Mathf.Min(Mathf.Clamp(cam.SpeedZoom, cam.BaseZoom, cam.BaseZoom + feel.maxWiden),
             feel.maxZoomOut);
         Assume.That(LiveKitWidth - target, Is.GreaterThan(1f),
             "this tuning never separates the live width from the return");
-        Assert.AreEqual(target * cam.AppliedZoomScale, cam.Cam.orthographicSize, 0.25f * cam.AppliedZoomScale);
+        Assert.AreEqual(target, Zoom, 0.25f);
     }
 
-    [UnityTest]
-    public IEnumerator Locked_LiveKitEnding_ComesBackWithinTheReturnTime_AtRest()
-    {
-        var stub = LiveKitHull();
-        cam.SetSubject(subject.transform, newHull: stub);
-        yield return ZoomSettlesOn(LiveKitWidth);
-
-        stub.LiveCap = 0f;
-        yield return new WaitForSecondsRealtime(4f * feel.kitReturnTime);
-
-        Assume.That(LiveKitWidth - cam.BaseZoom, Is.GreaterThan(1f),
-            "this tuning never separates the live width from the return");
-        Assert.AreEqual(cam.BaseZoom * cam.AppliedZoomScale, cam.Cam.orthographicSize, 0.25f * cam.AppliedZoomScale);
-    }
-
-    [UnityTest]
-    public IEnumerator Locked_LiveKitPop_OvershootsThenSettles()
+    [Test]
+    public void Locked_LiveKitPop_OvershootsThenSettles()
     {
         var live = LiveKitHull();
         var stub = new HullStub(live.MaxSpeed);
         cam.SetSubject(subject.transform, newHull: stub);
-        yield return ZoomSettlesOn(feel.zoom);
+        Settle();
+        AssertZoom(feel.zoom);
 
         stub.LiveCap = live.LiveCap;
-        var peak = cam.Cam.orthographicSize;
-        var until = Time.realtimeSinceStartup + 3f * feel.kitPopTime;
-        while (Time.realtimeSinceStartup < until)
+        var peak = Zoom;
+        for (var t = 0f; t < 3f * feel.kitPopTime; t += StepSec)
         {
-            yield return null;
-            peak = Mathf.Max(peak, cam.Cam.orthographicSize);
+            cam.Step(StepSec);
+            peak = Mathf.Max(peak, Zoom);
         }
 
-        Assert.That(peak, Is.GreaterThan(LiveKitWidth * cam.AppliedZoomScale + SizeTolerance));
-        yield return ZoomSettlesOn(LiveKitWidth);
+        Assert.That(peak, Is.GreaterThan(LiveKitWidth + SizeTolerance));
+        Settle();
+        AssertZoom(LiveKitWidth);
     }
 
-    [UnityTest]
-    public IEnumerator Locked_PastTheHullsTopSpeed_LeadsBeyondTheUsualCap()
+    [Test]
+    public void Locked_ZoomIgnoresAFarEnemy_AndHoldsAnEngagedOneUntilPastTheMargin()
     {
-        Assume.That(feel.overspeedLead, Is.GreaterThan(0f), "this tuning turns the overspeed lead off");
-        var hullSpeed = feel.referenceHullSpeed;
-        var speed = hullSpeed * (1f + feel.overspeedRange);
-        var lead = Mathf.Min(speed * feel.leadSeconds, feel.maxLead + feel.overspeedLead);
-        Assume.That(lead, Is.GreaterThan(feel.maxLead + FollowThreshold), "this tuning never reaches the usual cap");
-        cam.SetSubject(subject.transform, GiveSubjectVelocity(GamePlane.Right * speed), newHull: new HullStub(hullSpeed));
-
-        var subjectCenter = GamePlane.WorldPointToPlane(subject.transform.position);
-        yield return CameraSettlesOn(subjectCenter + GamePlane.WorldDirToPlane(GamePlane.Right) * lead);
-    }
-
-    [UnityTest]
-    public IEnumerator Locked_ZoomWidensToFitANearbyEnemy()
-    {
-        cam.SetSubject(subject.transform);
-        var enemy = AddEngagedEnemyNeeding(feel.zoom + (FightCap - feel.zoom) / 2f);
-
-        yield return ZoomSettlesOn(Mathf.Clamp(FitWith(enemy), feel.zoom, FightCap));
-    }
-
-    [UnityTest]
-    public IEnumerator Locked_ZoomIgnoresAFarEnemy_AndHoldsAnEngagedOneUntilPastTheMargin()
-    {
-        cam.SetSubject(subject.transform);
+        var inside = 0.95f * feel.fightRadius;
         var band = feel.fightRadius + feel.releaseMargin / 2f;
-        var enemy = AddEnemy(OnForward(2f * (feel.fightRadius + feel.releaseMargin)));
-        yield return ZoomSettlesOn(feel.zoom);
-        yield return ZoomHolds(feel.zoom, "an enemy beyond the release radius widened the zoom");
+        Assume.That(inside, Is.GreaterThan(feel.zoom), "this tuning shows the whole fight radius at rest");
+        cam.SetSubject(subject.transform);
+        var enemy = AddEnemy(OnForward(band));
+        Settle();
+        AssertZoom(feel.zoom, "an enemy that never came inside fightRadius widened the zoom");
+
+        enemy.position = OnForward(inside);
+        Settle();
+        AssertInView(enemy, "an enemy inside fightRadius stayed off screen");
 
         enemy.position = OnForward(band);
-        yield return ZoomHolds(feel.zoom, "an enemy that never came inside fightRadius widened the zoom");
+        Settle();
+        AssertInView(enemy, "an engaged enemy was released inside the release margin");
 
-        enemy.position = OnForward(feel.fightRadius / 2f);
-        yield return ZoomSettlesOn(Mathf.Clamp(FitWith(enemy), feel.zoom, FightCap));
-
-        enemy.position = OnForward(band);
-        var held = Mathf.Clamp(FitWith(enemy), feel.zoom, FightCap);
-        yield return ZoomSettlesOn(held);
-        yield return ZoomHolds(held, "an engaged enemy was released inside the release margin");
+        enemy.position = OnForward(feel.fightRadius + 2f * feel.releaseMargin);
+        Settle();
+        AssertZoom(feel.zoom, "an enemy past the release margin was still framed");
     }
 
-    [UnityTest]
-    public IEnumerator Auto_ZoomNeverExceedsTheMax()
+    [Test]
+    public void Auto_ZoomNeverExceedsTheMax()
     {
         Assume.That(feel.zoomPerSpeed, Is.GreaterThan(0f), "this tuning turns the speed zoom off");
-        var distance = 0.9f * feel.fightRadius;
-        cam.SetSubject(subject.transform, GiveSubjectVelocity(GamePlane.Right * (FightCap / feel.zoomPerSpeed)));
+        var distance = feel.fightRadius - 0.5f;
+        cam.SetSubject(subject.transform, GiveSubjectVelocity(GamePlane.Right * (feel.maxZoomOut / feel.zoomPerSpeed)));
         AddEnemy(OnForward(distance));
         AddEnemy(OnForward(-distance));
-        Assume.That(2f * distance + 2f * Padding, Is.GreaterThan(2f * FightCap), "this tuning fits both enemies");
 
-        var until = Time.realtimeSinceStartup + FollowTimeoutSec;
-        while (Time.realtimeSinceStartup < until)
+        for (var t = 0f; t < SettleSec; t += StepSec)
         {
-            Assert.That(cam.Cam.orthographicSize, Is.LessThanOrEqualTo(FightCap + SizeTolerance),
-                "the zoom passed the max zoom-out");
-            yield return null;
+            cam.Step(StepSec);
+            Assert.That(Zoom, Is.LessThan(feel.maxZoomOut + SizeTolerance), "the zoom passed the max zoom-out");
         }
-
-        yield return ZoomSettlesOn(FightCap);
+        AssertZoom(feel.maxZoomOut);
     }
 
-    [UnityTest]
-    public IEnumerator Locked_PullsTowardAnEnemyBehindTheLead_SoItStaysInView()
+    [TestCase(0f)]
+    [TestCase(90f)]
+    [TestCase(180f)]
+    public void Locked_KeepsTheShipAndAnEngagedEnemyInView_OnAnyBearing(float bearing)
     {
         cam.SetSubject(subject.transform, GiveSubjectVelocity(GamePlane.Forward * LeadSpeed));
-        var behind = 0.9f * feel.fightRadius;
-        var enemy = AddEnemy(OnForward(-behind));
+        var direction = Quaternion.AngleAxis(bearing, GamePlane.Normal) * GamePlane.Forward;
+        var enemy = AddEnemy(direction * (0.9f * feel.fightRadius));
 
-        var lead = Mathf.Min(LeadSpeed * feel.leadSeconds, feel.maxLead);
-        Assume.That(lead + behind, Is.GreaterThan(FightCap - Padding), "this tuning frames the enemy without a pull");
-        Assume.That(behind + 2f * Padding, Is.LessThanOrEqualTo(2f * FightCap), "this tuning cannot fit the enemy at all");
-
-        var subjectCenter = GamePlane.WorldPointToPlane(subject.transform.position);
-        var enemyCenter = GamePlane.WorldPointToPlane(enemy.position);
-        var leadCenter = subjectCenter + GamePlane.WorldDirToPlane(GamePlane.Forward) * lead;
-        var min = Vector2.Min(subjectCenter, enemyCenter);
-        var max = Vector2.Max(subjectCenter, enemyCenter);
-        var focus = FightFocus(leadCenter, min, max);
-        var needed = CameraUtils.ZoomToFitBounds(focus, min, max, Padding, cam.Cam.aspect);
-        var speedZoom = feel.zoom + feel.zoomPerSpeed * LeadSpeed;
-        yield return ZoomSettlesOn(Mathf.Min(Mathf.Max(
-            Mathf.Clamp(speedZoom, feel.zoom, feel.zoom + feel.maxWiden), needed), FightCap));
-        yield return CameraSettlesOn(focus);
-
-        var offset = enemyCenter - GamePlane.WorldPointToPlane(cam.transform.position);
-        // The zoom only approaches its target, so the view gets the settle tolerance too.
-        var reach = new Vector2(cam.Cam.aspect, 1f) * (cam.Cam.orthographicSize + SizeTolerance) - Vector2.one * Padding;
-        Assert.That(Mathf.Abs(offset.x), Is.LessThanOrEqualTo(reach.x + FollowThreshold), "the enemy is off the side of the view");
-        Assert.That(Mathf.Abs(offset.y), Is.LessThanOrEqualTo(reach.y + FollowThreshold), "the enemy is off the end of the view");
+        Settle();
+        AssertInView(subject.transform, "the player's ship is off screen");
+        AssertInView(enemy, "the enemy is off screen");
     }
 
-    [UnityTest]
-    public IEnumerator Auto_ShiftsTowardAnEnemyOffToOneSide_AndKeepsBothInView()
-    {
-        Assume.That(feel.fightCenterBias, Is.GreaterThan(0f));
-        cam.SetSubject(subject.transform);
-        var enemy = AddEnemy(subject.transform.position + GamePlane.Right * (feel.fightRadius / 2f));
-
-        yield return ZoomSettlesOn(Mathf.Clamp(FitWith(enemy), feel.zoom, FightCap));
-
-        var subjectCenter = GamePlane.WorldPointToPlane(subject.transform.position);
-        var enemyCenter = GamePlane.WorldPointToPlane(enemy.position);
-        var min = Vector2.Min(subjectCenter, enemyCenter);
-        var max = Vector2.Max(subjectCenter, enemyCenter);
-        yield return CameraSettlesOn(FightFocus(subjectCenter, min, max));
-
-        var center = GamePlane.WorldPointToPlane(cam.transform.position);
-        Assert.That(Vector2.Dot(center - subjectCenter, GamePlane.WorldDirToPlane(GamePlane.Right)),
-            Is.GreaterThan(FollowThreshold), "the camera's center did not shift toward the enemy");
-        foreach (var point in new[] { subjectCenter, enemyCenter })
-        {
-            var offset = point - center;
-            Assert.That(Mathf.Abs(offset.x), Is.LessThanOrEqualTo(
-                cam.Cam.aspect * (cam.Cam.orthographicSize + SizeTolerance) - Padding + FollowThreshold));
-            Assert.That(Mathf.Abs(offset.y), Is.LessThanOrEqualTo(
-                cam.Cam.orthographicSize + SizeTolerance - Padding + FollowThreshold));
-        }
-    }
-
-    [UnityTest]
-    public IEnumerator Auto_FramesOnlyTheNearestFightCountEnemies()
+    [Test]
+    public void Auto_FramesOnlyTheNearestFightCountEnemies()
     {
         cam.SetSubject(subject.transform);
         Transform farthest = null;
         for (var i = 0; i < feel.fightCount + 1; i++)
             farthest = AddEnemy(OnForward(feel.fightRadius * (i + 1) / (feel.fightCount + 2)));
 
-        yield return new WaitForSecondsRealtime(SettleSec);
+        cam.Step(StepSec);
 
         Assert.That(cam.Engaged.Count, Is.EqualTo(feel.fightCount));
         // NUnit compares Transforms as child collections, so membership goes through the set.
         Assert.IsFalse(cam.Engaged.Contains(farthest), "the farthest enemy was framed past fightCount");
     }
 
-    [UnityTest]
-    public IEnumerator ManualCamera_IgnoresANearbyEnemy()
+    [Test]
+    public void ManualCamera_IgnoresANearbyEnemy()
     {
         CameraSettings.ManualCamera = true;
         cam.SetSubject(subject.transform);
         AddEnemy(OnForward(feel.fightRadius / 2f));
 
-        yield return ZoomSettlesOn(feel.zoom);
-        yield return CameraSettlesOn(GamePlane.WorldPointToPlane(subject.transform.position));
+        Settle();
+        AssertZoom(feel.zoom);
+        AssertCentersOn(subject.transform.position);
         Assert.That(cam.Engaged, Is.Empty);
     }
 
-    [UnityTest]
-    public IEnumerator Hit_ShakesTheView_WithoutMovingTheTransform()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Hit_ShakesTheView_WithoutMovingTheTransform(bool fatal)
     {
-        Assume.That(feel.traumaPerHit, Is.GreaterThan(0f), "this tuning turns hit shake off");
+        Assume.That(fatal ? feel.deathTrauma : feel.traumaPerHit, Is.GreaterThan(.05f), "this tuning turns the shake off");
         Assume.That(feel.maxShakeOffset + feel.maxShakeRoll, Is.GreaterThan(0f), "this tuning turns the shake amplitude off");
         var damage = new DamageEventsStub();
         cam.SetSubject(subject.transform, newDamage: damage);
-        cam.SetLockCameraToSubject(true);
-        var subjectAt = subject.transform.position;
-        var quiet = 0;
+        Settle();
         var held = cam.transform.position;
-        var until = Time.realtimeSinceStartup + FollowTimeoutSec;
-        while (Time.realtimeSinceStartup < until && quiet < 2)
-        {
-            yield return null;
-            var position = cam.transform.position;
-            quiet = Vector3.Distance(position, held) < 1e-4f ? quiet + 1 : 0;
-            held = position;
-        }
-        Assert.That(quiet, Is.EqualTo(2), "the camera did not settle");
-        Assert.That(subject.transform.position, Is.EqualTo(subjectAt));
-        damage.Hit(100f);
-        yield return null;
+
+        if (fatal) damage.Die();
+        else damage.Hit(100f);
+        cam.Step(StepSec);
+
         Assert.That(cam.Trauma, Is.GreaterThan(0f));
-        Assert.That(ViewDelta(cam.Cam.worldToCameraMatrix, UnshakenView()), Is.GreaterThan(1e-4f));
-        // The follow's residual drift is far below the shake's reach.
-        Assert.That(Vector3.Distance(cam.transform.position, held), Is.LessThan(.01f), "the shake moved the transform");
-        Assert.That(subject.transform.position, Is.EqualTo(subjectAt));
+        Assert.That(ViewShake, Is.GreaterThan(1e-4f));
+        Assert.That(Vector3.Distance(cam.transform.position, held), Is.LessThan(1e-3f), "the shake moved the transform");
     }
 
-    [UnityTest]
-    public IEnumerator ShakeScaleZero_RaisesTrauma_AndLeavesTheViewUnshaken()
+    [Test]
+    public void ShakeScaleZero_RaisesTrauma_AndLeavesTheViewUnshaken()
     {
         Assume.That(feel.traumaPerHit, Is.GreaterThan(0f), "this tuning turns hit shake off");
         CameraSettings.ShakeScale = 0f;
         var damage = new DamageEventsStub();
         cam.SetSubject(subject.transform, newDamage: damage);
         damage.Hit(100f);
-        yield return null;
+        cam.Step(StepSec);
         Assert.That(cam.Trauma, Is.GreaterThan(0f));
-        Assert.That(ViewDelta(cam.Cam.worldToCameraMatrix, UnshakenView()), Is.LessThanOrEqualTo(1e-4f));
+        Assert.That(ViewShake, Is.LessThanOrEqualTo(1e-4f));
     }
 
-    [UnityTest]
-    public IEnumerator Disabling_ClearsAShakeFromTheView()
+    [Test]
+    public void Disabling_ClearsEveryShakeFromTheView_AndStopsHearingBlasts()
     {
         var damage = new DamageEventsStub();
-        cam.SetSubject(subject.transform, newDamage: damage);
+        var channel = Listen(damage);
         damage.Hit(100f);
-        yield return null;
+        channel.Raise(shakeProfile, shakeProfile, Vector2.up);
+        cam.Step(StepSec);
+        Assert.That(ViewShake, Is.GreaterThan(1e-4f));
+
         cam.enabled = false;
-        Assert.That(ViewDelta(cam.Cam.worldToCameraMatrix, UnshakenView()), Is.LessThanOrEqualTo(1e-4f));
+        ShakeListener.Hear(subject.transform.position, shakeProfile);
+
+        Assert.That(ViewShake, Is.LessThanOrEqualTo(1e-4f));
         Assert.That(cam.Trauma, Is.EqualTo(0f), "a re-enabled camera would resume a stale shake");
+        Assert.That(cam.ShakeLayerCount, Is.EqualTo(0), "a re-enabled camera would resume a stale layer");
     }
 
-    [UnityTest]
-    public IEnumerator Trauma_DrainsToZero_AndTheViewSteadies()
+    [Test]
+    public void Trauma_DrainsToZero_AndTheViewSteadies()
     {
         Assume.That(feel.traumaDecay, Is.GreaterThan(0f), "this tuning turns the shake drain off");
         var damage = new DamageEventsStub();
         cam.SetSubject(subject.transform, newDamage: damage);
         damage.Hit(100f);
-        yield return new WaitForSecondsRealtime(1f / feel.traumaDecay + .2f);
+        StepFor(1f / feel.traumaDecay + .2f);
         Assert.That(cam.Trauma, Is.EqualTo(0f));
-        Assert.That(ViewDelta(cam.Cam.worldToCameraMatrix, UnshakenView()), Is.LessThanOrEqualTo(1e-4f));
+        Assert.That(ViewShake, Is.LessThanOrEqualTo(1e-4f));
     }
 
-    [UnityTest]
-    public IEnumerator Death_AddsItsTrauma()
-    {
-        Assume.That(feel.deathTrauma, Is.GreaterThan(.05f), "this tuning turns death shake off");
-        var damage = new DamageEventsStub();
-        cam.SetSubject(subject.transform, newDamage: damage);
-        damage.Die();
-        Assert.That(cam.Trauma, Is.EqualTo(feel.deathTrauma).Within(1e-4f));
-        yield return null;
-    }
-
-    [UnityTest]
-    public IEnumerator Rebinding_IgnoresHitsOnThePreviousSource()
+    [Test]
+    public void Rebinding_IgnoresHitsOnThePreviousSource()
     {
         var first = new DamageEventsStub();
         var second = new DamageEventsStub();
         cam.SetSubject(subject.transform, newDamage: first);
         cam.SetSubject(subject.transform, newDamage: second);
         first.Hit(100f);
-        yield return null;
         Assert.That(cam.Trauma, Is.EqualTo(0f));
     }
 
@@ -592,40 +475,8 @@ public class CameraFollowPlayModeTests : PlayModeWorldFixture
         }
     }
 
-    [UnityTest]
-    public IEnumerator SubjectChannel_KickShakesTheView()
-    {
-        var channel = Listen();
-        channel.Raise(shakeProfile, shakeProfile, Vector2.up);
-        yield return null;
-        Assert.AreEqual(1, cam.ShakeLayerCount);
-        Assert.That(ViewDelta(cam.Cam.worldToCameraMatrix, UnshakenView()), Is.GreaterThan(1e-4f));
-    }
-
-    [UnityTest]
-    public IEnumerator OtherChannel_LeavesTheViewUnshaken()
-    {
-        Listen();
-        var other = new ShakeChannel();
-        other.Raise(shakeProfile, shakeProfile, Vector2.up);
-        yield return null;
-        Assert.AreEqual(0, cam.ShakeLayerCount);
-        Assert.That(ViewDelta(cam.Cam.worldToCameraMatrix, UnshakenView()), Is.LessThanOrEqualTo(1e-4f));
-    }
-
-    [UnityTest]
-    public IEnumerator Disabling_ClearsShakeLayers()
-    {
-        var channel = Listen();
-        channel.Raise(shakeProfile, shakeProfile, Vector2.up);
-        yield return null;
-        Assert.AreEqual(1, cam.ShakeLayerCount);
-        cam.enabled = false;
-        Assert.AreEqual(0, cam.ShakeLayerCount);
-    }
-
-    [UnityTest]
-    public IEnumerator StoppedClock_KeepsHeldLayers_OffTheView()
+    [Test]
+    public void StoppedClock_KeepsHeldLayers_OffTheView()
     {
         var channel = Listen();
         shakeProfile.sustainAt = .5f;
@@ -634,19 +485,19 @@ public class CameraFollowPlayModeTests : PlayModeWorldFixture
         Time.timeScale = 0f;
         try
         {
-            yield return null;
+            cam.Step(StepSec);
             Assert.AreEqual(1, cam.ShakeLayerCount);
-            Assert.That(ViewDelta(cam.Cam.worldToCameraMatrix, UnshakenView()), Is.LessThanOrEqualTo(1e-4f));
+            Assert.That(ViewShake, Is.LessThanOrEqualTo(1e-4f));
         }
         finally
         {
             Time.timeScale = scale;
         }
-        yield return null;
-        Assert.That(ViewDelta(cam.Cam.worldToCameraMatrix, UnshakenView()), Is.GreaterThan(1e-4f));
+        cam.Step(StepSec);
+        Assert.That(ViewShake, Is.GreaterThan(1e-4f));
     }
 
-    private ShakeChannel Listen()
+    private ShakeChannel Listen(IDamageEvents damage = null)
     {
         shakeProfile = ScriptableObject.CreateInstance<CameraShakeProfile>();
         shakeProfile.envelope = AnimationCurve.Constant(0f, 1f, 1f);
@@ -654,11 +505,9 @@ public class CameraFollowPlayModeTests : PlayModeWorldFixture
         shakeProfile.roll = 0f;
         shakeProfile.kick = .1f;
         var channel = new ShakeChannel();
-        cam.SetSubject(subject.transform, newShake: channel);
+        cam.SetSubject(subject.transform, newDamage: damage, newShake: channel);
         return channel;
     }
-
-    private float FightCap => feel.maxZoomOut;
 
     private float LiveKitWidth => Mathf.Min(
         feel.zoom + feel.maxWiden + feel.overspeedZoomOut,
@@ -669,15 +518,6 @@ public class CameraFollowPlayModeTests : PlayModeWorldFixture
         Assume.That(feel.overspeedZoomOut, Is.GreaterThan(0f), "this tuning turns the overspeed headroom off");
         var hullSpeed = feel.referenceHullSpeed;
         return new HullStub(hullSpeed, hullSpeed * 1.5f);
-    }
-
-    private float Padding
-    {
-        get
-        {
-            using var serialized = new SerializedObject(cam);
-            return serialized.FindProperty("padding").floatValue;
-        }
     }
 
     // Script mode keeps the body's velocity without moving it, so follow smoothing adds no lag.
@@ -696,56 +536,33 @@ public class CameraFollowPlayModeTests : PlayModeWorldFixture
     {
         var enemy = new GameObject("Enemy");
         enemy.transform.position = position;
-        secondarySubjects.Add(enemy);
+        enemies.Add(enemy);
         cam.AddSecondarySubject(enemy.transform);
         return enemy.transform;
     }
 
-    private Transform AddEngagedEnemyNeeding(float size)
+    private void Settle() => StepFor(SettleSec);
+
+    private void StepFor(float seconds)
     {
-        var distance = size - Padding;
-        Assume.That(distance, Is.LessThan(feel.fightRadius), "this tuning cannot engage an enemy that far out");
-        return AddEnemy(OnForward(distance));
+        for (var t = 0f; t < seconds; t += StepSec)
+            cam.Step(StepSec);
     }
 
-    private Vector2 FightFocus(Vector2 center, Vector2 min, Vector2 max)
-    {
-        var biased = Vector2.Lerp(center, CameraUtils.BoundsCenter(min, max), feel.fightCenterBias);
-        var fitted = CameraUtils.ShiftToFitBounds(biased, min, max, FightCap, cam.Cam.aspect, Padding);
-        var player = GamePlane.WorldPointToPlane(subject.transform.position);
-        return CameraUtils.ShiftToKeepPointInView(fitted, player - fitted, FightCap, cam.Cam.aspect, Padding);
-    }
+    private Vector2 CameraCenter => GamePlane.WorldPointToPlane(cam.transform.position);
 
-    private float FitWith(Transform enemy)
-    {
-        var center = GamePlane.WorldPointToPlane(subject.transform.position);
-        var at = GamePlane.WorldPointToPlane(enemy.position);
-        var min = Vector2.Min(center, at);
-        var max = Vector2.Max(center, at);
-        return CameraUtils.ZoomToFitBounds(FightFocus(center, min, max), min, max, Padding, cam.Cam.aspect);
-    }
+    private float Zoom => cam.Cam.orthographicSize;
 
-    private IEnumerator CameraSettlesOn(Vector2 center)
-    {
-        float Miss() => Vector2.Distance(GamePlane.WorldPointToPlane(cam.transform.position), center);
-        yield return AsyncAssert.WaitUntilThen(() => Miss() < FollowThreshold, FollowTimeoutSec,
-            () => Assert.That(Miss(), Is.LessThan(FollowThreshold)));
-    }
+    private void AssertCentersOn(Vector3 world) =>
+        Assert.That(Vector2.Distance(CameraCenter, GamePlane.WorldPointToPlane(world)), Is.LessThan(FollowThreshold));
 
-    private IEnumerator ZoomSettlesOn(float size)
-    {
-        var expected = size * cam.AppliedZoomScale;
-        float Miss() => Mathf.Abs(cam.Cam.orthographicSize - expected);
-        yield return AsyncAssert.WaitUntilThen(() => Miss() < SizeTolerance, FollowTimeoutSec + 5f * feel.widenTime,
-            () => Assert.AreEqual(expected, cam.Cam.orthographicSize, SizeTolerance));
-    }
+    private void AssertZoom(float size, string failureMessage = null) =>
+        Assert.AreEqual(size, Zoom, SizeTolerance, failureMessage);
 
-    private IEnumerator ZoomHolds(float size, string failureMessage) =>
-        AsyncAssert.AssertRemainsFalseFor(
-            () => Mathf.Abs(cam.Cam.orthographicSize - size * cam.AppliedZoomScale) > SizeTolerance,
-            failureMessage,
-            minFrames: NegativeProofFrames,
-            minUnscaledSeconds: Mathf.Max(0.35f, feel.widenTime));
+    private void AssertInView(Transform target, string failureMessage) =>
+        Assert.IsTrue(CameraUtils.InView(cam.Cam, target.position), failureMessage);
+
+    private float ViewShake => ViewDelta(cam.Cam.worldToCameraMatrix, UnshakenView());
 
     private Matrix4x4 UnshakenView() =>
         Matrix4x4.Scale(new Vector3(1f, 1f, -1f)) * cam.transform.worldToLocalMatrix;

@@ -1,32 +1,39 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace Game.Moments
 {
-    public enum OpeningCue { Destination, WrongWay, Alarm }
+    public enum OpeningCue
+    {
+        Arrival, Kit, KitDoneDash, KitDoneBlink, KitDoneOverdrive, KitDoneStealth, KitDoneRam,
+        Destination, WrongWay, Dock, Alarm,
+    }
 
     /// <summary>
     /// One companion line of the guided opening. The tutorial is the only raiser.
-    /// StillDue drops a line whose beat has passed; Heard is how that line's lesson is learned.
-    /// The sheet rows stay Draft until the owner signs the wording, so a slot can be raised
-    /// before it has a line to speak.
+    /// StillDue drops a line whose beat has passed; Heard can advance the tutorial.
     /// </summary>
     public sealed class OpeningLine : IHeardMoment
     {
         private readonly Func<bool> stillDue;
         private readonly Action heard;
 
-        public OpeningLine(OpeningCue cue, Func<bool> stillDue, Action heard)
+        public OpeningLine(OpeningCue cue, Func<bool> stillDue, Action heard, Sprite icon = null, Color iconColor = default)
         {
             if (stillDue == null) throw new ArgumentNullException(nameof(stillDue));
             if (heard == null) throw new ArgumentNullException(nameof(heard));
             Slot = SlotFor(cue);
+            Icon = icon;
+            IconColor = iconColor;
             this.stillDue = stillDue;
             this.heard = heard;
             Facts = new Dictionary<string, string>();
         }
 
         public string Slot { get; }
+        public Sprite Icon { get; }
+        public Color IconColor { get; }
         public IReadOnlyDictionary<string, string> Facts { get; }
         public bool StillDue => stillDue();
 
@@ -34,6 +41,14 @@ namespace Game.Moments
 
         public static string SlotFor(OpeningCue cue) => cue switch
         {
+            OpeningCue.Arrival => "opening.arrival",
+            OpeningCue.Kit => "opening.kit",
+            OpeningCue.KitDoneDash => "opening.kit-done.dash",
+            OpeningCue.KitDoneBlink => "opening.kit-done.blink",
+            OpeningCue.KitDoneOverdrive => "opening.kit-done.overdrive",
+            OpeningCue.KitDoneStealth => "opening.kit-done.stealth",
+            OpeningCue.KitDoneRam => "opening.kit-done.ram",
+            OpeningCue.Dock => "opening.dock",
             OpeningCue.Destination => "opening.destination",
             OpeningCue.WrongWay => "opening.wrong-way",
             OpeningCue.Alarm => "opening.alarm",

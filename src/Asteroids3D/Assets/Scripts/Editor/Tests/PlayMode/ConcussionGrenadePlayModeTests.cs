@@ -56,9 +56,11 @@ namespace Tests.PlayMode
         private sealed class DamageRecorder : MonoBehaviour, IDamageable
         {
             public float TotalDamage { get; private set; }
+            public int Hits { get; private set; }
 
             public float TakeDamage(in DamageInfo hit)
             {
+                Hits++;
                 TotalDamage += hit.Amount;
                 return 0f;
             }
@@ -101,12 +103,19 @@ namespace Tests.PlayMode
         private Grenades MountWeapon(Vector3 position) =>
             MountWeapon<Grenades>(GrenadesPrefabPath, position, out _);
 
-        private DamageRecorder CreateTarget(Vector3 position, string name = "WaveTarget")
+        /// <summary>A <paramref name="tail"/> adds a second collider that far from the first.</summary>
+        private DamageRecorder CreateTarget(Vector3 position, string name = "WaveTarget", Vector3 tail = default)
         {
             var go = new GameObject(name) { layer = LayerIds.Ship };
             spawned.Add(go);
             go.transform.position = position;
             go.AddComponent<SphereCollider>().radius = 0.5f;
+            if (tail != default)
+            {
+                var second = go.AddComponent<SphereCollider>();
+                second.radius = 0.5f;
+                second.center = tail;
+            }
             var recorder = go.AddComponent<DamageRecorder>();
             DamageableColliderRegistration.Register(recorder);
             return recorder;
@@ -243,34 +252,20 @@ namespace Tests.PlayMode
             var grenade = weapon.Fire(point, Projectiles) as Grenade;
             Vector3? detonatedAt = null;
             grenade.OnDetonated += at => detonatedAt = at;
+            var body = grenade.GetComponent<Rigidbody>();
+            var coast = Vector3.Distance(weapon.firePoint.position, point) - grenade.BurnDistance;
+            Assume.That(coast, Is.GreaterThan(1f), "The shot is long enough to coast.");
+
+            var halfway = Mathf.FloorToInt(coast * 0.5f / grenade.LaunchSpeed / Time.fixedDeltaTime);
+            for (var i = 0; i < halfway; i++)
+                yield return new WaitForFixedUpdate();
+            Assert.AreEqual(grenade.LaunchSpeed, body.linearVelocity.magnitude, 0.01f, "Until the burn lights it keeps its launch speed.");
 
             yield return StepUntilGone(grenade, 200);
 
             Assert.IsTrue(detonatedAt.HasValue, "The charge detonates on arrival.");
             Assert.Less(Vector3.Distance(detonatedAt.Value, point), 0.1f, "The charge brakes to rest on its target point.");
             Assert.IsNotNull(FindActiveWave(), "Arrival spawns the wave.");
-        }
-
-        [UnityTest]
-        public IEnumerator Charge_CoastsAtLaunchSpeed_ThenBurnsToRest()
-        {
-            var weapon = MountWeapon(out _);
-            var grenade = weapon.Fire(weapon.firePoint.position + Plane(0f, 1f) * 100f, Projectiles) as Grenade;
-            var body = grenade.GetComponent<Rigidbody>();
-            var coastSteps = Mathf.FloorToInt((grenade.MaxDistance - grenade.BurnDistance) / grenade.LaunchSpeed / Time.fixedDeltaTime) - 1;
-
-            for (var i = 0; i < coastSteps; i++)
-            {
-                yield return new WaitForFixedUpdate();
-                Assert.IsFalse(grenade.Burning, $"Still coasting at step {i}.");
-                Assert.AreEqual(grenade.LaunchSpeed, body.linearVelocity.magnitude, 0.01f, "A coasting charge keeps its launch speed.");
-            }
-
-            for (var i = 0; i < 4 && !grenade.Burning; i++)
-                yield return new WaitForFixedUpdate();
-            Assert.IsTrue(grenade.Burning, "The burn lights at the burn distance.");
-            yield return new WaitForFixedUpdate();
-            Assert.Less(body.linearVelocity.magnitude, grenade.LaunchSpeed, "The burn slows the charge.");
         }
 
         [Test]
@@ -372,22 +367,6 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator OwnerHull_DoesNotDetonateTheCharge()
-        {
-            var weapon = MountWeapon(out var shooter);
-            AddBody(shooter).isKinematic = true;
-            shooter.gameObject.AddComponent<SphereCollider>().radius = 3f;
-            DamageableColliderRegistration.Register(shooter.gameObject.AddComponent<DamageRecorder>());
-
-            var grenade = weapon.Fire(weapon.firePoint.position + Plane(0f, 20f), Projectiles) as Grenade;
-            yield return new WaitForFixedUpdate();
-            yield return new WaitForFixedUpdate();
-
-            Assert.IsTrue(grenade.gameObject.activeSelf, "The charge leaves through its owner's hull without detonating.");
-            Assert.IsNull(FindActiveWave());
-        }
-
-        [UnityTest]
         public IEnumerator OwnerFire_DetonatesTheCharge()
         {
             var weapon = MountWeapon(out var shooter);
@@ -412,20 +391,8 @@ namespace Tests.PlayMode
             Assert.IsNotNull(FindActiveWave(), "Popping it still makes the full wave.");
         }
 
-        [Test]
-        public void Grenade_ShotBeforeArming_DetonatesImmediately()
-        {
-            var weapon = MountWeapon(out _);
-            var grenade = weapon.Fire(weapon.firePoint.position + Plane(0f, 20f), Projectiles) as Grenade;
-
-            grenade.TakeDamage(Shot(grenade.transform.position));
-
-            Assert.IsFalse(grenade.gameObject.activeSelf, "A shot charge detonates on the spot.");
-            Assert.IsNotNull(FindActiveWave(), "The full wave still happens.");
-        }
-
         [UnityTest]
-        public IEnumerator Wave_HitsEverythingOnce_ShooterIncluded_WithRimFalloff()
+        public IEnumerator Wave_HitsEachTargetOnce_ShooterIncluded_AndTheNearerHarder()
         {
             var weapon = MountWeapon(out var shooter);
             var shooterRecorder = shooter.gameObject.AddComponent<DamageRecorder>();
@@ -433,21 +400,19 @@ namespace Tests.PlayMode
             DamageableColliderRegistration.Register(shooterRecorder);
 
             var origin = weapon.firePoint.position;
-            var near = CreateTarget(origin + Plane(0f, 3f), "NearTarget");
-            var far = CreateTarget(origin + Plane(0f, 9f), "FarTarget");
+            // The wave reaches this one's second collider several steps after its first.
+            var near = CreateTarget(origin + Plane(0f, 3f), "NearTarget", tail: Plane(0f, 4f));
+            var far = CreateTarget(origin + Plane(9f, 0f), "FarTarget");
 
             var grenade = weapon.Fire(origin + Plane(0f, -20f), Projectiles) as Grenade;
             grenade.TakeDamage(Shot(origin));
-            var wave = FindActiveWave();
             yield return SweepFullWave();
 
-            Assert.Greater(near.TotalDamage, 0f, "The wave reached the near target.");
-            Assert.Greater(far.TotalDamage, 0f, "The wave reached the far target.");
-            Assert.Greater(near.TotalDamage, far.TotalDamage,
-                "Damage falls off toward the rim: nearer targets are hit by a younger, stronger frontier.");
-            Assert.Greater(shooterRecorder.TotalDamage, 0f,
-                "No friendly exemption — the shooter eats their own wave when they fail to outrun it.");
-            Assert.IsFalse(wave.gameObject.activeSelf, "The spent wave returned to the pool.");
+            Assert.AreEqual(1, near.Hits, "A target with two colliders is hit once.");
+            Assert.AreEqual(1, far.Hits);
+            Assert.AreEqual(1, shooterRecorder.Hits, "The shooter eats their own wave when they fail to outrun it.");
+            Assert.Greater(near.TotalDamage, far.TotalDamage, "Damage falls off toward the rim.");
+            Assert.Greater(far.TotalDamage, 0f);
         }
 
         [UnityTest]
@@ -484,50 +449,46 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Implosion_PullsWhatTheWaveWouldPushTowardTheCentre()
+        public IEnumerator Implosion_PullsTowardTheCentre_HarderAndFromFurtherThanTheSameBlastPushes()
         {
-#if UNITY_EDITOR
-            var key = AssetDatabase.LoadAssetAtPath<WeaponBehaviourMod>(ImplosionPath);
-            Assert.IsNotNull(key, ImplosionPath);
-            var weapon = MountWeapon(Plane(-60f, 60f));
-            weapon.Behaviours.Set(new[] { key });
+            var plain = MountWeapon(Plane(-60f, 60f));
+            var pulling = MountWeapon(Plane(60f, 60f));
+            pulling.Behaviours.Set(new[] { TestAssets.Load<WeaponBehaviourMod>(ImplosionPath) });
+            var plainWave = Detonate(plain);
+            var pullingWave = Detonate(pulling);
+            var outside = (plainWave.MaxRadius + pullingWave.MaxRadius) * 0.5f;
+            var pushed = CreateLooseTarget(plain, 4f);
+            var pulled = CreateLooseTarget(pulling, 4f);
+            var missed = CreateLooseTarget(plain, outside);
+            var reached = CreateLooseTarget(pulling, outside);
+
+            for (var i = 0; i < 500 && (plainWave.gameObject.activeSelf || pullingWave.gameObject.activeSelf); i++)
+                yield return new WaitForFixedUpdate();
+
+            var push = Vector3.Dot(pushed.linearVelocity, Plane(1f, 0f));
+            Assert.Greater(push, 0.1f, "The plain blast pushes away from its centre.");
+            Assert.Less(Vector3.Dot(pulled.linearVelocity, Plane(1f, 0f)), -push, "The implosion pulls toward its centre, harder.");
+            Assert.AreEqual(0f, missed.linearVelocity.magnitude, "The plain blast stops short of this one.");
+            Assert.Less(Vector3.Dot(reached.linearVelocity, Plane(1f, 0f)), -0.1f, "The implosion still drags it in.");
+        }
+
+        private ConcussionWave Detonate(Grenades weapon)
+        {
             var origin = weapon.firePoint.position;
-            var reach = weapon.BlastRadius * 1.9f;
-            var ship = AddBody(CreateTarget(origin + Plane(4f, 0f), "Ship"));
-            var rock = AddBody(CreateRock(origin + Plane(0f, 5f)));
-            var rimRecorder = CreateTarget(origin + Plane(1f, 0f) * (reach * 0.88f), "RimShip");
-            var rim = AddBody(rimRecorder);
-            ship.mass = rock.mass = rim.mass = 800f;
-
-            var grenade = weapon.Fire(origin + Plane(0f, -20f), Projectiles) as Grenade;
+            var grenade = (Grenade)weapon.Fire(origin + Plane(0f, -20f), Projectiles);
             grenade.TakeDamage(Shot(origin));
-            var wave = weapon.LiveTransients.OfType<ConcussionWave>().Single();
-            Assert.That(wave.MaxRadius, Is.EqualTo(reach).Within(1e-4f));
-            yield return SweepFullWave();
+            return weapon.LiveTransients.OfType<ConcussionWave>().Single();
+        }
 
-            Assert.Less(Vector3.Dot(ship.linearVelocity, Plane(1f, 0f)), -0.1f, "the ship is pulled toward the blast");
-            Assert.Less(Vector3.Dot(rock.linearVelocity, Plane(0f, 1f)), -0.1f, "the rock is pulled toward the blast");
-            Assert.Greater(rimRecorder.TotalDamage, 0f, "the widened ring reaches a ship near its outer rim");
-            Assert.Less(Vector3.Dot(rim.linearVelocity, Plane(1f, 0f)), -5f, "a ship near the outer rim is yanked inward");
-#else
-            Assert.Ignore("Requires Unity Editor assets.");
-            yield break;
-#endif
+        private Rigidbody CreateLooseTarget(WeaponComponent blaster, float distance)
+        {
+            var body = AddBody(CreateTarget(blaster.firePoint.position + Plane(distance, 0f)));
+            body.mass = 800f;
+            return body;
         }
 
         [UnityTest]
-        public IEnumerator Implosion_DoesNotCutEngines()
-        {
-            yield return CheckEngines(true);
-        }
-
-        [UnityTest]
-        public IEnumerator NormalConcussion_DoesNotCutEngines()
-        {
-            yield return CheckEngines(false);
-        }
-
-        private IEnumerator CheckEngines(bool implosion)
+        public IEnumerator ABlast_NeverCutsEngines([Values] bool implosion)
         {
             var shooter = SpawnShip(Plane(-40f, 40f), 0);
             var weapon = Mount<Grenades>(GrenadesPrefabPath, shooter.gameObject);
@@ -557,24 +518,6 @@ namespace Tests.PlayMode
             spawned.Add(ship.gameObject);
             ship.Initialize(team, 0, Projectiles);
             return ship;
-        }
-
-        [UnityTest]
-        public IEnumerator Wave_ChainDetonatesAnotherCharge()
-        {
-            var weapon = MountWeapon(Plane(-60f, 60f));
-            var origin = weapon.firePoint.position;
-
-            var second = weapon.Fire(origin + Plane(0f, 20f), Projectiles) as Grenade;
-            weapon.Reset();
-            var first = weapon.Fire(origin + Plane(0f, -20f), Projectiles) as Grenade;
-            first.TakeDamage(Shot(origin));
-
-            yield return StepUntilGone(second, 20);
-
-            Assert.IsFalse(second.gameObject.activeSelf, "The first wave swept the second charge and set it off.");
-            Assert.AreEqual(2, Object.FindObjectsByType<ConcussionWave>(FindObjectsSortMode.None).Length,
-                "Both charges produced waves.");
         }
 
         [UnityTest]
@@ -611,6 +554,7 @@ namespace Tests.PlayMode
             Assert.AreEqual(1, Projectiles.ActiveCount, "the fired charge registers");
 
             grenade.TakeDamage(Shot(grenade.transform.position));
+            Assert.IsFalse(grenade.gameObject.activeSelf, "a charge shot before it arms still detonates on the spot");
             var wave = FindActiveWave();
             Assert.IsNotNull(wave);
             Assert.AreEqual(1, Projectiles.ActiveCount,

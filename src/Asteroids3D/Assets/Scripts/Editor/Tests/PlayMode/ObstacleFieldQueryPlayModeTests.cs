@@ -119,21 +119,20 @@ public class ObstacleFieldQueryPlayModeTests : PlayModeWorldFixture
     }
 
     [UnityTest]
-    public IEnumerator DensityScale_ScalesGeneratedCount()
+    public IEnumerator APilotSeesARock_ThatDriftedFarFromWhereItSpawned()
     {
         var field = SpawnHarnessField();
-        field.SetDensityScale(0.5f);
-        yield return new WaitForFixedUpdate();
         yield return new WaitForFixedUpdate();
 
-        var sparseCount = CountAll(field);
-        Assert.Greater(sparseCount, 0, "Half-density field should still generate asteroids");
+        var buffer = new DetectedObstacle[2048];
+        Assert.Greater(field.QueryObstacles(Vector2.zero, 200f, buffer), 0);
+        var rock = buffer[0].source;
+        var empty = new Vector2(400f, 0f);
+        Assert.AreEqual(0, field.QueryObstacles(empty, 40f, buffer), "test premise: no rock spawns out here");
 
-        field.SetDensityScale(2f);
-        field.RebuildField();
-        var denseCount = CountAll(field);
-        Assert.Greater(denseCount, 2 * sparseCount,
-            "4x the density multiplier must produce a decisively denser field");
+        rock.transform.position = GamePlane.PlanePointToWorld(empty);
+        Assert.AreEqual(1, field.QueryObstacles(empty, 40f, buffer));
+        Assert.AreSame(rock, buffer[0].source);
     }
 
     [UnityTest]

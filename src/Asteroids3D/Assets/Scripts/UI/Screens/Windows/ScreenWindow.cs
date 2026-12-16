@@ -36,21 +36,9 @@ namespace UI.Screens.Windows
         private CanopyProjection projection;
         private ScreenCameras cameras;
         private CanvasGroup group;
-        private float alpha = 1f;
         private readonly AppearanceEnvelope envelope = new();
 
         public RectTransform Body { get; private set; }
-
-        /// <summary>The window's own opacity; the canopy's open flicker multiplies it.</summary>
-        public float Alpha
-        {
-            get => alpha;
-            set
-            {
-                alpha = value;
-                group.alpha = value;
-            }
-        }
 
         /// <summary>0 is closed, 1 fully open with its content filled in.</summary>
         public float Open
@@ -112,13 +100,13 @@ namespace UI.Screens.Windows
         {
             if (!projection) return;
             var effects = projection.EffectsEnabled;
-            group.alpha = alpha * envelope.Sample(Time.unscaledTime, open > 0f && effects,
+            group.alpha = envelope.Sample(Time.unscaledTime, open > 0f && effects,
                 effects ? projection.Settings.flicker * projection.Profile.windowFlicker : 0f);
         }
 
         private void OnDisable()
         {
-            if (projection) group.alpha = alpha * envelope.Sample(Time.unscaledTime, false, 0f);
+            if (projection) group.alpha = envelope.Sample(Time.unscaledTime, false, 0f);
         }
 
         private void Place()

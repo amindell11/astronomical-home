@@ -13,7 +13,6 @@ namespace Ships.Mods
     [Serializable]
     public sealed class LieInWait
     {
-        // Flight assist braking a ship that is already still stays under this.
         private const float DeliberateThrottle = 0.5f;
 
         [Tooltip("The Lie in wait passive key this ship reads. Required on a ship that binds run mods.")]
@@ -87,16 +86,5 @@ namespace Ships.Mods
             }
             return false;
         }
-
-#if UNITY_EDITOR
-        internal void Configure(PassiveMod key, float holdSeconds, float stillSpeed, float heavyMassRatio, float contactGap)
-        {
-            this.key = key;
-            this.holdSeconds = holdSeconds;
-            this.stillSpeed = stillSpeed;
-            this.heavyMassRatio = heavyMassRatio;
-            this.contactGap = contactGap;
-        }
-#endif
     }
 }

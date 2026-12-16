@@ -15,29 +15,6 @@ namespace Ships.Command
 {
     // ── Commands ──
 
-    /// <summary>
-    /// Per-frame piloting command issued by a <see cref="Flight"/> and pushed to an
-    /// <see cref="IThrusters"/>. All values are in the canonical ship reference frame (XY plane).
-    /// Holds only movement — firing lives in <see cref="WeaponCommand"/>.
-    /// </summary>
-    public struct FlightInput
-    {
-        /// <summary>Normalized forward (+) / reverse (–) thrust input in the range [-1, 1].</summary>
-        public float thrust;
-
-        /// <summary>Normalized strafe input in the range [-1, 1]. Positive is ship-right.</summary>
-        public float strafe;
-
-        /// <summary>Presses the keystone when positive, in [0, 1]. Default 0.</summary>
-        public float keystone;
-
-        /// <summary>Desired yaw rate input in the range [-1, 1].</summary>
-        public float yawTorque;
-
-        /// <summary>Where the pilot points the keystone, as a plane point; null aims straight ahead.</summary>
-        public Vector2? abilityTarget;
-    }
-
     /// <summary>Identifies a single weapon mount on a ship.</summary>
     public enum WeaponSlot
     {
@@ -143,9 +120,6 @@ namespace Ships.Command
 
         /// <summary>Whether the weapons controller and ship status currently permit firing.</summary>
         bool CanFire => true;
-
-        /// <summary>True while a mounted weapon pauses flight-assist auto-braking on released movement axes.</summary>
-        bool AssistPaused => false;
 
         /// <summary>The mounted weapon component in the given slot, or null if empty.</summary>
         WeaponComponent Mount(WeaponSlot slot) => null;
