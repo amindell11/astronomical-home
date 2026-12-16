@@ -1024,12 +1024,6 @@ namespace Game
             foreach (var channel in VolumeSettings.Channels)
                 rows.Add(SettingsRow.Slider(VolumeSettings.Label(channel), VolumeSettings.Get(channel),
                     v => VolumeSettings.Set(channel, v)));
-            rows.Add(SettingsRow.Toggle("FLIGHT ASSIST", AssistSetting.On, on =>
-            {
-                AssistSetting.Set(on);
-                if (rigInstance) rigInstance.SetAssist(on);
-                screenAudio.PlayToggle();
-            }));
             if (evidence == null)
                 rows.Add(SettingsRow.Toggle("TUTORIAL PROMPTS", TutorialSetting.On, on =>
                 {
@@ -1340,7 +1334,6 @@ namespace Game
             course = new RunCourse();
             clearedSectors = 0;
             runOpen = true;
-            rigInstance.SetAssist(AssistSetting.On);
             NoteDevOverrides();
             return StatHash.OfLoadout(rigInstance.Player);
         }

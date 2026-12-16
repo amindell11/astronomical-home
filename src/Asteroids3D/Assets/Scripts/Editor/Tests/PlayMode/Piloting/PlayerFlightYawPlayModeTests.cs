@@ -112,7 +112,6 @@ namespace Tests.PlayMode.Piloting
             ship.Initialize(0, 0, Projectiles);
             ship.AddFlight(TestAssets.LoadPlayerPilot());
             var flight = (PlayerFlight)ship.Flight;
-            flight.SetAssist(false);
             var aim = GamePlane.PlaneDirToWorld(Vector2.up) * 30f;
             flight.SetScreenToGamePlane(_ => aim);
             ship.Rigidbody.linearVelocity = GamePlane.PlaneDirToWorld(Vector2.right) * 12f;
@@ -137,7 +136,6 @@ namespace Tests.PlayMode.Piloting
             ship.Initialize(0, 0, Projectiles);
             ship.AddFlight(TestAssets.LoadPlayerPilot());
             var flight = (PlayerFlight)ship.Flight;
-            flight.SetAssist(false);
             var cursorOffset = GamePlane.PlaneDirToWorld(Vector2.up) * 30f;
             flight.SetScreenToGamePlane(_ => ship.Rigidbody.position + cursorOffset);
             ship.Rigidbody.linearVelocity = GamePlane.PlaneDirToWorld(Vector2.right) * 12f;
