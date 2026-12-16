@@ -49,7 +49,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   sessionProfile:
     run: {fileID: 11400000, guid: 84de2c6c781b46deb0de9751de1f713c, type: 2}
-    idleLocale: {fileID: 836507228316825353, guid: efda15947979b3345b239b9741b2c488,
+    idleLocale: {fileID: 7011407172503594401, guid: 3b311131e47bcc6429e901ef2388479f,
       type: 3}
     presentation: 1
     offset: {x: 0, y: 0}

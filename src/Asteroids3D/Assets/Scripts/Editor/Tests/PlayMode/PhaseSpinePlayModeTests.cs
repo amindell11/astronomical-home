@@ -210,6 +210,16 @@ namespace Tests.PlayMode
             yield return sector.Teardown();
         }
         [UnityTest]
+        public IEnumerator Bastion_PresentsTheShieldPylonWithoutAStationBody()
+        {
+            var dress = TestAssets.Dealt(1).Layout.StationDress;
+            var pylon = StrongpointPylon.Spawn(null, Vector2.zero, 1, true, dress);
+            TrackGO(pylon.gameObject);
+            yield return null;
+            Assert.IsTrue(pylon.GetComponentsInChildren<MeshRenderer>().Any(r => r.enabled));
+        }
+
+        [UnityTest]
         [Category("RequiresLfsPng")]
         public IEnumerator Bastion_BreaksPylonsInEitherOrder_ThenJumpsFromTheFixedGate()
         {

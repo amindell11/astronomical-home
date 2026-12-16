@@ -182,12 +182,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 5103204506053746729, guid: dda9cd8a5978ed0499f77c1f6edcdde1,
-        type: 3}
-      propertyPath: sessionProfile.idleLocale
-      value: 
-      objectReference: {fileID: 7011407172503594401, guid: 3b311131e47bcc6429e901ef2388479f,
-        type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

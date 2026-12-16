@@ -16,7 +16,7 @@ namespace Tests.EditMode.Preview
     public sealed class SectorTerrainGuidesEditModeTests
     {
         [TestCase("Shoal", 2, 2, 0)]
-        [TestCase("Bastion", 2, 0, 3)]
+        [TestCase("Bastion", 2, 0, PhaseSpineModule.GuardedSiteCount)]
         [TestCase("Veil", 2, 0, 0)]
         public void DemoPrefabSitesMatchTheirObjectiveRoute(string name, int modCount, int relayCount, int strongpointCount)
         {
@@ -29,6 +29,9 @@ namespace Tests.EditMode.Preview
             Assert.That(sites.Single(site => site.Label == "Jump gate").Clearing, Is.EqualTo(spine.FixedGateClearing(sector).Value));
             Assert.That(sites.Count(site => site.Label.ToLowerInvariant().Contains("mod station")), Is.EqualTo(modCount));
             Assert.That(sites.Count(site => site.Label.StartsWith("Strongpoint")), Is.EqualTo(strongpointCount));
+            if (strongpointCount > 0)
+                Assert.That(sites.Single(site => site.Label == "Elite arrival").Clearing.Center,
+                    Is.EqualTo(spine.StrongholdPosition(sector)));
             Assert.That(sites.Count(site => site.Label.StartsWith("Relay")), Is.EqualTo(relayCount));
             Assert.That(sites.Any(site => site.Label == "Repair station" || site.Label == "Armory station"), Is.False);
             foreach (var route in spine.RouteClearings(sector))
