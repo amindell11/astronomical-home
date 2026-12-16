@@ -13,11 +13,9 @@ namespace UI.Hangar.Displays.Range
         public RangeLane(RangeLook look, float width)
         {
             this.look = look;
-            Width = width;
             Ppu = (width - look.LaneX0 - look.RightMargin) / Units;
         }
 
-        public float Width { get; }
         public float Ppu { get; }
         public float X(float units) => look.LaneX0 + units * Ppu;
 

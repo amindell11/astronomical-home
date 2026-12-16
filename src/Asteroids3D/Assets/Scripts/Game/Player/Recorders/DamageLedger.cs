@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Damage;
-using Ships;
 using Ships.Damage;
 using Ships.Registry;
 using UnityEngine;
@@ -77,19 +76,6 @@ namespace Game.Player.Recorders
             rows.Clear();
             hits.Clear();
         }
-
-        public static string DescribeKind(DamageKind kind, ShipId attacker) => kind switch
-        {
-            DamageKind.Collision when attacker.IsValid => "ram",
-            DamageKind.Laser => "laser fire",
-            DamageKind.Railgun => "railgun",
-            DamageKind.Missile => "missile",
-            DamageKind.ConcussionWave => "concussion wave",
-            DamageKind.Collision => "asteroid collision",
-            DamageKind.FixedCoverCollision => "landmark collision",
-            DamageKind.HarpoonSlam => "harpoon slam",
-            _ => kind.ToString(),
-        };
 
         private void OnDamaged(AppliedDamage damage) => Record(damage, Time.time);
 

@@ -46,7 +46,6 @@ namespace Game.Travel
         public SectorJumpState State { get; private set; }
         public bool Holding => !resumed && elapsed >= passage.HoldStartsAt;
         public bool Complete => resumed && elapsed >= passage.DurationWithHold(held);
-        public float ArrivalSpeed => ship.MaxSpeed * profile.arrivalSpeedFraction;
 
         public static SectorJumpFlight Begin(Transform parent, PlayerRig rig, IUnitService units,
             ObserverCam observer, SectorJumpProfile feel, SectorJumpFeature jumpFeature, float heading)

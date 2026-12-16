@@ -44,7 +44,6 @@ namespace AI
         private YawHandover handover;
 
         protected FlightInput currentCommand;
-        public FlightInput CurrentCommand => currentCommand;
         internal MpcResult LastResult { get; private set; }
         private double lastSolveFixedTime = double.NaN;
 

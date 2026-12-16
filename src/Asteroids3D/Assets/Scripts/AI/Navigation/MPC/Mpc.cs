@@ -87,7 +87,7 @@ namespace AI.Navigation.MPC
         {
             SolveCount++;
             var mpcState = ToMpcState(inputs.kinematics);
-            RefreshConfig(in inputs);
+            RefreshConfig();
             lastInitialState = mpcState;
 
             // Slide the warm start's time origin forward by dt so its plan clock tracks sim time at solve rate.
@@ -298,7 +298,7 @@ namespace AI.Navigation.MPC
             HasPredictedStates = true;
         }
 
-        private void RefreshConfig(in MpcInputs inputs)
+        private void RefreshConfig()
         {
             config = settings.ToConfig();
             config.ApplyDynamics(in dynamics);
@@ -311,7 +311,6 @@ namespace AI.Navigation.MPC
 
         public void Dispose() => solver?.Dispose();
 
-        internal MpcSettings Settings => settings;
         internal Dynamics Dynamics => dynamics;
         internal SolverBuffers Solver => solver;
         internal Config Config => config;
