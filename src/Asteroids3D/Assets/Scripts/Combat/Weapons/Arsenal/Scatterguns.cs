@@ -170,6 +170,13 @@ namespace Combat.Weapons.Arsenal
             ChokeFocusProgress = 0f;
         }
 
+        public override void DropHold()
+        {
+            base.DropHold();
+            ChokeFocusing = false;
+            ChokeFocusProgress = 0f;
+        }
+
         protected override void Prime(Laser pellet)
         {
             if (Focused)
