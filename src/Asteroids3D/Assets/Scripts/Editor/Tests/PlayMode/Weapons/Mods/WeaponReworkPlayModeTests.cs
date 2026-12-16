@@ -402,7 +402,7 @@ namespace Tests.PlayMode.Weapons.Mods
             var braced = (Laser)gun.Fire(Ahead(gun), Projectiles);
             var fast = braced.rb.linearVelocity.magnitude;
             Assert.That(bracedReported, Is.EqualTo(fast).Within(0.05f), "reported ProjectileSpeed reflects Siege brace");
-            Assert.IsFalse(gun.PausesFlightAssist || gun.StallsThrusters);
+            Assert.IsFalse(gun.StallsThrusters);
             yield return new WaitForFixedUpdate();
             Assert.That(shooter.Body.linearVelocity.magnitude, Is.LessThan(0.1f));
 
@@ -413,7 +413,7 @@ namespace Tests.PlayMode.Weapons.Mods
             var moving = (Laser)gun.Fire(Ahead(gun), Projectiles);
             Assert.That(fast / moving.rb.linearVelocity.magnitude, Is.EqualTo(1.85f).Within(0.05f));
             Assert.That(bracedReported / movingReported, Is.EqualTo(1.85f).Within(0.05f));
-            Assert.IsTrue(gun.PausesFlightAssist && gun.StallsThrusters);
+            Assert.IsTrue(gun.StallsThrusters);
         }
     }
 }

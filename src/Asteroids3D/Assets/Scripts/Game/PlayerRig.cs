@@ -297,12 +297,6 @@ namespace Game
             if (Player && Player.Flight) Player.Flight.enabled = enabled;
         }
 
-        public void SetAssist(bool on)
-        {
-            var flight = Player.Flight as PlayerFlight;
-            if (flight) flight.SetAssist(on);
-        }
-
         /// <summary>
         /// Replace the persistent player with a fresh build of <paramref name="newTemplate"/>: despawn
         /// the old ship, re-run the standard player build/wiring (registry, camera subject, flight,

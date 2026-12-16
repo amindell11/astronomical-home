@@ -7,7 +7,6 @@ Astronomical uses 2.5D top-down, Newtonian flight.
 - **W/S**: thrust forward/back along the nose.
 - **A/D**: strafe left/right; strafing also **rolls** the ship.
 - **Space**: forward boost, a strong impulse on a per-engine cooldown.
-- **Flight assist**: on by default, **V** toggles it; any movement axis you release counter-thrusts the ship’s drift along it.
 
 ## Intended skill expression
 - Dodging via strafing/rolling and momentum management.

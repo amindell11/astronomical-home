@@ -53,7 +53,7 @@ namespace Tests.PlayMode.Screens
                     sliderCalls++;
                     sliderSeen = v;
                 }),
-                SettingsRow.Toggle("FLIGHT ASSIST", toggle, on =>
+                SettingsRow.Toggle("TUTORIAL PROMPTS", toggle, on =>
                 {
                     toggleCalls++;
                     toggleSeen = on;

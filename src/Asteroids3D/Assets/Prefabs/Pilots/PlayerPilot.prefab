@@ -45,10 +45,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 316e0e7d4c7d6c442a0d98464c84ceb4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  useMouseDirection: 1
-  showMouseGizmos: 1
-  mouseGizmoScale: 3
-  assist: {fileID: 11400000, guid: 7439822e442242b78f1aabce9b47fabb, type: 2}
+  spaceBrakeMultiplier: 0.85
+  lateralTrimSpeed: 4
+  aimServoAccelFraction: 0.21
+  aimServoTau: 0.04
+  aimServoKp: 18
 --- !u!114 &4908403199749514410
 MonoBehaviour:
   m_ObjectHideFlags: 0

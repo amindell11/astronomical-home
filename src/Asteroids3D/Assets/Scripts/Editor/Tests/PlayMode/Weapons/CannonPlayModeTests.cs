@@ -126,24 +126,6 @@ namespace Tests.PlayMode.Weapons
         }
 
         [UnityTest]
-        public IEnumerator Fire_PausesFlightAssistBriefly_ThenResumes()
-        {
-            var shooter = MountCrimson();
-            var gun = (Cannons)shooter.Weapons.Primary;
-            yield return null;
-
-            Assert.IsNotNull(gun.Fire(Ahead(gun), Projectiles));
-            Assert.IsTrue(shooter.Weapons.AssistPaused);
-            Assert.IsTrue(shooter.Weapons.Context.AssistPaused);
-
-            var steps = Mathf.CeilToInt(gun.AssistPause / Time.fixedDeltaTime) + 2;
-            for (var i = 0; i < steps; i++)
-                yield return new WaitForFixedUpdate();
-            Assert.IsFalse(shooter.Weapons.AssistPaused);
-            Assert.IsFalse(shooter.Weapons.Context.AssistPaused);
-        }
-
-        [UnityTest]
         public IEnumerator Fire_WhileBackingAtTopSpeed_AllowsRecoilOverspeed()
         {
             var shooter = MountCrimson();
