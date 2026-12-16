@@ -92,7 +92,7 @@ namespace Substrate.Sectors.Elements
             if (spine)
             {
                 if (spine.FixedGateClearing(sector) is { } gate) volumes.Add(gate);
-                volumes.AddRange(spine.RelayClearings(sector));
+                volumes.AddRange(spine.RouteClearings(sector));
             }
             if (sector)
                 foreach (var clearing in clearings)

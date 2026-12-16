@@ -1,3 +1,4 @@
+using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Elements.Stations;
 using UnityEngine;
 
@@ -24,6 +25,8 @@ namespace Substrate.Sectors.Elements.Placement
         /// <summary>The opening of a sector whose mod station leads ahead; null otherwise.</summary>
         public static OpeningLayout? Of(in SectorBuildContext ctx)
         {
+            var spine = ctx.Sector.Module<PhaseSpineModule>();
+            if (spine && spine.GuardedSites) return null;
             var mods = ctx.Sector.Module<ModStation>();
             return mods && mods.LeadsOpening ? new OpeningLayout(ctx.Sector.StartPoint) : null;
         }

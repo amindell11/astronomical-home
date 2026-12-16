@@ -46,6 +46,14 @@ namespace AI.Context
             lastSeenTime = simTime;
         }
 
+        internal void ClearTarget()
+        {
+            cachedTarget = null;
+            lostTarget = null;
+            lastContactTime = -1f;
+            TimeSinceCombat = float.MaxValue;
+        }
+
         internal void Recall()
         {
             if (Alive(lostTarget))
