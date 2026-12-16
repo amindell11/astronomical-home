@@ -119,11 +119,6 @@ namespace UI.Projection
         CanopySettings ICanopySource.Settings => settings();
         CanopyScreen ICanopySource.Screen => screen();
         bool ICanopySource.EffectsEnabled => true;
-        float ICanopySource.TransitionAge => transitionAge();
-        float ICanopySource.HitAge => -1f;
-        float ICanopySource.BrownoutAge => -1f;
-        float ICanopySource.HitSize => 0f;
-        float ICanopySource.GlitchAge => -1f;
-        float ICanopySource.GlitchStrength => 0f;
+        CanopyFrame ICanopySource.Frame => new(CanopyState.Base, -1f, 0f, transitionAge(), -1f, 0f, -1f);
     }
 }

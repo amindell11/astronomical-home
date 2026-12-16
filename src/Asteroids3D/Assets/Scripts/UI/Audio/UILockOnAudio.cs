@@ -3,7 +3,6 @@ using FMOD.Studio;
 using FMODUnity;
 using Substrate.Audio;
 using UnityEngine;
-using STOP_MODE = FMOD.Studio.STOP_MODE;
 
 namespace UI.Audio
 {
@@ -22,85 +21,47 @@ namespace UI.Audio
         public void Initialize(ILockStateSource targetingSource)
         {
             UnsubscribeFromSource();
-            StopLocking();
+            HeldSound.Stop(ref locking);
             lockStateSource = targetingSource;
             if (lockStateSource == null) return;
 
             if (isActiveAndEnabled)
-                SubscribeToSource();
+                lockStateSource.OnStateChanged += HandleStateChanged;
             HandleStateChange(lockStateSource.State);
         }
 
         private void OnEnable()
         {
-            SubscribeToSource();
-            if (lockStateSource != null)
-                HandleStateChange(lockStateSource.State);
+            if (lockStateSource == null) return;
+            lockStateSource.OnStateChanged += HandleStateChanged;
+            HandleStateChange(lockStateSource.State);
         }
 
         private void OnDisable()
         {
             UnsubscribeFromSource();
-            StopLocking();
-        }
-
-        private void OnDestroy()
-        {
-            UnsubscribeFromSource();
-            lockStateSource = null;
+            HeldSound.Stop(ref locking);
         }
 
         // The stopped clock freezes the lock, so a menu releases the loop and live state restarts it.
         private void Update()
         {
-            if (MenuMix.Held) StopLocking();
-            else if (lockStateSource != null && lockStateSource.State == LockState.Locking) PlayLockingLoop();
+            if (MenuMix.Held) HeldSound.Stop(ref locking);
+            else if (lockStateSource != null && lockStateSource.State == LockState.Locking)
+                HeldSound.Start(ref locking, lockingEvent);
         }
 
-        private void HandleStateChanged(LockState _, LockState next)
-        {
-            HandleStateChange(next);
-        }
+        private void HandleStateChanged(LockState _, LockState next) => HandleStateChange(next);
 
         private void HandleStateChange(LockState newState)
         {
-            switch (newState)
+            if (newState == LockState.Locking)
             {
-                case LockState.Locking:
-                    PlayLockingLoop();
-                    break;
-                case LockState.Locked:
-                    StopLocking();
-                    RuntimeManager.PlayOneShot(lockedEvent);
-                    break;
-                case LockState.Idle:
-                case LockState.Cooldown:
-                default:
-                    StopLocking();
-                    break;
+                HeldSound.Start(ref locking, lockingEvent);
+                return;
             }
-        }
-
-        private void PlayLockingLoop()
-        {
-            if (locking.isValid()) return;
-            locking = RuntimeManager.CreateInstance(lockingEvent);
-            locking.start();
-        }
-
-        private void StopLocking()
-        {
-            if (!locking.isValid()) return;
-            locking.stop(STOP_MODE.ALLOWFADEOUT);
-            locking.release();
-            locking = default;
-        }
-
-        private void SubscribeToSource()
-        {
-            if (lockStateSource == null) return;
-            lockStateSource.OnStateChanged -= HandleStateChanged;
-            lockStateSource.OnStateChanged += HandleStateChanged;
+            HeldSound.Stop(ref locking);
+            if (newState == LockState.Locked) RuntimeManager.PlayOneShot(lockedEvent);
         }
 
         private void UnsubscribeFromSource()

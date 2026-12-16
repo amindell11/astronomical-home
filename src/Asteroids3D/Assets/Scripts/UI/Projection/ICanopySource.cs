@@ -10,12 +10,7 @@ namespace UI.Projection
         CanopySettings Settings { get; }
         CanopyScreen Screen { get; }
         bool EffectsEnabled { get; }
-        float TransitionAge { get; }
-        float HitAge { get; }
-        float BrownoutAge { get; }
-        float HitSize { get; }
-        float GlitchAge { get; }
-        float GlitchStrength { get; }
+        CanopyFrame Frame { get; }
     }
 
     /// <summary>

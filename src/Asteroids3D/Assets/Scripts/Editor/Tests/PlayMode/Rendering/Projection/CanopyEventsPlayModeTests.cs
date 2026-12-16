@@ -157,7 +157,7 @@ namespace Tests.PlayMode.Rendering.Projection
             Assert.That(personality.Observe().HitAge, Is.EqualTo(-1f));
             damage.Hit();
             yield return null;
-            Assert.That(projection.HitAge, Is.GreaterThanOrEqualTo(0f));
+            Assert.That(projection.Frame.HitAge, Is.GreaterThanOrEqualTo(0f));
         }
 
         [UnityTest]
@@ -237,7 +237,7 @@ namespace Tests.PlayMode.Rendering.Projection
             }
             Assert.That(sawDip, Is.True);
             Assert.That(announcement.color.a, Is.EqualTo(1f));
-            projection.PersonalityEnabled = false;
+            profile.personalityEnabled = false;
             yield return null;
             Assert.That(appearance.alpha, Is.EqualTo(1f));
             Assert.That(announcement.color.a, Is.EqualTo(1f));

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Combat.Targeting;
 using Ships;
+using UI.Placement;
 using UI.Weapons;
 using UnityEngine;
 using UnityEngine.UI;
@@ -40,13 +41,10 @@ namespace UI.PlayerState.Alerts
 
         public static ThreatEdgeArcs Create(Transform parent, Camera worldCamera, SubscribedSet<Ship> ships)
         {
-            var go = new GameObject("Threat edge arcs", typeof(RectTransform));
-            go.layer = parent.gameObject.layer;
-            go.transform.SetParent(parent, false);
-            var arcs = go.AddComponent<ThreatEdgeArcs>();
+            var arcs = HudKit.Nest<ThreatEdgeArcs>(parent, "Threat edge arcs");
             arcs.worldCamera = worldCamera;
             arcs.ships = ships;
-            arcs.ink = AlertInk.Create(go.transform, "Edge arc ink", arcs.Draw);
+            arcs.ink = AlertInk.Create(arcs.transform, "Edge arc ink", arcs.Draw);
             return arcs;
         }
 
@@ -70,9 +68,7 @@ namespace UI.PlayerState.Alerts
         private void Awake()
         {
             area = (RectTransform)transform;
-            area.anchorMin = Vector2.zero;
-            area.anchorMax = Vector2.one;
-            area.sizeDelta = Vector2.zero;
+            HudKit.Stretch(area);
         }
 
         public void Present(Ship player) => this.player = player;
@@ -83,8 +79,10 @@ namespace UI.PlayerState.Alerts
             // Death leaves trackers registered, so the arcs also need a living player.
             if (player && player.gameObject.activeInHierarchy && player.HealthPct > 0f)
             {
-                foreach (var missile in player.TrackingMissiles)
+                var missiles = player.TrackingMissiles;
+                for (var i = 0; i < missiles.Count; i++)
                 {
+                    var missile = missiles[i];
                     if (missile is Object body && !body) continue;
                     Place(Substrate.GamePlane.PlanePointToWorld(missile.Kinematics.pos));
                 }

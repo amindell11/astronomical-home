@@ -19,7 +19,7 @@ namespace UI.Projection
         private Camera sceneCamera;
         private RTHandle ink;
         private RTHandle inkColor;
-        private bool bound;
+        private CanopyProjectionPass pass;
         private Func<CanopyFrame> observe;
         private CanopyStateBlend blend;
         private float tornAt = float.NegativeInfinity;
@@ -27,17 +27,9 @@ namespace UI.Projection
 
         public Camera Camera => inkCamera;
         public CanopyProjectionProfile Profile => profile;
-        public bool PersonalityEnabled { get; set; } = true;
-        public bool EffectsEnabled => PersonalityEnabled && profile.personalityEnabled;
-        public CanopyState ActiveState => blend.State;
+        public bool EffectsEnabled => profile.personalityEnabled;
         public CanopySettings Settings => blend.Settings;
-        public float TransitionAge { get; private set; } = -1f;
-        public float HitAge { get; private set; } = -1f;
-        public float BrownoutAge { get; private set; } = -1f;
-        public float HitSize { get; private set; }
-        public float GlitchAge { get; private set; } = -1f;
-        public float GlitchStrength { get; private set; }
-        internal CanopyProjectionPass Pass { get; private set; }
+        public CanopyFrame Frame { get; private set; } = CanopyFrame.Idle;
         RenderTexture ICanopySource.Ink => ink.rt;
         RTHandle ICanopySource.InkColor => inkColor;
         CanopyScreen ICanopySource.Screen => CanopyScreen.Own(new Vector2(ink.rt.width, ink.rt.height));
@@ -76,10 +68,9 @@ namespace UI.Projection
 
         private void Bind()
         {
-            Pass = CanopyProjectionPass.ToScreen(this, feature.ProjectionShader, profile);
-            feature.Bind(sceneCamera, Pass);
+            pass = CanopyProjectionPass.ToScreen(this, feature.ProjectionShader, profile);
+            feature.Bind(sceneCamera, pass);
             inkCamera.enabled = true;
-            bound = true;
         }
 
         private void OnEnable()
@@ -91,18 +82,10 @@ namespace UI.Projection
         {
             if (!sceneCamera) return;
             var frame = observe?.Invoke() ?? CanopyFrame.Idle;
-            HitAge = frame.HitAge;
-            BrownoutAge = frame.BrownoutAge;
-            HitSize = frame.HitSize;
-            GlitchAge = frame.GlitchAge;
-            GlitchStrength = frame.GlitchStrength;
             var tearAge = Time.unscaledTime - tornAt;
-            if (GlitchAge < 0f && tearAge < TearSeconds)
-            {
-                GlitchAge = tearAge;
-                GlitchStrength = tearStrength * CameraSettings.ShakeScale;
-            }
-            TransitionAge = frame.TransitionAge;
+            if (frame.GlitchAge < 0f && tearAge < TearSeconds)
+                frame = frame.WithGlitch(tearAge, tearStrength * CameraSettings.ShakeScale);
+            Frame = frame;
             blend.Tick(frame.State, Time.unscaledDeltaTime);
             SynchronizeCamera();
         }
@@ -137,23 +120,22 @@ namespace UI.Projection
             ink = RTHandles.Alloc(target, transferOwnership: true);
             // RenderGraph imports color and depth as separate resources.
             inkColor = RTHandles.Alloc(new RenderTargetIdentifier(target), "HudInk color");
-            Pass.ResetHistory();
+            pass.ResetHistory();
             inkCamera.targetTexture = ink.rt;
         }
 
         private void OnDisable()
         {
-            if (!bound) return;
-            feature.Unbind(sceneCamera, Pass);
-            bound = false;
+            if (pass == null) return;
+            feature.Unbind(sceneCamera, pass);
             inkCamera.enabled = false;
             inkCamera.targetTexture = null;
             inkColor?.Release();
             inkColor = null;
             ink?.Release();
             ink = null;
-            Pass.Dispose();
-            Pass = null;
+            pass.Dispose();
+            pass = null;
         }
     }
 }

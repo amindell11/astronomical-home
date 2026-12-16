@@ -43,10 +43,8 @@ namespace UI.PlayerState
         public static WeaponBadge Create(Canvas canvas, Camera worldCamera, Ship ship,
             CanopyProjection projection = null, Func<bool> isVisible = null)
         {
-            var root = new GameObject("Weapon badge", typeof(RectTransform), typeof(CanvasGroup));
+            var root = HudKit.Nest<CanvasGroup>(canvas.transform, "Weapon badge").gameObject;
             root.SetActive(false);
-            root.layer = canvas.gameObject.layer;
-            root.transform.SetParent(canvas.transform, false);
             var badge = root.AddComponent<WeaponBadge>();
             badge.ship = ship;
             badge.worldCamera = worldCamera;
@@ -90,16 +88,7 @@ namespace UI.PlayerState
 
             brightness = Mathf.MoveTowards(brightness, targeted ? 1f : RestAlpha, Time.deltaTime / BrightenSeconds);
             visibility.alpha = brightness;
-            var bottom = point.y;
-            foreach (var renderer in silhouette)
-            {
-                var bounds = renderer.bounds;
-                bottom = Mathf.Min(bottom, worldCamera.WorldToScreenPoint(
-                    new Vector3(bounds.center.x, bounds.min.y, bounds.center.z)).y);
-            }
-            point.y = bottom - BelowHull * canvas.scaleFactor;
-            ScreenPin.Place(rect, canvas, point);
-            rect.localScale = Vector3.one * Mathf.Clamp(17f / worldCamera.orthographicSize, .8f, 1.15f);
+            ScreenPin.PlaceByHull(rect, canvas, worldCamera, silhouette, point, -BelowHull);
         }
 
         private void RefreshIcons()
@@ -123,13 +112,9 @@ namespace UI.PlayerState
         private void AddIcon(WeaponComponent weapon)
         {
             if (!weapon) return;
-            var go = new GameObject(weapon.name, typeof(RectTransform));
-            go.layer = gameObject.layer;
-            go.transform.SetParent(iconRoot, false);
-            var image = go.AddComponent<Image>();
+            var image = HudKit.Fill(iconRoot, weapon.name, Color.white);
             image.sprite = weapon.HudIcon;
             image.preserveAspect = true;
-            image.raycastTarget = false;
             image.rectTransform.sizeDelta = Vector2.one * IconSize;
             icons.Add(image);
         }

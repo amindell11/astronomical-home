@@ -1,4 +1,5 @@
 using System;
+using UI.Placement;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,15 +13,10 @@ namespace UI.PlayerState.Alerts
         public static AlertInk Create(Transform parent, string name, Action<VertexHelper, Rect> draw)
         {
             if (draw == null) throw new ArgumentNullException(nameof(draw));
-            var ink = new GameObject(name, typeof(RectTransform)).AddComponent<AlertInk>();
-            ink.gameObject.layer = parent.gameObject.layer;
-            ink.transform.SetParent(parent, false);
-            ink.rectTransform.anchorMin = Vector2.zero;
-            ink.rectTransform.anchorMax = Vector2.one;
-            ink.rectTransform.sizeDelta = Vector2.zero;
+            var ink = HudKit.Nest<AlertInk>(parent, name);
+            HudKit.Stretch(ink.rectTransform);
             ink.raycastTarget = false;
             ink.draw = draw;
-            ink.SetVerticesDirty();
             return ink;
         }
 
