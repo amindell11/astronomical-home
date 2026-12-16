@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Damage;
 using Combat.Targeting;
+using Combat.Weapons.Mods;
 using Loot;
 using Movement;
 using NUnit.Framework;
@@ -454,6 +455,38 @@ namespace Tests.PlayMode.Keystones
                 yield return new WaitForFixedUpdate();
             }
             Assert.That(valis.Kinematics.Speed, Is.LessThanOrEqualTo(baseCap + 0.05f), "and settles back at the base cap");
+        }
+
+        [UnityTest]
+        public IEnumerator Overdrive_ABonusStartingOrEndingAfterTheWindow_LeavesTheSpeedBleeding()
+        {
+            valis = Object.Instantiate(TestAssets.Load<Ship>(ValisPath), Vector3.zero, GamePlane.Rotation);
+            valis.Initialize(0, 0, Projectiles);
+            var bonuses = new LullModStack();
+            valis.BindMods(bonuses);
+            var damage = TestAssets.Load<WeaponMod>("Assets/Settings/Weapons/Mods/HotRounds.asset");
+            var baseCap = valis.Stats.maxSpeed;
+            yield return new WaitForFixedUpdate();
+            valis.Rigidbody.linearVelocity = GamePlane.PlaneDirToWorld(valis.Kinematics.Forward) * baseCap;
+            valis.Movement.Drive(new FlightInput { thrust = 1f, keystone = 1f });
+            yield return new WaitForFixedUpdate();
+            while (valis.Keystone.Active)
+            {
+                valis.Movement.Drive(new FlightInput { thrust = 1f });
+                yield return new WaitForFixedUpdate();
+            }
+            valis.Movement.Drive(default);
+            Assert.That(valis.Rigidbody.linearVelocity.magnitude, Is.GreaterThan(baseCap * 1.15f), "test premise: the boost leaves extra speed");
+
+            foreach (var change in new System.Action<LullMod>[] { bonuses.Add, bonuses.Remove })
+            {
+                var before = valis.Rigidbody.linearVelocity.magnitude;
+                change(damage);
+                yield return new WaitForFixedUpdate();
+                yield return new WaitForFixedUpdate();
+                var lost = before - valis.Rigidbody.linearVelocity.magnitude;
+                Assert.That(lost, Is.LessThan(0.5f * (before - baseCap)), "a damage bonus does not cut the extra speed");
+            }
         }
 
         [UnityTest]

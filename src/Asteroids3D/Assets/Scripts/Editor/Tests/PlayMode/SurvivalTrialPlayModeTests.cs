@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AI;
 using AI.Pilots;
+using AI.Scanning;
 using AI.Tactics;
 using Combat.Weapons;
 using Damage;
@@ -93,6 +94,24 @@ namespace Tests.PlayMode
             return template;
         }
 
+        private Ship NewArmedTemplate()
+        {
+            var template = NewTemplate();
+            template.gameObject.SetActive(false);
+            var weapons = template.gameObject.AddComponent<WeaponsController>();
+            Transform Socket(string name)
+            {
+                var socket = new GameObject(name).transform;
+                socket.SetParent(template.transform, false);
+                return socket;
+            }
+            weapons.centreSocket = Socket("Centre");
+            weapons.leftSocket = Socket("Left");
+            weapons.rightSocket = Socket("Right");
+            template.gameObject.SetActive(true);
+            return template;
+        }
+
         private WaveDirector NewTrial(Ship template, Ship player, out Sector sector, int fewest = 0, int most = 0,
             int rivalCap = 1, int minionCap = 4, Flight rivalPilot = null, Flight minionPilot = null,
             float spawnRadius = SpawnRadius, float groupSpread = 8f, float waveEvery = 100f, WaveRecipe[] waves = null)
@@ -141,19 +160,7 @@ namespace Tests.PlayMode
         public IEnumerator Recipe_SpawnsItsMixedWave_WithAnOrdnanceOnlyMinion_OnTheChassisEngine()
         {
             _chassisEngine.maxSpeed = 7f;
-            var template = NewTemplate();
-            template.gameObject.SetActive(false);
-            var weapons = template.gameObject.AddComponent<WeaponsController>();
-            Transform Socket(string name)
-            {
-                var socket = new GameObject(name).transform;
-                socket.SetParent(template.transform, false);
-                return socket;
-            }
-            weapons.centreSocket = Socket("Centre");
-            weapons.leftSocket = Socket("Left");
-            weapons.rightSocket = Socket("Right");
-            template.gameObject.SetActive(true);
+            var template = NewArmedTemplate();
             var player = _unitService.SpawnShip(template, null, 0, GamePlane.PlanePointToWorld(Vector2.zero),
                 GamePlane.Rotation, null);
             var lasers = TestAssets.Load<WeaponComponent>("Assets/Prefabs/Weapons/Lasers.prefab");
@@ -180,6 +187,54 @@ namespace Tests.PlayMode
                 Assert.AreEqual(7f, ((AIFlight)ship.Flight).Navigator.dynamics.maxSpeed, "The pilot plans on that engine.");
             }
             yield return sector.Teardown();
+        }
+
+        [UnityTest]
+        public IEnumerator AWaveWithNoRoomToArrive_KeepsItsRecipe_SoNoneFliesTwiceRunning()
+        {
+            var template = NewArmedTemplate();
+            var player = _unitService.SpawnShip(template, null, 0, GamePlane.PlanePointToWorld(Vector2.zero),
+                GamePlane.Rotation, null);
+            WaveRecipe Led(string name)
+            {
+                var entry = new WaveEntry(TestAssets.Load<WeaponComponent>($"Assets/Prefabs/Weapons/{name}.prefab"),
+                    ArrivalRole.FrontScreen);
+                return new WaveRecipe(name, entry, new[] { entry });
+            }
+            var director = NewTrial(template, player, out var sector, waveEvery: 20f,
+                waves: new[] { Led("Lasers"), Led("Cannon") });
+            yield return sector.Setup();
+            for (var i = 0; i < 10 && director.Spawned.Count == 0; i++) yield return null;
+
+            var rocks = new Rocks();
+            director.field = rocks;
+            var now = Time.time;
+            var flown = new List<WeaponComponent> { director.Spawned.Single().Weapons.PrimaryMountPrefab };
+            for (var wave = 0; wave < 3; wave++)
+            {
+                director.Spawned.Single().Damage.TakeDamage(
+                    new DamageInfo(1e6f, DamageKind.Laser, player.Id, 0f, Vector3.zero, Vector3.zero));
+                director.Tick(now);
+                now += director.NextWaveSeconds + .05f;
+                rocks.Everywhere = true;
+                director.Tick(now);
+                Assert.AreEqual(0, director.Alive, "test premise: rocks on every spot hold the wave back");
+                rocks.Everywhere = false;
+                director.Tick(now);
+                flown.Add(director.Spawned.Single().Weapons.PrimaryMountPrefab);
+            }
+
+            Assert.That(flown.Zip(flown.Skip(1), (a, b) => a == b), Has.None.True);
+            yield return sector.Teardown();
+        }
+
+        private sealed class Rocks : IObstacleField
+        {
+            public bool Everywhere;
+
+            public int QueryObstacles(Vector2 centerPlane, float halfExtent, DetectedObstacle[] buffer) => 0;
+
+            public bool AnyObstacleWithin(Vector2 centerPlane, float radius) => Everywhere;
         }
 
         [UnityTest]

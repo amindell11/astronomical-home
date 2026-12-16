@@ -51,6 +51,7 @@ namespace Ships.Keystones.Kits
         private int recalls;
         private readonly Collider[] overlap = new Collider[8];
         private readonly List<ITrackingMissile> trackedAtJump = new();
+        private readonly HashSet<Ship> bashed = new();
 
         /// <summary>Where each jump or recall lands, on the plane, as it is taken.</summary>
         public event Action<Vector3> Arrived;
@@ -142,9 +143,10 @@ namespace Ships.Keystones.Kits
             var swept = PhysicsBuffers.GetColliderBuffer();
             var count = Physics.OverlapCapsuleNonAlloc(GamePlane.PlanePointToWorld(from), GamePlane.PlanePointToWorld(to),
                 Host.Radius, swept, 1 << LayerIds.Ship, QueryTriggerInteraction.Ignore);
+            bashed.Clear();
             for (var i = 0; i < count; i++)
             {
-                if (!TryEnemy(swept[i], out var enemy)) continue;
+                if (!TryEnemy(swept[i], out var enemy) || !bashed.Add(enemy)) continue;
                 enemy.Status.Apply(StatusEffect.Stunned, shieldBashStun);
                 Pop(StunnedWord, enemy.transform.position);
             }

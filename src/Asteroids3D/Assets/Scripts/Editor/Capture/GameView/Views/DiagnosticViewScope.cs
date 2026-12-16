@@ -48,11 +48,10 @@ namespace Capture.GameView.Views
         {
             if (disposed) return;
             disposed = true;
-            var failures = new List<Exception>();
-            CaptureRecoveryJournal.Attempt(() => Object.DestroyImmediate(root), failures);
-            CaptureRecoveryJournal.Attempt(() => transaction?.Restore(), failures);
-            released();
-            if (failures.Count > 0) throw new AggregateException("Diagnostic view cleanup failed.", failures);
+            CaptureRecoveryJournal.AttemptAll("Diagnostic view cleanup failed.",
+                () => Object.DestroyImmediate(root),
+                () => transaction?.Restore(),
+                released);
         }
     }
 }
