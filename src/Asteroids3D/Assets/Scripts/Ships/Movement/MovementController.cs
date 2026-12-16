@@ -66,7 +66,7 @@ namespace Ships.Movement
         private void ApplySettings(ResolvedShipStats s)
         {
             if (!rb) return;
-            rb.maxLinearVelocity = speedCap = s.maxSpeed;
+            rb.maxLinearVelocity = speedCap = Mathf.Max(speedCap, s.maxSpeed);
             // Rigidbody.maxAngularVelocity is in radians/second, but Settings.maxYawRate is in degrees/second.
             rb.maxAngularVelocity = s.maxYawRate * Mathf.Deg2Rad;
             rb.linearDamping = s.linearDrag;
