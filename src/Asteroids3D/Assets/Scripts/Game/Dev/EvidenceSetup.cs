@@ -7,6 +7,7 @@ using Loot;
 using Ships.Loadout;
 using Ships.Weapons;
 using Substrate.Results;
+using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Elements.Stations;
 using Substrate.Sessions;
 using UnityEngine;
@@ -89,8 +90,10 @@ namespace Game.Dev
             if (stationOffer)
             {
                 var station = layout.Module<ModStation>();
-                if (!station || !station.enabled || !station.gameObject.activeSelf || station.AuthoredCount == 0)
-                    throw new ArgumentException($"Sector '{layout.name}' has no opening mod station for '{offer}'.",
+                var spine = layout.Module<PhaseSpineModule>();
+                if (!station || !station.enabled || !station.gameObject.activeSelf || station.AuthoredCount == 0 ||
+                    (spine && spine.GuardedSites))
+                    throw new ArgumentException($"Sector '{layout.name}' has no mod station open on arrival to offer '{offer}'.",
                         nameof(offer));
             }
 

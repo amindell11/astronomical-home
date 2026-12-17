@@ -35,6 +35,7 @@ namespace Tests.EditMode.Bootstrap
         public void Validate_UsesTheSelectedWeaponForModCompatibilityOnThePrefab()
         {
             var setup = Setup();
+            setup.sector = "Veil";
             setup.secondary = "Harpoons";
             setup.offer = "AnchorPin";
             Assert.DoesNotThrow(() => setup.Validate(host));
@@ -43,6 +44,17 @@ namespace Tests.EditMode.Bootstrap
             var invalid = Assert.Throws<ArgumentException>(() => setup.Validate(host));
             Assert.That(invalid.ParamName, Is.EqualTo("offer"));
             Assert.That(invalid.Message, Does.Contain("AnchorPin").And.Contain("loadout"));
+        }
+
+        [Test]
+        public void Validate_RejectsAnOfferWhereEveryStationOpensLater()
+        {
+            var setup = Setup();
+            setup.secondary = "Harpoons";
+            setup.offer = "AnchorPin";
+            var invalid = Assert.Throws<ArgumentException>(() => setup.Validate(host));
+            Assert.That(invalid.ParamName, Is.EqualTo("offer"));
+            Assert.That(invalid.Message, Does.Contain("open on arrival"));
         }
 
         [Test]
