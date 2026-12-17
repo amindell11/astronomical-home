@@ -116,7 +116,7 @@ namespace Game.Preview
             observer.transform.position = Vector3.Lerp(startCamera, new Vector3(origin.x, origin.y, startCamera.z),
                 SectorJumpProfile.Ease(elapsed / profile.turnDuration));
             presentation.SetWorldBlend(timeline.WorldBlendAt(elapsed, holdSeconds));
-            var coast = motion.ArrivalDistanceAt(elapsed - exitStartsAt);
+            var coast = motion.ArrivalOffsetAt(elapsed - exitStartsAt) * State.LocaleBlend;
             presentation.Apply(profile, State, Fixture == 4 ? 417 : SectorJumpPresentation.StreakSeed, Fixture == 3,
                 origin + GamePlane.PlaneDirToWorld(State.JumpDirection) * coast);
         }
