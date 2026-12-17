@@ -528,6 +528,51 @@ namespace Tests.PlayMode.Bootstrap
 
         [UnityTest]
         [Category("RequiresGraphics")]
+        public IEnumerator JumpFromBastionToVeil_ReturnsControlAtTheStart_WithRoomToCoast()
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            PlayerRig rig = null;
+            var deal = new[] { TestAssets.Dealt("bastion", 0), TestAssets.Dealt("veil", 1) };
+            yield return BootToTheFirstSector(built => rig = built, presentation: true, productionJump: true,
+                productionDeal: deal);
+            yield return EnterProductionZone(rig);
+            var direction = host.ActiveSector.GetComponentInChildren<FixedJumpGate>().transform.up;
+            input.Press(keyboard.fKey);
+            InputSystem.Update();
+            input.Release(keyboard.fKey);
+            InputSystem.Update();
+            yield return WaitFor(() => host.Jump && host.Jump.Holding && hostGo.GetComponentInChildren<RunRecapScreen>(),
+                "Bastion extraction reaches the recap");
+            var button = hostGo.GetComponentInChildren<RunRecapScreen>().transform.Find("Panels/Actions/Continue")
+                .GetComponent<Button>();
+            yield return WaitFor(button.IsInteractable, "Veil is loaded");
+            Assert.IsTrue(InSector("VeilSector"));
+            var ship = rig.Player;
+            var start = GamePlane.PlanePointToWorld(host.ActiveSector.StartPoint);
+            var velocity = direction * (ship.MaxSpeed * host.jumpFeel.arrivalSpeedFraction);
+            button.onClick.Invoke();
+            yield return WaitFor(() => !host.Jump, "arrival returns control");
+            Assert.IsTrue(ship.Flight.enabled && ship.Movement.enabled);
+            Assert.IsTrue(ship.Colliders.Any(c => c.enabled && !c.isTrigger));
+            Assert.That(Vector3.Distance(ship.Body.position, start), Is.LessThan(.01f));
+            Assert.That(Vector3.Distance(ship.Body.linearVelocity, velocity), Is.LessThan(.1f));
+
+            var hull = ship.Damage.Health.Pct;
+            var shield = ship.Damage.Shield.Pct;
+            var origin = ship.Body.position;
+            ship.Body.linearDamping = 0f;
+            for (var i = 0; i < Mathf.CeilToInt(2f / Time.fixedDeltaTime); i++)
+            {
+                yield return new WaitForFixedUpdate();
+                Assert.AreEqual(hull, ship.Damage.Health.Pct);
+                Assert.AreEqual(shield, ship.Damage.Shield.Pct);
+                Assert.That(Vector3.Distance(ship.Body.linearVelocity, velocity), Is.LessThan(.1f));
+            }
+            Assert.GreaterOrEqual(Vector3.Dot(ship.Body.position - origin, direction), 1.95f * velocity.magnitude);
+        }
+
+        [UnityTest]
+        [Category("RequiresGraphics")]
         public IEnumerator JumpThatFaultsPartway_ReleasesTheShip_AndShutdownSurfacesTheFault()
         {
             PlayerRig rig = null;
@@ -549,10 +594,12 @@ namespace Tests.PlayMode.Bootstrap
             Assert.AreEqual(0f, Time.timeScale, "the hyperspace recap holds the clock");
             Assert.IsTrue(hostGo.GetComponentInChildren<LocaleBackdropPair>(), "the backdrop is built");
             Assert.IsFalse(player.Flight.enabled, "the jump owns the ship");
+            var start = GamePlane.PlanePointToWorld(host.ActiveSector.StartPoint);
             fault.AllowThrow = true;
             yield return WaitFor(() => !host.Jump, "the destination setup faults and the jump exits");
             yield return WaitFor(() => !hostGo.GetComponentInChildren<RunRecapScreen>(), "the hyperspace recap closes");
             Assert.IsTrue(player.Flight.enabled && player.Movement.enabled);
+            Assert.That(Vector3.Distance(player.Body.position, start), Is.LessThan(.01f));
             Assert.That(player.Colliders.Select(collider => collider.enabled), Is.EqualTo(colliders));
             Assert.IsFalse(player.Damage.IsInvulnerable);
             Assert.AreEqual(1f, Time.timeScale);
@@ -866,6 +913,7 @@ namespace Tests.PlayMode.Bootstrap
 
         private IEnumerator BootToTheFirstSector(Action<PlayerRig> onBuilt, bool presentation = false,
             bool productionJump = false, bool jumpTravel = false, ItemSubset hangarOffer = null,
+            DealtSector[] productionDeal = null,
             LocaleSky idleLocale = null, LocaleSky[] locales = null, bool playtest = false,
             Func<HangarConsole, IEnumerator> checkHangar = null)
         {
@@ -896,7 +944,7 @@ namespace Tests.PlayMode.Bootstrap
             };
             if (locales == null)
                 host.stagedDeal = TestAssets.StagedEveryRun(productionJump
-                    ? new[] { 0, 1 }.Select(position => TestAssets.Dealt(position).Under(locale)).ToArray()
+                    ? productionDeal ?? new[] { 0, 1 }.Select(position => TestAssets.Dealt(position).Under(locale)).ToArray()
                     : TestAssets.PlainDeal(locale, Array.ConvertAll(templates, t => t.GetComponent<Sector>())));
             host.playerRig = AssetDatabase.LoadAssetAtPath<PlayerRig>(RigPrefabPath);
             host.observerCamPrefab = AssetDatabase.LoadAssetAtPath<ObserverCam>(ObserverCamPrefabPath);
@@ -940,7 +988,8 @@ namespace Tests.PlayMode.Bootstrap
             {
                 rig = hostGo.GetComponentInChildren<PlayerRig>();
                 return rig && rig.Tally.SecondsSurvived > 0f &&
-                       (productionJump ? InSector("ShoalSector") : InSector("SectorA") || locales != null && InSector("SectorB"));
+                       (productionJump ? InSector(productionDeal?[0].Layout.name ?? "ShoalSector")
+                           : InSector("SectorA") || locales != null && InSector("SectorB"));
             }, "the host started a run in the first sector");
             onBuilt(rig);
         }

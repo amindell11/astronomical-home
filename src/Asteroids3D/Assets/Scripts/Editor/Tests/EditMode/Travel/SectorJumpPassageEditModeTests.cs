@@ -26,6 +26,25 @@ namespace Tests.EditMode.Travel
         [TearDown]
         public void TearDown() => Object.DestroyImmediate(profile);
 
+        [TestCase(.1f)]
+        [TestCase(.6f)]
+        public void Arrival_ReachesTheStartAtHandoff_EvenWhenTheHudOutlastsDeceleration(float fade)
+        {
+            profile.hudFadeIn = fade;
+            profile.arrivalSpeedFraction = .5f;
+            const float speed = 30f;
+            var motion = new SectorJumpMotion(profile, speed);
+            var passage = new SectorJumpPassage(profile, 0f, 90f);
+            var duration = passage.DurationWithHold(3f) - passage.ExitStartsAt(3f);
+            var deceleration = profile.worldBlendDuration + profile.settleDuration;
+            var expected = deceleration * .75f * speed + (duration - deceleration) * .5f * speed;
+            Assert.That(motion.ArrivalDistance, Is.EqualTo(expected).Within(1e-4f));
+            Assert.That(motion.ArrivalOffsetAt(0f), Is.EqualTo(-expected).Within(1e-4f));
+            Assert.That(motion.ArrivalOffsetAt(duration - .01f), Is.EqualTo(-.005f * speed).Within(1e-4f));
+            Assert.That(motion.ArrivalOffsetAt(duration + .01f), Is.Zero);
+            Assert.That(motion.ArrivalSpeedAt(duration), Is.EqualTo(.5f * speed).Within(1e-4f));
+        }
+
         [TestCase(0f)]
         [TestCase(3f)]
         public void HoldEdges_KeepSpeedAndDistanceContinuous(float hold)

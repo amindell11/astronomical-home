@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using Asteroids;
+using Asteroids.Fields.Core;
+using Game.Travel;
+using Objectives;
 using NUnit.Framework;
 using Ships.Loadout;
 using Substrate;
@@ -31,13 +34,15 @@ namespace Tests.EditMode.Sectors.Scenery
 
         private Sector sector;
         private float shipRadius;
+        private float topSpeed;
         private int coverMask;
 
         [SetUp]
         public void SetUp()
         {
-            shipRadius = AssetDatabase.LoadAssetAtPath<ItemSubset>(HangarOfferPath).ships
-                .Max(ship => ship.transform.Find("ShipBody").GetComponent<SphereCollider>().radius);
+            var ships = AssetDatabase.LoadAssetAtPath<ItemSubset>(HangarOfferPath).ships;
+            topSpeed = ships.Max(ship => ship.ResolveStats().maxSpeed);
+            shipRadius = ships.Max(ship => ship.transform.Find("ShipBody").GetComponent<SphereCollider>().radius);
             coverMask = LayerIds.Mask(LayerIds.Asteroid);
         }
 
@@ -84,11 +89,72 @@ namespace Tests.EditMode.Sectors.Scenery
         }
 
         [TestCaseSource(typeof(ScratchDeals), nameof(ScratchDeals.RunSectorPaths))]
-        public void Cover_LeavesTheStartTheGateAndEveryStationSite_OpenToAShip(string path)
+        public void Rocks_LeaveTheStartAndTwoSecondsOfArrivalMomentumClear(string path)
+        {
+            Place(path);
+            var tuning = AssetDatabase.LoadAssetAtPath<SectorJumpProfile>("Assets/Settings/Game/SectorJumpTuning.asset");
+            var runway = 2f * tuning.arrivalSpeedFraction * topSpeed;
+            var directions = ScratchDeals.RunSectorPaths().Select(source =>
+            {
+                var layout = AssetDatabase.LoadAssetAtPath<Sector>(source);
+                using var spine = new SerializedObject(layout.Module<PhaseSpineModule>());
+                var gate = (FixedJumpGate)spine.FindProperty("jumpGate").objectReferenceValue;
+                return new SectorJumpPassage(tuning, 0f, gate.DepartureHeading).StateAt(0f, 0f).JumpDirection;
+            }).ToArray();
+
+            var spawner = sector.GetComponentInChildren<AsteroidFieldSpawner>(true);
+            var rocks = spawner.PreviewRocks(sector);
+            foreach (var rock in sector.GetComponentsInChildren<PlacedRock>())
+            {
+                if (rock.GetComponent<FixedCover>()) continue;
+                rock.gameObject.layer = LayerIds.Asteroid;
+                var collider = rock.gameObject.AddComponent<MeshCollider>();
+                collider.sharedMesh = rocks.meshInfos[rock.meshIndex].colliderMesh;
+                collider.convex = true;
+            }
+            Physics.SyncTransforms();
+            var start = GamePlane.PlanePointToWorld(sector.StartPoint);
+            Assert.IsFalse(Blocked(start, StartClearing), "The hero arrives in a rock.");
+            foreach (var direction in directions)
+                Assert.IsFalse(Physics.SphereCast(start, shipRadius, GamePlane.PlaneDirToWorld(direction),
+                    out var hit, runway, coverMask, QueryTriggerInteraction.Ignore),
+                    $"{hit.collider} blocks arrival along {direction} at {hit.distance}.");
+
+            foreach (var seed in new[] { 2, 13, 440, 786 })
+                CheckField(spawner, seed, runway, directions);
+        }
+
+        private void CheckField(AsteroidFieldSpawner spawner, int seed, float runway, Vector2[] directions)
+        {
+            var layout = spawner.PreviewLayout(sector, seed);
+            var start = sector.StartPoint - spawner.PreviewOrigin(sector);
+            var reach = Vector2.one * (runway + StartClearing);
+            var min = layout.CellOf(start - reach);
+            var max = layout.CellOf(start + reach);
+            var specs = new List<FieldAsteroidSpec>();
+            for (var x = min.x; x <= max.x; x++)
+                for (var y = min.y; y <= max.y; y++)
+                    layout.GenerateCell(x, y, specs);
+
+            foreach (var rock in specs)
+            {
+                var delta = rock.PlanePosition - start;
+                var radius = layout.HullReach(rock);
+                Assert.Greater(delta.magnitude - radius, StartClearing, $"Seed {seed}, rock at {delta}");
+                foreach (var direction in directions)
+                {
+                    var along = Mathf.Clamp(Vector2.Dot(delta, direction), 0f, runway);
+                    Assert.Greater((delta - along * direction).magnitude, radius + shipRadius,
+                        $"Seed {seed}, rock at {delta} blocks arrival along {direction}.");
+                }
+            }
+        }
+
+        [TestCaseSource(typeof(ScratchDeals), nameof(ScratchDeals.RunSectorPaths))]
+        public void Cover_LeavesTheGateAndEveryStationSite_OpenToAShip(string path)
         {
             Place(path);
             Physics.SyncTransforms();
-            Assert.IsFalse(Blocked(GamePlane.PlanePointToWorld(sector.StartPoint), StartClearing), "The hero arrives in cover.");
 
             var gate = sector.Module<PhaseSpineModule>().FixedGateClearing(sector);
             if (gate is { } jump)
