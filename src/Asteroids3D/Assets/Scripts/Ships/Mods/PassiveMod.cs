@@ -33,8 +33,7 @@ namespace Ships.Mods
 #if UNITY_EDITOR
         internal void Configure(string displayName, string effect)
         {
-            SetDisplayName(displayName);
-            SetEffect(effect);
+            SetCopy(displayName, effect);
         }
 #endif
     }

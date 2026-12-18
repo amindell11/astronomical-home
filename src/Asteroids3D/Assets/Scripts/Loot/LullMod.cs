@@ -1,3 +1,4 @@
+using System;
 using Ships;
 using UnityEngine;
 
@@ -10,13 +11,17 @@ namespace Loot
     /// </summary>
     public abstract class LullMod : ScriptableObject
     {
-        [Tooltip("Name on the pick card. Empty = the asset name.")]
-        [SerializeField] private string displayName;
+        [Tooltip("The mod copy file, ModCopy.csv. Its row named after this asset holds the card name, and a behaviour mod's effect line; edit the words there. Required.")]
+        [SerializeField] private TextAsset copyFile;
 
         [Tooltip("Badge art on the flight HUD. Empty = the name's initials.")]
         [SerializeField] private Sprite icon;
 
-        public string DisplayName => string.IsNullOrEmpty(displayName) ? name : displayName;
+        private ModCopy copy;
+
+        public string DisplayName => Copy.DisplayName;
+
+        protected ModCopy Copy => copy ??= LoadCopy();
 
         public Sprite Icon => icon;
 
@@ -31,8 +36,14 @@ namespace Loot
         /// <summary>The weapon or keystone glyph a pick lands on, or null for a ship-wide mod.</summary>
         public virtual Sprite LandingIcon(Ship ship) => null;
 
+        private ModCopy LoadCopy()
+        {
+            if (!copyFile) throw new InvalidOperationException($"Lull mod '{name}' has no mod copy file.");
+            return ModCopyTable.Parse(copyFile.text).Find(name);
+        }
+
 #if UNITY_EDITOR
-        protected void SetDisplayName(string value) => displayName = value;
+        protected void SetCopy(string displayName, string effect = "") => copy = new ModCopy(displayName, effect);
 #endif
     }
 }
