@@ -1,4 +1,5 @@
 using System;
+using UI.Placement;
 using UnityEngine;
 
 namespace UI.Projection
@@ -14,14 +15,9 @@ namespace UI.Projection
 
         public static InstrumentAppear Create(Transform parent, CanopyProjection projection, Func<bool> isVisible)
         {
-            var go = new GameObject("Instrument appearance", typeof(RectTransform));
-            go.layer = parent.gameObject.layer;
-            go.transform.SetParent(parent, false);
-            var rect = (RectTransform)go.transform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.sizeDelta = Vector2.zero;
-            return Attach(go, projection, isVisible);
+            var rect = HudKit.Nest(parent, "Instrument appearance");
+            HudKit.Stretch(rect);
+            return Attach(rect.gameObject, projection, isVisible);
         }
 
         public static InstrumentAppear Attach(GameObject instrument, CanopyProjection projection, Func<bool> isVisible)

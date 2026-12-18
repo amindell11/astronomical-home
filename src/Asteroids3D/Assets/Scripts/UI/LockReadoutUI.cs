@@ -14,50 +14,21 @@ namespace UI
         [SerializeField] private Image spinner;
 
         private ILockStateSource lockSource;
-        private bool isOnCooldown;
 
-        public void Initialize(ILockStateSource lockSource)
+        public void Initialize(ILockStateSource source)
         {
-            Unsubscribe();
-
-            this.lockSource = lockSource;
-            if (this.lockSource == null)
-            {
-                SetCooldownState(false);
-                return;
-            }
-
-            this.lockSource.OnStateChanged += HandleStateChanged;
-            SetCooldownState(this.lockSource.State == LockState.Cooldown);
+            lockSource = source;
+            lockSource.OnStateChanged += HandleStateChanged;
+            spinner.enabled = lockSource.State == LockState.Cooldown;
         }
 
         private void Update()
         {
-            if (!isOnCooldown || !spinner) return;
-            spinner.transform.Rotate(0f, 0f, -360f * Time.unscaledDeltaTime);
+            if (spinner.enabled) spinner.transform.Rotate(0f, 0f, -360f * Time.unscaledDeltaTime);
         }
 
-        private void OnDestroy()
-        {
-            Unsubscribe();
-        }
+        private void OnDestroy() => lockSource.OnStateChanged -= HandleStateChanged;
 
-        private void HandleStateChanged(LockState _, LockState next)
-        {
-            SetCooldownState(next == LockState.Cooldown);
-        }
-
-        private void SetCooldownState(bool onCooldown)
-        {
-            isOnCooldown = onCooldown;
-            if (spinner)
-                spinner.enabled = onCooldown;
-        }
-
-        private void Unsubscribe()
-        {
-            if (lockSource == null) return;
-            lockSource.OnStateChanged -= HandleStateChanged;
-        }
+        private void HandleStateChanged(LockState _, LockState next) => spinner.enabled = next == LockState.Cooldown;
     }
 }

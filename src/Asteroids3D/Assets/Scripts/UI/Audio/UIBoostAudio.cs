@@ -17,7 +17,7 @@ namespace UI.Audio
         public void Initialize(IShipStatus status)
         {
             this.status = status;
-            wasAvailable = status != null && status.BoostAvailable;
+            wasAvailable = status.BoostAvailable;
         }
 
         private void Update()

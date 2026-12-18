@@ -1,3 +1,4 @@
+using UI.Placement;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -19,9 +20,7 @@ namespace UI.Objectives
 
         public static NavTab Create(Transform parent, string name)
         {
-            var tab = new GameObject(name, typeof(RectTransform)).AddComponent<NavTab>();
-            tab.gameObject.layer = parent.gameObject.layer;
-            tab.transform.SetParent(parent, false);
+            var tab = HudKit.Nest<NavTab>(parent, name);
             tab.raycastTarget = false;
             return tab;
         }

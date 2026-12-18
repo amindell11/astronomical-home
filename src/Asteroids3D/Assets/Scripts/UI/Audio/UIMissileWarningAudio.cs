@@ -3,7 +3,6 @@ using FMODUnity;
 using Ships.Command;
 using Substrate.Audio;
 using UnityEngine;
-using STOP_MODE = FMOD.Studio.STOP_MODE;
 
 namespace UI.Audio
 {
@@ -18,11 +17,11 @@ namespace UI.Audio
 
         public void Initialize(IShipStatus status)
         {
-            Stop();
+            HeldSound.Stop(ref warning);
             this.status = status;
         }
 
-        private void OnDisable() => Stop();
+        private void OnDisable() => HeldSound.Stop(ref warning);
 
         private void Update()
         {
@@ -30,24 +29,8 @@ namespace UI.Audio
 
             // Death leaves trackers registered, so the warning also needs a living player.
             var tracked = !MenuMix.Held && status.HealthPct > 0f && status.TrackingMissiles.Count > 0;
-            if (tracked && !warning.isValid())
-                Begin();
-            else if (!tracked)
-                Stop();
-        }
-
-        private void Begin()
-        {
-            warning = RuntimeManager.CreateInstance(incomingMissileEvent);
-            warning.start();
-        }
-
-        private void Stop()
-        {
-            if (!warning.isValid()) return;
-            warning.stop(STOP_MODE.ALLOWFADEOUT);
-            warning.release();
-            warning = default;
+            if (tracked) HeldSound.Start(ref warning, incomingMissileEvent);
+            else HeldSound.Stop(ref warning);
         }
     }
 }

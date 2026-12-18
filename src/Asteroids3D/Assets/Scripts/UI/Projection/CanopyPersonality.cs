@@ -49,7 +49,7 @@ namespace UI.Projection
             if (ReferenceEquals(damage, source)) return;
             if (damage != null) damage.OnDamaged -= OnDamaged;
             damage = source;
-            if (damage != null) damage.OnDamaged += OnDamaged;
+            damage.OnDamaged += OnDamaged;
             hitAt = lowHullAt = glitchAt = float.NegativeInfinity;
             hitSize = glitchStrength = 0f;
         }
@@ -96,7 +96,7 @@ namespace UI.Projection
                 hitSize = glitchStrength = 0f;
                 return CanopyFrame.Idle;
             }
-            var low = damage != null && damage.Health.Pct > 0f && damage.Health.Pct <= StatusBarUI.LowThreshold;
+            var low = damage.Health.Pct > 0f && damage.Health.Pct <= StatusBarUI.LowThreshold;
             if (!low) lowHullAt = float.NegativeInfinity;
             else if (float.IsNegativeInfinity(lowHullAt)) lowHullAt = now;
             var hitAge = now - hitAt;
@@ -158,7 +158,7 @@ namespace UI.Projection
                 shake.Raised -= OnShakeRaised;
                 shake.Released -= OnShakeReleased;
             }
-            if (objectives != null) objectives.OnSpineStepChanged -= OnStepChanged;
+            objectives.OnSpineStepChanged -= OnStepChanged;
         }
     }
 
@@ -184,5 +184,8 @@ namespace UI.Projection
             GlitchStrength = glitchStrength;
             BrownoutAge = brownoutAge;
         }
+
+        public CanopyFrame WithGlitch(float age, float strength) =>
+            new(State, HitAge, HitSize, TransitionAge, age, strength, BrownoutAge);
     }
 }

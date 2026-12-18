@@ -1,4 +1,5 @@
 using Ships.Command;
+using UI.Placement;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -56,40 +57,28 @@ namespace UI.PlayerState
         {
             if (!fill) return;
 
-            if (status == null)
-            {
-                fill.fillAmount = 0f;
-                fill.rectTransform.localRotation = upright;
-                if (left) left.enabled = false;
-                if (rightShade) rightShade.enabled = false;
-                if (leftShade) leftShade.enabled = false;
-                return;
-            }
-
             var ready = 1f - status.BoostCooldownPct;
             var colour = status.KeystoneFollowUpOpen
                 ? Color.Lerp(coolingColor, readyColor, 0.5f + 0.5f * Mathf.Cos(Time.unscaledTime * followUpPulseHz * Mathf.PI * 2f))
                 : status.BoostAvailable ? readyColor : coolingColor;
             fill.color = colour;
-            if (status.KeystoneCharges < 2)
+            var split = status.KeystoneCharges >= 2;
+            if (split && !left)
             {
-                if (left) left.enabled = false;
-                if (rightShade) rightShade.enabled = false;
-                if (leftShade) leftShade.enabled = false;
+                left = CreateArc("Left charge", Image.Origin360.Bottom, fill.fillClockwise);
+                rightShade = CreateArc("Right charge shade", Image.Origin360.Bottom, false);
+                leftShade = CreateArc("Left charge shade", Image.Origin360.Top, false);
+            }
+            if (left) left.enabled = rightShade.enabled = leftShade.enabled = split;
+            if (!split)
+            {
                 fill.fillAmount = ready;
                 fill.rectTransform.localRotation = upright;
                 return;
             }
 
-            if (!left) left = CreateArc("Left charge", (int)Image.Origin360.Bottom, fill.fillClockwise);
-            if (!rightShade) rightShade = CreateArc("Right charge shade", (int)Image.Origin360.Bottom, false);
-            if (!leftShade) leftShade = CreateArc("Left charge shade", (int)Image.Origin360.Top, false);
-            left.enabled = true;
-            rightShade.enabled = true;
-            leftShade.enabled = true;
             left.color = colour;
-            rightShade.color = spentShade;
-            leftShade.color = spentShade;
+            rightShade.color = leftShade.color = spentShade;
             var half = .5f - chargeGap;
             // Each gap trails its arc; half a gap clockwise centres both on the vertical axis.
             fill.rectTransform.localRotation = upright * Quaternion.Euler(0f, 0f, -chargeGap * 180f);
@@ -101,16 +90,10 @@ namespace UI.PlayerState
             leftShade.fillAmount = .5f - left.fillAmount;
         }
 
-        private Image CreateArc(string name, int fillOrigin, bool clockwise)
+        private Image CreateArc(string name, Image.Origin360 origin, bool clockwise)
         {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.layer = fill.gameObject.layer;
-            go.transform.SetParent(fill.transform, false);
-            var rect = (RectTransform)go.transform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.sizeDelta = Vector2.zero;
-            var image = go.AddComponent<Image>();
+            var image = HudKit.Nest<Image>(fill.transform, name);
+            HudKit.Stretch(image.rectTransform);
             image.sprite = fill.sprite;
             image.material = fill.material;
             image.type = fill.type;
@@ -118,7 +101,7 @@ namespace UI.PlayerState
             image.fillClockwise = clockwise;
             image.preserveAspect = fill.preserveAspect;
             image.raycastTarget = false;
-            image.fillOrigin = fillOrigin;
+            image.fillOrigin = (int)origin;
             return image;
         }
     }

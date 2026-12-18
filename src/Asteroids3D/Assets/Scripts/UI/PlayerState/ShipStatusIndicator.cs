@@ -25,10 +25,8 @@ namespace UI.PlayerState
         public static ShipStatusIndicator Create(Canvas canvas, Camera worldCamera, Ship ship,
             CanopyProjection projection = null, Func<bool> isVisible = null)
         {
-            var root = new GameObject("Ship status", typeof(RectTransform), typeof(CanvasGroup));
+            var root = HudKit.Nest<CanvasGroup>(canvas.transform, "Ship status").gameObject;
             root.SetActive(false);
-            root.layer = canvas.gameObject.layer;
-            root.transform.SetParent(canvas.transform, false);
             var indicator = root.AddComponent<ShipStatusIndicator>();
             indicator.ship = ship;
             indicator.worldCamera = worldCamera;
@@ -87,16 +85,7 @@ namespace UI.PlayerState
                 return;
             }
 
-            var top = point.y;
-            foreach (var renderer in silhouette)
-            {
-                var bounds = renderer.bounds;
-                top = Mathf.Max(top, worldCamera.WorldToScreenPoint(
-                    new Vector3(bounds.center.x, bounds.max.y, bounds.center.z)).y);
-            }
-            point.y = top + 24f * canvas.scaleFactor;
-            ScreenPin.Place(rect, canvas, point);
-            rect.localScale = Vector3.one * Mathf.Clamp(17f / worldCamera.orthographicSize, .8f, 1.15f);
+            ScreenPin.PlaceByHull(rect, canvas, worldCamera, silhouette, point, 24f);
         }
     }
 }

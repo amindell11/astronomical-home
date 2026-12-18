@@ -1,6 +1,7 @@
 using System;
 using System.Text;
 using Substrate.Services.Objectives;
+using UI.Placement;
 using UI.Projection;
 using UnityEngine;
 using UnityEngine.UI;
@@ -17,39 +18,22 @@ namespace UI.PlayerState
         private const float FlashSeconds = .45f;
 
         private readonly StringBuilder lines = new();
-        private ShownBoost[] shown = Array.Empty<ShownBoost>();
-        private int shownCount;
+        private (string Label, bool Held, int Seconds)[] shown = Array.Empty<(string, bool, int)>();
         private Text text;
         private IObjectiveService objectives;
-
-        private struct ShownBoost
-        {
-            public string Label;
-            public bool Held;
-            public int Seconds;
-        }
 
         public static BoostReadout Create(Transform parent, Font font, Material material, CanopyProjection projection = null,
             Func<bool> isVisible = null)
         {
-            var go = new GameObject("BoostReadout", typeof(RectTransform));
-            go.layer = parent.gameObject.layer;
-            go.transform.SetParent(parent, false);
-            var text = go.AddComponent<Text>();
-            text.rectTransform.anchorMin = text.rectTransform.anchorMax = text.rectTransform.pivot = new Vector2(.5f, 1f);
+            var text = HudKit.Label(parent, "BoostReadout", font, material, 9, Colour, TextAnchor.UpperCenter);
+            HudKit.Anchor(text.rectTransform, new Vector2(.5f, 1f));
             text.rectTransform.anchoredPosition = new Vector2(0f, -150f);
             text.rectTransform.sizeDelta = new Vector2(420f, 60f);
-            text.font = font;
-            text.material = material;
-            text.fontSize = 9;
-            text.color = Colour;
-            text.alignment = TextAnchor.UpperCenter;
-            text.raycastTarget = false;
             text.enabled = false;
-            var readout = go.AddComponent<BoostReadout>();
+            var readout = text.gameObject.AddComponent<BoostReadout>();
             readout.text = text;
             readout.enabled = false;
-            InstrumentAppear.Attach(go, projection, () => text.enabled && (isVisible?.Invoke() ?? true));
+            InstrumentAppear.Attach(text.gameObject, projection, () => text.enabled && (isVisible?.Invoke() ?? true));
             return readout;
         }
 
@@ -67,42 +51,26 @@ namespace UI.PlayerState
             if (count == 0) return;
 
             var sinceStart = float.PositiveInfinity;
-            for (var i = 0; i < count; i++)
-                sinceStart = Mathf.Min(sinceStart, Time.time - boosts[i].StartedAt);
-            text.color = sinceStart < FlashSeconds ? Color.Lerp(Color.white, Colour, sinceStart / FlashSeconds) : Colour;
-
-            var changed = count != shownCount;
-            if (!changed)
-            {
-                for (var i = 0; i < count; i++)
-                {
-                    var boost = boosts[i];
-                    var seconds = WholeSecondsLeft(boost);
-                    if (shown[i].Label != boost.Label || shown[i].Held != boost.Held || shown[i].Seconds != seconds)
-                    {
-                        changed = true;
-                        break;
-                    }
-                }
-            }
-
-            if (!changed) return;
-
-            if (shown.Length < count) shown = new ShownBoost[count];
-            lines.Clear();
+            var changed = count != shown.Length;
+            if (changed) shown = new (string, bool, int)[count];
             for (var i = 0; i < count; i++)
             {
                 var boost = boosts[i];
-                var seconds = WholeSecondsLeft(boost);
-                shown[i].Label = boost.Label;
-                shown[i].Held = boost.Held;
-                shown[i].Seconds = seconds;
-                lines.Append(boost.Label.ToUpperInvariant());
-                if (boost.Held) lines.AppendLine(" \u00B7 NEXT WAVE");
+                sinceStart = Mathf.Min(sinceStart, Time.time - boost.StartedAt);
+                var now = (boost.Label, boost.Held, WholeSecondsLeft(boost));
+                changed |= shown[i] != now;
+                shown[i] = now;
+            }
+            text.color = sinceStart < FlashSeconds ? Color.Lerp(Color.white, Colour, sinceStart / FlashSeconds) : Colour;
+            if (!changed) return;
+
+            lines.Clear();
+            foreach (var (label, held, seconds) in shown)
+            {
+                lines.Append(label.ToUpperInvariant());
+                if (held) lines.AppendLine(" \u00B7 NEXT WAVE");
                 else lines.Append("  ").Append(seconds).AppendLine("s");
             }
-
-            shownCount = count;
             text.text = lines.ToString().TrimEnd();
         }
 

@@ -14,12 +14,11 @@ using UnityEngine.TestTools;
 
 namespace Tests.PlayMode.Screens
 {
-    /// <summary>The canopy's glitches obey the screen-shake setting and both off switches, and a closed screen leaves nothing on the gameplay camera.</summary>
+    /// <summary>The canopy's glitches obey the screen-shake setting, and a closed screen leaves nothing on the gameplay camera.</summary>
     [Category("UI")]
     public sealed class ScreenCanopyPlayModeTests
     {
         private GameObject root;
-        private CanopyProjectionProfile profile;
         private float previousShakeScale;
 
         [SetUp]
@@ -27,31 +26,13 @@ namespace Tests.PlayMode.Screens
         {
             previousShakeScale = CameraSettings.ShakeScale;
             root = new GameObject("Screen canopy");
-            profile = ScriptableObject.CreateInstance<CanopyProjectionProfile>();
         }
 
         [TearDown]
         public void TearDown()
         {
             Object.DestroyImmediate(root);
-            Object.DestroyImmediate(profile);
             CameraSettings.ShakeScale = previousShakeScale;
-        }
-
-        [Test]
-        public void EitherOffSwitch_TurnsEveryCanopyEffectOff([Values] bool live, [Values] bool authored)
-        {
-            // Inactive, so the projection never wakes to demand its render feature.
-            var host = new GameObject("Projection");
-            host.SetActive(false);
-            host.transform.SetParent(root.transform, false);
-            var projection = host.AddComponent<CanopyProjection>();
-            Wire(projection);
-
-            projection.PersonalityEnabled = live;
-            profile.personalityEnabled = authored;
-
-            Assert.AreEqual(live && authored, projection.EffectsEnabled);
         }
 
         [UnityTest]
@@ -65,8 +46,8 @@ namespace Tests.PlayMode.Screens
                 CameraSettings.ShakeScale = scale;
                 projection.Tear(tear);
                 yield return null;
-                Assert.That(projection.GlitchAge, Is.GreaterThanOrEqualTo(0f));
-                Assert.That(projection.GlitchStrength, Is.EqualTo(tear * scale).Within(1e-5f));
+                Assert.That(projection.Frame.GlitchAge, Is.GreaterThanOrEqualTo(0f));
+                Assert.That(projection.Frame.GlitchStrength, Is.EqualTo(tear * scale).Within(1e-5f));
             }
         }
 
@@ -97,13 +78,6 @@ namespace Tests.PlayMode.Screens
                 .GetComponent<CanopyProjection>();
             projection.Initialize(sceneCamera);
             return projection;
-        }
-
-        private void Wire(CanopyProjection projection)
-        {
-            using var serialized = new SerializedObject(projection);
-            serialized.FindProperty("profile").objectReferenceValue = profile;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static WeaponComponent Weapon(string name) =>

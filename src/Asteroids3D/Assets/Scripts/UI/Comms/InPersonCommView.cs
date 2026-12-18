@@ -1,3 +1,4 @@
+using UI.Placement;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,23 +11,14 @@ namespace UI.Comms
 
         internal InPersonCommView(Transform root, Font font, Material textMaterial)
         {
-            portrait = Nest(root, "Portrait", new Vector2(-22f, -20f), new Vector2(92.5f, 167.5f), Vector2.zero)
-                .gameObject.AddComponent<Image>();
-            portrait.raycastTarget = false;
+            portrait = HudKit.Fill(root, "Portrait", Color.white);
+            Place(portrait.rectTransform, new Vector2(-22f, -20f), new Vector2(92.5f, 167.5f));
             portrait.preserveAspect = true;
             portrait.enabled = false;
 
-            var rect = Nest(root, "Text", new Vector2(85f, 6f), new Vector2(700f, 16f), Vector2.zero);
-            line = rect.gameObject.AddComponent<Text>();
-            line.font = font;
-            line.material = textMaterial;
-            line.fontSize = 12;
-            line.alignment = TextAnchor.LowerLeft;
-            line.horizontalOverflow = HorizontalWrapMode.Wrap;
+            line = HudKit.Label(root, "Text", font, textMaterial, 12, Color.white, TextAnchor.LowerLeft);
+            Place(line.rectTransform, new Vector2(85f, 6f), new Vector2(700f, 16f));
             line.verticalOverflow = VerticalWrapMode.Overflow;
-            line.supportRichText = true;
-            line.color = Color.white;
-            line.raycastTarget = false;
             var shadow = line.gameObject.AddComponent<Shadow>();
             shadow.effectColor = new Color(0f, 0f, 0f, .6f);
             shadow.effectDistance = new Vector2(1f, -1f);
@@ -52,18 +44,11 @@ namespace UI.Comms
             portrait.enabled = false;
         }
 
-        private static RectTransform Nest(Transform parent, string name, Vector2 position, Vector2 size, Vector2 pivot)
+        private static void Place(RectTransform rect, Vector2 position, Vector2 size)
         {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.layer = parent.gameObject.layer;
-            go.transform.SetParent(parent, false);
-            var rect = (RectTransform)go.transform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.zero;
-            rect.pivot = pivot;
+            HudKit.Anchor(rect, Vector2.zero);
             rect.anchoredPosition = position;
             rect.sizeDelta = size;
-            return rect;
         }
     }
 }
