@@ -39,6 +39,7 @@ using UI;
 using UI.Audio;
 using UI.Comms;
 using UI.Hangar.Hardware;
+using UI.Projection;
 using UI.Recap;
 using UI.Screens;
 using UnityEngine;
@@ -1047,6 +1048,11 @@ namespace Game
                     screenAudio.PlayToggle();
                 }));
             rows.Add(SettingsRow.Slider("SCREEN SHAKE", CameraSettings.ShakeScale, v => CameraSettings.ShakeScale = v));
+            rows.Add(SettingsRow.Toggle("CANOPY EFFECTS", CanopyEffectsSetting.Enabled, on =>
+            {
+                CanopyEffectsSetting.Enabled = on;
+                screenAudio.PlayToggle();
+            }, "On adds phosphor glow, scanlines, and distortion to the HUD. Off keeps the HUD crisp."));
             rows.Add(SettingsRow.Toggle("FULLSCREEN", DisplaySettings.Fullscreen, on =>
             {
                 DisplaySettings.Set(resolutions[shownResolution], on);

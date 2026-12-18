@@ -28,7 +28,7 @@ namespace UI.Projection
         public Camera Camera => inkCamera;
         public CanopyProjectionProfile Profile => profile;
         public bool PersonalityEnabled { get; set; } = true;
-        public bool EffectsEnabled => PersonalityEnabled && profile.personalityEnabled;
+        public bool EffectsEnabled => PersonalityEnabled && profile.personalityEnabled && CanopyEffectsSetting.Enabled;
         public CanopyState ActiveState => blend.State;
         public CanopySettings Settings => blend.Settings;
         public float TransitionAge { get; private set; } = -1f;
