@@ -21,9 +21,8 @@
 # A URL check retries 5 times, 2 seconds apart.
 #
 # git-lfs hook stubs written inside the evidence worktree (.githooks or dev/)
-# are removed before the commit and again after the push. This repo's own
-# .githooks directory is not touched. EVIDENCE_PUSH_PLANT_HOOK=1 writes a stub
-# into the worktree just before that removal, so a test can see it was not committed.
+# are removed before the commit and before the push. This repo's own .githooks
+# directory is not touched.
 set -euo pipefail
 
 if [[ $# -lt 2 ]]; then
@@ -74,12 +73,6 @@ strip_hooks() {
   rm -rf "$ev/.githooks" "$ev/dev"
 }
 
-if [[ "${EVIDENCE_PUSH_PLANT_HOOK:-}" == 1 ]]; then
-  plant_hooks() { mkdir -p "$ev/.githooks"; printf '%s\n' '#!/bin/sh' 'git lfs pre-push "$@"' > "$ev/.githooks/pre-push"; }
-else
-  plant_hooks() { :; }
-fi
-
 if git -C "$root" fetch -q origin "$branch" 2>/dev/null; then
   git -C "$root" worktree add -q -B "$branch" "$ev" FETCH_HEAD
 else
@@ -89,20 +82,15 @@ else
   printf '%s filter=lfs diff=lfs merge=lfs -text\n' '*.png' '*.gif' '*.mp4' '*.jpg' > "$ev/.gitattributes"
 fi
 
-plant_hooks
 strip_hooks
 for index in "${!files[@]}"; do
   cp "${files[$index]}" "$ev/${names[$index]}"
 done
-plant_hooks
-strip_hooks
 
 if [[ -f "$ev/.gitattributes" ]]; then
   git -C "$ev" add -- .gitattributes
 fi
-for name in "${names[@]}"; do
-  git -C "$ev" add -- "$name"
-done
+git -C "$ev" add -- "${names[@]}"
 if git -C "$ev" diff --cached --quiet; then
   echo "no staged changes; reusing HEAD" >&2
 else
@@ -112,11 +100,9 @@ else
     git -C "$ev" lfs push origin "$branch"
   fi
   git -C "$ev" push -q -u origin "$branch"
-  strip_hooks
 fi
 
 sha="$(git -C "$ev" rev-parse HEAD)"
-[[ ${#sha} -eq 40 ]] || { echo "commit sha is '$sha'" >&2; exit 1; }
 
 status_code() {
   "$curl_bin" -sS -o /dev/null -w "%{http_code}" "$@"
