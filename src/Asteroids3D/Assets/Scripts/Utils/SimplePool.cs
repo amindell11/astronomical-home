@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Utils
 {
@@ -71,7 +73,7 @@ namespace Utils
 
         public static void Warm(T prefab, int preloadCount = 1)
         {
-            if (!prefab) return;
+            if (PoolsRoot.PreloadingSuppressed || !prefab) return;
 
             var key = prefab.GetInstanceID();
             var stack = GetOrCreateStack(key);
@@ -136,6 +138,18 @@ namespace Utils
     internal static class PoolsRoot
     {
         private static Transform root;
+        internal static bool PreloadingSuppressed { get; private set; }
+
+        internal static IDisposable SuppressPreloading() => new PreloadSuppression();
+
+        private sealed class PreloadSuppression : IDisposable
+        {
+            private readonly bool previous = PreloadingSuppressed;
+
+            public PreloadSuppression() => PreloadingSuppressed = true;
+
+            public void Dispose() => PreloadingSuppressed = previous;
+        }
 
         public static Transform Transform
         {

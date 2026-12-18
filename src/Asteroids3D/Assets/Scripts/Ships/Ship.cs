@@ -10,6 +10,7 @@ using Loot;
 using Ships.Command;
 using Utils;
 using Ships.Damage;
+using Ships.Hitbox;
 using Ships.Keystones;
 using Ships.Loadout;
 using Ships.Mods;
@@ -150,6 +151,7 @@ namespace Ships
         public Flight Flight { get; private set; }
         public MovementController Movement { get; private set; }
         public DamageController Damage { get; private set; }
+        internal BankHitbox BankHitbox { get; private set; }
 
         /// <summary>Null if the ship is unarmed.</summary>
         public WeaponsController Weapons => weapons;
@@ -227,6 +229,7 @@ namespace Ships
             KinematicsPoller = GetComponent<KinematicsPoller>();
             Movement         = GetComponent<MovementController>();
             Damage           = GetComponent<DamageController>();
+            BankHitbox       = GetComponent<BankHitbox>();
             Colliders        = GetComponentsInChildren<Collider>();
             hulls            = Array.FindAll(Colliders, c => !c.isTrigger && c.gameObject.layer == Substrate.LayerIds.Ship);
             Rigidbody        = GetComponent<Rigidbody>();
