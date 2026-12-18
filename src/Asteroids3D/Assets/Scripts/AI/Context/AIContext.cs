@@ -17,7 +17,6 @@ namespace AI.Context
     /// a minion was given. Holds no actuators (navigator/gunner). Those are
     /// owned by the host that acts on the context.
     /// </summary>
-    [Serializable]
     public class AIContext
     {
         public IShipStatus Self { get; private set; }
@@ -51,8 +50,6 @@ namespace AI.Context
 
         public AIContext(IShipStatus self, Scout scout, float? holdRange)
         {
-            if (self == null || scout == null) return;
-
             Self = self;
             Scout = scout;
             HoldRange = holdRange;
