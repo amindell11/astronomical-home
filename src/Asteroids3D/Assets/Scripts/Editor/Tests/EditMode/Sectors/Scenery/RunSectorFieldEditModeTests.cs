@@ -29,8 +29,8 @@ namespace Tests.EditMode.Sectors.Scenery
         private const string HangarOfferPath = "Assets/Settings/Ships/PlayerLoadout.asset";
         private const float StartClearing = 20f;
         private const float Approach = 30f;
-        // Bulwark, the thickest flown hull, spans +-3.55 about the plane.
-        private const float ThickestHullClearance = 4f;
+        // DrawnBackgroundVeil ramps from world Z = 4.5 to full strength at Z = 6.
+        private const float FlyOverFloor = 6f;
 
         private Sector sector;
         private float shipRadius;
@@ -67,25 +67,38 @@ namespace Tests.EditMode.Sectors.Scenery
         }
 
         [TestCaseSource(typeof(ScratchDeals), nameof(ScratchDeals.RunSectorPaths))]
-        public void AFieldWithNoCover_SitsBehindEveryHull_AndHidesNoOutline(string path)
+        public void FlyOverScenery_SitsBehindTheVeilFloor_AndHidesNoOutline(string path)
         {
             Place(path);
             var paint = Shader.Find("Astronomical/Drawn/Paint");
             Assert.IsNotEmpty(Fields(), "test premise: the sector places scenery");
+            var checkedPieces = 0;
             foreach (var field in Fields())
             {
-                if (field.GetComponentInChildren<FixedCover>(true)) continue;
                 foreach (var part in field.GetComponentsInChildren<Transform>(true))
                     part.gameObject.SetActive(true);
-                var pieces = field.GetComponentsInChildren<Renderer>();
-                Assert.That(pieces, Is.Not.Empty, field.name);
-                foreach (var piece in pieces)
+                foreach (var piece in field.GetComponentsInChildren<Renderer>())
                 {
-                    Assert.GreaterOrEqual(piece.bounds.min.z, ThickestHullClearance, $"{piece.name} cuts through a hull.");
+                    if (IsMinimapLayer(piece.gameObject.layer) || BelongsToSolidCover(piece, field)) continue;
+                    checkedPieces++;
+                    Assert.GreaterOrEqual(piece.bounds.min.z, FlyOverFloor - 0.01f,
+                        $"{piece.name} sits ahead of the fly-over veil floor.");
                     foreach (var material in piece.sharedMaterials.Where(worn => worn && worn.shader == paint))
-                        Assert.AreEqual(0f, material.GetFloat("_ContourMaskWrite"), $"{material.name} masks outlines in front of it.");
+                        Assert.AreEqual(0f, material.GetFloat("_ContourMaskWrite"),
+                            $"{material.name} masks outlines in front of it.");
                 }
             }
+            Assert.Greater(checkedPieces, 0, "test premise: the sector has fly-over scenery");
+        }
+
+        [TestCaseSource(typeof(ScratchDeals), nameof(ScratchDeals.RunSectorPaths))]
+        public void Locales_ApplyABackgroundVeil(string path)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<Sector>(path);
+            Assert.IsNotEmpty(prefab.Locales, "test premise: the sector shows at least one locale");
+            foreach (var locale in prefab.Locales)
+                Assert.Greater(locale.Lighting.backgroundVeilStrength, 0f,
+                    $"{locale.name} has no background veil for fly-over scenery.");
         }
 
         [TestCaseSource(typeof(ScratchDeals), nameof(ScratchDeals.RunSectorPaths))]
@@ -191,6 +204,17 @@ namespace Tests.EditMode.Sectors.Scenery
         /// <summary>The sector's placed scenery: children whose only scripts are fixed cover.</summary>
         private IEnumerable<Transform> Fields() => sector.transform.Cast<Transform>()
             .Where(child => child.GetComponentsInChildren<MonoBehaviour>(true).All(script => script as FixedCover));
+
+        private static bool IsMinimapLayer(int layer) =>
+            LayerMask.LayerToName(layer).StartsWith("Minimap", System.StringComparison.Ordinal);
+
+        private static bool BelongsToSolidCover(Renderer piece, Transform field)
+        {
+            for (var cursor = piece.transform; cursor && cursor != field; cursor = cursor.parent)
+                if (cursor.GetComponents<Collider>().Any(collider => !collider.isTrigger))
+                    return true;
+            return false;
+        }
 
         private IEnumerable<Vector2> SitesOf(FindStation station)
         {
