@@ -245,9 +245,9 @@ namespace Ships
             }
 
             if (!weapons) weapons = GetComponent<WeaponsController>();
-            if (weapons) weapons.Initialize(() => Kinematics, Status, turret);
             if (broadside) Broadside = Instantiate(broadside, transform);
             if (keystone) Keystone = Instantiate(keystone, transform);
+            if (weapons) weapons.Initialize(() => Kinematics, Status, turret, Keystone);
             Behaviours.Changed += ReadPassives;
         }
 
@@ -378,6 +378,7 @@ namespace Ships
             Movement.Initialize(Stats, ()=>KinematicsPoller.Kinematics, Keystone, Weapons, Status);
             Damage.Initialize(Keystone);
             Damage.OnBlocked += Keystone.NotifyBlocked;
+            Damage.OnDamaged += Keystone.NotifyDamaged;
             Damage.OnEffectBlocked += Keystone.NotifyEffectBlocked;
             Keystone.Popped += Words.Raise;
             if (Weapons) Weapons.Fired += Keystone.NotifyFired;

@@ -6,6 +6,7 @@ using Damage;
 using Loot;
 using Ships;
 using Ships.Command;
+using Ships.Keystones.Kits;
 using Ships.Loadout;
 using Ships.Registry;
 using Substrate.Sectors.Factions;
@@ -19,10 +20,11 @@ namespace Substrate.Sectors.Elements.Elites
     /// A sector's elite: one upgraded ship summoned once the sector's phases run out, whose
     /// death opens extraction. The sector's wave director (<see cref="WaveDirector"/>) owns it and drives
     /// it (Begin, Summon, End), so it is neither a spawner nor a module in the sector's manifest. As the
-    /// elite's hull falls through its profile's escalation steps, it calls escorts and stacks heavier
-    /// fire. Its ships come from the sector's faction: the elite flies that faction's elite chassis and
-    /// pilot in its hull paint; escorts fly the minion rank and its pilot, hold places on the elite's
-    /// ring (shared with the director's reinforcements), and dead or jumped escorts despawn the next tick.
+    /// elite's hull falls through its profile's escalation steps, it calls escorts, stacks heavier
+    /// fire, and a mirage-split stealth kit splits at once. Its ships come from the sector's faction:
+    /// the elite flies that faction's elite chassis and pilot in its hull paint; escorts fly the minion
+    /// rank and its pilot, hold places on the elite's ring (shared with the director's reinforcements),
+    /// and dead or jumped escorts despawn the next tick.
     /// Its profile is its wave director's, handed to <see cref="Begin"/>.
     /// <see cref="Announced"/> and <see cref="Beaten"/> carry data only, with no display strings.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1318
@@ -193,8 +195,11 @@ namespace Substrate.Sectors.Elements.Elites
                 places.Add(place);
                 jumpHandlers.Add(handler);
             }
-            if (step.fireMods == null) return;
-            foreach (var mod in step.fireMods) stack.Add(mod);
+            if (step.fireMods != null)
+                foreach (var mod in step.fireMods) stack.Add(mod);
+            var stealth = elite.Keystone as Stealth;
+            if (stealth && stealth.HasMirage)
+                stealth.TriggerMirage(elite.Kinematics);
         }
 
         private void PruneEscorts()

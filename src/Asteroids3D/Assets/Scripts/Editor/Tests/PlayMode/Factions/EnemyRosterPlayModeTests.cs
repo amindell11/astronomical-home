@@ -10,6 +10,7 @@ using Loot;
 using NUnit.Framework;
 using Ships;
 using Ships.Command;
+using Ships.Keystones.Kits;
 using Ships.Loadout;
 using Ships.Weapons;
 using Substrate;
@@ -267,17 +268,22 @@ namespace Tests.PlayMode.Factions
             var elite = SpawnEnemy(new FactionRank(faction.EliteShip, profile.Primary, faction.ElitePilot, null),
                 new ShipLoadout(faction.EliteShip, profile.Primary, profile.Secondary), mods);
             Assert.AreSame(mines, elite.Weapons.SecondaryMountPrefab, "the elite mounts VeilIonMines");
-            Assert.IsTrue(elite.Keystone, "the Veil elite carries a keystone");
-            elite.Keystone.ActivateOnArrival(elite.Kinematics);
-            Assert.IsTrue(elite.Lock.IsConcealed, "it arrives concealed");
+            var stealth = elite.Keystone as Stealth;
+            Assert.IsTrue(stealth && stealth.HasMirage, "the Veil elite carries Mirage Split");
+            Assert.IsFalse(elite.Lock.IsConcealed, "the elite arrives visible");
+            stealth.TriggerMirage(elite.Kinematics);
+            Assert.IsTrue(elite.Lock.IsConcealed, "Mirage Split conceals the elite");
 
+            var splitAt = Time.fixedTime;
             var secondaryFired = false;
             var concealedOnShot = false;
+            var secondsToMine = 0f;
             elite.Weapons.Fired += slot =>
             {
                 if (slot != WeaponSlot.Secondary || secondaryFired) return;
                 secondaryFired = true;
                 concealedOnShot = elite.Lock.IsConcealed;
+                secondsToMine = Time.fixedTime - splitAt;
             };
             for (var elapsed = 0f; elapsed < FightSeconds && !secondaryFired; elapsed += Time.fixedDeltaTime)
             {
@@ -286,6 +292,7 @@ namespace Tests.PlayMode.Factions
             }
 
             Assert.IsTrue(secondaryFired, $"VeilIonMines fires within {FightSeconds} s");
+            Assert.That(secondsToMine, Is.GreaterThanOrEqualTo(1f - Time.fixedDeltaTime));
             Assert.IsTrue(concealedOnShot, "the mine leaves while the elite is concealed");
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(elite && elite.Lock.IsConcealed, "the mine does not break stealth on the next fixed step");

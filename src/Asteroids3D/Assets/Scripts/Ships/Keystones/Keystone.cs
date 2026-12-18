@@ -16,8 +16,8 @@ namespace Ships.Keystones
     /// every fixed step with the activation bit. The cooldown runs on the kit's own fixed-step clock,
     /// never <c>Time.time</c>, so pacing replays identically across respawns and arenas. A kit's
     /// effects beyond what its steps push on the ship are state on the kit that other systems observe; the
-    /// ship hands it what it owns (contacts, blocked hits, its own shots), and the kit decides what pays; words
-    /// it pops go out on <see cref="Popped"/>, which the ship forwards to its word channel. An AI
+    /// ship reports its contacts, hits and shots so the kit can react. Words go out on
+    /// <see cref="Popped"/>, which the ship forwards to its word channel. An AI
     /// flight reads the sight of a kit its solver does not model, which can fire it beside the brain's request. A ship that
     /// should arrive with the kit already running calls <see cref="ActivateOnArrival"/> before its first step.
     /// Design: https://github.com/amindell11/astronomical-home/issues/1028
@@ -42,7 +42,7 @@ namespace Ships.Keystones
         public Sprite Icon => icon;
         public float Cooldown => cooldown;
         public float FirstEngageHold => firstEngageHold;
-        public bool Ready => clock >= readyAt;
+        public bool Ready => AcceptsPilotActivation && clock >= readyAt;
 
         /// <summary>Whether a press now does something: the kit is ready, or it takes one on cooldown.</summary>
         public bool TakesPress => Ready || TakesPressOnCooldown;
@@ -86,6 +86,8 @@ namespace Ships.Keystones
 
         /// <summary>The kit's autopilot has the throttle: the ship drops the pilot's thrust and strafe, keeping yaw.</summary>
         public virtual bool HoldsThrottle => false;
+
+        internal virtual bool HoldsFire => false;
 
         /// <summary>How far through its throttle hold the kit is, 0 to 1; 0 while it holds none.</summary>
         public virtual float HoldProgress => 0f;
@@ -147,6 +149,7 @@ namespace Ships.Keystones
 
         public void ActivateOnArrival(in Kinematics kinematics)
         {
+            if (!AcceptsPilotActivation) return;
             if (!Ready)
                 throw new InvalidOperationException($"{name} is not ready to arrive already running.");
             var effect = Commit(in kinematics, null);
@@ -156,7 +159,7 @@ namespace Ships.Keystones
                     $"{name} cannot arrive already running: its activation moves the ship.");
         }
 
-        private KeystoneEffect Commit(in Kinematics kinematics, Vector2? target)
+        protected KeystoneEffect Commit(in Kinematics kinematics, Vector2? target)
         {
             readyAt = clock + cooldown;
             activatedAt = clock;
@@ -181,6 +184,8 @@ namespace Ships.Keystones
 
         public virtual bool BlocksEffects => false;
 
+        internal virtual bool LetsShotsPass => false;
+
         /// <summary>Multiplier the kit puts on a hit it doesn't block.</summary>
         public virtual float DamageScale(in DamageInfo hit) => 1f;
 
@@ -188,6 +193,8 @@ namespace Ships.Keystones
         public virtual bool ShouldActivate(in KeystoneContext context) => false;
 
         public virtual void NotifyBlocked(DamageInfo hit) { }
+
+        public virtual void NotifyDamaged(AppliedDamage hit) { }
 
         public virtual void NotifyEffectBlocked() { }
 
@@ -201,6 +208,8 @@ namespace Ships.Keystones
 
         /// <summary>Each step the input does not activate the kit, with that input: pressed on cooldown, or released.</summary>
         protected virtual KeystoneEffect Idle(in Kinematics kinematics, float input) => default;
+
+        protected virtual bool AcceptsPilotActivation => true;
 
         protected virtual bool TakesPressOnCooldown => false;
 
