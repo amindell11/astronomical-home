@@ -1,4 +1,4 @@
-Astronomical is a 2.5D, top-down [[Rogue-like]] space shooter where players travel around the [[World]], collect loot, complete quests, and hunt for ancient secrets.
+Andromeda is a 2.5D, top-down [[Rogue-like]] space shooter where players travel around the [[World]], collect loot, complete quests, and hunt for ancient secrets.
 
 The ultimate goal of the game is TBD.
 

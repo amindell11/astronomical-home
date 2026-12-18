@@ -603,6 +603,8 @@ MonoBehaviour:
     sun: {fileID: 2257177225772030176}
     shadowTint: {r: 0.35, g: 0.57, b: 0.59, a: 1}
     shadowStrength: 0.48
+    backgroundVeilColor: {r: 0.28, g: 0.16, b: 0.19, a: 1}
+    backgroundVeilStrength: 0.17
 --- !u!1 &9058074700274333737
 GameObject:
   m_ObjectHideFlags: 0
