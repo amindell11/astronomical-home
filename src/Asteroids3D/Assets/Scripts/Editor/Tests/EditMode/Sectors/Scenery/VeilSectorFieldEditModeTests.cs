@@ -52,6 +52,21 @@ namespace Tests.EditMode.Sectors.Scenery
         }
 
         [Test]
+        public void StartPoint_HasAClearArrivalInTheFlyOverField()
+        {
+            const float arrivalRadius = 25f;
+            var start = sector.StartPoint;
+            var pieces = field.GetComponentsInChildren<Renderer>(true);
+            Assert.That(pieces, Is.Not.Empty);
+            foreach (var piece in pieces)
+            {
+                var closest = (Vector2)piece.bounds.ClosestPoint(start);
+                Assert.That(Vector2.Distance(start, closest), Is.GreaterThanOrEqualTo(arrivalRadius),
+                    $"{piece.transform.parent.name} ({piece.name}) overlaps the arrival clearing.");
+            }
+        }
+
+        [Test]
         public void TheWholeField_IsFlyOverBackground_WithNoColliderOrFixedCover()
         {
             Assert.That(field.GetComponentsInChildren<Collider>(true), Is.Empty);
