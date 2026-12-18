@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using AI;
 using AI.Tactics;
@@ -9,6 +10,7 @@ using Ships;
 using UnityEngine;
 using Harness.Episodes;
 using Harness.Hosts.Lanes;
+using static Harness.Episodes.CombatSnapshotExtractor;
 
 namespace Harness.Probes
 {
@@ -102,24 +104,14 @@ namespace Harness.Probes
         }
 
         private readonly List<MatrixRow> rows = new();
-        private MarksmanshipSampler samplerA;
-        private MarksmanshipSampler samplerB;
-        private MarksmanshipSampler[] dealtToExtras = Array.Empty<MarksmanshipSampler>();
-        private MarksmanshipSampler[] takenFromExtras = Array.Empty<MarksmanshipSampler>();
-        private EpisodePair pair;
-        private Ship[] extras = Array.Empty<Ship>();
+        // Enemy 0 is the pair's baseline, side B in the row; the rest are the roster's extra copies.
+        private Ship[] enemies;
+        private Brain[] enemyBrains;
+        private MarksmanshipSampler[] dealt = Array.Empty<MarksmanshipSampler>();
+        private MarksmanshipSampler[] taken = Array.Empty<MarksmanshipSampler>();
+        private Ship reference;
         private Brain referenceBrain;
-        private Brain baselineBrain;
-        private Brain[] extraBrains = Array.Empty<Brain>();
-        private string label;
-        private int seed;
-        private int episodeIndex;
-        private bool swapped;
-        private int stepsA;
-        private int breakOffStepsA;
-        private int regenStepsA;
-        private int breakOffStepsEnemies;
-        private int stepsEnemies;
+        private MatrixRow row;
         private float shieldPrev;
 
         public string Name => ProbeName;
@@ -169,94 +161,60 @@ namespace Harness.Probes
 
         public void Begin(in ProbeContext context)
         {
-            label = context.opponentLabel;
-            seed = context.spec.runSeed;
-            episodeIndex = context.episodeIndex;
-            swapped = MatrixLane.SidesSwapped(episodeIndex);
-            pair = context.pair;
-            extras = context.extraOpponents;
-            samplerA = new MarksmanshipSampler(pair.Agent, pair.Baseline);
-            samplerB = new MarksmanshipSampler(pair.Baseline, pair.Agent);
-            dealtToExtras = new MarksmanshipSampler[extras.Length];
-            takenFromExtras = new MarksmanshipSampler[extras.Length];
-            extraBrains = new Brain[extras.Length];
-            for (var i = 0; i < extras.Length; i++)
+            reference = context.pair.Agent;
+            referenceBrain = BrainOf(reference);
+            enemies = context.extraOpponents.Prepend(context.pair.Baseline).ToArray();
+            enemyBrains = Array.ConvertAll(enemies, BrainOf);
+            dealt = Array.ConvertAll(enemies, enemy => new MarksmanshipSampler(reference, enemy));
+            taken = Array.ConvertAll(enemies, enemy => new MarksmanshipSampler(enemy, reference));
+            row = new MatrixRow
             {
-                dealtToExtras[i] = new MarksmanshipSampler(pair.Agent, extras[i]);
-                takenFromExtras[i] = new MarksmanshipSampler(extras[i], pair.Agent);
-                extraBrains[i] = BrainOf(extras[i]);
-            }
-            referenceBrain = BrainOf(pair.Agent);
-            baselineBrain = BrainOf(pair.Baseline);
-            stepsA = 0;
-            breakOffStepsA = 0;
-            regenStepsA = 0;
-            breakOffStepsEnemies = 0;
-            stepsEnemies = 0;
-            shieldPrev = pair.Agent.Damage.Shield.CurrentValue;
+                schema = MatrixRow.SchemaId,
+                seed = context.spec.runSeed,
+                episodeIndex = context.episodeIndex,
+                pair = context.opponentLabel,
+                swapped = MatrixLane.SidesSwapped(context.episodeIndex),
+                enemies = enemies.Length,
+            };
+            shieldPrev = reference.Damage.Shield.CurrentValue;
         }
 
         public void Sample()
         {
-            samplerA.Sample();
-            samplerB.Sample();
-            for (var i = 0; i < dealtToExtras.Length; i++)
+            for (var i = 0; i < enemies.Length; i++)
             {
-                dealtToExtras[i].Sample();
-                takenFromExtras[i].Sample();
+                dealt[i].Sample();
+                taken[i].Sample();
+                if (!Alive(enemies[i])) continue;
+                row.stepsEnemies++;
+                if (BreakingOff(enemyBrains[i])) row.breakOffStepsEnemies++;
             }
 
-            if (Alive(pair.Agent))
-            {
-                stepsA++;
-                if (BreakingOff(referenceBrain)) breakOffStepsA++;
-                var shield = pair.Agent.Damage.Shield.CurrentValue;
-                if (shield > shieldPrev) regenStepsA++;
-                shieldPrev = shield;
-            }
-
-            CountEnemy(pair.Baseline, baselineBrain);
-            for (var i = 0; i < extras.Length; i++)
-                CountEnemy(extras[i], extraBrains[i]);
+            if (!Alive(reference)) return;
+            row.stepsA++;
+            if (BreakingOff(referenceBrain)) row.breakOffStepsA++;
+            var shield = reference.Damage.Shield.CurrentValue;
+            if (shield > shieldPrev) row.regenStepsA++;
+            shieldPrev = shield;
         }
 
         public string End(in EpisodeResult result)
         {
-            var aAlive = Alive(pair.Agent);
-            var bAlive = Alive(pair.Baseline);
-            var dealt = samplerA.Tally.damageDealt;
-            var taken = samplerB.Tally.damageDealt;
-            for (var i = 0; i < dealtToExtras.Length; i++)
+            for (var i = 0; i < enemies.Length; i++)
             {
-                dealt += dealtToExtras[i].Tally.damageDealt;
-                taken += takenFromExtras[i].Tally.damageDealt;
+                row.damageDealtA += dealt[i].Tally.damageDealt;
+                row.damageTakenA += taken[i].Tally.damageDealt;
+                if (!Alive(enemies[i])) row.enemiesKilled++;
             }
-            var row = new MatrixRow
-            {
-                schema = MatrixRow.SchemaId,
-                seed = seed,
-                episodeIndex = episodeIndex,
-                pair = label,
-                swapped = swapped,
-                winner = Winner(aAlive, AnyEnemyAlive(bAlive)),
-                simSeconds = result.simSeconds,
-                diedA = !aAlive,
-                diedB = !bAlive,
-                aliveSecondsA = result.simSeconds,
-                aliveSecondsB = result.simSeconds,
-                tallyA = samplerA.Tally,
-                tallyB = samplerB.Tally,
-                enemies = 1 + extras.Length,
-                enemiesKilled = EnemiesKilled(bAlive),
-                damageTakenA = taken,
-                damageDealtA = dealt,
-                stepsA = stepsA,
-                breakOffStepsA = breakOffStepsA,
-                regenStepsA = regenStepsA,
-                breakOffStepsEnemies = breakOffStepsEnemies,
-                stepsEnemies = stepsEnemies,
-                timedOut = result.timedOut,
-            };
+            row.tallyA = dealt[0].Tally;
+            row.tallyB = taken[0].Tally;
+            row.diedA = !Alive(reference);
+            row.diedB = !Alive(enemies[0]);
+            row.winner = Winner(!row.diedA, row.enemiesKilled < enemies.Length);
+            row.simSeconds = result.simSeconds;
+            row.aliveSecondsA = result.simSeconds;
+            row.aliveSecondsB = result.simSeconds;
+            row.timedOut = result.timedOut;
             rows.Add(row);
             ReleaseSamplers();
             return row.ToJsonLine();
@@ -488,8 +446,6 @@ namespace Harness.Probes
         private static string Counted(float rate, int episodes) =>
             Number(rate, "0.00") + " (" + Count(episodes) + ")";
 
-        private static bool Alive(Ship ship) => ship && ship.Damage.Health.CurrentValue > 0f;
-
         private static bool BreakingOff(Brain brain) => brain && brain.CurrentTactic == Tactic.BreakOff;
 
         private static Brain BrainOf(Ship ship)
@@ -498,44 +454,11 @@ namespace Harness.Probes
             return flight ? flight.Brain : null;
         }
 
-        private void CountEnemy(Ship ship, Brain brain)
-        {
-            if (!Alive(ship)) return;
-            stepsEnemies++;
-            if (BreakingOff(brain)) breakOffStepsEnemies++;
-        }
-
-        private bool AnyEnemyAlive(bool baselineAlive)
-        {
-            if (baselineAlive) return true;
-            for (var i = 0; i < extras.Length; i++)
-                if (Alive(extras[i])) return true;
-            return false;
-        }
-
-        private int EnemiesKilled(bool baselineAlive)
-        {
-            var killed = baselineAlive ? 0 : 1;
-            for (var i = 0; i < extras.Length; i++)
-                if (!Alive(extras[i])) killed++;
-            return killed;
-        }
-
         private void ReleaseSamplers()
         {
-            samplerA?.Dispose();
-            samplerB?.Dispose();
-            samplerA = null;
-            samplerB = null;
-            DisposeSamplers(dealtToExtras);
-            DisposeSamplers(takenFromExtras);
-            dealtToExtras = Array.Empty<MarksmanshipSampler>();
-            takenFromExtras = Array.Empty<MarksmanshipSampler>();
-        }
-
-        private static void DisposeSamplers(MarksmanshipSampler[] samplers)
-        {
-            for (var i = 0; i < samplers.Length; i++) samplers[i]?.Dispose();
+            foreach (var sampler in dealt) sampler.Dispose();
+            foreach (var sampler in taken) sampler.Dispose();
+            dealt = taken = Array.Empty<MarksmanshipSampler>();
         }
 
         private static string Count(int value) => value.ToString(CultureInfo.InvariantCulture);

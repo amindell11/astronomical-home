@@ -16,8 +16,8 @@ using Substrate.Services.Objectives;
 namespace Tests.PlayMode
 {
     /// <summary>
-    /// The hangar's ship change is a whole-player rebuild (PlayerRig.ApplyLoadout →
-    /// RebuildPlayer): the old ship despawns, a fresh build of the chosen prefab takes its place
+    /// The hangar's ship change is a whole-player rebuild (PlayerRig.ApplyLoadout):
+    /// the old ship despawns, a fresh build of the chosen prefab takes its place
     /// with the standard wiring re-run, and the injected death callback follows the new instance.
     /// Uses the real PlayerRig prefab + a real unit service — this is the integration seam the
     /// between-run flow drives.

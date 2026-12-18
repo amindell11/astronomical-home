@@ -17,19 +17,16 @@ namespace Game.Tutorial
         private readonly Action<TutorialLessons> learn;
         private FirstRunPrompt chip;
         private bool learned;
-        private bool ended;
 
         public ReloadLesson(Overlay overlay, Action<TutorialLessons> learn)
         {
-            if (!overlay) throw new ArgumentNullException(nameof(overlay));
-            if (learn == null) throw new ArgumentNullException(nameof(learn));
             this.overlay = overlay;
             this.learn = learn;
         }
 
         public void Tick()
         {
-            if (learned || ended) return;
+            if (learned) return;
             if (chip)
             {
                 if (overlay.Used(KeyHint.Reload))
@@ -40,12 +37,11 @@ namespace Game.Tutorial
                 return;
             }
             if (overlay.HintShowing || !overlay.Offers(KeyHint.Reload)) return;
-            chip = overlay.ShowHint(KeyHint.Reload, () => ended || !overlay.Offers(KeyHint.Reload));
+            chip = overlay.ShowHint(KeyHint.Reload, () => !overlay.Offers(KeyHint.Reload));
         }
 
         public void End()
         {
-            ended = true;
             if (chip) UnityEngine.Object.Destroy(chip.gameObject);
         }
     }

@@ -14,7 +14,7 @@ using AI.Pilots;
 namespace Harness.Episodes.Compositions
 {
     /// <summary>The matrix lane's harness composition. The weapon-pair path installs a fixed Aggressor on both ships; a roster side flies its pilot prefab's authored brain, and a break-off override hands the reference a runtime copy of its tactics. The loadout binds at spawn, so one seed's episodes share the ships and an odd episode only swaps poses.</summary>
-    internal sealed class MatrixComposition : IHarnessComposition
+    internal sealed class MatrixComposition : IDisposable
     {
         private static readonly OpponentDraw ShooterShape = new() { desiredRange = 10f, speedFraction = 0.85f };
 
@@ -26,7 +26,6 @@ namespace Harness.Episodes.Compositions
         private readonly AIFlight baselineFlight;
         private readonly bool installAggressor;
         private readonly string rosterPilotName;
-        private readonly Vector2 arenaCenter;
         private readonly ShieldModule runtimeShieldA;
         private readonly ShieldModule runtimeShieldB;
         private readonly Ship[] extras;
@@ -36,15 +35,14 @@ namespace Harness.Episodes.Compositions
         private bool applyingSwap;
         private int respawnCount;
 
-        public MatrixComposition(UnitService units, Vector2 offset, IProjectileService projectiles,
-            in EpisodeSpec spec, MatrixSide sideA, MatrixSide sideB, bool installAggressor, bool kitsOff = false,
+        public MatrixComposition(UnitService units, IProjectileService projectiles, in EpisodeSpec spec,
+            MatrixSide sideA, MatrixSide sideB, bool installAggressor, bool kitsOff = false,
             int enemies = 1, bool breakOffSet = false, float breakOff = 0f)
         {
             this.units = units;
             this.installAggressor = installAggressor;
             rosterPilotName = sideB.pilot.name;
-            arenaCenter = offset;
-            Pair = MatrixSpawner.Spawn(units, offset, field: null, projectiles, in spec, sideA, sideB,
+            Pair = MatrixSpawner.Spawn(units, projectiles, in spec, sideA, sideB,
                 enemies, out extras, out runtimeShieldA, out runtimeShieldB);
             agentFlight = Pair.Agent.GetComponentInChildren<AIFlight>();
             baselineFlight = Pair.Baseline.GetComponentInChildren<AIFlight>();
@@ -56,45 +54,36 @@ namespace Harness.Episodes.Compositions
                     extras[i].GetComponentInChildren<AIFlight>().suppressKeystone = true;
             }
             if (breakOffSet) breakOffClone = ApplyBreakOff(agentFlight, breakOff);
-            Driver = new EpisodeLoopDriver(Pair, offset);
-            Driver.TrackExtraOpponents(extras);
+            Driver = new EpisodeLoopDriver(Pair, extras);
             units.OnShipRespawned += OnRespawned;
         }
 
+        /// <summary>Installs the episode's brains and returns the draw that fingerprints its JSONL row.</summary>
         public OpponentDraw InstallOpponent(in EpisodeSpec spec, int episodeIndex)
         {
-            OpponentDraw draw;
+            var draw = new OpponentDraw { archetype = rosterPilotName };
             if (installAggressor)
             {
-                var arenaRadius = spec.arenaRadius;
-                agentFlight.InstallBrain<Pilot>()
-                    .Configure(Pair.Baseline, OpponentArchetype.Aggressor, in ShooterShape, jukeSeed: 0,
-                        arenaCenter, arenaRadius);
-                baselineFlight.InstallBrain<Pilot>()
-                    .Configure(Pair.Agent, OpponentArchetype.Aggressor, in ShooterShape, jukeSeed: 0,
-                        arenaCenter, arenaRadius);
-                draw = new OpponentDraw
-                {
-                    archetype = OpponentArchetype.Aggressor.ToString(),
-                    desiredRange = ShooterShape.desiredRange,
-                    speedFraction = ShooterShape.speedFraction,
-                };
-            }
-            else
-            {
-                draw = new OpponentDraw { archetype = rosterPilotName };
+                InstallShooter(agentFlight, Pair.Baseline, spec.arenaRadius);
+                InstallShooter(baselineFlight, Pair.Agent, spec.arenaRadius);
+                draw = ShooterShape;
+                draw.archetype = OpponentArchetype.Aggressor.ToString();
             }
 
-            poses = EpisodePoses.Derive(in spec, MatrixLane.PoseIndex(episodeIndex), arenaCenter);
+            poses = EpisodePoses.Derive(in spec, MatrixLane.PoseIndex(episodeIndex), Vector2.zero);
             swapPending = MatrixLane.SidesSwapped(episodeIndex);
             respawnCount = 0;
             return draw;
         }
 
+        private static void InstallShooter(AIFlight flight, Ship enemy, float arenaRadius) =>
+            flight.InstallBrain<Pilot>().Configure(enemy, OpponentArchetype.Aggressor, in ShooterShape, jukeSeed: 0,
+                Vector2.zero, arenaRadius);
+
         public void Dispose()
         {
             if (units) units.OnShipRespawned -= OnRespawned;
-            for (var i = 0; i < extras.Length; i++) Remove(extras[i]);
+            for (var i = 0; i < extras.Length; i++) Pair.Remove(extras[i]);
             Pair.Dispose();
             if (runtimeShieldA) UnityEngine.Object.DestroyImmediate(runtimeShieldA);
             if (runtimeShieldB) UnityEngine.Object.DestroyImmediate(runtimeShieldB);
@@ -120,13 +109,6 @@ namespace Harness.Episodes.Compositions
             clone.commits = false;
             brain.ReplaceTemper(clone);
             return clone;
-        }
-
-        private void Remove(Ship ship)
-        {
-            if (!ship) return;
-            units.ActiveRegistry.ActiveShips.Remove(ship);
-            UnityEngine.Object.DestroyImmediate(ship.gameObject);
         }
 
         // Odd episodes swap sides; extras then follow the baseline around the reference.

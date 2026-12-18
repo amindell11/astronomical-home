@@ -28,14 +28,12 @@ namespace Game.Player.Recorders
         private float startTime;
         private float endTime;
         private bool running;
-        private bool ended;
 
         public event Action<ShipId, Vector3> Killed;
 
         public int Kills { get; private set; }
 
-        public float SecondsSurvived =>
-            ended ? endTime - startTime : running ? Time.time - startTime : 0f;
+        public float SecondsSurvived => (running ? Time.time : endTime) - startTime;
 
         /// <summary>Re-bindable; a null <paramref name="unitService"/> unbinds and stops counting.</summary>
         public void Bind(IUnitService unitService, Func<ShipId> currentPlayerId)
@@ -51,15 +49,13 @@ namespace Game.Player.Recorders
         {
             Kills = 0;
             running = false;
-            ended = false;
             startTime = endTime = 0f;
         }
 
         public void Begin(float now)
         {
-            startTime = now;
+            startTime = endTime = now;
             running = true;
-            ended = false;
         }
 
         public void End(float now)
@@ -67,7 +63,6 @@ namespace Game.Player.Recorders
             if (!running) return;
             endTime = now;
             running = false;
-            ended = true;
         }
 
         public static string FormatSeconds(float seconds)
