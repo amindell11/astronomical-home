@@ -28,8 +28,7 @@ namespace Combat.Weapons.Mods
 #if UNITY_EDITOR
         internal void Configure(string displayName, string effect, params WeaponComponent[] fits)
         {
-            SetDisplayName(displayName);
-            SetEffect(effect);
+            SetCopy(displayName, effect);
             this.fits = fits;
         }
 #endif

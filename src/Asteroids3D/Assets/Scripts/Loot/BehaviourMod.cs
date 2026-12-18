@@ -1,6 +1,5 @@
 using Combat.Weapons;
 using Ships.Keystones;
-using UnityEngine;
 
 namespace Loot
 {
@@ -13,19 +12,12 @@ namespace Loot
     /// </summary>
     public abstract class BehaviourMod : LullMod
     {
-        [Tooltip("The card's effect line: what the mod changes, in a few words.")]
-        [SerializeField] private string effect;
-
-        public override string Effect => effect;
+        public override string Effect => Copy.Effect;
 
         public virtual bool LandsOn(WeaponComponent weaponPrefab) => false;
 
         public virtual bool LandsOn(Keystone kitPrefab) => false;
 
         public virtual bool LandsOnShip => false;
-
-#if UNITY_EDITOR
-        protected void SetEffect(string value) => effect = value;
-#endif
     }
 }

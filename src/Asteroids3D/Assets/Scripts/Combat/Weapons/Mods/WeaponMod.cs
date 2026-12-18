@@ -42,7 +42,7 @@ namespace Combat.Weapons.Mods
 #if UNITY_EDITOR
         internal void Configure(string displayName, WeaponModField field, float amount, params WeaponComponent[] fits)
         {
-            SetDisplayName(displayName);
+            SetCopy(displayName);
             this.field = field;
             this.amount = amount;
             this.fits = fits;

@@ -12,10 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eb449b8c15094924b6c70df94d389fa8, type: 3}
   m_Name: ArrivalNova
   m_EditorClassIdentifier: 
-  displayName: Arrival Nova
+  copyFile: {fileID: 4900000, guid: c83f9c9b7de1830479adb89b16f54cf0, type: 3}
   icon: {fileID: 0}
-  effect: Blinking with a loaded Scattergun blasts a 360-degree pellet starburst
-    on arrival
   weapons:
   - {fileID: 7985871129484166944, guid: ef279288f5fd37e46aafb105e278dc70, type: 3}
   keystones:

@@ -12,9 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16c19b56d534485fbf265ba33fbe242c, type: 3}
   m_Name: AnchorPin
   m_EditorClassIdentifier: 
-  displayName: Anchor Pin
+  copyFile: {fileID: 4900000, guid: c83f9c9b7de1830479adb89b16f54cf0, type: 3}
   icon: {fileID: 0}
-  effect: Hooks two targets and winches them together; pinned ships take 2.5x rock
-    slam damage
   fits:
   - {fileID: 7044038971587669627, guid: a30ed5b0b5de83846bfff763625eccc5, type: 3}

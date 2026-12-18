@@ -12,9 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b11fd342dbb64c82974d89c72215b670, type: 3}
   m_Name: DuckAndLoad
   m_EditorClassIdentifier: 
-  displayName: Duck and load
+  copyFile: {fileID: 4900000, guid: c83f9c9b7de1830479adb89b16f54cf0, type: 3}
   icon: {fileID: 0}
-  effect: Weapons reload and cool much faster while no enemy can see you
   requiresAnyKeystone:
   - {fileID: 5512903418735166201, guid: a80b5c5a9a734c9b9e87bfc9d0cf0c1f, type: 3}
   requiresAnyBehaviour:

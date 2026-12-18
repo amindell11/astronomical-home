@@ -44,8 +44,7 @@ namespace Ships.Mods
 #if UNITY_EDITOR
         internal void Configure(string displayName, string effect, WeaponComponent[] weapons, Keystone[] keystones)
         {
-            SetDisplayName(displayName);
-            SetEffect(effect);
+            SetCopy(displayName, effect);
             this.weapons = weapons;
             this.keystones = keystones;
         }

@@ -1275,8 +1275,12 @@ Format: **term** — definition. *(authority)*
   it lists, a keystone mod on the kits it lists, a passive on any ship. Each is
   offered only while the player carries a part it lands on and doesn't already
   hold it (a second copy changes nothing), and a swap idles a weapon key the
-  new mount doesn't take. Its card line is authored text.
+  new mount doesn't take. Its card line is authored in the mod copy file.
   *(BehaviourMod, WeaponBehaviourMod, KeystoneMod, PassiveMod, HeldBehaviours)*
+- **mod copy file** — `ModCopy.csv`, the one canonical source of every lull
+  mod's card name and every behaviour mod's effect line, one row per mod asset.
+  A weapon or ship mod's Effect cell stays blank: that mod writes its own line
+  from its live numbers. *(ModCopyTable, LullMod.DisplayName)*
 - **status effect** — a timed effect one ship puts on another: stunned (no
   thrust, turning, firing, locks or keystone), weapons jammed (no firing or
   locks), engines out (no thrust or strafe; the ship coasts and can turn),
