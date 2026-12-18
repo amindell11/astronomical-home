@@ -8,6 +8,7 @@ using NUnit.Framework;
 using Objectives;
 using Ships;
 using Ships.Command;
+using Ships.Keystones.Kits;
 using Substrate;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
@@ -142,6 +143,67 @@ namespace Tests.PlayMode.Sectors
             sector.Initialize(_unitService, _objectives, true, default, hero,
                 TestAssets.ScratchDealt(faction, sector, sectorIndex));
             return (sector, spine, encounter, zone);
+        }
+
+        [UnityTest]
+        public IEnumerator VeilElite_MirageSplitsOnlyAtItsHullThresholds()
+        {
+            var faction = TestAssets.Load<Faction>("Assets/Settings/Factions/Veil.asset");
+            var profile = TestAssets.Load<EliteProfile>("Assets/Settings/Ships/Elites/VeilElite.asset");
+            var host = Track(new GameObject("Veil encounter"));
+            var sector = host.AddComponent<Sector>();
+            var sectorFaction = host.AddComponent<SectorFaction>();
+            var encounter = host.AddComponent<EliteEncounter>();
+            var hero = SpawnHero();
+            hero.Damage.AlwaysInvulnerable = true;
+            var ctx = new SectorBuildContext(_unitService, _objectives, true, sector, default, hero: hero,
+                dealt: TestAssets.ScratchDealt(faction, sector, lookOf: "veil"));
+            yield return sectorFaction.Setup(ctx);
+            encounter.Configure(sectorFaction);
+            encounter.CheckProfile(profile);
+            encounter.Begin(ctx, profile, _ => { });
+            encounter.Summon();
+
+            var elite = encounter.Ship;
+            var stealth = (Stealth)elite.Keystone;
+            Assert.That(stealth.HasMirage, Is.True);
+            stealth.ActivateOnArrival(elite.Kinematics);
+            stealth.Step(elite.Kinematics, 1f, Time.fixedDeltaTime, out var activated);
+            Assert.That(activated, Is.False);
+            Assert.That(stealth.TakesPress, Is.False);
+
+            StagedMoments.BringHullTo(elite, 0.66f);
+            yield return null;
+            yield return null;
+            Assert.That(stealth.Activations, Is.Zero);
+            Assert.That(elite.Lock.IsConcealed, Is.False);
+            Assert.That(stealth.ActiveDecoy, Is.Null);
+
+            StagedMoments.BringHullTo(elite, 0.64f);
+            yield return null;
+            yield return null;
+            Assert.That(stealth.Activations, Is.EqualTo(1));
+            Assert.That(elite.Lock.IsConcealed, Is.True);
+            Assert.That(stealth.ActiveDecoy, Is.Not.Null);
+            Assert.That(stealth.Vanishing, Is.True);
+            yield return AsyncAssert.WaitUntil(() => !stealth.Vanishing, 1f, "the first fork appears");
+
+            StagedMoments.BringHullTo(elite, 0.31f);
+            yield return null;
+            yield return null;
+            Assert.That(stealth.Activations, Is.EqualTo(1));
+            Assert.That(stealth.ActiveDecoy, Is.Null);
+            Assert.That(stealth.CooldownRemaining, Is.Positive);
+
+            StagedMoments.BringHullTo(elite, 0.29f);
+            yield return null;
+            yield return null;
+            Assert.That(stealth.Activations, Is.EqualTo(2));
+            Assert.That(elite.Lock.IsConcealed, Is.True);
+            Assert.That(stealth.ActiveDecoy, Is.Not.Null);
+            Assert.That(stealth.Vanishing, Is.True);
+            encounter.End();
+            yield return null;
         }
 
         [UnityTest]

@@ -26,10 +26,13 @@ namespace Tests.PlayMode.Rendering.Projection
         private Material material;
         private MaterialPropertyBlock properties;
         private Camera sceneCamera;
+        private bool previousCanopyEffects;
 
         [SetUp]
         public void SetUp()
         {
+            previousCanopyEffects = CanopyEffectsSetting.Enabled;
+            CanopyEffectsSetting.Enabled = true;
             material = Own(new Material(Shader.Find("Hidden/UI/CanopyProjection")));
             properties = new MaterialPropertyBlock();
             properties.SetVector("_Resolution", new Vector4(Width, Height, 0f, 0f));
@@ -51,6 +54,7 @@ namespace Tests.PlayMode.Rendering.Projection
             if (sceneCamera) sceneCamera.targetTexture = null;
             for (var i = owned.Count - 1; i >= 0; i--) Object.DestroyImmediate(owned[i]);
             owned.Clear();
+            CanopyEffectsSetting.Enabled = previousCanopyEffects;
         }
 
         [TestCase(CompositePass)]

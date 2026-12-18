@@ -230,6 +230,7 @@ namespace Substrate.Sectors.Elements
                 yield break;
             }
 
+            WarmEnemyKits(ctx.Dealt.Faction);
             BuildSchedule();
 
             units = ctx.Units;
@@ -250,6 +251,28 @@ namespace Substrate.Sectors.Elements
                 HoldsForClear = false;
                 WaveAhead = false;
                 NextWaveSeconds = 0f;
+            }
+        }
+
+        private void WarmEnemyKits(Faction sectorFaction)
+        {
+            var rival = sectorFaction.Rival;
+            var minion = sectorFaction.Minion;
+            var warmed = new HashSet<(Ship, Flight, WeaponComponent)>();
+
+            Warm(rival);
+            Warm(minion);
+            foreach (var recipe in recipes)
+            {
+                Warm(rival.Wielding(recipe.rival.kit));
+                foreach (var entry in recipe.minions)
+                    Warm(minion.Wielding(entry.kit));
+            }
+
+            void Warm(FactionRank rank)
+            {
+                if (warmed.Add((rank.ship, rank.pilot, rank.kit)))
+                    Factory.WarmShip(rank.ship, rank.pilot, team, rank.Loadout);
             }
         }
 

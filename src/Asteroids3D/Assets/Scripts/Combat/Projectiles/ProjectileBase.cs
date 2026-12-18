@@ -134,7 +134,7 @@ namespace Combat.Projectiles
 
             DamageableColliders.TryGet(other, out target);
             var shooterComponent = Shooter as Component;
-            if (target == null || !shooterComponent) return false;
+            if (target == null || target.LetsShotsPass || !shooterComponent) return false;
             if (other.attachedRigidbody && other.attachedRigidbody == Shooter.Body) return false;
             var ordnance = target as ProjectileBase;
             if (ordnance && (ordnance.Dead || !ordnance.StruckByFire)) return false;

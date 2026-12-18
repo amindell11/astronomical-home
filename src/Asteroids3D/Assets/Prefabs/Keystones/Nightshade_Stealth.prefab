@@ -61,6 +61,15 @@ MonoBehaviour:
   silentRunning: {fileID: 11400000, guid: 978ef8b8fab440cca95ea34573db5285, type: 2}
   silentRunningCap: 6
   quietOrdnance: {fileID: 11400000, guid: 2d360e42c62b4723bf7a8f97679f4058, type: 2}
+  mirageSplit: {fileID: 11400000, guid: 39fe3d3250880244292586184e036c0e, type: 2}
+  decoyPrefab: {fileID: 2076759296720785293, guid: 251f73f79cbc0ee429f5dac5a4d56a72,
+    type: 3}
+  decoyIonBlastPrefab: {fileID: 2159919425921105659, guid: 62798c0830216a0498cdc21c6dcd5a24,
+    type: 3}
+  mirageSplitAngleDegrees: 35
+  mirageSplitKickSeconds: 0.25
+  mirageSplitImpulse: 600
+  mirageDecoyMinSpeed: 12
 --- !u!114 &3361187402269917645
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -87,6 +96,11 @@ MonoBehaviour:
     Path: 
   ambushTint: {r: 0.75, g: 0.3, b: 1, a: 1}
   ambushTintStrength: 0.6
+  mirageLowVisibility: 0.45
+  mirageHighVisibility: 0.85
+  mirageFlickerHz: 10
+  mirageTint: {r: 0.55, g: 0.35, b: 1, a: 1}
+  mirageTintStrength: 0.35
 --- !u!114 &6447387948756792974
 MonoBehaviour:
   m_ObjectHideFlags: 0

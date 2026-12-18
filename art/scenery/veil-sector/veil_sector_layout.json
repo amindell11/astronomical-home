@@ -34,7 +34,7 @@
     342
   ],
   "clearance_world_units": {
-    "Start": 7.24855,
+    "Start": 25.58713,
     "SW repair": 3.64056,
     "North repair": 5.43349,
     "Mod station": 37.54005,
@@ -538,8 +538,8 @@
       "asset": "HardwareKit/Collector Radiator Rock.fbx",
       "visual": "HardwareKit/Collector Radiator Rock.fbx",
       "position": [
-        7.0,
-        10.0,
+        5.0,
+        31.0,
         9.4
       ],
       "rotation_z": 62.0,
@@ -561,7 +561,7 @@
       "asset": "HardwareKit/Baffle Spine Rock.fbx",
       "visual": "HardwareKit/Baffle Spine Rock.fbx",
       "position": [
-        17.0,
+        35.0,
         2.0,
         9.4
       ],
@@ -584,22 +584,22 @@
       "asset": "Wayfinding/Guide Taut.fbx",
       "visual": "Wayfinding/Guide Taut.fbx",
       "position": [
-        18.11389,
-        24.15017,
+        17.74942,
+        34.71069,
         14.0
       ],
-      "rotation_z": 48.38935,
-      "scale": 0.94527,
+      "rotation_z": 12.76385,
+      "scale": 0.69759,
       "zone": "North fork",
       "tier": 2,
       "dimensions": [
-        36.08074,
-        4.08242,
-        1.74874
+        26.62697,
+        3.01274,
+        1.29054
       ],
       "world_z": [
-        13.12563,
-        14.87437
+        13.35473,
+        14.64527
       ]
     },
     {
@@ -607,22 +607,22 @@
       "asset": "Wayfinding/Guide Taut.fbx",
       "visual": "Wayfinding/Guide Taut.fbx",
       "position": [
-        34.39069,
-        12.59084,
+        43.39067,
+        13.13557,
         14.0
       ],
-      "rotation_z": 214.80489,
-      "scale": 1.06971,
+      "rotation_z": 236.46561,
+      "scale": 0.7325,
       "zone": "South fork",
       "tier": 2,
       "dimensions": [
-        40.83091,
-        4.61988,
-        1.97897
+        27.95949,
+        3.16351,
+        1.35512
       ],
       "world_z": [
-        13.01051,
-        14.98949
+        13.32244,
+        14.67756
       ]
     },
     {
@@ -630,22 +630,22 @@
       "asset": "Wayfinding/Guide Taut.fbx",
       "visual": "Wayfinding/Guide Taut.fbx",
       "position": [
-        24.106,
-        27.80214,
+        28.55271,
+        30.7949,
         14.0
       ],
-      "rotation_z": 56.77041,
-      "scale": 0.59323,
+      "rotation_z": 72.68025,
+      "scale": 0.34062,
       "zone": "North shoulder",
       "tier": 2,
       "dimensions": [
-        22.64353,
-        2.56204,
-        1.09748
+        13.00145,
+        1.47107,
+        0.63015
       ],
       "world_z": [
-        13.45126,
-        14.54874
+        13.68493,
+        14.31507
       ]
     },
     {
@@ -653,22 +653,22 @@
       "asset": "Wayfinding/Guide Taut.fbx",
       "visual": "Wayfinding/Guide Taut.fbx",
       "position": [
-        34.65648,
-        20.63624,
+        38.70975,
+        24.14347,
         14.0
       ],
-      "rotation_z": 192.73091,
-      "scale": 0.86001,
+      "rotation_z": 181.7197,
+      "scale": 0.61546,
       "zone": "South shoulder",
       "tier": 2,
       "dimensions": [
-        32.82659,
-        3.71422,
-        1.59102
+        23.49208,
+        2.65804,
+        1.1386
       ],
       "world_z": [
-        13.20449,
-        14.79551
+        13.4307,
+        14.5693
       ]
     },
     {
@@ -1412,7 +1412,7 @@
       "asset": "RockKit/Large Sheared Slab.fbx",
       "visual": "RockKit/Large Sheared Slab.fbx",
       "position": [
-        17.0,
+        35.0,
         2.0,
         10.75
       ],
@@ -1527,8 +1527,8 @@
       "asset": "RockKit/Large Sheared Slab.fbx",
       "visual": "RockKit/Large Sheared Slab.fbx",
       "position": [
-        18.5,
-        18.0,
+        27.0,
+        24.5,
         10.75
       ],
       "rotation_z": 45.0,
