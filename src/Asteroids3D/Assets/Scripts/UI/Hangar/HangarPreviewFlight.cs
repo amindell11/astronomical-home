@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Ships.Command;
 using Ships.Presentation;
 using Ships.Visuals.Wings;
@@ -22,6 +23,7 @@ namespace UI.Hangar
         private static readonly int VisibilityId = Shader.PropertyToID("_DebrisVisibility");
         private WingVisuals[] wings;
         private Renderer[] renderers;
+        private readonly List<Material> materials = new();
         private MaterialPropertyBlock block;
         private float visibility = -1f;
         private Quaternion orientation;
@@ -124,8 +126,8 @@ namespace UI.Hangar
             visibility = value;
             foreach (var r in renderers)
             {
-                var materials = r.sharedMaterials;
-                for (var i = 0; i < materials.Length; i++)
+                r.GetSharedMaterials(materials);
+                for (var i = 0; i < materials.Count; i++)
                 {
                     if (!materials[i] || !materials[i].HasProperty(VisibilityId)) continue;
                     r.GetPropertyBlock(block, i);

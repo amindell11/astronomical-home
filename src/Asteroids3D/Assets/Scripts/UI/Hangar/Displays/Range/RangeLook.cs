@@ -299,6 +299,7 @@ namespace UI.Hangar.Displays.Range
         public Color Leader => leader;
         public Color Caution => caution;
         public Color Enemy => enemy;
+        public Color StalledEnemy => new(enemy.r * mineStallDim, enemy.g * mineStallDim, enemy.b * mineStallDim, enemy.a);
         public Color Unlit => unlit;
         public float FrameWeight => frameWeight;
         public float InkWeight => inkWeight;
@@ -349,73 +350,22 @@ namespace UI.Hangar.Displays.Range
         public float MineSwerveYaw => mineSwerveYaw;
         public float MineSwerveLead => mineSwerveLead;
         public float MineDropFlash => mineDropFlash;
-        public float MineStallDim => mineStallDim;
         public float MinePursuerGap => minePursuerGap;
-        public float OrdnanceDeadCompress => ordnanceDeadCompress;
+        public float OrdnanceDeadCompress => ordnanceDeadCompress >= 1f
+            ? ordnanceDeadCompress
+            : throw new InvalidOperationException($"{name} compresses ordnance dead time below real time.");
 
-        public EngineModule ChaseEngine
-        {
-            get
-            {
-                if (!chaseEngine)
-                    throw new InvalidOperationException($"{name} has no chase engine.");
-                return chaseEngine;
-            }
-        }
+        public EngineModule ChaseEngine => Wired(chaseEngine, "chase engine");
+        public Lasers PursuerGun => Wired(pursuerGun, "pursuer gun");
+        public AsteroidDamage RockDamage => Wired(rockDamage, "staged rock");
+        public AsteroidSpawnSettings RockSpawn => Wired(rockSpawn, "rock spawn settings");
+        public AsteroidFragSettings RockFrag => Wired(rockFrag, "rock fragment settings");
+        internal StagedHull Minion => StagedHull.Of(Staging.Minion.ship);
+        internal StagedHull Rival => StagedHull.Of(Staging.Rival.ship);
+        private Faction Staging => Wired(stagingFaction, "staging faction");
 
-        public Lasers PursuerGun
-        {
-            get
-            {
-                if (!pursuerGun)
-                    throw new InvalidOperationException($"{name} has no pursuer gun.");
-                return pursuerGun;
-            }
-        }
-
-        internal StagedHull Minion => StagedHull.Of(StagingFaction.Minion.ship);
-
-        internal StagedHull Rival => StagedHull.Of(StagingFaction.Rival.ship);
-
-        public AsteroidDamage RockDamage
-        {
-            get
-            {
-                if (!rockDamage)
-                    throw new InvalidOperationException($"{name} has no staged rock.");
-                return rockDamage;
-            }
-        }
-
-        public AsteroidSpawnSettings RockSpawn
-        {
-            get
-            {
-                if (!rockSpawn)
-                    throw new InvalidOperationException($"{name} has no rock spawn settings.");
-                return rockSpawn;
-            }
-        }
-
-        public AsteroidFragSettings RockFrag
-        {
-            get
-            {
-                if (!rockFrag)
-                    throw new InvalidOperationException($"{name} has no rock fragment settings.");
-                return rockFrag;
-            }
-        }
-
-        private Faction StagingFaction
-        {
-            get
-            {
-                if (!stagingFaction)
-                    throw new InvalidOperationException($"{name} has no staging faction.");
-                return stagingFaction;
-            }
-        }
+        private T Wired<T>(T reference, string what) where T : UnityEngine.Object =>
+            reference ? reference : throw new InvalidOperationException($"{name} has no {what}.");
 
         public float BoltLength(FirePattern pattern) => pattern switch
         {
@@ -436,12 +386,12 @@ namespace UI.Hangar.Displays.Range
 
     internal readonly struct StagedHull
     {
-        public StagedHull(float hull, float mass, float drag, float shield)
+        private StagedHull(Ship ship)
         {
-            Hull = hull;
-            Mass = mass;
-            Drag = drag;
-            Shield = shield;
+            Hull = ship.maxHealth;
+            Mass = ship.mass;
+            Drag = ship.Engine.linearDrag;
+            Shield = ship.Shield ? ship.Shield.maxShield : 0f;
         }
 
         public float Hull { get; }
@@ -451,10 +401,9 @@ namespace UI.Hangar.Displays.Range
 
         public static StagedHull Of(Ship ship)
         {
-            if (!ship.Engine)
-                throw new InvalidOperationException($"{ship.name} has no engine.");
-            var shield = ship.Shield ? ship.Shield.maxShield : 0f;
-            return new StagedHull(ship.maxHealth, ship.mass, ship.Engine.linearDrag, shield);
+            if (!ship.Engine || ship.mass <= 0f)
+                throw new InvalidOperationException($"{ship.name} needs an engine and mass.");
+            return new StagedHull(ship);
         }
 
         public static float Coast(float speed, float drag, float seconds)

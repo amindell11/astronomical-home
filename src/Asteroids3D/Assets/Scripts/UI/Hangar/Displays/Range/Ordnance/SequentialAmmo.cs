@@ -1,5 +1,4 @@
-using System.Collections.Generic;
-using UnityEngine;
+using Combat.Weapons.Conditions;
 
 namespace UI.Hangar.Displays.Range.Ordnance
 {
@@ -15,25 +14,15 @@ namespace UI.Hangar.Displays.Range.Ordnance
         public float Progress { get; }
     }
 
-    /// <summary>
-    /// One ordnance rack on the glass. A round comes back each reload, counted from the first
-    /// launch, and the next cell fills while it is on the way. That is how a sequential magazine refills.
-    /// </summary>
+    /// <summary>One ordnance rack on the glass: full, one round short from the launch, full again a reload later.</summary>
     internal static class SequentialAmmo
     {
-        public static AmmoFill At(int max, float reload, IReadOnlyList<float> shots, float time)
+        public static AmmoFill At(Rounds rounds, float launch, float time)
         {
-            var fired = 0;
-            for (var i = 0; i < shots.Count; i++)
-                if (time >= shots[i]) fired++;
-            if (fired == 0) return new AmmoFill(max, 0f);
-            if (reload <= 0f) return new AmmoFill(max - fired, 0f);
-
-            var since = time - shots[0];
-            var back = Mathf.Min(fired, Mathf.FloorToInt(since / reload + 1e-6f));
-            var count = max - fired + back;
-            var progress = count < max ? since / reload % 1f : 0f;
-            return new AmmoFill(count, progress);
+            var progress = (time - launch) / rounds.ReloadTime;
+            return time < launch || progress + 1e-6f >= 1f
+                ? new AmmoFill(rounds.MaxAmmo, 0f)
+                : new AmmoFill(rounds.MaxAmmo - 1, progress);
         }
     }
 }

@@ -25,16 +25,8 @@ namespace UI.Screens.Windows
         internal const float LightFade = .18f;
 
         /// <summary>Fades the game view behind the windows and stops clicks reaching it.</summary>
-        internal static Image Fade(Transform parent, float strength)
-        {
-            var rect = ScreenKit.Box(parent, "Fade", 0f, 0f, 0f, 0f);
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-            var image = rect.gameObject.AddComponent<Image>();
-            image.color = new Color(.004f, .012f, .03f, strength);
-            return image;
-        }
+        internal static Image Fade(Transform parent, float strength) =>
+            ScreenKit.Cover(parent, "Fade", new Color(.004f, .012f, .03f, strength));
 
         // Opaque to hide window ink behind it; black through the canopy, where its shade does the darkening.
         internal static Color OpaqueBody(ScreenLayers layers) =>
@@ -68,6 +60,15 @@ namespace UI.Screens.Windows
             var label = Label(parent, name + "Label", caption, x, y, width, 20f, size, Dim, font);
             var offset = label.preferredWidth + 8f;
             return Label(parent, name, value, x + offset, y, width - offset, 20f, size, Ink, font);
+        }
+
+        /// <summary>A square white icon; an absent sprite leaves its box empty.</summary>
+        internal static void Icon(Transform parent, string name, float x, float y, float size, Sprite sprite)
+        {
+            var icon = ScreenKit.Fill(ScreenKit.Box(parent, name, x, y, size, size), Ink);
+            icon.sprite = sprite;
+            icon.enabled = sprite;
+            icon.preserveAspect = true;
         }
 
         internal static void Rule(Transform parent, float x, float y, float width) =>

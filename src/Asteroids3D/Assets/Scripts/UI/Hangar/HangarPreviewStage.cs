@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Ships;
 using Ships.Presentation;
@@ -36,14 +37,13 @@ namespace UI.Hangar
         private HangarCarousel carousel;
         private Camera stageCamera;
         private Transform anchor;
-        private RenderTexture texture;
         private float inkFramePixels;
         private bool showing;
         private MaterialRestyle restyle;
         private StageResolvePass resolvePass;
         private UniversalAdditionalCameraData stageCameraData;
 
-        public RenderTexture Texture => texture;
+        public RenderTexture Texture { get; private set; }
 
         public static HangarPreviewStage Create(Transform parent, Vector2Int surfacePixels, Rect frame,
             IEnumerable<Ship> offeredShips, MaterialRestyle restyle = null, Material resolve = null)
@@ -72,20 +72,10 @@ namespace UI.Hangar
             return stage;
         }
 
-        private static int PreviewLayer()
-        {
-            var layer = LayerMask.NameToLayer("ShipPreview");
-            if (layer < 0)
-            {
-                Debug.LogWarning("HangarPreviewStage: no 'ShipPreview' layer; preview isolation is best-effort.");
-                layer = 0;
-            }
-            return layer;
-        }
-
         private void BuildStage(Vector2Int surfacePixels, Rect frame)
         {
-            var layer = PreviewLayer();
+            var layer = LayerMask.NameToLayer("ShipPreview");
+            if (layer < 0) throw new InvalidOperationException("HangarPreviewStage needs a 'ShipPreview' layer.");
             gameObject.layer = layer;
 
             anchor = new GameObject("Anchor").transform;
@@ -125,16 +115,15 @@ namespace UI.Hangar
             var height = Mathf.Max(1, Mathf.RoundToInt(surface.y * fit));
             Project(frame);
             var framePixels = frame.width * width;
-            if (texture && texture.width == width && texture.height == height && framePixels == inkFramePixels) return;
+            if (!Texture || Texture.width != width || Texture.height != height)
+            {
+                ReleaseTexture();
+                Texture = new RenderTexture(width, height, 24) { name = "HangarPreviewRT", antiAliasing = TextureMsaa };
+                stageCamera.targetTexture = Texture;
+            }
+            if (framePixels == inkFramePixels) return;
 
             inkFramePixels = framePixels;
-            if (!texture || texture.width != width || texture.height != height)
-            {
-                stageCamera.targetTexture = null;
-                ReleaseTexture();
-                texture = new RenderTexture(width, height, 24) { name = "HangarPreviewRT", antiAliasing = TextureMsaa };
-                stageCamera.targetTexture = texture;
-            }
             foreach (var clone in clones.Values)
                 ScaleInk(clone);
         }
@@ -314,17 +303,16 @@ namespace UI.Hangar
 
         private void OnDestroy()
         {
-            if (resolvePass != null)
-                RenderPipelineManager.beginCameraRendering -= EnqueueResolve;
-            if (stageCamera) stageCamera.targetTexture = null;
+            RenderPipelineManager.beginCameraRendering -= EnqueueResolve;
             ReleaseTexture();
         }
 
         private void ReleaseTexture()
         {
-            if (!texture) return;
-            texture.Release();
-            Destroy(texture);
+            if (!Texture) return;
+            if (stageCamera) stageCamera.targetTexture = null;
+            Texture.Release();
+            Destroy(Texture);
         }
     }
 }

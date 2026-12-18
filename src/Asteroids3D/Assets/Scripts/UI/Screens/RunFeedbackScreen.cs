@@ -1,7 +1,5 @@
-using System.Collections.Generic;
 using UI.Screens.Windows;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace UI.Screens
@@ -21,7 +19,6 @@ namespace UI.Screens
         private const float Height = 286f;
         private const float Inset = 20f;
 
-        private readonly List<InputAction> actions = new();
         private ScreenFonts fonts;
         private ScreenLayers layers;
         private ScreenWindow window;
@@ -50,7 +47,9 @@ namespace UI.Screens
             var screen = go.AddComponent<RunFeedbackScreen>();
             screen.layers = layers;
             screen.Build(prompt);
-            screen.BindKeys();
+            var keys = go.AddComponent<ScreenKeys>();
+            keys.Listen("Save", screen.Save, "<Keyboard>/enter", "<Keyboard>/numpadEnter");
+            keys.Listen("Skip", screen.Skip, "<Keyboard>/escape", "<Gamepad>/buttonEast");
             return screen;
         }
 
@@ -71,12 +70,6 @@ namespace UI.Screens
             if (focused || window.Open < 1f) return;
             focused = true;
             field.ActivateInputField();
-        }
-
-        private void OnDestroy()
-        {
-            foreach (var action in actions) action.Dispose();
-            actions.Clear();
         }
 
         private void Build(string prompt)
@@ -126,21 +119,6 @@ namespace UI.Screens
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Truncate;
             return text;
-        }
-
-        private void BindKeys()
-        {
-            Listen("Save", Save, "<Keyboard>/enter", "<Keyboard>/numpadEnter");
-            Listen("Skip", Skip, "<Keyboard>/escape", "<Gamepad>/buttonEast");
-        }
-
-        private void Listen(string name, System.Action onPerformed, params string[] bindings)
-        {
-            var action = new InputAction(name, InputActionType.Button, bindings[0]);
-            for (var i = 1; i < bindings.Length; i++) action.AddBinding(bindings[i]);
-            action.performed += _ => onPerformed();
-            action.Enable();
-            actions.Add(action);
         }
     }
 }
