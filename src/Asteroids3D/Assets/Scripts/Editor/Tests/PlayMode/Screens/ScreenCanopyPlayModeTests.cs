@@ -14,18 +14,21 @@ using UnityEngine.TestTools;
 
 namespace Tests.PlayMode.Screens
 {
-    /// <summary>The canopy's glitches obey the screen-shake setting and both off switches, and a closed screen leaves nothing on the gameplay camera.</summary>
+    /// <summary>The canopy's glitches obey the screen-shake setting and all three off switches, and a closed screen leaves nothing on the gameplay camera.</summary>
     [Category("UI")]
     public sealed class ScreenCanopyPlayModeTests
     {
         private GameObject root;
         private CanopyProjectionProfile profile;
         private float previousShakeScale;
+        private bool previousCanopyEffects;
 
         [SetUp]
         public void SetUp()
         {
             previousShakeScale = CameraSettings.ShakeScale;
+            previousCanopyEffects = CanopyEffectsSetting.Enabled;
+            CanopyEffectsSetting.Enabled = true;
             root = new GameObject("Screen canopy");
             profile = ScriptableObject.CreateInstance<CanopyProjectionProfile>();
         }
@@ -36,10 +39,12 @@ namespace Tests.PlayMode.Screens
             Object.DestroyImmediate(root);
             Object.DestroyImmediate(profile);
             CameraSettings.ShakeScale = previousShakeScale;
+            CanopyEffectsSetting.Enabled = previousCanopyEffects;
         }
 
         [Test]
-        public void EitherOffSwitch_TurnsEveryCanopyEffectOff([Values] bool live, [Values] bool authored)
+        public void EitherOffSwitch_TurnsEveryCanopyEffectOff(
+            [Values] bool live, [Values] bool authored, [Values] bool setting)
         {
             // Inactive, so the projection never wakes to demand its render feature.
             var host = new GameObject("Projection");
@@ -50,8 +55,9 @@ namespace Tests.PlayMode.Screens
 
             projection.PersonalityEnabled = live;
             profile.personalityEnabled = authored;
+            CanopyEffectsSetting.Enabled = setting;
 
-            Assert.AreEqual(live && authored, projection.EffectsEnabled);
+            Assert.AreEqual(live && authored && setting, projection.EffectsEnabled);
         }
 
         [UnityTest]

@@ -134,7 +134,7 @@ namespace UI.Projection
                     data.previous = next;
                     data.scene = scene;
                     var cameraData = frameData.Get<UniversalCameraData>();
-                    data.panini = cameraData.postProcessEnabled
+                    data.panini = cameraData.postProcessEnabled && source.EffectsEnabled
                         ? PaniniParameters(cameraData, screenProfile)
                         : Vector4.zero;
                     data.halo = haloA;
